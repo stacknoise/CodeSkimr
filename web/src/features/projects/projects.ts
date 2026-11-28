@@ -1,4 +1,5 @@
 import { createMemo, createRoot, createSignal } from "solid-js";
+import { createStore, reconcile } from "solid-js/store";
 import { currentLanguage } from "../../shared/i18n/i18n";
 import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
@@ -7,7 +8,7 @@ import { navigate } from "../../app/router";
 import { PROJECTS_ROUTE } from "../../app/consts";
 import { closeProject } from "../../shared/project/active";
 import { pollUnanswered } from "../../shared/api/poll";
-import { COMMAND, POLL_MS, SUGGEST_RETRIES, SUGGEST_RETRY_MS } from "./consts";
+import { COMMAND, POLL_MS, ROW_KEY, SUGGEST_RETRIES, SUGGEST_RETRY_MS } from "./consts";
 import { byName } from "./order";
 import { showScan } from "./page";
 import { forgetLevel2 } from "./level2";
@@ -18,7 +19,9 @@ import type { ProjectRow, Scanned, ToolsInfo } from "./types";
  * server could not be reached). */
 export type Failure = { code: ErrorCode | null; retryAfter?: number | null };
 
-const [rows, setRows] = createSignal<ProjectRow[]>([]);
+/** The rows of the list, a store keyed by project id: a read replaces the values of a row, never
+ * the row itself, so the elements of the screen keep their focus and state while a scan polls. */
+const [rows, setRows] = createStore<ProjectRow[]>([]);
 const [loaded, setLoaded] = createSignal(false);
 const [listFailure, setListFailure] = createSignal<Failure | null>(null);
 const [actionFailure, setActionFailure] = createSignal<Failure | null>(null);
@@ -113,7 +116,7 @@ export async function suggestNameRetrying(
 let knownAtAdd: ReadonlySet<number> | null = null;
 
 /** The registered projects in the order of the list: alphabetical by shown name. */
-export const projects = createRoot(() => createMemo(() => byName(rows(), currentLanguage())));
+export const projects = createRoot(() => createMemo(() => byName(rows, currentLanguage())));
 /** Whether the list has been read at least once. */
 export const projectsLoaded = loaded;
 /** The failure of the last action, else the one of the last read; `null` if both worked. */
@@ -149,7 +152,7 @@ export function failed(error: unknown): Failure {
 export async function refreshProjects(signal?: AbortSignal): Promise<void> {
   try {
     const list = await runCommand<ProjectRow[]>(COMMAND.list, undefined, signal);
-    setRows(list);
+    setRows(reconcile(list, { key: ROW_KEY }));
     keepRunningOnly(new Set(list.filter((row) => row.running).map((row) => row.id)));
     setListFailure(null);
   } catch (error) {
@@ -209,7 +212,7 @@ export async function addProject(
 ): Promise<boolean> {
   setAdding(true);
   setActionFailure(null);
-  knownAtAdd = new Set(rows().map((row) => row.id));
+  knownAtAdd = new Set(rows.map((row) => row.id));
   const input = {
     source,
     branch,

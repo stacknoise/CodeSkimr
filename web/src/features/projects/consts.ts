@@ -339,3 +339,6 @@ export const DRAG_EVENT = {
   start: "dragstart",
   end: "dragend",
 } as const;
+
+/** The field that tells a project row from another when the list is read again. */
+export const ROW_KEY = "id";

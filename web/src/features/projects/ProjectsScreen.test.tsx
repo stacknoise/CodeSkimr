@@ -61,6 +61,19 @@ async function typeIntoNewWindow(path: string) {
 }
 
 describe("ProjectsScreen", () => {
+  it("keeps the element of a row when the list is read again, so it keeps its focus", async () => {
+    let types = 433;
+    serve({ "projects.list": () => answer([{ ...ROW, types }]) });
+    render(() => <ProjectsScreen />);
+    const entry = await screen.findByRole("button", { name: /Open shop/ });
+    entry.focus();
+    types = 500;
+    await refreshProjects();
+    const again = screen.getByRole("button", { name: /Open shop/ });
+    expect(again).toBe(entry);
+    expect(document.activeElement).toBe(entry);
+  });
+
   it("says how a first project gets here when there is none", async () => {
     serve({ "projects.list": () => answer([]) });
     render(() => <ProjectsScreen />);
