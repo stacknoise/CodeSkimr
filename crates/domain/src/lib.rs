@@ -64,7 +64,7 @@ pub use graph_layout::{
 };
 pub use layer::LayerEdge;
 pub use layer_map::{LayerMap, layer_map};
-pub use measure::{BodyCounts, SymbolCounts, measure};
+pub use measure::{BodyCounts, SymbolCounts, SymbolLines, measure};
 pub use metric::{Metric, MetricKind, MetricValue};
 pub use metric_change::{
     Crossing, MetricChange, MetricFact, MetricLevel, MetricMove, MetricValues, MoveDirection,

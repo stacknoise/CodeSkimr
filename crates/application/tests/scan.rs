@@ -274,6 +274,7 @@ impl FileAnalyzer for World {
             fingerprints: vec![fingerprinted(symbol.id)],
             counts: vec![counted(symbol.id)],
             hashes: Vec::new(),
+            literal_sites: Vec::new(),
             symbols: vec![symbol],
         })
     }

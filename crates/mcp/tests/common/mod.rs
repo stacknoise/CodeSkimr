@@ -30,8 +30,8 @@ use codeskimr_domain::{
     Project, ProjectId, ProjectName, ProjectSource, QualifiedName, Reference, ReferenceId,
     ReferenceKind, RelativePath, RiskLimits, ScanLevel, ScanMode, ScanOrigin, SkipReason, Snapshot,
     SnapshotId, SnapshotStats, SourceFile, Span, Symbol, SymbolBaseline, SymbolCounts, SymbolId,
-    SymbolKind, SymbolName, Timestamp, ToolFinding, ToolReport, ToolRole, ToolState, UsageQuery,
-    Visibility,
+    SymbolKind, SymbolLines, SymbolName, Timestamp, ToolFinding, ToolReport, ToolRole, ToolState,
+    UsageQuery, Visibility,
 };
 use codeskimr_domain::{Assessment, RankingQuery, UnusedReason};
 use codeskimr_i18n::Messages;
@@ -697,8 +697,9 @@ impl FileAnalyzer for FakeDisk {
             "App.Big.Run",
         );
         function.file = file.id;
+        let function_id = function.id;
         let counts = SymbolCounts {
-            symbol: function.id,
+            symbol: function_id,
             loc: Loc(50),
             body: Some(BodyCounts {
                 cognitive: Some(20),
@@ -715,6 +716,10 @@ impl FileAnalyzer for FakeDisk {
             fingerprints: Vec::new(),
             hashes: Vec::new(),
             counts: vec![counts],
+            literal_sites: vec![SymbolLines {
+                symbol: function_id,
+                lines: vec![4, 4, 9],
+            }],
         })
     }
 }

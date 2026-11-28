@@ -168,6 +168,7 @@ mod tests {
                 symbols,
                 pending: Vec::new(),
                 hashes: Vec::new(),
+                literal_sites: Vec::new(),
                 file,
             })
         }
@@ -432,7 +433,13 @@ mod tests {
                 ErrorCode::TooManyParameters
             ]
         );
-        assert_eq!(report.findings[0].detail, Detail::Literals { count: 3 });
+        assert_eq!(
+            report.findings[0].detail,
+            Detail::Literals {
+                count: 3,
+                lines: Vec::new()
+            }
+        );
         assert_eq!(
             report.findings[1].detail,
             Detail::Over {
@@ -885,6 +892,7 @@ mod tests {
             from_layer: "Web".to_owned(),
             to_layer: "Domain".to_owned(),
             count: 2,
+            lines: vec![2, 2],
         };
         assert_eq!(layer_findings(&report), [("app.web.Page.show", &expected)]);
         assert!(!report.not_checked.contains(&ErrorCode::LayerViolation));

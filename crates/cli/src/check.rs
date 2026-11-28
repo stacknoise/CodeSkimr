@@ -4,8 +4,8 @@ use codeskimr_application::conventions::{CheckReport, Detail, Finding, Location}
 use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     CLI_CHECK_DUPLICATE, CLI_CHECK_FINDING, CLI_CHECK_LAYER, CLI_CHECK_LITERALS,
-    CLI_CHECK_NOT_CHECKED, CLI_CHECK_SUMMARY, CLI_CHECK_TOO_COMPLEX, CLI_CHECK_TOO_LONG,
-    CLI_CHECK_TOO_MANY_PARAMETERS, CLI_CHECK_UNCHECKED, CLI_CHECK_UNMATCHED,
+    CLI_CHECK_NOT_CHECKED, CLI_CHECK_SITES, CLI_CHECK_SUMMARY, CLI_CHECK_TOO_COMPLEX,
+    CLI_CHECK_TOO_LONG, CLI_CHECK_TOO_MANY_PARAMETERS, CLI_CHECK_UNCHECKED, CLI_CHECK_UNMATCHED,
 };
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use serde::Serialize;
@@ -26,6 +26,7 @@ pub fn check_text(
     for finding in &report.findings {
         lines.push(finding_line(messages, language, finding)?);
         lines.push(detail_line(messages, language, finding)?);
+        lines.extend(sites_line(messages, language, finding)?);
     }
     for skipped in &report.unchecked {
         let mut args = FluentArgs::new();
@@ -83,6 +84,32 @@ fn layer_line(
     messages.format(language, CLI_CHECK_LAYER, Some(&args))
 }
 
+/// The line that names where the single literals or references of a finding are, if it knows.
+fn sites_line(
+    messages: &Messages,
+    language: &str,
+    finding: &Finding,
+) -> Result<Option<String>, I18nError> {
+    let sites = finding.detail.measure().sites;
+    if sites.is_empty() {
+        return Ok(None);
+    }
+    let mut args = FluentArgs::new();
+    args.set(arg::LINES, joined_lines(sites));
+    messages
+        .format(language, CLI_CHECK_SITES, Some(&args))
+        .map(Some)
+}
+
+/// One-based lines, separated by the list separator.
+fn joined_lines(sites: &[u32]) -> String {
+    let lines: Vec<String> = one_based_lines(sites)
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    lines.join(CODE_LIST_SEPARATOR)
+}
+
 fn detail_line(
     messages: &Messages,
     language: &str,
@@ -106,7 +133,7 @@ fn detail_line(
             };
             messages.format(language, key, Some(&args))
         }
-        Detail::Literals { count } => {
+        Detail::Literals { count, .. } => {
             args.set(arg::COUNT, FluentValue::from(*count));
             messages.format(language, CLI_CHECK_LITERALS, Some(&args))
         }
@@ -114,6 +141,7 @@ fn detail_line(
             from_layer,
             to_layer,
             count,
+            ..
         } => layer_line(messages, language, (from_layer, to_layer, *count), args),
         Detail::Duplicate {
             of,
@@ -148,6 +176,8 @@ struct JsonFinding {
     limit: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     literals: Option<u32>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    site_lines: Vec<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     from_layer: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -183,6 +213,10 @@ fn place(location: &Location) -> JsonPlace {
     }
 }
 
+fn one_based_lines(sites: &[u32]) -> Vec<u32> {
+    sites.iter().map(|line| line.saturating_add(1)).collect()
+}
+
 fn json_finding(finding: &Finding) -> JsonFinding {
     let measure = finding.detail.measure();
     JsonFinding {
@@ -192,6 +226,7 @@ fn json_finding(finding: &Finding) -> JsonFinding {
         value: measure.value,
         limit: measure.limit,
         literals: measure.literals,
+        site_lines: one_based_lines(measure.sites),
         from_layer: measure.layering.map(|(from, _, _)| from.to_owned()),
         to_layer: measure.layering.map(|(_, to, _)| to.to_owned()),
         uses: measure.layering.map(|(_, _, uses)| uses),

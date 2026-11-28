@@ -19,10 +19,17 @@ pub(super) struct Callable {
     pub parameters: Option<u32>,
     /// Literals outside the exceptions; `None` if the language pack does not report them.
     pub literals: Option<u32>,
+    /// The zero-based lines of those literals, in ascending order.
+    pub literal_lines: Vec<u32>,
 }
 
 /// The callables of a file that have a measured body.
 pub(super) fn callables(path: &RelativePath, facts: &FileFacts) -> Vec<Callable> {
+    let sites: HashMap<SymbolId, &[u32]> = facts
+        .literal_sites
+        .iter()
+        .map(|site| (site.symbol, site.lines.as_slice()))
+        .collect();
     let counts: HashMap<SymbolId, &SymbolCounts> = facts
         .counts
         .iter()
@@ -46,6 +53,9 @@ pub(super) fn callables(path: &RelativePath, facts: &FileFacts) -> Vec<Callable>
                 cognitive: body.cognitive,
                 parameters: body.parameters,
                 literals: body.literals,
+                literal_lines: sites
+                    .get(&symbol.id)
+                    .map_or_else(Vec::new, |lines| lines.to_vec()),
             })
         })
         .collect()
@@ -90,7 +100,10 @@ pub(super) fn with_literals(callables: &[Callable]) -> Vec<Finding> {
             Some(Finding {
                 code: ErrorCode::LiteralFound,
                 location: callable.location.clone(),
-                detail: Detail::Literals { count },
+                detail: Detail::Literals {
+                    count,
+                    lines: callable.literal_lines.clone(),
+                },
             })
         })
         .collect()

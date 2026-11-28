@@ -52,6 +52,7 @@ cli-check-layer = { $name } in layer { $from_layer } uses layer { $to_layer } ({
     [one] one reference
    *[other] { $count } references
 }), which it may not.
+cli-check-sites = Lines: { $lines }
 cli-check-too-long = { $name } has { $lines } code lines, at most { $limit } are allowed.
 cli-check-duplicate = { $name } copies { $original } ({ $path }:{ $line }), { $percent } % similar.
 cli-check-unchecked = Skipped { $path }: { $code } { $message }

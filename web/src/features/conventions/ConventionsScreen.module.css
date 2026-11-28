@@ -151,3 +151,16 @@
 .measureHead {
     text-align: left;
 }
+
+.sites {
+    margin-top: var(--space-4);
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.siteList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+}

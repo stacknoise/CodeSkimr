@@ -69,6 +69,24 @@ mod tests {
     }
 
     #[test]
+    fn every_literal_is_reported_with_its_line() {
+        let found = facts("python", "literals.py");
+        let lines = |name: &str| -> Vec<u32> {
+            let symbol = found.symbols.iter().find(|s| s.name.to_string() == name);
+            found
+                .literal_sites
+                .iter()
+                .filter(|site| Some(site.symbol) == symbol.map(|s| s.id))
+                .flat_map(|site| site.lines.clone())
+                .collect()
+        };
+        // zero-based: the two numbers share line 13, the three strings are on lines 17 and 18
+        assert_eq!(lines("numbers"), [12, 12]);
+        assert_eq!(lines("strings"), [16, 16, 17]);
+        assert!(lines("clean").is_empty());
+    }
+
+    #[test]
     fn parameters_are_counted_without_the_receiver() {
         let found = by_name(&facts("python", "cognitive.py"));
         let parameters = |name: &str| body(&found, name).parameters;
