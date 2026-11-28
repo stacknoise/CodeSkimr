@@ -17,6 +17,7 @@ import {
   SETTINGS_TAB_STOP,
   SETTINGS_TABS,
 } from "./consts";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./SettingsScreen.module.css";
 import { CredentialsPanel } from "./CredentialsPanel";
 import { ConfigSourcesPanel, EffectivePanel } from "./EffectivePanel";
@@ -77,7 +78,7 @@ function LanguagePanel() {
           isLanguage(event.currentTarget.value) && setLanguage(event.currentTarget.value)
         }
       >
-        <For each={LANGUAGES}>
+        <For each={sortedOptions(LANGUAGES, (language) => t(LANGUAGE_NAME_KEYS[language]))}>
           {(language) => (
             <option value={language} selected={currentLanguage() === language}>
               {t(LANGUAGE_NAME_KEYS[language])}

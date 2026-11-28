@@ -34,3 +34,7 @@ Option 1.
 - The two commands that write the file (`ui_settings.set_value`, `ui_settings.set_indexer_memory`) share one lock from the read to the write, so two calls at the same moment cannot lose an entry. A second program that writes the file is not covered; the file belongs to the app.
 - Security-relevant values are not touched, so the UI offers no way to switch on level 2, change the port or the editor link, or widen the folders the program reads. It can still tune protective limits that lie in the editable tables: the `scan.max_*` limits (largest source, file size, signature length), `export.max_references` and the `mcp` answer limits can be raised, and a very high value costs memory or time, not safety of the data. The same person could change them in the user file, and the dialog shows the default, so the change stays visible and reversible with "Back to default".
 - If saved values together break a rule of the configuration (for example a default above its maximum after a hand edit), the program starts without them and logs a warning (`saved_settings_ignored`); the table then shows the values of the files again.
+
+## Update 2026-11-28
+
+On the wish of the product owner the tab "Effective settings" is called "Parameters" (de: "Parameter") and the dialog shows a short explanation of what the parameter does. The texts live in `locales/{de,en}/parameters.ftl`, one per editable key; a test fails if an editable key has none.
