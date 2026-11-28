@@ -9,6 +9,7 @@ use std::sync::atomic::Ordering;
 mod fakes;
 
 use codeskimr_application::alerts::{AlertReport, compare, target};
+use codeskimr_application::error::CodedError;
 use codeskimr_application::events::{AlertsChanged, Event, EventBus};
 use codeskimr_application::ports::{AlertDismissal, AnnotationStore, SameName};
 use codeskimr_codes::{Coded, ErrorCode};
@@ -209,6 +210,41 @@ fn a_symbol_that_is_gone_without_a_namesake_is_removed_with_the_names_that_still
     // The next scan does not count the same loss again.
     world.run(3, AlertTrigger::Scan);
     assert_eq!(world.annotations.open_alerts()[0].counter, 1);
+}
+
+/// Dismisses the open alert of a symbol that is gone; the baseline stays as it was.
+fn dismiss_loss(world: &Fixture) -> Result<(), CodedError> {
+    let alert = world.annotations.open_alerts().remove(0);
+    world.annotations.dismiss_alert(&AlertDismissal {
+        alert: alert.id,
+        baseline: None,
+        now: Timestamp(5),
+    })?;
+    Ok(())
+}
+
+#[test]
+fn a_dismissed_loss_raises_nothing_while_it_stays_the_same() {
+    let world = watched();
+    world.states.set(Vec::new());
+    world.run(2, AlertTrigger::Scan);
+    dismiss_loss(&world).unwrap();
+    assert_eq!(world.run(3, AlertTrigger::Scan).raised, 0);
+    assert_eq!(world.annotations.open_alerts().len(), 0);
+}
+
+#[test]
+fn a_dismissed_loss_is_news_again_when_a_namesake_shows_up() {
+    let world = watched();
+    world.states.set(Vec::new());
+    world.run(2, AlertTrigger::Scan);
+    dismiss_loss(&world).unwrap();
+    *world.states.same_name.lock().unwrap() = vec![SameName {
+        kind: SymbolKind::Method,
+        name: QualifiedName::new("Demo.Moved.Work").unwrap(),
+    }];
+    assert_eq!(world.run(3, AlertTrigger::Scan).raised, 1);
+    assert_orphaned_to_moved(&world.annotations.open_alerts().remove(0).sighting);
 }
 
 #[test]
