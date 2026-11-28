@@ -30,6 +30,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0026_scan_log.sql"),
     include_str!("../migrations/0027_scan_steps.sql"),
     include_str!("../migrations/0028_accepted_loss.sql"),
+    include_str!("../migrations/0029_file_syntax_errors.sql"),
 ];
 
 /// Files changed by a scan that found nothing changed (ADR 0093).
