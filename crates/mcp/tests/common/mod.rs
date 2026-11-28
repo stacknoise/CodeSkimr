@@ -876,7 +876,20 @@ impl ProjectCatalog for FakeCatalog {
     }
 
     fn syntax_error_files(&self, _id: ProjectId) -> Result<Vec<SyntaxErrorFile>, CodedError> {
-        Ok(Vec::new())
+        Ok(vec![
+            SyntaxErrorFile {
+                path: RelativePath::new("src/Broken.cs").unwrap(),
+                language: LanguageId::new("csharp").unwrap(),
+                loc: 12,
+                symbol: Some(("Demo.Broken".to_owned(), "class".to_owned())),
+            },
+            SyntaxErrorFile {
+                path: RelativePath::new("src/Empty.cs").unwrap(),
+                language: LanguageId::new("csharp").unwrap(),
+                loc: 3,
+                symbol: None,
+            },
+        ])
     }
 }
 
