@@ -5,6 +5,7 @@ use codeskimr_domain::{
     FolderPath, Layer, Principal, QualifiedName, RelativePath, SnapshotId, Span,
 };
 
+use crate::consts::PLACE_LINE_OFFSET;
 use crate::ports::{ReferenceSites, SimilarityIndex};
 
 /// One call of the check.
@@ -114,6 +115,17 @@ pub struct Measure<'a> {
     pub duplicate_of: Option<&'a Location>,
     /// `CHK-102`: the similarity in whole percent.
     pub similarity_percent: Option<u32>,
+}
+
+impl Measure<'_> {
+    /// The lines of the single sites counted from 1, as people and tools that print them count.
+    #[must_use]
+    pub fn site_lines(&self) -> Vec<u32> {
+        self.sites
+            .iter()
+            .map(|line| line.saturating_add(PLACE_LINE_OFFSET))
+            .collect()
+    }
 }
 
 impl Detail {

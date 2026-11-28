@@ -90,23 +90,20 @@ fn sites_line(
     language: &str,
     finding: &Finding,
 ) -> Result<Option<String>, I18nError> {
-    let sites = finding.detail.measure().sites;
-    if sites.is_empty() {
+    let measure = finding.detail.measure();
+    if measure.sites.is_empty() {
         return Ok(None);
     }
     let mut args = FluentArgs::new();
-    args.set(arg::LINES, joined_lines(sites));
+    args.set(arg::LINES, joined_lines(&measure.site_lines()));
     messages
         .format(language, CLI_CHECK_SITES, Some(&args))
         .map(Some)
 }
 
-/// One-based lines, separated by the list separator.
+/// Lines as given, separated by the list separator.
 fn joined_lines(sites: &[u32]) -> String {
-    let lines: Vec<String> = one_based_lines(sites)
-        .iter()
-        .map(ToString::to_string)
-        .collect();
+    let lines: Vec<String> = sites.iter().map(ToString::to_string).collect();
     lines.join(CODE_LIST_SEPARATOR)
 }
 
@@ -213,10 +210,6 @@ fn place(location: &Location) -> JsonPlace {
     }
 }
 
-fn one_based_lines(sites: &[u32]) -> Vec<u32> {
-    sites.iter().map(|line| line.saturating_add(1)).collect()
-}
-
 fn json_finding(finding: &Finding) -> JsonFinding {
     let measure = finding.detail.measure();
     JsonFinding {
@@ -226,7 +219,7 @@ fn json_finding(finding: &Finding) -> JsonFinding {
         value: measure.value,
         limit: measure.limit,
         literals: measure.literals,
-        site_lines: one_based_lines(measure.sites),
+        site_lines: measure.site_lines(),
         from_layer: measure.layering.map(|(from, _, _)| from.to_owned()),
         to_layer: measure.layering.map(|(_, to, _)| to.to_owned()),
         uses: measure.layering.map(|(_, _, uses)| uses),

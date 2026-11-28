@@ -88,11 +88,7 @@ fn violation(finding: &Finding) -> Violation {
         value: measure.value,
         max_value: measure.value.and(measure.limit),
         literals: measure.literals,
-        site_lines: measure
-            .sites
-            .iter()
-            .map(|line| line + LINE_OFFSET)
-            .collect(),
+        site_lines: measure.site_lines(),
         layering: measure.layering.map(layer_use),
         duplicate_of: measure.duplicate_of.map(place),
         similarity_percent: measure.similarity_percent,
