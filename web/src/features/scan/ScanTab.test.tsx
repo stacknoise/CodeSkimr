@@ -376,6 +376,22 @@ describe("the tab Scan", () => {
     stop();
   });
 
+  it("leaves a scan of another program alone when Esc is pressed", async () => {
+    setLanguage("en");
+    serve({
+      "projects.list": () => answer([{ ...ROW, running: true, running_in: "terminal" }]),
+      "status.info": () => answer(STATUS),
+      "projects.cancel": () => answer({ cancelled: true }),
+    });
+    const stop = await shown();
+    FakeSocket.last?.send(RUNNING);
+    await screen.findByText("Cores active");
+    fireEvent.keyDown(document, { key: "Escape" });
+    await Promise.resolve();
+    expect(cancelCalls()).toEqual([]);
+    stop();
+  });
+
   it("lets Esc close the performance window first and leaves the running scan alone", async () => {
     const stop = await shownWithCancel();
     FakeSocket.last?.send(RUNNING);

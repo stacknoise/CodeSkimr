@@ -20,7 +20,10 @@ import {
   STATE,
 } from "./consts";
 import { scanRuns } from "./events";
+import { ExternalJobs } from "./ExternalJobs";
 import { History } from "./History";
+import { refreshJobs, runsElsewhere } from "./jobs";
+import { originText } from "./jobsView";
 import { Languages } from "./Languages";
 import { LeftOut } from "./LeftOut";
 import { Pipeline } from "./Pipeline";
@@ -139,9 +142,14 @@ function Head(props: { row: ProjectRow; run: Run | undefined; starting: boolean 
     props.run === undefined && props.starting
       ? I18N_KEYS.SCAN_STATE_STARTING
       : TITLE[props.run?.state ?? IDLE];
+  const origin = () => props.row.running_in;
   return (
     <div class={styles.head}>
-      <h2>{t(title())}</h2>
+      <h2>
+        {runsElsewhere(origin())
+          ? t(I18N_KEYS.SCAN_STATE_RUNNING_IN, { origin: originText(origin() ?? "") })
+          : t(title())}
+      </h2>
       <Meta project={props.row} run={props.run} />
     </div>
   );
@@ -176,7 +184,10 @@ export function useCancelKey(
 /** The tab "Scan" of the project page (blueprint B.5, mock 23): the progress of a scan as the event
  * stream reports it, the steps, the languages of the project and the files left out. */
 export function ScanTab(props: { row: ProjectRow }) {
-  onMount(() => void refreshStatus());
+  onMount(() => {
+    void refreshStatus();
+    void refreshJobs();
+  });
   const { starting, shown } = useScanOf(() => props.row);
   return (
     <div class={styles.main}>
@@ -185,7 +196,11 @@ export function ScanTab(props: { row: ProjectRow }) {
       <ScanMessages row={props.row} />
       <Show when={shown()} fallback={<Idle hasProjects={true} starting={starting()} />}>
         {(current) => (
-          <Progress run={current()} linesPerSecond={linesPerSecond(props.row, current())} />
+          <Progress
+            run={current()}
+            linesPerSecond={linesPerSecond(props.row, current())}
+            measured={!runsElsewhere(props.row.running_in)}
+          />
         )}
       </Show>
       <Show when={shown()}>{(current) => <Pipeline run={current()} />}</Show>
@@ -195,6 +210,7 @@ export function ScanTab(props: { row: ProjectRow }) {
       </Show>
       <LeftOut row={props.row} />
       <History row={props.row} />
+      <ExternalJobs project={props.row.id} />
     </div>
   );
 }

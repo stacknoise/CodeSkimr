@@ -12,6 +12,7 @@ import {
   SOCKET_SCHEME_DEFAULT,
   STAGES,
 } from "./consts";
+import { parseJobEvent, refreshJobs } from "./jobs";
 import { applyEvent } from "./run";
 import type { Run, Stage, WireEvent } from "./types";
 
@@ -80,8 +81,19 @@ function applyLevel2Event(text: string): boolean {
   return false;
 }
 
+/** A scan of another program started, ended or was lost: the list of projects and the jobs are
+ * read again. Its progress comes as an ordinary `scan_progressed`. */
+function applyJobEvent(text: string): boolean {
+  if (parseJobEvent(text) === null) {
+    return false;
+  }
+  void refreshProjects();
+  void refreshJobs();
+  return true;
+}
+
 function handle(text: string): void {
-  if (applyLevel2Event(text)) {
+  if (applyLevel2Event(text) || applyJobEvent(text)) {
     return;
   }
   const alerts = parseAlertsEvent(text);

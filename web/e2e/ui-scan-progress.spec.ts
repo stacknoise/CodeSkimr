@@ -4,7 +4,7 @@
 // the screens to docs/screenshots/scan-progress/.
 import path from "node:path";
 import type { Page, WebSocketRoute } from "@playwright/test";
-import { expect, selectScannedProject, shot, showTab, test } from "./fixtures";
+import { expect, selectScannedProject, shot, showTab, test, watchEventStream } from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/scan-progress");
 const VIEWPORT = { width: 1440, height: 900 };
@@ -32,10 +32,7 @@ async function holdRescan(page: Page): Promise<Held> {
     running: false,
   };
   const gate = new Promise<void>((resolve) => (held.release = resolve));
-  await page.routeWebSocket("**/api/v1/events", (socket) => {
-    held.stream = socket;
-    socket.connectToServer();
-  });
+  await watchEventStream(page, (socket) => (held.stream = socket));
   await page.route("**/api/v1/commands/projects.list", async (route) => {
     const response = await route.fetch();
     const rows = (await response.json()) as { id: number; name: string }[];

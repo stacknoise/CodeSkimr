@@ -9,6 +9,8 @@ import { cx } from "../../shared/ui/cx";
 import { Icon } from "../../shared/ui/Icon";
 import { Pill } from "../../shared/ui/Pill";
 import { cancelScan } from "../scan/cancel";
+import { runsElsewhere } from "../scan/jobs";
+import { elsewhereText } from "../scan/jobsView";
 import { ScanTab, useCancelKey, useScanOf } from "../scan/ScanTab";
 import {
   AT_SIGN,
@@ -73,9 +75,23 @@ function Actions(props: { row: ProjectRow; running: boolean }) {
     <>
       <Show when={!removingNow(props.row)}>
         <Show when={props.running}>
-          <button type="button" class={styles.button} onClick={() => void cancelScan(props.row.id)}>
-            {t(I18N_KEYS.SCAN_ACTION_CANCEL)}{" "}
-            <kbd class={styles.kbd}>{t(I18N_KEYS.SCAN_CANCEL_KEY)}</kbd>
+          <button
+            type="button"
+            class={styles.button}
+            disabled={runsElsewhere(props.row.running_in)}
+            title={
+              runsElsewhere(props.row.running_in)
+                ? elsewhereText(I18N_KEYS.SCAN_EXTERNAL_CANCEL_HINT, props.row.running_in)
+                : undefined
+            }
+            onClick={() => void cancelScan(props.row.id)}
+          >
+            {t(I18N_KEYS.SCAN_ACTION_CANCEL)}
+            {/* The key ends only a scan of this app, so a scan of another program shows none. */}
+            <Show when={!runsElsewhere(props.row.running_in)}>
+              {" "}
+              <kbd class={styles.kbd}>{t(I18N_KEYS.SCAN_CANCEL_KEY)}</kbd>
+            </Show>
           </button>
         </Show>
         <button
@@ -191,9 +207,10 @@ export function ProjectPage(props: {
   onRemove: (id: number) => Promise<boolean>;
 }) {
   const { running } = useScanOf(() => props.row);
+  // Esc ends only a scan of this app; one of another program is ended there (ADR 0120).
   useCancelKey(
     () => props.row.id,
-    running,
+    () => running() && !runsElsewhere(props.row.running_in),
     () => renamingProject() === null && !removeQuestionOpen() && !layerOpenAtKey(),
   );
   // A scan that starts brings the page to its tab; the tab stays free afterwards.

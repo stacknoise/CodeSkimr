@@ -3,7 +3,14 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } fro
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
-import { test as base, expect, type Locator, type Page, type TestInfo } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+  type WebSocketRoute,
+} from "@playwright/test";
 
 /** The server of the tests: the real one, over an in-memory keystore (crates/app/src/e2e.rs). */
 export interface Harness {
@@ -279,4 +286,16 @@ export async function shot(page: Page, dir: string, name: string, info: TestInfo
     mkdirSync(dir, { recursive: true });
     writeFileSync(path.join(dir, `${name}.png`), body);
   }
+}
+
+/** Lets a test see the stream of events of the page: `onOpen` gets the socket each time the page
+ * opens the stream, and the events of the server still go through. */
+export async function watchEventStream(
+  page: Page,
+  onOpen: (socket: WebSocketRoute) => void,
+): Promise<void> {
+  await page.routeWebSocket("**/api/v1/events", (socket) => {
+    onOpen(socket);
+    socket.connectToServer();
+  });
 }
