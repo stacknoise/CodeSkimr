@@ -52,6 +52,7 @@ cli-check-layer = { $name } in der Schicht { $from_layer } nutzt die Schicht { $
     [one] ein Verweis
    *[other] { $count } Verweise
 }), was nicht erlaubt ist.
+cli-check-sites = Zeilen: { $lines }
 cli-check-too-long = { $name } hat { $lines } Codezeilen, erlaubt sind höchstens { $limit }.
 cli-check-duplicate = { $name } kopiert { $original } ({ $path }:{ $line }), zu { $percent } % ähnlich.
 cli-check-unchecked = { $path } übersprungen: { $code } { $message }
@@ -350,3 +351,12 @@ cli-query-modules-violation = { $from } ({ $from_layer }) -> { $to } ({ $to_laye
 }
 cli-query-modules-risks = Auffällig: { $shown }
 cli-query-modules-risk = { $name } (Stabilität { $stability }) wird an { $incoming } Stellen genutzt und hängt von { $other } ab (Stabilität { $otherStability }), das sich häufiger ändert.
+
+# The command syntax-errors (issue #713, ADR 0122).
+cli-cmd-syntax-errors = Die Dateien des neuesten Scans auflisten, die der Parser mit Syntaxfehlern gelesen hat (die Antwort des Befehls scans.syntax_errors)
+cli-syntax-errors-head = { $count ->
+    [one] Eine Datei mit Syntaxfehlern:
+   *[other] { $count } Dateien mit Syntaxfehlern:
+}
+cli-syntax-errors-none = Keine Datei mit Syntaxfehlern.
+cli-syntax-errors-line = { $path }  ({ $language }, { $lines } Zeilen)

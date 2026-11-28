@@ -246,6 +246,7 @@ const COMMAND_IDS: [&str; 75] = [
     "scans.list",
     "scans.metrics",
     "scans.metrics_markdown",
+    "scans.syntax_errors",
     "scope.get",
     "scope.inspect",
     "scope.set",

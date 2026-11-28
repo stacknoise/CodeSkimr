@@ -469,6 +469,12 @@ pub const SCANS_LIST: &str = "scans.list";
 pub const SCANS_LIST_TITLE: &str = i18n::COMMAND_SCANS_LIST_TITLE;
 /// Description key of `scans.list`.
 pub const SCANS_LIST_DESCRIPTION: &str = i18n::COMMAND_SCANS_LIST_DESCRIPTION;
+/// Id of the command that lists the files of the newest scan with syntax errors (ADR 0122).
+pub const SYNTAX_ERRORS: &str = "scans.syntax_errors";
+/// Title key of `scans.syntax_errors`.
+pub const SYNTAX_ERRORS_TITLE: &str = i18n::COMMAND_SCANS_SYNTAX_ERRORS_TITLE;
+/// Description key of `scans.syntax_errors`.
+pub const SYNTAX_ERRORS_DESCRIPTION: &str = i18n::COMMAND_SCANS_SYNTAX_ERRORS_DESCRIPTION;
 /// Id of the command that compares two scans of a project (ADR 0097).
 pub const SCANS_COMPARE: &str = "scans.compare";
 /// Title key of `scans.compare`.

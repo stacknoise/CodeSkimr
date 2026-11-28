@@ -8,7 +8,9 @@ use std::time::{Duration, Instant};
 
 use codeskimr_application::config::Similarity;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{AnalyzeRequest, FileAnalyzer, FileFacts, SnippetFingerprinter};
+use codeskimr_application::ports::{
+    AnalyzeRequest, FileAnalyzer, FileFacts, SnippetFingerprinter, SymbolFingerprints,
+};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     FileId, Fingerprints, LanguageId, Loc, RelativePath, SourceFile, lines_of_code,
@@ -26,7 +28,7 @@ use crate::pack::LanguagePack;
 use crate::package::package_of;
 use crate::packs::{LanguagePacks, PackSummary};
 use crate::references;
-use crate::symbols::{self, SymbolContext};
+use crate::symbols::{self, SymbolContext, SymbolTable};
 
 /// Tree-sitter implementation of the analyze stage (ADR 0013). The syntax tree never leaves it.
 pub struct TreeSitterAnalyzer {
@@ -70,6 +72,18 @@ impl TreeSitterAnalyzer {
         Ok(self)
     }
 
+    /// The fingerprints of the callables; none while fingerprinting is off.
+    fn fingerprints_of(
+        &self,
+        pack: &LanguagePack,
+        root: tree_sitter::Node<'_>,
+        table: &SymbolTable,
+    ) -> Vec<SymbolFingerprints> {
+        self.fingerprinting.map_or_else(Vec::new, |settings| {
+            fingerprints::of_callables(pack, root, table, settings)
+        })
+    }
+
     fn run(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, ParsingError> {
         let pack = self.packs.get(&request.file.language)?;
         let location = Path::new(request.root.as_str()).join(request.file.path.as_str());
@@ -91,17 +105,16 @@ impl TreeSitterAnalyzer {
         let table = symbols::extract(&ctx, root)?;
         let pending = references::extract(&ctx, root, &table)?;
         let lines = classify(root, &pack.comment_nodes);
-        let counts = metrics::counts_of(pack.metrics.as_ref(), root, &source, &table, &lines);
-        let fingerprints = self.fingerprinting.map_or_else(Vec::new, |settings| {
-            fingerprints::of_callables(pack, root, &table, settings)
-        });
+        let counted = metrics::counts_of(pack.metrics.as_ref(), root, &source, &table, &lines);
+        let fingerprints = self.fingerprints_of(pack, root, &table);
         let hashes = content_hash::of_symbols(pack, root, &source, &table)?;
         Ok(FileFacts {
             file: stored_file(request, file, lines_of_code(lines), root.has_error()),
             symbols: table.symbols,
             pending,
             fingerprints,
-            counts,
+            counts: counted.counts,
+            literal_sites: counted.literal_sites,
             hashes,
         })
     }

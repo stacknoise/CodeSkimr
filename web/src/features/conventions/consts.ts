@@ -38,6 +38,9 @@ export const CODE = {
   parameters: "CHK-106",
 } as const;
 
+/** Separates the lines of a list of lines. */
+export const LINE_LIST_SEPARATOR = ", ";
+
 /** Separates the file from the line in a place. */
 export const PLACE_SEPARATOR = ":";
 /** The text of the copy: its line break, the bullet of a finding and what joins its parts. */

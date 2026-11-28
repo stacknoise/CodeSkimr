@@ -1,0 +1,19 @@
+/* A symbol as a button that looks like its text; it shows the symbol in the explorer. */
+.link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.link:hover:not(:disabled) {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.link:disabled {
+    cursor: not-allowed;
+}

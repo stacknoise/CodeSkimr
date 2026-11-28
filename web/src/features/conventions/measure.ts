@@ -8,6 +8,11 @@ export function placeText(place: Pick<Place, "path" | "line">, separator: string
   return `${place.path}${separator}${place.line}`;
 }
 
+/** The distinct lines of the single literals or references behind a finding, in ascending order. */
+export function siteLines(finding: Pick<Finding, "site_lines">): number[] {
+  return [...new Set(finding.site_lines ?? [])].sort((a, b) => a - b);
+}
+
 /** What a finding measured and what its rule allows, in words. A rule that is not listed has no
  * measure (the text of its code says it all). */
 export function measureText(finding: Finding, separator: string): string {

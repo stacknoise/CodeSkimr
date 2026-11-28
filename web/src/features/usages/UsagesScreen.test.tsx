@@ -218,6 +218,13 @@ describe("UsagesScreen", () => {
     expect(screen.getByText("src/Ui.cs:40")).toBeTruthy();
   });
 
+  it("shows the place of a hit in the explorer", async () => {
+    shown();
+    const [first] = await screen.findAllByTitle(/in the explorer$/);
+    fireEvent.click(first as Element);
+    await waitFor(() => expect(pendingFocus()).not.toBeNull());
+  });
+
   it("narrows the hit list with the filter and widens a column with the keys", async () => {
     shown();
     await screen.findByText("Hits 3");

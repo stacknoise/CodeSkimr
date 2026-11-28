@@ -38,6 +38,12 @@ conventions-measure-lines = { $value } Zeilen, erlaubt sind { $max }
 conventions-measure-complexity = Komplexität { $value }, erlaubt sind { $max }
 conventions-measure-parameters = { $value } Parameter, erlaubt sind { $max }
 conventions-measure-literals = { $value } Literale
+conventions-sites = { $count ->
+    [one] 1 Zeile
+   *[other] { $count } Zeilen
+}
+conventions-site-hint = Öffnet die Datei in Zeile { $line } im Editor aus den Einstellungen.
+conventions-markdown-lines = Zeilen: { $lines }
 conventions-measure-duplicate = { $percent } % ähnlich zu { $place }
 conventions-not-checked-title = Von dieser Prüfung nicht geprüft, ein sauberes Ergebnis sagt darüber also nichts:
 conventions-unchecked-title = Dateien, die nicht analysiert werden konnten:

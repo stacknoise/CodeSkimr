@@ -6,7 +6,7 @@ use std::time::Duration;
 use codeskimr_domain::{
     ContentHash, FileId, Fingerprints, FolderPath, LanguageId, Metric, Project, QualifiedName,
     Reference, ReferenceKind, RelativePath, SnapshotId, SourceFile, Span, Symbol, SymbolCounts,
-    SymbolId, SymbolPair,
+    SymbolId, SymbolLines, SymbolPair,
 };
 
 use super::DiscoveredFile;
@@ -103,6 +103,9 @@ pub struct FileFacts {
     pub fingerprints: Vec<SymbolFingerprints>,
     /// The counts behind the metrics of the file's callables, types and module (ADR 0015).
     pub counts: Vec<SymbolCounts>,
+    /// The zero-based lines of the literals of each callable that has some (R-06); empty for a
+    /// pack that does not report literals.
+    pub literal_sites: Vec<SymbolLines>,
     /// The content hashes of the types and members of the file (ADR 0068).
     pub hashes: Vec<SymbolHash>,
 }

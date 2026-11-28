@@ -5,9 +5,16 @@ import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
 import { KindBadge } from "../explorer/KindBadge";
 import { LIST_JOIN } from "./consts";
+import type { Place } from "../usages/types";
+import { ExplorerLink } from "../explorer/ExplorerLink";
 import { liftRule } from "./keep";
 import styles from "./LeftOut.module.css";
-import type { IgnoreRule, LeftOut } from "./types";
+import type { IgnoreRule, LeftOut, Row } from "./types";
+
+/** The symbol of a row as the explorer opens it: the rows come from the newest scan. */
+function placeOf(row: Row): Place {
+  return { id: row.id, qualified_name: row.qualified_name, kind: row.kind, layer: null };
+}
 
 /** The entry of the exception list as a small list of its parts. */
 function RuleView(props: { rule: IgnoreRule }) {
@@ -34,7 +41,7 @@ function Line(props: { item: LeftOut; project: number; editable: boolean }) {
       <div class={styles.head}>
         <KindBadge kind={props.item.row.kind} />
         <span class={styles.name} title={props.item.row.qualified_name}>
-          {props.item.row.name}
+          <ExplorerLink place={placeOf(props.item.row)}>{props.item.row.name}</ExplorerLink>
         </span>
         <span class={styles.path}>{props.item.row.path}</span>
         <Pill tone={TONE.good}>{t(I18N_KEYS.STATS_LEFT_OUT_PILL)}</Pill>
