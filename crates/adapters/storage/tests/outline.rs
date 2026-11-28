@@ -5,7 +5,7 @@ mod common;
 
 use codeskimr_application::ports::CodeOutline;
 use codeskimr_domain::{MetricKind, SnapshotId, SymbolId, SymbolKind};
-use common::{metric, scanned, symbol};
+use common::{data, file, header, metric, project, scanned, symbol};
 
 const SNAPSHOT: SnapshotId = SnapshotId::new(10);
 
@@ -33,25 +33,39 @@ fn the_outline_holds_containers_and_types_but_no_members() {
     assert_eq!(names, ["Shop", "Shop.Cart", "Shop.Cart.Line", "Shop.IItem"]);
 }
 
+#[cfg(test)]
+/// Saves a second project with one full scan (snapshot 20) next to the one of `store()`.
+fn store_second_project(
+    store: &codeskimr_storage::ProjectDb,
+    folder: &str,
+    files: Vec<codeskimr_domain::SourceFile>,
+    symbols: Vec<codeskimr_domain::Symbol>,
+) {
+    use codeskimr_application::ports::SnapshotStore;
+    use codeskimr_domain::{ProjectId, ScanMode};
+    store.save_project(&project(2, folder, &[])).unwrap();
+    let mut head = header(20, ScanMode::Full);
+    head.project = ProjectId::new(2);
+    let mut scan = data(head);
+    scan.files = files;
+    scan.symbols = symbols;
+    store.persist(scan).unwrap();
+}
+
 /// The symbols of all projects share one table: those of another project are not in the tree, and
 /// the tree is read through the files of its snapshot (the plan is checked next to the store).
 #[test]
 fn the_outline_is_the_same_next_to_another_project() {
-    use codeskimr_application::ports::SnapshotStore;
-    use codeskimr_domain::{ProjectId, ScanMode};
-    use common::{data, file, header, project};
-
     let store = store();
-    store.save_project(&project(2, "/work/other", &[])).unwrap();
-    let mut head = header(20, ScanMode::Full);
-    head.project = ProjectId::new(2);
-    let mut scan = data(head);
-    scan.files = vec![file(20, 2001, "src/other.cs", "h")];
-    scan.symbols = vec![
-        symbol(2100, 2001, SymbolKind::Namespace, "Other", None),
-        symbol(2101, 2001, SymbolKind::Class, "Other.Thing", Some(2100)),
-    ];
-    store.persist(scan).unwrap();
+    store_second_project(
+        &store,
+        "/work/other",
+        vec![file(20, 2001, "src/other.cs", "h")],
+        vec![
+            symbol(2100, 2001, SymbolKind::Namespace, "Other", None),
+            symbol(2101, 2001, SymbolKind::Class, "Other.Thing", Some(2100)),
+        ],
+    );
     let nodes = store.outline(SNAPSHOT).unwrap();
     let names: Vec<_> = nodes.iter().map(|n| n.qualified_name.as_str()).collect();
     assert_eq!(names, ["Shop", "Shop.Cart", "Shop.Cart.Line", "Shop.IItem"]);
@@ -94,26 +108,24 @@ fn an_unknown_symbol_has_no_member_rows() {
 /// A module is `named_by_file` when its qualified name is the path of its file, which a package
 /// or a namespace is not (ADR 0119): the module of an ABAP file in a package is named after the
 /// package, the one of a file in the project folder keeps its path.
+/// A module is `named_by_file` when its qualified name is the path of its file, which a package
+/// or a namespace is not (ADR 0119): the module of an ABAP file in a package is named after the
+/// package, the one of a file in the project folder keeps its path.
 #[test]
 fn a_module_named_after_its_file_is_told_from_one_named_after_a_package() {
-    use codeskimr_application::ports::SnapshotStore;
-    use codeskimr_domain::{ProjectId, ScanMode};
-    use common::{data, file, header, project};
-
     let store = store();
-    store.save_project(&project(2, "/work/sap", &[])).unwrap();
-    let mut head = header(20, ScanMode::Full);
-    head.project = ProjectId::new(2);
-    let mut scan = data(head);
-    scan.files = vec![
-        file(20, 2001, "src/sub/zcl_a.clas.abap", "h1"),
-        file(20, 2002, "zroot.prog.abap", "h2"),
-    ];
-    scan.symbols = vec![
-        symbol(2100, 2001, SymbolKind::Module, "sub", None),
-        symbol(2101, 2002, SymbolKind::Module, "zroot.prog.abap", None),
-    ];
-    store.persist(scan).unwrap();
+    store_second_project(
+        &store,
+        "/work/sap",
+        vec![
+            file(20, 2001, "src/sub/zcl_a.clas.abap", "h1"),
+            file(20, 2002, "zroot.prog.abap", "h2"),
+        ],
+        vec![
+            symbol(2100, 2001, SymbolKind::Module, "sub", None),
+            symbol(2101, 2002, SymbolKind::Module, "zroot.prog.abap", None),
+        ],
+    );
     let nodes = store.outline(SnapshotId::new(20)).unwrap();
     let named = |name: &str| {
         nodes

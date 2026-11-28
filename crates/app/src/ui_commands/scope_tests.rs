@@ -179,6 +179,17 @@ const CONFIG: &str =
     "<DATA><STARTING_FOLDER>/code/</STARTING_FOLDER><FOLDER_LOGIC>FULL</FOLDER_LOGIC></DATA>";
 const CLASS: &str = "CLASS zcl_a DEFINITION PUBLIC.\nENDCLASS.\nCLASS zcl_a IMPLEMENTATION.\n  METHOD run.\n  ENDMETHOD.\nENDCLASS.\n";
 
+/// The namespace rows of the first layer in the explorer outline of `project`.
+fn first_layer_namespaces(fixture: &Fixture, project: u64) -> Vec<serde_json::Value> {
+    let outline = fixture
+        .call("explorer.outline", json!({ "project": project }))
+        .unwrap();
+    outline["layers"][0]["namespaces"]
+        .as_array()
+        .unwrap()
+        .clone()
+}
+
 /// The demo folder as an abapGit repository: `.abapgit.xml` for the starting folder `code`, a class in
 /// it and one in `code/sub`. Returns the project folder.
 fn abapgit_layout(fixture: &Fixture) -> std::path::PathBuf {
@@ -322,10 +333,7 @@ fn a_package_below_a_package_is_named_with_a_dot() {
     )
     .unwrap();
     let project = fixture.scanned();
-    let outline = fixture
-        .call("explorer.outline", json!({ "project": project }))
-        .unwrap();
-    let spaces = outline["layers"][0]["namespaces"].as_array().unwrap();
+    let spaces = first_layer_namespaces(&fixture, project);
     let deep = spaces
         .iter()
         .find(|space| space["name"] == "sub.deep")
@@ -352,10 +360,7 @@ fn abap_files_outside_an_abapgit_layout_are_reported_as_not_recognised() {
     assert_eq!(answer["abapgit"], serde_json::Value::Null);
     assert_eq!(answer["abapgit_unrecognised"], true);
     // The explorer still shows the folder of the file as its package.
-    let outline = fixture
-        .call("explorer.outline", json!({ "project": project }))
-        .unwrap();
-    let spaces = outline["layers"][0]["namespaces"].as_array().unwrap();
+    let spaces = first_layer_namespaces(&fixture, project);
     assert!(spaces.iter().any(|space| space["name"] == "lib"));
 
     fs::write(app.join(".abapgit.xml"), CONFIG).unwrap();
@@ -382,10 +387,7 @@ fn the_explorer_names_a_package_by_the_description_of_its_file() {
     )
     .unwrap();
     let project = fixture.scanned();
-    let outline = fixture
-        .call("explorer.outline", json!({ "project": project }))
-        .unwrap();
-    let spaces = outline["layers"][0]["namespaces"].as_array().unwrap();
+    let spaces = first_layer_namespaces(&fixture, project);
     let sub = spaces.iter().find(|space| space["name"] == "sub").unwrap();
     assert_eq!(sub["description"], "Order & Billing");
     let root = spaces.iter().find(|space| space["name"] == "").unwrap();
