@@ -16,6 +16,7 @@ import {
   statsOrder,
 } from "./stats";
 import type { RankingName } from "./types";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./Filters.module.css";
 
 /** A row of buttons of which one is pressed. */
@@ -97,7 +98,7 @@ function LanguageField(props: { languages: string[] }) {
         onChange={(event) => setStatsLanguage(event.currentTarget.value || null)}
       >
         <option value={LANGUAGE_ALL}>{t(I18N_KEYS.STATS_LANGUAGE_ALL)}</option>
-        <For each={props.languages}>
+        <For each={sortedOptions(props.languages, languageName)}>
           {(language) => (
             <option value={language} selected={language === statsLanguage()}>
               {languageName(language)}

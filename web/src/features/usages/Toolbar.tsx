@@ -46,6 +46,7 @@ export function Toolbar(props: { onBack: () => void }) {
       <Show when={depthChoices().length > 1}>
         <label class={styles.field}>
           {t(I18N_KEYS.USAGES_DEPTH)}
+          {/* dropdown-order: the depths are numbers in ascending order, "all" last */}
           <select
             value={walkDepth()}
             onChange={(event) => setWalkDepth(Number(event.currentTarget.value))}

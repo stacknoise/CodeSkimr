@@ -36,6 +36,7 @@ import { myName } from "./me";
 import { Shield } from "./Marks";
 import { annotationChanges, change } from "./store";
 import type { Annotation } from "./types";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./BoardScreen.module.css";
 
 /** The filter buttons above the columns; each is a switch that says whether it is on. */
@@ -73,7 +74,7 @@ function StatusPick(props: { project: number; task: Annotation }) {
         )
       }
     >
-      <For each={STATUSES}>
+      <For each={sortedOptions(STATUSES, (status) => t(STATUS_LABEL[status]))}>
         {(status) => <option value={status}>{t(STATUS_LABEL[status])}</option>}
       </For>
     </select>
