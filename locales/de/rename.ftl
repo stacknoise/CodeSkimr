@@ -68,3 +68,4 @@ rename-col-code = Code
 rename-col-kind = Art
 rename-sites-label = Codestellen
 rename-texts-label = Textfundstellen
+rename-conflict-explorer = Im Explorer zeigen
