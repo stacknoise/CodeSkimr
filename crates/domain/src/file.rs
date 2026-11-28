@@ -60,4 +60,7 @@ pub struct SourceFile {
     pub content_hash: ContentHash,
     /// Lines of code.
     pub loc: Loc,
+    /// Whether the parser read the file with syntax errors (`PRS-103`): symbols and usages after
+    /// the error may be missing.
+    pub syntax_errors: bool,
 }

@@ -58,7 +58,7 @@ pub const MAX_SNAPSHOT_ID: &str = "SELECT MAX(id) FROM snapshots";
 pub const MAX_PROJECT_ID: &str = "SELECT MAX(id) FROM projects";
 
 /// Files of the newest snapshot of a project: project id.
-pub const LATEST_FILES: &str = "SELECT snapshot_id, id, path, language, content_hash, loc \
+pub const LATEST_FILES: &str = "SELECT snapshot_id, id, path, language, content_hash, loc, syntax_errors \
     FROM files WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1)) \
     ORDER BY path";
 /// Id of the newest snapshot of a project, null without one: project id.
@@ -249,9 +249,10 @@ pub const ORIGIN_REFERENCES_DELETE: &str = "DELETE FROM symbol_references WHERE 
 pub const ORIGIN_SYMBOLS_DELETE: &str =
     "DELETE FROM symbol_rows WHERE file_id = ?1 AND origin = ?2";
 
-/// Adds a file: snapshot, id, path, language, hash, loc.
+/// Adds a file: snapshot, id, path, language, hash, loc, syntax errors.
 pub const FILE_INSERT: &str = "INSERT INTO files \
-    (snapshot_id, id, path, language, content_hash, loc) VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+    (snapshot_id, id, path, language, content_hash, loc, syntax_errors) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
 /// Adds a symbol: id, file, kind, name, qualified name, parent, visibility, static,
 /// start line and column, end line and column, signature, doc, origin, content hash.
 pub const SYMBOL_INSERT: &str = "INSERT INTO symbol_rows (id, file_id, kind, name, \
@@ -343,8 +344,8 @@ pub const SIMILAR_LABELS: &str = "SELECT s.id, s.qualified_name, s.kind, f.path,
 pub const FILE_REMOVE: &str = "DELETE FROM files WHERE snapshot_id = ?1 AND path = ?2";
 /// Copies the files of the previous snapshot that were not analysed again: previous, new.
 pub const CARRY_FILES: &str = "INSERT INTO files \
-    (snapshot_id, id, path, language, content_hash, loc) \
-    SELECT ?2, id, path, language, content_hash, loc FROM files \
+    (snapshot_id, id, path, language, content_hash, loc, syntax_errors) \
+    SELECT ?2, id, path, language, content_hash, loc, syntax_errors FROM files \
     WHERE snapshot_id = ?1 AND path NOT IN (SELECT path FROM files WHERE snapshot_id = ?2)";
 /// Number of files, symbols and references of a snapshot: snapshot, number of references of kind
 /// `test` that the snapshot holds (counted by `read_models::rebuild`). The references are the sum

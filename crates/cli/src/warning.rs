@@ -5,6 +5,7 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     CLI_SCAN_LEFT_OUT_FILE, CLI_SCAN_LEFT_OUT_FILE_KEPT, CLI_SCAN_LEFT_OUT_MORE,
     CLI_SCAN_WARNING_AMBIGUOUS_REFERENCE, CLI_SCAN_WARNING_FILES_LEFT_OUT, CLI_SCAN_WARNING_OTHER,
+    CLI_SCAN_WARNING_SYNTAX_ERRORS,
 };
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use serde::Serialize;
@@ -35,6 +36,8 @@ impl WarningLine {
         args.set(arg::COUNT, FluentValue::from(self.count));
         let key = if self.code == ErrorCode::AmbiguousReference.id() {
             CLI_SCAN_WARNING_AMBIGUOUS_REFERENCE
+        } else if self.code == ErrorCode::FileSyntaxErrors.id() {
+            CLI_SCAN_WARNING_SYNTAX_ERRORS
         } else if self.is_file_left_out() {
             args.set(arg::CODE, self.code.clone());
             CLI_SCAN_WARNING_FILES_LEFT_OUT

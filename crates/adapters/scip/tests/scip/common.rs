@@ -155,6 +155,7 @@ pub fn file(id: u64, path: &str) -> SourceFile {
         language: LanguageId::new("csharp").expect("language"),
         content_hash: ContentHash::new("hash").expect("hash"),
         loc: Loc(10),
+        syntax_errors: false,
     }
 }
 

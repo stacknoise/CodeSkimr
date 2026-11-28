@@ -28,6 +28,7 @@ mod graph_types;
 mod graph_wrap;
 mod highlight;
 mod indexers;
+mod jobs;
 mod layers;
 #[cfg(test)]
 mod layers_tests;
@@ -142,6 +143,7 @@ use graph_module_places::GraphModulePlaces;
 use graph_modules::GraphModules;
 use highlight::CodeHighlight;
 use indexers::ListIndexers;
+use jobs::JobsList;
 use layers::{LayersGet, LayersSet};
 use level2::Level2StatusCommand;
 pub(crate) use level2::{Window, confirmation_desk};
@@ -375,7 +377,7 @@ fn register_views(
         },
     )?;
     register_compare(registry, catalog, (config, locations))?;
-    add(registry, status_info(config))?;
+    register_status(registry, catalog, config)?;
     register_explorer(registry, catalog, config.metrics.clone(), locations)?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
@@ -394,6 +396,21 @@ fn register_views(
     )?;
     add(registry, effective_settings(locations, global)?)?;
     add(registry, export_command(catalog, config, locations))
+}
+
+/// Registers the command of the status bar and the one that lists the jobs of other processes.
+fn register_status(
+    registry: &mut Registry,
+    catalog: &Arc<SqliteStore>,
+    config: &Config,
+) -> Result<(), CodedError> {
+    add(registry, status_info(config))?;
+    add(
+        registry,
+        JobsList {
+            register: catalog.clone(),
+        },
+    )
 }
 
 /// Registers the commands that compare two scans: the plain comparison, the impact and the impact
@@ -644,6 +661,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<GraphModulePlaces>()?;
     expose_project_file(api)?;
     api.expose::<StatusInfo>()?;
+    api.expose::<JobsList>()?;
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<ScansList>()?;
