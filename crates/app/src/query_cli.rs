@@ -30,15 +30,13 @@ use codeskimr_mcp::{
     SearchArgs, Tools, UnusedArgs, UsagesArgs,
 };
 use codeskimr_storage::SqliteStore;
-
-use crate::ui_commands::syntax_errors_answer;
 use serde_json::Value;
 
 use crate::annotations_cli::Surroundings;
 use crate::clock::SystemClock;
 use crate::consts::NEW_VIOLATIONS;
 use crate::mcp::project_tools;
-use crate::ui_commands::hold;
+use crate::ui_commands::{hold, syntax_errors_answer};
 use crate::wiring::{build_analysis, open_store};
 use crate::{config_files, export, principal, scan_compare};
 
