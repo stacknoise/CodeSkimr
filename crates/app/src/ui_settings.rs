@@ -256,6 +256,32 @@ impl UiSettingsFile {
 mod tests {
     use super::*;
 
+    /// Every key the dialog can change has an explanation in both languages and an entry in the
+    /// table of the web UI that points to it (ADR 0118): a missing one would show nothing.
+    #[test]
+    fn every_editable_key_has_an_explanation_in_both_languages() {
+        let texts = [
+            include_str!("../../../locales/en/parameters.ftl"),
+            include_str!("../../../locales/de/parameters.ftl"),
+        ];
+        let table = include_str!("../../../web/src/features/settings/consts.ts");
+        for setting in Config::effective(&[]).unwrap() {
+            if editable(&setting.key).is_none() {
+                continue;
+            }
+            let name = setting.key.replace(['.', '_'], "-");
+            for text in texts {
+                assert!(
+                    text.contains(&format!("\nparameter-{name} = ")),
+                    "no text for {}",
+                    setting.key
+                );
+            }
+            let entry = format!("  \"{}\":", setting.key);
+            assert!(table.contains(&entry), "no table entry for {}", setting.key);
+        }
+    }
+
     /// The protective limits the UI lifts for the owner (ADR 0118): a new one in an editable table
     /// must be a deliberate decision, so this list has to change with it.
     #[test]
