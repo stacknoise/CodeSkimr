@@ -43,7 +43,8 @@ mod vocabulary;
 
 pub use access::{Permission, PermissionSet, Principal};
 pub use alert::{
-    Alert, AlertChange, AlertId, AlertKind, AlertSighting, AlertState, AlertTrigger, SymbolBaseline,
+    AcceptedLoss, Alert, AlertChange, AlertId, AlertKind, AlertSighting, AlertState, AlertTrigger,
+    SymbolBaseline,
 };
 pub use annotation::{
     Annotation, AnnotationContent, AnnotationId, AnnotationKind, AnnotationLimits,

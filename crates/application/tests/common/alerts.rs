@@ -13,9 +13,9 @@ use codeskimr_application::ports::{
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    Alert, AlertId, AlertState, Annotation, AnnotationContent, AnnotationId, AnnotationKind,
-    AnnotationTarget, Author, ContentHash, Loc, ProjectId, QualifiedName, SnapshotId,
-    SymbolBaseline, SymbolKind, SymbolName, Timestamp,
+    AcceptedLoss, Alert, AlertId, AlertKind, AlertState, Annotation, AnnotationContent,
+    AnnotationId, AnnotationKind, AnnotationTarget, Author, ContentHash, Loc, ProjectId,
+    QualifiedName, SnapshotId, SymbolBaseline, SymbolKind, SymbolName, Timestamp,
 };
 
 pub const PROJECT: ProjectId = ProjectId::new(7);
@@ -217,6 +217,23 @@ impl AnnotationStore for MemoryAnnotations {
             held.baselines.push((annotation, baseline.clone()));
         }
         Ok(done)
+    }
+
+    fn accepted_losses(&self, _: ProjectId) -> Result<Vec<AcceptedLoss>, CodedError> {
+        self.enter("accepted_losses")?;
+        Ok(self
+            .held()
+            .alerts
+            .iter()
+            .filter(|alert| {
+                alert.state == AlertState::Dismissed && alert.sighting.kind != AlertKind::Changed
+            })
+            .map(|alert| AcceptedLoss {
+                annotation: alert.annotation,
+                kind: alert.sighting.kind,
+                closest: alert.sighting.closest.clone(),
+            })
+            .collect())
     }
 
     fn purge_dismissed(&self, _: &AlertPurge) -> Result<u64, CodedError> {
