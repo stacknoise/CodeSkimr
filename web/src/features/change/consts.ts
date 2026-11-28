@@ -10,6 +10,7 @@ export const COMMAND = {
   markdown: "scans.impact_markdown",
   metrics: "scans.metrics",
   metricsMarkdown: "scans.metrics_markdown",
+  locate: "explorer.locate",
 } as const;
 
 /** The two views of the screen (ADR 0097). */
@@ -94,6 +95,7 @@ export const SCAN_ARROW = "→";
 /** The ids of the columns of the table of the impact (the sort and the widths go by them). */
 export const SYMBOL_COLUMN = {
   symbol: "symbol",
+  owner: "owner",
   change: "change",
   visibility: "visibility",
   usages: "usages",
@@ -105,6 +107,7 @@ export const SYMBOL_COLUMN = {
 export const SYMBOL_TABLE_KEY = "change-symbols";
 export const SYMBOL_COLUMNS = [
   { id: SYMBOL_COLUMN.symbol, label: I18N_KEYS.CHANGE_VIEW_COL_SYMBOL, number: false },
+  { id: SYMBOL_COLUMN.owner, label: I18N_KEYS.CHANGE_VIEW_COL_OWNER, number: false },
   { id: SYMBOL_COLUMN.change, label: I18N_KEYS.CHANGE_VIEW_COL_CHANGE, number: false },
   { id: SYMBOL_COLUMN.visibility, label: I18N_KEYS.CHANGE_VIEW_COL_VISIBILITY, number: false },
   { id: SYMBOL_COLUMN.usages, label: I18N_KEYS.CHANGE_VIEW_COL_USAGES, number: true },
@@ -128,6 +131,8 @@ export const BASE_FIELD_ID = "change-base";
 export const TARGET_FIELD_ID = "change-target";
 
 /** The word for what a change did to a critical symbol, by the word the answer uses. */
+/** What happened to a critical symbol, by the word of the answer. */
+export const OUTCOME = { removed: "removed" } as const;
 export const OUTCOME_TEXT: Record<string, MessageKey> = {
   removed: I18N_KEYS.CHANGE_VIEW_OUTCOME_REMOVED,
   moved: I18N_KEYS.CHANGE_VIEW_OUTCOME_MOVED,
@@ -164,10 +169,16 @@ export const SIGNATURE_GAP = " ";
 /** The columns of the list of the comparison by id, with their head texts, and the key the widths
  * are kept under. */
 export const COMPARE_TABLE_KEY = "change-compare";
-export const COMPARE_COLUMN = { change: "change", symbol: "symbol", file: "file" } as const;
+export const COMPARE_COLUMN = {
+  change: "change",
+  symbol: "symbol",
+  owner: "owner",
+  file: "file",
+} as const;
 export const COMPARE_COLUMNS = [
   { id: COMPARE_COLUMN.change, label: I18N_KEYS.CHANGE_VIEW_COL_CHANGE, number: false },
   { id: COMPARE_COLUMN.symbol, label: I18N_KEYS.CHANGE_VIEW_COL_SYMBOL, number: false },
+  { id: COMPARE_COLUMN.owner, label: I18N_KEYS.CHANGE_VIEW_COL_OWNER, number: false },
   { id: COMPARE_COLUMN.file, label: I18N_KEYS.CHANGE_VIEW_COL_FILE, number: false },
 ] as const;
 
@@ -231,6 +242,7 @@ export const METRICS_TABLE_KEY = "change-metrics-";
 /** The columns of the two lists of the view "Metrics", by id. */
 export const METRICS_COLUMN = {
   object: "object",
+  owner: "owner",
   file: "file",
   metric: "metric",
   values: "values",
@@ -238,6 +250,7 @@ export const METRICS_COLUMN = {
 } as const;
 export const METRICS_COLUMNS = [
   { id: METRICS_COLUMN.object, label: I18N_KEYS.CHANGE_METRICS_COL_OBJECT, number: false },
+  { id: METRICS_COLUMN.owner, label: I18N_KEYS.CHANGE_VIEW_COL_OWNER, number: false },
   { id: METRICS_COLUMN.file, label: I18N_KEYS.CHANGE_VIEW_COL_FILE, number: false },
   { id: METRICS_COLUMN.metric, label: I18N_KEYS.CHANGE_METRICS_FILTER_LABEL, number: false },
   { id: METRICS_COLUMN.values, label: I18N_KEYS.CHANGE_METRICS_COL_VALUES, number: true },
@@ -251,3 +264,12 @@ export const OBJECT_KEY_JOIN = "\u0000";
 export const UNKNOWN_FIGURE = "–";
 /** The tag of an object whose level the screen does not know. */
 export const NO_TAG = "";
+
+/** The width of the table of the view "Impact" next to the panel of the usages, and of the list
+ * "Worse" next to the list "Better" in the view "Metrics", which the user can change. */
+export const IMPACT_PANE_KEY = "change.impact";
+export const IMPACT_PANE_BOUNDS = { initial: 700, min: 360, max: 1400 } as const;
+export const METRICS_PANE_KEY = "change.metrics";
+export const METRICS_PANE_BOUNDS = { initial: 520, min: 320, max: 1400 } as const;
+/** The custom property that carries a pane width into the style sheet of the view. */
+export const PANE_WIDTH_VAR = "--pane-width";

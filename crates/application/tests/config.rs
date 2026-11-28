@@ -52,7 +52,15 @@ fn defaults_match_the_blueprint() {
     assert!((config.metrics.instability_medium_max - 0.8).abs() < f64::EPSILON);
     assert_eq!(config.budgets.cold_start_ms, 300);
     assert_eq!(config.budgets.full_scan_100k_loc_ms, 1000);
-    for folder in ["bin", "obj", ".git", "node_modules", "target", "dist"] {
+    for folder in [
+        "bin",
+        "obj",
+        ".git",
+        ".claude",
+        "node_modules",
+        "target",
+        "dist",
+    ] {
         assert!(config.scan.excluded_folders.iter().any(|f| f == folder));
     }
     assert_eq!(config.scan.parse_timeout_ms, 5000);

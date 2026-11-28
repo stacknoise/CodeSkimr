@@ -1,0 +1,81 @@
+import { createSignal, For } from "solid-js";
+import { errorText, t } from "../../shared/i18n/i18n";
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
+import { I18N_KEYS } from "../../shared/i18n/keys";
+import { RULE_ALL } from "./consts";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { rulesOf, type FindingFilter } from "./order";
+import type { Finding } from "./types";
+import styles from "./FindingsFilter.module.css";
+
+const NO_FILTER: FindingFilter = { text: "", rule: RULE_ALL };
+const [filter, setFilter] = createSignal<FindingFilter>(NO_FILTER);
+
+/** What the filter over the findings asks for now. It is kept while the user visits other screens. */
+export const findingFilter = filter;
+
+/** Whether the filter lets anything out. */
+const isFiltering = () => filter().text !== "" || filter().rule !== RULE_ALL;
+
+/** The text of a rule in the choice: its code and what it says. */
+function ruleText(code: string): string {
+  return `${code} · ${errorText(code as ErrorCode)}`;
+}
+
+/** The choice of a rule: only the rules that the findings hold, alphabetical. */
+function RuleChoice(props: { findings: readonly Finding[] }) {
+  return (
+    <select
+      class={styles.select}
+      aria-label={t(I18N_KEYS.CONVENTIONS_FILTER_RULE_LABEL)}
+      value={filter().rule}
+      onChange={(event) => setFilter({ ...filter(), rule: event.currentTarget.value })}
+    >
+      <option value={RULE_ALL}>{t(I18N_KEYS.CONVENTIONS_FILTER_RULE_ALL)}</option>
+      <For each={sortedOptions(rulesOf(props.findings), ruleText)}>
+        {(code) => (
+          <option value={code} selected={filter().rule === code}>
+            {ruleText(code)}
+          </option>
+        )}
+      </For>
+    </select>
+  );
+}
+
+/** The filter row over the table of findings: a search in function and path, a choice of rule
+ * (alphabetical) and the button that clears both. */
+export function FindingsFilter(props: { findings: readonly Finding[]; shown: number }) {
+  return (
+    <div class={styles.bar} role="search" aria-label={t(I18N_KEYS.CONVENTIONS_FILTER_LABEL)}>
+      <input
+        class={styles.search}
+        type="search"
+        placeholder={t(I18N_KEYS.CONVENTIONS_FILTER_SEARCH)}
+        aria-label={t(I18N_KEYS.CONVENTIONS_FILTER_SEARCH)}
+        value={filter().text}
+        onInput={(event) => setFilter({ ...filter(), text: event.currentTarget.value })}
+      />
+      <RuleChoice findings={props.findings} />
+      <button
+        type="button"
+        class={styles.reset}
+        disabled={!isFiltering()}
+        title={t(
+          isFiltering()
+            ? I18N_KEYS.CONVENTIONS_FILTER_RESET
+            : I18N_KEYS.CONVENTIONS_FILTER_RESET_OFF,
+        )}
+        onClick={() => setFilter(NO_FILTER)}
+      >
+        {t(I18N_KEYS.CONVENTIONS_FILTER_RESET)}
+      </button>
+      <span class={styles.count}>
+        {t(I18N_KEYS.CONVENTIONS_FILTER_COUNT, {
+          shown: props.shown,
+          listed: props.findings.length,
+        })}
+      </span>
+    </div>
+  );
+}

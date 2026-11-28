@@ -12,8 +12,8 @@ use axum::extract::ws::{CloseFrame, Message, WebSocket, WebSocketUpgrade, close_
 use axum::response::{IntoResponse, Response};
 use codeskimr_application::access;
 use codeskimr_application::events::{
-    AlertsChanged, Event, EventBus, FilesChanged, Level2Finished, Level2Progressed, ScanProgressed,
-    ScanStopped, SnapshotCreated, StopReason, Subscription,
+    AlertsChanged, Event, EventBus, FilesChanged, JobChanged, Level2Finished, Level2Progressed,
+    ScanProgressed, ScanStopped, SnapshotCreated, StopReason, Subscription,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_codes::ErrorCode;
@@ -24,8 +24,8 @@ use tokio::sync::{OwnedSemaphorePermit, watch};
 use tokio::time::{Instant, timeout};
 
 use crate::consts::{
-    EVENT_BUFFER, EVENT_POLL, EVENT_THREAD_NAME, MAX_SOCKET_MESSAGE_BYTES, REASON_CANCELLED,
-    REASON_FAILED, SOCKET_CLOSE_REASON, SOCKET_IDLE_LIMIT, SOCKET_PING_INTERVAL,
+    EVENT_BUFFER, EVENT_POLL, EVENT_THREAD_NAME, JOB_KIND_SCAN, MAX_SOCKET_MESSAGE_BYTES,
+    REASON_CANCELLED, REASON_FAILED, SOCKET_CLOSE_REASON, SOCKET_IDLE_LIMIT, SOCKET_PING_INTERVAL,
     SOCKET_SEND_TIMEOUT, SOCKET_SLOW_BUDGET, SOCKET_SLOW_SEND,
 };
 use crate::error::Failure;
@@ -110,6 +110,26 @@ pub enum WireEvent {
         /// `level2_running` or `level2_importing`.
         stage: &'static str,
     },
+    /// A scan of another process started, ended or was lost (ADR 0120). Ids and labels only; the
+    /// progress of such a scan is an ordinary `scan_progressed`.
+    JobChanged {
+        /// The row of the job register.
+        job: u64,
+        /// What the job does: `scan`.
+        kind: &'static str,
+        /// The project that is scanned.
+        project: u64,
+        /// The channel that started the scan: `terminal`, `watch` or `mcp`.
+        origin: &'static str,
+        /// `running`, `finished`, `failed`, `cancelled` or `lost`.
+        status: &'static str,
+        /// The code of the failure, if it failed.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        code: Option<&'static str>,
+        /// The snapshot a finished scan wrote or confirmed.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        snapshot: Option<u64>,
+    },
     /// A level 2 run ended, in any way (ADR 0072).
     Level2Finished {
         /// Project whose run it was.
@@ -164,6 +184,19 @@ impl WireEvent {
             },
             Event::Level2Progressed(progress) => Self::level2_progressed(progress),
             Event::Level2Finished(done) => Self::level2_finished(done),
+            Event::JobChanged(changed) => Self::job_changed(changed),
+        }
+    }
+
+    fn job_changed(changed: &JobChanged) -> Self {
+        Self::JobChanged {
+            job: changed.job.get(),
+            kind: JOB_KIND_SCAN,
+            project: changed.project.get(),
+            origin: changed.origin.label(),
+            status: changed.status.label(),
+            code: changed.code.map(ErrorCode::id),
+            snapshot: changed.snapshot.map(codeskimr_domain::SnapshotId::get),
         }
     }
 

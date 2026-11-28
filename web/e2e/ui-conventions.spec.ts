@@ -35,7 +35,14 @@ for (const theme of THEMES) {
     await page.getByRole("button", { name: "Check now" }).click();
     await expect(page.getByText("CHK-104", { exact: true })).toBeVisible();
     await expect(page.getByText(/lines, at most 40/)).toBeVisible();
-    await expect(page.getByRole("cell", { name: "Shop.Long.Sum" }).first()).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Long.Sum" }).first()).toBeVisible();
+    const box = page.getByRole("table", { name: /./ }).locator("xpath=..");
+    expect(await box.evaluate((el) => el.clientWidth >= el.getBoundingClientRect().width - 2)).toBe(
+      true,
+    );
+    await page.getByRole("link", { name: "Explorer", exact: true }).click();
+    await page.getByRole("link", { name: "Conventions", exact: true }).click();
+    await expect(page.getByText("CHK-104", { exact: true })).toBeVisible();
     await shot(page, SHOTS, `ui-conventions-${theme}`, info);
   });
 }

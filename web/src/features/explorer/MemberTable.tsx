@@ -1,3 +1,4 @@
+// explorer-jump: the explorer itself
 import { For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";

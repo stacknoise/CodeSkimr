@@ -1,3 +1,4 @@
+// explorer-jump: the quick search opens every hit in the explorer
 import { createEffect, For, Show } from "solid-js";
 import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";

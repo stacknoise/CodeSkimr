@@ -1,0 +1,62 @@
+/* A symbol in a list: its name on top, the name of its owner small and grey under it. */
+.wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-width: 0;
+    max-width: 100%;
+    vertical-align: bottom;
+}
+
+.lead {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: 500 13px var(--font-mono);
+    cursor: pointer;
+}
+
+.link:hover:not(:disabled) {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.link:disabled {
+    cursor: not-allowed;
+}
+
+.gone {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+/* The cell of the path (the owner of a symbol): small and grey, cut at the width of its column. */
+.ownerCell {
+    min-width: 110px;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+    font: 12px var(--font-mono);
+}

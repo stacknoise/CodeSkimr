@@ -1,3 +1,4 @@
+// explorer-jump: the quick search opens every hit in the explorer
 import { createMemo, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";

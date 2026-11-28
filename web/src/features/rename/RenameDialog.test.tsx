@@ -48,6 +48,35 @@ describe("RenameDialog", () => {
     expect(screen.getByText(/does not say whether the code compiles/)).toBeTruthy();
   });
 
+  it("colours the code line of a place with the syntax of its file", async () => {
+    serve({
+      "rename.preview": () => answer(PREVIEW),
+      "code.highlight": () =>
+        answer({
+          pieces: [{ tokens: [{ line: 0, start: 0, end: 5, class: "keyword" }] }],
+        }),
+    });
+    const { container } = renderDialog();
+    await check("SubmitOrder");
+    await screen.findByText("Api/Orders.cs");
+    await waitFor(() => expect(container.ownerDocument.querySelector("td code span")).toBeTruthy());
+  });
+
+  it("sorts a list by the head that is pressed", async () => {
+    serve({ "rename.preview": () => answer(PREVIEW) });
+    renderDialog();
+    await check("SubmitOrder");
+    await screen.findByText("Api/Orders.cs");
+    const files = () =>
+      Array.from(document.querySelectorAll("table[aria-label='Code places'] td:first-child")).map(
+        (cell) => cell.textContent,
+      );
+    expect(files()).toEqual(["Orders/IOrders.cs", "Api/Orders.cs"]);
+    const head = document.querySelector("table[aria-label='Code places'] th button");
+    fireEvent.click(head as Element);
+    expect(files()).toEqual(["Api/Orders.cs", "Orders/IOrders.cs"]);
+  });
+
   it("names a conflicting symbol with its signature", async () => {
     const conflict = {
       id: 9,

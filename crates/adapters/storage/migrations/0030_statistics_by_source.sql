@@ -1,4 +1,4 @@
--- Schema version 29: the statistics count a usage by where it comes from (issue #639).
+-- Schema version 30: the statistics count a usage by where it comes from (issue #639).
 --
 -- A usage that comes from test code (a symbol that `mark_tests` knows as test code, also a
 -- `#[cfg(test)] mod tests` inside a production file) is kept apart from the usages of production

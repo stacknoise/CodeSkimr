@@ -1,0 +1,278 @@
+//! The job of a scan of this process in the register (ADR 0120): a row that says what the scan
+//! does, so that the UI of another process can show it.
+//!
+//! The register never fails or slows a scan: a row that cannot be written is logged and the scan
+//! goes on without it.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::RecvTimeoutError;
+use std::sync::{Arc, OnceLock};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+use codeskimr_application::error::CodedError;
+use codeskimr_application::events::EventBus;
+use codeskimr_application::jobs::{end_of, progress_of};
+use codeskimr_application::ports::{
+    JobLimits, JobProgress, JobRegister, JobStart, ProjectScanner, Rescanned,
+};
+use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_domain::{JobId, Principal, ProjectId, ScanMode, ScanOrigin, SnapshotId};
+
+use crate::consts::{
+    JOB_HEARTBEAT, JOB_MIRROR_THREAD_NAME, JOB_OWNER_SEPARATOR, JOB_WRITE_INTERVAL,
+    LOG_JOB_REGISTER_FAILED,
+};
+
+static OWNER: OnceLock<String> = OnceLock::new();
+
+/// The token that tells the rows of this process from those of others: drawn once, from the time
+/// and the process, never a secret.
+pub fn process_owner() -> &'static str {
+    OWNER.get_or_init(|| {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |elapsed| elapsed.as_nanos());
+        format!("{nanos:x}{JOB_OWNER_SEPARATOR}{:x}", std::process::id())
+    })
+}
+
+/// The wall clock in milliseconds since the Unix epoch.
+pub fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX)
+        })
+}
+
+/// A running row and the thread that keeps it alive. Dropping it without [`JobMirror::end`] stops
+/// the beat: the row then goes stale and is read as lost, which is what a scan that died is.
+pub struct JobMirror {
+    register: Arc<dyn JobRegister>,
+    id: JobId,
+    stop: Arc<AtomicBool>,
+}
+
+impl JobMirror {
+    /// Writes the row of a scan that starts now and follows the progress that `events` carries
+    /// for it. `None` if the row cannot be written.
+    pub fn begin(
+        register: &Arc<dyn JobRegister>,
+        events: &EventBus,
+        (project, origin, mode): (ProjectId, ScanOrigin, ScanMode),
+    ) -> Option<Self> {
+        let start = JobStart {
+            project,
+            origin,
+            mode,
+            owner: process_owner().to_owned(),
+        };
+        let id = match register.begin(&start, now_ms(), &JobLimits::STANDARD) {
+            Ok(id) => id,
+            Err(error) => {
+                log_failure(&error);
+                return None;
+            }
+        };
+        let stop = Arc::new(AtomicBool::new(false));
+        let beat = Beat {
+            register: Arc::clone(register),
+            id,
+            project,
+            events: events.subscribe(),
+            stop: Arc::clone(&stop),
+        };
+        let spawned = std::thread::Builder::new()
+            .name(JOB_MIRROR_THREAD_NAME.to_owned())
+            .spawn(move || beat.run());
+        if spawned.is_err() {
+            tracing::warn!(thread = JOB_MIRROR_THREAD_NAME, started = false);
+        }
+        Some(Self {
+            register: Arc::clone(register),
+            id,
+            stop,
+        })
+    }
+
+    /// Closes the row with the outcome of the scan: the snapshot it wrote, or the code it failed
+    /// with (`PRJ-303` is a cancellation).
+    pub fn end(self, outcome: Result<SnapshotId, ErrorCode>) {
+        self.stop.store(true, Ordering::Release);
+        if let Err(error) = self.register.end(self.id, &end_of(outcome), now_ms()) {
+            log_failure(&error);
+        }
+    }
+}
+
+impl Drop for JobMirror {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Release);
+    }
+}
+
+/// A scanner that writes every rescan it runs into the job register as a scan of the channel MCP,
+/// for the process of `codeskimr mcp`: the UI of another process then shows what an agent scans.
+pub struct RegisteredScans {
+    inner: Arc<dyn ProjectScanner>,
+    register: Arc<dyn JobRegister>,
+    events: EventBus,
+}
+
+impl RegisteredScans {
+    /// Wraps `inner`, whose scans publish on `events`.
+    pub fn new(
+        inner: Arc<dyn ProjectScanner>,
+        register: Arc<dyn JobRegister>,
+        events: EventBus,
+    ) -> Self {
+        Self {
+            inner,
+            register,
+            events,
+        }
+    }
+}
+
+impl ProjectScanner for RegisteredScans {
+    fn rescan_paths(
+        &self,
+        principal: &Principal,
+        project: ProjectId,
+        paths: &[String],
+    ) -> Result<Rescanned, CodedError> {
+        let mirror = JobMirror::begin(
+            &self.register,
+            &self.events,
+            (project, ScanOrigin::Mcp, ScanMode::Incremental),
+        );
+        let rescanned = self.inner.rescan_paths(principal, project, paths);
+        if let Some(mirror) = mirror {
+            mirror.end(match &rescanned {
+                Ok(done) => Ok(done.snapshot.id),
+                Err(error) => Err(error.code()),
+            });
+        }
+        rescanned
+    }
+}
+
+/// What the thread of a row needs.
+struct Beat {
+    register: Arc<dyn JobRegister>,
+    id: JobId,
+    project: ProjectId,
+    events: codeskimr_application::events::Subscription,
+    stop: Arc<AtomicBool>,
+}
+
+impl Beat {
+    /// Writes the newest progress every `JOB_WRITE_INTERVAL` while there is one, and a heartbeat
+    /// every `JOB_HEARTBEAT` otherwise, until the scan ends or the bus is gone.
+    fn run(self) {
+        let mut latest = JobProgress::default();
+        let mut dirty = false;
+        let mut written = Instant::now();
+        while !self.stop.load(Ordering::Acquire) {
+            match self.events.recv_timeout(JOB_WRITE_INTERVAL) {
+                Ok(event) => {
+                    if let Some(progress) = progress_of(&event, self.project) {
+                        latest = progress;
+                        dirty = true;
+                    }
+                }
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => break,
+            }
+            let waited = written.elapsed();
+            if (dirty && waited >= JOB_WRITE_INTERVAL) || waited >= JOB_HEARTBEAT {
+                self.write(&latest);
+                dirty = false;
+                written = Instant::now();
+            }
+        }
+    }
+
+    fn write(&self, progress: &JobProgress) {
+        if let Err(error) = self.register.beat(self.id, progress, now_ms()) {
+            log_failure(&error);
+        }
+    }
+}
+
+fn log_failure(error: &CodedError) {
+    tracing::warn!(event = LOG_JOB_REGISTER_FAILED, code = error.code().id());
+}
+
+#[cfg(test)]
+mod tests {
+    use std::num::NonZeroU32;
+    use std::time::Duration;
+
+    use codeskimr_application::events::{Event, ScanProgressed};
+    use codeskimr_application::stage::StageKind;
+    use codeskimr_domain::{JobStatus, ProjectId};
+    use codeskimr_storage::SqliteStore;
+
+    use super::*;
+
+    fn register() -> Arc<SqliteStore> {
+        Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap())
+    }
+
+    fn rows(store: &SqliteStore) -> Vec<codeskimr_application::ports::JobRow> {
+        store.list(now_ms(), &JobLimits::STANDARD).unwrap()
+    }
+
+    #[test]
+    fn a_scan_is_a_running_row_with_its_progress_and_then_a_closed_one() {
+        let store = register();
+        let bus = EventBus::new();
+        let as_register: Arc<dyn JobRegister> = store.clone();
+        let mirror = JobMirror::begin(
+            &as_register,
+            &bus,
+            (ProjectId::new(4), ScanOrigin::Terminal, ScanMode::Full),
+        )
+        .unwrap();
+        bus.publish(&Event::ScanProgressed(ScanProgressed {
+            project: ProjectId::new(4),
+            stage: StageKind::Analyze,
+            done: 3,
+            total: 9,
+            elapsed_ms: 11,
+            step: None,
+        }));
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while rows(&store)[0].progress.done != 3 && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let row = &rows(&store)[0];
+        assert_eq!(row.status, JobStatus::Running);
+        assert_eq!(row.progress.done, 3);
+        assert_eq!(row.owner, process_owner());
+        mirror.end(Ok(SnapshotId::new(8)));
+        let row = &rows(&store)[0];
+        assert_eq!(row.status, JobStatus::Finished);
+        assert_eq!(row.snapshot, Some(SnapshotId::new(8)));
+    }
+
+    #[test]
+    fn a_cancelled_scan_is_closed_as_cancelled() {
+        let store = register();
+        let as_register: Arc<dyn JobRegister> = store.clone();
+        let mirror = JobMirror::begin(
+            &as_register,
+            &EventBus::new(),
+            (ProjectId::new(4), ScanOrigin::Mcp, ScanMode::Incremental),
+        )
+        .unwrap();
+        mirror.end(Err(ErrorCode::ScanCancelled));
+        assert_eq!(rows(&store)[0].status, JobStatus::Cancelled);
+    }
+
+    #[test]
+    fn the_owner_of_a_process_is_the_same_every_time() {
+        assert_eq!(process_owner(), process_owner());
+    }
+}
