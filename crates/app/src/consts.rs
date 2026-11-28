@@ -672,3 +672,23 @@ pub const LOG_LEVELS: [tracing_subscriber::filter::LevelFilter; 5] = [
 pub const ABAPGIT_CONFIG_MAX_BYTES: u64 = 65_536;
 /// Most `package.devc.xml` files the explorer reads for the descriptions of the packages.
 pub const ABAPGIT_PACKAGE_FILES_MAX: usize = 5_000;
+
+/// Name of the thread that writes the job of a scan of this process into the register (ADR 0120).
+pub const JOB_MIRROR_THREAD_NAME: &str = "job-mirror";
+/// Name of the thread that reads the jobs of other processes from the register (ADR 0120).
+pub const JOB_WATCH_THREAD_NAME: &str = "job-watch";
+/// How often at most the progress of a running scan is written into the register.
+pub const JOB_WRITE_INTERVAL: Duration = Duration::from_millis(500);
+/// How often a running scan reports that it is alive, even without progress.
+pub const JOB_HEARTBEAT: Duration = Duration::from_secs(2);
+/// How often the server reads the register while a scan of another process runs.
+pub const JOB_POLL: Duration = Duration::from_secs(2);
+/// How many times longer the server waits between two reads while no scan of another process
+/// runs (ADR 0120, addendum): a console scan then shows up after at most this many polls.
+pub const JOB_POLL_IDLE_FACTOR: u32 = 5;
+/// How the debug output names the job register that `RunningScans` reads on demand.
+pub const REGISTER_HANDLE_NAME: &str = "RegisterHandle";
+/// Separator between the time and the process in the owner token of a process.
+pub const JOB_OWNER_SEPARATOR: char = '-';
+/// Log event: the register could not be written; the scan goes on without a row.
+pub const LOG_JOB_REGISTER_FAILED: &str = "job_register_failed";

@@ -376,3 +376,11 @@ pub const DIRECTION_GREW: &str = "grew";
 pub const CROSSING_INTO_POOR: &str = "into_poor";
 /// A value that was rated poor and is not any more.
 pub const CROSSING_OUT_OF_POOR: &str = "out_of_poor";
+
+/// A running row of the job register that was not updated for this long is lost, in milliseconds
+/// (ADR 0120).
+pub const JOB_STALE_MS: i64 = 10_000;
+/// A closed row of the job register is forgotten after this long: 24 hours, in milliseconds.
+pub const JOB_KEEP_MS: i64 = 86_400_000;
+/// At most this many closed rows stay in the job register.
+pub const JOB_KEEP_COUNT: u32 = 50;

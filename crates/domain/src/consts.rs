@@ -456,3 +456,14 @@ pub const PART_DIGITS: usize = 2;
 /// What a move may fall short of its threshold by and still count: differences of decimal values
 /// such as `0.6 - 0.5` come out a hair under `0.1` (ADR 0114, "at least").
 pub const MOVE_TOLERANCE: f64 = 1e-9;
+
+/// Label of `JobStatus::Running`.
+pub const JOB_RUNNING: &str = "running";
+/// Label of `JobStatus::Finished`.
+pub const JOB_FINISHED: &str = "finished";
+/// Label of `JobStatus::Failed`.
+pub const JOB_FAILED: &str = "failed";
+/// Label of `JobStatus::Cancelled`.
+pub const JOB_CANCELLED: &str = "cancelled";
+/// Label of `JobStatus::Lost`.
+pub const JOB_LOST: &str = "lost";

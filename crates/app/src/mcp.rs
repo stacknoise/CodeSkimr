@@ -8,7 +8,7 @@ use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::level2::LimitSource;
-use codeskimr_application::ports::{CodeIndex, IndexRunner, ProjectScanner};
+use codeskimr_application::ports::{CodeIndex, IndexRunner, JobRegister, ProjectScanner};
 use codeskimr_cli::{GlobalOptions, McpArgs};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::ProjectId;
@@ -19,6 +19,7 @@ use codeskimr_storage::SqliteStore;
 
 use crate::clock::SystemClock;
 use crate::config_files;
+use crate::job_mirror::RegisteredScans;
 use crate::locations::Locations;
 use crate::principal;
 use crate::rules_check::StoredRules;
@@ -92,7 +93,11 @@ pub(crate) fn project_tools(
         running: RunningScans::default(),
         limits: None,
     };
-    let ports = build_ports(store, config, wiring, (EventBus::new(), &os_secrets()))?;
+    let events = EventBus::new();
+    let register: Arc<dyn JobRegister> = store.clone();
+    let mut ports = build_ports(store, config, wiring, (events.clone(), &os_secrets()))?;
+    // The scans of this process are visible in the UI of another one (ADR 0120).
+    ports.scanner = Arc::new(RegisteredScans::new(ports.scanner, register, events));
     Ok(Tools::new(
         ports,
         (config.mcp.clone(), config.graph.risk_limits()),

@@ -9,6 +9,7 @@ import {
   SYMBOL_COLUMN,
   VISIBILITY_TEXT,
 } from "./consts";
+import { nameSortValue, splitName } from "./names";
 import type { MetricRow } from "./metrics";
 import { openCount, pillsOf, type CompareRow } from "./rows";
 import type { ImpactRow } from "./types";
@@ -50,7 +51,8 @@ function pillText(pills: ReturnType<typeof pillsOf>): string | null {
 /** What a column of the table of the impact holds for a row, as it is shown. */
 export function impactValue(row: ImpactRow, column: string): string | number | null {
   const values: Record<string, () => string | number | null> = {
-    [SYMBOL_COLUMN.symbol]: () => row.symbol.qualified_name,
+    [SYMBOL_COLUMN.symbol]: () => nameSortValue(row.symbol.qualified_name),
+    [SYMBOL_COLUMN.owner]: () => splitName(row.symbol.qualified_name).owner,
     [SYMBOL_COLUMN.change]: () => pillText(pillsOf(row)),
     [SYMBOL_COLUMN.visibility]: () => {
       const key = VISIBILITY_TEXT[row.symbol.visibility ?? ""];
@@ -66,7 +68,8 @@ export function impactValue(row: ImpactRow, column: string): string | number | n
 export function compareValue(row: CompareRow, column: string): string | number | null {
   const values: Record<string, string | null> = {
     [COMPARE_COLUMN.change]: pillText(row.pills),
-    [COMPARE_COLUMN.symbol]: row.name,
+    [COMPARE_COLUMN.symbol]: nameSortValue(row.name),
+    [COMPARE_COLUMN.owner]: splitName(row.name).owner,
     [COMPARE_COLUMN.file]: row.where,
   };
   return values[column] ?? null;
@@ -85,7 +88,8 @@ export const METRICS_ORDER = {
 /** What a column of a list of the view "Metrics" holds for a row, as it is shown. */
 export function metricsValue(row: MetricRow, column: string): string | number | null {
   const values: Record<string, () => string | number | null> = {
-    [METRICS_COLUMN.object]: () => row.item.name,
+    [METRICS_COLUMN.object]: () => nameSortValue(row.item.name),
+    [METRICS_COLUMN.owner]: () => splitName(row.item.name).owner,
     [METRICS_COLUMN.file]: () => row.item.path,
     [METRICS_COLUMN.metric]: () => {
       const key = METRIC_TEXT[row.move.metric];

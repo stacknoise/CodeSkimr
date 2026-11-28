@@ -1,13 +1,14 @@
-import { For, Show } from "solid-js";
+import { For, Show, type JSX } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
-import { OUTCOME_TEXT } from "./consts";
-import type { ChangeAnswer, LayerEdgeOut } from "./types";
+import { ChangeName } from "./ChangeName";
+import { OUTCOME, OUTCOME_TEXT } from "./consts";
+import type { ChangeAnswer, CriticalOut, LayerEdgeOut } from "./types";
 import parts from "./Parts.module.css";
 
 /** A boxed note under the table: a bold title and the lines that belong to it. */
-function Note(props: { title: string; info?: boolean; lines: readonly string[] }) {
+function Note(props: { title: string; info?: boolean; lines: readonly JSX.Element[] }) {
   return (
     <div class={cx(parts.note, props.info && parts.noteInfo)}>
       <b>{props.title}</b>
@@ -22,6 +23,23 @@ function Note(props: { title: string; info?: boolean; lines: readonly string[] }
 function edgeLines(edges: readonly LayerEdgeOut[]): string[] {
   return edges.map((edge) =>
     t(I18N_KEYS.CHANGE_VIEW_EDGE, { from: edge.from, to: edge.to, count: edge.count }),
+  );
+}
+
+/** The line of a critical symbol: its name is the button that shows it in the explorer, then what
+ * happened to it. */
+function CriticalLine(props: { critical: CriticalOut }) {
+  return (
+    <>
+      <ChangeName
+        name={props.critical.qualified_name}
+        kind={props.critical.kind}
+        gone={props.critical.outcome === OUTCOME.removed}
+      />{" "}
+      {t(I18N_KEYS.CHANGE_VIEW_CRITICAL_OUTCOME, {
+        outcome: t(OUTCOME_TEXT[props.critical.outcome] ?? I18N_KEYS.CHANGE_VIEW_OUTCOME_CHANGED),
+      })}
+    </>
   );
 }
 
@@ -51,12 +69,9 @@ export function Notes(props: { answer: ChangeAnswer }) {
           <Note
             info
             title={t(I18N_KEYS.CHANGE_VIEW_CRITICAL)}
-            lines={props.answer.critical.map((critical) =>
-              t(I18N_KEYS.CHANGE_VIEW_CRITICAL_LINE, {
-                name: critical.qualified_name,
-                outcome: t(OUTCOME_TEXT[critical.outcome] ?? I18N_KEYS.CHANGE_VIEW_OUTCOME_CHANGED),
-              }),
-            )}
+            lines={props.answer.critical.map((critical) => (
+              <CriticalLine critical={critical} />
+            ))}
           />
         </Show>
         <Show when={props.answer.is_cut}>

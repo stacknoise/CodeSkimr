@@ -118,7 +118,7 @@ describe("the screen Conventions", () => {
     const places = () =>
       within(screen.getAllByRole("rowgroup")[1] as HTMLElement)
         .getAllByRole("row")
-        .map((row) => within(row).getAllByRole("cell")[1]?.textContent);
+        .map((row) => within(row).getAllByRole("cell")[2]?.textContent);
     expect(places()).toEqual(["src/a.rs:10", "src/web/format.ts:40", "src/rules/judge.rs:203"]);
     fireEvent.click(screen.getByRole("button", { name: "Place" }));
     expect(places()).toEqual(["src/a.rs:10", "src/rules/judge.rs:203", "src/web/format.ts:40"]);
@@ -208,6 +208,41 @@ describe("the screen Conventions", () => {
     expect(text.split("\n")[0]).toBe("Convention check of app: 3 findings in 212 files");
     expect(text).toContain("- `CHK-104` · `src/a.rs:10` · a::run · 52 lines, at most 40");
     expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+  });
+
+  it("keeps the result of a project while the screen is left, and keeps projects apart", async () => {
+    serveCheck();
+    const first = render(() => <ConventionsScreen />);
+    await check();
+    first.unmount();
+    render(() => <ConventionsScreen />);
+    expect(screen.getByText("src/a.rs:10")).toBeInTheDocument();
+    expect(screen.getByText(/Checked at/)).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    openProject(8);
+    expect(await screen.findByText(/No result yet/)).toBeInTheDocument();
+  });
+
+  it("filters the findings by text and by rule, and resets the filter", async () => {
+    serveCheck();
+    render(() => <ConventionsScreen />);
+    await check();
+    const places = () =>
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[2]?.textContent);
+    fireEvent.input(screen.getByRole("searchbox"), { target: { value: "JUDGE" } });
+    expect(places()).toEqual(["src/rules/judge.rs:203"]);
+    fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
+    expect(places()).toHaveLength(3);
+    fireEvent.change(screen.getByRole("combobox", { name: "Rule" }), {
+      target: { value: "CHK-104" },
+    });
+    expect(places()).toEqual(["src/a.rs:10"]);
+    fireEvent.input(screen.getByRole("searchbox"), { target: { value: "zzz" } });
+    expect(screen.getByText("No finding matches the filter.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
   });
 
   it("asks for a project first", () => {

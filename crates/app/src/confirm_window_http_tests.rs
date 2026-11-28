@@ -240,6 +240,7 @@ fn the_window_route_and_the_commands_of_the_switch_follow_the_guard_end_to_end()
         events,
         token_lock: None,
         purge: None,
+        jobs: None,
     };
     let (store, token) = token_store();
     let (stop, stopped) = oneshot::channel::<()>();

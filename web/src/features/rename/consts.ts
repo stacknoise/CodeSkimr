@@ -51,3 +51,12 @@ export const BADGE = {
 /** What stands around the signature of a symbol next to its name. */
 export const SIGNATURE_OPEN = " (";
 export const SIGNATURE_CLOSE = ")";
+
+/** The columns of the two lists of the dialog, by id. */
+export const RENAME_COLUMN = { file: "file", line: "line", code: "code", kind: "kind" } as const;
+
+/** The names under which the column widths of the two lists are kept. */
+export const RENAME_TABLE_KEY = { sites: "rename.sites", texts: "rename.texts" } as const;
+
+/** The two lists of the dialog. */
+export const RENAME_SIDE = { sites: "sites", texts: "texts" } as const;

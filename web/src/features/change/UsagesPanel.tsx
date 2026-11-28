@@ -5,6 +5,7 @@ import { TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
 import { Code } from "../../shared/code/Code";
 import { Pill } from "../../shared/ui/Pill";
+import { ChangeName } from "./ChangeName";
 import { CAUSE, CAUSE_MOVED, CONFIDENCE, LINE_SEPARATOR, REASON, SIGN, STATUS } from "./consts";
 import { changeOnlyOpen, showOnlyOpen } from "./change";
 import { diffLines, groupUsages, type DiffLine } from "./rows";
@@ -58,7 +59,7 @@ function Usage(props: { usage: UsageOut }) {
     <div class={styles.usage}>
       <span class={styles.line}>{props.usage.line}</span>
       <span class={styles.holder} title={`${props.usage.path}${LINE_SEPARATOR}${props.usage.line}`}>
-        {props.usage.from.qualified_name}
+        <ChangeName name={props.usage.from.qualified_name} kind={props.usage.from.kind} />
       </span>
       <Pill tone={props.usage.confidence === CONFIDENCE.certain ? TONE.neutral : TONE.warn}>
         {t(

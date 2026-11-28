@@ -77,10 +77,11 @@ fn removing_a_git_project_deletes_its_clone_in_the_data_folder() {
     assert!(!clone.exists());
 }
 
-#[test]
-fn a_project_with_a_running_scan_is_not_removed() {
-    let running = RunningScans::default();
+/// A store with one folder project and the command that removes it; `running` reads the
+/// register of that store when a scan or a removal starts.
+fn demo(running: &RunningScans) -> (Arc<SqliteStore>, Project, RemoveProject, RemoveInput) {
     let store = Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap());
+    running.read_register_on_start(store.clone());
     let project = store
         .register_project(
             ProjectName::new("demo").unwrap(),
@@ -96,6 +97,13 @@ fn a_project_with_a_running_scan_is_not_removed() {
     let input = RemoveInput {
         project: project.id.get(),
     };
+    (store, project, command, input)
+}
+
+#[test]
+fn a_project_with_a_running_scan_is_not_removed() {
+    let running = RunningScans::default();
+    let (store, project, command, input) = demo(&running);
     let scanning = running.start(project.id).unwrap();
     let refused = command.run(&principal::resolve(), input).unwrap_err();
     assert_eq!(refused.code(), ErrorCode::SnapshotInProgress);
@@ -117,4 +125,28 @@ fn a_caller_without_the_right_to_register_cannot_remove() {
     assert_eq!(refused, Err("AUTH-401"));
     let list = fixture.call("projects.list", Value::Null).unwrap();
     assert_eq!(list.as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn a_project_that_another_process_scans_is_not_removed_even_when_nobody_watches() {
+    use codeskimr_application::ports::{JobLimits, JobRegister, JobStart};
+    use codeskimr_domain::{ScanMode, ScanOrigin};
+
+    use crate::job_mirror::now_ms;
+
+    let running = RunningScans::default();
+    let (store, project, command, input) = demo(&running);
+    let start = JobStart {
+        project: project.id,
+        origin: ScanOrigin::Terminal,
+        mode: ScanMode::Full,
+        owner: String::from("another process"),
+    };
+    let job = store.begin(&start, now_ms(), &JobLimits::STANDARD).unwrap();
+    let refused = command.run(&principal::resolve(), input).unwrap_err();
+    assert_eq!(refused.code(), ErrorCode::SnapshotInProgress);
+    assert_eq!(store.project(project.id).unwrap(), project);
+    let end = codeskimr_application::jobs::end_of(Err(ErrorCode::SnapshotInProgress));
+    store.end(job, &end, now_ms()).unwrap();
+    command.run(&principal::resolve(), input).unwrap();
 }

@@ -23,7 +23,7 @@ use tokio::sync::oneshot;
 use crate::mcp_http_tests::locations;
 use crate::memory_keystore::Memory;
 use crate::open::{Plan, Ready, launch};
-use crate::serve::{Parts, serve_for_test, test_ui};
+use crate::serve::{Parts, bare_parts, serve_for_test, test_ui};
 use crate::ui_commands::command_api;
 
 const UI_DIR_VARIABLE: &str = "CODESKIMR_E2E_UI_DIR";
@@ -94,7 +94,6 @@ fn e2e_server() {
     ui.dir = Some(ui_dir);
     let data = tempfile::tempdir().unwrap();
     let parts = Parts {
-        ui,
         api: command_api(
             &options,
             &locations(data.path()),
@@ -102,11 +101,8 @@ fn e2e_server() {
             crate::memory_keystore::secrets(),
         )
         .unwrap(),
-        mcp: None,
-        confirmation: None,
         events,
-        token_lock: None,
-        purge: None,
+        ..bare_parts(ui)
     };
     let store = Arc::new(KeystoreCredentials::new(Memory::default()));
     let (stop, stopped) = oneshot::channel::<()>();

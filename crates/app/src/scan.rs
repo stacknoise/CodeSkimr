@@ -14,7 +14,7 @@ use codeskimr_application::level2::{LanguageReport, Level2Outcome, Skipped};
 use codeskimr_application::pipeline::Level2Run;
 use codeskimr_application::pipeline::{Job, JobResult, Queued, Scanner};
 use codeskimr_application::ports::{
-    CodeStatistics, FileAnalyzer, LanguageOutcome, PathsReport, ProjectRepository,
+    CodeStatistics, FileAnalyzer, JobRegister, LanguageOutcome, PathsReport, ProjectRepository,
     ProjectToolCheck, ScanWarning, StatisticsSetup,
 };
 use codeskimr_application::stage::StageKind;
@@ -35,6 +35,7 @@ use crate::consts::{
     LEVEL2_THREAD_NAME, LOG_STATISTICS_FAILED, LOG_TOOL_CHECK_FAILED, STATISTICS_THREAD_NAME,
 };
 use crate::cpu_time::{process_cpu_time, seconds_since};
+use crate::job_mirror::JobMirror;
 use crate::level2_runs::{Level2Runs, RunLimits, RunSlot};
 use crate::locations::Locations;
 use crate::principal;
@@ -71,6 +72,7 @@ pub struct Session {
     project: Project,
     config: Config,
     events: EventBus,
+    jobs: Arc<dyn JobRegister>,
 }
 
 impl Session {
@@ -194,7 +196,31 @@ impl Session {
     }
 
     fn run_job(&self, job: Job<Queued>) -> Result<ScanSummary, CodedError> {
-        self.run_ran(job).map(|ran| ran.summary)
+        self.run_registered(job).map(|ran| ran.summary)
+    }
+
+    /// Runs the job and writes it into the job register meanwhile, so that the UI of another
+    /// process shows it (ADR 0120). A scan of the browser is not written: the server that runs it
+    /// shows it from memory.
+    fn run_registered(&self, job: Job<Queued>) -> Result<Ran, CodedError> {
+        let origin = job.origin();
+        let mirror = (origin != ScanOrigin::Browser)
+            .then(|| {
+                JobMirror::begin(
+                    &self.jobs,
+                    &self.events,
+                    (self.project.id, origin, job.mode()),
+                )
+            })
+            .flatten();
+        let ran = self.run_ran(job);
+        if let Some(mirror) = mirror {
+            mirror.end(match &ran {
+                Ok(done) => Ok(done.snapshot.id),
+                Err(error) => Err(error.code()),
+            });
+        }
+        ran
     }
 
     /// Runs a scan for the browser (`projects.add`, `projects.rescan`): level 1 now, and, if
@@ -612,6 +638,7 @@ fn session(
         analyzer: analysis.analyzer,
         tools,
         statistics: store.clone(),
+        jobs: store.clone(),
         principal,
         project,
         config,

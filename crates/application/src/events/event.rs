@@ -1,7 +1,9 @@
 //! The events of the application layer.
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{LanguageId, Level2Stage, ProjectId, Snapshot, SnapshotId};
+use codeskimr_domain::{
+    JobId, JobStatus, LanguageId, Level2Stage, ProjectId, ScanOrigin, Snapshot, SnapshotId,
+};
 
 use crate::stage::{PersistStep, StageKind};
 
@@ -22,6 +24,25 @@ pub enum Event {
     Level2Progressed(Level2Progressed),
     /// A level 2 run ended, in any way (ADR 0072).
     Level2Finished(Level2Finished),
+    /// A scan of another process started, ended or was lost (ADR 0120).
+    JobChanged(JobChanged),
+}
+
+/// The state of a job of the register changed. It names ids and labels only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct JobChanged {
+    /// The row of the register.
+    pub job: JobId,
+    /// The project that is scanned.
+    pub project: ProjectId,
+    /// The channel that started the scan.
+    pub origin: ScanOrigin,
+    /// Where the job stands now.
+    pub status: JobStatus,
+    /// The code of a failure.
+    pub code: Option<ErrorCode>,
+    /// The snapshot a finished scan wrote or confirmed.
+    pub snapshot: Option<SnapshotId>,
 }
 
 /// A level 2 run works on a language. It names ids and labels only, never a path or a tool.

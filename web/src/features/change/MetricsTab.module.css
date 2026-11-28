@@ -48,16 +48,44 @@
 }
 
 .sides {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    display: flex;
     gap: var(--space-12);
     flex: 1;
     min-height: 240px;
 }
 
 .side {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     min-height: 0;
+}
+
+.side:first-child {
+    flex: none;
+    width: var(--pane-width, 520px);
+    max-width: 100%;
+}
+
+/* The handle between the lists takes no room: it undoes the gap that follows it. */
+.handle {
+    display: flex;
+    flex: none;
+    margin-left: calc(-1 * var(--space-12));
+}
+
+@media (max-width: 1000px) {
+    .sides {
+        flex-direction: column;
+    }
+
+    .side:first-child {
+        width: auto;
+    }
+
+    .handle {
+        display: none;
+    }
 }
 
 .sideHead {
