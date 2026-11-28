@@ -30,6 +30,8 @@ use codeskimr_mcp::{
     SearchArgs, Tools, UnusedArgs, UsagesArgs,
 };
 use codeskimr_storage::SqliteStore;
+
+use crate::ui_commands::syntax_errors_answer;
 use serde_json::Value;
 
 use crate::annotations_cli::Surroundings;
@@ -124,6 +126,9 @@ fn ask_scans(
             let keep = session.config.snapshots.retention_count;
             as_json(&ScanListAnswer::new(&history, keep))
         }
+        QueryAction::SyntaxErrors(_) => {
+            as_json(&syntax_errors_answer(session.store.as_ref(), project)?)
+        }
         QueryAction::Compare(query) => compare_answer(session, around, (project, query), false),
         QueryAction::Change(query) => compare_answer(session, around, (project, query), true),
         _ => Err(CodedError::new(ErrorCode::UnexpectedInternalError).into()),
@@ -191,9 +196,12 @@ fn as_json<T: serde::Serialize>(answer: &T) -> Result<Value, QueryFailure> {
 /// Asks the tool of the command.
 fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Value, McpError> {
     match action {
-        QueryAction::Scans(_) | QueryAction::Compare(_) | QueryAction::Change(_) => Err(
-            McpError::from(CodedError::new(ErrorCode::UnexpectedInternalError)),
-        ),
+        QueryAction::Scans(_)
+        | QueryAction::SyntaxErrors(_)
+        | QueryAction::Compare(_)
+        | QueryAction::Change(_) => Err(McpError::from(CodedError::new(
+            ErrorCode::UnexpectedInternalError,
+        ))),
         QueryAction::Symbols(query) => tools.search_symbols(&principal, &search_args(query)),
         QueryAction::Usages(query) => tools.find_usages(&principal, &usages_args(query)),
         QueryAction::Impact(query) => tools.impact_of_change(&principal, &impact_args(query)),
@@ -323,6 +331,7 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Rename(_) => QueryKind::Rename,
         QueryAction::Modules(_) => QueryKind::Modules,
         QueryAction::Scans(_) => QueryKind::Scans,
+        QueryAction::SyntaxErrors(_) => QueryKind::SyntaxErrors,
         QueryAction::Compare(_) => QueryKind::Compare,
         QueryAction::Change(_) => QueryKind::Change,
     }
@@ -375,7 +384,10 @@ fn failing(action: &QueryAction, answer: &Value) -> bool {
 const fn is_history(action: &QueryAction) -> bool {
     matches!(
         action,
-        QueryAction::Scans(_) | QueryAction::Compare(_) | QueryAction::Change(_)
+        QueryAction::Scans(_)
+            | QueryAction::SyntaxErrors(_)
+            | QueryAction::Compare(_)
+            | QueryAction::Change(_)
     )
 }
 

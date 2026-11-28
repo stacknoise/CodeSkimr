@@ -178,6 +178,7 @@ use stats::{StatsOverview, StatsPorts, StatsRanking};
 use status::{BudgetTargets, StatusInfo};
 use symbol::ExplorerSymbol;
 use syntax_errors::ScansSyntaxErrors;
+pub(crate) use syntax_errors::syntax_errors_answer;
 use ui_settings::{GetUiSettings, SetIndexerMemory, SetSettingValue};
 use unused_keep::{UnusedKeep, UnusedLift};
 use usages::{UsagesPorts, UsagesQuery};

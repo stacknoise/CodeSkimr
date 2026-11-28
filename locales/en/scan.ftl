@@ -105,6 +105,7 @@ scan-syntax-column-language = Language
 scan-syntax-column-lines = Lines
 scan-syntax-column-symbol = First symbol
 scan-syntax-no-symbol = The parser found no symbol in this file, so the explorer has nothing to show.
+scan-syntax-failed = The list of files with syntax errors could not be read.
 scan-files-unchanged = No file changed · { $checked } checked
 
 scan-history-keep = { $count ->

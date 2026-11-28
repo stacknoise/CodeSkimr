@@ -10,7 +10,8 @@ use std::collections::HashMap;
 use codeskimr_domain::{LanguageId, Project, ProjectId, RelativePath, SnapshotId};
 use rusqlite::{Connection, params};
 
-use crate::codec::{column_int, id_from, rows_of_snapshot, small_from};
+use crate::codec::{Cols, column_int, id_from, json_labels, rows_of_snapshot, small_from};
+use crate::consts::CONTAINER_KINDS;
 use crate::error::StorageResult;
 use crate::headers::latest_snapshot;
 use crate::projects::{load_project, load_project_any};
@@ -112,17 +113,21 @@ fn syntax_error_files(
     conn: &Connection,
     snapshot: SnapshotId,
 ) -> StorageResult<Vec<SyntaxErrorFile>> {
-    let rows = rows_of_snapshot(conn, sql::SYNTAX_ERROR_FILES, snapshot, |cols| {
-        Ok((
-            cols.take::<String>()?,
-            cols.take::<String>()?,
-            cols.take::<i64>()?,
-            cols.take::<Option<String>>()?,
-            cols.take::<Option<String>>()?,
-        ))
-    })?;
+    let skipped = json_labels(CONTAINER_KINDS.iter().map(|kind| kind.label()));
+    let mut statement = conn.prepare_cached(sql::SYNTAX_ERROR_FILES)?;
+    let rows = statement
+        .query_map(params![column_int(snapshot.get())?, skipped], |row| {
+            let cols = Cols::new(row);
+            let place = (cols.take::<String>()?, cols.take::<String>()?);
+            let loc = cols.take::<i64>()?;
+            let symbol = cols
+                .take::<Option<String>>()?
+                .zip(cols.take::<Option<String>>()?);
+            Ok((place, loc, symbol))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
     let mut files = Vec::new();
-    for (path, language, loc, name, kind) in rows {
+    for ((path, language), loc, symbol) in rows {
         let (Ok(path), Ok(language)) = (RelativePath::new(path), LanguageId::new(language)) else {
             continue;
         };
@@ -130,7 +135,7 @@ fn syntax_error_files(
             path,
             language,
             loc: small_from(loc)?,
-            symbol: name.zip(kind),
+            symbol,
         });
     }
     Ok(files)

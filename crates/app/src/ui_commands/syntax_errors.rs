@@ -62,6 +62,20 @@ impl From<SyntaxErrorFile> for SyntaxErrorRow {
     }
 }
 
+/// The answer of `scans.syntax_errors` for one project, also what `codeskimr syntax-errors` prints.
+///
+/// # Errors
+/// `PRJ-201` for an unknown project, otherwise a coded failure of the `STO` group.
+pub(crate) fn syntax_errors_answer(
+    catalog: &dyn ProjectCatalog,
+    project: ProjectId,
+) -> Result<SyntaxErrorsOut, CodedError> {
+    let files = catalog.syntax_error_files(project)?;
+    Ok(SyntaxErrorsOut {
+        files: files.into_iter().map(SyntaxErrorRow::from).collect(),
+    })
+}
+
 /// Lists the files of the newest scan that were read with syntax errors.
 pub struct ScansSyntaxErrors {
     pub(super) catalog: Arc<dyn ProjectCatalog>,
@@ -84,11 +98,6 @@ impl Command for ScansSyntaxErrors {
     /// `AUTH-401` without the right to read, `PRJ-201` for an unknown project.
     fn execute(&self, request: Request<'_, Self>) -> Result<SyntaxErrorsOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
-        let files = self
-            .catalog
-            .syntax_error_files(ProjectId::new(request.input.project))?;
-        Ok(SyntaxErrorsOut {
-            files: files.into_iter().map(SyntaxErrorRow::from).collect(),
-        })
+        syntax_errors_answer(self.catalog.as_ref(), ProjectId::new(request.input.project))
     }
 }

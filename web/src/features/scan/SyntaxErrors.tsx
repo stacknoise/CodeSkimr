@@ -1,11 +1,14 @@
 import { createMemo, createResource, createSignal, For, Show } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
-import { currentLanguage, t } from "../../shared/i18n/i18n";
+import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths, RestHead } from "../../shared/table/ResizableHead";
 import { SortHead } from "../../shared/table/SortHead";
 import type { SortState } from "../../shared/table/sort";
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
+import { NoticeBox } from "../../shared/ui/NoticeBox";
+import { failed } from "../explorer/failure";
 import { clearJump, showInExplorer } from "../change/jump";
 import { JumpMissing } from "../change/JumpMissing";
 import { count, languageName } from "../projects/format";
@@ -102,8 +105,7 @@ function Table(props: { project: number; files: readonly SyntaxErrorFile[] }) {
 
 /** The files the newest scan read with syntax errors (`PRS-103`, ADR 0122): a table that sorts by
  * every column and has a handle for every width, and a button per file that shows its first symbol
- * in the explorer. Nothing if there is none, or if the list could not be read (the warning of the
- * scan still counts them). */
+ * in the explorer. Nothing if there is none; a list that could not be read is said with its code. */
 export function SyntaxErrors(props: { row: ProjectRow }) {
   const source = createMemo(() => ({
     project: props.row.id,
@@ -115,16 +117,32 @@ export function SyntaxErrors(props: { row: ProjectRow }) {
     return runCommand<SyntaxErrorsAnswer>(COMMAND_SYNTAX_ERRORS, { project: input.project });
   });
   const files = () => (answer.error ? [] : (answer.latest?.files ?? []));
+  const failure = () => (answer.error ? failed(answer.error) : null);
   return (
-    <Show when={files().length > 0}>
-      <section class={styles.card} aria-label={t(I18N_KEYS.SCAN_SYNTAX_TITLE)}>
-        <div class={styles.title}>
-          {t(I18N_KEYS.SCAN_SYNTAX_TITLE)} · {count(files().length, currentLanguage())}
-        </div>
-        <div class={styles.note}>{t(I18N_KEYS.SCAN_SYNTAX_HINT)}</div>
-        <Table project={props.row.id} files={files()} />
-        <JumpMissing noteClass={styles.note} alertClass={styles.alert} />
-      </section>
-    </Show>
+    <>
+      <Show when={failure()}>
+        {(problem) => (
+          <NoticeBox
+            alert
+            text={
+              problem().code === null
+                ? t(I18N_KEYS.SCAN_SYNTAX_FAILED)
+                : errorText(problem().code as ErrorCode)
+            }
+            code={problem().code}
+          />
+        )}
+      </Show>
+      <Show when={files().length > 0}>
+        <section class={styles.card} aria-label={t(I18N_KEYS.SCAN_SYNTAX_TITLE)}>
+          <div class={styles.title}>
+            {t(I18N_KEYS.SCAN_SYNTAX_TITLE)} · {count(files().length, currentLanguage())}
+          </div>
+          <div class={styles.note}>{t(I18N_KEYS.SCAN_SYNTAX_HINT)}</div>
+          <Table project={props.row.id} files={files()} />
+          <JumpMissing noteClass={styles.note} alertClass={styles.alert} />
+        </section>
+      </Show>
+    </>
   );
 }

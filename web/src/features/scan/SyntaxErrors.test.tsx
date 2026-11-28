@@ -91,6 +91,15 @@ describe("the files with syntax errors", () => {
   });
 });
 
+describe("a list that cannot be read", () => {
+  it("is said with its code, not left out silently", async () => {
+    serve({ "scans.syntax_errors": () => answer({ code: "PRJ-201" }, 404) });
+    render(() => <SyntaxErrors row={ROW} />);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.queryByText(/Files with syntax errors/)).toBeNull();
+  });
+});
+
 describe("sortSyntaxFiles", () => {
   it("puts a file without a symbol last in either direction", () => {
     const up = sortSyntaxFiles(FILES, "en", { column: "symbol", direction: "ascending" });
