@@ -44,3 +44,7 @@ Detecting a change: (D1) compare whole snapshots; (D2) keep a *baseline* per mar
 - Token and login for reading annotations: see decision 7.
 - Work packages (in this order): this ADR with blueprint and mocks; domain and storage (tables, migration, content hash); alerts in the scan; commands, REST, CLI, MCP, event; UI marks and tabs; UI alerts and board; documentation and security review (user text).
 - Note (#651): `explorer.outline` leaves the `qualified_name` of a type out when it is the name of its namespace, a dot and the name, and the web reader puts it back (`web/src/features/explorer/outlineWire.ts`), so the key stays complete in the tree; `explorer.symbol` always sends it.
+
+## Addendum 2026-11-28: a dismissed loss stays quiet (issue #616)
+
+After "dismiss all" the next scan raised a new `removed` or `orphaned` alert for the same missing symbol, although nothing had changed, because only `changed` alerts reset a baseline. The store now remembers the loss that was dismissed (kind and closest symbol, two columns of `annotation`, schema version 28). A scan that finds the symbol lost in the same way raises nothing. The loss is news again when the symbol was found again and is gone once more, when the kind changes (`removed` becomes `orphaned` or the other way round) or when the closest symbol is another one. Giving the note another target forgets the loss. No new setting, no change of the alert wire format.

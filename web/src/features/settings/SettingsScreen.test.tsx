@@ -60,14 +60,7 @@ describe("the tabs of the settings screen", () => {
   it("shows six tabs and the appearance first", () => {
     render(() => <SettingsScreen />);
     const names = screen.getAllByRole("tab").map((tab) => tab.textContent);
-    expect(names).toEqual([
-      "Appearance",
-      "Analysis",
-      "Access",
-      "Effective settings",
-      "Info",
-      "Diagnosis",
-    ]);
+    expect(names).toEqual(["Appearance", "Analysis", "Access", "Parameters", "Info", "Diagnosis"]);
     expect(screen.getByRole("tab", { name: "Appearance" })).toHaveAttribute(
       "aria-selected",
       "true",
@@ -85,12 +78,12 @@ describe("the tabs of the settings screen", () => {
     expect(settingsTab()).toBe(SETTINGS_TAB.diagnosis);
   });
 
-  it("shows the effective settings when the search is used on another tab", () => {
+  it("shows the parameters when the search is used on another tab", () => {
     serve({ "settings.effective": () => answer({ user_file: null, overrides: [], settings: [] }) });
     render(() => <SettingsScreen />);
     fireEvent.input(screen.getByLabelText("Search a setting …"), { target: { value: "port" } });
     expect(settingsTab()).toBe(SETTINGS_TAB.effective);
-    expect(screen.getByRole("tab", { name: "Effective settings" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Parameters" })).toHaveAttribute(
       "aria-selected",
       "true",
     );

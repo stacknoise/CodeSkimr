@@ -3,8 +3,9 @@
 //! They belong to the project, not to a snapshot, so scans and snapshot retention never touch them.
 
 use codeskimr_domain::{
-    Alert, AlertId, AlertSighting, AlertState, Annotation, AnnotationId, AnnotationKind,
-    AnnotationTarget, NewAnnotation, ProjectId, SnapshotId, SymbolBaseline, Timestamp,
+    AcceptedLoss, Alert, AlertId, AlertSighting, AlertState, Annotation, AnnotationId,
+    AnnotationKind, AnnotationTarget, NewAnnotation, ProjectId, SnapshotId, SymbolBaseline,
+    Timestamp,
 };
 
 use crate::error::CodedError;
@@ -151,7 +152,16 @@ pub trait AnnotationStore: Send + Sync {
     /// A coded failure of the `STO` group.
     fn list_alerts(&self, filter: &AlertFilter) -> Result<Vec<Alert>, CodedError>;
 
-    /// Sets an alert to dismissed and the baseline of its annotation to the current state.
+    /// The dismissed losses of the project that still hold: one for every annotation whose
+    /// `removed` or `orphaned` alert was dismissed and whose symbol has not been found since.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn accepted_losses(&self, project: ProjectId) -> Result<Vec<AcceptedLoss>, CodedError>;
+
+    /// Sets an alert to dismissed and the baseline of its annotation to the current state. If the
+    /// alert was a loss, the loss is remembered (see [`AnnotationStore::accepted_losses`]) until
+    /// the symbol is found again or the annotation is re-assigned.
     ///
     /// # Errors
     /// `ANN-202` if the alert does not exist.
