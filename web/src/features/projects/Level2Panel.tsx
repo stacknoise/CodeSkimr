@@ -12,6 +12,7 @@ import {
   LEVEL2_STATE,
 } from "./consts";
 import { failureText } from "./failure";
+import { FailureDetails } from "./FailureDetails";
 import { clock } from "./format";
 import {
   askRevoke,
@@ -213,6 +214,7 @@ function Failure(props: { view: Level2View }) {
       {(failure) => (
         <div class={styles.error} role="alert">
           <p class={styles.text}>{failureText(failure)}</p>
+          <FailureDetails failure={failure} />
           <Show when={failure.code === LEVEL2_ERROR.rateLimited}>
             <p class={styles.text}>
               {t(I18N_KEYS.PROJECTS_LEVEL2_RETRY_WAIT, {

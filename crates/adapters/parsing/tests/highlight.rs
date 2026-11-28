@@ -231,3 +231,15 @@ fn types_and_escaped_strings_are_coloured_in_go_php_and_ruby() {
     assert_eq!(texts(&rb, &spans, TokenClass::Type), ["Box"]);
     assert_eq!(texts(&rb, &spans, TokenClass::String), ["\"a\\n\""]);
 }
+
+#[test]
+fn ruby_constants_in_capitals_are_not_coloured_as_types() {
+    let code = ["MAX_SIZE = 3", "class Box", "end", "y = Box.new(MAX_SIZE)"];
+    let spans = run("a.rb", &code);
+    // A constant has the class of the other constants (`true`, `nil`, numbers).
+    assert_eq!(
+        texts(&code, &spans, TokenClass::Number),
+        ["MAX_SIZE", "3", "MAX_SIZE"]
+    );
+    assert_eq!(texts(&code, &spans, TokenClass::Type), ["Box", "Box"]);
+}

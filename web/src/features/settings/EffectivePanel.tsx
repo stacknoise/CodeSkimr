@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths, HeadRow } from "../../shared/table/ResizableHead";
 import { TONE } from "../../shared/ui/consts";
+import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill } from "../../shared/ui/Pill";
 import {
   EFFECTIVE_COLUMNS,
@@ -17,6 +18,7 @@ import {
   displayValue,
   effectiveSearch,
   effectiveFailed,
+  effectiveFailureCode,
   effectiveSettings,
   filterSettings,
   groupSettings,
@@ -245,9 +247,11 @@ export function ConfigSourcesPanel() {
     <section class={styles.panel} aria-label={t(I18N_KEYS.SETTINGS_SOURCES_TITLE)}>
       <h2>{t(I18N_KEYS.SETTINGS_SOURCES_TITLE)}</h2>
       <Show when={effectiveFailed()}>
-        <p role="alert" class={styles.error}>
-          {t(I18N_KEYS.SETTINGS_EFFECTIVE_FAILED)}
-        </p>
+        <ErrorNote
+          class={styles.error}
+          message={t(I18N_KEYS.SETTINGS_EFFECTIVE_FAILED)}
+          code={effectiveFailureCode()}
+        />
       </Show>
       <Show when={effectiveSettings()}>{(info) => <Sources info={info()} />}</Show>
     </section>
@@ -264,9 +268,11 @@ export function EffectivePanel() {
       <h2>{t(I18N_KEYS.SETTINGS_EFFECTIVE_TITLE)}</h2>
       <p class={styles.note}>{t(I18N_KEYS.SETTINGS_EFFECTIVE_NOTE)}</p>
       <Show when={effectiveFailed()}>
-        <p role="alert" class={styles.error}>
-          {t(I18N_KEYS.SETTINGS_EFFECTIVE_FAILED)}
-        </p>
+        <ErrorNote
+          class={styles.error}
+          message={t(I18N_KEYS.SETTINGS_EFFECTIVE_FAILED)}
+          code={effectiveFailureCode()}
+        />
       </Show>
       <Show when={effectiveSettings()}>{(info) => <Overview info={info()} />}</Show>
     </section>

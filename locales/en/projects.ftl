@@ -321,8 +321,14 @@ projects-scope-hint-inside-note = Nothing is read twice. Recommended if you want
 projects-scope-hint-own-note = Own database, own scans. The code is read and stored a second time.
 
 projects-abapgit-title = abapGit repository
+projects-abapgit-logic-prefix = prefix
+projects-abapgit-logic-full = full
 projects-abapgit-found = Objects lie in { $folder } ({ $logic } folder logic): { $packages } packages, { $files } files with source.
 projects-abapgit-folder-root = the project folder
 projects-abapgit-defaults = No .abapgit.xml was read, so the defaults apply (folder src, logic prefix).
 projects-abapgit-kinds = Objects by type
 projects-abapgit-limits = ABAP is read as an approximation (basic stage): no visibility, no exact usages, names in lower case, and no check of the exact stage 2 yet.
+projects-abapgit-hint-title = This is an abapGit repository
+projects-abapgit-hint-text = It will be read as ABAP: { $objects } objects in { $packages } packages, below { $folder } ({ $logic } folder logic). In the explorer, every package is a folder of its own.
+projects-abapgit-missed-title = ABAP files found, no abapGit layout recognised
+projects-abapgit-missed-text = The project has ABAP files, but there is no .abapgit.xml and no object below src/. The files are read as usual and the explorer shows the folder of each file as its package, but the abapGit layout (starting folder, folder logic) is not applied. Put an .abapgit.xml in the project folder to get it.

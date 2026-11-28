@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
+use crate::starting_folders::AbapGitStartingFolders;
 use codeskimr_application::alerts::AlertStep;
 use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
@@ -133,6 +134,7 @@ pub fn scanner_over(
         projects: store.clone(),
         store: store.clone(),
         clock: Arc::new(SystemClock),
+        folders: Arc::new(AbapGitStartingFolders),
         max_workers: config.scan.max_workers,
         max_left_out_listed: config.scan.max_left_out_listed,
     };

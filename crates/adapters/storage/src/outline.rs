@@ -20,6 +20,7 @@ struct NodeRow {
     parent: Option<i64>,
     members: i64,
     language: String,
+    path: String,
 }
 
 impl NodeRow {
@@ -34,10 +35,12 @@ impl NodeRow {
             parent: cols.take()?,
             members: cols.take()?,
             language: cols.take()?,
+            path: cols.take()?,
         })
     }
 
     fn node(self) -> StorageResult<OutlineNode> {
+        let named_by_file = self.qualified == self.path;
         Ok(OutlineNode {
             id: SymbolId::new(id_from(self.id)?),
             name: SymbolName::new(self.name)?,
@@ -49,6 +52,7 @@ impl NodeRow {
                 .transpose()?,
             members: small_from(self.members)?,
             language: LanguageId::new(self.language)?,
+            named_by_file,
         })
     }
 }

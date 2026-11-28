@@ -4,6 +4,7 @@ import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { moveAlongTabs } from "../../shared/keys/tabs";
 import { cx } from "../../shared/ui/cx";
+import { OptionalErrorDetails } from "../../shared/ui/ErrorDetails";
 import { CriticalTab } from "./CriticalTab";
 import {
   CLOSE_MARK,
@@ -120,8 +121,9 @@ function Notice() {
   return (
     <Show when={panelNotice()}>
       {(notice) => (
-        <p class={styles.notice} role={notice().failed ? ROLE.alert : ROLE.status}>
+        <div class={styles.notice} role={notice().failed ? ROLE.alert : ROLE.status}>
           <span>{notice().text}</span>
+          <OptionalErrorDetails code={notice().code} message={notice().text} />
           <button
             type="button"
             class={styles.close}
@@ -130,7 +132,7 @@ function Notice() {
           >
             {CLOSE_MARK}
           </button>
-        </p>
+        </div>
       )}
     </Show>
   );
@@ -144,7 +146,12 @@ function TabContent(props: { project: number; target: Target; marked: boolean })
   );
   return (
     <Show when={items.note()} fallback={<Tab {...props} items={items} />}>
-      {(note) => <p class={styles.note}>{note()}</p>}
+      {(note) => (
+        <div class={styles.note}>
+          <p>{note().text}</p>
+          <OptionalErrorDetails code={note().code} message={note().text} />
+        </div>
+      )}
     </Show>
   );
 }

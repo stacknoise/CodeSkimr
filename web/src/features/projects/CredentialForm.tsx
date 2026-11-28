@@ -5,6 +5,7 @@ import { cx } from "../../shared/ui/cx";
 import { ENTER_KEY } from "./consts";
 import { storeCredential } from "./credentials";
 import { failureText } from "./failure";
+import { FailureDetails } from "./FailureDetails";
 import type { Failure } from "./projects";
 import styles from "./CredentialForm.module.css";
 
@@ -121,9 +122,10 @@ function Notices(props: { stored: string | null; failure: Failure | null }) {
       </Show>
       <Show when={props.failure}>
         {(problem) => (
-          <p class={cx(styles.hint, styles.error)} role="alert">
+          <div class={cx(styles.hint, styles.error)} role="alert">
             {failureText(problem())}
-          </p>
+            <FailureDetails failure={problem()} />
+          </div>
         )}
       </Show>
     </>

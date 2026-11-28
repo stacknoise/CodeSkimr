@@ -11,6 +11,7 @@ import {
   addProject,
   cancelRename,
   noteScanReport,
+  projectAdding as projectsAddingNow,
   refreshProjects,
   renamingProject,
 } from "./projects";
@@ -49,6 +50,14 @@ async function typeShopSource() {
   const field = await screen.findByPlaceholderText(/Paste a folder path/);
   fireEvent.input(field, { target: { value: "/work/shop/src" } });
   return { field, name: await screen.findByLabelText(/^Display name/) };
+}
+
+/** Opens the window "New project" and types a folder path into it; returns the source field. */
+async function typeIntoNewWindow(path: string) {
+  fireEvent.click(screen.getByRole("button", { name: "New" }));
+  const field = await screen.findByPlaceholderText(/Paste a folder path/);
+  fireEvent.input(field, { target: { value: path } });
+  return field;
 }
 
 describe("ProjectsScreen", () => {
@@ -205,6 +214,43 @@ describe("ProjectsScreen", () => {
     expect(calls).toBe(2);
   });
 
+  it("keeps a window opened after the first one closed while its add was still running", async () => {
+    let finishAdd: (response: Response) => void = () => undefined;
+    serve({
+      "projects.list": () => answer([ROW]),
+      "projects.suggest_name": () => answer({ name: "x" }),
+    });
+    const served = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation((path: string) =>
+      path.endsWith("projects.add")
+        ? new Promise<Response>((resolve) => (finishAdd = resolve))
+        : served?.(path),
+    );
+    render(() => <ProjectsScreen />);
+    await screen.findByRole("button", { name: "Open shop" });
+    await typeIntoNewWindow("/work/first");
+    fireEvent.click(screen.getByRole("button", { name: "Add and scan" }));
+    // The scan report selects the new project, which closes the window while the add runs on.
+    selectProject(2);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "New project" })).toBeNull());
+    const second = await typeIntoNewWindow("/work/second");
+    finishAdd(
+      answer({
+        project: 2,
+        snapshot: 5,
+        files: 3,
+        symbols: 9,
+        references: 4,
+        seconds: 1,
+        tools: UNCHECKED,
+      }),
+    );
+    await waitFor(() => expect(projectsAddingNow()).toBe(false));
+    // The add reads the list once more before it answers the form.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect((second as HTMLInputElement).value).toBe("/work/second");
+  });
+
   it("asks for no name while a network path is typed", async () => {
     serve({
       "projects.list": () => answer([]),
@@ -313,7 +359,11 @@ describe("ProjectsScreen", () => {
     const field = await screen.findByPlaceholderText(/Paste a folder path/);
     fireEvent.input(field, { target: { value: "nowhere" } });
     fireEvent.click(screen.getByRole("button", { name: "Add and scan" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("neither an existing folder");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("neither an existing folder");
+    // The refusal carries its code and the button "Copy details" (blueprint 11.5).
+    expect(within(alert).getByText("PRJ-101")).toBeInTheDocument();
+    expect(within(alert).getByRole("button", { name: "Copy details" })).toBeInTheDocument();
     expect((field as HTMLInputElement).value).toBe("nowhere");
   });
 
@@ -607,5 +657,55 @@ describe("ProjectsScreen", () => {
     render(() => <ProjectsScreen />);
     fireEvent.click(await screen.findByRole("button", { name: "Projekt shop entfernen" }));
     expect(screen.getByRole("button", { name: "Endgültig entfernen" })).toBeInTheDocument();
+  });
+  it("tells that a typed folder is an abapGit repository before it is added", async () => {
+    serve({
+      "projects.list": () => answer([]),
+      "projects.suggest_name": () => answer({ name: "abap" }),
+      "scope.inspect": () =>
+        answer({
+          abapgit: {
+            starting_folder: "src",
+            folder_logic: "prefix",
+            configured: true,
+            kinds: [
+              { kind: "CLAS", objects: 5 },
+              { kind: "INTF", objects: 2 },
+            ],
+            packages: 3,
+            source_files: 9,
+          },
+        }),
+    });
+    render(() => <ProjectsScreen />);
+    const field = await screen.findByPlaceholderText(/Paste a folder path/);
+    fireEvent.input(field, { target: { value: "/work/abap" } });
+    expect(await screen.findByText("This is an abapGit repository")).toBeInTheDocument();
+    expect(
+      screen.getByText(/7 objects in 3 packages, below src \(prefix folder logic\)/),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no abapGit hint for another folder, and asks nothing for a Git address", async () => {
+    serve({
+      "projects.list": () => answer([]),
+      "projects.suggest_name": () => answer({ name: "x" }),
+      "scope.inspect": () => answer({ abapgit: null }),
+    });
+    render(() => <ProjectsScreen />);
+    const field = await screen.findByPlaceholderText(/Paste a folder path/);
+    fireEvent.input(field, { target: { value: "/work/shop" } });
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("scope.inspect"))).toBe(
+        true,
+      ),
+    );
+    expect(screen.queryByText("This is an abapGit repository")).toBeNull();
+    fetchMock.mockClear();
+    fireEvent.input(field, { target: { value: "https://example.com/team/shop.git" } });
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("scope.inspect"))).toBe(
+      false,
+    );
   });
 });

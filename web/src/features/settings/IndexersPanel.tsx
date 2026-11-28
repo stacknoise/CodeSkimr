@@ -2,6 +2,7 @@ import { For, Show, createSignal, onMount } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
+import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill } from "../../shared/ui/Pill";
 import { TOOL_ROLE_TOOLCHAIN, TOOL_STATE } from "../projects/consts";
 import { ago } from "../projects/format";
@@ -12,7 +13,14 @@ import { useNow } from "../projects/useNow";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths, HeadRow } from "../../shared/table/ResizableHead";
 import { INDEXER_COLUMNS, INDEXER_TABLE_KEY } from "./consts";
-import { checkIndexers, commandOf, indexers, indexersChecking, indexersFailed } from "./indexers";
+import {
+  checkIndexers,
+  commandOf,
+  indexers,
+  indexersChecking,
+  indexersFailed,
+  indexersFailureCode,
+} from "./indexers";
 import { COPIED_MS, NO_VALUE } from "./consts";
 import styles from "./IndexersPanel.module.css";
 
@@ -169,9 +177,11 @@ export function IndexersPanel() {
     <section class={styles.panel} aria-label={t(I18N_KEYS.SETTINGS_INDEXERS_TITLE)}>
       <Header />
       <Show when={indexersFailed()}>
-        <p role="alert" class={styles.error}>
-          {t(I18N_KEYS.SETTINGS_INDEXERS_FAILED)}
-        </p>
+        <ErrorNote
+          class={styles.error}
+          message={t(I18N_KEYS.SETTINGS_INDEXERS_FAILED)}
+          code={indexersFailureCode()}
+        />
       </Show>
       <Show when={indexers()}>{(info) => <Table tools={info().tools} />}</Show>
       <p class={styles.note}>{t(I18N_KEYS.SETTINGS_INDEXERS_SEARCH_NOTE)}</p>

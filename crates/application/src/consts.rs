@@ -112,6 +112,13 @@ pub const DATE_MIN_DIGITS: usize = 8;
 /// The patch numbers of one feature band of the .NET SDK (8.0.100 to 8.0.199).
 pub const FEATURE_BAND_SIZE: u32 = 100;
 
+/// Between the naming rules of the packs and the starting folder of the project, in the record of
+/// the naming rules (ADR 0119).
+pub const NAMING_RULES_SEPARATOR: &str = ";";
+/// Names the starting folder of the packages of a folder language in the record of the naming
+/// rules (ADR 0119).
+pub const NAMING_STARTING_FOLDER: &str = "starting_folder=";
+
 /// The event name of the log line for a warning of a scan.
 pub const LOG_SCAN_WARNING: &str = "scan_warning";
 /// Log event: a file was left out of the snapshot because it alone could not be analysed.
@@ -301,6 +308,21 @@ pub const ABAPGIT_TAG_OPEN: &str = "<";
 pub const ABAPGIT_TAG_CLOSE: &str = "</";
 /// The end of a tag in `.abapgit.xml`.
 pub const ABAPGIT_TAG_END: &str = ">";
+/// Tag of the description of a package in `package.devc.xml`.
+pub const ABAPGIT_DESCRIPTION_TAG: &str = "CTEXT";
+/// The XML escapes of a text in `package.devc.xml` and what they stand for; `&amp;` comes last so
+/// that `&amp;lt;` stays the text `&lt;`.
+pub const ABAPGIT_XML_ESCAPES: [(&str, &str); 5] = [
+    ("&lt;", "<"),
+    ("&gt;", ">"),
+    ("&quot;", "\""),
+    ("&apos;", "'"),
+    ("&amp;", "&"),
+];
+/// Between the parts of the name of a package made from folders (ADR 0119).
+pub const ABAPGIT_PACKAGE_JOIN: &str = ".";
+/// Between the folders of a path made from the name of a package.
+pub const ABAPGIT_FOLDER_JOIN: &str = "/";
 /// The folder name of files directly below the starting folder.
 pub const ABAPGIT_ROOT_FOLDER: &str = "";
 /// Tag of the folder below which abapGit keeps the objects.
@@ -323,6 +345,8 @@ pub const ABAPGIT_NAMESPACE_MARK: char = '#';
 pub const ABAPGIT_NAMESPACE_SLASH: char = '/';
 /// Separator of the parts of an abapGit file name.
 pub const ABAPGIT_NAME_SEPARATOR: char = '.';
+/// Longest description of a package that is shown, in characters; a longer one is dropped.
+pub const ABAPGIT_DESCRIPTION_MAX_CHARS: usize = 120;
 /// File name that describes the package of a folder.
 pub const ABAPGIT_PACKAGE_FILE: &str = "package.devc.xml";
 /// Label of the prefix folder logic in answers.

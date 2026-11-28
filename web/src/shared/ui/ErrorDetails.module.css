@@ -10,3 +10,7 @@
     color: var(--muted);
     font: 11px var(--font-mono);
 }
+
+.message {
+    margin: 0;
+}

@@ -23,6 +23,9 @@ pub struct OutlineNode {
     pub members: u32,
     /// Language of the file that declares it.
     pub language: LanguageId,
+    /// Whether its qualified name is the path of the file that declares it: the module of a file
+    /// that no package or namespace names (ADR 0036, ADR 0119).
+    pub named_by_file: bool,
 }
 
 /// One row of the member table of a symbol.

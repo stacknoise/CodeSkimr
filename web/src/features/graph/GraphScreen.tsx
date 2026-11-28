@@ -17,6 +17,7 @@ import { modulesPanelWidth, panelWidth } from "./layout";
 import {
   graphData,
   graphFailed,
+  graphFailureCode,
   graphDepth,
   graphFocus,
   graphLevel,
@@ -40,16 +41,24 @@ import {
   useMapState,
   useSelectionActions,
 } from "./useGraphScreen";
+import { OptionalErrorDetails } from "../../shared/ui/ErrorDetails";
 import { SlowLoad } from "../../shared/ui/SlowLoad";
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import styles from "./GraphScreen.module.css";
 
-function Message(props: { title?: string | undefined; text: string; hint?: boolean }) {
+function Message(props: {
+  title?: string | undefined;
+  text: string;
+  hint?: boolean;
+  code?: ErrorCode | null;
+}) {
   return (
     <div class={styles.empty}>
       <Show when={props.title}>
         <h2>{props.title}</h2>
       </Show>
       <p>{props.text}</p>
+      <OptionalErrorDetails code={props.code ?? null} message={props.text} />
       <Show when={props.hint}>
         <LayersHint />
       </Show>
@@ -334,7 +343,10 @@ export function GraphScreen() {
         when={state.project() !== null}
         fallback={<Message text={t(I18N_KEYS.GRAPH_NO_PROJECT)} />}
       >
-        <Show when={!graphFailed()} fallback={<Message text={t(I18N_KEYS.GRAPH_FAILED)} />}>
+        <Show
+          when={!graphFailed()}
+          fallback={<Message text={t(I18N_KEYS.GRAPH_FAILED)} code={graphFailureCode()} />}
+        >
           <Loaded state={state} actions={actions} />
         </Show>
       </Show>

@@ -299,6 +299,24 @@ mod tests {
         namespace_graph(symbols, calls)
     }
 
+    /// The graph holds exactly these namespaces and one edge: the second to the first, twice.
+    fn assert_one_edge(graph: &NamespaceGraph, nodes: &[(&str, u32)]) {
+        let found: Vec<_> = graph
+            .namespaces
+            .iter()
+            .map(|node| (node.name.as_str(), node.types))
+            .collect();
+        assert_eq!(found, nodes);
+        assert_eq!(
+            graph.edges,
+            [NamespaceEdge {
+                from: 1,
+                to: 0,
+                count: 2
+            }]
+        );
+    }
+
     #[test]
     fn references_between_namespaces_are_counted_and_types_are_assigned() {
         let names = [
@@ -312,20 +330,22 @@ mod tests {
         let calls = [(4, 5), (4, 5), (3, 4), (6, 5)]
             .map(|(from, to)| (SymbolId::new(from), SymbolId::new(to)));
         let graph = graph_of(&names, calls);
-        let found: Vec<_> = graph
-            .namespaces
-            .iter()
-            .map(|node| (node.name.as_str(), node.types))
-            .collect();
-        assert_eq!(found, [("App.Domain", 1), ("App.Views", 1)]);
-        assert_eq!(
-            graph.edges,
-            [NamespaceEdge {
-                from: 1,
-                to: 0,
-                count: 2
-            }]
-        );
+        assert_one_edge(&graph, &[("App.Domain", 1), ("App.Views", 1)]);
+    }
+
+    #[test]
+    fn abap_packages_are_the_nodes_and_their_objects_count_as_types() {
+        let names = [
+            (1, SymbolKind::Module, "zorders.zdata"),
+            (2, SymbolKind::Module, "zreports"),
+            (3, SymbolKind::Class, "zorders.zdata::zcl_cart"),
+            (4, SymbolKind::Method, "zorders.zdata::zcl_cart=>total"),
+            (5, SymbolKind::Class, "zreports::zcl_report"),
+            (6, SymbolKind::Method, "zreports::zcl_report=>run"),
+        ];
+        let calls = [(6, 4), (6, 4)].map(|(from, to)| (SymbolId::new(from), SymbolId::new(to)));
+        let graph = graph_of(&names, calls);
+        assert_one_edge(&graph, &[("zorders.zdata", 1), ("zreports", 1)]);
     }
 
     #[test]

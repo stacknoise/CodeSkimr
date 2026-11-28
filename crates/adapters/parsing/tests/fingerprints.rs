@@ -50,6 +50,7 @@ mod tests {
             root: &FolderPath::new(folder.to_string_lossy()).expect("root"),
             file: &twins(),
             ids: &ids,
+            starting_folder: None,
         };
         analyzer(fingerprints).analyze(&request).expect("analysis")
     }

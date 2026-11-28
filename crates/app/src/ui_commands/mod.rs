@@ -100,7 +100,7 @@ use codeskimr_application::registry::{Command, Registry};
 use codeskimr_cli::GlobalOptions;
 use codeskimr_domain::{Author, LanguageId};
 use codeskimr_i18n::Messages;
-use codeskimr_parsing::{Blake3Digest, TreeSitterHighlighter};
+use codeskimr_parsing::{Blake3Digest, LanguagePacks, TreeSitterHighlighter};
 use codeskimr_server::CommandApi;
 use codeskimr_source::{FolderMentions, FolderText};
 
@@ -159,7 +159,8 @@ use scans::{
     ScansList, ScansMetrics, ScansMetricsMarkdown,
 };
 pub(crate) use scope::{
-    GetInput as ScopeGetInput, ScopeAnswer, ScopeGet, ScopeSet, SetInput as ScopeSetInput,
+    GetInput as ScopeGetInput, ScopeAnswer, ScopeGet, ScopeInspect, ScopeSet,
+    SetInput as ScopeSetInput,
 };
 use search::{SearchPorts, SearchQuery};
 use settings::EffectiveSettings;
@@ -621,6 +622,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<RenameProject>()?;
     api.expose::<SuggestName>()?;
     api.expose::<ScopeGet>()?;
+    api.expose::<ScopeInspect>()?;
     api.expose::<ScopeSet>()?;
     api.expose::<FolderDialogInfo>()?;
     api.expose::<PickFolder>()?;
@@ -717,7 +719,8 @@ fn register_projects(
     register_scans(registry, catalog, context)
 }
 
-/// The two commands of the scope of a project (ADR 0102).
+/// The commands of the scope of a project (ADR 0102) and the one that inspects a folder before
+/// it is a project (ADR 0113).
 pub(crate) fn register_scope(
     registry: &mut Registry,
     catalog: &Arc<SqliteStore>,
@@ -727,6 +730,13 @@ pub(crate) fn register_scope(
         registry,
         ScopeGet {
             store: catalog.clone(),
+            config: config.clone(),
+            locations: locations.clone(),
+        },
+    )?;
+    add(
+        registry,
+        ScopeInspect {
             config: config.clone(),
             locations: locations.clone(),
         },
@@ -1018,7 +1028,22 @@ fn explorer_ports(
         highlighter: Arc::new(TreeSitterHighlighter::new(&locations.languages_dir)),
         thresholds,
         references: store.clone(),
+        folder_languages: folder_languages(&locations.languages_dir),
     })
+}
+
+/// The languages whose packs show the folder of a file as the namespace of its symbols. A folder
+/// of packs that cannot be read gives none: the tree then shows the namespaces of the code.
+pub(super) fn folder_languages(languages_dir: &std::path::Path) -> Vec<LanguageId> {
+    LanguagePacks::load(languages_dir)
+        .map(|packs| {
+            packs
+                .iter()
+                .filter(|pack| pack.namespace_from_folder())
+                .map(|pack| pack.id().clone())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// The HTML export: it reads through the commands of the explorer, the usages and the map, so its

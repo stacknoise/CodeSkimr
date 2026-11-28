@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { describe, expect, it } from "vitest";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { chooseProject, chooseTab, SOURCE_LABEL } from "../../tests/pageTabs";
@@ -61,6 +61,7 @@ const SCOPE: ScopeAnswer = {
   folders_more: 0,
   root_project_files: ["package.json"],
   abapgit: null,
+  abapgit_unrecognised: false,
 };
 
 useServerSession();
@@ -112,9 +113,36 @@ describe("the scope of a project", () => {
       },
     });
     expect(screen.getByRole("heading", { name: "abapGit repository" })).toBeInTheDocument();
-    expect(screen.getByText(/9 packages, 120 files with source/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/\(prefix folder logic\): 9 packages, 120 files with source/),
+    ).toBeInTheDocument();
     expect(screen.getByText(/No \.abapgit\.xml was read/)).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Objects by type" })).toHaveTextContent("CLAS101");
+  });
+
+  it("says that ABAP files were found but no abapGit layout was recognised", async () => {
+    await openScope({ ...SCOPE, abapgit_unrecognised: true });
+    expect(
+      screen.getByRole("heading", { name: "ABAP files found, no abapGit layout recognised" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/the abapGit layout \(starting folder, folder logic\) is not applied/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "abapGit repository" })).toBeNull();
+  });
+
+  it("names a failed load with its code and the button Copy details", async () => {
+    serve({
+      "projects.list": () => answer([ROW]),
+      "scope.get": () => answer({ code: "PRJ-201" }, 404),
+    });
+    await refreshProjects();
+    render(() => <ProjectsScreen />);
+    await chooseProject();
+    await chooseTab(TAB_SCOPE);
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("PRJ-201")).toBeInTheDocument();
+    expect(within(alert).getByRole("button", { name: "Copy details" })).toBeInTheDocument();
   });
 
   it("shows no abapGit card for other projects", async () => {

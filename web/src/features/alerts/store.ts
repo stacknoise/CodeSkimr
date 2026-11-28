@@ -1,4 +1,6 @@
 import { createSignal } from "solid-js";
+import { ApiError } from "../../shared/api/client";
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { activeProject } from "../../shared/project/active";
 import { change } from "../annotations/store";
 import { dismissAlert, dismissAllAlerts, readAlerts, readOpenCount } from "./api";
@@ -21,6 +23,8 @@ const [open, setOpen] = createSignal<Alert[]>([]);
 const [done, setDone] = createSignal<Alert[]>([]);
 const [loading, setLoading] = createSignal<Loading>(LOADING.idle);
 const [failed, setFailed] = createSignal(false);
+const [failureCode, setFailureCode] = createSignal<ErrorCode | null>(null);
+const [loadCode, setLoadCode] = createSignal<ErrorCode | null>(null);
 
 /** Counts the reads, so that the answer of an earlier one is dropped. */
 let generation = 0;
@@ -38,7 +42,14 @@ export const doneAlerts = done;
 export const alertsLoading = loading;
 /** Whether the last dismissal or reassignment failed. */
 export const actionFailed = failed;
-export const clearActionFailed = () => setFailed(false);
+/** The registered code of the failed dismissal or reassignment, if it had one. */
+export const actionFailureCode = failureCode;
+/** The registered code of the failed read of the lists, if it had one. */
+export const loadFailureCode = loadCode;
+export const clearActionFailed = () => {
+  setFailed(false);
+  setFailureCode(null);
+};
 
 /** Reads the number of open alerts of the project, for the bell. A server without alerts, or the
  * static export, leaves it `null`: the bell is not shown then. */
@@ -73,8 +84,9 @@ export async function loadAlerts(project: number): Promise<void> {
       setCount(opened.open);
       setLoading(LOADING.ready);
     }
-  } catch {
+  } catch (error) {
     if (mine === generation) {
+      setLoadCode(error instanceof ApiError ? error.code : null);
       setLoading(LOADING.failed);
     }
   }
@@ -117,10 +129,11 @@ export function applyAlertsEvent(project: number, openNow: number): void {
 
 /** Runs a change of alerts, then reads the lists again; remembers a failure for the drawer. */
 export async function changeAlerts(project: number, work: () => Promise<unknown>): Promise<void> {
-  setFailed(false);
+  clearActionFailed();
   try {
     await work();
-  } catch {
+  } catch (error) {
+    setFailureCode(error instanceof ApiError ? error.code : null);
     setFailed(true);
   }
   await loadAlerts(project);
@@ -129,7 +142,10 @@ export async function changeAlerts(project: number, work: () => Promise<unknown>
 /** Changes the critical mark an alert is about (reassigns or removes it): the counters of the
  * explorer are read again, then the lists of the drawer. */
 export async function changeMark(project: number, work: () => Promise<unknown>): Promise<void> {
-  setFailed((await change(project, work)) !== null);
+  clearActionFailed();
+  const failure = await change(project, work);
+  setFailureCode(failure?.code ?? null);
+  setFailed(failure !== null);
   await loadAlerts(project);
 }
 

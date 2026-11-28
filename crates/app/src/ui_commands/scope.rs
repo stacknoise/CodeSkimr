@@ -1,12 +1,11 @@
 //! The commands behind the scope of a project: which languages and folders its scans cover
 //! (ADR 0102). The code stays one project; nothing is loaded twice.
 
-use std::io::Read;
 use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::abapgit::{
-    AbapGitConfig, AbapGitSummary, CONFIG_FILE, parse_config, summarize,
+    AbapGitSummary, PACKAGE_FILE, package_description, summarize,
 };
 use codeskimr_application::access;
 use codeskimr_application::cancel::CancelToken;
@@ -22,11 +21,13 @@ use codeskimr_storage::SqliteStore;
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    SCOPE_GET, SCOPE_GET_DESCRIPTION, SCOPE_GET_TITLE, SCOPE_SET, SCOPE_SET_DESCRIPTION,
-    SCOPE_SET_TITLE,
+    SCOPE_GET, SCOPE_GET_DESCRIPTION, SCOPE_GET_TITLE, SCOPE_INSPECT, SCOPE_INSPECT_DESCRIPTION,
+    SCOPE_INSPECT_TITLE, SCOPE_SET, SCOPE_SET_DESCRIPTION, SCOPE_SET_TITLE,
 };
-use crate::consts::ABAPGIT_CONFIG_MAX_BYTES;
+use super::folder_languages;
 use crate::locations::Locations;
+use crate::source_arg::classify;
+use crate::starting_folders::{read_config, read_text};
 use crate::wiring::{ScopeTools, scope_tools};
 
 /// The input of `scope.get`.
@@ -102,6 +103,10 @@ pub struct ScopeAnswer {
     pub root_project_files: Vec<String>,
     /// What the project holds if it is an abapGit repository (ADR 0113), else `null`.
     pub abapgit: Option<AbapGitOut>,
+    /// Whether the project has files of a language whose pack takes the folders as namespaces
+    /// (ABAP) but no abapGit layout was recognised: no `.abapgit.xml` and no objects below `src/`
+    /// (issue #845). The files are read, without packages.
+    pub abapgit_unrecognised: bool,
 }
 
 /// The number of objects of one type in an abapGit repository.
@@ -146,15 +151,11 @@ fn abapgit_out(summary: AbapGitSummary) -> AbapGitOut {
     }
 }
 
-/// The configuration in `.abapgit.xml` of a project folder, if the file is there and is a regular
-/// file; it is read through `fsguard` and not further than `ABAPGIT_CONFIG_MAX_BYTES`.
-fn read_config(root: &Path) -> Option<AbapGitConfig> {
-    let file = codeskimr_fsguard::open_regular(&root.join(CONFIG_FILE)).ok()?;
-    let mut text = String::new();
-    file.take(ABAPGIT_CONFIG_MAX_BYTES)
-        .read_to_string(&mut text)
-        .ok()?;
-    Some(parse_config(&text))
+/// The description of the package whose folder is `folder` (relative to `root`), from its
+/// `package.devc.xml`; read like `.abapgit.xml`.
+pub(super) fn read_package_description(root: &Path, folder: &str) -> Option<String> {
+    let text = read_text(&root.join(folder).join(PACKAGE_FILE))?;
+    package_description(&text)
 }
 
 fn scope_out(scope: &Scope) -> ScopeOut {
@@ -193,7 +194,7 @@ fn folder_out(entry: FolderEntry) -> FolderOut {
 fn answer(
     project: ProjectId,
     (scope, live): (&Scope, bool),
-    (view, abapgit): (ScopeView, Option<AbapGitSummary>),
+    (view, abapgit, unrecognised): (ScopeView, Option<AbapGitSummary>, bool),
 ) -> ScopeAnswer {
     ScopeAnswer {
         project: project.get(),
@@ -204,6 +205,7 @@ fn answer(
         folders_more: view.folders_more,
         root_project_files: view.root_project_files,
         abapgit: abapgit.map(abapgit_out),
+        abapgit_unrecognised: unrecognised,
     }
 }
 
@@ -235,6 +237,17 @@ impl ScopeGet {
                 Ok((listed.collect(), false))
             }
         }
+    }
+}
+
+impl ScopeGet {
+    /// Whether any of `files` is of a language whose pack takes the folders as namespaces.
+    fn has_folder_language(&self, files: &[ListedFile]) -> bool {
+        let languages = folder_languages(&self.locations.languages_dir);
+        files
+            .iter()
+            .filter_map(|file| file.language.as_ref())
+            .any(|language| languages.contains(language))
     }
 }
 
@@ -271,11 +284,71 @@ impl Command for ScopeGet {
             ProjectSource::Git { .. } => None,
         };
         let abapgit = summarize(&files, config.as_ref());
+        let unrecognised = abapgit.is_none() && self.has_folder_language(&files);
         Ok(answer(
             id,
             (&scope, live),
-            (scope_view(&scope, counted), abapgit),
+            (scope_view(&scope, counted), abapgit, unrecognised),
         ))
+    }
+}
+
+/// The input of `scope.inspect`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct InspectInput {
+    /// The folder or Git address that the user typed in the window "New project".
+    pub source: String,
+}
+
+/// The answer of `scope.inspect`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Inspected {
+    /// What the folder holds if it is an abapGit repository (it has a `.abapgit.xml`), else `null`.
+    pub abapgit: Option<AbapGitOut>,
+}
+
+/// Looks into a folder before it becomes a project, so that the window "New project" can say what
+/// it is (an abapGit repository, ADR 0113). Only a folder with a `.abapgit.xml` is looked into;
+/// every other text, a Git address and a missing folder included, gets an empty answer.
+pub struct ScopeInspect {
+    pub(super) config: Config,
+    pub(super) locations: Locations,
+}
+
+impl Command for ScopeInspect {
+    type Input = InspectInput;
+    type Output = Inspected;
+
+    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
+        id: CommandId::new(SCOPE_INSPECT),
+        title_key: SCOPE_INSPECT_TITLE,
+        description_key: SCOPE_INSPECT_DESCRIPTION,
+        shortcut: None,
+        // Not "read only": it looks the folder up on disk, like `projects.suggest_name`.
+        read_only: false,
+        permission: Permission::RegisterProject,
+    };
+
+    /// # Errors
+    /// `AUTH-401` without the right to register projects, `SRC-201` if the folder cannot be
+    /// listed, `PRS` failures if the language packs cannot be loaded.
+    fn execute(&self, request: Request<'_, Self>) -> Result<Inspected, CodedError> {
+        access::require(request.principal, Permission::RegisterProject)?;
+        let none = Inspected { abapgit: None };
+        let Ok(spec) = classify(request.input.source.trim(), None) else {
+            return Ok(none);
+        };
+        let ProjectSource::Folder(root) = &spec.source else {
+            return Ok(none);
+        };
+        let Some(config) = read_config(Path::new(root.as_str())) else {
+            return Ok(none);
+        };
+        let tools = scope_tools(&self.config, &self.locations)?;
+        let files = tools.lister.list(root, &CancelToken::new())?;
+        Ok(Inspected {
+            abapgit: summarize(&files, Some(&config)).map(abapgit_out),
+        })
     }
 }
 

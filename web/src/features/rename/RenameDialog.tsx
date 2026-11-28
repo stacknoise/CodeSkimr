@@ -10,6 +10,7 @@ import { createCopier } from "../../shared/ui/copier";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { KindBadge } from "../explorer/KindBadge";
 import { CANCEL_KEY } from "../scan/consts";
+import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
 import {
   ARROW,
@@ -230,9 +231,7 @@ function Result(props: { preview: Preview | null }) {
     <div class={styles.result}>
       <Show when={failure()}>
         {(found) => (
-          <p class={styles.error} role="alert">
-            {failureText(found().code)}
-          </p>
+          <ErrorNote class={styles.error} message={failureText(found().code)} code={found().code} />
         )}
       </Show>
       <Show when={props.preview} fallback={<p class={styles.hint}>{t(I18N_KEYS.RENAME_HINT)}</p>}>

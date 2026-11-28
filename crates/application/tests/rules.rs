@@ -114,6 +114,39 @@ fn a_forbidden_use_is_one_violation_with_every_place() {
     assert_eq!(lines, [3, 9]);
 }
 
+const ABAP_RULE: &str = "[[rules.forbid]]\nfrom = \"zreports\"\nto = \"zorders.zdata\"\n";
+
+#[test]
+fn a_rule_names_abap_packages_and_finds_the_objects_below_them() {
+    let places = fake(vec![
+        place(
+            "src/zreports/zcl_a.clas.abap",
+            4,
+            "zreports.zsub::zcl_a=>run",
+            "zorders.zdata::zcl_cart=>total",
+        ),
+        place(
+            "src/zreports/zcl_b.clas.abap",
+            6,
+            "zreports::zcl_b=>run",
+            "zorders::zcl_cart=>total",
+        ),
+        place(
+            "src/zreportsx/zcl_c.clas.abap",
+            2,
+            "zreportsx::zcl_c=>run",
+            "zorders.zdata::zcl_cart=>total",
+        ),
+    ]);
+    let outcomes = evaluate(&rules(ABAP_RULE), &[], &places, SNAPSHOT).unwrap();
+    let found: Vec<_> = outcomes[0]
+        .violations
+        .iter()
+        .map(|v| v.from.as_str())
+        .collect();
+    assert_eq!(found, ["zreports.zsub::zcl_a=>run"]);
+}
+
 #[test]
 fn the_inside_of_a_module_is_closed_to_others_but_open_to_the_module_itself() {
     let outcomes = evaluate(&rules(PROJECT), &[], &references(), SNAPSHOT).unwrap();

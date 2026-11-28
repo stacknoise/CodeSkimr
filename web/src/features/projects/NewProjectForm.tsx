@@ -27,11 +27,14 @@ import {
   type SourceKind,
 } from "./consts";
 import { openProject } from "../../shared/project/active";
+import { AbapGitHint } from "./AbapGitHint";
+import { useInspected } from "./inspect";
 import { OverlapHint } from "./OverlapHint";
 import { overlapOf, type Overlap } from "./overlap";
 import { selectProject } from "./page";
 import { BrowseButton, BrowseWaiting, useBrowse } from "./BrowseButton";
 import { failureText } from "./failure";
+import { FailureDetails } from "./FailureDetails";
 import { readFolderDialog } from "./folderDialog";
 import { credentialNames, refreshCredentials } from "./credentials";
 import {
@@ -158,9 +161,10 @@ export function FailureNotice() {
   return (
     <Show when={projectsFailure()}>
       {(failure) => (
-        <p class={cx(styles.message, styles.error)} role="alert">
+        <div class={cx(styles.message, styles.error)} role="alert">
           {failureText(failure())}
-        </p>
+          <FailureDetails failure={failure()} />
+        </div>
       )}
     </Show>
   );
@@ -264,6 +268,25 @@ function NameField(props: { value: string; onType: (value: string) => void }) {
   );
 }
 
+/** Whether the window that calls this is still there. The window can close while the add runs on
+ * (the first scan report of the new project selects it, which closes the window). A window opened
+ * since then is another one and keeps what the user types; only a window that is still the one
+ * that sent the form closes after it. */
+function useAlive(): () => boolean {
+  let alive = true;
+  onCleanup(() => (alive = false));
+  return () => alive;
+}
+
+/** The folder lies in a project that covers it: nothing is added, the tab Scope of that project
+ * opens. */
+function showCovering(props: NewProjectFormProps, inside: Overlap): void {
+  props.onSource("");
+  props.onClose?.();
+  openProject(inside.project.id);
+  selectProject(inside.project.id, PROJECT_TAB.scope);
+}
+
 /** Sends the form: the source, and for a Git source the branch and the stored login. */
 function useSubmit(
   props: NewProjectFormProps,
@@ -272,6 +295,7 @@ function useSubmit(
   covered: () => Overlap | null,
 ) {
   let branch = DEFAULT_BRANCH;
+  const alive = useAlive();
   const [credential, setCredential] = createSignal("");
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
@@ -280,19 +304,13 @@ function useSubmit(
     }
     const inside = covered();
     if (inside !== null) {
-      // Covered in the project that holds the folder: nothing is added, its tab Scope opens.
-      props.onSource("");
-      props.onClose?.();
-      openProject(inside.project.id);
-      selectProject(inside.project.id, PROJECT_TAB.scope);
+      showCovering(props, inside);
       return;
     }
     const git = kind() === SOURCE_KIND.git;
-    const source = props.source.trim();
-    const given = name();
-    if (
-      await addProject(source, git ? branch.trim() : DEFAULT_BRANCH, git ? credential() : "", given)
-    ) {
+    const [wanted, login] = git ? [branch.trim(), credential()] : [DEFAULT_BRANCH, ""];
+    const added = await addProject(props.source.trim(), wanted, login, name());
+    if (added && alive()) {
       // The window closes (and empties the field) once the project is added.
       props.onSource("");
       props.onClose?.();
@@ -336,6 +354,10 @@ function Body(props: {
   overlap: ReturnType<typeof useOverlap>;
 }) {
   const browse = useBrowse(props.form);
+  const inspected = useInspected(
+    () => props.form.source,
+    () => props.kind === SOURCE_KIND.folder,
+  );
   return (
     <div class={styles.body}>
       <SourceField {...props.form} onSource={browse.typed} kind={props.kind}>
@@ -354,6 +376,7 @@ function Body(props: {
           <OverlapHint overlap={found()} own={props.overlap.own()} onOwn={props.overlap.setOwn} />
         )}
       </Show>
+      <Show when={inspected()}>{(info) => <AbapGitHint info={info()} />}</Show>
       <Messages notice={props.form.notice} />
     </div>
   );

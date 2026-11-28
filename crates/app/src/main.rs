@@ -6,6 +6,8 @@
 //! `mcp`, `serve` and `open` are the commands that need wiring, `watch` is the watch mode of `scan`.
 
 #[cfg(test)]
+mod abap_package_tests;
+#[cfg(test)]
 mod alert_tests;
 mod annotations_cli;
 #[cfg(test)]
@@ -85,6 +87,7 @@ mod serve;
 mod shared_keystore;
 mod source_arg;
 mod start;
+mod starting_folders;
 #[cfg(test)]
 mod tool_check_tests;
 mod tray;

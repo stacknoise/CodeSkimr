@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Fail when two tracked paths, or two path prefixes (folders), differ only in case.
+"""Fail when two tracked paths, or two path prefixes (folders), differ only in case or in Unicode
+normalization.
 
 Windows and macOS treat `Preview.tsx` and `preview.ts`-style names, and also the folders
 `Foo/` and `foo/`, as the same entry, so a repository containing such a pair cannot be
-checked out there. Every prefix of every tracked path is compared, not only whole paths.
+checked out there. macOS also treats names that differ only in Unicode normalization (a
+precomposed umlaut against a base letter plus a combining mark) as one file. Every prefix of
+every tracked path is compared, not only whole paths.
 
 Exit code 0 = fine, 1 = clashes found.
 """
 import collections
 import subprocess
 import sys
+import unicodedata
 
 
 def prefixes(path):
@@ -18,12 +22,17 @@ def prefixes(path):
     return ["/".join(parts[: count + 1]) for count in range(len(parts))]
 
 
+def folded(name):
+    """The name as a case- and normalization-insensitive file system sees it."""
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", name).casefold())
+
+
 def find_clashes(paths):
     """Groups of different spellings that fold to the same name."""
     spellings = collections.defaultdict(set)
     for path in paths:
         for prefix in prefixes(path):
-            spellings[prefix.casefold()].add(prefix)
+            spellings[folded(prefix)].add(prefix)
     return [sorted(names) for names in spellings.values() if len(names) > 1]
 
 
@@ -40,7 +49,7 @@ def main():
     """Print every clash to stderr; return the exit code."""
     clashes = find_clashes(tracked_paths())
     for names in clashes:
-        print("Paths that differ only in case:", *names, file=sys.stderr)
+        print("Paths that differ only in case or normalization:", *names, file=sys.stderr)
     return 1 if clashes else 0
 
 

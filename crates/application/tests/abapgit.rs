@@ -4,7 +4,8 @@
 #[cfg(test)]
 mod tests {
     use codeskimr_application::abapgit::{
-        AbapGitConfig, FolderLogic, object_of, parse_config, summarize,
+        AbapGitConfig, FolderLogic, object_of, package_description, package_folder, parse_config,
+        summarize,
     };
     use codeskimr_application::ports::ListedFile;
     use codeskimr_domain::{LanguageId, RelativePath};
@@ -125,5 +126,43 @@ mod tests {
         let summary = summarize(&listed, Some(&config)).unwrap();
         assert_eq!(summary.objects, [("CLAS".to_owned(), 2)]);
         assert_eq!(summary.packages, 2);
+    }
+
+    #[test]
+    fn a_package_is_a_folder_below_the_starting_folder() {
+        assert_eq!(package_folder("src", "zfoo.zbar"), "src/zfoo/zbar");
+        assert_eq!(package_folder("src", "zfoo"), "src/zfoo");
+        assert_eq!(package_folder("src", ""), "src");
+        assert_eq!(package_folder("", "zfoo.zbar"), "zfoo/zbar");
+        assert_eq!(package_folder("code/abap", "zfoo"), "code/abap/zfoo");
+    }
+
+    #[test]
+    fn the_description_of_a_package_is_read_from_its_file() {
+        let xml = "<abapGit><DEVC><CTEXT>Order &amp; Billing &lt;core&gt;</CTEXT></DEVC></abapGit>";
+        assert_eq!(
+            package_description(xml).as_deref(),
+            Some("Order & Billing <core>")
+        );
+        assert_eq!(package_description("<DEVC><CTEXT></CTEXT></DEVC>"), None);
+        assert_eq!(package_description("<DEVC></DEVC>"), None);
+        // An escaped escape stays one: `&amp;lt;` is the text `&lt;`.
+        assert_eq!(
+            package_description("<CTEXT>&amp;lt;</CTEXT>").as_deref(),
+            Some("&lt;")
+        );
+    }
+
+    #[test]
+    fn a_description_that_is_long_or_hides_text_is_dropped() {
+        let long = "x".repeat(121);
+        assert_eq!(package_description(&format!("<CTEXT>{long}</CTEXT>")), None);
+        let fits = "x".repeat(120);
+        assert_eq!(
+            package_description(&format!("<CTEXT>{fits}</CTEXT>")).as_deref(),
+            Some(fits.as_str())
+        );
+        assert_eq!(package_description("<CTEXT>a\u{202e}b</CTEXT>"), None);
+        assert_eq!(package_description("<CTEXT>a\nb</CTEXT>"), None);
     }
 }

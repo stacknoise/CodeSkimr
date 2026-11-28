@@ -36,6 +36,21 @@ mod tests {
     }
 
     #[test]
+    fn an_abap_package_owns_its_subpackages_and_their_objects() {
+        let layer = Layer {
+            may_use: None,
+            name: LayerName::new("Orders").unwrap(),
+            namespaces: vec![QualifiedName::new("zfoo").unwrap()],
+        };
+        assert!(layer.owns("zfoo"));
+        assert!(layer.owns("zfoo.zbar"));
+        assert!(layer.owns("zfoo::zcl_box=>run"));
+        assert!(layer.owns("zfoo.zbar::zcl_box=>run"));
+        assert!(!layer.owns("zfoox::zcl_box"));
+        assert!(!layer.owns("zbar::zcl_box"));
+    }
+
+    #[test]
     fn a_layer_named_by_namespace_owns_the_declarations_of_a_namespaced_language() {
         let layer = Layer {
             may_use: None,
