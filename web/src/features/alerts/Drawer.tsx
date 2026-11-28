@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { moveAlongTabs } from "../../shared/keys/tabs";
 import { cx } from "../../shared/ui/cx";
+import { OptionalErrorDetails } from "../../shared/ui/ErrorDetails";
 import { AlertItem } from "./AlertItem";
 import {
   BELL_ID,
@@ -22,6 +23,8 @@ import {
 } from "./consts";
 import {
   actionFailed,
+  actionFailureCode,
+  loadFailureCode,
   activeTab,
   alertsLoading,
   alertsOfTab,
@@ -106,9 +109,10 @@ function List(props: { project: number }) {
   return (
     <Switch>
       <Match when={alertsLoading() === LOADING.failed}>
-        <p class={styles.note} role="alert">
-          {t(I18N_KEYS.ALERTS_FAILED)}
-        </p>
+        <div class={styles.note} role="alert">
+          <p>{t(I18N_KEYS.ALERTS_FAILED)}</p>
+          <OptionalErrorDetails code={loadFailureCode()} message={t(I18N_KEYS.ALERTS_FAILED)} />
+        </div>
       </Match>
       <Match when={alertsLoading() === LOADING.loading}>
         <p class={styles.note}>{t(I18N_KEYS.ALERTS_LOADING)}</p>
@@ -179,9 +183,13 @@ function Panel(props: { project: number }) {
     >
       <Head project={props.project} />
       <Show when={actionFailed()}>
-        <p class={styles.note} role="alert">
-          {t(I18N_KEYS.ALERTS_ACTION_FAILED)}
-        </p>
+        <div class={styles.note} role="alert">
+          <p>{t(I18N_KEYS.ALERTS_ACTION_FAILED)}</p>
+          <OptionalErrorDetails
+            code={actionFailureCode()}
+            message={t(I18N_KEYS.ALERTS_ACTION_FAILED)}
+          />
+        </div>
       </Show>
       <Tabs />
       <div

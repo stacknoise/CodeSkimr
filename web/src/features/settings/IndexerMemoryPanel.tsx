@@ -1,6 +1,9 @@
 import { For, Show, createMemo, createSignal, onMount } from "solid-js";
+import { errorCodeOf } from "../../shared/api/client";
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import {
   GENERAL_MEMORY_KEY,
   INDEXER_MEMORY_ID_PREFIX,
@@ -37,24 +40,26 @@ function followsText(draft: string, general: string): string {
 
 /** The words after the buttons of a row: what 0 means, the flag, and the result of the last
  * action. */
-function Notes(props: { note: Note; byFlag: boolean; draft: string; general: string }) {
+function Notes(props: { state: RowState; byFlag: boolean; general: string }) {
   return (
     <>
-      <span class={styles.muted}>{followsText(props.draft, props.general)}</span>
+      <span class={styles.muted}>{followsText(props.state.draft(), props.general)}</span>
       <Show when={props.byFlag}>
         <span class={styles.muted}>{t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_BY_FLAG)}</span>
       </Show>
-      <Show when={props.note === NOTE.saved}>
+      <Show when={props.state.note() === NOTE.saved}>
         <span role="status" class={styles.muted}>
           {t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_SAVED)}
         </span>
       </Show>
-      <Show when={props.note === NOTE.failed}>
-        <span role="alert" class={styles.error}>
-          {t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_FAILED)}
-        </span>
+      <Show when={props.state.note() === NOTE.failed}>
+        <ErrorNote
+          class={styles.error}
+          message={t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_FAILED)}
+          code={props.state.code()}
+        />
       </Show>
-      <Show when={props.note === NOTE.invalid}>
+      <Show when={props.state.note() === NOTE.invalid}>
         <span role="alert" class={styles.error}>
           {t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_INVALID, { max: INDEXER_MEMORY_MAX })}
         </span>
@@ -63,16 +68,20 @@ function Notes(props: { note: Note; byFlag: boolean; draft: string; general: str
   );
 }
 
+type RowState = ReturnType<typeof rowState>;
+
 /** The text of the field, the last result and the two actions of one indexer. */
 function rowState(name: () => string, shown: () => string) {
   const [edited, setEdited] = createSignal<string | null>(null);
   const [note, setNote] = createSignal<Note>(NOTE.none);
+  const [code, setCode] = createSignal<ErrorCode | null>(null);
   const run = async (megabytes: number | null) => {
     try {
       await saveIndexerMemory(name(), megabytes);
       setEdited(null);
       setNote(NOTE.saved);
-    } catch {
+    } catch (error) {
+      setCode(errorCodeOf(error));
       setNote(NOTE.failed);
     }
   };
@@ -89,7 +98,7 @@ function rowState(name: () => string, shown: () => string) {
     setEdited(text);
     setNote(NOTE.none);
   };
-  return { draft, note, save, type, forget: () => void run(null) };
+  return { draft, note, code, save, type, forget: () => void run(null) };
 }
 
 /** The two buttons of a row: save, and, if a value is saved, go back to the default. */
@@ -143,12 +152,7 @@ function Row(props: { name: string; setting: EffectiveSetting | undefined; gener
           save={state.save}
           forget={state.forget}
         />
-        <Notes
-          note={state.note()}
-          byFlag={byFlag()}
-          draft={state.draft()}
-          general={props.general}
-        />
+        <Notes state={state} byFlag={byFlag()} general={props.general} />
       </div>
     </li>
   );

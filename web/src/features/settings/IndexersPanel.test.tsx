@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { answer, serve, useServerSession } from "../../tests/commands";
@@ -89,5 +89,15 @@ describe("the indexers of this computer", () => {
     serve({ "tools.indexers": () => answer({}, 500) });
     render(() => <IndexersPanel />);
     expect(await screen.findByRole("alert")).toHaveTextContent("could not be checked");
+  });
+
+  it("shows the code of a refused check with the button to copy the details", async () => {
+    serve({ "tools.indexers": () => answer({ code: "API-401" }, 401) });
+    render(() => <IndexersPanel />);
+    // The failure of the test before may still be shown until this answer arrives.
+    await waitFor(() => expect(screen.getByRole("alert").querySelector("code")).not.toBeNull());
+    const alert = screen.getByRole("alert");
+    expect(alert.querySelector("code")?.textContent).toBe("API-401");
+    expect(within(alert).getByRole("button", { name: "Copy details" })).toBeInTheDocument();
   });
 });

@@ -5,7 +5,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { readSymbol } from "./api";
 import { KIND, TAB } from "./consts";
 import { targetKey } from "./join";
-import { activeTab } from "./panelState";
+import { activeTab, type FailureView } from "./panelState";
 import { annotationChanges } from "./store";
 import type { Annotation, Target } from "./types";
 
@@ -36,14 +36,14 @@ export function useSymbolItems(project: () => number, target: () => Target) {
       ? latest.items
       : undefined;
   };
-  const note = (): string | null => {
+  const note = (): FailureView | null => {
     if (read.error) {
       const error: unknown = read.error;
       return error instanceof ApiError && error.code !== null
-        ? errorText(error.code)
-        : t(I18N_KEYS.ANNOTATIONS_LOAD_FAILED);
+        ? { text: errorText(error.code), code: error.code }
+        : { text: t(I18N_KEYS.ANNOTATIONS_LOAD_FAILED), code: null };
     }
-    return mine() === undefined ? t(I18N_KEYS.ANNOTATIONS_LOADING) : null;
+    return mine() === undefined ? { text: t(I18N_KEYS.ANNOTATIONS_LOADING), code: null } : null;
   };
   return {
     note,

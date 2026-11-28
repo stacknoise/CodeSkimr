@@ -3,7 +3,8 @@ import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { STATUS_LABEL, STATUSES, STATUS, TEXT_ROWS, type TaskStatus } from "./consts";
 import { dateFieldOf, dueOfField } from "./format";
-import { failureText } from "./panelState";
+import { failureView, type FailureView } from "./panelState";
+import { OptionalErrorDetails } from "../../shared/ui/ErrorDetails";
 import type { ChangeFailure } from "./store";
 import type { Annotation, Draft } from "./types";
 import styles from "./Forms.module.css";
@@ -13,7 +14,7 @@ const SUBMIT_KEY = "Enter";
 
 /** What a form does with its state: it sends, shows why that failed, and closes when it worked. */
 function useSubmit(save: () => Promise<ChangeFailure | null>, done: () => void) {
-  const [error, setError] = createSignal<string | null>(null);
+  const [error, setError] = createSignal<FailureView | null>(null);
   const [busy, setBusy] = createSignal(false);
   const submit = async () => {
     setBusy(true);
@@ -22,7 +23,7 @@ function useSubmit(save: () => Promise<ChangeFailure | null>, done: () => void) 
     if (failure === null) {
       done();
     } else {
-      setError(failureText(failure));
+      setError(failureView(failure));
     }
   };
   return { error, busy, submit };
@@ -44,7 +45,7 @@ function Form(props: {
   onSubmit: () => void;
   onCancel: () => void;
   busy: boolean;
-  error: string | null;
+  error: FailureView | null;
   label: string;
   children: JSX.Element;
 }) {
@@ -60,10 +61,11 @@ function Form(props: {
     >
       {props.children}
       <Show when={props.error}>
-        {(message) => (
-          <p class={styles.error} role="alert">
-            {message()}
-          </p>
+        {(failure) => (
+          <div role="alert">
+            <p class={styles.error}>{failure().text}</p>
+            <OptionalErrorDetails code={failure().code} message={failure().text} />
+          </div>
         )}
       </Show>
       <div class={styles.buttons}>

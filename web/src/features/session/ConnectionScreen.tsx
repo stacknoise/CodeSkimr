@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { KIND, OPEN_COMMAND, REASON } from "../../shared/session/consts";
 import { UNREACHABLE_CODE } from "./consts";
 import type { SessionState } from "../../shared/session/session";
+import { ErrorDetails } from "../../shared/ui/ErrorDetails";
 import styles from "./ConnectionScreen.module.css";
 
 /** What the UI shows while it has no valid token: it explains why and names the command that
@@ -18,6 +19,7 @@ export function ConnectionScreen(props: { state: SessionState }) {
         </Match>
         <Match when={props.state.kind === KIND.reopen && props.state.reason === REASON.unreachable}>
           <p class={styles.problem}>{errorText(UNREACHABLE_CODE)}</p>
+          <ErrorDetails code={UNREACHABLE_CODE} message={errorText(UNREACHABLE_CODE)} />
         </Match>
       </Switch>
       <p>{t(I18N_KEYS.SESSION_REOPEN_TEXT)}</p>

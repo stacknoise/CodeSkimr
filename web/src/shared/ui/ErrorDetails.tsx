@@ -1,3 +1,4 @@
+import { Show } from "solid-js";
 import type { ErrorCode } from "../api/error-codes.generated";
 import { DETAILS_SEPARATOR } from "./consts";
 import { CopyDetails } from "./CopyDetails";
@@ -10,6 +11,31 @@ export function ErrorDetails(props: { code: ErrorCode; message: string }) {
     <div class={styles.details}>
       <code class={styles.code}>{props.code}</code>
       <CopyDetails text={`${props.code}${DETAILS_SEPARATOR}${props.message}`} />
+    </div>
+  );
+}
+
+/** `ErrorDetails` for an error that may have no registered code (the server could not be reached):
+ * nothing is shown without a code. */
+export function OptionalErrorDetails(props: { code: ErrorCode | null; message: string }) {
+  return (
+    <Show when={props.code}>
+      {(code) => <ErrorDetails code={code()} message={props.message} />}
+    </Show>
+  );
+}
+
+/** The line of a failure: `message` in the style `class`, and under it the code with the button
+ * "Copy details" when the failure has a registered code (blueprint 11.5). */
+export function ErrorNote(props: {
+  message: string;
+  code: ErrorCode | null;
+  class?: string | undefined;
+}) {
+  return (
+    <div role="alert">
+      <p class={props.class}>{props.message}</p>
+      <OptionalErrorDetails code={props.code} message={props.message} />
     </div>
   );
 }

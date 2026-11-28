@@ -1,5 +1,7 @@
 import { createSignal } from "solid-js";
+import { errorCodeOf } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import {
@@ -45,6 +47,7 @@ export interface SettingGroup {
 
 const [loaded, setLoaded] = createSignal<EffectiveSettings | null>(null);
 const [failed, setFailed] = createSignal(false);
+const [failureCode, setFailureCode] = createSignal<ErrorCode | null>(null);
 const [search, setSearch] = createSignal("");
 
 /** The text the list of effective settings is narrowed to; it comes from the tab bar. */
@@ -56,13 +59,16 @@ export const setEffectiveSearch = setSearch;
 export const effectiveSettings = loaded;
 /** Whether the last call got no answer. */
 export const effectiveFailed = failed;
+/** The registered code of the failure, if it had one. */
+export const effectiveFailureCode = failureCode;
 
 /** Asks the server for the settings in effect. A failure keeps what the screen shows. */
 export async function loadEffectiveSettings(): Promise<void> {
   try {
     setLoaded(await runCommand<EffectiveSettings>(EFFECTIVE_COMMAND));
     setFailed(false);
-  } catch {
+  } catch (error) {
+    setFailureCode(errorCodeOf(error));
     setFailed(true);
   }
 }

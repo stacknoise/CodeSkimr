@@ -191,8 +191,10 @@ describe("the side panel", () => {
     fireEvent.input(screen.getByLabelText("Text of the note"), { target: { value: "x" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     const message = await screen.findByRole("alert");
-    expect(message.textContent).toBe(errorText(code as ErrorCode));
-    expect(message.textContent).not.toContain(code);
+    expect(message.querySelector("p")?.textContent).toBe(errorText(code as ErrorCode));
+    // The code and the button "Copy details" come with the message (blueprint 11.5).
+    expect(message.querySelector("code")?.textContent).toBe(code);
+    expect(within(message).getByRole("button", { name: "Copy details" })).toBeTruthy();
     // The form stays open with what was typed.
     expect((screen.getByLabelText("Text of the note") as HTMLTextAreaElement).value).toBe("x");
   });

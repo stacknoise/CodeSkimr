@@ -1,4 +1,5 @@
 import { createEffect, createSignal } from "solid-js";
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { deleteAnnotation, markCritical, readSymbol } from "./api";
@@ -11,6 +12,14 @@ import type { Target } from "./types";
 export interface Notice {
   text: string;
   failed: boolean;
+  /** The registered code of a failure, shown with the button "Copy details" (blueprint 11.5). */
+  code: ErrorCode | null;
+}
+
+/** A failure as the panel shows it: the text and the code it came from. */
+export interface FailureView {
+  text: string;
+  code: ErrorCode | null;
 }
 
 /** Which form of the panel a key asks to open. */
@@ -32,12 +41,17 @@ export function failureText(failure: ChangeFailure): string {
   return failure.code === null ? t(I18N_KEYS.ANNOTATIONS_SAVE_FAILED) : errorText(failure.code);
 }
 
+/** The text and the code of a failed change. */
+export function failureView(failure: ChangeFailure): FailureView {
+  return { text: failureText(failure), code: failure.code };
+}
+
 /** Shows the result of a change: the failure, or the hint `done`. */
 export function report(failure: ChangeFailure | null, done: string | null): void {
   if (failure !== null) {
-    setNotice({ text: failureText(failure), failed: true });
+    setNotice({ ...failureView(failure), failed: true });
   } else {
-    setNotice(done === null ? null : { text: done, failed: false });
+    setNotice(done === null ? null : { text: done, failed: false, code: null });
   }
 }
 
