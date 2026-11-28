@@ -127,6 +127,10 @@ cli-scan-warning-files-left-out = { $count ->
     [one] Warning { $code }: one file could not be analysed and was left out.
    *[other] Warning { $code }: { $count } files could not be analysed and were left out.
 }
+cli-scan-warning-syntax-errors = { $count ->
+    [one] Warning PRS-103: the parser read one file with syntax errors. Symbols and usages after the error may be missing.
+   *[other] Warning PRS-103: the parser read { $count } files with syntax errors. Symbols and usages after the error may be missing.
+}
 cli-scan-left-out-file = {"  "}{ $path } ({ $code }): missing in the result
 cli-scan-left-out-file-kept = {"  "}{ $path } ({ $code }): shown as the previous scan saw it
 cli-scan-left-out-more = { $count ->

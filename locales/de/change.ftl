@@ -35,6 +35,7 @@ change-view-col-change = Änderung
 change-view-col-visibility = Sichtbar
 change-view-col-usages = Verw.
 change-view-col-state = Zustand
+change-view-col-owner = Pfad
 change-view-col-file = Datei
 
 change-view-kind-removed = entfernt
@@ -95,7 +96,7 @@ change-view-cycles = { $count ->
 }
 change-view-edge = { $from } nutzt { $to } ({ $count } Verweise)
 change-view-critical = Systemkritisch
-change-view-critical-line = { $name } ist als systemkritisch markiert und wurde { $outcome }.
+change-view-critical-outcome = ist als systemkritisch markiert und wurde { $outcome }.
 change-view-outcome-removed = entfernt
 change-view-outcome-moved = verschoben
 change-view-outcome-changed = geändert
@@ -170,3 +171,7 @@ change-metrics-crossing-into = über der Grenze
 change-metrics-crossing-out = unter der Grenze
 change-metrics-none = Kein Objekt hat sich über seine Schwelle hinaus bewegt.
 change-metrics-note = Verglichen werden Typen, Member und Module, die in beiden Scans vorkommen (gleicher Schlüssel wie im Vergleich). Neue und entfernte Objekte stehen in der Ansicht „Vergleich“. Gezählt wird erst ab einer Schwelle (Einstellung compare.metric_*), damit ein Zeilenwechsel nicht als Verschlechterung gilt.
+change-jump-open = { $name } im Explorer zeigen
+change-jump-gone = Nicht im letzten Scan, der Explorer kann es nicht zeigen: { $name }
+change-jump-missing = „{ $name }“ gibt es im letzten Scan nicht (mehr), der Explorer kann es nicht zeigen. Neu scannen.
+change-jump-failed = Das Symbol konnte nicht im Explorer geöffnet werden.

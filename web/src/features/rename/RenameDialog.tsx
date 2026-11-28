@@ -19,6 +19,7 @@ import {
   RENAME_SHOWN_ROWS,
   SIGNATURE_CLOSE,
   SIGNATURE_OPEN,
+  RENAME_SIDE,
   RENAME_SUBMIT_KEY,
   RENAME_TITLE_ID,
   TEXT_KIND,
@@ -32,6 +33,7 @@ import {
   renamePreview,
   type RenameTarget,
 } from "./rename";
+import { RenameTable, type ShownRow } from "./RenameTable";
 import type { Conflict, Preview, Site, TextHit } from "./types";
 import styles from "./RenameDialog.module.css";
 
@@ -130,24 +132,36 @@ function Banners(props: { preview: Preview }) {
   );
 }
 
-/** A row of a list: where, the line, the text and a badge. */
-function Row(props: { where: string; line: number; text: string; badge: JSX.Element }) {
-  return (
-    <li class={styles.row}>
-      <span class={styles.path}>{props.where}</span>
-      <span class={styles.line}>{props.line}</span>
-      <span class={styles.code}>{props.text}</span>
-      {props.badge}
-    </li>
-  );
-}
-
 function Badge(props: { entry: [MessageKey, PillTone] }) {
   return (
     <Pill tone={props.entry[1]} compact>
       {t(props.entry[0])}
     </Pill>
   );
+}
+
+/** The row of a place: the code line, or the symbol that holds the place if the folder was not read. */
+function siteRow(site: Site, preview: Preview): ShownRow {
+  const entry = SITE_TEXT[siteBadge(site)];
+  return {
+    path: site.path,
+    line: site.line,
+    code: site.code ?? site.from?.qualified_name ?? preview.symbol.qualified_name,
+    kind: t(entry[0]),
+    badge: <Badge entry={entry} />,
+  };
+}
+
+/** The row of a text hit. */
+function textRow(hit: TextHit): ShownRow {
+  const entry = TEXT_TEXT[hit.kind];
+  return {
+    path: hit.path,
+    line: hit.line,
+    code: hit.text,
+    kind: t(entry[0]),
+    badge: <Badge entry={entry} />,
+  };
 }
 
 /** The places of the code, the first ones; the rest is a count. */
@@ -159,18 +173,11 @@ function Sites(props: { preview: Preview }) {
       <h3 class={styles.listHead}>
         {t(I18N_KEYS.RENAME_SITES, { total: props.preview.sites_total })}
       </h3>
-      <ul class={styles.list}>
-        <For each={shown()}>
-          {(site: Site) => (
-            <Row
-              where={site.path}
-              line={site.line}
-              text={site.code ?? site.from?.qualified_name ?? props.preview.symbol.qualified_name}
-              badge={<Badge entry={SITE_TEXT[siteBadge(site)]} />}
-            />
-          )}
-        </For>
-      </ul>
+      <RenameTable
+        side={RENAME_SIDE.sites}
+        label={t(I18N_KEYS.RENAME_SITES_LABEL)}
+        rows={shown().map((site: Site) => siteRow(site, props.preview))}
+      />
       <Show when={more() > 0}>
         <p class={styles.more}>{t(I18N_KEYS.RENAME_MORE, { count: more() })}</p>
       </Show>
@@ -191,18 +198,11 @@ function Texts(props: { preview: Preview }) {
         when={props.preview.text_searched}
         fallback={<p class={styles.more}>{t(I18N_KEYS.RENAME_NOT_SEARCHED)}</p>}
       >
-        <ul class={styles.list}>
-          <For each={shown()}>
-            {(hit) => (
-              <Row
-                where={hit.path}
-                line={hit.line}
-                text={hit.text}
-                badge={<Badge entry={TEXT_TEXT[hit.kind]} />}
-              />
-            )}
-          </For>
-        </ul>
+        <RenameTable
+          side={RENAME_SIDE.texts}
+          label={t(I18N_KEYS.RENAME_TEXTS_LABEL)}
+          rows={shown().map(textRow)}
+        />
         <Show when={more() > 0}>
           <p class={styles.more}>{t(I18N_KEYS.RENAME_MORE, { count: more() })}</p>
         </Show>

@@ -85,10 +85,10 @@ inEachTheme(
     await page.getByRole("link", { name: "Change", exact: true }).click();
 
     const table = page.getByRole("grid", { name: "Symbols the change touches" });
-    await expect(table.getByText("Shop.Pricing.Legacy.Calculate")).toBeVisible({
+    await expect(table.getByText("Calculate", { exact: true })).toBeVisible({
       timeout: SCAN_MS,
     });
-    await expect(table.getByText("Shop.Pricing.Discount.Apply")).toBeVisible();
+    await expect(table.getByText("Apply", { exact: true })).toBeVisible();
     // The signature has the syntax colours of its language (code.highlight): a keyword is a span.
     await expect(
       page
@@ -309,10 +309,10 @@ inEachTheme(
     await page.getByRole("tab", { name: "Metrics" }).click();
     const worse = page.getByRole("region", { name: "Got worse" });
     const better = page.getByRole("region", { name: "Got better" });
-    await expect(worse.getByText("Shop.Pricing.Fee.Total").first()).toBeVisible({
+    await expect(worse.getByText("Total", { exact: true }).first()).toBeVisible({
       timeout: SCAN_MS,
     });
-    await expect(better.getByText("Shop.Pricing.Legacy.Calculate").first()).toBeVisible();
+    await expect(better.getByText("Calculate", { exact: true }).first()).toBeVisible();
     await shot(page, SHOTS, `metrics-${theme}`, info);
 
     // The chips narrow both lists to one metric; the keyboard reaches them.
@@ -325,6 +325,6 @@ inEachTheme(
     await page.getByRole("button", { name: "All", exact: true }).click();
     // Another level reads the metrics again; types have complexity too.
     await page.getByLabel("Level").selectOption("type");
-    await expect(worse.getByText("Shop.Pricing.Fee", { exact: true }).first()).toBeVisible();
+    await expect(worse.getByText("Fee", { exact: true }).first()).toBeVisible();
   },
 );

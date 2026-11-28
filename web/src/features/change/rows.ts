@@ -220,6 +220,7 @@ export interface CompareRow {
   key: string;
   pills: PillSpec[];
   name: string;
+  kind: string;
   signature: string | null;
   /** The file of the symbol, for the colours of its signature. */
   path: string;
@@ -264,6 +265,7 @@ function plainRow(cause: PlainCause, symbol: SymbolOut): CompareRow {
     key: `${cause}:${symbol.id}`,
     pills: causePill(cause),
     name: symbol.qualified_name,
+    kind: symbol.kind,
     signature: symbol.signature,
     path: symbol.path,
     where: symbol.path,
@@ -277,6 +279,7 @@ function matchedRow(kind: MatchedCause, matched: MatchedOut): CompareRow {
     key: `${kind}:${matched.target.id}`,
     pills: [...(moved ? causePill(CAUSE_MOVED) : []), ...reasonPills(matched.reasons)],
     name: matched.target.qualified_name,
+    kind: matched.target.kind,
     signature: matched.target.signature,
     path: matched.target.path,
     where: moved ? `${matched.base.path}${MOVE_ARROW}${matched.target.path}` : matched.target.path,

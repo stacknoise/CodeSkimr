@@ -5,8 +5,8 @@ mod common;
 use std::time::Duration;
 
 use codeskimr_application::events::{
-    AlertsChanged, Event, FilesChanged, Level2Finished, Level2Progressed, ScanProgressed,
-    ScanStopped, StopReason,
+    AlertsChanged, Event, FilesChanged, JobChanged, Level2Finished, Level2Progressed,
+    ScanProgressed, ScanStopped, StopReason,
 };
 use codeskimr_application::stage::{PersistStep, StageKind};
 use codeskimr_codes::ErrorCode;
@@ -55,6 +55,14 @@ async fn frame(stream: &mut TcpStream) -> String {
     let mut payload = vec![0_u8; length];
     stream.read_exact(&mut payload).await.unwrap();
     String::from_utf8(payload).unwrap()
+}
+
+#[cfg(test)]
+/// Reads the next two text frames of a server as JSON.
+async fn two_frames(stream: &mut TcpStream) -> (serde_json::Value, serde_json::Value) {
+    let first = serde_json::from_str(&frame(stream).await).unwrap();
+    let second = serde_json::from_str(&frame(stream).await).unwrap();
+    (first, second)
 }
 
 /// A report of the analyze stage: three of ten files after a quarter of a second.
@@ -186,8 +194,7 @@ async fn the_two_level_2_events_carry_ids_counts_and_labels_only() {
             skipped: 2,
             failed: 0,
         }));
-    let first: serde_json::Value = serde_json::from_str(&frame(&mut stream).await).unwrap();
-    let second: serde_json::Value = serde_json::from_str(&frame(&mut stream).await).unwrap();
+    let (first, second) = two_frames(&mut stream).await;
     assert_eq!(
         first,
         serde_json::json!({"type":"level2_progressed","project":7,"language":"csharp","stage":"level2_running"})
@@ -195,6 +202,36 @@ async fn the_two_level_2_events_carry_ids_counts_and_labels_only() {
     assert_eq!(
         second,
         serde_json::json!({"type":"level2_finished","project":7,"snapshot":3,"checked":1,"skipped":2,"failed":0})
+    );
+}
+
+#[tokio::test]
+async fn a_job_of_another_process_carries_ids_and_labels_and_a_failure_its_code() {
+    use codeskimr_domain::{JobId, JobStatus, ScanOrigin, SnapshotId};
+    let server = start(owner()).await;
+    let (mut stream, _status) = open(&server, "").await;
+    let base = JobChanged {
+        job: JobId::new(4),
+        project: ProjectId::new(7),
+        origin: ScanOrigin::Terminal,
+        status: JobStatus::Running,
+        code: None,
+        snapshot: None,
+    };
+    server.events.publish(&Event::JobChanged(base));
+    server.events.publish(&Event::JobChanged(JobChanged {
+        status: JobStatus::Finished,
+        snapshot: Some(SnapshotId::new(9)),
+        ..base
+    }));
+    let (first, second) = two_frames(&mut stream).await;
+    assert_eq!(
+        first,
+        serde_json::json!({"type":"job_changed","job":4,"kind":"scan","project":7,"origin":"terminal","status":"running"})
+    );
+    assert_eq!(
+        second,
+        serde_json::json!({"type":"job_changed","job":4,"kind":"scan","project":7,"origin":"terminal","status":"finished","snapshot":9})
     );
 }
 

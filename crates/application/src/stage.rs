@@ -48,6 +48,15 @@ impl StageKind {
             .copied()
             .unwrap_or(STAGE_FETCH)
     }
+
+    /// The stage that has `label` on the wire, if there is one.
+    #[must_use]
+    pub fn from_label(label: &str) -> Option<Self> {
+        Self::ALL
+            .iter()
+            .copied()
+            .find(|stage| stage.label() == label)
+    }
 }
 
 /// One step of writing a snapshot, in the order the store takes them. A scan of a large project

@@ -12,7 +12,9 @@ use codeskimr_application::ports::{
     AnalyzeRequest, FileAnalyzer, FileFacts, SnippetFingerprinter, SymbolFingerprints,
 };
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Fingerprints, LanguageId, RelativePath, SourceFile, lines_of_code};
+use codeskimr_domain::{
+    FileId, Fingerprints, LanguageId, Loc, RelativePath, SourceFile, lines_of_code,
+};
 use tree_sitter::{ParseOptions, ParseState, Parser, Point, Tree};
 
 use crate::content_hash;
@@ -107,14 +109,7 @@ impl TreeSitterAnalyzer {
         let fingerprints = self.fingerprints_of(pack, root, &table);
         let hashes = content_hash::of_symbols(pack, root, &source, &table)?;
         Ok(FileFacts {
-            file: SourceFile {
-                id: file,
-                snapshot: request.snapshot,
-                path: request.file.path.clone(),
-                language: request.file.language.clone(),
-                content_hash: request.file.content_hash.clone(),
-                loc: lines_of_code(lines),
-            },
+            file: stored_file(request, file, lines_of_code(lines), root.has_error()),
             symbols: table.symbols,
             pending,
             fingerprints,
@@ -122,6 +117,24 @@ impl TreeSitterAnalyzer {
             literal_sites: counted.literal_sites,
             hashes,
         })
+    }
+}
+
+/// The row of the analysed file as the snapshot stores it.
+fn stored_file(
+    request: &AnalyzeRequest<'_>,
+    id: FileId,
+    loc: Loc,
+    syntax_errors: bool,
+) -> SourceFile {
+    SourceFile {
+        id,
+        snapshot: request.snapshot,
+        path: request.file.path.clone(),
+        language: request.file.language.clone(),
+        content_hash: request.file.content_hash.clone(),
+        loc,
+        syntax_errors,
     }
 }
 

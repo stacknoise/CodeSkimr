@@ -33,6 +33,10 @@ import {
   unchangedCount,
 } from "./metrics";
 import type { ChangeAnswer, MetricsAnswer } from "./types";
+import { ORIENTATION, SIDE } from "../../shared/layout/consts";
+import { Splitter } from "../../shared/layout/Splitter";
+import { PANE_WIDTH_VAR } from "./consts";
+import { metricsWidth } from "./panes";
 import parts from "./Parts.module.css";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./MetricsTab.module.css";
@@ -148,7 +152,7 @@ function Lists(props: { answer: MetricsAnswer }) {
       when={moved() > 0}
       fallback={<p class={parts.plain}>{t(I18N_KEYS.CHANGE_METRICS_NONE)}</p>}
     >
-      <div class={styles.sides}>
+      <div class={styles.sides} style={{ [PANE_WIDTH_VAR]: `${metricsWidth.size()}px` }}>
         <Side
           side={METRICS_LIST.worse}
           title={t(I18N_KEYS.CHANGE_METRICS_LIST_WORSE)}
@@ -157,6 +161,9 @@ function Lists(props: { answer: MetricsAnswer }) {
           tag={tag()}
           tone={TONE.bad}
         />
+        <div class={styles.handle}>
+          <Splitter pane={metricsWidth} orientation={ORIENTATION.vertical} side={SIDE.before} />
+        </div>
         <Side
           side={METRICS_LIST.better}
           title={t(I18N_KEYS.CHANGE_METRICS_LIST_BETTER)}

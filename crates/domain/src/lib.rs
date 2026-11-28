@@ -16,6 +16,7 @@ mod fingerprint;
 mod glob;
 mod graph_layout;
 mod id_hasher;
+mod job;
 mod layer;
 mod layer_map;
 mod measure;
@@ -63,6 +64,7 @@ pub use glob::{glob_matches, has_wildcard};
 pub use graph_layout::{
     Layout, LayoutEdge, LayoutGraph, LayoutNode, LayoutParams, NodeIndex, NodePlacement, NodeSize,
 };
+pub use job::{JobId, JobStatus};
 pub use layer::LayerEdge;
 pub use layer_map::{LayerMap, layer_map};
 pub use measure::{BodyCounts, SymbolCounts, SymbolLines, measure};
