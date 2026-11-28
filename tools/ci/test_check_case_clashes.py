@@ -26,6 +26,19 @@ class FindClashes(unittest.TestCase):
         clashes = check.find_clashes(["Foo", "foo/x.rs"])
         self.assertEqual(clashes, [["Foo", "foo"]])
 
+    def test_names_differing_only_in_normalization_fail(self):
+        precomposed = "a/caf\u00e9.rs"
+        decomposed = "a/cafe\u0301.rs"
+        self.assertEqual(check.find_clashes([precomposed, decomposed]),
+                         [sorted([precomposed, decomposed])])
+
+    def test_normalization_and_case_together_fail(self):
+        clashes = check.find_clashes(["\u00c9cole/a.rs", "e\u0301cole/b.rs"])
+        self.assertEqual(len(clashes), 1)
+
+    def test_the_same_name_in_one_normalization_passes(self):
+        self.assertEqual(check.find_clashes(["a/caf\u00e9.rs", "a/caf\u00e9.rs"]), [])
+
 
 if __name__ == "__main__":
     unittest.main()
