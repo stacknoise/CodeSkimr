@@ -359,7 +359,11 @@ describe("ProjectsScreen", () => {
     const field = await screen.findByPlaceholderText(/Paste a folder path/);
     fireEvent.input(field, { target: { value: "nowhere" } });
     fireEvent.click(screen.getByRole("button", { name: "Add and scan" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("neither an existing folder");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("neither an existing folder");
+    // The refusal carries its code and the button "Copy details" (blueprint 11.5).
+    expect(within(alert).getByText("PRJ-101")).toBeInTheDocument();
+    expect(within(alert).getByRole("button", { name: "Copy details" })).toBeInTheDocument();
     expect((field as HTMLInputElement).value).toBe("nowhere");
   });
 

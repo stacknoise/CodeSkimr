@@ -34,6 +34,7 @@ import { overlapOf, type Overlap } from "./overlap";
 import { selectProject } from "./page";
 import { BrowseButton, BrowseWaiting, useBrowse } from "./BrowseButton";
 import { failureText } from "./failure";
+import { FailureDetails } from "./FailureDetails";
 import { readFolderDialog } from "./folderDialog";
 import { credentialNames, refreshCredentials } from "./credentials";
 import {
@@ -160,9 +161,10 @@ export function FailureNotice() {
   return (
     <Show when={projectsFailure()}>
       {(failure) => (
-        <p class={cx(styles.message, styles.error)} role="alert">
+        <div class={cx(styles.message, styles.error)} role="alert">
           {failureText(failure())}
-        </p>
+          <FailureDetails failure={failure()} />
+        </div>
       )}
     </Show>
   );

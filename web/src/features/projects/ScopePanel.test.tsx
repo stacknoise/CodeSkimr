@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { describe, expect, it } from "vitest";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { chooseProject, chooseTab, SOURCE_LABEL } from "../../tests/pageTabs";
@@ -129,6 +129,20 @@ describe("the scope of a project", () => {
       screen.getByText(/the abapGit layout \(starting folder, folder logic\) is not applied/),
     ).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "abapGit repository" })).toBeNull();
+  });
+
+  it("names a failed load with its code and the button Copy details", async () => {
+    serve({
+      "projects.list": () => answer([ROW]),
+      "scope.get": () => answer({ code: "PRJ-201" }, 404),
+    });
+    await refreshProjects();
+    render(() => <ProjectsScreen />);
+    await chooseProject();
+    await chooseTab(TAB_SCOPE);
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("PRJ-201")).toBeInTheDocument();
+    expect(within(alert).getByRole("button", { name: "Copy details" })).toBeInTheDocument();
   });
 
   it("shows no abapGit card for other projects", async () => {

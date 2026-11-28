@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { CredentialForm } from "../projects/CredentialForm";
 import { credentialNames, refreshCredentials, removeCredential } from "../projects/credentials";
 import { failureText } from "../projects/failure";
+import { FailureDetails } from "../projects/FailureDetails";
 import type { Failure } from "../projects/projects";
 import styles from "./SettingsScreen.module.css";
 
@@ -47,9 +48,10 @@ export function CredentialsPanel() {
       </Show>
       <Show when={failure()}>
         {(problem) => (
-          <p class={styles.note} role="alert">
+          <div class={styles.note} role="alert">
             {failureText(problem())}
-          </p>
+            <FailureDetails failure={problem()} />
+          </div>
         )}
       </Show>
     </section>
