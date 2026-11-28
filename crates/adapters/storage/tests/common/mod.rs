@@ -66,6 +66,7 @@ pub fn file(snapshot: u64, id: u64, path: &str, hash: &str) -> SourceFile {
         language: LanguageId::new("csharp").unwrap(),
         content_hash: ContentHash::new(hash).unwrap(),
         loc: Loc(10),
+        syntax_errors: false,
     }
 }
 

@@ -50,6 +50,7 @@ fn file(snapshot: u64, id: u64) -> Option<SourceFile> {
         language: LanguageId::new("rust").ok()?,
         content_hash: ContentHash::new(format!("hash{id}")).ok()?,
         loc: Loc(250),
+        syntax_errors: false,
     })
 }
 

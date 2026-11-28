@@ -375,6 +375,14 @@ description = "A source file could not be read during the scan (gone or locked) 
 since = "1.0.0"
 
 [[codes]]
+id = "PRS-103"
+name = "file_syntax_errors"
+severity = "warning"
+retryable = false
+description = "The parser read a source file with syntax errors; symbols and usages after the error may be missing."
+since = "1.1.0"
+
+[[codes]]
 id = "PRS-201"
 name = "language_pack_missing"
 severity = "error"
