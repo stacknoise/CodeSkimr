@@ -279,7 +279,7 @@ pub const LIFT_MIN_FRAMES: usize = 3;
 /// their type, ADR 0039; 3: methods of Go and C++ carry their owner, ADR 0042; 4: types and members
 /// carry the hash of their tokens, ADR 0068, which an earlier snapshot lacks; 5: a parameter
 /// property of a TypeScript constructor is a field of the class, ADR 0083).
-pub const NAMING_REVISION: &str = "revision=6";
+pub const NAMING_REVISION: &str = "revision=5";
 
 /// Ends a signature that was cut at `scan.max_signature_chars`.
 pub const SIGNATURE_CUT: &str = "…";

@@ -2,41 +2,18 @@
 //! its parts joined with `.`, then `::` and the names as before.
 
 #[cfg(test)]
+mod common;
+
+#[cfg(test)]
 mod tests {
     use std::path::{Path, PathBuf};
     use std::{fs, time::Duration};
 
+    use super::common::{analyze_file, analyze_file_in};
     use codeskimr_application::ids::IdSequence;
-    use codeskimr_application::ports::{AnalyzeRequest, DiscoveredFile, FileAnalyzer, FileFacts};
-    use codeskimr_domain::{
-        ContentHash, FolderPath, LanguageId, RelativePath, SnapshotId, SymbolKind,
-    };
+    use codeskimr_application::ports::FileFacts;
+    use codeskimr_domain::{FolderPath, RelativePath, SymbolKind};
     use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
-
-    /// Analyzes `file` (relative to `root`) as `language`, in a project whose packages start in
-    /// `starting_folder` (ADR 0119).
-    fn analyze_file_in(
-        analyzer: &TreeSitterAnalyzer,
-        ids: &IdSequence,
-        root: &FolderPath,
-        (file, language): (&str, &str),
-        starting_folder: Option<&RelativePath>,
-    ) -> FileFacts {
-        let discovered = DiscoveredFile {
-            path: RelativePath::new(file).expect("path"),
-            language: LanguageId::new(language).expect("language"),
-            content_hash: ContentHash::new("hash").expect("hash"),
-            changed: true,
-        };
-        let request = AnalyzeRequest {
-            root,
-            snapshot: SnapshotId::new(1),
-            file: &discovered,
-            ids,
-            starting_folder,
-        };
-        analyzer.analyze(&request).expect("analyzes")
-    }
 
     const SOURCE: &str = "CLASS ZCL_Box DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    METHODS Run.\nENDCLASS.\n\
                           CLASS zcl_box IMPLEMENTATION.\n  METHOD run.\n    helper( ).\n  ENDMETHOD.\nENDCLASS.\n";
@@ -45,30 +22,42 @@ mod tests {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages")
     }
 
-    /// The qualified names of `SOURCE` written to `path` in a project whose packages start in
-    /// `start`.
-    fn names_at(path: &str, start: Option<&str>) -> Vec<String> {
+    /// The facts of `text` written to `path` and analysed as `language` in a project whose packages
+    /// start in `start`; `None` analyses it without a starting folder (the call of `analyze_file`).
+    fn facts_of(
+        (path, text, language): (&str, &str, &str),
+        start: Option<&str>,
+        plain: bool,
+    ) -> FileFacts {
         let folder = tempfile::tempdir().expect("folder");
         let file = folder.path().join(path);
         fs::create_dir_all(file.parent().expect("parent")).expect("folders");
-        fs::write(file, SOURCE).expect("file");
+        fs::write(file, text).expect("file");
         let analyzer = TreeSitterAnalyzer::new(
             LanguagePacks::load(&languages()).expect("packs load"),
             Duration::from_secs(10),
         );
+        let ids = IdSequence::starting_at(1);
+        let root = FolderPath::new(folder.path().to_string_lossy()).expect("root");
+        if plain {
+            return analyze_file(&analyzer, &ids, &root, path, language);
+        }
         let start = start.map(|start| RelativePath::new(start).expect("start"));
-        let facts = analyze_file_in(
-            &analyzer,
-            &IdSequence::starting_at(1),
-            &FolderPath::new(folder.path().to_string_lossy()).expect("root"),
-            (path, "abap"),
-            start.as_ref(),
-        );
-        facts
+        analyze_file_in(&analyzer, &ids, &root, (path, language), start.as_ref())
+    }
+
+    /// The qualified names of `SOURCE` written to `path` in a project whose packages start in
+    /// `start`.
+    fn names_at(path: &str, start: Option<&str>) -> Vec<String> {
+        facts_of((path, SOURCE, "abap"), start, false)
             .symbols
             .iter()
             .map(|symbol| symbol.qualified_name.to_string())
             .collect()
+    }
+
+    fn first_name(path: &str) -> Option<String> {
+        names_at(path, Some("src")).into_iter().next()
     }
 
     #[test]
@@ -81,10 +70,11 @@ mod tests {
 
     #[test]
     fn every_file_of_a_package_gives_its_module_the_name_of_the_package() {
-        let one = names_at("src/zfoo/a.clas.abap", Some("src"));
-        let other = names_at("src/zfoo/b.clas.abap", Some("src"));
-        assert_eq!(one.first(), other.first());
-        assert_eq!(one.first().map(String::as_str), Some("zfoo"));
+        assert_eq!(
+            first_name("src/zfoo/a.clas.abap"),
+            first_name("src/zfoo/b.clas.abap")
+        );
+        assert_eq!(first_name("src/zfoo/a.clas.abap").as_deref(), Some("zfoo"));
     }
 
     #[test]
@@ -113,34 +103,26 @@ mod tests {
 
     #[test]
     fn the_characters_of_the_name_syntax_in_a_folder_name_are_replaced() {
-        let names = names_at("src/Z.Foo bar>=:x/zcl_box.clas.abap", Some("src"));
-        assert_eq!(names.first().map(String::as_str), Some("z_foo_bar___x"));
+        assert_eq!(
+            first_name("src/Z.Foo bar>=:x/zcl_box.clas.abap").as_deref(),
+            Some("z_foo_bar___x")
+        );
     }
 
     #[test]
     fn a_folder_with_a_control_character_is_replaced_too() {
-        let names = names_at("src/z\u{202e}x/zcl_box.clas.abap", Some("src"));
-        assert_eq!(names.first().map(String::as_str), Some("z_x"));
+        assert_eq!(
+            first_name("src/z\u{202e}x/zcl_box.clas.abap").as_deref(),
+            Some("z_x")
+        );
     }
 
     #[test]
     fn the_package_is_the_module_symbol_and_the_types_below_it_keep_their_kinds() {
-        let folder = tempfile::tempdir().expect("folder");
-        let path = "src/zfoo/zcl_box.clas.abap";
-        let file = folder.path().join(path);
-        fs::create_dir_all(file.parent().expect("parent")).expect("folders");
-        fs::write(file, SOURCE).expect("file");
-        let analyzer = TreeSitterAnalyzer::new(
-            LanguagePacks::load(&languages()).expect("packs load"),
-            Duration::from_secs(10),
-        );
-        let start = RelativePath::new("src").expect("start");
-        let facts = analyze_file_in(
-            &analyzer,
-            &IdSequence::starting_at(1),
-            &FolderPath::new(folder.path().to_string_lossy()).expect("root"),
-            (path, "abap"),
-            Some(&start),
+        let facts = facts_of(
+            ("src/zfoo/zcl_box.clas.abap", SOURCE, "abap"),
+            Some("src"),
+            false,
         );
         let kinds: Vec<_> = facts.symbols.iter().map(|symbol| symbol.kind).collect();
         assert_eq!(
@@ -153,29 +135,17 @@ mod tests {
 
     #[test]
     fn other_languages_are_not_changed_by_a_starting_folder() {
-        let folder = tempfile::tempdir().expect("folder");
-        let path = "src/a/lib.rs";
-        let file = folder.path().join(path);
-        fs::create_dir_all(file.parent().expect("parent")).expect("folders");
-        fs::write(file, "fn f() {}\n").expect("file");
-        let analyzer = TreeSitterAnalyzer::new(
-            LanguagePacks::load(&languages()).expect("packs load"),
-            Duration::from_secs(10),
-        );
-        let start = RelativePath::new("src").expect("start");
-        let names = |start: Option<&RelativePath>| -> Vec<String> {
-            analyze_file_in(
-                &analyzer,
-                &IdSequence::starting_at(1),
-                &FolderPath::new(folder.path().to_string_lossy()).expect("root"),
-                (path, "rust"),
-                start,
-            )
-            .symbols
-            .iter()
-            .map(|symbol| symbol.qualified_name.to_string())
-            .collect()
+        let unit = ("src/a/lib.rs", "fn f() {}\n", "rust");
+        let names = |facts: FileFacts| -> Vec<String> {
+            facts
+                .symbols
+                .iter()
+                .map(|symbol| symbol.qualified_name.to_string())
+                .collect()
         };
-        assert_eq!(names(Some(&start)), names(None));
+        assert_eq!(
+            names(facts_of(unit, Some("src"), false)),
+            names(facts_of(unit, None, true))
+        );
     }
 }

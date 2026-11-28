@@ -13,6 +13,17 @@ pub fn analyze_file(
     file: &str,
     language: &str,
 ) -> FileFacts {
+    analyze_file_in(analyzer, ids, root, (file, language), None)
+}
+
+/// Like [`analyze_file`], for a project whose packages start in `starting_folder` (ADR 0119).
+pub fn analyze_file_in(
+    analyzer: &TreeSitterAnalyzer,
+    ids: &IdSequence,
+    root: &FolderPath,
+    (file, language): (&str, &str),
+    starting_folder: Option<&RelativePath>,
+) -> FileFacts {
     let discovered = DiscoveredFile {
         path: RelativePath::new(file).expect("path"),
         language: LanguageId::new(language).expect("language"),
@@ -24,7 +35,7 @@ pub fn analyze_file(
         snapshot: SnapshotId::new(1),
         file: &discovered,
         ids,
-        starting_folder: None,
+        starting_folder,
     };
     analyzer.analyze(&request).expect("analyzes")
 }
