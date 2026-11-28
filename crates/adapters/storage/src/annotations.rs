@@ -7,9 +7,9 @@ use codeskimr_application::ports::{
     AnnotationStore, AnnotationUpdate,
 };
 use codeskimr_domain::{
-    Alert, Annotation, AnnotationContent, AnnotationId, AnnotationKind, AnnotationTarget,
-    AnnotationText, AnnotationTitle, Assignee, Author, NewAnnotation, ProjectId, QualifiedName,
-    SnapshotId, SymbolBaseline, Timestamp,
+    AcceptedLoss, Alert, Annotation, AnnotationContent, AnnotationId, AnnotationKind,
+    AnnotationTarget, AnnotationText, AnnotationTitle, Assignee, Author, NewAnnotation, ProjectId,
+    QualifiedName, SnapshotId, SymbolBaseline, Timestamp,
 };
 use rusqlite::{Connection, OptionalExtension, Params, Row, params};
 
@@ -277,6 +277,7 @@ fn retarget(conn: &Connection, stored: &Annotation, next: &Annotation) -> Storag
     ensure_single_critical(conn, stored.project, &next.target, next.content.kind, id)?;
     // The baseline describes the old symbol; the next scan takes one of the new symbol.
     conn.execute(sql::BASELINE_DELETE, params![id])?;
+    conn.execute(sql::ANNOTATION_FORGET_LOSS, params![id])?;
     Ok(())
 }
 
@@ -424,6 +425,11 @@ impl AnnotationStore for ProjectDb {
             baselines::write(tx, annotation, baseline)
         })
         .map_err(CodedError::from)
+    }
+
+    fn accepted_losses(&self, project: ProjectId) -> Result<Vec<AcceptedLoss>, CodedError> {
+        self.read(|conn| alerts::accepted_losses(conn, project))
+            .map_err(CodedError::from)
     }
 
     fn raise_alert(&self, raise: &AlertRaise) -> Result<Alert, CodedError> {

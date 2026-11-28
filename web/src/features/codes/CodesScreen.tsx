@@ -19,6 +19,7 @@ import {
   SEVERITY_TONE,
 } from "./consts";
 import { allCodes, filterCodes, groupsOf } from "./filter";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./CodesScreen.module.css";
 
 const retryText = (code: ErrorCodeInfo) =>
@@ -120,7 +121,7 @@ function GroupSelect(props: { filter: Filter }) {
       onChange={(event) => props.filter.setGroup(event.currentTarget.value)}
     >
       <option value={GROUP_ALL}>{t(I18N_KEYS.CODES_GROUP_ALL)}</option>
-      <For each={groupsOf(props.filter.codes)}>
+      <For each={sortedOptions(groupsOf(props.filter.codes), (prefix) => prefix)}>
         {(prefix) => <option value={prefix}>{prefix}</option>}
       </For>
     </select>

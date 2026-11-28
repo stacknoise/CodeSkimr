@@ -16,6 +16,7 @@ import {
   statsOrder,
 } from "./stats";
 import type { RankingName } from "./types";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./Filters.module.css";
 
 /** A row of buttons of which one is pressed. */
@@ -55,8 +56,9 @@ function capital(text: string): string {
  * of the screen. */
 function unusedChoices(): { id: string; text: string }[] {
   const choose = (id: string, label: MessageKey) => ({ id, text: capital(t(label)) });
-  const sorted = UNUSED_FILTERS.map((entry) => choose(entry.id, entry.label)).sort(
-    (first, second) => first.text.localeCompare(second.text, currentLanguage()),
+  const sorted = sortedOptions(
+    UNUSED_FILTERS.map((entry) => choose(entry.id, entry.label)),
+    (entry) => entry.text,
   );
   return [choose(LANGUAGE_ALL, I18N_KEYS.STATS_ASSESSMENT_ALL), ...sorted];
 }
@@ -97,7 +99,7 @@ function LanguageField(props: { languages: string[] }) {
         onChange={(event) => setStatsLanguage(event.currentTarget.value || null)}
       >
         <option value={LANGUAGE_ALL}>{t(I18N_KEYS.STATS_LANGUAGE_ALL)}</option>
-        <For each={props.languages}>
+        <For each={sortedOptions(props.languages, languageName)}>
           {(language) => (
             <option value={language} selected={language === statsLanguage()}>
               {languageName(language)}

@@ -3,8 +3,8 @@
 
 use codeskimr_application::ports::{AlertDismissal, AlertFilter, AlertPurge, AlertRaise};
 use codeskimr_domain::{
-    Alert, AlertChange, AlertId, AlertSighting, AnnotationId, CommitHash, ContentHash, Loc,
-    QualifiedName, SnapshotId, SymbolBaseline, Timestamp,
+    AcceptedLoss, Alert, AlertChange, AlertId, AlertKind, AlertSighting, AnnotationId, CommitHash,
+    ContentHash, Loc, ProjectId, QualifiedName, SnapshotId, SymbolBaseline, Timestamp,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -185,7 +185,55 @@ pub(crate) fn dismiss(conn: &Connection, dismissal: &AlertDismissal) -> StorageR
     if let (true, Some(baseline)) = (changed > 0, &dismissal.baseline) {
         baselines::write(conn, before.annotation, baseline)?;
     }
+    if changed > 0 {
+        accept_loss(conn, &before)?;
+    }
     find(conn, dismissal.alert)
+}
+
+/// Remembers a dismissed loss, so that the next scan that finds the symbol lost in the same way
+/// raises nothing. A dismissed `changed` alert leaves nothing to remember.
+fn accept_loss(conn: &Connection, alert: &Alert) -> StorageResult<()> {
+    let id = column_int(alert.annotation.get())?;
+    let sighting = &alert.sighting;
+    if sighting.kind == AlertKind::Changed {
+        conn.execute(sql::ANNOTATION_FORGET_LOSS, params![id])?;
+        return Ok(());
+    }
+    let closest = sighting.closest.as_ref().map(QualifiedName::as_str);
+    conn.execute(
+        sql::ANNOTATION_ACCEPT_LOSS,
+        params![id, sighting.kind.label(), closest],
+    )?;
+    Ok(())
+}
+
+/// Annotation id, kind and closest symbol of one row of the accepted losses.
+fn loss_columns(row: &Row<'_>) -> rusqlite::Result<(i64, String, Option<String>)> {
+    let cols = Cols::new(row);
+    let (annotation, kind) = (cols.take()?, cols.take()?);
+    Ok((annotation, kind, cols.take()?))
+}
+
+/// The losses of a project that the user dismissed and that still hold.
+pub(crate) fn accepted_losses(
+    conn: &Connection,
+    project: ProjectId,
+) -> StorageResult<Vec<AcceptedLoss>> {
+    let mut statement = conn.prepare_cached(sql::ANNOTATION_ACCEPTED_LOSSES)?;
+    let found = statement
+        .query_map(params![column_int(project.get())?], loss_columns)?
+        .collect::<Result<Vec<_>, _>>()?;
+    found
+        .into_iter()
+        .map(|(annotation, kind, closest)| {
+            Ok(AcceptedLoss {
+                annotation: AnnotationId::new(id_from(annotation)?),
+                kind: label_from(&kind)?,
+                closest: closest.map(QualifiedName::new).transpose()?,
+            })
+        })
+        .collect()
 }
 
 /// Deletes the dismissed alerts that are older than the retention.
