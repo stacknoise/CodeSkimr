@@ -90,3 +90,4 @@ explorer-source-excluded = Der Quelltext ist nicht Teil dieses Exports.
 explorer-source-copy = Code kopieren
 explorer-source-copied = Kopiert
 explorer-source-copy-failed = Nicht kopiert
+explorer-link-open = { $name } im Explorer zeigen
