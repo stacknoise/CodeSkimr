@@ -45,6 +45,7 @@ import {
   suggestNameRetrying,
   type Failure,
 } from "./projects";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./NewProjectForm.module.css";
 
 /** Props of the form: the source field belongs to the screen, which fills it on a drop and
@@ -150,7 +151,9 @@ function CredentialSelect(props: { value: string; onChange: (id: string) => void
         onChange={(event) => props.onChange(event.currentTarget.value)}
       >
         <option value="">{t(I18N_KEYS.PROJECTS_CREDENTIAL_NONE)}</option>
-        <For each={credentialNames()}>{(id) => <option value={id}>{id}</option>}</For>
+        <For each={sortedOptions(credentialNames(), (id) => id)}>
+          {(id) => <option value={id}>{id}</option>}
+        </For>
       </select>
     </div>
   );
