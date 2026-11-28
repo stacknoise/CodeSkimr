@@ -226,3 +226,25 @@ fn a_project_that_is_removed_is_listed_as_removing_and_not_as_scanning() {
     assert!(rows[0].removing && !rows[0].running && !rows[0].interrupted);
     assert!(rows[1].removing && rows[1].interrupted && !rows[1].running);
 }
+
+#[test]
+fn a_scan_of_another_process_is_listed_as_running_there() {
+    let running = RunningScans::default();
+    let list = list_of_two_with(running.clone());
+    let principal = principal::resolve();
+    running.set_external([(ProjectId::new(1), codeskimr_domain::ScanOrigin::Terminal)]);
+    let rows = list.run(&principal, ()).unwrap();
+    assert!(rows[0].running);
+    assert_eq!(rows[0].running_in, Some("terminal"));
+    assert_eq!(rows[1].running_in, None);
+}
+
+#[test]
+fn a_scan_of_this_program_is_listed_as_running_in_the_browser() {
+    let running = RunningScans::default();
+    let list = list_of_two_with(running.clone());
+    let principal = principal::resolve();
+    let _scanning = running.start(ProjectId::new(1)).unwrap();
+    let rows = list.run(&principal, ()).unwrap();
+    assert_eq!(rows[0].running_in, Some("browser"));
+}

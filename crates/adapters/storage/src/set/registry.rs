@@ -77,7 +77,7 @@ impl Registry {
         })
     }
 
-    fn conn(&self) -> MutexGuard<'_, Connection> {
+    pub(super) fn conn(&self) -> MutexGuard<'_, Connection> {
         self.conn.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -213,7 +213,7 @@ impl Registry {
     pub(crate) fn delete(&self, project: ProjectId) -> StorageResult<()> {
         self.conn()
             .execute(PROJECT_DELETE, params![column_int(project.get())?])?;
-        Ok(())
+        self.job_forget(project)
     }
 
     /// The highest project number ever handed out; the counter survives the removal of rows.

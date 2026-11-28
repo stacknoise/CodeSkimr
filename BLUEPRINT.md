@@ -948,7 +948,7 @@ Reference: the budgets are meant for a mid-range developer laptop (class recorde
 | Full scan, 100k LOC (full tier) | < 1 s |
 | Incremental re-scan after saving one file | < 300 ms |
 | Loading the Rust and C# packs on a first scan (benchmark `pack_load`; ADR 0063) | < 1.5 s |
-| Idle CPU (app open, nothing happening) | 0 % (no timers, no polling) |
+| Idle CPU (app open, nothing happening) | 0 % (no timers, no polling; the one exception is a read of the job register every 10 s, ADR 0120) |
 | Memory for 1M LOC indexed | < 500 MB |
 | Binary size (full-tier languages built in) | < 60 MB |
 

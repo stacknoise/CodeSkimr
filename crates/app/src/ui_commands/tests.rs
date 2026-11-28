@@ -211,6 +211,7 @@ const COMMAND_IDS: [&str; 73] = [
     "graph.layers",
     "graph.module_places",
     "graph.modules",
+    "jobs.list",
     "layers.get",
     "layers.set",
     "level2.revoke",

@@ -179,3 +179,6 @@ pub const SEGMENT_SEPARATOR: char = '/';
 pub const EXTENSION_SEPARATOR: char = '.';
 /// Characters besides letters and digits that a path segment may hold.
 pub const SEGMENT_EXTRA: [char; 3] = ['.', '_', '-'];
+
+/// The `kind` of a `job_changed` event of a scan (ADR 0120).
+pub const JOB_KIND_SCAN: &str = "scan";
