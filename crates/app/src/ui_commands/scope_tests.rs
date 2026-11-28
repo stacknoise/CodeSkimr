@@ -311,6 +311,29 @@ fn the_explorer_shows_a_package_relative_to_the_starting_folder() {
 }
 
 #[test]
+fn a_package_below_a_package_is_named_with_a_dot() {
+    let fixture = Fixture::installed(None);
+    let app = abapgit_layout(&fixture);
+    fs::create_dir_all(app.join("code/sub/deep")).unwrap();
+    fs::write(app.join("code/sub/deep/zcl_c.clas.abap"), CLASS).unwrap();
+    fs::write(
+        app.join("code/sub/deep/package.devc.xml"),
+        "<abapGit><DEVC><CTEXT>Deep</CTEXT></DEVC></abapGit>",
+    )
+    .unwrap();
+    let project = fixture.scanned();
+    let outline = fixture
+        .call("explorer.outline", json!({ "project": project }))
+        .unwrap();
+    let spaces = outline["layers"][0]["namespaces"].as_array().unwrap();
+    let deep = spaces
+        .iter()
+        .find(|space| space["name"] == "sub.deep")
+        .unwrap();
+    assert_eq!(deep["description"], "Deep");
+}
+
+#[test]
 fn abap_files_outside_an_abapgit_layout_are_reported_as_not_recognised() {
     let fixture = Fixture::installed(None);
     let plain = fixture.scanned();

@@ -73,7 +73,7 @@ fn namespaces_of(project: &Project, nodes: &[OutlineNode]) -> Vec<NamespaceEntry
     let by_id: HashMap<SymbolId, &OutlineNode> = nodes.iter().map(|n| (n.id, n)).collect();
     let mut counts: BTreeMap<String, u32> = BTreeMap::new();
     for node in nodes.iter().filter(|node| node.kind.is_type()) {
-        if let Some(name) = namespace_of(node, &by_id).filter(|name| !name.is_empty()) {
+        if let Some(name) = namespace_of(node, &by_id, &[]).filter(|name| !name.is_empty()) {
             *counts.entry(name).or_default() += 1;
         }
     }
@@ -120,7 +120,7 @@ impl Command for LayersGet {
         let ports = &self.ports;
         let (project, snapshot) = ports.project_and_newest(request.input.project)?;
         let namespaces = match &snapshot {
-            Some(snapshot) => namespaces_of(&project, &ports.outline.outline(snapshot.id, &[])?),
+            Some(snapshot) => namespaces_of(&project, &ports.outline.outline(snapshot.id)?),
             None => Vec::new(),
         };
         let files = project_files(&project.source)?;

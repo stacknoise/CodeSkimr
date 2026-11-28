@@ -319,6 +319,10 @@ pub const ABAPGIT_XML_ESCAPES: [(&str, &str); 5] = [
     ("&apos;", "'"),
     ("&amp;", "&"),
 ];
+/// Between the parts of the name of a package made from folders (ADR 0119).
+pub const ABAPGIT_PACKAGE_JOIN: &str = ".";
+/// Between the folders of a path made from the name of a package.
+pub const ABAPGIT_FOLDER_JOIN: &str = "/";
 /// The folder name of files directly below the starting folder.
 pub const ABAPGIT_ROOT_FOLDER: &str = "";
 /// Tag of the folder below which abapGit keeps the objects.

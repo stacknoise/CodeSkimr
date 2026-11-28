@@ -20,7 +20,7 @@ fn node(
         parent: parent.map(SymbolId::new),
         members: 0,
         language: LanguageId::new("python").unwrap(),
-        folder: None,
+        named_by_file: false,
     }
 }
 
@@ -36,7 +36,7 @@ fn a_module_without_types_gets_its_own_namespace_entry() {
         node(2, SymbolKind::Module, "entry", "pkg.entry", None),
         node(3, SymbolKind::Class, "Entry", "pkg.entry.Entry", Some(2)),
     ];
-    let layers = build(&[], &nodes);
+    let layers = build(&[], &nodes, &[]);
     let spaces = &layers[0].namespaces;
     assert_eq!(spaces.len(), 2);
     assert_eq!(spaces[0].name, "pkg.__init__");
@@ -55,13 +55,13 @@ fn the_module_of_a_file_with_real_namespaces_is_not_a_namespace() {
         "app/Calculator.cs",
         None,
     )];
-    assert_eq!(build(&[], &nodes).len(), 0);
+    assert_eq!(build(&[], &nodes, &[]).len(), 0);
 }
 
 #[test]
 fn a_name_that_only_ends_like_the_module_is_no_namespace_module() {
     let nodes = [node(1, SymbolKind::Module, "entry", "pkg.bentry", None)];
-    assert_eq!(build(&[], &nodes).len(), 0);
+    assert_eq!(build(&[], &nodes, &[]).len(), 0);
 }
 
 #[test]
@@ -75,7 +75,7 @@ fn a_namespace_symbol_with_functions_holds_them_and_one_without_does_not() {
         ),
         node(4, SymbolKind::Class, "Other", "app.empty.Other", Some(3)),
     ];
-    let spaces = &build(&[], &nodes)[0].namespaces;
+    let spaces = &build(&[], &nodes, &[])[0].namespaces;
     let util = spaces
         .iter()
         .find(|space| space.name == "app.util")
@@ -99,7 +99,7 @@ fn the_module_of_a_file_without_a_namespace_holds_its_functions() {
         ),
         node(3, SymbolKind::Namespace, "app", "app", Some(2)),
     ];
-    let spaces = &build(&[], &nodes)[0].namespaces;
+    let spaces = &build(&[], &nodes, &[])[0].namespaces;
     let held: Vec<_> = spaces
         .iter()
         .filter(|space| !space.holders.is_empty())
@@ -117,7 +117,7 @@ fn a_type_in_a_file_without_a_namespace_gets_the_file_as_its_namespace_entry() {
         node(3, SymbolKind::Module, "entry", "pkg.entry", None),
         node(4, SymbolKind::Class, "Entry", "pkg.entry.Entry", Some(3)),
     ];
-    let spaces = &build(&[], &nodes)[0].namespaces;
+    let spaces = &build(&[], &nodes, &[])[0].namespaces;
     let file = spaces
         .iter()
         .find(|space| space.name == "app/Plain.cs")
@@ -179,7 +179,7 @@ fn a_type_leaves_out_what_the_reader_can_put_together_again() {
         },
         node(4, SymbolKind::Class, "D", "pkg.sub.D", Some(1)),
     ];
-    let space = &build(&[], &nodes)[0].namespaces[0];
+    let space = &build(&[], &nodes, &[])[0].namespaces[0];
     assert_eq!(space.language.as_deref(), Some("python"));
     let kept: Vec<_> = space
         .types
@@ -205,7 +205,7 @@ fn a_type_leaves_out_what_the_reader_can_put_together_again() {
 #[test]
 fn the_answer_leaves_out_empty_lists_and_what_the_module_repeats() {
     let nodes = [node(1, SymbolKind::Module, "util", "pkg.util", None)];
-    let space = &build(&[], &nodes)[0].namespaces[0];
+    let space = &build(&[], &nodes, &[])[0].namespaces[0];
     let wire = serde_json::to_value(space).unwrap();
     assert_eq!(wire["name"], "pkg.util");
     assert_eq!(wire["language"], "python");
@@ -218,27 +218,54 @@ fn the_answer_leaves_out_empty_lists_and_what_the_module_repeats() {
     assert_eq!(module["name"], "util");
 }
 
-/// A node of a file in a folder whose language shows folders as namespaces (ABAP: a package of
-/// an abapGit repository).
-fn abap(id: u64, kind: SymbolKind, name: &str, qualified: &str, folder: &str) -> OutlineNode {
+/// The languages whose namespaces are packages, as the project knows them (ADR 0119).
+fn folders() -> Vec<LanguageId> {
+    vec![LanguageId::new("abap").unwrap()]
+}
+
+/// A node of an ABAP file (ADR 0119): the module of a file in a package is named after the package
+/// (`file` is false), the module of a file in the starting folder after its path (`file` is true).
+fn abap(
+    (id, kind, name, qualified): (u64, SymbolKind, &str, &str),
+    parent: Option<u64>,
+    file: bool,
+) -> OutlineNode {
     OutlineNode {
         language: LanguageId::new("abap").unwrap(),
-        folder: Some(folder.to_owned()),
-        ..node(id, kind, name, qualified, None)
+        named_by_file: file,
+        ..node(id, kind, name, qualified, parent)
     }
 }
 
 #[test]
-fn the_namespace_of_an_abap_type_is_the_folder_of_its_file() {
+fn the_namespace_of_an_abap_type_is_the_package_in_its_name() {
     let nodes = [
-        abap(1, SymbolKind::Module, "zcl_a.clas", "zcl_a.clas", "src"),
-        abap(2, SymbolKind::Class, "zcl_a", "zcl_a", "src"),
-        abap(3, SymbolKind::Class, "zcl_b", "zcl_b", "src/sub"),
-        abap(4, SymbolKind::Interface, "zif_a", "zif_a", "src"),
+        abap((1, SymbolKind::Module, "zcl_a.clas", "zfoo"), None, false),
+        abap(
+            (2, SymbolKind::Class, "zcl_a", "zfoo::zcl_a"),
+            Some(1),
+            false,
+        ),
+        abap(
+            (3, SymbolKind::Module, "zcl_b.clas", "zfoo.zbar"),
+            None,
+            false,
+        ),
+        abap(
+            (4, SymbolKind::Class, "zcl_b", "zfoo.zbar::zcl_b"),
+            Some(3),
+            false,
+        ),
+        abap(
+            (5, SymbolKind::Interface, "zif_a", "zfoo::zif_a"),
+            Some(6),
+            false,
+        ),
+        abap((6, SymbolKind::Module, "zif_a.intf", "zfoo"), None, false),
     ];
-    let spaces = &build(&[], &nodes)[0].namespaces;
+    let spaces = &build(&[], &nodes, &folders())[0].namespaces;
     let names: Vec<_> = spaces.iter().map(|space| space.name.as_str()).collect();
-    assert_eq!(names, ["src", "src/sub"]);
+    assert_eq!(names, ["zfoo", "zfoo.zbar"]);
     let types: Vec<_> = spaces[0]
         .types
         .iter()
@@ -256,13 +283,17 @@ fn the_namespace_of_an_abap_type_is_the_folder_of_its_file() {
 fn the_functions_of_an_abap_program_hang_on_its_package() {
     let nodes = [
         counted(
-            abap(1, SymbolKind::Module, "zprog.prog", "zprog.prog", "src/sub"),
-            2,
+            abap((1, SymbolKind::Module, "zprog.prog", "zsub"), None, false),
+            3,
         ),
-        abap(2, SymbolKind::Class, "zcl_a", "zcl_a", "src/sub"),
+        abap(
+            (2, SymbolKind::Class, "zcl_a", "zsub::zcl_a"),
+            Some(1),
+            false,
+        ),
     ];
-    let space = &build(&[], &nodes)[0].namespaces[0];
-    assert_eq!(space.name, "src/sub");
+    let space = &build(&[], &nodes, &folders())[0].namespaces[0];
+    assert_eq!(space.name, "zsub");
     assert_eq!(space.holders.len(), 1);
     assert_eq!(space.holders[0].name, "zprog.prog");
     assert_eq!(space.holders[0].members, 2);
@@ -270,9 +301,41 @@ fn the_functions_of_an_abap_program_hang_on_its_package() {
 }
 
 #[test]
-fn an_abap_file_in_the_project_folder_has_the_namespace_without_a_name() {
-    let nodes = [abap(1, SymbolKind::Class, "zroot", "zroot", "")];
-    let spaces = &build(&[], &nodes)[0].namespaces;
+fn an_abap_file_in_the_starting_folder_has_the_namespace_without_a_name() {
+    let nodes = [
+        abap(
+            (1, SymbolKind::Module, "zroot.clas", "src/zroot.clas.abap"),
+            None,
+            true,
+        ),
+        abap((2, SymbolKind::Class, "zroot", "zroot"), Some(1), false),
+        counted(
+            abap(
+                (3, SymbolKind::Module, "zprog.prog", "src/zprog.prog.abap"),
+                None,
+                true,
+            ),
+            1,
+        ),
+    ];
+    let spaces = &build(&[], &nodes, &folders())[0].namespaces;
     assert_eq!(spaces.len(), 1);
     assert_eq!(spaces[0].name, "");
+    assert_eq!(spaces[0].types.len(), 1);
+    assert_eq!(spaces[0].holders.len(), 1);
+    assert!(!spaces[0].file);
+}
+
+#[test]
+fn a_type_without_namespace_in_another_language_still_sits_in_its_file() {
+    let nodes = [
+        OutlineNode {
+            named_by_file: true,
+            ..node(1, SymbolKind::Module, "Util", "Util.cs", None)
+        },
+        node(2, SymbolKind::Class, "Util", "Util", Some(1)),
+    ];
+    let spaces = &build(&[], &nodes, &folders())[0].namespaces;
+    assert_eq!(spaces[0].name, "Util.cs");
+    assert!(spaces[0].file);
 }

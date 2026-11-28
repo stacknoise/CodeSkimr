@@ -8,12 +8,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::consts::{
     ABAPGIT_CONFIG_FILE, ABAPGIT_DEFAULT_STARTING_FOLDER, ABAPGIT_DESCRIPTION_MAX_CHARS,
-    ABAPGIT_DESCRIPTION_TAG, ABAPGIT_FOLDER_LOGIC_FULL, ABAPGIT_FOLDER_LOGIC_TAG,
-    ABAPGIT_LOGIC_FULL_LABEL, ABAPGIT_LOGIC_PREFIX_LABEL, ABAPGIT_METADATA_EXTENSION,
-    ABAPGIT_NAME_SEPARATOR, ABAPGIT_NAMESPACE_MARK, ABAPGIT_NAMESPACE_SLASH, ABAPGIT_PACKAGE_FILE,
-    ABAPGIT_PACKAGE_TYPE, ABAPGIT_ROOT_FOLDER, ABAPGIT_SOURCE_EXTENSIONS,
-    ABAPGIT_STARTING_FOLDER_TAG, ABAPGIT_TAG_CLOSE, ABAPGIT_TAG_END, ABAPGIT_TAG_OPEN,
-    ABAPGIT_XML_ESCAPES, PATH_SEPARATOR,
+    ABAPGIT_DESCRIPTION_TAG, ABAPGIT_FOLDER_JOIN, ABAPGIT_FOLDER_LOGIC_FULL,
+    ABAPGIT_FOLDER_LOGIC_TAG, ABAPGIT_LOGIC_FULL_LABEL, ABAPGIT_LOGIC_PREFIX_LABEL,
+    ABAPGIT_METADATA_EXTENSION, ABAPGIT_NAME_SEPARATOR, ABAPGIT_NAMESPACE_MARK,
+    ABAPGIT_NAMESPACE_SLASH, ABAPGIT_PACKAGE_FILE, ABAPGIT_PACKAGE_JOIN, ABAPGIT_PACKAGE_TYPE,
+    ABAPGIT_ROOT_FOLDER, ABAPGIT_SOURCE_EXTENSIONS, ABAPGIT_STARTING_FOLDER_TAG, ABAPGIT_TAG_CLOSE,
+    ABAPGIT_TAG_END, ABAPGIT_TAG_OPEN, ABAPGIT_XML_ESCAPES, PATH_SEPARATOR,
 };
 use crate::level2::hides_text;
 use crate::ports::ListedFile;
@@ -96,22 +96,20 @@ pub fn parse_config(text: &str) -> AbapGitConfig {
     }
 }
 
-/// The package that the explorer shows for files in `folder`: the folder relative to the starting
-/// folder, so `src/zfoo/zbar` below `src` is `zfoo/zbar` and a file directly in `src` is in the
-/// root package (empty). A folder that does not lie below the starting folder stays as it is.
+/// The folder of the package `package` relative to the project: below the starting folder, one
+/// folder for each part of the name (ADR 0119; the parts are joined with `.`). The root package,
+/// whose name is empty, is the starting folder itself. A name that replaced characters of its
+/// folder name (ADR 0119) leads to a folder that does not exist.
 #[must_use]
-pub fn package_of(folder: &str, starting_folder: &str) -> String {
-    if starting_folder.is_empty() {
-        return folder.to_owned();
-    }
-    if folder == starting_folder {
-        return ABAPGIT_ROOT_FOLDER.to_owned();
-    }
-    folder
-        .strip_prefix(starting_folder)
-        .and_then(|rest| rest.strip_prefix(PATH_SEPARATOR))
-        .unwrap_or(folder)
-        .to_owned()
+pub fn package_folder(starting_folder: &str, package: &str) -> String {
+    let parts = package
+        .split(ABAPGIT_PACKAGE_JOIN)
+        .filter(|part| !part.is_empty());
+    std::iter::once(starting_folder)
+        .filter(|start| !start.is_empty())
+        .chain(parts)
+        .collect::<Vec<_>>()
+        .join(ABAPGIT_FOLDER_JOIN)
 }
 
 /// The description of a package in the text of its `package.devc.xml` (the tag `CTEXT`), with the
