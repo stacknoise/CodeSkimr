@@ -118,12 +118,22 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_scan_of_another_process_is_seen_running_and_then_finished() {
+    /// A register in memory, a bus with one screen listening and no scan known yet.
+    fn watched() -> (
+        Arc<SqliteStore>,
+        EventBus,
+        std::sync::mpsc::Receiver<Event>,
+        RunningScans,
+    ) {
         let store = Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap());
         let events = EventBus::new();
-        let seen_by_screens = events.subscribe();
-        let running = RunningScans::default();
+        let screens = events.subscribe();
+        (store, events, screens, RunningScans::default())
+    }
+
+    #[test]
+    fn a_scan_of_another_process_is_seen_running_and_then_finished() {
+        let (store, events, seen_by_screens, running) = watched();
         let id = store
             .begin(&other_process(), now_ms(), &JobLimits::STANDARD)
             .unwrap();
@@ -147,10 +157,7 @@ mod tests {
 
     #[test]
     fn the_rows_of_this_process_are_not_told_again() {
-        let store = Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap());
-        let events = EventBus::new();
-        let seen_by_screens = events.subscribe();
-        let running = RunningScans::default();
+        let (store, events, seen_by_screens, running) = watched();
         let mut own = other_process();
         own.owner = process_owner().to_owned();
         store.begin(&own, now_ms(), &JobLimits::STANDARD).unwrap();

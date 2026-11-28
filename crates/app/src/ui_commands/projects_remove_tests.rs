@@ -77,10 +77,11 @@ fn removing_a_git_project_deletes_its_clone_in_the_data_folder() {
     assert!(!clone.exists());
 }
 
-#[test]
-fn a_project_with_a_running_scan_is_not_removed() {
-    let running = RunningScans::default();
+/// A store with one folder project and the command that removes it; `running` reads the
+/// register of that store when a scan or a removal starts.
+fn demo(running: &RunningScans) -> (Arc<SqliteStore>, Project, RemoveProject, RemoveInput) {
     let store = Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap());
+    running.read_register_on_start(store.clone());
     let project = store
         .register_project(
             ProjectName::new("demo").unwrap(),
@@ -96,6 +97,13 @@ fn a_project_with_a_running_scan_is_not_removed() {
     let input = RemoveInput {
         project: project.id.get(),
     };
+    (store, project, command, input)
+}
+
+#[test]
+fn a_project_with_a_running_scan_is_not_removed() {
+    let running = RunningScans::default();
+    let (store, project, command, input) = demo(&running);
     let scanning = running.start(project.id).unwrap();
     let refused = command.run(&principal::resolve(), input).unwrap_err();
     assert_eq!(refused.code(), ErrorCode::SnapshotInProgress);
@@ -127,23 +135,7 @@ fn a_project_that_another_process_scans_is_not_removed_even_when_nobody_watches(
     use crate::job_mirror::now_ms;
 
     let running = RunningScans::default();
-    let store = Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap());
-    running.read_register_on_start(store.clone());
-    let project = store
-        .register_project(
-            ProjectName::new("demo").unwrap(),
-            ProjectSource::Folder(FolderPath::new("/work/demo").unwrap()),
-        )
-        .unwrap();
-    let tools: Arc<dyn ProjectToolCheck> = Arc::new(BrokenFirst);
-    let command = RemoveProject {
-        projects: store.clone(),
-        removal: store.clone(),
-        context: context(tools, running.clone()),
-    };
-    let input = RemoveInput {
-        project: project.id.get(),
-    };
+    let (store, project, command, input) = demo(&running);
     let start = JobStart {
         project: project.id,
         origin: ScanOrigin::Terminal,

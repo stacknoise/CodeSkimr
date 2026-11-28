@@ -57,6 +57,14 @@ async fn frame(stream: &mut TcpStream) -> String {
     String::from_utf8(payload).unwrap()
 }
 
+#[cfg(test)]
+/// Reads the next two text frames of a server as JSON.
+async fn two_frames(stream: &mut TcpStream) -> (serde_json::Value, serde_json::Value) {
+    let first = serde_json::from_str(&frame(stream).await).unwrap();
+    let second = serde_json::from_str(&frame(stream).await).unwrap();
+    (first, second)
+}
+
 /// A report of the analyze stage: three of ten files after a quarter of a second.
 fn progressed(project: ProjectId) -> Event {
     Event::ScanProgressed(ScanProgressed {
@@ -186,8 +194,7 @@ async fn the_two_level_2_events_carry_ids_counts_and_labels_only() {
             skipped: 2,
             failed: 0,
         }));
-    let first: serde_json::Value = serde_json::from_str(&frame(&mut stream).await).unwrap();
-    let second: serde_json::Value = serde_json::from_str(&frame(&mut stream).await).unwrap();
+    let (first, second) = two_frames(&mut stream).await;
     assert_eq!(
         first,
         serde_json::json!({"type":"level2_progressed","project":7,"language":"csharp","stage":"level2_running"})
@@ -217,8 +224,7 @@ async fn a_job_of_another_process_carries_ids_and_labels_and_a_failure_its_code(
         snapshot: Some(SnapshotId::new(9)),
         ..base
     }));
-    let first: serde_json::Value = serde_json::from_str(&frame(&mut stream).await).unwrap();
-    let second: serde_json::Value = serde_json::from_str(&frame(&mut stream).await).unwrap();
+    let (first, second) = two_frames(&mut stream).await;
     assert_eq!(
         first,
         serde_json::json!({"type":"job_changed","job":4,"kind":"scan","project":7,"origin":"terminal","status":"running"})
