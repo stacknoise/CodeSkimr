@@ -5,7 +5,7 @@
 // screens to docs/screenshots/external-scan/.
 import path from "node:path";
 import type { Page, WebSocketRoute } from "@playwright/test";
-import { expect, selectScannedProject, shot, showTab, test } from "./fixtures";
+import { expect, selectScannedProject, shot, showTab, test, watchEventStream } from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/external-scan");
 const VIEWPORT = { width: 1440, height: 900 };
@@ -25,10 +25,7 @@ interface Register {
 /** Answers the project list and the job list as if a console scan of every project ran. */
 async function fakeRegister(page: Page, name: string): Promise<Register> {
   const register: Register = { external: false, project: 0, stream: null };
-  await page.routeWebSocket("**/api/v1/events", (socket) => {
-    register.stream = socket;
-    socket.connectToServer();
-  });
+  await watchEventStream(page, (socket) => (register.stream = socket));
   await page.route("**/api/v1/commands/projects.list", async (route) => {
     const response = await route.fetch();
     const rows = (await response.json()) as { id: number; name: string }[];
