@@ -4,7 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { STATUS_LABEL, STATUSES, STATUS, TEXT_ROWS, type TaskStatus } from "./consts";
 import { dateFieldOf, dueOfField } from "./format";
 import { failureView, type FailureView } from "./panelState";
-import { OptionalErrorDetails } from "../../shared/ui/ErrorDetails";
+import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import type { ChangeFailure } from "./store";
 import type { Annotation, Draft } from "./types";
 import styles from "./Forms.module.css";
@@ -62,10 +62,7 @@ function Form(props: {
       {props.children}
       <Show when={props.error}>
         {(failure) => (
-          <div role="alert">
-            <p class={styles.error}>{failure().text}</p>
-            <OptionalErrorDetails code={failure().code} message={failure().text} />
-          </div>
+          <ErrorNote class={styles.error} message={failure().text} code={failure().code} />
         )}
       </Show>
       <div class={styles.buttons}>

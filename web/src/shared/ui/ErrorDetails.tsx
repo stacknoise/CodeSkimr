@@ -2,6 +2,7 @@ import { Show } from "solid-js";
 import type { ErrorCode } from "../api/error-codes.generated";
 import { DETAILS_SEPARATOR } from "./consts";
 import { CopyDetails } from "./CopyDetails";
+import { cx } from "./cx";
 import styles from "./ErrorDetails.module.css";
 
 /** The code of an error in small monospace type, and the button "Copy details" that puts the code
@@ -34,7 +35,7 @@ export function ErrorNote(props: {
 }) {
   return (
     <div role="alert">
-      <p class={props.class}>{props.message}</p>
+      <p class={cx(styles.message, props.class)}>{props.message}</p>
       <OptionalErrorDetails code={props.code} message={props.message} />
     </div>
   );
