@@ -41,6 +41,7 @@ The complete list of codes with name, severity, whether retrying helps, the vers
 | `PRJ-103` | the scope of a project names a folder that is not inside the project (empty, absolute, with a drive or with `..`), a language with an invalid name, or more entries than `scan.max_scope_entries` | give folders relative to the project folder, for example `docs` or `web/old` |
 | `PRJ-101` | the source is no existing folder and no valid Git address, or the address contains secrets, blanks or starts with a dash, or the branch name is not valid, or the folder is relative | give an absolute path; take secrets out of the address ([Sources and credentials](sources-and-credentials.md)) |
 | `PRJ-201` | no such project | add and scan it first |
+| `JOB-101` | the scan of another program that you wanted to stop does not run any more, or an agent runs it | nothing to do, or end it in that program |
 | `PRJ-302` | a scan of this project is already running (also when removing the project) | wait for it or cancel it |
 | `PRJ-303` | the scan was cancelled, no new snapshot exists | start it again if needed |
 | `PRJ-304` | a convention check of this project is already running (screen Conventions) | wait until it has ended |

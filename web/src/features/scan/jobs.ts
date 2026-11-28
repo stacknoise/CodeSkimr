@@ -1,6 +1,13 @@
 import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
-import { COMMAND_JOBS_LIST, JOB_EVENT, JOB_STATUS, ORIGIN_BROWSER } from "./consts";
+import {
+  COMMAND_JOBS_CANCEL,
+  COMMAND_JOBS_LIST,
+  JOB_EVENT,
+  JOB_STATUS,
+  ORIGIN_BROWSER,
+  ORIGIN_MCP,
+} from "./consts";
 
 /** One job of the register: a scan that runs or ran in another program (`jobs.list`, ADR 0120). */
 export interface JobInfo {
@@ -54,6 +61,22 @@ export async function refreshJobs(): Promise<void> {
  * history of the scans instead. */
 export function jobsOf(project: number): JobInfo[] {
   return jobs().filter((job) => job.project === project && job.origin !== ORIGIN_BROWSER);
+}
+
+/** The running scan of a project in another program that can be asked to stop: an agent's scan
+ * cannot, so none is given for it. */
+export function stoppableJobOf(project: number): JobInfo | null {
+  return jobsOf(project).find((job) => isRunning(job) && job.origin !== ORIGIN_MCP) ?? null;
+}
+
+/** Asks the program that runs `job` to stop it. It ends at its next safe point and the list shows
+ * that; a refused or failed call changes nothing on the screen. */
+export async function cancelJob(job: number): Promise<void> {
+  try {
+    await runCommand(COMMAND_JOBS_CANCEL, { job });
+  } catch {
+    // Kept on purpose: the list shows what the register says, not what this call answered.
+  }
 }
 
 /** The project of a `job_changed` message, or `null` if the text is no such message. */

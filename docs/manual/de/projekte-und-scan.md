@@ -15,6 +15,8 @@ Der erste Bildschirm zeigt links die Liste Ihrer Projekte (Zustandspunkt, Name, 
 - **Werkzeuge für Ebene 2:** nennt der Reiter „Werkzeuge“ jedes fehlende oder zu alte Indexer-Werkzeug, wofür es gebraucht wird und wie man es installiert, mit einem Knopf „Erneut prüfen“ ([Sprach-Indexer](indexer.md)). Sie blockiert nie einen Scan.
 - **Bericht von Stufe 2:** Der Reiter „Scan“ zeigt, was der letzte Lauf von Stufe 2 getan hat, gruppiert: fehlgeschlagen, übersprungen, geprüft. Ist Stufe 2 für das Projekt aus oder nicht bestätigt, nennt ein Hinweis die Sprachen, die geprüft würden, ohne Knopf je Sprache. Sprachen, für die es keinen Indexer gibt (zum Beispiel C, C++ und Ruby), stehen in einer eigenen Gruppe „Keine Stufe 2 verfügbar“: Ihre Verweise bleiben Näherungen aus Stufe 1. Der Knopf „Erneut prüfen“ in einer Zeile prüft nur diese Sprache.
 
+Ein Scan, der in einer Konsole läuft (`codeskimr scan`, auch die Neuscans mit `--watch`), erscheint auf der Seite des Projekts mit seinem Fortschritt, und **Abbrechen** beendet ihn von dort; die Konsole beendet den Scan dann an der nächsten sicheren Stelle. Ein Scan, den ein Agent über MCP gestartet hat, lässt sich von der Seite aus nicht abbrechen (die Schaltfläche ist ausgegraut und sagt warum).
+
 Dieselbe Quelle wird nur einmal eingetragen. Zwei Scans desselben Projekts können nicht gleichzeitig laufen (`PRJ-302`).
 
 Ein relativer Ordnerpfad wird abgelehnt (`PRJ-101`); der Ordner, in dem der Server zufällig läuft, entscheidet also nie, was gescannt wird.

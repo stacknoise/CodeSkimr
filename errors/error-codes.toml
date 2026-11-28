@@ -85,6 +85,10 @@ crate = "web"
 title = "Convention-check findings (not failures)"
 crate = "codeskimr_application"
 
+[groups.JOB]
+title = "Job register: scans of other processes (ADR 0120)"
+crate = "codeskimr_application, codeskimr_storage"
+
 [[codes]]
 id = "APP-201"
 name = "data_dir_unavailable"
@@ -999,4 +1003,12 @@ name = "rule_violation"
 severity = "error"
 retryable = false
 description = "Code breaks an architecture rule of the project."
+since = "1.2.0"
+
+[[codes]]
+id = "JOB-101"
+name = "job_not_cancellable"
+severity = "error"
+retryable = false
+description = "There is no such job, it has ended already or its program cannot be stopped from here."
 since = "1.2.0"

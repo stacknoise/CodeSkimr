@@ -9,6 +9,7 @@ use std::sync::mpsc::RecvTimeoutError;
 use std::sync::{Arc, OnceLock};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
+use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::jobs::{end_of, progress_of};
@@ -55,11 +56,13 @@ pub struct JobMirror {
 
 impl JobMirror {
     /// Writes the row of a scan that starts now and follows the progress that `events` carries
-    /// for it. `None` if the row cannot be written.
+    /// for it. If the scan has a `cancel` token, a request to stop it that another program wrote
+    /// into the register cancels it (ADR 0120). `None` if the row cannot be written.
     pub fn begin(
         register: &Arc<dyn JobRegister>,
         events: &EventBus,
         (project, origin, mode): (ProjectId, ScanOrigin, ScanMode),
+        cancel: Option<CancelToken>,
     ) -> Option<Self> {
         let start = JobStart {
             project,
@@ -81,6 +84,7 @@ impl JobMirror {
             project,
             events: events.subscribe(),
             stop: Arc::clone(&stop),
+            cancel,
         };
         let spawned = std::thread::Builder::new()
             .name(JOB_MIRROR_THREAD_NAME.to_owned())
@@ -145,6 +149,7 @@ impl ProjectScanner for RegisteredScans {
             &self.register,
             &self.events,
             (project, ScanOrigin::Mcp, ScanMode::Incremental),
+            None,
         );
         let rescanned = self.inner.rescan_paths(principal, project, paths);
         if let Some(mirror) = mirror {
@@ -164,6 +169,9 @@ struct Beat {
     project: ProjectId,
     events: codeskimr_application::events::Subscription,
     stop: Arc<AtomicBool>,
+    /// What ends the scan when another program asks for it; none for a scan that cannot be
+    /// stopped from outside.
+    cancel: Option<CancelToken>,
 }
 
 impl Beat {
@@ -187,9 +195,23 @@ impl Beat {
             let waited = written.elapsed();
             if (dirty && waited >= JOB_WRITE_INTERVAL) || waited >= JOB_HEARTBEAT {
                 self.write(&latest);
+                self.stop_if_asked();
                 dirty = false;
                 written = Instant::now();
             }
+        }
+    }
+
+    /// Cancels the scan when another program has asked for it in the register. A register that
+    /// cannot be read leaves the scan as it is.
+    fn stop_if_asked(&self) {
+        let Some(cancel) = &self.cancel else {
+            return;
+        };
+        match self.register.cancel_requested(self.id) {
+            Ok(true) => cancel.cancel(),
+            Ok(false) => {}
+            Err(error) => log_failure(&error),
         }
     }
 
@@ -233,6 +255,7 @@ mod tests {
             &as_register,
             &bus,
             (ProjectId::new(4), ScanOrigin::Terminal, ScanMode::Full),
+            None,
         )
         .unwrap();
         bus.publish(&Event::ScanProgressed(ScanProgressed {
@@ -265,8 +288,41 @@ mod tests {
             &as_register,
             &EventBus::new(),
             (ProjectId::new(4), ScanOrigin::Mcp, ScanMode::Incremental),
+            None,
         )
         .unwrap();
+        mirror.end(Err(ErrorCode::ScanCancelled));
+        assert_eq!(rows(&store)[0].status, JobStatus::Cancelled);
+    }
+
+    #[test]
+    fn a_request_in_the_register_cancels_the_token_and_the_row_ends_as_cancelled() {
+        let store = register();
+        let bus = EventBus::new();
+        let as_register: Arc<dyn JobRegister> = store.clone();
+        let token = CancelToken::new();
+        let mirror = JobMirror::begin(
+            &as_register,
+            &bus,
+            (ProjectId::new(4), ScanOrigin::Terminal, ScanMode::Full),
+            Some(token.clone()),
+        )
+        .unwrap();
+        let id = rows(&store)[0].id;
+        assert!(store.request_cancel(id).unwrap());
+        bus.publish(&Event::ScanProgressed(ScanProgressed {
+            project: ProjectId::new(4),
+            stage: StageKind::Analyze,
+            done: 1,
+            total: 9,
+            elapsed_ms: 1,
+            step: None,
+        }));
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !token.is_cancelled() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(token.is_cancelled());
         mirror.end(Err(ErrorCode::ScanCancelled));
         assert_eq!(rows(&store)[0].status, JobStatus::Cancelled);
     }

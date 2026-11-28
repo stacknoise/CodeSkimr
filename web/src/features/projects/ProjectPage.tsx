@@ -9,7 +9,7 @@ import { cx } from "../../shared/ui/cx";
 import { Icon } from "../../shared/ui/Icon";
 import { Pill } from "../../shared/ui/Pill";
 import { cancelScan } from "../scan/cancel";
-import { runsElsewhere } from "../scan/jobs";
+import { cancelJob, runsElsewhere, stoppableJobOf } from "../scan/jobs";
 import { elsewhereText } from "../scan/jobsView";
 import { ScanTab, useCancelKey, useScanOf } from "../scan/ScanTab";
 import {
@@ -69,30 +69,50 @@ function Icons(props: { row: ProjectRow; onRemove: (id: number) => Promise<boole
   );
 }
 
-/** While a scan runs "Cancel" with the key Esc; and "Open in explorer". Scanning again is done in the tab "Scan". */
+/** "Cancel" of the running scan. A scan of this app ends with the key Esc; one of another program
+ * (a console, its watch mode) is asked to stop through the job register (ADR 0120), except an
+ * agent's, which has no way to stop and says so. */
+function CancelButton(props: { row: ProjectRow }) {
+  const elsewhere = () => runsElsewhere(props.row.running_in);
+  const stoppable = () => (elsewhere() ? stoppableJobOf(props.row.id) : null);
+  const stuck = () => elsewhere() && stoppable() === null;
+  const stop = () => {
+    const job = stoppable();
+    if (job) {
+      void cancelJob(job.id);
+    } else if (!elsewhere()) {
+      void cancelScan(props.row.id);
+    }
+  };
+  return (
+    <button
+      type="button"
+      class={styles.button}
+      disabled={stuck()}
+      title={
+        stuck()
+          ? elsewhereText(I18N_KEYS.SCAN_EXTERNAL_CANCEL_HINT, props.row.running_in ?? "")
+          : undefined
+      }
+      onClick={stop}
+    >
+      {t(I18N_KEYS.SCAN_ACTION_CANCEL)}
+      {/* The key ends only a scan of this app, so a scan of another program shows none. */}
+      <Show when={!elsewhere()}>
+        {" "}
+        <kbd class={styles.kbd}>{t(I18N_KEYS.SCAN_CANCEL_KEY)}</kbd>
+      </Show>
+    </button>
+  );
+}
+
+/** While a scan runs "Cancel"; and "Open in explorer". Scanning again is done in the tab "Scan". */
 function Actions(props: { row: ProjectRow; running: boolean }) {
   return (
     <>
       <Show when={!removingNow(props.row)}>
         <Show when={props.running}>
-          <button
-            type="button"
-            class={styles.button}
-            disabled={runsElsewhere(props.row.running_in)}
-            title={
-              runsElsewhere(props.row.running_in)
-                ? elsewhereText(I18N_KEYS.SCAN_EXTERNAL_CANCEL_HINT, props.row.running_in)
-                : undefined
-            }
-            onClick={() => void cancelScan(props.row.id)}
-          >
-            {t(I18N_KEYS.SCAN_ACTION_CANCEL)}
-            {/* The key ends only a scan of this app, so a scan of another program shows none. */}
-            <Show when={!runsElsewhere(props.row.running_in)}>
-              {" "}
-              <kbd class={styles.kbd}>{t(I18N_KEYS.SCAN_CANCEL_KEY)}</kbd>
-            </Show>
-          </button>
+          <CancelButton row={props.row} />
         </Show>
         <button
           type="button"

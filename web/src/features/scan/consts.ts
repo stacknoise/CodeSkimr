@@ -49,6 +49,12 @@ export const JOB_EVENT = "job_changed";
 /** Id of the command that lists the jobs of other programs (ADR 0120). */
 export const COMMAND_JOBS_LIST = "jobs.list";
 
+/** The command that asks a scan of another program to stop (ADR 0120). */
+export const COMMAND_JOBS_CANCEL = "jobs.cancel";
+
+/** The channel of an agent: its scans have no way to be stopped from the register. */
+export const ORIGIN_MCP = "mcp";
+
 /** The channel of the scans of this program; every other channel runs in another program. */
 export const ORIGIN_BROWSER = "browser";
 
