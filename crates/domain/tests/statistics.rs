@@ -268,6 +268,6 @@ fn usages_from_test_code_rank_a_symbol_only_with_tests_included() -> Result<(), 
     assert_eq!(names(&facts, &most), ["helper", "run"]);
     let mut unused = query(Ranking::Unused);
     unused.include_tests = true;
-    assert!(names(&facts, &unused).is_empty());
+    assert_eq!(names(&facts, &unused), Vec::<String>::new());
     Ok(())
 }
