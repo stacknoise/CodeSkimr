@@ -105,6 +105,19 @@ async function showRanking(name: string) {
   return screen.findByRole("table", { name: "Ranking" });
 }
 
+const LEFT_OUT_RULE = { symbols: ["*.Migrate"], reason: "called by the migration tool" };
+
+/** A ranking with one unused symbol and `Migrate` left out by the exception list. */
+function withLeftOut(): RankingAnswer {
+  return {
+    ...RANKING,
+    rows: [unusedRow(2, "orphan")],
+    total: 1,
+    unused: { ...UNUSED, left_out: 1 },
+    left_out: [{ row: unusedRow(9, "Migrate"), rule: LEFT_OUT_RULE }],
+  };
+}
+
 describe("StatsScreen: overview", () => {
   it("shows the numbers of the project with both counts of usages", async () => {
     served();
@@ -385,16 +398,7 @@ describe("StatsScreen: rankings", () => {
   });
 
   it("lists the symbols the exception list leaves out, with the rule on request", async () => {
-    const orphan = unusedRow(2, "orphan");
-    const kept = unusedRow(9, "Migrate");
-    const rule = { symbols: ["*.Migrate"], reason: "called by the migration tool" };
-    served({
-      ...RANKING,
-      rows: [orphan],
-      total: 1,
-      unused: { ...UNUSED, left_out: 1 },
-      left_out: [{ row: kept, rule }],
-    });
+    served(withLeftOut());
     await showRanking("No usage found");
     expect(await screen.findByText("Left out")).toBeInTheDocument();
     expect(screen.getByText("Rule: “called by the migration tool”")).toBeInTheDocument();
@@ -404,20 +408,7 @@ describe("StatsScreen: rankings", () => {
   });
 
   it("shows a left-out symbol in the explorer", async () => {
-    const orphan = unusedRow(2, "orphan");
-    const kept = unusedRow(9, "Migrate");
-    const rule = { symbols: ["*.Migrate"], reason: "called by the migration tool" };
-    served(
-      {
-        ...RANKING,
-        rows: [orphan],
-        total: 1,
-        unused: { ...UNUSED, left_out: 1 },
-        left_out: [{ row: kept, rule }],
-      },
-      OVERVIEW,
-      { "explorer.symbol": () => answer({ breadcrumb: [] }) },
-    );
+    served(withLeftOut(), OVERVIEW, { "explorer.symbol": () => answer({ breadcrumb: [] }) });
     await showRanking("No usage found");
     fireEvent.click(await screen.findByTitle("Show shop::Migrate in the explorer"));
     await waitFor(() =>

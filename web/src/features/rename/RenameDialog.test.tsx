@@ -18,6 +18,15 @@ const TARGET = {
   kind: "method",
 };
 
+const CONFLICT = {
+  id: 9,
+  qualified_name: "Shop.Orders.SubmitOrder",
+  kind: "method",
+  path: "Orders/IOrders.cs",
+  signature: "Task SubmitOrder(Order order)",
+  same_signature: true,
+};
+
 function renderDialog() {
   openProject(1);
   openRename(TARGET);
@@ -81,15 +90,7 @@ describe("RenameDialog", () => {
   });
 
   it("names a conflicting symbol with its signature", async () => {
-    const conflict = {
-      id: 9,
-      qualified_name: "Shop.Orders.SubmitOrder",
-      kind: "method",
-      path: "Orders/IOrders.cs",
-      signature: "Task SubmitOrder(Order order)",
-      same_signature: true,
-    };
-    serve({ "rename.preview": () => answer({ ...PREVIEW, conflicts: [conflict] }) });
+    serve({ "rename.preview": () => answer({ ...PREVIEW, conflicts: [CONFLICT] }) });
     renderDialog();
     await check("SubmitOrder");
     expect(
@@ -98,16 +99,8 @@ describe("RenameDialog", () => {
   });
 
   it("shows a conflicting symbol in the explorer and closes the dialog", async () => {
-    const conflict = {
-      id: 9,
-      qualified_name: "Shop.Orders.SubmitOrder",
-      kind: "method",
-      path: "Orders/IOrders.cs",
-      signature: "Task SubmitOrder(Order order)",
-      same_signature: true,
-    };
     serve({
-      "rename.preview": () => answer({ ...PREVIEW, conflicts: [conflict] }),
+      "rename.preview": () => answer({ ...PREVIEW, conflicts: [CONFLICT] }),
       "explorer.symbol": () => answer({ breadcrumb: [{ id: 3, name: "Orders", kind: "class" }] }),
     });
     renderDialog();
