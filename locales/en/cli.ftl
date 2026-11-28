@@ -351,3 +351,12 @@ cli-query-modules-violation = { $from } ({ $from_layer }) -> { $to } ({ $to_laye
 }
 cli-query-modules-risks = Stands out: { $shown }
 cli-query-modules-risk = { $name } (stability { $stability }) is used in { $incoming } places and depends on { $other } (stability { $otherStability }), which changes more often.
+
+# The command syntax-errors (issue #713, ADR 0122).
+cli-cmd-syntax-errors = List the files of the newest scan that the parser read with syntax errors (the answer of the command scans.syntax_errors)
+cli-syntax-errors-head = { $count ->
+    [one] One file with syntax errors:
+   *[other] { $count } files with syntax errors:
+}
+cli-syntax-errors-none = No file with syntax errors.
+cli-syntax-errors-line = { $path }  ({ $language }, { $lines } lines)

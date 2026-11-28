@@ -515,6 +515,15 @@ pub const LANGUAGE_SHARES: &str = "SELECT language, COUNT(*), COALESCE(SUM(loc),
 /// Symbols of a snapshot by the language of their file, in one pass over the symbols: snapshot.
 pub const LANGUAGE_SYMBOLS: &str = "SELECT f.language, COUNT(*) FROM symbol_rows s \
     JOIN files f ON s.file_id = f.id WHERE f.snapshot_id = ?1 GROUP BY f.language";
+/// The files of a snapshot that were read with syntax errors, in the order of their paths, each with
+/// the qualified name and kind of its first symbol that is not of the kinds in the JSON list (the
+/// explorer opens namespaces and modules as rows of its tree, not as a symbol): snapshot, the kinds
+/// to skip as a JSON list.
+pub const SYNTAX_ERROR_FILES: &str = "SELECT f.path, f.language, f.loc, s.qualified_name, s.kind \
+    FROM files f LEFT JOIN symbol_rows s ON s.id = (SELECT c.id FROM symbol_rows c \
+    WHERE c.file_id = f.id AND c.kind NOT IN (SELECT value FROM json_each(?2)) \
+    ORDER BY c.start_line, c.id LIMIT 1) \
+    WHERE f.snapshot_id = ?1 AND f.syntax_errors = 1 ORDER BY f.path";
 /// Number of types of a snapshot: snapshot.
 pub const TYPE_COUNT: &str = "SELECT COUNT(*) FROM type_summary WHERE snapshot_id = ?1";
 

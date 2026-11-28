@@ -31,8 +31,8 @@ pub use args::{
     DismissAlerts, ExportArgs, GlobalOptions, ImpactQuery, Invocation, Level2Action, ListAlerts,
     ListAnnotations, McpArgs, MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs,
     Parsed, ProviderChoice, QueryAction, QueryTarget, RenameQuery, RulesQuery, ScanArgs,
-    ScansQuery, ScopeArgs, ServeArgs, StartArgs, SymbolArg, SymbolsQuery, UnusedQuery,
-    UpdateAnnotation, UsagesQuery,
+    ScansQuery, ScopeArgs, ServeArgs, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery,
+    UnusedQuery, UpdateAnnotation, UsagesQuery,
 };
 pub use change_text::change_markdown;
 pub use check::{check_json, check_text};

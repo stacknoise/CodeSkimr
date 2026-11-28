@@ -81,6 +81,9 @@ mod stats;
 mod stats_tests;
 mod status;
 mod symbol;
+mod syntax_errors;
+#[cfg(test)]
+mod syntax_errors_tests;
 mod temp_file;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -174,6 +177,8 @@ use source::ExplorerSource;
 use stats::{StatsOverview, StatsPorts, StatsRanking};
 use status::{BudgetTargets, StatusInfo};
 use symbol::ExplorerSymbol;
+use syntax_errors::ScansSyntaxErrors;
+pub(crate) use syntax_errors::syntax_errors_answer;
 use ui_settings::{GetUiSettings, SetIndexerMemory, SetSettingValue};
 use unused_keep::{UnusedKeep, UnusedLift};
 use usages::{UsagesPorts, UsagesQuery};
@@ -637,6 +642,7 @@ fn expose_settings(api: &mut CommandApi) -> Result<(), CodedError> {
 /// Makes every registered command of the UI reachable over REST.
 fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ListProjects>()?;
+    api.expose::<ScansSyntaxErrors>()?;
     api.expose::<AddProject>()?;
     api.expose::<RescanProject>()?;
     api.expose::<RemoveProject>()?;
@@ -720,6 +726,12 @@ fn register_projects(
             tools: Arc::clone(&context.tools),
             reports: catalog.clone(),
             context: Arc::clone(context),
+        },
+    )?;
+    add(
+        registry,
+        ScansSyntaxErrors {
+            catalog: catalog.clone(),
         },
     )?;
     add(
