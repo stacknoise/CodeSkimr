@@ -56,8 +56,9 @@ function capital(text: string): string {
  * of the screen. */
 function unusedChoices(): { id: string; text: string }[] {
   const choose = (id: string, label: MessageKey) => ({ id, text: capital(t(label)) });
-  const sorted = UNUSED_FILTERS.map((entry) => choose(entry.id, entry.label)).sort(
-    (first, second) => first.text.localeCompare(second.text, currentLanguage()),
+  const sorted = sortedOptions(
+    UNUSED_FILTERS.map((entry) => choose(entry.id, entry.label)),
+    (entry) => entry.text,
   );
   return [choose(LANGUAGE_ALL, I18N_KEYS.STATS_ASSESSMENT_ALL), ...sorted];
 }
