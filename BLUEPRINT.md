@@ -590,6 +590,7 @@ The local commands run as the local owner without login. After 1.0 the team edit
 | `EXP` | export | `application` |
 | `ANN` | annotations and alerts (ADR 0068) | `application`, `storage` |
 | `CMP` | scan comparison and impact (ADR 0097) | `application`, `storage` |
+| `JOB` | job register: scans of other processes (ADR 0120) | `application`, `storage` |
 | `UI` | frontend | `web` |
 | `CHK` | convention-check findings (not failures, see 11.6) | `application` |
 
