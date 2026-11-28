@@ -186,7 +186,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 74] = [
+const COMMAND_IDS: [&str; 75] = [
     "alerts.dismiss",
     "alerts.dismiss_all",
     "alerts.list",
@@ -245,6 +245,7 @@ const COMMAND_IDS: [&str; 74] = [
     "scans.list",
     "scans.metrics",
     "scans.metrics_markdown",
+    "scans.syntax_errors",
     "scope.get",
     "scope.inspect",
     "scope.set",

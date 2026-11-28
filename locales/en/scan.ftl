@@ -98,6 +98,13 @@ scan-left-out-unnamed = { $count ->
     [one] One file was left out. Its name shows after the next scan.
    *[other] { $count } files were left out. Their names show after the next scan.
 }
+scan-syntax-title = Files with syntax errors
+scan-syntax-hint = The parser read these files with syntax errors. Symbols and usages after the error may be missing. The rest of the project is scanned completely.
+scan-syntax-column-path = Path
+scan-syntax-column-language = Language
+scan-syntax-column-lines = Lines
+scan-syntax-column-symbol = First symbol
+scan-syntax-no-symbol = The parser found no symbol in this file, so the explorer has nothing to show.
 scan-files-unchanged = No file changed · { $checked } checked
 
 scan-history-keep = { $count ->

@@ -125,3 +125,23 @@ export interface ScanHistoryAnswer {
   /** Average duration in milliseconds of the scans that have one. */
   average_ms: number | null;
 }
+
+/** The first symbol of a file with syntax errors, as the explorer opens it. */
+export interface FirstSymbol {
+  name: string;
+  kind: string;
+}
+
+/** A file of the newest scan that the parser read with syntax errors (`scans.syntax_errors`). */
+export interface SyntaxErrorFile {
+  path: string;
+  language: string;
+  loc: number;
+  /** `null` if the parser found no symbol in the file. */
+  symbol: FirstSymbol | null;
+}
+
+/** The answer of `scans.syntax_errors`. */
+export interface SyntaxErrorsAnswer {
+  files: SyntaxErrorFile[];
+}

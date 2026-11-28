@@ -23,6 +23,7 @@ import { scanRuns } from "./events";
 import { History } from "./History";
 import { Languages } from "./Languages";
 import { LeftOut } from "./LeftOut";
+import { SyntaxErrors } from "./SyntaxErrors";
 import { Pipeline } from "./Pipeline";
 import { Progress } from "./Progress";
 import { latestRun } from "./run";
@@ -194,6 +195,7 @@ export function ScanTab(props: { row: ProjectRow }) {
         <Languages languages={props.row.languages} />
       </Show>
       <LeftOut row={props.row} />
+      <SyntaxErrors row={props.row} />
       <History row={props.row} />
     </div>
   );

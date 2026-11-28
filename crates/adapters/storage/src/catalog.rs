@@ -2,7 +2,7 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    LanguageShare, LeftOut, ProjectCatalog, ProjectOverview, ScanWarning,
+    LanguageShare, LeftOut, ProjectCatalog, ProjectOverview, ScanWarning, SyntaxErrorFile,
 };
 use codeskimr_codes::ErrorCode;
 use std::collections::HashMap;
@@ -106,6 +106,44 @@ pub(crate) fn left_out(conn: &Connection, snapshot: SnapshotId) -> StorageResult
         .collect())
 }
 
+/// The files of `snapshot` that were read with syntax errors. A path or language that this version
+/// does not know any more is left out.
+fn syntax_error_files(
+    conn: &Connection,
+    snapshot: SnapshotId,
+) -> StorageResult<Vec<SyntaxErrorFile>> {
+    let rows = rows_of_snapshot(conn, sql::SYNTAX_ERROR_FILES, snapshot, |cols| {
+        Ok((
+            cols.take::<String>()?,
+            cols.take::<String>()?,
+            cols.take::<i64>()?,
+            cols.take::<Option<String>>()?,
+            cols.take::<Option<String>>()?,
+        ))
+    })?;
+    let mut files = Vec::new();
+    for (path, language, loc, name, kind) in rows {
+        let (Ok(path), Ok(language)) = (RelativePath::new(path), LanguageId::new(language)) else {
+            continue;
+        };
+        files.push(SyntaxErrorFile {
+            path,
+            language,
+            loc: small_from(loc)?,
+            symbol: name.zip(kind),
+        });
+    }
+    Ok(files)
+}
+
+fn syntax_error_files_of(conn: &Connection, id: ProjectId) -> StorageResult<Vec<SyntaxErrorFile>> {
+    load_project(conn, id)?;
+    latest_snapshot(conn, id)?.map_or_else(
+        || Ok(Vec::new()),
+        |snapshot| syntax_error_files(conn, snapshot.id),
+    )
+}
+
 /// A project whose removal has begun: no data to show.
 fn removed_overview(project: Project) -> ProjectOverview {
     ProjectOverview {
@@ -164,6 +202,11 @@ fn languages_of(conn: &Connection, id: ProjectId) -> StorageResult<Vec<LanguageS
 impl ProjectCatalog for ProjectDb {
     fn languages(&self, project: ProjectId) -> Result<Vec<LanguageShare>, CodedError> {
         self.read(|conn| languages_of(conn, project))
+            .map_err(CodedError::from)
+    }
+
+    fn syntax_error_files(&self, project: ProjectId) -> Result<Vec<SyntaxErrorFile>, CodedError> {
+        self.read(|conn| syntax_error_files_of(conn, project))
             .map_err(CodedError::from)
     }
 
