@@ -386,10 +386,10 @@ fn load_with(conn: &Connection, id: ProjectId, query: &str) -> StorageResult<Pro
     })
 }
 
-/// A file from a row of `files`: snapshot, id, path, language, hash, loc.
 /// One row of `files` as the previous state reads it.
 type FileRow = (i64, i64, String, String, String, i64, bool);
 
+/// A file from a row of `files`: snapshot, id, path, language, hash, loc, syntax errors.
 fn file_from(row: &Row<'_>) -> rusqlite::Result<FileRow> {
     let cols = Cols::new(row);
     Ok((
