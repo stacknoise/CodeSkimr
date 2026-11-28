@@ -23,6 +23,7 @@ export type Failure = { code: ErrorCode | null; retryAfter?: number | null };
  * the row itself, so the elements of the screen keep their focus and state while a scan polls. */
 const [rows, setRows] = createStore<ProjectRow[]>([]);
 const [loaded, setLoaded] = createSignal(false);
+const [reads, setReads] = createSignal(0);
 const [listFailure, setListFailure] = createSignal<Failure | null>(null);
 const [actionFailure, setActionFailure] = createSignal<Failure | null>(null);
 const [scanning, setScanning] = createSignal<ReadonlySet<number>>(new Set());
@@ -117,6 +118,9 @@ let knownAtAdd: ReadonlySet<number> | null = null;
 
 /** The registered projects in the order of the list: alphabetical by shown name. */
 export const projects = createRoot(() => createMemo(() => byName(rows, currentLanguage())));
+/** How many times the list was read successfully. A scan that changes nothing leaves the values of
+ * the row as they are, so what shows the scans of a project reads them again when this grows. */
+export const projectsReadCount = reads;
 /** Whether the list has been read at least once. */
 export const projectsLoaded = loaded;
 /** The failure of the last action, else the one of the last read; `null` if both worked. */
@@ -153,6 +157,7 @@ export async function refreshProjects(signal?: AbortSignal): Promise<void> {
   try {
     const list = await runCommand<ProjectRow[]>(COMMAND.list, undefined, signal);
     setRows(reconcile(list, { key: ROW_KEY }));
+    setReads((count) => count + 1);
     keepRunningOnly(new Set(list.filter((row) => row.running).map((row) => row.id)));
     setListFailure(null);
   } catch (error) {

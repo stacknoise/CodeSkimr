@@ -16,6 +16,7 @@ import {
   NOTE_SEPARATOR,
   SECONDS_UNIT,
 } from "./consts";
+import { projectsReadCount } from "../projects/projects";
 import { moment } from "./moment";
 import { StepTimes } from "./StepTimes";
 import type { ScanEntry, ScanHistoryAnswer } from "./types";
@@ -153,13 +154,14 @@ function Title(props: { keep: number }) {
 }
 
 /** The last scans of the project, newest first, with the duration of each and the files it
- * changed (ADR 0097, mock 28 a). The list is read again when the newest scan changes. */
+ * changed (ADR 0097, mock 28 a). The list is read again when the newest scan changes and whenever the list of projects was read, since a scan without changes alters no value of the row. */
 export function History(props: { row: ProjectRow }) {
   const source = createMemo(() => ({
     project: props.row.id,
     snapshot: props.row.scan?.snapshot ?? null,
     created: props.row.scan?.created ?? null,
     running: props.row.running,
+    reads: projectsReadCount(),
   }));
   const [answer] = createResource(source, (input) =>
     runCommand<ScanHistoryAnswer>(COMMAND_SCANS_LIST, { project: input.project }),
