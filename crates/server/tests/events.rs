@@ -5,8 +5,8 @@ mod common;
 use std::time::Duration;
 
 use codeskimr_application::events::{
-    AlertsChanged, Event, FilesChanged, Level2Finished, Level2Progressed, ScanProgressed,
-    ScanStopped, StopReason,
+    AlertsChanged, Event, FilesChanged, JobChanged, Level2Finished, Level2Progressed,
+    ScanProgressed, ScanStopped, StopReason,
 };
 use codeskimr_application::stage::{PersistStep, StageKind};
 use codeskimr_codes::ErrorCode;
@@ -195,6 +195,37 @@ async fn the_two_level_2_events_carry_ids_counts_and_labels_only() {
     assert_eq!(
         second,
         serde_json::json!({"type":"level2_finished","project":7,"snapshot":3,"checked":1,"skipped":2,"failed":0})
+    );
+}
+
+#[tokio::test]
+async fn a_job_of_another_process_carries_ids_and_labels_and_a_failure_its_code() {
+    use codeskimr_domain::{JobId, JobStatus, ScanOrigin, SnapshotId};
+    let server = start(owner()).await;
+    let (mut stream, _status) = open(&server, "").await;
+    let base = JobChanged {
+        job: JobId::new(4),
+        project: ProjectId::new(7),
+        origin: ScanOrigin::Terminal,
+        status: JobStatus::Running,
+        code: None,
+        snapshot: None,
+    };
+    server.events.publish(&Event::JobChanged(base));
+    server.events.publish(&Event::JobChanged(JobChanged {
+        status: JobStatus::Finished,
+        snapshot: Some(SnapshotId::new(9)),
+        ..base
+    }));
+    let first: serde_json::Value = serde_json::from_str(&frame(&mut stream).await).unwrap();
+    let second: serde_json::Value = serde_json::from_str(&frame(&mut stream).await).unwrap();
+    assert_eq!(
+        first,
+        serde_json::json!({"type":"job_changed","job":4,"kind":"scan","project":7,"origin":"terminal","status":"running"})
+    );
+    assert_eq!(
+        second,
+        serde_json::json!({"type":"job_changed","job":4,"kind":"scan","project":7,"origin":"terminal","status":"finished","snapshot":9})
     );
 }
 

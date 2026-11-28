@@ -20,6 +20,7 @@ use codeskimr_storage::SqliteStore;
 
 use crate::consts::{SHUTDOWN_GRACE, URL_SCHEME};
 use crate::fresh_limits::FreshLimits;
+use crate::job_watch::JobWatch;
 use crate::locations::Locations;
 use crate::retention::DailyPurge;
 use crate::running::RunningScans;
@@ -149,6 +150,7 @@ pub(crate) fn serving_parts(
     (events, secrets): (EventBus, &Arc<Secrets>),
     running: RunningScans,
 ) -> Result<Parts, CodedError> {
+    let watch = JobWatch::polling(catalog.clone(), events.clone(), running.clone());
     let (api, confirmation) = ui_commands::command_api_over(
         catalog,
         config,
@@ -183,6 +185,7 @@ pub(crate) fn serving_parts(
             catalog.clone(),
             config.annotations.dismissed_retention_days,
         )),
+        jobs: Some(watch),
     })
 }
 
@@ -199,6 +202,9 @@ pub(crate) struct Parts {
     pub token_lock: Option<PathBuf>,
     /// The timer that deletes expired dismissed alerts; it ends with the server (ADR 0068).
     pub purge: Option<DailyPurge>,
+    /// The thread that reads the scans of other processes from the job register; it ends with the
+    /// server (ADR 0120).
+    pub jobs: Option<JobWatch>,
 }
 
 /// Wires the server and runs it until `shutdown` completes.
@@ -211,6 +217,7 @@ pub(crate) async fn serve(
 ) -> Result<(), CodedError> {
     // Kept until the server ends, so the purge timer runs as long as the server does.
     let _purge = parts.purge;
+    let _jobs = parts.jobs;
     let token = match &parts.token_lock {
         Some(lock) => installation_token::load_or_create_locked(store, lock)?,
         None => installation_token::load_or_create(store)?,
@@ -253,6 +260,7 @@ pub(crate) fn bare_parts(ui: UiOptions) -> Parts {
         events: EventBus::new(),
         token_lock: None,
         purge: None,
+        jobs: None,
     }
 }
 

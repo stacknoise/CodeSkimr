@@ -7,6 +7,7 @@
 
 mod consts;
 mod files;
+mod jobs;
 mod ports;
 mod registry;
 mod removal;

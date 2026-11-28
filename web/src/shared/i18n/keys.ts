@@ -718,6 +718,8 @@ export const I18N_KEYS = {
   COMMAND_SCANS_METRICS_DESCRIPTION: "command-scans-metrics-description",
   COMMAND_SCANS_IMPACT_MARKDOWN_TITLE: "command-scans-impact-markdown-title",
   COMMAND_SCANS_IMPACT_MARKDOWN_DESCRIPTION: "command-scans-impact-markdown-description",
+  COMMAND_JOBS_LIST_TITLE: "command-jobs-list-title",
+  COMMAND_JOBS_LIST_DESCRIPTION: "command-jobs-list-description",
   COMMAND_LOG_STATUS_TITLE: "command-log-status-title",
   COMMAND_LOG_STATUS_DESCRIPTION: "command-log-status-description",
   COMMAND_LOG_SET_LEVEL_TITLE: "command-log-set-level-title",

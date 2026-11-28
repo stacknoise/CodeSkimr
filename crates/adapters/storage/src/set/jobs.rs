@@ -1,0 +1,335 @@
+//! The job register in the catalog (ADR 0120): the scans of the processes of this installation.
+
+use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::{JobEnd, JobLimits, JobProgress, JobRegister, JobRow, JobStart};
+use codeskimr_application::stage::StageKind;
+use codeskimr_codes::ErrorCode;
+use codeskimr_domain::{JobId, JobStatus, ProjectId, SnapshotId};
+use rusqlite::{Row, params};
+
+use super::SqliteStore;
+use super::consts::{
+    JOB_BEAT, JOB_DELETE_PROJECT, JOB_END, JOB_INSERT, JOB_KIND_SCAN, JOB_LIST, JOB_MARK_LOST,
+    JOB_PRUNE_AGE, JOB_PRUNE_COUNT,
+};
+use super::registry::Registry;
+use crate::codec::{Cols, column_int, id_from, small_from};
+use crate::error::StorageResult;
+
+impl Registry {
+    /// Writes a new running row and forgets the closed rows beyond `limits`.
+    pub(crate) fn job_begin(
+        &self,
+        start: &JobStart,
+        now_ms: i64,
+        limits: &JobLimits,
+    ) -> StorageResult<JobId> {
+        let running = JobStatus::Running.label();
+        let conn = self.conn();
+        conn.execute(JOB_PRUNE_AGE, params![now_ms, limits.keep_ms, running])?;
+        conn.execute(
+            JOB_PRUNE_COUNT,
+            params![i64::from(limits.keep_count), running],
+        )?;
+        conn.execute(
+            JOB_INSERT,
+            params![
+                JOB_KIND_SCAN,
+                column_int(start.project.get())?,
+                start.origin.label(),
+                start.mode.label(),
+                start.owner,
+                running,
+                now_ms
+            ],
+        )?;
+        Ok(JobId::new(id_from(conn.last_insert_rowid())?))
+    }
+
+    /// Writes the progress and the heartbeat of a row.
+    pub(crate) fn job_beat(
+        &self,
+        id: JobId,
+        progress: &JobProgress,
+        now_ms: i64,
+    ) -> StorageResult<()> {
+        self.conn().execute(
+            JOB_BEAT,
+            params![
+                column_int(id.get())?,
+                progress.stage.map(StageKind::label),
+                progress.done,
+                progress.total,
+                column_int(progress.stage_elapsed_ms)?,
+                now_ms,
+                JobStatus::Running.label(),
+                JobStatus::Lost.label()
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Closes a row.
+    pub(crate) fn job_end(&self, id: JobId, end: &JobEnd, now_ms: i64) -> StorageResult<()> {
+        self.conn().execute(
+            JOB_END,
+            params![
+                column_int(id.get())?,
+                end.status.label(),
+                end.code.map(ErrorCode::id),
+                end.snapshot
+                    .map(|snapshot| column_int(snapshot.get()))
+                    .transpose()?,
+                now_ms
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Closes the running rows that are stale as lost, then reads every row.
+    pub(crate) fn job_list(&self, now_ms: i64, limits: &JobLimits) -> StorageResult<Vec<JobRow>> {
+        let conn = self.conn();
+        conn.execute(
+            JOB_MARK_LOST,
+            params![
+                now_ms,
+                limits.stale_ms,
+                JobStatus::Lost.label(),
+                JobStatus::Running.label()
+            ],
+        )?;
+        let mut statement = conn.prepare_cached(JOB_LIST)?;
+        let rows = statement.query_map([], |row| Ok(job_columns(row)))?;
+        let mut jobs = Vec::new();
+        for row in rows {
+            // A row that this version cannot read (a label it does not know) is left out.
+            if let Ok(job) = row? {
+                jobs.push(job);
+            }
+        }
+        Ok(jobs)
+    }
+
+    /// Forgets the rows of a project that goes.
+    pub(crate) fn job_forget(&self, project: ProjectId) -> StorageResult<()> {
+        self.conn()
+            .execute(JOB_DELETE_PROJECT, params![column_int(project.get())?])?;
+        Ok(())
+    }
+}
+
+fn job_columns(row: &Row<'_>) -> StorageResult<JobRow> {
+    let cols = Cols::new(row);
+    let id = id_from(cols.take()?)?;
+    let project = id_from(cols.take()?)?;
+    let origin: String = cols.take()?;
+    let mode: String = cols.take()?;
+    let owner = cols.take()?;
+    let status: String = cols.take()?;
+    let stage: Option<String> = cols.take()?;
+    let (done, total): (i64, i64) = (cols.take()?, cols.take()?);
+    let elapsed: i64 = cols.take()?;
+    let (started_ms, updated_ms): (i64, i64) = (cols.take()?, cols.take()?);
+    let ended_ms = cols.take()?;
+    let code: Option<String> = cols.take()?;
+    let snapshot: Option<i64> = cols.take()?;
+    Ok(JobRow {
+        id: JobId::new(id),
+        project: ProjectId::new(project),
+        origin: origin.parse()?,
+        mode: mode.parse()?,
+        owner,
+        status: status.parse()?,
+        progress: JobProgress {
+            stage: stage.as_deref().and_then(StageKind::from_label),
+            done: small_from(done)?,
+            total: small_from(total)?,
+            stage_elapsed_ms: id_from(elapsed)?,
+        },
+        started_ms,
+        updated_ms,
+        ended_ms,
+        code: code
+            .as_deref()
+            .and_then(|id| ErrorCode::ALL.iter().copied().find(|code| code.id() == id)),
+        snapshot: snapshot
+            .map(|value| id_from(value).map(SnapshotId::new))
+            .transpose()?,
+    })
+}
+
+impl JobRegister for SqliteStore {
+    fn begin(
+        &self,
+        start: &JobStart,
+        now_ms: i64,
+        limits: &JobLimits,
+    ) -> Result<JobId, CodedError> {
+        self.registry
+            .job_begin(start, now_ms, limits)
+            .map_err(CodedError::from)
+    }
+
+    fn beat(&self, id: JobId, progress: &JobProgress, now_ms: i64) -> Result<(), CodedError> {
+        self.registry
+            .job_beat(id, progress, now_ms)
+            .map_err(CodedError::from)
+    }
+
+    fn end(&self, id: JobId, end: &JobEnd, now_ms: i64) -> Result<(), CodedError> {
+        self.registry
+            .job_end(id, end, now_ms)
+            .map_err(CodedError::from)
+    }
+
+    fn list(&self, now_ms: i64, limits: &JobLimits) -> Result<Vec<JobRow>, CodedError> {
+        self.registry
+            .job_list(now_ms, limits)
+            .map_err(CodedError::from)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::num::NonZeroU32;
+
+    use codeskimr_domain::{ScanMode, ScanOrigin};
+
+    use super::*;
+
+    const LIMITS: JobLimits = JobLimits {
+        stale_ms: 100,
+        keep_ms: 1_000,
+        keep_count: 2,
+    };
+
+    fn store() -> SqliteStore {
+        SqliteStore::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap()
+    }
+
+    fn start(project: u64) -> JobStart {
+        JobStart {
+            project: ProjectId::new(project),
+            origin: ScanOrigin::Terminal,
+            mode: ScanMode::Full,
+            owner: String::from("process"),
+        }
+    }
+
+    fn progress(done: u32) -> JobProgress {
+        JobProgress {
+            stage: Some(StageKind::Analyze),
+            done,
+            total: 10,
+            stage_elapsed_ms: 7,
+        }
+    }
+
+    fn finished() -> JobEnd {
+        JobEnd {
+            status: JobStatus::Finished,
+            code: None,
+            snapshot: Some(SnapshotId::new(5)),
+        }
+    }
+
+    #[test]
+    fn a_job_runs_reports_and_ends() {
+        let store = store();
+        let id = store.begin(&start(3), 1_000, &LIMITS).unwrap();
+        store.beat(id, &progress(4), 1_050).unwrap();
+        let rows = store.list(1_060, &LIMITS).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].status, JobStatus::Running);
+        assert_eq!(rows[0].progress, progress(4));
+        assert_eq!(rows[0].project, ProjectId::new(3));
+        assert_eq!(rows[0].owner, "process");
+        store.end(id, &finished(), 1_070).unwrap();
+        let rows = store.list(1_080, &LIMITS).unwrap();
+        assert_eq!(rows[0].status, JobStatus::Finished);
+        assert_eq!(rows[0].snapshot, Some(SnapshotId::new(5)));
+        assert_eq!(rows[0].ended_ms, Some(1_070));
+    }
+
+    #[test]
+    fn a_running_row_without_a_heartbeat_is_lost_and_runs_again_with_the_next_one() {
+        let store = store();
+        let id = store.begin(&start(3), 1_000, &LIMITS).unwrap();
+        let rows = store.list(1_101, &LIMITS).unwrap();
+        assert_eq!(rows[0].status, JobStatus::Lost);
+        assert_eq!(rows[0].ended_ms, Some(1_101));
+        store.beat(id, &progress(1), 1_110).unwrap();
+        let rows = store.list(1_120, &LIMITS).unwrap();
+        assert_eq!(rows[0].status, JobStatus::Running);
+        assert_eq!(rows[0].ended_ms, None);
+    }
+
+    #[test]
+    fn a_clock_that_goes_back_never_makes_a_row_lost() {
+        let store = store();
+        store.begin(&start(3), 5_000, &LIMITS).unwrap();
+        assert_eq!(
+            store.list(1_000, &LIMITS).unwrap()[0].status,
+            JobStatus::Running
+        );
+    }
+
+    #[test]
+    fn a_closed_row_stays_closed_when_a_late_heartbeat_comes() {
+        let store = store();
+        let id = store.begin(&start(3), 1_000, &LIMITS).unwrap();
+        store.end(id, &finished(), 1_010).unwrap();
+        store.beat(id, &progress(9), 1_020).unwrap();
+        assert_eq!(
+            store.list(1_030, &LIMITS).unwrap()[0].status,
+            JobStatus::Finished
+        );
+    }
+
+    #[test]
+    fn closed_rows_go_by_age_and_by_count_but_running_rows_stay() {
+        let store = store();
+        let old = store.begin(&start(1), 0, &LIMITS).unwrap();
+        store.end(old, &finished(), 10).unwrap();
+        let running = store.begin(&start(2), 2_000, &LIMITS).unwrap();
+        for project in 3..6 {
+            let id = store.begin(&start(project), 2_000, &LIMITS).unwrap();
+            store.end(id, &finished(), 2_001).unwrap();
+        }
+        store.begin(&start(6), 2_002, &LIMITS).unwrap();
+        let rows = store.list(2_003, &LIMITS).unwrap();
+        let kept: Vec<_> = rows.iter().map(|row| row.project.get()).collect();
+        assert!(!kept.contains(&1), "the old row is forgotten");
+        assert!(kept.contains(&2) && kept.contains(&6), "running rows stay");
+        assert_eq!(
+            rows.iter().filter(|row| !row.status.is_running()).count(),
+            2
+        );
+        let _ = running;
+    }
+
+    #[test]
+    fn removing_a_project_takes_its_rows_with_it() {
+        let store = store();
+        store.begin(&start(3), 1_000, &LIMITS).unwrap();
+        store.begin(&start(4), 1_000, &LIMITS).unwrap();
+        store.registry.delete(ProjectId::new(3)).unwrap();
+        let rows = store.list(1_001, &LIMITS).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].project, ProjectId::new(4));
+    }
+
+    #[test]
+    fn a_failure_keeps_its_code() {
+        let store = store();
+        let id = store.begin(&start(3), 1_000, &LIMITS).unwrap();
+        let end = JobEnd {
+            status: JobStatus::Failed,
+            code: Some(ErrorCode::SnapshotInProgress),
+            snapshot: None,
+        };
+        store.end(id, &end, 1_010).unwrap();
+        let rows = store.list(1_020, &LIMITS).unwrap();
+        assert_eq!(rows[0].code, Some(ErrorCode::SnapshotInProgress));
+    }
+}

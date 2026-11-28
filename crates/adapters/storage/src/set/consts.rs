@@ -48,7 +48,15 @@ pub const REGISTRY_SCHEMA: &str = "\
         kind TEXT NOT NULL, location TEXT NOT NULL, branch TEXT NOT NULL, \
         removing INTEGER NOT NULL DEFAULT 0, \
         UNIQUE (kind, location, branch)) STRICT; \
-    CREATE TABLE IF NOT EXISTS installation (id TEXT NOT NULL) STRICT;";
+    CREATE TABLE IF NOT EXISTS installation (id TEXT NOT NULL) STRICT; \
+    CREATE TABLE IF NOT EXISTS jobs ( \
+        id INTEGER PRIMARY KEY AUTOINCREMENT, \
+        kind TEXT NOT NULL, project INTEGER NOT NULL, origin TEXT NOT NULL, mode TEXT NOT NULL, \
+        owner TEXT NOT NULL, status TEXT NOT NULL, stage TEXT, \
+        done INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL DEFAULT 0, \
+        stage_elapsed_ms INTEGER NOT NULL DEFAULT 0, \
+        started INTEGER NOT NULL, updated INTEGER NOT NULL, ended INTEGER, \
+        code TEXT, snapshot INTEGER) STRICT;";
 /// The installation id, if one was written.
 pub const INSTALLATION_ID: &str = "SELECT id FROM installation LIMIT 1";
 /// Writes the installation id.
@@ -95,3 +103,29 @@ pub const FILE_IDENTITY_INSERT: &str =
 pub const SEQUENCE_SEED: &str = "INSERT INTO sqlite_sequence (name, seq) VALUES (?1, ?2)";
 /// The tables whose ids count from the project number.
 pub const SEEDED_TABLES: [&str; 2] = ["annotation", "alert"];
+
+/// The kind of a job of the register that a scan writes.
+pub const JOB_KIND_SCAN: &str = "scan";
+/// A new running row: kind, project, origin, mode, owner, status, now.
+pub const JOB_INSERT: &str = "INSERT INTO jobs (kind, project, origin, mode, owner, status, started, updated) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)";
+/// Progress and heartbeat of a row that runs or was taken for lost: id, stage, done, total,
+/// elapsed, now, status running, status lost.
+pub const JOB_BEAT: &str = "UPDATE jobs SET stage = ?2, done = ?3, total = ?4, stage_elapsed_ms = ?5, \
+    updated = ?6, status = ?7, ended = NULL WHERE id = ?1 AND status IN (?7, ?8)";
+/// The end of a row: id, status, code, snapshot, now.
+pub const JOB_END: &str =
+    "UPDATE jobs SET status = ?2, code = ?3, snapshot = ?4, ended = ?5, updated = ?5 WHERE id = ?1";
+/// Running rows that were not updated since `now - stale` are lost: now, stale, lost, running.
+pub const JOB_MARK_LOST: &str =
+    "UPDATE jobs SET status = ?3, ended = ?1 WHERE status = ?4 AND updated < ?1 - ?2";
+/// Closed rows that ended before `now - keep` go: now, keep, running.
+pub const JOB_PRUNE_AGE: &str = "DELETE FROM jobs WHERE status <> ?3 AND ended < ?1 - ?2";
+/// Closed rows beyond the newest `keep` go: keep, running.
+pub const JOB_PRUNE_COUNT: &str = "DELETE FROM jobs WHERE status <> ?2 AND id NOT IN \
+    (SELECT id FROM jobs WHERE status <> ?2 ORDER BY id DESC LIMIT ?1)";
+/// Every row, newest first.
+pub const JOB_LIST: &str = "SELECT id, project, origin, mode, owner, status, stage, done, total, \
+    stage_elapsed_ms, started, updated, ended, code, snapshot FROM jobs ORDER BY id DESC";
+/// The rows of a project that goes.
+pub const JOB_DELETE_PROJECT: &str = "DELETE FROM jobs WHERE project = ?1";
