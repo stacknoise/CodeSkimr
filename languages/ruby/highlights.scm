@@ -8,6 +8,9 @@
 [(true) (false) (nil)] @constant.builtin
 [(self) (super)] @variable.builtin
 (constant) @type
+; A name in capitals (`FOO`, `MAX_SIZE`) is a constant by convention, not a type.
+((constant) @constant
+  (#match? @constant "^[A-Z][A-Z0-9_]+$"))
 (method name: (identifier) @function)
 (singleton_method name: (identifier) @function)
 (call method: (identifier) @function.call)
