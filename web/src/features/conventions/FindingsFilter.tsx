@@ -3,6 +3,7 @@ import { errorText, t } from "../../shared/i18n/i18n";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { RULE_ALL } from "./consts";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { rulesOf, type FindingFilter } from "./order";
 import type { Finding } from "./types";
 import styles from "./FindingsFilter.module.css";
@@ -16,6 +17,11 @@ export const findingFilter = filter;
 /** Whether the filter lets anything out. */
 const isFiltering = () => filter().text !== "" || filter().rule !== RULE_ALL;
 
+/** The text of a rule in the choice: its code and what it says. */
+function ruleText(code: string): string {
+  return `${code} · ${errorText(code as ErrorCode)}`;
+}
+
 /** The choice of a rule: only the rules that the findings hold, alphabetical. */
 function RuleChoice(props: { findings: readonly Finding[] }) {
   return (
@@ -26,10 +32,10 @@ function RuleChoice(props: { findings: readonly Finding[] }) {
       onChange={(event) => setFilter({ ...filter(), rule: event.currentTarget.value })}
     >
       <option value={RULE_ALL}>{t(I18N_KEYS.CONVENTIONS_FILTER_RULE_ALL)}</option>
-      <For each={rulesOf(props.findings)}>
+      <For each={sortedOptions(rulesOf(props.findings), ruleText)}>
         {(code) => (
           <option value={code} selected={filter().rule === code}>
-            {code} · {errorText(code as ErrorCode)}
+            {ruleText(code)}
           </option>
         )}
       </For>

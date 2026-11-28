@@ -61,7 +61,7 @@ export function filterFindings(findings: readonly Finding[], filter: FindingFilt
   return findings.filter((finding) => passes(finding, filter));
 }
 
-/** The codes of the rules that the findings hold, in alphabetical order. */
+/** The codes of the rules that the findings hold, each once. */
 export function rulesOf(findings: readonly Finding[]): string[] {
-  return [...new Set(findings.map((finding) => finding.code))].sort((a, b) => a.localeCompare(b));
+  return [...new Set(findings.map((finding) => finding.code))];
 }
