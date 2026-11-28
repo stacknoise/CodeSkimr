@@ -83,7 +83,7 @@ mod tests {
         // zero-based: the two numbers share line 13, the three strings are on lines 17 and 18
         assert_eq!(lines("numbers"), [12, 12]);
         assert_eq!(lines("strings"), [16, 16, 17]);
-        assert!(lines("clean").is_empty());
+        assert_eq!(lines("clean"), Vec::<u32>::new());
     }
 
     #[test]
