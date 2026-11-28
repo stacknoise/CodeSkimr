@@ -208,6 +208,13 @@ fn accept_loss(conn: &Connection, alert: &Alert) -> StorageResult<()> {
     Ok(())
 }
 
+/// Annotation id, kind and closest symbol of one row of the accepted losses.
+fn loss_columns(row: &Row<'_>) -> rusqlite::Result<(i64, String, Option<String>)> {
+    let cols = Cols::new(row);
+    let (annotation, kind) = (cols.take()?, cols.take()?);
+    Ok((annotation, kind, cols.take()?))
+}
+
 /// The losses of a project that the user dismissed and that still hold.
 pub(crate) fn accepted_losses(
     conn: &Connection,
@@ -215,14 +222,7 @@ pub(crate) fn accepted_losses(
 ) -> StorageResult<Vec<AcceptedLoss>> {
     let mut statement = conn.prepare_cached(sql::ANNOTATION_ACCEPTED_LOSSES)?;
     let found = statement
-        .query_map(params![column_int(project.get())?], |row| {
-            let cols = Cols::new(row);
-            Ok((
-                cols.take::<i64>()?,
-                cols.take::<String>()?,
-                cols.take::<Option<String>>()?,
-            ))
-        })?
+        .query_map(params![column_int(project.get())?], loss_columns)?
         .collect::<Result<Vec<_>, _>>()?;
     found
         .into_iter()
