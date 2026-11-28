@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-lib
 import { beforeEach, describe, expect, it } from "vitest";
 import { currentPath } from "../../app/router";
 import { setLanguage } from "../../shared/i18n/i18n";
+import { pendingFocus } from "../../shared/navigation/navigation";
 import { openProject } from "../../shared/project/active";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { PROJECT_ROW } from "../../tests/project-row";
@@ -400,6 +401,28 @@ describe("StatsScreen: rankings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show rule" }));
     expect(screen.getByText("*.Migrate")).toBeInTheDocument();
     expect(screen.getByText(/^1 symbol does not appear in the number above/)).toBeInTheDocument();
+  });
+
+  it("shows a left-out symbol in the explorer", async () => {
+    const orphan = unusedRow(2, "orphan");
+    const kept = unusedRow(9, "Migrate");
+    const rule = { symbols: ["*.Migrate"], reason: "called by the migration tool" };
+    served(
+      {
+        ...RANKING,
+        rows: [orphan],
+        total: 1,
+        unused: { ...UNUSED, left_out: 1 },
+        left_out: [{ row: kept, rule }],
+      },
+      OVERVIEW,
+      { "explorer.symbol": () => answer({ breadcrumb: [] }) },
+    );
+    await showRanking("No usage found");
+    fireEvent.click(await screen.findByTitle("Show shop::Migrate in the explorer"));
+    await waitFor(() =>
+      expect(pendingFocus()).toEqual({ type: 9, member: null, kind: "function" }),
+    );
   });
 
   it("keeps a symbol on purpose with a reason and loads the statistics again", async () => {

@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it } from "vitest";
+import { pendingFocus } from "../../shared/navigation/navigation";
+import { openProject } from "../../shared/project/active";
 import { PREVIEW } from "../../tests/rename";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { closeRename, openRename, renameTarget } from "./rename";
@@ -17,6 +19,7 @@ const TARGET = {
 };
 
 function renderDialog() {
+  openProject(1);
   openRename(TARGET);
   return render(() => <RenameDialog target={TARGET} />);
 }
@@ -92,6 +95,26 @@ describe("RenameDialog", () => {
     expect(
       await screen.findByText(/Shop.Orders.SubmitOrder \(Task SubmitOrder\(Order order\)\)/),
     ).toBeTruthy();
+  });
+
+  it("shows a conflicting symbol in the explorer and closes the dialog", async () => {
+    const conflict = {
+      id: 9,
+      qualified_name: "Shop.Orders.SubmitOrder",
+      kind: "method",
+      path: "Orders/IOrders.cs",
+      signature: "Task SubmitOrder(Order order)",
+      same_signature: true,
+    };
+    serve({
+      "rename.preview": () => answer({ ...PREVIEW, conflicts: [conflict] }),
+      "explorer.symbol": () => answer({ breadcrumb: [{ id: 3, name: "Orders", kind: "class" }] }),
+    });
+    renderDialog();
+    await check("SubmitOrder");
+    fireEvent.click(await screen.findByText("Show in the explorer"));
+    await waitFor(() => expect(renameTarget()).toBeNull());
+    expect(pendingFocus()).toEqual({ type: 3, member: 9, kind: "method" });
   });
 
   it("says that a refused name is no usable name", async () => {

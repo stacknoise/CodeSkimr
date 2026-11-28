@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pendingFocus, requestFocus } from "../../shared/navigation/navigation";
-import { openProject } from "../../shared/project/active";
+import { closeProject, openProject } from "../../shared/project/active";
 import { answer, serve, useServerSession } from "../../tests/commands";
 import { ExplorerLink } from "./ExplorerLink";
 
@@ -29,5 +29,26 @@ describe("ExplorerLink", () => {
     fireEvent.click(link);
     await waitFor(() => expect(done).toHaveBeenCalled());
     expect(pendingFocus()).toEqual({ type: 3, member: 7, kind: "method" });
+  });
+
+  it("stays shut with a reason while no project is open", () => {
+    closeProject(1);
+    render(() => <ExplorerLink place={PLACE}>Add</ExplorerLink>);
+    const link = screen.getByRole("button", { name: "Add" }) as HTMLButtonElement;
+    expect(link.disabled).toBe(true);
+    expect(link.title).toBe("Open a project first, then the symbol can be shown in the explorer.");
+  });
+
+  it("shows a failed jump under the button and does not run what the caller wants", async () => {
+    serve({ "explorer.symbol": () => answer({ code: "API-101" }, 400) });
+    const done = vi.fn();
+    render(() => (
+      <ExplorerLink place={PLACE} onJump={done}>
+        Add
+      </ExplorerLink>
+    ));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(done).not.toHaveBeenCalled();
   });
 });

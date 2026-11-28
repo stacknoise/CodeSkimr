@@ -939,6 +939,8 @@ export const I18N_KEYS = {
   EXPLORER_SOURCE_COPIED: "explorer-source-copied",
   EXPLORER_SOURCE_COPY_FAILED: "explorer-source-copy-failed",
   EXPLORER_LINK_OPEN: "explorer-link-open",
+  EXPLORER_LINK_NO_PROJECT: "explorer-link-no-project",
+  EXPLORER_LINK_FAILED: "explorer-link-failed",
   EXPORT_BANNER: "export-banner",
   EXPORT_BANNER_COMMIT: "export-banner-commit",
   EXPORT_USAGES_STATE: "export-usages-state",
