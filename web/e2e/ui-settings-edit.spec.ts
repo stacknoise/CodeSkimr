@@ -1,4 +1,4 @@
-// Changing a number of the configuration in the tab "Effective settings" (ADR 0118, mock 45
+// Changing a number of the configuration in the tab "Parameters" (ADR 0118, mock 45
 // variant A): a value is saved in the file of the app, shows its source and can go back to the
 // default; a value that is security relevant keeps a grey button with the reason.
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/settings-edit/ (`ui-*.png`).
@@ -12,14 +12,14 @@ const KEY = "scan.max_workers";
 const SOURCE = "namespace Shop;\npublic class Item {}\n";
 const LOCKED = "level2.enabled";
 
-/** Opens the tab "Effective settings" in `theme`, with one scanned project so the screens are open. */
+/** Opens the tab "Parameters" in `theme`, with one scanned project so the screens are open. */
 async function openEffective(page: Page, harness: Harness, name: string): Promise<void> {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript((value) => localStorage.setItem("codeskimr.theme", value), name);
   const added = await addScannedProject(page, harness, `settings${name}`, SOURCE);
   await added.click({ position: { x: 4, y: 4 } });
   await page.locator('a[aria-label="Settings"]').click();
-  await page.getByRole("tab", { name: "Effective settings" }).click();
+  await page.getByRole("tab", { name: "Parameters" }).click();
 }
 
 for (const theme of THEMES) {
