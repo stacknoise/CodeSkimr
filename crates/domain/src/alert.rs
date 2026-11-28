@@ -101,6 +101,18 @@ pub struct AlertSighting {
     pub observed: Option<SymbolBaseline>,
 }
 
+/// A loss of a critical symbol (`removed` or `orphaned`) that the user dismissed: the scans that
+/// find the symbol lost in the same way say nothing more about it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AcceptedLoss {
+    /// The critical annotation.
+    pub annotation: AnnotationId,
+    /// `removed` or `orphaned`.
+    pub kind: AlertKind,
+    /// For `orphaned`: the closest symbol with the same name when the alert was dismissed.
+    pub closest: Option<QualifiedName>,
+}
+
 /// A stored alert. There is at most one open alert per annotation; a further sighting raises its
 /// counter.
 #[derive(Debug, Clone, PartialEq, Eq)]

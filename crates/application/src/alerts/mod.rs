@@ -13,8 +13,8 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 use codeskimr_domain::{
-    Alert, AlertChange, AlertKind, AlertSighting, AlertState, AlertTrigger, Annotation,
-    AnnotationId, AnnotationKind, AnnotationTarget, ProjectId, QualifiedName, Snapshot,
+    AcceptedLoss, Alert, AlertChange, AlertKind, AlertSighting, AlertState, AlertTrigger,
+    Annotation, AnnotationId, AnnotationKind, AnnotationTarget, ProjectId, QualifiedName, Snapshot,
     SymbolBaseline, Timestamp,
 };
 
@@ -56,6 +56,8 @@ struct Look<'a> {
     states: Vec<SymbolState>,
     /// The open alerts, by annotation.
     open: HashMap<AnnotationId, Alert>,
+    /// The losses the user dismissed and that still hold, by annotation.
+    accepted: HashMap<AnnotationId, AcceptedLoss>,
 }
 
 /// What an alert says before it is dressed as a sighting.
@@ -151,6 +153,12 @@ impl AlertStep {
                 .into_iter()
                 .map(|alert| (alert.annotation, alert))
                 .collect(),
+            accepted: self
+                .annotations
+                .accepted_losses(snapshot.project)?
+                .into_iter()
+                .map(|loss| (loss.annotation, loss))
+                .collect(),
         })
     }
 
@@ -232,11 +240,18 @@ impl AlertStep {
 
     /// The symbol is not in the snapshot: `orphaned` if a symbol of the same simple name exists
     /// (it may have been renamed or moved, and the user can re-assign the annotation), otherwise
-    /// `removed` with the names that still point at it. An open alert of the same kind and closest
-    /// symbol already says so; one of another kind is turned to what is true now and keeps what the
+    /// `removed` with the names that still point at it. A loss the user dismissed and that is the
+    /// same now (kind and closest symbol) says nothing more, until the symbol is found again. An
+    /// open alert of the same kind and closest symbol already says so; one of another kind is turned to what is true now and keeps what the
     /// symbol looked like when it was last seen.
     fn vanished(&self, look: &Look<'_>, annotation: &Annotation) -> Result<Outcome, CodedError> {
         let mut finding = self.loss(look, &annotation.target)?;
+        let accepted = look.accepted.get(&annotation.id);
+        if accepted.is_some_and(|loss| loss.kind == finding.kind && loss.closest == finding.closest)
+            && !look.open.contains_key(&annotation.id)
+        {
+            return Ok(Outcome::Quiet);
+        }
         if let Some(alert) = look.open.get(&annotation.id) {
             let sighting = &alert.sighting;
             if sighting.kind == finding.kind && sighting.closest == finding.closest {

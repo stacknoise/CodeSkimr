@@ -11,8 +11,9 @@ use codeskimr_application::alerts::AlertStep;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::ports::{
-    AlertDismissal, AlertFilter, AnnotationCreation, AnnotationFilter, AnnotationStore, Clock,
-    ContentDigest, PendingReference, SnapshotStore, SymbolHash, SymbolStates,
+    AlertDismissal, AlertFilter, AnnotationCreation, AnnotationFilter, AnnotationStore,
+    AnnotationUpdate, Clock, ContentDigest, PendingReference, SnapshotStore, SymbolHash,
+    SymbolStates,
 };
 use codeskimr_domain::{
     Alert, AlertChange, AlertKind, AlertState, AlertTrigger, Annotation, AnnotationContent,
@@ -305,6 +306,68 @@ fn dismissing_an_alert_and_changing_the_symbol_again_gives_a_new_alert() {
     assert_eq!(open.len(), 1);
     assert_eq!((open[0].counter, open[0].annotation), (1, critical.id));
     assert_ne!(open[0].id, first.id);
+}
+
+/// Dismisses the open alert of a symbol that is gone; the baseline stays as it was.
+fn dismiss_loss(store: &ProjectDb) -> Result<(), CodedError> {
+    let alert = open_alerts(store).remove(0);
+    store.dismiss_alert(&AlertDismissal {
+        alert: alert.id,
+        baseline: None,
+        now: Timestamp(6_000),
+    })?;
+    Ok(())
+}
+
+#[test]
+fn a_dismissed_loss_comes_back_only_after_the_symbol_was_there_again() {
+    let gone = Version {
+        keep_total: false,
+        ..version("total-1")
+    };
+    let store = seeded(&version("total-1"));
+    watch_total(&store);
+    scan(&store, 20, &gone);
+    run(&store, 20, AlertTrigger::Scan);
+    dismiss_loss(&store).unwrap();
+    // The same loss on the next scans says nothing, however often it is seen.
+    for id in [30, 40] {
+        scan(&store, id, &gone);
+        run(&store, id, AlertTrigger::Scan);
+        assert_eq!(open_alerts(&store).len(), 0);
+    }
+    // The symbol comes back unchanged, and when it is gone again that is news.
+    scan(&store, 50, &version("total-1"));
+    run(&store, 50, AlertTrigger::Scan);
+    assert_eq!(open_alerts(&store).len(), 0);
+    scan(&store, 60, &gone);
+    run(&store, 60, AlertTrigger::Scan);
+    let open = open_alerts(&store);
+    assert_eq!(open.len(), 1);
+    assert_eq!(open[0].sighting.kind, AlertKind::Removed);
+}
+
+#[test]
+fn an_accepted_loss_is_forgotten_when_the_note_gets_another_symbol() {
+    let store = seeded(&version("total-1"));
+    let critical = watch_total(&store);
+    let gone = Version {
+        keep_total: false,
+        ..version("total-1")
+    };
+    scan(&store, 20, &gone);
+    run(&store, 20, AlertTrigger::Scan);
+    dismiss_loss(&store).unwrap();
+    assert_eq!(store.accepted_losses(PROJECT).unwrap().len(), 1);
+    let mut moved = critical.clone();
+    moved.target = target(SymbolKind::Class, "App.Billing");
+    store
+        .update_annotation(&AnnotationUpdate {
+            annotation: moved,
+            now: Timestamp(7_000),
+        })
+        .unwrap();
+    assert_eq!(store.accepted_losses(PROJECT).unwrap().len(), 0);
 }
 
 #[test]

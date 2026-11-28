@@ -7,6 +7,7 @@ import { failureView, type FailureView } from "./panelState";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import type { ChangeFailure } from "./store";
 import type { Annotation, Draft } from "./types";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./Forms.module.css";
 
 const ESCAPE = "Escape";
@@ -132,7 +133,7 @@ function StatusSelect(props: { value: TaskStatus; onChange: (status: TaskStatus)
         value={props.value}
         onChange={(event) => props.onChange(event.currentTarget.value as TaskStatus)}
       >
-        <For each={STATUSES}>
+        <For each={sortedOptions(STATUSES, (status) => t(STATUS_LABEL[status]))}>
           {(status) => (
             <option value={status} selected={status === props.value}>
               {t(STATUS_LABEL[status])}

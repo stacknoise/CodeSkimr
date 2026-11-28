@@ -24,14 +24,14 @@ use codeskimr_application::ports::{
 use codeskimr_application::unused::{Finding, Findings, UnusedSymbols};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    Alert, Annotation, AnnotationId, BodyCounts, Confidence, ContentHash, Direction, FileId,
-    Fingerprint, Fingerprints, FolderPath, LanguageId, Layer, LayerEdge, LayerName, Loc, Metric,
-    MetricKind, MetricValue, NamespaceEdge, NamespaceGraph, NamespaceNode, Position, Principal,
-    Project, ProjectId, ProjectName, ProjectSource, QualifiedName, Reference, ReferenceId,
-    ReferenceKind, RelativePath, RiskLimits, ScanLevel, ScanMode, ScanOrigin, SkipReason, Snapshot,
-    SnapshotId, SnapshotStats, SourceFile, Span, Symbol, SymbolBaseline, SymbolCounts, SymbolId,
-    SymbolKind, SymbolName, Timestamp, ToolFinding, ToolReport, ToolRole, ToolState, UsageQuery,
-    Visibility,
+    AcceptedLoss, Alert, Annotation, AnnotationId, BodyCounts, Confidence, ContentHash, Direction,
+    FileId, Fingerprint, Fingerprints, FolderPath, LanguageId, Layer, LayerEdge, LayerName, Loc,
+    Metric, MetricKind, MetricValue, NamespaceEdge, NamespaceGraph, NamespaceNode, Position,
+    Principal, Project, ProjectId, ProjectName, ProjectSource, QualifiedName, Reference,
+    ReferenceId, ReferenceKind, RelativePath, RiskLimits, ScanLevel, ScanMode, ScanOrigin,
+    SkipReason, Snapshot, SnapshotId, SnapshotStats, SourceFile, Span, Symbol, SymbolBaseline,
+    SymbolCounts, SymbolId, SymbolKind, SymbolName, Timestamp, ToolFinding, ToolReport, ToolRole,
+    ToolState, UsageQuery, Visibility,
 };
 use codeskimr_domain::{Assessment, RankingQuery, UnusedReason};
 use codeskimr_i18n::Messages;
@@ -1172,6 +1172,10 @@ impl AnnotationStore for FakeAnnotations {
 
     fn raise_alert(&self, _raise: &AlertRaise) -> Result<Alert, CodedError> {
         read_only()
+    }
+
+    fn accepted_losses(&self, _project: ProjectId) -> Result<Vec<AcceptedLoss>, CodedError> {
+        Ok(Vec::new())
     }
 
     fn list_alerts(&self, filter: &AlertFilter) -> Result<Vec<Alert>, CodedError> {
