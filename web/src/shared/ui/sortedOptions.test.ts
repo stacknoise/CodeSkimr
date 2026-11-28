@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { sortedOptions } from "./sortedOptions";
 
-const FEATURES = join(__dirname, "..", "..", "features");
+const SRC = join(__dirname, "..", "..");
+const FOLDERS = ["features", "shared", "app"].map((name) => join(SRC, name));
 /** Marks a dropdown whose order is not alphabetical, with the reason on the same line. */
 const EXEMPT = "dropdown-order:";
 
@@ -33,11 +34,17 @@ describe("sortedOptions", () => {
   });
 });
 
+/** How often a text occurs in a source. */
+function count(code: string, text: string): number {
+  return code.split(text).length - 1;
+}
+
 describe("every dropdown", () => {
-  it("sorts its options or names the reason for another order", () => {
-    const unsorted = sources(FEATURES).filter((file) => {
+  it("sorts its options or names the reason for another order, one by one", () => {
+    const unsorted = FOLDERS.flatMap(sources).filter((file) => {
       const code = readFileSync(file, "utf8");
-      return code.includes("<select") && !code.includes("sortedOptions(") && !code.includes(EXEMPT);
+      const handled = count(code, "sortedOptions(") + count(code, EXEMPT);
+      return count(code, "<select") > handled;
     });
     expect(unsorted).toEqual([]);
   });
