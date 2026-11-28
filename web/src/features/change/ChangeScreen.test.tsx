@@ -4,6 +4,7 @@ import { openProject } from "../../shared/project/active";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { useClipboard } from "../../tests/clipboard";
 import { setLanguage } from "../../shared/i18n/i18n";
+import { pendingFocus } from "../../shared/navigation/navigation";
 import { compareWithCurrent, resetChange, showChangeTab } from "./change";
 import { ChangeScreen } from "./ChangeScreen";
 import { TAB } from "./consts";
@@ -177,15 +178,14 @@ describe("ChangeScreen, view Impact", () => {
     expect(await screen.findByText("changed symbols")).toBeInTheDocument();
     expect(screen.getByText("+1 ~1 −1")).toBeInTheDocument();
     const table = within(screen.getByRole("grid", { name: "Symbols the change touches" }));
-    expect(table.getByText("LegacyPricing.Calculate")).toBeInTheDocument();
+    expect(table.getByText("Calculate")).toBeInTheDocument();
     expect(table.getByText("adapted")).toBeInTheDocument();
     expect(table.getByText("2 open")).toBeInTheDocument();
     expect(table.getAllByText("no checklist").length).toBeGreaterThan(0);
     expect(screen.getByText("1 new layer violation")).toBeInTheDocument();
     expect(screen.getByText("Api uses Data (2 references)")).toBeInTheDocument();
-    expect(
-      screen.getByText("Price.Round is marked as system critical and was changed."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/is marked as system critical and was changed\./)).toBeInTheDocument();
+    expect(screen.getAllByTitle("Show Price.Round in the explorer").length).toBeGreaterThan(1);
     const panel = within(screen.getByRole("region", { name: "Usages of the selected symbol" }));
     expect(panel.getByText("Changed signature")).toBeInTheDocument();
     expect(panel.getByText(/Only direct usages are known/)).toBeInTheDocument();
@@ -207,10 +207,10 @@ describe("ChangeScreen, view Impact", () => {
     expect(panel.getByText("Changed signature")).toBeInTheDocument();
     expect(panel.getByText("decimal Round(decimal value)")).toBeInTheDocument();
     expect(panel.getByText("decimal Round(decimal value, RoundingMode mode)")).toBeInTheDocument();
-    expect(panel.queryByText("Shop.Checkout.Flow88")).not.toBeInTheDocument();
+    expect(panel.queryByText("Flow88")).not.toBeInTheDocument();
     expect(panel.getAllByText("not touched")).toHaveLength(2);
     fireEvent.click(panel.getByRole("button", { name: "All · 3" }));
-    expect(panel.getByText("Shop.Checkout.Flow88")).toBeInTheDocument();
+    expect(panel.getByText("Flow88")).toBeInTheDocument();
     expect(panel.getByText("adapted in the change")).toBeInTheDocument();
   });
 
@@ -242,7 +242,7 @@ describe("ChangeScreen, filter of the symbols", () => {
     fireEvent.input(search, { target: { value: "legacy" } });
     expect(screen.getByText("1 of 4")).toBeInTheDocument();
     const table = within(screen.getByRole("grid", { name: "Symbols the change touches" }));
-    expect(table.queryByText("Price.Round")).not.toBeInTheDocument();
+    expect(table.queryByText("Round")).not.toBeInTheDocument();
     expect(within(screen.getByRole("region", REGION)).getByText("Removed symbol")).toBeVisible();
   });
 
@@ -258,7 +258,7 @@ describe("ChangeScreen, filter of the symbols", () => {
       target: { value: "moved" },
     });
     expect(screen.getByText("1 of 4")).toBeInTheDocument();
-    expect(table().getByText("Money.Format")).toBeInTheDocument();
+    expect(table().getByText("Format")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
     expect(screen.getByText("4 of 4")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Only with open places" }));
@@ -352,8 +352,8 @@ describe("ChangeScreen, filter of the symbols", () => {
     expect(open).toHaveAttribute("title", expect.stringContaining("no checklist"));
     fireEvent.input(search, { target: { value: "money" } });
     const list = within(screen.getByRole("table", { name: "The symbols of the difference" }));
-    expect(list.getByText("Money.Format")).toBeInTheDocument();
-    expect(list.queryByText("Price.Round")).not.toBeInTheDocument();
+    expect(list.getByText("Format")).toBeInTheDocument();
+    expect(list.queryByText("Round")).not.toBeInTheDocument();
     expect(screen.getByText("1 of 4")).toBeInTheDocument();
   });
 });
@@ -372,23 +372,23 @@ describe("ChangeScreen, order of the lists", () => {
     render(() => <ChangeScreen />);
     const grid = await screen.findByRole("grid", { name: "Symbols the change touches" });
     const selected = () => grid.querySelector("tr[aria-selected='true']")?.textContent ?? "";
-    expect(selected()).toContain("Price.Round");
+    expect(selected()).toContain("Round");
     fireEvent.click(within(grid).getByRole("button", { name: "Symbol" }));
     expect(firstColumn(grid).map((text) => text.replace(/^\W*\w\s?/, ""))).toEqual([
+      expect.stringContaining("Calculate"),
       expect.stringContaining("DiscountPolicy"),
-      expect.stringContaining("LegacyPricing"),
-      expect.stringContaining("Money.Format"),
-      expect.stringContaining("Price.Round"),
+      expect.stringContaining("Format"),
+      expect.stringContaining("Round"),
     ]);
     expect(within(grid).getByRole("columnheader", { name: /Symbol/ })).toHaveAttribute(
       "aria-sort",
       "ascending",
     );
-    expect(selected()).toContain("Price.Round");
+    expect(selected()).toContain("Round");
     fireEvent.click(within(grid).getByRole("button", { name: "Symbol" }));
-    expect(firstColumn(grid)[0]).toContain("Price.Round");
+    expect(firstColumn(grid)[0]).toContain("Round");
     fireEvent.click(within(grid).getByRole("button", { name: "Symbol" }));
-    expect(firstColumn(grid)[0]).toContain("LegacyPricing");
+    expect(firstColumn(grid)[0]).toContain("Calculate");
     fireEvent.click(within(grid).getByRole("button", { name: "Symbol" }));
     fireEvent.input(screen.getByRole("searchbox", { name: SEARCH }), { target: { value: "o" } });
     expect(screen.getByText("3 of 4")).toBeInTheDocument();
@@ -403,7 +403,7 @@ describe("ChangeScreen, order of the lists", () => {
     const files = within(list)
       .getAllByRole("row")
       .slice(1)
-      .map((row) => row.querySelectorAll("td")[2]?.textContent);
+      .map((row) => row.querySelectorAll("td")[3]?.textContent);
     expect(files).toEqual([...files].sort((a, b) => (a ?? "").localeCompare(b ?? "")));
     fireEvent.input(screen.getByRole("searchbox", { name: SEARCH }), {
       target: { value: "money" },
@@ -517,10 +517,10 @@ describe("ChangeScreen, moved and cut", () => {
     });
     render(() => <ChangeScreen />);
     const table = within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
-    expect(table.getByText("Money.Format")).toBeInTheDocument();
+    expect(table.getByText("Format")).toBeInTheDocument();
     expect(table.getByText("moved")).toBeInTheDocument();
     expect(table.getByText("1 open")).toBeInTheDocument();
-    expect(screen.getByText("Shop.Checkout.Flow17")).toBeInTheDocument();
+    expect(screen.getByText("Flow17")).toBeInTheDocument();
   });
 
   it("says that the counts of the reasons cover only the listed symbols when the list was cut", async () => {
@@ -545,7 +545,7 @@ describe("ChangeScreen, view Comparison", () => {
     expect(await screen.findByText("Signature 1 · Visibility 0 · Content 0")).toBeInTheDocument();
     const list = within(screen.getByRole("table", { name: "The symbols of the difference" }));
     expect(list.getByText("utils/money.ts → shared/money.ts")).toBeInTheDocument();
-    expect(list.getByText("Price.Round")).toBeInTheDocument();
+    expect(list.getByText("Round")).toBeInTheDocument();
     expect(list.getAllByText("removed")).toHaveLength(1);
     expect(screen.getByLabelText("Base (before)")).toHaveValue("8");
     expect(screen.getByLabelText("Target (after)")).toHaveValue("9");
@@ -706,7 +706,7 @@ describe("ChangeScreen, view Metrics", () => {
       { project: 1, base: 8, target: 9, level: "member" },
     ]);
     const worse = within(screen.getByRole("region", { name: "Got worse" }));
-    expect(worse.getAllByText("Shop.Checkout.Total")).toHaveLength(2);
+    expect(worse.getAllByText("Total")).toHaveLength(2);
     expect(worse.getByText("6 → 14")).toBeInTheDocument();
     expect(worse.getByText("+8")).toBeInTheDocument();
     expect(worse.getByText("past the limit")).toBeInTheDocument();
@@ -723,9 +723,9 @@ describe("ChangeScreen, view Metrics", () => {
     serveChange({ "scans.metrics": () => answer(METRICS) });
     render(() => <ChangeScreen />);
     fireEvent.click(await screen.findByRole("tab", { name: "Metrics" }));
-    await screen.findByText("Shop.Legacy.Run");
+    await screen.findByText("Run");
     fireEvent.click(screen.getByRole("button", { name: "Maintainability" }));
-    expect(screen.queryByText("Shop.Legacy.Run")).not.toBeInTheDocument();
+    expect(screen.queryByText("Run")).not.toBeInTheDocument();
     expect(screen.queryByText("+8")).not.toBeInTheDocument();
     expect(screen.getByText("49.5 → 61")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox", { name: "Level" }), {
@@ -744,13 +744,13 @@ describe("ChangeScreen, view Metrics", () => {
       worse
         .getAllByRole("row")
         .slice(1)
-        .map((row) => row.querySelectorAll("td")[2]?.textContent);
+        .map((row) => row.querySelectorAll("td")[3]?.textContent);
     expect(names()).toEqual(["Complexity", "Lines"]);
     fireEvent.click(worse.getByRole("button", { name: "Metric" }));
     expect(names()).toEqual(["Complexity", "Lines"]);
     fireEvent.click(worse.getByRole("button", { name: "Metric" }));
     expect(names()).toEqual(["Lines", "Complexity"]);
-    expect(worse.getAllByRole("columnheader")).toHaveLength(5);
+    expect(worse.getAllByRole("columnheader")).toHaveLength(6);
   });
 
   it("greys out the metrics that members do not have, with the reason, and resets the choice", async () => {
@@ -797,5 +797,56 @@ describe("ChangeScreen, view Metrics", () => {
     const copy = screen.getByRole("button", { name: "Copy as Markdown" });
     expect(copy).toBeDisabled();
     expect(copy).toHaveAttribute("title", expect.stringContaining("could not be read"));
+  });
+});
+
+describe("ChangeScreen, jump to the explorer", () => {
+  it("shows the short name and the owner in a column of its own", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    const grid = await screen.findByRole("grid", { name: "Symbols the change touches" });
+    expect(within(grid).getByRole("button", { name: /Round/ })).toHaveTextContent(/^Round$/);
+    expect(within(grid).getByRole("columnheader", { name: /Path/ })).toBeInTheDocument();
+    expect(within(grid).getAllByText("Price").length).toBeGreaterThan(0);
+  });
+
+  it("looks the symbol up by its name in the newest scan and opens it in the explorer", async () => {
+    serveChange({
+      "explorer.locate": () => answer({ symbol: { id: 77, kind: "method" } }),
+      "explorer.symbol": () => answer({ breadcrumb: [{ id: 70, name: "Price", kind: "class" }] }),
+    });
+    render(() => <ChangeScreen />);
+    const grid = await screen.findByRole("grid", { name: "Symbols the change touches" });
+    fireEvent.click(within(grid).getByTitle("Show Price.Round in the explorer"));
+    await waitFor(() => expect(pendingFocus()).toEqual({ type: 70, member: 77, kind: "method" }));
+    expect(bodiesOf("explorer.locate")).toEqual([{ project: 1, name: "Price.Round" }]);
+  });
+
+  it("greys out a removed symbol with the reason and says so when a symbol is not in the newest scan", async () => {
+    serveChange({ "explorer.locate": () => answer({ symbol: null }) });
+    render(() => <ChangeScreen />);
+    const grid = await screen.findByRole("grid", { name: "Symbols the change touches" });
+    const gone = within(grid).getByTitle(/Not in the last scan.*LegacyPricing.Calculate/);
+    expect(gone).toBeDisabled();
+    fireEvent.click(within(grid).getByTitle("Show Price.Round in the explorer"));
+    expect(await screen.findByText(/"Price.Round" is not in the last scan/)).toBeInTheDocument();
+  });
+
+  it("reports a failed lookup as a failure, not as a missing symbol", async () => {
+    serveChange({ "explorer.locate": () => new Response("{}", { status: 500 }) });
+    render(() => <ChangeScreen />);
+    const grid = await screen.findByRole("grid", { name: "Symbols the change touches" });
+    fireEvent.click(within(grid).getByTitle("Show Price.Round in the explorer"));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByText(/is not in the last scan/)).not.toBeInTheDocument();
+  });
+
+  it("lets the width of the table be changed with the separator", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    await screen.findByRole("grid", { name: "Symbols the change touches" });
+    const separator = screen.getByRole("separator", { name: /^Change width \(/ });
+    fireEvent.keyDown(separator, { key: "ArrowRight" });
+    expect(Number(separator.getAttribute("aria-valuenow"))).toBeGreaterThan(700);
   });
 });

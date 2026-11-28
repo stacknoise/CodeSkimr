@@ -1,3 +1,4 @@
+// explorer-jump: a card opens the usages of its symbol; the side panel has the button for the explorer
 import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";

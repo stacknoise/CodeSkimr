@@ -202,6 +202,13 @@ pub const SYMBOL_TITLE: &str = i18n::COMMAND_EXPLORER_SYMBOL_TITLE;
 /// Description key of `explorer.symbol`.
 pub const SYMBOL_DESCRIPTION: &str = i18n::COMMAND_EXPLORER_SYMBOL_DESCRIPTION;
 
+/// Id of the command that finds the symbol of the newest scan with a qualified name.
+pub const EXPLORER_LOCATE: &str = "explorer.locate";
+/// Title key of `explorer.locate`.
+pub const LOCATE_TITLE: &str = i18n::COMMAND_EXPLORER_LOCATE_TITLE;
+/// Description key of `explorer.locate`.
+pub const LOCATE_DESCRIPTION: &str = i18n::COMMAND_EXPLORER_LOCATE_DESCRIPTION;
+
 /// Lines are stored from 0, the screen counts from 1.
 pub const LINE_OFFSET: u32 = 1;
 /// Longest chain of enclosing symbols in the breadcrumb.

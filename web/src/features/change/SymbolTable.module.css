@@ -35,3 +35,10 @@
 .visibility {
     color: var(--muted);
 }
+
+/* The cell of the symbol is cut at the width of its column, so a long name never widens the table. */
+.symbol {
+    min-width: 170px;
+    max-width: 0;
+    overflow: hidden;
+}

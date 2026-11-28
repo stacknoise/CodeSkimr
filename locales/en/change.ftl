@@ -35,6 +35,7 @@ change-view-col-change = Change
 change-view-col-visibility = Visible
 change-view-col-usages = Uses
 change-view-col-state = State
+change-view-col-owner = Path
 change-view-col-file = File
 
 change-view-kind-removed = removed
@@ -95,7 +96,7 @@ change-view-cycles = { $count ->
 }
 change-view-edge = { $from } uses { $to } ({ $count } references)
 change-view-critical = System critical
-change-view-critical-line = { $name } is marked as system critical and was { $outcome }.
+change-view-critical-outcome = is marked as system critical and was { $outcome }.
 change-view-outcome-removed = removed
 change-view-outcome-moved = moved
 change-view-outcome-changed = changed
@@ -170,3 +171,7 @@ change-metrics-crossing-into = past the limit
 change-metrics-crossing-out = back under the limit
 change-metrics-none = No object moved by its threshold.
 change-metrics-note = Compared are types, members and modules that exist in both scans (the same key as in the comparison). New and removed objects are in the view "Comparison". A move counts only from a threshold (settings compare.metric_*), so that a change of one line is not a decline.
+change-jump-open = Show { $name } in the explorer
+change-jump-gone = Not in the last scan, so the explorer cannot show it: { $name }
+change-jump-missing = "{ $name }" is not in the last scan (any more), so the explorer cannot show it. Scan again.
+change-jump-failed = The symbol could not be opened in the explorer.

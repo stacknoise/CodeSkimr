@@ -50,6 +50,10 @@ Jede Liste ist eine Tabelle mit den Spalten Objekt, Datei, Kennzahl, Von → nac
 
 Der Knopf „Als Markdown kopieren“ kopiert die Listen als Text für einen Kommentar zu einem Pull Request, für die gewählte Ebene und Kennzahl. Ohne Antwort ist er ausgegraut und sagt warum. Es ist der Text, den `codeskimr compare --metrics --markdown` ausgibt.
 
+## Namen, Pfad und Sprung in den Explorer
+
+Jede Liste zeigt nur den Namen des Symbols; was es enthält (Namensraum oder Typ davor), steht in der eigenen Spalte „Pfad“. Beide Spalten lassen sich sortieren und in der Breite ziehen; der volle Name steht im Tooltip. Ein Klick auf den Namen öffnet das Symbol im Explorer, auch in den Verwendungen rechts. Entfernte Symbole gibt es im letzten Scan nicht mehr: ihr Name ist ausgegraut und sagt warum. Zwischen Tabelle und Panel („Auswirkung“) und zwischen den beiden Listen („Kennzahlen“) liegt ein Trenner, mit dem Sie die Breite ändern; die Breite wird gemerkt.
+
 ## Auf der Kommandozeile
 
 Dieselbe Antwort gibt es als `codeskimr scans`, `codeskimr compare` (mit `--metrics` für den Reiter „Kennzahlen“), `codeskimr compare --metrics --markdown` und `codeskimr change` (mit `--markdown` für einen Kommentar zu einem Pull Request; dafür hat die Ansicht den Knopf „Als Markdown kopieren“) und für Agenten als MCP-Werkzeug `impact_of_diff`. Der Filter der Ansicht gilt auf dem Server, bevor die Listen gekürzt werden; eine Suche findet also jeden Treffer, auch wenn die Antwort bei einer sehr großen Änderung nur die ersten Symbole auflistet. Die Konsole hat denselben Filter, etwa `codeskimr change --match Price --cause removed --public --only-open` (siehe [Kommandozeile](../../cli.md)). Siehe die Referenzen zur [Kommandozeile](../../cli.md) und zum [Vergleich](../../compare.md).
