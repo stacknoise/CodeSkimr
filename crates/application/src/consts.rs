@@ -112,6 +112,13 @@ pub const DATE_MIN_DIGITS: usize = 8;
 /// The patch numbers of one feature band of the .NET SDK (8.0.100 to 8.0.199).
 pub const FEATURE_BAND_SIZE: u32 = 100;
 
+/// Between the naming rules of the packs and the starting folder of the project, in the record of
+/// the naming rules (ADR 0119).
+pub const NAMING_RULES_SEPARATOR: &str = ";";
+/// Names the starting folder of the packages of a folder language in the record of the naming
+/// rules (ADR 0119).
+pub const NAMING_STARTING_FOLDER: &str = "starting_folder=";
+
 /// The event name of the log line for a warning of a scan.
 pub const LOG_SCAN_WARNING: &str = "scan_warning";
 /// Log event: a file was left out of the snapshot because it alone could not be analysed.

@@ -37,6 +37,7 @@ mod manifest;
 mod metrics;
 mod null_conditional;
 mod pack;
+mod package;
 mod packs;
 mod references;
 mod scopes;

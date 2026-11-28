@@ -21,6 +21,7 @@ use crate::error::ParsingError;
 use crate::location::{span_between, span_of, text_of};
 use crate::manifest::{DocBlock, DocSummary};
 use crate::pack::LanguagePack;
+use crate::package::in_package;
 
 /// What the extraction needs to know about the file.
 pub struct SymbolContext<'a> {
@@ -36,6 +37,9 @@ pub struct SymbolContext<'a> {
     pub ids: &'a IdSequence,
     /// Most characters a signature keeps; a longer one is cut and ends with a mark.
     pub signature_limit: usize,
+    /// The package of the file, if the pack names symbols after folders and the file is in a
+    /// package (ADR 0119): every name inside the file starts with it.
+    pub package: Option<&'a str>,
 }
 
 /// The symbols of a file and where they sit, so occurrences can be assigned to a symbol.
@@ -371,7 +375,10 @@ pub fn extract(ctx: &SymbolContext<'_>, root: Node<'_>) -> Result<SymbolTable, P
 impl Builder<'_, '_> {
     fn add_module(&mut self, root: Node<'_>) -> Result<(), ParsingError> {
         let path = Path::new(self.ctx.path.as_str());
-        let (qualified, prefix) = if self.ctx.pack.file_in_names {
+        let (qualified, prefix) = if let Some(package) = self.ctx.package {
+            // All files of a package give their module the name of the package (ADR 0119).
+            (package.to_owned(), String::new())
+        } else if self.ctx.pack.file_in_names {
             let module = path
                 .with_extension(NO_EXTENSION)
                 .to_string_lossy()
@@ -454,7 +461,9 @@ impl Builder<'_, '_> {
             .last()
             .map_or_else(<&str>::default, |frame| frame.qualified.as_str());
         let qualified = if prefix.is_empty() {
-            name.clone()
+            self.ctx
+                .package
+                .map_or_else(|| name.clone(), |package| in_package(package, &name))
         } else {
             [prefix, ctx.pack.separator.as_str(), name.as_str()].concat()
         };

@@ -24,6 +24,7 @@ pub fn analyze_file(
         snapshot: SnapshotId::new(1),
         file: &discovered,
         ids,
+        starting_folder: None,
     };
     analyzer.analyze(&request).expect("analyzes")
 }

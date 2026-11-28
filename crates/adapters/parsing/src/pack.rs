@@ -20,7 +20,9 @@ use crate::consts::{
 };
 use crate::error::ParsingError;
 use crate::grammar;
-use crate::manifest::{DocBlock, DocSummary, NameCase, PackManifest, QueriesFrom, Tier};
+use crate::manifest::{
+    DocBlock, DocSummary, NameCase, NamespaceSource, PackManifest, QueriesFrom, Tier,
+};
 use crate::visibility::Visibilities;
 
 /// Everything the analyzer needs to understand one language.
@@ -35,6 +37,9 @@ pub struct LanguagePack {
     pub(crate) separator: String,
     /// Whether the name of the file starts every qualified name (ADR 0036).
     pub(crate) file_in_names: bool,
+    /// Where the namespace of a symbol comes from; the folder of the file starts the qualified
+    /// names inside it for `Folder` (ADR 0119).
+    pub(crate) namespace: NamespaceSource,
     /// How names are compared (ADR 0113).
     pub(crate) name_case: NameCase,
     /// Whether a name without receiver inside a function can mean a member of its type (ADR 0053).
@@ -135,6 +140,7 @@ impl LanguagePack {
             language,
             separator: manifest.separator,
             file_in_names: manifest.file_in_names,
+            namespace: manifest.namespace,
             name_case: manifest.name_case,
             bare_names_reach_members: manifest.bare_names_reach_members,
             blank_null_conditional_assignment: manifest.blank_null_conditional_assignment,

@@ -126,6 +126,15 @@ pub const LINE_SEPARATOR: &str = "\n";
 pub const WORD_SEPARATOR: &str = " ";
 /// Separator of folders in a path inside the project.
 pub const PATH_SEPARATOR: char = '/';
+/// Between the parts of a package name made from folders (ADR 0119).
+pub const PACKAGE_JOIN: &str = ".";
+/// Between the package and the first name below it (ADR 0119).
+pub const PACKAGE_SCOPE: &str = "::";
+/// Characters that a part of a package name must not hold, because qualified names use them
+/// (ADR 0119); a space, a control character and an invisible one are replaced too.
+pub const PACKAGE_FORBIDDEN: [char; 5] = ['.', ':', '=', '>', ' '];
+/// What replaces such a character in a part of a package name.
+pub const PACKAGE_REPLACEMENT: char = '_';
 /// Byte order mark of UTF-8 files.
 pub const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
 /// Byte order mark of little-endian UTF-16 files.
@@ -270,7 +279,7 @@ pub const LIFT_MIN_FRAMES: usize = 3;
 /// their type, ADR 0039; 3: methods of Go and C++ carry their owner, ADR 0042; 4: types and members
 /// carry the hash of their tokens, ADR 0068, which an earlier snapshot lacks; 5: a parameter
 /// property of a TypeScript constructor is a field of the class, ADR 0083).
-pub const NAMING_REVISION: &str = "revision=5";
+pub const NAMING_REVISION: &str = "revision=6";
 
 /// Ends a signature that was cut at `scan.max_signature_chars`.
 pub const SIGNATURE_CUT: &str = "…";

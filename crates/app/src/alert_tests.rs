@@ -239,6 +239,10 @@ impl FileAnalyzer for TimesOut {
         self.inner.naming_rules()
     }
 
+    fn names_by_folder(&self) -> bool {
+        self.inner.names_by_folder()
+    }
+
     fn is_test_file(&self, language: &LanguageId, path: &RelativePath) -> bool {
         self.inner.is_test_file(language, path)
     }

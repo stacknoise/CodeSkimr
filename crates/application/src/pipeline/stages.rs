@@ -19,7 +19,8 @@ use super::carry::Carried;
 use super::flow::{Interruption, Stage, StageContext};
 use crate::consts::{
     DONE_STEP, FILE_ID_BLOCK, FIRST_INDEX, INDEX_STEP, LEFT_OUT_STEP, LOG_FILE_SKIPPED,
-    LOG_SCAN_WARNING, LOG_VERIFIED_DISCARDED, MIN_WORKERS, NONE_DONE,
+    LOG_SCAN_WARNING, LOG_VERIFIED_DISCARDED, MIN_WORKERS, NAMING_RULES_SEPARATOR,
+    NAMING_STARTING_FOLDER, NONE_DONE,
 };
 use crate::error::CodedError;
 use crate::ids::IdSequence;
@@ -27,7 +28,7 @@ use crate::ports::{
     AnalyzeRequest, Clock, Confirmation, DiscoveredFile, FileAnalyzer, FileDiscovery, FileFacts,
     LeftOut, MetricsCalculator, PathsReport, PendingReference, PreviousState, ProjectRepository,
     ReferenceResolver, ScanWarning, SkippedFile, SnapshotData, SnapshotStore, SourceProvider,
-    StoredNames, SymbolFingerprints, SymbolHash,
+    StartingFolders, StoredNames, SymbolFingerprints, SymbolHash,
 };
 use crate::selection::Selection;
 use crate::stage::StageKind;
@@ -60,8 +61,12 @@ pub struct ScanRun {
     pub root: FolderPath,
     /// Checked out commit, if any.
     pub commit: Option<CommitHash>,
-    /// The naming rules of the packs, set by the discover stage (ADR 0036).
+    /// The naming rules of the packs, set by the discover stage (ADR 0036). With a pack that names
+    /// symbols after folders they end with the starting folder of the project (ADR 0119).
     pub naming_rules: String,
+    /// The folder below which the packages of a folder language start, set by the discover stage
+    /// when such a pack is installed (ADR 0119); `None` for the project folder itself.
+    pub starting_folder: Option<RelativePath>,
     /// Time spent analysing (parse, symbols, metrics, fingerprints), summed over the files of each
     /// language in microseconds; set by the analyze stage, empty in an incremental scan.
     pub parse_micros: Vec<(LanguageId, u64)>,
@@ -197,6 +202,7 @@ impl Stage for FetchStage {
             root: fetched.root,
             commit: fetched.commit,
             naming_rules: String::new(),
+            starting_folder: None,
             parse_micros: Vec::new(),
             began: None,
             files_changed: None,
@@ -215,6 +221,8 @@ pub struct DiscoverStage {
     pub projects: Arc<dyn ProjectRepository>,
     /// Tells the naming rules of the packs.
     pub analyzer: Arc<dyn FileAnalyzer>,
+    /// Tells where the packages of a folder language start (ADR 0119).
+    pub folders: Arc<dyn StartingFolders>,
 }
 
 impl DiscoverStage {
@@ -239,6 +247,20 @@ impl DiscoverStage {
     fn with_naming(&self, mut run: ScanRun) -> Result<ScanRun, CodedError> {
         run.began = Some(Instant::now());
         run.naming_rules = self.analyzer.naming_rules();
+        if self.analyzer.names_by_folder() {
+            run.starting_folder = self.folders.starting_folder(&run.project);
+            let folder = run
+                .starting_folder
+                .as_ref()
+                .map_or_else(<&str>::default, RelativePath::as_str);
+            run.naming_rules = [
+                run.naming_rules.as_str(),
+                NAMING_RULES_SEPARATOR,
+                NAMING_STARTING_FOLDER,
+                folder,
+            ]
+            .concat();
+        }
         if run.mode == ScanMode::Incremental {
             let kept = self.projects.latest_naming_rules(run.project.id)?;
             if kept.unwrap_or_default() != run.naming_rules {
@@ -776,6 +798,7 @@ impl AnalyzeStage {
             snapshot: run.snapshot,
             file,
             ids: &ids,
+            starting_folder: run.starting_folder.as_ref(),
         };
         let started = Instant::now();
         let facts = match self.analyzer.analyze(&request) {

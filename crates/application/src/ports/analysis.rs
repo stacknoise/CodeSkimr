@@ -4,9 +4,9 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 use codeskimr_domain::{
-    ContentHash, FileId, Fingerprints, FolderPath, LanguageId, Metric, QualifiedName, Reference,
-    ReferenceKind, RelativePath, SnapshotId, SourceFile, Span, Symbol, SymbolCounts, SymbolId,
-    SymbolPair,
+    ContentHash, FileId, Fingerprints, FolderPath, LanguageId, Metric, Project, QualifiedName,
+    Reference, ReferenceKind, RelativePath, SnapshotId, SourceFile, Span, Symbol, SymbolCounts,
+    SymbolId, SymbolPair,
 };
 
 use super::DiscoveredFile;
@@ -25,6 +25,10 @@ pub struct AnalyzeRequest<'a> {
     pub file: &'a DiscoveredFile,
     /// Where ids for the file and its symbols come from.
     pub ids: &'a IdSequence,
+    /// The folder below which the packages of a folder language start (ADR 0119), relative to the
+    /// project; `None` for the project folder itself. Only a pack that names symbols after folders
+    /// reads it.
+    pub starting_folder: Option<&'a RelativePath>,
 }
 
 /// What the syntax says about the thing in front of the dot of `receiver.name` (blueprint 9.2,
@@ -126,6 +130,12 @@ pub trait FileAnalyzer: Send + Sync {
         Duration::ZERO
     }
 
+    /// Whether an installed pack names the symbols of a file after its folder (ADR 0119). The scan
+    /// then asks for the starting folder of the project and records it with the naming rules.
+    fn names_by_folder(&self) -> bool {
+        false
+    }
+
     /// Whether `path` is a test file of `language` (`test_patterns` of its pack). The resolver
     /// reports a use from a test file with the kind `test`. The default knows no test file.
     fn is_test_file(&self, _language: &LanguageId, _path: &RelativePath) -> bool {
@@ -192,4 +202,11 @@ pub trait MetricsCalculator: Send + Sync {
         pairs: &[SymbolPair],
         counts: &[SymbolCounts],
     ) -> Result<Vec<Metric>, CodedError>;
+}
+
+/// Where the packages of a folder language start in a project (ADR 0119).
+pub trait StartingFolders: Send + Sync {
+    /// The folder below which the packages of `project` start, relative to the project folder;
+    /// `None` if they start at the project folder itself.
+    fn starting_folder(&self, project: &Project) -> Option<RelativePath>;
 }

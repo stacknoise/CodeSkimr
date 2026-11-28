@@ -21,7 +21,8 @@ use crate::lines::classify;
 use crate::metrics;
 use crate::null_conditional;
 use crate::pack::LanguagePack;
-use crate::packs::LanguagePacks;
+use crate::package::package_of;
+use crate::packs::{LanguagePacks, PackSummary};
 use crate::references;
 use crate::symbols::{self, SymbolContext};
 
@@ -75,6 +76,7 @@ impl TreeSitterAnalyzer {
         let tree = parse(pack, &source, self.parse_timeout)?;
         let root = tree.root_node();
         let file = request.ids.file();
+        let package = package_of(pack, &request.file.path, request.starting_folder);
         let ctx = SymbolContext {
             pack,
             source: &source,
@@ -82,6 +84,7 @@ impl TreeSitterAnalyzer {
             path: &request.file.path,
             ids: request.ids,
             signature_limit: self.signature_limit,
+            package: package.as_deref(),
         };
         let table = symbols::extract(&ctx, root)?;
         let pending = references::extract(&ctx, root, &table)?;
@@ -116,6 +119,10 @@ impl FileAnalyzer for TreeSitterAnalyzer {
 
     fn naming_rules(&self) -> String {
         self.packs.naming_rules()
+    }
+
+    fn names_by_folder(&self) -> bool {
+        self.packs.iter().any(PackSummary::namespace_from_folder)
     }
 
     fn pack_load_time(&self) -> Duration {

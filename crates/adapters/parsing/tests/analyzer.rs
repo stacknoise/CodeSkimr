@@ -42,6 +42,7 @@ mod tests {
             snapshot: SnapshotId::new(1),
             file: &file,
             ids: &ids,
+            starting_folder: None,
         };
         analyzer(timeout).analyze(&request).map_err(|e| e.code())
     }
@@ -300,6 +301,7 @@ mod tests {
             snapshot: SnapshotId::new(1),
             file: &file,
             ids: &ids,
+            starting_folder: None,
         };
         let facts = analyzer(Duration::from_secs(5))
             .with_signature_limit(21)
