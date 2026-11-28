@@ -74,3 +74,13 @@ describe("refreshJobs", () => {
     vi.clearAllMocks();
   });
 });
+
+describe("jobsOf", () => {
+  it("leaves out a row of the channel browser: those scans are in the history", async () => {
+    serve({
+      "jobs.list": () => answer({ schema: 1, jobs: [JOB, { ...JOB, id: 8, origin: "browser" }] }),
+    });
+    await refreshJobs();
+    expect(jobsOf(1).map((job) => job.id)).toEqual([7]);
+  });
+});

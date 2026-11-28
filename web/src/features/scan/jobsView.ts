@@ -3,7 +3,7 @@ import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { compareValues, type SortState } from "../../shared/table/sort";
 import { SCAN_MODE } from "../projects/consts";
-import { JOB_STATUS_TEXT, ORIGIN_TEXT, STAGE_TEXT, STAGES } from "./consts";
+import { JOB_COLUMN, JOB_STATUS_TEXT, ORIGIN_TEXT, STAGE_TEXT, STAGES } from "./consts";
 import { isRunning, type JobInfo } from "./jobs";
 
 /** The words for a channel; the channel itself if this version does not know it. */
@@ -50,17 +50,17 @@ export function durationMs(job: JobInfo, now: number): number {
 /** The value of a job in a column, for sorting. */
 function valueOf(job: JobInfo, column: string, now: number): string | number {
   switch (column) {
-    case "origin":
+    case JOB_COLUMN.origin:
       return originText(job.origin);
-    case "mode":
-      return job.mode;
-    case "status":
+    case JOB_COLUMN.mode:
+      return modeOf(job.mode);
+    case JOB_COLUMN.status:
       return statusText(job.status);
-    case "progress":
+    case JOB_COLUMN.progress:
       return job.total > 0 ? job.done / job.total : 0;
-    case "duration":
+    case JOB_COLUMN.duration:
       return durationMs(job, now);
-    case "code":
+    case JOB_COLUMN.code:
       return job.code ?? "";
     default:
       return job.started_ms;

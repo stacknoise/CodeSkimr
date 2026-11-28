@@ -86,8 +86,12 @@ function Actions(props: { row: ProjectRow; running: boolean }) {
             }
             onClick={() => void cancelScan(props.row.id)}
           >
-            {t(I18N_KEYS.SCAN_ACTION_CANCEL)}{" "}
-            <kbd class={styles.kbd}>{t(I18N_KEYS.SCAN_CANCEL_KEY)}</kbd>
+            {t(I18N_KEYS.SCAN_ACTION_CANCEL)}
+            {/* The key ends only a scan of this app, so a scan of another program shows none. */}
+            <Show when={!runsElsewhere(props.row.running_in)}>
+              {" "}
+              <kbd class={styles.kbd}>{t(I18N_KEYS.SCAN_CANCEL_KEY)}</kbd>
+            </Show>
           </button>
         </Show>
         <button
@@ -203,9 +207,10 @@ export function ProjectPage(props: {
   onRemove: (id: number) => Promise<boolean>;
 }) {
   const { running } = useScanOf(() => props.row);
+  // Esc ends only a scan of this app; one of another program is ended there (ADR 0120).
   useCancelKey(
     () => props.row.id,
-    running,
+    () => running() && !runsElsewhere(props.row.running_in),
     () => renamingProject() === null && !removeQuestionOpen() && !layerOpenAtKey(),
   );
   // A scan that starts brings the page to its tab; the tab stays free afterwards.

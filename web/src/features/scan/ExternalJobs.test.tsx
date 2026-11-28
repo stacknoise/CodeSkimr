@@ -78,4 +78,21 @@ describe("the list of the scans of other programs", () => {
     await shownWith([JOB]);
     expect(screen.getAllByRole("separator").length).toBeGreaterThanOrEqual(7);
   });
+
+  it("sorts the column Kind by the words of the language, not by the stored value", async () => {
+    setLanguage("de");
+    await shownWith([
+      { ...JOB, id: 1, mode: "full", status: "finished", ended_ms: JOB.started_ms + 1000 },
+      {
+        ...JOB,
+        id: 2,
+        mode: "incremental",
+        status: "finished",
+        started_ms: JOB.started_ms + 5000,
+        ended_ms: JOB.started_ms + 6000,
+      },
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: /Art/ }));
+    expect(within(bodyRows()[0] as HTMLElement).getByText("inkrementell")).toBeInTheDocument();
+  });
 });

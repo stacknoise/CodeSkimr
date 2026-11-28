@@ -49,9 +49,11 @@ export async function refreshJobs(): Promise<void> {
   }
 }
 
-/** The jobs of a project, in the order the server gave them. */
+/** The jobs of a project that ran in another program, in the order the server gave them. The
+ * app's own scans are not in the register; a row of the channel `browser` would be shown by the
+ * history of the scans instead. */
 export function jobsOf(project: number): JobInfo[] {
-  return jobs().filter((job) => job.project === project);
+  return jobs().filter((job) => job.project === project && job.origin !== ORIGIN_BROWSER);
 }
 
 /** The project of a `job_changed` message, or `null` if the text is no such message. */

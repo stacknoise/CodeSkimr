@@ -80,17 +80,27 @@ export const JOB_STATUS_TEXT: Record<string, MessageKey> = {
 /** The columns of the table of the jobs by id, with their head texts, and the key the widths are
  * kept under. */
 export const JOBS_TABLE_KEY = "scan-jobs";
+/** The ids of the columns of that table. */
+export const JOB_COLUMN = {
+  started: "started",
+  origin: "origin",
+  mode: "mode",
+  status: "status",
+  progress: "progress",
+  duration: "duration",
+  code: "code",
+} as const;
 export const JOB_COLUMNS = [
-  { id: "started", label: I18N_KEYS.SCAN_JOBS_COLUMN_STARTED, number: false },
-  { id: "origin", label: I18N_KEYS.SCAN_JOBS_COLUMN_ORIGIN, number: false },
-  { id: "mode", label: I18N_KEYS.SCAN_JOBS_COLUMN_MODE, number: false },
-  { id: "status", label: I18N_KEYS.SCAN_JOBS_COLUMN_STATUS, number: false },
-  { id: "progress", label: I18N_KEYS.SCAN_JOBS_COLUMN_PROGRESS, number: true },
-  { id: "duration", label: I18N_KEYS.SCAN_JOBS_COLUMN_DURATION, number: true },
-  { id: "code", label: I18N_KEYS.SCAN_JOBS_COLUMN_CODE, number: false },
+  { id: JOB_COLUMN.started, label: I18N_KEYS.SCAN_JOBS_COLUMN_STARTED, number: false },
+  { id: JOB_COLUMN.origin, label: I18N_KEYS.SCAN_JOBS_COLUMN_ORIGIN, number: false },
+  { id: JOB_COLUMN.mode, label: I18N_KEYS.SCAN_JOBS_COLUMN_MODE, number: false },
+  { id: JOB_COLUMN.status, label: I18N_KEYS.SCAN_JOBS_COLUMN_STATUS, number: false },
+  { id: JOB_COLUMN.progress, label: I18N_KEYS.SCAN_JOBS_COLUMN_PROGRESS, number: true },
+  { id: JOB_COLUMN.duration, label: I18N_KEYS.SCAN_JOBS_COLUMN_DURATION, number: true },
+  { id: JOB_COLUMN.code, label: I18N_KEYS.SCAN_JOBS_COLUMN_CODE, number: false },
 ] as const;
 /** The newest job first until a column is pressed. */
-export const JOBS_DEFAULT_SORT = { column: "started", direction: "descending" } as const;
+export const JOBS_DEFAULT_SORT = { column: JOB_COLUMN.started, direction: "descending" } as const;
 
 /** The events of a level 2 pass (ADR 0072, decision 6). */
 export const LEVEL2_EVENT = {
