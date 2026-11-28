@@ -17,8 +17,8 @@ export type Column = (typeof COLUMN)[keyof typeof COLUMN];
 /** The columns in their order. */
 export const COLUMNS: readonly Column[] = [
   COLUMN.rule,
-  COLUMN.place,
   COLUMN.symbol,
+  COLUMN.place,
   COLUMN.measure,
 ];
 /** The columns whose values are numbers: they start with the largest. */

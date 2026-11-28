@@ -138,6 +138,7 @@ pub const REQUIREMENT_MAX_FOLDERS: usize = 2000;
 /// and virtual environments hold files of other projects.
 pub const REQUIREMENT_SKIPPED_FOLDERS: &[&str] = &[
     ".git",
+    ".claude",
     "node_modules",
     "target",
     "bin",

@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -12,6 +12,7 @@ import { ErrorDetails } from "../../shared/ui/ErrorDetails";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { openPlaceInEditor } from "../explorer/editor";
+import { shortName } from "../usages/names";
 import { showInExplorer } from "../rules/jump";
 import { SOURCE_KIND } from "../projects/consts";
 import { count } from "../projects/format";
@@ -30,7 +31,6 @@ import {
   conventionsCheckedAt,
   conventionsFailure,
   conventionsRunning,
-  resetConventions,
   runConventionsCheck,
 } from "./conventions";
 import { markdownOf } from "./copy";
@@ -62,6 +62,7 @@ function Head(props: { column: Column; label: MessageKey; tip?: MessageKey }) {
       title={props.tip ? t(props.tip) : undefined}
       sort={sort()}
       numeric={NUMBER_COLUMNS.includes(props.column)}
+      numberClass={styles.measureHead}
       onSort={setSort}
     />
   );
@@ -73,8 +74,8 @@ function Heads() {
     <thead>
       <tr>
         <Head column={COLUMN.rule} label={I18N_KEYS.CONVENTIONS_COL_RULE} />
-        <Head column={COLUMN.place} label={I18N_KEYS.CONVENTIONS_COL_PLACE} />
         <Head column={COLUMN.symbol} label={I18N_KEYS.CONVENTIONS_COL_SYMBOL} />
+        <Head column={COLUMN.place} label={I18N_KEYS.CONVENTIONS_COL_PLACE} />
         <Head
           column={COLUMN.measure}
           label={I18N_KEYS.CONVENTIONS_COL_MEASURE}
@@ -138,9 +139,11 @@ function Row(props: { project: number; finding: Finding }) {
         </Pill>
         <div class={styles.detail}>{errorText(props.finding.code as ErrorCode)}</div>
       </td>
+      <td class={styles.mono} title={props.finding.symbol}>
+        {shortName(props.finding.symbol)}
+      </td>
       <td class={styles.mono}>{placeText(props.finding, PLACE_SEPARATOR)}</td>
-      <td class={styles.mono}>{props.finding.symbol}</td>
-      <td class={styles.num}>{measureText(props.finding, PLACE_SEPARATOR)}</td>
+      <td>{measureText(props.finding, PLACE_SEPARATOR)}</td>
       <td>
         <div class={styles.rowActions}>
           <OpenButton project={props.project} finding={props.finding} />
@@ -154,19 +157,21 @@ function Row(props: { project: number; finding: Finding }) {
 /** The findings, as a table that can be sorted and whose columns can be widened. */
 function Findings(props: { project: number; answer: ConventionsOut }) {
   return (
-    <table
-      class={styles.table}
-      style={columns.style()}
-      aria-label={t(I18N_KEYS.CONVENTIONS_TABLE_LABEL)}
-    >
-      <ColumnWidths columns={columns} />
-      <Heads />
-      <tbody>
-        <For each={sortFindings(props.answer.findings, currentLanguage(), sort())}>
-          {(finding) => <Row project={props.project} finding={finding} />}
-        </For>
-      </tbody>
-    </table>
+    <div class={styles.wrap}>
+      <table
+        class={styles.table}
+        style={columns.style()}
+        aria-label={t(I18N_KEYS.CONVENTIONS_TABLE_LABEL)}
+      >
+        <ColumnWidths columns={columns} />
+        <Heads />
+        <tbody>
+          <For each={sortFindings(props.answer.findings, currentLanguage(), sort())}>
+            {(finding) => <Row project={props.project} finding={finding} />}
+          </For>
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -333,8 +338,6 @@ function Toolbar(props: { project: number }) {
 /** The screen "Conventions": the convention check of the console for the project
  * folder (ADR 0116). */
 export function ConventionsScreen() {
-  createEffect(on(activeProject, () => resetConventions()));
-  onCleanup(resetConventions);
   return (
     <>
       <header>
