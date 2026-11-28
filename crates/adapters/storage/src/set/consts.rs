@@ -119,6 +119,10 @@ pub const JOB_END: &str =
 /// Running rows that were not updated since `now - stale` are lost: now, stale, lost, running.
 pub const JOB_MARK_LOST: &str =
     "UPDATE jobs SET status = ?3, ended = ?1 WHERE status = ?4 AND updated < ?1 - ?2";
+/// Whether a running row is stale: now, stale, running. Read first, so that a register at rest is
+/// only read (blueprint 16.1).
+pub const JOB_ANY_STALE: &str =
+    "SELECT EXISTS(SELECT 1 FROM jobs WHERE status = ?3 AND updated < ?1 - ?2)";
 /// Closed rows that ended before `now - keep` go: now, keep, running.
 pub const JOB_PRUNE_AGE: &str = "DELETE FROM jobs WHERE status <> ?3 AND ended < ?1 - ?2";
 /// Closed rows beyond the newest `keep` go: keep, running.

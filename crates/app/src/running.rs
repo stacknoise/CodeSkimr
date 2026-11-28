@@ -6,11 +6,12 @@ use std::time::{Duration, Instant};
 
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{ProjectScanner, Rescanned};
+use codeskimr_application::ports::{JobLimits, JobRegister, ProjectScanner, Rescanned};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Principal, ProjectId, ScanOrigin};
 
 use crate::consts::{IDLE_POLL, MAX_PARALLEL_SCANS};
+use crate::job_mirror::{now_ms, process_owner};
 
 /// The projects with a running scan; a second scan of the same project is refused (`PRJ-302`).
 #[derive(Debug, Clone, Default)]
@@ -20,6 +21,18 @@ pub struct RunningScans {
     removing: Arc<Mutex<BTreeSet<u64>>>,
     /// The projects that another process scans, as the job register says (ADR 0120).
     external: Arc<Mutex<BTreeMap<u64, ScanOrigin>>>,
+    /// Where `start` asks for scans of other processes, when it is asked.
+    register: Arc<Mutex<Option<RegisterHandle>>>,
+}
+
+/// The job register that `start` reads before it lets a scan or a removal go on.
+#[derive(Clone)]
+struct RegisterHandle(Arc<dyn JobRegister>);
+
+impl std::fmt::Debug for RegisterHandle {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("RegisterHandle")
+    }
 }
 
 /// Marks a project as being removed until it is dropped.
@@ -70,6 +83,7 @@ impl RunningScans {
     /// `PRJ-302` if a scan of the project is already running, `PRJ-501` if `MAX_PARALLEL_SCANS`
     /// scans of other projects run already.
     pub fn start(&self, project: ProjectId) -> Result<ScanGuard, CodedError> {
+        self.refresh_external();
         if self.external(project).is_some() {
             return Err(CodedError::new(ErrorCode::SnapshotInProgress));
         }
@@ -124,6 +138,33 @@ impl RunningScans {
             .into_iter()
             .map(|(project, origin)| (project.get(), origin))
             .collect();
+    }
+
+    /// Lets `start` read `register` on demand (ADR 0120, addendum), so that a scan or a removal
+    /// is refused for a scan of another process even when nobody watches the register now.
+    pub fn read_register_on_start(&self, register: Arc<dyn JobRegister>) {
+        *self.register.lock().unwrap_or_else(PoisonError::into_inner) =
+            Some(RegisterHandle(register));
+    }
+
+    /// Reads the register, if one is set, and replaces what is known of other processes. A
+    /// register that cannot be read leaves what was known.
+    fn refresh_external(&self) {
+        let handle = self
+            .register
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        let Some(RegisterHandle(register)) = handle else {
+            return;
+        };
+        if let Ok(rows) = register.list(now_ms(), &JobLimits::STANDARD) {
+            self.set_external(
+                rows.iter()
+                    .filter(|row| row.status.is_running() && row.owner != process_owner())
+                    .map(|row| (row.project, row.origin)),
+            );
+        }
     }
 
     /// The channel of the other process that scans `project` now, if one does.

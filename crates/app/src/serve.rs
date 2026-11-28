@@ -150,6 +150,7 @@ pub(crate) fn serving_parts(
     (events, secrets): (EventBus, &Arc<Secrets>),
     running: RunningScans,
 ) -> Result<Parts, CodedError> {
+    running.read_register_on_start(catalog.clone());
     let watch = JobWatch::polling(catalog.clone(), events.clone(), running.clone());
     let (api, confirmation) = ui_commands::command_api_over(
         catalog,

@@ -118,3 +118,43 @@ fn a_caller_without_the_right_to_register_cannot_remove() {
     let list = fixture.call("projects.list", Value::Null).unwrap();
     assert_eq!(list.as_array().unwrap().len(), 1);
 }
+
+#[test]
+fn a_project_that_another_process_scans_is_not_removed_even_when_nobody_watches() {
+    use codeskimr_application::ports::{JobLimits, JobRegister, JobStart};
+    use codeskimr_domain::{ScanMode, ScanOrigin};
+
+    use crate::job_mirror::now_ms;
+
+    let running = RunningScans::default();
+    let store = Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap());
+    running.read_register_on_start(store.clone());
+    let project = store
+        .register_project(
+            ProjectName::new("demo").unwrap(),
+            ProjectSource::Folder(FolderPath::new("/work/demo").unwrap()),
+        )
+        .unwrap();
+    let tools: Arc<dyn ProjectToolCheck> = Arc::new(BrokenFirst);
+    let command = RemoveProject {
+        projects: store.clone(),
+        removal: store.clone(),
+        context: context(tools, running.clone()),
+    };
+    let input = RemoveInput {
+        project: project.id.get(),
+    };
+    let start = JobStart {
+        project: project.id,
+        origin: ScanOrigin::Terminal,
+        mode: ScanMode::Full,
+        owner: String::from("another process"),
+    };
+    let job = store.begin(&start, now_ms(), &JobLimits::STANDARD).unwrap();
+    let refused = command.run(&principal::resolve(), input).unwrap_err();
+    assert_eq!(refused.code(), ErrorCode::SnapshotInProgress);
+    assert_eq!(store.project(project.id).unwrap(), project);
+    let end = codeskimr_application::jobs::end_of(Err(ErrorCode::SnapshotInProgress));
+    store.end(job, &end, now_ms()).unwrap();
+    command.run(&principal::resolve(), input).unwrap();
+}

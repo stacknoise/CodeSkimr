@@ -12,7 +12,9 @@ use codeskimr_application::jobs::changes;
 use codeskimr_application::ports::{JobLimits, JobRegister, JobRow};
 use codeskimr_codes::Coded;
 
-use crate::consts::{JOB_POLL, JOB_WATCH_THREAD_NAME, LOG_JOB_REGISTER_FAILED};
+use crate::consts::{
+    JOB_POLL, JOB_POLL_IDLE_FACTOR, JOB_WATCH_THREAD_NAME, LOG_JOB_REGISTER_FAILED,
+};
 use crate::job_mirror::{now_ms, process_owner};
 use crate::running::RunningScans;
 
@@ -38,7 +40,14 @@ impl JobWatch {
                 let mut seen = BTreeMap::new();
                 loop {
                     seen = look(&*register, (&events, &running), seen);
-                    if !matches!(stopped.recv_timeout(every), Err(RecvTimeoutError::Timeout)) {
+                    // Without a scan of another process the register is read less often; a
+                    // start is then seen later, and a start or removal asks the register itself.
+                    let wait = if seen.values().any(|row| row.status.is_running()) {
+                        every
+                    } else {
+                        every * JOB_POLL_IDLE_FACTOR
+                    };
+                    if !matches!(stopped.recv_timeout(wait), Err(RecvTimeoutError::Timeout)) {
                         break;
                     }
                 }

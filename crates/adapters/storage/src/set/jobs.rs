@@ -9,8 +9,8 @@ use rusqlite::{Row, params};
 
 use super::SqliteStore;
 use super::consts::{
-    JOB_BEAT, JOB_DELETE_PROJECT, JOB_END, JOB_INSERT, JOB_KIND_SCAN, JOB_LIST, JOB_MARK_LOST,
-    JOB_PRUNE_AGE, JOB_PRUNE_COUNT,
+    JOB_ANY_STALE, JOB_BEAT, JOB_DELETE_PROJECT, JOB_END, JOB_INSERT, JOB_KIND_SCAN, JOB_LIST,
+    JOB_MARK_LOST, JOB_PRUNE_AGE, JOB_PRUNE_COUNT,
 };
 use super::registry::Registry;
 use crate::codec::{Cols, column_int, id_from, small_from};
@@ -89,15 +89,22 @@ impl Registry {
     /// Closes the running rows that are stale as lost, then reads every row.
     pub(crate) fn job_list(&self, now_ms: i64, limits: &JobLimits) -> StorageResult<Vec<JobRow>> {
         let conn = self.conn();
-        conn.execute(
-            JOB_MARK_LOST,
-            params![
-                now_ms,
-                limits.stale_ms,
-                JobStatus::Lost.label(),
-                JobStatus::Running.label()
-            ],
+        let stale: bool = conn.query_row(
+            JOB_ANY_STALE,
+            params![now_ms, limits.stale_ms, JobStatus::Running.label()],
+            |row| row.get(0),
         )?;
+        if stale {
+            conn.execute(
+                JOB_MARK_LOST,
+                params![
+                    now_ms,
+                    limits.stale_ms,
+                    JobStatus::Lost.label(),
+                    JobStatus::Running.label()
+                ],
+            )?;
+        }
         let mut statement = conn.prepare_cached(JOB_LIST)?;
         let rows = statement.query_map([], |row| Ok(job_columns(row)))?;
         let mut jobs = Vec::new();
