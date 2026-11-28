@@ -5,6 +5,7 @@ import { cx } from "../../shared/ui/cx";
 import { AbapGitCard, AbapGitMissed } from "./AbapGitCard";
 import { PART_SEPARATOR, SCOPE_DEPTH_VAR, SCOPE_HEADING_ID } from "./consts";
 import { failureText } from "./failure";
+import { FailureDetails } from "./FailureDetails";
 import {
   baseName,
   consequences,
@@ -309,9 +310,10 @@ export function ScopePanel(props: { row: ProjectRow }) {
       </header>
       <Show when={state.failure()}>
         {(failure) => (
-          <p role="alert" class={styles.error}>
+          <div role="alert" class={styles.error}>
             {failureText(failure())}
-          </p>
+            <FailureDetails failure={failure()} />
+          </div>
         )}
       </Show>
       <Show

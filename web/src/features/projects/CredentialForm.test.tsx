@@ -206,6 +206,9 @@ describe("the login of a Git project", () => {
     const field = screen.getByLabelText("Token or password") as HTMLInputElement;
     await waitFor(() => expect(field.value).toBe(""));
     expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
+    // The refusal carries its code and the button "Copy details" (blueprint 11.5).
+    expect(await screen.findByText("API-101")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy details" })).toBeInTheDocument();
     nowhere(spy);
   });
 });
