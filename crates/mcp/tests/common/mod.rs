@@ -690,6 +690,7 @@ impl FileAnalyzer for FakeDisk {
             path: request.file.path.clone(),
             snapshot: request.snapshot,
             id: request.ids.file(),
+            syntax_errors: false,
         };
         let mut function = symbol_named(
             request.ids.symbol().get(),

@@ -28,11 +28,15 @@ mod graph_types;
 mod graph_wrap;
 mod highlight;
 mod indexers;
+mod jobs;
 mod layers;
 #[cfg(test)]
 mod layers_tests;
 mod level2;
 mod level2_revoke;
+mod locate;
+#[cfg(test)]
+mod locate_tests;
 mod log;
 mod preferences;
 mod project_file_open;
@@ -139,10 +143,12 @@ use graph_module_places::GraphModulePlaces;
 use graph_modules::GraphModules;
 use highlight::CodeHighlight;
 use indexers::ListIndexers;
+use jobs::JobsList;
 use layers::{LayersGet, LayersSet};
 use level2::Level2StatusCommand;
 pub(crate) use level2::{Window, confirmation_desk};
 use level2_revoke::Level2Revoke;
+use locate::ExplorerLocate;
 use log::{LogClear, LogOpenFolder, LogPorts, LogSetLevel, LogStatusCommand, LogTail};
 use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
@@ -371,7 +377,7 @@ fn register_views(
         },
     )?;
     register_compare(registry, catalog, (config, locations))?;
-    add(registry, status_info(config))?;
+    register_status(registry, catalog, config)?;
     register_explorer(registry, catalog, config.metrics.clone(), locations)?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
@@ -390,6 +396,21 @@ fn register_views(
     )?;
     add(registry, effective_settings(locations, global)?)?;
     add(registry, export_command(catalog, config, locations))
+}
+
+/// Registers the command of the status bar and the one that lists the jobs of other processes.
+fn register_status(
+    registry: &mut Registry,
+    catalog: &Arc<SqliteStore>,
+    config: &Config,
+) -> Result<(), CodedError> {
+    add(registry, status_info(config))?;
+    add(
+        registry,
+        JobsList {
+            register: catalog.clone(),
+        },
+    )
 }
 
 /// Registers the commands that compare two scans: the plain comparison, the impact and the impact
@@ -640,6 +661,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<GraphModulePlaces>()?;
     expose_project_file(api)?;
     api.expose::<StatusInfo>()?;
+    api.expose::<JobsList>()?;
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<ScansList>()?;
@@ -659,6 +681,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
 fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ExplorerOutline>()?;
     api.expose::<ExplorerSymbol>()?;
+    api.expose::<ExplorerLocate>()?;
     api.expose::<ExplorerSource>()?;
     api.expose::<CodeHighlight>()?;
     api.expose::<SearchQuery>()?;
@@ -957,6 +980,12 @@ fn register_explorer(
     add(
         registry,
         CodeHighlight {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        ExplorerLocate {
             ports: Arc::clone(&ports),
         },
     )?;

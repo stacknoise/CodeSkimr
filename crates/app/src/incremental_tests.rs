@@ -461,6 +461,35 @@ fn a_scan_of_some_paths_goes_on_naming_a_file_that_was_left_out_for_good() {
     assert!(warnings.contains(&"PRS-101 1".to_owned()), "{warnings:?}");
 }
 
+const BROKEN: &str = "namespace Demo;\n\npublic class Broken\n{\n    public void Run( {\n}\n";
+const FIXED: &str = "namespace Demo;\n\npublic class Broken\n{\n    public void Run() { }\n}\n";
+
+/// A file that the parser reads with syntax errors is one warning `PRS-103` with the number of such
+/// files (#713). The warning stays over an incremental scan that does not touch the file, and it
+/// goes when the file is fixed.
+#[test]
+fn files_with_syntax_errors_are_one_warning_that_follows_the_files() {
+    let root = tempfile::tempdir().unwrap();
+    let folder = root.path().join("project");
+    write_project(&folder, BASE, &[]);
+    fs::write(folder.join("Broken.cs"), BROKEN).unwrap();
+    let data = locations(&root.path().join("data"));
+    let step = session(&folder, &data);
+    let first = step.scan_quick(ScanMode::Full).unwrap();
+    assert_eq!(warnings_of(&first), [("PRS-103".to_owned(), 1)]);
+
+    apply(&folder, &[("Target.cs", Some(GOAL))]);
+    let kept = step.scan_quick(ScanMode::Incremental).unwrap();
+    assert_eq!(warnings_of(&kept), [("PRS-103".to_owned(), 1)]);
+    let config = config_files::load(&data, &GlobalOptions::default(), None).unwrap();
+    let stored = warnings_stored(&open_store(&data, &config).unwrap());
+    assert!(stored.contains(&"PRS-103 1".to_owned()), "{stored:?}");
+
+    fs::write(folder.join("Broken.cs"), FIXED).unwrap();
+    let fixed = step.scan_quick(ScanMode::Incremental).unwrap();
+    assert_eq!(warnings_of(&fixed), Vec::<(String, u64)>::new());
+}
+
 /// The files the newest snapshot names as left out, each with its code.
 fn left_out_stored(locations: &Locations) -> Vec<String> {
     let config = config_files::load(locations, &GlobalOptions::default(), None).unwrap();

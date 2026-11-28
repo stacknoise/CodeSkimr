@@ -99,6 +99,9 @@ impl EventBus {
             Event::ScanStopped(stopped) => {
                 running.retain(|(project, _), _| *project != stopped.project.get());
             }
+            Event::JobChanged(changed) if !changed.status.is_running() => {
+                running.retain(|(project, _), _| *project != changed.project.get());
+            }
             _ => {}
         }
     }

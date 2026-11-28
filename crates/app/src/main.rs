@@ -33,6 +33,10 @@ mod fresh_limits;
 #[cfg(test)]
 mod incremental_tests;
 mod installation_token;
+mod job_mirror;
+#[cfg(test)]
+mod job_scan_tests;
+mod job_watch;
 mod launch_file;
 mod level2_consent;
 mod level2_consent_tests;

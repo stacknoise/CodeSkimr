@@ -1020,7 +1020,22 @@ fn scan_warnings(input: &Measured) -> (u64, Vec<ScanWarning>) {
     let ambiguous = input.carried.ambiguous_places(&input.references);
     let mut warnings = warnings_of(ambiguous, input.given_up);
     warnings.extend(left_out_warnings(&input.run.paths_report.left_out));
+    warnings.extend(syntax_error_warning(&input.files, &input.carried.files));
     (ambiguous, warnings)
+}
+
+/// The warning for the files of the snapshot that the parser read with syntax errors (`PRS-103`),
+/// changed and kept ones, or none if there are no such files.
+fn syntax_error_warning(changed: &[SourceFile], kept: &[SourceFile]) -> Option<ScanWarning> {
+    let count = changed
+        .iter()
+        .chain(kept)
+        .filter(|file| file.syntax_errors)
+        .count();
+    (count > 0).then(|| ScanWarning {
+        code: ErrorCode::FileSyntaxErrors,
+        count: u64::try_from(count).unwrap_or(u64::MAX),
+    })
 }
 
 /// The warnings of a scan over all references of the snapshot, changed and kept ones.
