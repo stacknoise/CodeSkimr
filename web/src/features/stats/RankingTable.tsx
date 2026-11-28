@@ -1,3 +1,4 @@
+// explorer-jump: a row opens the symbol in the explorer through onOpen of the screen
 import { createEffect, For, Match, Show, Switch } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import type { MessageKey } from "../../shared/i18n/i18n";

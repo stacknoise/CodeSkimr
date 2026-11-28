@@ -16,9 +16,20 @@
     flex: 1;
 }
 
+/* The handle between the table and the panel takes no room: it undoes the gap that follows it. */
+.handle {
+    display: flex;
+    flex: none;
+    margin-left: calc(-1 * var(--space-12));
+}
+
+.columns > .handle {
+    min-width: 0;
+}
+
 .list {
     flex: none;
-    width: 640px;
+    width: var(--pane-width, 700px);
     max-width: 100%;
     min-height: 0;
 }
@@ -36,5 +47,9 @@
 
     .list {
         width: auto;
+    }
+
+    .handle {
+        display: none;
     }
 }

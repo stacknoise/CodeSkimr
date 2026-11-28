@@ -33,6 +33,9 @@ mod layers;
 mod layers_tests;
 mod level2;
 mod level2_revoke;
+mod locate;
+#[cfg(test)]
+mod locate_tests;
 mod log;
 mod preferences;
 mod project_file_open;
@@ -143,6 +146,7 @@ use layers::{LayersGet, LayersSet};
 use level2::Level2StatusCommand;
 pub(crate) use level2::{Window, confirmation_desk};
 use level2_revoke::Level2Revoke;
+use locate::ExplorerLocate;
 use log::{LogClear, LogOpenFolder, LogPorts, LogSetLevel, LogStatusCommand, LogTail};
 use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
@@ -659,6 +663,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
 fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ExplorerOutline>()?;
     api.expose::<ExplorerSymbol>()?;
+    api.expose::<ExplorerLocate>()?;
     api.expose::<ExplorerSource>()?;
     api.expose::<CodeHighlight>()?;
     api.expose::<SearchQuery>()?;
@@ -957,6 +962,12 @@ fn register_explorer(
     add(
         registry,
         CodeHighlight {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        ExplorerLocate {
             ports: Arc::clone(&ports),
         },
     )?;

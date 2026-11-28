@@ -19,7 +19,11 @@ import {
 } from "./rows";
 import { SymbolTable } from "./SymbolTable";
 import { UsagesPanel } from "./UsagesPanel";
-import type { ChangeAnswer } from "./types";
+import type { ChangeAnswer, ImpactRow } from "./types";
+import { ORIENTATION, SIDE } from "../../shared/layout/consts";
+import { Splitter } from "../../shared/layout/Splitter";
+import { PANE_WIDTH_VAR } from "./consts";
+import { impactWidth } from "./panes";
 import parts from "./Parts.module.css";
 import styles from "./ImpactTab.module.css";
 
@@ -85,6 +89,34 @@ function visibleRows(answer: () => ChangeAnswer) {
   return { rows, visible };
 }
 
+/** The box with the filter, the table of the symbols and the notes under it. */
+function SymbolList(props: {
+  answer: ChangeAnswer;
+  rows: readonly ImpactRow[];
+  visible: readonly ImpactRow[];
+}) {
+  return (
+    <div
+      class={cx(parts.card, styles.list)}
+      style={{ [PANE_WIDTH_VAR]: `${impactWidth.size()}px` }}
+    >
+      <ChangeFilterBar
+        kinds={changeKinds()}
+        withOpen
+        count={{
+          shown: props.visible.length,
+          listed: props.rows.length,
+          total: answerTotal(props.answer),
+        }}
+      />
+      <Show when={props.visible.length > 0} fallback={<FilterEmpty />}>
+        <SymbolTable rows={props.visible} />
+      </Show>
+      <Notes answer={props.answer} />
+    </div>
+  );
+}
+
 /** The view "Impact" (mock erw-auswirkung): the figures, the table of the symbols with the filter
  * over it and the notes under it, and on the right the usages of the selected symbol. The list and
  * the panel each scroll on their own; the page keeps its height. */
@@ -107,20 +139,9 @@ export function ImpactTab(props: { answer: ChangeAnswer }) {
         }
       >
         <div class={styles.columns}>
-          <div class={cx(parts.card, styles.list)}>
-            <ChangeFilterBar
-              kinds={changeKinds()}
-              withOpen
-              count={{
-                shown: visible().length,
-                listed: rows().length,
-                total: answerTotal(props.answer),
-              }}
-            />
-            <Show when={visible().length > 0} fallback={<FilterEmpty />}>
-              <SymbolTable rows={visible()} />
-            </Show>
-            <Notes answer={props.answer} />
+          <SymbolList answer={props.answer} rows={rows()} visible={visible()} />
+          <div class={styles.handle}>
+            <Splitter pane={impactWidth} orientation={ORIENTATION.vertical} side={SIDE.before} />
           </div>
           <Show when={selected()}>{(row) => <UsagesPanel row={row()} />}</Show>
         </div>

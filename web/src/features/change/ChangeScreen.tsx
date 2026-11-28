@@ -21,6 +21,7 @@ import {
   resetChange,
   showChangeTab,
 } from "./change";
+import { jumpMissing, clearJump } from "./jump";
 import { CompareTab } from "./CompareTab";
 import { CopyMarkdown } from "./CopyMarkdown";
 import {
@@ -233,6 +234,19 @@ function filterReads(): void {
   onCleanup(() => clearTimeout(timer));
 }
 
+/** The line that says a symbol could not be shown in the explorer because the newest scan lacks it. */
+function JumpMissing() {
+  return (
+    <Show when={jumpMissing()}>
+      {(name) => (
+        <p class={styles.status} role="status">
+          {t(I18N_KEYS.CHANGE_JUMP_MISSING, { name: name() })}
+        </p>
+      )}
+    </Show>
+  );
+}
+
 /** The screen "Change": what the difference between two scans of the project hits (ADR 0097,
  * mocks 29 and erw-auswirkung). One call, `scans.impact`, serves both views. */
 export function ChangeScreen() {
@@ -244,7 +258,10 @@ export function ChangeScreen() {
       }
     }),
   );
-  onCleanup(resetChange);
+  onCleanup(() => {
+    resetChange();
+    clearJump();
+  });
   filterReads();
   return (
     <section class={styles.screen}>
@@ -257,6 +274,7 @@ export function ChangeScreen() {
         </Show>
         <CopyButtons />
       </header>
+      <JumpMissing />
       <Show
         when={activeProject()}
         fallback={<p class={styles.status}>{t(I18N_KEYS.CHANGE_VIEW_NO_PROJECT)}</p>}

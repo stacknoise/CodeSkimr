@@ -1,3 +1,4 @@
+// explorer-jump: the button "Open in explorer" of the panel
 import { For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
