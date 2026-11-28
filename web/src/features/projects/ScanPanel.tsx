@@ -9,6 +9,8 @@ import {
 } from "../../shared/project/report";
 import { cx } from "../../shared/ui/cx";
 import { cancelScan } from "../scan/cancel";
+import { runsElsewhere } from "../scan/jobs";
+import { elsewhereText } from "../scan/jobsView";
 import {
   LEVEL2_START,
   PROJECT_TAB,
@@ -269,7 +271,12 @@ function Report(props: { row: ProjectRow }) {
 }
 
 /** One scan button; while a scan runs it stays and is disabled, so the focus is not lost. */
-function ScanButton(props: { label: string; hint?: string; disabled: boolean; scan: () => void }) {
+function ScanButton(props: {
+  label: string;
+  hint?: string | undefined;
+  disabled: boolean;
+  scan: () => void;
+}) {
   return (
     <button
       type="button"
@@ -288,24 +295,31 @@ function ScanButton(props: { label: string; hint?: string; disabled: boolean; sc
 export function ScanButtons(props: { row: ProjectRow }) {
   const busy = () => props.row.running || projectsScanning().has(props.row.id);
   const id = () => props.row.id;
+  // A scan of another program names itself as the reason (a function that is not available is
+  // shown, greyed out, with the reason).
+  const why = (usual?: string) => {
+    const origin = props.row.running_in;
+    return runsElsewhere(origin) ? elsewhereText(I18N_KEYS.SCAN_EXTERNAL_REASON, origin) : usual;
+  };
   return (
     <>
       <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_BUILD_NOTE)}</p>
       <div class={styles.buttons}>
         <ScanButton
           label={t(I18N_KEYS.PROJECTS_LEVEL2_RESCAN)}
+          hint={why()}
           disabled={busy()}
           scan={() => void rescanProject(id())}
         />
         <ScanButton
           label={t(I18N_KEYS.PROJECTS_LEVEL2_STAGE1_ONLY)}
-          hint={t(I18N_KEYS.PROJECTS_LEVEL2_STAGE1_ONLY_HINT)}
+          hint={why(t(I18N_KEYS.PROJECTS_LEVEL2_STAGE1_ONLY_HINT))}
           disabled={busy()}
           scan={() => void rescanProject(id(), false)}
         />
         <ScanButton
           label={t(I18N_KEYS.PROJECTS_LEVEL2_FULL_RESCAN)}
-          hint={t(I18N_KEYS.PROJECTS_LEVEL2_FULL_RESCAN_HINT)}
+          hint={why(t(I18N_KEYS.PROJECTS_LEVEL2_FULL_RESCAN_HINT))}
           disabled={busy()}
           scan={() => void rescanProject(id(), true, true)}
         />

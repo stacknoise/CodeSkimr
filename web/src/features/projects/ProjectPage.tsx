@@ -9,6 +9,8 @@ import { cx } from "../../shared/ui/cx";
 import { Icon } from "../../shared/ui/Icon";
 import { Pill } from "../../shared/ui/Pill";
 import { cancelScan } from "../scan/cancel";
+import { runsElsewhere } from "../scan/jobs";
+import { elsewhereText } from "../scan/jobsView";
 import { ScanTab, useCancelKey, useScanOf } from "../scan/ScanTab";
 import {
   AT_SIGN,
@@ -73,7 +75,17 @@ function Actions(props: { row: ProjectRow; running: boolean }) {
     <>
       <Show when={!removingNow(props.row)}>
         <Show when={props.running}>
-          <button type="button" class={styles.button} onClick={() => void cancelScan(props.row.id)}>
+          <button
+            type="button"
+            class={styles.button}
+            disabled={runsElsewhere(props.row.running_in)}
+            title={
+              runsElsewhere(props.row.running_in)
+                ? elsewhereText(I18N_KEYS.SCAN_EXTERNAL_CANCEL_HINT, props.row.running_in)
+                : undefined
+            }
+            onClick={() => void cancelScan(props.row.id)}
+          >
             {t(I18N_KEYS.SCAN_ACTION_CANCEL)}{" "}
             <kbd class={styles.kbd}>{t(I18N_KEYS.SCAN_CANCEL_KEY)}</kbd>
           </button>

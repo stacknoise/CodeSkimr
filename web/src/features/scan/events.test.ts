@@ -71,6 +71,26 @@ describe("listenToScans", () => {
   });
 });
 
+describe("the event of the job register", () => {
+  it("asks for the project list and the jobs again", () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((path: string) => {
+        calls.push(String(path));
+        return Promise.resolve(new Response("[]"));
+      }),
+    );
+    const stop = listenToScans();
+    FakeSocket.all[0]?.onmessage?.({
+      data: '{"type":"job_changed","job":3,"kind":"scan","project":1,"origin":"terminal","status":"running"}',
+    });
+    expect(calls.some((path) => path.endsWith("projects.list"))).toBe(true);
+    expect(calls.some((path) => path.endsWith("jobs.list"))).toBe(true);
+    stop();
+  });
+});
+
 describe("the events of a level 2 run", () => {
   it("shows what the run does and clears it when it ended", async () => {
     const { level2DoneOf, level2RunOf, resetLevel2Runs } = await import("../projects/level2run");

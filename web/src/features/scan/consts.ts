@@ -42,6 +42,56 @@ export const EVENT = {
   changed: "files_changed",
 } as const;
 
+/** The event that tells a scan of another program started, ended or was lost (ADR 0120). The
+ * progress of such a scan is an ordinary `scan_progressed`. */
+export const JOB_EVENT = "job_changed";
+
+/** Id of the command that lists the jobs of other programs (ADR 0120). */
+export const COMMAND_JOBS_LIST = "jobs.list";
+
+/** The channel of the scans of this program; every other channel runs in another program. */
+export const ORIGIN_BROWSER = "browser";
+
+/** What the channel of a scan of another program is called (`ScanOrigin` in the domain crate). */
+export const ORIGIN_TEXT: Record<string, MessageKey> = {
+  terminal: I18N_KEYS.SCAN_ORIGIN_TERMINAL,
+  watch: I18N_KEYS.SCAN_ORIGIN_WATCH,
+  mcp: I18N_KEYS.SCAN_ORIGIN_MCP,
+};
+
+/** The states of a job of the register (`JobStatus` in the domain crate). */
+export const JOB_STATUS = {
+  running: "running",
+  finished: "finished",
+  failed: "failed",
+  cancelled: "cancelled",
+  lost: "lost",
+} as const;
+
+/** What a state of a job is called. */
+export const JOB_STATUS_TEXT: Record<string, MessageKey> = {
+  running: I18N_KEYS.SCAN_JOBS_STATUS_RUNNING,
+  finished: I18N_KEYS.SCAN_JOBS_STATUS_FINISHED,
+  failed: I18N_KEYS.SCAN_JOBS_STATUS_FAILED,
+  cancelled: I18N_KEYS.SCAN_JOBS_STATUS_CANCELLED,
+  lost: I18N_KEYS.SCAN_JOBS_STATUS_LOST,
+};
+
+/** The columns of the table of the jobs by id, with their head texts, and the key the widths are
+ * kept under. */
+export const JOBS_TABLE_KEY = "scan-jobs";
+export const JOB_COLUMNS = [
+  { id: "started", label: I18N_KEYS.SCAN_JOBS_COLUMN_STARTED, number: false },
+  { id: "origin", label: I18N_KEYS.SCAN_JOBS_COLUMN_ORIGIN, number: false },
+  { id: "mode", label: I18N_KEYS.SCAN_JOBS_COLUMN_MODE, number: false },
+  { id: "status", label: I18N_KEYS.SCAN_JOBS_COLUMN_STATUS, number: false },
+  { id: "progress", label: I18N_KEYS.SCAN_JOBS_COLUMN_PROGRESS, number: true },
+  { id: "duration", label: I18N_KEYS.SCAN_JOBS_COLUMN_DURATION, number: true },
+  { id: "code", label: I18N_KEYS.SCAN_JOBS_COLUMN_CODE, number: false },
+] as const;
+/** The newest job first until a column is pressed. */
+export const JOBS_DEFAULT_SORT = { column: "started", direction: "descending" } as const;
+
 /** The events of a level 2 pass (ADR 0072, decision 6). */
 export const LEVEL2_EVENT = {
   progressed: "level2_progressed",

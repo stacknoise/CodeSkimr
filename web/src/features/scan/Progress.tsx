@@ -41,11 +41,13 @@ function caption(run: Run): string {
     : t(I18N_KEYS.SCAN_PROGRESS, { ...counts, remaining: seconds(left, language) });
 }
 
-function Memory() {
+/** The memory and the cores are those of this program; a scan of another program uses its own,
+ * which this screen does not see. */
+function Memory(props: { measured: boolean }) {
   return (
     <Metric
       value={
-        statusInfo()?.memory_mb == null
+        !props.measured || statusInfo()?.memory_mb == null
           ? t(I18N_KEYS.SCAN_UNAVAILABLE)
           : t(I18N_KEYS.SCAN_MEMORY_VALUE, { mb: statusInfo()?.memory_mb ?? 0 })
       }
@@ -56,10 +58,10 @@ function Memory() {
 
 /** The threads of the analyze stage while a scan runs (never more than there are files to
  * analyse); nothing is active otherwise. */
-function Cores(props: { run: Run }) {
+function Cores(props: { run: Run; measured: boolean }) {
   const active = () => {
     const workers = statusInfo()?.workers;
-    if (props.run.state !== STATE.running || workers == null) {
+    if (!props.measured || props.run.state !== STATE.running || workers == null) {
       return null;
     }
     const total = files(props.run)?.total;
@@ -77,7 +79,12 @@ function Cores(props: { run: Run }) {
 
 /** Percentage, progress bar and the measured rates of the scan (mock 5, top card). The lines per
  * second are known only once a full scan is over. */
-export function Progress(props: { run: Run; linesPerSecond: number | null }) {
+export function Progress(props: {
+  run: Run;
+  linesPerSecond: number | null;
+  /** Whether the memory and the cores are those of the scan (it runs in this program). */
+  measured?: boolean;
+}) {
   const now = lastEventAt;
   return (
     <div class={styles.card}>
@@ -106,8 +113,8 @@ export function Progress(props: { run: Run; linesPerSecond: number | null }) {
           value={rate(props.linesPerSecond)}
           label={t(I18N_KEYS.SCAN_METRIC_LINES_PER_SECOND)}
         />
-        <Cores run={props.run} />
-        <Memory />
+        <Cores run={props.run} measured={props.measured !== false} />
+        <Memory measured={props.measured !== false} />
       </div>
     </div>
   );
