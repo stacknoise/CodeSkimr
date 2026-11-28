@@ -6,7 +6,7 @@ import { bodiesOf, serveBodies } from "../../tests/annotations";
 import { answer, useServerSession } from "../../tests/commands";
 import { Bell } from "./Bell";
 import { AlertsDrawer } from "./Drawer";
-import { refreshCount, resetAlerts } from "./store";
+import { refreshCount, resetAlerts, showDrawer } from "./store";
 
 useServerSession();
 
@@ -57,6 +57,15 @@ describe("the bell", () => {
 });
 
 describe("the drawer", () => {
+  it("shows the code of a refused read with the button to copy the details", async () => {
+    serveBodies({ "alerts.list": () => answer({ code: "API-401" }, 401) });
+    await renderDrawer();
+    showDrawer(1);
+    const alert = await screen.findByRole("alert");
+    expect(alert.querySelector("code")?.textContent).toBe("API-401");
+    expect(within(alert).getByRole("button", { name: "Copy details" })).toBeTruthy();
+  });
+
   it("opens from the bell with the tabs and their counters, and shows the alerts as text", async () => {
     serveAlerts();
     await renderDrawer();

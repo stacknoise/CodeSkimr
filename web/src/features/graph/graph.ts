@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
 import { DEPTH_ALL, GRAPH_COMMAND, LEVEL, MODULES_COMMAND, PLACES_COMMAND } from "./consts";
@@ -6,6 +7,7 @@ import type { GraphData, Level, ModuleEdge, ModulesData, ModulesInfo, PlacesData
 
 const [data, setData] = createSignal<GraphData | null>(null);
 const [failed, setFailed] = createSignal(false);
+const [failureCode, setFailureCode] = createSignal<ErrorCode | null>(null);
 const [modules, setModules] = createSignal<ModulesInfo | null>(null);
 const [level, setLevel] = createSignal<Level>(LEVEL.layers);
 const [depth, setDepth] = createSignal(DEPTH_ALL);
@@ -46,6 +48,8 @@ export const setGraphNamespace = setNamespace;
 export const modulesInfo = modules;
 /** Whether the last load failed. */
 export const graphFailed = failed;
+/** The registered code of the failure, if it had one (a lost connection has none). */
+export const graphFailureCode = failureCode;
 
 /** The map of one of the levels that `graph.layers` draws. */
 async function loadLevel(project: number) {
@@ -91,6 +95,7 @@ export async function loadGraph(project: number): Promise<void> {
     }
   } catch (error) {
     if (mine === latest) {
+      setFailureCode(error instanceof ApiError ? error.code : null);
       setFailed(error instanceof ApiError || error instanceof TypeError);
     }
   }

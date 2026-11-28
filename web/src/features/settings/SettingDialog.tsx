@@ -1,6 +1,8 @@
 import { Show, createSignal } from "solid-js";
 import { Portal } from "solid-js/web";
-import { ApiError } from "../../shared/api/client";
+import { ApiError, errorCodeOf } from "../../shared/api/client";
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
+import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { useKeydown } from "../../shared/keys/keydown";
@@ -92,19 +94,22 @@ function dialogState(setting: () => EffectiveSetting, onClose: () => void) {
   const kind = () => kindOf(setting().default);
   const kindText = () => t(KIND_TEXTS[kind()]);
   const [text, setText] = createSignal(setting().pending ?? setting().value);
-  const [failure, setFailure] = createSignal<string | null>(null);
+  const [failure, setFailure] = createSignal<{ text: string; code: ErrorCode | null } | null>(null);
   const run = async (value: number | boolean | null) => {
     try {
       await saveSettingValue(setting().key, value);
       onClose();
     } catch (error) {
-      setFailure(failureText(error, kindText()));
+      setFailure({ text: failureText(error, kindText()), code: errorCodeOf(error) });
     }
   };
   const save = () => {
     const value = parseEntry(kind(), text());
     return value === null
-      ? setFailure(t(I18N_KEYS.SETTINGS_SETTING_INVALID, { kind: kindText() }))
+      ? setFailure({
+          text: t(I18N_KEYS.SETTINGS_SETTING_INVALID, { kind: kindText() }),
+          code: null,
+        })
       : void run(value);
   };
   return { kind, kindText, text, setText, failure, run, save };
@@ -198,11 +203,7 @@ export function SettingDialog(props: { setting: EffectiveSetting; onClose: () =>
         <FieldRow setting={props.setting} state={state} field={(element) => (field = element)} />
         <Applies start={props.setting.edit === EDIT.start} />
         <Show when={state.failure()}>
-          {(message) => (
-            <p class={styles.error} role="alert">
-              {message()}
-            </p>
-          )}
+          {(found) => <ErrorNote class={styles.error} message={found().text} code={found().code} />}
         </Show>
         <Actions setting={props.setting} state={state} onClose={props.onClose} />
       </div>

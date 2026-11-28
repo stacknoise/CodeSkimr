@@ -123,3 +123,7 @@
     padding: var(--space-16);
     color: var(--muted);
 }
+
+.note > p {
+    margin: 0;
+}

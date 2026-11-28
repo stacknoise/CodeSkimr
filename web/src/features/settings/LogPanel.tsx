@@ -1,6 +1,9 @@
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
+import { errorCodeOf } from "../../shared/api/client";
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { size } from "../projects/format";
 import {
   COPIED_MS,
@@ -46,7 +49,7 @@ function leftText(seconds: number): string {
 }
 
 /** The row of levels: one is chosen, the others change the level at once. */
-function Levels(props: { status: LogStatus; onFailure: () => void }) {
+function Levels(props: { status: LogStatus; onFailure: (error: unknown) => void }) {
   const choose = (level: string) => {
     void chooseLogLevel(level).catch(props.onFailure);
   };
@@ -73,6 +76,7 @@ function Levels(props: { status: LogStatus; onFailure: () => void }) {
 /** The word on a button for a moment after its action, or the failure of the copy. */
 function actionNotes() {
   const [note, setNote] = createSignal<Note>(NOTE.none);
+  const [copyCode, setCopyCode] = createSignal<ErrorCode | null>(null);
   const hold = (next: Note) => {
     setNote(next);
     setTimeout(() => setNote(NOTE.none), COPIED_MS);
@@ -81,14 +85,17 @@ function actionNotes() {
     void logText()
       .then((text) => navigator.clipboard.writeText(text))
       .then(() => hold(NOTE.copied))
-      .catch(() => hold(NOTE.copyFailed));
+      .catch((error: unknown) => {
+        setCopyCode(errorCodeOf(error));
+        hold(NOTE.copyFailed);
+      });
   };
-  return { note, hold, copy };
+  return { note, copyCode, hold, copy };
 }
 
 /** The buttons under the file: copy, open the folder, empty. */
-function Actions(props: { status: LogStatus; onFailure: () => void }) {
-  const { note, hold, copy } = actionNotes();
+function Actions(props: { status: LogStatus; onFailure: (error: unknown) => void }) {
+  const { note, copyCode, hold, copy } = actionNotes();
   const clear = () => {
     void clearLog()
       .then(() => hold(NOTE.cleared))
@@ -114,9 +121,11 @@ function Actions(props: { status: LogStatus; onFailure: () => void }) {
       </button>
       <span class={styles.muted}>{t(I18N_KEYS.SETTINGS_LOG_COPY_HINT)}</span>
       <Show when={note() === NOTE.copyFailed}>
-        <span role="alert" class={styles.error}>
-          {t(I18N_KEYS.SETTINGS_LOG_COPY_FAILED)}
-        </span>
+        <ErrorNote
+          class={styles.error}
+          message={t(I18N_KEYS.SETTINGS_LOG_COPY_FAILED)}
+          code={copyCode()}
+        />
       </Show>
     </div>
   );
@@ -146,7 +155,7 @@ function FileRow(props: { status: LogStatus }) {
 }
 
 /** The level, what it means, the file, the buttons and the last lines of a loaded log. */
-function LogBody(props: { status: LogStatus; onFailure: () => void }) {
+function LogBody(props: { status: LogStatus; onFailure: (error: unknown) => void }) {
   return (
     <>
       <span class={styles.label}>{t(I18N_KEYS.SETTINGS_LOG_LEVEL)}</span>
@@ -172,11 +181,12 @@ function LogBody(props: { status: LogStatus; onFailure: () => void }) {
 
 /** The tab Diagnosis: the log level, the file and its last lines (ADR 0115, mock 42 variant A). */
 export function LogPanel() {
-  const [failed, setFailed] = createSignal(false);
+  const [failed, setFailed] = createSignal<{ code: ErrorCode | null } | null>(null);
+  const fail = (error: unknown) => setFailed({ code: errorCodeOf(error) });
   const refresh = () => {
     void loadLog()
-      .then(() => setFailed(false))
-      .catch(() => setFailed(true));
+      .then(() => setFailed(null))
+      .catch(fail);
   };
   onMount(() => {
     refresh();
@@ -188,13 +198,15 @@ export function LogPanel() {
       <h2>{t(I18N_KEYS.SETTINGS_LOG_TITLE)}</h2>
       <p class={styles.note}>{t(I18N_KEYS.SETTINGS_LOG_NOTE)}</p>
       <Show when={failed()}>
-        <p role="alert" class={styles.error}>
-          {t(I18N_KEYS.SETTINGS_LOG_FAILED)}
-        </p>
+        {(failure) => (
+          <ErrorNote
+            class={styles.error}
+            message={t(I18N_KEYS.SETTINGS_LOG_FAILED)}
+            code={failure().code}
+          />
+        )}
       </Show>
-      <Show when={logStatus()}>
-        {(status) => <LogBody status={status()} onFailure={() => setFailed(true)} />}
-      </Show>
+      <Show when={logStatus()}>{(status) => <LogBody status={status()} onFailure={fail} />}</Show>
     </section>
   );
 }

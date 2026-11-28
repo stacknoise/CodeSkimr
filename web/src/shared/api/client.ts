@@ -87,3 +87,8 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
   }
   return (await response.json()) as T;
 }
+
+/** The registered code of a failed call, `null` for an error without one (a lost connection). */
+export function errorCodeOf(error: unknown): ErrorCode | null {
+  return error instanceof ApiError ? error.code : null;
+}

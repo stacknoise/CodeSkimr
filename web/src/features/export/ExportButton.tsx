@@ -3,6 +3,7 @@ import { currentPath } from "../../app/router";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { ICON_DOWNLOAD, ICON_SIZE_MEDIUM } from "../../shared/ui/consts";
+import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Icon } from "../../shared/ui/Icon";
 import type { ProjectRow } from "../projects/types";
 import styles from "./ExportButton.module.css";
@@ -55,9 +56,9 @@ export function ExportButton(props: { project: ProjectRow }) {
       </Show>
       <Show when={lastExportFailure()}>
         {(failure) => (
-          <span class={styles.failure} role="alert">
-            {failureText(failure())}
-          </span>
+          <div class={styles.failure}>
+            <ErrorNote message={failureText(failure())} code={failure().code} />
+          </div>
         )}
       </Show>
     </>
