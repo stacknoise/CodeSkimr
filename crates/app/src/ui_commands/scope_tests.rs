@@ -179,6 +179,13 @@ const CONFIG: &str =
     "<DATA><STARTING_FOLDER>/code/</STARTING_FOLDER><FOLDER_LOGIC>FULL</FOLDER_LOGIC></DATA>";
 const CLASS: &str = "CLASS zcl_a DEFINITION PUBLIC.\nENDCLASS.\nCLASS zcl_a IMPLEMENTATION.\n  METHOD run.\n  ENDMETHOD.\nENDCLASS.\n";
 
+/// The abapGit layout with a class in the package `sub`, scanned once.
+fn scanned_with_sub_class(fixture: &Fixture) -> u64 {
+    let app = abapgit_layout(fixture);
+    fs::write(app.join("code/sub/zcl_b.clas.abap"), CLASS).unwrap();
+    fixture.scanned()
+}
+
 /// The namespace rows of the first layer in the explorer outline of `project`.
 fn first_layer_namespaces(fixture: &Fixture, project: u64) -> Vec<serde_json::Value> {
     let outline = fixture
@@ -304,9 +311,7 @@ fn a_reader_may_not_inspect_a_folder() {
 #[test]
 fn the_explorer_shows_a_package_relative_to_the_starting_folder() {
     let fixture = Fixture::installed(None);
-    let app = abapgit_layout(&fixture);
-    fs::write(app.join("code/sub/zcl_b.clas.abap"), CLASS).unwrap();
-    let project = fixture.scanned();
+    let project = scanned_with_sub_class(&fixture);
     let outline = fixture
         .call("explorer.outline", json!({ "project": project }))
         .unwrap();
@@ -363,9 +368,7 @@ fn namespaces_of_layer(fixture: &Fixture, project: u64, layer: &str) -> Vec<Stri
 #[test]
 fn a_layer_can_own_an_abap_package_and_the_root_package_is_no_namespace_to_choose() {
     let fixture = Fixture::installed(None);
-    let app = abapgit_layout(&fixture);
-    fs::write(app.join("code/sub/zcl_b.clas.abap"), CLASS).unwrap();
-    let project = fixture.scanned();
+    let project = scanned_with_sub_class(&fixture);
     let shown = fixture
         .call("layers.get", json!({ "project": project }))
         .unwrap();
