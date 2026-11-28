@@ -1,11 +1,10 @@
 // The check works file by file: a jump anywhere in a file counts for every list of symbols in that
 // file, so it is no proof that each list jumps. It catches a new screen with no jump at all.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { componentFiles, SRC } from "../../tests/sourceFiles";
 
-const SRC = join(__dirname, "..", "..");
-const FOLDERS = ["features", "shared", "app"].map((name) => join(SRC, name));
 /** What shows a symbol in the explorer: the functions that do it and the shared button. */
 const JUMPS = [
   "showInExplorer",
@@ -26,17 +25,9 @@ const KNOWN_GAPS = [
   "features/usages/HitList.tsx",
 ];
 
-function sources(folder: string): string[] {
-  return readdirSync(folder).flatMap((name) => {
-    const path = join(folder, name);
-    if (statSync(path).isDirectory()) return sources(path);
-    return path.endsWith(".tsx") && !path.endsWith(".test.tsx") ? [path] : [];
-  });
-}
-
 describe("every list of symbols", () => {
   it("jumps to the explorer, or names the reason why not, file by file", () => {
-    const missing = FOLDERS.flatMap(sources)
+    const missing = componentFiles()
       .filter((file) => {
         const code = readFileSync(file, "utf8");
         const lists = code.includes("qualified_name");

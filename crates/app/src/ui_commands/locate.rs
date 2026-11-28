@@ -4,9 +4,11 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::access;
-use codeskimr_application::error::CodedError;
-use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
+use codeskimr_application::{
+    access,
+    error::CodedError,
+    registry::{Command, CommandDescriptor, CommandId, Request},
+};
 use codeskimr_domain::Permission;
 use serde::{Deserialize, Serialize};
 
