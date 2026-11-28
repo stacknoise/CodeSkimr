@@ -20,10 +20,10 @@ use codeskimr_application::ports::{
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
-    Alert, AlertId, Annotation, AnnotationId, ContentHash, FileId, Fingerprints, LayerEdge,
-    MetricFact, NamespaceGraph, Project, ProjectId, QualifiedName, RankingQuery, Reference,
-    RelativePath, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolBaseline, SymbolFact,
-    SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport, UsageQuery,
+    AcceptedLoss, Alert, AlertId, Annotation, AnnotationId, ContentHash, FileId, Fingerprints,
+    LayerEdge, MetricFact, NamespaceGraph, Project, ProjectId, QualifiedName, RankingQuery,
+    Reference, RelativePath, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolBaseline,
+    SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport, UsageQuery,
 };
 
 use super::SqliteStore;
@@ -288,6 +288,14 @@ impl AnnotationStore for SqliteStore {
 
     fn refresh_targets(&self, project: ProjectId, snapshot: SnapshotId) -> Result<u64, CodedError> {
         AnnotationStore::refresh_targets(&*self.of_project(project)?, project, snapshot)
+    }
+
+    fn accepted_losses(&self, project: ProjectId) -> Result<Vec<AcceptedLoss>, CodedError> {
+        match self.db(project) {
+            Ok(db) => AnnotationStore::accepted_losses(&*db, project),
+            Err(StorageError::ProjectNotFound) => Ok(Vec::new()),
+            Err(other) => Err(other.into()),
+        }
     }
 
     fn raise_alert(&self, raise: &AlertRaise) -> Result<Alert, CodedError> {

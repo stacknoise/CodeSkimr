@@ -745,10 +745,20 @@ pub const ANNOTATION_LOSE_TARGET: &str = "UPDATE annotation SET without_target =
     (SELECT 1 FROM symbol_rows s JOIN files f ON f.id = s.file_id AND f.snapshot_id = ?2 \
      WHERE s.qualified_name = annotation.target_name AND +s.kind = annotation.target_kind)";
 /// Unmarks the annotations of a project whose symbol the snapshot has: project, snapshot.
-pub const ANNOTATION_FIND_TARGET: &str = "UPDATE annotation SET without_target = 0 \
+pub const ANNOTATION_FIND_TARGET: &str = "UPDATE annotation SET without_target = 0, \
+    accepted_loss = NULL, accepted_closest = NULL \
     WHERE project_id = ?1 AND without_target = 1 AND EXISTS \
     (SELECT 1 FROM symbol_rows s JOIN files f ON f.id = s.file_id AND f.snapshot_id = ?2 \
      WHERE s.qualified_name = annotation.target_name AND +s.kind = annotation.target_kind)";
+/// Remembers the loss the user dismissed: id, kind of the alert, closest symbol or null.
+pub const ANNOTATION_ACCEPT_LOSS: &str =
+    "UPDATE annotation SET accepted_loss = ?2, accepted_closest = ?3 WHERE id = ?1";
+/// Forgets the accepted loss of an annotation: id.
+pub const ANNOTATION_FORGET_LOSS: &str =
+    "UPDATE annotation SET accepted_loss = NULL, accepted_closest = NULL WHERE id = ?1";
+/// The accepted losses of a project: project.
+pub const ANNOTATION_ACCEPTED_LOSSES: &str = "SELECT id, accepted_loss, accepted_closest \
+    FROM annotation WHERE project_id = ?1 AND accepted_loss IS NOT NULL ORDER BY id";
 /// Deletes an annotation with its baseline and alerts: id.
 pub const ANNOTATION_DELETE: &str = "DELETE FROM annotation WHERE id = ?1";
 /// The annotations of a project, optionally of one kind: project, kind or null.
