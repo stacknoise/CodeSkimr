@@ -1,5 +1,5 @@
 import { compareValues, type SortState } from "../../shared/table/sort";
-import { COLUMN } from "./consts";
+import { COLUMN, RULE_ALL } from "./consts";
 import type { Finding } from "./types";
 
 /** The number a finding measures, whatever its rule: lines, complexity or parameters, literals, or
@@ -35,4 +35,33 @@ export function sortFindings(
   return [...findings].sort((a, b) =>
     compareValues(valueOf(a, sort.column), valueOf(b, sort.column), sort.direction, language),
   );
+}
+
+/** What the filter above the findings asks for: a text that the function or the path contains
+ * (ignoring case) and a rule code; an empty text and `RULE_ALL` let everything pass. */
+export interface FindingFilter {
+  text: string;
+  rule: string;
+}
+
+/** Whether a filter lets a finding pass. */
+function passes(finding: Finding, filter: FindingFilter): boolean {
+  const text = filter.text.trim().toLowerCase();
+  const inRule = filter.rule === RULE_ALL || finding.code === filter.rule;
+  return (
+    inRule &&
+    (text === "" ||
+      finding.symbol.toLowerCase().includes(text) ||
+      finding.path.toLowerCase().includes(text))
+  );
+}
+
+/** The findings that pass the filter, in the order they came. */
+export function filterFindings(findings: readonly Finding[], filter: FindingFilter): Finding[] {
+  return findings.filter((finding) => passes(finding, filter));
+}
+
+/** The codes of the rules that the findings hold, in alphabetical order. */
+export function rulesOf(findings: readonly Finding[]): string[] {
+  return [...new Set(findings.map((finding) => finding.code))].sort((a, b) => a.localeCompare(b));
 }

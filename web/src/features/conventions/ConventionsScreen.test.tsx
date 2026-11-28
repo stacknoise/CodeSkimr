@@ -223,6 +223,28 @@ describe("the screen Conventions", () => {
     expect(await screen.findByText(/No result yet/)).toBeInTheDocument();
   });
 
+  it("filters the findings by text and by rule, and resets the filter", async () => {
+    serveCheck();
+    render(() => <ConventionsScreen />);
+    await check();
+    const places = () =>
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[2]?.textContent);
+    fireEvent.input(screen.getByRole("searchbox"), { target: { value: "JUDGE" } });
+    expect(places()).toEqual(["src/rules/judge.rs:203"]);
+    fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
+    expect(places()).toHaveLength(3);
+    fireEvent.change(screen.getByRole("combobox", { name: "Rule" }), {
+      target: { value: "CHK-104" },
+    });
+    expect(places()).toEqual(["src/a.rs:10"]);
+    fireEvent.input(screen.getByRole("searchbox"), { target: { value: "zzz" } });
+    expect(screen.getByText("No finding matches the filter.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
+  });
+
   it("asks for a project first", () => {
     openProject(null as unknown as number);
     render(() => <ConventionsScreen />);

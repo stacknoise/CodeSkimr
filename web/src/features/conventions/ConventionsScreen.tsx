@@ -37,7 +37,8 @@ import { markdownOf } from "./copy";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
 import { measureText, placeText } from "./measure";
-import { sortFindings } from "./order";
+import { filterFindings, sortFindings } from "./order";
+import { FindingsFilter, findingFilter } from "./FindingsFilter";
 import type { ConventionsOut, Finding } from "./types";
 import styles from "./ConventionsScreen.module.css";
 
@@ -156,22 +157,31 @@ function Row(props: { project: number; finding: Finding }) {
 
 /** The findings, as a table that can be sorted and whose columns can be widened. */
 function Findings(props: { project: number; answer: ConventionsOut }) {
+  const passing = () => filterFindings(props.answer.findings, findingFilter());
   return (
-    <div class={styles.wrap}>
-      <table
-        class={styles.table}
-        style={columns.style()}
-        aria-label={t(I18N_KEYS.CONVENTIONS_TABLE_LABEL)}
+    <>
+      <FindingsFilter findings={props.answer.findings} shown={passing().length} />
+      <Show
+        when={passing().length > 0}
+        fallback={<p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_FILTER_NONE)}</p>}
       >
-        <ColumnWidths columns={columns} />
-        <Heads />
-        <tbody>
-          <For each={sortFindings(props.answer.findings, currentLanguage(), sort())}>
-            {(finding) => <Row project={props.project} finding={finding} />}
-          </For>
-        </tbody>
-      </table>
-    </div>
+        <div class={styles.wrap}>
+          <table
+            class={styles.table}
+            style={columns.style()}
+            aria-label={t(I18N_KEYS.CONVENTIONS_TABLE_LABEL)}
+          >
+            <ColumnWidths columns={columns} />
+            <Heads />
+            <tbody>
+              <For each={sortFindings(passing(), currentLanguage(), sort())}>
+                {(finding) => <Row project={props.project} finding={finding} />}
+              </For>
+            </tbody>
+          </table>
+        </div>
+      </Show>
+    </>
   );
 }
 
