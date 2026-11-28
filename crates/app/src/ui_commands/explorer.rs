@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
-use codeskimr_application::abapgit::{AbapGitConfig, package_of};
+use codeskimr_application::abapgit::package_of;
 use codeskimr_application::access;
 use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::error::CodedError;
@@ -19,8 +19,9 @@ use codeskimr_domain::{
 use serde::{Deserialize, Serialize};
 
 use super::consts::{EXPLORER_OUTLINE, OUTLINE_DESCRIPTION, OUTLINE_TITLE, QUALIFIED_SEPARATOR};
-use super::scope::{read_config, read_package_description};
+use super::scope::read_package_description;
 use crate::consts::ABAPGIT_PACKAGE_FILES_MAX;
+use crate::starting_folders::starting_folder;
 
 /// What the explorer reads: the project repository for the layers, the index for one symbol, the
 /// outline for the tree and the project folder for the source of a declaration.
@@ -410,18 +411,6 @@ pub(super) fn build(layers: &[Layer], nodes: &[OutlineNode]) -> Vec<LayerNode> {
         }
     }
     layer_nodes(layers, groups)
-}
-
-/// The folder below which the objects of an abapGit project lie: the one `.abapgit.xml` names in a
-/// folder project, else the default (a Git project cannot read the file).
-fn starting_folder(project: &Project) -> String {
-    let config = match &project.source {
-        ProjectSource::Folder(root) => read_config(std::path::Path::new(root.as_str())),
-        ProjectSource::Git { .. } => None,
-    };
-    config
-        .unwrap_or_else(AbapGitConfig::default)
-        .starting_folder
 }
 
 /// The descriptions of the packages, by the name the explorer shows for them: read from the

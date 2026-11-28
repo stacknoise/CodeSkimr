@@ -27,7 +27,8 @@ use codeskimr_application::ports::{
     MetricsCalculator, PathsReport, PendingReference, PreviousIndex, PreviousState,
     ProjectRepository, ProjectScanner, Receiver, ReferenceImporter, ReferenceResolver, ReportWrite,
     Resolution, ScanReport, ScanReportStore, ScanWarning, SkippedFile, SnapshotData, SnapshotStore,
-    SourceProvider, StoredNames, StoredReferences, SymbolFingerprints, ToolSpec, ToolVersion,
+    SourceProvider, StartingFolders, StoredNames, StoredReferences, SymbolFingerprints, ToolSpec,
+    ToolVersion,
 };
 use codeskimr_application::stage::StageKind;
 use codeskimr_codes::{Coded, ErrorCode};
@@ -73,6 +74,10 @@ struct World {
     folder_project: bool,
     /// The naming rules of the packs, and those the previous snapshot was scanned with.
     rules: (&'static str, Option<&'static str>),
+    /// An installed pack names symbols after folders, and the starting folder the project has.
+    folder_pack: Option<&'static str>,
+    /// The starting folder each analysed file was given.
+    given_folders: Mutex<Vec<Option<String>>>,
     persisted: Mutex<Vec<SnapshotData>>,
     /// How often a scan confirmed the newest snapshot instead of writing one.
     confirmed: Mutex<Vec<SnapshotId>>,
@@ -210,6 +215,14 @@ fn counted(symbol: SymbolId) -> SymbolCounts {
     }
 }
 
+impl StartingFolders for World {
+    fn starting_folder(&self, _: &Project) -> Option<RelativePath> {
+        self.folder_pack
+            .filter(|folder| !folder.is_empty())
+            .and_then(|folder| RelativePath::new(folder).ok())
+    }
+}
+
 impl FileAnalyzer for World {
     fn pack_load_time(&self) -> Duration {
         let step = self.pack_load_step_ms;
@@ -220,9 +233,17 @@ impl FileAnalyzer for World {
         self.rules.0.to_owned()
     }
 
+    fn names_by_folder(&self) -> bool {
+        self.folder_pack.is_some()
+    }
+
     fn analyze(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, CodedError> {
         self.gate(StageKind::Analyze)?;
         assert!(!self.panic_in_analyze, "the analyzer panics");
+        self.given_folders
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(request.starting_folder.map(ToString::to_string));
         if let Some((_, code)) = self
             .broken
             .iter()
@@ -582,6 +603,7 @@ fn scanner_with(world: &Arc<World>, bus: &EventBus, memory: Option<MemoryLimit>)
         projects: world.clone(),
         store: world.clone(),
         clock: world.clone(),
+        folders: world.clone(),
         max_workers: 0,
         max_left_out_listed: 2,
     };
@@ -2787,4 +2809,78 @@ fn a_scan_within_the_memory_limit_is_not_stopped() {
     let job = Job::new(ProjectId::new(7), ScanMode::Full);
     let result = scanner_with(&world, &bus, Some(limit)).run(&Principal::local_owner(), job);
     assert!(matches!(result, JobResult::Finished(_)));
+}
+
+/// The world of `a_unchanged_b_changed` with a folder pack whose project starts in `folder`, and a
+/// previous snapshot that was scanned with these rules.
+fn folder_world(folder: &'static str, kept: &'static str) -> Result<Arc<World>, CodedError> {
+    Ok(Arc::new(World {
+        found: Some(vec![("a.rs", false), ("b.rs", true)]),
+        previous: previous_snapshot()?,
+        rules: ("abap=namespace", Some(kept)),
+        folder_pack: Some(folder),
+        ..World::default()
+    }))
+}
+
+#[test]
+fn the_starting_folder_goes_to_the_analyzer_and_into_the_naming_rules() -> Result<(), CodedError> {
+    let world = folder_world("src", "abap=namespace;starting_folder=src")?;
+    let (result, _) = run(&world, ScanMode::Incremental);
+    let JobResult::Finished(job) = result else {
+        panic!("scan did not finish");
+    };
+    assert_eq!(job.snapshot().mode, ScanMode::Incremental, "same folder");
+    assert_eq!(
+        world.last_persisted()?.naming_rules,
+        "abap=namespace;starting_folder=src"
+    );
+    let given = world
+        .given_folders
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    assert_eq!(*given, [Some("src".to_owned())]);
+    Ok(())
+}
+
+#[test]
+fn another_starting_folder_makes_the_scan_a_full_scan() -> Result<(), CodedError> {
+    for kept in ["abap=namespace;starting_folder=code", "abap=namespace"] {
+        let world = folder_world("src", kept)?;
+        let (result, _) = run(&world, ScanMode::Incremental);
+        let JobResult::Finished(job) = result else {
+            panic!("scan did not finish");
+        };
+        assert_eq!(job.snapshot().mode, ScanMode::Full, "kept: {kept}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_project_folder_as_starting_folder_is_recorded_and_given_as_none() -> Result<(), CodedError> {
+    let world = folder_world("", "abap=namespace;starting_folder=")?;
+    let (result, _) = run(&world, ScanMode::Incremental);
+    let JobResult::Finished(job) = result else {
+        panic!("scan did not finish");
+    };
+    assert_eq!(job.snapshot().mode, ScanMode::Incremental);
+    let given = world
+        .given_folders
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    assert_eq!(*given, [None]);
+    Ok(())
+}
+
+#[test]
+fn without_a_folder_pack_the_naming_rules_stay_as_they_are() -> Result<(), CodedError> {
+    let world = world_with_rules("csharp=namespace", Some("csharp=namespace"))?;
+    let (_, _) = run(&world, ScanMode::Incremental);
+    assert_eq!(world.last_persisted()?.naming_rules, "csharp=namespace");
+    let given = world
+        .given_folders
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    assert_eq!(*given, [None]);
+    Ok(())
 }

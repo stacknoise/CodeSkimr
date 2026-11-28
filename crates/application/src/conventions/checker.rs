@@ -113,6 +113,8 @@ impl ConventionChecker {
             snapshot: SnapshotId::new(CHECK_SNAPSHOT_ID),
             file,
             ids,
+            // The check reports files and callables by path, so the package in a name does not matter.
+            starting_folder: None,
         })?;
         Ok(Analysed {
             path: file.path.clone(),

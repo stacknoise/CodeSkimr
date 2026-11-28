@@ -126,6 +126,15 @@ pub const LINE_SEPARATOR: &str = "\n";
 pub const WORD_SEPARATOR: &str = " ";
 /// Separator of folders in a path inside the project.
 pub const PATH_SEPARATOR: char = '/';
+/// Between the parts of a package name made from folders (ADR 0119).
+pub const PACKAGE_JOIN: &str = ".";
+/// Between the package and the first name below it (ADR 0119).
+pub const PACKAGE_SCOPE: &str = "::";
+/// Characters that a part of a package name must not hold, because qualified names use them
+/// (ADR 0119); a space, a control character and an invisible one are replaced too.
+pub const PACKAGE_FORBIDDEN: [char; 5] = ['.', ':', '=', '>', ' '];
+/// What replaces such a character in a part of a package name.
+pub const PACKAGE_REPLACEMENT: char = '_';
 /// Byte order mark of UTF-8 files.
 pub const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
 /// Byte order mark of little-endian UTF-16 files.

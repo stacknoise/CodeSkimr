@@ -37,7 +37,8 @@ mod version;
 
 pub use analysis::{
     AnalyzeRequest, FileAnalyzer, FileFacts, MetricsCalculator, PendingReference, Receiver,
-    ReferenceResolver, Resolution, SnippetFingerprinter, SymbolFingerprints, SymbolHash,
+    ReferenceResolver, Resolution, SnippetFingerprinter, StartingFolders, SymbolFingerprints,
+    SymbolHash,
 };
 pub use annotations::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,

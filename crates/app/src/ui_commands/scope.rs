@@ -1,13 +1,11 @@
 //! The commands behind the scope of a project: which languages and folders its scans cover
 //! (ADR 0102). The code stays one project; nothing is loaded twice.
 
-use std::io::Read;
 use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::abapgit::{
-    AbapGitConfig, AbapGitSummary, CONFIG_FILE, PACKAGE_FILE, package_description, parse_config,
-    summarize,
+    AbapGitSummary, PACKAGE_FILE, package_description, summarize,
 };
 use codeskimr_application::access;
 use codeskimr_application::cancel::CancelToken;
@@ -27,9 +25,9 @@ use super::consts::{
     SCOPE_INSPECT_TITLE, SCOPE_SET, SCOPE_SET_DESCRIPTION, SCOPE_SET_TITLE,
 };
 use super::folder_languages;
-use crate::consts::ABAPGIT_CONFIG_MAX_BYTES;
 use crate::locations::Locations;
 use crate::source_arg::classify;
+use crate::starting_folders::{read_config, read_text};
 use crate::wiring::{ScopeTools, scope_tools};
 
 /// The input of `scope.get`.
@@ -151,23 +149,6 @@ fn abapgit_out(summary: AbapGitSummary) -> AbapGitOut {
         packages: summary.packages,
         source_files: summary.source_files,
     }
-}
-
-/// The text of a regular file below `root`, read through `fsguard` and not further than
-/// `ABAPGIT_CONFIG_MAX_BYTES`; `None` if there is no such file or it is no text.
-fn read_text(path: &Path) -> Option<String> {
-    let file = codeskimr_fsguard::open_regular(path).ok()?;
-    let mut text = String::new();
-    file.take(ABAPGIT_CONFIG_MAX_BYTES)
-        .read_to_string(&mut text)
-        .ok()?;
-    Some(text)
-}
-
-/// The configuration in `.abapgit.xml` of a project folder, if the file is there and is a regular
-/// file; it is read through `fsguard` and not further than `ABAPGIT_CONFIG_MAX_BYTES`.
-pub(super) fn read_config(root: &Path) -> Option<AbapGitConfig> {
-    read_text(&root.join(CONFIG_FILE)).map(|text| parse_config(&text))
 }
 
 /// The description of the package whose folder is `folder` (relative to `root`), from its
