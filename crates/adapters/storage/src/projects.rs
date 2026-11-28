@@ -387,9 +387,13 @@ fn load_with(conn: &Connection, id: ProjectId, query: &str) -> StorageResult<Pro
 }
 
 /// A file from a row of `files`: snapshot, id, path, language, hash, loc.
-fn file_from(row: &Row<'_>) -> rusqlite::Result<(i64, i64, String, String, String, i64)> {
+/// One row of `files` as the previous state reads it.
+type FileRow = (i64, i64, String, String, String, i64, bool);
+
+fn file_from(row: &Row<'_>) -> rusqlite::Result<FileRow> {
     let cols = Cols::new(row);
     Ok((
+        cols.take()?,
         cols.take()?,
         cols.take()?,
         cols.take()?,
@@ -461,7 +465,7 @@ fn load_latest_files(conn: &Connection, project: ProjectId) -> StorageResult<Vec
     let rows = statement.query_map(params![raw], file_from)?;
     let mut files = Vec::new();
     for row in rows {
-        let (snapshot, id, path, language, hash, loc) = row?;
+        let (snapshot, id, path, language, hash, loc, syntax_errors) = row?;
         files.push(SourceFile {
             id: FileId::new(id_from(id)?),
             snapshot: SnapshotId::new(id_from(snapshot)?),
@@ -469,6 +473,7 @@ fn load_latest_files(conn: &Connection, project: ProjectId) -> StorageResult<Vec
             language: LanguageId::new(language)?,
             content_hash: ContentHash::new(hash)?,
             loc: Loc(small_from(loc)?),
+            syntax_errors,
         });
     }
     Ok(files)

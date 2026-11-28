@@ -1171,6 +1171,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | SRC-601 | `git_fetch_failed` | Fetching from the Git remote failed (network or remote error). |
 | SRC-602 | `watcher_failed` | The file-system watcher could not be started or stopped unexpectedly. |
 | PRS-101 | `file_encoding_unsupported` | A source file is not valid UTF-8/UTF-16 and was skipped. |
+| PRS-103 | `file_syntax_errors` | The parser read a source file with syntax errors; symbols and usages after the error may be missing. (warning) |
 | PRS-201 | `language_pack_missing` | No language pack is installed for this file type. |
 | PRS-301 | `language_pack_invalid` | A language pack's TOML or query files are invalid. |
 | PRS-501 | `parse_timeout` | Parsing a single file exceeded the configured time limit. |

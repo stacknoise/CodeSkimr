@@ -407,6 +407,7 @@ export const I18N_KEYS = {
   CLI_SCAN_WARNING_AMBIGUOUS_REFERENCE: "cli-scan-warning-ambiguous-reference",
   CLI_SCAN_WARNING_OTHER: "cli-scan-warning-other",
   CLI_SCAN_WARNING_FILES_LEFT_OUT: "cli-scan-warning-files-left-out",
+  CLI_SCAN_WARNING_SYNTAX_ERRORS: "cli-scan-warning-syntax-errors",
   CLI_SCAN_LEFT_OUT_FILE: "cli-scan-left-out-file",
   CLI_SCAN_LEFT_OUT_FILE_KEPT: "cli-scan-left-out-file-kept",
   CLI_SCAN_LEFT_OUT_MORE: "cli-scan-left-out-more",
