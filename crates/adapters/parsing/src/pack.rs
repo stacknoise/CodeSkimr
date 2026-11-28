@@ -91,15 +91,17 @@ impl LanguagePack {
         let metrics = text(METRICS_QUERY_FILE)?;
         // Compiling a query of a full-tier pack takes long, so the three compile side by side.
         let (symbols, references, metrics) = thread::scope(|scope| {
-            let symbols = compiling(scope, &folder, || compile(&language, &symbols, &folder));
-            let references = compiling(scope, &folder, || {
+            let symbols = compiling(scope, || compile(&language, &symbols, &folder));
+            let references = compiling(scope, || {
                 references
-                    .map(|source| compile(&language, &source, &folder))
+                    .as_deref()
+                    .map(|source| compile(&language, source, &folder))
                     .transpose()
             });
-            let metrics = compiling(scope, &folder, || {
+            let metrics = compiling(scope, || {
                 metrics
-                    .map(|source| load_metrics(&language, &source, &folder))
+                    .as_deref()
+                    .map(|source| load_metrics(&language, source, &folder))
                     .transpose()
             });
             (
@@ -254,29 +256,34 @@ fn folder_name(dir: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// A thread that compiles one query, or why it could not be started.
+/// A thread that compiles one query, or (`Err`) the result of compiling it on the current thread
+/// because no thread could be started.
 type Compiling<'scope, T> =
-    Result<thread::ScopedJoinHandle<'scope, Result<T, ParsingError>>, ParsingError>;
+    Result<thread::ScopedJoinHandle<'scope, Result<T, ParsingError>>, Result<T, ParsingError>>;
 
 /// Starts `work` on a thread of its own with the stack of a main thread: the query compiler of
-/// tree-sitter recurses, and the default stack of a spawned thread is a quarter of that. A thread
-/// that the system refuses to start is an error of the pack, not a panic.
+/// tree-sitter recurses, and the default stack of a spawned thread is a quarter of that. If the
+/// system refuses to start the thread, the query is compiled on the current thread instead (on
+/// its own stack, which is slower to start but works). `work` only borrows, so it can be copied.
 fn compiling<'scope, T: Send + 'scope>(
     scope: &'scope thread::Scope<'scope, '_>,
-    folder: &str,
-    work: impl FnOnce() -> Result<T, ParsingError> + Send + 'scope,
+    work: impl FnOnce() -> Result<T, ParsingError> + Send + Copy + 'scope,
 ) -> Compiling<'scope, T> {
     thread::Builder::new()
         .name(COMPILE_THREAD_NAME.to_owned())
         .stack_size(COMPILE_STACK_BYTES)
         .spawn_scoped(scope, work)
-        .map_err(|error| ParsingError::invalid(folder, error.to_string()))
+        .map_err(|_| work())
 }
 
 /// The result of a thread that compiled a query. A panic there is reported as an invalid pack with
 /// the message of the panic, so that it reaches the log with the error of the scan.
 fn joined<T>(started: Compiling<'_, T>, folder: &str) -> Result<T, ParsingError> {
-    started?.join().unwrap_or_else(|payload| {
+    let handle = match started {
+        Ok(handle) => handle,
+        Err(done) => return done,
+    };
+    handle.join().unwrap_or_else(|payload| {
         let message = payload
             .downcast_ref::<&str>()
             .map(ToString::to_string)
@@ -382,3 +389,7 @@ pub(crate) fn pack_id(id: &str, folder: &str) -> Result<LanguageId, ParsingError
     }
     LanguageId::new(id).map_err(|e| ParsingError::invalid(folder, e.to_string()))
 }
+
+#[cfg(test)]
+#[path = "pack_tests.rs"]
+mod tests;
