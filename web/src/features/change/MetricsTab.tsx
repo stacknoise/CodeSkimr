@@ -34,6 +34,7 @@ import {
 } from "./metrics";
 import type { ChangeAnswer, MetricsAnswer } from "./types";
 import parts from "./Parts.module.css";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./MetricsTab.module.css";
 
 /** The figure of the objects that cannot be compared: the new and the removed ones. */
@@ -124,7 +125,7 @@ function Controls(props: { project: number }) {
         title={changeMetricsReading() ? t(I18N_KEYS.CHANGE_METRICS_READING) : undefined}
         onChange={(event) => chooseMetricsLevel(props.project, event.currentTarget.value)}
       >
-        <For each={METRICS_LEVELS}>
+        <For each={sortedOptions(METRICS_LEVELS, (level) => t(level.label))}>
           {(level) => (
             <option value={level.id} selected={changeMetricsLevel() === level.id}>
               {t(level.label)}
