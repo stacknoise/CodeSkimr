@@ -10,7 +10,7 @@ Tree-sitter reads a file with a syntax error anyway and marks the broken place w
 
 1. **Detect.** The analyzer marks a file when the root node of its syntax tree has an error (`has_error`). The file stays in the result with everything the parser found; nothing is left out.
 2. **Warn.** A scan reports one warning `PRS-103` (`file_syntax_errors`, class 1, severity `warning`) with the number of such files in the snapshot, changed and kept ones, like `RES-301`. It is stored in `snapshot_warnings`, shown in the summary of `codeskimr scan` and in `--json` under `warnings`, and carried by `projects.list` and the MCP project answer like every other warning. Texts exist in German and English.
-3. **Keep for unchanged files.** The flag is a column of `files` (`syntax_errors`, schema version 29, `0` for older rows). An incremental scan copies it with the row of a file it does not analyse again, so the count stays right without reading the file. A scan that finds nothing changed confirms the stored warnings.
+3. **Keep for unchanged files.** The flag is a column of `files` (`syntax_errors`, schema version 30, `0` for older rows). An incremental scan copies it with the row of a file it does not analyse again, so the count stays right without reading the file. A scan that finds nothing changed confirms the stored warnings.
 4. **No file list yet.** This decision covers the count. Listing the files in the scan summary and on the tab "Scan" follows in a separate change; the list comes from the flag, so no further schema change is needed.
 
 ## Consequences
