@@ -5,7 +5,8 @@ normalization.
 Windows and macOS treat `Preview.tsx` and `preview.ts`-style names, and also the folders
 `Foo/` and `foo/`, as the same entry, so a repository containing such a pair cannot be
 checked out there. macOS also treats names that differ only in Unicode normalization (a
-precomposed umlaut against a base letter plus a combining mark) as one file. Every prefix of every tracked path is compared, not only whole paths.
+precomposed umlaut against a base letter plus a combining mark) as one file. Every prefix of
+every tracked path is compared, not only whole paths.
 
 Exit code 0 = fine, 1 = clashes found.
 """
