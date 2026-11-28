@@ -1,4 +1,4 @@
-import { Show, createSignal } from "solid-js";
+import { For, Show, createSignal } from "solid-js";
 import { Portal } from "solid-js/web";
 import { ApiError, errorCodeOf } from "../../shared/api/client";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
@@ -26,6 +26,7 @@ import {
 } from "./consts";
 import { displayValue, saveSettingValue, type EffectiveSetting } from "./effective";
 import { KIND_TEXTS, kindOf, parseEntry } from "./settingEdit";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./SettingDialog.module.css";
 
 /** What the dialog says after a failed save: a registered code if the server named one. */
@@ -62,6 +63,12 @@ function Applies(props: { start: boolean }) {
   );
 }
 
+/** The two values of a switch. */
+const SWITCH_CHOICES = [
+  { value: SWITCH_ON, label: I18N_KEYS.SETTINGS_EFFECTIVE_ON },
+  { value: SWITCH_OFF, label: I18N_KEYS.SETTINGS_EFFECTIVE_OFF },
+] as const;
+
 /** The field of the new value: a choice for a switch, a text field for a number. */
 function Field(props: {
   switchKind: boolean;
@@ -78,8 +85,9 @@ function Field(props: {
       value={props.text}
       onChange={(event) => props.onText(event.currentTarget.value)}
     >
-      <option value={SWITCH_ON}>{t(I18N_KEYS.SETTINGS_EFFECTIVE_ON)}</option>
-      <option value={SWITCH_OFF}>{t(I18N_KEYS.SETTINGS_EFFECTIVE_OFF)}</option>
+      <For each={sortedOptions(SWITCH_CHOICES, (choice) => t(choice.label))}>
+        {(choice) => <option value={choice.value}>{t(choice.label)}</option>}
+      </For>
     </select>
   ) : (
     <input

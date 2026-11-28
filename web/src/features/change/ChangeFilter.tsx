@@ -5,6 +5,7 @@ import { cx } from "../../shared/ui/cx";
 import { KIND_LETTER, KIND_LETTER_OTHER } from "../explorer/consts";
 import { CAUSE_CHOICES, FILTER_ALL, FILTER_FIELD_ID, KIND_JOIN } from "./consts";
 import { changeFilter, isFiltering, patchFilter, resetFilter } from "./filter";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./ChangeFilter.module.css";
 
 /** The numbers under the filter: the rows that pass, the rows the screen holds and, if the answer
@@ -44,6 +45,11 @@ function Toggle(props: {
   );
 }
 
+/** The text of a kind in the list: its letter and its name. */
+function kindText(kind: string): string {
+  return `${KIND_LETTER[kind] ?? KIND_LETTER_OTHER}${KIND_JOIN}${kind}`;
+}
+
 /** The two choices from a list: the kind of change and the kind of symbol. */
 function Choices(props: { kinds: readonly string[] }) {
   return (
@@ -55,7 +61,7 @@ function Choices(props: { kinds: readonly string[] }) {
         onChange={(event) => patchFilter({ cause: event.currentTarget.value })}
       >
         <option value={FILTER_ALL}>{t(I18N_KEYS.CHANGE_VIEW_FILTER_CAUSE_ALL)}</option>
-        <For each={CAUSE_CHOICES}>
+        <For each={sortedOptions(CAUSE_CHOICES, (choice) => t(choice.label))}>
           {(choice) => (
             <option value={choice.id} selected={changeFilter().cause === choice.id}>
               {t(choice.label)}
@@ -70,10 +76,10 @@ function Choices(props: { kinds: readonly string[] }) {
         onChange={(event) => patchFilter({ kind: event.currentTarget.value })}
       >
         <option value={FILTER_ALL}>{t(I18N_KEYS.CHANGE_VIEW_FILTER_KIND_ALL)}</option>
-        <For each={props.kinds}>
+        <For each={sortedOptions(props.kinds, kindText)}>
           {(kind) => (
             <option value={kind} selected={changeFilter().kind === kind}>
-              {`${KIND_LETTER[kind] ?? KIND_LETTER_OTHER}${KIND_JOIN}${kind}`}
+              {kindText(kind)}
             </option>
           )}
         </For>

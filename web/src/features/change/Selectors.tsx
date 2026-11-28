@@ -21,6 +21,7 @@ function ScanField(props: {
       <label class={parts.figureLabel} for={props.id}>
         {props.label}
       </label>
+      {/* dropdown-order: the scans stay in time order, newest first */}
       <select
         id={props.id}
         class={styles.select}
