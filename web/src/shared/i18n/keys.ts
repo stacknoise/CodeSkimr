@@ -305,6 +305,7 @@ export const I18N_KEYS = {
   CHANGE_JUMP_OPEN: "change-jump-open",
   CHANGE_JUMP_GONE: "change-jump-gone",
   CHANGE_JUMP_MISSING: "change-jump-missing",
+  CHANGE_JUMP_FAILED: "change-jump-failed",
   CLI_ERROR_LINE: "cli-error-line",
   CLI_SCAN_STARTED: "cli-scan-started",
   CLI_SCAN_FINISHED: "cli-scan-finished",

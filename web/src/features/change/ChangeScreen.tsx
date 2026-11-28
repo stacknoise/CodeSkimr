@@ -21,7 +21,7 @@ import {
   resetChange,
   showChangeTab,
 } from "./change";
-import { jumpMissing, clearJump } from "./jump";
+import { clearJump, jumpFailure, jumpMissing } from "./jump";
 import { CompareTab } from "./CompareTab";
 import { CopyMarkdown } from "./CopyMarkdown";
 import {
@@ -234,16 +234,33 @@ function filterReads(): void {
   onCleanup(() => clearTimeout(timer));
 }
 
-/** The line that says a symbol could not be shown in the explorer because the newest scan lacks it. */
+/** The line that says a symbol could not be shown in the explorer: the newest scan lacks it, or
+ * the call failed (then with its code and the button that copies the details). */
 function JumpMissing() {
   return (
-    <Show when={jumpMissing()}>
-      {(name) => (
-        <p class={styles.status} role="status">
-          {t(I18N_KEYS.CHANGE_JUMP_MISSING, { name: name() })}
-        </p>
-      )}
-    </Show>
+    <>
+      <Show when={jumpMissing()}>
+        {(name) => (
+          <p class={styles.status} role="status">
+            {t(I18N_KEYS.CHANGE_JUMP_MISSING, { name: name() })}
+          </p>
+        )}
+      </Show>
+      <Show when={jumpFailure()}>
+        {(failure) => (
+          <NoticeBox
+            class={styles.alert}
+            alert
+            text={
+              failure().code === null
+                ? t(I18N_KEYS.CHANGE_JUMP_FAILED)
+                : errorText(failure().code as ErrorCode)
+            }
+            code={failure().code}
+          />
+        )}
+      </Show>
+    </>
   );
 }
 

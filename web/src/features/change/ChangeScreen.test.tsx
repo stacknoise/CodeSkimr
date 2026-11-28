@@ -832,6 +832,15 @@ describe("ChangeScreen, jump to the explorer", () => {
     expect(await screen.findByText(/"Price.Round" is not in the last scan/)).toBeInTheDocument();
   });
 
+  it("reports a failed lookup as a failure, not as a missing symbol", async () => {
+    serveChange({ "explorer.locate": () => new Response("{}", { status: 500 }) });
+    render(() => <ChangeScreen />);
+    const grid = await screen.findByRole("grid", { name: "Symbols the change touches" });
+    fireEvent.click(within(grid).getByTitle("Show Price.Round in the explorer"));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByText(/is not in the last scan/)).not.toBeInTheDocument();
+  });
+
   it("lets the width of the table be changed with the separator", async () => {
     serveChange();
     render(() => <ChangeScreen />);

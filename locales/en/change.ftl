@@ -174,3 +174,4 @@ change-metrics-note = Compared are types, members and modules that exist in both
 change-jump-open = Show { $name } in the explorer
 change-jump-gone = Not in the last scan, so the explorer cannot show it: { $name }
 change-jump-missing = "{ $name }" is not in the last scan (any more), so the explorer cannot show it. Scan again.
+change-jump-failed = The symbol could not be opened in the explorer.
