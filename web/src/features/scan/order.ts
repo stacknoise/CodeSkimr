@@ -21,8 +21,8 @@ export const historyOrder = historySort;
 /** Sorts the list of the last scans. */
 export const sortHistoryBy = setHistorySort;
 
-/** What a column of the list holds for a scan, as a value to sort by (the mode by the words shown); a scan stored without the
- * figure has none and stays last. */
+/** What a column of the list holds for a scan, as a value to sort by (the mode by the words
+ * shown); a scan stored without the figure has none and stays last. */
 export function historyValue(scan: ScanEntry, column: string): string | number | null {
   const values: Record<string, string | number | null> = {
     [HISTORY_COLUMN_ID.time]: scan.created,
