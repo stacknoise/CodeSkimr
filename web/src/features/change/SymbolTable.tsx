@@ -22,7 +22,7 @@ import { ChangeName, OwnerCell } from "./ChangeName";
 import { changeRowKey, selectChangeRow } from "./change";
 import { impactOrder, sortImpactBy } from "./order";
 import { nextRow, pillsOf } from "./rows";
-import { SortHeads } from "./SortHeads";
+import { SortHeads } from "../../shared/table/SortHeads";
 import type { ImpactRow } from "./types";
 import parts from "./Parts.module.css";
 import styles from "./SymbolTable.module.css";

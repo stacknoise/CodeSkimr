@@ -1,12 +1,12 @@
 import { For } from "solid-js";
-import { t, type MessageKey } from "../../shared/i18n/i18n";
-import type { TableColumns } from "../../shared/table/columns";
-import { RestHead } from "../../shared/table/ResizableHead";
-import type { SortState } from "../../shared/table/sort";
-import { SortHead } from "../../shared/table/SortHead";
+import { t, type MessageKey } from "../i18n/i18n";
+import type { TableColumns } from "./columns";
+import { RestHead } from "./ResizableHead";
+import type { SortState } from "./sort";
+import { SortHead } from "./SortHead";
 
-/** The head row of a list of the screen: every head sorts the list when it is pressed and has the
- * handle for its width (`shared/table`). */
+/** The head row of a list of a screen: every head sorts the list when it is pressed and has the
+ * handle for its width . */
 export function SortHeads(props: {
   columns: TableColumns;
   heads: readonly { id: string; label: MessageKey; number?: boolean }[];

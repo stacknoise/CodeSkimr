@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
-import { compareValues, type SortState } from "../../shared/table/sort";
+import type { SortState } from "../../shared/table/sort";
 import {
   COMPARE_COLUMN,
   METRIC_TEXT,
@@ -25,22 +25,6 @@ export const sortImpactBy = setImpactSort;
 export const compareOrder = compareSort;
 /** Sorts the list of the comparison. */
 export const sortCompareBy = setCompareSort;
-
-/** Sorts rows by the value of the column of the sort; rows that are equal, and all rows without a
- * sort, keep the order they have. */
-export function sortedBy<Row>(
-  rows: readonly Row[],
-  sort: SortState | null,
-  valueOf: (row: Row, column: string) => string | number | null,
-  language: string,
-): Row[] {
-  if (sort === null) {
-    return [...rows];
-  }
-  return [...rows].sort((a, b) =>
-    compareValues(valueOf(a, sort.column), valueOf(b, sort.column), sort.direction, language),
-  );
-}
 
 /** The text of the first pill of a row: what its column "Change" shows. */
 function pillText(pills: ReturnType<typeof pillsOf>): string | null {
