@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
-use codeskimr_application::abapgit::package_of;
+use codeskimr_application::abapgit::package_folder;
 use codeskimr_application::access;
 use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::error::CodedError;
@@ -14,7 +14,8 @@ use codeskimr_application::ports::{
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    Layer, Permission, Project, ProjectId, ProjectSource, Snapshot, SymbolId, SymbolKind,
+    LanguageId, Layer, Permission, Project, ProjectId, ProjectSource, Snapshot, SymbolId,
+    SymbolKind,
 };
 use serde::{Deserialize, Serialize};
 
@@ -209,19 +210,25 @@ fn type_node(node: &OutlineNode) -> TypeNode {
     }
 }
 
-/// The namespace a top-level type sits in: its parent container, or the name before its own.
+/// The namespace a top-level type sits in: its parent container, or the name before its own. A
+/// type of a language whose namespaces are packages (`folders`, ADR 0119) in a file that no
+/// package holds sits in the root package, which has no name.
 pub(super) fn namespace_of(
     node: &OutlineNode,
     names: &HashMap<SymbolId, &OutlineNode>,
+    folders: &[LanguageId],
 ) -> Option<String> {
-    if in_package(node) {
-        return node.folder.clone();
-    }
     match node.parent {
         Some(parent) => names
             .get(&parent)
             .filter(|container| !container.kind.is_type())
-            .map(|container| container.qualified_name.to_string()),
+            .map(|container| {
+                if container.named_by_file && in_package(node, folders) {
+                    String::new()
+                } else {
+                    container.qualified_name.to_string()
+                }
+            }),
         None => Some(
             node.qualified_name
                 .enclosing()
@@ -231,10 +238,11 @@ pub(super) fn namespace_of(
     }
 }
 
-/// Whether the namespace of a symbol is the folder of its file: the package of an abapGit
-/// repository. Its file module is no row of the tree then.
-fn in_package(node: &OutlineNode) -> bool {
-    node.folder.is_some()
+/// Whether the namespace of a symbol is a package that its qualified name starts with: the
+/// language is one of `folders`, the languages whose packs have `namespace = "folder"` (an
+/// abapGit repository, ADR 0113 and 0119). The module of such a file is no row of the tree.
+fn in_package(node: &OutlineNode, folders: &[LanguageId]) -> bool {
+    folders.contains(&node.language)
 }
 
 fn layer_index(layers: &[Layer], node: &OutlineNode) -> usize {
@@ -366,29 +374,45 @@ fn own_members(nodes: &[OutlineNode]) -> HashMap<SymbolId, u32> {
 /// Whether a symbol holds functions or constants that need a row to hang on, apart from the
 /// file module that is its own namespace: a namespace symbol, or the module of a file without a
 /// namespace (ADR 0036) with members of its own.
-fn holds_members(node: &OutlineNode, own: &HashMap<SymbolId, u32>) -> bool {
+fn holds_members(node: &OutlineNode, own: &HashMap<SymbolId, u32>, folders: &[LanguageId]) -> bool {
     let holder = node.kind == SymbolKind::Namespace
-        || (node.kind == SymbolKind::Module && (in_package(node) || !is_namespace_module(node)));
+        || (node.kind == SymbolKind::Module
+            && (in_package(node, folders) || !is_namespace_module(node)));
     holder && own.get(&node.id).is_some_and(|count| *count > 0)
 }
 
-/// Sorts the top-level types into layers and namespaces.
-pub(super) fn build(layers: &[Layer], nodes: &[OutlineNode]) -> Vec<LayerNode> {
+/// The name of the namespace whose members a module holds: the package of a module of a folder
+/// language (the root package has no name), else the qualified name of the module.
+fn holder_name(node: &OutlineNode, folders: &[LanguageId]) -> String {
+    if in_package(node, folders) && node.named_by_file {
+        String::new()
+    } else {
+        node.qualified_name.to_string()
+    }
+}
+
+/// Sorts the top-level types into layers and namespaces. `folders` are the languages whose
+/// namespaces are packages (ADR 0119).
+pub(super) fn build(
+    layers: &[Layer],
+    nodes: &[OutlineNode],
+    folders: &[LanguageId],
+) -> Vec<LayerNode> {
     let by_id: HashMap<SymbolId, &OutlineNode> = nodes.iter().map(|n| (n.id, n)).collect();
     let mut groups: Vec<Grouped> = vec![Grouped::new(); layers.len() + 1];
     for node in nodes.iter().filter(|node| node.kind.is_type()) {
-        if let Some(namespace) = namespace_of(node, &by_id)
+        if let Some(namespace) = namespace_of(node, &by_id, folders)
             && let Some(group) = groups.get_mut(layer_index(layers, node))
         {
             let space = group.entry(namespace).or_default();
-            space.file |= !in_package(node) && in_file_module(node, &by_id);
+            space.file |= !in_package(node, folders) && in_file_module(node, &by_id);
             space.types.push(type_node(node));
         }
     }
     let own = own_members(nodes);
     for node in nodes
         .iter()
-        .filter(|node| is_namespace_module(node) && !in_package(node))
+        .filter(|node| is_namespace_module(node) && !in_package(node, folders))
     {
         if let Some(group) = groups.get_mut(layer_index(layers, node)) {
             let name = node.qualified_name.to_string();
@@ -397,43 +421,58 @@ pub(super) fn build(layers: &[Layer], nodes: &[OutlineNode]) -> Vec<LayerNode> {
             group.entry(name).or_default().module.get_or_insert(shown);
         }
     }
-    for node in nodes.iter().filter(|node| holds_members(node, &own)) {
+    for node in nodes
+        .iter()
+        .filter(|node| holds_members(node, &own, folders))
+    {
         if let Some(group) = groups.get_mut(layer_index(layers, node)) {
             let mut shown = type_node(node);
             shown.members = own.get(&node.id).copied().unwrap_or_default();
-            let name = node
-                .folder
-                .clone()
-                .unwrap_or_else(|| node.qualified_name.to_string());
-            let space = group.entry(name).or_default();
-            space.file |= node.kind == SymbolKind::Module && !in_package(node);
+            let space = group.entry(holder_name(node, folders)).or_default();
+            space.file |= node.kind == SymbolKind::Module && !in_package(node, folders);
             space.holders.push(shown);
         }
     }
     layer_nodes(layers, groups)
 }
 
+/// The names of the packages that hold code of a folder language.
+fn package_names(nodes: &[OutlineNode], folders: &[LanguageId]) -> BTreeSet<String> {
+    let by_id: HashMap<SymbolId, &OutlineNode> = nodes.iter().map(|n| (n.id, n)).collect();
+    nodes
+        .iter()
+        .filter(|node| in_package(node, folders))
+        .filter_map(|node| {
+            if node.kind.is_type() {
+                namespace_of(node, &by_id, folders)
+            } else {
+                Some(holder_name(node, folders))
+            }
+        })
+        .filter(|name| !name.is_empty())
+        .collect()
+}
+
 /// The descriptions of the packages, by the name the explorer shows for them: read from the
-/// `package.devc.xml` in the folder of each package, for a folder project only (a Git project does
-/// not hold the file). At most `ABAPGIT_PACKAGE_FILES_MAX` files are read.
+/// `package.devc.xml` in the folder of each package (the starting folder and the parts of the
+/// name), for a folder project only (a Git project does not hold the file). A package whose
+/// folder is not spelled like its name (ADR 0119 replaces some characters) has none. At most
+/// `ABAPGIT_PACKAGE_FILES_MAX` files are read.
 fn package_descriptions(
     project: &Project,
-    nodes: &[OutlineNode],
+    packages: &BTreeSet<String>,
     starting_folder: &str,
 ) -> HashMap<String, String> {
     let ProjectSource::Folder(root) = &project.source else {
         return HashMap::new();
     };
-    let folders: BTreeSet<&str> = nodes
+    packages
         .iter()
-        .filter_map(|node| node.folder.as_deref())
-        .collect();
-    folders
-        .into_iter()
         .take(ABAPGIT_PACKAGE_FILES_MAX)
-        .filter_map(|folder| {
-            let text = read_package_description(std::path::Path::new(root.as_str()), folder)?;
-            Some((package_of(folder, starting_folder), text))
+        .filter_map(|package| {
+            let folder = package_folder(starting_folder, package);
+            let text = read_package_description(std::path::Path::new(root.as_str()), &folder)?;
+            Some((package.clone(), text))
         })
         .collect()
 }
@@ -447,16 +486,6 @@ fn describe(layers: &mut [LayerNode], descriptions: &HashMap<String, String>) {
         .filter(|space| !space.name.is_empty())
     {
         space.description = descriptions.get(&space.name).cloned();
-    }
-}
-
-/// Turns the folders of the packages into names relative to the starting folder.
-fn relative_packages(nodes: &mut [OutlineNode], starting_folder: &str) {
-    for node in nodes {
-        node.folder = node
-            .folder
-            .take()
-            .map(|folder| package_of(&folder, starting_folder));
     }
 }
 
@@ -489,16 +518,15 @@ impl Command for ExplorerOutline {
                 thresholds: Thresholds::from(&ports.thresholds),
             });
         };
-        let mut nodes = ports
-            .outline
-            .outline(snapshot.id, &ports.folder_languages)?;
-        let mut descriptions = HashMap::new();
-        if nodes.iter().any(in_package) {
-            let start = starting_folder(&project);
-            descriptions = package_descriptions(&project, &nodes, &start);
-            relative_packages(&mut nodes, &start);
-        }
-        let mut layers = build(&project.layers, &nodes);
+        let nodes = ports.outline.outline(snapshot.id)?;
+        let folders = &ports.folder_languages;
+        let packages = package_names(&nodes, folders);
+        let descriptions = if packages.is_empty() {
+            HashMap::new()
+        } else {
+            package_descriptions(&project, &packages, &starting_folder(&project))
+        };
+        let mut layers = build(&project.layers, &nodes, folders);
         describe(&mut layers, &descriptions);
         Ok(Outline {
             snapshot: Some(snapshot.id.get()),

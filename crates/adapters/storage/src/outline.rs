@@ -6,7 +6,7 @@ use codeskimr_domain::{LanguageId, MetricKind, QualifiedName, SnapshotId, Symbol
 use rusqlite::{Connection, Row, params};
 
 use crate::codec::{Cols, column_int, id_from, json_labels, label_from, small_from};
-use crate::consts::{CONTAINER_KINDS, FOLDER_SEPARATOR, TYPE_KINDS};
+use crate::consts::{CONTAINER_KINDS, TYPE_KINDS};
 use crate::error::StorageResult;
 use crate::sql;
 use crate::store::ProjectDb;
@@ -21,13 +21,6 @@ struct NodeRow {
     members: i64,
     language: String,
     path: String,
-}
-
-/// The folder of a file path: everything before the last `/`, empty for a file in the root.
-pub(crate) fn folder_of(path: &str) -> String {
-    path.rsplit_once(FOLDER_SEPARATOR)
-        .map(|(folder, _)| folder.to_owned())
-        .unwrap_or_default()
 }
 
 impl NodeRow {
@@ -46,11 +39,8 @@ impl NodeRow {
         })
     }
 
-    fn node(self, folder_languages: &[LanguageId]) -> StorageResult<OutlineNode> {
-        let folder = folder_languages
-            .iter()
-            .any(|language| language.as_str() == self.language)
-            .then(|| folder_of(&self.path));
+    fn node(self) -> StorageResult<OutlineNode> {
+        let named_by_file = self.qualified == self.path;
         Ok(OutlineNode {
             id: SymbolId::new(id_from(self.id)?),
             name: SymbolName::new(self.name)?,
@@ -62,16 +52,12 @@ impl NodeRow {
                 .transpose()?,
             members: small_from(self.members)?,
             language: LanguageId::new(self.language)?,
-            folder,
+            named_by_file,
         })
     }
 }
 
-fn outline(
-    conn: &Connection,
-    snapshot: SnapshotId,
-    folder_languages: &[LanguageId],
-) -> StorageResult<Vec<OutlineNode>> {
+fn outline(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Vec<OutlineNode>> {
     let raw = column_int(snapshot.get())?;
     let kinds = json_labels(
         CONTAINER_KINDS
@@ -82,7 +68,7 @@ fn outline(
     let mut statement = conn.prepare_cached(sql::OUTLINE_OF_KINDS)?;
     let mut nodes = Vec::new();
     for row in statement.query_map(params![raw, kinds], NodeRow::from_row)? {
-        nodes.push(row?.node(folder_languages)?);
+        nodes.push(row?.node()?);
     }
     nodes.sort_by(|a, b| {
         a.qualified_name
@@ -159,12 +145,8 @@ fn member_rows(
 }
 
 impl CodeOutline for ProjectDb {
-    fn outline(
-        &self,
-        snapshot: SnapshotId,
-        folder_languages: &[LanguageId],
-    ) -> Result<Vec<OutlineNode>, CodedError> {
-        self.read_apart(|conn| outline(conn, snapshot, folder_languages))
+    fn outline(&self, snapshot: SnapshotId) -> Result<Vec<OutlineNode>, CodedError> {
+        self.read_apart(|conn| outline(conn, snapshot))
             .map_err(CodedError::from)
     }
 

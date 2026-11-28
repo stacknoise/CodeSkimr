@@ -23,10 +23,9 @@ pub struct OutlineNode {
     pub members: u32,
     /// Language of the file that declares it.
     pub language: LanguageId,
-    /// Folder of the file that declares it, relative to the project folder, with `/`; empty for
-    /// the project folder itself. Only for the languages whose packs have `namespace = "folder"`
-    /// (the package of an abapGit object, ADR 0113), `None` for all others.
-    pub folder: Option<String>,
+    /// Whether its qualified name is the path of the file that declares it: the module of a file
+    /// that no package or namespace names (ADR 0036, ADR 0119).
+    pub named_by_file: bool,
 }
 
 /// One row of the member table of a symbol.
@@ -56,17 +55,11 @@ pub struct MemberRow {
 
 /// Reads the structure of a snapshot.
 pub trait CodeOutline: Send + Sync {
-    /// All namespaces, modules and types of a snapshot, ordered by qualified name. The folder of
-    /// the file is read for the symbols of `folder_languages` only (the languages whose packs
-    /// have `namespace = "folder"`); for the others it is empty.
+    /// All namespaces, modules and types of a snapshot, ordered by qualified name.
     ///
     /// # Errors
     /// A coded failure of the `STO` group.
-    fn outline(
-        &self,
-        snapshot: SnapshotId,
-        folder_languages: &[LanguageId],
-    ) -> Result<Vec<OutlineNode>, CodedError>;
+    fn outline(&self, snapshot: SnapshotId) -> Result<Vec<OutlineNode>, CodedError>;
 
     /// The direct members of a symbol as table rows, in declaration order (by start line, then column).
     ///

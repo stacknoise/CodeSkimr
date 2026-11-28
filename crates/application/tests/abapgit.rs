@@ -4,7 +4,7 @@
 #[cfg(test)]
 mod tests {
     use codeskimr_application::abapgit::{
-        AbapGitConfig, FolderLogic, object_of, package_description, package_of, parse_config,
+        AbapGitConfig, FolderLogic, object_of, package_description, package_folder, parse_config,
         summarize,
     };
     use codeskimr_application::ports::ListedFile;
@@ -129,14 +129,12 @@ mod tests {
     }
 
     #[test]
-    fn a_package_is_shown_relative_to_the_starting_folder() {
-        assert_eq!(package_of("src/zfoo/zbar", "src"), "zfoo/zbar");
-        assert_eq!(package_of("src/zfoo", "src"), "zfoo");
-        assert_eq!(package_of("src", "src"), "");
-        assert_eq!(package_of("zfoo/zbar", ""), "zfoo/zbar");
-        // A folder outside the starting folder, or one that only starts with its name, stays.
-        assert_eq!(package_of("lib/zfoo", "src"), "lib/zfoo");
-        assert_eq!(package_of("srcx/zfoo", "src"), "srcx/zfoo");
+    fn a_package_is_a_folder_below_the_starting_folder() {
+        assert_eq!(package_folder("src", "zfoo.zbar"), "src/zfoo/zbar");
+        assert_eq!(package_folder("src", "zfoo"), "src/zfoo");
+        assert_eq!(package_folder("src", ""), "src");
+        assert_eq!(package_folder("", "zfoo.zbar"), "zfoo/zbar");
+        assert_eq!(package_folder("code/abap", "zfoo"), "code/abap/zfoo");
     }
 
     #[test]
