@@ -160,6 +160,14 @@ describe("EffectivePanel", () => {
     });
   });
 
+  it("explains in the dialog what the parameter does", async () => {
+    await shown();
+    fireEvent.click(screen.getAllByRole("button", { name: "Change" })[0]!);
+    expect(
+      screen.getByText(/Most threads that analyse files at the same time/),
+    ).toBeInTheDocument();
+  });
+
   it("refuses an entry that is no whole number without asking the server", async () => {
     await shown();
     fireEvent.click(screen.getAllByRole("button", { name: "Change" })[0]!);

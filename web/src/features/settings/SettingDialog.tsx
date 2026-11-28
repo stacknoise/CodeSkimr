@@ -12,6 +12,7 @@ import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { Pill } from "../../shared/ui/Pill";
 import {
   EDIT,
+  PARAMETER_TEXTS,
   HINT_SEPARATOR,
   ORIGIN,
   SETTING_CANCEL_KEY,
@@ -35,6 +36,12 @@ function failureText(error: unknown, kindText: string): string {
       : errorText(error.code);
   }
   return t(I18N_KEYS.SETTINGS_SETTING_FAILED);
+}
+
+/** What the parameter does, in a sentence or two; nothing if no text is known for the key. */
+function Explanation(props: { settingKey: string }) {
+  const key = () => PARAMETER_TEXTS[props.settingKey];
+  return <Show when={key()}>{(message) => <p class={styles.explanation}>{t(message())}</p>}</Show>;
 }
 
 /** From when the new value counts, with the reason. */
@@ -200,6 +207,7 @@ export function SettingDialog(props: { setting: EffectiveSetting; onClose: () =>
           {t(I18N_KEYS.SETTINGS_SETTING_TITLE)}
         </h2>
         <code class={styles.key}>{props.setting.key}</code>
+        <Explanation settingKey={props.setting.key} />
         <FieldRow setting={props.setting} state={state} field={(element) => (field = element)} />
         <Applies start={props.setting.edit === EDIT.start} />
         <Show when={state.failure()}>

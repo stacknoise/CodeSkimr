@@ -1342,7 +1342,7 @@ The screen has five tabs on top (ADR 0098) and one search field at the end of th
 - **Appearance:** theme cards (Hell, Petrol, Dunkel) with live miniature preview, name, short description, colour strip and "Select" or "Selected" pill; option "Follow system setting". Language select. Note that theme and language are stored per user.
 - **Analysis:** the way to the layer editor; the tools for stage 2 (ADR 0033).
 - **Access:** the Git logins; the editor link (read-only).
-- **Effective settings:** the values with their origin, read-only (mock 22).
+- **Parameters:** the values with their origin; numbers and switches that are not security relevant can be changed in a dialog with an explanation (mock 22, mock 45, ADR 0118).
 - **Info:** the configuration file that was read and the flags of the start; the way to the error codes. The version stands in the header.
 
 ### B.14 Annotations (`Annotations.dc.html`)
