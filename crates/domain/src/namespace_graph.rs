@@ -329,6 +329,34 @@ mod tests {
     }
 
     #[test]
+    fn abap_packages_are_the_nodes_and_their_objects_count_as_types() {
+        let names = [
+            (1, SymbolKind::Module, "zorders.zdata"),
+            (2, SymbolKind::Module, "zreports"),
+            (3, SymbolKind::Class, "zorders.zdata::zcl_cart"),
+            (4, SymbolKind::Method, "zorders.zdata::zcl_cart=>total"),
+            (5, SymbolKind::Class, "zreports::zcl_report"),
+            (6, SymbolKind::Method, "zreports::zcl_report=>run"),
+        ];
+        let calls = [(6, 4), (6, 4)].map(|(from, to)| (SymbolId::new(from), SymbolId::new(to)));
+        let graph = graph_of(&names, calls);
+        let found: Vec<_> = graph
+            .namespaces
+            .iter()
+            .map(|node| (node.name.as_str(), node.types))
+            .collect();
+        assert_eq!(found, [("zorders.zdata", 1), ("zreports", 1)]);
+        assert_eq!(
+            graph.edges,
+            [NamespaceEdge {
+                from: 1,
+                to: 0,
+                count: 2
+            }]
+        );
+    }
+
+    #[test]
     fn module_paths_use_the_double_colon_and_empty_namespaces_are_left_out() {
         let names = [
             (1, SymbolKind::Module, "crate::store"),

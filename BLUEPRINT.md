@@ -294,6 +294,8 @@ codeskimr/
 
 **Symbol kinds** are language-neutral: `module`, `namespace`, `class`, `interface`, `trait`, `record`, `struct`, `enum`, `union`, `function`, `method`, `constructor`, `property`, `field`, `constant`, `event`, `enum_member`, `parameter`, `type_alias`. Language packs map their syntax onto these kinds. Free functions belong to a `module` symbol, one per file.
 
+**Packages as namespaces (ADR 0119).** For a language whose pack has `namespace = "folder"` (ABAP) the folder of a file below the starting folder of the project is its package, and the package starts the qualified names: the module of every file of the package is named after it (`zfoo.zbar`, the folders joined with `.`) and the names below it read `zfoo.zbar::zcl_box=>run`. A file directly in the starting folder is in the root package, which has no name. The namespace map, the module graph, the layers and the rules find the package like a C# namespace, as the nearest enclosing `namespace` or `module` of a qualified name; the core knows no language name.
+
 **Metric granularity (ADR 0015).** LOC, CC and MI are measured per callable (`function`, `method`, `constructor`) and rolled up to types and modules: LOC counts the code lines of the span, CC sums over the callables, `cc_max` is the highest callable CC, MI is the LOC-weighted mean of the callables. A lambda counts for its enclosing callable; a named local function counts for itself. CC is 1 plus one per `if`/`else if`, conditional expression, loop, case or match arm, `catch` and short-circuit operator. MI uses Halstead counts of operators and operands (distinct and total) that the language pack captures per callable. Thresholds apply to callable CC and `cc_max`, not to sums. Details and counting rules: ADR 0015.
 
 **Reference kinds:** `call`, `read`, `write`, `type_use`, `inherit`, `implement`, `override`, `import`, `test`.
@@ -312,7 +314,7 @@ codeskimr/
 - **Statistics (ADR 0091):** `symbol_statistics` (one row per type and callable with usage counts, measured values, test flag and the place in the order of path and name), `statistics_facets` and `statistics_complexity` (counts per group) and `snapshot_statistics` (which test folders the rows were counted for). Unlike the read models above they are **not** written in the transaction of the snapshot but right after it, in a thread of their own, so that the scan keeps its budget; a snapshot without these rows is valid and gets them at the first question of the statistics screen. A level 2 import deletes the rows of the snapshots it changed.
 - **Scope (ADR 0102):** the tables `scope_languages` and `scope_folders` in the file of the project hold the languages and folders the project leaves out; they are not tied to a snapshot and not touched by retention. An empty scope covers everything.
 - **Retention:** keep the last N snapshots per project (configurable, default from `config/default.toml`). Each snapshot also stores how long its scan took and how many files it changed (`duration_ms`, `files_changed`, ADR 0097). Two retained snapshots can be compared (symbols added, removed, changed, moved) and the usages that a change hits are listed (ADR 0097).
-- **Annotations (ADR 0068):** the tables `annotation`, `annotation_baseline` and `alert` are not tied to a snapshot and are not touched by retention. A symbol is found again by kind, qualified name and parameter types. Dismissed alerts are kept for `annotations.dismissed_retention_days`.
+- **Annotations (ADR 0068):** the tables `annotation`, `annotation_baseline` and `alert` are not tied to a snapshot and are not touched by retention. A symbol is found again by kind, qualified name and parameter types; moving a file to another package of a folder language is a rename (ADR 0119). Dismissed alerts are kept for `annotations.dismissed_retention_days`.
 - Schema migrations are versioned SQL files in `crates/adapters/storage/migrations/` (one set for the catalog, one for the project files), applied when a file is opened.
 
 ---
@@ -373,7 +375,7 @@ languages/csharp/
 | Tier | Delivers | Languages in 1.0 |
 |---|---|---|
 | **full** | symbols incl. members, doc comments, references with scope-aware resolution, all metrics | C#, TypeScript/JavaScript, Python, Java, Kotlin, Rust (Go after 1.0, ADR 0011) |
-| **basic** | types and functions, spans, LOC, CC, `cc_max` (no MI); references only by unique name | every other language with a Tree-sitter grammar (ABAP from abapGit folders, ADR 0113) |
+| **basic** | types and functions, spans, LOC, CC, `cc_max` (no MI); references only by unique name | every other language with a Tree-sitter grammar (ABAP from abapGit folders, whose packages are its namespaces, ADRs 0113 and 0119) |
 
 - Full-tier grammars are compiled into the binary.
 - Basic-tier grammars are compiled in behind the cargo feature `basic-grammars` (default on), which keeps a slim build small (section 16, ADR 0020). Packs of every tier are loaded on first use; the tests load all of them (ADR 0059). The time of loading is not part of the scan time that the scan reports, so the benchmarks of section 16 keep their meaning. A loader for shared libraries needs its own ADR because of R-08.
@@ -409,6 +411,7 @@ Name resolution is based on Tree-sitter, in this order:
 
 - A reference resolved through steps 1–4 is `certain`.
 - A reference resolved through step 5, through an interface or base-class dispatch, or with several candidates is `probable`. It points to all candidates.
+- **Folder languages (ADR 0119).** The package that starts the names of a folder language does not take part in the assignment: a reference is assigned by simple name and by the qualified names of the owners in the same snapshot, so the usages of a symbol are the same with or without the package in its name.
 - **Level 1 never drops a candidate** (ADR 0033). A name that matches members of unrelated types is reported for all of them, as `probable`. A missing usage makes an impact analysis worthless, so recall ranks above precision here; level 1 makes up for it by marking what it found as unchecked (section 9.4). Bound (ADR 0084): a place that reaches more than `scan.max_candidates` (default 100) symbols through the bare name alone (step 5, or a receiver of unknown type) is given up, counted and reported as `RES-304`; a place that a scope, a receiver type or an import narrows down is never given up.
 
 ### 9.3 Level 2 – compiler-precise (before 1.0, optional, off by default)
@@ -1262,7 +1265,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 ### B.2 Explorer (`Explorer.dc.html`)
 
 - **Three columns:** tree | details | source. With a member selected in the tree there are two: tree | header and source (the source takes the place of the facts and the member table, ADR 0066).
-- **Tree:** layer → namespace → type → groups "Properties & fields" / "Methods" → members. Kind badges and counts; the selected member is highlighted.
+- **Tree:** layer → namespace (for ABAP the package, ADR 0119) → type → groups "Properties & fields" / "Methods" → members. Kind badges and counts; the selected member is highlighted.
 - **Details:**
   - breadcrumb, name with kind pill and base type
   - buttons "Usages (U)", "Graph (G)", "Open in editor (E)"
@@ -1275,7 +1278,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 ### B.3 Dependencies (`Graph.dc.html`)
 
 - **Toolbar:** Namespaces / Type focus, 1 / 2 levels, "all connections faint", "violations only", navigation hints.
-- **Layer bands** (outer layers on top), namespace boxes with type counts. The selection has a yellow ring. Outgoing edges are orange, incoming edges blue, layering violations red and dashed. A legend shows the totals.
+- **Layer bands** (outer layers on top), namespace boxes (for ABAP the packages, ADR 0119) with type counts. The selection has a yellow ring. Outgoing edges are orange, incoming edges blue, layering violations red and dashed. A legend shows the totals.
 - **Side panel:** counts; "uses" and "used by" with type pairs; violation notice; "Open in explorer (Enter)".
 
 ### B.4 Quick search (`Palette.dc.html`)

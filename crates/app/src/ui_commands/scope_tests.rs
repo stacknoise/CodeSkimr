@@ -341,6 +341,60 @@ fn a_package_below_a_package_is_named_with_a_dot() {
     assert_eq!(deep["description"], "Deep");
 }
 
+/// The names of the namespaces the explorer outline puts into the layer `layer`.
+fn namespaces_of_layer(fixture: &Fixture, project: u64, layer: &str) -> Vec<String> {
+    let outline = fixture
+        .call("explorer.outline", json!({ "project": project }))
+        .unwrap();
+    let found = outline["layers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|candidate| candidate["name"] == layer)
+        .unwrap();
+    found["namespaces"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|space| space["name"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn a_layer_can_own_an_abap_package_and_the_root_package_is_no_namespace_to_choose() {
+    let fixture = Fixture::installed(None);
+    let app = abapgit_layout(&fixture);
+    fs::write(app.join("code/sub/zcl_b.clas.abap"), CLASS).unwrap();
+    let project = fixture.scanned();
+    let shown = fixture
+        .call("layers.get", json!({ "project": project }))
+        .unwrap();
+    // `Demo` is the C# file of the fixture; `zcl_a` sits in the root package and `zcl_b` in `sub`,
+    // so the file path of the root class is no namespace to choose (ADR 0119).
+    assert_eq!(
+        shown["namespaces"],
+        json!([
+            { "name": "Demo", "types": 1, "layer": null },
+            { "name": "sub", "types": 1, "layer": null },
+        ])
+    );
+    let layers = json!([{ "name": "ui", "namespaces": ["sub"] }]);
+    fixture
+        .call(
+            "layers.set",
+            json!({ "project": project, "layers": layers }),
+        )
+        .unwrap();
+    fixture
+        .call("projects.rescan", json!({ "project": project }))
+        .unwrap();
+    let shown = fixture
+        .call("layers.get", json!({ "project": project }))
+        .unwrap();
+    assert_eq!(shown["namespaces"][1]["layer"], "ui");
+    assert_eq!(namespaces_of_layer(&fixture, project, "ui"), ["sub"]);
+}
+
 #[test]
 fn abap_files_outside_an_abapgit_layout_are_reported_as_not_recognised() {
     let fixture = Fixture::installed(None);
