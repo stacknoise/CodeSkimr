@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { currentPath } from "../../app/router";
 import { enterChange } from "../change/change";
 import { openProject } from "../../shared/project/active";
+import { sortHistoryBy } from "./order";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { recordTime, resetTimings } from "../../shared/api/timings";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
@@ -234,6 +235,23 @@ describe("the tab Scan", () => {
     fireEvent.click(history.getByRole("button", { name: "Time" }));
     expect(firstColumn().filter(Boolean)).toHaveLength(1);
     expect(firstColumn()[0]).not.toBe(true);
+    sortHistoryBy(null);
+    stop();
+  });
+
+  it("sorts the column Art by the words shown in German, not by the stored value", async () => {
+    const stop = await shown();
+    setLanguage("de");
+    const history = within(await screen.findByRole("region", { name: "Letzte Scans" }));
+    await history.findAllByRole("row");
+    fireEvent.click(history.getByRole("button", { name: "Art" }));
+    const modes = () =>
+      history
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).queryByText(/^(voll|inkrementell)$/)?.textContent);
+    expect(modes()).toEqual(["inkrementell", "voll", "voll"]);
+    sortHistoryBy(null);
     stop();
   });
 

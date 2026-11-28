@@ -6,7 +6,6 @@ import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { SortHeads } from "../../shared/table/SortHeads";
 import { sortedBy } from "../../shared/table/sort";
-import { SCAN_MODE } from "../projects/consts";
 import { compareWithCurrent } from "../change/change";
 import { ago, count, seconds } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
@@ -20,7 +19,7 @@ import {
 } from "./consts";
 import { projectsReadCount } from "../projects/projects";
 import { moment } from "./moment";
-import { historyOrder, historyValue, sortHistoryBy } from "./order";
+import { historyOrder, modeText, historyValue, sortHistoryBy } from "./order";
 import { StepTimes } from "./StepTimes";
 import type { ScanEntry, ScanHistoryAnswer } from "./types";
 import styles from "./History.module.css";
@@ -35,12 +34,6 @@ function took(ms: number | null): string {
   return ms === null
     ? t(I18N_KEYS.SCAN_UNAVAILABLE)
     : `${seconds(ms / MS_PER_SECOND, currentLanguage())}${SECONDS_UNIT}`;
-}
-
-function modeText(mode: ScanEntry["mode"]): string {
-  return t(
-    mode === SCAN_MODE.incremental ? I18N_KEYS.SCAN_MODE_INCREMENTAL : I18N_KEYS.SCAN_MODE_FULL,
-  );
 }
 
 /** One figure above the table. */
