@@ -3,7 +3,9 @@ import { runCommand } from "../../shared/api/commands";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths, HeadRow } from "../../shared/table/ResizableHead";
+import { ColumnWidths } from "../../shared/table/ResizableHead";
+import { SortHeads } from "../../shared/table/SortHeads";
+import { sortedBy } from "../../shared/table/sort";
 import { SCAN_MODE } from "../projects/consts";
 import { compareWithCurrent } from "../change/change";
 import { ago, count, seconds } from "../projects/format";
@@ -18,6 +20,7 @@ import {
 } from "./consts";
 import { projectsReadCount } from "../projects/projects";
 import { moment } from "./moment";
+import { historyOrder, historyValue, sortHistoryBy } from "./order";
 import { StepTimes } from "./StepTimes";
 import type { ScanEntry, ScanHistoryAnswer } from "./types";
 import styles from "./History.module.css";
@@ -106,16 +109,19 @@ function Row(props: { project: number; scan: ScanEntry; newest: boolean }) {
           : count(props.scan.files_changed, lang())}
       </td>
       <td class={styles.action}>
-        <Show when={!props.newest}>
-          <button
-            type="button"
-            class={styles.compare}
-            title={t(I18N_KEYS.SCAN_HISTORY_COMPARE_TITLE)}
-            onClick={() => compareWithCurrent(props.project, props.scan.scan)}
-          >
-            {t(I18N_KEYS.SCAN_HISTORY_COMPARE)}
-          </button>
-        </Show>
+        <button
+          type="button"
+          class={styles.compare}
+          disabled={props.newest}
+          title={t(
+            props.newest
+              ? I18N_KEYS.SCAN_HISTORY_COMPARE_CURRENT
+              : I18N_KEYS.SCAN_HISTORY_COMPARE_TITLE,
+          )}
+          onClick={() => compareWithCurrent(props.project, props.scan.scan)}
+        >
+          {t(I18N_KEYS.SCAN_HISTORY_COMPARE)}
+        </button>
       </td>
     </tr>
   );
@@ -123,17 +129,29 @@ function Row(props: { project: number; scan: ScanEntry; newest: boolean }) {
 
 /** The table of the scans and the note under it. */
 function Table(props: { project: number; scans: readonly ScanEntry[] }) {
+  const sorted = createMemo(() =>
+    sortedBy(props.scans, historyOrder(), historyValue, currentLanguage()),
+  );
+  const newest = () => props.scans[0]?.scan;
   return (
     <>
       <div class={styles.wrap}>
         <table class={styles.table} style={columns.style()}>
           <ColumnWidths columns={columns} />
           <thead>
-            <HeadRow columns={columns} heads={HISTORY_COLUMNS} numberClass={styles.number} />
+            <SortHeads
+              columns={columns}
+              heads={HISTORY_COLUMNS}
+              sort={historyOrder()}
+              onSort={sortHistoryBy}
+              numberClass={styles.number}
+            />
           </thead>
           <tbody>
-            <For each={props.scans}>
-              {(scan, index) => <Row project={props.project} scan={scan} newest={index() === 0} />}
+            <For each={sorted()}>
+              {(scan) => (
+                <Row project={props.project} scan={scan} newest={scan.scan === newest()} />
+              )}
             </For>
           </tbody>
         </table>

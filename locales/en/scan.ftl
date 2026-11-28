@@ -121,6 +121,7 @@ scan-history-average = Average
 scan-history-average-hint = last { $count } scans
 scan-history-compare = Compare with current
 scan-history-compare-title = Compare this scan with the current one in the view Change
+scan-history-compare-current = This is the current scan; there is nothing newer to compare it with.
 scan-history-failed = The last scans could not be read.
 
 # Scans of other programs (ADR 0120): a scan in a console, in watch mode or by an agent.
