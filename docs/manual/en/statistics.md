@@ -20,13 +20,13 @@ Four numbers (symbols, usages, symbols without a usage, functions above the comp
 
 Filters: kind (all, types, functions; not on the complexity tab, which holds functions only) and language. "Show all" on a card of types opens the ranking cut to types. Select a row and the panel at the right shows its numbers. `Enter` or a double click opens the symbol in the explorer, `U` shows its usages, the arrow keys move the selection.
 
-"Include tests" at the top right counts test code as well. It is off by default, because the test runner calls test functions and nobody else does: they would fill the list of unused symbols.
+"Include tests" at the top right counts test code as well: it appears in the lists, and calls from test code count as usages. It is off by default, because the test runner calls test functions and nobody else does: they would fill the list of unused symbols.
 
 ## Certain and "up to"
 
 Usages are always two numbers, for example "28 certain, up to 73". Level 1 reads the source text. A usage is certain if the name could be resolved without doubt. The others are probable: they may belong to another symbol with the same name. The second number is therefore an upper bound. With level 2 (see [Language indexers](indexers.md)) the compiler confirms the usages and the two numbers move together.
 
-Only direct usages are counted. Usages from test files and of a symbol by itself are not. Calls from a test module inside a production file (for example `mod tests` in Rust) still count as usages.
+Only direct usages are counted, and a symbol using itself does not count. Whether a usage counts depends on the symbol it comes from: calls from test code (test files, folders and modules with the names of the test folders, for example `mod tests` inside a Rust production file) count only with "Include tests". A function that only its own tests call is listed under "No usage found" and does not appear under "Most used" without that switch. With it, the calls from tests count too, and helpers of the tests that many tests call count as used.
 
 ## "No usage found" does not mean dead code
 

@@ -20,13 +20,13 @@ Vier Kennzahlen (Symbole, Verwendungen, Symbole ohne Verwendung, Funktionen übe
 
 Filter: Art (alle, Typen, Funktionen; nicht im Reiter Komplexität, der nur Funktionen enthält) und Sprache. „Alle ansehen“ auf einer Karte mit Typen öffnet die Rangliste auf Typen eingeschränkt. Wählen Sie eine Zeile, zeigt die Spalte rechts ihre Zahlen. `Enter` oder ein Doppelklick öffnet das Symbol im Explorer, `U` zeigt seine Verwendungen, die Pfeiltasten bewegen die Auswahl.
 
-„Tests einbeziehen“ oben rechts zählt auch Testcode. Es ist standardmäßig aus, weil Testfunktionen vom Testprogramm aufgerufen werden und von niemandem sonst: Sie würden die Liste der Symbole ohne Verwendung füllen.
+„Tests einbeziehen“ oben rechts zählt auch Testcode: Er erscheint in den Listen, und Aufrufe aus Testcode zählen als Verwendungen. Es ist standardmäßig aus, weil Testfunktionen vom Testprogramm aufgerufen werden und von niemandem sonst: Sie würden die Liste der Symbole ohne Verwendung füllen.
 
 ## Sicher und „bis“
 
 Verwendungen sind immer zwei Zahlen, zum Beispiel „28 sicher, bis 73“. Stufe 1 liest den Quelltext. Eine Verwendung ist sicher, wenn der Name zweifelsfrei aufgelöst werden konnte. Die anderen sind wahrscheinlich: Sie können zu einem gleichnamigen Symbol gehören. Die zweite Zahl ist deshalb eine Obergrenze. Mit Stufe 2 (siehe [Sprach-Indexer](indexer.md)) bestätigt der Compiler die Verwendungen, und die beiden Zahlen rücken zusammen.
 
-Gezählt werden nur direkte Verwendungen. Verwendungen aus Testdateien und eines Symbols durch sich selbst zählen nicht. Aufrufe aus einem Testmodul innerhalb einer Produktionsdatei (zum Beispiel `mod tests` in Rust) zählen weiterhin als Verwendungen.
+Gezählt werden nur direkte Verwendungen, und eines Symbols durch sich selbst zählt nicht. Ob eine Verwendung zählt, hängt vom Symbol ab, aus dem sie kommt: Aufrufe aus Testcode (Testdateien, Ordner und Module mit den Namen der Testordner, zum Beispiel `mod tests` in einer Rust-Produktionsdatei) zählen nur mit „Tests einbeziehen“. Eine Funktion, die nur ihre eigenen Tests aufrufen, steht ohne dieses Häkchen unter „Ohne Verwendung“ und taucht nicht unter „Meist verwendet“ auf. Mit dem Häkchen zählen auch die Aufrufe aus Tests, und Hilfsfunktionen der Tests, die viele Tests aufrufen, gelten als verwendet.
 
 ## „Ohne Verwendung“ heißt nicht toter Code
 

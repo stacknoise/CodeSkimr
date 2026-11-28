@@ -20,6 +20,7 @@ fn fact(id: u64, kind: SymbolKind, name: &str, path: &str) -> Result<SymbolFacts
         test: false,
         overrides: false,
         usage: UsageTally::default(),
+        test_usage: UsageTally::default(),
         measures: Measures::default(),
     })
 }
@@ -219,7 +220,7 @@ fn the_reason_agrees_with_the_assessment() {
 }
 
 #[test]
-fn tallies_leave_out_tests_and_self_references_and_split_certain_from_probable()
+fn tallies_keep_tests_apart_and_leave_out_self_references_and_split_certain_from_probable()
 -> Result<(), ModelError> {
     let mut probable = reference(2, (1, 3), ReferenceKind::Call)?;
     probable.confidence = Confidence::Probable;
@@ -232,11 +233,41 @@ fn tallies_leave_out_tests_and_self_references_and_split_certain_from_probable()
         checked,
         reference(4, (3, 3), ReferenceKind::Call)?,
         reference(5, (9, 3), ReferenceKind::Test)?,
+        reference(6, (7, 3), ReferenceKind::Call)?,
     ]);
-    let tallies = index.tallies();
-    let tally = tallies.get(&SymbolId::new(3)).copied().unwrap_or_default();
-    assert_eq!((tally.certain, tally.total, tally.probable()), (2, 3, 1));
+    // Symbol 7 is test code inside a production file; symbol 9 only has a reference of kind test.
+    let tallies = index.tallies(|symbol| symbol == SymbolId::new(7));
+    let split = tallies.get(&SymbolId::new(3)).copied().unwrap_or_default();
+    let (production, tests) = (split.production, split.tests);
+    assert_eq!(
+        (production.certain, production.total, production.probable()),
+        (2, 3, 1)
+    );
+    assert_eq!((tests.certain, tests.total), (2, 2));
+    assert_eq!(split.counted(true).total, 5);
     assert!(index.test_files().contains(&FileId::new(9)));
     assert_eq!(index.test_files().len(), 1);
+    Ok(())
+}
+
+#[test]
+fn usages_from_test_code_rank_a_symbol_only_with_tests_included() -> Result<(), ModelError> {
+    let mut only_tests = used(fact(1, SymbolKind::Function, "helper", "src/a.rs")?, 0, 0);
+    only_tests.test_usage = UsageTally {
+        certain: 2,
+        total: 2,
+    };
+    let facts = [
+        only_tests,
+        used(fact(2, SymbolKind::Function, "run", "src/a.rs")?, 1, 1),
+    ];
+    let mut most = query(Ranking::MostUsed);
+    assert_eq!(names(&facts, &most), ["run"]);
+    assert_eq!(names(&facts, &query(Ranking::Unused)), ["helper"]);
+    most.include_tests = true;
+    assert_eq!(names(&facts, &most), ["helper", "run"]);
+    let mut unused = query(Ranking::Unused);
+    unused.include_tests = true;
+    assert!(names(&facts, &unused).is_empty());
     Ok(())
 }

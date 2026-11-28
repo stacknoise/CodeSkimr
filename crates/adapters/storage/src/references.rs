@@ -1,10 +1,9 @@
 //! The references of a snapshot as stored.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashSet};
 
 use codeskimr_domain::{
     Confidence, Direction, FileId, Reference, ReferenceId, ReferenceKind, SymbolId, SymbolPair,
-    UsageTally,
 };
 use rusqlite::{Connection, params};
 
@@ -143,19 +142,29 @@ pub(crate) fn load_around(
     Ok(references)
 }
 
-/// How the references of a snapshot are used, counted in one pass over the table without keeping
-/// them (ADR 0089): the usage count of every symbol, the files that hold a reference of kind
-/// `test` and the symbols that override a member.
+/// One usage that counts: who uses whom, whether it is certain, and whether the reference has the
+/// kind `test`.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Usage {
+    pub(crate) from: SymbolId,
+    pub(crate) to: SymbolId,
+    pub(crate) certain: bool,
+    pub(crate) test_kind: bool,
+}
+
+/// How the references of a snapshot are used, read in one pass over the table (ADR 0089): the
+/// usages, the files that hold a reference of kind `test` and the symbols that override a member.
+/// A usage is counted for production or test code only once the test code is marked (issue #639).
 #[derive(Debug, Default)]
 pub(crate) struct ReferenceFacts {
-    pub(crate) tallies: HashMap<SymbolId, UsageTally>,
+    pub(crate) usages: Vec<Usage>,
     pub(crate) test_files: HashSet<FileId>,
     pub(crate) overriding: HashSet<SymbolId>,
 }
 
-/// Counts the references of a snapshot: those whose file and target it holds. References of kind
-/// `test` and of a symbol to itself are no usages; a reference is certain if its resolution is,
-/// or if level 2 verified it.
+/// Reads the references of a snapshot: those whose file and target it holds. References of a symbol
+/// to itself are no usages; a reference is certain if its resolution is, or if level 2 verified
+/// it.
 pub(crate) fn reference_facts(conn: &Connection, snapshot: i64) -> StorageResult<ReferenceFacts> {
     let files = id_set(conn, sql::FILE_IDS, snapshot)?;
     let symbols = id_set(conn, sql::SYMBOL_IDS, snapshot)?;
@@ -173,18 +182,17 @@ pub(crate) fn reference_facts(conn: &Connection, snapshot: i64) -> StorageResult
         let probable = cols.take::<String>()? == Confidence::Probable.label();
         let verified: bool = cols.take()?;
         let (from, to) = (SymbolId::new(id_from(from)?), SymbolId::new(id_from(to)?));
-        match kind {
-            ReferenceKind::Test => {
-                facts.test_files.insert(FileId::new(id_from(file)?));
-            }
-            _ if from == to => {}
-            _ => {
-                facts
-                    .tallies
-                    .entry(to)
-                    .or_default()
-                    .count(verified || !probable);
-            }
+        let test_kind = kind == ReferenceKind::Test;
+        if test_kind {
+            facts.test_files.insert(FileId::new(id_from(file)?));
+        }
+        if from != to {
+            facts.usages.push(Usage {
+                from,
+                to,
+                certain: verified || !probable,
+                test_kind,
+            });
         }
         if kind == ReferenceKind::Override {
             facts.overriding.insert(from);

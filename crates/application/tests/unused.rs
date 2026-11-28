@@ -23,6 +23,7 @@ mod tests {
             test: false,
             overrides: false,
             usage: UsageTally::default(),
+            test_usage: UsageTally::default(),
             measures: Measures::default(),
         }
     }

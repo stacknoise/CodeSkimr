@@ -905,20 +905,24 @@ pub const STATISTICS_DELETE: &[&str] = &[
     "DELETE FROM snapshot_statistics WHERE snapshot_id = ?1",
 ];
 /// One row of `symbol_statistics`: snapshot, symbol, place, kind, "is a type", language,
-/// visibility, test code, overrides, reached indirectly, certain and all usages, and the five
-/// measured values.
+/// visibility, test code, overrides, reached indirectly, certain and all usages from production
+/// code, the five measured values, and certain and all usages from test code.
 pub const STATISTICS_ROW_INSERT: &str = "INSERT INTO symbol_statistics VALUES \
-    (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)";
-/// What the rows were counted for: snapshot, test key, certain and probable references.
-pub const STATISTICS_STATE_INSERT: &str = "INSERT INTO snapshot_statistics VALUES (?1, ?2, ?3, ?4)";
+    (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)";
+/// What the rows were counted for: snapshot, test key, certain and probable references from
+/// production code, then from test code.
+pub const STATISTICS_STATE_INSERT: &str =
+    "INSERT INTO snapshot_statistics VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
 /// The test key and the usages the rows of a snapshot were counted with; no row if they are not
 /// counted yet: snapshot.
-pub const STATISTICS_STATE: &str = "SELECT test_key, certain_references, probable_references \
+pub const STATISTICS_STATE: &str = "SELECT test_key, certain_references, probable_references, \
+    test_certain_references, test_probable_references \
     FROM snapshot_statistics WHERE snapshot_id = ?1";
 /// One row of `statistics_facets`: snapshot, "is a type", language, visibility, test code, used,
-/// idle, has a complexity, has a size, has a coupling, and how many rows.
+/// idle, has a complexity, has a size, has a coupling, how many rows, and used and idle with the
+/// usages from test code.
 pub const STATISTICS_FACET_INSERT: &str =
-    "INSERT INTO statistics_facets VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)";
+    "INSERT INTO statistics_facets VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)";
 /// One row of `statistics_complexity`: snapshot, test, complexity, n.
 pub const STATISTICS_COMPLEXITY_INSERT: &str =
     "INSERT INTO statistics_complexity VALUES (?1, ?2, ?3, ?4)";
@@ -932,6 +936,18 @@ pub const RANKED_MOST_USED_CERTAIN: &str = "SELECT symbol_id FROM symbol_statist
 pub const RANKED_MOST_USED_ALL: &str = "SELECT symbol_id FROM symbol_statistics WHERE snapshot_id = :snapshot AND (:is_type IS \
     NULL OR is_type = :is_type) AND (:language IS NULL OR language = :language) AND (:tests \
     = 1 OR test = 0) AND total > 0 ORDER BY total DESC, certain DESC, place LIMIT :limit";
+/// The ids of the most used symbols when tests are included, by the certain usages of production
+/// and test code together, then by all.
+pub const RANKED_MOST_USED_CERTAIN_WITH_TESTS: &str = "SELECT symbol_id FROM symbol_statistics INDEXED BY statistics_by_certain_with_tests WHERE \
+    snapshot_id = :snapshot AND (:is_type IS NULL OR is_type = :is_type) AND (:language IS \
+    NULL OR language = :language) AND total + test_total > 0 ORDER BY \
+    certain + test_certain DESC, total + test_total DESC, place LIMIT :limit";
+/// The ids of the most used symbols when tests are included, by all usages of production and test
+/// code together, then by the certain ones.
+pub const RANKED_MOST_USED_ALL_WITH_TESTS: &str = "SELECT symbol_id FROM symbol_statistics WHERE snapshot_id = :snapshot AND (:is_type IS \
+    NULL OR is_type = :is_type) AND (:language IS NULL OR language = :language) AND \
+    total + test_total > 0 ORDER BY total + test_total DESC, certain + test_certain DESC, place \
+    LIMIT :limit";
 /// The ids of the symbols without usages that have the assessment `:assessment`, in the order of
 /// their place: the ranking asks for the very likely unused ones first, then the others. The
 /// assessment is a number in the order of `Assessment`: the languages whose usages are an
@@ -940,6 +956,7 @@ pub const RANKED_MOST_USED_ALL: &str = "SELECT symbol_id FROM symbol_statistics 
 pub const RANKED_UNUSED: &str = "SELECT symbol_id FROM symbol_statistics INDEXED BY statistics_by_place WHERE snapshot_id \
     = :snapshot AND (:is_type IS NULL OR is_type = :is_type) AND (:language IS NULL OR \
     language = :language) AND (:tests = 1 OR test = 0) AND total = 0 AND indirect = 0 AND \
+    (:tests = 0 OR test_total = 0) AND \
     CASE WHEN instr(:approximate, char(31) || language || char(31)) > 0 THEN 2 WHEN \
     visibility IN (:hidden_first, :hidden_second, :hidden_third) THEN 0 ELSE 1 END = \
     :assessment ORDER BY place LIMIT :limit";
@@ -961,17 +978,19 @@ pub const RANKED_COUPLING: &str = "SELECT symbol_id FROM symbol_statistics INDEX
 /// `STATISTICS_FACTS`), of the kinds and the language asked for, in the order of their place.
 pub const UNUSED_FACTS: &str = "SELECT st.symbol_id, s.name, s.qualified_name, st.kind, s.parent_id, \
     st.visibility, s.file_id, f.path, st.language, st.test, st.overrides, st.certain, st.total, \
+    st.test_certain, st.test_total, \
     st.complexity, st.loc, st.maintainability, st.efferent, st.afferent \
     FROM symbol_statistics st INDEXED BY statistics_by_place \
     JOIN symbol_rows s ON s.id = st.symbol_id JOIN files f ON f.id = s.file_id \
     AND f.snapshot_id = st.snapshot_id \
     WHERE st.snapshot_id = :snapshot AND st.total = 0 AND st.indirect = 0 \
+    AND (:tests = 0 OR st.test_total = 0) \
     AND (:is_type IS NULL OR st.is_type = :is_type) \
     AND (:language IS NULL OR st.language = :language) ORDER BY st.place";
 /// How many symbols the most used ranking holds.
 pub const COUNT_MOST_USED: &str = "SELECT COALESCE(SUM(n), 0) FROM statistics_facets WHERE snapshot_id = :snapshot AND \
     (:is_type IS NULL OR is_type = :is_type) AND (:language IS NULL OR language = :language) \
-    AND (:tests = 1 OR test = 0) AND used = 1";
+    AND (:tests = 1 OR test = 0) AND (used = 1 OR (:tests = 1 AND used_any = 1))";
 /// How many callables the complexity ranking holds.
 pub const COUNT_COMPLEXITY: &str = "SELECT COALESCE(SUM(n), 0) FROM statistics_facets WHERE snapshot_id = :snapshot AND \
     (:is_type IS NULL OR is_type = :is_type) AND (:language IS NULL OR language = :language) \
@@ -991,7 +1010,8 @@ pub const COUNT_RANKED: &str = "SELECT COALESCE(SUM(n), 0) FROM statistics_facet
 /// The symbols without usages by visibility, language and test code, with how many there are:
 /// the group of kinds and the language as in the rankings.
 pub const UNUSED_GROUPS: &str = "SELECT visibility, language, test, SUM(n) \
-    FROM statistics_facets WHERE snapshot_id = :snapshot AND idle = 1 \
+    FROM statistics_facets WHERE snapshot_id = :snapshot \
+    AND (idle = 1 AND (:tests = 0 OR idle_any = 1)) \
     AND (:is_type IS NULL OR is_type = :is_type) AND (:language IS NULL OR language = :language) \
     GROUP BY visibility, language, test";
 /// The callables with a complexity and how many have each, test code only if `:tests` is 1.
@@ -1003,6 +1023,7 @@ pub const COMPLEXITY_GROUPS: &str = "SELECT complexity, SUM(n) FROM statistics_c
 /// afferent).
 pub const STATISTICS_FACTS: &str = "SELECT st.symbol_id, s.name, s.qualified_name, st.kind, s.parent_id, \
     st.visibility, s.file_id, f.path, st.language, st.test, st.overrides, st.certain, st.total, \
+    st.test_certain, st.test_total, \
     st.complexity, st.loc, st.maintainability, st.efferent, st.afferent \
     FROM symbol_statistics st \
     JOIN symbol_rows s ON s.id = st.symbol_id JOIN files f ON f.id = s.file_id \

@@ -162,7 +162,7 @@ fn unused_facts_read(store: &ProjectDb) -> Option<()> {
         started.elapsed()
     );
     let started = Instant::now();
-    let all = store.symbol_facts(snapshot).ok()?;
+    let all = store.symbol_facts(snapshot, setup).ok()?;
     eprintln!(
         "all facts: {} symbols in {:?}",
         all.len(),

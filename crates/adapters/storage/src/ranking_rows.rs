@@ -161,6 +161,8 @@ struct CountedRow {
     overrides: bool,
     certain: u32,
     total: u32,
+    test_certain: u32,
+    test_total: u32,
     measures: [Option<f64>; MEASURES],
 }
 
@@ -172,6 +174,8 @@ fn read_counted(cols: &Cols<'_>) -> rusqlite::Result<CountedRow> {
         overrides: cols.take()?,
         certain: cols.take()?,
         total: cols.take()?,
+        test_certain: cols.take()?,
+        test_total: cols.take()?,
         measures: [
             cols.take()?,
             cols.take()?,
@@ -190,6 +194,10 @@ fn decode(row: CountedRow) -> StorageResult<SymbolFacts> {
     facts.usage = UsageTally {
         certain: row.certain,
         total: row.total,
+    };
+    facts.test_usage = UsageTally {
+        certain: row.test_certain,
+        total: row.test_total,
     };
     facts.measures = Measures {
         complexity,

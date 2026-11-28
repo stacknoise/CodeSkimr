@@ -402,7 +402,10 @@ impl StatsPorts {
         self.reason_of(fact).label()
     }
 
-    fn row(&self, fact: &SymbolFacts) -> RowOut {
+    /// The row of one symbol, with the usages as asked for: from production code alone, or with
+    /// the ones from test code (`with_tests`).
+    fn row(&self, fact: &SymbolFacts, with_tests: bool) -> RowOut {
+        let used = fact.used(with_tests);
         let complexity = fact.measures.complexity.filter(|_| fact.kind.is_callable());
         RowOut {
             id: fact.id.get(),
@@ -414,20 +417,23 @@ impl StatsPorts {
             parent: fact.parent.map(SymbolId::get),
             visibility: fact.visibility.map(Visibility::label),
             test: fact.test,
-            certain: fact.usage.certain,
-            total: fact.usage.total,
+            certain: used.certain,
+            total: used.total,
             complexity,
             complexity_rating: complexity.map(|value| rating::complexity(value, &self.thresholds)),
             loc: fact.measures.loc,
             efferent: fact.measures.efferent,
             afferent: fact.measures.afferent,
-            assessment: (fact.usage.total == 0).then(|| self.assess(fact).label()),
-            reason: (fact.usage.total == 0).then(|| self.reason(fact)),
+            assessment: (used.total == 0).then(|| self.assess(fact).label()),
+            reason: (used.total == 0).then(|| self.reason(fact)),
         }
     }
 
-    fn rows(&self, facts: &[SymbolFacts]) -> Vec<RowOut> {
-        facts.iter().map(|fact| self.row(fact)).collect()
+    fn rows(&self, facts: &[SymbolFacts], with_tests: bool) -> Vec<RowOut> {
+        facts
+            .iter()
+            .map(|fact| self.row(fact, with_tests))
+            .collect()
     }
 }
 
@@ -493,14 +499,18 @@ impl StatsPorts {
                     && wanted.reason.is_none_or(|one| self.reason_of(fact) == one)
             })
             .collect();
-        let rows: Vec<RowOut> = kept.iter().take(limit).map(|fact| self.row(fact)).collect();
+        let rows: Vec<RowOut> = kept
+            .iter()
+            .take(limit)
+            .map(|fact| self.row(fact, false))
+            .collect();
         let left_out = judged
             .left_out
             .iter()
             .take(limit)
             .filter_map(|(fact, rule)| {
                 Some(LeftOutOut {
-                    row: self.row(fact),
+                    row: self.row(fact, false),
                     rule: rules.get(*rule)?.clone(),
                 })
             })
@@ -588,7 +598,7 @@ impl StatsRanking {
         )?;
         Ok(RankingOut {
             snapshot: None,
-            rows: ports.rows(&ranked.rows),
+            rows: ports.rows(&ranked.rows, query.include_tests),
             total: count(ranked.total),
             unused: Some(unused_out(counts)),
             left_out: Vec::new(),
@@ -624,7 +634,7 @@ impl Command for StatsRanking {
                 .ranked(&snapshot, &query, None, limit_of(&input))?;
             RankingOut {
                 snapshot: None,
-                rows: self.ports.rows(&ranked.rows),
+                rows: self.ports.rows(&ranked.rows, query.include_tests),
                 total: count(ranked.total),
                 unused: None,
                 left_out: Vec::new(),
@@ -675,10 +685,14 @@ impl StatsOverview {
                 .statistics
                 .unused_counts(snapshot.id, all, ports.setup())?;
             let found = ports.ranked(snapshot, all, None, top)?;
-            return Ok((unused_out(counts), ports.rows(&found.rows)));
+            return Ok((unused_out(counts), ports.rows(&found.rows, false)));
         }
         let judged = ports.judged(snapshot, all, &rules)?;
-        let rows = judged.kept.iter().take(top).map(|fact| ports.row(fact));
+        let rows = judged
+            .kept
+            .iter()
+            .take(top)
+            .map(|fact| ports.row(fact, false));
         Ok((ports.counts_of(&judged), rows.collect()))
     }
 
@@ -687,7 +701,7 @@ impl StatsOverview {
         let top = usize::try_from(STATS_TOP).unwrap_or(usize::MAX);
         let first = |ranking: Ranking, kinds: KindGroup| -> Result<Vec<RowOut>, CodedError> {
             let found = ports.ranked(snapshot, &query(ranking, kinds, tests), None, top)?;
-            Ok(ports.rows(&found.rows))
+            Ok(ports.rows(&found.rows, tests))
         };
         Ok(TopOut {
             most_used: first(Ranking::MostUsed, KindGroup::Types)?,

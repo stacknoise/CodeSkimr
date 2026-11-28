@@ -311,7 +311,7 @@ codeskimr/
   - `usage_counts` – the "Usages" column
   - `layer_graph` – the dependency map
   - `type_summary` – the metric strip
-- **Statistics (ADR 0091):** `symbol_statistics` (one row per type and callable with usage counts, measured values, test flag and the place in the order of path and name), `statistics_facets` and `statistics_complexity` (counts per group) and `snapshot_statistics` (which test folders the rows were counted for). Unlike the read models above they are **not** written in the transaction of the snapshot but right after it, in a thread of their own, so that the scan keeps its budget; a snapshot without these rows is valid and gets them at the first question of the statistics screen. A level 2 import deletes the rows of the snapshots it changed.
+- **Statistics (ADR 0091, ADR 0120):** `symbol_statistics` (one row per type and callable with usage counts, measured values, test flag and the place in the order of path and name), `statistics_facets` and `statistics_complexity` (counts per group) and `snapshot_statistics` (which test folders the rows were counted for); a usage is counted for production or for test code by the symbol it comes from (ADR 0120). Unlike the read models above they are **not** written in the transaction of the snapshot but right after it, in a thread of their own, so that the scan keeps its budget; a snapshot without these rows is valid and gets them at the first question of the statistics screen. A level 2 import deletes the rows of the snapshots it changed.
 - **Scope (ADR 0102):** the tables `scope_languages` and `scope_folders` in the file of the project hold the languages and folders the project leaves out; they are not tied to a snapshot and not touched by retention. An empty scope covers everything.
 - **Retention:** keep the last N snapshots per project (configurable, default from `config/default.toml`). Each snapshot also stores how long its scan took and how many files it changed (`duration_ms`, `files_changed`, ADR 0097). Two retained snapshots can be compared (symbols added, removed, changed, moved) and the usages that a change hits are listed (ADR 0097).
 - **Annotations (ADR 0068):** the tables `annotation`, `annotation_baseline` and `alert` are not tied to a snapshot and are not touched by retention. A symbol is found again by kind, qualified name and parameter types; moving a file to another package of a folder language is a rename (ADR 0119). Dismissed alerts are kept for `annotations.dismissed_retention_days`.
@@ -947,6 +947,7 @@ Reference: the budgets are meant for a mid-range developer laptop (class recorde
 | Full scan, 100k LOC (full tier) | < 1 s |
 | Incremental re-scan after saving one file | < 300 ms |
 | Loading the Rust and C# packs on a first scan (benchmark `pack_load`; ADR 0063) | < 1.5 s |
+| Questions of one statistics overview, from the stored numbers (benchmark `statistics/overview`, 20,000 symbols and 100,000 references; ADR 0120) | < 20 ms |
 | Idle CPU (app open, nothing happening) | 0 % (no timers, no polling) |
 | Memory for 1M LOC indexed | < 500 MB |
 | Binary size (full-tier languages built in) | < 60 MB |

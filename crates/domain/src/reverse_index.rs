@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::file::FileId;
 use crate::reference::{Reference, ReferenceKind};
-use crate::statistics::UsageTally;
+use crate::statistics::UsageSplit;
 use crate::symbol::SymbolId;
 
 /// Which way a walk follows the references.
@@ -117,18 +117,23 @@ impl ReverseIndex {
         })
     }
 
-    /// How often every symbol is used by others, for the statistics (ADR 0081): references of kind
-    /// `test` and references of a symbol to itself do not count. A reference is certain if its
-    /// resolution is, or if level 2 verified it.
+    /// How often every symbol is used by others, for the statistics (ADR 0081): references of a
+    /// symbol to itself do not count. A reference is certain if its resolution is, or if level 2
+    /// verified it. A usage comes from test code if the reference has the kind `test` or
+    /// `is_test` says its source is test code (issue #639).
     #[must_use]
-    pub fn tallies(&self) -> HashMap<SymbolId, UsageTally> {
-        let mut tallies: HashMap<SymbolId, UsageTally> = HashMap::new();
+    pub fn tallies(&self, is_test: impl Fn(SymbolId) -> bool) -> HashMap<SymbolId, UsageSplit> {
+        let mut tallies: HashMap<SymbolId, UsageSplit> = HashMap::new();
         for reference in &self.references {
-            if reference.kind == ReferenceKind::Test || reference.from == reference.to {
+            if reference.from == reference.to {
                 continue;
             }
             let certain = reference.verified || !reference.confidence.is_probable();
-            tallies.entry(reference.to).or_default().count(certain);
+            let from_test = reference.kind == ReferenceKind::Test || is_test(reference.from);
+            tallies
+                .entry(reference.to)
+                .or_default()
+                .count(certain, from_test);
         }
         tallies
     }

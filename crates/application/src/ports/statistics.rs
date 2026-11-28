@@ -70,12 +70,17 @@ pub struct StatisticsSummary {
 pub trait CodeStatistics: Send + Sync {
     /// Every symbol of the snapshot with its usage counts and measured values, counted from the
     /// references now: the calculation the stored numbers must equal. A symbol is marked as test
-    /// code if its file holds a reference of kind `test`, which only test files do. A snapshot
-    /// that is not stored has no symbols.
+    /// code if its file holds a reference of kind `test`, which only test files do, or if it lies
+    /// in a test folder of the setup. A usage counts as one of test code if its source is test
+    /// code (issue #639). A snapshot that is not stored has no symbols.
     ///
     /// # Errors
     /// A coded failure of the `STO` group.
-    fn symbol_facts(&self, snapshot: SnapshotId) -> Result<Vec<SymbolFacts>, CodedError>;
+    fn symbol_facts(
+        &self,
+        snapshot: SnapshotId,
+        setup: StatisticsSetup<'_>,
+    ) -> Result<Vec<SymbolFacts>, CodedError>;
 
     /// The symbols of the snapshot without a usage that count as unused (no usage, not reached
     /// indirectly) of the kinds and the language of `query`, test code included and marked, in the

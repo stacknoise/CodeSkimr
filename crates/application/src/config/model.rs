@@ -279,6 +279,9 @@ pub struct Budgets {
     pub incremental_rescan_ms: u32,
     /// Loading the Rust and C# packs on a first scan, in milliseconds.
     pub pack_load_ms: u32,
+    /// The questions of one statistics overview on a project of 100,000 references, in
+    /// milliseconds.
+    pub statistics_overview_ms: u32,
     /// Idle CPU load in percent.
     pub idle_cpu_percent: u32,
     /// Memory for 1M lines of code, in megabytes.
