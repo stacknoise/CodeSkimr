@@ -286,6 +286,23 @@ fn removal_needs_the_token_and_the_origin(url: &str, token: &str) {
     }
 }
 
+/// Stopping a scan of another program changes something: it needs the token and an own host and
+/// origin. The control asks for a job that does not exist, with a number no row can have.
+fn stopping_a_job_needs_the_token_and_the_origin(url: &str, token: &str) {
+    let address = url.trim_start_matches(URL_SCHEME);
+    for job in [UNKNOWN_PROJECT, u64::MAX] {
+        let body = json!({ "job": job });
+        assert_guarded(url, token, "jobs.cancel", &body);
+        for headers in [
+            vec![bearer(token)],
+            vec![bearer(token), format!("Origin: http://{address}")],
+        ] {
+            let answer = command_request(url, "jobs.cancel", &headers, &body);
+            assert!(answer.contains("JOB-101"), "{answer}");
+        }
+    }
+}
+
 /// The folder dialog opens a window on the machine of the app, so a foreign page must not be able
 /// to open it: the guard refuses it like a removal. No control opens the dialog; the question
 /// whether one exists is a read and is answered.
@@ -456,6 +473,7 @@ fn bad_tokens_hosts_and_origins_are_refused_and_the_event_stream_leaks_nothing()
         token_per_call(url, token, &source);
         host_and_origin(url, token, &source);
         removal_needs_the_token_and_the_origin(url, token);
+        stopping_a_job_needs_the_token_and_the_origin(url, token);
         the_folder_dialog_needs_the_token_and_the_origin(url, token);
         the_log_needs_the_token(url, token);
         let mut answers = credentials_need_the_token(url, token);

@@ -1646,6 +1646,8 @@ export const I18N_KEYS = {
   SCAN_METRIC_FILES_PER_SECOND: "scan-metric-files-per-second",
   SCAN_METRIC_LINES_PER_SECOND: "scan-metric-lines-per-second",
   SCAN_ACTION_CANCEL: "scan-action-cancel",
+  SCAN_ACTION_CANCELLING: "scan-action-cancelling",
+  SCAN_CANCEL_FAILED: "scan-cancel-failed",
   SCAN_CANCEL_KEY: "scan-cancel-key",
   SCAN_METRIC_CORES: "scan-metric-cores",
   SCAN_METRIC_MEMORY: "scan-metric-memory",

@@ -176,7 +176,8 @@ struct Beat {
 
 impl Beat {
     /// Writes the newest progress every `JOB_WRITE_INTERVAL` while there is one, and a heartbeat
-    /// every `JOB_HEARTBEAT` otherwise, until the scan ends or the bus is gone.
+    /// every `JOB_HEARTBEAT` otherwise, and looks every `JOB_WRITE_INTERVAL` whether another
+    /// program asked to stop the scan, until the scan ends or the bus is gone.
     fn run(self) {
         let mut latest = JobProgress::default();
         let mut dirty = false;
@@ -195,10 +196,12 @@ impl Beat {
             let waited = written.elapsed();
             if (dirty && waited >= JOB_WRITE_INTERVAL) || waited >= JOB_HEARTBEAT {
                 self.write(&latest);
-                self.stop_if_asked();
                 dirty = false;
                 written = Instant::now();
             }
+            // Asked on every turn, not only on a write: the wait for an event is at most
+            // `JOB_WRITE_INTERVAL`, so a stop is seen that fast although the heartbeat is slower.
+            self.stop_if_asked();
         }
     }
 
@@ -330,5 +333,38 @@ mod tests {
     #[test]
     fn the_owner_of_a_process_is_the_same_every_time() {
         assert_eq!(process_owner(), process_owner());
+    }
+
+    #[test]
+    fn a_stop_is_seen_without_any_progress_and_never_reaches_the_next_scan() {
+        let store = register();
+        let bus = EventBus::new();
+        let as_register: Arc<dyn JobRegister> = store.clone();
+        let begin = |token: &CancelToken| {
+            JobMirror::begin(
+                &as_register,
+                &bus,
+                (ProjectId::new(4), ScanOrigin::Watch, ScanMode::Incremental),
+                Some(token.clone()),
+            )
+            .unwrap()
+        };
+        let first = CancelToken::new();
+        let mirror = begin(&first);
+        let id = rows(&store)[0].id;
+        assert!(store.request_cancel(id).unwrap());
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !first.is_cancelled() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(first.is_cancelled());
+        mirror.end(Err(ErrorCode::ScanCancelled));
+
+        // The next run of the watch mode is a new row with its own flag.
+        let second = CancelToken::new();
+        let next = begin(&second);
+        std::thread::sleep(Duration::from_millis(1200));
+        assert!(!second.is_cancelled());
+        next.end(Ok(SnapshotId::new(1)));
     }
 }

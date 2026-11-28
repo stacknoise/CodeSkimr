@@ -120,13 +120,13 @@ impl Registry {
     /// Asks a running row to stop; `false` if there is no running row of that id or its program
     /// cannot be stopped from here.
     pub(crate) fn job_request_cancel(&self, id: JobId) -> StorageResult<bool> {
+        // A number that no row can carry names no row.
+        let Ok(number) = column_int(id.get()) else {
+            return Ok(false);
+        };
         let changed = self.conn().execute(
             JOB_REQUEST_CANCEL,
-            params![
-                column_int(id.get())?,
-                JobStatus::Running.label(),
-                ScanOrigin::Mcp.label()
-            ],
+            params![number, JobStatus::Running.label(), ScanOrigin::Mcp.label()],
         )?;
         Ok(changed > 0)
     }
@@ -429,5 +429,20 @@ mod tests {
         assert!(store.request_cancel(id).unwrap());
         drop(store);
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_second_program_that_adds_the_column_at_the_same_time_finds_it_there() {
+        let store = store();
+        let conn = store.registry.conn();
+        // The first program has added the column already: the second one's `ALTER` fails with
+        // "duplicate column" and that counts as done.
+        super::super::registry::add_cancel_column(&conn).unwrap();
+    }
+
+    #[test]
+    fn a_job_number_that_no_row_can_carry_names_no_row() {
+        let store = store();
+        assert!(!store.request_cancel(JobId::new(u64::MAX)).unwrap());
     }
 }

@@ -257,7 +257,22 @@ fn add_missing_job_columns(conn: &Connection) -> StorageResult<()> {
         row.get(0)
     })?;
     if !has {
-        conn.execute(JOB_ADD_CANCEL_COLUMN, [])?;
+        add_cancel_column(conn)?;
     }
     Ok(())
+}
+
+/// Adds the column. Two programs may open the same old catalog at once; the one that comes second
+/// finds the column added and has nothing left to do.
+pub(super) fn add_cancel_column(conn: &Connection) -> StorageResult<()> {
+    match conn.execute(JOB_ADD_CANCEL_COLUMN, []) {
+        Ok(_) => Ok(()),
+        Err(error) => {
+            let has: bool =
+                conn.query_row(JOB_HAS_CANCEL_COLUMN, params![JOB_CANCEL_COLUMN], |row| {
+                    row.get(0)
+                })?;
+            if has { Ok(()) } else { Err(error.into()) }
+        }
+    }
 }
