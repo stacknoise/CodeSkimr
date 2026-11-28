@@ -147,7 +147,7 @@ mod tests {
     #[test]
     fn a_row_that_did_not_change_tells_nothing() {
         let rows = [row(1, JobStatus::Running, 2)];
-        assert!(changes(&seen(&rows), &rows).is_empty());
+        assert_eq!(changes(&seen(&rows), &rows), [] as [Event; 0]);
     }
 
     #[test]
@@ -183,7 +183,10 @@ mod tests {
 
     #[test]
     fn a_closed_row_that_was_never_seen_running_is_history() {
-        assert!(changes(&BTreeMap::new(), &[row(1, JobStatus::Finished, 10)]).is_empty());
+        assert_eq!(
+            changes(&BTreeMap::new(), &[row(1, JobStatus::Finished, 10)]),
+            [] as [Event; 0]
+        );
     }
 
     #[test]
