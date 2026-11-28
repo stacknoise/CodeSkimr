@@ -6,7 +6,7 @@ import type { SortState } from "./sort";
 import { SortHead } from "./SortHead";
 
 /** The head row of a list of a screen: every head sorts the list when it is pressed and has the
- * handle for its width . */
+ * handle for its width. */
 export function SortHeads(props: {
   columns: TableColumns;
   heads: readonly { id: string; label: MessageKey; number?: boolean }[];
