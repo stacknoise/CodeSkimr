@@ -36,30 +36,36 @@ pub(super) fn layering(
         return Ok(Vec::new());
     }
     let sites = stored.references.references_from(stored.snapshot, files)?;
-    let mut counts: BTreeMap<Key, (Span, String, u32)> = BTreeMap::new();
+    let mut counts: BTreeMap<Key, (Span, String, Vec<u32>)> = BTreeMap::new();
     for site in &sites {
         if let Some((from, to)) = violation(stored.layers, site) {
             let key = (site.path.clone(), site.from.clone(), to.to_string());
             let entry = counts
                 .entry(key)
-                .or_insert((site.span, from.to_string(), 0));
-            entry.2 = entry.2.saturating_add(1);
+                .or_insert((site.span, from.to_string(), Vec::new()));
+            entry.2.push(site.span.start().line);
         }
     }
     Ok(counts
         .into_iter()
         .map(
-            |((path, symbol, to_layer), (span, from_layer, count))| Finding {
+            |((path, symbol, to_layer), (span, from_layer, lines))| Finding {
                 code: ErrorCode::LayerViolation,
                 location: Location { path, span, symbol },
                 detail: Detail::Layering {
                     from_layer,
                     to_layer,
-                    count,
+                    count: u32::try_from(lines.len()).unwrap_or(u32::MAX),
+                    lines: sorted(lines),
                 },
             },
         )
         .collect())
+}
+
+fn sorted(mut lines: Vec<u32>) -> Vec<u32> {
+    lines.sort_unstable();
+    lines
 }
 
 /// The layer of the symbol and the layer it reaches into, if the reference leaves what the

@@ -58,7 +58,7 @@ test_folders = ["tests", "benches"]
 
 ## The MCP tool
 
-`check_conventions` (WP-37) runs this check for a registered project: `paths` (the files of a change; none means the whole project) and `limit`. It needs a project that is a folder on this machine (`PRJ-101` for a Git source, whose files live in the cache) and the permissions `read` and `read_source`. The answer lists `findings` (code, description, path, symbol, one-based lines, and `lines`/`max_lines`, `value`/`max_value`, `literals` or `duplicate_of`/`similarity_percent`), `total`, `files_checked`, `unchecked`, `unmatched` and `not_checked`; findings beyond the limit are cut with the notice `MCP-501`. Paths are never opened (see above), so the tool cannot be used to read outside the project (blueprint S-05).
+`check_conventions` (WP-37) runs this check for a registered project: `paths` (the files of a change; none means the whole project) and `limit`. It needs a project that is a folder on this machine (`PRJ-101` for a Git source, whose files live in the cache) and the permissions `read` and `read_source`. The answer lists `findings` (code, description, path, symbol, one-based lines, and `lines`/`max_lines`, `value`/`max_value`, `literals` or `duplicate_of`/`similarity_percent`; `CHK-101` and `CHK-103` also `site_lines`, the one-based line of every single literal or reference), `total`, `files_checked`, `unchecked`, `unmatched` and `not_checked`; findings beyond the limit are cut with the notice `MCP-501`. Paths are never opened (see above), so the tool cannot be used to read outside the project (blueprint S-05).
 
 The same check is in the UI as the screen "Conventions" (ADR 0116, command `conventions.check`): the whole folder of a folder project, with the same answer as `check_conventions`.
 
@@ -66,3 +66,7 @@ The same check is in the UI as the screen "Conventions" (ADR 0116, command `conv
 
 - The duplicate check against the stored project in `codeskimr check` (it has no store; over MCP it is done, #94).
 - `CHK-103` in `codeskimr check` (it has no store), and the matching `get_architecture` conventions.
+
+## Lines of the single sites
+
+A `CHK-101` or `CHK-103` finding stands at the function, but shows where its literals or references are: `codeskimr check` prints a line `Lines: 12, 14, 30` below the finding, `--json` and `check_conventions` give `site_lines` (one-based, ascending, a line repeats for each site in it), and the screen Conventions folds them under the measure; each line opens the file there in the editor of the settings. A pack that does not report where its literals are gives none.

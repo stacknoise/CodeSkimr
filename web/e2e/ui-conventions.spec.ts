@@ -7,6 +7,8 @@ import { addScannedProject, expect, shot, test, type Harness } from "./fixtures"
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/conventions-check");
 const THEMES = ["hell", "petrol", "dunkel"];
 const STATEMENTS = 50;
+/** The lines of the three literals of `Label`, counted from 1 (the file has the statements above). */
+const LITERAL_LINES = [STATEMENTS + 11, STATEMENTS + 12, STATEMENTS + 13];
 const SOURCE = [
   "namespace Shop;",
   "public class Long",
@@ -16,6 +18,12 @@ const SOURCE = [
   "        var total = 0;",
   ...Array.from({ length: STATEMENTS }, (_, index) => `        total += values[${index}];`),
   "        return total;",
+  "    }",
+  "    public string Label(int index)",
+  "    {",
+  '        var first = "item";',
+  '        var second = "-" + index;',
+  '        return first + second + "!";',
   "    }",
   "}",
   "",
@@ -43,6 +51,12 @@ for (const theme of THEMES) {
     await page.getByRole("link", { name: "Explorer", exact: true }).click();
     await page.getByRole("link", { name: "Conventions", exact: true }).click();
     await expect(page.getByText("CHK-104", { exact: true })).toBeVisible();
+    await page.getByText("CHK-101", { exact: true }).first().waitFor();
+    const label = page.getByRole("row", { name: /Long\.Label/ });
+    await label.locator("summary").click();
+    await expect(
+      label.getByRole("button", { name: String(LITERAL_LINES[0]), exact: true }),
+    ).toBeVisible();
     await shot(page, SHOTS, `ui-conventions-${theme}`, info);
   });
 }

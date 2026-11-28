@@ -36,7 +36,7 @@ import {
 import { markdownOf } from "./copy";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
-import { measureText, placeText } from "./measure";
+import { measureText, placeText, siteLines } from "./measure";
 import { filterFindings, sortFindings } from "./order";
 import { FindingsFilter, findingFilter } from "./FindingsFilter";
 import type { ConventionsOut, Finding } from "./types";
@@ -131,6 +131,40 @@ function ExplorerButton(props: { project: number; finding: Finding }) {
   );
 }
 
+/** The lines of the single literals or references of a finding, folded away: each line opens the
+ * file at that line in the editor of the settings. Findings without such lines show nothing. */
+function Sites(props: { project: number; finding: Finding }) {
+  const lines = () => siteLines(props.finding);
+  const ready = () => uiConfig() !== null;
+  return (
+    <Show when={lines().length > 0}>
+      <details class={styles.sites}>
+        <summary>{t(I18N_KEYS.CONVENTIONS_SITES, { count: lines().length })}</summary>
+        <div class={styles.siteList}>
+          <For each={lines()}>
+            {(line) => (
+              <button
+                type="button"
+                class={styles.small}
+                disabled={!ready()}
+                title={t(
+                  ready()
+                    ? I18N_KEYS.CONVENTIONS_SITE_HINT
+                    : I18N_KEYS.CONVENTIONS_OPEN_UNAVAILABLE,
+                  { line },
+                )}
+                onClick={() => openPlaceInEditor(props.project, props.finding.path, line)}
+              >
+                {line}
+              </button>
+            )}
+          </For>
+        </div>
+      </details>
+    </Show>
+  );
+}
+
 function Row(props: { project: number; finding: Finding }) {
   return (
     <tr>
@@ -144,7 +178,10 @@ function Row(props: { project: number; finding: Finding }) {
         {shortName(props.finding.symbol)}
       </td>
       <td class={styles.mono}>{placeText(props.finding, PLACE_SEPARATOR)}</td>
-      <td>{measureText(props.finding, PLACE_SEPARATOR)}</td>
+      <td>
+        {measureText(props.finding, PLACE_SEPARATOR)}
+        <Sites project={props.project} finding={props.finding} />
+      </td>
       <td>
         <div class={styles.rowActions}>
           <OpenButton project={props.project} finding={props.finding} />

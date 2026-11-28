@@ -293,6 +293,8 @@ fn the_check_reports_complexity_and_parameters_with_their_limits() {
     assert_eq!(find("CHK-106")["value"], 7);
     assert_eq!(find("CHK-106")["max_value"], 5);
     assert_eq!(find("CHK-101")["literals"], 3);
+    // the fake pack puts the literals on the zero-based lines 4, 4 and 9
+    assert_eq!(find("CHK-101")["site_lines"], serde_json::json!([5, 5, 10]));
     assert_eq!(answer["total"], 5);
 }
 

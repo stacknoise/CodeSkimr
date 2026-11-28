@@ -52,6 +52,7 @@ cli-check-layer = { $name } in der Schicht { $from_layer } nutzt die Schicht { $
     [one] ein Verweis
    *[other] { $count } Verweise
 }), was nicht erlaubt ist.
+cli-check-sites = Zeilen: { $lines }
 cli-check-too-long = { $name } hat { $lines } Codezeilen, erlaubt sind höchstens { $limit }.
 cli-check-duplicate = { $name } kopiert { $original } ({ $path }:{ $line }), zu { $percent } % ähnlich.
 cli-check-unchecked = { $path } übersprungen: { $code } { $message }
