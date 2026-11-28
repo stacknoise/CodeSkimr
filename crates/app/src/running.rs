@@ -10,7 +10,7 @@ use codeskimr_application::ports::{JobLimits, JobRegister, ProjectScanner, Resca
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Principal, ProjectId, ScanOrigin};
 
-use crate::consts::{IDLE_POLL, MAX_PARALLEL_SCANS};
+use crate::consts::{IDLE_POLL, MAX_PARALLEL_SCANS, REGISTER_HANDLE_NAME};
 use crate::job_mirror::{now_ms, process_owner};
 
 /// The projects with a running scan; a second scan of the same project is refused (`PRJ-302`).
@@ -31,7 +31,7 @@ struct RegisterHandle(Arc<dyn JobRegister>);
 
 impl std::fmt::Debug for RegisterHandle {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("RegisterHandle")
+        formatter.write_str(REGISTER_HANDLE_NAME)
     }
 }
 

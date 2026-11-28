@@ -686,6 +686,8 @@ pub const JOB_POLL: Duration = Duration::from_secs(2);
 /// How many times longer the server waits between two reads while no scan of another process
 /// runs (ADR 0120, addendum): a console scan then shows up after at most this many polls.
 pub const JOB_POLL_IDLE_FACTOR: u32 = 5;
+/// How the debug output names the job register that `RunningScans` reads on demand.
+pub const REGISTER_HANDLE_NAME: &str = "RegisterHandle";
 /// Separator between the time and the process in the owner token of a process.
 pub const JOB_OWNER_SEPARATOR: char = '-';
 /// Log event: the register could not be written; the scan goes on without a row.
