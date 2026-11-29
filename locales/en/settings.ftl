@@ -88,6 +88,7 @@ settings-login-provider = Provider
 settings-login-provider-github = GitHub
 settings-login-provider-gitlab = GitLab
 settings-login-name = Name of the credential
+settings-login-name-exists = A credential with this name exists. The sign-in replaces it.
 settings-login-client-id = Client ID of the OAuth app
 settings-login-client-id-hint = Public, not a secret. You create the OAuth app at the provider (manual, section Access).
 settings-login-host = Address (own servers only)

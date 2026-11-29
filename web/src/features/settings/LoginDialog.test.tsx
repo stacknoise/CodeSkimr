@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
+import { refreshCredentials } from "../projects/credentials";
 import { LOGIN_STATE } from "./consts";
 import { countdown, refreshLogins, safeLink, type LoginRow } from "./login";
 import { LoginDialog } from "./LoginDialog";
@@ -69,6 +70,17 @@ describe("the dialog of the sign-in", () => {
     expect(open).toHaveAttribute("href", "https://github.com/login/device");
     expect(open).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText("Expires in 14:32")).toBeInTheDocument();
+  });
+
+  it("tells that a credential of the same name is replaced", async () => {
+    serve({ "credentials.list": () => answer([{ id: "work", stored: true }]) });
+    await refreshCredentials();
+    render(() => <LoginDialog trackId={null} onClose={() => {}} />);
+    const name = screen.getByLabelText("Name of the credential");
+    fireEvent.input(name, { target: { value: "other" } });
+    expect(screen.queryByText(/replaces it/)).toBeNull();
+    fireEvent.input(name, { target: { value: "work" } });
+    expect(screen.getByText(/replaces it/)).toBeInTheDocument();
   });
 
   it("sends the chosen platform and an own server", async () => {

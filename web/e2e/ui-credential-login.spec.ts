@@ -84,3 +84,29 @@ test("refuses an address that is not https", async ({ page, harness }) => {
   await dialog.getByRole("button", { name: "Sign in" }).click();
   await expect(dialog.getByText("API-101")).toBeVisible();
 });
+
+const ENDINGS = [
+  { state: "done", title: "Signed in" },
+  { state: "failed", title: "Sign-in failed" },
+  { state: "cancelled", title: "Sign-in cancelled" },
+];
+
+for (const theme of THEMES) {
+  for (const ending of ENDINGS) {
+    test(`shows the result ${ending.state} (${theme})`, async ({ page, harness }, info) => {
+      const row = { ...WAITING, state: ending.state, user_code: null, verification_uri: null };
+      await page.route("**/api/v1/commands/credentials.login_start", (route) =>
+        route.fulfill({ json: WAITING }),
+      );
+      await page.route("**/api/v1/commands/credentials.login_list", (route) =>
+        route.fulfill({ json: [row] }),
+      );
+      const dialog = await openDialog(page, harness, theme);
+      await fill(dialog);
+      await dialog.getByRole("button", { name: "Sign in" }).click();
+      const result = page.getByRole("dialog", { name: ending.title });
+      await expect(result).toBeVisible();
+      await shot(page, SHOTS, `ui-${ending.state}-${theme}`, info);
+    });
+  }
+}

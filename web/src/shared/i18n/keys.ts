@@ -1897,6 +1897,7 @@ export const I18N_KEYS = {
   SETTINGS_LOGIN_PROVIDER_GITHUB: "settings-login-provider-github",
   SETTINGS_LOGIN_PROVIDER_GITLAB: "settings-login-provider-gitlab",
   SETTINGS_LOGIN_NAME: "settings-login-name",
+  SETTINGS_LOGIN_NAME_EXISTS: "settings-login-name-exists",
   SETTINGS_LOGIN_CLIENT_ID: "settings-login-client-id",
   SETTINGS_LOGIN_CLIENT_ID_HINT: "settings-login-client-id-hint",
   SETTINGS_LOGIN_HOST: "settings-login-host",

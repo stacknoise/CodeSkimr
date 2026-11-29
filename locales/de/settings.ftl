@@ -88,6 +88,7 @@ settings-login-provider = Anbieter
 settings-login-provider-github = GitHub
 settings-login-provider-gitlab = GitLab
 settings-login-name = Name der Zugangsdaten
+settings-login-name-exists = Zugangsdaten mit diesem Namen gibt es schon. Die Anmeldung ersetzt sie.
 settings-login-client-id = Client-ID der OAuth-App
 settings-login-client-id-hint = Öffentlich, kein Geheimnis. Die OAuth-App legst du beim Anbieter an (Handbuch, Abschnitt Zugänge).
 settings-login-host = Adresse (nur für eigene Server)

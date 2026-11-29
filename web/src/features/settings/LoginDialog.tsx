@@ -11,6 +11,7 @@ import { createCopier, type CopyState } from "../../shared/ui/copier";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill } from "../../shared/ui/Pill";
+import { credentialNames } from "../projects/credentials";
 import {
   LOGIN_CLIENT_FIELD_ID,
   LOGIN_DIALOG_TITLE_ID,
@@ -49,6 +50,7 @@ function startFailure(error: unknown): { text: string; code: ErrorCode | null } 
 function formState(onStarted: (id: string) => void) {
   const [provider, setProvider] = createSignal<LoginInput["provider"]>(LOGIN_PROVIDER.github);
   const [failure, setFailure] = createSignal<{ text: string; code: ErrorCode | null } | null>(null);
+  const [name, setName] = createSignal("");
   const fields = { id: "", client: "", host: "" };
   const start = async () => {
     const id = fields.id.trim();
@@ -65,7 +67,7 @@ function formState(onStarted: (id: string) => void) {
       setFailure(startFailure(error));
     }
   };
-  return { provider, setProvider, failure, fields, start };
+  return { provider, setProvider, failure, fields, start, name, setName };
 }
 
 /** The two platforms to choose from. */
@@ -91,6 +93,15 @@ function Providers(props: { state: ReturnType<typeof formState> }) {
   );
 }
 
+/** The note that a credential of the typed name exists and the sign-in replaces it. */
+function NameExists(props: { name: () => string }) {
+  return (
+    <Show when={credentialNames().includes(props.name())}>
+      <p class={styles.hint}>{t(I18N_KEYS.SETTINGS_LOGIN_NAME_EXISTS)}</p>
+    </Show>
+  );
+}
+
 /** The form: provider, name, client id and, for an own server, the address. */
 function Form(props: { onStarted: (id: string) => void; onClose: () => void }) {
   const state = formState(props.onStarted);
@@ -101,8 +112,12 @@ function Form(props: { onStarted: (id: string) => void; onClose: () => void }) {
       <TextField
         id={LOGIN_NAME_FIELD_ID}
         label={I18N_KEYS.SETTINGS_LOGIN_NAME}
-        onText={(text) => (state.fields.id = text)}
+        onText={(text) => {
+          state.fields.id = text;
+          state.setName(text.trim());
+        }}
       />
+      <NameExists name={state.name} />
       <TextField
         id={LOGIN_CLIENT_FIELD_ID}
         label={I18N_KEYS.SETTINGS_LOGIN_CLIENT_ID}
