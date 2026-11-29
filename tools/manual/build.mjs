@@ -109,6 +109,22 @@ function pageOf(lang, chapters) {
   return articles;
 }
 
+/** The texts of the page's own controls, `{en: {key: text}, de: {...}}`, from `locales/<lang>/manual.ftl`
+ * (`key = text` lines; comments start with `#`). */
+export function readTexts() {
+  const texts = {};
+  for (const lang of LANGS) {
+    texts[lang] = {};
+    for (const line of readFileSync(join(ROOT, "locales", lang, "manual.ftl"), "utf8").split("\n")) {
+      const match = /^manual-([a-z-]+) = (.+)$/.exec(line);
+      if (match) {
+        texts[lang][match[1]] = match[2].trim();
+      }
+    }
+  }
+  return texts;
+}
+
 const SHELL = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "assets/shell.html"), "utf8");
 
 /** Builds everything below `out`. */
@@ -128,7 +144,8 @@ export function build(out) {
     }
   }
   const nav = JSON.stringify(rows.map((row) => ({ en: row.file.en, de: row.file.de, title: row.title })));
-  writeFileSync(join(out, "index.html"), SHELL.replace("<!--ARTICLES-->", articles).replace("<!--NAV-->", escapeHtml(nav)));
+  writeFileSync(join(out, "index.html"), SHELL.replace("<!--ARTICLES-->", articles).replace("<!--NAV-->", escapeHtml(nav))
+      .replace("<!--TEXTS-->", escapeHtml(JSON.stringify(readTexts()))));
   for (const name of ["manual.css", "manual.js"]) {
     copyFileSync(join(dirname(fileURLToPath(import.meta.url)), "assets", name), join(out, name));
   }

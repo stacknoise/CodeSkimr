@@ -20,6 +20,8 @@ The manual (`docs/manual/de`, `docs/manual/en`, 17 chapters each) is Markdown in
 
 **Page.** Chapter navigation, search over all text (the key `/` focuses it), language (DE/EN) and theme (Hell/Petrol/Dunkel, shared with the UI through the same storage key), a table of contents of the open chapter, previous and next chapter, and figures that follow the theme and open large on a click. No call to a server: it works from a file, too. It obeys the strict CSP of the program (no inline script or style).
 
+**Texts of the page.** The labels of the page's own controls (search, language, theme, "On this page" and so on) are in `locales/de/manual.ftl` and `locales/en/manual.ftl`; the build bakes both languages into the page, and `manual.js` switches them with the chapter language. A test checks that both files have the same keys and that every key the page uses exists. The chapters themselves are the Markdown files.
+
 **Screens.** A chapter names a screen like `![caption](../../screenshots/<name>-petrol.png)`. The files below `docs/screenshots/` are written by the e2e tests (`UPDATE_SCREENSHOTS=1`) with demo data in the three themes, so they follow the UI. The build copies every theme variant that exists. Screens use invented data only (never a real path or a private project).
 
 **Entry.** A `?` button left of the jobs button in the top bar opens `/manual/index.html?lang=<language of the UI>` in a new tab. The page needs no token: it is static.

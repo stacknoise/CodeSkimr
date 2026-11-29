@@ -2,6 +2,18 @@
 
 /** All message keys by constant name. */
 export const I18N_KEYS = {
+  MANUAL_SEARCH_LABEL: "manual-search-label",
+  MANUAL_SEARCH_PLACEHOLDER: "manual-search-placeholder",
+  MANUAL_LANGUAGE: "manual-language",
+  MANUAL_THEME: "manual-theme",
+  MANUAL_THEME_HELL: "manual-theme-hell",
+  MANUAL_THEME_PETROL: "manual-theme-petrol",
+  MANUAL_THEME_DUNKEL: "manual-theme-dunkel",
+  MANUAL_MENU: "manual-menu",
+  MANUAL_CHAPTERS: "manual-chapters",
+  MANUAL_TOC: "manual-toc",
+  MANUAL_NOTHING_FOUND: "manual-nothing-found",
+  MANUAL_ZOOM: "manual-zoom",
   NAV_ANNOTATIONS: "nav-annotations",
   ALERTS_BELL_LABEL: "alerts-bell-label",
   ALERTS_BELL_NONE: "alerts-bell-none",

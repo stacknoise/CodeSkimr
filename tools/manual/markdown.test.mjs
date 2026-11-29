@@ -46,3 +46,17 @@ test("the index comes from the README and an unlisted chapter fails", () => {
   assert.deepEqual(rows, [{ title: { en: "Overview", de: "Übersicht" }, file: { en: "index", de: "index" } }]);
   assert.throws(() => checkComplete(rows, { en: ["index", "extra"], de: ["index"] }), /extra/);
 });
+
+test("every text of the page's own controls exists in both languages", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { readTexts } = await import("./build.mjs");
+  const texts = readTexts();
+  assert.deepEqual(Object.keys(texts.en).sort(), Object.keys(texts.de).sort());
+  const used = [...new Set(["manual.js", "shell.html"].flatMap((file) =>
+    [...readFileSync(new URL(`./assets/${file}`, import.meta.url), "utf8").matchAll(/(?:data-(?:text|label|placeholder)="|text\(")([a-z-]+)"/g)].map((m) => m[1]),
+  ))];
+  assert.ok(used.length >= 8);
+  for (const key of used) {
+    assert.ok(texts.en[key] && texts.de[key], `missing text ${key}`);
+  }
+});

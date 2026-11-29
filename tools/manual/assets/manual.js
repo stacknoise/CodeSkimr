@@ -8,7 +8,16 @@
   var THEMES = ["hell", "petrol", "dunkel"];
   var NAV = JSON.parse(document.getElementById("nav").getAttribute("data-chapters"));
   var $ = function (id) { return document.getElementById(id); };
+  var TEXTS = JSON.parse(document.body.getAttribute("data-texts"));
   var lang = "en";
+  function text(key) { return TEXTS[lang][key]; }
+
+  // The labels of the page's own controls come from locales/<lang>/manual.ftl (baked in by the build).
+  function applyTexts() {
+    document.querySelectorAll("[data-text]").forEach(function (el) { el.textContent = text(el.getAttribute("data-text")); });
+    document.querySelectorAll("[data-label]").forEach(function (el) { el.setAttribute("aria-label", text(el.getAttribute("data-label"))); });
+    document.querySelectorAll("[data-placeholder]").forEach(function (el) { el.setAttribute("placeholder", text(el.getAttribute("data-placeholder"))); });
+  }
   var slug = NAV[0].en;
 
   function store(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* private mode */ } }
@@ -45,7 +54,7 @@
     var heads = article.querySelectorAll("h2");
     if (heads.length === 0) { return; }
     var title = document.createElement("b");
-    title.textContent = lang === "de" ? "AUF DIESER SEITE" : "ON THIS PAGE";
+    title.textContent = text("toc");
     toc.appendChild(title);
     heads.forEach(function (h) {
       var a = document.createElement("a");
@@ -84,6 +93,7 @@
   function show() {
     var anchor = route();
     document.documentElement.lang = lang;
+    applyTexts();
     document.querySelectorAll("article").forEach(function (a) { a.hidden = a.id !== lang + "/" + slug; });
     var article = document.getElementById(lang + "/" + slug);
     document.title = article.getAttribute("data-title") + " – CodeSkimr";
@@ -152,7 +162,7 @@
       a.appendChild(snippet(hit, query.toLowerCase().split(/\s+/)[0]));
       hits.appendChild(a);
     });
-    if (found.length === 0) { var none = document.createElement("small"); none.textContent = lang === "de" ? "Nichts gefunden." : "Nothing found."; hits.appendChild(none); }
+    if (found.length === 0) { var none = document.createElement("small"); none.textContent = text("nothing-found"); hits.appendChild(none); }
     hits.hidden = false;
   }
 
