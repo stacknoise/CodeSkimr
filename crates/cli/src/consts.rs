@@ -347,6 +347,22 @@ pub mod arg {
     pub const NAME: &str = "name";
     /// `{ $lines }`: code lines of a function.
     pub const LINES: &str = "lines";
+    /// `{ $tenths }`: the digit after the decimal separator of a size.
+    pub const TENTHS: &str = "tenths";
+    /// `{ $unit }`: the unit of a size.
+    pub const UNIT: &str = "unit";
+    /// `{ $unused }`: how many bytes of a table or index hold no data.
+    pub const UNUSED: &str = "unused";
+    /// `{ $used }`: how many bytes of a database file hold data.
+    pub const USED: &str = "used";
+    /// `{ $free }`: how many bytes of a database file are free.
+    pub const FREE: &str = "free";
+    /// `{ $page }`: how many bytes a page of a database file has.
+    pub const PAGE: &str = "page";
+    /// `{ $size }`: how many bytes a table or index takes.
+    pub const SIZE: &str = "size";
+    /// `{ $cells }`: how many cells a table or index has.
+    pub const CELLS: &str = "cells";
     /// A count that is above its maximum.
     pub const VALUE: &str = "value";
     /// `{ $kind }`: the kind of a symbol, of a reference or of an annotation.
@@ -627,6 +643,18 @@ pub mod key {
     pub const LANGUAGE: &str = "language";
     /// The lines of code of a file with syntax errors.
     pub const LOC: &str = "loc";
+    /// The bytes of a table or index of a database file.
+    pub const BYTES: &str = "bytes";
+    /// The bytes of a table or index that hold no data.
+    pub const UNUSED_BYTES: &str = "unused_bytes";
+    /// The cells of a table or index.
+    pub const CELLS: &str = "cells";
+    /// The bytes of all tables and indexes of a database file.
+    pub const USED_BYTES: &str = "used_bytes";
+    /// The bytes of a database file that nothing uses.
+    pub const FREE_BYTES: &str = "free_bytes";
+    /// The bytes of a page of a database file.
+    pub const PAGE_BYTES: &str = "page_bytes";
     /// The one-based line of a usage.
     pub const LINE: &str = "line";
     /// The first line of a symbol.
@@ -700,6 +728,14 @@ pub const ARG_SNIPPET_FILE: &str = "file";
 pub const ARG_MIN_SIMILARITY: &str = "min-similarity";
 /// Placeholder shown for a percentage.
 pub const VALUE_PERCENT: &str = "PERCENT";
+/// Sub-command that lists the room the tables and indexes of the file of a project take.
+pub const COMMAND_DB_SIZES: &str = "db-sizes";
+/// The units `db-sizes` writes sizes in, each 1,024 times the one before.
+pub const SIZE_UNITS: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
+/// How many of a unit make the next one.
+pub const SIZE_STEP: u64 = 1_024;
+/// Tenths in one whole of a size.
+pub const SIZE_TENTHS: u64 = 10;
 /// Sub-command that compares two scans of a project.
 pub const COMMAND_COMPARE: &str = "compare";
 /// Sub-command that shows what the difference between two scans hits.

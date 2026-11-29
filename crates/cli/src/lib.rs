@@ -11,6 +11,7 @@ mod codes;
 mod consent;
 mod consts;
 mod credential;
+mod db_sizes_text;
 mod error;
 mod find_text;
 mod level2;
@@ -31,11 +32,11 @@ mod warning;
 pub use args::{
     Action, AddAnnotation, AlertsAction, AnnotationFields, AnnotationsAction, ById,
     ChangeFilterArgs, CheckArgs, Clears, CodesArgs, CompareQuery, ConstantsQuery, ContextQuery,
-    CredentialAction, DismissAlerts, ExportArgs, GlobalOptions, ImpactQuery, Invocation,
-    Level2Action, ListAlerts, ListAnnotations, McpArgs, MetricsOptions, MetricsSide, ModulesQuery,
-    OpenArgs, PageArgs, Parsed, ProviderChoice, QueryAction, QueryTarget, RenameQuery, RulesQuery,
-    ScanArgs, ScansQuery, ScopeArgs, ServeArgs, SimilarQuery, StartArgs, SymbolArg, SymbolsQuery,
-    SyntaxErrorsQuery, UnusedQuery, UpdateAnnotation, UsagesQuery,
+    CredentialAction, DbSizesQuery, DismissAlerts, ExportArgs, GlobalOptions, ImpactQuery,
+    Invocation, Level2Action, ListAlerts, ListAnnotations, McpArgs, MetricsOptions, MetricsSide,
+    ModulesQuery, OpenArgs, PageArgs, Parsed, ProviderChoice, QueryAction, QueryTarget,
+    RenameQuery, RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs, SimilarQuery, StartArgs,
+    SymbolArg, SymbolsQuery, SyntaxErrorsQuery, UnusedQuery, UpdateAnnotation, UsagesQuery,
 };
 pub use change_text::change_markdown;
 pub use check::{check_json, check_text};

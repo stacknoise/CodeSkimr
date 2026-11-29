@@ -15,6 +15,7 @@ A comparison of the command line (`docs/cli.md`) with the UI on that day showed 
 5. `codes`: the list of all error codes.
 6. `--set` and `--config`: the settings beyond theme, language, editor, logins and layers.
 7. `--version`: the UI does not show the version of the program.
+8. `db-sizes` (added 2026-11-29): the room of the tables and indexes of the database file of a project (ADR 0125). The command is a tool for measuring; its counterpart is a card on the project overview, issue #923, after 1.0.
 
 ## Options
 
@@ -34,7 +35,7 @@ Option 3.
   - `--json`: output for scripts; the counterpart is the REST interface.
   - `--help`: the counterpart is the manual.
 - **Before 1.0:** gap 1 (button "Full scan", `projects.rescan` with `full`), gap 5 (a screen with the list of error codes), of gap 6 the display of the settings in effect, read only, and gap 7 (the settings screen shows the version, issue #690; moved here from "after 1.0" on 2026-11-24).
-- **After 1.0:** gap 2 (with the background jobs and the live view), gap 3, gap 4 (the extension "Rules"), and changing settings in the UI (the rest of gap 6; `--set` at the start stays a start option). Each needs its own package; gaps 2 and 3 need their own ADR.
+- **After 1.0:** gap 8 (issue #923), gap 2 (with the background jobs and the live view), gap 3, gap 4 (the extension "Rules"), and changing settings in the UI (the rest of gap 6; `--set` at the start stays a start option). Each needs its own package; gaps 2 and 3 need their own ADR.
 
 ## Consequences
 

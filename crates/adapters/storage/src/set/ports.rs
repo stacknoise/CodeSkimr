@@ -9,9 +9,9 @@ use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
     AnnotationStore, AnnotationUpdate, CodeIndex, CodeOutline, CodeSpan, CodeStatistics,
     ComparisonSource, Confirmation, Confirmed, ConsentGrant, ConsentRecord, ConsentStore,
-    DependencyPage, DependencyQuery, FileHit, ImpactPage, LanguageShare, Level2Replacement,
-    MemberRow, OutlineNode, PendingReference, PreviousIndex, PreviousState, ProjectCatalog,
-    ProjectOverview, ProjectRepository, RankedRows, RankingRequest, ReferencePlace,
+    DatabaseSizes, DependencyPage, DependencyQuery, FileHit, ImpactPage, LanguageShare,
+    Level2Replacement, MemberRow, OutlineNode, PendingReference, PreviousIndex, PreviousState,
+    ProjectCatalog, ProjectOverview, ProjectRepository, RankedRows, RankingRequest, ReferencePlace,
     ReferencePlaces, ReferenceSite, ReferenceSites, ReportWrite, SameName, ScanEntry, ScanReport,
     ScanReportStore, ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex,
     SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences,
@@ -258,6 +258,7 @@ impl ProjectCatalog for SqliteStore {
     forward! { ProjectCatalog via of_project:
         fn languages(&self, project: ProjectId) -> Result<Vec<LanguageShare>, CodedError>;
         fn syntax_error_files(&self, project: ProjectId) -> Result<Vec<SyntaxErrorFile>, CodedError>;
+        fn database_sizes(&self, project: ProjectId) -> Result<DatabaseSizes, CodedError>;
     }
 }
 

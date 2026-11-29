@@ -505,6 +505,12 @@ pub const LOOKUP_SIMILAR: &str = "search.similar";
 pub const LOOKUP_SIMILAR_TITLE: &str = i18n::COMMAND_SEARCH_SIMILAR_TITLE;
 /// Description key of `search.similar`.
 pub const LOOKUP_SIMILAR_DESCRIPTION: &str = i18n::COMMAND_SEARCH_SIMILAR_DESCRIPTION;
+/// Id of the command that lists the room of the tables and indexes of the file of a project (ADR 0125).
+pub const DATABASE_SIZES: &str = "projects.database_sizes";
+/// Title key of `projects.database_sizes`.
+pub const DATABASE_SIZES_TITLE: &str = i18n::COMMAND_PROJECTS_DATABASE_SIZES_TITLE;
+/// Description key of `projects.database_sizes`.
+pub const DATABASE_SIZES_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_DATABASE_SIZES_DESCRIPTION;
 /// Id of the command that lists the files of the newest scan with syntax errors (ADR 0122).
 pub const SYNTAX_ERRORS: &str = "scans.syntax_errors";
 /// Title key of `scans.syntax_errors`.

@@ -524,6 +524,12 @@ pub const SYNTAX_ERROR_FILES: &str = "SELECT f.path, f.language, f.loc, s.qualif
     WHERE c.file_id = f.id AND c.kind NOT IN (SELECT value FROM json_each(?2)) \
     ORDER BY c.start_line, c.id LIMIT 1) \
     WHERE f.snapshot_id = ?1 AND f.syntax_errors = 1 ORDER BY f.path";
+/// The room of every table and index of the file in bytes, the largest first, read from the pages
+/// of the file (`dbstat`): name, kind, table, bytes, unused bytes, cells.
+pub const DATABASE_SIZES: &str = "SELECT d.name, COALESCE(s.type, 'table'), \
+    COALESCE(s.tbl_name, d.name), SUM(d.pgsize), SUM(d.unused), SUM(d.ncell) \
+    FROM dbstat d LEFT JOIN sqlite_master s ON s.name = d.name \
+    GROUP BY d.name ORDER BY SUM(d.pgsize) DESC, d.name";
 /// Number of types of a snapshot: snapshot.
 pub const TYPE_COUNT: &str = "SELECT COUNT(*) FROM type_summary WHERE snapshot_id = ?1";
 

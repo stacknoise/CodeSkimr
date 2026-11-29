@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::ports::{
-    LanguageShare, LastScan, LeftOut, ProjectCatalog, ProjectOverview, ProjectToolCheck,
-    ReportWrite, ScanReport, ScanReportStore, ScanWarning, SyntaxErrorFile,
+    DatabaseSizes, LanguageShare, LastScan, LeftOut, ProjectCatalog, ProjectOverview,
+    ProjectToolCheck, ReportWrite, ScanReport, ScanReportStore, ScanWarning, SyntaxErrorFile,
 };
 use codeskimr_application::registry::CommandExt;
 use codeskimr_cli::GlobalOptions;
@@ -80,6 +80,14 @@ impl ProjectCatalog for TwoProjects {
 
     fn syntax_error_files(&self, _project: ProjectId) -> Result<Vec<SyntaxErrorFile>, CodedError> {
         Ok(Vec::new())
+    }
+
+    fn database_sizes(&self, _: ProjectId) -> Result<DatabaseSizes, CodedError> {
+        Ok(DatabaseSizes {
+            page_bytes: 4096,
+            free_bytes: 0,
+            entries: Vec::new(),
+        })
     }
 }
 
