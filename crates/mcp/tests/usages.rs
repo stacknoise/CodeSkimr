@@ -8,7 +8,9 @@ use std::sync::Arc;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{Direction, Principal};
 use codeskimr_mcp::{ImpactArgs, UsagesArgs};
-use common::{FakeIndex, FakeUsages, break_the_project_file, tools, tools_using};
+use common::{
+    FakeIndex, FakeUsages, break_the_project_file, have_no_bridge_rules, tools, tools_using,
+};
 use serde_json::Value;
 
 #[cfg(test)]
@@ -317,4 +319,45 @@ fn a_project_file_that_cannot_be_read_does_not_stop_the_usages() {
         .impact_of_change(&owner(), &impact("1", None))
         .unwrap();
     assert_eq!(impact["via_bridge"]["notices"][0]["code"], "CFG-102");
+}
+
+#[test]
+fn get_bridges_lists_every_rule_with_its_links_and_a_sample() {
+    let answer = tools()
+        .get_bridges(&owner(), &codeskimr_mcp::ProjectArgs { project: None })
+        .unwrap();
+    assert_eq!(answer["max_links"], 500);
+    let rules = list(&answer, "rules");
+    assert_eq!(rules.len(), 2, "two rules: {answer}");
+    let (orders, wide) = (&rules[0], &rules[1]);
+    assert_eq!(orders["name"], "orders");
+    assert_eq!(orders["kind"], "route");
+    assert_eq!(orders["links"], 1);
+    assert_eq!(
+        orders["sample"][0]["from"]["qualified_name"],
+        "App.Domain.Invoice"
+    );
+    assert_eq!(orders["sample"][0]["to"]["id"], 1);
+    assert_eq!(wide["code"], "CFG-107");
+    assert_eq!(wide["links"], 900);
+    assert_eq!(list(wide, "sample").len(), 0);
+}
+
+#[test]
+fn get_bridges_of_a_project_without_rules_is_an_empty_list() {
+    have_no_bridge_rules();
+    let answer = tools()
+        .get_bridges(&owner(), &codeskimr_mcp::ProjectArgs { project: None })
+        .unwrap();
+    assert_eq!(list(&answer, "rules").len(), 0);
+    assert_eq!(answer["max_links"], 500);
+}
+
+#[test]
+fn get_bridges_of_an_unreadable_project_file_is_the_error_of_the_file() {
+    break_the_project_file();
+    let error = tools()
+        .get_bridges(&owner(), &codeskimr_mcp::ProjectArgs { project: None })
+        .unwrap_err();
+    assert_eq!(error.code(), ErrorCode::ConfigParseFailed);
 }

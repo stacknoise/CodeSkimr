@@ -8,7 +8,7 @@ and the other implements.
 Rules are written in the project file `.codeskimr.toml`, like the layers and the architecture rules.
 CodeSkimr reads and checks the rules (package 1), works out the links they make (package 2) and keeps
 them in memory per snapshot. `find_usages` and `impact_of_change` show them in the field `via_bridge`
-(package 3; MCP and the console, `docs/mcp.md`). The screen and REST follow in the next packages.
+(package 3; MCP and the console, `docs/mcp.md`). The tool `get_bridges` lists the rules with their links (package 4). The screen and REST follow in the next packages.
 
 ```toml
 [bridges]
