@@ -6,7 +6,8 @@ import { LEVEL2_STAGE, SCAN_MODE } from "../projects/consts";
 import { languageName, seconds } from "../projects/format";
 import { ScanButtons, ScanMessages } from "../projects/ScanPanel";
 import { level2RunOf } from "../projects/level2run";
-import { projectAdding, scanRequestedAt } from "../projects/projects";
+import { projectAdding, projectsScanning, scanRequestedAt } from "../projects/projects";
+import { inStage2 } from "../projects/state";
 import type { ProjectRow } from "../projects/types";
 import { refreshStatus } from "../status/status";
 import { isTyping, useKeydown } from "../../shared/keys/keydown";
@@ -144,7 +145,8 @@ function Head(props: { row: ProjectRow; run: Run | undefined; starting: boolean 
       return I18N_KEYS.SCAN_STATE_STARTING;
     }
     // Stage 1 is over, but stage 2 keeps the project busy: "finished" would say too much.
-    return props.run?.state === STATE.done && props.row.running
+    return props.run?.state === STATE.done &&
+      inStage2(props.row, projectsScanning().has(props.row.id))
       ? I18N_KEYS.SCAN_STATE_LEVEL1_DONE
       : TITLE[props.run?.state ?? IDLE];
   };

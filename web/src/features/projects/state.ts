@@ -45,16 +45,18 @@ const RUNNING_ELSEWHERE: Record<string, MessageKey> = {
 
 /** The scan of this program is past stage 1 and only stage 2 keeps the project busy: the event
  * stream told of a pass, or this tab's own scan returned with the answer that stage 2 started. */
-function inStage2(row: ProjectRow, scanning: boolean): boolean {
+export function inStage2(row: ProjectRow, scanning: boolean): boolean {
   return (
-    level2RunOf(row.id) !== null ||
-    (!scanning && level2StartOf(row.id)?.state === LEVEL2_START.started)
+    row.running &&
+    row.running_in === ORIGIN_BROWSER &&
+    (level2RunOf(row.id) !== null ||
+      (!scanning && level2StartOf(row.id)?.state === LEVEL2_START.started))
   );
 }
 
 /** The words of a running scan: where it runs, if it runs in another program (ADR 0120). */
 function runningText(row: ProjectRow, scanning: boolean): MessageKey {
-  if (row.running_in === ORIGIN_BROWSER && inStage2(row, scanning)) {
+  if (inStage2(row, scanning)) {
     return I18N_KEYS.PROJECTS_STATUS_RUNNING_LEVEL2;
   }
   return RUNNING_ELSEWHERE[row.running_in ?? ""] ?? I18N_KEYS.PROJECTS_STATUS_RUNNING;
