@@ -1,4 +1,4 @@
-import { createMemo, createResource, For, Show } from "solid-js";
+import { createMemo, createResource, createSignal, For, Show } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -20,7 +20,7 @@ import {
 import { projectsReadCount } from "../projects/projects";
 import { moment } from "./moment";
 import { historyOrder, modeText, historyValue, sortHistoryBy } from "./order";
-import { StepTimes } from "./StepTimes";
+import { StepList } from "./StepTimes";
 import type { ScanEntry, ScanHistoryAnswer } from "./types";
 import styles from "./History.module.css";
 
@@ -82,50 +82,107 @@ function Cards(props: { answer: ScanHistoryAnswer }) {
   );
 }
 
-/** One row of the table: the newest scan carries the mark "current". */
-function Row(props: { project: number; scan: ScanEntry; newest: boolean }) {
-  const lang = () => currentLanguage();
+/** The button in front of a scan that folds its steps of saving open and shut; it is greyed out
+ * with the reason for a scan that was stored before the steps were kept. */
+function Toggle(props: { scan: ScanEntry; open: boolean; onToggle: () => void }) {
+  const none = () => props.scan.steps.length === 0;
+  const title = () =>
+    t(
+      none()
+        ? I18N_KEYS.SCAN_HISTORY_STEPS_NONE
+        : props.open
+          ? I18N_KEYS.SCAN_HISTORY_STEPS_HIDE
+          : I18N_KEYS.SCAN_HISTORY_STEPS_SHOW,
+    );
   return (
-    <tr class={props.newest ? styles.current : undefined}>
-      <td>
-        {moment(props.scan.created)}
-        <Show when={props.newest}>
-          <span class={styles.badge}>{t(I18N_KEYS.SCAN_HISTORY_CURRENT)}</span>
-        </Show>
-      </td>
-      <td>{modeText(props.scan.mode)}</td>
-      <td class={styles.number}>{took(props.scan.duration_ms)}</td>
-      <td class={styles.number}>{count(props.scan.files, lang())}</td>
-      <td class={styles.number}>
-        {props.scan.files_changed === null
-          ? t(I18N_KEYS.SCAN_UNAVAILABLE)
-          : count(props.scan.files_changed, lang())}
-      </td>
-      <td class={styles.action}>
-        <button
-          type="button"
-          class={styles.compare}
-          disabled={props.newest}
-          title={t(
-            props.newest
-              ? I18N_KEYS.SCAN_HISTORY_COMPARE_CURRENT
-              : I18N_KEYS.SCAN_HISTORY_COMPARE_TITLE,
-          )}
-          onClick={() => compareWithCurrent(props.project, props.scan.scan)}
-        >
-          {t(I18N_KEYS.SCAN_HISTORY_COMPARE)}
-        </button>
-      </td>
-    </tr>
+    <button
+      type="button"
+      class={styles.toggle}
+      classList={{ [styles.open ?? ""]: props.open }}
+      disabled={none()}
+      aria-expanded={props.open}
+      aria-label={title()}
+      title={title()}
+      onClick={props.onToggle}
+    />
   );
 }
 
-/** The table of the scans and the note under it. */
+/** One row of the table: the newest scan carries the mark "current"; an open row is followed by
+ * the steps of saving of that scan (mock 50 a). */
+function Row(props: {
+  project: number;
+  scan: ScanEntry;
+  newest: boolean;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const lang = () => currentLanguage();
+  return (
+    <>
+      <tr class={props.newest ? styles.current : undefined}>
+        <td>
+          <Toggle scan={props.scan} open={props.open} onToggle={props.onToggle} />
+          {moment(props.scan.created)}
+          <Show when={props.newest}>
+            <span class={styles.badge}>{t(I18N_KEYS.SCAN_HISTORY_CURRENT)}</span>
+          </Show>
+        </td>
+        <td>{modeText(props.scan.mode)}</td>
+        <td class={styles.number}>{took(props.scan.duration_ms)}</td>
+        <td class={styles.number}>{count(props.scan.files, lang())}</td>
+        <td class={styles.number}>
+          {props.scan.files_changed === null
+            ? t(I18N_KEYS.SCAN_UNAVAILABLE)
+            : count(props.scan.files_changed, lang())}
+        </td>
+        <td class={styles.action}>
+          <button
+            type="button"
+            class={styles.compare}
+            disabled={props.newest}
+            title={t(
+              props.newest
+                ? I18N_KEYS.SCAN_HISTORY_COMPARE_CURRENT
+                : I18N_KEYS.SCAN_HISTORY_COMPARE_TITLE,
+            )}
+            onClick={() => compareWithCurrent(props.project, props.scan.scan)}
+          >
+            {t(I18N_KEYS.SCAN_HISTORY_COMPARE)}
+          </button>
+        </td>
+      </tr>
+      <Show when={props.open && props.scan.steps.length > 0}>
+        <tr class={styles.stepsRow}>
+          <td colspan={HISTORY_COLUMNS.length + 1}>
+            <div class={styles.steps}>
+              <div class={styles.stepsTitle}>{t(I18N_KEYS.SCAN_STEPS_TITLE)}</div>
+              <StepList steps={props.scan.steps} />
+            </div>
+          </td>
+        </tr>
+      </Show>
+    </>
+  );
+}
+
+/** The table of the scans and the note under it. The steps of the newest scan that has them are
+ * open at first; the rows that were opened stay open while the list is sorted or read again. */
 function Table(props: { project: number; scans: readonly ScanEntry[] }) {
   const sorted = createMemo(() =>
     sortedBy(props.scans, historyOrder(), historyValue, currentLanguage()),
   );
   const newest = () => props.scans[0]?.scan;
+  const first = props.scans.find((scan) => scan.steps.length > 0)?.scan;
+  const [opened, setOpened] = createSignal<ReadonlySet<number>>(
+    new Set(first === undefined ? [] : [first]),
+  );
+  const toggle = (scan: number) =>
+    setOpened((now) => {
+      const next = new Set(now);
+      if (!next.delete(scan)) next.add(scan);
+      return next;
+    });
   return (
     <>
       <div class={styles.wrap}>
@@ -143,7 +200,13 @@ function Table(props: { project: number; scans: readonly ScanEntry[] }) {
           <tbody>
             <For each={sorted()}>
               {(scan) => (
-                <Row project={props.project} scan={scan} newest={scan.scan === newest()} />
+                <Row
+                  project={props.project}
+                  scan={scan}
+                  newest={scan.scan === newest()}
+                  open={opened().has(scan.scan)}
+                  onToggle={() => toggle(scan.scan)}
+                />
               )}
             </For>
           </tbody>
@@ -194,7 +257,6 @@ export function History(props: { row: ProjectRow }) {
               fallback={<div class={styles.note}>{t(I18N_KEYS.SCAN_HISTORY_EMPTY)}</div>}
             >
               <Table project={props.row.id} scans={list().scans} />
-              <StepTimes steps={list().scans.find((scan) => scan.steps.length > 0)?.steps ?? []} />
             </Show>
           </>
         )}
