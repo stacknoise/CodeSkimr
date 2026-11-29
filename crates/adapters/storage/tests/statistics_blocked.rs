@@ -54,6 +54,15 @@ mod tests {
         store
     }
 
+    /// The project file with an uncounted snapshot and another connection that holds the write lock.
+    fn blocked() -> (TempDb, ProjectDb, Connection) {
+        let db = TempDb::new();
+        let store = uncounted(&db);
+        let blocker = Connection::open(&db.0).unwrap();
+        blocker.execute_batch("BEGIN IMMEDIATE").unwrap();
+        (db, store, blocker)
+    }
+
     fn counted_snapshots(db: &TempDb) -> i64 {
         let conn = Connection::open(&db.0).unwrap();
         conn.query_row("SELECT COUNT(*) FROM snapshot_statistics", [], |row| {
@@ -64,10 +73,7 @@ mod tests {
 
     #[test]
     fn a_blocked_store_still_answers_without_storing() {
-        let db = TempDb::new();
-        let store = uncounted(&db);
-        let blocker = Connection::open(&db.0).unwrap();
-        blocker.execute_batch("BEGIN IMMEDIATE").unwrap();
+        let (db, store, blocker) = blocked();
         let query = RankingQuery {
             ranking: Ranking::MostUsed,
             kinds: KindGroup::All,
@@ -100,5 +106,27 @@ mod tests {
         };
         assert_eq!(ids(&free.rows), ids(&while_locked.rows));
         assert_eq!(store.summary(SNAPSHOT, false, setup()).unwrap(), summary);
+    }
+
+    #[test]
+    fn the_unused_questions_answer_while_the_store_is_blocked_too() {
+        let (db, store, blocker) = blocked();
+        let query = RankingQuery {
+            ranking: Ranking::Unused,
+            kinds: KindGroup::All,
+            language: None,
+            include_tests: true,
+            order: UsageOrder::All,
+        };
+        let ask = || {
+            let facts = store.unused_facts(SNAPSHOT, &query, setup()).unwrap();
+            let counts = store.unused_counts(SNAPSHOT, &query, setup()).unwrap();
+            format!("{facts:?} {counts:?}")
+        };
+        let while_locked = ask();
+        assert_eq!(counted_snapshots(&db), 0);
+        blocker.execute_batch("ROLLBACK").unwrap();
+        assert_eq!(ask(), while_locked);
+        assert_eq!(counted_snapshots(&db), 1);
     }
 }
