@@ -81,6 +81,13 @@ export const CONVENTIONS_ROUTE: Route = {
   icon: "conventions",
   needsProject: true,
 };
+/** The questions "does this exist already?" of the MCP tools, for a person (issue #892). */
+export const LOOKUP_ROUTE: Route = {
+  path: "/exists",
+  label: I18N_KEYS.NAV_LOOKUP,
+  icon: "search",
+  needsProject: true,
+};
 export const SETTINGS_ROUTE: Route = {
   path: "/settings",
   label: I18N_KEYS.NAV_SETTINGS,
@@ -102,6 +109,7 @@ export const PROJECT_PATHS: readonly string[] = [
   LAYERS_ROUTE.path,
   RULES_ROUTE.path,
   CONVENTIONS_ROUTE.path,
+  LOOKUP_ROUTE.path,
   USAGES_ROUTE.path,
 ];
 
@@ -115,6 +123,7 @@ export const MAIN_ROUTES: Route[] = [
   LAYERS_ROUTE,
   RULES_ROUTE,
   CONVENTIONS_ROUTE,
+  LOOKUP_ROUTE,
   ANNOTATIONS_ROUTE,
 ];
 /** Screens in the lower part of the rail. */

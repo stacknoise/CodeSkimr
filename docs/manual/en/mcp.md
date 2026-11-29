@@ -72,3 +72,7 @@ The agent runs as you, the local owner, and may read the project's structure. Re
 ## The same answers on the command line
 
 Scripts, CI and agents without MCP get the same answers from `codeskimr symbols <query>`, `codeskimr usages <symbol>`, `codeskimr impact <symbol>`, `codeskimr context <symbol>`, `codeskimr unused`, `codeskimr rules`, `codeskimr modules`, `codeskimr constants <query>`, `codeskimr similar <symbol>` (or `codeskimr similar --file <file> --language <id>` for a piece of code) and `codeskimr preview-rename <symbol> <new-name>`. Add `--json` for JSON (with the version of the format in `schema`, and `stale: true` if files changed since the scan, `false` if not, `null` if that cannot be told; only `false` means current); without it you get text. The project is the one of the current folder, or `--project <id or folder>`. The commands read the last scan; they never scan by themselves. See `docs/cli.md`.
+
+## Does this exist already? in the app
+
+The page "Exists already?" in the navigation asks the same questions as `find_constants` and `find_similar_code`: type a part of a name to see constants and the keys of configuration and translation files, or paste code (with its language) or name a function to see the functions of the project that resemble it. A click on a name shows it in the explorer. The answers come from the last scan and say how old it is.

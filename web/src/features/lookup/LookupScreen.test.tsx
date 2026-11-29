@@ -1,0 +1,248 @@
+import { fireEvent, render, screen, within } from "@solidjs/testing-library";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const rows = vi.hoisted(() => vi.fn());
+const jump = vi.hoisted(() => vi.fn());
+
+vi.mock("../projects/projects", () => ({ projects: rows }));
+vi.mock("../change/jump", () => ({
+  showInExplorer: jump,
+  jumpMissing: () => null,
+  jumpFailure: () => null,
+}));
+
+import { setLanguage } from "../../shared/i18n/i18n";
+import { openProject } from "../../shared/project/active";
+import { answer, fetchMock, useServerSession } from "../../tests/commands";
+import { LookupScreen } from "./LookupScreen";
+import { resetLookup } from "./lookup";
+import type { ConstantsAnswer, SimilarAnswer } from "./types";
+
+useServerSession();
+
+const SNAPSHOT = { id: 12, age_seconds: 5 };
+const CONSTANTS: ConstantsAnswer = {
+  snapshot: SNAPSHOT,
+  constants: [
+    {
+      id: 1,
+      name: "TIMEOUT_SECONDS",
+      qualified_name: "Defaults.TIMEOUT_SECONDS",
+      path: "src/net/defaults.rs",
+      signature: "pub const TIMEOUT_SECONDS: u64 = 30;",
+    },
+    {
+      id: 2,
+      name: "REQUEST_TIMEOUT",
+      qualified_name: "Http.REQUEST_TIMEOUT",
+      path: "src/web/http.ts",
+      signature: null,
+    },
+  ],
+  keys: [{ name: "server.timeout_seconds", kind: "config", path: "config/default.toml", line: 14 }],
+  keys_searched: true,
+  notice: null,
+};
+const SIMILAR: SimilarAnswer = {
+  snapshot: SNAPSHOT,
+  min_similarity_percent: 60,
+  matches: [
+    {
+      id: 5,
+      qualified_name: "Report.add_up",
+      kind: "method",
+      path: "src/report/add.rs",
+      line: 12,
+      end_line: 27,
+      similarity_percent: 81,
+    },
+    {
+      id: 6,
+      qualified_name: "Totals.sum_positive",
+      kind: "function",
+      path: "src/stats/totals.rs",
+      line: 41,
+      end_line: 58,
+      similarity_percent: 94,
+    },
+  ],
+  notice: null,
+};
+
+function serve(body: unknown, status = 200) {
+  fetchMock.mockImplementation(() => Promise.resolve(answer(body, status)));
+}
+
+/** Looks for constants: types the query and presses "Search". */
+function searchConstants(query: string) {
+  fireEvent.input(screen.getByRole("searchbox"), { target: { value: query } });
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+}
+
+/** The body of the n-th request of the screen. */
+const sent = (call = 0) => JSON.parse(String(fetchMock.mock.calls[call]?.[1]?.body));
+
+function names(table: string): (string | null | undefined)[] {
+  const body = within(screen.getByRole("table", { name: table })).getAllByRole("rowgroup")[1];
+  return within(body as HTMLElement)
+    .getAllByRole("row")
+    .map((row) => within(row).getAllByRole("cell")[0]?.textContent);
+}
+
+beforeEach(() => {
+  resetLookup();
+  jump.mockReset();
+  openProject(7);
+  setLanguage("en");
+  rows.mockReturnValue([
+    {
+      id: 7,
+      name: "app",
+      kind: "folder",
+      location: "/work/app",
+      languages: [{ language: "typescript" }, { language: "csharp" }, { language: "rust" }],
+    },
+  ]);
+});
+
+describe("the tab Constants and keys", () => {
+  it("keeps the button off until a name is typed, and says why", () => {
+    render(() => <LookupScreen />);
+    const find = screen.getByRole("button", { name: "Search" });
+    expect(find).toBeDisabled();
+    expect(find).toHaveAttribute("title", "Enter a part of the name first.");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("asks for the project and shows the constants and the keys", async () => {
+    serve(CONSTANTS);
+    render(() => <LookupScreen />);
+    searchConstants(" timeout ");
+    await screen.findByText("Defaults.TIMEOUT_SECONDS");
+    expect(fetchMock.mock.calls[0]?.[0]).toMatch(/search\.constants$/);
+    expect(sent()).toEqual({
+      project: 7,
+      query: "timeout",
+    });
+    expect(screen.getByText(/2 constants, 1 key · Last scan/)).toBeInTheDocument();
+    expect(screen.getByText("config/default.toml:14")).toBeInTheDocument();
+    expect(screen.getByText("Configuration")).toBeInTheDocument();
+  });
+
+  it("sorts a table by a column and takes the sort away with the third press", async () => {
+    serve(CONSTANTS);
+    render(() => <LookupScreen />);
+    searchConstants("timeout");
+    await screen.findByText("Defaults.TIMEOUT_SECONDS");
+    const table = "Constants with this name";
+    const server = ["Defaults.TIMEOUT_SECONDS", "Http.REQUEST_TIMEOUT"];
+    expect(names(table)).toEqual(server);
+    const press = () =>
+      fireEvent.click(
+        within(screen.getByRole("table", { name: table })).getByRole("button", { name: /Name/ }),
+      );
+    press();
+    expect(names(table)).toEqual(server);
+    press();
+    expect(names(table)).toEqual([...server].reverse());
+    press();
+    expect(names(table)).toEqual(server);
+  });
+
+  it("shows a constant in the explorer", async () => {
+    serve(CONSTANTS);
+    render(() => <LookupScreen />);
+    searchConstants("timeout");
+    fireEvent.click(await screen.findByRole("button", { name: "Http.REQUEST_TIMEOUT" }));
+    expect(jump).toHaveBeenCalledWith(7, "Http.REQUEST_TIMEOUT", "constant");
+  });
+
+  it("says that keys were not searched, and what an empty result means", async () => {
+    serve({ ...CONSTANTS, constants: [], keys: [], keys_searched: false });
+    render(() => <LookupScreen />);
+    searchConstants("none");
+    await screen.findByText(/No constant has this name/);
+    expect(screen.getByText(/Keys are only searched if/)).toBeInTheDocument();
+  });
+
+  it("names the code of a failure", async () => {
+    serve({ code: "MCP-203", message: "x" }, 409);
+    render(() => <LookupScreen />);
+    searchConstants("timeout");
+    expect(await screen.findByRole("alert")).toHaveTextContent("MCP-203");
+  });
+});
+
+describe("the tab Similar code", () => {
+  const open = () => fireEvent.click(screen.getByRole("tab", { name: "Similar code" }));
+
+  it("needs code and a language first, and lists the languages alphabetically", () => {
+    render(() => <LookupScreen />);
+    open();
+    const find = screen.getByRole("button", { name: "Search" });
+    expect(find).toHaveAttribute("title", "Paste some code first.");
+    fireEvent.input(screen.getByRole("textbox"), { target: { value: "int a;" } });
+    expect(find).toHaveAttribute("title", "Choose the language of the code first.");
+    const options = within(screen.getByRole("combobox")).getAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      "Choose a language",
+      "C#",
+      "Rust",
+      "TypeScript",
+    ]);
+  });
+
+  it("sends the code with its language and shows the matches", async () => {
+    serve(SIMILAR);
+    render(() => <LookupScreen />);
+    open();
+    fireEvent.input(screen.getByRole("textbox"), { target: { value: "int a;" } });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "csharp" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    await screen.findByText("Report.add_up");
+    expect(sent()).toEqual({
+      project: 7,
+      snippet: "int a;",
+      language: "csharp",
+    });
+    expect(screen.getByText("94 %")).toBeInTheDocument();
+    expect(screen.getByText("12-27")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Totals.sum_positive" }));
+    expect(jump).toHaveBeenCalledWith(7, "Totals.sum_positive", "function");
+  });
+
+  it("starts from a function of the project and keeps the answer across tabs", async () => {
+    serve(SIMILAR);
+    render(() => <LookupScreen />);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Function of the project" }));
+    fireEvent.input(screen.getByRole("searchbox"), { target: { value: "Cart.Total" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    await screen.findByText("Report.add_up");
+    expect(sent()).toEqual({
+      project: 7,
+      symbol: "Cart.Total",
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "Constants and keys" }));
+    open();
+    expect(screen.getByText("Report.add_up")).toBeInTheDocument();
+  });
+
+  it("drops the language when the project changes to one without it", () => {
+    render(() => <LookupScreen />);
+    open();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "csharp" } });
+    expect(screen.getByRole("combobox")).toHaveValue("csharp");
+    rows.mockReturnValue([
+      {
+        id: 8,
+        name: "web",
+        kind: "folder",
+        location: "/work/web",
+        languages: [{ language: "rust" }],
+      },
+    ]);
+    openProject(8);
+    expect(screen.getByRole("combobox")).toHaveValue("");
+  });
+});
