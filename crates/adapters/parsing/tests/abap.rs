@@ -274,4 +274,13 @@ mod tests {
         assert!(names.contains(&"zcl_two=>go".to_owned()), "{names:?}");
         assert!(!found.iter().any(|name| name.starts_with("zcl_two=>c_open")));
     }
+
+    #[test]
+    fn a_nested_member_is_a_read_of_every_prefix() {
+        let facts = analyze(
+            "CLASS zcl_box DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    CONSTANTS: BEGIN OF a,\n        BEGIN OF b,\n          x TYPE i VALUE 1,\n        END OF b,\n      END OF a.\nENDCLASS.\n\
+             CLASS zcl_box IMPLEMENTATION.\n  METHOD run.\n    rv = a-b-x.\n  ENDMETHOD.\nENDCLASS.\n",
+        );
+        assert_eq!(reads(&facts), ["a", "a-b", "a-b-x"]);
+    }
 }
