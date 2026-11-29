@@ -17,6 +17,7 @@ mod rules;
 mod search;
 mod similar;
 mod symbol;
+mod syntax_errors;
 mod unused;
 mod usages;
 
