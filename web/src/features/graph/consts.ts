@@ -103,15 +103,18 @@ export const LAYER_COLORS = 4;
 /** Prefix of the colour variables of the layers. */
 export const LAYER_VAR = "var(--layer-";
 
-/** The arrow head of an edge (SVG marker attributes). */
+/** The arrow head of an edge (SVG marker attributes). The marker starts at the end of the path (`refX`
+ * 0) and the path stops one head length (`size` times the stroke width) before the box. */
 export const ARROW = {
   viewBox: "0 0 10 10",
-  refX: 9,
+  refX: 0,
   refY: 5,
   size: 7,
   orient: "auto-start-reverse",
   shape: "M0 0L10 5L0 10z",
 } as const;
+/** An edge that is not shortened. */
+export const NO_INSET = 0;
 /** Unit of the sizes of the drawing. */
 export const PX = "px";
 /** An edge is drawn without fill. */

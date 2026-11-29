@@ -1,10 +1,12 @@
 import {
+  ARROW,
   EDGE,
   EDGE_STYLE,
   LAYER_COLORS,
   LAYER_VAR,
   HALF,
   LOOP_HEIGHT,
+  NO_INSET,
   PATH_CURVE,
   PATH_MOVE,
   SPACE,
@@ -79,13 +81,20 @@ interface Point {
 }
 
 /** The path of an edge: from the bottom of the upper box to the top of the lower one as a
- * curve, and for two boxes in one row a loop above them. Coordinates are layout units. */
-export function edgePath(from: LayerBox, to: LayerBox): string {
+ * curve, and for two boxes in one row a loop above them. Coordinates are layout units. The path
+ * stops `inset` short of the target box, so that the line ends on the base of the arrow head and
+ * the tip of the head touches the box. */
+export function edgePath(from: LayerBox, to: LayerBox, inset: number = NO_INSET): string {
   const ax = middleX(from);
   const bx = middleX(to);
   if (from.y === to.y) {
     const rise = from.y - LOOP_HEIGHT;
-    return curve({ x: ax, y: from.y }, { x: bx, y: to.y }, { x: ax, y: rise }, { x: bx, y: rise });
+    return curve(
+      { x: ax, y: from.y },
+      { x: bx, y: to.y - inset },
+      { x: ax, y: rise },
+      { x: bx, y: rise },
+    );
   }
   const down = from.y < to.y;
   const startY = down ? from.y + from.height : from.y;
@@ -93,10 +102,15 @@ export function edgePath(from: LayerBox, to: LayerBox): string {
   const middle = (startY + endY) * HALF;
   return curve(
     { x: ax, y: startY },
-    { x: bx, y: endY },
+    { x: bx, y: down ? endY - inset : endY + inset },
     { x: ax, y: middle },
     { x: bx, y: middle },
   );
+}
+
+/** How far an edge of this stroke width stops short of its target: the length of its arrow head. */
+export function arrowInset(strokeWidth: number): number {
+  return ARROW.size * strokeWidth;
 }
 
 /** The colour variable of a layer box by its row, so that the rows are told apart. */
