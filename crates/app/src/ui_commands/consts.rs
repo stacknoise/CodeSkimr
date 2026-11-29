@@ -712,3 +712,9 @@ pub const OVERVIEW_UNUSED_DONE: usize = 1;
 pub const OVERVIEW_SUMMARY_DONE: usize = 2;
 /// Steps done after the top lists.
 pub const OVERVIEW_TOP_DONE: usize = 3;
+/// Id of the command that shows the bridge rules of a project and what they link.
+pub const BRIDGES_SHOW: &str = "bridges.show";
+/// Title key of `bridges.show`.
+pub const BRIDGES_SHOW_TITLE: &str = i18n::COMMAND_BRIDGES_SHOW_TITLE;
+/// Description key of `bridges.show`.
+pub const BRIDGES_SHOW_DESCRIPTION: &str = i18n::COMMAND_BRIDGES_SHOW_DESCRIPTION;

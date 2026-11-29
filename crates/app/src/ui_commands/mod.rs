@@ -7,6 +7,9 @@ mod annotation_wire;
 mod annotations;
 #[cfg(test)]
 mod annotations_tests;
+mod bridges;
+#[cfg(test)]
+mod bridges_tests;
 mod consts;
 mod conventions;
 #[cfg(test)]
@@ -123,6 +126,7 @@ use codeskimr_source::{FolderMentions, FolderText};
 
 pub(crate) use status::{mark_ready, mark_started};
 
+use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
 use crate::file_opener::SystemOpener;
 use crate::folder_dialog::{FolderPicker, SystemPicker};
@@ -145,6 +149,8 @@ pub(crate) use annotations::{
     CreateInput, DeleteInput, ListInput, UpdateInput,
 };
 use annotations::{AnnotationsSummary, CriticalMark, NoteKind, TaskKind};
+use bridges::BridgesShow;
+pub(crate) use bridges::bridges_answer;
 use codeskimr_application::activity::Activity;
 use codeskimr_storage::SqliteStore;
 use consts::LOCAL_AUTHOR;
@@ -718,6 +724,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ListProjects>()?;
     api.expose::<ScansSyntaxErrors>()?;
     api.expose::<ProjectsDatabaseSizes>()?;
+    api.expose::<BridgesShow>()?;
     api.expose::<AddProject>()?;
     api.expose::<RescanProject>()?;
     api.expose::<RemoveProject>()?;
@@ -1059,7 +1066,21 @@ fn register_project_file(
             ports: Arc::clone(ports),
         },
     )?;
+    add(
+        registry,
+        BridgesShow {
+            ports: Arc::clone(ports),
+        },
+    )?;
     register_project_file_open(registry, ports)?;
+    register_unused_marks(registry, ports)
+}
+
+/// The commands that keep an unused symbol out of the lists or lift that again.
+fn register_unused_marks(
+    registry: &mut Registry,
+    ports: &Arc<ExplorerPorts>,
+) -> Result<(), CodedError> {
     add(
         registry,
         UnusedKeep {
@@ -1071,8 +1092,7 @@ fn register_project_file(
         UnusedLift {
             ports: Arc::clone(ports),
         },
-    )?;
-    Ok(())
+    )
 }
 
 fn register_graph(
@@ -1199,6 +1219,7 @@ fn explorer_ports(
         highlighter: Arc::new(TreeSitterHighlighter::new(&locations.languages_dir)),
         thresholds,
         references: store.clone(),
+        bridges: Arc::new(StoredBridges::new(store.clone())),
         folder_languages: folder_languages(&locations.languages_dir),
     })
 }

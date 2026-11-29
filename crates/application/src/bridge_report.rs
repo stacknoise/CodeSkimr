@@ -6,7 +6,7 @@ use codeskimr_domain::{SnapshotId, SymbolId};
 use serde::Serialize;
 
 use crate::bridges::{BridgeLink, BridgeView, RuleOutcome};
-use crate::config::{BridgeKind, BridgeRule, BridgeSide};
+use crate::config::{BridgeKind, BridgeRule, BridgeSide, Bridges};
 use crate::consts::BRIDGE_SAMPLE_LINKS;
 use crate::error::CodedError;
 use crate::ports::{CodeIndex, SymbolKey};
@@ -111,6 +111,19 @@ fn rule_report(
         links,
         code,
         sample,
+    }
+}
+
+/// The report of rules that no scan has linked yet: every rule with no link.
+#[must_use]
+pub fn rules_report(bridges: &Bridges) -> BridgeReport {
+    BridgeReport {
+        max_links: bridges.max_links,
+        rules: bridges
+            .rule
+            .iter()
+            .map(|rule| rule_report(rule, (0, None, Vec::new())))
+            .collect(),
     }
 }
 

@@ -5,6 +5,7 @@
 //! composition root (`codeskimr`) runs the request against the wired application.
 
 mod args;
+mod bridges_text;
 mod change_text;
 mod check;
 mod codes;
@@ -30,7 +31,7 @@ mod speech;
 mod warning;
 
 pub use args::{
-    Action, AddAnnotation, AlertsAction, AnnotationFields, AnnotationsAction, ById,
+    Action, AddAnnotation, AlertsAction, AnnotationFields, AnnotationsAction, BridgesQuery, ById,
     ChangeFilterArgs, CheckArgs, Clears, CodesArgs, CompareQuery, ConstantsQuery, ContextQuery,
     CredentialAction, DbSizesQuery, DismissAlerts, ExportArgs, GlobalOptions, ImpactQuery,
     Invocation, Level2Action, ListAlerts, ListAnnotations, McpArgs, MetricsOptions, MetricsSide,

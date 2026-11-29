@@ -34,6 +34,8 @@ pub struct ExplorerPorts {
     pub(super) highlighter: Arc<dyn SyntaxHighlighter>,
     pub(super) thresholds: MetricThresholds,
     pub(super) references: Arc<dyn codeskimr_application::ports::ReferencePlaces>,
+    /// The bridges of a project, for `bridges.show` (ADR 0126).
+    pub(super) bridges: Arc<dyn codeskimr_application::bridges::BridgeLinks>,
     /// The languages whose namespaces are the folders of their files (`namespace = "folder"`
     /// of the pack, ADR 0113).
     pub(super) folder_languages: Vec<codeskimr_domain::LanguageId>,

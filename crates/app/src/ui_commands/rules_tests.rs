@@ -12,7 +12,7 @@ const LAYERS: &str = "[[layers]]\nname = \"shop\"\nnamespaces = [\"Demo.Shop\"]\
 const FORBID: &str = "[[rules.forbid]]\nfrom = \"Demo.Shop\"\nto = \"Demo.Calculator\"\nreason = \"shop must not count\"\n\n[[rules.forbid]]\nfrom = \"Demo.Calculator\"\nto = \"Demo.Shop\"\n";
 
 /// A scanned project whose project file holds `rules`.
-fn with_rules(rules: &str) -> (Fixture, u64) {
+pub(super) fn with_rules(rules: &str) -> (Fixture, u64) {
     let fixture = Fixture::installed(None);
     let id = project(&fixture);
     fs::write(
