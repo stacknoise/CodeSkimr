@@ -56,6 +56,29 @@ export interface ProjectDatabase {
   state: (typeof DB_STATE)[keyof typeof DB_STATE];
 }
 
+/** One table or index of the project file as `projects.database_sizes` sends it. */
+export interface DatabaseSpace {
+  name: string;
+  /** `table` or `index`. */
+  kind: string;
+  /** The table an index belongs to. */
+  table: string;
+  bytes: number;
+  /** Bytes of its pages that hold no data. */
+  unused_bytes: number;
+  /** About its rows or entries; the interior pages of the tree count too. */
+  cells: number;
+}
+
+/** The answer of `projects.database_sizes`. */
+export interface DatabaseSizesAnswer {
+  page_bytes: number;
+  free_bytes: number;
+  used_bytes: number;
+  /** The one with the most bytes first. */
+  entries: DatabaseSpace[];
+}
+
 /** A file the newest scan left out because it alone could not be analysed (ADR 0085). */
 export interface LeftOutFile {
   path: string;
