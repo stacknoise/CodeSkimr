@@ -4,6 +4,7 @@
 use std::fs;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
@@ -16,6 +17,9 @@ use super::Session;
 use crate::alert_tests::session;
 use crate::mcp_http_tests::locations;
 
+/// Long enough for the thread to count, far too short to sit out a test that hangs.
+const WAIT: Duration = Duration::from_secs(10);
+const POLL: Duration = Duration::from_millis(20);
 const SOURCE: &str = "namespace Demo;\n\npublic class Thing\n{\n    public void Run() { }\n}\n";
 
 /// Counts the calls of `prepare`; it answers nothing else.
@@ -85,5 +89,23 @@ fn a_scan_of_the_console_counts_the_statistics_before_it_returns() {
         ..session(project.path(), &locations(data.path()))
     };
     scanned.scan(ScanMode::Full).unwrap();
+    assert_eq!(counting.prepared.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn a_rescan_of_the_watch_counts_the_statistics_in_a_thread_of_its_own() {
+    let data = tempfile::tempdir().unwrap();
+    let project = tempfile::tempdir().unwrap();
+    fs::write(project.path().join("Thing.cs"), SOURCE).unwrap();
+    let counting = Arc::new(Counting::default());
+    let scanned = Session {
+        statistics: counting.clone(),
+        ..session(project.path(), &locations(data.path()))
+    };
+    scanned.scan_watched(ScanMode::Full).unwrap();
+    let until = Instant::now() + WAIT;
+    while counting.prepared.load(Ordering::SeqCst) == 0 && Instant::now() < until {
+        std::thread::sleep(POLL);
+    }
     assert_eq!(counting.prepared.load(Ordering::SeqCst), 1);
 }

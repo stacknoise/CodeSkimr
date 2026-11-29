@@ -132,17 +132,33 @@ impl Session {
         Ok(ran.summary)
     }
 
-    /// Like [`Session::scan`], but level 1 only: no indexer starts. Watch mode scans again with
-    /// this after its first scan.
+    /// Like [`Session::scan`], but level 1 only: no indexer starts.
     ///
     /// # Errors
     /// The same as [`Session::scan`].
+    #[cfg(test)]
     pub fn scan_quick(&self, mode: ScanMode) -> Result<ScanSummary, CodedError> {
         self.run_job(
             Job::new(self.project.id, mode)
                 .without_level2()
                 .from_watcher(),
         )
+    }
+
+    /// Like [`Session::scan_quick`], for the scans that watch mode repeats: the numbers of the
+    /// statistics screen are counted in a thread of their own, so that the next question finds
+    /// them without writing while a scan of another program runs, and the watch does not wait.
+    ///
+    /// # Errors
+    /// The same as [`Session::scan`].
+    pub fn scan_watched(&self, mode: ScanMode) -> Result<ScanSummary, CodedError> {
+        let ran = self.run_registered(
+            Job::new(self.project.id, mode)
+                .without_level2()
+                .from_watcher(),
+        )?;
+        self.count_statistics(&ran.snapshot);
+        Ok(ran.summary)
     }
 
     /// An incremental scan of level 1 that looks for changes only in `paths` (the way MCP
@@ -214,6 +230,7 @@ impl Session {
         }
     }
 
+    #[cfg(test)]
     fn run_job(&self, job: Job<Queued>) -> Result<ScanSummary, CodedError> {
         self.run_registered(job).map(|ran| ran.summary)
     }

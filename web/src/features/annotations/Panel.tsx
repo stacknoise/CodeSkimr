@@ -25,6 +25,7 @@ import { activeTab, clearNotice, panelNotice, selectTab } from "./panelState";
 import { annotationIndex } from "./store";
 import { TasksTab } from "./TasksTab";
 import type { Counters, Target } from "./types";
+import { InProject } from "./InProject";
 import { useSymbolItems } from "./useSymbolItems";
 import styles from "./Panel.module.css";
 
@@ -163,30 +164,32 @@ function Tab(props: {
   items: ReturnType<typeof useSymbolItems>;
 }) {
   return (
-    <Switch>
-      <Match when={activeTab() === TAB.critical}>
-        <CriticalTab
-          project={props.project}
-          target={props.target}
-          marked={props.marked}
-          mark={props.items.ofKind(KIND.critical)[0]}
-        />
-      </Match>
-      <Match when={activeTab() === TAB.notes}>
-        <NotesTab
-          project={props.project}
-          target={props.target}
-          notes={props.items.ofKind(KIND.note)}
-        />
-      </Match>
-      <Match when={activeTab() === TAB.tasks}>
-        <TasksTab
-          project={props.project}
-          target={props.target}
-          tasks={props.items.ofKind(KIND.task)}
-        />
-      </Match>
-    </Switch>
+    <InProject project={props.project}>
+      <Switch>
+        <Match when={activeTab() === TAB.critical}>
+          <CriticalTab
+            project={props.project}
+            target={props.target}
+            marked={props.marked}
+            mark={props.items.ofKind(KIND.critical)[0]}
+          />
+        </Match>
+        <Match when={activeTab() === TAB.notes}>
+          <NotesTab
+            project={props.project}
+            target={props.target}
+            notes={props.items.ofKind(KIND.note)}
+          />
+        </Match>
+        <Match when={activeTab() === TAB.tasks}>
+          <TasksTab
+            project={props.project}
+            target={props.target}
+            tasks={props.items.ofKind(KIND.task)}
+          />
+        </Match>
+      </Switch>
+    </InProject>
   );
 }
 

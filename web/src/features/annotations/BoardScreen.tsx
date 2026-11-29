@@ -38,6 +38,7 @@ import { annotationChanges, change } from "./store";
 import type { Annotation } from "./types";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { whileScanning } from "../projects/busy";
+import { InProject } from "./InProject";
 import styles from "./BoardScreen.module.css";
 
 /** The filter buttons above the columns; each is a switch that says whether it is on. */
@@ -272,24 +273,26 @@ function Head(props: {
 /** What the board shows once it has read: the columns of the tasks, or the list of the notes. */
 function Content(props: { project: number; view: BoardView; tasks: Annotation[] }) {
   return (
-    <Switch>
-      <Match when={props.view === VIEW.notes && boardNoteList().length === 0}>
-        <p class={styles.note}>{t(I18N_KEYS.BOARD_EMPTY_NOTES)}</p>
-      </Match>
-      <Match when={props.view === VIEW.notes}>
-        <NoteList project={props.project} />
-      </Match>
-      <Match when={boardTasks().length === 0}>
-        <p class={styles.note}>{t(I18N_KEYS.BOARD_EMPTY)}</p>
-      </Match>
-      <Match when={true}>
-        <div class={styles.columns}>
-          <For each={COLUMNS}>
-            {(status) => <Column project={props.project} status={status} tasks={props.tasks} />}
-          </For>
-        </div>
-      </Match>
-    </Switch>
+    <InProject project={props.project}>
+      <Switch>
+        <Match when={props.view === VIEW.notes && boardNoteList().length === 0}>
+          <p class={styles.note}>{t(I18N_KEYS.BOARD_EMPTY_NOTES)}</p>
+        </Match>
+        <Match when={props.view === VIEW.notes}>
+          <NoteList project={props.project} />
+        </Match>
+        <Match when={boardTasks().length === 0}>
+          <p class={styles.note}>{t(I18N_KEYS.BOARD_EMPTY)}</p>
+        </Match>
+        <Match when={true}>
+          <div class={styles.columns}>
+            <For each={COLUMNS}>
+              {(status) => <Column project={props.project} status={status} tasks={props.tasks} />}
+            </For>
+          </div>
+        </Match>
+      </Switch>
+    </InProject>
   );
 }
 

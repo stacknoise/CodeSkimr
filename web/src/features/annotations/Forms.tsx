@@ -4,8 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { STATUS_LABEL, STATUSES, STATUS, TEXT_ROWS, type TaskStatus } from "./consts";
 import { dateFieldOf, dueOfField } from "./format";
 import { failureView, type FailureView } from "./panelState";
-import { activeProject } from "../../shared/project/active";
-import { busyReason, projectBusy } from "../projects/busy";
+import { useScanLock } from "./InProject";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import type { ChangeFailure } from "./store";
 import type { Annotation, Draft } from "./types";
@@ -43,6 +42,21 @@ function onFieldKey(event: KeyboardEvent, submit: () => void, cancel: () => void
   }
 }
 
+/** "Save" and "Cancel" of a form; "Save" is off while a scan of the project runs. */
+function FormButtons(props: { busy: boolean; onCancel: () => void }) {
+  const lock = useScanLock();
+  return (
+    <div class={styles.buttons}>
+      <button type="submit" class={styles.primary} {...lock} disabled={props.busy || lock.disabled}>
+        {t(I18N_KEYS.ANNOTATIONS_SAVE)}
+      </button>
+      <button type="button" class={styles.plain} onClick={props.onCancel}>
+        {t(I18N_KEYS.ANNOTATIONS_CANCEL)}
+      </button>
+    </div>
+  );
+}
+
 /** A form with its buttons and the failure of the last try. */
 function Form(props: {
   onSubmit: () => void;
@@ -68,19 +82,7 @@ function Form(props: {
           <ErrorNote class={styles.error} message={failure().text} code={failure().code} />
         )}
       </Show>
-      <div class={styles.buttons}>
-        <button
-          type="submit"
-          class={styles.primary}
-          disabled={props.busy || projectBusy(activeProject())}
-          title={busyReason(activeProject())}
-        >
-          {t(I18N_KEYS.ANNOTATIONS_SAVE)}
-        </button>
-        <button type="button" class={styles.plain} onClick={props.onCancel}>
-          {t(I18N_KEYS.ANNOTATIONS_CANCEL)}
-        </button>
-      </div>
+      <FormButtons busy={props.busy} onCancel={props.onCancel} />
     </form>
   );
 }
