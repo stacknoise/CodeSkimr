@@ -81,13 +81,15 @@ function FolderRow(props: {
 }) {
   const covered = () => folderCovered(props.choice, props.folder.path);
   const note = () => folderNote(props.choice, props.folder.path);
+  const parentOff = () => leftOutByParent(props.choice, props.folder.path);
   return (
     <li class={cx(styles.folder, !covered() && styles.off)}>
       <label class={styles.folderLabel} style={{ [SCOPE_DEPTH_VAR]: depthOf(props.folder.path) }}>
         <input
           type="checkbox"
           checked={covered()}
-          disabled={leftOutByParent(props.choice, props.folder.path)}
+          disabled={parentOff()}
+          title={parentOff() ? t(I18N_KEYS.PROJECTS_SCOPE_PARENT_LEFT_OUT) : undefined}
           onChange={() => props.onChoice(toggleFolder(props.choice, props.folder.path))}
         />
         <span class={styles.name}>{baseName(props.folder.path)}</span>
@@ -243,13 +245,20 @@ function Foot(props: {
   return (
     <div class={styles.foot}>
       <span class={styles.muted}>{t(I18N_KEYS.PROJECTS_SCOPE_FOOTER)}</span>
-      <button type="button" class={styles.button} disabled={!props.changed} onClick={props.onReset}>
+      <button
+        type="button"
+        class={styles.button}
+        disabled={!props.changed}
+        title={props.changed ? undefined : t(I18N_KEYS.PROJECTS_SCOPE_NOTHING_CHANGED)}
+        onClick={props.onReset}
+      >
         {props.confirming ? t(I18N_KEYS.PROJECTS_SCOPE_CANCEL) : t(I18N_KEYS.PROJECTS_SCOPE_RESET)}
       </button>
       <button
         type="button"
         class={cx(styles.button, styles.primary)}
         disabled={!props.changed || props.saving}
+        title={props.changed ? undefined : t(I18N_KEYS.PROJECTS_SCOPE_NOTHING_CHANGED)}
         onClick={props.onSave}
       >
         {props.saving

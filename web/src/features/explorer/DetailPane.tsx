@@ -41,9 +41,21 @@ function Breadcrumb(props: { info: SymbolInfo; member: MemberRow | null }) {
   );
 }
 
-function Action(props: { label: string; hotkey: string; onClick: () => void; disabled?: boolean }) {
+function Action(props: {
+  label: string;
+  hotkey: string;
+  onClick: () => void;
+  disabled?: boolean;
+  /** Why the button is off. */
+  reason?: string;
+}) {
   return (
-    <button type="button" disabled={props.disabled} onClick={() => props.onClick()}>
+    <button
+      type="button"
+      disabled={props.disabled}
+      title={props.disabled ? props.reason : undefined}
+      onClick={() => props.onClick()}
+    >
       {props.label} <kbd class={styles.kbd}>{props.hotkey}</kbd>
     </button>
   );
@@ -86,6 +98,7 @@ function Actions(props: { symbol: number; name: string; qualified: string; kind:
         label={t(I18N_KEYS.EXPLORER_ACTION_GRAPH)}
         hotkey={HOTKEY.graph}
         disabled={!shownHasLayer()}
+        reason={t(I18N_KEYS.EXPLORER_ACTION_GRAPH_OFF)}
         onClick={() => {
           const project = activeProject();
           if (project !== null) {

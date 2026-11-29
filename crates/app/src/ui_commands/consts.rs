@@ -493,6 +493,18 @@ pub const SCANS_LIST: &str = "scans.list";
 pub const SCANS_LIST_TITLE: &str = i18n::COMMAND_SCANS_LIST_TITLE;
 /// Description key of `scans.list`.
 pub const SCANS_LIST_DESCRIPTION: &str = i18n::COMMAND_SCANS_LIST_DESCRIPTION;
+/// Id of the command that finds constants and keys by name (issue #892).
+pub const LOOKUP_CONSTANTS: &str = "search.constants";
+/// Title key of `search.constants`.
+pub const LOOKUP_CONSTANTS_TITLE: &str = i18n::COMMAND_SEARCH_CONSTANTS_TITLE;
+/// Description key of `search.constants`.
+pub const LOOKUP_CONSTANTS_DESCRIPTION: &str = i18n::COMMAND_SEARCH_CONSTANTS_DESCRIPTION;
+/// Id of the command that finds functions that resemble a function or a piece of code.
+pub const LOOKUP_SIMILAR: &str = "search.similar";
+/// Title key of `search.similar`.
+pub const LOOKUP_SIMILAR_TITLE: &str = i18n::COMMAND_SEARCH_SIMILAR_TITLE;
+/// Description key of `search.similar`.
+pub const LOOKUP_SIMILAR_DESCRIPTION: &str = i18n::COMMAND_SEARCH_SIMILAR_DESCRIPTION;
 /// Id of the command that lists the files of the newest scan with syntax errors (ADR 0122).
 pub const SYNTAX_ERRORS: &str = "scans.syntax_errors";
 /// Title key of `scans.syntax_errors`.

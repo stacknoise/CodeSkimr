@@ -2,11 +2,13 @@ import { For, Show, createMemo, createSignal, onMount } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths, HeadRow } from "../../shared/table/ResizableHead";
+import { createSorting } from "../../shared/table/createSorting";
+import { SortedHead } from "../../shared/table/SortedHead";
 import { TONE } from "../../shared/ui/consts";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill } from "../../shared/ui/Pill";
 import {
+  EFFECTIVE_COLUMN,
   EFFECTIVE_COLUMNS,
   EFFECTIVE_TABLE_KEY,
   EFFECTIVE_ONLY_CHANGED_ID,
@@ -171,19 +173,33 @@ function Rows(props: {
   );
 }
 
+/** The value of a setting in a column: the texts the user reads. The column of the buttons sorts
+ * by the reason that a value is locked, so the values that can be changed come first. */
+function valueOf(setting: EffectiveSetting, column: string): string {
+  switch (column) {
+    case EFFECTIVE_COLUMN.value:
+      return displayValue(setting);
+    case EFFECTIVE_COLUMN.origin:
+      return t(ORIGIN_TEXTS[setting.origin]);
+    case EFFECTIVE_COLUMN.actions:
+      return lockReason(setting) ?? "";
+    default:
+      return setting.key;
+  }
+}
+
+/** The settings of every group in the order of the sort; the groups keep their order. */
 function Table(props: {
   settings: EffectiveSetting[];
   onChange: (setting: EffectiveSetting) => void;
 }) {
+  const order = createSorting(() => props.settings, valueOf);
   return (
     <div class={styles.scroll}>
       <table class={styles.table} style={columns.style()}>
-        <ColumnWidths columns={columns} />
-        <thead>
-          <HeadRow columns={columns} heads={EFFECTIVE_COLUMNS} />
-        </thead>
+        <SortedHead columns={columns} heads={EFFECTIVE_COLUMNS} order={order} />
         <tbody>
-          <Rows settings={props.settings} onChange={props.onChange} />
+          <Rows settings={order.sorted()} onChange={props.onChange} />
         </tbody>
       </table>
     </div>

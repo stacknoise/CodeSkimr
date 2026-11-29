@@ -29,7 +29,11 @@ function ReasonForm(props: { row: Row; project: number; onDone: () => void }) {
         placeholder={t(I18N_KEYS.STATS_KEEP_REASON_PLACEHOLDER)}
         onInput={(event) => setReason(event.currentTarget.value)}
       />
-      <button type="submit" disabled={busy() || reason().trim() === ""}>
+      <button
+        type="submit"
+        disabled={busy() || reason().trim() === ""}
+        title={reason().trim() === "" ? t(I18N_KEYS.STATS_KEEP_REASON_NEEDED) : undefined}
+      >
         {t(I18N_KEYS.STATS_KEEP_SAVE)}
       </button>
       <button type="button" onClick={props.onDone}>

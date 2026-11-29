@@ -74,8 +74,8 @@ test.describe("the statistics", () => {
     await page.getByRole("tab", { name: "Complexity" }).click();
     await expect(page.getByRole("img", { name: /How complex/ })).toBeVisible();
     await expect(table.getByText("Sum")).toBeVisible();
+    // The name of a symbol leads to the explorer (UI principle: every list of symbols jumps there).
     await table.getByText("Sum").click();
-    await page.keyboard.press("Enter");
     await expect(page.getByRole("tree")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sum" })).toBeVisible();
     expect(await violations()).toEqual([]);

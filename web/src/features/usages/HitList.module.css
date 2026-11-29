@@ -157,3 +157,10 @@
     color: inherit;
     border-radius: var(--radius-badge);
 }
+
+/* The place a symbol lives in, small and grey after its name. */
+.owner {
+    margin-left: var(--space-8);
+    font-size: 11px;
+    color: var(--muted);
+}

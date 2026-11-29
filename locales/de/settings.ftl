@@ -221,3 +221,4 @@ settings-setting-save = Speichern
 settings-setting-invalid = Das ist keine { $kind }. Gib eine { $kind } ein.
 settings-setting-failed = Der Wert konnte nicht gespeichert werden. Prüfe, ob der Datenordner beschreibbar ist.
 settings-setting-nothing-saved = Für diesen Wert ist in der App nichts gespeichert.
+settings-log-folder-off = Der Ordner der Logdateien lässt sich auf diesem Rechner nicht öffnen.

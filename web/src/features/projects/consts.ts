@@ -342,3 +342,28 @@ export const DRAG_EVENT = {
 
 /** The field that tells a project row from another when the list is read again. */
 export const ROW_KEY = "id";
+
+/** The key the widths of the language table of the overview are kept under. */
+export const OVERVIEW_LANGUAGE_TABLE_KEY = "overview-languages";
+/** The columns of the language table of the overview by id. */
+export const OVERVIEW_LANGUAGE_COLUMN = {
+  language: "language",
+  share: "share",
+  accuracy: "accuracy",
+  files: "files",
+  lines: "lines",
+  symbols: "symbols",
+} as const;
+/** The columns of the language table of the overview with their head texts. */
+export const OVERVIEW_LANGUAGE_COLUMNS = [
+  { id: OVERVIEW_LANGUAGE_COLUMN.language, label: I18N_KEYS.SCAN_COLUMN_LANGUAGE, number: false },
+  { id: OVERVIEW_LANGUAGE_COLUMN.share, label: I18N_KEYS.PROJECTS_COLUMN_SHARE, number: true },
+  {
+    id: OVERVIEW_LANGUAGE_COLUMN.accuracy,
+    label: I18N_KEYS.PROJECTS_COLUMN_ACCURACY,
+    number: false,
+  },
+  { id: OVERVIEW_LANGUAGE_COLUMN.files, label: I18N_KEYS.SCAN_COLUMN_FILES, number: true },
+  { id: OVERVIEW_LANGUAGE_COLUMN.lines, label: I18N_KEYS.SCAN_COLUMN_LINES, number: true },
+  { id: OVERVIEW_LANGUAGE_COLUMN.symbols, label: I18N_KEYS.SCAN_COLUMN_SYMBOLS, number: true },
+] as const;

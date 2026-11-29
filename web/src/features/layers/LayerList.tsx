@@ -110,6 +110,7 @@ function LayerCard(props: {
         type="button"
         class={styles.secondary}
         disabled={!props.canAdd}
+        title={props.canAdd ? undefined : t(I18N_KEYS.LAYERS_ADD_SELECTION_OFF)}
         onClick={() => props.actions.onAddSelection(props.index)}
       >
         {t(I18N_KEYS.LAYERS_ADD_SELECTION)}

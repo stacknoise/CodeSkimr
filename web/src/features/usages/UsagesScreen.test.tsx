@@ -316,7 +316,8 @@ describe("UsagesScreen", () => {
     shown({ ...ANSWER, incoming: null });
     await screen.findByText("Hits 1");
     const list = screen.getByText("Hits 1").closest("div")!.parentElement!;
-    expect(within(list).getByText("Shop.Domain.Price.Value")).toBeTruthy();
+    expect(within(list).getByText("Value")).toBeTruthy();
+    expect(within(list).getByText("Shop.Domain.Price")).toBeTruthy();
     fireEvent.keyDown(document.body, { key: "F8" });
     fireEvent.keyDown(document.body, { key: "Enter" });
     await waitFor(() => expect(currentPath()).toBe("/explorer"));
