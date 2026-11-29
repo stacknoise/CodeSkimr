@@ -3,6 +3,7 @@
 scan-title = Scan and performance
 scan-state-running = Scan running
 scan-state-done = Scan finished
+scan-state-level1-done = Stage 1 finished · stage 2 running
 scan-state-cancelled = Scan cancelled
 scan-mode-full = full
 scan-mode-first = full (first scan)
