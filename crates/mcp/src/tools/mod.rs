@@ -4,6 +4,7 @@
 mod alerts;
 mod annotations;
 mod architecture;
+mod bridges;
 mod constants;
 mod context;
 mod conventions;
@@ -24,6 +25,7 @@ mod usages;
 use std::sync::Arc;
 
 use codeskimr_application::annotations::PageRequest;
+use codeskimr_application::bridges::BridgeLinks;
 use codeskimr_application::compare::ScanDiffs;
 use codeskimr_application::config::{KeySources, McpLimits};
 use codeskimr_application::conventions::ConventionChecker;
@@ -117,6 +119,8 @@ pub struct Ports {
     pub unused: Arc<dyn UnusedSymbols>,
     /// The architecture rules of a project with their violations, for `check_rules`.
     pub rules: Arc<dyn RulesChecks>,
+    /// The bridges of a project, for the usages across languages (ADR 0126).
+    pub bridges: Arc<dyn BridgeLinks>,
     /// The comparison of two scans, for `impact_of_diff`.
     pub compare: Arc<dyn ScanDiffs>,
     /// The lines of a project folder that hold a name, for `preview_rename`.
@@ -146,6 +150,7 @@ pub struct Tools {
     reports: Arc<dyn ScanReportStore>,
     unused: Arc<dyn UnusedSymbols>,
     rules: Arc<dyn RulesChecks>,
+    bridges: Arc<dyn BridgeLinks>,
     compare: Arc<dyn ScanDiffs>,
     mentions: Arc<dyn NameMentions>,
     text: Arc<dyn SourceText>,
@@ -199,6 +204,7 @@ impl Tools {
             reports: ports.reports,
             unused: ports.unused,
             rules: ports.rules,
+            bridges: ports.bridges,
             compare: ports.compare,
             mentions: ports.mentions,
             text: ports.text,
@@ -341,6 +347,10 @@ impl Tools {
 
     pub(crate) fn source_text(&self) -> &dyn SourceText {
         self.text.as_ref()
+    }
+
+    pub(crate) fn bridge_links(&self) -> &dyn BridgeLinks {
+        self.bridges.as_ref()
     }
 
     pub(crate) fn rules_checks(&self) -> &dyn RulesChecks {

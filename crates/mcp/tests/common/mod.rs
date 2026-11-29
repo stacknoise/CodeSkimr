@@ -838,6 +838,7 @@ fn assemble_with(
             reports: Arc::new(FakeReports),
             unused: Arc::new(FakeUnused),
             rules: Arc::new(FakeRules),
+            bridges: Arc::new(FakeBridges),
             compare: Arc::new(FakeDiffs),
             mentions: Arc::new(FakeMentions),
             text: Arc::new(FakeText),
@@ -1071,6 +1072,67 @@ impl UnusedSymbols for FakeUnused {
     }
 }
 
+const BRIDGES: &str = r#"
+[[bridges.rule]]
+name = "orders"
+kind = "route"
+contract = "GET /api/orders"
+[bridges.rule.provider]
+symbols = ["App.Order"]
+[bridges.rule.consumer]
+symbols = ["App.Domain.Invoice"]
+
+[[bridges.rule]]
+name = "wide"
+kind = "name"
+contract = "everything"
+[bridges.rule.provider]
+symbols = ["*"]
+[bridges.rule.consumer]
+symbols = ["*"]
+"#;
+
+/// Two bridge rules: `orders` links the consumer 5 to the provider 1, `wide` made too many links.
+pub struct FakeBridges;
+
+thread_local! {
+    static BROKEN_PROJECT_FILE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Makes the bridges of this thread's tools fail as if the project file could not be read.
+pub fn break_the_project_file() {
+    BROKEN_PROJECT_FILE.with(|broken| broken.set(true));
+}
+
+use codeskimr_application::bridges::{BridgeLink, RuleOutcome};
+
+impl codeskimr_application::bridges::BridgeLinks for FakeBridges {
+    fn view(
+        &self,
+        _: &Project,
+        _: SnapshotId,
+    ) -> Result<codeskimr_application::bridges::BridgeView, CodedError> {
+        if BROKEN_PROJECT_FILE.with(std::cell::Cell::get) {
+            return Err(CodedError::new(ErrorCode::ConfigParseFailed));
+        }
+        let layer = ConfigLayer::parse(LayerSource::Project, BRIDGES).unwrap();
+        let bridges = Config::resolve(&[layer]).unwrap().bridges;
+        let linked = RuleOutcome::Linked(vec![BridgeLink {
+            rule: "orders".to_owned(),
+            from: SymbolId::new(5),
+            to: SymbolId::new(1),
+        }]);
+        let wide = RuleOutcome::TooWide {
+            rule: "wide".to_owned(),
+            links: 900,
+        };
+        Ok(codeskimr_application::bridges::BridgeView {
+            bridges,
+            outcomes: Arc::new(vec![linked, wide]),
+        })
+    }
+}
+
 /// The architecture rules of the project: one `forbid` rule that two references break, one of
 /// them held as an old burden by the state of the project.
 pub struct FakeRules;
@@ -1261,6 +1323,7 @@ pub fn tools_annotated(annotations: FakeAnnotations) -> Tools {
             reports: Arc::new(FakeReports),
             unused: Arc::new(FakeUnused),
             rules: Arc::new(FakeRules),
+            bridges: Arc::new(FakeBridges),
             compare: Arc::new(FakeDiffs),
             mentions: Arc::new(FakeMentions),
             text: Arc::new(FakeText),

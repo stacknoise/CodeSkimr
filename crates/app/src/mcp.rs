@@ -17,6 +17,7 @@ use codeskimr_mcp::{HttpService, McpServer, Ports, Tools, serve_stdio};
 use codeskimr_source::{FolderKeys, FolderMentions, FolderText};
 use codeskimr_storage::SqliteStore;
 
+use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
 use crate::config_files;
 use crate::job_mirror::RegisteredScans;
@@ -300,6 +301,7 @@ fn build_ports(
         reports: store.clone(),
         unused: Arc::new(JudgedUnused::new(store.clone(), config)),
         rules: Arc::new(StoredRules::new(store.clone())),
+        bridges: Arc::new(StoredBridges::new(store.clone())),
         compare: Arc::new(scan_compare::comparer(&store, config)),
         mentions: Arc::new(FolderMentions::new(config.scan.excluded_folders.clone())),
         text: Arc::new(FolderText),
