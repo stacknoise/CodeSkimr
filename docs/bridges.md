@@ -6,8 +6,8 @@ end reads, an event name that one side sends and the other handles, a command th
 and the other implements.
 
 Rules are written in the project file `.codeskimr.toml`, like the layers and the architecture rules.
-This is the first package of the ADR: CodeSkimr reads and checks the rules. The pass that turns them
-into references of the origin "bridge" follows in the next packages.
+CodeSkimr reads and checks the rules (package 1) and can work out the links they make (package 2).
+Storing the links and showing them in answers and on the screen follow in the next packages.
 
 ```toml
 [bridges]
@@ -39,3 +39,13 @@ paths = ["web/**"]
 - Every condition a side has must hold for a symbol to belong to it.
 - A broken rule is `CFG-101`; an unknown key is `CFG-103`. A rule that is not valid never lets the
   project file load half way.
+
+## What a rule links
+
+The pass takes the rules and the symbols of a scan (language, relative path, qualified name) and
+makes, for every rule, a link from each symbol of the `consumer` side to each symbol of the
+`provider` side. A symbol never links to itself. A rule whose sides hold no symbol links nothing.
+
+If a rule would make more links than `bridges.max_links`, it makes none (the number of providers
+times the number of consumers is the number of links). The rule then needs narrower patterns; this
+keeps a wide pattern such as `*` from tying every symbol to every other one.
