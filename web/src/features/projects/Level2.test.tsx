@@ -378,6 +378,22 @@ describe("the level 2 switch: states that cannot be switched on", () => {
     expect(screen.queryByRole("button", { name: "Switch on" })).toBeNull();
   });
 
+  it("no language with a level 2: greyed out with the reason, nothing opens", async () => {
+    const server = fake({ state: "no_language", confirmed: false, launch: "window" });
+    render(() => <ProjectsScreen />);
+    const toggle = await theSwitch();
+    await waitFor(() =>
+      expect(toggle()).toHaveAttribute("title", expect.stringMatching(/none of the languages/)),
+    );
+    expect(toggle()).toHaveAttribute("aria-disabled", "true");
+    const button = await screen.findByRole("button", { name: "Switch on" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", expect.stringMatching(/none of the languages/));
+    fireEvent.click(toggle());
+    fireEvent.click(button);
+    expect(server.confirms).toBe(0);
+  });
+
   it("says the same in German", async () => {
     setLanguage("de");
     fake(WINDOW);

@@ -144,7 +144,11 @@ test("every scan is a row of the history, also a scan without changes, and Chang
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await addTwiceScanned(page, harness, "changesame");
-  const rows = page.getByRole("region", { name: "Recent scans" }).locator("tbody tr");
+  // A scan is a row with the button "Compare with current"; an open scan has a row of steps under it.
+  const rows = page
+    .getByRole("region", { name: "Recent scans" })
+    .locator("tbody tr")
+    .filter({ has: page.getByRole("button", { name: "Compare with current" }) });
   await expect(rows).toHaveCount(2);
   // Two scans in a row that find every file as it was: each one is a row of its own, with 0 changed.
   for (const count of [3, 4]) {

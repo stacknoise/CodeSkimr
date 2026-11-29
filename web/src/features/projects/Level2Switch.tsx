@@ -18,6 +18,8 @@ export function stateLook(view: Level2View): { text: MessageKey; tone: PillTone 
       return { text: I18N_KEYS.PROJECTS_LEVEL2_STATE_NOT_ENABLED, tone: TONE.warn };
     case LEVEL2_STATE.locked:
       return { text: I18N_KEYS.PROJECTS_LEVEL2_STATE_LOCKED, tone: TONE.neutral };
+    case LEVEL2_STATE.noLanguage:
+      return { text: I18N_KEYS.PROJECTS_LEVEL2_STATE_NO_LANGUAGE, tone: TONE.neutral };
     default:
       return { text: I18N_KEYS.PROJECTS_LEVEL2_STATE_UNKNOWN, tone: TONE.neutral };
   }
@@ -31,6 +33,12 @@ export function isChecked(view: Level2View): boolean {
     status?.state === LEVEL2_STATE.on ||
     (status?.state === LEVEL2_STATE.notEnabled && status.confirmed)
   );
+}
+
+/** Whether no language of the project has a level 2: the switch is shown, greyed out, with the
+ * reason as its tooltip (ADR 0128). */
+export function noLanguage(view: Level2View): boolean {
+  return view.status?.state === LEVEL2_STATE.noLanguage;
 }
 
 const BUSY: readonly string[] = [
@@ -75,6 +83,7 @@ export function Level2Switch(props: { row: ProjectRow }) {
         aria-disabled={isInactive(view())}
         aria-busy={view().phase === LEVEL2_PHASE.opening}
         aria-label={t(I18N_KEYS.PROJECTS_LEVEL2_SWITCH_LABEL, { name: props.row.name })}
+        title={noLanguage(view()) ? t(I18N_KEYS.PROJECTS_LEVEL2_NO_LANGUAGE_HINT) : undefined}
         onClick={() => press(props.row.id)}
         onKeyDown={(event) => escapeWaiting(props.row.id, event)}
       >

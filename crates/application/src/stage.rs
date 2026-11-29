@@ -104,6 +104,10 @@ impl PersistStep {
         Self::Commit,
     ];
 
+    /// The steps that run inside `Facts` and are timed on their own as well.
+    pub const INSIDE_FACTS: &'static [Self] =
+        &[Self::References, Self::ReferenceIndexes, Self::Fingerprints];
+
     /// The label used on the wire and in the log.
     #[must_use]
     pub const fn label(self) -> &'static str {

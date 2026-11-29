@@ -17,7 +17,7 @@ use super::stored::{Rules, against_stored};
 use crate::access;
 use crate::cancel::CancelToken;
 use crate::config::Conventions;
-use crate::consts::{CHECK_FIRST_ID, CHECK_SNAPSHOT_ID, PATH_SEPARATOR};
+use crate::consts::{CHECK_FIRST_ID, CHECK_SNAPSHOT_ID, PATH_SEPARATOR, TOOLS_FOLDER};
 use crate::error::CodedError;
 use crate::ids::IdSequence;
 use crate::ports::{
@@ -83,7 +83,9 @@ impl ConventionChecker {
         let mut analysed = Vec::new();
         let mut unchecked = Vec::new();
         let wanted = |file: &&DiscoveredFile| {
-            selection.contains(&file.path) && !in_test_folder(&file.path, &self.limits.test_folders)
+            selection.contains(&file.path)
+                && !in_test_folder(&file.path, &self.limits.test_folders)
+                && !self.analyzer.is_test_file(&file.language, &file.path)
         };
         for file in files.iter().filter(wanted) {
             match self.analyse(request, file, &ids) {
@@ -116,9 +118,13 @@ impl ConventionChecker {
             // The check reports files and callables by path, so the package in a name does not matter.
             starting_folder: None,
         })?;
+        let mut callables = callables(&file.path, &facts);
+        if in_tools_folder(&file.path) {
+            exempt_literals(&mut callables);
+        }
         Ok(Analysed {
             path: file.path.clone(),
-            callables: callables(&file.path, &facts),
+            callables,
             facts,
         })
     }
@@ -233,6 +239,23 @@ pub(crate) fn in_test_folder(path: &RelativePath, test_folders: &[String]) -> bo
     parts
         .iter()
         .any(|part| test_folders.iter().any(|folder| folder == part))
+}
+
+/// Whether `path` lies below the top-level tooling folder, whose literals R-06 allows.
+fn in_tools_folder(path: &RelativePath) -> bool {
+    path.as_str().split(PATH_SEPARATOR).next() == Some(TOOLS_FOLDER)
+}
+
+/// Takes the literals off the callables of a file that R-06 exempts; a pack that reports none
+/// stays `None`, so that the rule is still listed as not checked for it.
+fn exempt_literals(callables: &mut [Callable]) {
+    for callable in callables
+        .iter_mut()
+        .filter(|callable| callable.literals.is_some())
+    {
+        callable.literals = Some(0);
+        callable.literal_lines.clear();
+    }
 }
 
 /// The callables that have fingerprints, paired with them.

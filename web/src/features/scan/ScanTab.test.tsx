@@ -240,6 +240,25 @@ describe("the tab Scan", () => {
     stop();
   });
 
+  it("shows the steps of saving inside the scan, open for the newest, and greys out a scan without them", async () => {
+    setLanguage("en");
+    const stop = await shown();
+    const history = within(await screen.findByRole("region", { name: "Recent scans" }));
+    await history.findAllByRole("button", { name: "Compare with current" });
+    expect(history.getByText("Time per step of saving")).toBeInTheDocument();
+    expect(history.getByText("together")).toBeInTheDocument();
+    const shut = history.getAllByRole("button", {
+      name: "No steps are stored for this scan; it comes from an older version.",
+    });
+    expect(shut).toHaveLength(2);
+    expect(shut[0]).toBeDisabled();
+    fireEvent.click(history.getByRole("button", { name: "Hide the steps of saving" }));
+    expect(history.queryByText("Time per step of saving")).toBeNull();
+    fireEvent.click(history.getByRole("button", { name: "Show the steps of saving" }));
+    expect(history.getByText("Time per step of saving")).toBeInTheDocument();
+    stop();
+  });
+
   it("sorts the column Art by the words shown in German, not by the stored value", async () => {
     const stop = await shown();
     setLanguage("de");
@@ -250,7 +269,8 @@ describe("the tab Scan", () => {
       history
         .getAllByRole("row")
         .slice(1)
-        .map((row) => within(row).queryByText(/^(voll|inkrementell)$/)?.textContent);
+        .map((row) => within(row).queryByText(/^(voll|inkrementell)$/)?.textContent)
+        .filter((mode) => mode !== undefined);
     expect(modes()).toEqual(["inkrementell", "voll", "voll"]);
     sortHistoryBy(null);
     stop();
