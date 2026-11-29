@@ -374,7 +374,7 @@ cli-syntax-errors-none = Keine Datei mit Syntaxfehlern.
 cli-syntax-errors-line = { $path }  ({ $language }, { $lines } Zeilen)
 
 # The command db-sizes (ADR 0125).
-cli-cmd-db-sizes = Zeigen, wie viel Platz jede Tabelle und jeder Index der Datenbankdatei eines Projekts belegt (die Antwort des Befehls projects.database_sizes); bei einer Datei von vielen Gigabyte dauert das Minuten
+cli-cmd-db-sizes = Zeigen, wie viel Platz jede Tabelle und jeder Index der Datenbankdatei eines Projekts belegt (die Antwort des Befehls projects.database_sizes); bei einer Datei von vielen Gigabyte dauert das Minuten und sollte nicht neben einem Scan laufen (die Protokolldatei wächst dabei)
 cli-db-sizes-head = Datenbankdatei: { $used } belegt, { $free } frei (Seite { $page })
 cli-db-sizes-line = { $name } ({ $kind }): { $size }, davon { $unused } ungenutzt, { $cells } Zellen
 cli-db-sizes-none = Die Datenbankdatei enthält keine Tabelle.
