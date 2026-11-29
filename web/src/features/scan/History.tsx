@@ -3,13 +3,15 @@ import { runCommand } from "../../shared/api/commands";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths, HeadRow } from "../../shared/table/ResizableHead";
+import { createSorting } from "../../shared/table/createSorting";
+import { SortedHead } from "../../shared/table/SortedHead";
 import { SCAN_MODE } from "../projects/consts";
 import { compareWithCurrent } from "../change/change";
 import { ago, count, seconds } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
 import {
   COMMAND_SCANS_LIST,
+  HISTORY_COLUMN,
   HISTORY_COLUMNS,
   HISTORY_TABLE_KEY,
   MS_PER_SECOND,
@@ -121,19 +123,41 @@ function Row(props: { project: number; scan: ScanEntry; newest: boolean }) {
   );
 }
 
-/** The table of the scans and the note under it. */
+/** The value of a scan in a column; the time is the moment of the scan, every other column a
+ * number or the text of the mode. A figure a scan does not have comes last. */
+function valueOf(scan: ScanEntry, column: string): string | number | null {
+  switch (column) {
+    case HISTORY_COLUMN.mode:
+      return modeText(scan.mode);
+    case HISTORY_COLUMN.duration:
+      return scan.duration_ms;
+    case HISTORY_COLUMN.files:
+      return scan.files;
+    case HISTORY_COLUMN.changed:
+      return scan.files_changed;
+    default:
+      return scan.created;
+  }
+}
+
+/** The table of the scans and the note under it. The newest scan keeps its mark in any order. */
 function Table(props: { project: number; scans: readonly ScanEntry[] }) {
+  const order = createSorting(() => props.scans, valueOf);
   return (
     <>
       <div class={styles.wrap}>
         <table class={styles.table} style={columns.style()}>
-          <ColumnWidths columns={columns} />
-          <thead>
-            <HeadRow columns={columns} heads={HISTORY_COLUMNS} numberClass={styles.number} />
-          </thead>
+          <SortedHead
+            columns={columns}
+            heads={HISTORY_COLUMNS}
+            order={order}
+            numberClass={styles.number}
+          />
           <tbody>
-            <For each={props.scans}>
-              {(scan, index) => <Row project={props.project} scan={scan} newest={index() === 0} />}
+            <For each={order.sorted()}>
+              {(scan) => (
+                <Row project={props.project} scan={scan} newest={scan === props.scans[0]} />
+              )}
             </For>
           </tbody>
         </table>

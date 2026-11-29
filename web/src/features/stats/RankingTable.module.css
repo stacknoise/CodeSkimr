@@ -96,3 +96,18 @@
 .go button:focus-visible {
     outline: 2px solid var(--accent);
 }
+
+/* The name of a symbol is a button that looks like its text and shows it in the explorer. */
+.nameLink {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.nameLink:hover {
+    color: var(--accent);
+    text-decoration: underline;
+}

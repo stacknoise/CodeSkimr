@@ -110,6 +110,7 @@ function Actions(props: { status: LogStatus; onFailure: (error: unknown) => void
         type="button"
         class={styles.button}
         disabled={!props.status.can_open_folder}
+        title={props.status.can_open_folder ? undefined : t(I18N_KEYS.SETTINGS_LOG_FOLDER_OFF)}
         onClick={() => void openLogFolder().catch(props.onFailure)}
       >
         {t(I18N_KEYS.SETTINGS_LOG_OPEN_FOLDER)}

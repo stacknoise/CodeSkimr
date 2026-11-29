@@ -222,13 +222,21 @@ export const NOTE_ID_PREFIX = "scan-stage-note-";
 
 /** The columns of the language table by id, with their head texts, and the key the widths are kept under. */
 export const LANGUAGE_TABLE_KEY = "languages";
+export const LANGUAGE_COLUMN = {
+  language: "language",
+  tier: "tier",
+  files: "files",
+  lines: "lines",
+  symbols: "symbols",
+  parseTime: "parseTime",
+} as const;
 export const LANGUAGE_COLUMNS = [
-  { id: "language", label: I18N_KEYS.SCAN_COLUMN_LANGUAGE, number: false },
-  { id: "tier", label: I18N_KEYS.SCAN_COLUMN_TIER, number: false },
-  { id: "files", label: I18N_KEYS.SCAN_COLUMN_FILES, number: true },
-  { id: "lines", label: I18N_KEYS.SCAN_COLUMN_LINES, number: true },
-  { id: "symbols", label: I18N_KEYS.SCAN_COLUMN_SYMBOLS, number: true },
-  { id: "parseTime", label: I18N_KEYS.SCAN_COLUMN_PARSE_TIME, number: true },
+  { id: LANGUAGE_COLUMN.language, label: I18N_KEYS.SCAN_COLUMN_LANGUAGE, number: false },
+  { id: LANGUAGE_COLUMN.tier, label: I18N_KEYS.SCAN_COLUMN_TIER, number: false },
+  { id: LANGUAGE_COLUMN.files, label: I18N_KEYS.SCAN_COLUMN_FILES, number: true },
+  { id: LANGUAGE_COLUMN.lines, label: I18N_KEYS.SCAN_COLUMN_LINES, number: true },
+  { id: LANGUAGE_COLUMN.symbols, label: I18N_KEYS.SCAN_COLUMN_SYMBOLS, number: true },
+  { id: LANGUAGE_COLUMN.parseTime, label: I18N_KEYS.SCAN_COLUMN_PARSE_TIME, number: true },
 ] as const;
 
 /** Id of the command that lists the last scans of a project (ADR 0097). */
@@ -237,12 +245,19 @@ export const COMMAND_SCANS_LIST = "scans.list";
 /** The columns of the table of the last scans by id, with their head texts, and the key the widths
  * are kept under. */
 export const HISTORY_TABLE_KEY = "scan-history";
+export const HISTORY_COLUMN = {
+  time: "time",
+  mode: "mode",
+  duration: "duration",
+  files: "files",
+  changed: "changed",
+} as const;
 export const HISTORY_COLUMNS = [
-  { id: "time", label: I18N_KEYS.SCAN_HISTORY_COLUMN_TIME, number: false },
-  { id: "mode", label: I18N_KEYS.SCAN_HISTORY_COLUMN_MODE, number: false },
-  { id: "duration", label: I18N_KEYS.SCAN_HISTORY_COLUMN_DURATION, number: true },
-  { id: "files", label: I18N_KEYS.SCAN_HISTORY_COLUMN_FILES, number: true },
-  { id: "changed", label: I18N_KEYS.SCAN_HISTORY_COLUMN_CHANGED, number: true },
+  { id: HISTORY_COLUMN.time, label: I18N_KEYS.SCAN_HISTORY_COLUMN_TIME, number: false },
+  { id: HISTORY_COLUMN.mode, label: I18N_KEYS.SCAN_HISTORY_COLUMN_MODE, number: false },
+  { id: HISTORY_COLUMN.duration, label: I18N_KEYS.SCAN_HISTORY_COLUMN_DURATION, number: true },
+  { id: HISTORY_COLUMN.files, label: I18N_KEYS.SCAN_HISTORY_COLUMN_FILES, number: true },
+  { id: HISTORY_COLUMN.changed, label: I18N_KEYS.SCAN_HISTORY_COLUMN_CHANGED, number: true },
 ] as const;
 
 /** How the day and the time of a scan are written in the list of the last scans. */

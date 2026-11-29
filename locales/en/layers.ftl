@@ -42,3 +42,7 @@ layers-file-note = Saving only replaces the [[layers]] blocks of the file; the "
 layers-hint-title = No layers set yet
 layers-hint-text = Without layers everything stays ungrouped and the dependency map is empty.
 layers-hint-action = Set layers
+layers-add-selection-off = Choose types in the explorer or the list first, then add them to this layer.
+layers-create-off = Choose types and give the layer a name first.
+layers-save-off-unchanged = Nothing was changed.
+layers-reset-off = Nothing was changed, so there is nothing to discard.

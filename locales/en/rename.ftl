@@ -69,3 +69,5 @@ rename-col-kind = Kind
 rename-sites-label = Code places
 rename-texts-label = Text hits
 rename-conflict-explorer = Show in the explorer
+rename-copy-off = Check a new name first, then the result can be copied.
+rename-check-off = Type the new name first.
