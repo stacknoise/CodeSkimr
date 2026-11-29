@@ -128,7 +128,7 @@ impl Command for BridgesSuggest {
             .projects
             .project(ProjectId::new(request.input.project))?;
         let known = self.ports.bridges.rules(&found)?.rule;
-        let root = path.parent().unwrap_or_else(|| Path::new(""));
-        Ok(suggestions(root, &known))
+        let root = path.parent().map(Path::to_path_buf).unwrap_or_default();
+        Ok(suggestions(&root, &known))
     }
 }
