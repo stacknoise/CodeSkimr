@@ -11,13 +11,15 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, Principal, ProjectId};
 use serde::Serialize;
 
+use super::coverage::require_language;
 use super::disguise::is_disguised;
 use super::pause::Pause;
 use crate::access;
 use crate::consts::{COPY_COMMAND_PROGRAM, COPY_COMMAND_SEPARATOR, COPY_COMMAND_WORDS};
 use crate::error::CodedError;
 use crate::ports::{
-    ConfirmationWindow, ConsentStore, Level2Switch, ProjectRepository, WindowOutcome,
+    ConfirmationWindow, ConsentStore, Level2Coverage, Level2Switch, ProjectRepository,
+    WindowOutcome,
 };
 
 /// Where the project stands, as the screen shows it (ADR 0071, decision 3).
@@ -32,6 +34,10 @@ pub enum State {
     NotEnabled,
     /// A team server: nothing can be switched.
     Locked,
+    /// The project was scanned, none of its languages has a level 2 and it is not confirmed (ADR
+    /// 0128): the switch has nothing to allow, so it stays off. A confirmation that exists (the
+    /// languages went away with a new scan) keeps its normal state, so it can be taken back.
+    NoLanguage,
 }
 
 /// How the screen gets the owner to the confirmation (ADR 0071, decisions 5 and 6).
@@ -80,6 +86,8 @@ pub struct DeskParts {
     pub projects: Arc<dyn ProjectRepository>,
     /// The stored consent, read only.
     pub consents: Arc<dyn ConsentStore>,
+    /// Whether the project has a language that level 2 can check (ADR 0128).
+    pub coverage: Arc<dyn Level2Coverage>,
     /// What this system can do, decided once by the adapter of the window.
     pub launch: Launch,
     /// A team server: nothing can be switched and no window is opened.
@@ -127,6 +135,8 @@ pub fn status(desk: &ConfirmationDesk, project: ProjectId) -> Result<Status, Cod
     let confirmed = desk.parts.consents.consent(project)?.confirmed;
     let state = if desk.parts.locked {
         State::Locked
+    } else if !confirmed && !desk.parts.coverage.has_language(project)? {
+        State::NoLanguage
     } else if !desk.parts.switch.enabled()? {
         State::NotEnabled
     } else if confirmed {
@@ -152,7 +162,8 @@ pub fn status(desk: &ConfirmationDesk, project: ProjectId) -> Result<Status, Cod
 /// # Errors
 /// `AUTH-401` without [`Permission::OpenConfirmation`]; `SEC-403` on a team server or for a
 /// project whose name, location or branch holds control or invisible characters; `PRJ-201` for an
-/// unknown project; `CFG-105` if the switch of the user configuration is off; `API-504` inside
+/// unknown project; `PRJ-504` if no language of the project has a level 2; `CFG-105` if the switch of the user
+/// configuration is off; `API-504` inside
 /// the pause; `APP-604` if the window could not be started.
 pub fn open_confirmation(
     principal: &Principal,
@@ -167,6 +178,7 @@ pub fn open_confirmation(
     if is_disguised(&shown) {
         return Err(CodedError::new(ErrorCode::IndexerNotPermitted));
     }
+    require_language(desk.parts.coverage.as_ref(), project)?;
     if !desk.parts.switch.enabled()? {
         return Err(CodedError::new(ErrorCode::Level2SwitchOff));
     }

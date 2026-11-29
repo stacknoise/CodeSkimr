@@ -519,7 +519,7 @@ pub const LANGUAGE_SYMBOLS: &str = "SELECT f.language, COUNT(*) FROM symbol_rows
 /// the qualified name and kind of its first symbol that is not of the kinds in the JSON list (the
 /// explorer opens namespaces and modules as rows of its tree, not as a symbol): snapshot, the kinds
 /// to skip as a JSON list.
-pub const SYNTAX_ERROR_FILES: &str = "SELECT f.path, f.language, f.loc, s.qualified_name, s.kind \
+pub const SYNTAX_ERROR_FILES: &str = "SELECT f.path, f.language, f.loc, s.id, s.qualified_name, s.kind \
     FROM files f LEFT JOIN symbol_rows s ON s.id = (SELECT c.id FROM symbol_rows c \
     WHERE c.file_id = f.id AND c.kind NOT IN (SELECT value FROM json_each(?2)) \
     ORDER BY c.start_line, c.id LIMIT 1) \

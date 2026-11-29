@@ -220,6 +220,7 @@ export const LEVEL2_STATE = {
   off: "off",
   notEnabled: "not_enabled",
   locked: "locked",
+  noLanguage: "no_language",
 } as const;
 
 /** How the confirmation can be started on this system: in a console window, or by a command

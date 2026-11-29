@@ -125,9 +125,11 @@ fn ask_scans(
             let keep = session.config.snapshots.retention_count;
             as_json(&ScanListAnswer::new(&history, keep))
         }
-        QueryAction::SyntaxErrors(_) => {
-            as_json(&syntax_errors_answer(session.store.as_ref(), project)?)
-        }
+        QueryAction::SyntaxErrors(_) => as_json(&syntax_errors_answer(
+            session.store.as_ref(),
+            project,
+            &session.config.conventions.test_folders,
+        )?),
         QueryAction::DbSizes(_) => {
             as_json(&database_sizes_answer(session.store.as_ref(), project)?)
         }

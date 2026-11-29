@@ -814,6 +814,7 @@ fn register_projects(
         registry,
         ScansSyntaxErrors {
             catalog: catalog.clone(),
+            test_names: config.conventions.test_folders.clone(),
         },
     )?;
     add(

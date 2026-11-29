@@ -19,7 +19,7 @@ use codeskimr_application::ports::{
     ProjectToolCheck, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, ReportWrite,
     Rescanned, ScanReport, ScanReportStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex,
     SnippetFingerprinter, SourceText, SymbolDetail, SymbolKey, SymbolLabel, SyntaxErrorFile,
-    TypeFocus, UsageEntry, UsageIndex, UsagePage,
+    SyntaxErrorSymbol, TypeFocus, UsageEntry, UsageIndex, UsagePage,
 };
 use codeskimr_application::unused::{Finding, Findings, UnusedSymbols};
 use codeskimr_codes::ErrorCode;
@@ -881,7 +881,11 @@ impl ProjectCatalog for FakeCatalog {
                 path: RelativePath::new("src/Broken.cs").unwrap(),
                 language: LanguageId::new("csharp").unwrap(),
                 loc: 12,
-                symbol: Some(("Demo.Broken".to_owned(), "class".to_owned())),
+                symbol: Some(SyntaxErrorSymbol {
+                    id: 1,
+                    name: "Demo.Broken".to_owned(),
+                    kind: "class".to_owned(),
+                }),
             },
             SyntaxErrorFile {
                 path: RelativePath::new("src/Empty.cs").unwrap(),

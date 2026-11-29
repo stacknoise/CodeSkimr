@@ -18,36 +18,40 @@ function stepName(label: string): string {
   return key === undefined ? label : t(key);
 }
 
+/** The steps of writing a snapshot with the bar and the time of each and the sum under them. */
+export function StepList(props: { steps: readonly StepTime[] }) {
+  const slowest = () => slowestStep(props.steps);
+  const share = (ms: number) => Math.round((ms / Math.max(1, totalMs(props.steps))) * PERCENT);
+  return (
+    <ul class={styles.list}>
+      <For each={props.steps}>
+        {(time) => (
+          <li class={styles.item} classList={{ [styles.slowest ?? ""]: time === slowest() }}>
+            <span>{stepName(time.step)}</span>
+            <span class={styles.track}>
+              <span class={styles.fill} style={{ width: share(time.duration_ms) + PERCENT_SIGN }} />
+            </span>
+            <span class={styles.time}>{took(time.duration_ms)}</span>
+          </li>
+        )}
+      </For>
+      <li class={`${styles.item} ${styles.total}`}>
+        <span>{t(I18N_KEYS.SCAN_STEPS_TOTAL)}</span>
+        <span />
+        <span class={styles.time}>{took(totalMs(props.steps))}</span>
+      </li>
+    </ul>
+  );
+}
+
 /** How long each step of writing the snapshot took, folded away until asked for, so that the step
  * that slows a large scan can be seen without the log. Nothing for a scan without times. */
 export function StepTimes(props: { steps: readonly StepTime[] }) {
-  const slowest = () => slowestStep(props.steps);
-  const share = (ms: number) => Math.round((ms / Math.max(1, totalMs(props.steps))) * PERCENT);
   return (
     <Show when={props.steps.length > 0}>
       <details class={styles.details}>
         <summary class={styles.summary}>{t(I18N_KEYS.SCAN_STEPS_TITLE)}</summary>
-        <ul class={styles.list}>
-          <For each={props.steps}>
-            {(time) => (
-              <li class={styles.item} classList={{ [styles.slowest ?? ""]: time === slowest() }}>
-                <span>{stepName(time.step)}</span>
-                <span class={styles.track}>
-                  <span
-                    class={styles.fill}
-                    style={{ width: share(time.duration_ms) + PERCENT_SIGN }}
-                  />
-                </span>
-                <span class={styles.time}>{took(time.duration_ms)}</span>
-              </li>
-            )}
-          </For>
-          <li class={`${styles.item} ${styles.total}`}>
-            <span>{t(I18N_KEYS.SCAN_STEPS_TOTAL)}</span>
-            <span />
-            <span class={styles.time}>{took(totalMs(props.steps))}</span>
-          </li>
-        </ul>
+        <StepList steps={props.steps} />
       </details>
     </Show>
   );

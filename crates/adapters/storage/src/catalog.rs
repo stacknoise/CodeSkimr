@@ -3,7 +3,7 @@
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     DatabaseSizes, LanguageShare, LeftOut, ProjectCatalog, ProjectOverview, ScanWarning, SpaceUse,
-    SyntaxErrorFile,
+    SyntaxErrorFile, SyntaxErrorSymbol,
 };
 use codeskimr_codes::ErrorCode;
 use std::collections::HashMap;
@@ -121,9 +121,15 @@ fn syntax_error_files(
             let cols = Cols::new(row);
             let place = (cols.take::<String>()?, cols.take::<String>()?);
             let loc = cols.take::<i64>()?;
-            let symbol = cols
-                .take::<Option<String>>()?
-                .zip(cols.take::<Option<String>>()?);
+            let id = cols.take::<Option<i64>>()?;
+            let name = cols.take::<Option<String>>()?;
+            let kind = cols.take::<Option<String>>()?;
+            let symbol = match (id, name, kind) {
+                (Some(id), Some(name), Some(kind)) => u64::try_from(id)
+                    .ok()
+                    .map(|id| SyntaxErrorSymbol { id, name, kind }),
+                _ => None,
+            };
             Ok((place, loc, symbol))
         })?
         .collect::<Result<Vec<_>, _>>()?;

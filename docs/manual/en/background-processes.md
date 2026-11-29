@@ -8,6 +8,8 @@ The button with the turning symbol sits in the top bar, left of the bell. Its nu
 
 ## What the panel shows
 
+![The panel with two running jobs](../../screenshots/background-jobs/running-petrol.png)
+
 Two tabs:
 
 - **Running** holds what runs or waits. Each row has the kind of work, its state, the project, the stage it is in, a bar (a moving stripe while the total is not known yet), how long it has run and how far it is.
@@ -24,5 +26,7 @@ The history of the scans of a project (what was scanned, with which result) stay
 A job that ended without a result (failed, cancelled or lost) has the button **Retry**. A scan starts again (a full scan stays a full scan), the check of a language runs again for that language, an export is made again, and for statistics the page opens. The button is greyed out while the same work is running.
 
 ## Clear list
+
+![The tab "Ended"](../../screenshots/background-jobs/ended-petrol.png)
 
 "Clear list" on the tab Ended hides the closed jobs; the panel keeps the last 20 of them. Nothing that runs is touched and the history of the scans is not deleted.
