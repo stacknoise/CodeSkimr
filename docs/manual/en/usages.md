@@ -17,6 +17,8 @@ Every change reads the usages again.
 
 ## The graph
 
+![The screen "Usages"](../../screenshots/usages-petrol.png)
+
 One column per step of callers on the left, the symbol in focus in the middle (yellow ring), one column per step of callees on the right. A card shows type and member name, kind, layer and the number of places. Click a card to make that symbol the focus. Lines are blue (calls), orange (what the focus uses), violet (tests) and dashed grey (presumed). At most 30 cards per column are drawn; the heading says how many more exist. A reference that closes a cycle is listed but not drawn backwards.
 
 ## The hit list

@@ -4,6 +4,8 @@ A **project** is a source that CodeSkimr knows: a folder on your machine or a Gi
 
 ## In the browser
 
+![The window "New project"](../../screenshots/new-project-popup/new-project-petrol.png)
+
 The first screen has the list of your projects on the left (state dot, name, main language and last scan; a thin bar while a scan runs; a filter field) and the page of the selected project on the right. The page has five tabs: **Overview** (types, lines, files, the languages with their accuracy in words, the last scan, the tools and the database file of the project with its path and size), **Scan** (progress, steps, languages, files left out), **Scope** (which languages and folders are covered), **Exact check (stage 2)** and **Tools**. The button "New" (key `N`) opens the form for a new project.
 
 - **Add a project:** press "New" or key `N`, then type or paste an absolute folder path or a Git address into the source field and confirm. A folder or a text dropped on the window goes into the field; some browsers do not reveal the path of a dropped folder, then the screen asks you to paste it.

@@ -27,7 +27,7 @@ import { refreshJobs, runsElsewhere } from "./jobs";
 import { originText } from "./jobsView";
 import { Languages } from "./Languages";
 import { LeftOut } from "./LeftOut";
-import { SyntaxErrors } from "./SyntaxErrors";
+import { SyntaxNotice } from "./SyntaxNotice";
 import { Pipeline } from "./Pipeline";
 import { Progress } from "./Progress";
 import { latestRun } from "./run";
@@ -224,7 +224,7 @@ export function ScanTab(props: { row: ProjectRow }) {
         <Languages languages={props.row.languages} />
       </Show>
       <LeftOut row={props.row} />
-      <SyntaxErrors row={props.row} />
+      <SyntaxNotice row={props.row} />
       <History row={props.row} />
       <ExternalJobs project={props.row.id} />
     </div>

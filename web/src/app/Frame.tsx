@@ -1,5 +1,6 @@
 import { Show, type JSX } from "solid-js";
 import { Bell } from "../features/alerts/Bell";
+import { HelpLink } from "../features/help/HelpLink";
 import { JobsButton } from "../features/jobs/JobsButton";
 import { SearchField } from "../features/search/SearchField";
 import { t } from "../shared/i18n/i18n";
@@ -60,6 +61,7 @@ export function TopBar(props: { children?: JSX.Element }) {
       </div>
       {props.children}
       <SearchField />
+      <HelpLink />
       <JobsButton />
       <Bell />
     </header>
