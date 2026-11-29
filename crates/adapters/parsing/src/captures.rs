@@ -8,9 +8,10 @@ use tree_sitter::Query;
 use crate::consts::{
     COGNITIVE_CAPTURE, COGNITIVE_FLAT_CAPTURE, COGNITIVE_SEQUENCE_CAPTURE, COMMENT_CAPTURE,
     CONTAINER_CAPTURE, CONTINUATION_CAPTURE, DECISION_CAPTURE, DECLARED_TYPE_CAPTURE, DOC_CAPTURE,
-    FIELD_CAPTURE, HELPER_CAPTURE_PREFIX, LIFT_CAPTURE, LITERAL_CAPTURE, LITERAL_EXEMPT_CAPTURE,
-    LOCAL_CAPTURE, MODIFIER_CAPTURE, NAME_CAPTURE, NESTING_CAPTURE, OPERAND_CAPTURE,
-    OPERATOR_CAPTURE, OWNER_CAPTURE, PARAMETER_CAPTURE, RECEIVER_BASE_CAPTURE, RECEIVER_CAPTURE,
+    FIELD_CAPTURE, FILE_BOUND_CAPTURE, GROUP_CLOSE_CAPTURE, GROUP_OPEN_CAPTURE,
+    HELPER_CAPTURE_PREFIX, LIFT_CAPTURE, LITERAL_CAPTURE, LITERAL_EXEMPT_CAPTURE, LOCAL_CAPTURE,
+    MODIFIER_CAPTURE, NAME_CAPTURE, NESTING_CAPTURE, OPERAND_CAPTURE, OPERATOR_CAPTURE,
+    OWNER_CAPTURE, PARAMETER_CAPTURE, RECEIVER_BASE_CAPTURE, RECEIVER_CAPTURE,
     RECEIVER_MEMBER_CAPTURE, RECEIVER_OTHER_CAPTURE, RECEIVER_OWN_CAPTURE, RECEIVER_TYPE_CAPTURE,
     REFERENCE_CAPTURE_PREFIX, SCOPE_CAPTURE, SCOPE_END_CAPTURE, SIGNATURE_CAPTURE, STATIC_CAPTURE,
     SYMBOL_CAPTURE_PREFIX, VISIBILITY_CAPTURE,
@@ -70,6 +71,12 @@ pub enum Capture {
     Owner,
     /// Marker: the declaration belongs to the parent of the symbol it is written in.
     Lift,
+    /// Marker: the declaration opens a group whose members are named after it (ADR 0129).
+    GroupOpen,
+    /// Marker: the declaration closes the open group and is no symbol (ADR 0129).
+    GroupClose,
+    /// Marker: the occurrence counts only if its name is declared in the same file (ADR 0129).
+    FileBound,
     /// A node that only a predicate looks at (`_keyword` in `(#match? @_keyword ...)`); it has no
     /// meaning for the adapter (ADR 0113).
     Helper,
@@ -109,6 +116,9 @@ impl Capture {
             CONTAINER_CAPTURE => Some(Self::Container),
             OWNER_CAPTURE => Some(Self::Owner),
             LIFT_CAPTURE => Some(Self::Lift),
+            GROUP_OPEN_CAPTURE => Some(Self::GroupOpen),
+            GROUP_CLOSE_CAPTURE => Some(Self::GroupClose),
+            FILE_BOUND_CAPTURE => Some(Self::FileBound),
             _ => None,
         }
     }

@@ -97,6 +97,13 @@ pub const OWNER_CAPTURE: &str = "owner";
 /// Marker of a declaration that is written inside a symbol but belongs to the parent of that symbol,
 /// such as a TypeScript parameter property of a constructor (ADR 0083).
 pub const LIFT_CAPTURE: &str = "lift";
+/// Marker of a declaration that opens a group: the declarations after it, up to the closing one,
+/// are named after it (ABAP `BEGIN OF structure`, ADR 0129).
+pub const GROUP_OPEN_CAPTURE: &str = "group.open";
+/// Marker of the declaration that closes the group the last open one started; it is no symbol.
+pub const GROUP_CLOSE_CAPTURE: &str = "group.close";
+/// Marker of an occurrence that counts only where the name is declared in the same file (ADR 0129).
+pub const FILE_BOUND_CAPTURE: &str = "file_bound";
 /// Capture of a receiver that is a name: a variable, a field or a type.
 pub const RECEIVER_CAPTURE: &str = "receiver";
 /// Capture of the type name of a receiver that is a creation expression.
