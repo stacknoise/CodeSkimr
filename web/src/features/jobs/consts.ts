@@ -54,13 +54,13 @@ export const STATUS_ICON: Record<string, IconName> = {
 /** The icon of a state this version does not know. */
 export const STATUS_ICON_UNKNOWN: IconName = "halt";
 
-/** The tone of the chip and the icon of a state of a job. */
 /** The tone of a status the table does not know. */
 export const TONE_UNKNOWN = "quiet";
 
 /** The full bar, in percent. */
 export const PERCENT_FULL = 100;
 
+/** The tone of the chip and the icon of a state of a job. */
 export const STATUS_TONE: Record<string, "busy" | "good" | "bad" | "quiet"> = {
   waiting: "quiet",
   running: "busy",
@@ -81,3 +81,6 @@ export const SPAN = {
 export const SPAN_DECIMALS = 1;
 /** The separator of the parts of a line under the title of a job. */
 export const META_SEPARATOR = " · ";
+
+/** How often the elapsed times move while the panel is open and a job runs, in milliseconds. */
+export const CLOCK_TICK_MS = 1000;

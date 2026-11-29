@@ -1,4 +1,4 @@
-import { createMemo, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
+import { createEffect, createMemo, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { moveAlongTabs } from "../../shared/keys/tabs";
@@ -6,6 +6,7 @@ import { cx } from "../../shared/ui/cx";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { stopFailed } from "../scan/jobs";
 import {
+  CLOCK_TICK_MS,
   ENDED_KEPT,
   JOBS_BODY_ID,
   JOBS_BUTTON_ID,
@@ -29,6 +30,7 @@ import {
   openJobs,
   selectJobsTab,
 } from "./store";
+import { tickJobsClock } from "../scan/jobs";
 import { CountTab } from "../../shared/ui/CountTab";
 import styles from "./JobsPanel.module.css";
 
@@ -105,6 +107,18 @@ function Footer() {
   );
 }
 
+/** While the panel is open and a job runs the elapsed times move every second; a quiet panel has
+ * no timer (blueprint 16.1). */
+function tickWhileRunning() {
+  const running = createMemo(() => openJobs().length > 0);
+  createEffect(() => {
+    if (running()) {
+      const timer = setInterval(tickJobsClock, CLOCK_TICK_MS);
+      onCleanup(() => clearInterval(timer));
+    }
+  });
+}
+
 /** What went wrong with the last stop or the last clearing, if anything. */
 function Notes() {
   return (
@@ -128,6 +142,7 @@ function Notes() {
 /** The panel: focus moves into it when it opens and back to the button when it closes; `Esc`
  * closes it. */
 function Panel() {
+  tickWhileRunning();
   let root: HTMLElement | undefined;
   onMount(() => root?.focus());
   onCleanup(() => document.getElementById(JOBS_BUTTON_ID)?.focus());

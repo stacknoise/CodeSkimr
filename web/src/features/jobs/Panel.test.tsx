@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { applyJobProgress, refreshJobs, resetJobs } from "../scan/jobs";
 import type { JobInfo } from "../scan/jobs";
@@ -209,5 +209,21 @@ describe("progress messages", () => {
       expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("30"),
     );
     expect(applyJobProgress('{"type":"job_changed"}')).toBe(false);
+  });
+});
+
+describe("the clock", () => {
+  it("moves the elapsed time while the panel is open and a job runs", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    try {
+      await renderPanel([{ ...RUNNING, started_ms: Date.now() }]);
+      showJobs();
+      await screen.findByRole("dialog");
+      expect(screen.getByText(/^for 0\.0 s/)).toBeTruthy();
+      vi.advanceTimersByTime(3_000);
+      expect(await screen.findByText(/^for 3\.0 s/)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

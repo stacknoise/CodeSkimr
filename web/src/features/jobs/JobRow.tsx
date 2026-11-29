@@ -1,4 +1,4 @@
-import { Match, Show, Switch } from "solid-js";
+import { Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
@@ -106,11 +106,9 @@ export function JobRow(props: { job: JobInfo }) {
         <Bar job={props.job} />
         <div class={styles.foot}>
           <span class={styles.meta}>{metaOf(props.job, jobsClock(), currentLanguage())}</span>
-          <Switch>
-            <Match when={isOpen(props.job)}>
-              <CancelButton job={props.job} />
-            </Match>
-          </Switch>
+          <Show when={isOpen(props.job)}>
+            <CancelButton job={props.job} />
+          </Show>
         </div>
       </div>
     </li>

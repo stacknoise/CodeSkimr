@@ -171,6 +171,12 @@ export function isRunning(job: JobInfo): boolean {
   return job.status === JOB_STATUS.running;
 }
 
+/** Moves the "now" of the elapsed times on; the panel calls it on a timer while it is open and a job
+ * runs. */
+export function tickJobsClock(): void {
+  setClock(Date.now());
+}
+
 /** Forgets the list; for tests. */
 export function resetJobs(): void {
   setAsked(new Set<string>());
