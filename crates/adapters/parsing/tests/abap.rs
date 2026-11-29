@@ -11,7 +11,7 @@ mod tests {
 
     use super::common::analyze_file;
     use codeskimr_application::{ids::IdSequence, ports::FileFacts};
-    use codeskimr_domain::{FolderPath, SymbolKind};
+    use codeskimr_domain::{FolderPath, ReferenceKind, SymbolKind};
     use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
 
     const FILE: &str = "zcl_box.clas.abap";
@@ -155,5 +155,42 @@ mod tests {
         .expect("paste");
         assert!(!from_paste.is_empty());
         assert!(from_paste.similarity(&from_file) > 0.8);
+    }
+
+    #[test]
+    fn a_structure_is_one_constant_and_end_of_is_none() {
+        let facts = analyze(
+            "CLASS zcl_box DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    CONSTANTS: BEGIN OF c_style,\n        a TYPE i VALUE 1,\n      END OF c_style.\n\
+             \x20   CONSTANTS BEGIN OF c_other.\n    CONSTANTS b TYPE i VALUE 2.\n    CONSTANTS END OF c_other.\nENDCLASS.\n",
+        );
+        let constants: Vec<String> = facts
+            .symbols
+            .iter()
+            .filter(|symbol| symbol.kind == SymbolKind::Constant)
+            .map(|symbol| symbol.qualified_name.to_string())
+            .collect();
+        assert_eq!(
+            constants,
+            [
+                "zcl_box=>c_style",
+                "zcl_box=>a",
+                "zcl_box=>c_other",
+                "zcl_box=>b"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_static_use_of_a_constant_is_a_read() {
+        let facts = analyze(
+            "CLASS zcl_box IMPLEMENTATION.\n  METHOD run.\n    rv = zcl_other=>gc_max + zif_a=>c_low.\n    zcl_other=>go( ).\n  ENDMETHOD.\nENDCLASS.\n",
+        );
+        let reads: Vec<&str> = facts
+            .pending
+            .iter()
+            .filter(|reference| reference.kind == ReferenceKind::Read)
+            .map(|reference| reference.target.as_str())
+            .collect();
+        assert_eq!(reads, ["gc_max", "c_low"]);
     }
 }
