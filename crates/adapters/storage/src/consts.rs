@@ -64,6 +64,10 @@ pub const BUSY_TIMEOUT_MS: u64 = 5_000;
 pub const PRAGMA_DATA_VERSION: &str = "data_version";
 /// Name of the pragma that reports how many pages the database file has.
 pub const PRAGMA_PAGE_COUNT: &str = "page_count";
+/// Name of the pragma that reports the size of a page of the database file in bytes.
+pub const PRAGMA_PAGE_SIZE: &str = "page_size";
+/// Name of the pragma that reports how many pages of the database file nothing uses.
+pub const PRAGMA_FREELIST_COUNT: &str = "freelist_count";
 /// Name of the pragma that caps how many pages the database file may have.
 pub const PRAGMA_MAX_PAGE_COUNT: &str = "max_page_count";
 /// How often switching a new file to the write-ahead log is tried again while another connection

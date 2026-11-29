@@ -7,10 +7,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    Clock, IndexArtifact, IndexJob, IndexRunner, IndexerSpec, IndexerStatus, LanguageShare,
-    PreviousIndex, ProjectCatalog, ProjectOverview, ProjectRepository, ProjectToolCheck,
-    RequirementReader, RequirementValue, SyntaxErrorFile, ToolCatalog, ToolIssue, ToolPlan,
-    ToolProblem, ToolReportStore, ToolRequirement, ToolSeen, ToolSpec, ToolVersion,
+    Clock, DatabaseSizes, IndexArtifact, IndexJob, IndexRunner, IndexerSpec, IndexerStatus,
+    LanguageShare, PreviousIndex, ProjectCatalog, ProjectOverview, ProjectRepository,
+    ProjectToolCheck, RequirementReader, RequirementValue, SyntaxErrorFile, ToolCatalog, ToolIssue,
+    ToolPlan, ToolProblem, ToolReportStore, ToolRequirement, ToolSeen, ToolSpec, ToolVersion,
 };
 use codeskimr_application::tools::{IndexerCheck, IndexerOverview, ToolCheckPorts, ToolChecker};
 use codeskimr_domain::{
@@ -230,6 +230,14 @@ impl ProjectCatalog for World {
 
     fn syntax_error_files(&self, _: ProjectId) -> Result<Vec<SyntaxErrorFile>, CodedError> {
         Ok(Vec::new())
+    }
+
+    fn database_sizes(&self, _: ProjectId) -> Result<DatabaseSizes, CodedError> {
+        Ok(DatabaseSizes {
+            page_bytes: 4096,
+            free_bytes: 0,
+            entries: Vec::new(),
+        })
     }
 }
 

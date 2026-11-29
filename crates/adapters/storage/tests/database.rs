@@ -933,3 +933,27 @@ fn the_history_gives_the_facts_step_without_the_steps_inside_it() {
     assert_eq!(millis(PersistStep::Facts), Some(85));
     assert_eq!(millis(PersistStep::ReferenceIndexes), Some(430));
 }
+
+#[test]
+fn the_sizes_of_the_tables_and_indexes_are_listed_largest_first_with_the_free_room() {
+    use codeskimr_application::ports::ProjectCatalog;
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(3)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    let sizes = store.database_sizes(PROJECT).unwrap();
+    assert!(sizes.page_bytes >= 512, "{sizes:?}");
+    let files = sizes.entries.iter().find(|space| space.name == "files");
+    assert_eq!(files.map(|space| space.kind.as_str()), Some("table"));
+    assert!(sizes.entries.iter().any(|space| space.kind == "index"));
+    let bytes: Vec<u64> = sizes.entries.iter().map(|space| space.bytes).collect();
+    assert!(bytes.windows(2).all(|pair| pair[0] >= pair[1]), "{bytes:?}");
+    assert!(
+        sizes
+            .entries
+            .iter()
+            .all(|space| space.unused_bytes <= space.bytes)
+    );
+    let unknown = store.database_sizes(codeskimr_domain::ProjectId::new(77));
+    assert!(unknown.is_err());
+}

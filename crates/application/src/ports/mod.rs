@@ -46,7 +46,8 @@ pub use annotations::{
     AnnotationStore, AnnotationUpdate,
 };
 pub use catalog::{
-    DatabaseInfo, DatabaseState, LanguageShare, ProjectCatalog, ProjectOverview, SyntaxErrorFile,
+    DatabaseInfo, DatabaseSizes, DatabaseState, LanguageShare, ProjectCatalog, ProjectOverview,
+    SpaceUse, SyntaxErrorFile,
 };
 pub use clock::Clock;
 pub use compare::ComparisonSource;
