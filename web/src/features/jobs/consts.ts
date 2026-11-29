@@ -84,3 +84,6 @@ export const META_SEPARATOR = " · ";
 
 /** How often the elapsed times move while the panel is open and a job runs, in milliseconds. */
 export const CLOCK_TICK_MS = 1000;
+
+/** The states of a job that ended without a result: only these can be run again. */
+export const RETRY_STATUSES: readonly string[] = ["failed", "cancelled", "lost"];

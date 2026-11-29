@@ -15,6 +15,7 @@ import {
   STATUS_TONE,
   TONE_UNKNOWN,
 } from "./consts";
+import { canRetry, retryBlocked, retryJob } from "./retry";
 import { detailOf, metaOf, titleOf } from "./view";
 import styles from "./JobRow.module.css";
 
@@ -89,6 +90,23 @@ function CancelButton(props: { job: JobInfo }) {
   );
 }
 
+/** The button "Retry" of a job that ended without a result; greyed out with the reason while the
+ * same work runs. */
+function RetryButton(props: { job: JobInfo }) {
+  const blocked = () => retryBlocked(props.job);
+  return (
+    <button
+      type="button"
+      class={styles.action}
+      disabled={blocked()}
+      title={blocked() ? t(I18N_KEYS.JOBS_RETRY_WHY_RUNNING) : undefined}
+      onClick={() => retryJob(props.job)}
+    >
+      {t(I18N_KEYS.JOBS_RETRY)}
+    </button>
+  );
+}
+
 /** One job of the panel (mock `hintergrund-*`): icon, title with the state, the line with the
  * project, the bar, the elapsed time and the button. */
 export function JobRow(props: { job: JobInfo }) {
@@ -108,6 +126,9 @@ export function JobRow(props: { job: JobInfo }) {
           <span class={styles.meta}>{metaOf(props.job, jobsClock(), currentLanguage())}</span>
           <Show when={isOpen(props.job)}>
             <CancelButton job={props.job} />
+          </Show>
+          <Show when={canRetry(props.job)}>
+            <RetryButton job={props.job} />
           </Show>
         </div>
       </div>

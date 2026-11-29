@@ -13,6 +13,7 @@ Everything runs on your machine. The server only listens on `127.0.0.1`; your co
 | Dependency map | see the layers of your program and which one uses which | [Dependency map](dependency-map.md) |
 | Usages | who uses this member, and what breaks if you change it | [Usages](usages.md) |
 | Statistics | rankings: the most used symbols, the ones nobody uses, the most complex | [Statistics](statistics.md) |
+| Background processes | what runs now, from the browser, the console or an agent; cancel and retry | [Background processes](background-processes.md) |
 | Rules | architecture rules in the project file (layers, bans, cycles, public interface), their violations, creating them in the UI, and the check of the code rules | [Rules](rules.md) |
 | Change | compare two scans and see which usages a difference hits, with a checklist of the places not touched | [Change](change.md) |
 | Notes, tasks, critical marks | mark symbols as critical, write notes, track tasks, get alerts when a critical symbol changes | [Notes, tasks and critical marks](annotations.md) |

@@ -5,6 +5,7 @@ import { applyJobProgress, refreshJobs, resetJobs } from "../scan/jobs";
 import type { JobInfo } from "../scan/jobs";
 import { JobsButton } from "./JobsButton";
 import { JobsPanel } from "./JobsPanel";
+import { currentPath, navigate } from "../../app/router";
 import { hideJobs, jobsShown, resetJobsPanel, showJobs } from "./store";
 import { countText, detailOf, metaOf, spanText, titleOf } from "./view";
 
@@ -225,5 +226,56 @@ describe("the clock", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+const CANCELLED: JobInfo = {
+  ...RUNNING,
+  id: "r9",
+  status: "cancelled",
+  ended_ms: 4_000,
+  cancelable: false,
+};
+
+function called(command: string): number {
+  return fetchMock.mock.calls.filter(([path]) => String(path).endsWith(command)).length;
+}
+
+describe("Retry", () => {
+  it("is offered for what ended without a result, and not for a finished job", async () => {
+    await renderPanel([DONE, FAILED, CANCELLED]);
+    showJobs();
+    await screen.findByRole("dialog");
+    expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(2);
+  });
+
+  it("starts a cancelled full scan again as a full scan", async () => {
+    serve({
+      "jobs.list": () => answer({ schema: 2, jobs: [CANCELLED] }),
+      "projects.rescan": () => answer({}),
+      "projects.list": () => answer([]),
+    });
+    await refreshJobs();
+    render(() => <JobsPanel />);
+    showJobs();
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(called("projects.rescan")).toBe(1));
+    expect(bodyOf("projects.rescan")).toMatchObject({ project: 1, full: true });
+  });
+
+  it("makes a failed export again", async () => {
+    await renderPanel([FAILED]);
+    showJobs();
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(called("export.html")).toBe(1));
+  });
+
+  it("opens the page of the statistics for a failed statistics job and closes the panel", async () => {
+    await renderPanel([{ ...FAILED, kind: "stats" }]);
+    navigate("/");
+    showJobs();
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    expect(currentPath()).toBe("/stats");
+    expect(jobsShown()).toBe(false);
   });
 });
