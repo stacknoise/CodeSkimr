@@ -17,6 +17,10 @@ file_in_names = false
 name_case = "lower"
 # The explorer shows the folder of a file as the package of its symbols (ADR 0113).
 namespace = "folder"
+# `BEGIN OF s ... END OF s` groups constants: a component is named `s-a`, as it is written (ADR 0129).
+group_separator = "-"
+# A bare name that is a constant of the same file is a read (ADR 0129).
+file_bound_kinds = ["constant"]
 comment_nodes = ["star_comment", "line_comment"]
 # A callable has a body if it holds a statement or a declaration.
 body_nodes = ["statement", "data_declaration", "inline_data_statement"]
