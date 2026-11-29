@@ -158,7 +158,7 @@ mod tests {
     }
 
     #[test]
-    fn a_structure_is_one_constant_and_end_of_is_none() {
+    fn a_structure_is_one_constant_and_its_components_are_named_after_it() {
         let facts = analyze(
             "CLASS zcl_box DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    CONSTANTS: BEGIN OF c_style,\n        a TYPE i VALUE 1,\n      END OF c_style.\n\
              \x20   CONSTANTS BEGIN OF c_other.\n    CONSTANTS b TYPE i VALUE 2.\n    CONSTANTS END OF c_other.\nENDCLASS.\n",
@@ -173,9 +173,9 @@ mod tests {
             constants,
             [
                 "zcl_box=>c_style",
-                "zcl_box=>a",
+                "zcl_box=>c_style-a",
                 "zcl_box=>c_other",
-                "zcl_box=>b"
+                "zcl_box=>c_other-b"
             ]
         );
     }
@@ -192,5 +192,45 @@ mod tests {
             .map(|reference| reference.target.as_str())
             .collect();
         assert_eq!(reads, ["gc_max", "c_low"]);
+    }
+
+    fn reads(facts: &FileFacts) -> Vec<&str> {
+        let mut found: Vec<&str> = facts
+            .pending
+            .iter()
+            .filter(|reference| reference.kind == ReferenceKind::Read)
+            .map(|reference| reference.target.as_str())
+            .collect();
+        found.sort_unstable();
+        found
+    }
+
+    #[test]
+    fn a_bare_name_of_a_constant_of_the_file_is_a_read() {
+        let facts = analyze(
+            "CLASS zcl_box DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    CONSTANTS gc_max TYPE i VALUE 10.\n\
+             \x20   CONSTANTS: BEGIN OF c_style,\n        width TYPE i VALUE 1,\n      END OF c_style.\nENDCLASS.\n\
+             CLASS zcl_box IMPLEMENTATION.\n  METHOD run.\n    rv = Gc_Max + c_style-width + other.\n    IF c_style-height > 1.\n    ENDIF.\n  ENDMETHOD.\nENDCLASS.\n",
+        );
+        assert_eq!(
+            reads(&facts),
+            ["c_style", "c_style", "c_style-width", "gc_max"]
+        );
+    }
+
+    #[test]
+    fn the_declaration_of_a_constant_is_no_read_of_it() {
+        let facts = analyze(
+            "CLASS zcl_box DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    CONSTANTS gc_max TYPE i VALUE 10.\nENDCLASS.\n",
+        );
+        assert!(reads(&facts).is_empty());
+    }
+
+    #[test]
+    fn a_member_of_a_structure_of_another_class_is_a_read_of_both() {
+        let facts = analyze(
+            "CLASS zcl_box IMPLEMENTATION.\n  METHOD run.\n    rv = zcl_other=>c_style-width.\n  ENDMETHOD.\nENDCLASS.\n",
+        );
+        assert_eq!(reads(&facts), ["c_style", "c_style-width"]);
     }
 }

@@ -4,6 +4,7 @@
 //! (ADR 0013): the receiver in front of a member name, and the names declared in the file with
 //! their scopes. A name that a local variable or parameter hides is not a reference.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
@@ -38,6 +39,11 @@ enum Seen {
 struct Occurrence<'t> {
     kind: ReferenceKind,
     name: Node<'t>,
+    /// Counts only where the name is declared in the same file (`@file_bound`, ADR 0129).
+    bound: bool,
+    /// The name as the occurrence means it, where it differs from the text of the node: the first
+    /// parts of a qualified name in the code (`c_style-width`).
+    text: Option<String>,
 }
 
 /// Everything the query reports about a file, in the order it was found.
@@ -61,6 +67,7 @@ struct Roles<'t> {
     field: Option<Node<'t>>,
     declared_type: Option<Node<'t>>,
     scope: Option<Node<'t>>,
+    file_bound: bool,
 }
 
 impl<'t> Roles<'t> {
@@ -81,6 +88,7 @@ impl<'t> Roles<'t> {
                 Some(Capture::Field) => roles.field = Some(node),
                 Some(Capture::DeclaredType) => roles.declared_type = Some(node),
                 Some(Capture::Scope) => roles.scope = Some(node),
+                Some(Capture::FileBound) => roles.file_bound = true,
                 _ => {}
             }
         }
@@ -104,7 +112,12 @@ impl<'t> Facts<'t> {
             self.scopes.push(scope.byte_range());
         }
         if let (Some(kind), Some(node)) = (roles.kind, roles.name.or(roles.occurrence)) {
-            self.occurrences.push(Occurrence { kind, name: node });
+            self.occurrences.push(Occurrence {
+                kind,
+                name: node,
+                bound: roles.file_bound,
+                text: None,
+            });
         }
         if let (Some((role, receiver)), Some(name)) = (roles.receiver, roles.name) {
             self.see_receiver(ctx, name.byte_range(), role, receiver);
@@ -163,7 +176,8 @@ pub fn extract(
     let Some(vocabulary) = &ctx.pack.references else {
         return Ok(Vec::new());
     };
-    let facts = Facts::collect(ctx, vocabulary, root);
+    let mut facts = Facts::collect(ctx, vocabulary, root);
+    facts.occurrences = expand(ctx, table, std::mem::take(&mut facts.occurrences));
     let scopes = Scopes::new(&facts.scopes, facts.declarations.clone());
     let called = names_of_kind(&facts.occurrences, ReferenceKind::Call);
     let written = names_of_kind(&facts.occurrences, ReferenceKind::Write);
@@ -175,12 +189,119 @@ pub fn extract(
         // write of it, not a read as well.
         let is_shadowed_read = occurrence.kind == ReferenceKind::Read
             && (called.contains(&range) || written.contains(&range));
-        if is_shadowed_read || !seen.insert((occurrence.kind, range)) {
+        let key = (occurrence.kind, range, occurrence.text.clone());
+        if is_shadowed_read || !seen.insert(key) {
             continue;
         }
         pending.extend(pending_reference(ctx, table, &facts, &scopes, occurrence)?);
     }
     Ok(pending)
+}
+
+/// Qualified names written in the code and names that count only in their file (ADR 0129).
+///
+/// A name followed by the group separator and another name (`c_style-width`) is a read of every
+/// prefix of the chain: the group and its member. An occurrence marked `@file_bound` stays only
+/// for the prefixes that name a symbol of the file of a kind the pack lists, except at the place
+/// where that symbol is declared.
+fn expand<'t>(
+    ctx: &SymbolContext<'_>,
+    table: &SymbolTable,
+    occurrences: Vec<Occurrence<'t>>,
+) -> Vec<Occurrence<'t>> {
+    let separator = ctx.pack.group_separator.as_deref();
+    let (names, declared_at) = file_names(ctx, table);
+    let mut expanded = Vec::with_capacity(occurrences.len());
+    for occurrence in occurrences {
+        let chain = chain_of(ctx, occurrence.name, separator);
+        if occurrence.bound {
+            let place = occurrence.name.start_byte();
+            let wanted = chain.iter().flatten().filter(|name| names.contains(*name));
+            if !declared_at.contains(&place) {
+                expanded.extend(wanted.map(|name| named(&occurrence, name)));
+            }
+            continue;
+        }
+        if occurrence.kind == ReferenceKind::Read {
+            let longer = chain.iter().flatten().skip(1);
+            expanded.extend(longer.map(|name| named(&occurrence, name)));
+        }
+        expanded.push(occurrence);
+    }
+    expanded
+}
+
+fn named<'t>(occurrence: &Occurrence<'t>, name: &str) -> Occurrence<'t> {
+    Occurrence {
+        kind: occurrence.kind,
+        name: occurrence.name,
+        bound: false,
+        text: Some(name.to_owned()),
+    }
+}
+
+/// The names of the symbols of the file whose kind the pack lists as file bound, and the byte
+/// offsets where they are declared.
+fn file_names(ctx: &SymbolContext<'_>, table: &SymbolTable) -> (HashSet<String>, HashSet<usize>) {
+    let mut names = HashSet::new();
+    let mut declared_at = HashSet::new();
+    for (symbol, range) in table.spans() {
+        if ctx.pack.file_bound_kinds.contains(&symbol.kind) {
+            names.insert(symbol.name.to_string());
+            declared_at.insert(range.start);
+        }
+    }
+    (names, declared_at)
+}
+
+/// The names that the chain of names starting at `first` can stand for, shortest first: `a`,
+/// `a-b`, `a-b-c`. `None` if there is no group separator, or if `first` is itself a later part of a
+/// chain, which its first part has already taken care of.
+fn chain_of(
+    ctx: &SymbolContext<'_>,
+    first: Node<'_>,
+    separator: Option<&str>,
+) -> Option<Vec<String>> {
+    let fold = |node: Node<'_>| {
+        ctx.pack
+            .fold_name(text_of(node, ctx.source).trim())
+            .into_owned()
+    };
+    let Some(separator) = separator else {
+        return Some(vec![fold(first)]);
+    };
+    let is_separator = |node: Node<'_>| text_of(node, ctx.source).trim() == separator;
+    let before = first.prev_sibling();
+    if before.is_some_and(|op| op.end_byte() == first.start_byte() && is_separator(op)) {
+        return None;
+    }
+    let mut names = vec![fold(first)];
+    let mut last = first;
+    while let Some(next) = next_in_chain(last, first.kind(), &is_separator) {
+        let joined = [
+            names.last().map_or("", String::as_str),
+            separator,
+            fold(next).as_str(),
+        ]
+        .concat();
+        names.push(joined);
+        last = next;
+    }
+    Some(names)
+}
+
+/// The name that follows `last` directly, with the separator in between and no blank.
+fn next_in_chain<'t>(
+    last: Node<'t>,
+    kind: &str,
+    is_separator: &dyn Fn(Node<'_>) -> bool,
+) -> Option<Node<'t>> {
+    let operator = last
+        .next_sibling()
+        .filter(|op| op.start_byte() == last.end_byte() && is_separator(*op))?;
+    operator
+        .next_sibling()
+        .filter(|next| next.kind() == kind && next.start_byte() == operator.end_byte())
 }
 
 /// The byte ranges of the names that some pattern of the query reports with `kind`.
@@ -200,7 +321,10 @@ fn pending_reference(
     occurrence: &Occurrence<'_>,
 ) -> Result<Option<PendingReference>, ParsingError> {
     let node = occurrence.name;
-    let name = ctx.pack.fold_name(text_of(node, ctx.source).trim());
+    let name = occurrence.text.as_deref().map_or_else(
+        || ctx.pack.fold_name(text_of(node, ctx.source).trim()),
+        Cow::Borrowed,
+    );
     let name = name.as_ref();
     let seen = facts.receivers.get(&node.byte_range());
     let hidden = seen.is_none()

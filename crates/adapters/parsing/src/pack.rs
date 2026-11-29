@@ -46,6 +46,10 @@ pub struct LanguagePack {
     pub(crate) bare_names_reach_members: bool,
     /// Whether the question mark of a null-conditional assignment is blanked before parsing (ADR 0094).
     pub(crate) blank_null_conditional_assignment: bool,
+    /// Joins group and member names, and the parts of a qualified name in the code (ADR 0129).
+    pub(crate) group_separator: Option<String>,
+    /// Kinds whose bare names in the same file are reads (ADR 0129).
+    pub(crate) file_bound_kinds: HashSet<SymbolKind>,
     pub(crate) comment_nodes: HashSet<String>,
     /// Node kinds whose start and end the content hash marks (blocks without delimiting tokens).
     pub(crate) block_nodes: HashSet<String>,
@@ -144,6 +148,8 @@ impl LanguagePack {
             name_case: manifest.name_case,
             bare_names_reach_members: manifest.bare_names_reach_members,
             blank_null_conditional_assignment: manifest.blank_null_conditional_assignment,
+            group_separator: manifest.group_separator,
+            file_bound_kinds: file_bound_kinds(&manifest.file_bound_kinds).map_err(invalid)?,
             comment_nodes: manifest.comment_nodes.into_iter().collect(),
             block_nodes: manifest.block_nodes.into_iter().collect(),
             doc_prefixes: manifest.doc_prefixes,
@@ -218,6 +224,13 @@ fn modifier_kinds(labels: HashMap<String, String>) -> Result<HashMap<String, Sym
                 SymbolKind::from_str(&label).map_err(|e| e.to_string())?,
             ))
         })
+        .collect()
+}
+
+fn file_bound_kinds(labels: &[String]) -> Result<HashSet<SymbolKind>, String> {
+    labels
+        .iter()
+        .map(|label| SymbolKind::from_str(label).map_err(|e| e.to_string()))
         .collect()
 }
 

@@ -147,6 +147,20 @@ struct Declaration<'t> {
     /// The declaration is written inside a symbol but belongs to the parent of that symbol
     /// (`@lift`).
     lift: bool,
+    /// Whether the declaration opens or closes a group (`@group.open`, `@group.close`).
+    group: Group,
+    /// Qualified name of the group the declaration is written in, with the names of the groups
+    /// around that (ADR 0129).
+    group_name: Option<String>,
+}
+
+/// The part a declaration plays in a group of declarations, such as an ABAP structure.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum Group {
+    #[default]
+    None,
+    Open,
+    Close,
 }
 
 #[derive(Default)]
@@ -161,6 +175,7 @@ struct Parts<'t> {
     container: Option<Node<'t>>,
     owner: Option<Node<'t>>,
     lift: bool,
+    group: Group,
 }
 
 impl<'t> Parts<'t> {
@@ -176,12 +191,15 @@ impl<'t> Parts<'t> {
             Capture::Container => self.container = Some(node),
             Capture::Owner => self.owner = Some(node),
             Capture::Lift => self.lift = true,
+            Capture::GroupOpen => self.group = Group::Open,
+            Capture::GroupClose => self.group = Group::Close,
             Capture::Reference(_)
             | Capture::Receiver(_)
             | Capture::Local
             | Capture::Field
             | Capture::DeclaredType
             | Capture::Scope
+            | Capture::FileBound
             | Capture::Helper => {}
         }
     }
@@ -195,6 +213,8 @@ impl<'t> Parts<'t> {
             container,
             owner: self.owner,
             lift: self.lift,
+            group: self.group,
+            group_name: None,
             node,
             kind,
             name: self.name?,
@@ -233,12 +253,47 @@ fn collect<'t>(ctx: &SymbolContext<'_>, root: Node<'t>) -> Vec<Declaration<'t>> 
         same
     });
     end_stretched_scopes(&mut found);
+    name_groups(ctx, &mut found);
     if let Some(skipped) = &ctx.pack.doc_before_declaration {
         for declaration in &mut found {
             declaration.docs = comments_before(ctx.pack, declaration.node, skipped);
         }
     }
     found
+}
+
+/// Names the members of groups (ADR 0129): in source order, a declaration that opens a group is
+/// named after the groups around it and starts one; the declarations until the closing one carry
+/// the group's name in front of theirs (`c_style-width`), and the declaration that closes the group
+/// is no symbol. A group ends early where a declaration of another kind follows, so a missing
+/// closing declaration (a syntax error) cannot name the rest of the file.
+fn name_groups(ctx: &SymbolContext<'_>, found: &mut Vec<Declaration<'_>>) {
+    let Some(separator) = ctx.pack.group_separator.as_deref() else {
+        return;
+    };
+    let mut open: Vec<(String, SymbolKind)> = Vec::new();
+    found.retain_mut(|declaration| {
+        if open
+            .last()
+            .is_some_and(|(_, kind)| *kind != declaration.kind)
+        {
+            open.clear();
+        }
+        if declaration.group == Group::Close {
+            open.pop();
+            return false;
+        }
+        declaration.group_name = open.last().map(|(name, _)| name.clone());
+        if declaration.group == Group::Open {
+            let own = ctx.pack.fold_name(text_of(declaration.name, ctx.source));
+            let full = declaration.group_name.as_deref().map_or_else(
+                || own.to_string(),
+                |outer| [outer, separator, own.as_ref()].concat(),
+            );
+            open.push((full, declaration.kind));
+        }
+        true
+    });
 }
 
 /// A declaration whose scope was stretched (`@scope_end`, a namespace without braces that holds the
@@ -452,10 +507,11 @@ impl Builder<'_, '_> {
     /// Adds the symbol of `declaration` as a child of the innermost open frame.
     fn add_member(&mut self, declaration: &Declaration<'_>) -> Result<(), ParsingError> {
         let ctx = self.ctx;
-        let name = ctx
-            .pack
-            .fold_name(text_of(declaration.name, ctx.source))
-            .into_owned();
+        let own = ctx.pack.fold_name(text_of(declaration.name, ctx.source));
+        let name = match (&declaration.group_name, ctx.pack.group_separator.as_deref()) {
+            (Some(group), Some(separator)) => [group, separator, own.as_ref()].concat(),
+            _ => own.into_owned(),
+        };
         let prefix = self
             .stack
             .last()
