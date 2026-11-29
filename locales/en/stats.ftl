@@ -128,3 +128,4 @@ stats-keep-failed = The exception list could not be changed: { $code }
 stats-lift-button = Lift
 stats-lift-row = Lift the rule that leaves out { $name }
 stats-keep-reason-needed = Give a reason first.
+stats-sorted-partial = Sorted only within the { $shown } rows shown, not within all { $total }.

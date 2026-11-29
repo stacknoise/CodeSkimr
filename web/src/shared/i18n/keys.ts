@@ -2100,6 +2100,7 @@ export const I18N_KEYS = {
   STATS_LIFT_BUTTON: "stats-lift-button",
   STATS_LIFT_ROW: "stats-lift-row",
   STATS_KEEP_REASON_NEEDED: "stats-keep-reason-needed",
+  STATS_SORTED_PARTIAL: "stats-sorted-partial",
   TOOL_SCIP_DOTNET_PURPOSE: "tool-scip-dotnet-purpose",
   TOOL_SCIP_DOTNET_INSTALL: "tool-scip-dotnet-install",
   TOOL_DOTNET_PURPOSE: "tool-dotnet-purpose",

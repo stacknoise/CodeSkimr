@@ -424,6 +424,16 @@ describe("StatsScreen: rankings", () => {
     );
   });
 
+  it("says that sorting only reaches the rows shown when the answer was cut", async () => {
+    served({ ...RANKING, total: 500 });
+    const table = await showRanking("Most used");
+    expect(screen.queryByText(/Sorted only within/)).toBeNull();
+    fireEvent.click(within(table).getByRole("button", { name: "Name" }));
+    expect(
+      screen.getByText("Sorted only within the 2 rows shown, not within all 500."),
+    ).toBeTruthy();
+  });
+
   it("opens a symbol in the explorer from its name", async () => {
     served(RANKING, OVERVIEW, { "explorer.symbol": () => answer({ breadcrumb: [] }) });
     const table = await showRanking("Most used");
