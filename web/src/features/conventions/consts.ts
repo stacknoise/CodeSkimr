@@ -48,3 +48,6 @@ export const LINE_LIST_SEPARATOR = ", ";
 export const PLACE_SEPARATOR = ":";
 /** The text of the copy: its line break, the bullet of a finding and what joins its parts. */
 export const MARKDOWN = { lineBreak: "\n", bullet: "- ", join: " · ", code: "`" } as const;
+
+/** The icon of the button that opens the file of a finding in the editor. */
+export const OPEN_ICON = "pen";
