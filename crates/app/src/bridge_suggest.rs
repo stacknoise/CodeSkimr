@@ -152,12 +152,36 @@ struct Search<'a> {
     open: Vec<(std::path::PathBuf, usize)>,
     /// Entries read so far.
     seen: usize,
+    /// How many `.proto` files were taken; `OpenAPI` files and `.proto` files have a limit each.
+    protos: usize,
+    /// Whether a limit left something out.
+    cut: bool,
+}
+
+/// What a search found and whether a limit made it stop early.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Interfaces {
+    pub(crate) files: Vec<InterfaceFile>,
+    pub(crate) cut: bool,
 }
 
 impl Search<'_> {
     /// Whether the search has reached one of its limits.
     fn exhausted(&self) -> bool {
-        self.seen > SUGGEST_MAX_ENTRIES || self.found.len() >= SUGGEST_MAX_FILES
+        self.seen > SUGGEST_MAX_ENTRIES
+    }
+
+    /// Whether the limit of files of the kind of `name` is reached; then the search notes the cut.
+    fn full_for(&mut self, name: &str) -> bool {
+        let proto = name.to_lowercase().ends_with(SUGGEST_PROTO_END);
+        let taken = if proto {
+            self.protos
+        } else {
+            self.found.len() - self.protos
+        };
+        let full = taken >= SUGGEST_MAX_FILES;
+        self.cut |= full;
+        full
     }
 
     /// Looks at one entry of a folder of depth `depth`.
@@ -172,8 +196,10 @@ impl Search<'_> {
             }
         } else if kind.is_file()
             && looks_like_interface(&name)
+            && !self.full_for(&name)
             && let Some(file) = read_interface(self.root, &entry.path())
         {
+            self.protos += usize::from(name.to_lowercase().ends_with(SUGGEST_PROTO_END));
             self.found.push(file);
         }
     }
@@ -188,6 +214,7 @@ impl Search<'_> {
         for entry in entries.into_iter().rev() {
             self.seen += 1;
             if self.exhausted() {
+                self.cut = true;
                 return false;
             }
             self.look_at(&entry, depth);
@@ -197,21 +224,26 @@ impl Search<'_> {
 }
 
 /// The `OpenAPI` files below `root` (folders such as `node_modules` are skipped; links are not
-/// followed). The search is bounded in depth, entries, size and number of files, so a huge folder
+/// followed). The search is bounded in depth, entries, size and number of files per kind, so a huge folder
 /// cannot hold it up; folders are read in the order of their names.
-pub(crate) fn interface_files(root: &std::path::Path) -> Vec<InterfaceFile> {
+pub(crate) fn interface_files(root: &std::path::Path) -> Interfaces {
     let mut search = Search {
         root,
         found: Vec::new(),
         open: vec![(root.to_path_buf(), 0)],
         seen: 0,
+        protos: 0,
+        cut: false,
     };
     while let Some((folder, depth)) = search.open.pop() {
         if !search.read_folder(&folder, depth) {
             break;
         }
     }
-    search.found
+    Interfaces {
+        files: search.found,
+        cut: search.cut,
+    }
 }
 
 fn read_interface(root: &std::path::Path, path: &std::path::Path) -> Option<InterfaceFile> {

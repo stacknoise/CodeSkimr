@@ -112,7 +112,8 @@ fn the_search_keeps_to_its_limits() {
         .call("bridges.suggest", json!({ "project": id }))
         .unwrap();
     let files = many["files"].as_array().unwrap();
-    assert_eq!(files.len(), 20, "at most 20 files");
+    assert_eq!(files.len(), 20, "at most 20 files per kind");
+    assert_eq!(many["search_cut"], true, "the cut is reported");
     assert!(files.iter().all(|file| file["path"] != "big/openapi.json"));
 }
 
@@ -151,4 +152,36 @@ fn a_proto_file_gives_one_draft_per_call() {
     assert_eq!(rules[0]["contract"], "Orders/GetOrder");
     assert_eq!(rules[0]["kind"], "name");
     assert_eq!(rules[0]["source"], "proto/orders.proto");
+}
+
+#[test]
+fn proto_and_openapi_files_have_a_limit_each_and_empty_protos_are_not_listed() {
+    let (fixture, id) = with_rules("");
+    for number in 0..25 {
+        write(&fixture, &format!("a/openapi{number:02}.json"), SPEC);
+    }
+    write(
+        &fixture,
+        "z/orders.proto",
+        "service Orders { rpc Get (A) returns (B); }",
+    );
+    write(&fixture, "z/types.proto", "message A {}");
+    let answer = fixture
+        .call("bridges.suggest", json!({ "project": id }))
+        .unwrap();
+    let paths: Vec<_> = answer["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| file["path"].as_str().unwrap().to_owned())
+        .collect();
+    assert!(
+        paths.contains(&"z/orders.proto".to_owned()),
+        "not crowded out"
+    );
+    assert!(
+        !paths.contains(&"z/types.proto".to_owned()),
+        "no service, not listed"
+    );
+    assert_eq!(answer["search_cut"], true);
 }

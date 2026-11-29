@@ -70,6 +70,8 @@ pub struct SuggestOut {
     pub already: usize,
     /// Whether more drafts than one call takes were found; the rest is not listed.
     pub truncated: bool,
+    /// Whether the search for files stopped at one of its limits, so more files may exist.
+    pub search_cut: bool,
 }
 
 /// The suggestions for the folder `root`, leaving out the names in `known`.
@@ -79,11 +81,17 @@ pub(crate) fn suggestions(root: &Path, known: &[BridgeRule]) -> SuggestOut {
         suggestions: Vec::new(),
         already: 0,
         truncated: false,
+        search_cut: false,
     };
-    for file in interface_files(root) {
+    let found = interface_files(root);
+    out.search_cut = found.cut;
+    for file in found.files {
         let Some(read) = drafts_from_file(&file.path, &file.text) else {
             continue;
         };
+        if read.drafts.is_empty() && read.skipped == 0 {
+            continue;
+        }
         out.files.push(SuggestedFile {
             path: file.path.clone(),
             operations: read.drafts.len(),
