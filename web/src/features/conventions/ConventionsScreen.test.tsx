@@ -129,6 +129,29 @@ describe("the screen Conventions", () => {
     expect(places()).toEqual(["src/a.rs", "src/web/format.ts", "src/rules/judge.rs"]);
   });
 
+  it("sorts the column Function by the plain name and the column Line from the smallest line", async () => {
+    serveCheck();
+    render(() => <ConventionsScreen />);
+    await check();
+    const column = (index: number) => () =>
+      within(screen.getAllByRole("rowgroup")[1] as HTMLElement)
+        .getAllByRole("row")
+        .map((row) => within(row).getAllByRole("cell")[index]?.textContent);
+    const functions = column(1);
+    const lines = column(3);
+    // `a::run` is sorted as `run`: the owner in front of the name does not count.
+    expect(functions()).toEqual(["run", "formatBytes", "judge_layer"]);
+    fireEvent.click(screen.getByRole("button", { name: "Function" }));
+    expect(functions()).toEqual(["formatBytes", "judge_layer", "run"]);
+    // A line is not a measure: the first press starts with the smallest one.
+    fireEvent.click(screen.getByRole("button", { name: "Line" }));
+    expect(lines()).toEqual(["10", "40", "203"]);
+    fireEvent.click(screen.getByRole("button", { name: /Line/ }));
+    expect(lines()).toEqual(["203", "40", "10"]);
+    // The third press takes the sort away, which the next test relies on (the sort is kept).
+    fireEvent.click(screen.getByRole("button", { name: /Line/ }));
+  });
+
   it("says that nothing was found and still names what was not checked", async () => {
     serveCheck({ ...ANSWER, total: 0, findings: [], unchecked: [] });
     render(() => <ConventionsScreen />);
@@ -234,7 +257,7 @@ describe("the screen Conventions", () => {
     await waitFor(() => expect(write).toHaveBeenCalled());
     const text = write.mock.calls[0]?.[0] as string;
     expect(text.split("\n")[0]).toBe("Convention check of app: 3 findings in 212 files");
-    expect(text).toContain("- `CHK-104` · `src/a.rs:10` · a::run · 52 lines, at most 40");
+    expect(text).toContain("- `CHK-104` · `src/a.rs:10` · run · 52 lines, at most 40");
     expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
   });
 

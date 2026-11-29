@@ -23,7 +23,8 @@ export const COLUMNS: readonly Column[] = [
   COLUMN.line,
   COLUMN.measure,
 ];
-/** The columns whose values are numbers: they start with the largest. */
+/** The columns whose values are numbers: they start with the largest. The line is a number too, but
+ * not a measure: its first press starts with the smallest line, the order of the file. */
 export const NUMBER_COLUMNS: readonly Column[] = [COLUMN.measure];
 /** The table keeps the order of the server (by file, then by place) until a column is pressed. */
 export const DEFAULT_SORT: SortState | null = null;
