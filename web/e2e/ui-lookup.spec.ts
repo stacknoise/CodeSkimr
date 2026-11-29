@@ -8,6 +8,8 @@ import { addScannedProject, expect, shot, test, type Harness } from "./fixtures"
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/lookup");
 const THEMES = ["hell", "petrol", "dunkel"];
 const STATEMENTS = 30;
+/** The size of a piece the server colours; the pasted code is longer. */
+const MIRROR_PIECE = 580;
 const body = (name: string, variable: string) => [
   `    public int ${name}(int[] values)`,
   "    {",
@@ -46,6 +48,14 @@ for (const theme of THEMES) {
     await page.getByRole("button", { name: "Search" }).click();
     await expect(page.getByRole("button", { name: "Totals.Sum" })).toBeVisible();
     await expect(page.locator("pre code span").first()).toBeVisible();
+    // The code is longer than one piece the server colours, and the coloured layer still lies
+    // exactly under the field: both have the same height of content and the same line height.
+    expect(SNIPPET.length).toBeGreaterThan(MIRROR_PIECE);
+    const heights = await page.evaluate(() => [
+      document.querySelector("pre")?.scrollHeight,
+      document.querySelector("textarea")?.scrollHeight,
+    ]);
+    expect(heights[0]).toBe(heights[1]);
     await shot(page, SHOTS, `ui-lookup-similar-${theme}`, info);
     await page.getByRole("button", { name: "Totals.Sum" }).click();
     await expect(

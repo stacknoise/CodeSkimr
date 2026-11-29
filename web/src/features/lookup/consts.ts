@@ -84,9 +84,9 @@ export const CONSTANT_KIND = "constant";
 export const SNIPPET_ROWS = 8;
 
 /** The name of the file the pasted code is coloured as, and what is appended to the coloured copy
- * so that a last empty line takes room like in the field. */
+ * so that a last empty line takes room like in the field (a space, because a line break would add a line). */
 export const FILE_STEM = "snippet";
-export const MIRROR_TAIL = "\n ";
+export const MIRROR_TAIL = " ";
 /** A file extension for each language pack, so the colours of the language are chosen. */
 export const LANGUAGE_EXTENSION: Record<string, string> = {
   abap: "abap",
