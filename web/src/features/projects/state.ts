@@ -3,8 +3,11 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { OUTCOME } from "../../shared/project/report";
 import { TONE } from "../../shared/ui/consts";
 import type { PillTone } from "../../shared/ui/Pill";
+import { ORIGIN_BROWSER } from "../scan/consts";
+import { LEVEL2_START } from "./consts";
 import { languageName } from "./format";
 import { interruptedNow, removingNow } from "./removing";
+import { level2RunOf, level2StartOf } from "./level2run";
 import { toolsOf } from "./projects";
 import { problemsOf } from "./tools";
 import type { ProjectRow } from "./types";
@@ -40,8 +43,20 @@ const RUNNING_ELSEWHERE: Record<string, MessageKey> = {
   mcp: I18N_KEYS.PROJECTS_STATUS_RUNNING_MCP,
 };
 
+/** The scan of this program is past stage 1 and only stage 2 keeps the project busy: the event
+ * stream told of a pass, or this tab's own scan returned with the answer that stage 2 started. */
+function inStage2(row: ProjectRow, scanning: boolean): boolean {
+  return (
+    level2RunOf(row.id) !== null ||
+    (!scanning && level2StartOf(row.id)?.state === LEVEL2_START.started)
+  );
+}
+
 /** The words of a running scan: where it runs, if it runs in another program (ADR 0120). */
-function runningText(row: ProjectRow): MessageKey {
+function runningText(row: ProjectRow, scanning: boolean): MessageKey {
+  if (row.running_in === ORIGIN_BROWSER && inStage2(row, scanning)) {
+    return I18N_KEYS.PROJECTS_STATUS_RUNNING_LEVEL2;
+  }
   return RUNNING_ELSEWHERE[row.running_in ?? ""] ?? I18N_KEYS.PROJECTS_STATUS_RUNNING;
 }
 
@@ -53,7 +68,7 @@ export function stateOf(row: ProjectRow, scanning: boolean): RowState {
     return removal;
   }
   if (row.running || scanning) {
-    return { text: t(runningText(row)), tone: TONE.accent };
+    return { text: t(runningText(row, scanning)), tone: TONE.accent };
   }
   if (level2Failure(row) !== null) {
     return { text: t(I18N_KEYS.PROJECTS_STATE_LEVEL2_FAILED), tone: TONE.bad };

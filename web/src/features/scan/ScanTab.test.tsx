@@ -379,7 +379,7 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("shows the cores in use while a scan runs and a dash otherwise", async () => {
+  it("shows the cores in use while a scan runs and none once it is over", async () => {
     setLanguage("en");
     const stop = await shown();
     await screen.findByText("No scan running");

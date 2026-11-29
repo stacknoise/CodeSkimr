@@ -57,12 +57,15 @@ function Memory(props: { measured: boolean }) {
 }
 
 /** The threads of the analyze stage while a scan runs (never more than there are files to
- * analyse); nothing is active otherwise. */
+ * analyse); none is active once the scan is over. */
 function Cores(props: { run: Run; measured: boolean }) {
   const active = () => {
     const workers = statusInfo()?.workers;
-    if (!props.measured || props.run.state !== STATE.running || workers == null) {
+    if (!props.measured || workers == null) {
       return null;
+    }
+    if (props.run.state !== STATE.running) {
+      return 0;
     }
     const total = files(props.run)?.total;
     return total === undefined ? workers : Math.min(workers, total);

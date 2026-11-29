@@ -1,4 +1,4 @@
-import { createMemo, onMount, Show } from "solid-js";
+import { createEffect, createMemo, onMount, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -139,10 +139,15 @@ function Meta(props: { project: ProjectRow; run: Run | undefined }) {
 
 /** The title and the meta line of the tab: how the scan stands and what it is about. */
 function Head(props: { row: ProjectRow; run: Run | undefined; starting: boolean }) {
-  const title = () =>
-    props.run === undefined && props.starting
-      ? I18N_KEYS.SCAN_STATE_STARTING
+  const title = () => {
+    if (props.run === undefined && props.starting) {
+      return I18N_KEYS.SCAN_STATE_STARTING;
+    }
+    // Stage 1 is over, but stage 2 keeps the project busy: "finished" would say too much.
+    return props.run?.state === STATE.done && props.row.running
+      ? I18N_KEYS.SCAN_STATE_LEVEL1_DONE
       : TITLE[props.run?.state ?? IDLE];
+  };
   const origin = () => props.row.running_in;
   return (
     <div class={styles.head}>
@@ -189,7 +194,14 @@ export function ScanTab(props: { row: ProjectRow }) {
     void refreshStatus();
     void refreshJobs();
   });
-  const { starting, shown } = useScanOf(() => props.row);
+  const { starting, shown, running } = useScanOf(() => props.row);
+  // The measurements read when the tab opened may predate the scan (or have got no answer from a
+  // busy server): read them again when a scan begins.
+  createEffect(() => {
+    if (running()) {
+      void refreshStatus();
+    }
+  });
   return (
     <div class={styles.main}>
       <Head row={props.row} run={shown()} starting={starting()} />
