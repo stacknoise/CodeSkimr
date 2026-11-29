@@ -1,6 +1,9 @@
-// A scan that finds files with syntax errors lists them on the tab "Scan" (issue #713, ADR 0122):
-// a table that sorts by its columns, and a button per file that shows its first symbol in the
-// explorer. The server is the real one; the folder holds one good C# file and two broken ones.
+// A scan that finds files with syntax errors says so on the tab "Scan" with a link to the screen
+// "Syntax errors" (issue #713, ADR 0122): a table that sorts by its columns, and a button per file
+// that shows its first symbol in the explorer, without an error. The server is the real one; the
+// folder holds one good C# file, two broken C# files and a broken TypeScript file whose first
+// symbol is a function outside of any type, and a broken file in a test folder that stays hidden
+// until it is asked for.
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/scan-syntax-errors/.
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,6 +16,7 @@ const THEMES = ["hell", "petrol", "dunkel"];
 const GOOD =
   "namespace Demo;\n\npublic class Counter\n{\n    public int Next(int a) { return a + 1; }\n}\n";
 const BROKEN = "namespace Demo;\n\npublic class Broken\n{\n    public void Run( {\n}\n";
+const BROKEN_TS = "export function run(a: number) { return a; }\nexport function broken( {\n";
 const BROKEN_TOO =
   "namespace Demo;\n\npublic class Other\n{\n    public int Value( { return 1; }\n    public void Go() { }\n}\n";
 
@@ -31,22 +35,35 @@ for (const theme of THEMES) {
       writeFileSync(path.join(folder, "Good.cs"), GOOD);
       writeFileSync(path.join(folder, "Broken.cs"), BROKEN);
       writeFileSync(path.join(folder, "Other.cs"), BROKEN_TOO);
+      writeFileSync(path.join(folder, "broken.ts"), BROKEN_TS);
+      mkdirSync(path.join(folder, "tests"));
+      writeFileSync(path.join(folder, "tests", "Fixture.cs"), BROKEN);
       const { copy } = keepLaunchFile(await harness.launchFile());
       await page.goto(`file://${copy}`);
       await submitFolder(page, folder);
+      const notice = page.getByRole("status").filter({ hasText: "with syntax errors" });
+      await expect(notice).toBeVisible({ timeout: SCAN_MS });
+      await expect(page.getByRole("region", { name: "Files with syntax errors" })).toHaveCount(0);
+      await notice.getByRole("button", { name: "Show the files" }).click();
+      await expect(page).toHaveURL(/syntax-errors/);
       const card = page.getByRole("region", { name: "Files with syntax errors" });
-      await expect(card).toBeVisible({ timeout: SCAN_MS });
+      await expect(card).toBeVisible();
       await expect(card).toContainText("Broken.cs");
       await expect(card).toContainText("Other.cs");
+      await expect(card).toContainText("broken.ts");
       await expect(card).not.toContainText("Good.cs");
-      await card.scrollIntoViewIfNeeded();
+      await expect(card).not.toContainText("Fixture.cs");
+      await page.getByRole("checkbox", { name: /Hide files in test folders/ }).uncheck();
+      await expect(card).toContainText("Fixture.cs");
+      await page.getByRole("checkbox", { name: /Hide files in test folders/ }).check();
       await card.getByRole("button", { name: /Lines/ }).click();
       await shot(page, SHOTS, `scan-syntax-errors-${theme}`, info);
-      await card
-        .getByRole("button", { name: /Demo\./ })
-        .first()
-        .click();
-      await expect(page).toHaveURL(/explorer/);
+      for (const name of ["Demo.Run", "Demo.Other", "broken.run"]) {
+        await card.getByRole("button", { name, exact: true }).click();
+        await expect(page).toHaveURL(/explorer/);
+        await expect(page.getByRole("alert")).toHaveCount(0);
+        await page.getByRole("link", { name: "Syntax errors", exact: true }).click();
+      }
     });
   });
 }

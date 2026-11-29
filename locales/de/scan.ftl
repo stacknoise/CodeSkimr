@@ -160,3 +160,16 @@ scan-jobs-status-cancelled = abgebrochen
 scan-jobs-status-lost = ohne Lebenszeichen beendet
 scan-jobs-progress = { $stage }: { $done } von { $total }
 scan-jobs-progress-unknown = { $stage }
+scan-syntax-running = Ein Scan läuft. Die Liste gehört zum Scan davor und lässt sich öffnen, wenn der Scan fertig ist.
+scan-syntax-none = Der neueste Scan hat keine Datei mit Syntaxfehlern gelesen.
+scan-syntax-editor = Öffnen
+scan-syntax-editor-hint = Öffnet die Datei im Editor aus den Einstellungen. Der Parser sagt nicht, wo der erste Fehler liegt, daher öffnet sie in der ersten Zeile.
+scan-syntax-editor-unavailable = Braucht den Editor aus den Einstellungen und ein Projekt aus einem Ordner auf diesem Rechner.
+scan-syntax-notice = { $count ->
+    [one] Eine Datei wurde mit Syntaxfehlern gelesen.
+   *[other] { $count } Dateien wurden mit Syntaxfehlern gelesen.
+}
+scan-syntax-notice-link = Dateien anzeigen
+scan-syntax-hide-tests = Dateien in Testordnern ausblenden ({ $count })
+scan-syntax-hide-tests-hint = Dateien in Ordnern wie tests sind oft absichtlich kaputt, zum Beispiel als Testdaten eines Parser-Tests.
+scan-syntax-only-tests = Alle Dateien mit Syntaxfehlern liegen in Testordnern und sind ausgeblendet.

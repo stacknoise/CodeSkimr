@@ -311,7 +311,10 @@ pub fn mark_tests(facts: &mut [SymbolFacts], names: &[String]) {
     }
 }
 
-fn in_test_folder(path: &RelativePath, names: &[String]) -> bool {
+/// Whether a path lies below a folder, or is a file, with one of the test `names` (see
+/// [`mark_tests`]).
+#[must_use]
+pub fn in_test_folder(path: &RelativePath, names: &[String]) -> bool {
     path.as_str()
         .split(PATH_SEPARATOR)
         .any(|part| is_test_name(stem(part), names))

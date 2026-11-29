@@ -27,6 +27,26 @@ export function clearJump(): void {
   setFailure(null);
 }
 
+/** Shows a symbol of the newest scan by its id, as a list of the newest scan has it (the files with
+ * syntax errors): no lookup by name, so a name that several symbols carry cannot lead elsewhere. A
+ * failed call is reported by `jumpFailure`. */
+export async function showSymbolInExplorer(
+  project: number,
+  symbol: { id: number; name: string; kind: string },
+): Promise<void> {
+  clearJump();
+  try {
+    await openInExplorer(project, {
+      id: symbol.id,
+      qualified_name: symbol.name,
+      kind: symbol.kind,
+      layer: null,
+    });
+  } catch (error) {
+    setFailure(failed(error));
+  }
+}
+
 /** Shows a symbol of a compared scan in the explorer. The ids of a scan do not hold in the newest
  * one, so the symbol is looked up by its name there; a symbol the newest scan does not have is
  * reported by `jumpMissing`, a failed call by `jumpFailure`. A namespace or module is a row of the tree. */

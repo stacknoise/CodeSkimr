@@ -32,6 +32,50 @@ fn a_broken_file_is_listed_with_its_first_symbol_and_a_clean_one_is_not() {
         "{answer}"
     );
     assert!(files[0]["symbol"]["kind"].is_string(), "{answer}");
+    assert_eq!(files[0]["test"], false, "{answer}");
+    // The id is the one the explorer opens the symbol by.
+    let symbol = fixture
+        .call(
+            "explorer.symbol",
+            json!({ "project": id, "symbol": files[0]["symbol"]["id"] }),
+        )
+        .unwrap();
+    assert_eq!(
+        symbol["qualified_name"], files[0]["symbol"]["name"],
+        "{symbol}"
+    );
+}
+
+#[test]
+fn a_broken_file_in_a_test_folder_is_marked_as_test() {
+    let fixture = Fixture::installed(None);
+    let tests = fixture.root.path().join("app/tests");
+    fs::create_dir_all(&tests).unwrap();
+    fs::write(tests.join("Broken.cs"), BROKEN).unwrap();
+    fs::write(fixture.root.path().join("app/Other.cs"), BROKEN).unwrap();
+    let id = project(&fixture);
+    let answer = fixture
+        .call("scans.syntax_errors", json!({ "project": id }))
+        .unwrap();
+    let marks: Vec<(String, bool)> = answer["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| {
+            (
+                file["path"].as_str().unwrap().to_owned(),
+                file["test"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        marks,
+        [
+            ("Other.cs".to_owned(), false),
+            ("tests/Broken.cs".to_owned(), true)
+        ],
+        "{answer}"
+    );
 }
 
 #[test]
