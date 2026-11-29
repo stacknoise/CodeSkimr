@@ -1,4 +1,14 @@
-import { createMemo, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
+import {
+  createMemo,
+  createSignal,
+  For,
+  Match,
+  onCleanup,
+  onMount,
+  Show,
+  Switch,
+  type JSX,
+} from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
@@ -6,6 +16,7 @@ import { moveAlongTabs } from "../../shared/keys/tabs";
 import { cx } from "../../shared/ui/cx";
 import { CountTab } from "../../shared/ui/CountTab";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
+import { whileScanning } from "../projects/busy";
 import { AlertItem } from "./AlertItem";
 import {
   BELL_ID,
@@ -62,6 +73,20 @@ function onTabKey(event: KeyboardEvent): void {
   moveAlongTabs(event, TABS, activeTab(), selectTab, TAB_ID_PREFIX);
 }
 
+/** A button of the drawer that writes to the project: off while a scan of it runs. */
+function ScanButton(props: { project: number; onClick: () => void; children: JSX.Element }) {
+  return (
+    <button
+      type="button"
+      class={styles.btn}
+      {...whileScanning(() => props.project)}
+      onClick={props.onClick}
+    >
+      {props.children}
+    </button>
+  );
+}
+
 /** The button that dismisses every alert of the tab, after a question: a bulk dismissal is not
  * done by a single click. */
 function DismissAll(props: { project: number }) {
@@ -76,9 +101,9 @@ function DismissAll(props: { project: number }) {
       <Show
         when={asking()}
         fallback={
-          <button type="button" class={styles.btn} onClick={() => setAsking(true)}>
+          <ScanButton project={props.project} onClick={() => setAsking(true)}>
             {t(I18N_KEYS.ALERTS_DISMISS_ALL)}
-          </button>
+          </ScanButton>
         }
       >
         <span
@@ -87,9 +112,9 @@ function DismissAll(props: { project: number }) {
           aria-label={t(I18N_KEYS.ALERTS_DISMISS_ALL_ASK, { count: count() })}
         >
           <span>{t(I18N_KEYS.ALERTS_DISMISS_ALL_ASK, { count: count() })}</span>
-          <button type="button" class={styles.btn} onClick={run}>
+          <ScanButton project={props.project} onClick={run}>
             {t(I18N_KEYS.ALERTS_DISMISS_ALL_YES)}
-          </button>
+          </ScanButton>
           <button type="button" class={styles.btn} onClick={() => setAsking(false)}>
             {t(I18N_KEYS.ANNOTATIONS_CANCEL)}
           </button>

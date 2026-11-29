@@ -3,6 +3,7 @@ import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
 import { showUsages } from "../../shared/navigation/navigation";
 import type { SortState } from "../../shared/table/sort";
+import { projectBusy } from "../projects/busy";
 import { openHit } from "../search/search";
 import { sortedRows } from "./order";
 import {
@@ -169,6 +170,11 @@ async function fetchView(project: number, view: Tab, load: [number, AbortSignal]
 /** Loads the view that is shown for a project. A failure is kept for the screen. Only the answers
  * of the newest load are kept, so a slow answer for an older filter, tab or project is dropped. */
 export async function loadStats(project: number): Promise<void> {
+  // The numbers are counted and stored when they are first asked for, which collides with the
+  // write of a scan (`STO-302`); the screen loads again when the scan has ended.
+  if (projectBusy(project)) {
+    return;
+  }
   const mine = ++latest;
   const signal = supersede();
   try {

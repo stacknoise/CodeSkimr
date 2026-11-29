@@ -2,6 +2,7 @@ import { Show } from "solid-js";
 import { Icon } from "../../shared/ui/Icon";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { busyReason, projectBusy } from "./busy";
 import { RENAME_ICON, RENAME_ICON_SIZE } from "./consts";
 import {
   cancelRename,
@@ -59,7 +60,8 @@ export function RenameButton(props: { id: number; name: string }) {
         type="button"
         class={styles.pencil}
         aria-label={t(I18N_KEYS.PROJECTS_RENAME, { name: props.name })}
-        title={t(I18N_KEYS.PROJECTS_RENAME_BUTTON)}
+        title={busyReason(props.id) ?? t(I18N_KEYS.PROJECTS_RENAME_BUTTON)}
+        disabled={projectBusy(props.id)}
         onClick={(event) => {
           event.stopPropagation();
           startRename(props.id, props.name);

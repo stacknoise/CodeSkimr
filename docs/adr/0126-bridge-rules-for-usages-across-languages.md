@@ -26,11 +26,11 @@ Option 3, in this order.
 
 1. **A bridge is a rule with two sides and a kind.** `kind` is `route`, `key`, `name` or `command`. Each side is a pattern over symbols (language, path, name). A rule never changes level 1 or level 2 references; it adds references of its own.
 2. **Bridge references carry their origin.** A new value `bridge` for the origin of a reference, next to level 1 and level 2. They are never `certain` in the sense of ADR 0033 and are shown as "via bridge" with the rule that produced them. `find_usages`, `impact_of_change`, REST and UI count and show them separately, like unverified results.
-3. **Resolution happens at scan time,** after the language levels, inside one project (one database, ADR 0095). A change of a rule rebuilds only the bridge references, not the language levels.
+3. **Resolution happens when asked, inside one project (one database, ADR 0095).** The links are worked out from the symbols of the snapshot (`link_bridges`) the first time a bridge is asked for, and kept in memory for that snapshot. Nothing is written to the database and the scan is not touched. A change of a rule or a new snapshot makes the next question work them out again. (First written as "at scan time"; changed on 2026-11-29 before any code relied on it: an incremental scan holds only the new symbols while it writes, so a scan-time pass would have to run inside the store, in the write path that ADR 0125 works on. If the work per question turns out too slow on a very large project, the links can be stored later with their own ADR.)
 4. **One project first.** A bridge runs inside one project. A link between two projects belongs to "Projekte verknüpfen" (roadmap 4.11 B) and gets its own ADR; this ADR keeps its rule format usable for it.
 5. **Rules live in the project folder** (`.codeskimr.toml`, like the layer rules) and stay when the project is removed. The console (`codeskimr bridges list|check`) and the UI show and check them; a rule editor follows the pattern of the rule dialogs of the UI.
 6. **Only reading.** Rules never write code and never run it. A rule file is untrusted input: patterns are matched as plain text or a bounded glob, never as a regular expression of unbounded cost, and a rule that matches more than `bridges.max_links` places is refused with an error code (to be registered).
-7. **Budgets.** The bridge pass must stay below 5 % of the scan time on the 100 000 line corpus; the budget is measured in the first package and not loosened afterwards.
+7. **Budgets.** The work of the first question for a snapshot (reading the symbols and working out every rule) must stay below 5 % of the time of a full scan of the 100 000 line corpus; later questions of the same snapshot are answered from memory. The budget is measured in the package that builds the pass and is not loosened afterwards. Only the links are kept in memory, not the list of symbols, and they go with the snapshot.
 
 ## Decided question
 
@@ -38,7 +38,7 @@ Should a bridge be declared by the user only, or should CodeSkimr also suggest b
 
 ## Consequences
 
-- New: bridge rules and their parser (domain), the bridge pass (application), a table for bridge references with a migration (number to be taken when the package starts), the origin `bridge` in the answers of `find_usages` and `impact_of_change`, texts in de and en, a page "Bridges" with rule list and explorer jump from every symbol.
-- Possible packages (estimate, not measured): 1 rule format and parser, 2 bridge pass and storage, 3 answers in MCP, REST, CLI, 4 UI list and dialog, 5 readers for OpenAPI and routes as suggestions. Small enough for 4 to 5 PRs.
+- New: bridge rules and their parser (domain), the bridge pass (application), a port that reads the symbols of a snapshot for the pass, the origin `bridge` in the answers of `find_usages` and `impact_of_change`, texts in de and en, a page "Bridges" with rule list and explorer jump from every symbol.
+- Possible packages (estimate, not measured): 1 rule format and parser, 2 bridge pass, symbol port and cache in memory, 3 answers in MCP, REST, CLI, 4 UI list and dialog, 5 readers for OpenAPI and routes as suggestions. Small enough for 4 to 5 PRs.
 - Not covered: type-safe links over a contract (CodeSkimr does not check that the types match), links over the network between two servers, and links between two projects.
 - The blueprint chapters 9 (references), 10 (answers and interfaces) and 11 (the new error code) get an addendum in the first package.

@@ -3,6 +3,7 @@
 scan-title = Scan and performance
 scan-state-running = Scan running
 scan-state-done = Scan finished
+scan-state-level1-done = Stage 1 finished · stage 2 running
 scan-state-cancelled = Scan cancelled
 scan-mode-full = full
 scan-mode-first = full (first scan)
@@ -173,3 +174,5 @@ scan-syntax-notice-link = Show the files
 scan-syntax-hide-tests = Hide files in test folders ({ $count })
 scan-syntax-hide-tests-hint = Files in folders such as tests are often broken on purpose, for example as fixtures of a parser test.
 scan-syntax-only-tests = All files with syntax errors lie in test folders and are hidden.
+scan-busy-reason = Not possible while a scan is running.
+scan-busy-stats = Not possible while a scan is running. The statistics load when it has ended.
