@@ -48,6 +48,20 @@ describe("resizable table", () => {
     expect(Number(grip("one").getAttribute("aria-valuenow"))).toBeGreaterThan(0);
   });
 
+  it("lets the last column take the rest of the width and still widen the table", () => {
+    render(() => <Sample name="last" />);
+    fireEvent.keyDown(grip("one"), { key: "ArrowRight" });
+    const table = screen.getByTestId("table");
+    expect(table.style.width).toBe("100%");
+    const cols = table.querySelectorAll("col");
+    expect(cols[0]?.style.width).not.toBe("");
+    expect(cols[IDS.length - 1]?.style.width).toBe("");
+    const minWidth = () => Number.parseInt(table.style.minWidth, 10);
+    const before = minWidth();
+    fireEvent.keyDown(grip("three"), { key: "ArrowRight", shiftKey: true });
+    expect(minWidth()).toBeGreaterThan(before);
+  });
+
   it("never goes below the minimum, remembers the widths and goes back on a double click", () => {
     const first = render(() => <Sample name="third" />);
     for (let press = 0; press < 20; press += 1) {
