@@ -19,13 +19,17 @@
 
 ; `CONSTANTS` is a data declaration with the keyword first; a chain (`CONSTANTS: a ..., b ...`) has
 ; one entry per constant, and the entry (name, type, value) is the signature `find_constants` shows.
-; The grammar is flat, so `BEGIN OF s` and `END OF s` of a structure are entries too: the first
-; one is the constant `s`, the second one is nothing. The components of a structure stay entries
-; of their own (a query cannot tell the nesting), so a component `a` of `s` is found as `a`.
+; The grammar is flat, so `BEGIN OF s` and `END OF s` of a structure are entries too (ADR 0129):
+; the first one is the constant `s` and opens a group, so the components after it are named
+; `s-a` (`group_separator` in `language.toml`); the second one closes the group and is no symbol.
 (data_declaration "constants"
   (declaration_entry name: (identifier) @name . (identifier) @_second
     (#not-match? @_second "^(?i)of$")) @symbol.constant)
 (data_declaration "constants"
   (declaration_entry name: (identifier) @_begin . (identifier) @_of . (identifier) @name
     (#match? @_begin "^(?i)begin$")
-    (#match? @_of "^(?i)of$")) @symbol.constant)
+    (#match? @_of "^(?i)of$")) @symbol.constant @group.open)
+(data_declaration "constants"
+  (declaration_entry name: (identifier) @name . (identifier) @_of
+    (#match? @name "^(?i)end$")
+    (#match? @_of "^(?i)of$")) @symbol.constant @group.close)

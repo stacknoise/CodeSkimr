@@ -159,6 +159,16 @@ pub struct PackManifest {
     /// receiver (Python: `self.count`), so the name there is a local or an outer name (ADR 0053).
     #[serde(default = "bare_names_default")]
     pub bare_names_reach_members: bool,
+    /// Joins the name of a group and the name of a member (`c_style-width`): declarations written
+    /// between a `@group.open` and a `@group.close` get the names of the open groups in front of
+    /// their own, and a name in the code followed by this separator and another name is read as
+    /// one qualified name (ABAP structures, ADR 0129).
+    #[serde(default)]
+    pub group_separator: Option<String>,
+    /// Kind labels of symbols whose bare name, written anywhere else in the same file, is a read
+    /// (`@file_bound` occurrences, ADR 0129).
+    #[serde(default)]
+    pub file_bound_kinds: Vec<String>,
     /// Whether the grammar cannot parse a null-conditional assignment (`a?.B = x`, C# 14) and the
     /// question mark in front of the assigned member is blanked out before parsing (ADR 0094).
     #[serde(default)]

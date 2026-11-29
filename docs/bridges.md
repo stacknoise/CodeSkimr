@@ -6,8 +6,9 @@ end reads, an event name that one side sends and the other handles, a command th
 and the other implements.
 
 Rules are written in the project file `.codeskimr.toml`, like the layers and the architecture rules.
-CodeSkimr reads and checks the rules (package 1) and can work out the links they make (package 2).
-Storing the links and showing them in answers and on the screen follow in the next packages.
+CodeSkimr reads and checks the rules (package 1), works out the links they make (package 2) and keeps
+them in memory per snapshot. Answers in MCP, REST and the console, and the screen, follow in the next
+packages.
 
 ```toml
 [bridges]
@@ -49,3 +50,23 @@ makes, for every rule, a link from each symbol of the `consumer` side to each sy
 If a rule would make more links than `bridges.max_links`, it makes none (the number of providers
 times the number of consumers is the number of links). The rule then needs narrower patterns; this
 keeps a wide pattern such as `*` from tying every symbol to every other one.
+
+## When the links are worked out
+
+The links are worked out the first time a bridge is asked for in a snapshot, from the symbols of that
+snapshot (`BridgeSymbols` port), and kept in memory for the newest four snapshots (only the links, not
+the symbols). Nothing is stored in the database and the scan is not touched (ADR 0126, point 3). A
+change of the rules or a new snapshot makes the next question work them out again.
+
+Details of the memory:
+
+- The oldest entry in order of insertion is dropped first, not the one asked for least recently.
+- There is no single flight. If two first questions for the same snapshot arrive at the same moment,
+  both work the links out and the last result is kept; the answers are the same.
+- While the links are worked out, the list of symbols of the snapshot is in memory once (id,
+  language, path and qualified name per symbol, roughly 100 to 200 bytes each, so 100 to 200 MB for a
+  snapshot of one million symbols). It is freed when the links are done; only the links stay.
+- Measured cost (20 rules over one million symbols): 0.74 s, about 0.06 % of the 1170 s that a full
+  scan of the largest test project takes, well below the budget of 5 % (ADR 0126, point 7).
+
+A rule that is too wide carries the warning `CFG-107` and links nothing.
