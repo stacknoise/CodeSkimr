@@ -15,6 +15,7 @@ import { clearJump, showSymbolInExplorer } from "../change/jump";
 import { openPlaceInEditor } from "../explorer/editor";
 import { failed } from "../explorer/failure";
 import { count, languageName } from "../projects/format";
+import { cardNames } from "../usages/names";
 import { projects } from "../projects/projects";
 import type { ProjectRow } from "../projects/types";
 import {
@@ -63,7 +64,7 @@ function JumpCell(props: { project: number; file: SyntaxErrorFile; running: bool
           })}
           onClick={() => void showSymbolInExplorer(props.project, symbol())}
         >
-          {symbol().name}
+          {cardNames(symbol().name).member}
         </button>
       )}
     </Show>

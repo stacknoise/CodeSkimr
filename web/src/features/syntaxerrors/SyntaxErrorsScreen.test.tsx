@@ -115,7 +115,8 @@ describe("the files with syntax errors", () => {
     await screen.findByText("Files with syntax errors · 3");
     const off = screen.getByTitle(/found no symbol/);
     expect((off as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Shop.B" }));
+    expect(screen.getByRole("button", { name: "B" }).closest("td")?.title).toBe("Shop.B");
+    fireEvent.click(screen.getByRole("button", { name: "B" }));
     await waitFor(() => expect(pendingFocus()).toEqual({ type: 11, member: null, kind: null }));
     expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("explorer.locate"))).toBe(
       false,
@@ -129,7 +130,7 @@ describe("the files with syntax errors", () => {
     });
     render(() => <SyntaxErrorsScreen />);
     await screen.findByText("Files with syntax errors · 3");
-    fireEvent.click(screen.getByRole("button", { name: "c.run" }));
+    fireEvent.click(screen.getByRole("button", { name: "run" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("MCP-202");
   });
 
@@ -160,7 +161,7 @@ describe("the files with syntax errors", () => {
     show({ ...rowOf(5), running: true });
     render(() => <SyntaxErrorsScreen />);
     await screen.findByText("Files with syntax errors · 3");
-    const button = screen.getByRole("button", { name: "Shop.B" }) as HTMLButtonElement;
+    const button = screen.getByRole("button", { name: "B" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     expect(button.title).toMatch(/scan is running/);
   });

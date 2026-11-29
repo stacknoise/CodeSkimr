@@ -44,6 +44,7 @@ for (const theme of THEMES) {
       const notice = page.getByRole("status").filter({ hasText: "with syntax errors" });
       await expect(notice).toBeVisible({ timeout: SCAN_MS });
       await expect(page.getByRole("region", { name: "Files with syntax errors" })).toHaveCount(0);
+      await shot(page, SHOTS, `scan-syntax-notice-${theme}`, info);
       await notice.getByRole("button", { name: "Show the files" }).click();
       await expect(page).toHaveURL(/syntax-errors/);
       const card = page.getByRole("region", { name: "Files with syntax errors" });
@@ -58,7 +59,7 @@ for (const theme of THEMES) {
       await page.getByRole("checkbox", { name: /Hide files in test folders/ }).check();
       await card.getByRole("button", { name: /Lines/ }).click();
       await shot(page, SHOTS, `scan-syntax-errors-${theme}`, info);
-      for (const name of ["Demo.Run", "Demo.Other", "broken.run"]) {
+      for (const name of ["Run", "Other", "run"]) {
         await card.getByRole("button", { name, exact: true }).click();
         await expect(page).toHaveURL(/explorer/);
         await expect(page.getByRole("alert")).toHaveCount(0);
