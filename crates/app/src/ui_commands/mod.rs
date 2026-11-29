@@ -87,6 +87,7 @@ mod syntax_errors_tests;
 mod temp_file;
 #[cfg(test)]
 pub(crate) mod tests;
+mod tracked;
 mod ui_settings;
 mod unused_keep;
 #[cfg(test)]
@@ -116,6 +117,7 @@ pub(crate) use status::{mark_ready, mark_started};
 use crate::clock::SystemClock;
 use crate::file_opener::SystemOpener;
 use crate::folder_dialog::{FolderPicker, SystemPicker};
+use crate::job_mirror::now_ms;
 use crate::level2_runs::Level2Runs;
 use crate::locations::Locations;
 use crate::running::RunningScans;
@@ -133,6 +135,7 @@ pub(crate) use annotations::{
     CreateInput, DeleteInput, ListInput, UpdateInput,
 };
 use annotations::{AnnotationsSummary, CriticalMark, NoteKind, TaskKind};
+use codeskimr_application::activity::Activity;
 use codeskimr_storage::SqliteStore;
 use consts::LOCAL_AUTHOR;
 #[cfg(test)]
@@ -146,7 +149,7 @@ use graph_module_places::GraphModulePlaces;
 use graph_modules::GraphModules;
 use highlight::CodeHighlight;
 use indexers::ListIndexers;
-use jobs::{JobsCancel, JobsList};
+use jobs::{JobsCancel, JobsClear, JobsList};
 use layers::{LayersGet, LayersSet};
 use level2::Level2StatusCommand;
 pub(crate) use level2::{Window, confirmation_desk};
@@ -209,7 +212,7 @@ impl Context {
         id: codeskimr_domain::ProjectId,
         (level2, language): (Option<bool>, Option<LanguageId>),
     ) -> Result<BrowserRun, CodedError> {
-        let guard = self.running.start(id)?;
+        let guard = self.running.start_scan(id)?;
         let running = self.running.clone();
         Ok(BrowserRun {
             level2: level2.unwrap_or(true),
@@ -336,6 +339,9 @@ pub fn command_api_over(
         registration: Mutex::new(()),
         tiers: OnceLock::new(),
     });
+    let activity = Activity::new(context.events.clone(), now_ms);
+    activity.follow(&context.events);
+    context.running.show_in(activity.clone());
     let mut registry = Registry::new();
     register_projects(&mut registry, catalog, (&context, config))?;
     add(&mut registry, CheckTools { tools })?;
@@ -345,7 +351,12 @@ pub fn command_api_over(
         &mut registry,
         &annotation_ports(catalog, config, &context.events)?,
     )?;
-    register_views(&mut registry, catalog, config, (global, locations))?;
+    register_views(
+        &mut registry,
+        (catalog, &activity),
+        config,
+        (global, locations),
+    )?;
     let desk = confirmation_desk(catalog, config, (global, locations), window);
     register_level2(&mut registry, catalog, &desk)?;
     let mut api = CommandApi::new(Arc::new(registry));
@@ -357,7 +368,7 @@ pub fn command_api_over(
 /// explorer, preferences and export.
 fn register_views(
     registry: &mut Registry,
-    catalog: &Arc<SqliteStore>,
+    (catalog, activity): (&Arc<SqliteStore>, &Activity),
     config: &Config,
     (global, locations): (&GlobalOptions, &Locations),
 ) -> Result<(), CodedError> {
@@ -370,7 +381,7 @@ fn register_views(
         },
     )?;
     register_graph(registry, catalog, config.graph.clone())?;
-    register_stats(registry, catalog, config)?;
+    register_stats(registry, catalog, config, activity)?;
     add(
         registry,
         ScansList {
@@ -382,11 +393,25 @@ fn register_views(
         },
     )?;
     register_compare(registry, catalog, (config, locations))?;
-    register_status(registry, catalog, config)?;
+    register_status(registry, (catalog, activity), config)?;
     register_explorer(registry, catalog, config.metrics.clone(), locations)?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
     register_log(registry, locations)?;
+    register_conventions(registry, catalog, (global, locations))?;
+    add(registry, effective_settings(locations, global)?)?;
+    add(
+        registry,
+        export_command(catalog, config, locations).shown_in(activity.clone()),
+    )
+}
+
+/// Registers the check of the conventions of a project.
+fn register_conventions(
+    registry: &mut Registry,
+    catalog: &Arc<SqliteStore>,
+    (global, locations): (&GlobalOptions, &Locations),
+) -> Result<(), CodedError> {
     add(
         registry,
         ConventionsCheck {
@@ -398,15 +423,13 @@ fn register_views(
                 running: Runs::default(),
             }),
         },
-    )?;
-    add(registry, effective_settings(locations, global)?)?;
-    add(registry, export_command(catalog, config, locations))
+    )
 }
 
-/// Registers the command of the status bar and the two that list and stop the jobs of other processes.
+/// Registers the command of the status bar and the three of the list of jobs.
 fn register_status(
     registry: &mut Registry,
-    catalog: &Arc<SqliteStore>,
+    (catalog, activity): (&Arc<SqliteStore>, &Activity),
     config: &Config,
 ) -> Result<(), CodedError> {
     add(registry, status_info(config))?;
@@ -414,12 +437,20 @@ fn register_status(
         registry,
         JobsList {
             register: catalog.clone(),
+            activity: activity.clone(),
         },
     )?;
     add(
         registry,
         JobsCancel {
             register: catalog.clone(),
+            activity: activity.clone(),
+        },
+    )?;
+    add(
+        registry,
+        JobsClear {
+            activity: activity.clone(),
         },
     )
 }
@@ -673,8 +704,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<GraphModulePlaces>()?;
     expose_project_file(api)?;
     api.expose::<StatusInfo>()?;
-    api.expose::<JobsList>()?;
-    api.expose::<JobsCancel>()?;
+    expose_jobs(api)?;
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<ScansList>()?;
@@ -687,6 +717,13 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     expose_log(api)?;
     api.expose::<HtmlExport>()?;
     expose_annotations(api)
+}
+
+/// Makes the commands of the list of jobs reachable over REST.
+fn expose_jobs(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<JobsList>()?;
+    api.expose::<JobsCancel>()?;
+    api.expose::<JobsClear>()
 }
 
 /// Makes the commands that read the index reachable over REST: explorer, search, usages and the
@@ -1015,6 +1052,7 @@ fn register_stats(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
     config: &Config,
+    activity: &Activity,
 ) -> Result<(), CodedError> {
     let ports = Arc::new(StatsPorts {
         projects: store.clone(),
@@ -1028,6 +1066,7 @@ fn register_stats(
         registry,
         StatsOverview {
             ports: Arc::clone(&ports),
+            activity: Some(activity.clone()),
         },
     )?;
     add(registry, StatsRanking { ports })

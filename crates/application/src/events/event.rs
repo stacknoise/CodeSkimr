@@ -2,7 +2,8 @@
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    JobId, JobStatus, LanguageId, Level2Stage, ProjectId, ScanOrigin, Snapshot, SnapshotId,
+    JobKind, JobRef, JobStatus, LanguageId, Level2Stage, ProjectId, ScanOrigin, Snapshot,
+    SnapshotId,
 };
 
 use crate::stage::{PersistStep, StageKind};
@@ -24,18 +25,22 @@ pub enum Event {
     Level2Progressed(Level2Progressed),
     /// A level 2 run ended, in any way (ADR 0072).
     Level2Finished(Level2Finished),
-    /// A scan of another process started, ended or was lost (ADR 0120).
+    /// A job of the server or of another process started, ended or was lost (ADR 0120, 0123).
     JobChanged(JobChanged),
+    /// A job that has no event of its own advanced (ADR 0123).
+    JobProgressed(JobProgressed),
 }
 
-/// The state of a job of the register changed. It names ids and labels only.
+/// The state of a job changed. It names ids and labels only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct JobChanged {
-    /// The row of the register.
-    pub job: JobId,
-    /// The project that is scanned.
+    /// The row: of the register or of the list of the server.
+    pub job: JobRef,
+    /// What the job does.
+    pub kind: JobKind,
+    /// The project the job works on.
     pub project: ProjectId,
-    /// The channel that started the scan.
+    /// The channel that started the job; `browser` for a job of the server itself.
     pub origin: ScanOrigin,
     /// Where the job stands now.
     pub status: JobStatus,
@@ -43,6 +48,17 @@ pub struct JobChanged {
     pub code: Option<ErrorCode>,
     /// The snapshot a finished scan wrote or confirmed.
     pub snapshot: Option<SnapshotId>,
+}
+
+/// A job moved on: how much it has done of what it knows it has to do (`total` 0: not known).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct JobProgressed {
+    /// The row of the list of the server.
+    pub job: JobRef,
+    /// Units done.
+    pub done: u32,
+    /// Units in total; zero while that is not known.
+    pub total: u32,
 }
 
 /// A level 2 run works on a language. It names ids and labels only, never a path or a tool.

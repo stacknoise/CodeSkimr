@@ -4,11 +4,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use codeskimr_application::activity::{Activity, JobHandle};
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{JobLimits, JobRegister, ProjectScanner, Rescanned};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Principal, ProjectId, ScanOrigin};
+use codeskimr_domain::{JobKind, Principal, ProjectId, ScanOrigin};
 
 use crate::consts::{IDLE_POLL, MAX_PARALLEL_SCANS, REGISTER_HANDLE_NAME};
 use crate::job_mirror::{now_ms, process_owner};
@@ -23,6 +24,8 @@ pub struct RunningScans {
     external: Arc<Mutex<BTreeMap<u64, ScanOrigin>>>,
     /// Where `start` asks for scans of other processes, when it is asked.
     register: Arc<Mutex<Option<RegisterHandle>>>,
+    /// The list of the jobs of this process, when there is one (ADR 0123).
+    activity: Arc<Mutex<Option<Activity>>>,
 }
 
 /// The job register that `start` reads before it lets a scan or a removal go on.
@@ -47,6 +50,8 @@ pub struct RemovalMark {
 pub struct ScanGuard {
     scans: RunningScans,
     project: ProjectId,
+    /// The row of the job list, for a scan; it closes with the guard at the latest.
+    job: Option<JobHandle>,
 }
 
 impl RunningScans {
@@ -98,11 +103,39 @@ impl RunningScans {
         Ok(ScanGuard {
             scans: self.clone(),
             project,
+            job: None,
         })
+    }
+
+    /// Like [`RunningScans::start`], and the scan shows in the list of jobs (ADR 0123).
+    ///
+    /// # Errors
+    /// The same as `start`.
+    pub fn start_scan(&self, project: ProjectId) -> Result<ScanGuard, CodedError> {
+        let mut guard = self.start(project)?;
+        guard.job = self
+            .activity_list()
+            .map(|activity| activity.begin(JobKind::Scan, project, None));
+        Ok(guard)
+    }
+
+    /// Lets scans started with `start_scan` and `attach` show in `activity`.
+    pub fn show_in(&self, activity: Activity) {
+        *self.activity.lock().unwrap_or_else(PoisonError::into_inner) = Some(activity);
+    }
+
+    fn activity_list(&self) -> Option<Activity> {
+        self.activity
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     /// Remembers the token that cancels the scan of `project`, once the scan has one.
     pub fn attach(&self, project: ProjectId, token: CancelToken) {
+        if let Some(activity) = self.activity_list() {
+            activity.attach(project, &token);
+        }
         if let Some(slot) = self.lock().get_mut(&project.get()) {
             *slot = Some(token);
         }
@@ -215,6 +248,7 @@ impl ProjectScanner for ExclusiveScans {
 
 impl Drop for ScanGuard {
     fn drop(&mut self) {
+        drop(self.job.take());
         self.scans.lock().remove(&self.project.get());
     }
 }

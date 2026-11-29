@@ -41,8 +41,8 @@ describe("the list of the scans of other programs", () => {
 
   it("names a failure with its code and a lost scan as ended without a sign of life", async () => {
     await shownWith([
-      { ...JOB, id: 9, status: "failed", code: "PRJ-101", ended_ms: JOB.started_ms + 5000 },
-      { ...JOB, id: 8, status: "lost", ended_ms: JOB.started_ms + 3000, origin: "mcp" },
+      { ...JOB, id: "r9", status: "failed", code: "PRJ-101", ended_ms: JOB.started_ms + 5000 },
+      { ...JOB, id: "r8", status: "lost", ended_ms: JOB.started_ms + 3000, origin: "mcp" },
     ]);
     expect(screen.getByText("PRJ-101")).toBeInTheDocument();
     expect(screen.getByText("ended without a sign of life")).toBeInTheDocument();
@@ -53,14 +53,14 @@ describe("the list of the scans of other programs", () => {
     await shownWith([
       {
         ...JOB,
-        id: 1,
+        id: "r1",
         status: "finished",
         started_ms: JOB.started_ms,
         ended_ms: JOB.started_ms + 9000,
       },
       {
         ...JOB,
-        id: 2,
+        id: "r2",
         status: "finished",
         started_ms: JOB.started_ms + 60_000,
         ended_ms: JOB.started_ms + 61_000,
@@ -82,10 +82,10 @@ describe("the list of the scans of other programs", () => {
   it("sorts the column Kind by the words of the language, not by the stored value", async () => {
     setLanguage("de");
     await shownWith([
-      { ...JOB, id: 1, mode: "full", status: "finished", ended_ms: JOB.started_ms + 1000 },
+      { ...JOB, id: "r1", mode: "full", status: "finished", ended_ms: JOB.started_ms + 1000 },
       {
         ...JOB,
-        id: 2,
+        id: "r2",
         mode: "incremental",
         status: "finished",
         started_ms: JOB.started_ms + 5000,

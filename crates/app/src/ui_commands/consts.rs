@@ -650,7 +650,13 @@ pub const JOBS_CANCEL: &str = "jobs.cancel";
 pub const JOBS_CANCEL_TITLE: &str = i18n::COMMAND_JOBS_CANCEL_TITLE;
 /// Description key of `jobs.cancel`.
 pub const JOBS_CANCEL_DESCRIPTION: &str = i18n::COMMAND_JOBS_CANCEL_DESCRIPTION;
-/// The `kind` of a job that a scan writes, in the answer of `jobs.list`.
-pub const JOB_KIND_SCAN: &str = "scan";
+/// Id of the command that forgets the closed jobs of the list (ADR 0123).
+pub const JOBS_CLEAR: &str = "jobs.clear";
+/// Title key of `jobs.clear`.
+pub const JOBS_CLEAR_TITLE: &str = i18n::COMMAND_JOBS_CLEAR_TITLE;
+/// Description key of `jobs.clear`.
+pub const JOBS_CLEAR_DESCRIPTION: &str = i18n::COMMAND_JOBS_CLEAR_DESCRIPTION;
+/// How many closed jobs `jobs.list` shows at most (ADR 0123).
+pub const JOBS_ENDED_SHOWN: usize = 20;
 /// The schema number of the answer of `jobs.list`.
-pub const JOBS_SCHEMA: u32 = 1;
+pub const JOBS_SCHEMA: u32 = 2;

@@ -7,20 +7,22 @@ import {
   JOB_EVENT,
   JOB_STATUS,
   ORIGIN_BROWSER,
-  ORIGIN_MCP,
 } from "./consts";
 
 /** One job of the register: a scan that runs or ran in another program (`jobs.list`, ADR 0120). */
 export interface JobInfo {
-  id: number;
+  /** `r<n>` for a row of the register, `s<n>` for a job of the server (ADR 0123). */
+  id: string;
+  /** `scan`, `level2`, `stats` or `export`. */
   kind: string;
   project: number;
   /** `terminal`, `watch` or `mcp`. */
   origin: string;
-  mode: string;
+  mode: string | null;
   /** `running`, `finished`, `failed`, `cancelled` or `lost`. */
   status: string;
   stage: string | null;
+  language: string | null;
   done: number;
   total: number;
   stage_elapsed_ms: number;
@@ -31,6 +33,8 @@ export interface JobInfo {
   /** The code of a failure. */
   code: string | null;
   snapshot: number | null;
+  /** Whether the server can stop the job. */
+  cancelable: boolean;
 }
 
 interface JobsAnswer {
@@ -65,17 +69,17 @@ export function jobsOf(project: number): JobInfo[] {
 }
 
 /** The running scan of a project in another program that can be asked to stop: an agent's scan
- * cannot, so none is given for it. */
+ * cannot (`cancelable` is false), so none is given for it. */
 export function stoppableJobOf(project: number): JobInfo | null {
-  return jobsOf(project).find((job) => isRunning(job) && job.origin !== ORIGIN_MCP) ?? null;
+  return jobsOf(project).find((job) => isRunning(job) && job.cancelable) ?? null;
 }
 
-const [asked, setAsked] = createSignal<ReadonlySet<number>>(new Set());
+const [asked, setAsked] = createSignal<ReadonlySet<string>>(new Set());
 const [stopFailure, setStopFailure] = createSignal<Failure | null>(null);
 
 /** Whether a stop was asked for `job` and the scan has not ended yet. A new run of a watch mode is
  * another job, so it is never shown as asked. */
-export function stopAsked(job: number): boolean {
+export function stopAsked(job: string): boolean {
   return asked().has(job);
 }
 
@@ -89,13 +93,13 @@ export function clearStopFailure(): void {
 
 /** Asks the program that runs `job` to stop it. It ends at its next safe point and the list shows
  * that; until then the job counts as asked. A refusal or a failed call is kept for the screen. */
-export async function cancelJob(job: number): Promise<void> {
+export async function cancelJob(job: string): Promise<void> {
   setStopFailure(null);
   setAsked((was) => new Set(was).add(job));
   try {
     await runCommand(COMMAND_JOBS_CANCEL, { job });
   } catch (error) {
-    setAsked((was) => new Set<number>([...was].filter((id) => id !== job)));
+    setAsked((was) => new Set<string>([...was].filter((id) => id !== job)));
     setStopFailure(failureOf(error));
   }
 }
@@ -122,7 +126,7 @@ export function isRunning(job: JobInfo): boolean {
 
 /** Forgets the list; for tests. */
 export function resetJobs(): void {
-  setAsked(new Set<number>());
+  setAsked(new Set<string>());
   setStopFailure(null);
   setJobs([]);
   setFailed(false);

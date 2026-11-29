@@ -12,8 +12,8 @@ use axum::extract::ws::{CloseFrame, Message, WebSocket, WebSocketUpgrade, close_
 use axum::response::{IntoResponse, Response};
 use codeskimr_application::access;
 use codeskimr_application::events::{
-    AlertsChanged, Event, EventBus, FilesChanged, JobChanged, Level2Finished, Level2Progressed,
-    ScanProgressed, ScanStopped, SnapshotCreated, StopReason, Subscription,
+    AlertsChanged, Event, EventBus, FilesChanged, JobChanged, JobProgressed, Level2Finished,
+    Level2Progressed, ScanProgressed, ScanStopped, SnapshotCreated, StopReason, Subscription,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_codes::ErrorCode;
@@ -24,8 +24,8 @@ use tokio::sync::{OwnedSemaphorePermit, watch};
 use tokio::time::{Instant, timeout};
 
 use crate::consts::{
-    EVENT_BUFFER, EVENT_POLL, EVENT_THREAD_NAME, JOB_KIND_SCAN, MAX_SOCKET_MESSAGE_BYTES,
-    REASON_CANCELLED, REASON_FAILED, SOCKET_CLOSE_REASON, SOCKET_IDLE_LIMIT, SOCKET_PING_INTERVAL,
+    EVENT_BUFFER, EVENT_POLL, EVENT_THREAD_NAME, MAX_SOCKET_MESSAGE_BYTES, REASON_CANCELLED,
+    REASON_FAILED, SOCKET_CLOSE_REASON, SOCKET_IDLE_LIMIT, SOCKET_PING_INTERVAL,
     SOCKET_SEND_TIMEOUT, SOCKET_SLOW_BUDGET, SOCKET_SLOW_SEND,
 };
 use crate::error::Failure;
@@ -110,18 +110,18 @@ pub enum WireEvent {
         /// `level2_running` or `level2_importing`.
         stage: &'static str,
     },
-    /// A scan of another process started, ended or was lost (ADR 0120). Ids and labels only; the
-    /// progress of such a scan is an ordinary `scan_progressed`.
+    /// A job started, ended or was lost (ADR 0120, 0123). Ids and labels only; the progress of a
+    /// scan is an ordinary `scan_progressed`.
     JobChanged {
-        /// The row of the job register.
-        job: u64,
-        /// What the job does: `scan`.
+        /// The id of the job: `r<n>` for a row of the job register, `s<n>` for one of the server.
+        job: String,
+        /// What the job does: `scan`, `level2`, `stats` or `export`.
         kind: &'static str,
-        /// The project that is scanned.
+        /// The project the job works on.
         project: u64,
-        /// The channel that started the scan: `terminal`, `watch` or `mcp`.
+        /// The channel that started it: `browser`, `terminal`, `watch` or `mcp`.
         origin: &'static str,
-        /// `running`, `finished`, `failed`, `cancelled` or `lost`.
+        /// `waiting`, `running`, `finished`, `failed`, `cancelled` or `lost`.
         status: &'static str,
         /// The code of the failure, if it failed.
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -129,6 +129,15 @@ pub enum WireEvent {
         /// The snapshot a finished scan wrote or confirmed.
         #[serde(skip_serializing_if = "Option::is_none")]
         snapshot: Option<u64>,
+    },
+    /// A job that has no event of its own advanced (ADR 0123): statistics and export.
+    JobProgressed {
+        /// The id of the job, as in `job_changed`.
+        job: String,
+        /// Units done.
+        done: u32,
+        /// Units in total; zero while that is not known.
+        total: u32,
     },
     /// A level 2 run ended, in any way (ADR 0072).
     Level2Finished {
@@ -185,13 +194,22 @@ impl WireEvent {
             Event::Level2Progressed(progress) => Self::level2_progressed(progress),
             Event::Level2Finished(done) => Self::level2_finished(done),
             Event::JobChanged(changed) => Self::job_changed(changed),
+            Event::JobProgressed(progressed) => Self::job_progressed(progressed),
+        }
+    }
+
+    fn job_progressed(progressed: &JobProgressed) -> Self {
+        Self::JobProgressed {
+            job: progressed.job.to_string(),
+            done: progressed.done,
+            total: progressed.total,
         }
     }
 
     fn job_changed(changed: &JobChanged) -> Self {
         Self::JobChanged {
-            job: changed.job.get(),
-            kind: JOB_KIND_SCAN,
+            job: changed.job.to_string(),
+            kind: changed.kind.label(),
             project: changed.project.get(),
             origin: changed.origin.label(),
             status: changed.status.label(),

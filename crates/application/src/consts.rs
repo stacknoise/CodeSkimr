@@ -384,3 +384,12 @@ pub const JOB_STALE_MS: i64 = 10_000;
 pub const JOB_KEEP_MS: i64 = 86_400_000;
 /// At most this many closed rows stay in the job register.
 pub const JOB_KEEP_COUNT: u32 = 50;
+
+/// At most this many closed jobs of the server stay in its list, and are shown in the panel
+/// (ADR 0123).
+pub const JOBS_ENDED_KEEP: usize = 20;
+/// A statistics query or an export that ended well in less than this is not kept in the list of
+/// closed jobs, in milliseconds: it would push the scans out of it (ADR 0123).
+pub const JOB_QUICK_MS: i64 = 2_000;
+/// A job that reports its progress by itself is announced at most this often, in milliseconds.
+pub const JOB_PROGRESS_INTERVAL_MS: i64 = 500;

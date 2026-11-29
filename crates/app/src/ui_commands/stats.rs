@@ -9,6 +9,7 @@
 use std::sync::Arc;
 
 use codeskimr_application::access;
+use codeskimr_application::activity::Activity;
 use codeskimr_application::config::{MetricThresholds, UnusedIgnore};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
@@ -17,8 +18,8 @@ use codeskimr_application::ports::{
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::{
-    Assessment, KindGroup, LanguageId, Permission, ProjectId, Ranking, RankingQuery, Snapshot,
-    SymbolFacts, SymbolId, UnusedReason, UsageOrder, Visibility,
+    Assessment, JobKind, KindGroup, LanguageId, Permission, ProjectId, Ranking, RankingQuery,
+    Snapshot, SymbolFacts, SymbolId, UnusedReason, UsageOrder, Visibility,
 };
 use serde::{Deserialize, Serialize};
 
@@ -27,6 +28,7 @@ use super::consts::{
     STATS_RANKING, STATS_RANKING_DESCRIPTION, STATS_RANKING_TITLE, STATS_TOP,
 };
 use super::rating;
+use super::tracked::Tracked;
 use crate::unused_symbols::rules_of;
 use codeskimr_application::unused::{self as judging, Judged, Judgement};
 
@@ -638,9 +640,55 @@ impl Command for StatsRanking {
 /// Summarises the newest scan of a project for the cards of the statistics screen.
 pub struct StatsOverview {
     pub(super) ports: Arc<StatsPorts>,
+    /// The list of jobs the overview shows in while it runs (ADR 0123).
+    pub(super) activity: Option<Activity>,
 }
 
+/// The steps of the overview that are reported to the list of jobs.
+const OVERVIEW_STEPS: usize = 4;
+
 impl StatsOverview {
+    /// The whole overview; between its queries it looks whether it was asked to stop.
+    fn overview(
+        &self,
+        input: &OverviewInput,
+        tracked: &Tracked,
+    ) -> Result<OverviewOut, CodedError> {
+        let tests = input.include_tests;
+        let Some(snapshot) = self.ports.latest(input.project)? else {
+            return Ok(OverviewOut::default());
+        };
+        let ports = &self.ports;
+        let all = query(Ranking::Unused, KindGroup::All, tests);
+        tracked.check()?;
+        let (unused, unused_top) = self.unused_out(&snapshot, &all, input.project)?;
+        tracked.step(1, OVERVIEW_STEPS);
+        tracked.check()?;
+        let sums = ports
+            .statistics
+            .summary(snapshot.id, tests, ports.setup())?;
+        tracked.step(2, OVERVIEW_STEPS);
+        tracked.check()?;
+        let top = self.top_out(&snapshot, tests)?;
+        tracked.step(3, OVERVIEW_STEPS);
+        Ok(OverviewOut {
+            snapshot: Some(snapshot.id.get()),
+            files: snapshot.stats.files,
+            symbols: snapshot.stats.symbols,
+            ranked: sums.ranked,
+            references: ReferencesOut {
+                certain: sums.certain_references,
+                probable: sums.probable_references,
+            },
+            unused,
+            complexity: self.complexity_out(sums.histogram),
+            top: TopOut {
+                unused: unused_top,
+                ..top
+            },
+        })
+    }
+
     fn complexity_out(&self, histogram: Vec<(u32, u32)>) -> ComplexityOut {
         let limit = self.ports.thresholds.cyclomatic_medium_max;
         let histogram: Vec<BarOut> = histogram
@@ -724,30 +772,9 @@ impl Command for StatsOverview {
 
     fn execute(&self, request: Request<'_, Self>) -> Result<OverviewOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
-        let tests = request.input.include_tests;
-        let Some(snapshot) = self.ports.latest(request.input.project)? else {
-            return Ok(OverviewOut::default());
-        };
-        let ports = &self.ports;
-        let all = query(Ranking::Unused, KindGroup::All, tests);
-        let (unused, unused_top) = self.unused_out(&snapshot, &all, request.input.project)?;
-        let sums = ports
-            .statistics
-            .summary(snapshot.id, tests, ports.setup())?;
-        let mut out = OverviewOut {
-            snapshot: Some(snapshot.id.get()),
-            files: snapshot.stats.files,
-            symbols: snapshot.stats.symbols,
-            ranked: sums.ranked,
-            references: ReferencesOut {
-                certain: sums.certain_references,
-                probable: sums.probable_references,
-            },
-            unused,
-            complexity: self.complexity_out(sums.histogram),
-            top: self.top_out(&snapshot, tests)?,
-        };
-        out.top.unused = unused_top;
-        Ok(out)
+        let input = request.input;
+        let tracked = Tracked::begin(self.activity.as_ref(), JobKind::Stats, input.project);
+        let outcome = self.overview(&input, &tracked);
+        tracked.finish(outcome)
     }
 }

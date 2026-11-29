@@ -457,6 +457,8 @@ pub const PART_DIGITS: usize = 2;
 /// such as `0.6 - 0.5` come out a hair under `0.1` (ADR 0114, "at least").
 pub const MOVE_TOLERANCE: f64 = 1e-9;
 
+/// Label of `JobStatus::Waiting`.
+pub const JOB_WAITING: &str = "waiting";
 /// Label of `JobStatus::Running`.
 pub const JOB_RUNNING: &str = "running";
 /// Label of `JobStatus::Finished`.
@@ -467,3 +469,16 @@ pub const JOB_FAILED: &str = "failed";
 pub const JOB_CANCELLED: &str = "cancelled";
 /// Label of `JobStatus::Lost`.
 pub const JOB_LOST: &str = "lost";
+
+/// Label of `JobKind::Scan`.
+pub const JOB_KIND_SCAN: &str = "scan";
+/// Label of `JobKind::Level2`.
+pub const JOB_KIND_LEVEL2: &str = "level2";
+/// Label of `JobKind::Stats`.
+pub const JOB_KIND_STATS: &str = "stats";
+/// Label of `JobKind::Export`.
+pub const JOB_KIND_EXPORT: &str = "export";
+/// The prefix of the id of a job of the job register (ADR 0123).
+pub const JOB_REF_REGISTER: char = 'r';
+/// The prefix of the id of a job of the server process (ADR 0123).
+pub const JOB_REF_SERVER: char = 's';

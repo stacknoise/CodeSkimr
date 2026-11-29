@@ -1,40 +1,44 @@
-//! The commands of the job register (ADR 0120): listing the scans that run in other processes now
-//! and the ones that ended lately, and asking one of them to stop. The answers hold ids, labels
-//! and numbers only.
+//! The commands of the job list (ADR 0120, ADR 0123): the jobs of this process and the scans of
+//! other processes in one list, asking one of them to stop, and clearing the closed ones. The
+//! answers hold ids, labels and numbers only.
 
 use std::sync::Arc;
 
 use codeskimr_application::access;
+use codeskimr_application::activity::{Activity, ActivityRow};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{JobLimits, JobRegister, JobRow};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{JobId, Permission};
+use codeskimr_domain::{JobKind, JobRef, Permission, ScanOrigin};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    JOB_KIND_SCAN, JOBS_CANCEL, JOBS_CANCEL_DESCRIPTION, JOBS_CANCEL_TITLE, JOBS_LIST,
-    JOBS_LIST_DESCRIPTION, JOBS_LIST_TITLE, JOBS_SCHEMA,
+    JOBS_CANCEL, JOBS_CANCEL_DESCRIPTION, JOBS_CANCEL_TITLE, JOBS_CLEAR, JOBS_CLEAR_DESCRIPTION,
+    JOBS_CLEAR_TITLE, JOBS_ENDED_SHOWN, JOBS_LIST, JOBS_LIST_DESCRIPTION, JOBS_LIST_TITLE,
+    JOBS_SCHEMA,
 };
 use crate::job_mirror::now_ms;
 
 /// One job as the screens see it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct JobWire {
-    /// The row of the register.
-    pub id: u64,
-    /// What the job does: `scan`.
+    /// `r<n>` for a row of the register, `s<n>` for a job of this process.
+    pub id: String,
+    /// What the job does: `scan`, `level2`, `stats` or `export`.
     pub kind: &'static str,
-    /// The project that is scanned.
+    /// The project the job works on.
     pub project: u64,
-    /// The channel that started the scan: `terminal`, `watch` or `mcp`.
+    /// The channel that started the scan: `browser`, `terminal`, `watch` or `mcp`.
     pub origin: &'static str,
-    /// `full` or `incremental`.
-    pub mode: &'static str,
-    /// `running`, `finished`, `failed`, `cancelled` or `lost`.
+    /// `full` or `incremental`, for a scan of the register.
+    pub mode: Option<&'static str>,
+    /// `waiting`, `running`, `finished`, `failed`, `cancelled` or `lost`.
     pub status: &'static str,
     /// The stage that reports, while there is one.
     pub stage: Option<&'static str>,
+    /// The language a stage 2 run works on.
+    pub language: Option<String>,
     /// Units the stage has finished.
     pub done: u32,
     /// Units the stage has in total; zero if that is not known.
@@ -43,7 +47,7 @@ pub struct JobWire {
     pub stage_elapsed_ms: u64,
     /// When the job started, in milliseconds since the Unix epoch.
     pub started_ms: i64,
-    /// When its process reported last.
+    /// When it reported last.
     pub updated_ms: i64,
     /// When it ended.
     pub ended_ms: Option<i64>,
@@ -51,6 +55,8 @@ pub struct JobWire {
     pub code: Option<&'static str>,
     /// The snapshot a finished scan wrote or confirmed.
     pub snapshot: Option<u64>,
+    /// Whether the job can be asked to stop.
+    pub cancelable: bool,
 }
 
 /// The answer of `jobs.list`.
@@ -64,16 +70,17 @@ pub struct JobsOut {
 
 fn wire(row: &JobRow) -> JobWire {
     JobWire {
-        id: row.id.get(),
-        kind: JOB_KIND_SCAN,
+        id: JobRef::Register(row.id).to_string(),
+        kind: JobKind::Scan.label(),
         project: row.project.get(),
         origin: row.origin.label(),
-        mode: row.mode.label(),
+        mode: Some(row.mode.label()),
         status: row.status.label(),
         stage: row
             .progress
             .stage
             .map(codeskimr_application::stage::StageKind::label),
+        language: None,
         done: row.progress.done,
         total: row.progress.total,
         stage_elapsed_ms: row.progress.stage_elapsed_ms,
@@ -82,12 +89,67 @@ fn wire(row: &JobRow) -> JobWire {
         ended_ms: row.ended_ms,
         code: row.code.map(ErrorCode::id),
         snapshot: row.snapshot.map(codeskimr_domain::SnapshotId::get),
+        // A scan of the MCP process cannot be stopped from here (ADR 0120).
+        cancelable: row.status.is_running() && row.origin != ScanOrigin::Mcp,
     }
 }
 
-/// Lists the running and the recently closed jobs of the register.
+fn wire_activity(row: &ActivityRow, now: i64) -> JobWire {
+    JobWire {
+        id: JobRef::Server(row.id).to_string(),
+        kind: row.kind.label(),
+        project: row.project.get(),
+        origin: ScanOrigin::Browser.label(),
+        mode: None,
+        status: row.status.label(),
+        stage: row
+            .stage
+            .map(codeskimr_application::stage::StageKind::label),
+        language: row.language.as_ref().map(ToString::to_string),
+        done: row.done,
+        total: row.total,
+        stage_elapsed_ms: 0,
+        started_ms: row.started_ms,
+        updated_ms: row.ended_ms.unwrap_or(now),
+        ended_ms: row.ended_ms,
+        code: row.code.map(ErrorCode::id),
+        snapshot: row.snapshot.map(codeskimr_domain::SnapshotId::get),
+        cancelable: row.cancelable && row.status.is_open(),
+    }
+}
+
+/// Puts the jobs of this process and the rows of the register in one list: every open job, and
+/// the newest closed ones; closed rows of the register that ended before the list was cleared
+/// stay out.
+fn merged(activity: &Activity, register: &[JobRow], now: i64) -> Vec<JobWire> {
+    let cleared = activity.cleared_ms();
+    let mut all: Vec<JobWire> = activity
+        .list()
+        .iter()
+        .map(|row| wire_activity(row, now))
+        .chain(
+            register
+                .iter()
+                .filter(|row| row.ended_ms.is_none_or(|ended| ended > cleared))
+                .map(wire),
+        )
+        .collect();
+    all.sort_by_key(|job| std::cmp::Reverse(job.started_ms));
+    let mut closed = 0;
+    all.retain(|job| {
+        if job.ended_ms.is_none() {
+            return true;
+        }
+        closed += 1;
+        closed <= JOBS_ENDED_SHOWN
+    });
+    all
+}
+
+/// Lists the running and the recently closed jobs of this process and of the register.
 pub struct JobsList {
     pub(super) register: Arc<dyn JobRegister>,
+    pub(super) activity: Activity,
 }
 
 impl Command for JobsList {
@@ -105,10 +167,11 @@ impl Command for JobsList {
 
     fn execute(&self, request: Request<'_, Self>) -> Result<JobsOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
-        let rows = self.register.list(now_ms(), &JobLimits::STANDARD)?;
+        let now = now_ms();
+        let rows = self.register.list(now, &JobLimits::STANDARD)?;
         Ok(JobsOut {
             schema: JOBS_SCHEMA,
-            jobs: rows.iter().map(wire).collect(),
+            jobs: merged(&self.activity, &rows, now),
         })
     }
 }
@@ -116,21 +179,23 @@ impl Command for JobsList {
 /// The input of `jobs.cancel`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct JobCancelInput {
-    /// The row of the register, from `jobs.list`.
-    pub job: u64,
+    /// The id from `jobs.list`: `r<n>` or `s<n>`.
+    pub job: String,
 }
 
-/// The answer of `jobs.cancel`: the request is made, the scan ends when its process sees it.
+/// The answer of `jobs.cancel`: the request is made, the job ends when it sees it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct JobCancelOut {
-    /// The row that was asked to stop.
-    pub job: u64,
+    /// The job that was asked to stop.
+    pub job: String,
 }
 
-/// Asks a scan of another process to stop. Only the flag in the register is set; the process that
-/// runs the scan reads it and ends the scan itself (ADR 0120).
+/// Asks a job to stop. For a scan of another process only the flag in the register is set; the
+/// process that runs the scan reads it and ends the scan itself (ADR 0120). A job of this process
+/// is stopped through its token (ADR 0123).
 pub struct JobsCancel {
     pub(super) register: Arc<dyn JobRegister>,
+    pub(super) activity: Activity,
 }
 
 impl Command for JobsCancel {
@@ -149,11 +214,50 @@ impl Command for JobsCancel {
     fn execute(&self, request: Request<'_, Self>) -> Result<JobCancelOut, CodedError> {
         access::require(request.principal, Permission::Scan)?;
         let job = request.input.job;
-        if self.register.request_cancel(JobId::new(job))? {
+        let asked = match job.parse::<JobRef>() {
+            Ok(JobRef::Register(id)) => self.register.request_cancel(id)?,
+            Ok(JobRef::Server(id)) => self.activity.cancel(id),
+            Err(_) => false,
+        };
+        if asked {
             Ok(JobCancelOut { job })
         } else {
             Err(CodedError::new(ErrorCode::JobNotCancellable))
         }
+    }
+}
+
+/// The answer of `jobs.clear`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct JobsClearOut {
+    /// When the list was cleared, in milliseconds since the Unix epoch.
+    pub cleared_ms: i64,
+}
+
+/// Forgets the closed jobs of the list. Nothing that runs is touched, and the register keeps its
+/// rows; they are only hidden from the list.
+pub struct JobsClear {
+    pub(super) activity: Activity,
+}
+
+impl Command for JobsClear {
+    type Input = ();
+    type Output = JobsClearOut;
+
+    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
+        id: CommandId::new(JOBS_CLEAR),
+        title_key: JOBS_CLEAR_TITLE,
+        description_key: JOBS_CLEAR_DESCRIPTION,
+        shortcut: None,
+        read_only: false,
+        permission: Permission::Scan,
+    };
+
+    fn execute(&self, request: Request<'_, Self>) -> Result<JobsClearOut, CodedError> {
+        access::require(request.principal, Permission::Scan)?;
+        Ok(JobsClearOut {
+            cleared_ms: self.activity.clear(),
+        })
     }
 }
 
@@ -164,40 +268,33 @@ mod tests {
     use codeskimr_application::ports::{JobEnd, JobStart};
     use codeskimr_application::registry::CommandExt;
     use codeskimr_codes::Coded;
-    use codeskimr_domain::{JobStatus, ProjectId, ScanMode, ScanOrigin, SnapshotId};
+    use codeskimr_domain::{JobId, JobStatus, ProjectId, ScanMode, ScanOrigin, SnapshotId};
     use codeskimr_storage::SqliteStore;
 
     use super::*;
     use crate::principal;
 
+    fn activity() -> Activity {
+        Activity::new(codeskimr_application::events::EventBus::new(), now_ms)
+    }
+
     #[test]
     fn the_command_lists_what_the_register_holds_newest_first() {
         let store = Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap());
-        for project in [1, 2] {
-            let id = store
-                .begin(
-                    &JobStart {
-                        project: ProjectId::new(project),
-                        origin: ScanOrigin::Terminal,
-                        mode: ScanMode::Full,
-                        owner: String::from("someone"),
-                    },
-                    now_ms(),
-                    &JobLimits::STANDARD,
-                )
-                .unwrap();
-            if project == 1 {
-                let end = JobEnd {
-                    status: JobStatus::Finished,
-                    code: None,
-                    snapshot: Some(SnapshotId::new(9)),
-                };
-                store.end(id, &end, now_ms()).unwrap();
-            }
-        }
-        let list = JobsList { register: store };
+        let first = begin(&store, 1, ScanOrigin::Terminal);
+        begin(&store, 2, ScanOrigin::Terminal);
+        let end = JobEnd {
+            status: JobStatus::Finished,
+            code: None,
+            snapshot: Some(SnapshotId::new(9)),
+        };
+        store.end(first, &end, now_ms()).unwrap();
+        let list = JobsList {
+            register: store,
+            activity: activity(),
+        };
         let answer = list.run(&principal::resolve(), ()).unwrap();
-        assert_eq!(answer.schema, 1);
+        assert_eq!(answer.schema, 2);
         assert_eq!(answer.jobs.len(), 2);
         assert_eq!(
             (answer.jobs[0].project, answer.jobs[0].status),
@@ -212,6 +309,16 @@ mod tests {
             ("finished", Some(9), "terminal")
         );
         assert_eq!(answer.jobs[0].kind, "scan");
+    }
+
+    fn begin(store: &SqliteStore, project: u64, origin: ScanOrigin) -> JobId {
+        let start = JobStart {
+            project: ProjectId::new(project),
+            origin,
+            mode: ScanMode::Full,
+            owner: String::from("someone"),
+        };
+        store.begin(&start, now_ms(), &JobLimits::STANDARD).unwrap()
     }
 
     fn running(store: &SqliteStore, origin: ScanOrigin) -> JobId {
@@ -236,18 +343,99 @@ mod tests {
         let mcp = running(&store, ScanOrigin::Mcp);
         let cancel = JobsCancel {
             register: store.clone(),
+            activity: activity(),
         };
         let who = principal::resolve();
 
-        let done = cancel.run(&who, JobCancelInput { job: id.get() }).unwrap();
-        assert_eq!(done.job, id.get());
+        let done = cancel
+            .run(
+                &who,
+                JobCancelInput {
+                    job: format!("r{}", id.get()),
+                },
+            )
+            .unwrap();
+        assert_eq!(done.job, format!("r{}", id.get()));
         assert!(store.cancel_requested(id).unwrap());
 
-        let unknown = cancel.run(&who, JobCancelInput { job: 999 }).unwrap_err();
+        let unknown = cancel
+            .run(
+                &who,
+                JobCancelInput {
+                    job: String::from("r999"),
+                },
+            )
+            .unwrap_err();
         assert_eq!(unknown.code(), ErrorCode::JobNotCancellable);
         let refused = cancel
-            .run(&who, JobCancelInput { job: mcp.get() })
+            .run(
+                &who,
+                JobCancelInput {
+                    job: format!("r{}", mcp.get()),
+                },
+            )
             .unwrap_err();
         assert_eq!(refused.code(), ErrorCode::JobNotCancellable);
+    }
+
+    #[test]
+    fn a_job_of_this_process_is_listed_and_stopped() {
+        let store = Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap());
+        let list_of = activity();
+        let who = principal::resolve();
+        let handle = list_of.begin(
+            JobKind::Export,
+            ProjectId::new(3),
+            Some(codeskimr_application::cancel::CancelToken::new()),
+        );
+        let list = JobsList {
+            register: store.clone(),
+            activity: list_of.clone(),
+        };
+        let job = list.run(&who, ()).unwrap().jobs.remove(0);
+        assert_eq!(
+            (job.id.as_str(), job.kind, job.origin, job.cancelable),
+            ("s1", "export", "browser", true)
+        );
+
+        let cancel = JobsCancel {
+            register: store,
+            activity: list_of.clone(),
+        };
+        cancel
+            .run(
+                &who,
+                JobCancelInput {
+                    job: job.id.clone(),
+                },
+            )
+            .unwrap();
+        assert!(handle.cancelled());
+        let bad = cancel
+            .run(
+                &who,
+                JobCancelInput {
+                    job: String::from("x1"),
+                },
+            )
+            .unwrap_err();
+        assert_eq!(bad.code(), ErrorCode::JobNotCancellable);
+    }
+
+    #[test]
+    fn a_stopped_job_stays_listed_until_the_list_is_cleared() {
+        let store = Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap());
+        let list_of = activity();
+        let who = principal::resolve();
+        let handle = list_of.begin(JobKind::Stats, ProjectId::new(3), None);
+        let list = JobsList {
+            register: store,
+            activity: list_of.clone(),
+        };
+        handle.finish(Err(ErrorCode::JobCancelled));
+        let shown = list.run(&who, ()).unwrap().jobs;
+        assert_eq!((shown[0].status, shown[0].cancelable), ("cancelled", false));
+        let _ = JobsClear { activity: list_of }.run(&who, ()).unwrap();
+        assert!(list.run(&who, ()).unwrap().jobs.is_empty());
     }
 }
