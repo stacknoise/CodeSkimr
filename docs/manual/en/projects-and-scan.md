@@ -15,6 +15,8 @@ The first screen has the list of your projects on the left (state dot, name, mai
 - **Tools for level 2:** the tab "Tools" names every missing or too old indexer tool, why it is needed and how to install it, with a button "Check again" ([Language indexers](indexers.md)). It never blocks a scan.
 - **Report of stage 2:** the tab "Scan" lists what the last stage 2 run did, grouped: failed, skipped, checked. If stage 2 is off or not confirmed for the project, one hint names the languages it would check, without a button each. Languages that no indexer covers (for example C, C++ and Ruby) stand in their own group "No stage 2 available": their references stay approximations from stage 1. The button "Check again" in a row checks that language only.
 
+A scan that runs in a console (`codeskimr scan`, also its `--watch` re-scans) is shown on the page of the project with its progress, and **Cancel** stops it from there; the console then ends the scan at the next safe point. A scan that an agent started through MCP cannot be stopped from the page (the button is greyed out and says why).
+
 The same source is registered only once. Two scans of the same project cannot run at once (`PRJ-302`).
 
 A relative folder path is refused (`PRJ-101`), so the folder the server happens to run in never decides what is scanned.

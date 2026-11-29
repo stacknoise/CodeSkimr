@@ -236,6 +236,18 @@ pub struct UnusedArgs {
     pub limit: Option<u32>,
 }
 
+/// Arguments of `find_syntax_errors`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct SyntaxErrorsArgs {
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
+    /// Number of files listed; the configured default if left out, never more than the configured
+    /// maximum.
+    pub limit: Option<u32>,
+}
+
 /// Arguments of `preview_rename`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

@@ -125,4 +125,18 @@ pub trait JobRegister: Send + Sync {
     /// # Errors
     /// `STO-601` and the other `STO` codes of the catalog.
     fn list(&self, now_ms: i64, limits: &JobLimits) -> Result<Vec<JobRow>, CodedError>;
+
+    /// Asks the process of a running row to stop its scan: sets a flag that the process reads
+    /// with its heartbeat. `false` if there is no running row of that id or if its program cannot
+    /// be stopped this way (the channel MCP).
+    ///
+    /// # Errors
+    /// `STO-601` and the other `STO` codes of the catalog.
+    fn request_cancel(&self, id: JobId) -> Result<bool, CodedError>;
+
+    /// Whether the row was asked to stop; `false` for a row that does not exist.
+    ///
+    /// # Errors
+    /// `STO-601` and the other `STO` codes of the catalog.
+    fn cancel_requested(&self, id: JobId) -> Result<bool, CodedError>;
 }

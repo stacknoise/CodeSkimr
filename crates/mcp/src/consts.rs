@@ -39,6 +39,8 @@ pub const TOOL_GET_ALERTS: &str = "get_alerts";
 pub const TOOL_GET_CONTEXT: &str = "get_context";
 /// Name of the tool that lists the symbols without a usage.
 pub const TOOL_FIND_UNUSED: &str = "find_unused";
+/// Name of the tool that lists the files the parser read with syntax errors.
+pub const TOOL_FIND_SYNTAX_ERRORS: &str = "find_syntax_errors";
 /// Name of the tool that judges the architecture rules of the project.
 pub const TOOL_CHECK_RULES: &str = "check_rules";
 /// Name of the tool that shows what a new name for a symbol would hit.
