@@ -97,7 +97,6 @@
 
 .gone {
     color: var(--muted);
-    text-decoration: line-through;
 }
 
 .sig {

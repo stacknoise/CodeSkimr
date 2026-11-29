@@ -3,7 +3,7 @@ import { Code } from "../../shared/code/Code";
 import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths, RestHead } from "../../shared/table/ResizableHead";
+import { ColumnWidths } from "../../shared/table/ResizableHead";
 import type { SortState } from "../../shared/table/sort";
 import { SortHead } from "../../shared/table/SortHead";
 import { Pill } from "../../shared/ui/Pill";
@@ -98,7 +98,6 @@ function Heads(props: {
             />
           )}
         </For>
-        <RestHead columns={props.columns} />
       </tr>
     </thead>
   );

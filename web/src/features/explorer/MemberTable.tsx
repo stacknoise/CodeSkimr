@@ -6,7 +6,7 @@ import type { MessageKey } from "../../shared/i18n/i18n";
 import { cx } from "../../shared/ui/cx";
 import { createTableColumns } from "../../shared/table/columns";
 import { SortableTh } from "../../shared/table/SortableTh";
-import { ColumnWidths, ResizableTh, RestHead } from "../../shared/table/ResizableHead";
+import { ColumnWidths, ResizableTh } from "../../shared/table/ResizableHead";
 import { showUsages } from "../../shared/navigation/navigation";
 import { showAnnotationText } from "../annotations/flags";
 import { InlineText, ShowTextSwitch } from "../annotations/InlineText";
@@ -230,7 +230,6 @@ function Head(props: { thresholds: Thresholds | null }) {
           number
         />
         <SortHead column={SORT_COLUMN.lines} label={I18N_KEYS.EXPLORER_COLUMN_LINES} number />
-        <RestHead columns={columns()} />
       </tr>
     </thead>
   );

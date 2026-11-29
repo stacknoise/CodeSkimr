@@ -399,7 +399,7 @@ describe("ChangeScreen, order of the lists", () => {
     serveChange();
     render(() => <ChangeScreen />);
     const list = await screen.findByRole("table", { name: "The symbols of the difference" });
-    fireEvent.click(within(list).getByRole("button", { name: "File" }));
+    fireEvent.click(within(list).getByRole("button", { name: "Path" }));
     const files = within(list)
       .getAllByRole("row")
       .slice(1)

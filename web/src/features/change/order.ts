@@ -53,8 +53,8 @@ export function compareValue(row: CompareRow, column: string): string | number |
   const values: Record<string, string | null> = {
     [COMPARE_COLUMN.change]: pillText(row.pills),
     [COMPARE_COLUMN.symbol]: nameSortValue(row.name),
-    [COMPARE_COLUMN.owner]: splitName(row.name).owner,
-    [COMPARE_COLUMN.file]: row.where,
+    [COMPARE_COLUMN.code]: row.signature,
+    [COMPARE_COLUMN.path]: row.where,
   };
   return values[column] ?? null;
 }

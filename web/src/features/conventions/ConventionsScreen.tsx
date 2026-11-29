@@ -5,7 +5,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { uiConfig } from "../../shared/settings/ui-config";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths, RestHead } from "../../shared/table/ResizableHead";
+import { ColumnWidths } from "../../shared/table/ResizableHead";
 import type { SortState } from "../../shared/table/sort";
 import { SortHead } from "../../shared/table/SortHead";
 import { ErrorDetails } from "../../shared/ui/ErrorDetails";
@@ -82,7 +82,6 @@ function Heads() {
           label={I18N_KEYS.CONVENTIONS_COL_MEASURE}
           tip={I18N_KEYS.CONVENTIONS_COL_MEASURE_HINT}
         />
-        <RestHead columns={columns} />
       </tr>
     </thead>
   );

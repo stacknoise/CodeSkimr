@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createTableColumns, parseWidths } from "./columns";
-import { ColumnWidths, ResizableTh, RestHead } from "./ResizableHead";
+import { ColumnWidths, ResizableTh } from "./ResizableHead";
 
 const IDS = ["one", "two", "three"] as const;
 
@@ -17,7 +17,6 @@ function Sample(props: { name: string }) {
               {id}
             </ResizableTh>
           ))}
-          <RestHead columns={columns} />
         </tr>
       </thead>
     </table>
@@ -41,7 +40,8 @@ describe("resizable table", () => {
     fireEvent.keyDown(grip("three"), { key: "ArrowRight" });
     const table = screen.getByTestId("table");
     expect(table.style.tableLayout).toBe("fixed");
-    expect(table.querySelectorAll("col")).toHaveLength(IDS.length + 1);
+    expect(table.querySelectorAll("col")).toHaveLength(IDS.length);
+    expect((table.querySelectorAll("col")[IDS.length - 1] as HTMLElement).style.width).toBe("");
     const before = Number(grip("three").getAttribute("aria-valuenow"));
     fireEvent.keyDown(grip("three"), { key: "ArrowRight", shiftKey: true });
     expect(Number(grip("three").getAttribute("aria-valuenow"))).toBeGreaterThan(before);

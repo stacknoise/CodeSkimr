@@ -3,7 +3,7 @@ import { runCommand } from "../../shared/api/commands";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths, RestHead } from "../../shared/table/ResizableHead";
+import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { SortHead } from "../../shared/table/SortHead";
 import type { SortState } from "../../shared/table/sort";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
@@ -92,7 +92,6 @@ function Table(props: { project: number; files: readonly SyntaxErrorFile[] }) {
                 />
               )}
             </For>
-            <RestHead columns={columns} />
           </tr>
         </thead>
         <tbody>
