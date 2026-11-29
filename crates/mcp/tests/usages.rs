@@ -8,7 +8,7 @@ use std::sync::Arc;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{Direction, Principal};
 use codeskimr_mcp::{ImpactArgs, UsagesArgs};
-use common::{FakeIndex, FakeUsages, tools, tools_using};
+use common::{FakeIndex, FakeUsages, break_the_project_file, tools, tools_using};
 use serde_json::Value;
 
 #[cfg(test)]
@@ -304,4 +304,17 @@ fn the_impact_of_a_provider_names_what_uses_it_over_a_bridge() {
         .impact_of_change(&owner(), &impact("1", None))
         .unwrap();
     assert_eq!(answer["via_bridge"]["total"], 1);
+}
+
+#[test]
+fn a_project_file_that_cannot_be_read_does_not_stop_the_usages() {
+    break_the_project_file();
+    let answer = tools().find_usages(&owner(), &usages("1")).unwrap();
+    assert_eq!(answer["total"], 3);
+    assert_eq!(answer["via_bridge"]["total"], 0);
+    assert_eq!(answer["via_bridge"]["notices"][0]["code"], "CFG-102");
+    let impact = tools()
+        .impact_of_change(&owner(), &impact("1", None))
+        .unwrap();
+    assert_eq!(impact["via_bridge"]["notices"][0]["code"], "CFG-102");
 }

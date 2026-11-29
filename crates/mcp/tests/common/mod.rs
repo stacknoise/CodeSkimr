@@ -1091,13 +1091,26 @@ symbols = ["*"]
 /// Two bridge rules: `orders` links the consumer 5 to the provider 1, `wide` made too many links.
 pub struct FakeBridges;
 
+thread_local! {
+    static BROKEN_PROJECT_FILE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Makes the bridges of this thread's tools fail as if the project file could not be read.
+pub fn break_the_project_file() {
+    BROKEN_PROJECT_FILE.with(|broken| broken.set(true));
+}
+
+use codeskimr_application::bridges::{BridgeLink, RuleOutcome};
+
 impl codeskimr_application::bridges::BridgeLinks for FakeBridges {
     fn view(
         &self,
         _: &Project,
         _: SnapshotId,
     ) -> Result<codeskimr_application::bridges::BridgeView, CodedError> {
-        use codeskimr_application::bridges::{BridgeLink, RuleOutcome};
+        if BROKEN_PROJECT_FILE.with(std::cell::Cell::get) {
+            return Err(CodedError::new(ErrorCode::ConfigParseFailed));
+        }
         let layer = ConfigLayer::parse(LayerSource::Project, BRIDGES).unwrap();
         let bridges = Config::resolve(&[layer]).unwrap().bridges;
         let linked = RuleOutcome::Linked(vec![BridgeLink {

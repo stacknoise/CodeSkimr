@@ -2,9 +2,10 @@
 //! (ADR 0126). They are listed apart from the usages of the scan: a rule declared them, nothing
 //! checked them, so they are never `certain` and never count as verified.
 
+use codeskimr_application::bridges::BridgeView;
 use codeskimr_application::config::BridgeKind;
 use codeskimr_application::ports::{SymbolDetail, SymbolKey};
-use codeskimr_codes::ErrorCode;
+use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{Direction, SymbolId};
 use serde::Serialize;
 
@@ -47,6 +48,22 @@ fn usage(rule: String, kind: BridgeKind, contract: String, other: &SymbolDetail)
     }
 }
 
+/// One `CFG-107` notice for every rule that was too wide to link anything.
+fn too_wide_notices(view: &BridgeView) -> Vec<CodeReport> {
+    view.too_wide()
+        .into_iter()
+        .map(|(rule, links)| {
+            CodeReport::new(
+                ErrorCode::BridgeRuleTooWide,
+                [
+                    (PARAM_RULE, rule.to_owned()),
+                    (PARAM_LINKS, links.to_string()),
+                ],
+            )
+        })
+        .collect()
+}
+
 impl Tools {
     /// The bridge links of `symbol` in the snapshot of `scope`, at most `limit` of them listed.
     /// The links of a project without bridge rules are none, and no symbol is read for it.
@@ -57,23 +74,20 @@ impl Tools {
         direction: Direction,
         limit: u32,
     ) -> Result<BridgeAnswer, McpError> {
-        let view = self
-            .bridge_links()
-            .view(&scope.project, scope.snapshot.id)?;
+        // A project file that cannot be read must not take the usages of the scan with it: the
+        // answer carries the code of the failure and lists no bridge.
+        let view = match self.bridge_links().view(&scope.project, scope.snapshot.id) {
+            Ok(view) => view,
+            Err(error) => {
+                return Ok(BridgeAnswer {
+                    total: 0,
+                    usages: Vec::new(),
+                    notices: vec![CodeReport::new(error.code(), [])],
+                });
+            }
+        };
         let uses = view.uses_of(symbol, direction);
-        let mut notices: Vec<CodeReport> = view
-            .too_wide()
-            .into_iter()
-            .map(|(rule, links)| {
-                CodeReport::new(
-                    ErrorCode::BridgeRuleTooWide,
-                    [
-                        (PARAM_RULE, rule.to_owned()),
-                        (PARAM_LINKS, links.to_string()),
-                    ],
-                )
-            })
-            .collect();
+        let mut notices = too_wide_notices(&view);
         if uses.len() > limit as usize {
             notices.push(truncation_notice(limit, Some(uses.len())));
         }
