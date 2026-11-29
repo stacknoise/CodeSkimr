@@ -118,7 +118,13 @@ struct Cached {
 
 /// Works out the bridges of a snapshot when they are asked for and keeps the links in memory
 /// (ADR 0126, point 3): only the links, not the symbols they were worked out from. The links of the
-/// newest few snapshots are kept; a change of the rules or a new snapshot works them out again.
+/// newest few snapshots are kept (`BRIDGE_CACHE_SNAPSHOTS`); a change of the rules or a new snapshot
+/// works them out again.
+///
+/// The oldest entry in order of insertion is dropped first, not the one asked for least recently.
+/// There is no single flight: two first questions for the same snapshot at the same moment both
+/// work the links out (the result is the same, the last one is kept), which costs time but never a
+/// wrong answer.
 pub struct BridgeIndex {
     source: Arc<dyn BridgeSymbols>,
     cache: Mutex<Vec<Cached>>,

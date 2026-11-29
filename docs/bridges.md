@@ -58,4 +58,15 @@ snapshot (`BridgeSymbols` port), and kept in memory for the newest four snapshot
 the symbols). Nothing is stored in the database and the scan is not touched (ADR 0126, point 3). A
 change of the rules or a new snapshot makes the next question work them out again.
 
+Details of the memory:
+
+- The oldest entry in order of insertion is dropped first, not the one asked for least recently.
+- There is no single flight. If two first questions for the same snapshot arrive at the same moment,
+  both work the links out and the last result is kept; the answers are the same.
+- While the links are worked out, the list of symbols of the snapshot is in memory once (id,
+  language, path and qualified name per symbol, roughly 100 to 200 bytes each, so 100 to 200 MB for a
+  snapshot of one million symbols). It is freed when the links are done; only the links stay.
+- Measured cost (20 rules over one million symbols): 0.74 s, about 0.06 % of the 1170 s that a full
+  scan of the largest test project takes, well below the budget of 5 % (ADR 0126, point 7).
+
 A rule that is too wide carries the warning `CFG-107` and links nothing.
