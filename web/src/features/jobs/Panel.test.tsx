@@ -241,6 +241,19 @@ function called(command: string): number {
   return fetchMock.mock.calls.filter(([path]) => String(path).endsWith(command)).length;
 }
 
+/** Shows the panel with one ended job; the rescan answers with `rescan`. */
+async function renderRescan(job: JobInfo, rescan: () => Response) {
+  serve({
+    "jobs.list": () => answer({ schema: 2, jobs: [job] }),
+    "projects.rescan": rescan,
+    "projects.list": () => answer([]),
+  });
+  await refreshJobs();
+  render(() => <JobsPanel />);
+  showJobs();
+  return screen.findByRole("button", { name: "Retry" });
+}
+
 describe("Retry", () => {
   it("is offered for what ended without a result, and not for a finished job", async () => {
     await renderPanel([DONE, FAILED, CANCELLED]);
@@ -250,15 +263,7 @@ describe("Retry", () => {
   });
 
   it("starts a cancelled full scan again as a full scan", async () => {
-    serve({
-      "jobs.list": () => answer({ schema: 2, jobs: [CANCELLED] }),
-      "projects.rescan": () => answer({}),
-      "projects.list": () => answer([]),
-    });
-    await refreshJobs();
-    render(() => <JobsPanel />);
-    showJobs();
-    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    fireEvent.click(await renderRescan(CANCELLED, () => answer({})));
     await waitFor(() => expect(called("projects.rescan")).toBe(1));
     expect(bodyOf("projects.rescan")).toMatchObject({ project: 1, full: true });
   });
@@ -280,33 +285,17 @@ describe("Retry", () => {
   });
 
   it("checks only the language of a failed stage 2 run again", async () => {
-    serve({
-      "jobs.list": () =>
-        answer({
-          schema: 2,
-          jobs: [{ ...FAILED, kind: "level2", language: "rust", mode: null, code: null }],
-        }),
-      "projects.rescan": () => answer({}),
-      "projects.list": () => answer([]),
-    });
-    await refreshJobs();
-    render(() => <JobsPanel />);
-    showJobs();
-    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    const job = { ...FAILED, kind: "level2", language: "rust", mode: null, code: null };
+    fireEvent.click(await renderRescan(job, () => answer({})));
     await waitFor(() => expect(called("projects.rescan")).toBe(1));
     expect(bodyOf("projects.rescan")).toMatchObject({ project: 1, language: "rust" });
   });
 
   it("is greyed out with the reason while the project is scanned again", async () => {
-    serve({
-      "jobs.list": () => answer({ schema: 2, jobs: [CANCELLED] }),
-      "projects.rescan": () => new Promise<Response>(() => undefined) as unknown as Response,
-      "projects.list": () => answer([]),
-    });
-    await refreshJobs();
-    render(() => <JobsPanel />);
-    showJobs();
-    const button = await screen.findByRole("button", { name: "Retry" });
+    const button = await renderRescan(
+      CANCELLED,
+      () => new Promise<Response>(() => undefined) as unknown as Response,
+    );
     fireEvent.click(button);
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(true));
     expect(button.getAttribute("title")).toBe("This work is already running.");
