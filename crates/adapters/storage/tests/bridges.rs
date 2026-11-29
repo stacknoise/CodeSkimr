@@ -36,11 +36,7 @@ mod tests {
     #[test]
     fn a_snapshot_that_is_not_stored_has_no_symbols() {
         let store = scanned(&[], vec![], vec![], vec![]);
-        assert!(
-            store
-                .bridge_symbols(SnapshotId::new(99))
-                .unwrap()
-                .is_empty()
-        );
+        let found = store.bridge_symbols(SnapshotId::new(99)).unwrap();
+        assert_eq!(found.len(), 0);
     }
 }
