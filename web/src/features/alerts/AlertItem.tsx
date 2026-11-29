@@ -7,6 +7,7 @@ import { showTarget } from "../annotations/jump";
 import { SHIELD } from "../annotations/consts";
 import { Shield } from "../annotations/Marks";
 import { CLOSE_MARK, KIND, KIND_TEXT, MS_PER_SECOND, STATE } from "./consts";
+import { whileScanning } from "../projects/busy";
 import { changeMark, dismiss, hideDrawer } from "./store";
 import { metaOf, sentenceOf, whenText } from "./text";
 import type { Alert } from "./types";
@@ -22,6 +23,7 @@ function OrphanActions(props: { project: number; alert: Alert }) {
           <button
             type="button"
             class={styles.link}
+            {...whileScanning(() => props.project)}
             onClick={() =>
               void changeMark(props.project, () =>
                 updateAnnotation(props.project, props.alert.annotation, {
@@ -37,6 +39,7 @@ function OrphanActions(props: { project: number; alert: Alert }) {
       <button
         type="button"
         class={styles.link}
+        {...whileScanning(() => props.project)}
         onClick={() =>
           void changeMark(props.project, () =>
             deleteAnnotation(props.project, props.alert.annotation),
@@ -66,6 +69,21 @@ function Name(props: { project: number; alert: Alert }) {
         {t(KIND_TEXT[props.alert.kind])}
       </span>
       <b class={styles.symbol}>{props.alert.target.name}</b>
+    </button>
+  );
+}
+
+/** The cross that dismisses an alert; off while a scan of the project runs. */
+function DismissButton(props: { project: number; alert: Alert }) {
+  return (
+    <button
+      type="button"
+      class={styles.x}
+      aria-label={t(I18N_KEYS.ALERTS_DISMISS, { name: props.alert.target.name })}
+      {...whileScanning(() => props.project)}
+      onClick={() => void dismiss(props.project, props.alert.id)}
+    >
+      {CLOSE_MARK}
     </button>
   );
 }
@@ -100,14 +118,7 @@ export function AlertItem(props: { project: number; alert: Alert }) {
         </Show>
       </div>
       <Show when={open()}>
-        <button
-          type="button"
-          class={styles.x}
-          aria-label={t(I18N_KEYS.ALERTS_DISMISS, { name: props.alert.target.name })}
-          onClick={() => void dismiss(props.project, props.alert.id)}
-        >
-          {CLOSE_MARK}
-        </button>
+        <DismissButton project={props.project} alert={props.alert} />
       </Show>
     </li>
   );

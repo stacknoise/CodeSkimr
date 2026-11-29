@@ -3,6 +3,7 @@
 scan-title = Scan and performance
 scan-state-running = Scan running
 scan-state-done = Scan finished
+scan-state-level1-done = Stage 1 finished · stage 2 running
 scan-state-cancelled = Scan cancelled
 scan-mode-full = full
 scan-mode-first = full (first scan)
@@ -160,3 +161,5 @@ scan-jobs-status-cancelled = cancelled
 scan-jobs-status-lost = ended without a sign of life
 scan-jobs-progress = { $stage }: { $done } of { $total }
 scan-jobs-progress-unknown = { $stage }
+scan-busy-reason = Not possible while a scan is running.
+scan-busy-stats = Not possible while a scan is running. The statistics load when it has ended.
