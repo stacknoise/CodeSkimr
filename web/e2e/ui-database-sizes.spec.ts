@@ -3,18 +3,8 @@
 // the table lists tables and indexes, and Esc closes it. The server is the real one.
 // `UPDATE_SCREENSHOTS=1` writes the screens (1440 x 900, all three themes) to
 // docs/screenshots/database-sizes/.
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import path from "node:path";
-import {
-  expect,
-  keepLaunchFile,
-  listedProject,
-  SCAN_MS,
-  shot,
-  submitFolder,
-  test,
-} from "./fixtures";
+import { expect, SCAN_MS, selectScannedProject, shot, test } from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/database-sizes");
 const VIEWPORT = { width: 1440, height: 900 };
@@ -32,15 +22,7 @@ for (const theme of THEMES) {
     }, info) => {
       await page.addInitScript((value) => localStorage.setItem("codeskimr.theme", value), theme);
       const name = `sizes${theme}`;
-      const folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), name);
-      mkdirSync(folder);
-      writeFileSync(path.join(folder, "Counter.cs"), SOURCE);
-      const { copy } = keepLaunchFile(await harness.launchFile());
-      await page.goto(`file://${copy}`);
-      await submitFolder(page, folder);
-      await listedProject(page, name);
-      await page.getByRole("button", { name: `Open ${name}` }).click();
-
+      await selectScannedProject(page, harness, name, SOURCE);
       await page.getByRole("tab", { name: "Overview" }).click();
       const open = page.getByRole("button", { name: "Show breakdown" });
       await expect(open).toBeEnabled({ timeout: SCAN_MS });
