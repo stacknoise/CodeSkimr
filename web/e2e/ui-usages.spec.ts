@@ -126,8 +126,9 @@ test.describe("the usages screen", () => {
       // The name leads to the explorer; the rest of the row (here its kind) selects the hit.
       const hit = page
         .getByRole("region", { name: "Hits" })
-        .getByRole("button", { name: /Demo\.Beta\.Run/ })
-        .locator("xpath=ancestor::div[contains(@class,'hit')][1]");
+        .getByRole("button", { name: "Run" })
+        .locator("xpath=ancestor::div[contains(@class,'hit')][1]")
+        .filter({ hasText: "Demo.Beta" });
       await hit.locator("span").first().click();
       await expect(graph.locator("button[class*=dim]")).toHaveCount(3);
       await expect(graph.locator('button[title="Demo.Beta.Run"]')).not.toHaveClass(/dim/);

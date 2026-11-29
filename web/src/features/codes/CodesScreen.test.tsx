@@ -12,6 +12,15 @@ describe("CodesScreen", () => {
     expect(screen.getByRole("button", { name: "SRC-201" })).toBeTruthy();
   });
 
+  it("sorts by a press on a column head", () => {
+    render(() => <CodesScreen />);
+    const first = () => screen.getAllByRole("button", { name: /^[A-Z]{3}-\d{3}$/ })[0]!.textContent;
+    fireEvent.click(screen.getByRole("button", { name: "Code" }));
+    const ascending = first();
+    fireEvent.click(screen.getByRole("button", { name: /^Code/ }));
+    expect(first()).not.toBe(ascending);
+  });
+
   it("narrows the list by the search text", () => {
     render(() => <CodesScreen />);
     fireEvent.input(screen.getByLabelText("Search error codes"), { target: { value: "PRJ-302" } });

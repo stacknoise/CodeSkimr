@@ -75,7 +75,13 @@ function NewLayerRow(props: { choice: Choice }) {
         aria-label={t(I18N_KEYS.LAYERS_NEW_NAME)}
         onInput={(event) => choice.setName(event.currentTarget.value)}
       />
-      <button type="button" class={styles.primary} disabled={!canCreate()} onClick={choice.create}>
+      <button
+        type="button"
+        class={styles.primary}
+        disabled={!canCreate()}
+        title={canCreate() ? undefined : t(I18N_KEYS.LAYERS_CREATE_OFF)}
+        onClick={choice.create}
+      >
         {t(I18N_KEYS.LAYERS_NEW_ACTION)}
       </button>
     </div>
@@ -126,6 +132,11 @@ function Editor(props: { data: LayersData; project: number }) {
   );
 }
 
+/** Why "Save" is off: nothing was changed, or a layer is not valid yet. */
+function saveOffReason(): string {
+  return layersChanged() ? t(I18N_KEYS.LAYERS_INVALID) : t(I18N_KEYS.LAYERS_SAVE_OFF_UNCHANGED);
+}
+
 /** Save and discard, and what the last save led to. */
 function SaveRow(props: { project: number }) {
   return (
@@ -134,6 +145,7 @@ function SaveRow(props: { project: number }) {
         type="button"
         class={styles.primary}
         disabled={!layersSavable()}
+        title={layersSavable() ? undefined : saveOffReason()}
         onClick={() => void saveLayers(props.project)}
       >
         {layersSaving() ? t(I18N_KEYS.LAYERS_SAVING) : t(I18N_KEYS.LAYERS_SAVE)}
@@ -142,6 +154,7 @@ function SaveRow(props: { project: number }) {
         type="button"
         class={styles.secondary}
         disabled={!layersChanged() || layersSaving()}
+        title={layersChanged() ? undefined : t(I18N_KEYS.LAYERS_RESET_OFF)}
         onClick={() => setLayersDraft(layersData()?.layers ?? [])}
       >
         {t(I18N_KEYS.LAYERS_RESET)}

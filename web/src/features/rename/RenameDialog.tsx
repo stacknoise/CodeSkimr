@@ -252,6 +252,21 @@ function Result(props: { preview: Preview | null }) {
   );
 }
 
+/** A button that copies the result of the check; off, with the reason, until there is one. */
+function CopyButton(props: { ready: boolean; text: string; onCopy: () => void }) {
+  return (
+    <button
+      type="button"
+      class={styles.secondary}
+      disabled={!props.ready}
+      title={props.ready ? undefined : t(I18N_KEYS.RENAME_COPY_OFF)}
+      onClick={props.onCopy}
+    >
+      {props.text}
+    </button>
+  );
+}
+
 /** The foot: the promise about the compiler, and the buttons that take the list away. */
 function Foot(props: { preview: Preview | null }) {
   const list = createCopier();
@@ -265,22 +280,16 @@ function Foot(props: { preview: Preview | null }) {
   return (
     <div class={styles.foot}>
       <span class={styles.promise}>{t(I18N_KEYS.RENAME_FOOTER)}</span>
-      <button
-        type="button"
-        class={styles.secondary}
-        disabled={props.preview === null}
-        onClick={() => props.preview !== null && list.copy(listText(props.preview))}
-      >
-        {label(list.state(), I18N_KEYS.RENAME_COPY)}
-      </button>
-      <button
-        type="button"
-        class={styles.secondary}
-        disabled={props.preview === null}
-        onClick={() => props.preview !== null && json.copy(jsonText(props.preview))}
-      >
-        {label(json.state(), I18N_KEYS.RENAME_JSON)}
-      </button>
+      <CopyButton
+        ready={props.preview !== null}
+        text={label(list.state(), I18N_KEYS.RENAME_COPY)}
+        onCopy={() => props.preview !== null && list.copy(listText(props.preview))}
+      />
+      <CopyButton
+        ready={props.preview !== null}
+        text={label(json.state(), I18N_KEYS.RENAME_JSON)}
+        onCopy={() => props.preview !== null && json.copy(jsonText(props.preview))}
+      />
       <button type="button" class={styles.primary} onClick={closeRename}>
         {t(I18N_KEYS.RENAME_CLOSE)}
       </button>
@@ -344,6 +353,7 @@ function NameBar(props: {
         type="button"
         class={styles.secondary}
         disabled={renameChecking() || props.name.trim() === ""}
+        title={props.name.trim() === "" ? t(I18N_KEYS.RENAME_CHECK_OFF) : undefined}
         onClick={props.onRun}
       >
         {renameChecking() ? t(I18N_KEYS.RENAME_CHECKING) : t(I18N_KEYS.RENAME_CHECK)}
