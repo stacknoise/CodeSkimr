@@ -78,30 +78,31 @@ impl CodeStatistics for Counting {
     }
 }
 
-#[test]
-fn a_scan_of_the_console_counts_the_statistics_before_it_returns() {
+/// A session over a small project that counts through `counting`; the folders live as long as
+/// the pair that is returned with it.
+fn counted_by(counting: &Arc<Counting>) -> (Session, [tempfile::TempDir; 2]) {
     let data = tempfile::tempdir().unwrap();
     let project = tempfile::tempdir().unwrap();
     fs::write(project.path().join("Thing.cs"), SOURCE).unwrap();
-    let counting = Arc::new(Counting::default());
     let scanned = Session {
         statistics: counting.clone(),
         ..session(project.path(), &locations(data.path()))
     };
+    (scanned, [data, project])
+}
+
+#[test]
+fn a_scan_of_the_console_counts_the_statistics_before_it_returns() {
+    let counting = Arc::new(Counting::default());
+    let (scanned, _folders) = counted_by(&counting);
     scanned.scan(ScanMode::Full).unwrap();
     assert_eq!(counting.prepared.load(Ordering::SeqCst), 1);
 }
 
 #[test]
 fn a_rescan_of_the_watch_counts_the_statistics_in_a_thread_of_its_own() {
-    let data = tempfile::tempdir().unwrap();
-    let project = tempfile::tempdir().unwrap();
-    fs::write(project.path().join("Thing.cs"), SOURCE).unwrap();
     let counting = Arc::new(Counting::default());
-    let scanned = Session {
-        statistics: counting.clone(),
-        ..session(project.path(), &locations(data.path()))
-    };
+    let (scanned, _folders) = counted_by(&counting);
     scanned.scan_watched(ScanMode::Full).unwrap();
     let until = Instant::now() + WAIT;
     while counting.prepared.load(Ordering::SeqCst) == 0 && Instant::now() < until {
