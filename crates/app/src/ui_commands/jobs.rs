@@ -1,5 +1,6 @@
-//! The command that lists the jobs of the job register (ADR 0120): the scans that run in other
-//! processes now and the ones that ended lately. The answer holds ids, labels and numbers only.
+//! The commands of the job register (ADR 0120): listing the scans that run in other processes now
+//! and the ones that ended lately, and asking one of them to stop. The answers hold ids, labels
+//! and numbers only.
 
 use std::sync::Arc;
 
@@ -8,11 +9,12 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{JobLimits, JobRegister, JobRow};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::Permission;
-use serde::Serialize;
+use codeskimr_domain::{JobId, Permission};
+use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    JOB_KIND_SCAN, JOBS_LIST, JOBS_LIST_DESCRIPTION, JOBS_LIST_TITLE, JOBS_SCHEMA,
+    JOB_KIND_SCAN, JOBS_CANCEL, JOBS_CANCEL_DESCRIPTION, JOBS_CANCEL_TITLE, JOBS_LIST,
+    JOBS_LIST_DESCRIPTION, JOBS_LIST_TITLE, JOBS_SCHEMA,
 };
 use crate::job_mirror::now_ms;
 
@@ -111,12 +113,57 @@ impl Command for JobsList {
     }
 }
 
+/// The input of `jobs.cancel`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct JobCancelInput {
+    /// The row of the register, from `jobs.list`.
+    pub job: u64,
+}
+
+/// The answer of `jobs.cancel`: the request is made, the scan ends when its process sees it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct JobCancelOut {
+    /// The row that was asked to stop.
+    pub job: u64,
+}
+
+/// Asks a scan of another process to stop. Only the flag in the register is set; the process that
+/// runs the scan reads it and ends the scan itself (ADR 0120).
+pub struct JobsCancel {
+    pub(super) register: Arc<dyn JobRegister>,
+}
+
+impl Command for JobsCancel {
+    type Input = JobCancelInput;
+    type Output = JobCancelOut;
+
+    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
+        id: CommandId::new(JOBS_CANCEL),
+        title_key: JOBS_CANCEL_TITLE,
+        description_key: JOBS_CANCEL_DESCRIPTION,
+        shortcut: None,
+        read_only: false,
+        permission: Permission::Scan,
+    };
+
+    fn execute(&self, request: Request<'_, Self>) -> Result<JobCancelOut, CodedError> {
+        access::require(request.principal, Permission::Scan)?;
+        let job = request.input.job;
+        if self.register.request_cancel(JobId::new(job))? {
+            Ok(JobCancelOut { job })
+        } else {
+            Err(CodedError::new(ErrorCode::JobNotCancellable))
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::num::NonZeroU32;
 
     use codeskimr_application::ports::{JobEnd, JobStart};
     use codeskimr_application::registry::CommandExt;
+    use codeskimr_codes::Coded;
     use codeskimr_domain::{JobStatus, ProjectId, ScanMode, ScanOrigin, SnapshotId};
     use codeskimr_storage::SqliteStore;
 
@@ -165,5 +212,42 @@ mod tests {
             ("finished", Some(9), "terminal")
         );
         assert_eq!(answer.jobs[0].kind, "scan");
+    }
+
+    fn running(store: &SqliteStore, origin: ScanOrigin) -> JobId {
+        store
+            .begin(
+                &JobStart {
+                    project: ProjectId::new(1),
+                    origin,
+                    mode: ScanMode::Full,
+                    owner: String::from("someone"),
+                },
+                now_ms(),
+                &JobLimits::STANDARD,
+            )
+            .unwrap()
+    }
+
+    #[test]
+    fn the_cancel_command_flags_a_running_job_and_refuses_the_others() {
+        let store = Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap());
+        let id = running(&store, ScanOrigin::Terminal);
+        let mcp = running(&store, ScanOrigin::Mcp);
+        let cancel = JobsCancel {
+            register: store.clone(),
+        };
+        let who = principal::resolve();
+
+        let done = cancel.run(&who, JobCancelInput { job: id.get() }).unwrap();
+        assert_eq!(done.job, id.get());
+        assert!(store.cancel_requested(id).unwrap());
+
+        let unknown = cancel.run(&who, JobCancelInput { job: 999 }).unwrap_err();
+        assert_eq!(unknown.code(), ErrorCode::JobNotCancellable);
+        let refused = cancel
+            .run(&who, JobCancelInput { job: mcp.get() })
+            .unwrap_err();
+        assert_eq!(refused.code(), ErrorCode::JobNotCancellable);
     }
 }

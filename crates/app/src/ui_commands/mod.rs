@@ -146,7 +146,7 @@ use graph_module_places::GraphModulePlaces;
 use graph_modules::GraphModules;
 use highlight::CodeHighlight;
 use indexers::ListIndexers;
-use jobs::JobsList;
+use jobs::{JobsCancel, JobsList};
 use layers::{LayersGet, LayersSet};
 use level2::Level2StatusCommand;
 pub(crate) use level2::{Window, confirmation_desk};
@@ -403,7 +403,7 @@ fn register_views(
     add(registry, export_command(catalog, config, locations))
 }
 
-/// Registers the command of the status bar and the one that lists the jobs of other processes.
+/// Registers the command of the status bar and the two that list and stop the jobs of other processes.
 fn register_status(
     registry: &mut Registry,
     catalog: &Arc<SqliteStore>,
@@ -413,6 +413,12 @@ fn register_status(
     add(
         registry,
         JobsList {
+            register: catalog.clone(),
+        },
+    )?;
+    add(
+        registry,
+        JobsCancel {
             register: catalog.clone(),
         },
     )
@@ -668,6 +674,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     expose_project_file(api)?;
     api.expose::<StatusInfo>()?;
     api.expose::<JobsList>()?;
+    api.expose::<JobsCancel>()?;
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<ScansList>()?;

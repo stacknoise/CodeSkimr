@@ -644,6 +644,12 @@ pub const JOBS_LIST: &str = "jobs.list";
 pub const JOBS_LIST_TITLE: &str = i18n::COMMAND_JOBS_LIST_TITLE;
 /// Description key of `jobs.list`.
 pub const JOBS_LIST_DESCRIPTION: &str = i18n::COMMAND_JOBS_LIST_DESCRIPTION;
+/// Id of the command that asks a scan of another process to stop (ADR 0120).
+pub const JOBS_CANCEL: &str = "jobs.cancel";
+/// Title key of `jobs.cancel`.
+pub const JOBS_CANCEL_TITLE: &str = i18n::COMMAND_JOBS_CANCEL_TITLE;
+/// Description key of `jobs.cancel`.
+pub const JOBS_CANCEL_DESCRIPTION: &str = i18n::COMMAND_JOBS_CANCEL_DESCRIPTION;
 /// The `kind` of a job that a scan writes, in the answer of `jobs.list`.
 pub const JOB_KIND_SCAN: &str = "scan";
 /// The schema number of the answer of `jobs.list`.

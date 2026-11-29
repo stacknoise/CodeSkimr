@@ -186,7 +186,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 75] = [
+const COMMAND_IDS: [&str; 76] = [
     "alerts.dismiss",
     "alerts.dismiss_all",
     "alerts.list",
@@ -211,6 +211,7 @@ const COMMAND_IDS: [&str; 75] = [
     "graph.layers",
     "graph.module_places",
     "graph.modules",
+    "jobs.cancel",
     "jobs.list",
     "layers.get",
     "layers.set",
