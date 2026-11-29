@@ -82,3 +82,30 @@ export const NOTICE_LIMIT_PARAM = "limit";
 export const CONSTANT_KIND = "constant";
 /** Rows of the field for pasted code. */
 export const SNIPPET_ROWS = 8;
+
+/** The name of the file the pasted code is coloured as, and what is appended to the coloured copy
+ * so that a last empty line takes room like in the field. */
+export const FILE_STEM = "snippet";
+export const MIRROR_TAIL = "\n ";
+/** A file extension for each language pack, so the colours of the language are chosen. */
+export const LANGUAGE_EXTENSION: Record<string, string> = {
+  abap: "abap",
+  c: "c",
+  cpp: "cpp",
+  csharp: "cs",
+  go: "go",
+  java: "java",
+  javascript: "js",
+  kotlin: "kt",
+  php: "php",
+  python: "py",
+  ruby: "rb",
+  rust: "rs",
+  tsx: "tsx",
+  typescript: "ts",
+};
+
+/** A line break, and how many characters of code the server colours in one piece (a little less
+ * than its limit `HIGHLIGHT_MAX_CHARS`). */
+export const LINE_BREAK = "\n";
+export const HIGHLIGHT_PIECE_CHARS = 580;

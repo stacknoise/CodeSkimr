@@ -1,4 +1,4 @@
-import { For, Show } from "solid-js";
+import { createEffect, For, Show } from "solid-js";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
@@ -20,6 +20,7 @@ import {
   snippetText,
   symbolText,
 } from "./lookup";
+import { CodeInput } from "./CodeInput";
 import { Answered, Result } from "./Parts";
 import { MatchTable } from "./Tables";
 import type { SimilarAnswer } from "./types";
@@ -103,14 +104,13 @@ function Subject(props: { project: number }) {
       }
     >
       <LanguageChoice project={props.project} />
-      <textarea
-        class={styles.area}
+      <CodeInput
+        value={snippetText}
+        language={snippetLanguage}
         rows={SNIPPET_ROWS}
-        spellcheck={false}
-        aria-label={t(I18N_KEYS.LOOKUP_SNIPPET_LABEL)}
+        label={t(I18N_KEYS.LOOKUP_SNIPPET_LABEL)}
         placeholder={t(I18N_KEYS.LOOKUP_SNIPPET_PLACEHOLDER)}
-        value={snippetText()}
-        onInput={(event) => setSnippetText(event.currentTarget.value)}
+        onInput={setSnippetText}
       />
     </Show>
   );
@@ -143,6 +143,10 @@ function Found(props: { project: number; answer: SimilarAnswer }) {
 
 /** The tab "Similar code": functions of the project that resemble a piece of code or a function. */
 export function SimilarTab(props: { project: number }) {
+  // A language that the project does not have is dropped when the project changes.
+  createEffect(() => {
+    if (!languagesOf(props.project).includes(snippetLanguage())) setSnippetLanguage("");
+  });
   const busy = () => runningTab() !== null;
   return (
     <>

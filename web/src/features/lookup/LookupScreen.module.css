@@ -58,8 +58,7 @@
 }
 
 .field,
-.select,
-.area {
+.select {
     border: 1px solid var(--line);
     border-radius: var(--radius-button);
     background: var(--surface);
@@ -78,13 +77,6 @@
 .select {
     height: 32px;
     padding: 0 var(--space-8);
-}
-
-.area {
-    width: 100%;
-    max-width: 720px;
-    padding: var(--space-8) var(--space-12);
-    font: 12.5px var(--font-mono);
 }
 
 .seg {

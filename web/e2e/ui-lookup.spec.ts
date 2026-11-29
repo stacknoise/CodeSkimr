@@ -38,12 +38,14 @@ for (const theme of THEMES) {
     await page.getByRole("button", { name: "Search" }).click();
     await expect(page.getByRole("button", { name: "Totals.TimeoutSeconds" })).toBeVisible();
     await expect(page.getByText(/1 constant/)).toBeVisible();
+    await expect(page.locator("td code span").first()).toBeVisible();
     await shot(page, SHOTS, `ui-lookup-constants-${theme}`, info);
     await page.getByRole("tab", { name: "Similar code" }).click();
     await page.getByRole("combobox").selectOption("csharp");
     await page.getByRole("textbox").fill(SNIPPET);
     await page.getByRole("button", { name: "Search" }).click();
     await expect(page.getByRole("button", { name: "Totals.Sum" })).toBeVisible();
+    await expect(page.locator("pre code span").first()).toBeVisible();
     await shot(page, SHOTS, `ui-lookup-similar-${theme}`, info);
     await page.getByRole("button", { name: "Totals.Sum" }).click();
     await expect(

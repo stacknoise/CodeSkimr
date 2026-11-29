@@ -227,4 +227,22 @@ describe("the tab Similar code", () => {
     open();
     expect(screen.getByText("Report.add_up")).toBeInTheDocument();
   });
+
+  it("drops the language when the project changes to one without it", () => {
+    render(() => <LookupScreen />);
+    open();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "csharp" } });
+    expect(screen.getByRole("combobox")).toHaveValue("csharp");
+    rows.mockReturnValue([
+      {
+        id: 8,
+        name: "web",
+        kind: "folder",
+        location: "/work/web",
+        languages: [{ language: "rust" }],
+      },
+    ]);
+    openProject(8);
+    expect(screen.getByRole("combobox")).toHaveValue("");
+  });
 });
