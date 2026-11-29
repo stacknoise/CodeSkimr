@@ -436,6 +436,6 @@ mod tests {
         let shown = list.run(&who, ()).unwrap().jobs;
         assert_eq!((shown[0].status, shown[0].cancelable), ("cancelled", false));
         let _ = JobsClear { activity: list_of }.run(&who, ()).unwrap();
-        assert!(list.run(&who, ()).unwrap().jobs.is_empty());
+        assert_eq!(list.run(&who, ()).unwrap().jobs.len(), 0);
     }
 }
