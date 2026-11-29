@@ -176,10 +176,12 @@ mod tests {
 
         /// Stands for the `test_patterns` of a language pack: `test_*.py` is a test file.
         fn is_test_file(&self, _language: &LanguageId, path: &RelativePath) -> bool {
-            path.as_str()
-                .rsplit('/')
-                .next()
-                .is_some_and(|name| name.starts_with("test_") && name.ends_with(".py"))
+            path.as_str().rsplit('/').next().is_some_and(|name| {
+                name.starts_with("test_")
+                    && std::path::Path::new(name)
+                        .extension()
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("py"))
+            })
         }
     }
 
