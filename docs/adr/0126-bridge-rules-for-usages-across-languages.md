@@ -30,7 +30,7 @@ Option 3, in this order.
 4. **One project first.** A bridge runs inside one project. A link between two projects belongs to "Projekte verknüpfen" (roadmap 4.11 B) and gets its own ADR; this ADR keeps its rule format usable for it.
 5. **Rules live in the project folder** (`.codeskimr.toml`, like the layer rules) and stay when the project is removed. The console (`codeskimr bridges list|check`) and the UI show and check them; a rule editor follows the pattern of the rule dialogs of the UI.
 6. **Only reading.** Rules never write code and never run it. A rule file is untrusted input: patterns are matched as plain text or a bounded glob, never as a regular expression of unbounded cost, and a rule that matches more than `bridges.max_links` places is refused with an error code (to be registered).
-7. **Budgets.** The bridge pass must stay below 5 % of the scan time on the 100 000 line corpus; the budget is measured in the first package and not loosened afterwards.
+7. **Budgets.** The work of the first question for a snapshot (reading the symbols and working out every rule) must stay below 5 % of the time of a full scan of the 100 000 line corpus; later questions of the same snapshot are answered from memory. The budget is measured in the package that builds the pass and is not loosened afterwards. Only the links are kept in memory, not the list of symbols, and they go with the snapshot.
 
 ## Decided question
 
@@ -39,6 +39,6 @@ Should a bridge be declared by the user only, or should CodeSkimr also suggest b
 ## Consequences
 
 - New: bridge rules and their parser (domain), the bridge pass (application), a port that reads the symbols of a snapshot for the pass, the origin `bridge` in the answers of `find_usages` and `impact_of_change`, texts in de and en, a page "Bridges" with rule list and explorer jump from every symbol.
-- Possible packages (estimate, not measured): 1 rule format and parser, 2 bridge pass and storage, 3 answers in MCP, REST, CLI, 4 UI list and dialog, 5 readers for OpenAPI and routes as suggestions. Small enough for 4 to 5 PRs.
+- Possible packages (estimate, not measured): 1 rule format and parser, 2 bridge pass, symbol port and cache in memory, 3 answers in MCP, REST, CLI, 4 UI list and dialog, 5 readers for OpenAPI and routes as suggestions. Small enough for 4 to 5 PRs.
 - Not covered: type-safe links over a contract (CodeSkimr does not check that the types match), links over the network between two servers, and links between two projects.
 - The blueprint chapters 9 (references), 10 (answers and interfaces) and 11 (the new error code) get an addendum in the first package.
