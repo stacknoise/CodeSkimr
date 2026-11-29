@@ -259,9 +259,28 @@ impl<'a> StepClock<'a> {
         (self.report)(step);
     }
 
-    /// The times of the steps that are over, in the order they ended.
+    /// The times of the steps that are over, in the order they ended. The step `Facts` holds the
+    /// steps that run inside it (references, their indexes, fingerprints) when it is timed; here
+    /// it keeps only its own time, so that the times add up to the time of the write.
     pub(crate) fn times(&self) -> Vec<StepTime> {
-        self.times.borrow().clone()
+        let mut times = self.times.borrow().clone();
+        let nested: u64 = times
+            .iter()
+            .filter(|time| PersistStep::INSIDE_FACTS.contains(&time.step))
+            .map(|time| time.duration_ms)
+            .sum();
+        for time in &mut times {
+            if time.step == PersistStep::Facts {
+                time.duration_ms = time.duration_ms.saturating_sub(nested);
+            }
+        }
+        times
+    }
+
+    /// Keeps `step` as over after `duration_ms` (for the tests of the sums).
+    #[cfg(test)]
+    pub(crate) fn keep(&self, step: PersistStep, duration_ms: u64) {
+        self.times.borrow_mut().push(StepTime { step, duration_ms });
     }
 }
 
