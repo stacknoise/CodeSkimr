@@ -646,6 +646,10 @@ pub struct StatsOverview {
 
 /// The steps of the overview that are reported to the list of jobs.
 const OVERVIEW_STEPS: usize = 4;
+/// Steps done after the unused symbols, after the sums and after the top lists.
+const OVERVIEW_UNUSED_DONE: usize = 1;
+const OVERVIEW_SUMMARY_DONE: usize = 2;
+const OVERVIEW_TOP_DONE: usize = 3;
 
 impl StatsOverview {
     /// The whole overview; between its queries it looks whether it was asked to stop.
@@ -662,15 +666,15 @@ impl StatsOverview {
         let all = query(Ranking::Unused, KindGroup::All, tests);
         tracked.check()?;
         let (unused, unused_top) = self.unused_out(&snapshot, &all, input.project)?;
-        tracked.step(1, OVERVIEW_STEPS);
+        tracked.step(OVERVIEW_UNUSED_DONE, OVERVIEW_STEPS);
         tracked.check()?;
         let sums = ports
             .statistics
             .summary(snapshot.id, tests, ports.setup())?;
-        tracked.step(2, OVERVIEW_STEPS);
+        tracked.step(OVERVIEW_SUMMARY_DONE, OVERVIEW_STEPS);
         tracked.check()?;
         let top = self.top_out(&snapshot, tests)?;
-        tracked.step(3, OVERVIEW_STEPS);
+        tracked.step(OVERVIEW_TOP_DONE, OVERVIEW_STEPS);
         Ok(OverviewOut {
             snapshot: Some(snapshot.id.get()),
             files: snapshot.stats.files,

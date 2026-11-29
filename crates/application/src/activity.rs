@@ -431,6 +431,7 @@ impl JobHandle {
             Err(ErrorCode::JobCancelled | ErrorCode::ScanCancelled) => (JobStatus::Cancelled, None),
             Err(code) => (JobStatus::Failed, Some(code)),
         };
+        self.activity.release(self.id);
         self.activity.close(self.id, status, code, None);
         self.leave_open();
     }
@@ -713,7 +714,7 @@ mod tests {
         activity
             .begin(JobKind::Stats, project(), None)
             .finish(Ok(()));
-        assert!(activity.list().is_empty());
+        assert_eq!(activity.list().len(), 0);
         let slow = activity.begin(JobKind::Export, project(), None);
         advance(JOB_QUICK_MS);
         slow.finish(Ok(()));
@@ -783,5 +784,16 @@ mod tests {
         assert!(export_token.is_cancelled() && !scan_token.is_cancelled());
         assert!(activity.cancel(scan.id()));
         assert!(scan_token.is_cancelled());
+    }
+
+    #[test]
+    fn the_token_of_a_scan_is_forgotten_when_its_handle_ends_either_way() {
+        let (activity, _bus) = list();
+        let finished = activity.begin(JobKind::Scan, project(), Some(CancelToken::new()));
+        finished.finish(Ok(()));
+        assert_eq!(activity.lock().scan_tokens.len(), 0);
+        let dropped = activity.begin(JobKind::Scan, project(), Some(CancelToken::new()));
+        drop(dropped);
+        assert_eq!(activity.lock().scan_tokens.len(), 0);
     }
 }

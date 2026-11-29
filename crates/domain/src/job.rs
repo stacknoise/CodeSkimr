@@ -5,7 +5,8 @@ use std::str::FromStr;
 
 use crate::consts::{
     JOB_CANCELLED, JOB_FAILED, JOB_FINISHED, JOB_KIND_EXPORT, JOB_KIND_LEVEL2, JOB_KIND_SCAN,
-    JOB_KIND_STATS, JOB_LOST, JOB_REF_REGISTER, JOB_REF_SERVER, JOB_RUNNING, JOB_WAITING,
+    JOB_KIND_STATS, JOB_LOST, JOB_REF_REGISTER, JOB_REF_SERVER, JOB_REF_ZERO, JOB_REF_ZERO_DIGIT,
+    JOB_RUNNING, JOB_WAITING,
 };
 use crate::error::ModelError;
 use crate::vocabulary::{id_type, labeled_enum};
@@ -89,7 +90,7 @@ impl FromStr for JobRef {
         let digits = chars.as_str();
         // Only the form that `Display` writes: no sign and no leading zero.
         let plain = digits.bytes().all(|byte| byte.is_ascii_digit())
-            && (digits == "0" || !digits.starts_with('0'));
+            && (digits == JOB_REF_ZERO || !digits.starts_with(JOB_REF_ZERO_DIGIT));
         let number: u64 = digits
             .parse()
             .ok()

@@ -388,6 +388,10 @@ pub const JOB_KEEP_COUNT: u32 = 50;
 /// At most this many closed jobs of the server stay in its list, and are shown in the panel
 /// (ADR 0123).
 pub const JOBS_ENDED_KEEP: usize = 20;
+/// The name of the taps of an event bus in its `Debug` text.
+pub const TAPS_NAME: &str = "Taps";
+/// The field of that text that counts them.
+pub const TAPS_COUNT: &str = "count";
 /// A statistics query or an export that ended well in less than this is not kept in the list of
 /// closed jobs, in milliseconds: it would push the scans out of it (ADR 0123).
 pub const JOB_QUICK_MS: i64 = 2_000;

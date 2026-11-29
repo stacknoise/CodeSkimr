@@ -1,5 +1,6 @@
 //! Fan-out of events to every subscriber.
 
+use crate::consts::{TAPS_COUNT, TAPS_NAME};
 use std::collections::BTreeMap;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -36,7 +37,10 @@ struct Taps(Vec<Tap>);
 
 impl std::fmt::Debug for Taps {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(formatter, "{} taps", self.0.len())
+        formatter
+            .debug_struct(TAPS_NAME)
+            .field(TAPS_COUNT, &self.0.len())
+            .finish()
     }
 }
 

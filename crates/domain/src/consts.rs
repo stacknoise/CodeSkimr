@@ -482,3 +482,7 @@ pub const JOB_KIND_EXPORT: &str = "export";
 pub const JOB_REF_REGISTER: char = 'r';
 /// The prefix of the id of a job of the server process (ADR 0123).
 pub const JOB_REF_SERVER: char = 's';
+/// The only number of a job id that may start with a zero digit: zero itself.
+pub const JOB_REF_ZERO: &str = "0";
+/// The digit a job number must not start with, unless it is zero.
+pub const JOB_REF_ZERO_DIGIT: char = '0';
