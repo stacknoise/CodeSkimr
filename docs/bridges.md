@@ -70,3 +70,12 @@ Details of the memory:
   scan of the largest test project takes, well below the budget of 5 % (ADR 0126, point 7).
 
 A rule that is too wide carries the warning `CFG-107` and links nothing.
+
+## Where to see the rules and their links
+
+- Console: `codeskimr bridges [project] [--json]` lists every rule with its number of links and the
+  first links (see `docs/cli.md`).
+- REST: the read-only command `bridges.show` gives the same data (see `docs/server.md`).
+- MCP: the tool `get_bridges` (see `docs/mcp.md`).
+
+All three show the same answer; the UI page "Brücken" follows in a later package.

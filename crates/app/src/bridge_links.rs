@@ -5,7 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::bridges::{BridgeIndex, BridgeLinks, BridgeView};
-use codeskimr_application::config::PROJECT_CONFIG_FILE;
+use codeskimr_application::config::{Bridges, PROJECT_CONFIG_FILE};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::BridgeSymbols;
 use codeskimr_domain::{Project, ProjectSource, SnapshotId};
@@ -28,7 +28,7 @@ impl StoredBridges {
 }
 
 impl BridgeLinks for StoredBridges {
-    fn view(&self, project: &Project, snapshot: SnapshotId) -> Result<BridgeView, CodedError> {
+    fn rules(&self, project: &Project) -> Result<Bridges, CodedError> {
         // A Git project has no project folder and so no rules: the defaults say none.
         let text = match &project.source {
             ProjectSource::Folder(folder) => {
@@ -36,7 +36,11 @@ impl BridgeLinks for StoredBridges {
             }
             ProjectSource::Git { .. } => String::new(),
         };
-        let bridges = config_of(&text)?.bridges;
+        Ok(config_of(&text)?.bridges)
+    }
+
+    fn view(&self, project: &Project, snapshot: SnapshotId) -> Result<BridgeView, CodedError> {
+        let bridges = self.rules(project)?;
         let outcomes = self.index.outcomes(snapshot, &bridges)?;
         Ok(BridgeView { bridges, outcomes })
     }

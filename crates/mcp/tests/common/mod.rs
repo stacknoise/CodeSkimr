@@ -1116,6 +1116,13 @@ pub fn break_the_project_file() {
 use codeskimr_application::bridges::{BridgeLink, RuleOutcome};
 
 impl codeskimr_application::bridges::BridgeLinks for FakeBridges {
+    fn rules(
+        &self,
+        project: &Project,
+    ) -> Result<codeskimr_application::config::Bridges, CodedError> {
+        Ok(self.view(project, SnapshotId::new(1))?.bridges)
+    }
+
     fn view(
         &self,
         _: &Project,

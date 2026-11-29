@@ -137,6 +137,14 @@ codeskimr db-sizes [project] [--json]
 
 Shows how much room every table and index of the database file of a project takes (ADR 0125): the head says how much of the file the tables and indexes use, how much is free (the free list, pages that nothing uses) and the size of a page; then one line per table or index, the largest first (the kind is written as `table` or `index` in both languages, as in the JSON answer), with its size, how much of that is unused (free space inside its pages) and its cells (about its rows or entries). `--json` prints the answer of the REST command `projects.database_sizes` (`page_bytes`, `free_bytes`, `used_bytes` and `entries` with `name`, `kind`, `table`, `bytes`, `unused_bytes` and `cells`) with `schema` and `stale`. `[project]` as for `scans`. The command reads every page of the file (`SQLite` `dbstat`), so it takes minutes for a file of many gigabytes; it runs on a connection of its own and holds up neither a scan nor other queries. The read is one transaction: while it runs the write-ahead log cannot be checkpointed past its start, so a scan that writes meanwhile makes the log file grow; run the command when no scan is running. The counterpart in the UI is the button "Show breakdown" on the card "Database" of the project page, which opens a dialog with the same table (issue #923, gap 8 of ADR 0092); it is off while a scan runs.
 
+## `codeskimr bridges`
+
+```
+codeskimr bridges [project] [--json]
+```
+
+Lists the bridge rules of a project (ADR 0126, `[[bridges.rule]]` in `.codeskimr.toml`) and what each links in the newest scan: name, kind, contract and the number of links, then the first links of the rule (consumer, then provider, each with its file). A rule that matches too much links nothing and says so with `CFG-107`. `--json` prints the answer of the REST command `bridges.show` (`scanned`, `max_links` and `rules` with `name`, `kind`, `contract`, `reason`, `provider`, `consumer`, `links`, `code` and `sample`) with `schema` and `stale`; it is the same data as the MCP tool `get_bridges`. Before the first scan the rules are listed with no links (`scanned` is `false`). A project without rules prints a hint where they go. `[project]` as for `scans`. The command only reads; links are computed when asked and never stored.
+
 ## `codeskimr scans`, `compare` and `change`
 
 ```

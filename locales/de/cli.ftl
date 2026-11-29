@@ -380,3 +380,13 @@ cli-db-sizes-line = { $name } ({ $kind }): { $size }, davon { $unused } ungenutz
 cli-db-sizes-none = Die Datenbankdatei enthält keine Tabelle.
 cli-db-sizes-size = { $whole },{ $tenths } { $unit }
 cli-db-sizes-size-bytes = { $whole } { $unit }
+
+# The command bridges (ADR 0126).
+cli-cmd-bridges = Die Brücken-Regeln eines Projekts und ihre Verknüpfungen im neuesten Scan auflisten (die Antwort des Befehls bridges.show)
+cli-bridges-none = Das Projekt hat keine Brücken-Regeln. Sie stehen in der Projektdatei .codeskimr.toml.
+cli-bridges-rule = { $name } ({ $kind }, { $contract }): { $count ->
+    [one] 1 Verknüpfung
+   *[other] { $count } Verknüpfungen
+}
+cli-bridges-rule-wide = { $name } ({ $kind }, { $contract }): zu weit gefasst, sie würde { $count } Verknüpfungen machen und macht deshalb keine ({ $code })
+cli-bridges-link = { $from } ({ $fromPath }) nutzt { $to } ({ $toPath })

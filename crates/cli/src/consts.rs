@@ -235,6 +235,12 @@ pub const ALERT_KINDS: [&str; 3] = ["changed", "removed", "orphaned"];
 
 /// Names of the Fluent arguments of the messages.
 pub mod arg {
+    /// `{ $contract }`: the contract of a bridge rule in words.
+    pub const CONTRACT: &str = "contract";
+    /// `{ $fromPath }`: the file of the consumer of a bridge link.
+    pub const FROM_PATH: &str = "fromPath";
+    /// `{ $toPath }`: the file of the provider of a bridge link.
+    pub const TO_PATH: &str = "toPath";
     /// `{ $place }`: the folder or Git address of a project.
     pub const PLACE: &str = "place";
     /// `{ $branch }`: the Git branch of a project.
@@ -525,6 +531,12 @@ pub const QUERY_SCHEMA_VERSION: u32 = 1;
 
 /// The names of the fields of the answers of the query commands, which are those of the MCP tools.
 pub mod key {
+    /// How many links a bridge rule made.
+    pub const LINKS: &str = "links";
+    /// The contract of a bridge rule in words.
+    pub const CONTRACT: &str = "contract";
+    /// The first links of a bridge rule.
+    pub const SAMPLE: &str = "sample";
     /// Version of the format; added to every answer.
     pub const SCHEMA: &str = "schema";
     /// Whether files changed since the scan; added to every answer.
@@ -730,6 +742,8 @@ pub const ARG_MIN_SIMILARITY: &str = "min-similarity";
 pub const VALUE_PERCENT: &str = "PERCENT";
 /// Sub-command that lists the room the tables and indexes of the file of a project take.
 pub const COMMAND_DB_SIZES: &str = "db-sizes";
+/// Sub-command that lists the bridge rules of a project and what they link.
+pub const COMMAND_BRIDGES: &str = "bridges";
 /// The units `db-sizes` writes sizes in, each 1,024 times the one before.
 pub const SIZE_UNITS: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
 /// How many of a unit make the next one.

@@ -256,6 +256,12 @@ pub struct BridgeView {
 
 /// The bridges of a project for one snapshot, worked out when asked for (ADR 0126, point 3).
 pub trait BridgeLinks: Send + Sync {
+    /// The rules of `project` as the project file declares them, without working out any link.
+    ///
+    /// # Errors
+    /// `CFG-101` / `CFG-102` if the project file cannot be read or holds an invalid value.
+    fn rules(&self, project: &Project) -> Result<Bridges, CodedError>;
+
     /// The rules of `project` with their links in `snapshot`. A project without rules, or one that
     /// has no project file (a Git project), has an empty view.
     ///

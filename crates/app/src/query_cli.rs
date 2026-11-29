@@ -34,10 +34,11 @@ use codeskimr_storage::SqliteStore;
 use serde_json::Value;
 
 use crate::annotations_cli::Surroundings;
+use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
 use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS};
 use crate::mcp::project_tools;
-use crate::ui_commands::{database_sizes_answer, hold, syntax_errors_answer};
+use crate::ui_commands::{bridges_answer, database_sizes_answer, hold, syntax_errors_answer};
 use crate::wiring::{build_analysis, open_store};
 use crate::{config_files, export, principal, scan_compare};
 
@@ -133,6 +134,11 @@ fn ask_scans(
         QueryAction::DbSizes(_) => {
             as_json(&database_sizes_answer(session.store.as_ref(), project)?)
         }
+        QueryAction::Bridges(_) => {
+            let store = session.store.as_ref();
+            let bridges = StoredBridges::new(session.store.clone());
+            as_json(&bridges_answer((store, store, &bridges), project)?)
+        }
         QueryAction::Compare(query) => compare_answer(session, around, (project, query), false),
         QueryAction::Change(query) => compare_answer(session, around, (project, query), true),
         _ => Err(CodedError::new(ErrorCode::UnexpectedInternalError).into()),
@@ -203,6 +209,7 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
         QueryAction::Scans(_)
         | QueryAction::SyntaxErrors(_)
         | QueryAction::DbSizes(_)
+        | QueryAction::Bridges(_)
         | QueryAction::Compare(_)
         | QueryAction::Change(_) => Err(McpError::from(CodedError::new(
             ErrorCode::UnexpectedInternalError,
@@ -371,6 +378,7 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Scans(_) => QueryKind::Scans,
         QueryAction::SyntaxErrors(_) => QueryKind::SyntaxErrors,
         QueryAction::DbSizes(_) => QueryKind::DbSizes,
+        QueryAction::Bridges(_) => QueryKind::Bridges,
         QueryAction::Compare(_) => QueryKind::Compare,
         QueryAction::Change(_) => QueryKind::Change,
     }
@@ -426,6 +434,7 @@ const fn is_history(action: &QueryAction) -> bool {
         QueryAction::Scans(_)
             | QueryAction::SyntaxErrors(_)
             | QueryAction::DbSizes(_)
+            | QueryAction::Bridges(_)
             | QueryAction::Compare(_)
             | QueryAction::Change(_)
     )
