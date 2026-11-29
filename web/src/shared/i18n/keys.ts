@@ -759,6 +759,8 @@ export const I18N_KEYS = {
   COMMAND_JOBS_LIST_DESCRIPTION: "command-jobs-list-description",
   COMMAND_JOBS_CANCEL_TITLE: "command-jobs-cancel-title",
   COMMAND_JOBS_CANCEL_DESCRIPTION: "command-jobs-cancel-description",
+  COMMAND_JOBS_CLEAR_TITLE: "command-jobs-clear-title",
+  COMMAND_JOBS_CLEAR_DESCRIPTION: "command-jobs-clear-description",
   COMMAND_LOG_STATUS_TITLE: "command-log-status-title",
   COMMAND_LOG_STATUS_DESCRIPTION: "command-log-status-description",
   COMMAND_LOG_SET_LEVEL_TITLE: "command-log-set-level-title",

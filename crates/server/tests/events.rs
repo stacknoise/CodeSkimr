@@ -207,11 +207,12 @@ async fn the_two_level_2_events_carry_ids_counts_and_labels_only() {
 
 #[tokio::test]
 async fn a_job_of_another_process_carries_ids_and_labels_and_a_failure_its_code() {
-    use codeskimr_domain::{JobId, JobStatus, ScanOrigin, SnapshotId};
+    use codeskimr_domain::{JobId, JobKind, JobRef, JobStatus, ScanOrigin, SnapshotId};
     let server = start(owner()).await;
     let (mut stream, _status) = open(&server, "").await;
     let base = JobChanged {
-        job: JobId::new(4),
+        job: JobRef::Register(JobId::new(4)),
+        kind: JobKind::Scan,
         project: ProjectId::new(7),
         origin: ScanOrigin::Terminal,
         status: JobStatus::Running,
@@ -227,11 +228,11 @@ async fn a_job_of_another_process_carries_ids_and_labels_and_a_failure_its_code(
     let (first, second) = two_frames(&mut stream).await;
     assert_eq!(
         first,
-        serde_json::json!({"type":"job_changed","job":4,"kind":"scan","project":7,"origin":"terminal","status":"running"})
+        serde_json::json!({"type":"job_changed","job":"r4","kind":"scan","project":7,"origin":"terminal","status":"running"})
     );
     assert_eq!(
         second,
-        serde_json::json!({"type":"job_changed","job":4,"kind":"scan","project":7,"origin":"terminal","status":"finished","snapshot":9})
+        serde_json::json!({"type":"job_changed","job":"r4","kind":"scan","project":7,"origin":"terminal","status":"finished","snapshot":9})
     );
 }
 
@@ -272,4 +273,35 @@ async fn a_closed_stream_does_not_leave_a_subscriber_behind_for_ever() {
     }
     let reply = Call::get("/api/v1/commands").send(&server).await;
     assert_eq!(reply.status, 200);
+}
+
+#[tokio::test]
+async fn a_job_of_the_server_has_its_own_id_and_its_progress_is_a_small_message() {
+    use codeskimr_application::events::JobProgressed;
+    use codeskimr_domain::{JobKind, JobRef, JobStatus, ScanOrigin};
+    let server = start(owner()).await;
+    let (mut stream, _status) = open(&server, "").await;
+    server.events.publish(&Event::JobChanged(JobChanged {
+        job: JobRef::Server(12),
+        kind: JobKind::Export,
+        project: ProjectId::new(7),
+        origin: ScanOrigin::Browser,
+        status: JobStatus::Running,
+        code: None,
+        snapshot: None,
+    }));
+    server.events.publish(&Event::JobProgressed(JobProgressed {
+        job: JobRef::Server(12),
+        done: 3,
+        total: 0,
+    }));
+    let (first, second) = two_frames(&mut stream).await;
+    assert_eq!(
+        first,
+        serde_json::json!({"type":"job_changed","job":"s12","kind":"export","project":7,"origin":"browser","status":"running"})
+    );
+    assert_eq!(
+        second,
+        serde_json::json!({"type":"job_progressed","job":"s12","done":3,"total":0})
+    );
 }

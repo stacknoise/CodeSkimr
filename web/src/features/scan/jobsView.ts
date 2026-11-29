@@ -19,7 +19,7 @@ export function statusText(status: string): string {
 }
 
 /** The words for a kind of scan. */
-export function modeOf(mode: string): string {
+export function modeOf(mode: string | null): string {
   return t(
     mode === SCAN_MODE.incremental ? I18N_KEYS.SCAN_MODE_INCREMENTAL : I18N_KEYS.SCAN_MODE_FULL,
   );

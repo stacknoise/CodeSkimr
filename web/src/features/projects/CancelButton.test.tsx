@@ -40,7 +40,7 @@ describe("the button that stops a scan of another program", () => {
   });
 
   it("is greyed out for the scan of an agent and says why", async () => {
-    const button = await shown([{ ...JOB, origin: "mcp" }]);
+    const button = await shown([{ ...JOB, origin: "mcp", cancelable: false }]);
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("title", expect.stringContaining("cannot be stopped"));
   });
