@@ -315,6 +315,14 @@ description = "The scan added more memory than scan.max_memory_mb allows, or the
 since = "1.0.0"
 
 [[codes]]
+id = "PRJ-504"
+name = "level2_no_language"
+severity = "error"
+retryable = false
+description = "Level 2 cannot be switched on for this project: none of its languages has a level 2 (ADR 0127)."
+since = "1.2.0"
+
+[[codes]]
 id = "SRC-201"
 name = "source_path_not_found"
 severity = "error"

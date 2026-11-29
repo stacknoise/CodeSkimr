@@ -222,6 +222,13 @@ function SwitchedOff(props: { lines: LanguageReport[] }) {
   );
 }
 
+/** The title of the report: if stage 2 did nothing (every language is only "not confirmed"), it
+ * says that stage 2 did not run, so the time is not taken for a run of stage 2. */
+function titleKey(languages: LanguageReport[]) {
+  const ran = languages.some((line) => line.reason !== SKIP_REASON.notConfirmed);
+  return ran ? I18N_KEYS.PROJECTS_REPORT_TITLE : I18N_KEYS.PROJECTS_REPORT_TITLE_NOT_RUN;
+}
+
 /** What stage 2 did in the last run that stored a report, grouped by outcome: failed first, then
  * skipped, then checked (mock 25, variant B). */
 function Report(props: { row: ProjectRow }) {
@@ -254,7 +261,7 @@ function Report(props: { row: ProjectRow }) {
       {(report) => (
         <div class={styles.report}>
           <p class={styles.text}>
-            {t(I18N_KEYS.PROJECTS_REPORT_TITLE, {
+            {t(titleKey(report().languages), {
               time: clock(report().at * MS_PER_SECOND, currentLanguage()),
               origin: t(ORIGIN_TEXT[report().origin]),
             })}

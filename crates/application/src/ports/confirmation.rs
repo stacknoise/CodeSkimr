@@ -39,3 +39,14 @@ pub trait Level2Switch: Send + Sync {
     /// A coded failure of the configuration (`CFG-102`, `CFG-103`, `CFG-101`).
     fn enabled(&self) -> Result<bool, CodedError>;
 }
+
+/// Whether a project has any language that level 2 can check at all (ADR 0127). Level 2 cannot be
+/// switched on for a project that has none: there is nothing the confirmation could allow.
+pub trait Level2Coverage: Send + Sync {
+    /// `false` only if the project was scanned and none of its languages has an indexer; `true`
+    /// if it has one, or if nothing is known yet (a project that was never scanned).
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn has_language(&self, project: ProjectId) -> Result<bool, CodedError>;
+}

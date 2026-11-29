@@ -15,8 +15,8 @@ mod cases {
         ConfirmationDesk, DeskParts, Launch, Opened, State, open_confirmation, status,
     };
     use codeskimr_application::ports::{
-        ConfirmationWindow, ConsentRecord, ConsentStore, Level2Switch, PreviousIndex,
-        ProjectRepository, WindowOutcome,
+        ConfirmationWindow, ConsentRecord, ConsentStore, Level2Coverage, Level2Switch,
+        PreviousIndex, ProjectRepository, WindowOutcome,
     };
     use codeskimr_codes::{Coded, ErrorCode};
     use codeskimr_domain::{
@@ -98,7 +98,16 @@ mod cases {
         }
     }
 
+    struct FakeCoverage(Mutex<bool>);
+
+    impl Level2Coverage for FakeCoverage {
+        fn has_language(&self, _project: ProjectId) -> Result<bool, CodedError> {
+            Ok(*self.0.lock().unwrap_or_else(PoisonError::into_inner))
+        }
+    }
+
     struct Fixture {
+        coverage: Arc<FakeCoverage>,
         window: Arc<FakeWindow>,
         switch: Arc<FakeSwitch>,
         consent: Arc<InMemoryConsent>,
@@ -109,16 +118,19 @@ mod cases {
         let window = FakeWindow::answering(Ok(WindowOutcome::Opened));
         let switch = Arc::new(FakeSwitch(Mutex::new(true)));
         let consent = Arc::new(InMemoryConsent::default());
+        let coverage = Arc::new(FakeCoverage(Mutex::new(true)));
         let desk = ConfirmationDesk::new(DeskParts {
             window: window.clone(),
             switch: switch.clone(),
             projects: Arc::new(Projects(name.to_owned())),
             consents: consent.clone(),
+            coverage: coverage.clone(),
             launch,
             locked,
             cooldown,
         });
         Fixture {
+            coverage,
             window,
             switch,
             consent,
@@ -170,6 +182,24 @@ mod cases {
         assert_eq!(state_of(&fixture), (State::NotEnabled, true));
         fixture.consent.set(ConsentRecord::default());
         assert_eq!(state_of(&fixture), (State::NotEnabled, false));
+    }
+
+    #[test]
+    fn a_project_without_a_level_2_language_cannot_be_switched_on() {
+        let fixture = fixture();
+        *fixture.coverage.0.lock().unwrap() = false;
+        assert_eq!(state_of(&fixture), (State::NoLanguage, false));
+        assert_eq!(
+            code(open_confirmation(&client(), &fixture.desk, KNOWN)),
+            ErrorCode::Level2NoLanguage
+        );
+        // Nothing was opened, and the refusal starts no pause.
+        assert_eq!(fixture.window.asked(), Vec::<u64>::new());
+        *fixture.coverage.0.lock().unwrap() = true;
+        assert_eq!(
+            open_confirmation(&client(), &fixture.desk, KNOWN).unwrap(),
+            Opened::Window
+        );
     }
 
     #[test]

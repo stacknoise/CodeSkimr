@@ -8,7 +8,7 @@
 //! no longer is what was shown.
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::level2;
+use codeskimr_application::level2::{self, StoredCoverage};
 use codeskimr_application::ports::ProjectRepository;
 use codeskimr_cli::{GlobalOptions, Level2Action};
 use codeskimr_codes::ErrorCode;
@@ -57,7 +57,8 @@ impl Target {
 /// The user confirms only by typing the name of the project.
 ///
 /// # Errors
-/// `PRJ-201` if the project is not registered. `SEC-403` if `ask` finds no interactive terminal,
+/// `PRJ-201` if the project is not registered. `PRJ-504` if none of its languages has a level 2
+/// (nobody is asked then). `SEC-403` if `ask` finds no interactive terminal,
 /// if the name, location or branch holds control or direction characters (nobody is asked then),
 /// or if the project changed while the user was asked. Otherwise any coded failure of the
 /// configuration or the storage.
@@ -78,6 +79,7 @@ pub fn run(
             if level2::is_disguised(&shown) {
                 return Err(CodedError::new(ErrorCode::IndexerNotPermitted));
             }
+            level2::require_language(&StoredCoverage::new(store.clone(), store.clone()), id)?;
             if ask(&target)?.trim() != target.name {
                 return Ok(Done::Declined(target.name));
             }
