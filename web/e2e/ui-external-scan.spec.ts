@@ -44,13 +44,14 @@ async function fakeRegister(page: Page, name: string): Promise<Register> {
     const jobs = register.external
       ? [
           {
-            id: 2,
+            id: "r2",
             kind: "scan",
             project,
             origin: "terminal",
             mode: "full",
             status: "running",
             stage: "analyze",
+            language: null,
             done: 2364,
             total: 3812,
             stage_elapsed_ms: 8300,
@@ -59,10 +60,11 @@ async function fakeRegister(page: Page, name: string): Promise<Register> {
             ended_ms: null,
             code: null,
             snapshot: null,
+            cancelable: true,
           },
         ]
       : [];
-    await route.fulfill({ json: { schema: 1, jobs } });
+    await route.fulfill({ json: { schema: 2, jobs } });
   });
   return register;
 }

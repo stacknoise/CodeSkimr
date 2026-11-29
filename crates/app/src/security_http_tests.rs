@@ -155,11 +155,15 @@ fn credentials_need_the_token(url: &str, token: &str) -> Vec<String> {
     let stored = json!({ "id": "work", "user": "anton", "secret": CREDENTIAL_CANARY });
     let bad_body = json!({ "id": "work", "user": "anton", "secret": [CREDENTIAL_CANARY] });
     let delete = json!({ "id": "work" });
+    let login = json!({ "id": "work", "provider": "github", "client_id": "app" });
     for wrong in [None, Some("csk_wrong"), Some("")] {
         let headers: Vec<String> = wrong.map(bearer).into_iter().collect();
         for (id, body) in [
             ("credentials.set", &stored),
             ("credentials.delete", &delete),
+            ("credentials.login_start", &login),
+            ("credentials.login_list", &json!(null)),
+            ("credentials.login_cancel", &delete),
         ] {
             let answer = command_request(url, id, &headers, body);
             assert_eq!(status(&answer), 401, "{id}, token {wrong:?}");
@@ -286,11 +290,13 @@ fn removal_needs_the_token_and_the_origin(url: &str, token: &str) {
     }
 }
 
-/// Stopping a scan of another program changes something: it needs the token and an own host and
-/// origin. The control asks for a job that does not exist, with a number no row can have.
+/// Stopping a job and clearing the list change something: they need the token and an own host and
+/// origin. The control asks for jobs that do not exist, with numbers no row can have, and for an
+/// id that is none (ADR 0123).
 fn stopping_a_job_needs_the_token_and_the_origin(url: &str, token: &str) {
     let address = url.trim_start_matches(URL_SCHEME);
-    for job in [UNKNOWN_PROJECT, u64::MAX] {
+    assert_guarded(url, token, "jobs.clear", &json!(null));
+    for job in ["r9999", "s9999", "r18446744073709551615", "x1"] {
         let body = json!({ "job": job });
         assert_guarded(url, token, "jobs.cancel", &body);
         for headers in [

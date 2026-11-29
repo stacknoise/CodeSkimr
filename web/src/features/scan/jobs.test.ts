@@ -14,7 +14,7 @@ import {
 import type { JobInfo } from "./jobs";
 
 export const JOB: JobInfo = {
-  id: 7,
+  id: "r7",
   kind: "scan",
   project: 1,
   origin: "terminal",
@@ -29,6 +29,8 @@ export const JOB: JobInfo = {
   ended_ms: null,
   code: null,
   snapshot: null,
+  language: null,
+  cancelable: true,
 };
 
 useServerSession();
@@ -59,15 +61,17 @@ describe("runsElsewhere", () => {
 
 describe("refreshJobs", () => {
   it("keeps what the server listed, by project", async () => {
-    serve({ "jobs.list": () => answer({ schema: 1, jobs: [JOB, { ...JOB, id: 8, project: 2 }] }) });
+    serve({
+      "jobs.list": () => answer({ schema: 2, jobs: [JOB, { ...JOB, id: "r8", project: 2 }] }),
+    });
     await refreshJobs();
     expect(jobList()).toHaveLength(2);
-    expect(jobsOf(1).map((job) => job.id)).toEqual([7]);
+    expect(jobsOf(1).map((job) => job.id)).toEqual(["r7"]);
     expect(jobListFailed()).toBe(false);
   });
 
   it("keeps the old list and says so when the call fails", async () => {
-    serve({ "jobs.list": () => answer({ schema: 1, jobs: [JOB] }) });
+    serve({ "jobs.list": () => answer({ schema: 2, jobs: [JOB] }) });
     await refreshJobs();
     fetchMock.mockImplementation(() => Promise.reject(new TypeError("offline")));
     await refreshJobs();
@@ -80,10 +84,11 @@ describe("refreshJobs", () => {
 describe("jobsOf", () => {
   it("leaves out a row of the channel browser: those scans are in the history", async () => {
     serve({
-      "jobs.list": () => answer({ schema: 1, jobs: [JOB, { ...JOB, id: 8, origin: "browser" }] }),
+      "jobs.list": () =>
+        answer({ schema: 2, jobs: [JOB, { ...JOB, id: "r8", origin: "browser" }] }),
     });
     await refreshJobs();
-    expect(jobsOf(1).map((job) => job.id)).toEqual([7]);
+    expect(jobsOf(1).map((job) => job.id)).toEqual(["r7"]);
   });
 });
 
@@ -92,33 +97,35 @@ describe("stoppableJobOf", () => {
     serve({
       "jobs.list": () =>
         answer({
-          schema: 1,
+          schema: 2,
           jobs: [
-            { ...JOB, id: 1, origin: "mcp" },
-            { ...JOB, id: 2, status: "finished" },
-            { ...JOB, id: 3, project: 2 },
+            { ...JOB, id: "r1", origin: "mcp", cancelable: false },
+            { ...JOB, id: "r2", status: "finished" },
+            { ...JOB, id: "r3", project: 2 },
           ],
         }),
     });
     await refreshJobs();
     expect(stoppableJobOf(1)).toBeNull();
-    serve({ "jobs.list": () => answer({ schema: 1, jobs: [{ ...JOB, id: 4, origin: "watch" }] }) });
+    serve({
+      "jobs.list": () => answer({ schema: 2, jobs: [{ ...JOB, id: "r4", origin: "watch" }] }),
+    });
     await refreshJobs();
-    expect(stoppableJobOf(1)?.id).toBe(4);
+    expect(stoppableJobOf(1)?.id).toBe("r4");
   });
 });
 
 describe("cancelJob", () => {
   it("asks the server to stop the job and survives a refusal", async () => {
-    const asked = vi.fn(() => answer({ job: 4 }));
+    const asked = vi.fn(() => answer({ job: "r4" }));
     serve({ "jobs.cancel": asked });
-    await cancelJob(4);
+    await cancelJob("r4");
     expect(asked).toHaveBeenCalledTimes(1);
     serve({
       "jobs.cancel": () => {
         throw new Error("refused");
       },
     });
-    await expect(cancelJob(4)).resolves.toBeUndefined();
+    await expect(cancelJob("r4")).resolves.toBeUndefined();
   });
 });

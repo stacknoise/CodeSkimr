@@ -1,5 +1,6 @@
 //! Fan-out of events to every subscriber.
 
+use crate::consts::{TAPS_COUNT, TAPS_NAME};
 use std::collections::BTreeMap;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -24,6 +25,23 @@ pub type Subscription = Receiver<Event>;
 pub struct EventBus {
     subscribers: Arc<Mutex<Vec<Sender<Event>>>>,
     running: Arc<Mutex<Running>>,
+    taps: Arc<Mutex<Taps>>,
+}
+
+/// A function that sees every event at the moment it is published, on the thread that publishes it.
+type Tap = Arc<dyn Fn(&Event) + Send + Sync>;
+
+/// The taps of a bus.
+#[derive(Default)]
+struct Taps(Vec<Tap>);
+
+impl std::fmt::Debug for Taps {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct(TAPS_NAME)
+            .field(TAPS_COUNT, &self.0.len())
+            .finish()
+    }
 }
 
 /// Forgets the reports of a project when it is dropped; see [`EventBus::track`].
@@ -57,9 +75,30 @@ impl EventBus {
         receiver
     }
 
+    /// Calls `tap` with every event published from now on, before the subscribers get it and on the
+    /// thread that publishes: the list of the jobs of the server (ADR 0123) needs to see an event
+    /// before the scan that sent it goes on, which a subscriber on another thread cannot promise.
+    /// A tap may publish events itself.
+    pub fn tap(&self, tap: impl Fn(&Event) + Send + Sync + 'static) {
+        self.taps
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .0
+            .push(Arc::new(tap));
+    }
+
     /// Sends `event` to every subscriber and forgets those that have gone away.
     pub fn publish(&self, event: &Event) {
         self.remember(event);
+        let taps: Vec<Tap> = self
+            .taps
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .0
+            .clone();
+        for tap in &taps {
+            tap(event);
+        }
         self.lock()
             .retain(|subscriber| subscriber.send(event.clone()).is_ok());
     }

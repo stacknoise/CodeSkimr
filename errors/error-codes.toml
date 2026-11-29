@@ -1012,3 +1012,11 @@ severity = "error"
 retryable = false
 description = "There is no such job, it has ended already or its program cannot be stopped from here."
 since = "1.2.0"
+
+[[codes]]
+id = "JOB-102"
+name = "job_cancelled"
+severity = "info"
+retryable = true
+description = "A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123)."
+since = "1.2.0"

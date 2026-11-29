@@ -12,6 +12,12 @@ export function answer(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status });
 }
 
+/** The JSON body of the last call of the command `command`. */
+export function bodyOf(command: string): Record<string, unknown> {
+  const call = fetchMock.mock.calls.find(([path]) => String(path).endsWith(command));
+  return JSON.parse(call?.[1].body);
+}
+
 /** Answers the command calls of a screen by command id; an unknown command is a 404. */
 export function serve(handlers: Record<string, () => Response>) {
   fetchMock.mockImplementation((path: string) => {

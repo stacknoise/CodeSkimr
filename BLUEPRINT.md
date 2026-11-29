@@ -1168,6 +1168,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | PRJ-502 | `scan_report_not_stored` | The report of the scan (its level and what level 2 did per language) could not be stored; the scan and its snapshot are stored. (warning) |
 | PRJ-503 | `scan_memory_limit` | The scan added more memory than scan.max_memory_mb allows, or the program passed 70 % of the installed memory, and the scan was stopped before the machine ran out of memory; no snapshot was written (ADR 0087). |
 | JOB-101 | `job_not_cancellable` | There is no such job, it has ended already or its program cannot be stopped from here (ADR 0120). |
+| JOB-102 | `job_cancelled` | A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123). (info) |
 | SRC-201 | `source_path_not_found` | A source folder, a source file or a language pack folder does not exist or cannot be read. |
 | SRC-202 | `git_branch_not_found` | The requested branch does not exist on the remote. |
 | SRC-401 | `git_auth_required` | The remote requires authentication and no usable credential is available. |

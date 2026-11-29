@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
+import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { UNCHECKED } from "../../tests/scanned";
 import { SETTINGS_TAB } from "../settings/consts";
 import { SettingsScreen } from "../settings/SettingsScreen";
@@ -28,11 +28,6 @@ async function pasteSource(path: string): Promise<HTMLElement> {
   const field = await screen.findByPlaceholderText(/Paste a folder path/);
   fireEvent.input(field, { target: { value: path } });
   return field;
-}
-
-function bodyOf(command: string): Record<string, unknown> {
-  const call = fetchMock.mock.calls.find(([path]) => String(path).endsWith(command));
-  return JSON.parse(call?.[1].body);
 }
 
 async function type(): Promise<HTMLInputElement> {

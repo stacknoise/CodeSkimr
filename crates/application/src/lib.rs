@@ -6,6 +6,7 @@
 
 pub mod abapgit;
 pub mod access;
+pub mod activity;
 pub mod alerts;
 pub mod annotations;
 pub mod cancel;

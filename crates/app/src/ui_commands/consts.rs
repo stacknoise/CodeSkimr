@@ -290,6 +290,30 @@ pub const CREDENTIALS_DELETE_TITLE: &str = i18n::COMMAND_CREDENTIALS_DELETE_TITL
 /// Description key of `credentials.delete`.
 pub const CREDENTIALS_DELETE_DESCRIPTION: &str = i18n::COMMAND_CREDENTIALS_DELETE_DESCRIPTION;
 
+/// Id of the command that starts a sign-in with the device flow.
+pub const CREDENTIALS_LOGIN_START: &str = "credentials.login_start";
+/// Id of the command that lists the sign-ins of this process.
+pub const CREDENTIALS_LOGIN_LIST: &str = "credentials.login_list";
+/// Id of the command that stops or forgets a sign-in.
+pub const CREDENTIALS_LOGIN_CANCEL: &str = "credentials.login_cancel";
+/// Title key of `credentials.login_start`.
+pub const CREDENTIALS_LOGIN_START_TITLE: &str = i18n::COMMAND_CREDENTIALS_LOGIN_START_TITLE;
+/// Description key of `credentials.login_start`.
+pub const CREDENTIALS_LOGIN_START_DESCRIPTION: &str =
+    i18n::COMMAND_CREDENTIALS_LOGIN_START_DESCRIPTION;
+/// Title key of `credentials.login_list`.
+pub const CREDENTIALS_LOGIN_LIST_TITLE: &str = i18n::COMMAND_CREDENTIALS_LOGIN_LIST_TITLE;
+/// Description key of `credentials.login_list`.
+pub const CREDENTIALS_LOGIN_LIST_DESCRIPTION: &str =
+    i18n::COMMAND_CREDENTIALS_LOGIN_LIST_DESCRIPTION;
+/// Title key of `credentials.login_cancel`.
+pub const CREDENTIALS_LOGIN_CANCEL_TITLE: &str = i18n::COMMAND_CREDENTIALS_LOGIN_CANCEL_TITLE;
+/// Description key of `credentials.login_cancel`.
+pub const CREDENTIALS_LOGIN_CANCEL_DESCRIPTION: &str =
+    i18n::COMMAND_CREDENTIALS_LOGIN_CANCEL_DESCRIPTION;
+/// A host for a sign-in must start with this: the device flow sends the code and the token there.
+pub const LOGIN_HOST_PREFIX: &str = "https://";
+
 /// Most types drawn on each side of the type in the middle of the map; the rest is counted.
 pub const TYPE_SIDE_MAX: usize = 12;
 /// The most namespaces drawn on each side of the namespace in the middle.
@@ -662,7 +686,22 @@ pub const JOBS_CANCEL: &str = "jobs.cancel";
 pub const JOBS_CANCEL_TITLE: &str = i18n::COMMAND_JOBS_CANCEL_TITLE;
 /// Description key of `jobs.cancel`.
 pub const JOBS_CANCEL_DESCRIPTION: &str = i18n::COMMAND_JOBS_CANCEL_DESCRIPTION;
-/// The `kind` of a job that a scan writes, in the answer of `jobs.list`.
-pub const JOB_KIND_SCAN: &str = "scan";
+/// Id of the command that forgets the closed jobs of the list (ADR 0123).
+pub const JOBS_CLEAR: &str = "jobs.clear";
+/// Title key of `jobs.clear`.
+pub const JOBS_CLEAR_TITLE: &str = i18n::COMMAND_JOBS_CLEAR_TITLE;
+/// Description key of `jobs.clear`.
+pub const JOBS_CLEAR_DESCRIPTION: &str = i18n::COMMAND_JOBS_CLEAR_DESCRIPTION;
+/// How many closed jobs `jobs.list` shows at most (ADR 0123).
+pub const JOBS_ENDED_SHOWN: usize = 20;
 /// The schema number of the answer of `jobs.list`.
-pub const JOBS_SCHEMA: u32 = 1;
+pub const JOBS_SCHEMA: u32 = 2;
+
+/// The steps of the statistics overview that are reported to the list of jobs.
+pub const OVERVIEW_STEPS: usize = 4;
+/// Steps done after the unused symbols.
+pub const OVERVIEW_UNUSED_DONE: usize = 1;
+/// Steps done after the sums.
+pub const OVERVIEW_SUMMARY_DONE: usize = 2;
+/// Steps done after the top lists.
+pub const OVERVIEW_TOP_DONE: usize = 3;

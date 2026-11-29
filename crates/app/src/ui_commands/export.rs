@@ -12,12 +12,13 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use codeskimr_application::access;
+use codeskimr_application::activity::Activity;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ids;
 use codeskimr_application::ports::{CodeIndex, ProjectRepository};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandExt, CommandId, Request};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Permission, Principal, ProjectId, Snapshot};
+use codeskimr_domain::{JobKind, Permission, Principal, ProjectId, Snapshot};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -30,6 +31,7 @@ use super::consts::{
 use super::explorer::{ExplorerOutline, Outline, OutlineInput};
 use super::graph::{GraphInput, GraphLayers, GraphOut, Level};
 use super::symbol::{ExplorerSymbol, SymbolInput, SymbolOut};
+use super::tracked::Tracked;
 use super::usages::{Place, Summary, UsagesInput, UsagesOut, UsagesQuery, Way};
 
 /// The input of `export.html`.
@@ -66,6 +68,7 @@ pub struct HtmlExport {
     bundle_dir: Option<PathBuf>,
     embedded: Embedded,
     running: Arc<Mutex<BTreeSet<u64>>>,
+    activity: Option<Activity>,
 }
 
 /// Holds the place of a running export of one project and gives it back when it ends, however it
@@ -180,6 +183,23 @@ pub(super) fn page_from(dir: Option<&Path>, embedded: Embedded) -> Result<String
 }
 
 impl HtmlExport {
+    fn export(
+        &self,
+        principal: Principal,
+        project: u64,
+        tracked: &Tracked,
+    ) -> Result<ExportOut, CodedError> {
+        let page = self.page()?;
+        self.check_size(project)?;
+        let data = self.collect(principal, project, tracked)?;
+        let json = serde_json::to_string(&data)
+            .map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError))?;
+        Ok(ExportOut {
+            html: embed(&page, &json)?,
+            symbols: data.symbols.len(),
+        })
+    }
+
     /// An export that reads through `parts` and takes the page from the UI folder `bundle_dir`,
     /// like the server an existing folder wins. Without a folder the page comes from the files
     /// `embedded` in the program; without both every export fails with `EXP-201`.
@@ -190,7 +210,15 @@ impl HtmlExport {
             bundle_dir,
             embedded,
             running: Arc::new(Mutex::new(BTreeSet::new())),
+            activity: None,
         }
+    }
+
+    /// Shows the exports in `activity`, where they can be stopped (ADR 0123).
+    #[must_use]
+    pub fn shown_in(mut self, activity: Activity) -> Self {
+        self.activity = Some(activity);
+        self
     }
 
     /// Takes the place of the export of `project`; `EXP-501` if another export of it runs.
@@ -227,6 +255,7 @@ impl HtmlExport {
         principal: Principal,
         project: u64,
         outline: &Outline,
+        tracked: &Tracked,
     ) -> Result<BTreeMap<u64, SymbolOut>, CodedError> {
         let mut open: Vec<u64> = outline
             .layers
@@ -241,6 +270,7 @@ impl HtmlExport {
             if !seen.insert(id) {
                 continue;
             }
+            tracked.check()?;
             let input = SymbolInput {
                 project,
                 symbol: id,
@@ -294,16 +324,23 @@ impl HtmlExport {
         Ok((info, snapshot))
     }
 
-    fn collect(&self, principal: Principal, project: u64) -> Result<Data, CodedError> {
+    fn collect(
+        &self,
+        principal: Principal,
+        project: u64,
+        tracked: &Tracked,
+    ) -> Result<Data, CodedError> {
         let (info, snapshot) = self.project(ProjectId::new(project))?;
         let outline = self
             .parts
             .outline
             .run(&principal, OutlineInput { project })?;
-        let symbols = self.symbols(principal, project, &outline)?;
+        let symbols = self.symbols(principal, project, &outline, tracked)?;
         let mut places = BTreeMap::new();
         let mut usages = BTreeMap::new();
-        for id in symbols.keys() {
+        for (done, id) in symbols.keys().enumerate() {
+            tracked.check()?;
+            tracked.step(done, symbols.len());
             usages.insert(*id, self.usages_of(principal, project, *id, &mut places)?);
         }
         let graph = self.parts.graph.run(
@@ -359,15 +396,13 @@ impl Command for HtmlExport {
     fn execute(&self, request: Request<'_, Self>) -> Result<ExportOut, CodedError> {
         access::require(request.principal, Permission::ReadSource)?;
         let _running = self.begin(request.input.project)?;
-        let page = self.page()?;
-        self.check_size(request.input.project)?;
-        let data = self.collect(*request.principal, request.input.project)?;
-        let json = serde_json::to_string(&data)
-            .map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError))?;
-        Ok(ExportOut {
-            html: embed(&page, &json)?,
-            symbols: data.symbols.len(),
-        })
+        let tracked = Tracked::begin(
+            self.activity.as_ref(),
+            JobKind::Export,
+            request.input.project,
+        );
+        let outcome = self.export(*request.principal, request.input.project, &tracked);
+        tracked.finish(outcome)
     }
 }
 
