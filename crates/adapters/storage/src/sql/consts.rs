@@ -976,7 +976,14 @@ pub const RANKED_MOST_USED_ALL_WITH_TESTS: &str = "SELECT symbol_id FROM symbol_
 pub const RANKED_UNUSED: &str = "SELECT symbol_id FROM symbol_statistics INDEXED BY statistics_by_place WHERE snapshot_id \
     = :snapshot AND (:is_type IS NULL OR is_type = :is_type) AND (:language IS NULL OR \
     language = :language) AND (:tests = 1 OR test = 0) AND total = 0 AND indirect = 0 AND \
-    (:tests = 0 OR test_total = 0) AND \
+    CASE WHEN instr(:approximate, char(31) || language || char(31)) > 0 THEN 2 WHEN \
+    visibility IN (:hidden_first, :hidden_second, :hidden_third) THEN 0 ELSE 1 END = \
+    :assessment ORDER BY place LIMIT :limit";
+/// The same when tests are included: a symbol that test code uses is not unused.
+pub const RANKED_UNUSED_WITH_TESTS: &str = "SELECT symbol_id FROM symbol_statistics INDEXED BY statistics_by_place WHERE snapshot_id \
+    = :snapshot AND (:is_type IS NULL OR is_type = :is_type) AND (:language IS NULL OR \
+    language = :language) AND (:tests = 1 OR test = 0) AND total = 0 AND indirect = 0 AND \
+    test_total = 0 AND \
     CASE WHEN instr(:approximate, char(31) || language || char(31)) > 0 THEN 2 WHEN \
     visibility IN (:hidden_first, :hidden_second, :hidden_third) THEN 0 ELSE 1 END = \
     :assessment ORDER BY place LIMIT :limit";
@@ -1004,13 +1011,29 @@ pub const UNUSED_FACTS: &str = "SELECT st.symbol_id, s.name, s.qualified_name, s
     JOIN symbol_rows s ON s.id = st.symbol_id JOIN files f ON f.id = s.file_id \
     AND f.snapshot_id = st.snapshot_id \
     WHERE st.snapshot_id = :snapshot AND st.total = 0 AND st.indirect = 0 \
-    AND (:tests = 0 OR st.test_total = 0) \
+    AND (:is_type IS NULL OR st.is_type = :is_type) \
+    AND (:language IS NULL OR st.language = :language) ORDER BY st.place";
+/// The same when tests are included: a symbol that test code uses is not unused.
+pub const UNUSED_FACTS_WITH_TESTS: &str = "SELECT st.symbol_id, s.name, s.qualified_name, st.kind, s.parent_id, \
+    st.visibility, s.file_id, f.path, st.language, st.test, st.overrides, st.certain, st.total, \
+    st.test_certain, st.test_total, \
+    st.complexity, st.loc, st.maintainability, st.efferent, st.afferent \
+    FROM symbol_statistics st INDEXED BY statistics_by_place \
+    JOIN symbol_rows s ON s.id = st.symbol_id JOIN files f ON f.id = s.file_id \
+    AND f.snapshot_id = st.snapshot_id \
+    WHERE st.snapshot_id = :snapshot AND st.total = 0 AND st.indirect = 0 \
+    AND st.test_total = 0 \
     AND (:is_type IS NULL OR st.is_type = :is_type) \
     AND (:language IS NULL OR st.language = :language) ORDER BY st.place";
 /// How many symbols the most used ranking holds.
 pub const COUNT_MOST_USED: &str = "SELECT COALESCE(SUM(n), 0) FROM statistics_facets WHERE snapshot_id = :snapshot AND \
     (:is_type IS NULL OR is_type = :is_type) AND (:language IS NULL OR language = :language) \
-    AND (:tests = 1 OR test = 0) AND (used = 1 OR (:tests = 1 AND used_any = 1))";
+    AND (:tests = 1 OR test = 0) AND used = 1";
+/// How many symbols the most used ranking holds when tests are included: the symbols that test
+/// code uses count, too.
+pub const COUNT_MOST_USED_WITH_TESTS: &str = "SELECT COALESCE(SUM(n), 0) FROM statistics_facets WHERE snapshot_id = :snapshot AND \
+    (:is_type IS NULL OR is_type = :is_type) AND (:language IS NULL OR language = :language) \
+    AND used_any = 1";
 /// How many callables the complexity ranking holds.
 pub const COUNT_COMPLEXITY: &str = "SELECT COALESCE(SUM(n), 0) FROM statistics_facets WHERE snapshot_id = :snapshot AND \
     (:is_type IS NULL OR is_type = :is_type) AND (:language IS NULL OR language = :language) \
@@ -1031,7 +1054,13 @@ pub const COUNT_RANKED: &str = "SELECT COALESCE(SUM(n), 0) FROM statistics_facet
 /// the group of kinds and the language as in the rankings.
 pub const UNUSED_GROUPS: &str = "SELECT visibility, language, test, SUM(n) \
     FROM statistics_facets WHERE snapshot_id = :snapshot \
-    AND (idle = 1 AND (:tests = 0 OR idle_any = 1)) \
+    AND idle = 1 \
+    AND (:is_type IS NULL OR is_type = :is_type) AND (:language IS NULL OR language = :language) \
+    GROUP BY visibility, language, test";
+/// The same when tests are included: a symbol that test code uses is not unused.
+pub const UNUSED_GROUPS_WITH_TESTS: &str = "SELECT visibility, language, test, SUM(n) \
+    FROM statistics_facets WHERE snapshot_id = :snapshot \
+    AND idle_any = 1 \
     AND (:is_type IS NULL OR is_type = :is_type) AND (:language IS NULL OR language = :language) \
     GROUP BY visibility, language, test";
 /// The callables with a complexity and how many have each, test code only if `:tests` is 1.

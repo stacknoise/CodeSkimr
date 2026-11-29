@@ -341,9 +341,10 @@ fn statements(query: &RankingQuery) -> (&'static str, &'static str) {
             sql::RANKED_MOST_USED_CERTAIN_WITH_TESTS,
             sql::COUNT_MOST_USED,
         ),
-        (Ranking::MostUsed, UsageOrder::All, true) => {
-            (sql::RANKED_MOST_USED_ALL_WITH_TESTS, sql::COUNT_MOST_USED)
-        }
+        (Ranking::MostUsed, UsageOrder::All, true) => (
+            sql::RANKED_MOST_USED_ALL_WITH_TESTS,
+            sql::COUNT_MOST_USED_WITH_TESTS,
+        ),
         (Ranking::Complexity, ..) => (sql::RANKED_COMPLEXITY, sql::COUNT_COMPLEXITY),
         (Ranking::Size, ..) => (sql::RANKED_SIZE, sql::COUNT_SIZE),
         (Ranking::Coupling | Ranking::Unused, ..) => (sql::RANKED_COUPLING, sql::COUNT_COUPLING),
@@ -394,7 +395,7 @@ fn unused_ids(
             break;
         }
         filter.select(assessment, missing);
-        ids.extend(filter.ids(conn, sql::RANKED_UNUSED)?);
+        ids.extend(filter.ids(conn, filter.unused_statement())?);
     }
     Ok(ids)
 }

@@ -62,6 +62,16 @@ const fn number_of(assessment: Assessment) -> i64 {
 }
 
 impl Filter {
+    /// The statement of the ranking of unused symbols: with tests included, a symbol that test
+    /// code uses is not unused.
+    pub(crate) const fn unused_statement(&self) -> &'static str {
+        if self.tests == 0 {
+            sql::RANKED_UNUSED
+        } else {
+            sql::RANKED_UNUSED_WITH_TESTS
+        }
+    }
+
     /// Asks for the symbols with `assessment` and at most `limit` of them.
     pub(crate) fn select(&mut self, assessment: Assessment, limit: usize) {
         self.assessment = Some(number_of(assessment));
@@ -123,7 +133,11 @@ impl Filter {
 
     /// The symbols without usages by visibility, language and test code, with how many there are.
     pub(crate) fn unused_groups(&self, conn: &Connection) -> StorageResult<Vec<UnusedGroup>> {
-        let mut prepared = conn.prepare_cached(sql::UNUSED_GROUPS)?;
+        let mut prepared = conn.prepare_cached(if self.tests == 0 {
+            sql::UNUSED_GROUPS
+        } else {
+            sql::UNUSED_GROUPS_WITH_TESTS
+        })?;
         self.bind(&mut prepared)?;
         let mut rows = prepared.raw_query();
         let mut groups = Vec::new();
@@ -244,7 +258,12 @@ pub(crate) fn facts_of(
 impl Filter {
     /// The facts of the rows the statement `UNUSED_FACTS` returns, in its order.
     pub(crate) fn unused_facts(&self, conn: &Connection) -> StorageResult<Vec<SymbolFacts>> {
-        let mut prepared = conn.prepare_cached(sql::UNUSED_FACTS)?;
+        let statement = if self.tests == 0 {
+            sql::UNUSED_FACTS
+        } else {
+            sql::UNUSED_FACTS_WITH_TESTS
+        };
+        let mut prepared = conn.prepare_cached(statement)?;
         self.bind(&mut prepared)?;
         let mut rows = prepared.raw_query();
         let mut facts = Vec::new();
