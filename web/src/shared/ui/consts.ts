@@ -7,6 +7,7 @@ export const ICON_BRANCH = "branch";
 export const ICON_BELL = "bell";
 export const ICON_BUSY = "busy";
 export const ICON_CLOCK = "clock";
+export const ICON_HELP = "help";
 export const ICON_ALERT = "alert";
 export const ICON_HALT = "halt";
 export const ICON_CHECK = "check";
@@ -65,6 +66,11 @@ export const ICON_PATHS = {
   clock: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M12 7v5l3 2"],
   alert: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M12 8v5M12 16v.5"],
   halt: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M8 12h8"],
+  help: [
+    "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",
+    "M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7",
+    "M12 17v.5",
+  ],
   bell: ["M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8", "M10 20a2 2 0 0 0 4 0"],
   annotations: [
     "M9 6h11M9 12h11M9 18h11",

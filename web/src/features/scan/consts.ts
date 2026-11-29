@@ -295,10 +295,13 @@ export const SYNTAX_COLUMN = {
   symbol: "symbol",
 } as const;
 export const SYNTAX_COLUMNS = [
+  { id: SYNTAX_COLUMN.symbol, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_SYMBOL, number: false },
   { id: SYNTAX_COLUMN.path, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_PATH, number: false },
   { id: SYNTAX_COLUMN.language, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_LANGUAGE, number: false },
   { id: SYNTAX_COLUMN.lines, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_LINES, number: true },
-  { id: SYNTAX_COLUMN.symbol, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_SYMBOL, number: false },
 ] as const;
+/** Whether the list of files with syntax errors starts without the files of test folders: a fixture
+ * that is broken on purpose is no finding. */
+export const HIDE_TESTS_BY_DEFAULT = true;
 /** The code of the warning that a scan found files with syntax errors. */
 export const SYNTAX_WARNING = "PRS-103";

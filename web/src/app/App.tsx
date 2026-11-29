@@ -13,6 +13,7 @@ import { listenToScans } from "../features/scan/events";
 import { refreshJobs } from "../features/scan/jobs";
 import { ChangeScreen } from "../features/change/ChangeScreen";
 import { ConventionsScreen } from "../features/conventions/ConventionsScreen";
+import { SyntaxErrorsScreen } from "../features/syntaxerrors/SyntaxErrorsScreen";
 import { LookupScreen } from "../features/lookup/LookupScreen";
 import { LayersScreen } from "../features/layers/LayersScreen";
 import { RulesScreen } from "../features/rules/RulesScreen";
@@ -46,6 +47,7 @@ import {
   CHANGE_ROUTE,
   LAYERS_ROUTE,
   CONVENTIONS_ROUTE,
+  SYNTAX_ROUTE,
   LOOKUP_ROUTE,
   RULES_ROUTE,
   SETTINGS_ROUTE,
@@ -68,6 +70,7 @@ const SCREENS: ScreenTable = [
   [LAYERS_ROUTE.path, LayersScreen],
   [RULES_ROUTE.path, RulesScreen],
   [CONVENTIONS_ROUTE.path, ConventionsScreen],
+  [SYNTAX_ROUTE.path, SyntaxErrorsScreen],
   [LOOKUP_ROUTE.path, LookupScreen],
   [EXPLORER_ROUTE.path, ExplorerScreen],
   [ANNOTATIONS_ROUTE.path, BoardScreen],

@@ -101,7 +101,8 @@ pub use snapshot::{
 pub use span::{Position, Span};
 pub use statistics::{
     Assessment, KindGroup, Measures, Ranked, Ranking, RankingQuery, SymbolFacts, UnusedReason,
-    UsageOrder, UsageSplit, UsageTally, complexity_bars, complexity_histogram, mark_tests, rank,
+    UsageOrder, UsageSplit, UsageTally, complexity_bars, complexity_histogram, in_test_folder,
+    mark_tests, rank,
 };
 pub use symbol::{Symbol, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Visibility};
 pub use tool::{

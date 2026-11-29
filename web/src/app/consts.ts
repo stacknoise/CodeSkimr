@@ -81,6 +81,13 @@ export const CONVENTIONS_ROUTE: Route = {
   icon: "conventions",
   needsProject: true,
 };
+/** The files the newest scan read with syntax errors (`PRS-103`, ADR 0122). */
+export const SYNTAX_ROUTE: Route = {
+  path: "/syntax-errors",
+  label: I18N_KEYS.NAV_SYNTAX,
+  icon: "alert",
+  needsProject: true,
+};
 /** The questions "does this exist already?" of the MCP tools, for a person (issue #892). */
 export const LOOKUP_ROUTE: Route = {
   path: "/exists",
@@ -109,6 +116,7 @@ export const PROJECT_PATHS: readonly string[] = [
   LAYERS_ROUTE.path,
   RULES_ROUTE.path,
   CONVENTIONS_ROUTE.path,
+  SYNTAX_ROUTE.path,
   LOOKUP_ROUTE.path,
   USAGES_ROUTE.path,
 ];
@@ -123,6 +131,7 @@ export const MAIN_ROUTES: Route[] = [
   LAYERS_ROUTE,
   RULES_ROUTE,
   CONVENTIONS_ROUTE,
+  SYNTAX_ROUTE,
   LOOKUP_ROUTE,
   ANNOTATIONS_ROUTE,
 ];
