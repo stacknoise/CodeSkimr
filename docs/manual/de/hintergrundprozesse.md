@@ -1,0 +1,28 @@
+# Hintergrundprozesse
+
+Manche Arbeit dauert: ein Scan, die Prüfung der Stufe 2, das Laden der Statistik, ein Export. Das Panel **Hintergrundprozesse** zeigt alles an einer Stelle, egal wer es gestartet hat: der Browser, die Konsole (`codeskimr scan`), deren Watch-Modus oder ein Agent über MCP.
+
+## Das Panel öffnen
+
+Der Knopf mit dem drehenden Symbol sitzt in der Kopfzeile, links von der Glocke. Seine Zahl sagt, wie viele Prozesse laufen oder warten. Ist einer fehlgeschlagen und Sie haben noch nicht hingesehen, wird die Zahl rot (ein rotes `!`, wenn sonst nichts läuft). Die Statuszeile sagt dasselbe („2 Hintergrundprozesse laufen“) und öffnet das Panel per Klick. `Esc`, der Knopf „Schließen“ oder ein Klick auf den abgedunkelten Bereich schließen es. Panel und Meldungen schließen sich gegenseitig: Wer das eine öffnet, schließt das andere.
+
+## Was das Panel zeigt
+
+Zwei Reiter:
+
+- **Laufend** enthält, was läuft oder wartet. Jede Zeile zeigt die Art der Arbeit, den Zustand, das Projekt, die aktuelle Stufe, einen Balken (ein wandernder Streifen, solange die Gesamtmenge noch nicht bekannt ist), wie lange es läuft und wie weit es ist.
+- **Beendet** enthält, was fertig ist: abgeschlossen, fehlgeschlagen, abgebrochen oder verloren (ein Programm, das sang- und klanglos beendet wurde). Bei einem Fehler steht der Fehlercode in der Zeile; siehe [Fehlercodes](fehler.md).
+
+Den Verlauf der Scans eines Projekts (was gescannt wurde, mit welchem Ergebnis) finden Sie weiterhin im Reiter „Scan“ des Projekts.
+
+## Abbrechen
+
+„Abbrechen“ bittet einen Prozess aufzuhören. Er endet am nächsten sicheren Punkt; was schon gespeichert ist, bleibt unberührt. Der Knopf ist immer da. Er ist ausgegraut, und der Tooltip nennt den Grund, wenn der Prozess von hier aus nicht gestoppt werden kann: ein Scan, den ein Agent über MCP gestartet hat, oder ein Prozess, der schon stoppt. Eine abgebrochene Statistik-Abfrage oder ein abgebrochener Export liefert kein Ergebnis; das Programm, das gefragt hat, sieht den stillen Code `JOB-102`, der kein Fehler ist.
+
+## Erneut
+
+Ein Prozess, der ohne Ergebnis endete (fehlgeschlagen, abgebrochen oder verloren), hat den Knopf **Erneut**. Ein Scan startet noch einmal (ein vollständiger Scan bleibt ein vollständiger Scan), die Prüfung einer Sprache läuft für diese Sprache noch einmal, ein Export wird erneut erstellt, und bei der Statistik öffnet sich die Seite. Solange dieselbe Arbeit schon läuft, ist der Knopf ausgegraut.
+
+## Liste leeren
+
+„Liste leeren“ im Reiter Beendet blendet die geschlossenen Prozesse aus; die letzten 20 bleiben stehen. Was läuft, bleibt unberührt, und der Verlauf der Scans wird nicht gelöscht.

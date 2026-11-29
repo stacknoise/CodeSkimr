@@ -1101,6 +1101,8 @@ export const I18N_KEYS = {
   JOBS_SPAN_MINUTES: "jobs-span-minutes",
   JOBS_SPAN_HOURS: "jobs-span-hours",
   JOBS_CANCEL: "jobs-cancel",
+  JOBS_RETRY: "jobs-retry",
+  JOBS_RETRY_WHY_RUNNING: "jobs-retry-why-running",
   JOBS_CANCEL_ASKED: "jobs-cancel-asked",
   JOBS_CANCEL_WHY_AGENT: "jobs-cancel-why-agent",
   JOBS_CANCEL_WHY_STOPPING: "jobs-cancel-why-stopping",

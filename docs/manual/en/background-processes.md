@@ -1,0 +1,28 @@
+# Background processes
+
+Some work takes a while: a scan, the check of stage 2, loading the statistics, an export. The panel **Background processes** shows all of it in one place, whoever started it: the browser, the console (`codeskimr scan`), its watch mode or an agent through MCP.
+
+## Opening the panel
+
+The button with the turning symbol sits in the top bar, left of the bell. Its number is how many jobs run or wait. When a job failed and you have not looked yet, the number turns red (a red `!` if nothing else runs). The status bar says the same ("2 background processes running") and opens the panel with a click. `Esc`, the button "Close" or a click on the dimmed screen close it. The panel and the alerts exclude each other: opening one closes the other.
+
+## What the panel shows
+
+Two tabs:
+
+- **Running** holds what runs or waits. Each row has the kind of work, its state, the project, the stage it is in, a bar (a moving stripe while the total is not known yet), how long it has run and how far it is.
+- **Ended** holds what is done: finished, failed, cancelled or lost (a program that died without a word). A failed row shows the error code; see [Error codes](errors.md).
+
+The history of the scans of a project (what was scanned, with which result) stays on the tab "Scan" of the project.
+
+## Cancel
+
+"Cancel" asks a job to stop. It ends at the next safe point; what is saved already stays untouched. The button is always there. It is greyed out with the reason as a tooltip when the job cannot be stopped from here: a scan that an agent started through MCP, or a job that is already stopping. A cancelled statistics query or export gives no result; the program that asked sees the quiet code `JOB-102`, which is no error.
+
+## Retry
+
+A job that ended without a result (failed, cancelled or lost) has the button **Retry**. A scan starts again (a full scan stays a full scan), the check of a language runs again for that language, an export is made again, and for statistics the page opens. The button is greyed out while the same work is running.
+
+## Clear list
+
+"Clear list" on the tab Ended hides the closed jobs; the panel keeps the last 20 of them. Nothing that runs is touched and the history of the scans is not deleted.

@@ -80,6 +80,7 @@ for (const theme of THEMES) {
       await shot(page, SHOTS, `running-${theme}`, info);
       await panel.getByRole("tab", { name: /^Ended/ }).click();
       await expect(panel.getByText("Export as HTML")).toBeVisible();
+      await expect(panel.getByRole("button", { name: "Retry" })).toBeEnabled();
       await expect(panel.getByRole("button", { name: "Clear list" })).toBeEnabled();
       await shot(page, SHOTS, `ended-${theme}`, info);
       await page.keyboard.press("Escape");
