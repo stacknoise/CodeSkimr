@@ -38,7 +38,7 @@ for (const theme of THEMES) {
     await page.getByRole("link", { name: "Exists already?", exact: true }).click();
     await page.getByRole("searchbox").fill("timeout");
     await page.getByRole("button", { name: "Search" }).click();
-    await expect(page.getByRole("button", { name: "Totals.TimeoutSeconds" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "TimeoutSeconds", exact: true })).toBeVisible();
     await expect(page.getByText(/1 constant/)).toBeVisible();
     await expect(page.locator("td code span").first()).toBeVisible();
     await shot(page, SHOTS, `ui-lookup-constants-${theme}`, info);
@@ -46,7 +46,7 @@ for (const theme of THEMES) {
     await page.getByRole("combobox").selectOption("csharp");
     await page.getByRole("textbox").fill(SNIPPET);
     await page.getByRole("button", { name: "Search" }).click();
-    await expect(page.getByRole("button", { name: "Totals.Sum" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sum", exact: true })).toBeVisible();
     await expect(page.locator("pre code span").first()).toBeVisible();
     // The code is longer than one piece the server colours, and the coloured layer still lies
     // exactly under the field: both have the same height of content and the same line height.
@@ -57,7 +57,7 @@ for (const theme of THEMES) {
     ]);
     expect(heights[0]).toBe(heights[1]);
     await shot(page, SHOTS, `ui-lookup-similar-${theme}`, info);
-    await page.getByRole("button", { name: "Totals.Sum" }).click();
+    await page.getByRole("button", { name: "Sum", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "Explorer" }).or(page.getByText("Sum").first()),
     ).toBeVisible();
