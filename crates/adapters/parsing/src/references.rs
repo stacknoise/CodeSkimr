@@ -279,7 +279,7 @@ fn chain_of(
     let mut last = first;
     while let Some(next) = next_in_chain(last, first.kind(), &is_separator) {
         let joined = [
-            names.last().map_or("", String::as_str),
+            names.last().map_or_else(<&str>::default, String::as_str),
             separator,
             fold(next).as_str(),
         ]
