@@ -694,3 +694,17 @@ pub const REGISTER_HANDLE_NAME: &str = "RegisterHandle";
 pub const JOB_OWNER_SEPARATOR: char = '-';
 /// Log event: the register could not be written; the scan goes on without a row.
 pub const LOG_JOB_REGISTER_FAILED: &str = "job_register_failed";
+
+/// Name of the thread that runs a sign-in with the device flow that the UI started (ADR 0124).
+pub const LOGIN_THREAD_NAME: &str = "device-login";
+/// How many sign-ins may wait for their approval at the same time.
+pub const LOGIN_MAX_ACTIVE: usize = 4;
+/// How long a start waits for the platform to answer with the code. A little more than the
+/// request timeout of the flow, so a slow platform ends in its own error first.
+pub const LOGIN_ANNOUNCE_TIMEOUT: Duration = Duration::from_secs(45);
+/// Log event: a sign-in started from the UI ended. Carries the name and the outcome, never a token.
+pub const LOG_LOGIN_ENDED: &str = "device_login_ended";
+/// Outcome word in the log event of a sign-in that stored its token.
+pub const LOG_LOGIN_OUTCOME_DONE: &str = "done";
+/// Outcome word in the log event of a sign-in that failed.
+pub const LOG_LOGIN_OUTCOME_FAILED: &str = "failed";
