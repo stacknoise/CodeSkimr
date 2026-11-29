@@ -12,7 +12,6 @@ import { KindBadge } from "../explorer/KindBadge";
 import { count } from "../projects/format";
 import {
   ASSESSMENTS,
-  OPEN_ARROW,
   RANKING_COLUMNS,
   RATING_POOR,
   REASON_TEXT,
@@ -111,21 +110,6 @@ function useInView(selected: () => boolean): (row: HTMLTableRowElement) => void 
   };
 }
 
-/** The cell with the arrow that opens the symbol in the explorer. */
-function OpenCell(props: { row: Row; onOpen: (row: Row) => void }) {
-  return (
-    <td class={styles.go}>
-      <button
-        type="button"
-        aria-label={t(I18N_KEYS.STATS_OPEN_EXPLORER_ROW, { name: props.row.name })}
-        onClick={() => props.onOpen(props.row)}
-      >
-        {OPEN_ARROW}
-      </button>
-    </td>
-  );
-}
-
 /** The cell of the symbol: its kind and its short name as a button that opens it in the explorer
  * (UI principle: the name of a symbol leads there; the file is the next column). */
 function NameCell(props: { row: Row; onOpen: (row: Row) => void }) {
@@ -164,7 +148,6 @@ function TableRow(props: {
       class={cx(props.selected && styles.selected)}
       aria-current={props.selected}
       onClick={() => props.onSelect(props.row)}
-      onDblClick={() => props.onOpen(props.row)}
     >
       <td class={styles.rank}>{props.rank}</td>
       <NameCell row={props.row} onOpen={props.onOpen} />
@@ -175,7 +158,6 @@ function TableRow(props: {
       <Show when={props.ranking === TAB.unused}>
         <KeepButton row={props.row} project={props.keep.project} editable={props.keep.editable} />
       </Show>
-      <OpenCell row={props.row} onOpen={props.onOpen} />
     </tr>
   );
 }
@@ -194,7 +176,6 @@ const columnsOf = Object.fromEntries(
       STATS_COLUMN.rank,
       ...heads.map((head) => head.id),
       ...(ranking === TAB.unused ? [STATS_COLUMN.keep] : []),
-      STATS_COLUMN.open,
     ]),
   ]),
 );
@@ -235,14 +216,13 @@ function Head(props: { ranking: RankingName }) {
             name={I18N_KEYS.STATS_COLUMN_KEEP}
           />
         </Show>
-        <PlainHead columns={columns()} id={STATS_COLUMN.open} name={I18N_KEYS.STATS_COLUMN_OPEN} />
       </tr>
     </thead>
   );
 }
 
-/** The table of a ranking. A click selects a row, a double click or its arrow opens the symbol in
- * the explorer. */
+/** The table of a ranking. A click on a row selects it; only a click on the name of the symbol
+ * opens it in the explorer (UI principle of 2026-11-29), and `Enter` opens the selected row. */
 export function RankingTable(props: {
   ranking: RankingName;
   rows: Row[];

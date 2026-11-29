@@ -60,6 +60,47 @@
     font-size: 12px;
 }
 
+.iconButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.iconButton:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* The name of a symbol is a button in the look of a link: only it opens the explorer. */
+.nameLink {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.nameLink:hover:not(:disabled) {
+    color: var(--accent-hover);
+    text-decoration: underline;
+}
+
+.nameLink:disabled {
+    color: var(--muted);
+    cursor: not-allowed;
+}
+
 .rowActions {
     display: flex;
     gap: var(--space-8);

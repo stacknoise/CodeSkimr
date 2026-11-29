@@ -39,7 +39,7 @@ function CodeText(props: { hit: Hit }) {
   );
 }
 
-function Row(props: { hit: Hit; place: Place; index: number; onOpen: (hit: Hit) => void }) {
+function Row(props: { hit: Hit; place: Place; index: number }) {
   const state = () => stateOf(props.hit);
   const where = () => splitName(props.place.qualified_name);
   let row: HTMLDivElement | undefined;
@@ -55,7 +55,6 @@ function Row(props: { hit: Hit; place: Place; index: number; onOpen: (hit: Hit) 
       aria-current={selectedHit() === props.index ? TRUE : undefined}
       style={{ "grid-template-columns": gridColumns() }}
       onClick={() => setSelectedHit(props.index)}
-      onDblClick={() => props.onOpen(props.hit)}
     >
       <span class={cx(styles.kind, props.hit.kind === REF.test && styles.test)}>
         {kindText(props.hit)}
@@ -132,7 +131,7 @@ function ListHead(props: { answer: UsagesAnswer; hits: Hit[] }) {
 }
 
 /** The rows of the list, or the sentence that says why there are none. */
-function Hits(props: { answer: UsagesAnswer; hits: Hit[]; onOpen: (hit: Hit) => void }) {
+function Hits(props: { answer: UsagesAnswer; hits: Hit[] }) {
   return (
     <Show
       when={props.hits.length > 0}
@@ -146,21 +145,14 @@ function Hits(props: { answer: UsagesAnswer; hits: Hit[]; onOpen: (hit: Hit) => 
       }
     >
       <For each={props.hits}>
-        {(hit, index) => (
-          <Row
-            hit={hit}
-            place={listedPlace(props.answer, hit)}
-            index={index()}
-            onOpen={props.onOpen}
-          />
-        )}
+        {(hit, index) => <Row hit={hit} place={listedPlace(props.answer, hit)} index={index()} />}
       </For>
     </Show>
   );
 }
 
 /** The hit list of screen 6 with the counts by kind and by certainty (mock 6). */
-export function HitList(props: { answer: UsagesAnswer; hits: Hit[]; onOpen: (hit: Hit) => void }) {
+export function HitList(props: { answer: UsagesAnswer; hits: Hit[] }) {
   return (
     <div
       class={styles.list}
@@ -172,7 +164,7 @@ export function HitList(props: { answer: UsagesAnswer; hits: Hit[]; onOpen: (hit
       <div class={styles.scroller}>
         <ColumnHead />
         <div class={styles.rows}>
-          <Hits answer={props.answer} hits={props.hits} onOpen={props.onOpen} />
+          <Hits answer={props.answer} hits={props.hits} />
         </div>
       </div>
     </div>

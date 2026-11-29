@@ -124,8 +124,6 @@ export const ROLE = {
 export const PANEL_ID = "stats-panel";
 
 /** Separates the parts of a line of details. */
-/** The arrow of a row that opens the explorer. */
-export const OPEN_ARROW = "↗";
 /** Separator of the parts of a path; a row shows the last two. */
 export const PATH_SEPARATOR = "/";
 export const PATH_TAIL = 2;
@@ -204,7 +202,7 @@ export const TAB_STOP = { on: 0, off: -1 } as const;
 export const COUNTER_TONE = { good: "good", warn: "warn", bad: "bad", plain: "plain" } as const;
 
 /** The columns of a ranking by id: the position, the symbol, its file, the values that depend on
- * the ranking and the two cells with a button. */
+ * the ranking and the cell with a button. */
 export const STATS_COLUMN = {
   rank: "rank",
   name: "name",
@@ -217,7 +215,6 @@ export const STATS_COLUMN = {
   efferent: "efferent",
   afferent: "afferent",
   keep: "keep",
-  open: "open",
 } as const;
 
 /** The key the widths of the columns of a ranking are kept under: one per ranking. */

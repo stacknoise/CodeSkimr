@@ -3,17 +3,18 @@
     padding: 0;
     border: 0;
     background: transparent;
-    color: inherit;
+    color: var(--accent);
     font: inherit;
     text-align: left;
     cursor: pointer;
 }
 
 .link:hover:not(:disabled) {
-    color: var(--accent);
+    color: var(--accent-hover);
     text-decoration: underline;
 }
 
 .link:disabled {
+    color: var(--muted);
     cursor: not-allowed;
 }

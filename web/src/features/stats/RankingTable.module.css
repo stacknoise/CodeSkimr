@@ -80,34 +80,17 @@
     font: 12px var(--font-mono);
 }
 
-.go {
-    width: 40px;
-    text-align: right;
-}
-
-.go button {
-    all: unset;
-    cursor: pointer;
-    color: var(--accent);
-    padding: 0 var(--space-6);
-    border-radius: var(--radius-badge);
-}
-
-.go button:focus-visible {
-    outline: 2px solid var(--accent);
-}
-
 /* The name of a symbol is a button that looks like its text and shows it in the explorer. */
 .nameLink {
     padding: 0;
     border: 0;
     background: transparent;
-    color: inherit;
+    color: var(--accent);
     font: inherit;
     cursor: pointer;
 }
 
 .nameLink:hover {
-    color: var(--accent);
+    color: var(--accent-hover);
     text-decoration: underline;
 }

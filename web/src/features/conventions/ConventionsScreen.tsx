@@ -9,6 +9,7 @@ import { ColumnWidths } from "../../shared/table/ResizableHead";
 import type { SortState } from "../../shared/table/sort";
 import { SortHead } from "../../shared/table/SortHead";
 import { ErrorDetails } from "../../shared/ui/ErrorDetails";
+import { Icon } from "../../shared/ui/Icon";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { openPlaceInEditor } from "../explorer/editor";
@@ -23,6 +24,7 @@ import {
   CONVENTIONS_TABLE_KEY,
   DEFAULT_SORT,
   NUMBER_COLUMNS,
+  OPEN_ICON,
   PLACE_SEPARATOR,
   type Column,
 } from "./consts";
@@ -88,31 +90,34 @@ function Heads() {
   );
 }
 
-/** The button that opens the file of a finding in the editor of the settings. It is off while the
- * editor is not known, and says why. */
+/** The icon button that opens the file of a finding in the editor of the settings. Its name for
+ * screen readers is "Open", its tooltip says what it does. It is off while the editor is not known,
+ * and says why. */
 function OpenButton(props: { project: number; finding: Finding }) {
   const ready = () => uiConfig() !== null;
   return (
     <button
       type="button"
-      class={styles.small}
+      class={styles.iconButton}
       disabled={!ready()}
+      aria-label={t(I18N_KEYS.CONVENTIONS_OPEN)}
       title={t(ready() ? I18N_KEYS.CONVENTIONS_OPEN_HINT : I18N_KEYS.CONVENTIONS_OPEN_UNAVAILABLE)}
       onClick={() => openPlaceInEditor(props.project, props.finding.path, props.finding.line)}
     >
-      {t(I18N_KEYS.CONVENTIONS_OPEN)}
+      <Icon name={OPEN_ICON} />
     </button>
   );
 }
 
-/** The button that shows the function of a finding in the explorer. It is off if the last scan
- * does not know the function, and says why. */
-function ExplorerButton(props: { project: number; finding: Finding }) {
+/** The name of the function of a finding as a button in the look of a link: it shows the function
+ * in the explorer (UI principle: only the name leads there). It is off if the last scan does not
+ * know the function, and says why. */
+function SymbolLink(props: { project: number; finding: Finding }) {
   const symbol = () => props.finding.symbol_ref;
   return (
     <button
       type="button"
-      class={styles.small}
+      class={styles.nameLink}
       disabled={symbol() === null}
       title={t(
         symbol() === null
@@ -126,7 +131,7 @@ function ExplorerButton(props: { project: number; finding: Finding }) {
         }
       }}
     >
-      {t(I18N_KEYS.CONVENTIONS_EXPLORER)}
+      {splitName(props.finding.symbol).short}
     </button>
   );
 }
@@ -175,7 +180,7 @@ function Row(props: { project: number; finding: Finding }) {
         <div class={styles.detail}>{errorText(props.finding.code as ErrorCode)}</div>
       </td>
       <td class={styles.mono} title={props.finding.symbol}>
-        {splitName(props.finding.symbol).short}
+        <SymbolLink project={props.project} finding={props.finding} />
       </td>
       <td class={styles.path} title={props.finding.path}>
         {props.finding.path}
@@ -188,7 +193,6 @@ function Row(props: { project: number; finding: Finding }) {
       <td>
         <div class={styles.rowActions}>
           <OpenButton project={props.project} finding={props.finding} />
-          <ExplorerButton project={props.project} finding={props.finding} />
         </div>
       </td>
     </tr>

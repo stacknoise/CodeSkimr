@@ -206,7 +206,7 @@ describe("the screen Conventions", () => {
     });
     render(() => <ConventionsScreen />);
     await check();
-    const [on, off] = screen.getAllByRole("button", { name: "Explorer" }) as HTMLElement[];
+    const [on, off] = screen.getAllByRole("button", { name: "run" }) as HTMLElement[];
     expect(off).toBeDisabled();
     expect(off?.getAttribute("title")).toMatch(/Scan again/);
     fireEvent.click(on as HTMLElement);
