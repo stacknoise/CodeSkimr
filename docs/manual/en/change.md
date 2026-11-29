@@ -50,6 +50,14 @@ Each list is a table with the columns Object, File, Metric, From → to and Chan
 
 The button "Copy as Markdown" copies the lists as text for a comment on a pull request, for the chosen level and metric. Without an answer it is greyed out and says why. It is the text `codeskimr compare --metrics --markdown` prints.
 
+## Names, path and the jump to the explorer
+
+Every list shows only the name of the symbol; what holds it (the namespace or type in front) is in the column "Path" of its own. Both columns can be sorted and resized; the full name is the tooltip. A click on the name opens the symbol in the explorer, also in the usages on the right. Removed symbols are not in the last scan any more: their name is greyed out and says why. A separator between the table and the panel ("Impact") and between the two lists ("Metrics") changes the width; the width is remembered.
+
+## Names, path and the jump to the explorer
+
+Every list shows only the name of the symbol; what holds it (the namespace or type in front) is in the column "Path" of its own. Both columns can be sorted and resized; the full name is the tooltip. A click on the name opens the symbol in the explorer, also in the usages on the right. Removed symbols are not in the last scan any more: their name is greyed out and says why. A separator between the table and the panel ("Impact") and between the two lists ("Metrics") changes the width; the width is remembered.
+
 ## On the command line
 
 The same answer is available as `codeskimr scans`, `codeskimr compare` (with `--metrics` for the tab "Metrics"), `codeskimr compare --metrics --markdown` and `codeskimr change` (with `--markdown` for a comment on a pull request; the screen has the button "Copy as Markdown" for the same text), and to agents as the MCP tool `impact_of_diff`. The filter of the screen is applied on the server before the lists are cut, so a search finds every hit even if the answer lists only the first symbols of a very large difference; the console has the same filter, for example `codeskimr change --match Price --cause removed --public --only-open` (see the [command line](../../cli.md)). See the [command line](../../cli.md) and [comparison](../../compare.md) references.

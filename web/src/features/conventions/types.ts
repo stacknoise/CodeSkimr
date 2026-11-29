@@ -18,6 +18,9 @@ export interface Finding extends Place {
   value: number | null;
   max_value: number | null;
   literals: number | null;
+  /** CHK-101 and CHK-103: the lines (counted from 1) of the single literals or references behind
+   * the finding, in ascending order; a line repeats for each of them. Absent if there are none. */
+  site_lines?: number[];
   duplicate_of: Place | null;
   similarity_percent: number | null;
   /** The symbol of the newest scan with this qualified name, `null` if the scan has none (a file

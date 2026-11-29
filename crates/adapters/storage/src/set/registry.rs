@@ -16,9 +16,10 @@ use rusqlite::{Connection, OptionalExtension, params};
 use super::consts::APPLICATION_ID;
 use super::consts::{
     CHECK_OK, HIGHEST_NUMBER_EVER, INSTALLATION_ID, INSTALLATION_INSERT, INSTALLATION_SEPARATOR,
-    PRAGMA_APPLICATION_ID, PROJECT_BY_SOURCE, PROJECT_DELETE, PROJECT_INSERT, PROJECT_INSERT_AS,
-    PROJECT_MARK_REMOVING, PROJECT_NUMBERS, PROJECT_REMOVING, PROJECT_SET_SOURCE, PROJECT_SOURCE,
-    QUICK_CHECK, REGISTRY_SCHEMA,
+    JOB_ADD_CANCEL_COLUMN, JOB_CANCEL_COLUMN, JOB_HAS_CANCEL_COLUMN, PRAGMA_APPLICATION_ID,
+    PROJECT_BY_SOURCE, PROJECT_DELETE, PROJECT_INSERT, PROJECT_INSERT_AS, PROJECT_MARK_REMOVING,
+    PROJECT_NUMBERS, PROJECT_REMOVING, PROJECT_SET_SOURCE, PROJECT_SOURCE, QUICK_CHECK,
+    REGISTRY_SCHEMA,
 };
 use crate::codec::{Cols, column_int, id_from};
 use crate::consts::{BUSY_TIMEOUT_MS, JOURNAL_MODE_WAL, NO_CREDENTIAL, PRAGMA_JOURNAL_MODE};
@@ -61,6 +62,7 @@ impl Registry {
         let _ = conn.pragma_update(None, PRAGMA_JOURNAL_MODE, JOURNAL_MODE_WAL);
         conn.pragma_update(None, PRAGMA_APPLICATION_ID, APPLICATION_ID)?;
         conn.execute_batch(REGISTRY_SCHEMA)?;
+        add_missing_job_columns(&conn)?;
         let known: Option<String> = conn
             .query_row(INSTALLATION_ID, [], |row| row.get(0))
             .optional()?;
@@ -77,7 +79,7 @@ impl Registry {
         })
     }
 
-    fn conn(&self) -> MutexGuard<'_, Connection> {
+    pub(super) fn conn(&self) -> MutexGuard<'_, Connection> {
         self.conn.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -213,7 +215,7 @@ impl Registry {
     pub(crate) fn delete(&self, project: ProjectId) -> StorageResult<()> {
         self.conn()
             .execute(PROJECT_DELETE, params![column_int(project.get())?])?;
-        Ok(())
+        self.job_forget(project)
     }
 
     /// The highest project number ever handed out; the counter survives the removal of rows.
@@ -247,4 +249,30 @@ fn new_installation_id() -> String {
         .duration_since(UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_nanos());
     format!("{nanos:x}{INSTALLATION_SEPARATOR}{:x}", std::process::id())
+}
+
+/// A catalog of the first version of the register has no column `cancel_requested`: it is added.
+fn add_missing_job_columns(conn: &Connection) -> StorageResult<()> {
+    let has: bool = conn.query_row(JOB_HAS_CANCEL_COLUMN, params![JOB_CANCEL_COLUMN], |row| {
+        row.get(0)
+    })?;
+    if !has {
+        add_cancel_column(conn)?;
+    }
+    Ok(())
+}
+
+/// Adds the column. Two programs may open the same old catalog at once; the one that comes second
+/// finds the column added and has nothing left to do.
+pub(super) fn add_cancel_column(conn: &Connection) -> StorageResult<()> {
+    match conn.execute(JOB_ADD_CANCEL_COLUMN, []) {
+        Ok(_) => Ok(()),
+        Err(error) => {
+            let has: bool =
+                conn.query_row(JOB_HAS_CANCEL_COLUMN, params![JOB_CANCEL_COLUMN], |row| {
+                    row.get(0)
+                })?;
+            if has { Ok(()) } else { Err(error.into()) }
+        }
+    }
 }

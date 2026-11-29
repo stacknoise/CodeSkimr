@@ -390,6 +390,34 @@ pub struct SymbolsQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr constants`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConstantsQuery {
+    /// Part of the constant name.
+    pub query: String,
+    /// Number of hits.
+    pub limit: Option<u32>,
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
+/// Arguments of `codeskimr similar`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SimilarQuery {
+    /// Id or qualified name of the function to compare; absent with a file.
+    pub symbol: Option<String>,
+    /// File with the code to compare; absent with a symbol.
+    pub file: Option<String>,
+    /// Id of the language pack the code of the file is written in.
+    pub language: Option<String>,
+    /// Smallest similarity in percent.
+    pub min_similarity: Option<u32>,
+    /// Number of hits.
+    pub limit: Option<u32>,
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
 /// Arguments of `codeskimr usages`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UsagesQuery {
@@ -494,6 +522,13 @@ pub struct ScansQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr syntax-errors`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyntaxErrorsQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
 /// Which side of the metric changes `codeskimr compare --metrics` prints.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MetricsSide {
@@ -579,8 +614,14 @@ pub enum QueryAction {
     Rename(RenameQuery),
     /// Shows the modules with cycles, coupling and stability.
     Modules(ModulesQuery),
+    /// Finds constants and keys by name.
+    Constants(ConstantsQuery),
+    /// Finds functions that resemble a function or a piece of code.
+    Similar(SimilarQuery),
     /// Lists the retained scans of the project.
     Scans(ScansQuery),
+    /// Lists the files of the newest scan that were read with syntax errors.
+    SyntaxErrors(SyntaxErrorsQuery),
     /// Compares two retained scans.
     Compare(CompareQuery),
     /// Shows what the difference between two retained scans hits.
@@ -600,7 +641,10 @@ impl QueryAction {
             | Self::Rules(RulesQuery { target, .. })
             | Self::Rename(RenameQuery { target, .. })
             | Self::Modules(ModulesQuery { target, .. })
+            | Self::Constants(ConstantsQuery { target, .. })
+            | Self::Similar(SimilarQuery { target, .. })
             | Self::Scans(ScansQuery { target })
+            | Self::SyntaxErrors(SyntaxErrorsQuery { target })
             | Self::Compare(CompareQuery { target, .. })
             | Self::Change(CompareQuery { target, .. }) => target,
         }

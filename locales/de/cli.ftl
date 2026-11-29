@@ -52,6 +52,7 @@ cli-check-layer = { $name } in der Schicht { $from_layer } nutzt die Schicht { $
     [one] ein Verweis
    *[other] { $count } Verweise
 }), was nicht erlaubt ist.
+cli-check-sites = Zeilen: { $lines }
 cli-check-too-long = { $name } hat { $lines } Codezeilen, erlaubt sind höchstens { $limit }.
 cli-check-duplicate = { $name } kopiert { $original } ({ $path }:{ $line }), zu { $percent } % ähnlich.
 cli-check-unchecked = { $path } übersprungen: { $code } { $message }
@@ -125,6 +126,10 @@ cli-scan-warning-other = Warnung { $code }: { $count }-mal.
 cli-scan-warning-files-left-out = { $count ->
     [one] Warnung { $code }: Eine Datei konnte nicht analysiert werden und wurde ausgelassen.
    *[other] Warnung { $code }: { $count } Dateien konnten nicht analysiert werden und wurden ausgelassen.
+}
+cli-scan-warning-syntax-errors = { $count ->
+    [one] Warnung PRS-103: Der Parser hat eine Datei mit Syntaxfehlern gelesen. Symbole und Verwendungen nach dem Fehler können fehlen.
+   *[other] Warnung PRS-103: Der Parser hat { $count } Dateien mit Syntaxfehlern gelesen. Symbole und Verwendungen nach dem Fehler können fehlen.
 }
 cli-scan-left-out-file = {"  "}{ $path } ({ $code }): fehlt im Ergebnis
 cli-scan-left-out-file-kept = {"  "}{ $path } ({ $code }): Stand des vorigen Scans bleibt
@@ -281,6 +286,12 @@ cli-query-none = Nichts gefunden.
 cli-query-symbol-line = { $kind } { $name }  { $path }  (Id { $id })
 cli-query-usage-line = { $path }:{ $line }:{ $column }  { $kind }, { $confidence }, in { $name }
 cli-query-impact-line = Schritt { $depth }  { $kind } { $name }  { $path }
+cli-query-similar-line = { $percent } %  { $kind } { $name }  { $path }:{ $line }-{ $end }
+cli-query-constant-line = { $name }  { $path }  { $signature }
+cli-query-constant-bare-line = { $name }  { $path }
+cli-query-keys-head = Schlüssel:
+cli-query-key-line = { $kind } { $name }  { $path }:{ $line }
+cli-query-keys-not-searched = Konfigurations- und Übersetzungsschlüssel wurden nicht durchsucht: dafür braucht es das Recht, Quellcode zu lesen, und ein Projekt, das ein Ordner ist.
 cli-query-unused-line = { $kind } { $name }  { $path }  ({ $assessment }, { $reason })
 cli-query-unused-left-out = Durch die Ausnahmeliste ausgenommen ({ $shown } von { $total }):
 cli-query-unused-left-out-line = { $kind } { $name }  { $path }  weil: { $text }
@@ -315,6 +326,12 @@ cli-arg-metrics-worse = Nur die Objekte, die schlechter wurden (mit --metrics)
 cli-arg-metrics-better = Nur die Objekte, die besser wurden (mit --metrics)
 cli-arg-metrics-metric = Nur Objekte, bei denen sich eine dieser Kennzahlen bewegt hat, durch Kommas getrennt: loc, cc, mi, ce, instability (mit --metrics)
 cli-arg-metrics-level = Die Ebene: module, type oder member (Standard: member; mit --metrics)
+cli-cmd-similar = Funktionen finden, die einer Funktion oder einem Codestück im neuesten Scan ähneln (die Antwort des MCP-Werkzeugs find_similar_code): „Gibt es das schon?“
+cli-cmd-constants = Konstanten, Konfigurations- und Übersetzungsschlüssel im neuesten Scan nach Namen finden (die Antwort des MCP-Werkzeugs find_constants)
+cli-arg-constants-query = Teil des Konstantennamens; die Zeichen müssen in dieser Reihenfolge vorkommen, Groß- und Kleinschreibung ist egal
+cli-arg-similar-file = Datei mit dem Code, der mit dem Projekt verglichen wird, am besten eine ganze Funktion; braucht --language
+cli-arg-similar-language = Id des Sprachpakets, in dem der Code der Datei geschrieben ist, zum Beispiel csharp
+cli-arg-similar-min = Kleinste Ähnlichkeit in Prozent, 1 bis 100 (der konfigurierte Standard, wenn weggelassen)
 cli-cmd-modules = Zeigt die Module (Namespaces) des Projekts: Stellen hinein und heraus, Stabilität, die Zyklen zwischen Modulen mit den Abhängigkeiten, die sie beenden, die Abhängigkeiten gegen die Schichtung und die auffälligen Module (die Antwort von get_dependencies mit level module)
 cli-arg-modules-depth = Namespaces auf ihre ersten N Segmente zusammenfassen (alle, wenn weggelassen)
 cli-arg-modules-from = Das Modul, das vom anderen abhängt; zusammen mit --to werden die Stellen dieser Abhängigkeit statt der Module aufgelistet
@@ -346,3 +363,12 @@ cli-query-modules-violation = { $from } ({ $from_layer }) -> { $to } ({ $to_laye
 }
 cli-query-modules-risks = Auffällig: { $shown }
 cli-query-modules-risk = { $name } (Stabilität { $stability }) wird an { $incoming } Stellen genutzt und hängt von { $other } ab (Stabilität { $otherStability }), das sich häufiger ändert.
+
+# The command syntax-errors (issue #713, ADR 0122).
+cli-cmd-syntax-errors = Die Dateien des neuesten Scans auflisten, die der Parser mit Syntaxfehlern gelesen hat (die Antwort des Befehls scans.syntax_errors)
+cli-syntax-errors-head = { $count ->
+    [one] Eine Datei mit Syntaxfehlern:
+   *[other] { $count } Dateien mit Syntaxfehlern:
+}
+cli-syntax-errors-none = Keine Datei mit Syntaxfehlern.
+cli-syntax-errors-line = { $path }  ({ $language }, { $lines } Zeilen)

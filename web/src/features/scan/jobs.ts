@@ -1,0 +1,129 @@
+import { createSignal } from "solid-js";
+import { runCommand } from "../../shared/api/commands";
+import { failed as failureOf, type Failure } from "../projects/projects";
+import {
+  COMMAND_JOBS_CANCEL,
+  COMMAND_JOBS_LIST,
+  JOB_EVENT,
+  JOB_STATUS,
+  ORIGIN_BROWSER,
+  ORIGIN_MCP,
+} from "./consts";
+
+/** One job of the register: a scan that runs or ran in another program (`jobs.list`, ADR 0120). */
+export interface JobInfo {
+  id: number;
+  kind: string;
+  project: number;
+  /** `terminal`, `watch` or `mcp`. */
+  origin: string;
+  mode: string;
+  /** `running`, `finished`, `failed`, `cancelled` or `lost`. */
+  status: string;
+  stage: string | null;
+  done: number;
+  total: number;
+  stage_elapsed_ms: number;
+  /** Milliseconds since the Unix epoch. */
+  started_ms: number;
+  updated_ms: number;
+  ended_ms: number | null;
+  /** The code of a failure. */
+  code: string | null;
+  snapshot: number | null;
+}
+
+interface JobsAnswer {
+  jobs: JobInfo[];
+}
+
+const [jobs, setJobs] = createSignal<JobInfo[]>([]);
+const [failed, setFailed] = createSignal(false);
+
+/** The jobs of other programs as the server told them last, newest first. */
+export const jobList = jobs;
+
+/** Whether the last attempt to read the list failed; the old list stays. */
+export const jobListFailed = failed;
+
+/** Reads the list again. A failed call keeps the list that is shown and says so. */
+export async function refreshJobs(): Promise<void> {
+  try {
+    const answer = await runCommand<JobsAnswer>(COMMAND_JOBS_LIST);
+    setJobs(answer.jobs);
+    setFailed(false);
+  } catch {
+    setFailed(true);
+  }
+}
+
+/** The jobs of a project that ran in another program, in the order the server gave them. The
+ * app's own scans are not in the register; a row of the channel `browser` would be shown by the
+ * history of the scans instead. */
+export function jobsOf(project: number): JobInfo[] {
+  return jobs().filter((job) => job.project === project && job.origin !== ORIGIN_BROWSER);
+}
+
+/** The running scan of a project in another program that can be asked to stop: an agent's scan
+ * cannot, so none is given for it. */
+export function stoppableJobOf(project: number): JobInfo | null {
+  return jobsOf(project).find((job) => isRunning(job) && job.origin !== ORIGIN_MCP) ?? null;
+}
+
+const [asked, setAsked] = createSignal<ReadonlySet<number>>(new Set());
+const [stopFailure, setStopFailure] = createSignal<Failure | null>(null);
+
+/** Whether a stop was asked for `job` and the scan has not ended yet. A new run of a watch mode is
+ * another job, so it is never shown as asked. */
+export function stopAsked(job: number): boolean {
+  return asked().has(job);
+}
+
+/** Why the last attempt to stop a scan failed; `null` after a success or before the first try. */
+export const stopFailed = stopFailure;
+
+/** Forgets the failure of the last attempt, for example because another project is shown. */
+export function clearStopFailure(): void {
+  setStopFailure(null);
+}
+
+/** Asks the program that runs `job` to stop it. It ends at its next safe point and the list shows
+ * that; until then the job counts as asked. A refusal or a failed call is kept for the screen. */
+export async function cancelJob(job: number): Promise<void> {
+  setStopFailure(null);
+  setAsked((was) => new Set(was).add(job));
+  try {
+    await runCommand(COMMAND_JOBS_CANCEL, { job });
+  } catch (error) {
+    setAsked((was) => new Set<number>([...was].filter((id) => id !== job)));
+    setStopFailure(failureOf(error));
+  }
+}
+
+/** The project of a `job_changed` message, or `null` if the text is no such message. */
+export function parseJobEvent(text: string): number | null {
+  try {
+    const event = JSON.parse(text) as { type?: unknown; project?: unknown } | null;
+    return event?.type === JOB_EVENT && typeof event.project === "number" ? event.project : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a scan that the list of projects says runs in `origin` runs in another program. */
+export function runsElsewhere(origin: string | null | undefined): origin is string {
+  return origin !== null && origin !== undefined && origin !== ORIGIN_BROWSER;
+}
+
+/** Whether a job still runs. */
+export function isRunning(job: JobInfo): boolean {
+  return job.status === JOB_STATUS.running;
+}
+
+/** Forgets the list; for tests. */
+export function resetJobs(): void {
+  setAsked(new Set<number>());
+  setStopFailure(null);
+  setJobs([]);
+  setFailed(false);
+}

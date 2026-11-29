@@ -18,10 +18,11 @@ import {
   SYMBOL_TABLE_KEY,
   VISIBILITY_TEXT,
 } from "./consts";
+import { ChangeName, OwnerCell } from "./ChangeName";
 import { changeRowKey, selectChangeRow } from "./change";
 import { impactOrder, sortImpactBy } from "./order";
 import { nextRow, pillsOf } from "./rows";
-import { SortHeads } from "./SortHeads";
+import { SortHeads } from "../../shared/table/SortHeads";
 import type { ImpactRow } from "./types";
 import parts from "./Parts.module.css";
 import styles from "./SymbolTable.module.css";
@@ -60,6 +61,25 @@ function State(props: { row: ImpactRow }) {
   );
 }
 
+/** The cell of the symbol: the mark of what happened, the kind and the name. */
+function SymbolCell(props: { row: ImpactRow }) {
+  return (
+    <td class={styles.symbol}>
+      <ChangeName
+        name={props.row.symbol.qualified_name}
+        kind={props.row.symbol.kind}
+        gone={props.row.cause === CAUSE.removed}
+        lead={
+          <>
+            <span class={cx(parts.mark, MARK_STYLE[props.row.cause])}>{MARK[props.row.cause]}</span>
+            <KindBadge kind={props.row.symbol.kind} />
+          </>
+        }
+      />
+    </td>
+  );
+}
+
 /** One row of the table; a click selects it. */
 function SymbolRow(props: { row: ImpactRow }) {
   const selected = () => changeRowKey() === props.row.key;
@@ -70,13 +90,8 @@ function SymbolRow(props: { row: ImpactRow }) {
       class={selected() ? styles.selected : undefined}
       onClick={() => selectChangeRow(props.row.key)}
     >
-      <td>
-        <span class={cx(parts.mark, MARK_STYLE[props.row.cause])}>{MARK[props.row.cause]}</span>
-        <KindBadge kind={props.row.symbol.kind} />{" "}
-        <span class={cx(parts.name, props.row.cause === CAUSE.removed && parts.gone)}>
-          {props.row.symbol.qualified_name}
-        </span>
-      </td>
+      <SymbolCell row={props.row} />
+      <OwnerCell name={props.row.symbol.qualified_name} />
       <td>
         <span class={styles.pills}>
           <For each={pillsOf(props.row)}>

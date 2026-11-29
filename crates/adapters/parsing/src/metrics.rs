@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::ops::{Range, RangeInclusive};
 
 use codeskimr_domain::{
-    BodyCounts, HalsteadCounts, LineKind, Loc, Span, Symbol, SymbolCounts, SymbolId,
+    BodyCounts, HalsteadCounts, LineKind, Loc, Span, Symbol, SymbolCounts, SymbolId, SymbolLines,
 };
 use tree_sitter::{Node, QueryCursor, StreamingIterator};
 
@@ -26,8 +26,9 @@ struct Tally<'t> {
     /// The boolean operators: the operation, the position and the text of each.
     operators_seen: Vec<(Node<'t>, usize, String)>,
     parameters: u32,
-    /// The literals, by node id; an exempt one is taken off when the body is totalled.
-    literals: HashSet<usize>,
+    /// The literals, by node id with the zero-based row they start in; an exempt one is taken off
+    /// when the body is totalled.
+    literals: HashMap<usize, u32>,
 }
 
 /// What the pack of the file counts besides decisions and Halstead (ADR 0048).
@@ -136,7 +137,11 @@ fn record<'t>(found: &mut Found<'t>, owner: SymbolId, role: Role, node: Node<'t>
             }
         }
         Role::Parameter => entry.parameters += 1,
-        Role::Literal => drop(entry.literals.insert(node.id())),
+        Role::Literal => drop(
+            entry
+                .literals
+                .insert(node.id(), size(node.start_position().row)),
+        ),
         Role::Comment | Role::Nesting | Role::Continuation | Role::LiteralExempt | Role::Helper => {
         }
     }
@@ -234,10 +239,10 @@ pub fn counts_of(
     source: &str,
     table: &SymbolTable,
     lines: &[LineKind],
-) -> Vec<SymbolCounts> {
+) -> Counted {
     let measured = query.map(|query| Measured::new(query, root, source, table));
     let local = locals(&table.symbols);
-    table
+    let counts = table
         .symbols
         .iter()
         .filter(|symbol| symbol.kind.is_callable() || symbol.kind.is_rollup_target())
@@ -254,7 +259,19 @@ pub fn counts_of(
                 counted: measured.is_some(),
             }
         })
-        .collect()
+        .collect();
+    Counted {
+        counts,
+        literal_sites: measured.map_or_else(Vec::new, |measured| measured.literal_sites()),
+    }
+}
+
+/// What [`counts_of`] found in one file.
+pub struct Counted {
+    /// The counts per symbol.
+    pub counts: Vec<SymbolCounts>,
+    /// The rows of the literals per callable.
+    pub literal_sites: Vec<SymbolLines>,
 }
 
 /// The query's findings in one file, with what is needed to total them per callable.
@@ -304,8 +321,38 @@ impl<'t> Measured<'t> {
     fn body(&self, id: SymbolId) -> BodyCounts {
         let empty = Tally::default();
         let tally = self.found.tallies.get(&id).unwrap_or(&empty);
-        let literals = tally.literals.difference(&self.found.exempt).count();
+        let literals = self.literal_rows(tally).len();
         tally.counts(self.support, self.cognitive(id, tally), size(literals))
+    }
+
+    /// The zero-based rows of the literals of a callable that count, in row order. A row repeats
+    /// for every literal in it.
+    fn literal_rows(&self, tally: &Tally<'_>) -> Vec<u32> {
+        let mut rows: Vec<u32> = tally
+            .literals
+            .iter()
+            .filter(|(node, _)| !self.found.exempt.contains(node))
+            .map(|(_, row)| *row)
+            .collect();
+        rows.sort_unstable();
+        rows
+    }
+
+    /// The rows of the literals of every callable that has some.
+    fn literal_sites(&self) -> Vec<SymbolLines> {
+        let mut sites: Vec<SymbolLines> = self
+            .found
+            .tallies
+            .iter()
+            .filter(|_| self.support.literals)
+            .map(|(symbol, tally)| SymbolLines {
+                symbol: *symbol,
+                lines: self.literal_rows(tally),
+            })
+            .filter(|site| !site.lines.is_empty())
+            .collect();
+        sites.sort_by_key(|site| site.symbol);
+        sites
     }
 }
 

@@ -90,3 +90,6 @@ explorer-source-excluded = Der Quelltext ist nicht Teil dieses Exports.
 explorer-source-copy = Code kopieren
 explorer-source-copied = Kopiert
 explorer-source-copy-failed = Nicht kopiert
+explorer-link-open = { $name } im Explorer zeigen
+explorer-link-no-project = Öffne zuerst ein Projekt, dann kann das Symbol im Explorer gezeigt werden.
+explorer-link-failed = Der Explorer konnte nicht geöffnet werden.

@@ -41,6 +41,7 @@ The complete list of codes with name, severity, whether retrying helps, the vers
 | `PRJ-103` | the scope of a project names a folder that is not inside the project (empty, absolute, with a drive or with `..`), a language with an invalid name, or more entries than `scan.max_scope_entries` | give folders relative to the project folder, for example `docs` or `web/old` |
 | `PRJ-101` | the source is no existing folder and no valid Git address, or the address contains secrets, blanks or starts with a dash, or the branch name is not valid, or the folder is relative | give an absolute path; take secrets out of the address ([Sources and credentials](sources-and-credentials.md)) |
 | `PRJ-201` | no such project | add and scan it first |
+| `JOB-101` | the scan of another program that you wanted to stop does not run any more, or an agent runs it | nothing to do, or end it in that program |
 | `PRJ-302` | a scan of this project is already running (also when removing the project) | wait for it or cancel it |
 | `PRJ-303` | the scan was cancelled, no new snapshot exists | start it again if needed |
 | `PRJ-304` | a convention check of this project is already running (screen Conventions) | wait until it has ended |
@@ -52,6 +53,7 @@ The complete list of codes with name, severity, whether retrying helps, the vers
 | `CLI-103` | no secret could be read, or it was empty | pipe it in or type it at the prompt |
 | `SRC-501` | the source or a file is too large | raise `scan.max_source_mb` or exclude folders (`scan.excluded_folders`) |
 | `PRS-201` | no language pack for a file type | the files of that type are not analysed; install the pack |
+| `PRS-103` | the parser read a file with syntax errors; symbols and usages after the error may be missing (warning only; the file stays in the result) | fix the syntax error and scan again |
 | `PRS-501` | a file took too long to parse and was left out; the scan goes on | raise `scan.parse_timeout_ms` if the file is legitimate |
 | `PRS-101` | a file is not valid UTF-8 or UTF-16 and is missing in the result; the scan goes on. If that holds for every file, the scan fails with this code | save the named file as UTF-8 |
 | `PRS-102` | a file was gone or locked during the scan and was left out; the scan goes on | scan again once the file can be read |

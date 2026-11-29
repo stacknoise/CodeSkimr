@@ -38,6 +38,12 @@ conventions-measure-lines = { $value } Zeilen, erlaubt sind { $max }
 conventions-measure-complexity = Komplexität { $value }, erlaubt sind { $max }
 conventions-measure-parameters = { $value } Parameter, erlaubt sind { $max }
 conventions-measure-literals = { $value } Literale
+conventions-sites = { $count ->
+    [one] 1 Zeile
+   *[other] { $count } Zeilen
+}
+conventions-site-hint = Öffnet die Datei in Zeile { $line } im Editor aus den Einstellungen.
+conventions-markdown-lines = Zeilen: { $lines }
 conventions-measure-duplicate = { $percent } % ähnlich zu { $place }
 conventions-not-checked-title = Von dieser Prüfung nicht geprüft, ein sauberes Ergebnis sagt darüber also nichts:
 conventions-unchecked-title = Dateien, die nicht analysiert werden konnten:
@@ -45,3 +51,11 @@ conventions-markdown-head = Konventionsprüfung von { $project }: { $findings } 
 conventions-markdown-none = Keine Funde.
 conventions-table-label = Funde der Prüfung
 conventions-more = { $hidden } weitere Funde sind nicht aufgelistet: die Liste hält höchstens { $shown } (mcp.max_limit).
+conventions-filter-label = Funde filtern
+conventions-filter-search = Funktion oder Pfad suchen …
+conventions-filter-rule-label = Regel
+conventions-filter-rule-all = Alle Regeln
+conventions-filter-reset = Filter zurücksetzen
+conventions-filter-reset-off = Es ist kein Filter gesetzt, also gibt es nichts zurückzusetzen.
+conventions-filter-count = { $shown } von { $listed }
+conventions-filter-none = Kein Fund passt zum Filter.

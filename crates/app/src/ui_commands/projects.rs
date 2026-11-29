@@ -13,7 +13,9 @@ use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Req
 use codeskimr_application::report_view::ReportView;
 use codeskimr_application::tools::ToolsView;
 use codeskimr_codes::Coded;
-use codeskimr_domain::{LanguageId, Permission, ProjectId, ProjectSource, ScanMode, Snapshot};
+use codeskimr_domain::{
+    LanguageId, Permission, ProjectId, ProjectSource, ScanMode, ScanOrigin, Snapshot,
+};
 use serde::{Deserialize, Serialize};
 
 use super::Context;
@@ -24,6 +26,7 @@ use super::consts::{
     PROJECTS_CANCEL, PROJECTS_LIST, PROJECTS_RESCAN, PROJECTS_TOOLS, RESCAN_DESCRIPTION,
     RESCAN_TITLE, SHORTCUT_NEW, SHORTCUT_RESCAN, TOOLS_DESCRIPTION, TOOLS_TITLE,
 };
+use crate::running::RunningScans;
 use crate::scan::{BrowserScan, Level2Start, open_on, reopen};
 use crate::source_arg::{SourceError, classify};
 
@@ -137,6 +140,9 @@ pub struct ProjectRow {
     pub left_out_more: u64,
     /// Whether a scan of the project is running right now (never while it is removed).
     pub running: bool,
+    /// Where that scan runs: `browser` (this program), or the channel of another process that
+    /// the job register names, `terminal`, `watch` or `mcp` (ADR 0120). `None` if none runs.
+    pub running_in: Option<&'static str>,
     /// Whether the project is being removed; its data goes in many short steps.
     pub removing: bool,
     /// Whether that removal stopped before it was done (the app was closed meanwhile); it goes on
@@ -202,7 +208,7 @@ fn left_out_more(overview: &ProjectOverview) -> u64 {
 
 fn project_row(
     overview: &ProjectOverview,
-    (running, marked): (bool, bool),
+    (running_in, marked): (Option<&'static str>, bool),
     (tools, report): (Option<ToolsView>, Option<ReportView>),
     context: &Context,
 ) -> ProjectRow {
@@ -234,13 +240,22 @@ fn project_row(
         warnings: overview.warnings.iter().map(warning_row).collect(),
         left_out: overview.left_out.iter().map(left_out_row).collect(),
         left_out_more: left_out_more(overview),
-        running: running && !marked && !overview.removing,
+        running: running_in.is_some() && !marked && !overview.removing,
+        running_in: running_in.filter(|_| !marked && !overview.removing),
         removing: marked || overview.removing,
         interrupted: overview.removing && !marked,
         database: overview.database.as_ref().map(database_row),
         tools,
         report,
     }
+}
+
+/// Where the scan of a project runs, if one does: here, or in another process (ADR 0120).
+fn running_in(running: &RunningScans, id: ProjectId) -> Option<&'static str> {
+    if running.is_running(id) {
+        return Some(ScanOrigin::Browser.label());
+    }
+    running.external(id).map(ScanOrigin::label)
 }
 
 /// Lists the registered projects with their newest scan.
@@ -274,7 +289,7 @@ impl Command for ListProjects {
                 project_row(
                     overview,
                     (
-                        self.context.running.is_running(id),
+                        running_in(&self.context.running, id),
                         self.context.running.is_removing(id),
                     ),
                     (

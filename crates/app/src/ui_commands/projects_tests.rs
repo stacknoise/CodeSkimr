@@ -7,7 +7,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::ports::{
     LanguageShare, LastScan, LeftOut, ProjectCatalog, ProjectOverview, ProjectToolCheck,
-    ReportWrite, ScanReport, ScanReportStore, ScanWarning,
+    ReportWrite, ScanReport, ScanReportStore, ScanWarning, SyntaxErrorFile,
 };
 use codeskimr_application::registry::CommandExt;
 use codeskimr_cli::GlobalOptions;
@@ -75,6 +75,10 @@ impl ProjectCatalog for TwoProjects {
     }
 
     fn languages(&self, _project: ProjectId) -> Result<Vec<LanguageShare>, CodedError> {
+        Ok(Vec::new())
+    }
+
+    fn syntax_error_files(&self, _project: ProjectId) -> Result<Vec<SyntaxErrorFile>, CodedError> {
         Ok(Vec::new())
     }
 }
@@ -225,4 +229,26 @@ fn a_project_that_is_removed_is_listed_as_removing_and_not_as_scanning() {
     let rows = list.run(&principal, ()).unwrap();
     assert!(rows[0].removing && !rows[0].running && !rows[0].interrupted);
     assert!(rows[1].removing && rows[1].interrupted && !rows[1].running);
+}
+
+#[test]
+fn a_scan_of_another_process_is_listed_as_running_there() {
+    let running = RunningScans::default();
+    let list = list_of_two_with(running.clone());
+    let principal = principal::resolve();
+    running.set_external([(ProjectId::new(1), codeskimr_domain::ScanOrigin::Terminal)]);
+    let rows = list.run(&principal, ()).unwrap();
+    assert!(rows[0].running);
+    assert_eq!(rows[0].running_in, Some("terminal"));
+    assert_eq!(rows[1].running_in, None);
+}
+
+#[test]
+fn a_scan_of_this_program_is_listed_as_running_in_the_browser() {
+    let running = RunningScans::default();
+    let list = list_of_two_with(running.clone());
+    let principal = principal::resolve();
+    let _scanning = running.start(ProjectId::new(1)).unwrap();
+    let rows = list.run(&principal, ()).unwrap();
+    assert_eq!(rows[0].running_in, Some("browser"));
 }

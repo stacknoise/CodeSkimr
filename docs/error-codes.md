@@ -74,6 +74,7 @@ Owner: `codeskimr_parsing`
 |---|---|---|---|---|---|
 | PRS-101 | `file_encoding_unsupported` | error | no | 0.1.0 | A source file is not valid UTF-8/UTF-16 and was skipped. |
 | PRS-102 | `file_unreadable` | error | yes | 1.0.0 | A source file could not be read during the scan (gone or locked) and was skipped. |
+| PRS-103 | `file_syntax_errors` | warning | no | 1.1.0 | The parser read a source file with syntax errors; symbols and usages after the error may be missing. |
 | PRS-201 | `language_pack_missing` | error | no | 0.1.0 | No language pack is installed for this file type. |
 | PRS-301 | `language_pack_invalid` | error | no | 0.1.0 | A language pack's TOML or query files are invalid. |
 | PRS-501 | `parse_timeout` | error | no | 0.1.0 | Parsing a single file exceeded the configured time limit. |
@@ -256,3 +257,11 @@ Owner: `codeskimr_application`
 | CHK-105 | `complexity_too_high` | error | no | 0.1.0 | A function exceeds the configured cognitive complexity. |
 | CHK-106 | `too_many_parameters` | error | no | 0.9.0 | A function has more parameters than the configured maximum. |
 | CHK-107 | `rule_violation` | error | no | 1.2.0 | Code breaks an architecture rule of the project. |
+
+## JOB – Job register: scans of other processes (ADR 0120)
+
+Owner: `codeskimr_application, codeskimr_storage`
+
+| Code | Name | Severity | Retryable | Since | Description |
+|---|---|---|---|---|---|
+| JOB-101 | `job_not_cancellable` | error | no | 1.2.0 | There is no such job, it has ended already or its program cannot be stopped from here. |

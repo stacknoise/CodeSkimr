@@ -1,4 +1,4 @@
-import { t } from "../../shared/i18n/i18n";
+import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { OUTCOME } from "../../shared/project/report";
 import { TONE } from "../../shared/ui/consts";
@@ -34,6 +34,17 @@ function removalState(row: ProjectRow): RowState | null {
   return removingNow(row) ? { text: t(I18N_KEYS.PROJECTS_REMOVING), tone: TONE.warn } : null;
 }
 
+const RUNNING_ELSEWHERE: Record<string, MessageKey> = {
+  terminal: I18N_KEYS.PROJECTS_STATUS_RUNNING_TERMINAL,
+  watch: I18N_KEYS.PROJECTS_STATUS_RUNNING_WATCH,
+  mcp: I18N_KEYS.PROJECTS_STATUS_RUNNING_MCP,
+};
+
+/** The words of a running scan: where it runs, if it runs in another program (ADR 0120). */
+function runningText(row: ProjectRow): MessageKey {
+  return RUNNING_ELSEWHERE[row.running_in ?? ""] ?? I18N_KEYS.PROJECTS_STATUS_RUNNING;
+}
+
 /** The one state of a project: removal, scan running, a failed stage 2, missing tools, never
  * scanned, or current. */
 export function stateOf(row: ProjectRow, scanning: boolean): RowState {
@@ -42,7 +53,7 @@ export function stateOf(row: ProjectRow, scanning: boolean): RowState {
     return removal;
   }
   if (row.running || scanning) {
-    return { text: t(I18N_KEYS.PROJECTS_STATUS_RUNNING), tone: TONE.accent };
+    return { text: t(runningText(row)), tone: TONE.accent };
   }
   if (level2Failure(row) !== null) {
     return { text: t(I18N_KEYS.PROJECTS_STATE_LEVEL2_FAILED), tone: TONE.bad };

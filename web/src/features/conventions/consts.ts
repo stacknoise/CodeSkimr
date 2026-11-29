@@ -17,14 +17,17 @@ export type Column = (typeof COLUMN)[keyof typeof COLUMN];
 /** The columns in their order. */
 export const COLUMNS: readonly Column[] = [
   COLUMN.rule,
-  COLUMN.place,
   COLUMN.symbol,
+  COLUMN.place,
   COLUMN.measure,
 ];
 /** The columns whose values are numbers: they start with the largest. */
 export const NUMBER_COLUMNS: readonly Column[] = [COLUMN.measure];
 /** The table keeps the order of the server (by file, then by place) until a column is pressed. */
 export const DEFAULT_SORT: SortState | null = null;
+
+/** The value of the choice "all rules" in the filter. */
+export const RULE_ALL = "";
 
 /** The codes of the rules whose measure has its own words (docs/conventions.md). */
 export const CODE = {
@@ -34,6 +37,9 @@ export const CODE = {
   complexity: "CHK-105",
   parameters: "CHK-106",
 } as const;
+
+/** Separates the lines of a list of lines. */
+export const LINE_LIST_SEPARATOR = ", ";
 
 /** Separates the file from the line in a place. */
 export const PLACE_SEPARATOR = ":";

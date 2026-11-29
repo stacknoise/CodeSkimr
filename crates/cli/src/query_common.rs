@@ -1,0 +1,48 @@
+//! What the query commands share when they are defined and read: the way help texts are
+//! looked up, the project and output options, the limit and the plain text of an argument.
+
+use clap::{Arg, ArgAction, ArgMatches, Command};
+use codeskimr_codes::i18n::{CLI_ARG_JSON, CLI_ARG_LIMIT, CLI_ARG_QUERY_PROJECT};
+
+use crate::args::QueryTarget;
+use crate::consts::{
+    ARG_JSON, ARG_PROJECT, ARG_QUERY_PROJECT, ARG_ROWS, VALUE_QUERY_PROJECT, VALUE_ROWS,
+};
+use crate::error::CliError;
+
+pub type Say<'a> = &'a dyn Fn(&str) -> Result<String, CliError>;
+
+pub fn project_and_json(command: Command, say: Say<'_>) -> Result<Command, CliError> {
+    Ok(command
+        .arg(
+            Arg::new(ARG_QUERY_PROJECT)
+                .long(ARG_PROJECT)
+                .value_name(VALUE_QUERY_PROJECT)
+                .help(say(CLI_ARG_QUERY_PROJECT)?),
+        )
+        .arg(
+            Arg::new(ARG_JSON)
+                .long(ARG_JSON)
+                .action(ArgAction::SetTrue)
+                .help(say(CLI_ARG_JSON)?),
+        ))
+}
+
+pub fn limit(say: Say<'_>) -> Result<Arg, CliError> {
+    Ok(Arg::new(ARG_ROWS)
+        .long(ARG_ROWS)
+        .value_name(VALUE_ROWS)
+        .value_parser(clap::value_parser!(u32))
+        .help(say(CLI_ARG_LIMIT)?))
+}
+
+pub fn text_of(matches: &ArgMatches, id: &str) -> String {
+    matches.get_one::<String>(id).cloned().unwrap_or_default()
+}
+
+pub fn target(matches: &ArgMatches) -> QueryTarget {
+    QueryTarget {
+        project: matches.get_one::<String>(ARG_QUERY_PROJECT).cloned(),
+        json: matches.get_flag(ARG_JSON),
+    }
+}

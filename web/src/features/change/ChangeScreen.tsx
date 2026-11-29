@@ -21,6 +21,8 @@ import {
   resetChange,
   showChangeTab,
 } from "./change";
+import { clearJump } from "./jump";
+import { JumpMissing } from "./JumpMissing";
 import { CompareTab } from "./CompareTab";
 import { CopyMarkdown } from "./CopyMarkdown";
 import {
@@ -244,7 +246,10 @@ export function ChangeScreen() {
       }
     }),
   );
-  onCleanup(resetChange);
+  onCleanup(() => {
+    resetChange();
+    clearJump();
+  });
   filterReads();
   return (
     <section class={styles.screen}>
@@ -257,6 +262,7 @@ export function ChangeScreen() {
         </Show>
         <CopyButtons />
       </header>
+      <JumpMissing noteClass={styles.status} alertClass={styles.alert} />
       <Show
         when={activeProject()}
         fallback={<p class={styles.status}>{t(I18N_KEYS.CHANGE_VIEW_NO_PROJECT)}</p>}

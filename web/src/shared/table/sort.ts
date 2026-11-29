@@ -44,3 +44,19 @@ export function compareValues(
       : String(a).localeCompare(String(b), language, TEXT_COLLATION);
   return order * SORT_SIGN[direction];
 }
+
+/** Sorts rows by the value of the column of the sort; rows that are equal, and all rows without a
+ * sort, keep the order they have. */
+export function sortedBy<Row>(
+  rows: readonly Row[],
+  sort: SortState | null,
+  valueOf: (row: Row, column: string) => string | number | null,
+  language: string,
+): Row[] {
+  if (sort === null) {
+    return [...rows];
+  }
+  return [...rows].sort((a, b) =>
+    compareValues(valueOf(a, sort.column), valueOf(b, sort.column), sort.direction, language),
+  );
+}

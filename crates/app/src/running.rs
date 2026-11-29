@@ -6,11 +6,12 @@ use std::time::{Duration, Instant};
 
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{ProjectScanner, Rescanned};
+use codeskimr_application::ports::{JobLimits, JobRegister, ProjectScanner, Rescanned};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Principal, ProjectId};
+use codeskimr_domain::{Principal, ProjectId, ScanOrigin};
 
-use crate::consts::{IDLE_POLL, MAX_PARALLEL_SCANS};
+use crate::consts::{IDLE_POLL, MAX_PARALLEL_SCANS, REGISTER_HANDLE_NAME};
+use crate::job_mirror::{now_ms, process_owner};
 
 /// The projects with a running scan; a second scan of the same project is refused (`PRJ-302`).
 #[derive(Debug, Clone, Default)]
@@ -18,6 +19,20 @@ pub struct RunningScans {
     scans: Arc<Mutex<BTreeMap<u64, Option<CancelToken>>>>,
     /// The projects among them that are being removed, not scanned.
     removing: Arc<Mutex<BTreeSet<u64>>>,
+    /// The projects that another process scans, as the job register says (ADR 0120).
+    external: Arc<Mutex<BTreeMap<u64, ScanOrigin>>>,
+    /// Where `start` asks for scans of other processes, when it is asked.
+    register: Arc<Mutex<Option<RegisterHandle>>>,
+}
+
+/// The job register that `start` reads before it lets a scan or a removal go on.
+#[derive(Clone)]
+struct RegisterHandle(Arc<dyn JobRegister>);
+
+impl std::fmt::Debug for RegisterHandle {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(REGISTER_HANDLE_NAME)
+    }
 }
 
 /// Marks a project as being removed until it is dropped.
@@ -68,6 +83,10 @@ impl RunningScans {
     /// `PRJ-302` if a scan of the project is already running, `PRJ-501` if `MAX_PARALLEL_SCANS`
     /// scans of other projects run already.
     pub fn start(&self, project: ProjectId) -> Result<ScanGuard, CodedError> {
+        self.refresh_external();
+        if self.external(project).is_some() {
+            return Err(CodedError::new(ErrorCode::SnapshotInProgress));
+        }
         let mut running = self.lock();
         if running.contains_key(&project.get()) {
             return Err(CodedError::new(ErrorCode::SnapshotInProgress));
@@ -111,6 +130,51 @@ impl RunningScans {
         while !self.lock().is_empty() && Instant::now() < until {
             std::thread::sleep(IDLE_POLL);
         }
+    }
+
+    /// Replaces what is known of the scans of other processes: the projects they scan now.
+    pub fn set_external(&self, scans: impl IntoIterator<Item = (ProjectId, ScanOrigin)>) {
+        *self.external_lock() = scans
+            .into_iter()
+            .map(|(project, origin)| (project.get(), origin))
+            .collect();
+    }
+
+    /// Lets `start` read `register` on demand (ADR 0120, addendum), so that a scan or a removal
+    /// is refused for a scan of another process even when nobody watches the register now.
+    pub fn read_register_on_start(&self, register: Arc<dyn JobRegister>) {
+        *self.register.lock().unwrap_or_else(PoisonError::into_inner) =
+            Some(RegisterHandle(register));
+    }
+
+    /// Reads the register, if one is set, and replaces what is known of other processes. A
+    /// register that cannot be read leaves what was known.
+    fn refresh_external(&self) {
+        let handle = self
+            .register
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        let Some(RegisterHandle(register)) = handle else {
+            return;
+        };
+        if let Ok(rows) = register.list(now_ms(), &JobLimits::STANDARD) {
+            self.set_external(
+                rows.iter()
+                    .filter(|row| row.status.is_running() && row.owner != process_owner())
+                    .map(|row| (row.project, row.origin)),
+            );
+        }
+    }
+
+    /// The channel of the other process that scans `project` now, if one does.
+    #[must_use]
+    pub fn external(&self, project: ProjectId) -> Option<ScanOrigin> {
+        self.external_lock().get(&project.get()).copied()
+    }
+
+    fn external_lock(&self) -> MutexGuard<'_, BTreeMap<u64, ScanOrigin>> {
+        self.external.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Whether a scan of `project` is running.
@@ -182,6 +246,21 @@ mod tests {
         );
         drop(guard);
         assert!(!scans.is_running(id));
+        assert!(scans.start(id).is_ok());
+    }
+
+    #[test]
+    fn a_scan_of_another_process_refuses_a_scan_here_until_it_is_gone() {
+        let scans = RunningScans::default();
+        let id = ProjectId::new(7);
+        scans.set_external([(id, ScanOrigin::Terminal)]);
+        assert_eq!(scans.external(id), Some(ScanOrigin::Terminal));
+        assert_eq!(
+            scans.start(id).unwrap_err().code(),
+            ErrorCode::SnapshotInProgress
+        );
+        assert!(scans.start(ProjectId::new(8)).is_ok());
+        scans.set_external([]);
         assert!(scans.start(id).is_ok());
     }
 

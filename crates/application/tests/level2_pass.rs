@@ -44,6 +44,7 @@ mod cases {
             language: language(lang),
             content_hash: ContentHash::new("h").unwrap(),
             loc: Loc(3),
+            syntax_errors: false,
         }
     }
 

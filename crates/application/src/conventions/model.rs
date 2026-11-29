@@ -5,6 +5,7 @@ use codeskimr_domain::{
     FolderPath, Layer, Principal, QualifiedName, RelativePath, SnapshotId, Span,
 };
 
+use crate::consts::PLACE_LINE_OFFSET;
 use crate::ports::{ReferenceSites, SimilarityIndex};
 
 /// One call of the check.
@@ -68,6 +69,9 @@ pub enum Detail {
     Literals {
         /// How many there are.
         count: u32,
+        /// The zero-based lines of the literals, in ascending order; a line repeats for every
+        /// literal in it. Empty if the language pack does not report where they are.
+        lines: Vec<u32>,
     },
     /// `CHK-103`: the function uses a layer that its own layer may not use.
     Layering {
@@ -77,6 +81,8 @@ pub enum Detail {
         to_layer: String,
         /// How many references of the function point into that layer.
         count: u32,
+        /// The zero-based lines of those references, in ascending order.
+        lines: Vec<u32>,
     },
     /// `CHK-102`: the function is a near copy of an earlier one.
     Duplicate {
@@ -102,10 +108,24 @@ pub struct Measure<'a> {
     /// `CHK-103`: the layer of the function and the layer it must not use, with the number of
     /// references into it.
     pub layering: Option<(&'a str, &'a str, u32)>,
+    /// `CHK-101` and `CHK-103`: the zero-based lines of the single literals or references behind
+    /// the finding, in ascending order.
+    pub sites: &'a [u32],
     /// `CHK-102`: the earlier function this one copies.
     pub duplicate_of: Option<&'a Location>,
     /// `CHK-102`: the similarity in whole percent.
     pub similarity_percent: Option<u32>,
+}
+
+impl Measure<'_> {
+    /// The lines of the single sites counted from 1, as people and tools that print them count.
+    #[must_use]
+    pub fn site_lines(&self) -> Vec<u32> {
+        self.sites
+            .iter()
+            .map(|line| line.saturating_add(PLACE_LINE_OFFSET))
+            .collect()
+    }
 }
 
 impl Detail {
@@ -123,16 +143,19 @@ impl Detail {
                 limit: Some(*limit),
                 ..Measure::default()
             },
-            Self::Literals { count } => Measure {
+            Self::Literals { count, lines } => Measure {
                 literals: Some(*count),
+                sites: lines,
                 ..Measure::default()
             },
             Self::Layering {
                 from_layer,
                 to_layer,
                 count,
+                lines,
             } => Measure {
                 layering: Some((from_layer, to_layer, *count)),
+                sites: lines,
                 ..Measure::default()
             },
             Self::Duplicate {

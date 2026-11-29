@@ -58,7 +58,7 @@ pub const MAX_SNAPSHOT_ID: &str = "SELECT MAX(id) FROM snapshots";
 pub const MAX_PROJECT_ID: &str = "SELECT MAX(id) FROM projects";
 
 /// Files of the newest snapshot of a project: project id.
-pub const LATEST_FILES: &str = "SELECT snapshot_id, id, path, language, content_hash, loc \
+pub const LATEST_FILES: &str = "SELECT snapshot_id, id, path, language, content_hash, loc, syntax_errors \
     FROM files WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1)) \
     ORDER BY path";
 /// Id of the newest snapshot of a project, null without one: project id.
@@ -249,9 +249,10 @@ pub const ORIGIN_REFERENCES_DELETE: &str = "DELETE FROM symbol_references WHERE 
 pub const ORIGIN_SYMBOLS_DELETE: &str =
     "DELETE FROM symbol_rows WHERE file_id = ?1 AND origin = ?2";
 
-/// Adds a file: snapshot, id, path, language, hash, loc.
+/// Adds a file: snapshot, id, path, language, hash, loc, syntax errors.
 pub const FILE_INSERT: &str = "INSERT INTO files \
-    (snapshot_id, id, path, language, content_hash, loc) VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+    (snapshot_id, id, path, language, content_hash, loc, syntax_errors) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
 /// Adds a symbol: id, file, kind, name, qualified name, parent, visibility, static,
 /// start line and column, end line and column, signature, doc, origin, content hash.
 pub const SYMBOL_INSERT: &str = "INSERT INTO symbol_rows (id, file_id, kind, name, \
@@ -343,8 +344,8 @@ pub const SIMILAR_LABELS: &str = "SELECT s.id, s.qualified_name, s.kind, f.path,
 pub const FILE_REMOVE: &str = "DELETE FROM files WHERE snapshot_id = ?1 AND path = ?2";
 /// Copies the files of the previous snapshot that were not analysed again: previous, new.
 pub const CARRY_FILES: &str = "INSERT INTO files \
-    (snapshot_id, id, path, language, content_hash, loc) \
-    SELECT ?2, id, path, language, content_hash, loc FROM files \
+    (snapshot_id, id, path, language, content_hash, loc, syntax_errors) \
+    SELECT ?2, id, path, language, content_hash, loc, syntax_errors FROM files \
     WHERE snapshot_id = ?1 AND path NOT IN (SELECT path FROM files WHERE snapshot_id = ?2)";
 /// Number of files, symbols and references of a snapshot: snapshot, number of references of kind
 /// `test` that the snapshot holds (counted by `read_models::rebuild`). The references are the sum
@@ -514,6 +515,15 @@ pub const LANGUAGE_SHARES: &str = "SELECT language, COUNT(*), COALESCE(SUM(loc),
 /// Symbols of a snapshot by the language of their file, in one pass over the symbols: snapshot.
 pub const LANGUAGE_SYMBOLS: &str = "SELECT f.language, COUNT(*) FROM symbol_rows s \
     JOIN files f ON s.file_id = f.id WHERE f.snapshot_id = ?1 GROUP BY f.language";
+/// The files of a snapshot that were read with syntax errors, in the order of their paths, each with
+/// the qualified name and kind of its first symbol that is not of the kinds in the JSON list (the
+/// explorer opens namespaces and modules as rows of its tree, not as a symbol): snapshot, the kinds
+/// to skip as a JSON list.
+pub const SYNTAX_ERROR_FILES: &str = "SELECT f.path, f.language, f.loc, s.qualified_name, s.kind \
+    FROM files f LEFT JOIN symbol_rows s ON s.id = (SELECT c.id FROM symbol_rows c \
+    WHERE c.file_id = f.id AND c.kind NOT IN (SELECT value FROM json_each(?2)) \
+    ORDER BY c.start_line, c.id LIMIT 1) \
+    WHERE f.snapshot_id = ?1 AND f.syntax_errors = 1 ORDER BY f.path";
 /// Number of types of a snapshot: snapshot.
 pub const TYPE_COUNT: &str = "SELECT COUNT(*) FROM type_summary WHERE snapshot_id = ?1";
 

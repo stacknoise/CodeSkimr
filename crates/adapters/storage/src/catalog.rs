@@ -2,7 +2,7 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    LanguageShare, LeftOut, ProjectCatalog, ProjectOverview, ScanWarning,
+    LanguageShare, LeftOut, ProjectCatalog, ProjectOverview, ScanWarning, SyntaxErrorFile,
 };
 use codeskimr_codes::ErrorCode;
 use std::collections::HashMap;
@@ -10,7 +10,8 @@ use std::collections::HashMap;
 use codeskimr_domain::{LanguageId, Project, ProjectId, RelativePath, SnapshotId};
 use rusqlite::{Connection, params};
 
-use crate::codec::{column_int, id_from, rows_of_snapshot, small_from};
+use crate::codec::{Cols, column_int, id_from, json_labels, rows_of_snapshot, small_from};
+use crate::consts::CONTAINER_KINDS;
 use crate::error::StorageResult;
 use crate::headers::latest_snapshot;
 use crate::projects::{load_project, load_project_any};
@@ -106,6 +107,48 @@ pub(crate) fn left_out(conn: &Connection, snapshot: SnapshotId) -> StorageResult
         .collect())
 }
 
+/// The files of `snapshot` that were read with syntax errors. A path or language that this version
+/// does not know any more is left out.
+fn syntax_error_files(
+    conn: &Connection,
+    snapshot: SnapshotId,
+) -> StorageResult<Vec<SyntaxErrorFile>> {
+    let skipped = json_labels(CONTAINER_KINDS.iter().map(|kind| kind.label()));
+    let mut statement = conn.prepare_cached(sql::SYNTAX_ERROR_FILES)?;
+    let rows = statement
+        .query_map(params![column_int(snapshot.get())?, skipped], |row| {
+            let cols = Cols::new(row);
+            let place = (cols.take::<String>()?, cols.take::<String>()?);
+            let loc = cols.take::<i64>()?;
+            let symbol = cols
+                .take::<Option<String>>()?
+                .zip(cols.take::<Option<String>>()?);
+            Ok((place, loc, symbol))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut files = Vec::new();
+    for ((path, language), loc, symbol) in rows {
+        let (Ok(path), Ok(language)) = (RelativePath::new(path), LanguageId::new(language)) else {
+            continue;
+        };
+        files.push(SyntaxErrorFile {
+            path,
+            language,
+            loc: small_from(loc)?,
+            symbol,
+        });
+    }
+    Ok(files)
+}
+
+fn syntax_error_files_of(conn: &Connection, id: ProjectId) -> StorageResult<Vec<SyntaxErrorFile>> {
+    load_project(conn, id)?;
+    latest_snapshot(conn, id)?.map_or_else(
+        || Ok(Vec::new()),
+        |snapshot| syntax_error_files(conn, snapshot.id),
+    )
+}
+
 /// A project whose removal has begun: no data to show.
 fn removed_overview(project: Project) -> ProjectOverview {
     ProjectOverview {
@@ -164,6 +207,11 @@ fn languages_of(conn: &Connection, id: ProjectId) -> StorageResult<Vec<LanguageS
 impl ProjectCatalog for ProjectDb {
     fn languages(&self, project: ProjectId) -> Result<Vec<LanguageShare>, CodedError> {
         self.read(|conn| languages_of(conn, project))
+            .map_err(CodedError::from)
+    }
+
+    fn syntax_error_files(&self, project: ProjectId) -> Result<Vec<SyntaxErrorFile>, CodedError> {
+        self.read(|conn| syntax_error_files_of(conn, project))
             .map_err(CodedError::from)
     }
 

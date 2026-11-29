@@ -85,6 +85,7 @@ fn server_parts(locations: &Locations, config: &Config, secrets: &Arc<Secrets>) 
         events,
         token_lock: None,
         purge: None,
+        jobs: None,
     }
 }
 

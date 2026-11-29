@@ -85,6 +85,10 @@ crate = "web"
 title = "Convention-check findings (not failures)"
 crate = "codeskimr_application"
 
+[groups.JOB]
+title = "Job register: scans of other processes (ADR 0120)"
+crate = "codeskimr_application, codeskimr_storage"
+
 [[codes]]
 id = "APP-201"
 name = "data_dir_unavailable"
@@ -373,6 +377,14 @@ severity = "error"
 retryable = true
 description = "A source file could not be read during the scan (gone or locked) and was skipped."
 since = "1.0.0"
+
+[[codes]]
+id = "PRS-103"
+name = "file_syntax_errors"
+severity = "warning"
+retryable = false
+description = "The parser read a source file with syntax errors; symbols and usages after the error may be missing."
+since = "1.1.0"
 
 [[codes]]
 id = "PRS-201"
@@ -991,4 +1003,12 @@ name = "rule_violation"
 severity = "error"
 retryable = false
 description = "Code breaks an architecture rule of the project."
+since = "1.2.0"
+
+[[codes]]
+id = "JOB-101"
+name = "job_not_cancellable"
+severity = "error"
+retryable = false
+description = "There is no such job, it has ended already or its program cannot be stopped from here."
 since = "1.2.0"

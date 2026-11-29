@@ -52,6 +52,7 @@ cli-check-layer = { $name } in layer { $from_layer } uses layer { $to_layer } ({
     [one] one reference
    *[other] { $count } references
 }), which it may not.
+cli-check-sites = Lines: { $lines }
 cli-check-too-long = { $name } has { $lines } code lines, at most { $limit } are allowed.
 cli-check-duplicate = { $name } copies { $original } ({ $path }:{ $line }), { $percent } % similar.
 cli-check-unchecked = Skipped { $path }: { $code } { $message }
@@ -125,6 +126,10 @@ cli-scan-warning-other = Warning { $code }: { $count } times.
 cli-scan-warning-files-left-out = { $count ->
     [one] Warning { $code }: one file could not be analysed and was left out.
    *[other] Warning { $code }: { $count } files could not be analysed and were left out.
+}
+cli-scan-warning-syntax-errors = { $count ->
+    [one] Warning PRS-103: the parser read one file with syntax errors. Symbols and usages after the error may be missing.
+   *[other] Warning PRS-103: the parser read { $count } files with syntax errors. Symbols and usages after the error may be missing.
 }
 cli-scan-left-out-file = {"  "}{ $path } ({ $code }): missing in the result
 cli-scan-left-out-file-kept = {"  "}{ $path } ({ $code }): shown as the previous scan saw it
@@ -281,6 +286,12 @@ cli-query-none = Nothing found.
 cli-query-symbol-line = { $kind } { $name }  { $path }  (id { $id })
 cli-query-usage-line = { $path }:{ $line }:{ $column }  { $kind }, { $confidence }, in { $name }
 cli-query-impact-line = step { $depth }  { $kind } { $name }  { $path }
+cli-query-similar-line = { $percent } %  { $kind } { $name }  { $path }:{ $line }-{ $end }
+cli-query-constant-line = { $name }  { $path }  { $signature }
+cli-query-constant-bare-line = { $name }  { $path }
+cli-query-keys-head = Keys:
+cli-query-key-line = { $kind } { $name }  { $path }:{ $line }
+cli-query-keys-not-searched = Configuration and translation keys were not searched: that needs the right to read source and a project that is a folder.
 cli-query-unused-line = { $kind } { $name }  { $path }  ({ $assessment }, { $reason })
 cli-query-unused-left-out = Left out by the exception list ({ $shown } of { $total }):
 cli-query-unused-left-out-line = { $kind } { $name }  { $path }  because: { $text }
@@ -315,6 +326,12 @@ cli-arg-metrics-worse = Only the objects that got worse (with --metrics)
 cli-arg-metrics-better = Only the objects that got better (with --metrics)
 cli-arg-metrics-metric = Only objects in which one of these metrics moved, separated by commas: loc, cc, mi, ce, instability (with --metrics)
 cli-arg-metrics-level = The level to list: module, type or member (default: member; with --metrics)
+cli-cmd-similar = Find functions that resemble a function or a piece of code in the newest scan (the answer of the MCP tool find_similar_code): "does this exist already?"
+cli-cmd-constants = Find constants, configuration keys and translation keys by name in the newest scan (the answer of the MCP tool find_constants)
+cli-arg-constants-query = Part of the constant name; the characters must appear in this order, case does not matter
+cli-arg-similar-file = File with the code to compare with the project, ideally one complete function; needs --language
+cli-arg-similar-language = Id of the language pack the code of the file is written in, such as csharp
+cli-arg-similar-min = Smallest similarity in percent, 1 to 100 (the configured default if left out)
 cli-cmd-modules = Show the modules (namespaces) of the project: references in and out, stability, the cycles between modules with the dependencies that end them, the dependencies against the layering and the modules that stand out (the answer of get_dependencies with level module)
 cli-arg-modules-depth = Merge the namespaces into their first N segments (all of them if left out)
 cli-arg-modules-from = The module that depends on the other; with --to, the places of that dependency are listed instead of the modules
@@ -346,3 +363,12 @@ cli-query-modules-violation = { $from } ({ $from_layer }) -> { $to } ({ $to_laye
 }
 cli-query-modules-risks = Stands out: { $shown }
 cli-query-modules-risk = { $name } (stability { $stability }) is used in { $incoming } places and depends on { $other } (stability { $otherStability }), which changes more often.
+
+# The command syntax-errors (issue #713, ADR 0122).
+cli-cmd-syntax-errors = List the files of the newest scan that the parser read with syntax errors (the answer of the command scans.syntax_errors)
+cli-syntax-errors-head = { $count ->
+    [one] One file with syntax errors:
+   *[other] { $count } files with syntax errors:
+}
+cli-syntax-errors-none = No file with syntax errors.
+cli-syntax-errors-line = { $path }  ({ $language }, { $lines } lines)

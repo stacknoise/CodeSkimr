@@ -38,6 +38,7 @@ export type ErrorCode =
   | "SRC-602"
   | "PRS-101"
   | "PRS-102"
+  | "PRS-103"
   | "PRS-201"
   | "PRS-301"
   | "PRS-501"
@@ -115,6 +116,7 @@ export type ErrorCode =
   | "CHK-105"
   | "CHK-106"
   | "CHK-107"
+  | "JOB-101"
 ;
 
 /** Static data of one error code. */
@@ -169,6 +171,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "SRC-602": { id: "SRC-602", name: "watcher_failed", group: "SRC", class: "external", severity: "error", retryable: false, description: "The file-system watcher could not be started or stopped unexpectedly.", since: "0.1.0", deprecated: false, messageKey: "error-SRC-602" },
   "PRS-101": { id: "PRS-101", name: "file_encoding_unsupported", group: "PRS", class: "invalid_input", severity: "error", retryable: false, description: "A source file is not valid UTF-8/UTF-16 and was skipped.", since: "0.1.0", deprecated: false, messageKey: "error-PRS-101" },
   "PRS-102": { id: "PRS-102", name: "file_unreadable", group: "PRS", class: "invalid_input", severity: "error", retryable: true, description: "A source file could not be read during the scan (gone or locked) and was skipped.", since: "1.0.0", deprecated: false, messageKey: "error-PRS-102" },
+  "PRS-103": { id: "PRS-103", name: "file_syntax_errors", group: "PRS", class: "invalid_input", severity: "warning", retryable: false, description: "The parser read a source file with syntax errors; symbols and usages after the error may be missing.", since: "1.1.0", deprecated: false, messageKey: "error-PRS-103" },
   "PRS-201": { id: "PRS-201", name: "language_pack_missing", group: "PRS", class: "not_found", severity: "error", retryable: false, description: "No language pack is installed for this file type.", since: "0.1.0", deprecated: false, messageKey: "error-PRS-201" },
   "PRS-301": { id: "PRS-301", name: "language_pack_invalid", group: "PRS", class: "conflict", severity: "error", retryable: false, description: "A language pack's TOML or query files are invalid.", since: "0.1.0", deprecated: false, messageKey: "error-PRS-301" },
   "PRS-501": { id: "PRS-501", name: "parse_timeout", group: "PRS", class: "limit", severity: "error", retryable: false, description: "Parsing a single file exceeded the configured time limit.", since: "0.1.0", deprecated: false, messageKey: "error-PRS-501" },
@@ -246,4 +249,5 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "CHK-105": { id: "CHK-105", name: "complexity_too_high", group: "CHK", class: "invalid_input", severity: "error", retryable: false, description: "A function exceeds the configured cognitive complexity.", since: "0.1.0", deprecated: false, messageKey: "error-CHK-105" },
   "CHK-106": { id: "CHK-106", name: "too_many_parameters", group: "CHK", class: "invalid_input", severity: "error", retryable: false, description: "A function has more parameters than the configured maximum.", since: "0.9.0", deprecated: false, messageKey: "error-CHK-106" },
   "CHK-107": { id: "CHK-107", name: "rule_violation", group: "CHK", class: "invalid_input", severity: "error", retryable: false, description: "Code breaks an architecture rule of the project.", since: "1.2.0", deprecated: false, messageKey: "error-CHK-107" },
+  "JOB-101": { id: "JOB-101", name: "job_not_cancellable", group: "JOB", class: "invalid_input", severity: "error", retryable: false, description: "There is no such job, it has ended already or its program cannot be stopped from here.", since: "1.2.0", deprecated: false, messageKey: "error-JOB-101" },
 };

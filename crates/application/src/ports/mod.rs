@@ -16,6 +16,7 @@ mod credentials;
 mod digest;
 mod highlight;
 mod indexer;
+mod jobs;
 mod keys;
 mod level2;
 mod memory;
@@ -44,7 +45,9 @@ pub use annotations::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
     AnnotationStore, AnnotationUpdate,
 };
-pub use catalog::{DatabaseInfo, DatabaseState, LanguageShare, ProjectCatalog, ProjectOverview};
+pub use catalog::{
+    DatabaseInfo, DatabaseState, LanguageShare, ProjectCatalog, ProjectOverview, SyntaxErrorFile,
+};
 pub use clock::Clock;
 pub use compare::ComparisonSource;
 pub use confirmation::{ConfirmationWindow, Level2Switch, WindowOutcome};
@@ -57,6 +60,7 @@ pub use indexer::{
     PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT, ToolIssue, ToolProblem, ToolSeen, ToolSpec,
     matches_project_file,
 };
+pub use jobs::{JobEnd, JobLimits, JobProgress, JobRegister, JobRow, JobStart};
 pub use keys::{KeyEntry, KeyKind, KeySearch, ProjectKeys};
 pub use level2::{ImportRequest, Imported, ReferenceImporter};
 pub use memory::{MemoryGauge, MemoryLimit, MemoryWatch};

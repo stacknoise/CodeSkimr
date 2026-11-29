@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
-import { compareValues, type SortState } from "../../shared/table/sort";
+import type { SortState } from "../../shared/table/sort";
 import {
   COMPARE_COLUMN,
   METRIC_TEXT,
@@ -9,6 +9,7 @@ import {
   SYMBOL_COLUMN,
   VISIBILITY_TEXT,
 } from "./consts";
+import { nameSortValue, splitName } from "./names";
 import type { MetricRow } from "./metrics";
 import { openCount, pillsOf, type CompareRow } from "./rows";
 import type { ImpactRow } from "./types";
@@ -25,22 +26,6 @@ export const compareOrder = compareSort;
 /** Sorts the list of the comparison. */
 export const sortCompareBy = setCompareSort;
 
-/** Sorts rows by the value of the column of the sort; rows that are equal, and all rows without a
- * sort, keep the order they have. */
-export function sortedBy<Row>(
-  rows: readonly Row[],
-  sort: SortState | null,
-  valueOf: (row: Row, column: string) => string | number | null,
-  language: string,
-): Row[] {
-  if (sort === null) {
-    return [...rows];
-  }
-  return [...rows].sort((a, b) =>
-    compareValues(valueOf(a, sort.column), valueOf(b, sort.column), sort.direction, language),
-  );
-}
-
 /** The text of the first pill of a row: what its column "Change" shows. */
 function pillText(pills: ReturnType<typeof pillsOf>): string | null {
   const first = pills[0];
@@ -50,7 +35,8 @@ function pillText(pills: ReturnType<typeof pillsOf>): string | null {
 /** What a column of the table of the impact holds for a row, as it is shown. */
 export function impactValue(row: ImpactRow, column: string): string | number | null {
   const values: Record<string, () => string | number | null> = {
-    [SYMBOL_COLUMN.symbol]: () => row.symbol.qualified_name,
+    [SYMBOL_COLUMN.symbol]: () => nameSortValue(row.symbol.qualified_name),
+    [SYMBOL_COLUMN.owner]: () => splitName(row.symbol.qualified_name).owner,
     [SYMBOL_COLUMN.change]: () => pillText(pillsOf(row)),
     [SYMBOL_COLUMN.visibility]: () => {
       const key = VISIBILITY_TEXT[row.symbol.visibility ?? ""];
@@ -66,7 +52,8 @@ export function impactValue(row: ImpactRow, column: string): string | number | n
 export function compareValue(row: CompareRow, column: string): string | number | null {
   const values: Record<string, string | null> = {
     [COMPARE_COLUMN.change]: pillText(row.pills),
-    [COMPARE_COLUMN.symbol]: row.name,
+    [COMPARE_COLUMN.symbol]: nameSortValue(row.name),
+    [COMPARE_COLUMN.owner]: splitName(row.name).owner,
     [COMPARE_COLUMN.file]: row.where,
   };
   return values[column] ?? null;
@@ -85,7 +72,8 @@ export const METRICS_ORDER = {
 /** What a column of a list of the view "Metrics" holds for a row, as it is shown. */
 export function metricsValue(row: MetricRow, column: string): string | number | null {
   const values: Record<string, () => string | number | null> = {
-    [METRICS_COLUMN.object]: () => row.item.name,
+    [METRICS_COLUMN.object]: () => nameSortValue(row.item.name),
+    [METRICS_COLUMN.owner]: () => splitName(row.item.name).owner,
     [METRICS_COLUMN.file]: () => row.item.path,
     [METRICS_COLUMN.metric]: () => {
       const key = METRIC_TEXT[row.move.metric];
