@@ -60,11 +60,6 @@ export const MATCH_COLUMNS: readonly MatchColumn[] = [
   MATCH_COLUMN.path,
   MATCH_COLUMN.lines,
 ];
-/** The columns whose values are numbers: they start with the largest. */
-export const MATCH_NUMBER_COLUMNS: readonly MatchColumn[] = [
-  MATCH_COLUMN.similarity,
-  MATCH_COLUMN.lines,
-];
 /** The tables keep the order of the server until a column is pressed. */
 export const DEFAULT_SORT: SortState | null = null;
 

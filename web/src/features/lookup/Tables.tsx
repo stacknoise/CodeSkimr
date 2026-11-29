@@ -20,12 +20,10 @@ import {
   LINE_RANGE_SEPARATOR,
   MATCH_COLUMN,
   MATCH_COLUMNS,
-  MATCH_NUMBER_COLUMNS,
   PLACE_SEPARATOR,
   SIMILARITY_BAD_FROM,
   SIMILARITY_WARN_FROM,
   TABLE_KEY,
-  type MatchColumn,
 } from "./consts";
 import { sortConstants, sortKeys, sortMatches } from "./order";
 import type { ConstantHit, KeyHit, MatchHit } from "./types";
@@ -50,6 +48,59 @@ function ExplorerName(props: { project: number; name: string; kind: string }) {
     >
       {props.name}
     </button>
+  );
+}
+
+/** One head of a table: the column, its words, and whether its values are numbers. */
+interface HeadSpec {
+  id: string;
+  label: MessageKey;
+  numeric?: boolean;
+}
+
+const CONSTANT_HEADS: readonly HeadSpec[] = [
+  { id: CONSTANT_COLUMN.name, label: I18N_KEYS.LOOKUP_COL_NAME },
+  { id: CONSTANT_COLUMN.path, label: I18N_KEYS.LOOKUP_COL_PATH },
+  { id: CONSTANT_COLUMN.signature, label: I18N_KEYS.LOOKUP_COL_SIGNATURE },
+];
+const KEY_HEADS: readonly HeadSpec[] = [
+  { id: KEY_COLUMN.name, label: I18N_KEYS.LOOKUP_COL_NAME },
+  { id: KEY_COLUMN.kind, label: I18N_KEYS.LOOKUP_COL_KIND },
+  { id: KEY_COLUMN.place, label: I18N_KEYS.LOOKUP_COL_PLACE },
+];
+const MATCH_HEADS: readonly HeadSpec[] = [
+  { id: MATCH_COLUMN.similarity, label: I18N_KEYS.LOOKUP_COL_SIMILARITY, numeric: true },
+  { id: MATCH_COLUMN.name, label: I18N_KEYS.LOOKUP_COL_FUNCTION },
+  { id: MATCH_COLUMN.path, label: I18N_KEYS.LOOKUP_COL_PATH },
+  { id: MATCH_COLUMN.lines, label: I18N_KEYS.LOOKUP_COL_LINES, numeric: true },
+];
+
+/** The head row of a table: every head sorts when pressed and has the handle for its width. */
+function Heads(props: {
+  columns: ReturnType<typeof createTableColumns>;
+  sort: SortState | null;
+  onSort: (next: SortState | null) => void;
+  heads: readonly HeadSpec[];
+}) {
+  return (
+    <thead>
+      <tr>
+        <For each={props.heads}>
+          {(head) => (
+            <SortHead
+              columns={props.columns}
+              id={head.id}
+              label={t(head.label)}
+              sort={props.sort}
+              numeric={head.numeric === true}
+              numberClass={styles.left}
+              onSort={props.onSort}
+            />
+          )}
+        </For>
+        <RestHead columns={props.columns} />
+      </tr>
+    </thead>
   );
 }
 
@@ -92,26 +143,14 @@ function ConstantRow(props: { project: number; row: ConstantHit }) {
 
 /** The constants that were found. */
 export function ConstantTable(props: { project: number; rows: readonly ConstantHit[] }) {
-  const head = (id: string, label: MessageKey) => (
-    <SortHead
-      columns={constantColumns}
-      id={id}
-      label={t(label)}
-      sort={constantSort()}
-      numeric={false}
-      onSort={setConstantSort}
-    />
-  );
   return (
     <Frame label={I18N_KEYS.LOOKUP_CONSTANTS_TABLE} columns={constantColumns}>
-      <thead>
-        <tr>
-          {head(CONSTANT_COLUMN.name, I18N_KEYS.LOOKUP_COL_NAME)}
-          {head(CONSTANT_COLUMN.path, I18N_KEYS.LOOKUP_COL_PATH)}
-          {head(CONSTANT_COLUMN.signature, I18N_KEYS.LOOKUP_COL_SIGNATURE)}
-          <RestHead columns={constantColumns} />
-        </tr>
-      </thead>
+      <Heads
+        columns={constantColumns}
+        sort={constantSort()}
+        onSort={setConstantSort}
+        heads={CONSTANT_HEADS}
+      />
       <tbody>
         <For each={sortConstants(props.rows, currentLanguage(), constantSort())}>
           {(row) => <ConstantRow project={props.project} row={row} />}
@@ -127,26 +166,9 @@ const kindText = (kind: KeyHit["kind"]): MessageKey =>
 
 /** The keys that were found. */
 export function KeyTable(props: { rows: readonly KeyHit[] }) {
-  const head = (id: string, label: MessageKey) => (
-    <SortHead
-      columns={keyColumns}
-      id={id}
-      label={t(label)}
-      sort={keySort()}
-      numeric={false}
-      onSort={setKeySort}
-    />
-  );
   return (
     <Frame label={I18N_KEYS.LOOKUP_KEYS_TABLE} columns={keyColumns}>
-      <thead>
-        <tr>
-          {head(KEY_COLUMN.name, I18N_KEYS.LOOKUP_COL_NAME)}
-          {head(KEY_COLUMN.kind, I18N_KEYS.LOOKUP_COL_KIND)}
-          {head(KEY_COLUMN.place, I18N_KEYS.LOOKUP_COL_PLACE)}
-          <RestHead columns={keyColumns} />
-        </tr>
-      </thead>
+      <Heads columns={keyColumns} sort={keySort()} onSort={setKeySort} heads={KEY_HEADS} />
       <tbody>
         <For each={sortKeys(props.rows, currentLanguage(), keySort())}>
           {(row) => (
@@ -192,28 +214,9 @@ function MatchRow(props: { project: number; row: MatchHit }) {
 
 /** The similar functions that were found. */
 export function MatchTable(props: { project: number; rows: readonly MatchHit[] }) {
-  const head = (id: MatchColumn, label: MessageKey) => (
-    <SortHead
-      columns={matchColumns}
-      id={id}
-      label={t(label)}
-      sort={matchSort()}
-      numeric={MATCH_NUMBER_COLUMNS.includes(id)}
-      numberClass={styles.left}
-      onSort={setMatchSort}
-    />
-  );
   return (
     <Frame label={I18N_KEYS.LOOKUP_SIMILAR_TABLE} columns={matchColumns}>
-      <thead>
-        <tr>
-          {head(MATCH_COLUMN.similarity, I18N_KEYS.LOOKUP_COL_SIMILARITY)}
-          {head(MATCH_COLUMN.name, I18N_KEYS.LOOKUP_COL_FUNCTION)}
-          {head(MATCH_COLUMN.path, I18N_KEYS.LOOKUP_COL_PATH)}
-          {head(MATCH_COLUMN.lines, I18N_KEYS.LOOKUP_COL_LINES)}
-          <RestHead columns={matchColumns} />
-        </tr>
-      </thead>
+      <Heads columns={matchColumns} sort={matchSort()} onSort={setMatchSort} heads={MATCH_HEADS} />
       <tbody>
         <For each={sortMatches(props.rows, currentLanguage(), matchSort())}>
           {(row) => <MatchRow project={props.project} row={row} />}
