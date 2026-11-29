@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { describe, expect, it } from "vitest";
+import { setLanguage } from "../../shared/i18n/i18n";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { DatabaseSizesDialog } from "./DatabaseSizesDialog";
 import { DB_SIZES_COLUMN } from "./consts";
@@ -41,6 +42,22 @@ describe("the sizes of the database", () => {
     serve({ "projects.database_sizes": () => answer({ code: "PRS-101" }, 404) });
     render(() => <DatabaseSizesDialog row={ROW} onClose={() => undefined} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("PRS-101");
+  });
+});
+
+describe("the dialog while a scan runs", () => {
+  it("cannot measure again, and the bars have a width CSS understands in German", async () => {
+    setLanguage("de");
+    serve({ "projects.database_sizes": () => answer(SIZES) });
+    render(() => <DatabaseSizesDialog row={{ ...ROW, running: true }} onClose={() => undefined} />);
+    await screen.findByText("refs_by_symbol");
+    const again = screen.getAllByRole("button").find((b) => b.hasAttribute("title"));
+    expect((again as HTMLButtonElement).disabled).toBe(true);
+    const widths = Array.from(document.querySelectorAll<HTMLElement>("[style*='width']")).map(
+      (el) => el.style.width,
+    );
+    expect(widths).toContain("75%");
+    setLanguage("en");
   });
 });
 

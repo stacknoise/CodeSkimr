@@ -1,5 +1,4 @@
 import { createMemo, createResource, createSignal, For, type Resource, Show } from "solid-js";
-import { Portal } from "solid-js/web";
 import { runCommand } from "../../shared/api/commands";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
@@ -7,15 +6,15 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { useKeydown } from "../../shared/keys/keydown";
 import { useLayer } from "../../shared/keys/layers";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths } from "../../shared/table/ResizableHead";
-import { SortHead } from "../../shared/table/SortHead";
+import { SortedHead } from "../../shared/table/SortedHead";
 import type { SortState } from "../../shared/table/sort";
 import { COPY } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { Modal } from "../../shared/ui/Modal";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { failed } from "../explorer/failure";
-import { CANCEL_KEY } from "../scan/consts";
+import { CANCEL_KEY, PERCENT_SIGN } from "../scan/consts";
 import {
   COMMAND_DATABASE_SIZES,
   DB_KIND,
@@ -24,6 +23,7 @@ import {
   DB_SIZES_COPY_SEPARATOR,
   DB_SIZES_DIALOG_TITLE_ID,
   DB_SIZES_TABLE_KEY,
+  PERCENT,
   SHARE_OPTIONS,
 } from "./consts";
 import { count, size } from "./format";
@@ -48,6 +48,11 @@ function shareText(bytes: number, used: number): string {
   return new Intl.NumberFormat(currentLanguage(), SHARE_OPTIONS).format(
     used === 0 ? 0 : bytes / used,
   );
+}
+
+/** The width of the bar of a share as CSS: a number with a point, whatever the language is. */
+function shareWidth(bytes: number, used: number): string {
+  return (used === 0 ? 0 : (bytes / used) * PERCENT) + PERCENT_SIGN;
 }
 
 /** The table as plain text, one line per table or index, for a mail or a ticket. */
@@ -78,7 +83,10 @@ function Row(props: { space: DatabaseSpace; used: number }) {
       <td class={styles.number}>
         <span class={styles.share}>
           <span class={styles.bar} aria-hidden="true">
-            <span class={styles.fill} style={{ width: shareText(props.space.bytes, props.used) }} />
+            <span
+              class={styles.fill}
+              style={{ width: shareWidth(props.space.bytes, props.used) }}
+            />
           </span>
           {shareText(props.space.bytes, props.used)}
         </span>
@@ -96,24 +104,12 @@ function Table(props: { answer: DatabaseSizesAnswer }) {
   return (
     <div class={styles.wrap}>
       <table class={styles.table} style={columns.style()}>
-        <ColumnWidths columns={columns} />
-        <thead>
-          <tr>
-            <For each={DB_SIZES_COLUMNS}>
-              {(column) => (
-                <SortHead
-                  columns={columns}
-                  id={column.id}
-                  label={t(column.label)}
-                  sort={sort()}
-                  numeric={column.number}
-                  numberClass={styles.number}
-                  onSort={setSort}
-                />
-              )}
-            </For>
-          </tr>
-        </thead>
+        <SortedHead
+          columns={columns}
+          heads={DB_SIZES_COLUMNS}
+          order={{ sort, setSort }}
+          numberClass={styles.number}
+        />
         <tbody>
           <For each={sorted()}>
             {(space) => <Row space={space} used={props.answer.used_bytes} />}
@@ -175,7 +171,11 @@ function Body(props: { answer: Resource<DatabaseSizesAnswer> }) {
 }
 
 /** The foot: the note on the cells and the buttons to measure again and to copy the table. */
-function Foot(props: { answer: Resource<DatabaseSizesAnswer>; onAgain: () => void }) {
+function Foot(props: {
+  answer: Resource<DatabaseSizesAnswer>;
+  running: boolean;
+  onAgain: () => void;
+}) {
   const copier = createCopier();
   const ready = () =>
     props.answer.error || props.answer.loading ? undefined : props.answer.latest;
@@ -185,7 +185,8 @@ function Foot(props: { answer: Resource<DatabaseSizesAnswer>; onAgain: () => voi
       <button
         type="button"
         class={styles.button}
-        disabled={props.answer.loading}
+        disabled={props.answer.loading || props.running}
+        title={props.running ? t(I18N_KEYS.PROJECTS_DB_SIZES_RUNNING) : undefined}
         onClick={props.onAgain}
       >
         {t(I18N_KEYS.PROJECTS_DB_SIZES_MEASURE_AGAIN)}
@@ -260,22 +261,19 @@ export function DatabaseSizesDialog(props: { row: ProjectRow; onClose: () => voi
     () => close,
   );
   return (
-    <Portal>
-      <div class={styles.scrim} onClick={props.onClose} />
-      <div
-        ref={dialog}
-        class={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={DB_SIZES_DIALOG_TITLE_ID}
-      >
-        <Head name={props.row.name} onClose={props.onClose} closeRef={(el) => (close = el)} />
-        <Show when={answer.error ? undefined : answer.latest}>
-          {(table) => <Figures row={props.row} answer={table()} />}
-        </Show>
-        <Body answer={answer} />
-        <Foot answer={answer} onAgain={() => setRound(round() + 1)} />
-      </div>
-    </Portal>
+    <Modal
+      labelledBy={DB_SIZES_DIALOG_TITLE_ID}
+      onClose={props.onClose}
+      dialogRef={(el) => (dialog = el)}
+      boxClass={styles.dialog ?? ""}
+      scrimClass={styles.scrim ?? ""}
+    >
+      <Head name={props.row.name} onClose={props.onClose} closeRef={(el) => (close = el)} />
+      <Show when={answer.error ? undefined : answer.latest}>
+        {(table) => <Figures row={props.row} answer={table()} />}
+      </Show>
+      <Body answer={answer} />
+      <Foot answer={answer} running={props.row.running} onAgain={() => setRound(round() + 1)} />
+    </Modal>
   );
 }
