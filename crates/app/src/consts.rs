@@ -559,6 +559,9 @@ pub mod note_arg {
 
 /// Name of the thread that counts the numbers of the statistics after a scan (ADR 0091).
 pub const STATISTICS_THREAD_NAME: &str = "statistics-count";
+/// How long watch mode must be quiet, in milliseconds, before the numbers of the statistics are
+/// counted after a rescan: counting meanwhile would slow the next rescan down (blueprint 16.1).
+pub const WATCH_COUNT_IDLE_MS: u64 = 3_000;
 /// Log event: the numbers of the statistics could not be counted after a scan.
 pub const LOG_STATISTICS_FAILED: &str = "statistics_count_failed";
 
