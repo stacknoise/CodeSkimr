@@ -168,3 +168,7 @@ command-scans-metrics-markdown-title = Show the metric changes as Markdown
 command-scans-metrics-markdown-description = Makes the metric changes between two kept scans (the same answer as the one of showing which objects got worse or better) as the Markdown text that `codeskimr compare --metrics --markdown` prints: the counts and the two lists with the moves of every object. The text is in the language given, or in the saved language of the user.
 command-code-highlight-title = Colour code
 command-code-highlight-description = Colours short pieces of code, such as signatures, with the syntax colours of their language.
+command-bridges-set-title = Change the bridge rules
+command-bridges-set-description = Writes the bridge rules (and the most links a rule may make) into the `.codeskimr.toml` of a folder project; comments and the other tables stay.
+command-bridges-preview-title = Check bridge rules in advance
+command-bridges-preview-description = Shows what wanted bridge rules would link in the newest scan, without writing anything.

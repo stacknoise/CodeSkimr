@@ -8,6 +8,9 @@ mod annotations;
 #[cfg(test)]
 mod annotations_tests;
 mod bridges;
+mod bridges_edit;
+#[cfg(test)]
+mod bridges_edit_tests;
 #[cfg(test)]
 mod bridges_tests;
 mod consts;
@@ -151,6 +154,7 @@ pub(crate) use annotations::{
 use annotations::{AnnotationsSummary, CriticalMark, NoteKind, TaskKind};
 use bridges::BridgesShow;
 pub(crate) use bridges::bridges_answer;
+use bridges_edit::{BridgesPreview, BridgesSet};
 use codeskimr_application::activity::Activity;
 use codeskimr_storage::SqliteStore;
 use consts::LOCAL_AUTHOR;
@@ -719,12 +723,19 @@ fn expose_settings(api: &mut CommandApi) -> Result<(), CodedError> {
     Ok(())
 }
 
+/// Makes the commands of the bridge rules reachable over REST.
+fn expose_bridges(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<BridgesShow>()?;
+    api.expose::<BridgesSet>()?;
+    api.expose::<BridgesPreview>()
+}
+
 /// Makes every registered command of the UI reachable over REST.
 fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ListProjects>()?;
     api.expose::<ScansSyntaxErrors>()?;
     api.expose::<ProjectsDatabaseSizes>()?;
-    api.expose::<BridgesShow>()?;
+    expose_bridges(api)?;
     api.expose::<AddProject>()?;
     api.expose::<RescanProject>()?;
     api.expose::<RemoveProject>()?;
@@ -1037,6 +1048,25 @@ fn register_rules_edit(
     )
 }
 
+/// The commands that change the bridge rules of the project file (ADR 0126).
+fn register_bridges_edit(
+    registry: &mut Registry,
+    ports: &Arc<ExplorerPorts>,
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        BridgesSet {
+            ports: Arc::clone(ports),
+        },
+    )?;
+    add(
+        registry,
+        BridgesPreview {
+            ports: Arc::clone(ports),
+        },
+    )
+}
+
 /// The commands of the project file, see [`expose_project_file`].
 fn register_project_file(
     registry: &mut Registry,
@@ -1072,6 +1102,7 @@ fn register_project_file(
             ports: Arc::clone(ports),
         },
     )?;
+    register_bridges_edit(registry, ports)?;
     register_project_file_open(registry, ports)?;
     register_unused_marks(registry, ports)
 }

@@ -40,8 +40,14 @@ impl BridgeLinks for StoredBridges {
     }
 
     fn view(&self, project: &Project, snapshot: SnapshotId) -> Result<BridgeView, CodedError> {
-        let bridges = self.rules(project)?;
-        let outcomes = self.index.outcomes(snapshot, &bridges)?;
-        Ok(BridgeView { bridges, outcomes })
+        self.judged(&self.rules(project)?, snapshot)
+    }
+
+    fn judged(&self, bridges: &Bridges, snapshot: SnapshotId) -> Result<BridgeView, CodedError> {
+        let outcomes = self.index.outcomes(snapshot, bridges)?;
+        Ok(BridgeView {
+            bridges: bridges.clone(),
+            outcomes,
+        })
     }
 }

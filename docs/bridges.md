@@ -79,3 +79,9 @@ A rule that is too wide carries the warning `CFG-107` and links nothing.
 - MCP: the tool `get_bridges` (see `docs/mcp.md`).
 
 All three show the same answer; the UI page "Brücken" follows in a later package.
+
+## Writing the rules from the UI
+
+`bridges.preview` tries wanted rules over the newest scan without writing them, `bridges.set` writes
+them into `.codeskimr.toml` (see `docs/server.md`). Both take the rules as a whole, so the screen
+sends the full list; comments and the other tables of the file stay.

@@ -269,4 +269,11 @@ pub trait BridgeLinks: Send + Sync {
     /// `CFG-101` / `CFG-102` if the project file cannot be read or holds an invalid value, or a
     /// coded failure of the `STO` group.
     fn view(&self, project: &Project, snapshot: SnapshotId) -> Result<BridgeView, CodedError>;
+
+    /// What the wanted `bridges` would link in `snapshot`, whatever the project file says; nothing
+    /// is written. This is how rules are tried before they are saved.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn judged(&self, bridges: &Bridges, snapshot: SnapshotId) -> Result<BridgeView, CodedError>;
 }

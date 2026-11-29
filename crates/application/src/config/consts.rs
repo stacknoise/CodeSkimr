@@ -287,6 +287,10 @@ pub const RULES_NAME_END: [char; 2] = [']', '.'];
 pub const RULES_TABLE_HEADER: &str = "[rules";
 /// Start of the header of an array of tables below `rules`, such as `[[rules.forbid]]`.
 pub const RULES_ARRAY_HEADER: &str = "[[rules";
+/// Start of the header of the table `bridges` and of its sub-tables, such as `[bridges]`.
+pub const BRIDGES_TABLE_HEADER: &str = "[bridges";
+/// Start of the header of an array of tables below `bridges`, such as `[[bridges.rule]]`.
+pub const BRIDGES_ARRAY_HEADER: &str = "[[bridges";
 /// First character of every table header line.
 pub const TABLE_HEADER_START: char = '[';
 /// Separates the kept part of the project file from the written layers.

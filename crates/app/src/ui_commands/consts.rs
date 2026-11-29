@@ -415,8 +415,8 @@ pub const RULES_HOLD: &str = "rules.hold";
 pub const RULES_HOLD_TITLE: &str = i18n::COMMAND_RULES_HOLD_TITLE;
 /// Description key of `rules.hold`.
 pub const RULES_HOLD_DESCRIPTION: &str = i18n::COMMAND_RULES_HOLD_DESCRIPTION;
-/// Most rules (bans and public interfaces together) that one call of `rules.set` or
-/// `rules.preview` takes.
+/// Most rules (bans and public interfaces together, or bridge rules) that one call of `rules.set`,
+/// `rules.preview`, `bridges.set` or `bridges.preview` takes.
 pub const MAX_RULES_PER_CALL: usize = 500;
 /// Id of the command that writes the architecture rules into the project file.
 pub const RULES_SET: &str = "rules.set";
@@ -718,3 +718,15 @@ pub const BRIDGES_SHOW: &str = "bridges.show";
 pub const BRIDGES_SHOW_TITLE: &str = i18n::COMMAND_BRIDGES_SHOW_TITLE;
 /// Description key of `bridges.show`.
 pub const BRIDGES_SHOW_DESCRIPTION: &str = i18n::COMMAND_BRIDGES_SHOW_DESCRIPTION;
+/// Id of the command that writes the bridge rules into the project file.
+pub const BRIDGES_SET: &str = "bridges.set";
+/// Title key of `bridges.set`.
+pub const BRIDGES_SET_TITLE: &str = i18n::COMMAND_BRIDGES_SET_TITLE;
+/// Description key of `bridges.set`.
+pub const BRIDGES_SET_DESCRIPTION: &str = i18n::COMMAND_BRIDGES_SET_DESCRIPTION;
+/// Id of the command that shows what wanted bridge rules would link, without writing them.
+pub const BRIDGES_PREVIEW: &str = "bridges.preview";
+/// Title key of `bridges.preview`.
+pub const BRIDGES_PREVIEW_TITLE: &str = i18n::COMMAND_BRIDGES_PREVIEW_TITLE;
+/// Description key of `bridges.preview`.
+pub const BRIDGES_PREVIEW_DESCRIPTION: &str = i18n::COMMAND_BRIDGES_PREVIEW_DESCRIPTION;
