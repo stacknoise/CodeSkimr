@@ -86,12 +86,18 @@
 
   function theme() { return document.documentElement.getAttribute("data-theme"); }
 
+  // The screens: img/<name>-<theme>.png. The name is checked and encoded, so the text of the page
+  // cannot change which file is asked for.
+  var SHOT_NAME = /^img\/([a-z0-9-]+)$/;
+  function shotUrl(name, themeName) { return "img/" + encodeURIComponent(name) + "-" + encodeURIComponent(themeName) + ".png"; }
+
   function renderShots() {
     document.querySelectorAll("img[data-shot]").forEach(function (img) {
-      var want = img.getAttribute("data-shot") + "-" + theme() + ".png";
-      var fallback = img.getAttribute("data-shot") + "-petrol.png";
+      var found = SHOT_NAME.exec(img.getAttribute("data-shot"));
+      if (!found || THEMES.indexOf(theme()) < 0) { return; }
+      var fallback = shotUrl(found[1], "petrol");
       img.onerror = function () { img.onerror = null; img.src = fallback; };
-      img.src = want;
+      img.src = shotUrl(found[1], theme());
     });
   }
 
