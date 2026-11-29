@@ -193,6 +193,23 @@ describe("a list that cannot be read", () => {
 });
 
 describe("sortSyntaxFiles", () => {
+  it("sorts the symbol by the name that is shown, not by its owner", () => {
+    const named = (path: string, name: string): SyntaxErrorFile => ({
+      path,
+      language: "csharp",
+      loc: 1,
+      test: false,
+      symbol: { id: 1, name, kind: "method" },
+    });
+    const files = [
+      named("a.cs", "Zed.Alpha"),
+      named("b.cs", "Abe.Omega"),
+      named("c.cs", "Mid.Beta"),
+    ];
+    const sorted = sortSyntaxFiles(files, "en", { column: "symbol", direction: "ascending" });
+    expect(sorted.map((file) => file.symbol?.name)).toEqual(["Zed.Alpha", "Mid.Beta", "Abe.Omega"]);
+  });
+
   it("puts a file without a symbol last in either direction", () => {
     const up = sortSyntaxFiles(FILES, "en", { column: "symbol", direction: "ascending" });
     const down = sortSyntaxFiles(FILES, "en", { column: "symbol", direction: "descending" });

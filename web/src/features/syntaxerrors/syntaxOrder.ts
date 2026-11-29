@@ -1,6 +1,7 @@
 import { SORT_DIRECTION } from "../../shared/table/consts";
 import { compareValues, type SortState } from "../../shared/table/sort";
 import { languageName } from "../projects/format";
+import { cardNames } from "../usages/names";
 import { SYNTAX_COLUMN } from "../scan/consts";
 import type { SyntaxErrorFile } from "../scan/types";
 
@@ -13,7 +14,7 @@ function valueOf(file: SyntaxErrorFile, column: string): string | number | null 
     case SYNTAX_COLUMN.lines:
       return file.loc;
     case SYNTAX_COLUMN.symbol:
-      return file.symbol?.name ?? null;
+      return file.symbol === null ? null : cardNames(file.symbol.name).member;
     default:
       return file.path;
   }
