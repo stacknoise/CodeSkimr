@@ -152,6 +152,10 @@ pub mod keys {
     pub const LAYERS: &str = "layers";
     /// `unused.ignore`
     pub const UNUSED_IGNORE: &str = "unused.ignore";
+    /// `bridges`
+    pub const BRIDGES: &str = "bridges";
+    /// `bridges.max_links`
+    pub const BRIDGES_MAX_LINKS: &str = "bridges.max_links";
     /// `rules`
     pub const RULES: &str = "rules";
     /// `unused`

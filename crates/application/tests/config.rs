@@ -1,7 +1,7 @@
 //! Tests of the configuration: defaults, override chain and validation (blueprint section 14).
 
 use codeskimr_application::config::{
-    Config, ConfigError, ConfigLayer, CycleRule, LayerSource, Violation,
+    BridgeKind, Config, ConfigError, ConfigLayer, CycleRule, LayerSource, Violation,
 };
 use codeskimr_codes::{Coded, ErrorCode};
 
@@ -839,4 +839,71 @@ fn an_architecture_rule_needs_valid_prefixes_that_make_sense() {
         .collect();
     assert_rejected(&cases);
     assert!(Config::resolve(&[project("[rules]\ncycles = \"sometimes\"\n")]).is_err());
+}
+
+const BRIDGE_RULE: &str = "[[bridges.rule]]\nname = \"orders\"\nkind = \"route\"\ncontract = \"GET /api/orders/{id}\"\nreason = \"the client reads an order\"\n\n[bridges.rule.provider]\nlanguage = \"csharp\"\nsymbols = [\"Orders.Get*\"]\n\n[bridges.rule.consumer]\nlanguage = \"typescript\"\npaths = [\"web/**\"]\n";
+
+#[test]
+fn the_project_file_holds_bridge_rules() {
+    let defaults = Config::defaults().expect("defaults");
+    assert!(defaults.bridges.rule.is_empty());
+    assert_eq!(defaults.bridges.max_links, 500);
+    let config = Config::resolve(&[project(BRIDGE_RULE)]).expect("valid bridge");
+    let rule = &config.bridges.rule[0];
+    assert_eq!(rule.name, "orders");
+    assert_eq!(rule.kind, BridgeKind::Route);
+    assert!(
+        rule.provider
+            .covers("csharp", "Api/Orders.cs", "Orders.GetOne")
+    );
+    assert!(
+        !rule
+            .provider
+            .covers("java", "Api/Orders.cs", "Orders.GetOne")
+    );
+    assert!(
+        !rule
+            .provider
+            .covers("csharp", "Api/Orders.cs", "Orders.Create")
+    );
+    assert!(
+        rule.consumer
+            .covers("typescript", "web/api/orders.ts", "getOrder")
+    );
+    assert!(
+        !rule
+            .consumer
+            .covers("typescript", "server/orders.ts", "getOrder")
+    );
+}
+
+#[test]
+fn a_bridge_rule_needs_a_name_a_contract_and_two_sides_with_a_condition() {
+    let side = "[bridges.rule.provider]\nlanguage = \"rust\"\n\n[bridges.rule.consumer]\nlanguage = \"python\"\n";
+    let head = "[[bridges.rule]]\nkind = \"name\"\n";
+    let bad = [
+        format!("{head}name = \"\"\ncontract = \"c\"\n\n{side}"),
+        format!("{head}name = \"a\"\ncontract = \" \"\n\n{side}"),
+        format!(
+            "{head}name = \"a\"\ncontract = \"c\"\n\n[bridges.rule.provider]\n\n[bridges.rule.consumer]\nlanguage = \"python\"\n"
+        ),
+        format!(
+            "{head}name = \"a\"\ncontract = \"c\"\n\n[bridges.rule.provider]\nsymbols = [\" \"]\n\n[bridges.rule.consumer]\nlanguage = \"python\"\n"
+        ),
+        format!(
+            "{head}name = \"a\"\ncontract = \"c\"\n\n{side}\n{head}name = \"a\"\ncontract = \"d\"\n\n{side}"
+        ),
+    ];
+    let cases: Vec<_> = bad
+        .iter()
+        .map(|text| (text.as_str(), "bridges", Violation::MustBeBridgeRule))
+        .collect();
+    assert_rejected(&cases);
+    assert!(
+        Config::resolve(&[project(
+            "[[bridges.rule]]\nname = \"a\"\nkind = \"wire\"\ncontract = \"c\"\n"
+        )])
+        .is_err()
+    );
+    assert!(Config::resolve(&[project("[bridges]\nmax_links = 0\n")]).is_err());
 }

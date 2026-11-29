@@ -5,6 +5,7 @@
 //! saved (ADR 0103), project config (`.codeskimr.toml`), command line flags. Reading the files is the job of the caller
 //! (composition root); this module only turns text into a validated [`Config`].
 
+mod bridges;
 mod consts;
 mod effective;
 mod error;
@@ -15,6 +16,7 @@ mod rules_file;
 mod unused_file;
 mod validate;
 
+pub use bridges::{BridgeKind, BridgeRule, BridgeSide, Bridges};
 pub use consts::{MAX_INDEXER_MEMORY_MB, PROJECT_CONFIG_FILE};
 pub use effective::EffectiveSetting;
 pub use error::{ConfigError, LayerSource, Violation};

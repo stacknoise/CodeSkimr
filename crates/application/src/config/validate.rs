@@ -46,6 +46,7 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     check_layers(config)?;
     check_unused(config)?;
     check_rules(config)?;
+    check_bridges(config)?;
     check_scan(&config.scan)?;
     check_level2(&config.level2)?;
     check_editor(&config.editor)?;
@@ -172,6 +173,15 @@ fn check_rules(config: &Config) -> Result<(), ConfigError> {
         Ok(())
     } else {
         fail(keys::RULES, Violation::MustBeArchitectureRule)
+    }
+}
+
+fn check_bridges(config: &Config) -> Result<(), ConfigError> {
+    positive(keys::BRIDGES_MAX_LINKS, config.bridges.max_links)?;
+    if config.bridges.is_valid() {
+        Ok(())
+    } else {
+        fail(keys::BRIDGES, Violation::MustBeBridgeRule)
     }
 }
 
