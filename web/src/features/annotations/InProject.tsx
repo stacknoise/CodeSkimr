@@ -1,4 +1,5 @@
 import { createContext, useContext, type JSX } from "solid-js";
+import { activeProject } from "../../shared/project/active";
 import { whileScanning } from "../projects/busy";
 
 const ProjectOfCard = createContext<number | null>(null);
@@ -12,5 +13,6 @@ export function InProject(props: { project: number; children: JSX.Element }) {
 /** The attributes of a button that writes to the project of the card: spread them onto it. */
 export function useScanLock() {
   const project = useContext(ProjectOfCard);
-  return whileScanning(() => project);
+  // Outside of `InProject` the open project counts.
+  return whileScanning(() => project ?? activeProject());
 }
