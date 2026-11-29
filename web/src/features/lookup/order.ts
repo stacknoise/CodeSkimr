@@ -1,3 +1,4 @@
+import { splitName } from "../change/names";
 import { compareValues, type SortState } from "../../shared/table/sort";
 import { CONSTANT_COLUMN, KEY_COLUMN, MATCH_COLUMN } from "./consts";
 import type { ConstantHit, KeyHit, MatchHit } from "./types";
@@ -26,7 +27,9 @@ export function sortConstants(
 ): ConstantHit[] {
   return sorted(rows, language, sort, (row, column) => {
     if (column === CONSTANT_COLUMN.path) return row.path;
-    return column === CONSTANT_COLUMN.signature ? (row.signature ?? "") : row.qualified_name;
+    return column === CONSTANT_COLUMN.signature
+      ? (row.signature ?? "")
+      : splitName(row.qualified_name).short;
   });
 }
 
@@ -57,7 +60,7 @@ export function sortMatches(
       case MATCH_COLUMN.lines:
         return row.end_line - row.line;
       default:
-        return row.qualified_name;
+        return splitName(row.qualified_name).short;
     }
   });
 }

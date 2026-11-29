@@ -24,7 +24,8 @@ conventions-clean = Keine Funde in { $count ->
    *[other] { NUMBER($count) } Dateien
 }.
 conventions-col-rule = Regel
-conventions-col-place = Ort
+conventions-col-path = Pfad
+conventions-col-line = Zeile
 conventions-col-symbol = Funktion
 conventions-col-measure = Gemessen
 conventions-col-measure-hint = Der Messwert und was die Regel erlaubt
@@ -35,7 +36,7 @@ conventions-explorer-gone = Nicht im letzten Scan, der Explorer kann es nicht ze
 conventions-explorer-hint = Zeigt die Funktion im Explorer, wie der letzte Scan sie hat.
 conventions-open-unavailable = Der Editor aus den Einstellungen ist nicht verfügbar, darum lässt sich die Datei von hier nicht öffnen.
 conventions-measure-lines = { $value } Zeilen, erlaubt sind { $max }
-conventions-measure-complexity = Komplexität { $value }, erlaubt sind { $max }
+conventions-measure-complexity = Kognitive Komplexität { $value }, erlaubt sind { $max }
 conventions-measure-parameters = { $value } Parameter, erlaubt sind { $max }
 conventions-measure-literals = { $value } Literale
 conventions-sites = { $count ->
