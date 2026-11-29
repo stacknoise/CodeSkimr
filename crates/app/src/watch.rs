@@ -95,7 +95,7 @@ pub fn run(
     follow(
         &changes,
         session.project().id,
-        |mode| session.scan_quick(mode),
+        |mode| session.scan_watched(mode),
         report,
     );
     Ok(())

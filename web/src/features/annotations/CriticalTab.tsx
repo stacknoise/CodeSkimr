@@ -5,7 +5,6 @@ import { CriticalLabel } from "./Marks";
 import { markAsCritical, removeCriticalMark, report } from "./panelState";
 import { RichText } from "./RichText";
 import { SHIELD } from "./consts";
-import { activeProject } from "../../shared/project/active";
 import { whileScanning } from "../projects/busy";
 import type { Annotation, Target } from "./types";
 import styles from "./Tabs.module.css";
@@ -34,7 +33,7 @@ function Marked(props: { project: number; target: Target; mark: Annotation | und
       <button
         type="button"
         class={styles.primary}
-        {...whileScanning(() => activeProject())}
+        {...whileScanning(() => props.project)}
         onClick={() => void remove()}
       >
         {t(I18N_KEYS.ANNOTATIONS_UNMARK)}
@@ -66,7 +65,7 @@ function Unmarked(props: { project: number; target: Target }) {
       <button
         type="button"
         class={styles.primary}
-        {...whileScanning(() => activeProject())}
+        {...whileScanning(() => props.project)}
         onClick={() => void mark()}
       >
         {t(I18N_KEYS.ANNOTATIONS_MARK)}

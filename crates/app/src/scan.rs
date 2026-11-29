@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use codeskimr_application::access;
@@ -33,6 +34,7 @@ use codeskimr_storage::SqliteStore;
 use crate::config_files;
 use crate::consts::{
     LEVEL2_THREAD_NAME, LOG_STATISTICS_FAILED, LOG_TOOL_CHECK_FAILED, STATISTICS_THREAD_NAME,
+    WATCH_COUNT_IDLE_MS,
 };
 use crate::cpu_time::{process_cpu_time, seconds_since};
 use crate::job_mirror::JobMirror;
@@ -64,6 +66,9 @@ pub fn prepare(args: &ScanArgs) -> Result<SourceSpec, SourceError> {
 
 /// A registered project with everything needed to scan it again and again.
 pub struct Session {
+    /// How many rescans of the watch mode have ended; a count that waits for quiet only runs if
+    /// no newer rescan has ended.
+    watch_scans: Arc<AtomicU64>,
     scanner: Scanner,
     analyzer: Arc<dyn FileAnalyzer>,
     tools: Arc<dyn ProjectToolCheck>,
@@ -132,17 +137,37 @@ impl Session {
         Ok(ran.summary)
     }
 
-    /// Like [`Session::scan`], but level 1 only: no indexer starts. Watch mode scans again with
-    /// this after its first scan.
+    /// Like [`Session::scan`], but level 1 only: no indexer starts.
     ///
     /// # Errors
     /// The same as [`Session::scan`].
+    #[cfg(test)]
     pub fn scan_quick(&self, mode: ScanMode) -> Result<ScanSummary, CodedError> {
         self.run_job(
             Job::new(self.project.id, mode)
                 .without_level2()
                 .from_watcher(),
         )
+    }
+
+    /// A scan of level 1 only (no indexer starts), for the scans that watch mode repeats. Once
+    /// the watch has been quiet for a while, the numbers of the statistics screen are counted in
+    /// a thread of their own, so that the next question finds them without writing while a scan
+    /// of another program runs. Counting right after each rescan would slow the next rescan down,
+    /// so a newer rescan cancels the count that waits.
+    ///
+    /// # Errors
+    /// The same as [`Session::scan`].
+    pub fn scan_watched(&self, mode: ScanMode) -> Result<ScanSummary, CodedError> {
+        let ran = self.run_registered(
+            Job::new(self.project.id, mode)
+                .without_level2()
+                .from_watcher(),
+        )?;
+        let mine = self.watch_scans.fetch_add(1, Ordering::SeqCst) + 1;
+        let pause = Duration::from_millis(WATCH_COUNT_IDLE_MS);
+        self.count_statistics_after(&ran.snapshot, Some((pause, mine)));
+        Ok(ran.summary)
     }
 
     /// An incremental scan of level 1 that looks for changes only in `paths` (the way MCP
@@ -194,13 +219,26 @@ impl Session {
     /// question that comes earlier waits for the same count. A failure is logged: the question
     /// then counts them itself and reports the failure.
     fn count_statistics(&self, snapshot: &Snapshot) {
+        self.count_statistics_after(snapshot, None);
+    }
+
+    /// Like [`Session::count_statistics`]; with `idle` (the pause and the number of the watch
+    /// rescan) the thread counts only if no newer rescan has ended after the pause.
+    fn count_statistics_after(&self, snapshot: &Snapshot, idle: Option<(Duration, u64)>) {
         let statistics = Arc::clone(&self.statistics);
         let names = self.config.conventions.test_folders.clone();
         let approximate = self.config.ui.approximate_languages.clone();
         let id = snapshot.id;
+        let scans = Arc::clone(&self.watch_scans);
         let spawned = std::thread::Builder::new()
             .name(STATISTICS_THREAD_NAME.to_owned())
             .spawn(move || {
+                if let Some((pause, mine)) = idle {
+                    std::thread::sleep(pause);
+                    if scans.load(Ordering::SeqCst) != mine {
+                        return;
+                    }
+                }
                 let setup = StatisticsSetup {
                     test_names: &names,
                     approximate: &approximate,
@@ -214,6 +252,7 @@ impl Session {
         }
     }
 
+    #[cfg(test)]
     fn run_job(&self, job: Job<Queued>) -> Result<ScanSummary, CodedError> {
         self.run_registered(job).map(|ran| ran.summary)
     }
@@ -654,6 +693,7 @@ fn session(
     );
     let tools = tool_checker(store, (locations, index_runner(locations)))?;
     Ok(Session {
+        watch_scans: Arc::default(),
         scanner,
         analyzer: analysis.analyzer,
         tools,
