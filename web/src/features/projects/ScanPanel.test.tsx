@@ -239,6 +239,17 @@ describe("the scan buttons", () => {
   });
 });
 
+describe("a scan of another program", () => {
+  it("greys out the scan buttons and names where the scan runs", async () => {
+    const panel = await scanTab({ ...ROW, running: true, running_in: "terminal" });
+    for (const name of ["Scan again", "Stage 1 only", "Full scan"]) {
+      const button = within(panel).getByRole("button", { name });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute("title", expect.stringContaining("runs in the console"));
+    }
+  });
+});
+
 describe("stage 2 running", () => {
   it("shows the language, disables the scan buttons and cancels", async () => {
     const buttons = await scanTab({ ...ROW, running: true });

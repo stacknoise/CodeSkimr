@@ -12,6 +12,7 @@ import { KEY, NO_HIT, LEVEL2_UNAVAILABLE, SCROLL_NEAREST, REF, ROLE, STATE, TRUE
 import { countKinds, listedPlace, placeKey, shortName, splitAt, stateOf } from "./hits";
 import { kindText, location, STATE_LABEL } from "./hitText";
 import { hitCode, hitFilter, selectedHit, setHitFilter, setSelectedHit } from "./usages";
+import { ExplorerLink } from "../explorer/ExplorerLink";
 import type { Hit, Place, UsagesAnswer } from "./types";
 import styles from "./HitList.module.css";
 
@@ -58,7 +59,7 @@ function Row(props: { hit: Hit; place: Place; index: number; onOpen: (hit: Hit) 
         {kindText(props.hit)}
       </span>
       <span class={styles.where} title={props.place.qualified_name}>
-        {props.place.qualified_name}
+        <ExplorerLink place={props.place}>{props.place.qualified_name}</ExplorerLink>
       </span>
       <CodeText hit={props.hit} />
       <span class={styles.place}>{location(props.hit)}</span>

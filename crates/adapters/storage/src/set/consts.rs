@@ -56,7 +56,8 @@ pub const REGISTRY_SCHEMA: &str = "\
         done INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL DEFAULT 0, \
         stage_elapsed_ms INTEGER NOT NULL DEFAULT 0, \
         started INTEGER NOT NULL, updated INTEGER NOT NULL, ended INTEGER, \
-        code TEXT, snapshot INTEGER) STRICT;";
+        code TEXT, snapshot INTEGER, \
+        cancel_requested INTEGER NOT NULL DEFAULT 0) STRICT;";
 /// The installation id, if one was written.
 pub const INSTALLATION_ID: &str = "SELECT id FROM installation LIMIT 1";
 /// Writes the installation id.
@@ -104,6 +105,20 @@ pub const SEQUENCE_SEED: &str = "INSERT INTO sqlite_sequence (name, seq) VALUES 
 /// The tables whose ids count from the project number.
 pub const SEEDED_TABLES: [&str; 2] = ["annotation", "alert"];
 
+/// Whether the table `jobs` has the column `cancel_requested`, which catalogs of the first
+/// version of the register lack: the name of the column.
+pub const JOB_HAS_CANCEL_COLUMN: &str =
+    "SELECT EXISTS(SELECT 1 FROM pragma_table_info('jobs') WHERE name = ?1)";
+/// The column that a catalog of the first version of the register lacks.
+pub const JOB_CANCEL_COLUMN: &str = "cancel_requested";
+/// Adds the column `cancel_requested` to an older table `jobs`.
+pub const JOB_ADD_CANCEL_COLUMN: &str =
+    "ALTER TABLE jobs ADD COLUMN cancel_requested INTEGER NOT NULL DEFAULT 0";
+/// Asks a running row of a program to stop: id, status running, origins that cannot be stopped.
+pub const JOB_REQUEST_CANCEL: &str = "UPDATE jobs SET cancel_requested = 1 \
+    WHERE id = ?1 AND status = ?2 AND origin <> ?3";
+/// Whether a row was asked to stop: id.
+pub const JOB_CANCEL_REQUESTED: &str = "SELECT cancel_requested FROM jobs WHERE id = ?1";
 /// The kind of a job of the register that a scan writes.
 pub const JOB_KIND_SCAN: &str = "scan";
 /// A new running row: kind, project, origin, mode, owner, status, now.

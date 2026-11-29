@@ -65,6 +65,9 @@ struct Violation {
     max_value: Option<u32>,
     /// `CHK-101`: how many literals outside the exceptions the function contains.
     literals: Option<u32>,
+    /// `CHK-101` and `CHK-103`: the one-based lines of the single literals or references.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    site_lines: Vec<u32>,
     #[serde(flatten)]
     layering: Option<LayerUse>,
     /// `CHK-102`: the earlier function this one copies.
@@ -85,6 +88,7 @@ fn violation(finding: &Finding) -> Violation {
         value: measure.value,
         max_value: measure.value.and(measure.limit),
         literals: measure.literals,
+        site_lines: measure.site_lines(),
         layering: measure.layering.map(layer_use),
         duplicate_of: measure.duplicate_of.map(place),
         similarity_percent: measure.similarity_percent,

@@ -38,6 +38,12 @@ conventions-measure-lines = { $value } lines, at most { $max }
 conventions-measure-complexity = Complexity { $value }, at most { $max }
 conventions-measure-parameters = { $value } parameters, at most { $max }
 conventions-measure-literals = { $value } literals
+conventions-sites = { $count ->
+    [one] 1 line
+   *[other] { $count } lines
+}
+conventions-site-hint = Opens the file at line { $line } in the editor of the settings.
+conventions-markdown-lines = Lines: { $lines }
 conventions-measure-duplicate = { $percent } % like { $place }
 conventions-not-checked-title = Not checked by this check, so a clean result says nothing about them:
 conventions-unchecked-title = Files that could not be analysed:

@@ -43,6 +43,15 @@ pub struct SymbolCounts {
     pub counted: bool,
 }
 
+/// The zero-based lines of the sites a rule reports inside one callable, for example each literal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SymbolLines {
+    /// The callable.
+    pub symbol: SymbolId,
+    /// The lines, in ascending order; a line repeats for every site in it.
+    pub lines: Vec<u32>,
+}
+
 /// Running totals of the callables below one type, namespace or module.
 #[derive(Default)]
 struct Rollup {

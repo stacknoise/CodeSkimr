@@ -17,8 +17,9 @@ import {
   METRICS_TABLE_KEY,
 } from "./consts";
 import { deltaText, metricRows, metricValue, narrowedTo, type MetricRow } from "./metrics";
-import { METRICS_ORDER, metricsValue, sortedBy } from "./order";
-import { SortHeads } from "./SortHeads";
+import { METRICS_ORDER, metricsValue } from "./order";
+import { sortedBy } from "../../shared/table/sort";
+import { SortHeads } from "../../shared/table/SortHeads";
 import type { Listed, MetricChangeOut } from "./types";
 import parts from "./Parts.module.css";
 import styles from "./MetricsTab.module.css";

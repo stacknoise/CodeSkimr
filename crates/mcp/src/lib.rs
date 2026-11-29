@@ -4,7 +4,7 @@
 //! `codeskimr_application` and never touches a database itself. [`Tools`] holds the synchronous
 //! logic of `search_symbols`, `get_symbol`, `get_project`, `get_architecture`, `find_usages`,
 //! `impact_of_change`, `impact_of_diff`, `get_context`, `get_dependencies`, `find_similar_code`, `find_constants`,
-//! `preview_rename`, `check_conventions`, `list_annotations`, `get_alerts` and `rescan`;
+//! `find_syntax_errors`, `preview_rename`, `check_conventions`, `list_annotations`, `get_alerts` and `rescan`;
 //! [`McpServer`] wraps it for the protocol, [`serve_stdio`]
 //! runs it over standard input and output and [`http_service`] offers it over streamable HTTP.
 
@@ -17,7 +17,7 @@ mod tools;
 pub use args::{
     AlertsArgs, AnnotationsArgs, ArchitectureArgs, ConstantsArgs, ContextArgs, ConventionsArgs,
     DependenciesArgs, DiffArgs, ImpactArgs, ProjectArgs, RenameArgs, RescanArgs, RulesArgs,
-    SearchArgs, SimilarArgs, SymbolArgs, UnusedArgs, UsagesArgs,
+    SearchArgs, SimilarArgs, SymbolArgs, SyntaxErrorsArgs, UnusedArgs, UsagesArgs,
 };
 pub use consts::LEVEL_MODULE;
 pub use error::{CodeReport, McpError};

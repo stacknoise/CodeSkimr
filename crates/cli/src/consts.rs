@@ -607,6 +607,10 @@ pub mod key {
     pub const QUALIFIED_NAME: &str = "qualified_name";
     /// The file of a symbol or a usage.
     pub const PATH: &str = "path";
+    /// The language of a file with syntax errors.
+    pub const LANGUAGE: &str = "language";
+    /// The lines of code of a file with syntax errors.
+    pub const LOC: &str = "loc";
     /// The one-based line of a usage.
     pub const LINE: &str = "line";
     /// The first line of a symbol.
@@ -668,6 +672,8 @@ pub const MARKDOWN_MARKER: &str = "<!-- codeskimr-change -->";
 pub const METRICS_MARKDOWN_MARKER: &str = "<!-- codeskimr-metrics -->";
 /// Sub-command that lists the retained scans of a project.
 pub const COMMAND_SCANS: &str = "scans";
+/// Sub-command that lists the files of the newest scan that were read with syntax errors.
+pub const COMMAND_SYNTAX_ERRORS: &str = "syntax-errors";
 /// Sub-command that compares two scans of a project.
 pub const COMMAND_COMPARE: &str = "compare";
 /// Sub-command that shows what the difference between two scans hits.

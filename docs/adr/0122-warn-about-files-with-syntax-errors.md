@@ -18,3 +18,7 @@ Tree-sitter reads a file with a syntax error anyway and marks the broken place w
 - No new setting, no new dependency, no change of what is analysed.
 - A language pack whose grammar is incomplete can make the count high for valid code. That is the information the warning is for; it is no failure of the scan and does not stop it.
 - Snapshots written before show no warning until their files are analysed again; a full scan is enough.
+
+## Addendum: the file list on the tab "Scan"
+
+The list that decision 4 left open is made. The command `scans.syntax_errors` (read-only, REST) returns the flagged files of the newest scan with path, language, lines and their first symbol that is not a namespace or module. The tab "Scan" shows them in a table that sorts by every column and has a handle for every column width, and the symbol is a button that opens it in the explorer (`explorer.locate`); a file in which the parser found no symbol has a greyed-out button with the reason as its tooltip. No schema change was needed. The summary of `codeskimr scan` stays a count; the console lists the files with `codeskimr syntax-errors` (same answer as the REST command, text or `--json`), so console and UI can do the same. The MCP tool `find_syntax_errors` (read-only, `project?`, `limit?`) answers the same list for agents.

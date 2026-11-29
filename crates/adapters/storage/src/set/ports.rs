@@ -15,8 +15,8 @@ use codeskimr_application::ports::{
     ReferencePlaces, ReferenceSite, ReferenceSites, ReportWrite, SameName, ScanEntry, ScanReport,
     ScanReportStore, ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex,
     SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences,
-    SymbolDetail, SymbolKey, SymbolState, SymbolStates, ToolReportStore, TypeFocus, UnusedCounts,
-    UsageIndex, UsagePage,
+    SymbolDetail, SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore,
+    TypeFocus, UnusedCounts, UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -257,6 +257,7 @@ impl ProjectCatalog for SqliteStore {
 
     forward! { ProjectCatalog via of_project:
         fn languages(&self, project: ProjectId) -> Result<Vec<LanguageShare>, CodedError>;
+        fn syntax_error_files(&self, project: ProjectId) -> Result<Vec<SyntaxErrorFile>, CodedError>;
     }
 }
 

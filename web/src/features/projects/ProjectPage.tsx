@@ -1,14 +1,18 @@
 import { createEffect, For, Match, on, Show, Switch } from "solid-js";
 import { EXPLORER_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
-import { t } from "../../shared/i18n/i18n";
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
+import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { layerOpenAtKey } from "../../shared/keys/layers";
 import { openProject } from "../../shared/project/active";
 import { cx } from "../../shared/ui/cx";
+import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Icon } from "../../shared/ui/Icon";
 import { Pill } from "../../shared/ui/Pill";
 import { cancelScan } from "../scan/cancel";
+import { cancelJob, runsElsewhere, stopAsked, stopFailed, stoppableJobOf } from "../scan/jobs";
+import { elsewhereText } from "../scan/jobsView";
 import { ScanTab, useCancelKey, useScanOf } from "../scan/ScanTab";
 import {
   AT_SIGN,
@@ -67,16 +71,71 @@ function Icons(props: { row: ProjectRow; onRemove: (id: number) => Promise<boole
   );
 }
 
-/** While a scan runs "Cancel" with the key Esc; and "Open in explorer". Scanning again is done in the tab "Scan". */
+/** Why a scan of another program could not be stopped, with its code, until the next try. */
+function StopFailure() {
+  return (
+    <Show when={stopFailed()}>
+      {(failure) => <ErrorNote message={codeText(failure().code)} code={failure().code} />}
+    </Show>
+  );
+}
+
+/** The registered message of a code, or the general one when the server gave none. */
+function codeText(code: ErrorCode | null): string {
+  return code === null ? t(I18N_KEYS.SCAN_CANCEL_FAILED) : errorText(code);
+}
+
+/** "Cancel" of the running scan. A scan of this app ends with the key Esc; one of another program
+ * (a console, its watch mode) is asked to stop through the job register (ADR 0120), except an
+ * agent's, which has no way to stop and says so. */
+export function CancelButton(props: { row: ProjectRow }) {
+  const elsewhere = () => runsElsewhere(props.row.running_in);
+  const stoppable = () => (elsewhere() ? stoppableJobOf(props.row.id) : null);
+  const stuck = () => elsewhere() && stoppable() === null;
+  const asked = () => {
+    const job = stoppable();
+    return job !== null && stopAsked(job.id);
+  };
+  const stop = () => {
+    const job = stoppable();
+    if (job) {
+      void cancelJob(job.id);
+    } else if (!elsewhere()) {
+      void cancelScan(props.row.id);
+    }
+  };
+  return (
+    <>
+      <button
+        type="button"
+        class={styles.button}
+        disabled={stuck() || asked()}
+        title={
+          stuck()
+            ? elsewhereText(I18N_KEYS.SCAN_EXTERNAL_CANCEL_HINT, props.row.running_in ?? "")
+            : undefined
+        }
+        onClick={stop}
+      >
+        {asked() ? t(I18N_KEYS.SCAN_ACTION_CANCELLING) : t(I18N_KEYS.SCAN_ACTION_CANCEL)}
+        {/* The key ends only a scan of this app, so a scan of another program shows none. */}
+        <Show when={!elsewhere()}>
+          {" "}
+          <kbd class={styles.kbd}>{t(I18N_KEYS.SCAN_CANCEL_KEY)}</kbd>
+        </Show>
+      </button>
+      <StopFailure />
+    </>
+  );
+}
+
+/** While a scan runs "Cancel"; and "Open in explorer". Scanning again is done in the tab "Scan". */
 function Actions(props: { row: ProjectRow; running: boolean }) {
   return (
     <>
       <Show when={!removingNow(props.row)}>
         <Show when={props.running}>
-          <button type="button" class={styles.button} onClick={() => void cancelScan(props.row.id)}>
-            {t(I18N_KEYS.SCAN_ACTION_CANCEL)}{" "}
-            <kbd class={styles.kbd}>{t(I18N_KEYS.SCAN_CANCEL_KEY)}</kbd>
-          </button>
+          <CancelButton row={props.row} />
         </Show>
         <button
           type="button"
@@ -191,9 +250,10 @@ export function ProjectPage(props: {
   onRemove: (id: number) => Promise<boolean>;
 }) {
   const { running } = useScanOf(() => props.row);
+  // Esc ends only a scan of this app; one of another program is ended there (ADR 0120).
   useCancelKey(
     () => props.row.id,
-    running,
+    () => running() && !runsElsewhere(props.row.running_in),
     () => renamingProject() === null && !removeQuestionOpen() && !layerOpenAtKey(),
   );
   // A scan that starts brings the page to its tab; the tab stays free afterwards.

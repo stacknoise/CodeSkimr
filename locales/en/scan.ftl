@@ -11,6 +11,8 @@ scan-progress = { $done } of { $total } files · about { $remaining } s left
 scan-metric-files-per-second = Files/s
 scan-metric-lines-per-second = Lines/s
 scan-action-cancel = Cancel
+scan-action-cancelling = Cancelling…
+scan-cancel-failed = The scan could not be stopped.
 scan-cancel-key = Esc
 scan-metric-cores = Cores active
 scan-metric-memory = Memory
@@ -98,6 +100,14 @@ scan-left-out-unnamed = { $count ->
     [one] One file was left out. Its name shows after the next scan.
    *[other] { $count } files were left out. Their names show after the next scan.
 }
+scan-syntax-title = Files with syntax errors
+scan-syntax-hint = The parser read these files with syntax errors. Symbols and usages after the error may be missing. The rest of the project is scanned completely.
+scan-syntax-column-path = Path
+scan-syntax-column-language = Language
+scan-syntax-column-lines = Lines
+scan-syntax-column-symbol = First symbol
+scan-syntax-no-symbol = The parser found no symbol in this file, so the explorer has nothing to show.
+scan-syntax-failed = The list of files with syntax errors could not be read.
 scan-files-unchanged = No file changed · { $checked } checked
 
 scan-history-keep = { $count ->
@@ -122,3 +132,30 @@ scan-history-average-hint = last { $count } scans
 scan-history-compare = Compare with current
 scan-history-compare-title = Compare this scan with the current one in the view Change
 scan-history-failed = The last scans could not be read.
+
+# Scans of other programs (ADR 0120): a scan in a console, in watch mode or by an agent.
+scan-state-running-in = Scan running · { $origin }
+scan-origin-terminal = in the console
+scan-origin-watch = watch mode of the console
+scan-origin-mcp = by an agent (MCP)
+scan-external-reason = A scan of this project runs { $origin }. Start another one when it has ended.
+scan-external-cancel-hint = This scan runs { $origin } and cannot be stopped from here. End it there.
+scan-external-unmeasured = measured in the other program
+scan-jobs-title = Scans of other programs
+scan-jobs-note = Scans that ran lately in a console or through an agent, kept for 24 hours. A scan without a sign of life for 10 seconds counts as ended.
+scan-jobs-table-label = Scans of other programs
+scan-jobs-empty = No scan of another program lately.
+scan-jobs-column-started = Started
+scan-jobs-column-origin = Started by
+scan-jobs-column-mode = Kind
+scan-jobs-column-status = State
+scan-jobs-column-progress = Progress
+scan-jobs-column-duration = Duration
+scan-jobs-column-code = Code
+scan-jobs-status-running = running
+scan-jobs-status-finished = finished
+scan-jobs-status-failed = failed
+scan-jobs-status-cancelled = cancelled
+scan-jobs-status-lost = ended without a sign of life
+scan-jobs-progress = { $stage }: { $done } of { $total }
+scan-jobs-progress-unknown = { $stage }

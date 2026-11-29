@@ -42,6 +42,72 @@ export const EVENT = {
   changed: "files_changed",
 } as const;
 
+/** The event that tells a scan of another program started, ended or was lost (ADR 0120). The
+ * progress of such a scan is an ordinary `scan_progressed`. */
+export const JOB_EVENT = "job_changed";
+
+/** Id of the command that lists the jobs of other programs (ADR 0120). */
+export const COMMAND_JOBS_LIST = "jobs.list";
+
+/** The command that asks a scan of another program to stop (ADR 0120). */
+export const COMMAND_JOBS_CANCEL = "jobs.cancel";
+
+/** The channel of an agent: its scans have no way to be stopped from the register. */
+export const ORIGIN_MCP = "mcp";
+
+/** The channel of the scans of this program; every other channel runs in another program. */
+export const ORIGIN_BROWSER = "browser";
+
+/** What the channel of a scan of another program is called (`ScanOrigin` in the domain crate). */
+export const ORIGIN_TEXT: Record<string, MessageKey> = {
+  terminal: I18N_KEYS.SCAN_ORIGIN_TERMINAL,
+  watch: I18N_KEYS.SCAN_ORIGIN_WATCH,
+  mcp: I18N_KEYS.SCAN_ORIGIN_MCP,
+};
+
+/** The states of a job of the register (`JobStatus` in the domain crate). */
+export const JOB_STATUS = {
+  running: "running",
+  finished: "finished",
+  failed: "failed",
+  cancelled: "cancelled",
+  lost: "lost",
+} as const;
+
+/** What a state of a job is called. */
+export const JOB_STATUS_TEXT: Record<string, MessageKey> = {
+  running: I18N_KEYS.SCAN_JOBS_STATUS_RUNNING,
+  finished: I18N_KEYS.SCAN_JOBS_STATUS_FINISHED,
+  failed: I18N_KEYS.SCAN_JOBS_STATUS_FAILED,
+  cancelled: I18N_KEYS.SCAN_JOBS_STATUS_CANCELLED,
+  lost: I18N_KEYS.SCAN_JOBS_STATUS_LOST,
+};
+
+/** The columns of the table of the jobs by id, with their head texts, and the key the widths are
+ * kept under. */
+export const JOBS_TABLE_KEY = "scan-jobs";
+/** The ids of the columns of that table. */
+export const JOB_COLUMN = {
+  started: "started",
+  origin: "origin",
+  mode: "mode",
+  status: "status",
+  progress: "progress",
+  duration: "duration",
+  code: "code",
+} as const;
+export const JOB_COLUMNS = [
+  { id: JOB_COLUMN.started, label: I18N_KEYS.SCAN_JOBS_COLUMN_STARTED, number: false },
+  { id: JOB_COLUMN.origin, label: I18N_KEYS.SCAN_JOBS_COLUMN_ORIGIN, number: false },
+  { id: JOB_COLUMN.mode, label: I18N_KEYS.SCAN_JOBS_COLUMN_MODE, number: false },
+  { id: JOB_COLUMN.status, label: I18N_KEYS.SCAN_JOBS_COLUMN_STATUS, number: false },
+  { id: JOB_COLUMN.progress, label: I18N_KEYS.SCAN_JOBS_COLUMN_PROGRESS, number: true },
+  { id: JOB_COLUMN.duration, label: I18N_KEYS.SCAN_JOBS_COLUMN_DURATION, number: true },
+  { id: JOB_COLUMN.code, label: I18N_KEYS.SCAN_JOBS_COLUMN_CODE, number: false },
+] as const;
+/** The newest job first until a column is pressed. */
+export const JOBS_DEFAULT_SORT = { column: JOB_COLUMN.started, direction: "descending" } as const;
+
 /** The events of a level 2 pass (ADR 0072, decision 6). */
 export const LEVEL2_EVENT = {
   progressed: "level2_progressed",
@@ -196,3 +262,24 @@ export const SECONDS_UNIT = " s";
 
 /** Between the parts of the note under a figure. */
 export const NOTE_SEPARATOR = " · ";
+
+/** Id of the command that lists the files of the newest scan with syntax errors (ADR 0122). */
+export const COMMAND_SYNTAX_ERRORS = "scans.syntax_errors";
+
+/** The columns of the table of files with syntax errors by id, with their head texts, and the key
+ * the widths are kept under. */
+export const SYNTAX_TABLE_KEY = "scan-syntax-errors";
+export const SYNTAX_COLUMN = {
+  path: "path",
+  language: "language",
+  lines: "lines",
+  symbol: "symbol",
+} as const;
+export const SYNTAX_COLUMNS = [
+  { id: SYNTAX_COLUMN.path, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_PATH, number: false },
+  { id: SYNTAX_COLUMN.language, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_LANGUAGE, number: false },
+  { id: SYNTAX_COLUMN.lines, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_LINES, number: true },
+  { id: SYNTAX_COLUMN.symbol, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_SYMBOL, number: false },
+] as const;
+/** The code of the warning that a scan found files with syntax errors. */
+export const SYNTAX_WARNING = "PRS-103";

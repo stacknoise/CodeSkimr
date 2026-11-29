@@ -476,7 +476,7 @@ codeskimr mcp                     MCP over stdio
 codeskimr export <project> --html <file>
 codeskimr scope <project>         show or change the languages and folders a project leaves out (ADR 0102)
 codeskimr check <path>            run the convention checks (for CI)
-codeskimr symbols|usages|impact|context <query|symbol>, codeskimr unused, codeskimr rules, codeskimr modules, codeskimr preview-rename <symbol> <new-name>   the questions of the MCP tools `search_symbols`, `find_usages`, `impact_of_change`, `get_context`, `find_unused`, `check_rules`, `get_dependencies` with `level` `module`, `preview_rename` for scripts and CI (`--json` with `schema` and `stale`, ADR 0099); `rules` exits with 1 only for new violations (ADR 0104)
+codeskimr symbols|usages|impact|context <query|symbol>, codeskimr unused, codeskimr syntax-errors, codeskimr rules, codeskimr modules, codeskimr preview-rename <symbol> <new-name>   the questions of the MCP tools `search_symbols`, `find_usages`, `impact_of_change`, `get_context`, `find_unused`, `find_syntax_errors`, `check_rules`, `get_dependencies` with `level` `module`, `preview_rename` for scripts and CI (`--json` with `schema` and `stale`, ADR 0099); `rules` exits with 1 only for new violations (ADR 0104)
 codeskimr codes [<code>]          list error codes / explain one code
 codeskimr scans <project>         list the retained scans with duration (ADR 0097, from 1.1)
 codeskimr compare <project>       compare two scans: added, removed, changed, moved; --match/--cause/--kind/--public filter before the cut (ADR 0097, ADR 0117, from 1.1)
@@ -510,6 +510,7 @@ The local commands run as the local owner without login. After 1.0 the team edit
 | `impact_of_change` | symbol | affected symbols, layers, public interfaces |
 | `get_context` | symbol, budget? | signature, doc, callers (verified first), dependencies, affected files and annotations in one answer, cut by the budget (ADR 0099) |
 | `find_unused` | kind?, language?, assessment?, include_tests? | symbols without a usage with assessment and reason, and those the exception list of the project takes out (ADR 0101) |
+| `find_syntax_errors` | project?, limit? | the files of the newest scan that the parser read with syntax errors (warning `PRS-103`, ADR 0122) with path, language, lines and first symbol; symbols and usages after the error may be missing there |
 | `check_rules` | project?, limit? | the architecture rules of the project file with their violations (code, places) and the held state; old burdens are marked, only new violations fail the CI (ADR 0104) |
 | `preview_rename` | symbol, new_name, limit? | what a new name would hit, changing nothing: places (verified or not), name conflicts, text lines of strings, configuration and documentation (ADR 0110) |
 | `get_dependencies` | symbol or namespace, direction | edges with counts and violations |
@@ -1166,6 +1167,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | PRJ-501 | `too_many_scans` | As many scans run at the same time as the server allows; try again when one has ended. |
 | PRJ-502 | `scan_report_not_stored` | The report of the scan (its level and what level 2 did per language) could not be stored; the scan and its snapshot are stored. (warning) |
 | PRJ-503 | `scan_memory_limit` | The scan added more memory than scan.max_memory_mb allows, or the program passed 70 % of the installed memory, and the scan was stopped before the machine ran out of memory; no snapshot was written (ADR 0087). |
+| JOB-101 | `job_not_cancellable` | There is no such job, it has ended already or its program cannot be stopped from here (ADR 0120). |
 | SRC-201 | `source_path_not_found` | A source folder, a source file or a language pack folder does not exist or cannot be read. |
 | SRC-202 | `git_branch_not_found` | The requested branch does not exist on the remote. |
 | SRC-401 | `git_auth_required` | The remote requires authentication and no usable credential is available. |

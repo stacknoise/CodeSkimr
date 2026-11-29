@@ -78,6 +78,9 @@ export interface ProjectRow {
   loc: number;
   languages: LanguageInfo[];
   running: boolean;
+  /** Where the running scan runs: `browser` (this program), or `terminal`, `watch` or `mcp` for a
+   * scan of another program that the job register names (ADR 0120); `null` if none runs. */
+  running_in?: string | null;
   /** Where the data of the project lies and how large it is (ADR 0095); absent in an export. */
   database?: ProjectDatabase | null;
   /** The project is being removed: its data goes in many short steps. */

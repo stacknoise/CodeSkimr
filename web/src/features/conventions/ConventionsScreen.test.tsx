@@ -145,6 +145,34 @@ describe("the screen Conventions", () => {
     expect(open).toHaveBeenCalledWith("vscode://file/work/app/src/a.rs:10");
   });
 
+  it("lists the lines of the single literals and opens the file at one of them", async () => {
+    serveCheck({
+      ...ANSWER,
+      total: 1,
+      findings: [
+        finding({
+          code: "CHK-101",
+          lines: null,
+          max_lines: null,
+          literals: 3,
+          site_lines: [14, 14, 31],
+        }),
+      ],
+    });
+    render(() => <ConventionsScreen />);
+    await check();
+    expect(screen.getByText("2 lines")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "31" }));
+    expect(open).toHaveBeenCalledWith("vscode://file/work/app/src/a.rs:31");
+  });
+
+  it("shows no list of lines for a finding that has none", async () => {
+    serveCheck();
+    render(() => <ConventionsScreen />);
+    await check();
+    expect(screen.queryByText(/ lines?$/)).toBeNull();
+  });
+
   it("shows the function of a finding in the explorer and switches the button off without a symbol", async () => {
     serveCheck({
       ...ANSWER,

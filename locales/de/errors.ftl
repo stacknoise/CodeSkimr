@@ -114,3 +114,4 @@ error-CHK-104 = Eine Funktion ist länger als erlaubt.
 error-CHK-105 = Eine Funktion ist komplexer als erlaubt.
 error-CHK-106 = Eine Funktion hat mehr Parameter als erlaubt.
 error-CHK-107 = Code verletzt eine Architekturregel des Projekts.
+error-JOB-101 = Dieser Scan läuft nicht mehr oder lässt sich von hier nicht abbrechen.

@@ -9,8 +9,8 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     Clock, IndexArtifact, IndexJob, IndexRunner, IndexerSpec, IndexerStatus, LanguageShare,
     PreviousIndex, ProjectCatalog, ProjectOverview, ProjectRepository, ProjectToolCheck,
-    RequirementReader, RequirementValue, ToolCatalog, ToolIssue, ToolPlan, ToolProblem,
-    ToolReportStore, ToolRequirement, ToolSeen, ToolSpec, ToolVersion,
+    RequirementReader, RequirementValue, SyntaxErrorFile, ToolCatalog, ToolIssue, ToolPlan,
+    ToolProblem, ToolReportStore, ToolRequirement, ToolSeen, ToolSpec, ToolVersion,
 };
 use codeskimr_application::tools::{IndexerCheck, IndexerOverview, ToolCheckPorts, ToolChecker};
 use codeskimr_domain::{
@@ -226,6 +226,10 @@ impl ProjectCatalog for World {
                 parse_micros: None,
             })
             .collect())
+    }
+
+    fn syntax_error_files(&self, _: ProjectId) -> Result<Vec<SyntaxErrorFile>, CodedError> {
+        Ok(Vec::new())
     }
 }
 

@@ -8,7 +8,8 @@ import { MARK } from "./consts";
 import { Figure } from "./Figure";
 import { Notes } from "./Notes";
 import { changeFilter, isFiltering, passes } from "./filter";
-import { impactOrder, impactValue, sortedBy } from "./order";
+import { impactOrder, impactValue } from "./order";
+import { sortedBy } from "../../shared/table/sort";
 import {
   affectedFiles,
   answerTotal,

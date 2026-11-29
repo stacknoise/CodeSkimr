@@ -4,13 +4,13 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{JobEnd, JobLimits, JobProgress, JobRegister, JobRow, JobStart};
 use codeskimr_application::stage::StageKind;
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{JobId, JobStatus, ProjectId, SnapshotId};
-use rusqlite::{Row, params};
+use codeskimr_domain::{JobId, JobStatus, ProjectId, ScanOrigin, SnapshotId};
+use rusqlite::{OptionalExtension, Row, params};
 
 use super::SqliteStore;
 use super::consts::{
-    JOB_ANY_STALE, JOB_BEAT, JOB_DELETE_PROJECT, JOB_END, JOB_INSERT, JOB_KIND_SCAN, JOB_LIST,
-    JOB_MARK_LOST, JOB_PRUNE_AGE, JOB_PRUNE_COUNT,
+    JOB_ANY_STALE, JOB_BEAT, JOB_CANCEL_REQUESTED, JOB_DELETE_PROJECT, JOB_END, JOB_INSERT,
+    JOB_KIND_SCAN, JOB_LIST, JOB_MARK_LOST, JOB_PRUNE_AGE, JOB_PRUNE_COUNT, JOB_REQUEST_CANCEL,
 };
 use super::registry::Registry;
 use crate::codec::{Cols, column_int, id_from, small_from};
@@ -117,6 +117,33 @@ impl Registry {
         Ok(jobs)
     }
 
+    /// Asks a running row to stop; `false` if there is no running row of that id or its program
+    /// cannot be stopped from here.
+    pub(crate) fn job_request_cancel(&self, id: JobId) -> StorageResult<bool> {
+        // A number that no row can carry names no row.
+        let Ok(number) = column_int(id.get()) else {
+            return Ok(false);
+        };
+        let changed = self.conn().execute(
+            JOB_REQUEST_CANCEL,
+            params![number, JobStatus::Running.label(), ScanOrigin::Mcp.label()],
+        )?;
+        Ok(changed > 0)
+    }
+
+    /// Whether the row was asked to stop.
+    pub(crate) fn job_cancel_requested(&self, id: JobId) -> StorageResult<bool> {
+        let asked: Option<bool> = self
+            .conn()
+            .query_row(
+                JOB_CANCEL_REQUESTED,
+                params![column_int(id.get())?],
+                |row| row.get(0),
+            )
+            .optional()?;
+        Ok(asked.unwrap_or(false))
+    }
+
     /// Forgets the rows of a project that goes.
     pub(crate) fn job_forget(&self, project: ProjectId) -> StorageResult<()> {
         self.conn()
@@ -192,6 +219,18 @@ impl JobRegister for SqliteStore {
     fn list(&self, now_ms: i64, limits: &JobLimits) -> Result<Vec<JobRow>, CodedError> {
         self.registry
             .job_list(now_ms, limits)
+            .map_err(CodedError::from)
+    }
+
+    fn request_cancel(&self, id: JobId) -> Result<bool, CodedError> {
+        self.registry
+            .job_request_cancel(id)
+            .map_err(CodedError::from)
+    }
+
+    fn cancel_requested(&self, id: JobId) -> Result<bool, CodedError> {
+        self.registry
+            .job_cancel_requested(id)
             .map_err(CodedError::from)
     }
 }
@@ -338,5 +377,72 @@ mod tests {
         store.end(id, &end, 1_010).unwrap();
         let rows = store.list(1_020, &LIMITS).unwrap();
         assert_eq!(rows[0].code, Some(ErrorCode::SnapshotInProgress));
+    }
+
+    #[test]
+    fn a_running_row_can_be_asked_to_stop_and_says_so() {
+        let store = store();
+        let id = store.begin(&start(3), 1_000, &LIMITS).unwrap();
+        assert!(!store.cancel_requested(id).unwrap());
+        assert!(store.request_cancel(id).unwrap());
+        assert!(store.cancel_requested(id).unwrap());
+    }
+
+    #[test]
+    fn a_closed_row_or_an_unknown_one_cannot_be_asked_to_stop() {
+        let store = store();
+        let id = store.begin(&start(3), 1_000, &LIMITS).unwrap();
+        store.end(id, &finished(), 1_010).unwrap();
+        assert!(!store.request_cancel(id).unwrap());
+        assert!(!store.request_cancel(JobId::new(99)).unwrap());
+        assert!(!store.cancel_requested(JobId::new(99)).unwrap());
+    }
+
+    #[test]
+    fn a_scan_of_the_channel_mcp_cannot_be_asked_to_stop() {
+        let store = store();
+        let mut mcp = start(3);
+        mcp.origin = ScanOrigin::Mcp;
+        let id = store.begin(&mcp, 1_000, &LIMITS).unwrap();
+        assert!(!store.request_cancel(id).unwrap());
+        assert!(!store.cancel_requested(id).unwrap());
+    }
+
+    #[test]
+    fn a_catalog_of_the_first_version_gets_the_column_for_the_flag() {
+        let folder = std::env::temp_dir().join(format!("codeskimr-jobs-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("catalog.db");
+        let old = rusqlite::Connection::open(&path).unwrap();
+        old.execute_batch(
+            "CREATE TABLE jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, \
+             project INTEGER NOT NULL, origin TEXT NOT NULL, mode TEXT NOT NULL, \
+             owner TEXT NOT NULL, status TEXT NOT NULL, stage TEXT, \
+             done INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL DEFAULT 0, \
+             stage_elapsed_ms INTEGER NOT NULL DEFAULT 0, started INTEGER NOT NULL, \
+             updated INTEGER NOT NULL, ended INTEGER, code TEXT, snapshot INTEGER) STRICT;",
+        )
+        .unwrap();
+        drop(old);
+        let store = SqliteStore::open(&path, NonZeroU32::new(3).unwrap()).unwrap();
+        let id = store.begin(&start(3), 1_000, &LIMITS).unwrap();
+        assert!(store.request_cancel(id).unwrap());
+        drop(store);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_second_program_that_adds_the_column_at_the_same_time_finds_it_there() {
+        let store = store();
+        let conn = store.registry.conn();
+        // The first program has added the column already: the second one's `ALTER` fails with
+        // "duplicate column" and that counts as done.
+        super::super::registry::add_cancel_column(&conn).unwrap();
+    }
+
+    #[test]
+    fn a_job_number_that_no_row_can_carry_names_no_row() {
+        let store = store();
+        assert!(!store.request_cancel(JobId::new(u64::MAX)).unwrap());
     }
 }

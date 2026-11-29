@@ -12,18 +12,15 @@ const JUMPS = [
   "openPlaceInExplorer",
   "openOriginInExplorer",
   "ChangeName",
+  "ExplorerLink",
   "requestFocus",
 ];
 /** Marks a file whose lists of symbols need no jump of their own, with the reason on the same line
  * (the explorer itself, a list whose screen opens the explorer through `onOpen`). */
 const EXEMPT = "explorer-jump:";
-/** Files that list symbols and have no jump yet (issue #879). The list may only shrink: a new list of symbols
+/** Files that list symbols and have no jump yet. The list may only shrink: a new list of symbols
  * jumps to the explorer (UI principle of 2026-11-28), see `docs/ui.md`. */
-const KNOWN_GAPS = [
-  "features/rename/RenameDialog.tsx",
-  "features/stats/LeftOut.tsx",
-  "features/usages/HitList.tsx",
-];
+const KNOWN_GAPS: string[] = [];
 
 describe("every list of symbols", () => {
   it("jumps to the explorer, or names the reason why not, file by file", () => {
