@@ -32,3 +32,7 @@ Die Seite „Konventionen“ (eigener Punkt in der linken Leiste, neben „Regel
 **Jetzt prüfen** startet die Prüfung für den ganzen Ordner des Projekts. Ein großes Projekt braucht etwa so lange wie die Analyse eines Scans. Der Streifen zeigt, wie viele Dateien geprüft wurden, wie viele Funde es gibt und wie viele Dateien sich nicht analysieren ließen. Die Funde stehen in einer Tabelle, die du nach jeder Spalte sortieren und deren Spalten du verbreitern kannst; **Öffnen** öffnet die Datei an der Zeile im Editor aus den Einstellungen; **Explorer** zeigt die Funktion im Explorer, wie der letzte Scan sie hat (ausgegraut, mit Hinweis, bei einer Funktion, die dieser Scan nicht kennt, etwa in einer später geschriebenen Datei). **Als Markdown kopieren** legt das Ergebnis in die Zwischenablage, für ein Issue oder einen Kommentar. Unter der Tabelle steht, welche Regeln diese Prüfung nicht abdeckt (ein sauberes Ergebnis sagt darüber nichts) und welche Dateien sie nicht lesen konnte.
 
 Ein Projekt von einer Git-Adresse hat keinen Ordner auf diesem Rechner; der Knopf ist dort ausgegraut.
+
+## Brücken-Regeln
+
+Ein Projekt kann festlegen, dass Symbole zweier Sprachen einen Vertrag teilen, zum Beispiel eine Route, die ein C#-Dienst anbietet und ein TypeScript-Client aufruft. Die Regeln stehen in `.codeskimr.toml` als `[[bridges.rule]]`; Format und Prüfungen stehen in `docs/bridges.md`. Vorerst liest und prüft CodeSkimr sie nur; die Verwendungen, die daraus folgen, kommen in späteren Versionen dazu.

@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use std::time::Duration;
 
+use super::Bridges;
 use super::consts::{MEMORY_FOLLOWS_GLOBAL, NO_INDEXER};
 use crate::consts::BYTES_PER_MIB;
 use crate::ports::IndexLimits;
@@ -22,6 +23,8 @@ pub struct Config {
     pub unused: Unused,
     /// The architecture rules of the project (ADR 0104 to 0107).
     pub rules: Rules,
+    /// The bridge rules of the project (ADR 0126).
+    pub bridges: Bridges,
     /// Thresholds that rate metric values as good, medium or poor.
     pub metrics: MetricThresholds,
     /// Performance budgets.

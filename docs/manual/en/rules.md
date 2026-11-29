@@ -32,3 +32,7 @@ The screen "Conventions" (its own item in the left bar, next to "Rules") checks 
 **Check now** starts it for the whole folder of the project. A large project takes about as long as the analysis of a scan. The strip shows how many files were checked, how many findings there are and how many files could not be analysed. The findings are in a table that you can sort by every column and whose columns you can widen; **Open** opens the file at the line in the editor of the settings; **Explorer** shows the function in the explorer as the last scan has it (off, with a hint, for a function that scan does not know, such as one in a file written after it). **Copy as Markdown** puts the result into the clipboard, for an issue or a comment. Below the table the tab names the rules this check does not cover (a clean result says nothing about them) and the files it could not read.
 
 A project from a Git address has no folder on this machine, so the button is off there.
+
+## Bridge rules
+
+A project can declare that symbols of two languages share a contract, such as a route that a C# service offers and a TypeScript client calls. The rules are written in `.codeskimr.toml` as `[[bridges.rule]]`; the format and the checks are in `docs/bridges.md`. For now CodeSkimr reads and checks them; the references that follow from them are added in later versions.

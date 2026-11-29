@@ -58,6 +58,9 @@ pub enum Violation {
     /// An architecture rule needs valid prefixes: a `forbid` rule two that do not contain each
     /// other, a `public_api` rule a module and an inside below it.
     MustBeArchitectureRule,
+    /// A bridge rule needs a name that no other has, a contract and two sides that each name at
+    /// least one condition.
+    MustBeBridgeRule,
 }
 
 /// Errors that loading or validating the configuration can produce.
