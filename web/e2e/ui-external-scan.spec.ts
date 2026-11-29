@@ -5,7 +5,15 @@
 // screens to docs/screenshots/external-scan/.
 import path from "node:path";
 import type { Page, WebSocketRoute } from "@playwright/test";
-import { expect, selectScannedProject, shot, showTab, test, watchEventStream } from "./fixtures";
+import {
+  expect,
+  fakeJob,
+  selectScannedProject,
+  shot,
+  showTab,
+  test,
+  watchEventStream,
+} from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/external-scan");
 const VIEWPORT = { width: 1440, height: 900 };
@@ -42,27 +50,7 @@ async function fakeRegister(page: Page, name: string): Promise<Register> {
   await page.route("**/api/v1/commands/jobs.list", async (route) => {
     const { project } = register;
     const jobs = register.external
-      ? [
-          {
-            id: "r2",
-            kind: "scan",
-            project,
-            origin: "terminal",
-            mode: "full",
-            status: "running",
-            stage: "analyze",
-            language: null,
-            done: 2364,
-            total: 3812,
-            stage_elapsed_ms: 8300,
-            started_ms: STARTED_MS,
-            updated_ms: STARTED_MS + 9000,
-            ended_ms: null,
-            code: null,
-            snapshot: null,
-            cancelable: true,
-          },
-        ]
+      ? [fakeJob({ id: "r2", project, origin: "terminal", started_ms: STARTED_MS })]
       : [];
     await route.fulfill({ json: { schema: 2, jobs } });
   });

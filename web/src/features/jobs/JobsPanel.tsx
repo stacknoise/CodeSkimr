@@ -29,26 +29,22 @@ import {
   openJobs,
   selectJobsTab,
 } from "./store";
+import { CountTab } from "../../shared/ui/CountTab";
 import styles from "./JobsPanel.module.css";
 
 const jobsOfTab = (id: TabId) => (id === TAB.running ? openJobs() : endedJobs());
 
 function TabButton(props: { id: TabId }) {
-  const on = () => jobsTab() === props.id;
   return (
-    <button
-      type="button"
-      role="tab"
+    <CountTab
       id={`${JOBS_TAB_PREFIX}${props.id}`}
-      class={cx(styles.tab, on() && styles.on)}
-      aria-selected={on()}
-      aria-controls={JOBS_BODY_ID}
-      tabIndex={on() ? TAB_STOP.reachable : TAB_STOP.skipped}
-      onClick={() => selectJobsTab(props.id)}
-    >
-      <span>{t(TAB_NAME[props.id])}</span>
-      <b class={styles.count}>{jobsOfTab(props.id).length}</b>
-    </button>
+      panel={JOBS_BODY_ID}
+      name={t(TAB_NAME[props.id])}
+      count={jobsOfTab(props.id).length}
+      on={jobsTab() === props.id}
+      classes={styles}
+      onSelect={() => selectJobsTab(props.id)}
+    />
   );
 }
 

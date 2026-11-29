@@ -4,7 +4,7 @@
 // screens to docs/screenshots/background-jobs/.
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { expect, selectScannedProject, shot, test } from "./fixtures";
+import { expect, fakeJob, selectScannedProject, shot, test } from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/background-jobs");
 const VIEWPORT = { width: 1440, height: 900 };
@@ -13,32 +13,25 @@ const SOURCE =
   "namespace Prog;\n\npublic class Counter\n{\n    public int Next(int a) { return a + 1; }\n}\n";
 const STARTED_MS = Date.now() - 120_000;
 
-function job(fields: Record<string, unknown>): Record<string, unknown> {
-  return {
-    kind: "scan",
-    project: 1,
-    origin: "browser",
-    mode: "full",
-    status: "running",
-    stage: "analyze",
-    language: null,
-    done: 2364,
-    total: 3812,
-    stage_elapsed_ms: 8300,
-    started_ms: STARTED_MS,
-    updated_ms: STARTED_MS + 9000,
-    ended_ms: null,
-    code: null,
-    snapshot: null,
-    cancelable: true,
-    ...fields,
-  };
-}
-
 const JOBS = [
-  job({ id: "s5", kind: "level2", language: "rust", stage: "level2", done: 12, total: 40 }),
-  job({ id: "r2", origin: "mcp", cancelable: false, done: 100, total: 0 }),
-  job({
+  fakeJob({
+    started_ms: STARTED_MS,
+    id: "s5",
+    kind: "level2",
+    language: "rust",
+    stage: "level2",
+    done: 12,
+    total: 40,
+  }),
+  fakeJob({
+    started_ms: STARTED_MS,
+    id: "r2",
+    origin: "mcp",
+    cancelable: false,
+    done: 100,
+    total: 0,
+  }),
+  fakeJob({
     id: "s4",
     kind: "export",
     mode: null,
@@ -47,7 +40,7 @@ const JOBS = [
     ended_ms: STARTED_MS + 60_000,
     cancelable: false,
   }),
-  job({
+  fakeJob({
     id: "s3",
     kind: "stats",
     mode: null,

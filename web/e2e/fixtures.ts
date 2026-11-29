@@ -299,3 +299,28 @@ export async function watchEventStream(
     socket.connectToServer();
   });
 }
+
+/** One row of the job list as `jobs.list` answers it: a running scan of the browser; `fields` change
+ * what differs. */
+export function fakeJob(fields: Record<string, unknown>): Record<string, unknown> {
+  const started = Number(fields["started_ms"] ?? 0);
+  return {
+    kind: "scan",
+    project: 1,
+    origin: "browser",
+    mode: "full",
+    status: "running",
+    stage: "analyze",
+    language: null,
+    done: 2364,
+    total: 3812,
+    stage_elapsed_ms: 8300,
+    started_ms: started,
+    updated_ms: started + 9000,
+    ended_ms: null,
+    code: null,
+    snapshot: null,
+    cancelable: true,
+    ...fields,
+  };
+}
