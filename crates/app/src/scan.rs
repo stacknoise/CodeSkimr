@@ -175,12 +175,10 @@ impl Session {
         self.run_job(job)
     }
 
-    /// Counts the numbers of the statistics screen for `snapshot` in a thread of their own, so
-    /// that they are there when the screen opens (ADR 0091). The scan does not wait for them; a
-    /// question that comes earlier waits for the same count. A failure is logged: the question
-    /// then counts them itself and reports the failure.
-    /// Counts the numbers of the statistics screen for `snapshot` and waits for them. A failure is
-    /// logged: the question that needs the numbers then counts them itself.
+    /// Counts the numbers of the statistics screen for `snapshot` and waits for them. It runs
+    /// after level 2, which the console scan runs inside the job and which changes the
+    /// references. A failure is logged: the question that needs the numbers then counts them
+    /// itself.
     fn count_statistics_now(&self, snapshot: &Snapshot) {
         let setup = StatisticsSetup {
             test_names: &self.config.conventions.test_folders,
@@ -191,6 +189,10 @@ impl Session {
         }
     }
 
+    /// Counts the numbers of the statistics screen for `snapshot` in a thread of their own, so
+    /// that they are there when the screen opens (ADR 0091). The scan does not wait for them; a
+    /// question that comes earlier waits for the same count. A failure is logged: the question
+    /// then counts them itself and reports the failure.
     fn count_statistics(&self, snapshot: &Snapshot) {
         let statistics = Arc::clone(&self.statistics);
         let names = self.config.conventions.test_folders.clone();
