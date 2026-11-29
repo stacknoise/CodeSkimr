@@ -86,10 +86,15 @@ impl FromStr for JobRef {
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         let mut chars = text.chars();
         let prefix = chars.next().ok_or(ModelError::UnknownLabel)?;
-        let number: u64 = chars
-            .as_str()
+        let digits = chars.as_str();
+        // Only the form that `Display` writes: no sign and no leading zero.
+        let plain = digits.bytes().all(|byte| byte.is_ascii_digit())
+            && (digits == "0" || !digits.starts_with('0'));
+        let number: u64 = digits
             .parse()
-            .map_err(|_| ModelError::UnknownLabel)?;
+            .ok()
+            .filter(|_| plain)
+            .ok_or(ModelError::UnknownLabel)?;
         match prefix {
             JOB_REF_REGISTER => Ok(Self::Register(JobId::new(number))),
             JOB_REF_SERVER => Ok(Self::Server(number)),
@@ -101,6 +106,15 @@ impl FromStr for JobRef {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_job_ref_is_read_only_in_the_form_it_is_written() {
+        for text in ["+5", "r+5", "r007", "r-1", "r", "", "x1", "r1 "] {
+            assert!(text.parse::<JobRef>().is_err(), "{text}");
+        }
+        assert_eq!("r0".parse::<JobRef>().unwrap().to_string(), "r0");
+        assert_eq!("s12".parse::<JobRef>().unwrap().to_string(), "s12");
+    }
 
     #[test]
     fn only_running_is_running_and_labels_round_trip() {

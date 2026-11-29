@@ -59,6 +59,9 @@ struct State {
     slots: BTreeMap<u64, Slot>,
     /// Closed jobs that ended at or before this time are hidden (`jobs.clear`).
     cleared_ms: i64,
+    /// The token that stops the scan of a project, kept until its handle ends, so that a stage 2
+    /// run that starts after the scan row is closed still gets it.
+    scan_tokens: BTreeMap<u64, CancelToken>,
 }
 
 /// The list of the jobs of the server. Clones share it.
@@ -131,6 +134,9 @@ impl Activity {
                 cancelable: token.is_some(),
             };
             let event = changed(&row);
+            if let (JobKind::Scan, Some(token)) = (kind, &token) {
+                state.scan_tokens.insert(project.get(), token.clone());
+            }
             state.slots.insert(
                 id,
                 Slot {
@@ -152,8 +158,15 @@ impl Activity {
     /// Gives the open jobs of `project` the token that stops them, once it exists (a scan has
     /// none when it starts).
     pub fn attach(&self, project: ProjectId, token: &CancelToken) {
-        for slot in self.lock().slots.values_mut() {
-            if slot.row.project == project && slot.row.status.is_open() {
+        let mut state = self.lock();
+        state.scan_tokens.insert(project.get(), token.clone());
+        for slot in state.slots.values_mut() {
+            let scanning = matches!(slot.row.kind, JobKind::Scan | JobKind::Level2);
+            if scanning
+                && slot.token.is_none()
+                && slot.row.project == project
+                && slot.row.status.is_open()
+            {
                 slot.token = Some(token.clone());
                 slot.row.cancelable = true;
             }
@@ -202,6 +215,19 @@ impl Activity {
     #[must_use]
     pub fn cleared_ms(&self) -> i64 {
         self.lock().cleared_ms
+    }
+
+    /// Forgets the token of the scan of a row that is a scan; its stage 2 is over with it.
+    fn release(&self, id: u64) {
+        let mut state = self.lock();
+        let scan = state
+            .slots
+            .get(&id)
+            .filter(|slot| slot.row.kind == JobKind::Scan)
+            .map(|slot| slot.row.project.get());
+        if let Some(project) = scan {
+            state.scan_tokens.remove(&project);
+        }
     }
 
     fn update(&self, id: u64, change: impl FnOnce(&mut ActivityRow)) {
@@ -307,23 +333,26 @@ impl Activity {
         }
     }
 
+    /// A stopped scan ends its stage 2 row too: a run that was cut off has no `Level2Finished`.
     fn scan_stopped(&self, stopped: &crate::events::ScanStopped) {
-        let Some(id) = self.open_of(JobKind::Scan, stopped.project) else {
-            return;
+        let (status, code) = match stopped.reason {
+            crate::events::StopReason::Cancelled => (JobStatus::Cancelled, None),
+            crate::events::StopReason::Failed(code) => (JobStatus::Failed, Some(code)),
         };
-        match stopped.reason {
-            crate::events::StopReason::Cancelled => {
-                self.close(id, JobStatus::Cancelled, None, None);
-            }
-            crate::events::StopReason::Failed(code) => {
-                self.close(id, JobStatus::Failed, Some(code), None);
+        for kind in [JobKind::Scan, JobKind::Level2] {
+            if let Some(id) = self.open_of(kind, stopped.project) {
+                self.close(id, status, code, None);
             }
         }
     }
 
     fn level2_progressed(&self, progress: &crate::events::Level2Progressed) {
         let id = self.open_of(JobKind::Level2, progress.project).or_else(|| {
-            let token = self.token_of(JobKind::Scan, progress.project);
+            let token = self
+                .lock()
+                .scan_tokens
+                .get(&progress.project.get())
+                .cloned();
             let handle = self.begin(JobKind::Level2, progress.project, token);
             let id = handle.id;
             handle.leave_open();
@@ -332,16 +361,6 @@ impl Activity {
         if let Some(id) = id {
             self.update(id, |row| row.language = Some(progress.language.clone()));
         }
-    }
-
-    fn token_of(&self, kind: JobKind, project: ProjectId) -> Option<CancelToken> {
-        self.lock()
-            .slots
-            .values()
-            .find(|slot| {
-                slot.row.kind == kind && slot.row.project == project && slot.row.status.is_open()
-            })
-            .and_then(|slot| slot.token.clone())
     }
 }
 
@@ -425,6 +444,7 @@ impl JobHandle {
 impl Drop for JobHandle {
     fn drop(&mut self) {
         if self.id != 0 {
+            self.activity.release(self.id);
             self.activity.close(
                 self.id,
                 JobStatus::Failed,
@@ -702,5 +722,66 @@ mod tests {
             .begin(JobKind::Stats, project(), None)
             .finish(Err(ErrorCode::UnexpectedInternalError));
         assert_eq!(activity.list().len(), 2, "a failure is always kept");
+    }
+
+    fn snapshot_created() -> Event {
+        Event::SnapshotCreated(crate::events::SnapshotCreated {
+            snapshot: Snapshot {
+                id: SnapshotId::new(9),
+                project: project(),
+                commit: None,
+                created: Timestamp(1000),
+                mode: ScanMode::Full,
+                stats: SnapshotStats::default(),
+            },
+            pack_load: std::time::Duration::ZERO,
+            unchanged: false,
+        })
+    }
+
+    fn level2_progressed() -> Event {
+        Event::Level2Progressed(Level2Progressed {
+            project: project(),
+            language: LanguageId::new("rust").unwrap(),
+            stage: Level2Stage::Running,
+        })
+    }
+
+    #[test]
+    fn stage_2_after_the_snapshot_still_stops_with_the_token_of_the_scan() {
+        let (activity, bus) = list();
+        let token = CancelToken::new();
+        let scan = activity.begin(JobKind::Scan, project(), Some(token.clone()));
+        bus.publish(&snapshot_created());
+        bus.publish(&level2_progressed());
+        let level2 = activity
+            .list()
+            .into_iter()
+            .find(|row| row.kind == JobKind::Level2)
+            .unwrap();
+        assert!(level2.cancelable);
+        assert!(activity.cancel(level2.id));
+        assert!(token.is_cancelled());
+        // The cut-off run has no `Level2Finished`; the stop of the scan ends its row.
+        bus.publish(&Event::ScanStopped(ScanStopped {
+            project: project(),
+            reason: StopReason::Cancelled,
+        }));
+        assert!(activity.list().iter().all(|row| !row.status.is_open()));
+        drop(scan);
+    }
+
+    #[test]
+    fn attaching_a_scan_token_leaves_the_tokens_of_other_jobs_alone() {
+        let (activity, _bus) = list();
+        let export_token = CancelToken::new();
+        let export = activity.begin(JobKind::Export, project(), Some(export_token.clone()));
+        let scan = activity.begin(JobKind::Scan, project(), None);
+        let scan_token = CancelToken::new();
+        activity.attach(project(), &scan_token);
+        assert!(activity.cancel(export.id()));
+        assert!(export_token.is_cancelled() && !scan_token.is_cancelled());
+        assert!(activity.cancel(scan.id()));
+        assert!(scan_token.is_cancelled());
     }
 }
