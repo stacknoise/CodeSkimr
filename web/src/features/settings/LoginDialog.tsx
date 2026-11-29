@@ -93,6 +93,20 @@ function Providers(props: { state: ReturnType<typeof formState> }) {
   );
 }
 
+/** Cancel and "Sign in". */
+function FormActions(props: { onClose: () => void; onStart: () => void }) {
+  return (
+    <div class={styles.actions}>
+      <button type="button" class={styles.secondary} onClick={props.onClose}>
+        {t(I18N_KEYS.SETTINGS_LOGIN_CANCEL)}
+      </button>
+      <button type="button" class={styles.primary} onClick={props.onStart}>
+        {t(I18N_KEYS.SETTINGS_LOGIN_START)}
+      </button>
+    </div>
+  );
+}
+
 /** The note that a credential of the typed name exists and the sign-in replaces it. */
 function NameExists(props: { name: () => string }) {
   return (
@@ -133,14 +147,7 @@ function Form(props: { onStarted: (id: string) => void; onClose: () => void }) {
       <Show when={state.failure()}>
         {(found) => <ErrorNote class={styles.error} message={found().text} code={found().code} />}
       </Show>
-      <div class={styles.actions}>
-        <button type="button" class={styles.secondary} onClick={props.onClose}>
-          {t(I18N_KEYS.SETTINGS_LOGIN_CANCEL)}
-        </button>
-        <button type="button" class={styles.primary} onClick={() => void state.start()}>
-          {t(I18N_KEYS.SETTINGS_LOGIN_START)}
-        </button>
-      </div>
+      <FormActions onClose={props.onClose} onStart={() => void state.start()} />
     </>
   );
 }
