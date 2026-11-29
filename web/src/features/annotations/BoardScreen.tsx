@@ -271,7 +271,7 @@ function Head(props: {
 }
 
 /** What the board shows once it has read: the columns of the tasks, or the list of the notes. */
-function Content(props: { project: number; view: BoardView; tasks: Annotation[] }) {
+export function BoardContent(props: { project: number; view: BoardView; tasks: Annotation[] }) {
   return (
     <InProject project={props.project}>
       <Switch>
@@ -322,7 +322,7 @@ export function BoardScreen() {
           <p class={styles.note}>{t(I18N_KEYS.BOARD_LOADING)}</p>
         </Match>
         <Match when={activeProject()}>
-          {(project) => <Content project={project()} view={view()} tasks={shown()} />}
+          {(project) => <BoardContent project={project()} view={view()} tasks={shown()} />}
         </Match>
       </Switch>
     </div>

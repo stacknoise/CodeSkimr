@@ -330,3 +330,8 @@ export function fakeJob(fields: Record<string, unknown>): Record<string, unknown
     ...fields,
   };
 }
+
+/** Starts the page in `theme`: the program reads it from the browser storage when it opens. */
+export async function setTheme(page: Page, theme: string): Promise<void> {
+  await page.addInitScript((value) => localStorage.setItem("codeskimr.theme", value), theme);
+}

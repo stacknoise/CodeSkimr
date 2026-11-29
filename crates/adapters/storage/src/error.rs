@@ -44,6 +44,11 @@ pub(crate) enum StorageError {
 }
 
 impl StorageError {
+    /// Whether another connection holds a lock that this one waited for in vain.
+    pub(crate) fn is_blocked(&self) -> bool {
+        self.code() == ErrorCode::TransactionConflict
+    }
+
     /// A failed migration; busy, locked and full-disk failures keep their own codes.
     pub(crate) fn migration(cause: rusqlite::Error) -> Self {
         if sqlite_code(&cause) == ErrorCode::DatabaseFailed {

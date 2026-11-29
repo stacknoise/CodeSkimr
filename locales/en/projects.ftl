@@ -363,6 +363,7 @@ projects-db-sizes-column-unused = Unused
 projects-db-sizes-column-cells = Cells
 projects-db-sizes-kind-table = Table
 projects-db-sizes-kind-index = Index
+projects-db-sizes-sum-hint = "File" is the size on disk including the write-ahead log (WAL); "Used" and "Free" count only the main file. So the three figures do not add up.
 projects-db-sizes-cells-hint = About the rows or entries; the interior pages of the tree count too.
 projects-db-sizes-measure-again = Measure again
 projects-db-sizes-copy = Copy as text

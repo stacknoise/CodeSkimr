@@ -2,6 +2,7 @@ import { activeProject } from "../../shared/project/active";
 import { KIND } from "../annotations/consts";
 import { compose, toggleCritical } from "../annotations/panelState";
 import { annotationsAvailable } from "../annotations/store";
+import { projectBusy } from "../projects/busy";
 import type { Target } from "../annotations/types";
 import { currentType, shownMember, symbolDetails } from "./explorer";
 import type { MemberRow, SymbolInfo } from "./types";
@@ -33,12 +34,18 @@ export function shownTarget(): Target | null {
   return member === null ? typeTarget(info) : memberTarget(member);
 }
 
-/** Runs `action` for the open project and the selected symbol, if there are both and the server
- * has annotations (the static export has none). */
+/** Runs `action` for the open project and the selected symbol, if there are both, the server
+ * has annotations (the static export has none) and no scan of the project runs (it holds the
+ * write lock, like the greyed-out buttons say). */
 function onSelection(action: (project: number, target: Target) => void): void {
   const project = activeProject();
   const target = shownTarget();
-  if (project !== null && target !== null && annotationsAvailable() !== false) {
+  if (
+    project !== null &&
+    target !== null &&
+    annotationsAvailable() !== false &&
+    !projectBusy(project)
+  ) {
     action(project, target);
   }
 }

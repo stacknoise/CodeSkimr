@@ -20,14 +20,16 @@ use rusqlite::{Connection, params};
 
 use crate::codec::column_int;
 use crate::consts::{
-    COUNT_ATTEMPTS, FACET_FLAGS, NAME_SEPARATOR, PRAGMA_DATA_VERSION, STATE_CERTAIN_COLUMN,
-    STATE_PROBABLE_COLUMN, STATE_TEST_CERTAIN_COLUMN, STATE_TEST_PROBABLE_COLUMN,
+    COUNT_ATTEMPTS, FACET_FLAGS, LOG_STATISTICS_NOT_STORED, NAME_SEPARATOR, PRAGMA_DATA_VERSION,
+    STATE_CERTAIN_COLUMN, STATE_PROBABLE_COLUMN, STATE_TEST_CERTAIN_COLUMN,
+    STATE_TEST_PROBABLE_COLUMN,
 };
 use crate::error::StorageResult;
 use crate::ranking_rows::{Filter, facts_of, filter_of};
 use crate::sql;
 use crate::statistics::load_facts;
 use crate::store::{Build, ProjectDb};
+use crate::temporary_statistics::with_temporary_tables;
 
 impl ProjectDb {
     /// Makes sure the numbers of `snapshot` exist and were counted for `names`: counts them if
@@ -69,6 +71,45 @@ impl ProjectDb {
             let facts = count(tx, snapshot, names)?;
             store(tx, snapshot, names, &facts)
         })
+    }
+}
+
+/// Where a question reads the numbers once they exist.
+#[derive(Clone, Copy)]
+pub(crate) enum Reader {
+    /// On the shared connection, for a short read.
+    Shared,
+    /// On a read connection of its own, for a read that takes long.
+    Apart,
+}
+
+impl ProjectDb {
+    /// Answers a question about the numbers of `snapshot` with `work`: from the stored numbers
+    /// (counted and stored first if they do not exist), or, if another connection blocks the
+    /// store (issue 903), from numbers that are counted for this answer only, into temporary
+    /// tables of a read connection that hide the stored ones and are dropped with the answer.
+    pub(crate) fn answer_statistics<T>(
+        &self,
+        snapshot: SnapshotId,
+        names: &[String],
+        reader: Reader,
+        work: impl Fn(&Connection) -> StorageResult<T>,
+    ) -> StorageResult<T> {
+        match self.ensure_statistics(snapshot, names) {
+            Ok(()) => match reader {
+                Reader::Shared => self.read(&work),
+                Reader::Apart => self.read_apart(&work),
+            },
+            Err(error) if error.is_blocked() => {
+                tracing::info!(event = LOG_STATISTICS_NOT_STORED);
+                let raw = column_int(snapshot.get())?;
+                self.read_apart(|conn| {
+                    let facts = count(conn, raw, names)?;
+                    with_temporary_tables(conn, |tx| store(tx, raw, names, &facts), &work)
+                })
+            }
+            Err(error) => Err(error),
+        }
     }
 }
 
@@ -284,8 +325,12 @@ impl CodeStatistics for ProjectDb {
     }
 
     fn ranked(&self, request: &RankingRequest<'_>) -> Result<RankedRows, CodedError> {
-        self.ensure_statistics(request.snapshot, request.setup.test_names)?;
-        Ok(self.read(|conn| ranked(conn, request))?)
+        let names = request.setup.test_names;
+        Ok(
+            self.answer_statistics(request.snapshot, names, Reader::Shared, |conn| {
+                ranked(conn, request)
+            })?,
+        )
     }
 
     fn unused_facts(
@@ -294,7 +339,6 @@ impl CodeStatistics for ProjectDb {
         query: &RankingQuery,
         setup: StatisticsSetup<'_>,
     ) -> Result<Vec<SymbolFacts>, CodedError> {
-        self.ensure_statistics(snapshot, setup.test_names)?;
         let filter = filter_of(&RankingRequest {
             snapshot,
             query,
@@ -303,7 +347,11 @@ impl CodeStatistics for ProjectDb {
             setup,
         });
         // The read takes long for a large project: it runs on a connection of its own.
-        Ok(self.read_apart(|conn| filter.unused_facts(conn))?)
+        Ok(
+            self.answer_statistics(snapshot, setup.test_names, Reader::Apart, |conn| {
+                filter.unused_facts(conn)
+            })?,
+        )
     }
 
     fn unused_counts(
@@ -312,8 +360,11 @@ impl CodeStatistics for ProjectDb {
         query: &RankingQuery,
         setup: StatisticsSetup<'_>,
     ) -> Result<UnusedCounts, CodedError> {
-        self.ensure_statistics(snapshot, setup.test_names)?;
-        Ok(self.read(|conn| unused_counts(conn, snapshot, query, setup))?)
+        Ok(
+            self.answer_statistics(snapshot, setup.test_names, Reader::Shared, |conn| {
+                unused_counts(conn, snapshot, query, setup)
+            })?,
+        )
     }
 
     fn summary(
@@ -322,8 +373,11 @@ impl CodeStatistics for ProjectDb {
         include_tests: bool,
         setup: StatisticsSetup<'_>,
     ) -> Result<StatisticsSummary, CodedError> {
-        self.ensure_statistics(snapshot, setup.test_names)?;
-        Ok(self.read(|conn| summary(conn, snapshot, include_tests))?)
+        Ok(
+            self.answer_statistics(snapshot, setup.test_names, Reader::Shared, |conn| {
+                summary(conn, snapshot, include_tests)
+            })?,
+        )
     }
 }
 

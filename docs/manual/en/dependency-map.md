@@ -6,6 +6,8 @@ It needs layers. Set them in the UI (the hint on the empty map leads there) or d
 
 ## Reading the map
 
+![The dependency map with its layers](../../screenshots/visual/graph-petrol.png)
+
 - One box per layer, one row per layer, outer layers on top (the order of your `[[layers]]`).
 - A line between two boxes means "uses". Its label counts the references behind it.
 - Lines against the declared layering are marked in the violation colour, and the legend shows how many there are. A banner above lists the violations ("Show" selects them). Lines that belong to a cycle are marked too.

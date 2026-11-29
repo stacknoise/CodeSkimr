@@ -26,6 +26,8 @@ The indexer is found on the `PATH` of your user. Folders inside the project are 
 
 ## What CodeSkimr shows you: the tool check
 
+![The report of the last stage 2 run and the tool check](../../screenshots/level2-scan/scan-report-petrol.png)
+
 Whenever a project is loaded (added, fully scanned, reopened), CodeSkimr checks per language whether the indexer and its toolchain are there and fit. Nothing is installed and no project code runs. The result is stored with the project and shown:
 
 - in the **Projects screen**: a warning with every missing tool, why it is needed and how to install it, the languages that are ready, a button "Check again", and a pill "N tools missing" in the table;

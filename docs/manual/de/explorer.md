@@ -4,7 +4,7 @@ Der Explorer zeigt das aktive Projekt ([Projekte und Scan](projekte-und-scan.md)
 
 ## Baum
 
-![Der Explorer: Baum, Details und Quelltext](../../screenshots/explorer-petrol.png)
+![Der Explorer: Baum, Details und Quelltext](../../screenshots/visual/explorer-petrol.png)
 
 Schicht, Namensraum, Typ; unter einem Typ die Gruppen „Felder usw.“ und „Methoden“ sowie verschachtelte Typen mit ihren Membern. Typen, die zu keiner Schicht gehören, stehen zuletzt. Am Anfang ist alles zugeklappt und die Übersicht des Projekts zu sehen.
 
@@ -30,7 +30,7 @@ Quelltext zu lesen braucht das Installations-Token. Der Browser hat es nach `cod
 
 ## Schnellsuche
 
-![Die Schnellsuche](../../screenshots/search-petrol.png)
+![Die Schnellsuche](../../screenshots/visual/search-petrol.png)
 
 `Strg+K` (`Cmd+K` auf dem Mac) oder das Suchfeld in der Kopfleiste öffnet die Suche über das aktive Projekt.
 

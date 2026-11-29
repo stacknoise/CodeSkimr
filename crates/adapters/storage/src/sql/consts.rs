@@ -937,6 +937,9 @@ pub const STATISTICS_DELETE: &[&str] = &[
     "DELETE FROM statistics_complexity WHERE snapshot_id = ?1",
     "DELETE FROM snapshot_statistics WHERE snapshot_id = ?1",
 ];
+/// The statements that create a table of the file and its indexes: table name. Tables first.
+pub const SCHEMA_OF_TABLE: &str = "SELECT sql FROM sqlite_master WHERE tbl_name = ?1 \
+    AND sql IS NOT NULL ORDER BY type DESC";
 /// One row of `symbol_statistics`: snapshot, symbol, place, kind, "is a type", language,
 /// visibility, test code, overrides, reached indirectly, certain and all usages from production
 /// code, the five measured values, and certain and all usages from test code.

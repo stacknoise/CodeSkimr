@@ -48,6 +48,7 @@ mod statistics;
 mod step_clock_tests;
 mod store;
 mod symbol_statistics;
+mod temporary_statistics;
 mod tools;
 mod usages;
 
