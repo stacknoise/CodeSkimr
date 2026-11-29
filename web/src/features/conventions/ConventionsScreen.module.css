@@ -141,6 +141,16 @@
     overflow-wrap: anywhere;
 }
 
+/* The path of the file: grey and cut at the width of its column, the whole path is its tooltip. */
+.path {
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+    font: 500 12.5px var(--font-mono);
+}
+
 .detail {
     margin-top: var(--space-4);
     color: var(--muted);

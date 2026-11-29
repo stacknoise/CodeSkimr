@@ -84,7 +84,7 @@ function serveCheck(body: unknown = ANSWER, status = 200) {
 
 async function check() {
   fireEvent.click(screen.getByRole("button", { name: "Check now" }));
-  await screen.findByText("src/a.rs:10");
+  await screen.findByText("src/a.rs");
 }
 
 beforeEach(() => {
@@ -106,7 +106,7 @@ describe("the screen Conventions", () => {
     expect(screen.getByText("212")).toBeInTheDocument();
     expect(screen.getByText("52 lines, at most 40")).toBeInTheDocument();
     expect(screen.getByText("91 % like src/shared/size.ts:12")).toBeInTheDocument();
-    expect(screen.getByText("Complexity 19, at most 15")).toBeInTheDocument();
+    expect(screen.getByText("Cognitive complexity 19, at most 15")).toBeInTheDocument();
     expect(screen.getByText(/CHK-101/)).toBeInTheDocument();
     expect(screen.getByText("docs/old.vb PRS-501")).toBeInTheDocument();
   });
@@ -119,14 +119,14 @@ describe("the screen Conventions", () => {
       within(screen.getAllByRole("rowgroup")[1] as HTMLElement)
         .getAllByRole("row")
         .map((row) => within(row).getAllByRole("cell")[2]?.textContent);
-    expect(places()).toEqual(["src/a.rs:10", "src/web/format.ts:40", "src/rules/judge.rs:203"]);
-    fireEvent.click(screen.getByRole("button", { name: "Place" }));
-    expect(places()).toEqual(["src/a.rs:10", "src/rules/judge.rs:203", "src/web/format.ts:40"]);
-    fireEvent.click(screen.getByRole("button", { name: /Place/ }));
-    expect(places()).toEqual(["src/web/format.ts:40", "src/rules/judge.rs:203", "src/a.rs:10"]);
+    expect(places()).toEqual(["src/a.rs", "src/web/format.ts", "src/rules/judge.rs"]);
+    fireEvent.click(screen.getByRole("button", { name: "Path" }));
+    expect(places()).toEqual(["src/a.rs", "src/rules/judge.rs", "src/web/format.ts"]);
+    fireEvent.click(screen.getByRole("button", { name: /Path/ }));
+    expect(places()).toEqual(["src/web/format.ts", "src/rules/judge.rs", "src/a.rs"]);
     // The third press takes the sort away again: the order of the server comes back.
-    fireEvent.click(screen.getByRole("button", { name: /Place/ }));
-    expect(places()).toEqual(["src/a.rs:10", "src/web/format.ts:40", "src/rules/judge.rs:203"]);
+    fireEvent.click(screen.getByRole("button", { name: /Path/ }));
+    expect(places()).toEqual(["src/a.rs", "src/web/format.ts", "src/rules/judge.rs"]);
   });
 
   it("says that nothing was found and still names what was not checked", async () => {
@@ -244,7 +244,7 @@ describe("the screen Conventions", () => {
     await check();
     first.unmount();
     render(() => <ConventionsScreen />);
-    expect(screen.getByText("src/a.rs:10")).toBeInTheDocument();
+    expect(screen.getByText("src/a.rs")).toBeInTheDocument();
     expect(screen.getByText(/Checked at/)).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     openProject(8);
@@ -261,13 +261,13 @@ describe("the screen Conventions", () => {
         .slice(1)
         .map((row) => within(row).getAllByRole("cell")[2]?.textContent);
     fireEvent.input(screen.getByRole("searchbox"), { target: { value: "JUDGE" } });
-    expect(places()).toEqual(["src/rules/judge.rs:203"]);
+    expect(places()).toEqual(["src/rules/judge.rs"]);
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
     expect(places()).toHaveLength(3);
     fireEvent.change(screen.getByRole("combobox", { name: "Rule" }), {
       target: { value: "CHK-104" },
     });
-    expect(places()).toEqual(["src/a.rs:10"]);
+    expect(places()).toEqual(["src/a.rs"]);
     fireEvent.input(screen.getByRole("searchbox"), { target: { value: "zzz" } });
     expect(screen.getByText("No finding matches the filter.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));

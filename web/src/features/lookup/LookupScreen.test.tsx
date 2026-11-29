@@ -118,7 +118,7 @@ describe("the tab Constants and keys", () => {
     serve(CONSTANTS);
     render(() => <LookupScreen />);
     searchConstants(" timeout ");
-    await screen.findByText("Defaults.TIMEOUT_SECONDS");
+    await screen.findByText("TIMEOUT_SECONDS");
     expect(fetchMock.mock.calls[0]?.[0]).toMatch(/search\.constants$/);
     expect(sent()).toEqual({
       project: 7,
@@ -133,18 +133,18 @@ describe("the tab Constants and keys", () => {
     serve(CONSTANTS);
     render(() => <LookupScreen />);
     searchConstants("timeout");
-    await screen.findByText("Defaults.TIMEOUT_SECONDS");
+    await screen.findByText("TIMEOUT_SECONDS");
     const table = "Constants with this name";
-    const server = ["Defaults.TIMEOUT_SECONDS", "Http.REQUEST_TIMEOUT"];
+    const server = ["TIMEOUT_SECONDS", "REQUEST_TIMEOUT"];
     expect(names(table)).toEqual(server);
     const press = () =>
       fireEvent.click(
         within(screen.getByRole("table", { name: table })).getByRole("button", { name: /Name/ }),
       );
     press();
-    expect(names(table)).toEqual(server);
-    press();
     expect(names(table)).toEqual([...server].reverse());
+    press();
+    expect(names(table)).toEqual(server);
     press();
     expect(names(table)).toEqual(server);
   });
@@ -153,7 +153,7 @@ describe("the tab Constants and keys", () => {
     serve(CONSTANTS);
     render(() => <LookupScreen />);
     searchConstants("timeout");
-    fireEvent.click(await screen.findByRole("button", { name: "Http.REQUEST_TIMEOUT" }));
+    fireEvent.click(await screen.findByRole("button", { name: "REQUEST_TIMEOUT" }));
     expect(jump).toHaveBeenCalledWith(7, "Http.REQUEST_TIMEOUT", "constant");
   });
 
@@ -199,7 +199,7 @@ describe("the tab Similar code", () => {
     fireEvent.input(screen.getByRole("textbox"), { target: { value: "int a;" } });
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "csharp" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    await screen.findByText("Report.add_up");
+    await screen.findByText("add_up");
     expect(sent()).toEqual({
       project: 7,
       snippet: "int a;",
@@ -207,7 +207,7 @@ describe("the tab Similar code", () => {
     });
     expect(screen.getByText("94 %")).toBeInTheDocument();
     expect(screen.getByText("12-27")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Totals.sum_positive" }));
+    fireEvent.click(screen.getByRole("button", { name: "sum_positive" }));
     expect(jump).toHaveBeenCalledWith(7, "Totals.sum_positive", "function");
   });
 
@@ -218,14 +218,14 @@ describe("the tab Similar code", () => {
     fireEvent.click(screen.getByRole("button", { name: "Function of the project" }));
     fireEvent.input(screen.getByRole("searchbox"), { target: { value: "Cart.Total" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    await screen.findByText("Report.add_up");
+    await screen.findByText("add_up");
     expect(sent()).toEqual({
       project: 7,
       symbol: "Cart.Total",
     });
     fireEvent.click(screen.getByRole("tab", { name: "Constants and keys" }));
     open();
-    expect(screen.getByText("Report.add_up")).toBeInTheDocument();
+    expect(screen.getByText("add_up")).toBeInTheDocument();
   });
 
   it("drops the language when the project changes to one without it", () => {

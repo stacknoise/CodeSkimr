@@ -9,7 +9,8 @@ export const CONVENTIONS_TABLE_KEY = "conventions";
 /** The columns of the table of findings. */
 export const COLUMN = {
   rule: "rule",
-  place: "place",
+  path: "path",
+  line: "line",
   symbol: "symbol",
   measure: "measure",
 } as const;
@@ -18,7 +19,8 @@ export type Column = (typeof COLUMN)[keyof typeof COLUMN];
 export const COLUMNS: readonly Column[] = [
   COLUMN.rule,
   COLUMN.symbol,
-  COLUMN.place,
+  COLUMN.path,
+  COLUMN.line,
   COLUMN.measure,
 ];
 /** The columns whose values are numbers: they start with the largest. */

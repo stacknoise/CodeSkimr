@@ -2,6 +2,7 @@ import { createSignal, For, Show, type JSX } from "solid-js";
 import { Code } from "../../shared/code/Code";
 import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { splitName } from "../change/names";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths, RestHead } from "../../shared/table/ResizableHead";
 import type { SortState } from "../../shared/table/sort";
@@ -46,7 +47,7 @@ function ExplorerName(props: { project: number; name: string; kind: string }) {
       title={t(I18N_KEYS.LOOKUP_EXPLORER_HINT, { name: props.name })}
       onClick={() => void showInExplorer(props.project, props.name, props.kind)}
     >
-      {props.name}
+      {splitName(props.name).short}
     </button>
   );
 }
