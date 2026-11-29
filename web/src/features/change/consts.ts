@@ -106,9 +106,9 @@ export const SYMBOL_COLUMN = {
  * kept under. */
 export const SYMBOL_TABLE_KEY = "change-symbols";
 export const SYMBOL_COLUMNS = [
+  { id: SYMBOL_COLUMN.change, label: I18N_KEYS.CHANGE_VIEW_COL_CHANGE, number: false },
   { id: SYMBOL_COLUMN.symbol, label: I18N_KEYS.CHANGE_VIEW_COL_SYMBOL, number: false },
   { id: SYMBOL_COLUMN.owner, label: I18N_KEYS.CHANGE_VIEW_COL_OWNER, number: false },
-  { id: SYMBOL_COLUMN.change, label: I18N_KEYS.CHANGE_VIEW_COL_CHANGE, number: false },
   { id: SYMBOL_COLUMN.visibility, label: I18N_KEYS.CHANGE_VIEW_COL_VISIBILITY, number: false },
   { id: SYMBOL_COLUMN.usages, label: I18N_KEYS.CHANGE_VIEW_COL_USAGES, number: true },
   { id: SYMBOL_COLUMN.state, label: I18N_KEYS.CHANGE_VIEW_COL_STATE, number: true },

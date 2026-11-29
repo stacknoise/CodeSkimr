@@ -359,11 +359,11 @@ describe("ChangeScreen, filter of the symbols", () => {
 });
 
 /** The names in the first column of the rows of a table, in the order shown. */
-function firstColumn(table: HTMLElement): string[] {
+function symbolColumn(table: HTMLElement): string[] {
   return within(table)
     .getAllByRole("row")
     .slice(1)
-    .map((row) => row.querySelector("td")?.textContent ?? "");
+    .map((row) => row.querySelectorAll("td")[1]?.textContent ?? "");
 }
 
 describe("ChangeScreen, order of the lists", () => {
@@ -374,7 +374,7 @@ describe("ChangeScreen, order of the lists", () => {
     const selected = () => grid.querySelector("tr[aria-selected='true']")?.textContent ?? "";
     expect(selected()).toContain("Round");
     fireEvent.click(within(grid).getByRole("button", { name: "Symbol" }));
-    expect(firstColumn(grid).map((text) => text.replace(/^\W*\w\s?/, ""))).toEqual([
+    expect(symbolColumn(grid).map((text) => text.replace(/^\W*\w\s?/, ""))).toEqual([
       expect.stringContaining("Calculate"),
       expect.stringContaining("DiscountPolicy"),
       expect.stringContaining("Format"),
@@ -386,9 +386,9 @@ describe("ChangeScreen, order of the lists", () => {
     );
     expect(selected()).toContain("Round");
     fireEvent.click(within(grid).getByRole("button", { name: "Symbol" }));
-    expect(firstColumn(grid)[0]).toContain("Round");
+    expect(symbolColumn(grid)[0]).toContain("Round");
     fireEvent.click(within(grid).getByRole("button", { name: "Symbol" }));
-    expect(firstColumn(grid)[0]).toContain("Calculate");
+    expect(symbolColumn(grid)[0]).toContain("Calculate");
     fireEvent.click(within(grid).getByRole("button", { name: "Symbol" }));
     fireEvent.input(screen.getByRole("searchbox", { name: SEARCH }), { target: { value: "o" } });
     expect(screen.getByText("3 of 4")).toBeInTheDocument();

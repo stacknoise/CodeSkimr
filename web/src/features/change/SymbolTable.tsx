@@ -9,8 +9,6 @@ import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { KindBadge } from "../explorer/KindBadge";
 import {
   CAUSE,
-  CAUSE_MOVED,
-  MARK,
   ROLE,
   ROW_ID_PREFIX,
   SCROLL_NEAREST,
@@ -31,14 +29,6 @@ const columns = createTableColumns(
   SYMBOL_TABLE_KEY,
   SYMBOL_COLUMNS.map((column) => column.id),
 );
-
-/** The colour of the mark in front of a symbol, by what happened to it. */
-const MARK_STYLE: Record<string, string | undefined> = {
-  [CAUSE.added]: parts.markAdded,
-  [CAUSE.changed]: parts.markChanged,
-  [CAUSE.removed]: parts.markRemoved,
-  [CAUSE_MOVED]: parts.markChanged,
-};
 
 /** The text of the visibility of a symbol, or a dash if the language has none. */
 function visibilityText(visibility: string | null): string {
@@ -61,7 +51,7 @@ function State(props: { row: ImpactRow }) {
   );
 }
 
-/** The cell of the symbol: the mark of what happened, the kind and the name. */
+/** The cell of the symbol: the kind and the name. */
 function SymbolCell(props: { row: ImpactRow }) {
   return (
     <td class={styles.symbol}>
@@ -69,12 +59,7 @@ function SymbolCell(props: { row: ImpactRow }) {
         name={props.row.symbol.qualified_name}
         kind={props.row.symbol.kind}
         gone={props.row.cause === CAUSE.removed}
-        lead={
-          <>
-            <span class={cx(parts.mark, MARK_STYLE[props.row.cause])}>{MARK[props.row.cause]}</span>
-            <KindBadge kind={props.row.symbol.kind} />
-          </>
-        }
+        lead={<KindBadge kind={props.row.symbol.kind} />}
       />
     </td>
   );
@@ -90,8 +75,6 @@ function SymbolRow(props: { row: ImpactRow }) {
       class={selected() ? styles.selected : undefined}
       onClick={() => selectChangeRow(props.row.key)}
     >
-      <SymbolCell row={props.row} />
-      <OwnerCell name={props.row.symbol.qualified_name} />
       <td>
         <span class={styles.pills}>
           <For each={pillsOf(props.row)}>
@@ -99,6 +82,8 @@ function SymbolRow(props: { row: ImpactRow }) {
           </For>
         </span>
       </td>
+      <SymbolCell row={props.row} />
+      <OwnerCell name={props.row.symbol.qualified_name} />
       <td class={styles.visibility}>{visibilityText(props.row.symbol.visibility)}</td>
       <td class={parts.number}>
         {props.row.impact?.usages.total ?? t(I18N_KEYS.SCAN_UNAVAILABLE)}
