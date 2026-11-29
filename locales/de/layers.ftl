@@ -42,3 +42,7 @@ layers-file-note = Beim Speichern werden nur die [[layers]]-Blöcke der Datei er
 layers-hint-title = Noch keine Schichten festgelegt
 layers-hint-text = Ohne Schichten bleibt alles ungruppiert und die Abhängigkeitskarte ist leer.
 layers-hint-action = Schichten festlegen
+layers-add-selection-off = Wähle zuerst Typen im Explorer oder in der Liste aus, dann kannst du sie dieser Schicht hinzufügen.
+layers-create-off = Wähle zuerst Typen aus und gib der Schicht einen Namen.
+layers-save-off-unchanged = Es wurde nichts geändert.
+layers-reset-off = Es wurde nichts geändert, daher gibt es nichts zu verwerfen.

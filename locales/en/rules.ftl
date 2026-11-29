@@ -110,3 +110,4 @@ rules-saving = Saving …
 rules-delete-confirm = Delete
 rules-save-failed = The rules could not be saved.
 rules-toml-label = Text written into the file
+rules-save-off = The rule is not complete yet.

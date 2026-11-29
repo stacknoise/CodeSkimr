@@ -11,6 +11,9 @@ import {
   CODE_SEPARATOR,
   GROUP_ALL,
   GROUP_FIELD_ID,
+  CODES_COLUMN,
+  CODES_COLUMNS,
+  CODES_TABLE_KEY,
   LINE_BREAK,
   SEARCH_FIELD_ID,
   SEVERITIES,
@@ -19,6 +22,9 @@ import {
   SEVERITY_TONE,
 } from "./consts";
 import { allCodes, filterCodes, groupsOf } from "./filter";
+import { createTableColumns } from "../../shared/table/columns";
+import { createSorting } from "../../shared/table/createSorting";
+import { SortedHead } from "../../shared/table/SortedHead";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./CodesScreen.module.css";
 
@@ -166,32 +172,40 @@ function Tools(props: { filter: Filter }) {
   );
 }
 
-/** The head of the table. */
-function Head() {
-  return (
-    <thead>
-      <tr>
-        <th scope="col">{t(I18N_KEYS.CODES_COL_CODE)}</th>
-        <th scope="col">{t(I18N_KEYS.CODES_COL_MESSAGE)}</th>
-        <th scope="col">{t(I18N_KEYS.CODES_COL_GROUP)}</th>
-        <th scope="col">{t(I18N_KEYS.CODES_COL_SEVERITY)}</th>
-        <th scope="col">{t(I18N_KEYS.CODES_COL_RETRY)}</th>
-        <th scope="col">{t(I18N_KEYS.CODES_COL_SINCE)}</th>
-      </tr>
-    </thead>
-  );
+const columns = createTableColumns(
+  CODES_TABLE_KEY,
+  CODES_COLUMNS.map((column) => column.id),
+);
+
+/** The value of a code in a column: the texts the user reads. */
+function valueOf(code: ErrorCodeInfo, column: string): string {
+  switch (column) {
+    case CODES_COLUMN.message:
+      return errorText(code.id);
+    case CODES_COLUMN.group:
+      return code.group;
+    case CODES_COLUMN.severity:
+      return t(SEVERITY_KEY[code.severity]);
+    case CODES_COLUMN.retry:
+      return retryText(code);
+    case CODES_COLUMN.since:
+      return code.since;
+    default:
+      return code.id;
+  }
 }
 
 /** The table of the codes that pass the filter, with the explanation of the opened one. */
 function Table(props: { shown: ErrorCodeInfo[] }) {
   const [opened, setOpened] = createSignal<string | null>(null);
+  const order = createSorting(() => props.shown, valueOf);
   const openedCode = () => props.shown.find((code) => code.id === opened());
   return (
     <div class={styles.card}>
-      <table class={styles.table}>
-        <Head />
+      <table class={styles.table} style={columns.style()}>
+        <SortedHead columns={columns} heads={CODES_COLUMNS} order={order} />
         <tbody>
-          <For each={props.shown}>
+          <For each={order.sorted()}>
             {(code) => (
               <Row
                 code={code}

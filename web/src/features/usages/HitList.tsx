@@ -12,6 +12,7 @@ import { KEY, NO_HIT, LEVEL2_UNAVAILABLE, SCROLL_NEAREST, REF, ROLE, STATE, TRUE
 import { countKinds, listedPlace, placeKey, shortName, splitAt, stateOf } from "./hits";
 import { kindText, location, STATE_LABEL } from "./hitText";
 import { hitCode, hitFilter, selectedHit, setHitFilter, setSelectedHit } from "./usages";
+import { splitName } from "../change/names";
 import { ExplorerLink } from "../explorer/ExplorerLink";
 import type { Hit, Place, UsagesAnswer } from "./types";
 import styles from "./HitList.module.css";
@@ -40,6 +41,7 @@ function CodeText(props: { hit: Hit }) {
 
 function Row(props: { hit: Hit; place: Place; index: number; onOpen: (hit: Hit) => void }) {
   const state = () => stateOf(props.hit);
+  const where = () => splitName(props.place.qualified_name);
   let row: HTMLDivElement | undefined;
   createEffect(() => {
     if (selectedHit() === props.index) {
@@ -59,7 +61,10 @@ function Row(props: { hit: Hit; place: Place; index: number; onOpen: (hit: Hit) 
         {kindText(props.hit)}
       </span>
       <span class={styles.where} title={props.place.qualified_name}>
-        <ExplorerLink place={props.place}>{props.place.qualified_name}</ExplorerLink>
+        <ExplorerLink place={props.place}>{where().short}</ExplorerLink>
+        <Show when={where().owner !== ""}>
+          <span class={styles.owner}>{where().owner}</span>
+        </Show>
       </span>
       <CodeText hit={props.hit} />
       <span class={styles.place}>{location(props.hit)}</span>

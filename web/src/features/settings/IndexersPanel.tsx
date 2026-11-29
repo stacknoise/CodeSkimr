@@ -11,8 +11,9 @@ import { stateText } from "../projects/ToolsPanel";
 import type { ToolInfo } from "../projects/types";
 import { useNow } from "../projects/useNow";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths, HeadRow } from "../../shared/table/ResizableHead";
-import { INDEXER_COLUMNS, INDEXER_TABLE_KEY } from "./consts";
+import { createSorting } from "../../shared/table/createSorting";
+import { SortedHead } from "../../shared/table/SortedHead";
+import { INDEXER_COLUMN, INDEXER_COLUMNS, INDEXER_TABLE_KEY } from "./consts";
 import {
   checkIndexers,
   commandOf,
@@ -153,16 +154,28 @@ const columns = createTableColumns(
   INDEXER_COLUMNS.map((column) => column.id),
 );
 
+/** The value of a tool in a column: what the user reads in it. */
+function valueOf(tool: ToolInfo, column: string): string | null {
+  switch (column) {
+    case INDEXER_COLUMN.state:
+      return pillText(tool);
+    case INDEXER_COLUMN.version:
+      return versionOf(tool);
+    case INDEXER_COLUMN.path:
+      return tool.path ?? null;
+    default:
+      return tool.tool;
+  }
+}
+
 function Table(props: { tools: ToolInfo[] }) {
+  const order = createSorting(() => props.tools, valueOf);
   return (
     <div class={styles.scroll}>
       <table class={styles.table} style={columns.style()}>
-        <ColumnWidths columns={columns} />
-        <thead>
-          <HeadRow columns={columns} heads={INDEXER_COLUMNS} />
-        </thead>
+        <SortedHead columns={columns} heads={INDEXER_COLUMNS} order={order} />
         <tbody>
-          <For each={props.tools}>{(tool) => <Row tool={tool} />}</For>
+          <For each={order.sorted()}>{(tool) => <Row tool={tool} />}</For>
         </tbody>
       </table>
     </div>

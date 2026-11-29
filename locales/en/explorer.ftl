@@ -93,3 +93,4 @@ explorer-source-copy-failed = Not copied
 explorer-link-open = Show { $name } in the explorer
 explorer-link-no-project = Open a project first, then the symbol can be shown in the explorer.
 explorer-link-failed = The explorer could not be opened.
+explorer-action-graph-off = This symbol has no layer, so there is nothing to show in the layer graph.

@@ -109,12 +109,19 @@ function Buttons(props: { saved: boolean; byFlag: boolean; save: () => void; for
         type="button"
         class={`${styles.button} ${styles.primary}`}
         disabled={props.byFlag}
+        title={props.byFlag ? t(I18N_KEYS.SETTINGS_EFFECTIVE_BY_FLAG) : undefined}
         onClick={props.save}
       >
         {t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_SAVE)}
       </button>
       <Show when={props.saved}>
-        <button type="button" class={styles.button} disabled={props.byFlag} onClick={props.forget}>
+        <button
+          type="button"
+          class={styles.button}
+          disabled={props.byFlag}
+          title={props.byFlag ? t(I18N_KEYS.SETTINGS_EFFECTIVE_BY_FLAG) : undefined}
+          onClick={props.forget}
+        >
           {t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_RESET)}
         </button>
       </Show>

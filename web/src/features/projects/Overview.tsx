@@ -1,13 +1,22 @@
 import { For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { createTableColumns } from "../../shared/table/columns";
+import { createSorting } from "../../shared/table/createSorting";
+import { SortedHead } from "../../shared/table/SortedHead";
 import { OUTCOME } from "../../shared/project/report";
 import { TONE } from "../../shared/ui/consts";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
 import { ago, clock, count, languageName, languageShares } from "./format";
 import { DatabaseCard } from "./DatabaseCard";
 import { LanguageBar } from "./LanguageBar";
-import { PROJECT_TAB, MS_PER_SECOND } from "./consts";
+import {
+  MS_PER_SECOND,
+  OVERVIEW_LANGUAGE_COLUMN,
+  OVERVIEW_LANGUAGE_COLUMNS,
+  OVERVIEW_LANGUAGE_TABLE_KEY,
+  PROJECT_TAB,
+} from "./consts";
 import { showTab } from "./page";
 import { toolsOf } from "./projects";
 import { lastScanLine } from "./reportText";
@@ -59,20 +68,31 @@ function accuracy(row: ProjectRow, language: LanguageInfo): { text: string; tone
     : { text: t(I18N_KEYS.PROJECTS_ACCURACY_APPROXIMATE), tone: TONE.neutral };
 }
 
-/** The head of the language table. */
-function LanguageHead() {
-  return (
-    <thead>
-      <tr>
-        <th>{t(I18N_KEYS.SCAN_COLUMN_LANGUAGE)}</th>
-        <th>{t(I18N_KEYS.PROJECTS_COLUMN_SHARE)}</th>
-        <th>{t(I18N_KEYS.PROJECTS_COLUMN_ACCURACY)}</th>
-        <th class={styles.number}>{t(I18N_KEYS.SCAN_COLUMN_FILES)}</th>
-        <th class={styles.number}>{t(I18N_KEYS.SCAN_COLUMN_LINES)}</th>
-        <th class={styles.number}>{t(I18N_KEYS.SCAN_COLUMN_SYMBOLS)}</th>
-      </tr>
-    </thead>
-  );
+const columns = createTableColumns(
+  OVERVIEW_LANGUAGE_TABLE_KEY,
+  OVERVIEW_LANGUAGE_COLUMNS.map((column) => column.id),
+);
+
+/** The value of a language in a column: the share and the counts are numbers, the name and the
+ * accuracy the texts the user reads. */
+function valueOf(row: ProjectRow, language: LanguageInfo, column: string): string | number {
+  switch (column) {
+    case OVERVIEW_LANGUAGE_COLUMN.share:
+      return (
+        languageShares(row.languages).find((item) => item.language === language.language)
+          ?.percent ?? 0
+      );
+    case OVERVIEW_LANGUAGE_COLUMN.accuracy:
+      return accuracy(row, language).text;
+    case OVERVIEW_LANGUAGE_COLUMN.files:
+      return language.files;
+    case OVERVIEW_LANGUAGE_COLUMN.lines:
+      return language.loc;
+    case OVERVIEW_LANGUAGE_COLUMN.symbols:
+      return language.symbols;
+    default:
+      return languageName(language.language);
+  }
 }
 
 /** One language: share, accuracy in words, files, lines, symbols. */
@@ -98,15 +118,24 @@ function LanguageRow(props: { row: ProjectRow; language: LanguageInfo }) {
 
 /** The bar and one table of the languages. */
 function Languages(props: { row: ProjectRow }) {
+  const order = createSorting(
+    () => props.row.languages,
+    (language, column) => valueOf(props.row, language, column),
+  );
   return (
     <Show when={props.row.languages.length > 0}>
       <section aria-label={t(I18N_KEYS.PROJECTS_LANGUAGES_TITLE)}>
         <h3 class={styles.cardTitle}>{t(I18N_KEYS.PROJECTS_LANGUAGES_TITLE)}</h3>
         <LanguageBar languages={props.row.languages} />
-        <table class={styles.table}>
-          <LanguageHead />
+        <table class={styles.table} style={columns.style()}>
+          <SortedHead
+            columns={columns}
+            heads={OVERVIEW_LANGUAGE_COLUMNS}
+            order={order}
+            numberClass={styles.number}
+          />
           <tbody>
-            <For each={props.row.languages}>
+            <For each={order.sorted()}>
               {(language) => <LanguageRow row={props.row} language={language} />}
             </For>
           </tbody>

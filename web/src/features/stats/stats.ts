@@ -2,7 +2,9 @@ import { createSignal } from "solid-js";
 import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
 import { showUsages } from "../../shared/navigation/navigation";
+import type { SortState } from "../../shared/table/sort";
 import { openHit } from "../search/search";
+import { sortedRows } from "./order";
 import {
   COMMAND,
   FILTER_FIELD,
@@ -33,6 +35,7 @@ const [overview, setOverview] = createSignal<Overview | null>(null);
 const [ranking, setRanking] = createSignal<RankingAnswer | null>(null);
 const [selected, setSelected] = createSignal<number | null>(null);
 const [failed, setFailed] = createSignal(false);
+const [tableSort, setTableSort] = createSignal<SortState | null>(null);
 /** Counts the loads, so that a slow answer for a view that is no longer shown is dropped. */
 let latest = 0;
 /** Stops the requests of the load before when a newer one starts, so that they do not hold one of
@@ -75,6 +78,16 @@ export const selectRow = setSelected;
 /** Whether the last load failed. */
 export const statsFailed = failed;
 
+/** The sort of the table that the user chose by pressing a head, `null` for the order of the
+ * answer. */
+export const statsSort = tableSort;
+/** Sorts the table of the ranking. */
+export const sortStats = setTableSort;
+/** The rows of the ranking in the order the table shows them. */
+export function shownRows(): Row[] {
+  return sortedRows(ranking()?.rows ?? [], tableSort());
+}
+
 /** Shows a view, with a choice of kinds if the caller wants one (a card of types leads to a
  * ranking of types); the rows of the view before are forgotten, so no ranking shows under the wrong
  * tab while the new one loads. */
@@ -85,6 +98,7 @@ export function showTab(next: Tab, wanted?: Kinds): void {
   if (next !== tab()) {
     setRanking(null);
     setSelected(null);
+    setTableSort(null);
     setTab(next);
   }
 }
@@ -190,7 +204,7 @@ export function openRowUsages(row: Row): void {
 
 /** Moves the selection by `step` rows, staying inside the ranking. */
 export function moveSelection(step: number): void {
-  const rows = ranking()?.rows ?? [];
+  const rows = shownRows();
   const at = rows.findIndex((row) => row.id === selected());
   const next = rows[Math.min(Math.max(at + step, 0), rows.length - 1)];
   if (next !== undefined) {
@@ -222,6 +236,7 @@ export function resetStats(): void {
   setLanguage(null);
   setOrder(ORDER_CERTAIN);
   setAssessment(null);
+  setTableSort(null);
   setOverview(null);
   setRanking(null);
   setSelected(null);

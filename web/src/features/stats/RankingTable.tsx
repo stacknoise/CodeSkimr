@@ -1,27 +1,33 @@
 // explorer-jump: a row opens the symbol in the explorer through onOpen of the screen
 import { createEffect, For, Match, Show, Switch } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
-import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import type { MessageKey } from "../../shared/i18n/i18n";
+import { createTableColumns, type TableColumns } from "../../shared/table/columns";
+import { ColumnWidths, RestHead, ResizableTh } from "../../shared/table/ResizableHead";
+import { SortHead } from "../../shared/table/SortHead";
 import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
 import { KindBadge } from "../explorer/KindBadge";
 import { count } from "../projects/format";
-import { ASSESSMENTS, OPEN_ARROW, RATING_POOR, TAB, REASON_TEXT, SCROLL_NEAREST } from "./consts";
+import {
+  ASSESSMENTS,
+  OPEN_ARROW,
+  RANKING_COLUMNS,
+  RATING_POOR,
+  REASON_TEXT,
+  SCROLL_NEAREST,
+  STATS_COLUMN,
+  STATS_TABLE_KEY_PREFIX,
+  TAB,
+} from "./consts";
+import { sortedRows } from "./order";
+import { sortStats, statsSort } from "./stats";
 import { mostUsages } from "./geometry";
 import type { RankingName, Row } from "./types";
 import { KeepButton } from "./KeepButton";
 import { UsageBar } from "./UsageBar";
 import styles from "./RankingTable.module.css";
-
-/** The header of the value columns of each ranking. */
-const COLUMNS: Record<RankingName, MessageKey[]> = {
-  most_used: [I18N_KEYS.STATS_COLUMN_USAGES],
-  unused: [I18N_KEYS.STATS_COLUMN_ASSESSMENT, I18N_KEYS.STATS_COLUMN_REASON],
-  complexity: [I18N_KEYS.STATS_COLUMN_COMPLEXITY, I18N_KEYS.STATS_COLUMN_LINES],
-  size: [I18N_KEYS.STATS_COLUMN_LINES, I18N_KEYS.STATS_COLUMN_COMPLEXITY],
-  coupling: [I18N_KEYS.STATS_COLUMN_EFFERENT, I18N_KEYS.STATS_COLUMN_AFFERENT],
-};
 
 function number(value: number | null): string {
   return value === null ? t(I18N_KEYS.STATS_VALUE_MISSING) : count(value, currentLanguage());
@@ -120,6 +126,27 @@ function OpenCell(props: { row: Row; onOpen: (row: Row) => void }) {
   );
 }
 
+/** The cell of the symbol: its kind and its short name as a button that opens it in the explorer
+ * (UI principle: the name of a symbol leads there; the file is the next column). */
+function NameCell(props: { row: Row; onOpen: (row: Row) => void }) {
+  return (
+    <td class={styles.name}>
+      <KindBadge kind={props.row.kind} />{" "}
+      <button
+        type="button"
+        class={styles.nameLink}
+        title={t(I18N_KEYS.STATS_OPEN_EXPLORER_ROW, { name: props.row.qualified_name })}
+        onClick={(event) => {
+          event.stopPropagation();
+          props.onOpen(props.row);
+        }}
+      >
+        {props.row.name}
+      </button>
+    </td>
+  );
+}
+
 function TableRow(props: {
   row: Row;
   rank: number;
@@ -140,10 +167,7 @@ function TableRow(props: {
       onDblClick={() => props.onOpen(props.row)}
     >
       <td class={styles.rank}>{props.rank}</td>
-      <td class={styles.name}>
-        <KindBadge kind={props.row.kind} />{" "}
-        <span title={props.row.qualified_name}>{props.row.name}</span>
-      </td>
+      <NameCell row={props.row} onOpen={props.onOpen} />
       <td class={styles.path} title={props.row.path}>
         {props.row.path}
       </td>
@@ -162,19 +186,57 @@ export interface KeepTarget {
   editable: boolean;
 }
 
-/** The header row of a ranking. */
+/** The columns of every ranking, with the widths kept apart for each. */
+const columnsOf = Object.fromEntries(
+  Object.entries(RANKING_COLUMNS).map(([ranking, heads]) => [
+    ranking,
+    createTableColumns(STATS_TABLE_KEY_PREFIX + ranking, [
+      STATS_COLUMN.rank,
+      ...heads.map((head) => head.id),
+      ...(ranking === TAB.unused ? [STATS_COLUMN.keep] : []),
+      STATS_COLUMN.open,
+    ]),
+  ]),
+);
+
+/** A head without a text over a column of buttons or of the position: it has the handle only. */
+function PlainHead(props: { columns: TableColumns; id: string; name: MessageKey }) {
+  return (
+    <ResizableTh columns={props.columns} id={props.id} name={t(props.name)}>
+      {" "}
+    </ResizableTh>
+  );
+}
+
+/** The header row of a ranking: the columns with a value sort when they are pressed, every column
+ * has a handle for its width. */
 function Head(props: { ranking: RankingName }) {
+  const columns = () => columnsOf[props.ranking]!;
   return (
     <thead>
       <tr>
-        <th />
-        <th>{t(I18N_KEYS.STATS_COLUMN_NAME)}</th>
-        <th>{t(I18N_KEYS.STATS_COLUMN_FILE)}</th>
-        <For each={COLUMNS[props.ranking]}>{(column) => <th>{t(column)}</th>}</For>
+        <PlainHead columns={columns()} id={STATS_COLUMN.rank} name={I18N_KEYS.STATS_COLUMN_RANK} />
+        <For each={RANKING_COLUMNS[props.ranking]}>
+          {(head) => (
+            <SortHead
+              columns={columns()}
+              id={head.id}
+              label={t(head.label)}
+              sort={statsSort()}
+              numeric={head.number}
+              onSort={sortStats}
+            />
+          )}
+        </For>
         <Show when={props.ranking === TAB.unused}>
-          <th />
+          <PlainHead
+            columns={columns()}
+            id={STATS_COLUMN.keep}
+            name={I18N_KEYS.STATS_COLUMN_KEEP}
+          />
         </Show>
-        <th />
+        <PlainHead columns={columns()} id={STATS_COLUMN.open} name={I18N_KEYS.STATS_COLUMN_OPEN} />
+        <RestHead columns={columns()} />
       </tr>
     </thead>
   );
@@ -191,15 +253,22 @@ export function RankingTable(props: {
   onOpen: (row: Row) => void;
 }) {
   const most = () => mostUsages(props.rows);
+  const shown = () => sortedRows(props.rows, statsSort());
+  const columns = () => columnsOf[props.ranking]!;
   return (
-    <table class={styles.table} aria-label={t(I18N_KEYS.STATS_TABLE_LABEL)}>
+    <table
+      class={styles.table}
+      style={columns().style()}
+      aria-label={t(I18N_KEYS.STATS_TABLE_LABEL)}
+    >
+      <ColumnWidths columns={columns()} />
       <Head ranking={props.ranking} />
       <tbody>
-        <For each={props.rows}>
-          {(row, index) => (
+        <For each={shown()}>
+          {(row) => (
             <TableRow
               row={row}
-              rank={index() + 1}
+              rank={props.rows.indexOf(row) + 1}
               ranking={props.ranking}
               most={most()}
               selected={row.id === props.selected}
