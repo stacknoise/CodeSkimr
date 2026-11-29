@@ -124,7 +124,12 @@ impl Session {
     /// The code of the failed stage, or `PRJ-303` if the scan was cancelled (nothing cancels it
     /// here).
     pub fn scan(&self, mode: ScanMode) -> Result<ScanSummary, CodedError> {
-        self.run_job(Job::new(self.project.id, mode).with_level2())
+        let ran = self.run_registered(Job::new(self.project.id, mode).with_level2())?;
+        // The program ends after this scan, so the numbers are counted before it does: otherwise
+        // the first question of the statistics screen counts and stores them, which collides
+        // with a scan that runs then (`STO-302`).
+        self.count_statistics_now(&ran.snapshot);
+        Ok(ran.summary)
     }
 
     /// Like [`Session::scan`], but level 1 only: no indexer starts. Watch mode scans again with
@@ -174,6 +179,18 @@ impl Session {
     /// that they are there when the screen opens (ADR 0091). The scan does not wait for them; a
     /// question that comes earlier waits for the same count. A failure is logged: the question
     /// then counts them itself and reports the failure.
+    /// Counts the numbers of the statistics screen for `snapshot` and waits for them. A failure is
+    /// logged: the question that needs the numbers then counts them itself.
+    fn count_statistics_now(&self, snapshot: &Snapshot) {
+        let setup = StatisticsSetup {
+            test_names: &self.config.conventions.test_folders,
+            approximate: &self.config.ui.approximate_languages,
+        };
+        if let Err(error) = self.statistics.prepare(snapshot.id, setup) {
+            tracing::warn!(event = LOG_STATISTICS_FAILED, code = error.code().id());
+        }
+    }
+
     fn count_statistics(&self, snapshot: &Snapshot) {
         let statistics = Arc::clone(&self.statistics);
         let names = self.config.conventions.test_folders.clone();
@@ -758,3 +775,7 @@ mod load_time_tests {
         assert!(without_loading(second, second * 2).abs() < f64::EPSILON);
     }
 }
+
+#[cfg(test)]
+#[path = "scan_statistics_tests.rs"]
+mod statistics_tests;
