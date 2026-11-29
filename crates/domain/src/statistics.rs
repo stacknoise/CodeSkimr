@@ -19,8 +19,7 @@ use crate::qualified_name::QualifiedName;
 use crate::symbol::{SymbolId, SymbolKind, SymbolName, Visibility};
 use crate::vocabulary::labeled_enum;
 
-/// How often a symbol is used by others: references of kind `test` and references of the symbol
-/// to itself do not count.
+/// How often a symbol is used by others: references of the symbol to itself do not count.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct UsageTally {
     /// References that are certain: resolved without doubt, or verified by level 2.
@@ -42,6 +41,46 @@ impl UsageTally {
     #[must_use]
     pub const fn probable(self) -> u32 {
         self.total.saturating_sub(self.certain)
+    }
+
+    /// The two tallies added up.
+    #[must_use]
+    pub const fn plus(self, other: Self) -> Self {
+        Self {
+            certain: self.certain.saturating_add(other.certain),
+            total: self.total.saturating_add(other.total),
+        }
+    }
+}
+
+/// The usages of a symbol told apart by where they come from (issue #639): from production code,
+/// and from test code, which counts only if the screen is asked to include tests.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct UsageSplit {
+    /// The usages that come from production code.
+    pub production: UsageTally,
+    /// The usages that come from test code.
+    pub tests: UsageTally,
+}
+
+impl UsageSplit {
+    /// Counts one more reference, from test code or not.
+    pub const fn count(&mut self, certain: bool, from_test: bool) {
+        if from_test {
+            self.tests.count(certain);
+        } else {
+            self.production.count(certain);
+        }
+    }
+
+    /// The tally of one source: production code alone, or all code.
+    #[must_use]
+    pub const fn counted(self, with_tests: bool) -> UsageTally {
+        if with_tests {
+            self.production.plus(self.tests)
+        } else {
+            self.production
+        }
     }
 }
 
@@ -87,13 +126,25 @@ pub struct SymbolFacts {
     /// trait. Such a member is called through the member it stands in for, so a missing direct
     /// usage says nothing about it.
     pub overrides: bool,
-    /// How often it is used.
+    /// How often production code uses it.
     pub usage: UsageTally,
+    /// How often test code uses it; it counts only with tests included.
+    pub test_usage: UsageTally,
     /// Its measured values.
     pub measures: Measures,
 }
 
 impl SymbolFacts {
+    /// How often it is used: by production code, or with `with_tests` by all code.
+    #[must_use]
+    pub const fn used(&self, with_tests: bool) -> UsageTally {
+        UsageSplit {
+            production: self.usage,
+            tests: self.test_usage,
+        }
+        .counted(with_tests)
+    }
+
     /// Whether the symbol is used without a direct reference to it: a constructor runs when its
     /// type is built, an overriding member when the overridden one is called. Only direct usages
     /// are counted, so "no usage found" would be wrong for both.
@@ -316,17 +367,20 @@ fn belongs(fact: &SymbolFacts, query: &RankingQuery) -> bool {
             .is_none_or(|language| *language == fact.language);
     wanted
         && match query.ranking {
-            Ranking::MostUsed => fact.usage.total > 0,
-            Ranking::Unused => fact.usage.total == 0 && !fact.is_indirect(),
+            Ranking::MostUsed => fact.used(query.include_tests).total > 0,
+            Ranking::Unused => fact.used(query.include_tests).total == 0 && !fact.is_indirect(),
             Ranking::Complexity => fact.kind.is_callable() && fact.measures.complexity.is_some(),
             Ranking::Size | Ranking::Coupling => value_of(fact, query.ranking).is_some(),
         }
 }
 
-fn by_usage(order: UsageOrder, left: &SymbolFacts, right: &SymbolFacts) -> Ordering {
-    let key = |fact: &SymbolFacts| match order {
-        UsageOrder::Certain => (fact.usage.certain, fact.usage.total),
-        UsageOrder::All => (fact.usage.total, fact.usage.certain),
+fn by_usage(query: &RankingQuery, left: &SymbolFacts, right: &SymbolFacts) -> Ordering {
+    let key = |fact: &SymbolFacts| {
+        let used = fact.used(query.include_tests);
+        match query.order {
+            UsageOrder::Certain => (used.certain, used.total),
+            UsageOrder::All => (used.total, used.certain),
+        }
     };
     key(right).cmp(&key(left))
 }
@@ -337,7 +391,7 @@ fn by_place(left: &SymbolFacts, right: &SymbolFacts) -> Ordering {
 
 fn compare(query: &RankingQuery, left: &SymbolFacts, right: &SymbolFacts) -> Ordering {
     let first = match query.ranking {
-        Ranking::MostUsed => by_usage(query.order, left, right),
+        Ranking::MostUsed => by_usage(query, left, right),
         Ranking::Unused => Ordering::Equal,
         Ranking::Complexity | Ranking::Size | Ranking::Coupling => {
             let (ours, theirs) = (

@@ -31,6 +31,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0027_scan_steps.sql"),
     include_str!("../migrations/0028_accepted_loss.sql"),
     include_str!("../migrations/0029_file_syntax_errors.sql"),
+    include_str!("../migrations/0030_statistics_by_source.sql"),
 ];
 
 /// Files changed by a scan that found nothing changed (ADR 0093).
@@ -223,12 +224,16 @@ pub const COUNT_ATTEMPTS: u32 = 3;
 /// afferent coupling.
 pub const MEASURES: usize = 5;
 /// How many yes/no facts tell the groups of the counts apart: used, idle, has a complexity, has
-/// a size and has a coupling.
-pub const FACET_FLAGS: usize = 5;
+/// a size, has a coupling, and used and idle with the usages from test code.
+pub const FACET_FLAGS: usize = 7;
 /// The columns of `snapshot_statistics`, as the state query returns them.
 pub const STATE_CERTAIN_COLUMN: usize = 1;
 /// The probable references in the state query.
 pub const STATE_PROBABLE_COLUMN: usize = 2;
+/// The certain references from test code in the state query.
+pub const STATE_TEST_CERTAIN_COLUMN: usize = 3;
+/// The probable references from test code in the state query.
+pub const STATE_TEST_PROBABLE_COLUMN: usize = 4;
 
 /// How many read-only connections stay open between the reads that run apart.
 pub const IDLE_READERS: usize = 4;

@@ -2,17 +2,17 @@
 //! references in the database in one pass (ADR 0081, ADR 0089). The scan counts them once and
 //! stores the numbers (`symbol_statistics`, ADR 0091); this is the calculation they are made by.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use codeskimr_domain::{
     FileId, LanguageId, Measures, MetricKind, QualifiedName, RelativePath, SymbolFacts, SymbolId,
-    SymbolName, UsageTally,
+    SymbolName, UsageSplit, UsageTally, mark_tests,
 };
 use rusqlite::{Connection, params};
 
 use crate::codec::{Cols, id_from, label_from};
 use crate::error::StorageResult;
-use crate::references::reference_facts;
+use crate::references::{Usage, reference_facts};
 use crate::sql;
 
 /// The columns of `STATISTICS_SYMBOLS`, still raw.
@@ -57,6 +57,7 @@ pub(crate) fn decode_fact(row: FactRow) -> StorageResult<(SymbolFacts, FileId)> 
         test: false,
         overrides: false,
         usage: UsageTally::default(),
+        test_usage: UsageTally::default(),
         measures: Measures::default(),
     };
     Ok((facts, FileId::new(id_from(row.file)?)))
@@ -88,18 +89,51 @@ fn set_measure(measures: &mut Measures, kind: MetricKind, value: f64) {
     *slot = Some(value);
 }
 
-pub(crate) fn load_facts(conn: &Connection, snapshot: i64) -> StorageResult<Vec<SymbolFacts>> {
+/// Every symbol of a snapshot with its usage counts and measured values. Test code is marked for
+/// the test folders `names` first, because a usage counts for test code or for production code by
+/// the symbol it comes from (issue #639).
+pub(crate) fn load_facts(
+    conn: &Connection,
+    snapshot: i64,
+    names: &[String],
+) -> StorageResult<Vec<SymbolFacts>> {
     let mut measures = load_measures(conn, snapshot)?;
     let counted = reference_facts(conn, snapshot)?;
     let mut statement = conn.prepare_cached(sql::STATISTICS_SYMBOLS)?;
     let rows = statement.query_map(params![snapshot], |row| read_fact(&Cols::new(row)))?;
-    rows.map(|row| {
+    let mut all = Vec::new();
+    for row in rows {
         let (mut facts, file) = decode_fact(row?)?;
         facts.test = counted.test_files.contains(&file);
         facts.overrides = counted.overriding.contains(&facts.id);
-        facts.usage = counted.tallies.get(&facts.id).copied().unwrap_or_default();
         facts.measures = measures.remove(&facts.id.get()).unwrap_or_default();
-        Ok(facts)
-    })
-    .collect()
+        all.push(facts);
+    }
+    mark_tests(&mut all, names);
+    tally_usages(&mut all, &counted.usages);
+    Ok(all)
+}
+
+/// Counts the usages for the symbols they point at, from test code or from production code by the
+/// symbol they come from. A usage of the kind `test` comes from test code in any case; a source
+/// that is not among the symbols counts as production code.
+fn tally_usages(facts: &mut [SymbolFacts], usages: &[Usage]) {
+    let tests: HashSet<SymbolId> = facts
+        .iter()
+        .filter(|fact| fact.test)
+        .map(|fact| fact.id)
+        .collect();
+    let mut split: HashMap<SymbolId, UsageSplit> = HashMap::new();
+    for usage in usages {
+        let from_test = usage.test_kind || tests.contains(&usage.from);
+        split
+            .entry(usage.to)
+            .or_default()
+            .count(usage.certain, from_test);
+    }
+    for fact in facts {
+        let counted = split.get(&fact.id).copied().unwrap_or_default();
+        fact.usage = counted.production;
+        fact.test_usage = counted.tests;
+    }
 }

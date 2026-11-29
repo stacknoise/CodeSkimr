@@ -17,6 +17,7 @@ fn project(text: &str) -> ConfigLayer {
 fn the_budget_of_loading_the_language_packs_is_in_the_defaults() {
     let config = Config::defaults().expect("shipped defaults are valid");
     assert_eq!(config.budgets.pack_load_ms, 1500);
+    assert_eq!(config.budgets.statistics_overview_ms, 20);
 }
 
 #[test]

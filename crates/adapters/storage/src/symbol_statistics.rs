@@ -14,14 +14,14 @@ use codeskimr_application::ports::{
 };
 use codeskimr_domain::{
     Assessment, KindGroup, Ranking, RankingQuery, SnapshotId, SymbolFacts, UsageOrder, Visibility,
-    complexity_bars, mark_tests,
+    complexity_bars,
 };
 use rusqlite::{Connection, params};
 
 use crate::codec::column_int;
 use crate::consts::{
     COUNT_ATTEMPTS, FACET_FLAGS, NAME_SEPARATOR, PRAGMA_DATA_VERSION, STATE_CERTAIN_COLUMN,
-    STATE_PROBABLE_COLUMN,
+    STATE_PROBABLE_COLUMN, STATE_TEST_CERTAIN_COLUMN, STATE_TEST_PROBABLE_COLUMN,
 };
 use crate::error::StorageResult;
 use crate::ranking_rows::{Filter, facts_of, filter_of};
@@ -104,9 +104,7 @@ pub(crate) fn forget(conn: &Connection, snapshot: i64) -> StorageResult<()> {
 /// The symbols of a snapshot with their usage counts and measured values, test code marked for
 /// the test folders `names`.
 fn count(conn: &Connection, snapshot: i64, names: &[String]) -> StorageResult<Vec<SymbolFacts>> {
-    let mut facts = load_facts(conn, snapshot)?;
-    mark_tests(&mut facts, names);
-    Ok(facts)
+    load_facts(conn, snapshot, names)
 }
 
 /// Stores the numbers of a snapshot, instead of the ones it had, as counted for `names`.
@@ -134,16 +132,28 @@ fn store(
         sum(|fact| fact.usage.certain),
         sum(|fact| fact.usage.probable()),
     );
+    let (test_certain, test_probable): (i64, i64) = (
+        sum(|fact| fact.test_usage.certain),
+        sum(|fact| fact.test_usage.probable()),
+    );
     conn.execute(
         sql::STATISTICS_STATE_INSERT,
-        params![snapshot, test_key(names), certain, probable],
+        params![
+            snapshot,
+            test_key(names),
+            certain,
+            probable,
+            test_certain,
+            test_probable
+        ],
     )?;
     Ok(())
 }
 
 /// What a group of the counts of the facets is told apart by: whether the symbol is a type, its
 /// language and visibility, whether it is test code, whether it is used, whether no usage means
-/// something for it, and whether it has a complexity, a size and a coupling.
+/// something for it, whether it has a complexity, a size and a coupling, and whether it is used
+/// and whether no usage means something for it when the usages from test code count, too.
 type FacetKey = (
     bool,
     String,
@@ -163,12 +173,15 @@ struct Groups {
 impl Groups {
     fn count(&mut self, fact: &SymbolFacts) {
         let measures = &fact.measures;
+        let (production, all) = (fact.used(false), fact.used(true));
         let flags = [
-            fact.usage.total > 0,
-            fact.usage.total == 0 && !fact.is_indirect(),
+            production.total > 0,
+            production.total == 0 && !fact.is_indirect(),
             measures.complexity.is_some(),
             measures.loc.is_some(),
             measures.efferent.is_some(),
+            all.total > 0,
+            all.total == 0 && !fact.is_indirect(),
         ];
         let key = (
             KindGroup::Types.holds(fact.kind),
@@ -190,10 +203,10 @@ impl Groups {
     fn store(&self, conn: &Connection, snapshot: i64) -> StorageResult<()> {
         let mut facet = conn.prepare_cached(sql::STATISTICS_FACET_INSERT)?;
         for ((is_type, language, visibility, test, flags), many) in &self.facets {
-            let [used, idle, complexity, loc, efferent] = *flags;
+            let [used, idle, complexity, loc, efferent, used_any, idle_any] = *flags;
             facet.execute(params![
                 snapshot, is_type, language, visibility, test, used, idle, complexity, loc,
-                efferent, many
+                efferent, many, used_any, idle_any
             ])?;
         }
         let mut bars = conn.prepare_cached(sql::STATISTICS_COMPLEXITY_INSERT)?;
@@ -248,16 +261,22 @@ fn insert_row(
         fact.measures.maintainability,
         fact.measures.efferent,
         fact.measures.afferent,
+        fact.test_usage.certain,
+        fact.test_usage.total,
     ])?;
     Ok(())
 }
 
 impl CodeStatistics for ProjectDb {
-    fn symbol_facts(&self, snapshot: SnapshotId) -> Result<Vec<SymbolFacts>, CodedError> {
+    fn symbol_facts(
+        &self,
+        snapshot: SnapshotId,
+        setup: StatisticsSetup<'_>,
+    ) -> Result<Vec<SymbolFacts>, CodedError> {
         let raw = column_int(snapshot.get())?;
         // The load takes long for a large project: it runs on a connection of its own, so the
         // other screens are not held up by it.
-        Ok(self.read_apart(|conn| load_facts(conn, raw))?)
+        Ok(self.read_apart(|conn| count(conn, raw, setup.test_names))?)
     }
 
     fn prepare(&self, snapshot: SnapshotId, setup: StatisticsSetup<'_>) -> Result<(), CodedError> {
@@ -311,14 +330,24 @@ impl CodeStatistics for ProjectDb {
 /// The statements of a ranking that is not the one of unused symbols: the ids of its first rows,
 /// and how many rows it holds.
 fn statements(query: &RankingQuery) -> (&'static str, &'static str) {
-    match (query.ranking, query.order) {
-        (Ranking::MostUsed, UsageOrder::Certain) => {
+    match (query.ranking, query.order, query.include_tests) {
+        (Ranking::MostUsed, UsageOrder::Certain, false) => {
             (sql::RANKED_MOST_USED_CERTAIN, sql::COUNT_MOST_USED)
         }
-        (Ranking::MostUsed, UsageOrder::All) => (sql::RANKED_MOST_USED_ALL, sql::COUNT_MOST_USED),
-        (Ranking::Complexity, _) => (sql::RANKED_COMPLEXITY, sql::COUNT_COMPLEXITY),
-        (Ranking::Size, _) => (sql::RANKED_SIZE, sql::COUNT_SIZE),
-        (Ranking::Coupling | Ranking::Unused, _) => (sql::RANKED_COUPLING, sql::COUNT_COUPLING),
+        (Ranking::MostUsed, UsageOrder::All, false) => {
+            (sql::RANKED_MOST_USED_ALL, sql::COUNT_MOST_USED)
+        }
+        (Ranking::MostUsed, UsageOrder::Certain, true) => (
+            sql::RANKED_MOST_USED_CERTAIN_WITH_TESTS,
+            sql::COUNT_MOST_USED_WITH_TESTS,
+        ),
+        (Ranking::MostUsed, UsageOrder::All, true) => (
+            sql::RANKED_MOST_USED_ALL_WITH_TESTS,
+            sql::COUNT_MOST_USED_WITH_TESTS,
+        ),
+        (Ranking::Complexity, ..) => (sql::RANKED_COMPLEXITY, sql::COUNT_COMPLEXITY),
+        (Ranking::Size, ..) => (sql::RANKED_SIZE, sql::COUNT_SIZE),
+        (Ranking::Coupling | Ranking::Unused, ..) => (sql::RANKED_COUPLING, sql::COUNT_COUPLING),
     }
 }
 
@@ -366,7 +395,7 @@ fn unused_ids(
             break;
         }
         filter.select(assessment, missing);
-        ids.extend(filter.ids(conn, sql::RANKED_UNUSED)?);
+        ids.extend(filter.ids(conn, filter.unused_statement())?);
     }
     Ok(ids)
 }
@@ -429,12 +458,22 @@ fn summary(
     let raw = column_int(snapshot.get())?;
     let filter = Filter::all(raw, include_tests);
     let mut state = conn.prepare_cached(sql::STATISTICS_STATE)?;
-    let (certain, probable): (i64, i64) = state.query_row(params![raw], |row| {
+    let (mut certain, mut probable): (i64, i64) = state.query_row(params![raw], |row| {
         Ok((
             row.get(STATE_CERTAIN_COLUMN)?,
             row.get(STATE_PROBABLE_COLUMN)?,
         ))
     })?;
+    if include_tests {
+        let (test_certain, test_probable): (i64, i64) = state.query_row(params![raw], |row| {
+            Ok((
+                row.get(STATE_TEST_CERTAIN_COLUMN)?,
+                row.get(STATE_TEST_PROBABLE_COLUMN)?,
+            ))
+        })?;
+        certain = certain.saturating_add(test_certain);
+        probable = probable.saturating_add(test_probable);
+    }
     Ok(StatisticsSummary {
         ranked: u32::try_from(filter.count(conn, sql::COUNT_RANKED)?).unwrap_or(u32::MAX),
         certain_references: u64::try_from(certain).unwrap_or_default(),

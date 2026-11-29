@@ -9,7 +9,7 @@ mod tests {
     use codeskimr_domain::{
         Assessment, Confidence, KindGroup, MetricKind, Ranking, RankingQuery, ReferenceKind,
         SnapshotId, SymbolFacts, SymbolId, SymbolKind, UsageOrder, UsageTally,
-        complexity_histogram, mark_tests, rank,
+        complexity_histogram, rank,
     };
 
     use super::common::{metric, reference, scanned, symbol};
@@ -45,28 +45,30 @@ mod tests {
         scanned(&[], symbols, references, metrics)
     }
 
-    /// The usages of `App.Repo.Save`: the certain and the probable call, not the test, not itself.
+    /// The usages of `App.Repo.Save`: the certain and the probable call, the override and the test,
+    /// not itself. The file is a test file, so all of them come from test code.
     const SAVE_USAGE: UsageTally = UsageTally {
-        certain: 2,
-        total: 3,
+        certain: 3,
+        total: 4,
     };
 
-    fn usage_of_save(facts: &[SymbolFacts]) -> UsageTally {
+    /// The usages of `App.Repo.Save` from test code and from production code.
+    fn usage_of_save(facts: &[SymbolFacts]) -> (UsageTally, UsageTally) {
         let save = facts.iter().find(|fact| fact.id.get() == 23).unwrap();
-        save.usage
+        (save.test_usage, save.usage)
     }
 
     #[test]
-    fn usages_are_counted_without_tests_and_without_the_symbol_itself() {
-        let facts = store().symbol_facts(SNAPSHOT).unwrap();
-        assert_eq!(usage_of_save(&facts), SAVE_USAGE);
+    fn usages_are_counted_by_where_they_come_from_and_without_the_symbol_itself() {
+        let facts = store().symbol_facts(SNAPSHOT, setup(&[], &[])).unwrap();
+        assert_eq!(usage_of_save(&facts), (SAVE_USAGE, UsageTally::default()));
         let main = facts.iter().find(|fact| fact.id.get() == 21).unwrap();
-        assert_eq!(main.usage, UsageTally::default());
+        assert_eq!(main.test_usage, UsageTally::default());
     }
 
     #[test]
     fn a_fact_carries_the_place_the_parent_and_the_measured_values() {
-        let facts = store().symbol_facts(SNAPSHOT).unwrap();
+        let facts = store().symbol_facts(SNAPSHOT, setup(&[], &[])).unwrap();
         let ids: Vec<u64> = facts.iter().map(|fact| fact.id.get()).collect();
         assert_eq!(ids, [20, 21, 23]);
         let save = &facts[2];
@@ -81,14 +83,14 @@ mod tests {
 
     #[test]
     fn the_source_of_an_override_reference_is_marked_as_overriding() {
-        let facts = store().symbol_facts(SNAPSHOT).unwrap();
+        let facts = store().symbol_facts(SNAPSHOT, setup(&[], &[])).unwrap();
         let marked: Vec<bool> = facts.iter().map(|fact| fact.overrides).collect();
         assert_eq!(marked, [false, true, false]);
     }
 
     #[test]
     fn the_symbols_of_a_file_with_a_test_reference_are_test_code() {
-        let facts = store().symbol_facts(SNAPSHOT).unwrap();
+        let facts = store().symbol_facts(SNAPSHOT, setup(&[], &[])).unwrap();
         assert!(facts.iter().all(|fact| fact.test));
     }
 
@@ -210,9 +212,7 @@ mod tests {
     }
 
     fn marked(store: &codeskimr_storage::ProjectDb, names: &[String]) -> Vec<SymbolFacts> {
-        let mut facts = store.symbol_facts(SNAPSHOT).unwrap();
-        mark_tests(&mut facts, names);
-        facts
+        store.symbol_facts(SNAPSHOT, setup(names, &[])).unwrap()
     }
 
     /// The assessment order of the unused ranking, as the screen sorts it.
@@ -329,7 +329,10 @@ mod tests {
                 complexity_histogram(&facts, include_tests)
             );
             let sum = |part: fn(UsageTally) -> u32| -> u64 {
-                facts.iter().map(|fact| u64::from(part(fact.usage))).sum()
+                facts
+                    .iter()
+                    .map(|fact| u64::from(part(fact.used(include_tests))))
+                    .sum()
             };
             assert_eq!(summary.certain_references, sum(|tally| tally.certain));
             assert_eq!(summary.probable_references, sum(UsageTally::probable));
@@ -449,13 +452,93 @@ mod tests {
         );
     }
 
+    /// A production file with a `tests` module inside: `helper` is called by production code
+    /// nowhere and by a test, `fixture` is a helper of the tests that a test calls, `main` calls
+    /// `used` (issue #639).
+    fn with_test_module() -> codeskimr_storage::ProjectDb {
+        let symbols = vec![
+            symbol(21, 11, SymbolKind::Function, "App.helper", None),
+            symbol(22, 11, SymbolKind::Function, "App.main", None),
+            symbol(23, 11, SymbolKind::Function, "App.used", None),
+            symbol(30, 11, SymbolKind::Module, "App.tests", None),
+            symbol(31, 11, SymbolKind::Function, "App.tests.fixture", Some(30)),
+            symbol(32, 11, SymbolKind::Function, "App.tests.checks", Some(30)),
+        ];
+        let references = vec![
+            reference(40, 11, 32, 21),
+            reference(41, 11, 32, 31),
+            reference(42, 11, 22, 23),
+            reference(43, 11, 32, 23),
+        ];
+        scanned(&[], symbols, references, Vec::new())
+    }
+
+    fn ranked_names(
+        store: &codeskimr_storage::ProjectDb,
+        ranking: Ranking,
+        tests: bool,
+    ) -> Vec<u64> {
+        ranked_by(store, ranking, tests, UsageOrder::Certain)
+    }
+
+    /// The ids of a ranking in a sorted order; the total of the ranking must be their number.
+    fn ranked_by(
+        store: &codeskimr_storage::ProjectDb,
+        ranking: Ranking,
+        tests: bool,
+        order: UsageOrder,
+    ) -> Vec<u64> {
+        let names = vec!["tests".to_owned()];
+        let query = RankingQuery {
+            ranking,
+            kinds: KindGroup::All,
+            language: None,
+            include_tests: tests,
+            order,
+        };
+        let request = RankingRequest {
+            snapshot: SNAPSHOT,
+            query: &query,
+            assessment: None,
+            limit: 20,
+            setup: setup(&names, &[]),
+        };
+        let answer = store.ranked(&request).unwrap();
+        assert_eq!(answer.total, answer.rows.len());
+        let mut ids: Vec<u64> = answer.rows.iter().map(|fact| fact.id.get()).collect();
+        ids.sort_unstable();
+        ids
+    }
+
+    #[test]
+    fn a_call_from_a_test_module_inside_a_production_file_is_no_production_usage() {
+        let store = with_test_module();
+        // Without tests: `used` has the one call of `main`; `helper` only its test calls.
+        assert_eq!(ranked_names(&store, Ranking::MostUsed, false), [23]);
+        assert_eq!(ranked_names(&store, Ranking::Unused, false), [21, 22]);
+    }
+
+    #[test]
+    fn with_tests_included_the_calls_of_tests_count_and_the_helpers_of_tests_are_used() {
+        let store = with_test_module();
+        assert_eq!(ranked_names(&store, Ranking::MostUsed, true), [21, 23, 31]);
+        // `main` and the test `checks` nobody calls.
+        assert_eq!(ranked_names(&store, Ranking::Unused, true), [22, 32]);
+        let all = ranked_by(&store, Ranking::MostUsed, true, UsageOrder::All);
+        assert_eq!(all, [21, 23, 31]);
+        let names = vec!["tests".to_owned()];
+        let facts = store.symbol_facts(SNAPSHOT, setup(&names, &[])).unwrap();
+        let used = facts.iter().find(|fact| fact.id.get() == 23).unwrap();
+        assert_eq!((used.usage.total, used.test_usage.total), (1, 1));
+    }
+
     /// With larger projects in the database, the references of a snapshot are read through its
     /// files; the counts are the same as in a database of its own.
     #[test]
     fn the_usages_are_the_same_next_to_larger_projects() {
         let store = next_to_larger_projects(store());
-        let facts = store.symbol_facts(SNAPSHOT).unwrap();
-        assert_eq!(usage_of_save(&facts), SAVE_USAGE);
+        let facts = store.symbol_facts(SNAPSHOT, setup(&[], &[])).unwrap();
+        assert_eq!(usage_of_save(&facts), (SAVE_USAGE, UsageTally::default()));
         assert!(facts.iter().all(|fact| fact.test));
     }
 }

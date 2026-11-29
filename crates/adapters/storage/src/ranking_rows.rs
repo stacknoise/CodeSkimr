@@ -62,6 +62,16 @@ const fn number_of(assessment: Assessment) -> i64 {
 }
 
 impl Filter {
+    /// The statement of the ranking of unused symbols: with tests included, a symbol that test
+    /// code uses is not unused.
+    pub(crate) const fn unused_statement(&self) -> &'static str {
+        if self.tests == 0 {
+            sql::RANKED_UNUSED
+        } else {
+            sql::RANKED_UNUSED_WITH_TESTS
+        }
+    }
+
     /// Asks for the symbols with `assessment` and at most `limit` of them.
     pub(crate) fn select(&mut self, assessment: Assessment, limit: usize) {
         self.assessment = Some(number_of(assessment));
@@ -123,7 +133,11 @@ impl Filter {
 
     /// The symbols without usages by visibility, language and test code, with how many there are.
     pub(crate) fn unused_groups(&self, conn: &Connection) -> StorageResult<Vec<UnusedGroup>> {
-        let mut prepared = conn.prepare_cached(sql::UNUSED_GROUPS)?;
+        let mut prepared = conn.prepare_cached(if self.tests == 0 {
+            sql::UNUSED_GROUPS
+        } else {
+            sql::UNUSED_GROUPS_WITH_TESTS
+        })?;
         self.bind(&mut prepared)?;
         let mut rows = prepared.raw_query();
         let mut groups = Vec::new();
@@ -161,6 +175,8 @@ struct CountedRow {
     overrides: bool,
     certain: u32,
     total: u32,
+    test_certain: u32,
+    test_total: u32,
     measures: [Option<f64>; MEASURES],
 }
 
@@ -172,6 +188,8 @@ fn read_counted(cols: &Cols<'_>) -> rusqlite::Result<CountedRow> {
         overrides: cols.take()?,
         certain: cols.take()?,
         total: cols.take()?,
+        test_certain: cols.take()?,
+        test_total: cols.take()?,
         measures: [
             cols.take()?,
             cols.take()?,
@@ -190,6 +208,10 @@ fn decode(row: CountedRow) -> StorageResult<SymbolFacts> {
     facts.usage = UsageTally {
         certain: row.certain,
         total: row.total,
+    };
+    facts.test_usage = UsageTally {
+        certain: row.test_certain,
+        total: row.test_total,
     };
     facts.measures = Measures {
         complexity,
@@ -236,7 +258,12 @@ pub(crate) fn facts_of(
 impl Filter {
     /// The facts of the rows the statement `UNUSED_FACTS` returns, in its order.
     pub(crate) fn unused_facts(&self, conn: &Connection) -> StorageResult<Vec<SymbolFacts>> {
-        let mut prepared = conn.prepare_cached(sql::UNUSED_FACTS)?;
+        let statement = if self.tests == 0 {
+            sql::UNUSED_FACTS
+        } else {
+            sql::UNUSED_FACTS_WITH_TESTS
+        };
+        let mut prepared = conn.prepare_cached(statement)?;
         self.bind(&mut prepared)?;
         let mut rows = prepared.raw_query();
         let mut facts = Vec::new();
