@@ -1782,6 +1782,7 @@ export const I18N_KEYS = {
   SCAN_HISTORY_AVERAGE_HINT: "scan-history-average-hint",
   SCAN_HISTORY_COMPARE: "scan-history-compare",
   SCAN_HISTORY_COMPARE_TITLE: "scan-history-compare-title",
+  SCAN_HISTORY_COMPARE_CURRENT: "scan-history-compare-current",
   SCAN_HISTORY_FAILED: "scan-history-failed",
   SCAN_STATE_RUNNING_IN: "scan-state-running-in",
   SCAN_ORIGIN_TERMINAL: "scan-origin-terminal",

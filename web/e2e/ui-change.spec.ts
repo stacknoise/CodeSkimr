@@ -57,7 +57,9 @@ async function addTwiceScanned(
   await row.click({ position: { x: 4, y: 4 } });
   await showTab(page, "Scan");
   await page.getByRole("button", { name: "Scan again" }).click();
-  await expect(page.getByRole("button", { name: "Compare with current" })).toBeVisible({
+  await expect(
+    page.getByRole("button", { name: "Compare with current", disabled: false }),
+  ).toBeVisible({
     timeout: SCAN_MS,
   });
 }
@@ -129,7 +131,7 @@ test("'Compare with current' of the tab Scan opens the view Comparison with that
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await addTwiceScanned(page, harness, "changebutton");
-  const button = page.getByRole("button", { name: "Compare with current" });
+  const button = page.getByRole("button", { name: "Compare with current", disabled: false });
   await button.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("tab", { name: "Comparison", selected: true })).toBeVisible();
