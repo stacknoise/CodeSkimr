@@ -343,9 +343,7 @@ pub fn command_api_over(
         registration: Mutex::new(()),
         tiers: OnceLock::new(),
     });
-    let activity = Activity::new(context.events.clone(), now_ms);
-    activity.follow(&context.events);
-    context.running.show_in(activity.clone());
+    let activity = job_list(&context);
     let mut registry = Registry::new();
     register_projects(&mut registry, catalog, (&context, config))?;
     add(&mut registry, CheckTools { tools })?;
@@ -433,6 +431,14 @@ fn register_conventions(
             }),
         },
     )
+}
+
+/// The list of the jobs of this process: it follows the events of the scans and shows them.
+fn job_list(context: &Context) -> Activity {
+    let activity = Activity::new(context.events.clone(), now_ms);
+    activity.follow(&context.events);
+    context.running.show_in(activity.clone());
+    activity
 }
 
 /// Registers the command of the status bar and the three of the list of jobs.
