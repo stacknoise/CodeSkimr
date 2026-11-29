@@ -12,7 +12,7 @@ import { ErrorDetails } from "../../shared/ui/ErrorDetails";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { openPlaceInEditor } from "../explorer/editor";
-import { shortName } from "../usages/names";
+import { splitName } from "../change/names";
 import { showInExplorer } from "../rules/jump";
 import { SOURCE_KIND } from "../projects/consts";
 import { count } from "../projects/format";
@@ -36,7 +36,7 @@ import {
 import { markdownOf } from "./copy";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
-import { measureText, placeText, siteLines } from "./measure";
+import { measureText, siteLines } from "./measure";
 import { filterFindings, sortFindings } from "./order";
 import { FindingsFilter, findingFilter } from "./FindingsFilter";
 import type { ConventionsOut, Finding } from "./types";
@@ -76,7 +76,8 @@ function Heads() {
       <tr>
         <Head column={COLUMN.rule} label={I18N_KEYS.CONVENTIONS_COL_RULE} />
         <Head column={COLUMN.symbol} label={I18N_KEYS.CONVENTIONS_COL_SYMBOL} />
-        <Head column={COLUMN.place} label={I18N_KEYS.CONVENTIONS_COL_PLACE} />
+        <Head column={COLUMN.path} label={I18N_KEYS.CONVENTIONS_COL_PATH} />
+        <Head column={COLUMN.line} label={I18N_KEYS.CONVENTIONS_COL_LINE} />
         <Head
           column={COLUMN.measure}
           label={I18N_KEYS.CONVENTIONS_COL_MEASURE}
@@ -175,9 +176,12 @@ function Row(props: { project: number; finding: Finding }) {
         <div class={styles.detail}>{errorText(props.finding.code as ErrorCode)}</div>
       </td>
       <td class={styles.mono} title={props.finding.symbol}>
-        {shortName(props.finding.symbol)}
+        {splitName(props.finding.symbol).short}
       </td>
-      <td class={styles.mono}>{placeText(props.finding, PLACE_SEPARATOR)}</td>
+      <td class={styles.path} title={props.finding.path}>
+        {props.finding.path}
+      </td>
+      <td class={styles.mono}>{props.finding.line}</td>
       <td>
         {measureText(props.finding, PLACE_SEPARATOR)}
         <Sites project={props.project} finding={props.finding} />

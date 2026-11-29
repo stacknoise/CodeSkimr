@@ -24,7 +24,8 @@ conventions-clean = No findings in { $count ->
    *[other] { NUMBER($count) } files
 }.
 conventions-col-rule = Rule
-conventions-col-place = Place
+conventions-col-path = Path
+conventions-col-line = Line
 conventions-col-symbol = Function
 conventions-col-measure = Measured
 conventions-col-measure-hint = The measure and what the rule allows
@@ -35,7 +36,7 @@ conventions-explorer-gone = Not in the last scan, so the explorer cannot show it
 conventions-explorer-hint = Shows the function in the explorer, as the last scan has it.
 conventions-open-unavailable = The editor of the settings is not available, so the file cannot be opened from here.
 conventions-measure-lines = { $value } lines, at most { $max }
-conventions-measure-complexity = Complexity { $value }, at most { $max }
+conventions-measure-complexity = Cognitive complexity { $value }, at most { $max }
 conventions-measure-parameters = { $value } parameters, at most { $max }
 conventions-measure-literals = { $value } literals
 conventions-sites = { $count ->
