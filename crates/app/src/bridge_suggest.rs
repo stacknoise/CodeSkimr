@@ -22,6 +22,8 @@ const METHODS: [&str; 8] = [
 ];
 /// The start of the name of every suggested rule.
 const NAME_PREFIX: &str = "openapi-";
+/// Between the method and the path in the contract of a draft.
+const CONTRACT_SEPARATOR: &str = " ";
 /// Matches the symbol whose name ends with the operation, whatever its namespace.
 const SYMBOL_PREFIX: &str = "*.";
 
@@ -64,7 +66,7 @@ fn draft(operation_id: &str, method: &str, path: &str) -> BridgeRule {
     BridgeRule {
         name: [NAME_PREFIX, operation_id].concat(),
         kind: BridgeKind::Route,
-        contract: [method.to_uppercase().as_str(), " ", path].concat(),
+        contract: [method.to_uppercase().as_str(), CONTRACT_SEPARATOR, path].concat(),
         provider: side_of(operation_id),
         consumer: side_of(operation_id),
         reason: None,
@@ -151,39 +153,74 @@ fn relative(root: &std::path::Path, path: &std::path::Path) -> String {
         .join("/")
 }
 
-/// The `OpenAPI` files below `root` (folders such as `node_modules` are skipped; links are not
-/// followed). The search is bounded in depth, entries, size and number of files, so a huge folder
-/// cannot hold it up; folders are read in the order of their names.
-pub(crate) fn interface_files(root: &std::path::Path) -> Vec<InterfaceFile> {
-    let mut found = Vec::new();
-    let mut open = vec![(root.to_path_buf(), 0_usize)];
-    let mut seen = 0_usize;
-    while let Some((folder, depth)) = open.pop() {
-        let Ok(listing) = std::fs::read_dir(&folder) else {
-            continue;
+/// The state of one search for interface files.
+struct Search<'a> {
+    root: &'a std::path::Path,
+    found: Vec<InterfaceFile>,
+    /// Folders still to read, with their depth.
+    open: Vec<(std::path::PathBuf, usize)>,
+    /// Entries read so far.
+    seen: usize,
+}
+
+impl Search<'_> {
+    /// Whether the search has reached one of its limits.
+    fn exhausted(&self) -> bool {
+        self.seen > MAX_ENTRIES || self.found.len() >= MAX_FILES
+    }
+
+    /// Looks at one entry of a folder of depth `depth`.
+    fn look_at(&mut self, entry: &std::fs::DirEntry, depth: usize) {
+        let Ok(kind) = entry.file_type() else {
+            return;
+        };
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if kind.is_dir() {
+            if depth < MAX_DEPTH && !SKIPPED_FOLDERS.contains(&name.as_str()) {
+                self.open.push((entry.path(), depth + 1));
+            }
+        } else if kind.is_file()
+            && looks_like_interface(&name)
+            && let Some(file) = read_interface(self.root, &entry.path())
+        {
+            self.found.push(file);
+        }
+    }
+
+    /// Reads one folder, in the order of its names; `false` once a limit is reached.
+    fn read_folder(&mut self, folder: &std::path::Path, depth: usize) -> bool {
+        let Ok(listing) = std::fs::read_dir(folder) else {
+            return true;
         };
         let mut entries: Vec<_> = listing.flatten().collect();
         entries.sort_by_key(std::fs::DirEntry::file_name);
         for entry in entries.into_iter().rev() {
-            seen += 1;
-            if seen > MAX_ENTRIES || found.len() >= MAX_FILES {
-                return found;
+            self.seen += 1;
+            if self.exhausted() {
+                return false;
             }
-            let Ok(kind) = entry.file_type() else {
-                continue;
-            };
-            let name = entry.file_name().to_string_lossy().into_owned();
-            if kind.is_dir() && depth < MAX_DEPTH && !SKIPPED_FOLDERS.contains(&name.as_str()) {
-                open.push((entry.path(), depth + 1));
-            } else if kind.is_file()
-                && looks_like_interface(&name)
-                && let Some(file) = read_interface(root, &entry.path())
-            {
-                found.push(file);
-            }
+            self.look_at(&entry, depth);
+        }
+        true
+    }
+}
+
+/// The `OpenAPI` files below `root` (folders such as `node_modules` are skipped; links are not
+/// followed). The search is bounded in depth, entries, size and number of files, so a huge folder
+/// cannot hold it up; folders are read in the order of their names.
+pub(crate) fn interface_files(root: &std::path::Path) -> Vec<InterfaceFile> {
+    let mut search = Search {
+        root,
+        found: Vec::new(),
+        open: vec![(root.to_path_buf(), 0)],
+        seen: 0,
+    };
+    while let Some((folder, depth)) = search.open.pop() {
+        if !search.read_folder(&folder, depth) {
+            break;
         }
     }
-    found
+    search.found
 }
 
 fn read_interface(root: &std::path::Path, path: &std::path::Path) -> Option<InterfaceFile> {

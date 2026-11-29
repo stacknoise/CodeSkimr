@@ -80,3 +80,56 @@ fn a_git_project_and_a_caller_without_the_right_are_refused() {
         Err("AUTH-401")
     );
 }
+
+#[test]
+fn the_search_keeps_to_its_limits() {
+    let (fixture, id) = with_rules("");
+    write(&fixture, "a/b/c/d/e/f/openapi.json", SPEC);
+    write(&fixture, "a/b/c/d/e/f/g/openapi.json", SPEC);
+    let deep = fixture
+        .call("bridges.suggest", json!({ "project": id }))
+        .unwrap();
+    let paths: Vec<_> = deep["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| file["path"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(
+        paths,
+        ["a/b/c/d/e/f/openapi.json"],
+        "six folders deep is the limit"
+    );
+    let big = format!(
+        "{{\"openapi\":\"3\",\"paths\":{{}},\"pad\":\"{}\"}}",
+        "x".repeat(9 * 1024 * 1024)
+    );
+    write(&fixture, "big/openapi.json", &big);
+    for number in 0..25 {
+        write(&fixture, &format!("many/openapi{number:02}.json"), SPEC);
+    }
+    let many = fixture
+        .call("bridges.suggest", json!({ "project": id }))
+        .unwrap();
+    let files = many["files"].as_array().unwrap();
+    assert_eq!(files.len(), 20, "at most 20 files");
+    assert!(files.iter().all(|file| file["path"] != "big/openapi.json"));
+}
+
+#[test]
+fn more_drafts_than_one_call_takes_are_cut_and_say_so() {
+    let (fixture, id) = with_rules("");
+    let operations: Vec<String> = (0..501)
+        .map(|number| format!("\"/p{number}\":{{\"get\":{{\"operationId\":\"op{number}\"}}}}"))
+        .collect();
+    let spec = format!(
+        "{{\"openapi\":\"3\",\"paths\":{{{}}}}}",
+        operations.join(",")
+    );
+    write(&fixture, "openapi.json", &spec);
+    let answer = fixture
+        .call("bridges.suggest", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(answer["suggestions"].as_array().unwrap().len(), 500);
+    assert_eq!(answer["truncated"], true);
+}
