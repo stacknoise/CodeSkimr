@@ -16,3 +16,7 @@
 
 ; The methods of an interface have no implementation, so the declaration is the symbol.
 (interface_definition (methods_declaration (method_entry name: (identifier) @name) @symbol.method))
+
+; `CONSTANTS` is a data declaration with the keyword first; a chain (`CONSTANTS: a ..., b ...`) has
+; one entry per constant, and the entry (name, type, value) is the signature `find_constants` shows.
+(data_declaration "constants" (declaration_entry name: (identifier) @name) @symbol.constant)

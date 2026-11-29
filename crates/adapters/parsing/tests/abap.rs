@@ -11,7 +11,7 @@ mod tests {
 
     use super::common::analyze_file;
     use codeskimr_application::{ids::IdSequence, ports::FileFacts};
-    use codeskimr_domain::FolderPath;
+    use codeskimr_domain::{FolderPath, SymbolKind};
     use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
 
     const FILE: &str = "zcl_box.clas.abap";
@@ -94,5 +94,66 @@ mod tests {
             .filter_map(|count| count.body.map(|body| body.decisions))
             .collect::<Vec<_>>();
         assert_eq!(decisions, [3]);
+    }
+
+    #[test]
+    fn constants_are_symbols_with_their_value_as_signature() {
+        let facts = analyze(
+            "CLASS zcl_box DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    CONSTANTS gc_max TYPE i VALUE 10.\n\
+             \x20   CONSTANTS: gc_a TYPE string VALUE 'x', GC_B TYPE i VALUE 2.\n    DATA gv TYPE i.\nENDCLASS.\n",
+        );
+        let constants: Vec<(String, Option<&str>)> = facts
+            .symbols
+            .iter()
+            .filter(|symbol| symbol.kind == SymbolKind::Constant)
+            .map(|symbol| {
+                (
+                    symbol.qualified_name.to_string(),
+                    symbol.signature.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            constants,
+            [
+                ("zcl_box=>gc_max".to_owned(), Some("gc_max TYPE i VALUE 10")),
+                (
+                    "zcl_box=>gc_a".to_owned(),
+                    Some("gc_a TYPE string VALUE 'x'")
+                ),
+                ("zcl_box=>gc_b".to_owned(), Some("GC_B TYPE i VALUE 2")),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_pasted_method_matches_the_same_method_in_a_file() {
+        let body = "    IF iv_weight > 30 AND iv_weight < 90.\n      rv_fee = 5.\n    ELSEIF iv_weight = 0.\n      rv_fee = 0.\n    ELSE.\n      \
+                    LOOP AT mt_items INTO DATA(ls_item).\n        rv_fee = rv_fee + ls_item-fee.\n      ENDLOOP.\n    ENDIF.\n";
+        let config = codeskimr_application::config::Config::defaults().expect("defaults");
+        let analyzer = TreeSitterAnalyzer::new(
+            LanguagePacks::load(&languages()).expect("packs load"),
+            Duration::from_secs(10),
+        )
+        .with_fingerprints(&config.similarity)
+        .expect("params");
+        let file = format!(
+            "CLASS zcl_box IMPLEMENTATION.\n  METHOD calculate.\n{body}  ENDMETHOD.\nENDCLASS.\n"
+        );
+        let pasted = format!(
+            "METHOD fee.\n{}ENDMETHOD.\n",
+            body.replace("iv_weight", "weight")
+        );
+        let language = codeskimr_domain::LanguageId::new("abap").expect("language");
+        let from_file = codeskimr_application::ports::SnippetFingerprinter::fingerprint(
+            &analyzer, &language, &file,
+        )
+        .expect("file");
+        let from_paste = codeskimr_application::ports::SnippetFingerprinter::fingerprint(
+            &analyzer, &language, &pasted,
+        )
+        .expect("paste");
+        assert!(!from_paste.is_empty());
+        assert!(from_paste.similarity(&from_file) > 0.8);
     }
 }
