@@ -11,11 +11,12 @@ import { SortHead } from "../../shared/table/SortHead";
 import type { SortState } from "../../shared/table/sort";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { JumpMissing } from "../change/JumpMissing";
+import { splitName } from "../change/names";
 import { clearJump, showSymbolInExplorer } from "../change/jump";
 import { openPlaceInEditor } from "../explorer/editor";
 import { failed } from "../explorer/failure";
 import { count, languageName } from "../projects/format";
-import { cardNames } from "../usages/names";
+
 import { projects } from "../projects/projects";
 import type { ProjectRow } from "../projects/types";
 import {
@@ -64,7 +65,7 @@ function JumpCell(props: { project: number; file: SyntaxErrorFile; running: bool
           })}
           onClick={() => void showSymbolInExplorer(props.project, symbol())}
         >
-          {cardNames(symbol().name).member}
+          {splitName(symbol().name).short}
         </button>
       )}
     </Show>
