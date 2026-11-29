@@ -1,6 +1,6 @@
 # 0130 – Route attributes in code as bridge suggestions
 
-Status: proposed (work package #940 of ADR 0126, point 5; the product owner decides by card)
+Status: accepted (card of the product owner on 2026-11-29: option 1, text scan next to the symbol; work package #940 of ADR 0126, point 5)
 
 ## Context
 
@@ -18,7 +18,7 @@ Today a symbol has no data about its attributes. The symbol table (blueprint cha
    - Con: a schema change (blueprint chapter 6 and the migration of every project database, ADR 0095), a change in every language pack with golden tests, more stored data, and a re-scan before the first suggestion. It touches the write path that ADR 0125 works on. Much larger than the rest of the bridge work.
 3. **Nothing.** Users write route rules by hand; the suggestions stay limited to `OpenAPI` and `.proto`.
 
-## Decision (proposed)
+## Decision
 
 Option 1 now; option 2 stays open as its own ADR if a second feature needs attributes in the symbol table.
 
