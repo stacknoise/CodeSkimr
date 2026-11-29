@@ -292,3 +292,33 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "keys.max_file_kb": I18N_KEYS.PARAMETER_KEYS_MAX_FILE_KB,
   "keys.max_depth": I18N_KEYS.PARAMETER_KEYS_MAX_DEPTH,
 };
+
+/** Ids of the commands of the sign-in with a device code (crates/app/src/ui_commands/consts.rs). */
+export const LOGIN_COMMAND = {
+  start: "credentials.login_start",
+  list: "credentials.login_list",
+  cancel: "credentials.login_cancel",
+} as const;
+/** How often the page asks where the waiting sign-ins stand. */
+export const LOGIN_POLL_MS = 2000;
+/** How often the countdown of a code is redrawn. */
+export const LOGIN_TICK_MS = 1000;
+/** The platforms of the sign-in, as the command names them. */
+export const LOGIN_PROVIDER = { github: "github", gitlab: "gitlab" } as const;
+/** The states of a sign-in, as the command names them. */
+export const LOGIN_STATE = {
+  waiting: "waiting",
+  done: "done",
+  failed: "failed",
+  cancelled: "cancelled",
+} as const;
+/** The page of a code is only offered as a link if it is an HTTPS address. */
+export const LOGIN_LINK_PREFIX = "https://";
+export const LOGIN_DIALOG_TITLE_ID = "login-dialog-title";
+export const LOGIN_NAME_FIELD_ID = "login-name";
+export const LOGIN_CLIENT_FIELD_ID = "login-client-id";
+export const LOGIN_HOST_FIELD_ID = "login-host";
+/** Milliseconds in a second, for the countdown of a code. */
+export const MS_PER_SECOND = 1000;
+/** The width of the seconds in the countdown of a code. */
+export const COUNTDOWN_PAD = 2;

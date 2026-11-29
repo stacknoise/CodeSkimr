@@ -155,11 +155,15 @@ fn credentials_need_the_token(url: &str, token: &str) -> Vec<String> {
     let stored = json!({ "id": "work", "user": "anton", "secret": CREDENTIAL_CANARY });
     let bad_body = json!({ "id": "work", "user": "anton", "secret": [CREDENTIAL_CANARY] });
     let delete = json!({ "id": "work" });
+    let login = json!({ "id": "work", "provider": "github", "client_id": "app" });
     for wrong in [None, Some("csk_wrong"), Some("")] {
         let headers: Vec<String> = wrong.map(bearer).into_iter().collect();
         for (id, body) in [
             ("credentials.set", &stored),
             ("credentials.delete", &delete),
+            ("credentials.login_start", &login),
+            ("credentials.login_list", &json!(null)),
+            ("credentials.login_cancel", &delete),
         ] {
             let answer = command_request(url, id, &headers, body);
             assert_eq!(status(&answer), 401, "{id}, token {wrong:?}");

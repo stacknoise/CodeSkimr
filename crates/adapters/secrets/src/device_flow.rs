@@ -57,6 +57,8 @@ pub struct Prompt {
     pub verification_uri: String,
     /// The short code to enter there.
     pub user_code: String,
+    /// How long the code stays valid, in seconds, capped at the lifetime the flow waits for.
+    pub expires_in_secs: u64,
 }
 
 /// What a sign-in or a refresh brings back: the credential to log in with and, if the platform
@@ -96,13 +98,18 @@ struct TokenReply {
 
 impl DeviceReply {
     /// What the user sees. The texts are printed on a terminal, so control characters, which
-    /// could rewrite its screen, fail the flow.
+    /// could rewrite its screen, fail the flow. The page is shown as a link in the UI, so it has
+    /// to be an address the flow itself would use (HTTPS), not a `javascript:` address.
     fn prompt(&self) -> Result<Prompt, DeviceFlowError> {
         let clean = |text: &str| !text.chars().any(char::is_control);
-        if clean(&self.verification_uri) && clean(&self.user_code) {
+        if clean(&self.verification_uri)
+            && clean(&self.user_code)
+            && allowed(&self.verification_uri)
+        {
             Ok(Prompt {
                 verification_uri: self.verification_uri.clone(),
                 user_code: self.user_code.clone(),
+                expires_in_secs: self.expires_in.min(MAX_LIFETIME_SECS),
             })
         } else {
             Err(DeviceFlowError::Failed)
@@ -158,6 +165,20 @@ impl DeviceFlow {
         announce: impl FnOnce(&Prompt),
         wait: impl Fn(Duration),
     ) -> Result<SignedIn, DeviceFlowError> {
+        self.sign_in_until(announce, wait, || false)
+    }
+
+    /// Like [`Self::sign_in_with_refresh`], and stops with `NET-601` as soon as `cancelled`
+    /// says so. It is asked before every poll, so a cancelled sign-in sends no further request.
+    ///
+    /// # Errors
+    /// `NET-601` for every way the sign-in can fail, and when it was cancelled.
+    pub fn sign_in_until(
+        &self,
+        announce: impl FnOnce(&Prompt),
+        wait: impl Fn(Duration),
+        cancelled: impl Fn() -> bool,
+    ) -> Result<SignedIn, DeviceFlowError> {
         let client = client()?;
         let reply = self.request_code(&client)?;
         announce(&reply.prompt()?);
@@ -174,6 +195,9 @@ impl DeviceFlow {
         while waited < lifetime {
             wait(interval);
             waited = waited.saturating_add(interval);
+            if cancelled() {
+                return Err(DeviceFlowError::Failed);
+            }
             let answer = self.poll(&client, &device_code)?;
             match (answer.access_token, answer.error.as_deref()) {
                 (Some(token), _) if !token.expose_secret().is_empty() => {

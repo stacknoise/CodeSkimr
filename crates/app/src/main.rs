@@ -52,6 +52,7 @@ mod log_control;
 mod log_file;
 mod log_writer;
 mod logging;
+mod login_jobs;
 mod mcp;
 #[cfg(test)]
 mod mcp_http_tests;
