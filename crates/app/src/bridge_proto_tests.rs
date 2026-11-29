@@ -45,12 +45,12 @@ fn every_call_of_every_service_becomes_a_draft() {
 #[test]
 fn comments_texts_and_messages_give_no_draft() {
     let text = "message M { string rpc = 1; }\n// service S { rpc A(X) returns (Y); }\nservice = \"service S { rpc B(X) returns (Y); }\";";
-    assert!(drafts_from_proto(text).drafts.is_empty());
+    assert_eq!(drafts_from_proto(text).drafts, Vec::new());
 }
 
 #[test]
 fn a_file_without_a_closing_brace_gives_what_was_read() {
     let found = drafts_from_proto("service S { rpc A(X) returns (Y);");
     assert_eq!(found.drafts.len(), 1);
-    assert!(drafts_from_proto("").drafts.is_empty());
+    assert_eq!(drafts_from_proto("").drafts, Vec::new());
 }
