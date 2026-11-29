@@ -466,6 +466,34 @@ mod tests {
         assert_eq!(report.findings.len(), 0);
     }
 
+    fn literal_report(path: &'static str) -> usize {
+        let disk = Disk {
+            files: vec![(
+                path,
+                Body {
+                    loc: 12,
+                    seed: 0,
+                    inner: false,
+                    counted: Some((0, 0, 3)),
+                },
+            )],
+            broken: None,
+        };
+        let report = run(&checker(disk), Principal::local_owner(), &[]).expect("checked");
+        report
+            .findings
+            .iter()
+            .filter(|finding| finding.code == ErrorCode::LiteralFound)
+            .count()
+    }
+
+    #[test]
+    fn literals_in_the_tools_folder_are_allowed_but_not_elsewhere() {
+        assert_eq!(literal_report("tools/measure.py"), 0);
+        assert_eq!(literal_report("src/tools/measure.py"), 1);
+        assert_eq!(literal_report("src/measure.py"), 1);
+    }
+
     #[test]
     fn files_in_test_folders_are_not_checked() {
         let limits = Conventions {
