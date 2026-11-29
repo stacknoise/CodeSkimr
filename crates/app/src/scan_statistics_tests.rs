@@ -93,6 +93,14 @@ fn counted_by(counting: &Arc<Counting>) -> (Session, [tempfile::TempDir; 2]) {
     (scanned, [data, project])
 }
 
+/// Waits until the first count has started, or until `WAIT` has passed.
+fn wait_for_first_count(counting: &Counting) {
+    let until = Instant::now() + WAIT;
+    while counting.prepared.load(Ordering::SeqCst) == 0 && Instant::now() < until {
+        std::thread::sleep(POLL);
+    }
+}
+
 #[test]
 fn a_scan_of_the_console_counts_the_statistics_before_it_returns() {
     let counting = Arc::new(Counting::default());
@@ -106,10 +114,7 @@ fn a_rescan_of_the_watch_counts_the_statistics_in_a_thread_of_its_own() {
     let counting = Arc::new(Counting::default());
     let (scanned, _folders) = counted_by(&counting);
     scanned.scan_watched(ScanMode::Full).unwrap();
-    let until = Instant::now() + WAIT;
-    while counting.prepared.load(Ordering::SeqCst) == 0 && Instant::now() < until {
-        std::thread::sleep(POLL);
-    }
+    wait_for_first_count(&counting);
     assert_eq!(counting.prepared.load(Ordering::SeqCst), 1);
 }
 
@@ -119,10 +124,7 @@ fn a_newer_rescan_of_the_watch_cancels_the_count_that_waits_for_quiet() {
     let (scanned, _folders) = counted_by(&counting);
     scanned.scan_watched(ScanMode::Full).unwrap();
     scanned.scan_watched(ScanMode::Incremental).unwrap();
-    let until = Instant::now() + WAIT;
-    while counting.prepared.load(Ordering::SeqCst) == 0 && Instant::now() < until {
-        std::thread::sleep(POLL);
-    }
+    wait_for_first_count(&counting);
     std::thread::sleep(SETTLE);
     assert_eq!(counting.prepared.load(Ordering::SeqCst), 1);
 }
