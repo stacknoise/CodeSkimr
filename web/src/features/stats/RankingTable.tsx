@@ -4,7 +4,7 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { MessageKey } from "../../shared/i18n/i18n";
 import { createTableColumns, type TableColumns } from "../../shared/table/columns";
-import { ColumnWidths, RestHead, ResizableTh } from "../../shared/table/ResizableHead";
+import { ColumnWidths, ResizableTh } from "../../shared/table/ResizableHead";
 import { SortHead } from "../../shared/table/SortHead";
 import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
@@ -236,7 +236,6 @@ function Head(props: { ranking: RankingName }) {
           />
         </Show>
         <PlainHead columns={columns()} id={STATS_COLUMN.open} name={I18N_KEYS.STATS_COLUMN_OPEN} />
-        <RestHead columns={columns()} />
       </tr>
     </thead>
   );

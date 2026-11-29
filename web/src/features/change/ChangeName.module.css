@@ -45,14 +45,14 @@
     cursor: not-allowed;
 }
 
+/* A symbol that is gone is only greyed; striking it through made the name hard to read. */
 .gone {
     color: var(--muted);
-    text-decoration: line-through;
 }
 
 /* The cell of the path (the owner of a symbol): small and grey, cut at the width of its column. */
 .ownerCell {
-    min-width: 110px;
+    min-width: 200px;
     max-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

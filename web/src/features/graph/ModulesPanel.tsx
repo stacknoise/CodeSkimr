@@ -1,7 +1,7 @@
 import { createSignal, For, Show } from "solid-js";
 import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths, RestHead } from "../../shared/table/ResizableHead";
+import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { pressSort, type SortState } from "../../shared/table/sort";
 import { SortableTh } from "../../shared/table/SortableTh";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -138,7 +138,6 @@ function Heads() {
           tip={I18N_KEYS.GRAPH_MODULES_COL_STABILITY_HINT}
         />
         <Head column={MODULE_COLUMN.types} label={I18N_KEYS.GRAPH_MODULES_COL_TYPES} />
-        <RestHead columns={columns} />
       </tr>
     </thead>
   );

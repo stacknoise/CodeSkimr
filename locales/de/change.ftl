@@ -37,6 +37,8 @@ change-view-col-usages = Verw.
 change-view-col-state = Zustand
 change-view-col-owner = Pfad
 change-view-col-file = Datei
+change-view-col-code = Code
+change-view-col-path = Pfad
 
 change-view-kind-removed = entfernt
 change-view-kind-added = neu

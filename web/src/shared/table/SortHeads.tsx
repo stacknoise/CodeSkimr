@@ -1,7 +1,6 @@
 import { For } from "solid-js";
 import { t, type MessageKey } from "../i18n/i18n";
 import type { TableColumns } from "./columns";
-import { RestHead } from "./ResizableHead";
 import type { SortState } from "./sort";
 import { SortHead } from "./SortHead";
 
@@ -30,7 +29,6 @@ export function SortHeads(props: {
           />
         )}
       </For>
-      <RestHead columns={props.columns} />
     </tr>
   );
 }

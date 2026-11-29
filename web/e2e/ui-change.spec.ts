@@ -281,8 +281,8 @@ inEachTheme(
     await search.fill("Item00");
     await expect.poll(async () => (await counts(page)).shown).toBe(named);
     const compareTable = page.getByRole("table", { name: "The symbols of the difference" });
-    await compareTable.getByRole("button", { name: "File" }).click();
-    await expect(compareTable.getByRole("columnheader", { name: /File/ })).toHaveAttribute(
+    await compareTable.getByRole("button", { name: "Path" }).click();
+    await expect(compareTable.getByRole("columnheader", { name: /Path/ })).toHaveAttribute(
       "aria-sort",
       "ascending",
     );

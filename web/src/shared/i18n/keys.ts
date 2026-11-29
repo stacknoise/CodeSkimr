@@ -188,6 +188,8 @@ export const I18N_KEYS = {
   CHANGE_VIEW_COL_STATE: "change-view-col-state",
   CHANGE_VIEW_COL_OWNER: "change-view-col-owner",
   CHANGE_VIEW_COL_FILE: "change-view-col-file",
+  CHANGE_VIEW_COL_CODE: "change-view-col-code",
+  CHANGE_VIEW_COL_PATH: "change-view-col-path",
   CHANGE_VIEW_KIND_REMOVED: "change-view-kind-removed",
   CHANGE_VIEW_KIND_ADDED: "change-view-kind-added",
   CHANGE_VIEW_KIND_MOVED: "change-view-kind-moved",
