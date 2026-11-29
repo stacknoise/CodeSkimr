@@ -55,7 +55,6 @@ stats-legend-certain = certain
 stats-legend-probable = probable, not confirmed
 stats-column-rank = Rank
 stats-column-keep = Keep
-stats-column-open = Open
 stats-column-name = Name
 stats-column-file = File
 stats-column-usages = Usages

@@ -55,7 +55,6 @@ stats-legend-certain = sicher
 stats-legend-probable = wahrscheinlich, nicht bestätigt
 stats-column-rank = Rang
 stats-column-keep = Behalten
-stats-column-open = Öffnen
 stats-column-name = Name
 stats-column-file = Datei
 stats-column-usages = Verwendungen

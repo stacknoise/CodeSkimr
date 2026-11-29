@@ -85,7 +85,7 @@
 }
 
 .more:focus-visible,
-.row:focus-visible {
+.nameLink:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -2px;
 }
@@ -103,7 +103,6 @@
 }
 
 .row {
-    all: unset;
     box-sizing: border-box;
     width: 100%;
     display: flex;
@@ -111,15 +110,18 @@
     gap: var(--space-10);
     padding: 7px var(--space-16);
     border-top: 1px solid var(--line-soft);
-    cursor: pointer;
 }
 
 .row:hover {
     background: var(--bg);
 }
 
-.name {
+/* The name of a symbol is a button in the look of a link: only it opens the explorer. */
+.nameLink {
+    all: unset;
     flex: 0 1 auto;
+    color: var(--accent);
+    cursor: pointer;
     min-width: 0;
     font: 500 13px var(--font-mono);
     white-space: nowrap;
@@ -140,8 +142,4 @@
 .value {
     font: 12px var(--font-mono);
     white-space: nowrap;
-}
-
-.arrow {
-    color: var(--accent);
 }

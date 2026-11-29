@@ -7,7 +7,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { KindBadge } from "../explorer/KindBadge";
 import { count } from "../projects/format";
-import { KINDS_ALL, KINDS_TYPES, OPEN_ARROW, TAB } from "./consts";
+import { KINDS_ALL, KINDS_TYPES, TAB } from "./consts";
 import { shortPath } from "./geometry";
 import { AssessmentPill, usageText } from "./RankingTable";
 import type { Kinds, Overview, RankingName, Row } from "./types";
@@ -70,23 +70,18 @@ function CardRow(props: {
   onOpen: (row: Row) => void;
 }) {
   return (
-    <li>
+    <li class={styles.row}>
+      <KindBadge kind={props.row.kind} />
       <button
         type="button"
-        class={styles.row}
+        class={styles.nameLink}
         title={t(I18N_KEYS.STATS_OPEN_EXPLORER_ROW, { name: props.row.name })}
         onClick={() => props.onOpen(props.row)}
       >
-        <KindBadge kind={props.row.kind} />
-        <span class={styles.name} title={props.row.qualified_name}>
-          {props.row.name}
-        </span>
-        <span class={styles.path}>{shortPath(props.row.path)}</span>
-        <span class={styles.value}>{props.value(props.row)}</span>
-        <span class={styles.arrow} aria-hidden={true}>
-          {OPEN_ARROW}
-        </span>
+        {props.row.name}
       </button>
+      <span class={styles.path}>{shortPath(props.row.path)}</span>
+      <span class={styles.value}>{props.value(props.row)}</span>
     </li>
   );
 }

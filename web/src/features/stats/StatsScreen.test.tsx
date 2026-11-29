@@ -441,6 +441,28 @@ describe("StatsScreen: rankings", () => {
     await waitFor(() => expect(pendingFocus()).not.toBeNull());
   });
 
+  it("leaves a card only from the name of a symbol, not from the rest of its row", async () => {
+    served();
+    render(() => <StatsScreen />);
+    const [name] = await screen.findAllByTitle("Open checkout in the Explorer");
+    const row = (name as HTMLElement).closest("li") as HTMLElement;
+    const before = currentPath();
+    fireEvent.click(row);
+    fireEvent.click(row.querySelector("span") as HTMLElement);
+    expect(currentPath()).toBe(before);
+  });
+
+  it("leaves a ranking only from the name of a symbol, not from a click on its row", async () => {
+    served(RANKING, OVERVIEW, { "explorer.symbol": () => answer({ breadcrumb: [] }) });
+    const table = await showRanking("Most used");
+    const row = within(table).getByRole("button", { name: "Cart" }).closest("tr") as HTMLElement;
+    const before = pendingFocus();
+    fireEvent.click(row);
+    fireEvent.dblClick(row);
+    expect(within(table).queryByRole("button", { name: /^Open .* in the Explorer$/ })).toBeNull();
+    expect(pendingFocus()).toBe(before);
+  });
+
   it("shows a left-out symbol in the explorer", async () => {
     served(withLeftOut(), OVERVIEW, { "explorer.symbol": () => answer({ breadcrumb: [] }) });
     await showRanking("No usage found");

@@ -2191,7 +2191,6 @@ export const I18N_KEYS = {
   STATS_LEGEND_PROBABLE: "stats-legend-probable",
   STATS_COLUMN_RANK: "stats-column-rank",
   STATS_COLUMN_KEEP: "stats-column-keep",
-  STATS_COLUMN_OPEN: "stats-column-open",
   STATS_COLUMN_NAME: "stats-column-name",
   STATS_COLUMN_FILE: "stats-column-file",
   STATS_COLUMN_USAGES: "stats-column-usages",

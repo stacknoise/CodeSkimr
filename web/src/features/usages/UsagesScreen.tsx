@@ -153,11 +153,7 @@ function Body(props: { answer: UsagesAnswer }) {
           onOpen={(card) => !card.focus && moveUsages(card.place.id)}
         />
         <Splitter pane={hitsHeight} orientation={ORIENTATION.horizontal} side={SIDE.after} />
-        <HitList
-          answer={props.answer}
-          hits={hits()}
-          onOpen={(hit) => open(listedPlace(props.answer, hit))}
-        />
+        <HitList answer={props.answer} hits={hits()} />
       </section>
       <Splitter pane={panelWidth} orientation={ORIENTATION.vertical} side={SIDE.after} />
       <SidePanel
