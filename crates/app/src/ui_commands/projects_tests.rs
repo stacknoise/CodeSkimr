@@ -82,8 +82,8 @@ impl ProjectCatalog for TwoProjects {
         Ok(Vec::new())
     }
 
-    fn database_sizes(&self, _: ProjectId) -> Result<DatabaseSizes, CodedError> {
-        Ok(DatabaseSizes::default())
+    fn database_sizes(&self, _project: ProjectId) -> Result<DatabaseSizes, CodedError> {
+        Err(CodedError::new(ErrorCode::ProjectNotFound))
     }
 }
 
