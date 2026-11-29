@@ -12,6 +12,7 @@ mod consent;
 mod consts;
 mod credential;
 mod error;
+mod find_text;
 mod level2;
 mod locale;
 mod metrics_text;
@@ -19,6 +20,8 @@ mod modules_text;
 mod notes;
 mod parser;
 mod query;
+mod query_common;
+mod query_find;
 mod query_text;
 mod render;
 mod scope;
@@ -27,12 +30,12 @@ mod warning;
 
 pub use args::{
     Action, AddAnnotation, AlertsAction, AnnotationFields, AnnotationsAction, ById,
-    ChangeFilterArgs, CheckArgs, Clears, CodesArgs, CompareQuery, ContextQuery, CredentialAction,
-    DismissAlerts, ExportArgs, GlobalOptions, ImpactQuery, Invocation, Level2Action, ListAlerts,
-    ListAnnotations, McpArgs, MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs,
-    Parsed, ProviderChoice, QueryAction, QueryTarget, RenameQuery, RulesQuery, ScanArgs,
-    ScansQuery, ScopeArgs, ServeArgs, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery,
-    UnusedQuery, UpdateAnnotation, UsagesQuery,
+    ChangeFilterArgs, CheckArgs, Clears, CodesArgs, CompareQuery, ConstantsQuery, ContextQuery,
+    CredentialAction, DismissAlerts, ExportArgs, GlobalOptions, ImpactQuery, Invocation,
+    Level2Action, ListAlerts, ListAnnotations, McpArgs, MetricsOptions, MetricsSide, ModulesQuery,
+    OpenArgs, PageArgs, Parsed, ProviderChoice, QueryAction, QueryTarget, RenameQuery, RulesQuery,
+    ScanArgs, ScansQuery, ScopeArgs, ServeArgs, SimilarQuery, StartArgs, SymbolArg, SymbolsQuery,
+    SyntaxErrorsQuery, UnusedQuery, UpdateAnnotation, UsagesQuery,
 };
 pub use change_text::change_markdown;
 pub use check::{check_json, check_text};
