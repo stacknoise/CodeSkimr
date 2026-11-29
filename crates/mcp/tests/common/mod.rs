@@ -1099,6 +1099,15 @@ thread_local! {
     static BROKEN_PROJECT_FILE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+thread_local! {
+    static NO_BRIDGE_RULES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Makes the project of this thread's tools have no bridge rules at all.
+pub fn have_no_bridge_rules() {
+    NO_BRIDGE_RULES.with(|none| none.set(true));
+}
+
 /// Makes the bridges of this thread's tools fail as if the project file could not be read.
 pub fn break_the_project_file() {
     BROKEN_PROJECT_FILE.with(|broken| broken.set(true));
@@ -1114,6 +1123,13 @@ impl codeskimr_application::bridges::BridgeLinks for FakeBridges {
     ) -> Result<codeskimr_application::bridges::BridgeView, CodedError> {
         if BROKEN_PROJECT_FILE.with(std::cell::Cell::get) {
             return Err(CodedError::new(ErrorCode::ConfigParseFailed));
+        }
+        if NO_BRIDGE_RULES.with(std::cell::Cell::get) {
+            let none = Config::resolve(&[]).unwrap().bridges;
+            return Ok(codeskimr_application::bridges::BridgeView {
+                bridges: none,
+                outcomes: Arc::new(Vec::new()),
+            });
         }
         let layer = ConfigLayer::parse(LayerSource::Project, BRIDGES).unwrap();
         let bridges = Config::resolve(&[layer]).unwrap().bridges;
