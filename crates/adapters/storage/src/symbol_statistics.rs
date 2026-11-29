@@ -339,7 +339,7 @@ fn statements(query: &RankingQuery) -> (&'static str, &'static str) {
         }
         (Ranking::MostUsed, UsageOrder::Certain, true) => (
             sql::RANKED_MOST_USED_CERTAIN_WITH_TESTS,
-            sql::COUNT_MOST_USED,
+            sql::COUNT_MOST_USED_WITH_TESTS,
         ),
         (Ranking::MostUsed, UsageOrder::All, true) => (
             sql::RANKED_MOST_USED_ALL_WITH_TESTS,

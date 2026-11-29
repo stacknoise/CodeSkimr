@@ -478,13 +478,23 @@ mod tests {
         ranking: Ranking,
         tests: bool,
     ) -> Vec<u64> {
+        ranked_by(store, ranking, tests, UsageOrder::Certain)
+    }
+
+    /// The ids of a ranking in a sorted order; the total of the ranking must be their number.
+    fn ranked_by(
+        store: &codeskimr_storage::ProjectDb,
+        ranking: Ranking,
+        tests: bool,
+        order: UsageOrder,
+    ) -> Vec<u64> {
         let names = vec!["tests".to_owned()];
         let query = RankingQuery {
             ranking,
             kinds: KindGroup::All,
             language: None,
             include_tests: tests,
-            order: UsageOrder::Certain,
+            order,
         };
         let request = RankingRequest {
             snapshot: SNAPSHOT,
@@ -493,13 +503,9 @@ mod tests {
             limit: 20,
             setup: setup(&names, &[]),
         };
-        let mut ids: Vec<u64> = store
-            .ranked(&request)
-            .unwrap()
-            .rows
-            .iter()
-            .map(|fact| fact.id.get())
-            .collect();
+        let answer = store.ranked(&request).unwrap();
+        assert_eq!(answer.total, answer.rows.len());
+        let mut ids: Vec<u64> = answer.rows.iter().map(|fact| fact.id.get()).collect();
         ids.sort_unstable();
         ids
     }
@@ -518,6 +524,8 @@ mod tests {
         assert_eq!(ranked_names(&store, Ranking::MostUsed, true), [21, 23, 31]);
         // `main` and the test `checks` nobody calls.
         assert_eq!(ranked_names(&store, Ranking::Unused, true), [22, 32]);
+        let all = ranked_by(&store, Ranking::MostUsed, true, UsageOrder::All);
+        assert_eq!(all, [21, 23, 31]);
         let names = vec!["tests".to_owned()];
         let facts = store.symbol_facts(SNAPSHOT, setup(&names, &[])).unwrap();
         let used = facts.iter().find(|fact| fact.id.get() == 23).unwrap();
