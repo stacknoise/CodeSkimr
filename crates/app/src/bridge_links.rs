@@ -4,10 +4,10 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use codeskimr_application::bridges::BridgeIndex;
+use codeskimr_application::bridges::{BridgeIndex, BridgeLinks, BridgeView};
 use codeskimr_application::config::PROJECT_CONFIG_FILE;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{BridgeLinks, BridgeSymbols, BridgeView};
+use codeskimr_application::ports::BridgeSymbols;
 use codeskimr_domain::{Project, ProjectSource, SnapshotId};
 
 use crate::project_file::read_project_file;

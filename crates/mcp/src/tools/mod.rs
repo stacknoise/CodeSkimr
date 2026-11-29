@@ -25,12 +25,13 @@ mod usages;
 use std::sync::Arc;
 
 use codeskimr_application::annotations::PageRequest;
+use codeskimr_application::bridges::BridgeLinks;
 use codeskimr_application::compare::ScanDiffs;
 use codeskimr_application::config::{KeySources, McpLimits};
 use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    AnnotationStore, BridgeLinks, Clock, CodeIndex, NameMentions, ProjectCatalog, ProjectKeys,
+    AnnotationStore, Clock, CodeIndex, NameMentions, ProjectCatalog, ProjectKeys,
     ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlaces, ReferenceSites,
     ScanReportStore, SimilarityIndex, SnippetFingerprinter, SourceText, SymbolDetail, SymbolKey,
     UsageIndex,

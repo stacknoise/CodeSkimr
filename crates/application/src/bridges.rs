@@ -4,12 +4,12 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Direction, SnapshotId, SymbolId};
+use codeskimr_domain::{Direction, Project, SnapshotId, SymbolId};
 
 use crate::config::{BridgeKind, BridgeRule, Bridges};
 use crate::consts::BRIDGE_CACHE_SNAPSHOTS;
 use crate::error::CodedError;
-use crate::ports::{BridgeSymbols, BridgeView};
+use crate::ports::BridgeSymbols;
 
 /// The facts of one symbol that a bridge rule asks about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -243,4 +243,24 @@ impl BridgeView {
             })
             .collect()
     }
+}
+
+/// The bridge rules of a project and what they link in one snapshot.
+#[derive(Debug, Clone)]
+pub struct BridgeView {
+    /// The rules, as the project file declares them.
+    pub bridges: Bridges,
+    /// What each rule linked, in the order of the rules.
+    pub outcomes: Arc<Vec<RuleOutcome>>,
+}
+
+/// The bridges of a project for one snapshot, worked out when asked for (ADR 0126, point 3).
+pub trait BridgeLinks: Send + Sync {
+    /// The rules of `project` with their links in `snapshot`. A project without rules, or one that
+    /// has no project file (a Git project), has an empty view.
+    ///
+    /// # Errors
+    /// `CFG-101` / `CFG-102` if the project file cannot be read or holds an invalid value, or a
+    /// coded failure of the `STO` group.
+    fn view(&self, project: &Project, snapshot: SnapshotId) -> Result<BridgeView, CodedError>;
 }

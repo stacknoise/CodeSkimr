@@ -46,7 +46,7 @@ pub use annotations::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
     AnnotationStore, AnnotationUpdate,
 };
-pub use bridges::{BridgeLinks, BridgeSymbols, BridgeView, StoredSymbol};
+pub use bridges::{BridgeSymbols, StoredSymbol};
 pub use catalog::{
     DatabaseInfo, DatabaseState, LanguageShare, ProjectCatalog, ProjectOverview, SyntaxErrorFile,
     SyntaxErrorSymbol,

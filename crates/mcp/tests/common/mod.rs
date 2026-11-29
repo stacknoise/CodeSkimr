@@ -1091,12 +1091,12 @@ symbols = ["*"]
 /// Two bridge rules: `orders` links the consumer 5 to the provider 1, `wide` made too many links.
 pub struct FakeBridges;
 
-impl codeskimr_application::ports::BridgeLinks for FakeBridges {
+impl codeskimr_application::bridges::BridgeLinks for FakeBridges {
     fn view(
         &self,
         _: &Project,
         _: SnapshotId,
-    ) -> Result<codeskimr_application::ports::BridgeView, CodedError> {
+    ) -> Result<codeskimr_application::bridges::BridgeView, CodedError> {
         use codeskimr_application::bridges::{BridgeLink, RuleOutcome};
         let layer = ConfigLayer::parse(LayerSource::Project, BRIDGES).unwrap();
         let bridges = Config::resolve(&[layer]).unwrap().bridges;
@@ -1109,7 +1109,7 @@ impl codeskimr_application::ports::BridgeLinks for FakeBridges {
             rule: "wide".to_owned(),
             links: 900,
         };
-        Ok(codeskimr_application::ports::BridgeView {
+        Ok(codeskimr_application::bridges::BridgeView {
             bridges,
             outcomes: Arc::new(vec![linked, wide]),
         })
