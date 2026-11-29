@@ -185,3 +185,59 @@ fn proto_and_openapi_files_have_a_limit_each_and_empty_protos_are_not_listed() {
     );
     assert_eq!(answer["search_cut"], true);
 }
+
+#[test]
+fn route_attributes_in_code_give_drafts_and_excluded_folders_are_not_entered() {
+    let (fixture, id) = with_rules("");
+    write(
+        &fixture,
+        "src/Orders.cs",
+        "[HttpGet(\"/orders\")]\npublic int List() { }",
+    );
+    write(
+        &fixture,
+        "bin/Debug/Built.cs",
+        "[HttpGet(\"/built\")]\npublic int Built() { }",
+    );
+    write(
+        &fixture,
+        "node_modules/Hidden.cs",
+        "[HttpGet(\"/hidden\")]\npublic int Hidden() { }",
+    );
+    let answer = fixture
+        .call("bridges.suggest", json!({ "project": id }))
+        .unwrap();
+    let rules = answer["suggestions"].as_array().unwrap();
+    assert_eq!(rules.len(), 1);
+    assert_eq!(rules[0]["name"], "attr-get-orders");
+    assert_eq!(rules[0]["source"], "src/Orders.cs");
+    assert_eq!(rules[0]["provider"]["language"], "csharp");
+    assert_eq!(answer["search_cut"], false);
+}
+
+#[test]
+fn the_search_for_source_files_keeps_to_its_limits() {
+    let (fixture, id) = with_rules("");
+    let big = format!(
+        "[HttpGet(\"/big\")]\npublic int Big() {{ }}\n// {}",
+        "x".repeat(600 * 1024)
+    );
+    write(&fixture, "big/Big.cs", &big);
+    for number in 0..201 {
+        write(
+            &fixture,
+            &format!("many/C{number:03}.cs"),
+            &format!("[HttpGet(\"/r{number}\")]\npublic int H{number}() {{ }}"),
+        );
+    }
+    let answer = fixture
+        .call("bridges.suggest", json!({ "project": id }))
+        .unwrap();
+    let files = answer["files"].as_array().unwrap();
+    assert!(
+        files.len() <= 200 && files.len() >= 190,
+        "at most 200 source files are read"
+    );
+    assert!(files.iter().all(|file| file["path"] != "big/Big.cs"));
+    assert_eq!(answer["search_cut"], true);
+}

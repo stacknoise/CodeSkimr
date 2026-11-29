@@ -95,3 +95,12 @@ anything (ADR 0126, point 5). Operations without an `operationId` are counted, n
 
 `.proto` files are read as well: every `rpc` of a `service` becomes a draft of the kind `name` with
 the contract `Service/Call`, in the same way as an operation of an `OpenAPI` file.
+
+Route attributes in the code itself are read too (ADR 0130): `[HttpGet("/orders")]` in C#,
+`@GetMapping("/orders")` in Java and Kotlin, `#[get("/orders")]` in Rust and `@app.get("/orders")`
+in Python. The reader looks at the text only, not at the symbols of a scan, so it works before the
+first scan. The draft of the kind `route` names the file, the language and the handler on the
+provider side and leaves the consumer side empty, because only the user knows who calls the route.
+Not read: a base path on a class, routes that name the method in an argument, TypeScript
+decorators and frameworks outside the list. The Python shape can also match a decorator that is no
+route (`@cache.get("k")`); a draft is only a proposal and links nothing until it is saved.

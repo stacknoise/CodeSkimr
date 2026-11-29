@@ -18,6 +18,9 @@ mod bridge_links_tests;
 mod bridge_proto;
 #[cfg(test)]
 mod bridge_proto_tests;
+mod bridge_routes;
+#[cfg(test)]
+mod bridge_routes_tests;
 mod bridge_suggest;
 #[cfg(test)]
 mod bridge_suggest_tests;
