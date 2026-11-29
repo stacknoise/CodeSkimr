@@ -54,7 +54,7 @@ pub struct SpaceUse {
 }
 
 /// How the file of a project is filled: every table and index, the largest first, and what is free.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DatabaseSizes {
     /// Bytes of one page.
     pub page_bytes: u64,

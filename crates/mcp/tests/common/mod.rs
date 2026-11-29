@@ -893,11 +893,7 @@ impl ProjectCatalog for FakeCatalog {
     }
 
     fn database_sizes(&self, _: ProjectId) -> Result<DatabaseSizes, CodedError> {
-        Ok(DatabaseSizes {
-            page_bytes: 4096,
-            free_bytes: 0,
-            entries: Vec::new(),
-        })
+        Ok(DatabaseSizes::default())
     }
 }
 
