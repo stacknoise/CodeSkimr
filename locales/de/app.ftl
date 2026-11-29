@@ -8,6 +8,7 @@ app-search-shortcut = Strg K
 app-chip-folder = Arbeitsordner
 app-watching = Beobachtung aktiv
 app-sample-data = Beispieldaten
+app-help = Handbuch öffnen (neuer Tab)
 app-language = Sprache
 app-startup-time = Start { $ms } ms
 app-query-time = Abfrage { $ms } ms

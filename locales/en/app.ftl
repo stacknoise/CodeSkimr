@@ -8,6 +8,7 @@ app-search-shortcut = Ctrl K
 app-chip-folder = Working folder
 app-watching = Watching for changes
 app-sample-data = Sample data
+app-help = Open the manual (new tab)
 app-language = Language
 app-startup-time = Start { $ms } ms
 app-query-time = Query { $ms } ms

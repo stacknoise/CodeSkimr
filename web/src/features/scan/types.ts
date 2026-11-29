@@ -128,6 +128,8 @@ export interface ScanHistoryAnswer {
 
 /** The first symbol of a file with syntax errors, as the explorer opens it. */
 export interface FirstSymbol {
+  /** Id of the symbol in the newest scan. */
+  id: number;
   name: string;
   kind: string;
 }
@@ -137,6 +139,8 @@ export interface SyntaxErrorFile {
   path: string;
   language: string;
   loc: number;
+  /** Whether the file lies in a test folder, a fixture that is broken on purpose, for one. */
+  test: boolean;
   /** `null` if the parser found no symbol in the file. */
   symbol: FirstSymbol | null;
 }

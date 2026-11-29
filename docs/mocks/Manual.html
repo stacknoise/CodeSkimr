@@ -1,0 +1,41 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock 49 - Handbuch als interaktive Seite</title>
+<style>
+:root{--bg:#F4F6F8;--s:#fff;--line:#DDE3EA;--ink:#1B2430;--ink2:#3A4656;--muted:#5D6B7C;--ac:#0C727B;--acbg:#DFF1F2;--acfg:#fff;--warn:#FBECCB;--mark:#FDE68A}
+[data-t=hell]{--bg:#F6F7F9;--line:#E3E6EB;--ink:#14171C;--ink2:#3A414C;--muted:#5B6370;--ac:#2457D6;--acbg:#EAF0FD;--warn:#FFF4E5}
+[data-t=dunkel]{--bg:#12171D;--s:#1A212A;--line:#2C3643;--ink:#E6EBF1;--ink2:#C5CED9;--muted:#97A4B4;--ac:#3BB6C1;--acbg:#16363B;--acfg:#06222A;--warn:#3A2D10;--mark:#6B5A12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif}
+header{display:flex;gap:12px;align-items:center;padding:10px 20px;background:var(--s);border-bottom:1px solid var(--line)}
+header b{font-size:16px}.sp{flex:1}
+.search{width:300px;padding:7px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;background:var(--s);color:var(--ink2);padding:6px 10px;font:inherit;cursor:pointer}.seg .on{background:var(--ac);color:var(--acfg)}
+.wrap{display:grid;grid-template-columns:240px minmax(0,1fr) 200px;gap:28px;max-width:1280px;margin:0 auto;padding:20px}
+nav a{display:block;padding:5px 10px;border-radius:6px;color:var(--ink2);text-decoration:none}nav a.on{background:var(--acbg);color:var(--ac);font-weight:600}
+nav h6{margin:14px 10px 4px;color:var(--muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+main{background:var(--s);border:1px solid var(--line);border-radius:10px;padding:8px 32px 32px}
+h1{font-size:26px}h2{font-size:19px;margin-top:28px}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font:12px monospace;background:var(--bg)}
+mark{background:var(--mark);color:var(--ink)}
+figure{margin:16px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}figure img{display:block;width:100%;cursor:zoom-in}
+figcaption{padding:8px 12px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;background:var(--bg)}
+.note{background:var(--warn);border-radius:8px;padding:10px 14px}
+aside a{display:block;color:var(--muted);text-decoration:none;padding:3px 0 3px 10px;border-left:2px solid var(--line);font-size:13px}aside a.on{border-color:var(--ac);color:var(--ac)}
+.pn{display:flex;justify-content:space-between;margin-top:28px}.pn a{border:1px solid var(--line);border-radius:8px;padding:8px 14px;color:var(--ac);text-decoration:none}
+.hits{position:absolute;right:20px;top:52px;width:420px;background:var(--s);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0003;padding:6px}.hits div{padding:6px 10px;border-radius:6px}.hits div:first-child{background:var(--acbg)}.hits small{color:var(--muted);display:block}
+</style></head><body data-t="petrol">
+<header><b>CodeSkimr · Handbuch</b><input class="search" value="explorer" aria-label="Suche"><span class="sp"></span>
+<span class="seg"><button class="on">DE</button><button>EN</button></span>
+<span class="seg" id="th"><button data-t="hell">Hell</button><button data-t="petrol" class="on">Petrol</button><button data-t="dunkel">Dunkel</button></span></header>
+<div class="hits"><div><mark>Explorer</mark> und Suche<small>Baum · Details · Quellspalte</small></div><div>Verwendungen<small>…im <mark>Explorer</mark> springen</small></div><div>HTML-Export<small>…wie der <mark>Explorer</mark>, nur lesend</small></div></div>
+<div class="wrap">
+<nav><h6>Erste Schritte</h6><a>Übersicht</a><a>Installation</a><a>Projekte und Scan</a><h6>Arbeiten</h6><a class="on">Explorer und Suche</a><a>Abhängigkeitskarte</a><a>Verwendungen</a><a>Änderung</a><a>Statistik</a><h6>Einrichten</h6><a>MCP einrichten</a><a>Sprach-Indexer</a><a>Fehlercodes</a></nav>
+<main><p style="color:var(--muted)">Arbeiten › Explorer und Suche</p><h1>Explorer und Suche</h1>
+<p>Der Explorer zeigt das aktive Projekt aus dem neuesten Snapshot.</p>
+<figure><img id="shot" src="../screenshots/explorer-petrol.png" alt="Explorer"><figcaption><span>Der Explorer mit Baum, Details und Quellspalte (Demo-Projekt)</span><span>Klick zum Vergrößern · folgt dem Theme</span></figcaption></figure>
+<h2 id="baum">Baum</h2><p>Schicht, Namensraum, Typ. Tastatur: <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> <kbd>←</kbd>, <kbd>Ctrl</kbd>+<kbd>.</kbd> zeigt die Auswahl.</p>
+<div class="note">Stand: gilt für Version 1.2 – der Hinweis erscheint, wo etwas geplant, aber noch nicht gebaut ist.</div>
+<h2>Details</h2><p>Zehn Kennzahlenkacheln und eine Tabelle der Mitglieder …</p>
+<div class="pn"><a>← Projekte und Scan</a><a>Abhängigkeitskarte →</a></div></main>
+<aside><b style="font-size:12px;color:var(--muted)">AUF DIESER SEITE</b><a class="on">Baum</a><a>Details</a><a>Quellspalte</a></aside></div>
+<script>const s=document.getElementById('shot');document.querySelectorAll('#th button').forEach(b=>b.onclick=()=>{document.body.dataset.t=b.dataset.t;s.src='../screenshots/explorer-'+b.dataset.t+'.png';document.querySelectorAll('#th button').forEach(x=>x.classList.toggle('on',x==b))})</script>
+</body></html>
