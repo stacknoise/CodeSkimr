@@ -4,7 +4,7 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use super::stats_tests::project;
+use super::rules_tests::with_rules;
 use super::tests::Fixture;
 
 const RULES: &str = r#"
@@ -27,18 +27,6 @@ symbols = ["*"]
 symbols = ["*"]
 "#;
 
-/// A scanned project whose project file holds `text`.
-fn with_file(text: &str) -> (Fixture, u64) {
-    let fixture = Fixture::installed(None);
-    let id = project(&fixture);
-    fs::write(
-        fixture.root.path().join("app").join(".codeskimr.toml"),
-        text,
-    )
-    .unwrap();
-    (fixture, id)
-}
-
 fn show(fixture: &Fixture, id: u64) -> Value {
     fixture
         .call("bridges.show", json!({ "project": id }))
@@ -47,7 +35,7 @@ fn show(fixture: &Fixture, id: u64) -> Value {
 
 #[test]
 fn a_rule_shows_its_links_and_a_rule_that_is_too_wide_says_so() {
-    let (fixture, id) = with_file(&format!("[bridges]\nmax_links = 10\n{RULES}"));
+    let (fixture, id) = with_rules(&format!("[bridges]\nmax_links = 10\n{RULES}"));
     let answer = show(&fixture, id);
     assert_eq!(answer["scanned"], true);
     assert_eq!(answer["max_links"], 10);
@@ -69,7 +57,7 @@ fn a_rule_shows_its_links_and_a_rule_that_is_too_wide_says_so() {
 
 #[test]
 fn a_project_without_rules_has_an_empty_list() {
-    let (fixture, id) = with_file("");
+    let (fixture, id) = with_rules("");
     let answer = show(&fixture, id);
     assert_eq!(answer["rules"].as_array().unwrap().len(), 0);
     assert_eq!(answer["max_links"], 500);
@@ -77,7 +65,7 @@ fn a_project_without_rules_has_an_empty_list() {
 
 #[test]
 fn a_project_file_that_cannot_be_read_is_an_error_of_the_file() {
-    let (fixture, id) = with_file("[bridges\nbroken");
+    let (fixture, id) = with_rules("[bridges\nbroken");
     let error = fixture
         .call("bridges.show", json!({ "project": id }))
         .unwrap_err();
