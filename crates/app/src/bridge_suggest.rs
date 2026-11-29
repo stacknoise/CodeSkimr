@@ -11,12 +11,12 @@ use crate::consts::{
     SUGGEST_CONTRACT_SEPARATOR, SUGGEST_KEY_OPENAPI, SUGGEST_KEY_OPERATION_ID, SUGGEST_KEY_PATHS,
     SUGGEST_KEY_SWAGGER, SUGGEST_MAX_DEPTH, SUGGEST_MAX_ENTRIES, SUGGEST_MAX_FILE_BYTES,
     SUGGEST_MAX_FILES, SUGGEST_METHODS, SUGGEST_NAME_END, SUGGEST_NAME_PREFIX, SUGGEST_NAME_STARTS,
-    SUGGEST_PATH_SEPARATOR, SUGGEST_SKIPPED_FOLDERS, SUGGEST_SYMBOL_PREFIX,
+    SUGGEST_PATH_SEPARATOR, SUGGEST_PROTO_END, SUGGEST_SKIPPED_FOLDERS, SUGGEST_SYMBOL_PREFIX,
 };
 
-/// What the suggestions of one `OpenAPI` file are.
+/// What the suggestions of one interface file (`OpenAPI` or `.proto`) are.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct OpenApiDrafts {
+pub struct FileDrafts {
     /// One draft per operation that has an `operationId`, ordered by path.
     pub drafts: Vec<BridgeRule>,
     /// How many operations were left out because they have no `operationId` to look for.
@@ -32,17 +32,33 @@ fn capitalised(text: &str) -> String {
     })
 }
 
-/// The two names a symbol for `operation_id` may have, without a repeated name.
+/// `text` with its first letter in lower case: a generated client names the call `getOrder` where
+/// the interface says `GetOrder`.
+fn decapitalised(text: &str) -> String {
+    let mut letters = text.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_lowercase().chain(letters).collect()
+    })
+}
+
+/// The names a symbol for `operation_id` may have (as written, first letter up, first letter
+/// down), each once, in this order.
 fn symbol_globs(operation_id: &str) -> Vec<String> {
-    let mut names = vec![operation_id.to_owned(), capitalised(operation_id)];
-    names.dedup();
+    let mut names = vec![
+        operation_id.to_owned(),
+        capitalised(operation_id),
+        decapitalised(operation_id),
+    ];
+    let mut seen = std::collections::HashSet::new();
+    names.retain(|name| seen.insert(name.clone()));
     names
         .into_iter()
         .map(|name| [SUGGEST_SYMBOL_PREFIX, name.as_str()].concat())
         .collect()
 }
 
-fn side_of(operation_id: &str) -> BridgeSide {
+/// A side that names the symbols for `operation_id` and no language.
+pub(crate) fn side_of(operation_id: &str) -> BridgeSide {
     BridgeSide {
         symbols: symbol_globs(operation_id),
         ..BridgeSide::default()
@@ -68,13 +84,13 @@ fn draft(operation_id: &str, method: &str, path: &str) -> BridgeRule {
 /// The drafts of an `OpenAPI` or Swagger document in JSON; `None` if `text` is no such document.
 /// Two operations with the same `operationId` give one draft (the first).
 #[must_use]
-pub fn drafts_from_openapi(text: &str) -> Option<OpenApiDrafts> {
+pub fn drafts_from_openapi(text: &str) -> Option<FileDrafts> {
     let document: Value = serde_json::from_str(text).ok()?;
     if document.get(SUGGEST_KEY_OPENAPI).is_none() && document.get(SUGGEST_KEY_SWAGGER).is_none() {
         return None;
     }
     let paths = document.get(SUGGEST_KEY_PATHS)?.as_object()?;
-    let mut found = OpenApiDrafts {
+    let mut found = FileDrafts {
         drafts: Vec::new(),
         skipped: 0,
     };
@@ -103,7 +119,7 @@ pub fn drafts_from_openapi(text: &str) -> Option<OpenApiDrafts> {
     Some(found)
 }
 
-/// An `OpenAPI` file of the project: its relative path with `/` and its text.
+/// An interface file of the project: its relative path with `/` and its text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct InterfaceFile {
     pub(crate) path: String,
@@ -112,10 +128,11 @@ pub(crate) struct InterfaceFile {
 
 fn looks_like_interface(name: &str) -> bool {
     let lower = name.to_lowercase();
-    lower.ends_with(SUGGEST_NAME_END)
+    let is_json = lower.ends_with(SUGGEST_NAME_END)
         && SUGGEST_NAME_STARTS
             .iter()
-            .any(|start| lower.starts_with(start))
+            .any(|start| lower.starts_with(start));
+    is_json || lower.ends_with(SUGGEST_PROTO_END)
 }
 
 fn relative(root: &std::path::Path, path: &std::path::Path) -> String {
@@ -135,12 +152,36 @@ struct Search<'a> {
     open: Vec<(std::path::PathBuf, usize)>,
     /// Entries read so far.
     seen: usize,
+    /// How many `.proto` files were taken; `OpenAPI` files and `.proto` files have a limit each.
+    protos: usize,
+    /// Whether a limit left something out.
+    cut: bool,
+}
+
+/// What a search found and whether a limit made it stop early.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Interfaces {
+    pub(crate) files: Vec<InterfaceFile>,
+    pub(crate) cut: bool,
 }
 
 impl Search<'_> {
     /// Whether the search has reached one of its limits.
     fn exhausted(&self) -> bool {
-        self.seen > SUGGEST_MAX_ENTRIES || self.found.len() >= SUGGEST_MAX_FILES
+        self.seen > SUGGEST_MAX_ENTRIES
+    }
+
+    /// Whether the limit of files of the kind of `name` is reached; then the search notes the cut.
+    fn full_for(&mut self, name: &str) -> bool {
+        let proto = name.to_lowercase().ends_with(SUGGEST_PROTO_END);
+        let taken = if proto {
+            self.protos
+        } else {
+            self.found.len() - self.protos
+        };
+        let full = taken >= SUGGEST_MAX_FILES;
+        self.cut |= full;
+        full
     }
 
     /// Looks at one entry of a folder of depth `depth`.
@@ -155,8 +196,10 @@ impl Search<'_> {
             }
         } else if kind.is_file()
             && looks_like_interface(&name)
+            && !self.full_for(&name)
             && let Some(file) = read_interface(self.root, &entry.path())
         {
+            self.protos += usize::from(name.to_lowercase().ends_with(SUGGEST_PROTO_END));
             self.found.push(file);
         }
     }
@@ -171,6 +214,7 @@ impl Search<'_> {
         for entry in entries.into_iter().rev() {
             self.seen += 1;
             if self.exhausted() {
+                self.cut = true;
                 return false;
             }
             self.look_at(&entry, depth);
@@ -180,21 +224,26 @@ impl Search<'_> {
 }
 
 /// The `OpenAPI` files below `root` (folders such as `node_modules` are skipped; links are not
-/// followed). The search is bounded in depth, entries, size and number of files, so a huge folder
+/// followed). The search is bounded in depth, entries, size and number of files per kind, so a huge folder
 /// cannot hold it up; folders are read in the order of their names.
-pub(crate) fn interface_files(root: &std::path::Path) -> Vec<InterfaceFile> {
+pub(crate) fn interface_files(root: &std::path::Path) -> Interfaces {
     let mut search = Search {
         root,
         found: Vec::new(),
         open: vec![(root.to_path_buf(), 0)],
         seen: 0,
+        protos: 0,
+        cut: false,
     };
     while let Some((folder, depth)) = search.open.pop() {
         if !search.read_folder(&folder, depth) {
             break;
         }
     }
-    search.found
+    Interfaces {
+        files: search.found,
+        cut: search.cut,
+    }
 }
 
 fn read_interface(root: &std::path::Path, path: &std::path::Path) -> Option<InterfaceFile> {

@@ -92,3 +92,6 @@ sends the full list; comments and the other tables of the file stay.
 (JSON) of the project (`docs/server.md`). The draft names the symbols that the id suggests on both
 sides, and leaves the two languages open: the user picks them, and only the saved rule links
 anything (ADR 0126, point 5). Operations without an `operationId` are counted, not guessed.
+
+`.proto` files are read as well: every `rpc` of a `service` becomes a draft of the kind `name` with
+the contract `Service/Call`, in the same way as an operation of an `OpenAPI` file.

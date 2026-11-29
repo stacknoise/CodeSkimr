@@ -17,7 +17,18 @@ use super::consts::{
 };
 use super::explorer::ExplorerPorts;
 use super::unused_keep::project_file;
-use crate::bridge_suggest::{drafts_from_openapi, interface_files};
+use crate::bridge_proto::drafts_from_proto;
+use crate::bridge_suggest::{FileDrafts, drafts_from_openapi, interface_files};
+use crate::consts::SUGGEST_PROTO_END;
+
+/// The drafts of the interface file `path` with the text `text`, by the ending of its name.
+fn drafts_from_file(path: &str, text: &str) -> Option<FileDrafts> {
+    if path.to_lowercase().ends_with(SUGGEST_PROTO_END) {
+        Some(drafts_from_proto(text))
+    } else {
+        drafts_from_openapi(text)
+    }
+}
 
 /// The input of `bridges.suggest`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -59,6 +70,8 @@ pub struct SuggestOut {
     pub already: usize,
     /// Whether more drafts than one call takes were found; the rest is not listed.
     pub truncated: bool,
+    /// Whether the search for files stopped at one of its limits, so more files may exist.
+    pub search_cut: bool,
 }
 
 /// The suggestions for the folder `root`, leaving out the names in `known`.
@@ -68,11 +81,17 @@ pub(crate) fn suggestions(root: &Path, known: &[BridgeRule]) -> SuggestOut {
         suggestions: Vec::new(),
         already: 0,
         truncated: false,
+        search_cut: false,
     };
-    for file in interface_files(root) {
-        let Some(read) = drafts_from_openapi(&file.text) else {
+    let found = interface_files(root);
+    out.search_cut = found.cut;
+    for file in found.files {
+        let Some(read) = drafts_from_file(&file.path, &file.text) else {
             continue;
         };
+        if read.drafts.is_empty() && read.skipped == 0 {
+            continue;
+        }
         out.files.push(SuggestedFile {
             path: file.path.clone(),
             operations: read.drafts.len(),

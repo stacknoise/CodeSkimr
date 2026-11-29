@@ -755,3 +755,31 @@ pub const SUGGEST_NAME_STARTS: [&str; 2] = ["openapi", "swagger"];
 pub const SUGGEST_NAME_END: &str = ".json";
 /// Between the folders of a relative path in the answer.
 pub const SUGGEST_PATH_SEPARATOR: &str = "/";
+/// The ending of the files that hold the interface of a gRPC service.
+pub const SUGGEST_PROTO_END: &str = ".proto";
+/// The start of the name of every rule suggested from a `.proto` file.
+pub const SUGGEST_PROTO_NAME_PREFIX: &str = "proto-";
+/// The word that opens a service in a `.proto` file.
+pub const SUGGEST_PROTO_SERVICE: &str = "service";
+/// The word that opens a call of a service in a `.proto` file.
+pub const SUGGEST_PROTO_RPC: &str = "rpc";
+/// Between the service and the call in the contract of a `.proto` draft.
+pub const SUGGEST_PROTO_SEPARATOR: &str = "/";
+/// Between the service and the call in the name of a `.proto` draft.
+pub const SUGGEST_PROTO_NAME_JOIN: &str = ".";
+/// Starts a comment that runs to the end of the line.
+pub const SUGGEST_LINE_COMMENT: &str = "//";
+/// Starts a block comment.
+pub const SUGGEST_BLOCK_OPEN: &str = "/*";
+/// Ends a block comment.
+pub const SUGGEST_BLOCK_CLOSE: &str = "*/";
+/// Ends a line.
+pub const SUGGEST_NEWLINE: &str = "\n";
+/// The characters a text in quotes starts and ends with.
+pub const SUGGEST_QUOTES: [char; 2] = ['"', '\''];
+/// Opens a block.
+pub const SUGGEST_OPEN: char = '{';
+/// Closes a block.
+pub const SUGGEST_CLOSE: char = '}';
+/// Characters besides letters and digits that a name may hold.
+pub const SUGGEST_WORD_EXTRA: [char; 2] = ['_', '.'];

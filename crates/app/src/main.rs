@@ -15,6 +15,9 @@ mod annotations_cli_tests;
 mod bridge_links;
 #[cfg(test)]
 mod bridge_links_tests;
+mod bridge_proto;
+#[cfg(test)]
+mod bridge_proto_tests;
 mod bridge_suggest;
 #[cfg(test)]
 mod bridge_suggest_tests;
