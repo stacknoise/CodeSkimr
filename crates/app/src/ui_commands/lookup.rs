@@ -9,8 +9,8 @@ use codeskimr_application::access;
 use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, Request};
-use codeskimr_domain::Permission;
-use codeskimr_mcp::{ConstantsArgs, SimilarArgs, Tools};
+use codeskimr_domain::{Permission, Principal};
+use codeskimr_mcp::{ConstantsArgs, McpError, SimilarArgs, Tools};
 use codeskimr_storage::SqliteStore;
 use serde::Deserialize;
 use serde_json::Value;
@@ -48,6 +48,17 @@ impl LookupTools {
             secrets: Arc::clone(secrets),
             tools: OnceLock::new(),
         })
+    }
+
+    /// Asks one question as `principal`, who needs the right to read; the failure of a tool keeps
+    /// its code.
+    fn ask(
+        &self,
+        principal: Principal,
+        question: impl FnOnce(&Tools, Principal) -> Result<Value, McpError>,
+    ) -> Result<Value, CodedError> {
+        access::require(&principal, Permission::Read)?;
+        question(self.get()?.as_ref(), principal).map_err(CodedError::caused_by)
     }
 
     fn get(&self) -> Result<Arc<Tools>, CodedError> {
@@ -111,17 +122,19 @@ impl Command for SearchConstants {
     );
 
     fn execute(&self, request: Request<'_, Self>) -> Result<Value, CodedError> {
-        access::require(request.principal, Permission::Read)?;
-        let input = request.input;
+        let ConstantsInput {
+            project,
+            query,
+            limit,
+        } = request.input;
         let args = ConstantsArgs {
-            query: input.query,
-            project: Some(input.project),
-            limit: input.limit,
+            query,
+            project: Some(project),
+            limit,
         };
-        self.tools
-            .get()?
-            .find_constants(request.principal, &args)
-            .map_err(CodedError::caused_by)
+        self.tools.ask(*request.principal, |tools, who| {
+            tools.find_constants(&who, &args)
+        })
     }
 }
 
@@ -140,19 +153,24 @@ impl Command for SearchSimilar {
     );
 
     fn execute(&self, request: Request<'_, Self>) -> Result<Value, CodedError> {
-        access::require(request.principal, Permission::Read)?;
-        let input = request.input;
+        let SimilarInput {
+            project,
+            symbol,
+            snippet,
+            language,
+            min_similarity_percent,
+            limit,
+        } = request.input;
         let args = SimilarArgs {
-            symbol: input.symbol,
-            snippet: input.snippet,
-            language: input.language,
-            min_similarity_percent: input.min_similarity_percent,
-            project: Some(input.project),
-            limit: input.limit,
+            symbol,
+            snippet,
+            language,
+            min_similarity_percent,
+            project: Some(project),
+            limit,
         };
-        self.tools
-            .get()?
-            .find_similar_code(request.principal, &args)
-            .map_err(CodedError::caused_by)
+        self.tools.ask(*request.principal, |tools, who| {
+            tools.find_similar_code(&who, &args)
+        })
     }
 }
