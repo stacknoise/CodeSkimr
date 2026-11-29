@@ -1,6 +1,6 @@
 # 0121 – Count a usage of the statistics by the symbol it comes from, and a budget for the overview
 
-Status: proposed (issues #638 and #639, follow-ups of #636 and ADR 0081, extends ADR 0091; the value of the budget is the proposal to Anton, to be confirmed with the merge)
+Status: accepted (issues #638 and #639; Anton chose 20 ms for the budget on the card of 2026-11-29)
 
 ## Context
 
