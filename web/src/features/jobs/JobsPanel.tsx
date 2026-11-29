@@ -1,0 +1,179 @@
+import { createMemo, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
+import { t } from "../../shared/i18n/i18n";
+import { I18N_KEYS } from "../../shared/i18n/keys";
+import { moveAlongTabs } from "../../shared/keys/tabs";
+import { cx } from "../../shared/ui/cx";
+import { ErrorNote } from "../../shared/ui/ErrorDetails";
+import { stopFailed } from "../scan/jobs";
+import {
+  ENDED_KEPT,
+  JOBS_BODY_ID,
+  JOBS_BUTTON_ID,
+  JOBS_PANEL_ID,
+  JOBS_TAB_PREFIX,
+  KEY_CLOSE,
+  TAB,
+  TAB_NAME,
+  TAB_STOP,
+  TABS,
+  type TabId,
+} from "./consts";
+import { JobRow } from "./JobRow";
+import {
+  clearEnded,
+  endedJobs,
+  hideJobs,
+  jobsClearFailed,
+  jobsShown,
+  jobsTab,
+  openJobs,
+  selectJobsTab,
+} from "./store";
+import styles from "./JobsPanel.module.css";
+
+const jobsOfTab = (id: TabId) => (id === TAB.running ? openJobs() : endedJobs());
+
+function TabButton(props: { id: TabId }) {
+  const on = () => jobsTab() === props.id;
+  return (
+    <button
+      type="button"
+      role="tab"
+      id={`${JOBS_TAB_PREFIX}${props.id}`}
+      class={cx(styles.tab, on() && styles.on)}
+      aria-selected={on()}
+      aria-controls={JOBS_BODY_ID}
+      tabIndex={on() ? TAB_STOP.reachable : TAB_STOP.skipped}
+      onClick={() => selectJobsTab(props.id)}
+    >
+      <span>{t(TAB_NAME[props.id])}</span>
+      <b class={styles.count}>{jobsOfTab(props.id).length}</b>
+    </button>
+  );
+}
+
+function Tabs() {
+  return (
+    <div
+      class={styles.tabs}
+      role="tablist"
+      aria-label={t(I18N_KEYS.JOBS_TABS_LABEL)}
+      onKeyDown={(event) => moveAlongTabs(event, TABS, jobsTab(), selectJobsTab, JOBS_TAB_PREFIX)}
+    >
+      <For each={TABS}>{(id) => <TabButton id={id} />}</For>
+    </div>
+  );
+}
+
+/** The jobs of the shown tab, or the words that there are none. */
+function List() {
+  const items = createMemo(() => jobsOfTab(jobsTab()));
+  return (
+    <Show
+      when={items().length > 0}
+      fallback={
+        <p class={styles.note}>
+          {t(jobsTab() === TAB.running ? I18N_KEYS.JOBS_EMPTY_RUNNING : I18N_KEYS.JOBS_EMPTY_ENDED)}
+        </p>
+      }
+    >
+      <ul class={styles.list}>
+        <For each={items()}>{(job) => <JobRow job={job} />}</For>
+      </ul>
+    </Show>
+  );
+}
+
+/** The foot of the panel: on "Ended" the button that clears the list, on "Running" a tip. */
+function Footer() {
+  return (
+    <footer class={styles.footer}>
+      <Switch>
+        <Match when={jobsTab() === TAB.ended}>
+          <button
+            type="button"
+            class={styles.btn}
+            disabled={endedJobs().length === 0}
+            onClick={() => void clearEnded()}
+          >
+            {t(I18N_KEYS.JOBS_CLEAR)}
+          </button>
+          <span>{t(I18N_KEYS.JOBS_CLEAR_NOTE, { count: ENDED_KEPT })}</span>
+        </Match>
+        <Match when={true}>
+          <span>{t(I18N_KEYS.JOBS_FOOTER_RUNNING)}</span>
+          <span class={styles.esc}>{t(I18N_KEYS.JOBS_FOOTER_ESC)}</span>
+        </Match>
+      </Switch>
+    </footer>
+  );
+}
+
+/** What went wrong with the last stop or the last clearing, if anything. */
+function Notes() {
+  return (
+    <>
+      <Show when={stopFailed()}>
+        {(failure) => (
+          <div class={styles.note}>
+            <ErrorNote message={t(I18N_KEYS.JOBS_CANCEL_FAILED)} code={failure().code} />
+          </div>
+        )}
+      </Show>
+      <Show when={jobsClearFailed()}>
+        <p class={styles.note} role="alert">
+          {t(I18N_KEYS.JOBS_CLEAR_FAILED)}
+        </p>
+      </Show>
+    </>
+  );
+}
+
+/** The panel: focus moves into it when it opens and back to the button when it closes; `Esc`
+ * closes it. */
+function Panel() {
+  let root: HTMLElement | undefined;
+  onMount(() => root?.focus());
+  onCleanup(() => document.getElementById(JOBS_BUTTON_ID)?.focus());
+  return (
+    <aside
+      id={JOBS_PANEL_ID}
+      ref={(element) => (root = element)}
+      class={styles.drawer}
+      role="dialog"
+      aria-label={t(I18N_KEYS.JOBS_TITLE)}
+      tabIndex={TAB_STOP.skipped}
+      onKeyDown={(event) => event.key === KEY_CLOSE && hideJobs()}
+    >
+      <header class={styles.head}>
+        <b class={styles.title}>{t(I18N_KEYS.JOBS_TITLE)}</b>
+        <button type="button" class={styles.btn} onClick={hideJobs}>
+          {t(I18N_KEYS.JOBS_CLOSE)}
+        </button>
+      </header>
+      <Tabs />
+      <Notes />
+      <div
+        id={JOBS_BODY_ID}
+        role="tabpanel"
+        class={styles.body}
+        aria-labelledby={`${JOBS_TAB_PREFIX}${jobsTab()}`}
+      >
+        <List />
+        <p class={styles.hint}>{t(I18N_KEYS.JOBS_SCANS_HINT)}</p>
+      </div>
+      <Footer />
+    </aside>
+  );
+}
+
+/** The panel of the background processes (ADR 0123): a drawer on the right like the panel of the
+ * alerts, over a dimmed screen. A click on the dimmed part closes it. */
+export function JobsPanel() {
+  return (
+    <Show when={jobsShown()}>
+      <div class={styles.dim} onClick={hideJobs} aria-hidden={true} />
+      <Panel />
+    </Show>
+  );
+}

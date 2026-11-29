@@ -11,6 +11,7 @@ import { projects, projectsLoaded, refreshProjects } from "../projects/projects"
 import { STATUS_DOT } from "../../app/consts";
 import { pollUnanswered } from "../../shared/api/poll";
 import { COUNT_SEPARATOR, LANGUAGE_LABELS, STATUS_POLL_MS } from "./consts";
+import { openJobs, showJobs } from "../jobs/store";
 import { Performance } from "./Performance";
 import styles from "./StatusBar.module.css";
 import { refreshStatus, statusInfo } from "./status";
@@ -71,6 +72,18 @@ function ReferenceIndex() {
   );
 }
 
+/** What runs in the background; a click opens the panel (ADR 0123). */
+function Background() {
+  const count = () => openJobs().length;
+  return (
+    <button type="button" class={styles.jobs} onClick={showJobs}>
+      {count() > 0
+        ? t(I18N_KEYS.JOBS_STATUS_RUNNING, { count: count() })
+        : t(I18N_KEYS.JOBS_STATUS_NONE)}
+    </button>
+  );
+}
+
 function Measurements() {
   return (
     <>
@@ -128,6 +141,7 @@ export function StatusBar() {
       <ReferenceIndex />
       <Measurements />
       <Performance />
+      <Background />
       <LanguageSwitch />
     </footer>
   );

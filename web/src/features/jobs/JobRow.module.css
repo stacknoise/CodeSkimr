@@ -1,0 +1,143 @@
+/* One row of the panel of the background processes (mocks hintergrund-laufend, -beendet). */
+.row {
+    display: flex;
+    gap: var(--space-12);
+    padding: var(--space-12) var(--space-16);
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-button);
+    background: var(--accent-bg);
+    color: var(--accent);
+}
+
+.good {
+    background: var(--good-bg);
+    color: var(--good);
+}
+
+.bad {
+    background: var(--bad-bg);
+    color: var(--bad);
+}
+
+.quiet {
+    background: var(--bg);
+    color: var(--muted);
+}
+
+.busy {
+    background: var(--accent-bg);
+    color: var(--accent);
+}
+
+.spin svg {
+    animation: turn 1s linear infinite;
+}
+
+@keyframes turn {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.text {
+    flex: 1;
+    min-width: 0;
+}
+
+.title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+}
+
+.chip {
+    padding: 1px var(--space-8);
+    border-radius: var(--radius-badge);
+    font: 600 11px var(--font-sans);
+}
+
+.detail {
+    margin: 2px 0 var(--space-4);
+    color: var(--ink-2);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.track {
+    height: 6px;
+    margin: var(--space-6) 0;
+    border-radius: var(--radius-badge);
+    background: var(--line-soft);
+    overflow: hidden;
+}
+
+.fill {
+    height: 100%;
+    background: var(--accent);
+}
+
+/* The amount is not known: a stripe that moves instead of a bar that fills. */
+.stripe {
+    background: repeating-linear-gradient(90deg, var(--accent) 0 14px, var(--line-soft) 14px 28px);
+    background-size: 28px 100%;
+    animation: slide 1s linear infinite;
+}
+
+@keyframes slide {
+    to {
+        background-position: 28px 0;
+    }
+}
+
+.foot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-8);
+}
+
+.meta {
+    color: var(--muted);
+    font: 11.5px var(--font-mono);
+}
+
+.action {
+    flex: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    padding: 4px var(--space-10);
+    background: var(--surface);
+    color: var(--ink-2);
+    font: 12px var(--font-mono);
+    cursor: pointer;
+}
+
+.action:hover:not(:disabled) {
+    background: var(--bg);
+}
+
+.action:disabled {
+    color: var(--faint);
+    cursor: not-allowed;
+}
+
+.action:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spin svg,
+    .stripe {
+        animation: none;
+    }
+}

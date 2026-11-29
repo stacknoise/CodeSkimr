@@ -12,7 +12,7 @@ import {
   SOCKET_SCHEME_DEFAULT,
   STAGES,
 } from "./consts";
-import { parseJobEvent, refreshJobs } from "./jobs";
+import { applyJobProgress, parseJobEvent, refreshJobs } from "./jobs";
 import { applyEvent } from "./run";
 import type { Run, Stage, WireEvent } from "./types";
 
@@ -93,7 +93,7 @@ function applyJobEvent(text: string): boolean {
 }
 
 function handle(text: string): void {
-  if (applyLevel2Event(text) || applyJobEvent(text)) {
+  if (applyLevel2Event(text) || applyJobEvent(text) || applyJobProgress(text)) {
     return;
   }
   const alerts = parseAlertsEvent(text);

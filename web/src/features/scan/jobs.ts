@@ -5,6 +5,7 @@ import {
   COMMAND_JOBS_CANCEL,
   COMMAND_JOBS_LIST,
   JOB_EVENT,
+  JOB_PROGRESS_EVENT,
   JOB_STATUS,
   ORIGIN_BROWSER,
 } from "./consts";
@@ -42,6 +43,11 @@ interface JobsAnswer {
 }
 
 const [jobs, setJobs] = createSignal<JobInfo[]>([]);
+const [clock, setClock] = createSignal(Date.now());
+
+/** When the list was last read or changed, in milliseconds: the "now" of the elapsed times, so that
+ * they change when something happened and not on a timer. */
+export const jobsClock = clock;
 const [failed, setFailed] = createSignal(false);
 
 /** The jobs of other programs as the server told them last, newest first. */
@@ -55,6 +61,7 @@ export async function refreshJobs(): Promise<void> {
   try {
     const answer = await runCommand<JobsAnswer>(COMMAND_JOBS_LIST);
     setJobs(answer.jobs);
+    setClock(Date.now());
     setFailed(false);
   } catch {
     setFailed(true);
@@ -117,6 +124,46 @@ export function parseJobEvent(text: string): number | null {
 /** Whether a scan that the list of projects says runs in `origin` runs in another program. */
 export function runsElsewhere(origin: string | null | undefined): origin is string {
   return origin !== null && origin !== undefined && origin !== ORIGIN_BROWSER;
+}
+
+/** The job and the numbers of a `job_progressed` message, or `null` if the text is no such message. */
+export function parseProgressEvent(
+  text: string,
+): { job: string; done: number; total: number } | null {
+  try {
+    const event = JSON.parse(text) as Record<string, unknown> | null;
+    if (
+      event?.type === JOB_PROGRESS_EVENT &&
+      typeof event.job === "string" &&
+      typeof event.done === "number" &&
+      typeof event.total === "number"
+    ) {
+      return { job: event.job, done: event.done, total: event.total };
+    }
+  } catch {
+    // Not JSON: not a message of this kind.
+  }
+  return null;
+}
+
+/** Puts the progress of a job of the server into the list without reading it again. */
+export function applyJobProgress(text: string): boolean {
+  const progress = parseProgressEvent(text);
+  if (progress === null) {
+    return false;
+  }
+  setJobs((was) =>
+    was.map((job) =>
+      job.id === progress.job ? { ...job, done: progress.done, total: progress.total } : job,
+    ),
+  );
+  setClock(Date.now());
+  return true;
+}
+
+/** Whether a job is open: it runs or waits for a place. */
+export function isOpen(job: JobInfo): boolean {
+  return job.status === JOB_STATUS.running || job.status === JOB_STATUS.waiting;
 }
 
 /** Whether a job still runs. */
