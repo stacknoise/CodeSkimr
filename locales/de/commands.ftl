@@ -172,3 +172,5 @@ command-bridges-set-title = Brücken-Regeln ändern
 command-bridges-set-description = Schreibt die Brücken-Regeln (und die höchste Zahl an Verknüpfungen je Regel) in die `.codeskimr.toml` eines Ordner-Projekts; Kommentare und die übrigen Tabellen bleiben.
 command-bridges-preview-title = Brücken-Regeln vorab prüfen
 command-bridges-preview-description = Zeigt, was gewünschte Brücken-Regeln im neuesten Scan verknüpfen würden, ohne etwas zu schreiben.
+command-bridges-suggest-title = Brücken-Regeln vorschlagen
+command-bridges-suggest-description = Liest die OpenAPI-Dateien (JSON) eines Ordner-Projekts und entwirft für jede Operation mit operationId eine Brücken-Regel. Ein Entwurf verknüpft nichts, bis die Sprachen beider Seiten gewählt und er als Regel gespeichert wird.

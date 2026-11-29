@@ -85,3 +85,10 @@ All three show the same answer; the UI page "Brücken" follows in a later packag
 `bridges.preview` tries wanted rules over the newest scan without writing them, `bridges.set` writes
 them into `.codeskimr.toml` (see `docs/server.md`). Both take the rules as a whole, so the screen
 sends the full list; comments and the other tables of the file stay.
+
+## Suggestions from `OpenAPI` files
+
+`bridges.suggest` drafts a rule for every operation with an `operationId` in the `OpenAPI` files
+(JSON) of the project (`docs/server.md`). The draft names the symbols that the id suggests on both
+sides, and leaves the two languages open: the user picks them, and only the saved rule links
+anything (ADR 0126, point 5). Operations without an `operationId` are counted, not guessed.

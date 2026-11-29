@@ -1,0 +1,208 @@
+//! Suggestions for bridge rules from the contracts that a project already has (ADR 0126, point 5):
+//! every operation of an `OpenAPI` file becomes the draft of a rule of the kind `route`. A draft
+//! only names the symbols that the `operationId` suggests; the languages of the two sides are left
+//! to the user, who accepts a draft by writing it as a rule. No link appears without that rule.
+
+use serde_json::Value;
+
+use codeskimr_application::config::{BridgeKind, BridgeRule, BridgeSide};
+
+use crate::consts::{
+    SUGGEST_CONTRACT_SEPARATOR, SUGGEST_KEY_OPENAPI, SUGGEST_KEY_OPERATION_ID, SUGGEST_KEY_PATHS,
+    SUGGEST_KEY_SWAGGER, SUGGEST_MAX_DEPTH, SUGGEST_MAX_ENTRIES, SUGGEST_MAX_FILE_BYTES,
+    SUGGEST_MAX_FILES, SUGGEST_METHODS, SUGGEST_NAME_END, SUGGEST_NAME_PREFIX, SUGGEST_NAME_STARTS,
+    SUGGEST_PATH_SEPARATOR, SUGGEST_SKIPPED_FOLDERS, SUGGEST_SYMBOL_PREFIX,
+};
+
+/// What the suggestions of one `OpenAPI` file are.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenApiDrafts {
+    /// One draft per operation that has an `operationId`, ordered by path.
+    pub drafts: Vec<BridgeRule>,
+    /// How many operations were left out because they have no `operationId` to look for.
+    pub skipped: usize,
+}
+
+/// `text` with its first letter in upper case: a server often names the handler `GetOrder` where
+/// the interface says `getOrder`.
+fn capitalised(text: &str) -> String {
+    let mut letters = text.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(letters).collect()
+    })
+}
+
+/// The two names a symbol for `operation_id` may have, without a repeated name.
+fn symbol_globs(operation_id: &str) -> Vec<String> {
+    let mut names = vec![operation_id.to_owned(), capitalised(operation_id)];
+    names.dedup();
+    names
+        .into_iter()
+        .map(|name| [SUGGEST_SYMBOL_PREFIX, name.as_str()].concat())
+        .collect()
+}
+
+fn side_of(operation_id: &str) -> BridgeSide {
+    BridgeSide {
+        symbols: symbol_globs(operation_id),
+        ..BridgeSide::default()
+    }
+}
+
+fn draft(operation_id: &str, method: &str, path: &str) -> BridgeRule {
+    BridgeRule {
+        name: [SUGGEST_NAME_PREFIX, operation_id].concat(),
+        kind: BridgeKind::Route,
+        contract: [
+            method.to_uppercase().as_str(),
+            SUGGEST_CONTRACT_SEPARATOR,
+            path,
+        ]
+        .concat(),
+        provider: side_of(operation_id),
+        consumer: side_of(operation_id),
+        reason: None,
+    }
+}
+
+/// The drafts of an `OpenAPI` or Swagger document in JSON; `None` if `text` is no such document.
+/// Two operations with the same `operationId` give one draft (the first).
+#[must_use]
+pub fn drafts_from_openapi(text: &str) -> Option<OpenApiDrafts> {
+    let document: Value = serde_json::from_str(text).ok()?;
+    if document.get(SUGGEST_KEY_OPENAPI).is_none() && document.get(SUGGEST_KEY_SWAGGER).is_none() {
+        return None;
+    }
+    let paths = document.get(SUGGEST_KEY_PATHS)?.as_object()?;
+    let mut found = OpenApiDrafts {
+        drafts: Vec::new(),
+        skipped: 0,
+    };
+    for (path, item) in paths {
+        for method in SUGGEST_METHODS {
+            let Some(operation) = item.get(method) else {
+                continue;
+            };
+            let id = operation
+                .get(SUGGEST_KEY_OPERATION_ID)
+                .and_then(Value::as_str);
+            match id.filter(|name| !name.trim().is_empty()) {
+                Some(name)
+                    if found
+                        .drafts
+                        .iter()
+                        .all(|known| known.name != [SUGGEST_NAME_PREFIX, name].concat()) =>
+                {
+                    found.drafts.push(draft(name, method, path));
+                }
+                Some(_) => {}
+                None => found.skipped += 1,
+            }
+        }
+    }
+    Some(found)
+}
+
+/// An `OpenAPI` file of the project: its relative path with `/` and its text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct InterfaceFile {
+    pub(crate) path: String,
+    pub(crate) text: String,
+}
+
+fn looks_like_interface(name: &str) -> bool {
+    let lower = name.to_lowercase();
+    lower.ends_with(SUGGEST_NAME_END)
+        && SUGGEST_NAME_STARTS
+            .iter()
+            .any(|start| lower.starts_with(start))
+}
+
+fn relative(root: &std::path::Path, path: &std::path::Path) -> String {
+    path.strip_prefix(root)
+        .unwrap_or(path)
+        .components()
+        .map(|part| part.as_os_str().to_string_lossy())
+        .collect::<Vec<_>>()
+        .join(SUGGEST_PATH_SEPARATOR)
+}
+
+/// The state of one search for interface files.
+struct Search<'a> {
+    root: &'a std::path::Path,
+    found: Vec<InterfaceFile>,
+    /// Folders still to read, with their depth.
+    open: Vec<(std::path::PathBuf, usize)>,
+    /// Entries read so far.
+    seen: usize,
+}
+
+impl Search<'_> {
+    /// Whether the search has reached one of its limits.
+    fn exhausted(&self) -> bool {
+        self.seen > SUGGEST_MAX_ENTRIES || self.found.len() >= SUGGEST_MAX_FILES
+    }
+
+    /// Looks at one entry of a folder of depth `depth`.
+    fn look_at(&mut self, entry: &std::fs::DirEntry, depth: usize) {
+        let Ok(kind) = entry.file_type() else {
+            return;
+        };
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if kind.is_dir() {
+            if depth < SUGGEST_MAX_DEPTH && !SUGGEST_SKIPPED_FOLDERS.contains(&name.as_str()) {
+                self.open.push((entry.path(), depth + 1));
+            }
+        } else if kind.is_file()
+            && looks_like_interface(&name)
+            && let Some(file) = read_interface(self.root, &entry.path())
+        {
+            self.found.push(file);
+        }
+    }
+
+    /// Reads one folder, in the order of its names; `false` once a limit is reached.
+    fn read_folder(&mut self, folder: &std::path::Path, depth: usize) -> bool {
+        let Ok(listing) = std::fs::read_dir(folder) else {
+            return true;
+        };
+        let mut entries: Vec<_> = listing.flatten().collect();
+        entries.sort_by_key(std::fs::DirEntry::file_name);
+        for entry in entries.into_iter().rev() {
+            self.seen += 1;
+            if self.exhausted() {
+                return false;
+            }
+            self.look_at(&entry, depth);
+        }
+        true
+    }
+}
+
+/// The `OpenAPI` files below `root` (folders such as `node_modules` are skipped; links are not
+/// followed). The search is bounded in depth, entries, size and number of files, so a huge folder
+/// cannot hold it up; folders are read in the order of their names.
+pub(crate) fn interface_files(root: &std::path::Path) -> Vec<InterfaceFile> {
+    let mut search = Search {
+        root,
+        found: Vec::new(),
+        open: vec![(root.to_path_buf(), 0)],
+        seen: 0,
+    };
+    while let Some((folder, depth)) = search.open.pop() {
+        if !search.read_folder(&folder, depth) {
+            break;
+        }
+    }
+    search.found
+}
+
+fn read_interface(root: &std::path::Path, path: &std::path::Path) -> Option<InterfaceFile> {
+    if std::fs::metadata(path).ok()?.len() > SUGGEST_MAX_FILE_BYTES {
+        return None;
+    }
+    Some(InterfaceFile {
+        path: relative(root, path),
+        text: std::fs::read_to_string(path).ok()?,
+    })
+}

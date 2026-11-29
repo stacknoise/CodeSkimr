@@ -711,3 +711,47 @@ pub const LOG_LOGIN_ENDED: &str = "device_login_ended";
 pub const LOG_LOGIN_OUTCOME_DONE: &str = "done";
 /// Outcome word in the log event of a sign-in that failed.
 pub const LOG_LOGIN_OUTCOME_FAILED: &str = "failed";
+
+/// The key that marks an `OpenAPI` 3 document.
+pub const SUGGEST_KEY_OPENAPI: &str = "openapi";
+/// The key that marks a Swagger 2 document.
+pub const SUGGEST_KEY_SWAGGER: &str = "swagger";
+/// The table of the paths of the interface.
+pub const SUGGEST_KEY_PATHS: &str = "paths";
+/// The name of an operation that a client or a server is generated from.
+pub const SUGGEST_KEY_OPERATION_ID: &str = "operationId";
+/// The methods an operation can have; other keys of a path (`parameters`, `summary`) are no
+/// operations.
+pub const SUGGEST_METHODS: [&str; 8] = [
+    "get", "put", "post", "delete", "options", "head", "patch", "trace",
+];
+/// The start of the name of every suggested rule.
+pub const SUGGEST_NAME_PREFIX: &str = "openapi-";
+/// Between the method and the path in the contract of a draft.
+pub const SUGGEST_CONTRACT_SEPARATOR: &str = " ";
+/// Matches the symbol whose name ends with the operation, whatever its namespace.
+pub const SUGGEST_SYMBOL_PREFIX: &str = "*.";
+/// Folders that never hold the interface of the project itself.
+pub const SUGGEST_SKIPPED_FOLDERS: [&str; 7] = [
+    ".git",
+    ".claude",
+    "node_modules",
+    "target",
+    "dist",
+    "build",
+    "vendor",
+];
+/// How deep below the project folder interface files are looked for.
+pub const SUGGEST_MAX_DEPTH: usize = 6;
+/// The most folder entries one search reads.
+pub const SUGGEST_MAX_ENTRIES: usize = 50_000;
+/// The largest interface file that is read, in bytes.
+pub const SUGGEST_MAX_FILE_BYTES: u64 = 8 * 1024 * 1024;
+/// The most interface files one search returns.
+pub const SUGGEST_MAX_FILES: usize = 20;
+/// A file name that starts like this (in lower case) and ends in `.json` may be an interface.
+pub const SUGGEST_NAME_STARTS: [&str; 2] = ["openapi", "swagger"];
+/// The ending of the files that are read.
+pub const SUGGEST_NAME_END: &str = ".json";
+/// Between the folders of a relative path in the answer.
+pub const SUGGEST_PATH_SEPARATOR: &str = "/";

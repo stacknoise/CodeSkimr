@@ -801,6 +801,8 @@ export const I18N_KEYS = {
   COMMAND_BRIDGES_SET_DESCRIPTION: "command-bridges-set-description",
   COMMAND_BRIDGES_PREVIEW_TITLE: "command-bridges-preview-title",
   COMMAND_BRIDGES_PREVIEW_DESCRIPTION: "command-bridges-preview-description",
+  COMMAND_BRIDGES_SUGGEST_TITLE: "command-bridges-suggest-title",
+  COMMAND_BRIDGES_SUGGEST_DESCRIPTION: "command-bridges-suggest-description",
   COMPARE_DIRECT_ONLY_NOTE: "compare-direct-only-note",
   COMPARE_SCANS_HEAD: "compare-scans-head",
   COMPARE_SCANS_NONE: "compare-scans-none",

@@ -172,3 +172,5 @@ command-bridges-set-title = Change the bridge rules
 command-bridges-set-description = Writes the bridge rules (and the most links a rule may make) into the `.codeskimr.toml` of a folder project; comments and the other tables stay.
 command-bridges-preview-title = Check bridge rules in advance
 command-bridges-preview-description = Shows what wanted bridge rules would link in the newest scan, without writing anything.
+command-bridges-suggest-title = Suggest bridge rules
+command-bridges-suggest-description = Reads the OpenAPI files (JSON) of a folder project and drafts a bridge rule for every operation that has an operationId. A draft links nothing until the user chooses the languages of both sides and saves it as a rule.
