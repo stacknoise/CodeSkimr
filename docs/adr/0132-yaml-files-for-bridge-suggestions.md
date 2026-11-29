@@ -34,7 +34,7 @@ Option 1, `yaml-rust2`, behind one small function.
 2. **Which files.** `openapi*.yaml`, `openapi*.yml`, `swagger*.yaml`, `swagger*.yml`, under the same limits as the JSON files (6 folders deep, 20 files per kind, 8 MB each). Only the first YAML document of a file is read.
 3. **No new rule for the user.** A YAML draft is the same draft as a JSON one: the `source` is the file, the languages stay open, only a saved rule links anything (ADR 0126, point 6).
 4. **Dependency hygiene.** The pull request carries the label `new-dependency` and one sentence of justification (CLAUDE.md, rule 10). `cargo deny` must pass without a new entry in `deny.toml`; if it does not, the decision falls back to option 5 until a new ADR says otherwise. The library is used only in the app crate, never in the domain or the application crate (blueprint 4.2).
-5. **Budget.** A file is parsed once per question, with at most 200 000 nodes. At most 20 files of 8 MB are read, as for JSON; the parse of 8 MB must stay well below one second, which the package measures and states in its pull request.
+5. **Budget.** A file is parsed once per question, with at most 200 000 nodes. At most 20 files of 8 MB are read, as for JSON; the parse of 8 MB must stay well below one second, which the package measures, also with an alias bomb, and states in its pull request. Only `arraydeque` is new in `Cargo.lock` (`encoding_rs` and `hashlink` are already there); whether the `encoding` feature of the crate stays on is decided in the package.
 
 ## Consequences
 
