@@ -531,6 +531,8 @@ pub const QUERY_SCHEMA_VERSION: u32 = 1;
 
 /// The names of the fields of the answers of the query commands, which are those of the MCP tools.
 pub mod key {
+    /// Whether the project has a scan.
+    pub const SCANNED: &str = "scanned";
     /// How many links a bridge rule made.
     pub const LINKS: &str = "links";
     /// The contract of a bridge rule in words.

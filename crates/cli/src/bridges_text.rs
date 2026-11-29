@@ -2,7 +2,8 @@
 //! bridge rules of a project, each with what it linked, then the first links of the rule.
 
 use codeskimr_codes::i18n::{
-    CLI_BRIDGES_LINK, CLI_BRIDGES_NONE, CLI_BRIDGES_RULE, CLI_BRIDGES_RULE_WIDE,
+    CLI_BRIDGES_LINK, CLI_BRIDGES_NONE, CLI_BRIDGES_RULE, CLI_BRIDGES_RULE_UNSCANNED,
+    CLI_BRIDGES_RULE_WIDE, CLI_BRIDGES_UNSCANNED,
 };
 use codeskimr_i18n::I18nError;
 use serde_json::Value;
@@ -22,6 +23,19 @@ fn link_line(speak: &Speaker<'_>, link: &Value) -> Result<String, I18nError> {
         ],
     )?;
     Ok([LIST_INDENT, LIST_INDENT, said.as_str()].concat())
+}
+
+/// A rule before the first scan: what it says, but no count that could read as "checked".
+fn unscanned_line(speak: &Speaker<'_>, rule: &Value) -> Result<String, I18nError> {
+    let head = speak.say(
+        CLI_BRIDGES_RULE_UNSCANNED,
+        &[
+            (arg::NAME, text(field(rule, key::NAME))),
+            (arg::KIND, text(field(rule, key::KIND))),
+            (arg::CONTRACT, text(field(rule, key::CONTRACT))),
+        ],
+    )?;
+    Ok([LIST_INDENT, head.as_str()].concat())
 }
 
 fn rule_lines(speak: &Speaker<'_>, rule: &Value) -> Result<Vec<String>, I18nError> {
@@ -53,9 +67,20 @@ pub(crate) fn bridges_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<S
     if rules.is_empty() {
         return Ok(vec![speak.say(CLI_BRIDGES_NONE, &[])?]);
     }
+    if answer.get(key::SCANNED).and_then(Value::as_bool) == Some(false) {
+        let mut lines = vec![speak.say(CLI_BRIDGES_UNSCANNED, &[])?];
+        for rule in rules {
+            lines.push(unscanned_line(speak, rule)?);
+        }
+        return Ok(lines);
+    }
     let mut lines = Vec::new();
     for rule in rules {
         lines.extend(rule_lines(speak, rule)?);
     }
     Ok(lines)
 }
+
+#[cfg(test)]
+#[path = "bridges_text_tests.rs"]
+mod tests;

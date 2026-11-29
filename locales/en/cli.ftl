@@ -390,3 +390,5 @@ cli-bridges-rule = { $name } ({ $kind }, { $contract }): { $count ->
 }
 cli-bridges-rule-wide = { $name } ({ $kind }, { $contract }): too wide, it would make { $count } links and so makes none ({ $code })
 cli-bridges-link = { $from } ({ $fromPath }) uses { $to } ({ $toPath })
+cli-bridges-unscanned = There is no scan yet, so the rules link nothing so far. Scan the project to see the links.
+cli-bridges-rule-unscanned = { $name } ({ $kind }, { $contract })

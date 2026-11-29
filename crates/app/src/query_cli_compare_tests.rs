@@ -4,8 +4,8 @@
 use std::fs;
 
 use codeskimr_cli::{
-    ChangeFilterArgs, CompareQuery, DbSizesQuery, MetricsOptions, MetricsSide, QueryAction,
-    QueryTarget, ScansQuery, SyntaxErrorsQuery,
+    BridgesQuery, ChangeFilterArgs, CompareQuery, DbSizesQuery, MetricsOptions, MetricsSide,
+    QueryAction, QueryTarget, ScansQuery, SyntaxErrorsQuery,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::ScanMode;
@@ -119,6 +119,36 @@ fn db_sizes_lists_the_tables_and_indexes_in_json_and_text() {
     let text = world.text(&query(false));
     assert!(text.contains("Database file: "), "{text}");
     assert!(text.contains("files (table): "), "{text}");
+}
+
+const BRIDGE_RULE: &str = "[[bridges.rule]]\nname = \"calls\"\nkind = \"name\"\ncontract = \"caller asks target\"\n[bridges.rule.provider]\nsymbols = [\"Demo.Target.Do\"]\n[bridges.rule.consumer]\nsymbols = [\"Demo.Caller.Run\"]\n";
+
+#[test]
+fn bridges_list_the_rules_and_their_links_in_json_and_text() {
+    let world = two_scans();
+    fs::write(world.folder.join(".codeskimr.toml"), BRIDGE_RULE).unwrap();
+    let query = |json| {
+        QueryAction::Bridges(BridgesQuery {
+            target: target(json),
+        })
+    };
+    let answer = world.json(&query(true));
+    assert_eq!(answer["scanned"], true, "{answer}");
+    assert_eq!(answer["rules"][0]["name"], "calls");
+    assert_eq!(answer["rules"][0]["links"], 1);
+    assert_eq!(
+        answer["rules"][0]["sample"][0]["from"]["qualified_name"],
+        "Demo.Caller.Run"
+    );
+    let text = world.text(&query(false));
+    assert!(
+        text.contains("calls (name, caller asks target): 1 link"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Demo.Caller.Run (Caller.cs) uses Demo.Target.Do (Target.cs)"),
+        "{text}"
+    );
 }
 
 #[test]

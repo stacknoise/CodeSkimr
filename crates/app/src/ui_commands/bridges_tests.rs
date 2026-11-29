@@ -83,3 +83,20 @@ fn a_project_file_that_cannot_be_read_is_an_error_of_the_file() {
         .unwrap_err();
     assert_eq!(error.to_string(), "CFG-102");
 }
+
+#[test]
+fn before_the_first_scan_the_rules_are_listed_with_no_links() {
+    let fixture = Fixture::installed(None);
+    fixture.registered(5);
+    fs::write(
+        fixture.root.path().join("app").join(".codeskimr.toml"),
+        RULES,
+    )
+    .unwrap();
+    let answer = show(&fixture, 5);
+    assert_eq!(answer["scanned"], false);
+    let rules = answer["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 2);
+    assert_eq!(rules[0]["links"], 0);
+    assert_eq!(rules[0]["sample"].as_array().unwrap().len(), 0);
+}

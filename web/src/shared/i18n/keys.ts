@@ -600,6 +600,8 @@ export const I18N_KEYS = {
   CLI_BRIDGES_RULE: "cli-bridges-rule",
   CLI_BRIDGES_RULE_WIDE: "cli-bridges-rule-wide",
   CLI_BRIDGES_LINK: "cli-bridges-link",
+  CLI_BRIDGES_UNSCANNED: "cli-bridges-unscanned",
+  CLI_BRIDGES_RULE_UNSCANNED: "cli-bridges-rule-unscanned",
   CODES_TITLE: "codes-title",
   CODES_SUBTITLE: "codes-subtitle",
   CODES_SEARCH_LABEL: "codes-search-label",

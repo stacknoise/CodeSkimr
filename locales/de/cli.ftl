@@ -390,3 +390,5 @@ cli-bridges-rule = { $name } ({ $kind }, { $contract }): { $count ->
 }
 cli-bridges-rule-wide = { $name } ({ $kind }, { $contract }): zu weit gefasst, sie würde { $count } Verknüpfungen machen und macht deshalb keine ({ $code })
 cli-bridges-link = { $from } ({ $fromPath }) nutzt { $to } ({ $toPath })
+cli-bridges-unscanned = Es gibt noch keinen Scan, die Regeln verknüpfen deshalb noch nichts. Scannen Sie das Projekt, um die Verknüpfungen zu sehen.
+cli-bridges-rule-unscanned = { $name } ({ $kind }, { $contract })
