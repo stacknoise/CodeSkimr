@@ -1116,6 +1116,17 @@ pub fn break_the_project_file() {
 use codeskimr_application::bridges::{BridgeLink, RuleOutcome};
 
 impl codeskimr_application::bridges::BridgeLinks for FakeBridges {
+    fn judged(
+        &self,
+        bridges: &codeskimr_application::config::Bridges,
+        _: SnapshotId,
+    ) -> Result<codeskimr_application::bridges::BridgeView, CodedError> {
+        Ok(codeskimr_application::bridges::BridgeView {
+            bridges: bridges.clone(),
+            outcomes: Arc::new(Vec::new()),
+        })
+    }
+
     fn rules(
         &self,
         project: &Project,
