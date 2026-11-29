@@ -1,5 +1,4 @@
-import { createMemo, createResource, createSignal, For, Show } from "solid-js";
-import { runCommand } from "../../shared/api/commands";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -16,16 +15,11 @@ import { clearJump, showSymbolInExplorer } from "../change/jump";
 import { openPlaceInEditor } from "../explorer/editor";
 import { failed } from "../explorer/failure";
 import { count, languageName } from "../projects/format";
-
 import { projects } from "../projects/projects";
 import type { ProjectRow } from "../projects/types";
-import {
-  COMMAND_SYNTAX_ERRORS,
-  HIDE_TESTS_BY_DEFAULT,
-  SYNTAX_COLUMNS,
-  SYNTAX_TABLE_KEY,
-} from "../scan/consts";
-import type { SyntaxErrorFile, SyntaxErrorsAnswer } from "../scan/types";
+import { HIDE_TESTS_BY_DEFAULT, SYNTAX_COLUMNS, SYNTAX_TABLE_KEY } from "../scan/consts";
+import type { SyntaxErrorFile } from "../scan/types";
+import { createSyntaxErrors } from "./syntaxList";
 import { sortSyntaxFiles } from "./syntaxOrder";
 import styles from "./SyntaxErrorsScreen.module.css";
 
@@ -177,15 +171,7 @@ function ListFailure(props: { error: unknown }) {
 /** The list of the files the newest scan of the project read with syntax errors (`PRS-103`,
  * ADR 0122); a list that could not be read is said with its code. */
 function List(props: { row: ProjectRow }) {
-  const source = createMemo(() => ({
-    project: props.row.id,
-    snapshot: props.row.scan?.snapshot ?? null,
-    running: props.row.running,
-  }));
-  const [answer] = createResource(source, (input) => {
-    clearJump();
-    return runCommand<SyntaxErrorsAnswer>(COMMAND_SYNTAX_ERRORS, { project: input.project });
-  });
+  const answer = createSyntaxErrors(() => props.row, clearJump);
   const [hideTests, setHideTests] = createSignal(HIDE_TESTS_BY_DEFAULT);
   const all = () => (answer.error ? [] : (answer.latest?.files ?? []));
   const tests = () => all().filter((file) => file.test).length;

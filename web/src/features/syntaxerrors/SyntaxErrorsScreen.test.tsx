@@ -1,15 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const rows = vi.hoisted(() => vi.fn());
-const config = vi.hoisted(() => vi.fn());
-const open = vi.hoisted(() => vi.fn());
+const fakes = vi.hoisted(() => ({ rows: vi.fn(), config: vi.fn(), open: vi.fn() }));
 
-vi.mock("../projects/projects", () => ({ projects: rows }));
-vi.mock("../../shared/settings/ui-config", () => ({ uiConfig: config }));
-vi.mock("../../shared/editor/editor", async (original) => ({
+vi.mock("../projects/projects", () => ({ projects: fakes.rows }));
+vi.mock("../../shared/settings/ui-config", () => ({ uiConfig: fakes.config }));
+vi.mock("../explorer/editor", async (original) => ({
   ...(await original<object>()),
-  openLink: open,
+  openPlaceInEditor: fakes.open,
 }));
 
 import { pendingFocus } from "../../shared/navigation/navigation";
@@ -79,14 +77,14 @@ function paths(): string[] {
 useServerSession();
 
 function show(row: ProjectRow = rowOf(5)): void {
-  rows.mockReturnValue([row]);
+  fakes.rows.mockReturnValue([row]);
   openProject(row.id);
 }
 
 beforeEach(() => {
   clearJump();
-  config.mockReturnValue(SETTINGS);
-  open.mockClear();
+  fakes.config.mockReturnValue(SETTINGS);
+  fakes.open.mockClear();
   show();
   serve({
     "scans.syntax_errors": () => answer({ files: FILES }),
@@ -170,11 +168,11 @@ describe("the files with syntax errors", () => {
     render(() => <SyntaxErrorsScreen />);
     await screen.findByText("Files with syntax errors · 3");
     fireEvent.click(screen.getAllByRole("button", { name: "Open" })[1] as HTMLElement);
-    expect(open).toHaveBeenCalledWith(expect.stringContaining("src/A.cs:1"));
+    expect(fakes.open).toHaveBeenCalledWith(1, "src/A.cs", 1);
   });
 
   it("have the editor button off without an editor, and say why", async () => {
-    config.mockReturnValue(null);
+    fakes.config.mockReturnValue(null);
     render(() => <SyntaxErrorsScreen />);
     await screen.findByText("Files with syntax errors · 3");
     const button = screen.getAllByRole("button", { name: "Open" })[0] as HTMLButtonElement;
