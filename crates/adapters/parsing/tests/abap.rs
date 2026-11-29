@@ -223,7 +223,7 @@ mod tests {
         let facts = analyze(
             "CLASS zcl_box DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    CONSTANTS gc_max TYPE i VALUE 10.\nENDCLASS.\n",
         );
-        assert!(reads(&facts).is_empty());
+        assert_eq!(reads(&facts).len(), 0);
     }
 
     #[test]
