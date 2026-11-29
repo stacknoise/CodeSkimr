@@ -11,6 +11,9 @@ mod consts;
 mod conventions;
 #[cfg(test)]
 mod conventions_tests;
+mod credential_login;
+#[cfg(test)]
+mod credential_login_tests;
 mod credentials;
 #[cfg(test)]
 mod credentials_tests;
@@ -123,6 +126,7 @@ use crate::folder_dialog::{FolderPicker, SystemPicker};
 use crate::job_mirror::now_ms;
 use crate::level2_runs::Level2Runs;
 use crate::locations::Locations;
+use crate::login_jobs::LoginJobs;
 use crate::running::RunningScans;
 use crate::scan::BrowserRun;
 use crate::scan_compare;
@@ -144,6 +148,7 @@ use consts::LOCAL_AUTHOR;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
 use conventions::{ConventionsCheck, ConventionsPorts, Runs};
+use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
 use explorer::{ExplorerOutline, ExplorerPorts};
 pub(crate) use export::{ExportInput, HtmlExport};
@@ -197,6 +202,7 @@ pub struct Context {
     locations: Locations,
     events: EventBus,
     secrets: Arc<Secrets>,
+    logins: Arc<LoginJobs>,
     tools: Arc<dyn ProjectToolCheck>,
     running: RunningScans,
     level2_runs: Level2Runs,
@@ -337,6 +343,7 @@ pub fn command_api_over(
         locations: locations.clone(),
         events,
         secrets,
+        logins: LoginJobs::new(),
         tools: tools.clone(),
         running,
         level2_runs: Level2Runs::default(),
@@ -681,6 +688,16 @@ fn expose_log(api: &mut CommandApi) -> Result<(), CodedError> {
 }
 
 /// Makes the commands of the saved preferences and settings reachable over REST.
+/// The credential commands, with the sign-in with a device code.
+fn expose_credentials(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<ListCredentials>()?;
+    api.expose::<SetCredential>()?;
+    api.expose::<DeleteCredential>()?;
+    api.expose::<StartLogin>()?;
+    api.expose::<ListLogins>()?;
+    api.expose::<CancelLogin>()
+}
+
 fn expose_settings(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<GetPreferences>()?;
     api.expose::<SetPreferences>()?;
@@ -710,9 +727,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<Level2StatusCommand>()?;
     api.expose::<Level2Revoke>()?;
     api.expose::<CancelScan>()?;
-    api.expose::<ListCredentials>()?;
-    api.expose::<SetCredential>()?;
-    api.expose::<DeleteCredential>()?;
+    expose_credentials(api)?;
     expose_index_views(api)?;
     api.expose::<GraphLayers>()?;
     api.expose::<GraphModules>()?;
@@ -902,8 +917,31 @@ fn register_credentials(
             secrets: Arc::clone(secrets),
         },
     )?;
-    let secrets = Arc::clone(secrets);
-    add(registry, DeleteCredential { secrets })
+    add(
+        registry,
+        DeleteCredential {
+            secrets: Arc::clone(secrets),
+        },
+    )?;
+    add(
+        registry,
+        StartLogin {
+            secrets: Arc::clone(secrets),
+            logins: Arc::clone(&context.logins),
+        },
+    )?;
+    add(
+        registry,
+        ListLogins {
+            logins: Arc::clone(&context.logins),
+        },
+    )?;
+    add(
+        registry,
+        CancelLogin {
+            logins: Arc::clone(&context.logins),
+        },
+    )
 }
 
 /// The questions "does this exist already?" (issue #892).

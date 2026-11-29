@@ -26,11 +26,16 @@ use crate::wiring::Secrets;
 
 /// The name of a credential that a user may manage. The installation token is not one of them:
 /// replacing it would lock the browser out, deleting it would break the next start.
-fn usable(name: &str) -> Result<CredentialId, CodedError> {
+pub(super) fn usable(name: &str) -> Result<CredentialId, CodedError> {
     if is_reserved_credential(name) {
         return Err(CodedError::new(ErrorCode::RequestInvalid));
     }
     CredentialId::new(name).map_err(|_| CodedError::new(ErrorCode::RequestInvalid))
+}
+
+/// The refusal of an input that is not a usable name, client id or host.
+pub(super) fn invalid() -> CodedError {
+    CodedError::new(ErrorCode::RequestInvalid)
 }
 
 /// One credential that a project logs in with.

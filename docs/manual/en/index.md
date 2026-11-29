@@ -38,7 +38,7 @@ The UI and the messages come in German and English. The browser UI has a switch 
 
 ## Look of the UI
 
-The settings have six tabs: Appearance, Analysis, Access, Parameters, Info and Diagnosis. The search field at the right of the tabs searches the parameters. In that tab, "Change" saves a number or a switch that is not security relevant in the app; it counts from the next scan (or from the next start, which the dialog says), and "Default" takes a saved value back. The dialog explains in a sentence what the parameter does.
+The settings have six tabs: Appearance, Analysis, Access, Parameters, Info and Diagnosis. The search field at the right of the tabs searches the parameters. In that tab, "Change" saves a number or a switch that is not security relevant in the app; it counts from the next scan (or from the next start, which the dialog says), and "Default" takes a saved value back. The dialog explains in a sentence what the parameter does. On the tab Access, "Sign in with GitHub or GitLab" signs in with a device code instead of a pasted token: the app shows a code and a page, you approve it in the browser, and the token goes straight into the keystore of the system. The OAuth app (its client ID, which is public) is created at the provider; for an own server, enter its https address. You can close the window while the sign-in waits; it finishes in the background and the list "Sign-ins" shows the result.
 
 Three themes exist: Hell, Petrol (default) and Dunkel. Choose one in the settings on the tab **Appearance**; the card shows a live preview. On first start a dark operating system gets Dunkel.
 
