@@ -17,6 +17,8 @@ import {
 } from "../../tests/annotations";
 import { answer, serve, useServerSession } from "../../tests/commands";
 import { openOrder, ORDER, OUTLINE } from "../../tests/explorer";
+import { projectRow } from "../../tests/projectRow";
+import { refreshProjects } from "../projects/projects";
 import { setShowAnnotationText } from "../annotations/flags";
 import { selectTab } from "../annotations/panelState";
 import { forgetAnnotations } from "../annotations/store";
@@ -297,6 +299,28 @@ describe("the keys", () => {
     fireEvent.keyDown(filter, { key: "n" });
     expect(callsOf("annotations.mark_critical")).toBe(0);
     expect(screen.queryByLabelText("Text of the note")).toBeNull();
+  });
+
+  it("do nothing while a scan of the project runs, and work again when it has ended", async () => {
+    let running = true;
+    renderAnnotated({
+      "projects.list": () => answer([projectRow({ id: 1, running })]),
+      "annotations.mark_critical": () => answer(MARK),
+    });
+    await refreshProjects();
+    await openOrder();
+    await screen.findByText("decimal Total()");
+    fireEvent.keyDown(document.body, { key: "k" });
+    fireEvent.keyDown(document.body, { key: "n" });
+    fireEvent.keyDown(document.body, { key: "t" });
+    expect(callsOf("annotations.mark_critical")).toBe(0);
+    expect(callsOf("annotations.list")).toBe(0);
+    expect(screen.queryByLabelText("Text of the note")).toBeNull();
+    expect(screen.queryByLabelText("Title")).toBeNull();
+    running = false;
+    await refreshProjects();
+    fireEvent.keyDown(document.body, { key: "n" });
+    expect(await screen.findByLabelText("Text of the note")).toBeTruthy();
   });
 
   it("show a message and do nothing without a selection", async () => {

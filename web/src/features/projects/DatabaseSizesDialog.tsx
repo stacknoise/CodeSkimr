@@ -211,14 +211,19 @@ function Foot(props: {
 /** The head: the three figures, once the file is measured. */
 function Figures(props: { row: ProjectRow; answer: DatabaseSizesAnswer }) {
   return (
-    <div class={styles.figures}>
-      <Figure
-        label={t(I18N_KEYS.PROJECTS_DB_SIZES_FILE)}
-        bytes={props.row.database?.size_bytes ?? props.answer.used_bytes + props.answer.free_bytes}
-      />
-      <Figure label={t(I18N_KEYS.PROJECTS_DB_SIZES_USED)} bytes={props.answer.used_bytes} />
-      <Figure label={t(I18N_KEYS.PROJECTS_DB_SIZES_FREE)} bytes={props.answer.free_bytes} />
-    </div>
+    <>
+      <div class={styles.figures}>
+        <Figure
+          label={t(I18N_KEYS.PROJECTS_DB_SIZES_FILE)}
+          bytes={
+            props.row.database?.size_bytes ?? props.answer.used_bytes + props.answer.free_bytes
+          }
+        />
+        <Figure label={t(I18N_KEYS.PROJECTS_DB_SIZES_USED)} bytes={props.answer.used_bytes} />
+        <Figure label={t(I18N_KEYS.PROJECTS_DB_SIZES_FREE)} bytes={props.answer.free_bytes} />
+      </div>
+      <p class={styles.note}>{t(I18N_KEYS.PROJECTS_DB_SIZES_SUM_HINT)}</p>
+    </>
   );
 }
 

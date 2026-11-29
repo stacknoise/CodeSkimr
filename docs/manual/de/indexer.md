@@ -28,6 +28,8 @@ Der Indexer wird im `PATH` Ihres Benutzers gesucht. Ordner innerhalb des Projekt
 
 ## Was CodeSkimr Ihnen zeigt: die Werkzeugprüfung
 
+![Der Bericht des letzten Laufs der Stufe 2 und die Werkzeugprüfung](../../screenshots/level2-scan/scan-report-petrol.png)
+
 Immer wenn ein Projekt geladen wird (hinzugefügt, vollständig gescannt, wieder geöffnet), prüft CodeSkimr je Sprache, ob der Indexer und seine Werkzeugkette vorhanden sind und passen. Nichts wird installiert, und es läuft kein Projektcode. Das Ergebnis wird beim Projekt gespeichert und angezeigt:
 
 - im **Projekte-Bildschirm**: eine Warnung mit jedem fehlenden Werkzeug, wofür es gebraucht wird und wie man es installiert, den Sprachen, die bereit sind, einem Knopf „Erneut prüfen“ und in der Tabelle einer Markierung „N Werkzeuge fehlen“;

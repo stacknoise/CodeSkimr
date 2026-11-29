@@ -4,7 +4,7 @@ The explorer shows the active project ([Projects and scan](projects-and-scan.md)
 
 ## Tree
 
-![The explorer: tree, details and source](../../screenshots/explorer-petrol.png)
+![The explorer: tree, details and source](../../screenshots/visual/explorer-petrol.png)
 
 Layer, namespace, type; below a type the groups "Fields etc." and "Methods" and nested types with their members. Types that belong to no layer come last. At the start everything is closed and the overview of the project is shown.
 
@@ -30,7 +30,7 @@ Reading source text needs the installation token. The browser has it after `code
 
 ## Quick search
 
-![The quick search](../../screenshots/search-petrol.png)
+![The quick search](../../screenshots/visual/search-petrol.png)
 
 `Ctrl+K` (`Cmd+K` on a Mac) or the search field in the top bar opens the search over the active project.
 

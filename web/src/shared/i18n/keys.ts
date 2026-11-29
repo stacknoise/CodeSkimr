@@ -1677,6 +1677,7 @@ export const I18N_KEYS = {
   PROJECTS_DB_SIZES_COLUMN_CELLS: "projects-db-sizes-column-cells",
   PROJECTS_DB_SIZES_KIND_TABLE: "projects-db-sizes-kind-table",
   PROJECTS_DB_SIZES_KIND_INDEX: "projects-db-sizes-kind-index",
+  PROJECTS_DB_SIZES_SUM_HINT: "projects-db-sizes-sum-hint",
   PROJECTS_DB_SIZES_CELLS_HINT: "projects-db-sizes-cells-hint",
   PROJECTS_DB_SIZES_MEASURE_AGAIN: "projects-db-sizes-measure-again",
   PROJECTS_DB_SIZES_COPY: "projects-db-sizes-copy",

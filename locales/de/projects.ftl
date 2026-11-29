@@ -363,6 +363,7 @@ projects-db-sizes-column-unused = Ungenutzt
 projects-db-sizes-column-cells = Zellen
 projects-db-sizes-kind-table = Tabelle
 projects-db-sizes-kind-index = Index
+projects-db-sizes-sum-hint = „Datei“ ist die Größe auf der Platte einschließlich des Schreibprotokolls (WAL); „Belegt“ und „Frei“ zählen nur die Hauptdatei. Die drei Zahlen ergeben deshalb keine Summe.
 projects-db-sizes-cells-hint = Ungefähr die Zeilen oder Einträge; die inneren Seiten des Baums zählen mit.
 projects-db-sizes-measure-again = Neu messen
 projects-db-sizes-copy = Als Text kopieren

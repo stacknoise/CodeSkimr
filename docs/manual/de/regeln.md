@@ -15,6 +15,8 @@ Ein Verstoß ist ein Symbol, das ein Symbol erreicht, das es nicht erreichen dar
 
 ## Regeln im UI anlegen und ändern
 
+![Die Seite „Regeln“ mit einer verletzten Verbotsregel](../../screenshots/rules-editor/ui-rules-petrol.png)
+
 Sie müssen die Datei nicht von Hand schreiben (ADR 0112). **Regel hinzufügen** öffnet ein Menü:
 
 - **Verbot** und **Nur über die öffentliche Schnittstelle** öffnen einen Dialog. Die Modulfelder bieten die Namensräume des letzten Scans an; ein eigenes Präfix können Sie auch tippen. Unter dem Formular zeigt der Dialog, wie viele Verstöße der letzte Scan mit der Regel, wie getippt, fände (und wie viele davon schon festgehalten sind), und den Text, der in die Datei geschrieben wird. **Speichern** schreibt die Regel sofort.

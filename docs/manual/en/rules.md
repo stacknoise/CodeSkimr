@@ -15,6 +15,8 @@ A violation is a symbol that reaches a symbol it must not reach, with every plac
 
 ## Creating and changing rules in the UI
 
+![The screen "Rules" with a violated ban](../../screenshots/rules-editor/ui-rules-petrol.png)
+
 You do not have to write the file by hand (ADR 0112). **Add rule** opens a menu:
 
 - **Ban** and **Only through the public interface** open a dialog. The module fields offer the namespaces of the last scan; you can also type a prefix of your own. Under the form the dialog shows how many violations the last scan would find with the rule as typed (and how many of them are already held), and the text that is written into the file. **Save** writes the rule at once.

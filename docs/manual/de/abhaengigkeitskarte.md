@@ -6,6 +6,8 @@ Sie braucht Schichten. Legen Sie sie in der Oberfläche fest (der Hinweis auf de
 
 ## Die Karte lesen
 
+![Die Abhängigkeitskarte mit ihren Schichten](../../screenshots/visual/graph-petrol.png)
+
 - Ein Kasten je Schicht, eine Zeile je Schicht, äußere Schichten oben (die Reihenfolge Ihrer `[[layers]]`).
 - Eine Linie zwischen zwei Kästen heißt „nutzt“. Ihre Beschriftung zählt die Verweise dahinter.
 - Linien gegen die festgelegte Schichtung sind in der Verstoßfarbe markiert, und die Legende zeigt, wie viele es sind. Ein Hinweis oben listet die Verstöße („Anzeigen“ wählt sie aus). Linien, die zu einem Zyklus gehören, sind ebenfalls markiert.

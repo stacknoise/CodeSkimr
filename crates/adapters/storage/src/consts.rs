@@ -224,6 +224,24 @@ pub const ASSESSMENT_NUMBER_APPROXIMATE: i64 = 2;
 /// are counted under the write lock: a write that comes in meanwhile makes the count useless.
 pub const COUNT_ATTEMPTS: u32 = 3;
 
+/// The tables that hold the counted numbers of the statistics (`symbol_statistics` and the ones
+/// next to it), copied as temporary tables when the numbers cannot be stored.
+pub const STATISTICS_TABLES: &[&str] = &[
+    "symbol_statistics",
+    "statistics_facets",
+    "statistics_complexity",
+    "snapshot_statistics",
+];
+/// How a table is created in the schema of the file, and how it is created as a temporary one.
+pub const CREATE_TABLE_PREFIX: &str = "CREATE TABLE ";
+/// How a temporary table is created: replaces [`CREATE_TABLE_PREFIX`] in a copied statement.
+pub const CREATE_TEMP_TABLE_PREFIX: &str = "CREATE TEMP TABLE ";
+/// The start of the statement that drops a temporary table, which the name follows.
+pub const DROP_TEMP_TABLE_PREFIX: &str = "DROP TABLE IF EXISTS temp.";
+/// Log event: the counted numbers of the statistics could not be stored because a write of
+/// another connection holds the lock; the question is answered from numbers kept in memory.
+pub const LOG_STATISTICS_NOT_STORED: &str = "statistics_not_stored";
+
 /// How many measures a statistics row holds: complexity, lines, maintainability, efferent and
 /// afferent coupling.
 pub const MEASURES: usize = 5;

@@ -38,6 +38,13 @@ describe("the sizes of the database", () => {
     expect(calls().length).toBe(2);
   });
 
+  it("explains why the file size is not the sum of used and free", async () => {
+    serve({ "projects.database_sizes": () => answer(SIZES) });
+    render(() => <DatabaseSizesDialog row={ROW} onClose={() => undefined} />);
+    await screen.findByText("refs_by_symbol");
+    expect(screen.getByText(/including the write-ahead log \(WAL\)/)).toBeTruthy();
+  });
+
   it("says with its code what the server refuses", async () => {
     serve({ "projects.database_sizes": () => answer({ code: "PRS-101" }, 404) });
     render(() => <DatabaseSizesDialog row={ROW} onClose={() => undefined} />);

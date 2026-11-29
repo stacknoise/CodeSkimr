@@ -12,6 +12,8 @@ Notes are stored as plain text. Do not write passwords or keys into them.
 
 ## In the explorer
 
+![The side panel with the notes and tasks of a symbol](../../screenshots/visual/annotations-petrol.png)
+
 Select a type or a member. The side panel has the tabs **Info**, **Critical**, **Notes** and **Tasks** (arrow keys switch between them). Three keys act on the selection and are also entries of the quick search (`Ctrl+K`):
 
 - `K` marks the selection as critical or takes the mark off (with an optional reason).
@@ -22,6 +24,8 @@ Critical symbols have a stripe and the label "Critical" in the member table, a s
 
 ## Alerts
 
+![The drawer with the alerts](../../screenshots/visual/alerts-petrol.png)
+
 After a scan, CodeSkimr compares every critical symbol with its last confirmed state. The bell in the top bar shows how many alerts are open. Three kinds exist:
 
 - **Changed:** the content, the signature, the complexity or the lines of code changed.
@@ -31,6 +35,8 @@ After a scan, CodeSkimr compares every critical symbol with its last confirmed s
 The drawer of the bell has the tabs Open, Changed, Removed (orphaned targets are listed here) and Dismissed. The cross dismisses one alert, "Dismiss all open alerts" dismisses all of a tab after one question. A click jumps to the symbol in the explorer. `Esc` closes the drawer.
 
 ## The board
+
+![The board of the tasks](../../screenshots/visual/board-petrol.png)
 
 The screen **Annotations** shows all tasks of the project in one column per status; a task changes its column with the status list of its card. The filters are "Mine", "Only critical" and "Due". "Mine" works after you have added an annotation in this browser, because that is how CodeSkimr learns your name. A second view lists the notes.
 

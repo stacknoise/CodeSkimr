@@ -12,6 +12,8 @@ Notizen werden als einfacher Text gespeichert. Schreiben Sie keine Passwörter o
 
 ## Im Explorer
 
+![Das Seitenfenster mit den Notizen und Aufgaben eines Symbols](../../screenshots/visual/annotations-petrol.png)
+
 Wählen Sie einen Typ oder ein Member. Das Seitenfeld hat die Reiter **Info**, **Kritisch**, **Notizen** und **Aufgaben** (mit den Pfeiltasten wechseln). Drei Tasten wirken auf die Auswahl und sind auch Einträge der Schnellsuche (`Strg+K`):
 
 - `K` markiert die Auswahl als kritisch oder nimmt die Markierung weg (mit einer optionalen Begründung).
@@ -22,6 +24,8 @@ Kritische Symbole haben in der Member-Tabelle einen Streifen und die Beschriftun
 
 ## Meldungen über Änderungen
 
+![Die Schublade mit den Meldungen](../../screenshots/visual/alerts-petrol.png)
+
 Nach einem Scan vergleicht CodeSkimr jedes kritische Symbol mit seinem zuletzt bestätigten Stand. Die Glocke in der oberen Leiste zeigt, wie viele Meldungen offen sind. Es gibt drei Arten:
 
 - **Geändert:** Inhalt, Signatur, Komplexität oder Zeilenzahl haben sich geändert.
@@ -31,6 +35,8 @@ Nach einem Scan vergleicht CodeSkimr jedes kritische Symbol mit seinem zuletzt b
 Die Schublade der Glocke hat die Reiter Offen, Geändert, Entfernt (verwaiste Ziele stehen hier) und Erledigt. Das Kreuz entfernt eine Meldung, „Alle offenen Meldungen entfernen“ entfernt nach einer Rückfrage alle eines Reiters. Ein Klick springt zum Symbol im Explorer. `Esc` schließt die Schublade.
 
 ## Das Brett
+
+![Das Brett mit den Aufgaben](../../screenshots/visual/board-petrol.png)
 
 Der Bildschirm **Anmerkungen** zeigt alle Aufgaben des Projekts, je Status eine Spalte; eine Aufgabe wechselt die Spalte über die Statusliste ihrer Karte. Die Filter sind „Meine“, „Nur kritische“ und „Fällig“. „Meine“ funktioniert, sobald Sie in diesem Browser eine Anmerkung angelegt haben, denn daran lernt CodeSkimr Ihren Namen. Eine zweite Ansicht listet die Notizen.
 
