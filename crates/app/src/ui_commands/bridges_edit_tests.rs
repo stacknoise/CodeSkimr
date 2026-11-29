@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use super::rules_tests::with_rules;
 use super::tests::Fixture;
+use crate::principal;
 
 const OLD: &str = "# mine\n[keys]\nmax_files = 100\n";
 
@@ -107,4 +108,54 @@ fn the_rules_are_removed_again_with_an_empty_list() {
     fixture.call("bridges.set", edit(id, &json!([]))).unwrap();
     let text = fs::read_to_string(file(&fixture)).unwrap();
     assert!(!text.contains("bridges"), "{text}");
+}
+
+#[test]
+fn a_reader_may_preview_but_not_write() {
+    let (fixture, id) = with_rules(OLD);
+    let input = edit(id, &json!([good()]));
+    assert_eq!(
+        fixture.call_as(principal::reader(), "bridges.set", input.clone()),
+        Err("AUTH-401")
+    );
+    assert_eq!(fs::read_to_string(file(&fixture)).unwrap(), OLD);
+    let shown = fixture
+        .call_as(principal::reader(), "bridges.preview", input)
+        .unwrap();
+    assert_eq!(shown["rules"][0]["links"], 1);
+}
+
+#[test]
+fn a_git_project_has_no_project_file_to_write() {
+    let fixture = Fixture::installed(None);
+    fixture.registered_git(7);
+    let input = edit(7, &json!([good()]));
+    assert_eq!(fixture.call("bridges.set", input.clone()), Err("PRJ-101"));
+    assert_eq!(fixture.call("bridges.preview", input), Err("PRJ-101"));
+}
+
+#[test]
+fn too_many_rules_in_one_call_are_refused() {
+    let (fixture, id) = with_rules(OLD);
+    let many: Vec<Value> = (0..501)
+        .map(|n| rule(&format!("r{n}"), "Demo.Calculator.Add", "Demo.Shop.Total"))
+        .collect();
+    assert_eq!(
+        fixture.call("bridges.set", edit(id, &json!(many))),
+        Err("CFG-101")
+    );
+    assert_eq!(fs::read_to_string(file(&fixture)).unwrap(), OLD);
+}
+
+#[test]
+fn max_links_is_written_and_read_back() {
+    let (fixture, id) = with_rules(OLD);
+    let mut input = edit(id, &json!([good()]));
+    input["max_links"] = json!(7);
+    fixture.call("bridges.set", input).unwrap();
+    let shown = fixture
+        .call("bridges.show", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(shown["max_links"], 7);
+    assert_eq!(shown["rules"][0]["links"], 1);
 }
