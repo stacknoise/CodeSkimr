@@ -520,6 +520,7 @@ The local commands run as the local owner without login. After 1.0 the team edit
 | `get_project` | project? | languages, and per tool of level 2 its state (ready, missing, too old, version unknown) with purpose and install hint (ADR 0033, decision 8) |
 | `check_conventions` | paths or diff | violations of section 3 (duplicates, literals, layering, length, complexity) with error codes |
 | `rescan` | paths? | incremental update, returns the id of the newest snapshot (a new one if something changed, ADR 0093) |
+| `get_bridges` | project? | the bridge rules of the project file with what each links in the newest scan: contract, sides, number of links, a sample, and `CFG-107` for a rule that is too wide (ADR 0126, read-only) |
 | `list_annotations` | symbol? or project, kind? | notes, tasks and critical marks with target and status (ADR 0068, read-only) |
 | `get_alerts` | project, state? | open alerts for critical symbols: kind, what changed, symbol (ADR 0068, read-only) |
 | `impact_of_diff` | project, base?, target?, name?, cause?, kind?, public_only?, only_open? (filter before the cut, ADR 0117) | symbols added, removed, changed and moved between two scans, per changed symbol the usages with "adapted" or "not touched" (ADR 0097, from 1.1, read-only) |

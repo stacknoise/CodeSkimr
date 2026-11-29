@@ -11,8 +11,16 @@ use serde::Serialize;
 
 use super::usages::{Place, place_of};
 use super::{Scope, Tools, truncation_notice};
-use crate::consts::{CERTAINTY_DECLARED, ORIGIN_BRIDGE, PARAM_LINKS, PARAM_RULE};
+use super::{SnapshotInfo, to_json};
+use crate::args::ProjectArgs;
+use crate::consts::{
+    CERTAINTY_DECLARED, ORIGIN_BRIDGE, PARAM_LINKS, PARAM_RULE, READ_TOOL_PERMISSION,
+};
 use crate::error::{CodeReport, McpError};
+use codeskimr_application::access;
+use codeskimr_application::bridge_report::{BridgeReport, bridge_report};
+use codeskimr_domain::Principal;
+use serde_json::Value;
 
 /// A symbol that another language uses over a contract, or one that it uses.
 #[derive(Serialize)]
@@ -107,6 +115,39 @@ impl Tools {
             total: uses.len(),
             usages,
             notices,
+        })
+    }
+}
+
+/// The answer of `get_bridges`.
+#[derive(Serialize)]
+struct BridgesAnswer {
+    snapshot: SnapshotInfo,
+    #[serde(flatten)]
+    report: BridgeReport,
+}
+
+impl Tools {
+    /// The bridge rules of a project and what each links in its newest scan.
+    ///
+    /// # Errors
+    /// `AUTH-401` if the principal may not read, `MCP-201` and `MCP-203` for the project,
+    /// `CFG-101` / `CFG-102` if the project file cannot be read or holds an invalid value, or the
+    /// code of a failing port.
+    pub fn get_bridges(
+        &self,
+        principal: &Principal,
+        args: &ProjectArgs,
+    ) -> Result<Value, McpError> {
+        access::require(principal, READ_TOOL_PERMISSION)?;
+        let scope = self.scope(args.project)?;
+        let view = self
+            .bridge_links()
+            .view(&scope.project, scope.snapshot.id)?;
+        let report = bridge_report(&view, self.index(), scope.snapshot.id)?;
+        to_json(&BridgesAnswer {
+            snapshot: scope.info,
+            report,
         })
     }
 }
