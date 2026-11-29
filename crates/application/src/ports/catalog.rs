@@ -134,7 +134,8 @@ pub trait ProjectCatalog: Send + Sync {
     fn syntax_error_files(&self, project: ProjectId) -> Result<Vec<SyntaxErrorFile>, CodedError>;
 
     /// How much room every table and index of the file of one project takes. It reads every page
-    /// of the file in one read transaction, so it takes minutes for a file of many gigabytes and a scan that writes meanwhile makes the log file grow.
+    /// of the file in one read transaction, so it takes minutes for a file of many gigabytes, and a
+    /// scan that writes meanwhile makes the log file grow.
     ///
     /// # Errors
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
