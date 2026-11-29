@@ -38,6 +38,9 @@ mod locate;
 #[cfg(test)]
 mod locate_tests;
 mod log;
+mod lookup;
+#[cfg(test)]
+mod lookup_tests;
 mod preferences;
 mod project_file_open;
 #[cfg(test)]
@@ -153,6 +156,7 @@ pub(crate) use level2::{Window, confirmation_desk};
 use level2_revoke::Level2Revoke;
 use locate::ExplorerLocate;
 use log::{LogClear, LogOpenFolder, LogPorts, LogSetLevel, LogStatusCommand, LogTail};
+use lookup::{LookupTools, SearchConstants, SearchSimilar};
 use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
 use projects::{AddProject, CancelScan, CheckTools, ListProjects, RescanProject};
@@ -341,6 +345,11 @@ pub fn command_api_over(
     add(&mut registry, CheckTools { tools })?;
     add(&mut registry, ListIndexers { indexers })?;
     register_credentials(&mut registry, catalog, &context)?;
+    register_lookup(
+        &mut registry,
+        (catalog, config),
+        (locations, &context.secrets),
+    )?;
     register_annotations(
         &mut registry,
         &annotation_ports(catalog, config, &context.events)?,
@@ -698,6 +707,8 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ExplorerSource>()?;
     api.expose::<CodeHighlight>()?;
     api.expose::<SearchQuery>()?;
+    api.expose::<SearchConstants>()?;
+    api.expose::<SearchSimilar>()?;
     api.expose::<UsagesQuery>()?;
     api.expose::<UsagesCode>()?;
     api.expose::<RenamePreviewCommand>()?;
@@ -850,6 +861,22 @@ fn register_credentials(
     )?;
     let secrets = Arc::clone(secrets);
     add(registry, DeleteCredential { secrets })
+}
+
+/// The questions "does this exist already?" (issue #892).
+fn register_lookup(
+    registry: &mut Registry,
+    (store, config): (&Arc<SqliteStore>, &Config),
+    around: (&Locations, &Arc<Secrets>),
+) -> Result<(), CodedError> {
+    let tools = LookupTools::new(store, config, around);
+    add(
+        registry,
+        SearchConstants {
+            tools: Arc::clone(&tools),
+        },
+    )?;
+    add(registry, SearchSimilar { tools })
 }
 
 fn register_search(registry: &mut Registry, store: &Arc<SqliteStore>) -> Result<(), CodedError> {

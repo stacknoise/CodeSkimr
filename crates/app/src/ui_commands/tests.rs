@@ -186,7 +186,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 76] = [
+const COMMAND_IDS: [&str; 78] = [
     "alerts.dismiss",
     "alerts.dismiss_all",
     "alerts.list",
@@ -250,7 +250,9 @@ const COMMAND_IDS: [&str; 76] = [
     "scope.get",
     "scope.inspect",
     "scope.set",
+    "search.constants",
     "search.query",
+    "search.similar",
     "settings.effective",
     "stats.overview",
     "stats.ranking",
@@ -601,7 +603,9 @@ fn a_token_without_the_read_right_is_refused() {
         "graph.layers",
         "graph.module_places",
         "graph.modules",
+        "search.constants",
         "search.query",
+        "search.similar",
         "stats.overview",
         "stats.ranking",
         "status.info",
