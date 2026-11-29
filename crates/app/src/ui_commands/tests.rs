@@ -441,7 +441,7 @@ fn an_unknown_project_cannot_be_scanned() {
     assert_eq!(result, Err("PRJ-201"));
 }
 
-fn added(fixture: &Fixture) -> u64 {
+pub(super) fn added(fixture: &Fixture) -> u64 {
     let scanned = fixture
         .call("projects.add", json!({ "source": fixture.folder() }))
         .unwrap();

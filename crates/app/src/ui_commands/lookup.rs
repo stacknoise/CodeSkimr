@@ -8,13 +8,14 @@ use std::sync::{Arc, OnceLock};
 use codeskimr_application::access;
 use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
+use codeskimr_application::registry::{Command, CommandDescriptor, Request};
 use codeskimr_domain::Permission;
 use codeskimr_mcp::{ConstantsArgs, SimilarArgs, Tools};
 use codeskimr_storage::SqliteStore;
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::annotations::read_descriptor;
 use super::consts::{
     LOOKUP_CONSTANTS, LOOKUP_CONSTANTS_DESCRIPTION, LOOKUP_CONSTANTS_TITLE, LOOKUP_SIMILAR,
     LOOKUP_SIMILAR_DESCRIPTION, LOOKUP_SIMILAR_TITLE,
@@ -104,14 +105,10 @@ impl Command for SearchConstants {
     type Input = ConstantsInput;
     type Output = Value;
 
-    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
-        id: CommandId::new(LOOKUP_CONSTANTS),
-        title_key: LOOKUP_CONSTANTS_TITLE,
-        description_key: LOOKUP_CONSTANTS_DESCRIPTION,
-        shortcut: None,
-        read_only: true,
-        permission: Permission::Read,
-    };
+    const DESCRIPTOR: CommandDescriptor = read_descriptor(
+        LOOKUP_CONSTANTS,
+        (LOOKUP_CONSTANTS_TITLE, LOOKUP_CONSTANTS_DESCRIPTION),
+    );
 
     fn execute(&self, request: Request<'_, Self>) -> Result<Value, CodedError> {
         access::require(request.principal, Permission::Read)?;
@@ -137,14 +134,10 @@ impl Command for SearchSimilar {
     type Input = SimilarInput;
     type Output = Value;
 
-    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
-        id: CommandId::new(LOOKUP_SIMILAR),
-        title_key: LOOKUP_SIMILAR_TITLE,
-        description_key: LOOKUP_SIMILAR_DESCRIPTION,
-        shortcut: None,
-        read_only: true,
-        permission: Permission::Read,
-    };
+    const DESCRIPTOR: CommandDescriptor = read_descriptor(
+        LOOKUP_SIMILAR,
+        (LOOKUP_SIMILAR_TITLE, LOOKUP_SIMILAR_DESCRIPTION),
+    );
 
     fn execute(&self, request: Request<'_, Self>) -> Result<Value, CodedError> {
         access::require(request.principal, Permission::Read)?;

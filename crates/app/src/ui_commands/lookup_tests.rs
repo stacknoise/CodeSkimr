@@ -3,16 +3,9 @@
 
 use serde_json::json;
 
-use super::tests::Fixture;
+use super::tests::{Fixture, added};
 
 const SNIPPET: &str = "class Sample\n{\n    public int Total(int[] values)\n    {\n        var sum = 0;\n        foreach (var value in values)\n        {\n            if (value > 0)\n            {\n                sum += value;\n            }\n            else\n            {\n                sum -= 1;\n            }\n        }\n        return sum;\n    }\n}\n";
-
-fn added(fixture: &Fixture) -> u64 {
-    let scanned = fixture
-        .call("projects.add", json!({ "source": fixture.folder() }))
-        .unwrap();
-    scanned["project"].as_u64().unwrap()
-}
 
 #[test]
 fn the_constants_are_asked_by_name_in_the_project_the_ui_names() {
