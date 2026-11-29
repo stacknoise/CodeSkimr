@@ -308,6 +308,37 @@ export const DB_STATE = {
   unreadable: "unreadable",
 } as const;
 
+/** Id of the command that lists the room the tables and indexes of the project file take. */
+export const COMMAND_DATABASE_SIZES = "projects.database_sizes";
+/** The key the widths of the columns of that table are kept under, and the columns by id. */
+export const DB_SIZES_TABLE_KEY = "projects-database-sizes";
+export const DB_SIZES_COLUMN = {
+  name: "name",
+  kind: "kind",
+  size: "size",
+  share: "share",
+  unused: "unused",
+  cells: "cells",
+} as const;
+export const DB_SIZES_COLUMNS = [
+  { id: DB_SIZES_COLUMN.name, label: I18N_KEYS.PROJECTS_DB_SIZES_COLUMN_NAME, number: false },
+  { id: DB_SIZES_COLUMN.kind, label: I18N_KEYS.PROJECTS_DB_SIZES_COLUMN_KIND, number: false },
+  { id: DB_SIZES_COLUMN.size, label: I18N_KEYS.PROJECTS_DB_SIZES_COLUMN_SIZE, number: true },
+  { id: DB_SIZES_COLUMN.share, label: I18N_KEYS.PROJECTS_DB_SIZES_COLUMN_SHARE, number: true },
+  { id: DB_SIZES_COLUMN.unused, label: I18N_KEYS.PROJECTS_DB_SIZES_COLUMN_UNUSED, number: true },
+  { id: DB_SIZES_COLUMN.cells, label: I18N_KEYS.PROJECTS_DB_SIZES_COLUMN_CELLS, number: true },
+] as const;
+/** What the server calls a table and an index. */
+export const DB_KIND = { table: "table", index: "index" } as const;
+/** Id of the title of the dialog with the breakdown, for `aria-labelledby`. */
+export const DB_SIZES_DIALOG_TITLE_ID = "database-sizes-title";
+/** How the share of a table in the file is written: a percentage with one decimal at most. */
+export const SHARE_OPTIONS = { style: "percent", maximumFractionDigits: 1 } as const;
+/** The separator of the columns of the text the dialog copies. */
+export const DB_SIZES_COPY_SEPARATOR = "\t";
+/** The separator of the lines of that text. */
+export const DB_SIZES_COPY_LINE_BREAK = "\n";
+
 /** Icon of the button that removes a project. */
 export const REMOVE_ICON = "trash";
 /** Icon of the button that renames a project, and its size. */

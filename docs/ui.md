@@ -201,6 +201,10 @@ The questions of the MCP tools `find_constants` and `find_similar_code` for a pe
 
 Every table sorts by its heads and has the handles for the width (`shared/table`); the name of a constant or function is a button that shows it in the explorer (by its qualified name in the newest scan, with `JumpMissing` if the scan lacks it). The table of keys has no explorer jump: a key is a line in a file, not a symbol of the scan. A search that cannot start has its button switched off with the reason as tooltip. A failure is a `NoticeBox` with its code. A result that was cut by `mcp.max_limit` says so. The field for pasted code is coloured while it is typed (a coloured layer below a field with transparent letters, same font and scroll position), so all code on the screen has the colours of its language. The language of pasted code is dropped when the project changes to one that does not have it.
 
+## Database sizes (dialog on the project page, issue #923, mock 51 variant B)
+
+The card "Database" has the button "Show breakdown". It opens a dialog with the room every table and index of the project file takes (console: `db-sizes`, command `projects.database_sizes`): file, used and free at the top, then a sortable table with width handles (name, kind, size, share, unused, cells) and the buttons "Measure again" and "Copy as text". The read takes minutes for a large file, so the dialog says "Measuring the file …"; the button is off while a scan runs (the log file would grow) and when the file is missing or unreadable, with the reason as tooltip.
+
 ## Visual and keyboard checks (WP-43)
 
 Two Playwright files check the screens against blueprint 15.4 and 17.1; both run in the `e2e` job.

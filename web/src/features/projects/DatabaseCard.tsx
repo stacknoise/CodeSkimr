@@ -1,9 +1,10 @@
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { COPY, TONE } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
+import { DatabaseSizesDialog } from "./DatabaseSizesDialog";
 import { DB_STATE } from "./consts";
 import { size } from "./format";
 import type { ProjectRow } from "./types";
@@ -18,10 +19,58 @@ const LOOK: Record<Database["state"], { text: MessageKey; tone: PillTone }> = {
   [DB_STATE.removing]: { text: I18N_KEYS.PROJECTS_DB_STATE_REMOVING, tone: TONE.warn },
 };
 
+/** The button that opens the breakdown of the file (console: `db-sizes`). It reads every page of
+ * the file: it needs a file that is there and no scan that writes it (the log file would grow
+ * meanwhile), and says why it is off. */
+function BreakdownButton(props: { row: ProjectRow }) {
+  const [open, setOpen] = createSignal(false);
+  const blocked = () => props.row.running || props.row.database?.state !== DB_STATE.ok;
+  return (
+    <>
+      <button
+        type="button"
+        class={styles.link}
+        disabled={blocked()}
+        title={t(
+          props.row.running
+            ? I18N_KEYS.PROJECTS_DB_SIZES_RUNNING
+            : I18N_KEYS.PROJECTS_DB_SIZES_OPEN_HINT,
+        )}
+        onClick={() => setOpen(true)}
+      >
+        {t(I18N_KEYS.PROJECTS_DB_SIZES_OPEN)}
+      </button>
+      <Show when={open()}>
+        <DatabaseSizesDialog row={props.row} onClose={() => setOpen(false)} />
+      </Show>
+    </>
+  );
+}
+
+/** The path, the size and the buttons of a database file that is known. */
+function Details(props: { row: ProjectRow; database: Database }) {
+  const copier = createCopier();
+  return (
+    <>
+      <p class={styles.path}>{props.database.path}</p>
+      <p class={styles.muted}>
+        {t(I18N_KEYS.PROJECTS_DB_SIZE, {
+          size: size(props.database.size_bytes, currentLanguage()),
+        })}
+      </p>
+      <button type="button" class={styles.link} onClick={() => copier.copy(props.database.path)}>
+        {copier.state() === COPY.copied
+          ? t(I18N_KEYS.PROJECTS_DB_COPIED)
+          : t(I18N_KEYS.PROJECTS_DB_COPY)}
+      </button>
+      <BreakdownButton row={props.row} />
+    </>
+  );
+}
+
 /** Where the database file of the project lies and how big it is (ADR 0096, decision 3). While the
  * server does not send the field, the card says so. */
 export function DatabaseCard(props: { row: ProjectRow }) {
-  const copier = createCopier();
   return (
     <section class={styles.card} aria-label={t(I18N_KEYS.PROJECTS_CARD_DATABASE)}>
       <div class={styles.cardHead}>
@@ -36,21 +85,7 @@ export function DatabaseCard(props: { row: ProjectRow }) {
         when={props.row.database}
         fallback={<p class={styles.muted}>{t(I18N_KEYS.PROJECTS_DB_UNAVAILABLE)}</p>}
       >
-        {(database) => (
-          <>
-            <p class={styles.path}>{database().path}</p>
-            <p class={styles.muted}>
-              {t(I18N_KEYS.PROJECTS_DB_SIZE, {
-                size: size(database().size_bytes, currentLanguage()),
-              })}
-            </p>
-            <button type="button" class={styles.link} onClick={() => copier.copy(database().path)}>
-              {copier.state() === COPY.copied
-                ? t(I18N_KEYS.PROJECTS_DB_COPIED)
-                : t(I18N_KEYS.PROJECTS_DB_COPY)}
-            </button>
-          </>
-        )}
+        {(database) => <Details row={props.row} database={database()} />}
       </Show>
     </section>
   );
