@@ -308,7 +308,9 @@ function useLoading(project: () => number | null) {
   reloadAfterScan(project);
 }
 
-/** Loads again when a scan ends: the open project stays and its newest scan is another one. */
+/** Loads again when a scan ends: the open project stays and its newest scan is another one. A scan
+ * that changed nothing leaves the snapshot as it is, so the end of the scan itself loads, too; if
+ * both happen, the newer load replaces the older one (`latest`). */
 function reloadAfterScan(project: () => number | null) {
   const newest = () => {
     const row = projects().find((entry) => entry.id === project());
@@ -322,7 +324,6 @@ function reloadAfterScan(project: () => number | null) {
           void loadStats(id);
         }
       },
-      { defer: true },
     ),
   );
   createEffect(
@@ -411,7 +412,12 @@ export function StatsScreen() {
         <NoticeBox class={styles.failed} text={t(I18N_KEYS.STATS_FAILED)} alert={true} />
       </Show>
       <SlowLoad
-        waiting={() => project() !== null && statsOverview() === null && !statsFailed()}
+        waiting={() =>
+          project() !== null &&
+          statsOverview() === null &&
+          !statsFailed() &&
+          !projectBusy(project())
+        }
         class={styles.loading}
       />
       <div

@@ -4,6 +4,7 @@ import { answer, serve, useServerSession } from "../../tests/commands";
 import { projectRow } from "../../tests/projectRow";
 import { projectBusy, whileScanning } from "./busy";
 import { refreshProjects } from "./projects";
+import { RenameButton } from "./RenameForm";
 
 useServerSession();
 
@@ -29,6 +30,26 @@ describe("a function that is off while a scan runs", () => {
     const button = screen.getByRole("button");
     expect(button).toBeEnabled();
     expect(button).not.toHaveAttribute("title");
+  });
+
+  it("follows the scan: off when it starts, on again when it has ended", async () => {
+    await listed(false, null);
+    render(() => <button {...whileScanning(() => 4)}>Save</button>);
+    const button = screen.getByRole("button");
+    expect(button).toBeEnabled();
+    await listed(true, "watch");
+    expect(button).toBeDisabled();
+    await listed(false, null);
+    expect(button).toBeEnabled();
+    expect(button).not.toHaveAttribute("title");
+  });
+
+  it("greys out the rename button of the project with the reason", async () => {
+    await listed(true, "terminal");
+    render(() => <RenameButton id={4} name="shop" />);
+    const button = screen.getByRole("button");
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", "Not possible while a scan is running.");
   });
 
   it("is on when no project is open", () => {

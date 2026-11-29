@@ -74,7 +74,7 @@ async function removeProject(id: number, onRemove: () => Promise<boolean>): Prom
  * its red button removes. Removing deletes what the app stored about the project, never its files. */
 export function RemoveAction(props: { row: ProjectRow; onRemove: () => Promise<boolean> }) {
   const asking = () => askingFor() === props.row.id;
-  const remove = () => removeProject(props.row.id, props.onRemove);
+  const remove = () => (elsewhere() ? undefined : removeProject(props.row.id, props.onRemove));
   // The scan of this tab stops when its project is removed; one of another program would lose the
   // file it writes to, so the button waits for it.
   const elsewhere = () => runsElsewhere(props.row.running_in);
