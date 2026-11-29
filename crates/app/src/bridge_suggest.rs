@@ -8,9 +8,10 @@ use serde_json::Value;
 use codeskimr_application::config::{BridgeKind, BridgeRule, BridgeSide};
 
 use crate::consts::{
-    SUGGEST_CONTRACT_SEPARATOR, SUGGEST_KEY_OPENAPI, SUGGEST_KEY_OPERATION_ID, SUGGEST_KEY_PATHS,
-    SUGGEST_KEY_SWAGGER, SUGGEST_MAX_DEPTH, SUGGEST_MAX_ENTRIES, SUGGEST_MAX_FILE_BYTES,
-    SUGGEST_MAX_FILES, SUGGEST_METHODS, SUGGEST_NAME_END, SUGGEST_NAME_PREFIX, SUGGEST_NAME_STARTS,
+    SUGGEST_CODE_MAX_BYTES, SUGGEST_CODE_MAX_FILES, SUGGEST_CONTRACT_SEPARATOR,
+    SUGGEST_KEY_OPENAPI, SUGGEST_KEY_OPERATION_ID, SUGGEST_KEY_PATHS, SUGGEST_KEY_SWAGGER,
+    SUGGEST_MAX_DEPTH, SUGGEST_MAX_ENTRIES, SUGGEST_MAX_FILE_BYTES, SUGGEST_MAX_FILES,
+    SUGGEST_METHODS, SUGGEST_NAME_END, SUGGEST_NAME_PREFIX, SUGGEST_NAME_STARTS,
     SUGGEST_PATH_SEPARATOR, SUGGEST_PROTO_END, SUGGEST_SKIPPED_FOLDERS, SUGGEST_SYMBOL_PREFIX,
 };
 
@@ -156,6 +157,11 @@ struct Search<'a> {
     protos: usize,
     /// Whether a limit left something out.
     cut: bool,
+    /// For a search for source files (ADR 0130): which file names are source files. `None` for a
+    /// search for interface files.
+    source: Option<fn(&str) -> bool>,
+    /// Folders besides the usual ones that the search does not enter.
+    excluded: &'a [String],
 }
 
 /// What a search found and whether a limit made it stop early.
@@ -174,14 +180,22 @@ impl Search<'_> {
     /// Whether the limit of files of the kind of `name` is reached; then the search notes the cut.
     fn full_for(&mut self, name: &str) -> bool {
         let proto = name.to_lowercase().ends_with(SUGGEST_PROTO_END);
-        let taken = if proto {
-            self.protos
+        let (taken, limit) = if self.source.is_some() {
+            (self.found.len(), SUGGEST_CODE_MAX_FILES)
+        } else if proto {
+            (self.protos, SUGGEST_MAX_FILES)
         } else {
-            self.found.len() - self.protos
+            (self.found.len() - self.protos, SUGGEST_MAX_FILES)
         };
-        let full = taken >= SUGGEST_MAX_FILES;
+        let full = taken >= limit;
         self.cut |= full;
         full
+    }
+
+    /// Whether the file `name` is of the kind this search looks for.
+    fn wanted(&self, name: &str) -> bool {
+        self.source
+            .map_or_else(|| looks_like_interface(name), |is_source| is_source(name))
     }
 
     /// Looks at one entry of a folder of depth `depth`.
@@ -191,13 +205,16 @@ impl Search<'_> {
         };
         let name = entry.file_name().to_string_lossy().into_owned();
         if kind.is_dir() {
-            if depth < SUGGEST_MAX_DEPTH && !SUGGEST_SKIPPED_FOLDERS.contains(&name.as_str()) {
+            if depth < SUGGEST_MAX_DEPTH
+                && !SUGGEST_SKIPPED_FOLDERS.contains(&name.as_str())
+                && !self.excluded.contains(&name)
+            {
                 self.open.push((entry.path(), depth + 1));
             }
         } else if kind.is_file()
-            && looks_like_interface(&name)
+            && self.wanted(&name)
             && !self.full_for(&name)
-            && let Some(file) = read_interface(self.root, &entry.path())
+            && let Some(file) = read_interface(self.root, &entry.path(), self.source.is_some())
         {
             self.protos += usize::from(name.to_lowercase().ends_with(SUGGEST_PROTO_END));
             self.found.push(file);
@@ -223,10 +240,28 @@ impl Search<'_> {
     }
 }
 
-/// The `OpenAPI` files below `root` (folders such as `node_modules` are skipped; links are not
-/// followed). The search is bounded in depth, entries, size and number of files per kind, so a huge folder
-/// cannot hold it up; folders are read in the order of their names.
+/// The `OpenAPI` and `.proto` files below `root` (folders such as `node_modules` are skipped;
+/// links are not followed). The search is bounded in depth, entries, size and number of files per
+/// kind, so a huge folder cannot hold it up; folders are read in the order of their names.
 pub(crate) fn interface_files(root: &std::path::Path) -> Interfaces {
+    search(root, None, &[])
+}
+
+/// The source files below `root` whose language has route attributes (ADR 0130), without the
+/// folders in `excluded`; bounded like [`interface_files`], with limits of its own for code.
+pub(crate) fn code_files(
+    root: &std::path::Path,
+    excluded: &[String],
+    is_source: fn(&str) -> bool,
+) -> Interfaces {
+    search(root, Some(is_source), excluded)
+}
+
+fn search(
+    root: &std::path::Path,
+    source: Option<fn(&str) -> bool>,
+    excluded: &[String],
+) -> Interfaces {
     let mut search = Search {
         root,
         found: Vec::new(),
@@ -234,6 +269,8 @@ pub(crate) fn interface_files(root: &std::path::Path) -> Interfaces {
         seen: 0,
         protos: 0,
         cut: false,
+        source,
+        excluded,
     };
     while let Some((folder, depth)) = search.open.pop() {
         if !search.read_folder(&folder, depth) {
@@ -246,8 +283,17 @@ pub(crate) fn interface_files(root: &std::path::Path) -> Interfaces {
     }
 }
 
-fn read_interface(root: &std::path::Path, path: &std::path::Path) -> Option<InterfaceFile> {
-    if std::fs::metadata(path).ok()?.len() > SUGGEST_MAX_FILE_BYTES {
+fn read_interface(
+    root: &std::path::Path,
+    path: &std::path::Path,
+    code: bool,
+) -> Option<InterfaceFile> {
+    let limit = if code {
+        SUGGEST_CODE_MAX_BYTES
+    } else {
+        SUGGEST_MAX_FILE_BYTES
+    };
+    if std::fs::metadata(path).ok()?.len() > limit {
         return None;
     }
     Some(InterfaceFile {

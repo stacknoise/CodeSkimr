@@ -18,7 +18,8 @@ use super::consts::{
 use super::explorer::ExplorerPorts;
 use super::unused_keep::project_file;
 use crate::bridge_proto::drafts_from_proto;
-use crate::bridge_suggest::{FileDrafts, drafts_from_openapi, interface_files};
+use crate::bridge_routes::{drafts_from_code, is_source_file};
+use crate::bridge_suggest::{FileDrafts, code_files, drafts_from_openapi, interface_files};
 use crate::consts::SUGGEST_PROTO_END;
 
 /// The drafts of the interface file `path` with the text `text`, by the ending of its name.
@@ -74,8 +75,38 @@ pub struct SuggestOut {
     pub search_cut: bool,
 }
 
-/// The suggestions for the folder `root`, leaving out the names in `known`.
-pub(crate) fn suggestions(root: &Path, known: &[BridgeRule]) -> SuggestOut {
+/// Adds the drafts of the file `path` to `out`, leaving out the names in `known`.
+fn take(out: &mut SuggestOut, known: &[BridgeRule], path: &str, read: FileDrafts) {
+    if read.drafts.is_empty() && read.skipped == 0 {
+        return;
+    }
+    out.files.push(SuggestedFile {
+        path: path.to_owned(),
+        operations: read.drafts.len(),
+        skipped: read.skipped,
+    });
+    for rule in read.drafts {
+        if known.iter().any(|have| have.name == rule.name)
+            || out
+                .suggestions
+                .iter()
+                .any(|have| have.rule.name == rule.name)
+        {
+            out.already += 1;
+        } else if out.suggestions.len() >= MAX_RULES_PER_CALL {
+            out.truncated = true;
+        } else {
+            out.suggestions.push(SuggestedRule {
+                source: path.to_owned(),
+                rule,
+            });
+        }
+    }
+}
+
+/// The suggestions for the folder `root`, leaving out the names in `known` and not entering the
+/// folders in `excluded` when it looks for source files.
+pub(crate) fn suggestions(root: &Path, known: &[BridgeRule], excluded: &[String]) -> SuggestOut {
     let mut out = SuggestOut {
         files: Vec::new(),
         suggestions: Vec::new(),
@@ -86,34 +117,19 @@ pub(crate) fn suggestions(root: &Path, known: &[BridgeRule]) -> SuggestOut {
     let found = interface_files(root);
     out.search_cut = found.cut;
     for file in found.files {
-        let Some(read) = drafts_from_file(&file.path, &file.text) else {
-            continue;
-        };
-        if read.drafts.is_empty() && read.skipped == 0 {
-            continue;
+        if let Some(read) = drafts_from_file(&file.path, &file.text) {
+            take(&mut out, known, &file.path, read);
         }
-        out.files.push(SuggestedFile {
-            path: file.path.clone(),
-            operations: read.drafts.len(),
-            skipped: read.skipped,
-        });
-        for rule in read.drafts {
-            if known.iter().any(|have| have.name == rule.name)
-                || out
-                    .suggestions
-                    .iter()
-                    .any(|have| have.rule.name == rule.name)
-            {
-                out.already += 1;
-            } else if out.suggestions.len() >= MAX_RULES_PER_CALL {
-                out.truncated = true;
-            } else {
-                out.suggestions.push(SuggestedRule {
-                    source: file.path.clone(),
-                    rule,
-                });
-            }
-        }
+    }
+    let code = code_files(root, excluded, is_source_file);
+    out.search_cut |= code.cut;
+    for file in code.files {
+        take(
+            &mut out,
+            known,
+            &file.path,
+            drafts_from_code(&file.path, &file.text),
+        );
     }
     out
 }
@@ -148,6 +164,6 @@ impl Command for BridgesSuggest {
             .project(ProjectId::new(request.input.project))?;
         let known = self.ports.bridges.rules(&found)?.rule;
         let root = path.parent().map(Path::to_path_buf).unwrap_or_default();
-        Ok(suggestions(&root, &known))
+        Ok(suggestions(&root, &known, &self.ports.excluded_folders))
     }
 }

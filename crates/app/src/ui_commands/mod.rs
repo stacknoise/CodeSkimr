@@ -427,7 +427,12 @@ fn register_views(
     )?;
     register_compare(registry, catalog, (config, locations))?;
     register_status(registry, (catalog, activity), config)?;
-    register_explorer(registry, catalog, config.metrics.clone(), locations)?;
+    register_explorer(
+        registry,
+        catalog,
+        (config.metrics.clone(), config.scan.excluded_folders.clone()),
+        locations,
+    )?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
     register_log(registry, locations)?;
@@ -1161,10 +1166,10 @@ fn register_graph(
 fn register_explorer(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
-    thresholds: MetricThresholds,
+    settings: (MetricThresholds, Vec<String>),
     locations: &Locations,
 ) -> Result<(), CodedError> {
-    let ports = explorer_ports(store, thresholds, locations);
+    let ports = explorer_ports(store, settings, locations);
     add(
         registry,
         ExplorerOutline {
@@ -1250,7 +1255,7 @@ fn graph_ports(store: &Arc<SqliteStore>, look: Graph) -> Arc<GraphPorts> {
 
 fn explorer_ports(
     store: &Arc<SqliteStore>,
-    thresholds: MetricThresholds,
+    (thresholds, excluded_folders): (MetricThresholds, Vec<String>),
     locations: &Locations,
 ) -> Arc<ExplorerPorts> {
     Arc::new(ExplorerPorts {
@@ -1263,6 +1268,7 @@ fn explorer_ports(
         references: store.clone(),
         bridges: Arc::new(StoredBridges::new(store.clone())),
         folder_languages: folder_languages(&locations.languages_dir),
+        excluded_folders,
     })
 }
 
@@ -1287,7 +1293,11 @@ pub(crate) fn export_command(
     config: &Config,
     locations: &Locations,
 ) -> HtmlExport {
-    let explorer = explorer_ports(store, config.metrics.clone(), locations);
+    let explorer = explorer_ports(
+        store,
+        (config.metrics.clone(), config.scan.excluded_folders.clone()),
+        locations,
+    );
     HtmlExport::new(
         export::ExportParts {
             projects: store.clone(),

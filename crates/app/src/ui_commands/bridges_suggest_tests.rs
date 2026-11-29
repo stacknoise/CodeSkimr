@@ -185,3 +185,27 @@ fn proto_and_openapi_files_have_a_limit_each_and_empty_protos_are_not_listed() {
     );
     assert_eq!(answer["search_cut"], true);
 }
+
+#[test]
+fn route_attributes_in_code_give_drafts_and_excluded_folders_are_not_entered() {
+    let (fixture, id) = with_rules("");
+    write(
+        &fixture,
+        "src/Orders.cs",
+        "[HttpGet(\"/orders\")]\npublic int List() { }",
+    );
+    write(
+        &fixture,
+        "node_modules/Hidden.cs",
+        "[HttpGet(\"/hidden\")]\npublic int Hidden() { }",
+    );
+    let answer = fixture
+        .call("bridges.suggest", json!({ "project": id }))
+        .unwrap();
+    let rules = answer["suggestions"].as_array().unwrap();
+    assert_eq!(rules.len(), 1);
+    assert_eq!(rules[0]["name"], "attr-get-orders");
+    assert_eq!(rules[0]["source"], "src/Orders.cs");
+    assert_eq!(rules[0]["provider"]["language"], "csharp");
+    assert_eq!(answer["search_cut"], false);
+}

@@ -783,3 +783,81 @@ pub const SUGGEST_OPEN: char = '{';
 pub const SUGGEST_CLOSE: char = '}';
 /// Characters besides letters and digits that a name may hold.
 pub const SUGGEST_WORD_EXTRA: [char; 2] = ['_', '.'];
+
+/// How one language writes the route of a method in an attribute or decorator (ADR 0130).
+pub struct RouteShape {
+    /// Ending of the file names of the language.
+    pub extension: &'static str,
+    /// The language as the language pack names it.
+    pub language: &'static str,
+    /// What an attribute line starts with.
+    pub marker: &'static str,
+    /// Written before the method in the name of the attribute (`Http` in `HttpGet`).
+    pub strip_prefix: &'static str,
+    /// Written after the method in the name of the attribute (`Mapping` in `GetMapping`).
+    pub strip_suffix: &'static str,
+    /// Keywords right before the name of the declaration; none means the word in front of `(`.
+    pub declares: &'static [&'static str],
+}
+
+/// The route attributes that are read, one entry per language.
+pub const ROUTE_SHAPES: [RouteShape; 5] = [
+    RouteShape {
+        extension: ".cs",
+        language: "csharp",
+        marker: "[",
+        strip_prefix: "Http",
+        strip_suffix: "",
+        declares: &[],
+    },
+    RouteShape {
+        extension: ".java",
+        language: "java",
+        marker: "@",
+        strip_prefix: "",
+        strip_suffix: "Mapping",
+        declares: &[],
+    },
+    RouteShape {
+        extension: ".kt",
+        language: "kotlin",
+        marker: "@",
+        strip_prefix: "",
+        strip_suffix: "Mapping",
+        declares: &["fun"],
+    },
+    RouteShape {
+        extension: ".rs",
+        language: "rust",
+        marker: "#[",
+        strip_prefix: "",
+        strip_suffix: "",
+        declares: &["fn"],
+    },
+    RouteShape {
+        extension: ".py",
+        language: "python",
+        marker: "@",
+        strip_prefix: "",
+        strip_suffix: "",
+        declares: &["def"],
+    },
+];
+/// The HTTP methods that an attribute may name, in lower case.
+pub const SUGGEST_HTTP_METHODS: [&str; 5] = ["get", "post", "put", "delete", "patch"];
+/// The start of the name of a rule drafted from an attribute.
+pub const SUGGEST_ATTR_NAME_PREFIX: &str = "attr-";
+/// Joins the parts of the name of a rule drafted from an attribute.
+pub const SUGGEST_ATTR_NAME_JOIN: &str = "-";
+/// Opens the arguments of an attribute or the parameters of a declaration.
+pub const SUGGEST_ARGS_OPEN: char = '(';
+/// Separates the qualifier from the name of an attribute (`app.get`).
+pub const SUGGEST_QUALIFIER: char = '.';
+/// Besides letters and digits, what a name may contain.
+pub const SUGGEST_IDENT_EXTRA: char = '_';
+/// What a comment line between an attribute and its declaration starts with.
+pub const SUGGEST_COMMENT_STARTS: [&str; 4] = ["//", "#", "/*", "*"];
+/// At most this many source files are read for one question.
+pub const SUGGEST_CODE_MAX_FILES: usize = 200;
+/// Source files above this size are skipped.
+pub const SUGGEST_CODE_MAX_BYTES: u64 = 512 * 1024;

@@ -39,6 +39,8 @@ pub struct ExplorerPorts {
     /// The languages whose namespaces are the folders of their files (`namespace = "folder"`
     /// of the pack, ADR 0113).
     pub(super) folder_languages: Vec<codeskimr_domain::LanguageId>,
+    /// The folder names that a scan does not enter (`scan.excluded_folders`).
+    pub(super) excluded_folders: Vec<String>,
 }
 
 impl ExplorerPorts {
