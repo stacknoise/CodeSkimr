@@ -319,7 +319,7 @@ id = "PRJ-504"
 name = "level2_no_language"
 severity = "error"
 retryable = false
-description = "Level 2 cannot be switched on for this project: none of its languages has a level 2 (ADR 0127)."
+description = "Level 2 cannot be switched on for this project: none of its languages has a level 2 (ADR 0128)."
 since = "1.2.0"
 
 [[codes]]

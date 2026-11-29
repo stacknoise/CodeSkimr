@@ -34,7 +34,7 @@ pub enum State {
     NotEnabled,
     /// A team server: nothing can be switched.
     Locked,
-    /// The project was scanned and none of its languages has a level 2 (ADR 0127): the switch
+    /// The project was scanned and none of its languages has a level 2 (ADR 0128): the switch
     /// has nothing to allow, so it stays off.
     NoLanguage,
 }
@@ -85,7 +85,7 @@ pub struct DeskParts {
     pub projects: Arc<dyn ProjectRepository>,
     /// The stored consent, read only.
     pub consents: Arc<dyn ConsentStore>,
-    /// Whether the project has a language that level 2 can check (ADR 0127).
+    /// Whether the project has a language that level 2 can check (ADR 0128).
     pub coverage: Arc<dyn Level2Coverage>,
     /// What this system can do, decided once by the adapter of the window.
     pub launch: Launch,

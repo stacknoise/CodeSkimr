@@ -1,4 +1,4 @@
-//! Whether level 2 has anything to do for a project (ADR 0127).
+//! Whether level 2 has anything to do for a project (ADR 0128).
 
 use std::sync::Arc;
 

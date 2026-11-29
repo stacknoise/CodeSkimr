@@ -1,4 +1,4 @@
-# 0127 – Level 2 cannot be switched on for a project without a language that has one
+# 0128 – Level 2 cannot be switched on for a project without a language that has one
 
 Status: accepted (product owner, 2026-11-29, thread "Stufe 2 sperren, wenn keine Sprache sie kann": if a project has no way to run a level 2 scan, the option must not be available)
 

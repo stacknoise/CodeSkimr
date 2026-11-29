@@ -40,7 +40,7 @@ pub trait Level2Switch: Send + Sync {
     fn enabled(&self) -> Result<bool, CodedError>;
 }
 
-/// Whether a project has any language that level 2 can check at all (ADR 0127). Level 2 cannot be
+/// Whether a project has any language that level 2 can check at all (ADR 0128). Level 2 cannot be
 /// switched on for a project that has none: there is nothing the confirmation could allow.
 pub trait Level2Coverage: Send + Sync {
     /// `false` only if the project was scanned and none of its languages has an indexer; `true`

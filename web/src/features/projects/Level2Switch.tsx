@@ -36,7 +36,7 @@ export function isChecked(view: Level2View): boolean {
 }
 
 /** Whether no language of the project has a level 2: the switch is shown, greyed out, with the
- * reason as its tooltip (ADR 0127). */
+ * reason as its tooltip (ADR 0128). */
 export function noLanguage(view: Level2View): boolean {
   return view.status?.state === LEVEL2_STATE.noLanguage;
 }
