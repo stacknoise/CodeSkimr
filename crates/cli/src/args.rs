@@ -536,6 +536,13 @@ pub struct DbSizesQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr bridges`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BridgesQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
 /// Which side of the metric changes `codeskimr compare --metrics` prints.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MetricsSide {
@@ -631,6 +638,8 @@ pub enum QueryAction {
     SyntaxErrors(SyntaxErrorsQuery),
     /// Lists the room the tables and indexes of the file of the project take.
     DbSizes(DbSizesQuery),
+    /// Lists the bridge rules of the project and what they link.
+    Bridges(BridgesQuery),
     /// Compares two retained scans.
     Compare(CompareQuery),
     /// Shows what the difference between two retained scans hits.
@@ -655,6 +664,7 @@ impl QueryAction {
             | Self::Scans(ScansQuery { target })
             | Self::SyntaxErrors(SyntaxErrorsQuery { target })
             | Self::DbSizes(DbSizesQuery { target })
+            | Self::Bridges(BridgesQuery { target })
             | Self::Compare(CompareQuery { target, .. })
             | Self::Change(CompareQuery { target, .. }) => target,
         }

@@ -256,6 +256,12 @@ pub struct BridgeView {
 
 /// The bridges of a project for one snapshot, worked out when asked for (ADR 0126, point 3).
 pub trait BridgeLinks: Send + Sync {
+    /// The rules of `project` as the project file declares them, without working out any link.
+    ///
+    /// # Errors
+    /// `CFG-101` / `CFG-102` if the project file cannot be read or holds an invalid value.
+    fn rules(&self, project: &Project) -> Result<Bridges, CodedError>;
+
     /// The rules of `project` with their links in `snapshot`. A project without rules, or one that
     /// has no project file (a Git project), has an empty view.
     ///
@@ -263,4 +269,11 @@ pub trait BridgeLinks: Send + Sync {
     /// `CFG-101` / `CFG-102` if the project file cannot be read or holds an invalid value, or a
     /// coded failure of the `STO` group.
     fn view(&self, project: &Project, snapshot: SnapshotId) -> Result<BridgeView, CodedError>;
+
+    /// What the wanted `bridges` would link in `snapshot`, whatever the project file says; nothing
+    /// is written. This is how rules are tried before they are saved.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn judged(&self, bridges: &Bridges, snapshot: SnapshotId) -> Result<BridgeView, CodedError>;
 }

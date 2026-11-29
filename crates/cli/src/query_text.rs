@@ -20,6 +20,7 @@ use codeskimr_codes::i18n::{
 use codeskimr_i18n::{FluentValue, I18nError, Messages};
 use serde_json::{Map, Value};
 
+use crate::bridges_text::bridges_lines;
 use crate::change_text::{change_lines, compare_lines, scans_lines};
 use crate::consts::{
     CHAIN_JOIN, JSON_NULL_TEXT, KIND_DECLARATION, LINE_BREAK, LIST_INDENT, QUERY_SCHEMA_VERSION,
@@ -63,6 +64,8 @@ pub enum QueryKind {
     SyntaxErrors,
     /// `db-sizes`.
     DbSizes,
+    /// `bridges`.
+    Bridges,
     /// `compare`.
     Compare,
     /// `change`.
@@ -462,6 +465,7 @@ fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<Stri
         QueryKind::Scans => scans_lines(speak, answer),
         QueryKind::SyntaxErrors => syntax_error_lines(speak, answer),
         QueryKind::DbSizes => db_sizes_lines(speak, answer),
+        QueryKind::Bridges => bridges_lines(speak, answer),
         QueryKind::Compare => compare_lines(speak, answer),
         QueryKind::Change => change_lines(speak, answer),
         QueryKind::Metrics { worse, better } => {

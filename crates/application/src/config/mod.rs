@@ -6,6 +6,7 @@
 //! (composition root); this module only turns text into a validated [`Config`].
 
 mod bridges;
+mod bridges_file;
 mod consts;
 mod effective;
 mod error;
@@ -17,6 +18,7 @@ mod unused_file;
 mod validate;
 
 pub use bridges::{BridgeKind, BridgeRule, BridgeSide, Bridges};
+pub use bridges_file::with_bridges;
 pub use consts::{MAX_INDEXER_MEMORY_MB, PROJECT_CONFIG_FILE};
 pub use effective::EffectiveSetting;
 pub use error::{ConfigError, LayerSource, Violation};
