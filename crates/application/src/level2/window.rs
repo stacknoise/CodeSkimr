@@ -34,8 +34,9 @@ pub enum State {
     NotEnabled,
     /// A team server: nothing can be switched.
     Locked,
-    /// The project was scanned and none of its languages has a level 2 (ADR 0128): the switch
-    /// has nothing to allow, so it stays off.
+    /// The project was scanned, none of its languages has a level 2 and it is not confirmed (ADR
+    /// 0128): the switch has nothing to allow, so it stays off. A confirmation that exists (the
+    /// languages went away with a new scan) keeps its normal state, so it can be taken back.
     NoLanguage,
 }
 
@@ -134,7 +135,7 @@ pub fn status(desk: &ConfirmationDesk, project: ProjectId) -> Result<Status, Cod
     let confirmed = desk.parts.consents.consent(project)?.confirmed;
     let state = if desk.parts.locked {
         State::Locked
-    } else if !desk.parts.coverage.has_language(project)? {
+    } else if !confirmed && !desk.parts.coverage.has_language(project)? {
         State::NoLanguage
     } else if !desk.parts.switch.enabled()? {
         State::NotEnabled

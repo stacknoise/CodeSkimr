@@ -203,6 +203,14 @@ mod cases {
     }
 
     #[test]
+    fn an_existing_confirmation_can_still_be_taken_back_without_a_language() {
+        let fixture = fixture();
+        fixture.consent.set(confirmed());
+        *fixture.coverage.0.lock().unwrap() = false;
+        assert_eq!(state_of(&fixture), (State::On, true));
+    }
+
+    #[test]
     fn a_team_server_is_locked_and_the_state_says_so() {
         let fixture = fixture_named(NAME, Launch::Window, true, PAUSE);
         assert_eq!(state_of(&fixture).0, State::Locked);

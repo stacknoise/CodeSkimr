@@ -14,6 +14,9 @@ ADR 0071 added the level 2 switch and the "Switch on" button to the project page
 4. **One check for all:** the port `Level2Coverage` answers it, so the screen, the route and the console cannot disagree.
 5. **The report title of the last scan** says "Stage 2 did not run in it" if every language was only skipped for the missing confirmation, instead of "Last run of stage 2".
 
+6. **A confirmation that exists stays visible.** If a new scan leaves a confirmed project without a language, the state stays `on` (or `not_enabled`), so the switch can still be turned off. `no_language` is only reported for a project that is not confirmed.
+7. **A missing tool is not a missing language.** A language counts as having a level 2 if the language pack names an indexer, also when the tool is not installed on this computer (it can be installed later, ADR 0033). Only a language without any indexer does not count.
+
 ## Consequences
 
 Blueprint 10.2 and Appendix A name the new state and code. The check follows the stored tool report; a language pack that gains an indexer unlocks the switch at the next scan.

@@ -224,7 +224,7 @@ function SwitchedOff(props: { lines: LanguageReport[] }) {
 
 /** The title of the report: if stage 2 did nothing (every language is only "not confirmed"), it
  * says that stage 2 did not run, so the time is not taken for a run of stage 2. */
-function titleKey(languages: LanguageReport[]) {
+export function titleKey(languages: LanguageReport[]) {
   const ran = languages.some((line) => line.reason !== SKIP_REASON.notConfirmed);
   return ran ? I18N_KEYS.PROJECTS_REPORT_TITLE : I18N_KEYS.PROJECTS_REPORT_TITLE_NOT_RUN;
 }

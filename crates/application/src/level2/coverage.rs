@@ -49,3 +49,86 @@ pub fn require_language(
         Err(CodedError::new(ErrorCode::Level2NoLanguage))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ports::{LastScan, ReportWrite, ScanReport};
+    use codeskimr_domain::{
+        LanguageId, ScanLevel, ScanOrigin, Timestamp, ToolFinding, ToolReport, ToolRole, ToolState,
+    };
+
+    const PROJECT: ProjectId = ProjectId::new(1);
+
+    struct Scans(bool);
+
+    impl ScanReportStore for Scans {
+        fn store_report(&self, _write: &ReportWrite) -> Result<(), CodedError> {
+            Ok(())
+        }
+
+        fn report(&self, _project: ProjectId) -> Result<Option<ScanReport>, CodedError> {
+            Ok(self.0.then_some(ScanReport {
+                last: LastScan {
+                    at: Timestamp(0),
+                    level: ScanLevel::One,
+                    origin: ScanOrigin::Terminal,
+                },
+                level2: None,
+            }))
+        }
+    }
+
+    struct Tools(Option<Vec<&'static str>>);
+
+    impl ToolReportStore for Tools {
+        fn replace(&self, _project: ProjectId, _report: &ToolReport) -> Result<(), CodedError> {
+            Ok(())
+        }
+
+        fn load(&self, _project: ProjectId) -> Result<Option<ToolReport>, CodedError> {
+            Ok(self.0.as_ref().map(|languages| ToolReport {
+                checked_at: Timestamp(0),
+                findings: languages
+                    .iter()
+                    .map(|name| ToolFinding {
+                        language: LanguageId::new(*name).unwrap(),
+                        tool: "indexer".to_owned(),
+                        role: ToolRole::Indexer,
+                        state: ToolState::Missing,
+                        found: None,
+                        required: None,
+                        purpose_key: String::new(),
+                        install_key: String::new(),
+                    })
+                    .collect(),
+            }))
+        }
+    }
+
+    fn covered(scanned: bool, tools: Option<Vec<&'static str>>) -> bool {
+        StoredCoverage::new(Arc::new(Tools(tools)), Arc::new(Scans(scanned)))
+            .has_language(PROJECT)
+            .unwrap()
+    }
+
+    #[test]
+    fn a_project_that_was_never_scanned_is_not_locked() {
+        assert!(covered(false, Some(Vec::new())));
+    }
+
+    #[test]
+    fn a_scanned_project_without_a_tool_check_is_not_locked() {
+        assert!(covered(true, None));
+    }
+
+    #[test]
+    fn a_language_with_tools_counts_even_if_the_tool_is_missing() {
+        assert!(covered(true, Some(vec!["javascript"])));
+    }
+
+    #[test]
+    fn a_scanned_project_whose_check_lists_no_language_is_locked() {
+        assert!(!covered(true, Some(Vec::new())));
+    }
+}
