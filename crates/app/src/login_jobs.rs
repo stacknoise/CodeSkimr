@@ -392,7 +392,7 @@ mod tests {
         std::thread::sleep(Duration::from_millis(100));
         assert!(stored(&secrets, "work").is_none());
         jobs.cancel("work");
-        assert!(jobs.rows().is_empty());
+        assert_eq!(jobs.rows(), Vec::<LoginRow>::new());
     }
 
     #[test]
@@ -425,6 +425,6 @@ mod tests {
         let (jobs, secrets) = (jobs(), memory_keystore::secrets());
         let down = jobs.start(&secrets, request("work", "http://127.0.0.1:9"));
         assert_eq!(down.unwrap_err().code(), ErrorCode::OauthFlowFailed);
-        assert!(jobs.rows().is_empty());
+        assert_eq!(jobs.rows(), Vec::<LoginRow>::new());
     }
 }
