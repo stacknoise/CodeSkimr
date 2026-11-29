@@ -136,6 +136,7 @@ pub(super) fn context(tools: Arc<dyn ProjectToolCheck>, running: RunningScans) -
         },
         events: EventBus::new(),
         secrets: crate::memory_keystore::secrets(),
+        logins: crate::login_jobs::LoginJobs::new(),
         tools,
         running,
         level2_runs: crate::level2_runs::Level2Runs::default(),

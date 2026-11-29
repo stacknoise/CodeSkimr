@@ -62,6 +62,11 @@ export async function storeCredential(
   }
 }
 
+/** Remembers the name of a credential that a sign-in stored, so that it can be chosen. */
+export function keepCredential(id: string): void {
+  keep([...new Set([...kept(), id])]);
+}
+
 /** Removes a credential from the keystore of the server's machine and from the names offered.
  * Returns `null` if it worked, else the failure. */
 export async function removeCredential(id: string): Promise<Failure | null> {
