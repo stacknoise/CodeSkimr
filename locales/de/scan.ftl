@@ -160,3 +160,5 @@ scan-jobs-status-cancelled = abgebrochen
 scan-jobs-status-lost = ohne Lebenszeichen beendet
 scan-jobs-progress = { $stage }: { $done } von { $total }
 scan-jobs-progress-unknown = { $stage }
+scan-busy-reason = Während des Scans nicht möglich.
+scan-busy-stats = Während des Scans nicht möglich. Die Statistik wird geladen, sobald er beendet ist.
