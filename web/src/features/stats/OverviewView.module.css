@@ -116,6 +116,11 @@
     background: var(--bg);
 }
 
+.nameLink:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+}
+
 /* The name of a symbol is a button in the look of a link: only it opens the explorer. */
 .nameLink {
     all: unset;
