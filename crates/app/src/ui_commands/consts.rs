@@ -660,3 +660,12 @@ pub const JOBS_CLEAR_DESCRIPTION: &str = i18n::COMMAND_JOBS_CLEAR_DESCRIPTION;
 pub const JOBS_ENDED_SHOWN: usize = 20;
 /// The schema number of the answer of `jobs.list`.
 pub const JOBS_SCHEMA: u32 = 2;
+
+/// The steps of the statistics overview that are reported to the list of jobs.
+pub const OVERVIEW_STEPS: usize = 4;
+/// Steps done after the unused symbols.
+pub const OVERVIEW_UNUSED_DONE: usize = 1;
+/// Steps done after the sums.
+pub const OVERVIEW_SUMMARY_DONE: usize = 2;
+/// Steps done after the top lists.
+pub const OVERVIEW_TOP_DONE: usize = 3;

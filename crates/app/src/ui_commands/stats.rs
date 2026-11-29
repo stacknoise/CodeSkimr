@@ -24,7 +24,8 @@ use codeskimr_domain::{
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    STATS_LIMIT, STATS_LIMIT_MAX, STATS_OVERVIEW, STATS_OVERVIEW_DESCRIPTION, STATS_OVERVIEW_TITLE,
+    OVERVIEW_STEPS, OVERVIEW_SUMMARY_DONE, OVERVIEW_TOP_DONE, OVERVIEW_UNUSED_DONE, STATS_LIMIT,
+    STATS_LIMIT_MAX, STATS_OVERVIEW, STATS_OVERVIEW_DESCRIPTION, STATS_OVERVIEW_TITLE,
     STATS_RANKING, STATS_RANKING_DESCRIPTION, STATS_RANKING_TITLE, STATS_TOP,
 };
 use super::rating;
@@ -643,13 +644,6 @@ pub struct StatsOverview {
     /// The list of jobs the overview shows in while it runs (ADR 0123).
     pub(super) activity: Option<Activity>,
 }
-
-/// The steps of the overview that are reported to the list of jobs.
-const OVERVIEW_STEPS: usize = 4;
-/// Steps done after the unused symbols, after the sums and after the top lists.
-const OVERVIEW_UNUSED_DONE: usize = 1;
-const OVERVIEW_SUMMARY_DONE: usize = 2;
-const OVERVIEW_TOP_DONE: usize = 3;
 
 impl StatsOverview {
     /// The whole overview; between its queries it looks whether it was asked to stop.
