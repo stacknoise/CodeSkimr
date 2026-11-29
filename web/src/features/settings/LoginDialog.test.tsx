@@ -49,15 +49,20 @@ describe("the helpers of the sign-in", () => {
   });
 });
 
+/** The dialog on its form, with a server that answers a start with a waiting sign-in. */
+function openFresh(): void {
+  serve({
+    "credentials.login_start": () => answer(WAITING),
+    "credentials.login_list": () => answer([WAITING]),
+  });
+  render(() => <LoginDialog trackId={null} onClose={() => {}} />);
+}
+
 describe("the dialog of the sign-in", () => {
   beforeEach(() => serve({ "credentials.login_list": () => answer([]) }));
 
   it("starts the sign-in with what was typed and shows the code and the page", async () => {
-    serve({
-      "credentials.login_start": () => answer(WAITING),
-      "credentials.login_list": () => answer([WAITING]),
-    });
-    render(() => <LoginDialog trackId={null} onClose={() => {}} />);
+    openFresh();
     fill(" work ", "Iv1.abc");
     expect(await screen.findByText("WDJB-MJHT")).toBeInTheDocument();
     expect(bodyOf("credentials.login_start")).toEqual({
@@ -84,11 +89,7 @@ describe("the dialog of the sign-in", () => {
   });
 
   it("sends the chosen platform and an own server", async () => {
-    serve({
-      "credentials.login_start": () => answer(WAITING),
-      "credentials.login_list": () => answer([WAITING]),
-    });
-    render(() => <LoginDialog trackId={null} onClose={() => {}} />);
+    openFresh();
     fireEvent.click(screen.getByRole("button", { name: "GitLab" }));
     fill("work", "app", "https://git.example.com");
     await screen.findByText("WDJB-MJHT");
