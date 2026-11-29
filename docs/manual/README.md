@@ -15,6 +15,7 @@ CodeSkimr scannt Code-Repositories und macht sie als Dokumentation navigierbar: 
 | Statistics / Statistik | [en/statistics.md](en/statistics.md) | [de/statistik.md](de/statistik.md) |
 | Background processes / Hintergrundprozesse | [en/background-processes.md](en/background-processes.md) | [de/hintergrundprozesse.md](de/hintergrundprozesse.md) |
 | Change / Änderung | [en/change.md](en/change.md) | [de/aenderung.md](de/aenderung.md) |
+| Rules and layers / Regeln und Schichten | [en/rules.md](en/rules.md) | [de/regeln.md](de/regeln.md) |
 | Notes, tasks, critical marks / Notizen, Aufgaben, kritische Markierungen | [en/annotations.md](en/annotations.md) | [de/anmerkungen.md](de/anmerkungen.md) |
 | Language indexers / Sprach-Indexer | [en/indexers.md](en/indexers.md) | [de/indexer.md](de/indexer.md) |
 | MCP setup / MCP einrichten | [en/mcp.md](en/mcp.md) | [de/mcp.md](de/mcp.md) |
@@ -26,3 +27,7 @@ CodeSkimr scannt Code-Repositories und macht sie als Dokumentation navigierbar: 
 The manual describes what the program does today. Where a feature is planned but not built yet, the text says so. Technical background for developers lives in the other files of `docs/`.
 
 Das Handbuch beschreibt, was das Programm heute kann. Was geplant, aber noch nicht gebaut ist, steht ausdrücklich dabei. Technischer Hintergrund für Entwickler steht in den übrigen Dateien unter `docs/`.
+
+In the program the manual is also an interactive page (button `?` in the top bar, offline, with search and screens); it is built from these files (`npm run manual` in `web/`, ADR 0127).
+
+Im Programm gibt es das Handbuch auch als interaktive Seite (Knopf `?` in der Kopfzeile, offline, mit Suche und Bildschirmfotos); sie wird aus diesen Dateien gebaut (`npm run manual` in `web/`, ADR 0127).

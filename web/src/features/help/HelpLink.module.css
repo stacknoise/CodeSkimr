@@ -1,0 +1,19 @@
+/* The manual link of the top bar; it looks like the bell and the jobs button. */
+.help {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: var(--radius-button);
+    color: var(--ink-2);
+}
+
+.help:hover {
+    background: var(--bg);
+}
+
+.help:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}

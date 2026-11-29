@@ -4,6 +4,8 @@ The explorer shows the active project ([Projects and scan](projects-and-scan.md)
 
 ## Tree
 
+![The explorer: tree, details and source](../../screenshots/explorer-petrol.png)
+
 Layer, namespace, type; below a type the groups "Fields etc." and "Methods" and nested types with their members. Types that belong to no layer come last. At the start everything is closed and the overview of the project is shown.
 
 - A click on the caret only opens or closes. A click on a type that is not selected selects it; a click on the selected type opens or closes it. Groups open and close on their own. Selecting never changes what else is open.
@@ -27,6 +29,8 @@ The right column shows file, position and code of the selected member (or of the
 Reading source text needs the installation token. The browser has it after `codeskimr open`; nothing for you to do.
 
 ## Quick search
+
+![The quick search](../../screenshots/search-petrol.png)
 
 `Ctrl+K` (`Cmd+K` on a Mac) or the search field in the top bar opens the search over the active project.
 

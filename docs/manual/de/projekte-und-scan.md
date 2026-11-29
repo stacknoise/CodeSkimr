@@ -4,6 +4,8 @@ Ein **Projekt** ist eine Quelle, die CodeSkimr kennt: ein Ordner auf Ihrem Rechn
 
 ## Im Browser
 
+![Das Fenster „Neues Projekt“](../../screenshots/new-project-popup/new-project-petrol.png)
+
 Der erste Bildschirm zeigt links die Liste Ihrer Projekte (Zustandspunkt, Name, Hauptsprache und letzter Scan; ein dünner Balken, solange ein Scan läuft; ein Filterfeld) und rechts die Seite des gewählten Projekts. Die Seite hat fünf Reiter: **Übersicht** (Typen, Zeilen, Dateien, die Sprachen mit ihrer Genauigkeit in Worten, der letzte Scan, die Werkzeuge und die Datenbankdatei des Projekts mit Pfad und Größe), **Scan** (Fortschritt, Schritte, Sprachen, ausgelassene Dateien), **Umfang** (welche Sprachen und Ordner erfasst werden), **Genaue Prüfung (Stufe 2)** und **Werkzeuge**. Der Knopf „Neu“ (Taste `N`) öffnet das Formular für ein neues Projekt.
 
 - **Projekt hinzufügen:** Tippen oder fügen Sie einen absoluten Ordnerpfad oder eine Git-Adresse in das Quellfeld ein und bestätigen. Das Formular öffnet der Knopf „Neu“ oder die Taste `N`. Ein Ordner oder Text, den Sie auf das Fenster ziehen, landet im Feld; manche Browser verraten den Pfad eines gezogenen Ordners nicht, dann bittet der Bildschirm, ihn einzufügen.
