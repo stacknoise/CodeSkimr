@@ -145,9 +145,11 @@ impl Session {
         )
     }
 
-    /// Like [`Session::scan_quick`], for the scans that watch mode repeats: the numbers of the
-    /// statistics screen are counted in a thread of their own, so that the next question finds
-    /// them without writing while a scan of another program runs, and the watch does not wait.
+    /// A scan of level 1 only (no indexer starts), for the scans that watch mode repeats. The
+    /// numbers of the statistics screen are counted in a thread of their own, so that the next
+    /// question finds them without writing while a scan of another program runs, and the watch
+    /// does not wait. A count that is still running when the next scan ends is waited for by the
+    /// second one (`CodeStatistics::prepare`).
     ///
     /// # Errors
     /// The same as [`Session::scan`].

@@ -9,9 +9,10 @@ import { InProject } from "./InProject";
 
 useServerSession();
 
-async function listed(running: boolean) {
+async function listed(running: boolean, other = false) {
   serve({
-    "projects.list": () => answer([projectRow({ id: 4, running }), projectRow({ id: 5 })]),
+    "projects.list": () =>
+      answer([projectRow({ id: 4, running }), projectRow({ id: 5, running: other })]),
   });
   await refreshProjects();
 }
@@ -38,7 +39,7 @@ describe("the buttons of a card that writes to its project", () => {
 
   it("stay on while only another project is scanned", async () => {
     openProject(4);
-    await listed(false);
+    await listed(true);
     expect(adder(5)).toBeEnabled();
   });
 });
