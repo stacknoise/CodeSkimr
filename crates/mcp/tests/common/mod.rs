@@ -11,7 +11,7 @@ use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnalyzeRequest, AnnotationCreation,
-    AnnotationFilter, AnnotationStore, AnnotationUpdate, Clock, CodeIndex, CodeSpan,
+    AnnotationFilter, AnnotationStore, AnnotationUpdate, Clock, CodeIndex, CodeSpan, DatabaseSizes,
     DependencyEdge, DependencyPage, DependencyQuery, DiscoveredFile, Excerpt, FileAnalyzer,
     FileDiscovery, FileFacts, FileHit, ImpactPage, ImpactedSymbol, KeyEntry, KeyKind, KeySearch,
     LanguageLine, LanguageOutcome, LanguageShare, LastScan, Level2Report, MemberRef, PathsReport,
@@ -894,6 +894,10 @@ impl ProjectCatalog for FakeCatalog {
                 symbol: None,
             },
         ])
+    }
+
+    fn database_sizes(&self, _: ProjectId) -> Result<DatabaseSizes, CodedError> {
+        Ok(DatabaseSizes::default())
     }
 }
 

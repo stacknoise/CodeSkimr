@@ -4,8 +4,8 @@
 use std::fs;
 
 use codeskimr_cli::{
-    ChangeFilterArgs, CompareQuery, MetricsOptions, MetricsSide, QueryAction, QueryTarget,
-    ScansQuery, SyntaxErrorsQuery,
+    ChangeFilterArgs, CompareQuery, DbSizesQuery, MetricsOptions, MetricsSide, QueryAction,
+    QueryTarget, ScansQuery, SyntaxErrorsQuery,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::ScanMode;
@@ -99,6 +99,26 @@ fn syntax_errors_name_the_broken_files_in_json_and_text_or_say_there_are_none() 
     let text = world.text(&syntax_errors(false));
     assert!(text.contains("One file with syntax errors"), "{text}");
     assert!(text.contains("Broken.cs  (csharp, "), "{text}");
+}
+
+#[test]
+fn db_sizes_lists_the_tables_and_indexes_in_json_and_text() {
+    let world = two_scans();
+    let query = |json| {
+        QueryAction::DbSizes(DbSizesQuery {
+            target: target(json),
+        })
+    };
+    let answer = world.json(&query(true));
+    let entries = answer["entries"].as_array().unwrap();
+    assert!(
+        entries.iter().any(|entry| entry["name"] == "files"),
+        "{answer}"
+    );
+    assert!(answer["used_bytes"].as_u64().unwrap() > 0, "{answer}");
+    let text = world.text(&query(false));
+    assert!(text.contains("Database file: "), "{text}");
+    assert!(text.contains("files (table): "), "{text}");
 }
 
 #[test]

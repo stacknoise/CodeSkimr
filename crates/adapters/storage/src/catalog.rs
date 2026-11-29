@@ -2,8 +2,8 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    LanguageShare, LeftOut, ProjectCatalog, ProjectOverview, ScanWarning, SyntaxErrorFile,
-    SyntaxErrorSymbol,
+    DatabaseSizes, LanguageShare, LeftOut, ProjectCatalog, ProjectOverview, ScanWarning, SpaceUse,
+    SyntaxErrorFile, SyntaxErrorSymbol,
 };
 use codeskimr_codes::ErrorCode;
 use std::collections::HashMap;
@@ -12,7 +12,7 @@ use codeskimr_domain::{LanguageId, Project, ProjectId, RelativePath, SnapshotId}
 use rusqlite::{Connection, params};
 
 use crate::codec::{Cols, column_int, id_from, json_labels, rows_of_snapshot, small_from};
-use crate::consts::CONTAINER_KINDS;
+use crate::consts::{CONTAINER_KINDS, PRAGMA_FREELIST_COUNT, PRAGMA_PAGE_SIZE};
 use crate::error::StorageResult;
 use crate::headers::latest_snapshot;
 use crate::projects::{load_project, load_project_any};
@@ -156,6 +156,48 @@ fn syntax_error_files_of(conn: &Connection, id: ProjectId) -> StorageResult<Vec<
     )
 }
 
+/// The room of every table and index of the file, and of the pages nothing uses.
+fn database_sizes_of(conn: &Connection, id: ProjectId) -> StorageResult<DatabaseSizes> {
+    load_project(conn, id)?;
+    let page_bytes: i64 = conn.pragma_query_value(None, PRAGMA_PAGE_SIZE, |row| row.get(0))?;
+    let free_pages: i64 = conn.pragma_query_value(None, PRAGMA_FREELIST_COUNT, |row| row.get(0))?;
+    let mut statement = conn.prepare_cached(sql::DATABASE_SIZES)?;
+    let entries = statement
+        .query_map([], |row| {
+            let cols = Cols::new(row);
+            Ok((
+                (
+                    cols.take::<String>()?,
+                    cols.take::<String>()?,
+                    cols.take::<String>()?,
+                ),
+                (
+                    cols.take::<i64>()?,
+                    cols.take::<i64>()?,
+                    cols.take::<i64>()?,
+                ),
+            ))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(DatabaseSizes {
+        page_bytes: id_from(page_bytes)?,
+        free_bytes: id_from(page_bytes.saturating_mul(free_pages))?,
+        entries: entries
+            .into_iter()
+            .map(|((name, kind, table), (bytes, unused, cells))| {
+                Ok(SpaceUse {
+                    name,
+                    kind,
+                    table,
+                    bytes: id_from(bytes)?,
+                    unused_bytes: id_from(unused)?,
+                    cells: id_from(cells)?,
+                })
+            })
+            .collect::<StorageResult<Vec<_>>>()?,
+    })
+}
+
 /// A project whose removal has begun: no data to show.
 fn removed_overview(project: Project) -> ProjectOverview {
     ProjectOverview {
@@ -219,6 +261,12 @@ impl ProjectCatalog for ProjectDb {
 
     fn syntax_error_files(&self, project: ProjectId) -> Result<Vec<SyntaxErrorFile>, CodedError> {
         self.read(|conn| syntax_error_files_of(conn, project))
+            .map_err(CodedError::from)
+    }
+
+    fn database_sizes(&self, project: ProjectId) -> Result<DatabaseSizes, CodedError> {
+        // It reads every page, so it runs apart and holds up neither a scan nor other queries.
+        self.read_apart(|conn| database_sizes_of(conn, project))
             .map_err(CodedError::from)
     }
 

@@ -37,7 +37,7 @@ use crate::annotations_cli::Surroundings;
 use crate::clock::SystemClock;
 use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS};
 use crate::mcp::project_tools;
-use crate::ui_commands::{hold, syntax_errors_answer};
+use crate::ui_commands::{database_sizes_answer, hold, syntax_errors_answer};
 use crate::wiring::{build_analysis, open_store};
 use crate::{config_files, export, principal, scan_compare};
 
@@ -130,6 +130,9 @@ fn ask_scans(
             project,
             &session.config.conventions.test_folders,
         )?),
+        QueryAction::DbSizes(_) => {
+            as_json(&database_sizes_answer(session.store.as_ref(), project)?)
+        }
         QueryAction::Compare(query) => compare_answer(session, around, (project, query), false),
         QueryAction::Change(query) => compare_answer(session, around, (project, query), true),
         _ => Err(CodedError::new(ErrorCode::UnexpectedInternalError).into()),
@@ -199,6 +202,7 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
     match action {
         QueryAction::Scans(_)
         | QueryAction::SyntaxErrors(_)
+        | QueryAction::DbSizes(_)
         | QueryAction::Compare(_)
         | QueryAction::Change(_) => Err(McpError::from(CodedError::new(
             ErrorCode::UnexpectedInternalError,
@@ -366,6 +370,7 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Similar(_) => QueryKind::Similar,
         QueryAction::Scans(_) => QueryKind::Scans,
         QueryAction::SyntaxErrors(_) => QueryKind::SyntaxErrors,
+        QueryAction::DbSizes(_) => QueryKind::DbSizes,
         QueryAction::Compare(_) => QueryKind::Compare,
         QueryAction::Change(_) => QueryKind::Change,
     }
@@ -420,6 +425,7 @@ const fn is_history(action: &QueryAction) -> bool {
         action,
         QueryAction::Scans(_)
             | QueryAction::SyntaxErrors(_)
+            | QueryAction::DbSizes(_)
             | QueryAction::Compare(_)
             | QueryAction::Change(_)
     )

@@ -48,8 +48,8 @@ pub use annotations::{
 };
 pub use bridges::{BridgeSymbols, StoredSymbol};
 pub use catalog::{
-    DatabaseInfo, DatabaseState, LanguageShare, ProjectCatalog, ProjectOverview, SyntaxErrorFile,
-    SyntaxErrorSymbol,
+    DatabaseInfo, DatabaseSizes, DatabaseState, LanguageShare, ProjectCatalog, ProjectOverview,
+    SpaceUse, SyntaxErrorFile, SyntaxErrorSymbol,
 };
 pub use clock::Clock;
 pub use compare::ComparisonSource;

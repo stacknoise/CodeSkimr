@@ -129,6 +129,14 @@ codeskimr syntax-errors [project] [--json]
 
 Lists the files of the newest scan that the parser read with syntax errors (the ones the warning `PRS-103` counts, ADR 0122): path, language and lines, one per line; `--json` prints the answer of the REST command `scans.syntax_errors` (`files` with `path`, `language`, `loc`, `test` and `symbol`, the first symbol the file declares) with `schema` and `stale`. `[project]` as for `scans`. The counterpart is the screen "Syntax errors". The command only reads the newest scan; it does not scan. A project without such a file prints "No file with syntax errors."
 
+## `codeskimr db-sizes`
+
+```
+codeskimr db-sizes [project] [--json]
+```
+
+Shows how much room every table and index of the database file of a project takes (ADR 0125): the head says how much of the file the tables and indexes use, how much is free (the free list, pages that nothing uses) and the size of a page; then one line per table or index, the largest first (the kind is written as `table` or `index` in both languages, as in the JSON answer), with its size, how much of that is unused (free space inside its pages) and its cells (about its rows or entries). `--json` prints the answer of the REST command `projects.database_sizes` (`page_bytes`, `free_bytes`, `used_bytes` and `entries` with `name`, `kind`, `table`, `bytes`, `unused_bytes` and `cells`) with `schema` and `stale`. `[project]` as for `scans`. The command reads every page of the file (`SQLite` `dbstat`), so it takes minutes for a file of many gigabytes; it runs on a connection of its own and holds up neither a scan nor other queries. The read is one transaction: while it runs the write-ahead log cannot be checkpointed past its start, so a scan that writes meanwhile makes the log file grow; run the command when no scan is running. The counterpart in the UI is open: a card on the project overview (issue #923, gap 8 of ADR 0092).
+
 ## `codeskimr scans`, `compare` and `change`
 
 ```

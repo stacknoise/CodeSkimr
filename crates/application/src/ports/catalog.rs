@@ -46,6 +46,34 @@ pub struct SyntaxErrorFile {
     pub symbol: Option<SyntaxErrorSymbol>,
 }
 
+/// The room one table or index takes in the file of a project (`SQLite` `dbstat`, ADR 0125).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SpaceUse {
+    /// Name of the table or index.
+    pub name: String,
+    /// What it is: `table` or `index`.
+    pub kind: String,
+    /// The table it belongs to (the table itself for a table).
+    pub table: String,
+    /// Bytes of all its pages.
+    pub bytes: u64,
+    /// Bytes of those pages that hold no data.
+    pub unused_bytes: u64,
+    /// Cells of its pages: about the rows or index entries, interior pages of the tree included.
+    pub cells: u64,
+}
+
+/// How the file of a project is filled: every table and index, the largest first, and what is free.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DatabaseSizes {
+    /// Bytes of one page.
+    pub page_bytes: u64,
+    /// Bytes of the pages of the file that nothing uses (the free list).
+    pub free_bytes: u64,
+    /// Tables and indexes, the one with the most bytes first.
+    pub entries: Vec<SpaceUse>,
+}
+
 /// A project with what its newest snapshot says about it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectOverview {
@@ -114,4 +142,12 @@ pub trait ProjectCatalog: Send + Sync {
     /// # Errors
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
     fn syntax_error_files(&self, project: ProjectId) -> Result<Vec<SyntaxErrorFile>, CodedError>;
+
+    /// How much room every table and index of the file of one project takes. It reads every page
+    /// of the file in one read transaction, so it takes minutes for a file of many gigabytes, and a
+    /// scan that writes meanwhile makes the log file grow.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn database_sizes(&self, project: ProjectId) -> Result<DatabaseSizes, CodedError>;
 }

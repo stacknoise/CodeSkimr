@@ -529,6 +529,13 @@ pub struct SyntaxErrorsQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr db-sizes`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DbSizesQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
 /// Which side of the metric changes `codeskimr compare --metrics` prints.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MetricsSide {
@@ -622,6 +629,8 @@ pub enum QueryAction {
     Scans(ScansQuery),
     /// Lists the files of the newest scan that were read with syntax errors.
     SyntaxErrors(SyntaxErrorsQuery),
+    /// Lists the room the tables and indexes of the file of the project take.
+    DbSizes(DbSizesQuery),
     /// Compares two retained scans.
     Compare(CompareQuery),
     /// Shows what the difference between two retained scans hits.
@@ -645,6 +654,7 @@ impl QueryAction {
             | Self::Similar(SimilarQuery { target, .. })
             | Self::Scans(ScansQuery { target })
             | Self::SyntaxErrors(SyntaxErrorsQuery { target })
+            | Self::DbSizes(DbSizesQuery { target })
             | Self::Compare(CompareQuery { target, .. })
             | Self::Change(CompareQuery { target, .. }) => target,
         }

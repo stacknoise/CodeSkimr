@@ -17,6 +17,9 @@ mod credential_login_tests;
 mod credentials;
 #[cfg(test)]
 mod credentials_tests;
+mod database_sizes;
+#[cfg(test)]
+mod database_sizes_tests;
 mod explorer;
 #[cfg(test)]
 mod explorer_tests;
@@ -150,6 +153,8 @@ pub(crate) use consts::PREFERENCES_FILE;
 use conventions::{ConventionsCheck, ConventionsPorts, Runs};
 use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
+use database_sizes::ProjectsDatabaseSizes;
+pub(crate) use database_sizes::database_sizes_answer;
 use explorer::{ExplorerOutline, ExplorerPorts};
 pub(crate) use export::{ExportInput, HtmlExport};
 use graph::{GraphLayers, GraphPorts};
@@ -712,6 +717,7 @@ fn expose_settings(api: &mut CommandApi) -> Result<(), CodedError> {
 fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ListProjects>()?;
     api.expose::<ScansSyntaxErrors>()?;
+    api.expose::<ProjectsDatabaseSizes>()?;
     api.expose::<AddProject>()?;
     api.expose::<RescanProject>()?;
     api.expose::<RemoveProject>()?;
@@ -809,6 +815,12 @@ fn register_projects(
         ScansSyntaxErrors {
             catalog: catalog.clone(),
             test_names: config.conventions.test_folders.clone(),
+        },
+    )?;
+    add(
+        registry,
+        ProjectsDatabaseSizes {
+            catalog: catalog.clone(),
         },
     )?;
     add(
