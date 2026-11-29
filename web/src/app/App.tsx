@@ -10,6 +10,7 @@ import { ExplorerScreen } from "../features/explorer/ExplorerScreen";
 import { listenToScans } from "../features/scan/events";
 import { ChangeScreen } from "../features/change/ChangeScreen";
 import { ConventionsScreen } from "../features/conventions/ConventionsScreen";
+import { LookupScreen } from "../features/lookup/LookupScreen";
 import { LayersScreen } from "../features/layers/LayersScreen";
 import { RulesScreen } from "../features/rules/RulesScreen";
 import { StatsScreen } from "../features/stats/StatsScreen";
@@ -42,6 +43,7 @@ import {
   CHANGE_ROUTE,
   LAYERS_ROUTE,
   CONVENTIONS_ROUTE,
+  LOOKUP_ROUTE,
   RULES_ROUTE,
   SETTINGS_ROUTE,
   STATS_ROUTE,
@@ -63,6 +65,7 @@ const SCREENS: ScreenTable = [
   [LAYERS_ROUTE.path, LayersScreen],
   [RULES_ROUTE.path, RulesScreen],
   [CONVENTIONS_ROUTE.path, ConventionsScreen],
+  [LOOKUP_ROUTE.path, LookupScreen],
   [EXPLORER_ROUTE.path, ExplorerScreen],
   [ANNOTATIONS_ROUTE.path, BoardScreen],
   [USAGES_ROUTE.path, UsagesScreen],

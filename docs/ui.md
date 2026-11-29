@@ -188,6 +188,15 @@ The convention check of the console (`codeskimr check`) for the project that is 
 
 Later changes: the table sits in a box that scrolls sideways, so it never leaves the box; the columns are rule, function (short name, the qualified name is the tooltip), place and measure (left-aligned). A filter row (text in function and path, choice of rule, alphabetical) filters the listed findings in the browser. The result of the last check is kept per project in the memory of the app while other screens are visited (nothing is stored; a reload clears it). `.claude` is in `scan.excluded_folders` by default, because the Git worktrees of coding agents are full copies of the project.
 
+## Does this exist already? (screen "Exists already?", ADR 0099, mock 48)
+
+The questions of the MCP tools `find_constants` and `find_similar_code` for a person, on their own page (`/exists`, right after "Conventions" in the rail), with the commands `search.constants` and `search.similar` behind it (the same tools, so a person, the console and an agent get the same answer). Two tabs keep what was typed and found while the user visits another tab or screen; a reload forgets it.
+
+- "Constants and keys": a part of a name; the result is a table of constants (name, file, declaration, shown with the colours of its language) and one of the keys of configuration files and translations (name, kind, place). Keys are only searched for a folder project and with the right to read source; otherwise a line says so.
+- "Similar code": either pasted code with its language (a dropdown of the languages of the project, alphabetical) or the name of a function of the project; the result is a table of similarity (a likely duplicate from 90 % is red, from 75 % amber), function, file and lines. A function that is too small to have a fingerprint gives `MCP-101`.
+
+Every table sorts by its heads and has the handles for the width (`shared/table`); the name of a constant or function is a button that shows it in the explorer (by its qualified name in the newest scan, with `JumpMissing` if the scan lacks it). A search that cannot start has its button switched off with the reason as tooltip. A failure is a `NoticeBox` with its code. A result that was cut by `mcp.max_limit` says so. The pasted code is an input field and so not coloured; what is shown as code is.
+
 ## Visual and keyboard checks (WP-43)
 
 Two Playwright files check the screens against blueprint 15.4 and 17.1; both run in the `e2e` job.
