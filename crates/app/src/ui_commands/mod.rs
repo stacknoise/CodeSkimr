@@ -11,6 +11,9 @@ mod bridges;
 mod bridges_edit;
 #[cfg(test)]
 mod bridges_edit_tests;
+mod bridges_suggest;
+#[cfg(test)]
+mod bridges_suggest_tests;
 #[cfg(test)]
 mod bridges_tests;
 mod consts;
@@ -155,6 +158,7 @@ use annotations::{AnnotationsSummary, CriticalMark, NoteKind, TaskKind};
 use bridges::BridgesShow;
 pub(crate) use bridges::bridges_answer;
 use bridges_edit::{BridgesPreview, BridgesSet};
+use bridges_suggest::BridgesSuggest;
 use codeskimr_application::activity::Activity;
 use codeskimr_storage::SqliteStore;
 use consts::LOCAL_AUTHOR;
@@ -727,7 +731,8 @@ fn expose_settings(api: &mut CommandApi) -> Result<(), CodedError> {
 fn expose_bridges(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<BridgesShow>()?;
     api.expose::<BridgesSet>()?;
-    api.expose::<BridgesPreview>()
+    api.expose::<BridgesPreview>()?;
+    api.expose::<BridgesSuggest>()
 }
 
 /// Makes every registered command of the UI reachable over REST.
@@ -1062,6 +1067,12 @@ fn register_bridges_edit(
     add(
         registry,
         BridgesPreview {
+            ports: Arc::clone(ports),
+        },
+    )?;
+    add(
+        registry,
+        BridgesSuggest {
             ports: Arc::clone(ports),
         },
     )

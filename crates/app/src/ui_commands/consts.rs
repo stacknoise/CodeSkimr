@@ -718,6 +718,12 @@ pub const BRIDGES_SHOW: &str = "bridges.show";
 pub const BRIDGES_SHOW_TITLE: &str = i18n::COMMAND_BRIDGES_SHOW_TITLE;
 /// Description key of `bridges.show`.
 pub const BRIDGES_SHOW_DESCRIPTION: &str = i18n::COMMAND_BRIDGES_SHOW_DESCRIPTION;
+/// Id of the command that suggests bridge rules from the `OpenAPI` files of a project.
+pub const BRIDGES_SUGGEST: &str = "bridges.suggest";
+/// Title key of `bridges.suggest`.
+pub const BRIDGES_SUGGEST_TITLE: &str = i18n::COMMAND_BRIDGES_SUGGEST_TITLE;
+/// Description key of `bridges.suggest`.
+pub const BRIDGES_SUGGEST_DESCRIPTION: &str = i18n::COMMAND_BRIDGES_SUGGEST_DESCRIPTION;
 /// Id of the command that writes the bridge rules into the project file.
 pub const BRIDGES_SET: &str = "bridges.set";
 /// Title key of `bridges.set`.
