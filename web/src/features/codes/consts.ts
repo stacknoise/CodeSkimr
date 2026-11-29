@@ -28,3 +28,24 @@ export const SEVERITY_KEY = {
   warning: I18N_KEYS.CODES_SEVERITY_WARNING,
   info: I18N_KEYS.CODES_SEVERITY_INFO,
 } as const;
+
+/** The key the widths of the columns of the table of codes are kept under. */
+export const CODES_TABLE_KEY = "codes";
+/** The columns of the table of codes by id. */
+export const CODES_COLUMN = {
+  code: "code",
+  message: "message",
+  group: "group",
+  severity: "severity",
+  retry: "retry",
+  since: "since",
+} as const;
+/** The columns of the table of codes with their head texts. */
+export const CODES_COLUMNS = [
+  { id: CODES_COLUMN.code, label: I18N_KEYS.CODES_COL_CODE },
+  { id: CODES_COLUMN.message, label: I18N_KEYS.CODES_COL_MESSAGE },
+  { id: CODES_COLUMN.group, label: I18N_KEYS.CODES_COL_GROUP },
+  { id: CODES_COLUMN.severity, label: I18N_KEYS.CODES_COL_SEVERITY },
+  { id: CODES_COLUMN.retry, label: I18N_KEYS.CODES_COL_RETRY },
+  { id: CODES_COLUMN.since, label: I18N_KEYS.CODES_COL_SINCE },
+] as const;

@@ -407,6 +407,40 @@ describe("StatsScreen: rankings", () => {
     expect(screen.getByText(/^1 symbol does not appear in the number above/)).toBeInTheDocument();
   });
 
+  it("sorts the rows by a press on a head, keeps the rank of the answer and the arrow keys follow", async () => {
+    served();
+    const table = await showRanking("Most used");
+    const names = () =>
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((r) => r.textContent ?? "");
+    expect(names()[0]).toContain("Cart");
+    fireEvent.click(within(table).getByRole("button", { name: "Name" }));
+    fireEvent.click(within(table).getByRole("button", { name: /^Name/ }));
+    expect(names()[0]).toContain("Order");
+    expect(within(within(table).getAllByRole("row")[1]!).getAllByRole("cell")[0]!.textContent).toBe(
+      "2",
+    );
+  });
+
+  it("says that sorting only reaches the rows shown when the answer was cut", async () => {
+    served({ ...RANKING, total: 500 });
+    const table = await showRanking("Most used");
+    expect(screen.queryByText(/Sorted only within/)).toBeNull();
+    fireEvent.click(within(table).getByRole("button", { name: "Name" }));
+    expect(
+      screen.getByText("Sorted only within the 2 rows shown, not within all 500."),
+    ).toBeTruthy();
+  });
+
+  it("opens a symbol in the explorer from its name", async () => {
+    served(RANKING, OVERVIEW, { "explorer.symbol": () => answer({ breadcrumb: [] }) });
+    const table = await showRanking("Most used");
+    fireEvent.click(within(table).getByRole("button", { name: "Cart" }));
+    await waitFor(() => expect(pendingFocus()).not.toBeNull());
+  });
+
   it("shows a left-out symbol in the explorer", async () => {
     served(withLeftOut(), OVERVIEW, { "explorer.symbol": () => answer({ breadcrumb: [] }) });
     await showRanking("No usage found");

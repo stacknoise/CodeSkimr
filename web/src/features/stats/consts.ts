@@ -202,3 +202,56 @@ export const TAB_STOP = { on: 0, off: -1 } as const;
 
 /** The tones of the counters above the unused symbols; each names a class of the screen. */
 export const COUNTER_TONE = { good: "good", warn: "warn", bad: "bad", plain: "plain" } as const;
+
+/** The columns of a ranking by id: the position, the symbol, its file, the values that depend on
+ * the ranking and the two cells with a button. */
+export const STATS_COLUMN = {
+  rank: "rank",
+  name: "name",
+  file: "file",
+  usages: "usages",
+  assessment: "assessment",
+  reason: "reason",
+  complexity: "complexity",
+  lines: "lines",
+  efferent: "efferent",
+  afferent: "afferent",
+  keep: "keep",
+  open: "open",
+} as const;
+
+/** The key the widths of the columns of a ranking are kept under: one per ranking. */
+export const STATS_TABLE_KEY_PREFIX = "stats-";
+
+/** The columns that sort: the symbol and its file, and the values of each ranking. */
+export const RANKING_COLUMNS = {
+  most_used: [
+    { id: STATS_COLUMN.name, label: I18N_KEYS.STATS_COLUMN_NAME, number: false },
+    { id: STATS_COLUMN.file, label: I18N_KEYS.STATS_COLUMN_FILE, number: false },
+    { id: STATS_COLUMN.usages, label: I18N_KEYS.STATS_COLUMN_USAGES, number: true },
+  ],
+  unused: [
+    { id: STATS_COLUMN.name, label: I18N_KEYS.STATS_COLUMN_NAME, number: false },
+    { id: STATS_COLUMN.file, label: I18N_KEYS.STATS_COLUMN_FILE, number: false },
+    { id: STATS_COLUMN.assessment, label: I18N_KEYS.STATS_COLUMN_ASSESSMENT, number: false },
+    { id: STATS_COLUMN.reason, label: I18N_KEYS.STATS_COLUMN_REASON, number: false },
+  ],
+  complexity: [
+    { id: STATS_COLUMN.name, label: I18N_KEYS.STATS_COLUMN_NAME, number: false },
+    { id: STATS_COLUMN.file, label: I18N_KEYS.STATS_COLUMN_FILE, number: false },
+    { id: STATS_COLUMN.complexity, label: I18N_KEYS.STATS_COLUMN_COMPLEXITY, number: true },
+    { id: STATS_COLUMN.lines, label: I18N_KEYS.STATS_COLUMN_LINES, number: true },
+  ],
+  size: [
+    { id: STATS_COLUMN.name, label: I18N_KEYS.STATS_COLUMN_NAME, number: false },
+    { id: STATS_COLUMN.file, label: I18N_KEYS.STATS_COLUMN_FILE, number: false },
+    { id: STATS_COLUMN.lines, label: I18N_KEYS.STATS_COLUMN_LINES, number: true },
+    { id: STATS_COLUMN.complexity, label: I18N_KEYS.STATS_COLUMN_COMPLEXITY, number: true },
+  ],
+  coupling: [
+    { id: STATS_COLUMN.name, label: I18N_KEYS.STATS_COLUMN_NAME, number: false },
+    { id: STATS_COLUMN.file, label: I18N_KEYS.STATS_COLUMN_FILE, number: false },
+    { id: STATS_COLUMN.efferent, label: I18N_KEYS.STATS_COLUMN_EFFERENT, number: true },
+    { id: STATS_COLUMN.afferent, label: I18N_KEYS.STATS_COLUMN_AFFERENT, number: true },
+  ],
+} as const;

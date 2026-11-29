@@ -109,6 +109,7 @@ function Foot(props: { target: DialogTarget; build: () => RulesInput | null }) {
         type="button"
         class={styles.primary}
         disabled={busy() || props.build() === null}
+        title={props.build() === null ? t(I18N_KEYS.RULES_SAVE_OFF) : undefined}
         onClick={save}
       >
         {busy()

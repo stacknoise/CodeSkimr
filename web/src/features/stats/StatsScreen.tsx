@@ -45,6 +45,7 @@ import {
   statsOrder,
   statsOverview,
   statsRanking,
+  statsSort,
   statsTab,
   statsTests,
 } from "./stats";
@@ -195,6 +196,14 @@ function TableCard(props: {
             total: props.answer.total,
           })}
         </p>
+        <Show when={statsSort() !== null && props.answer.total > props.answer.rows.length}>
+          <p class={styles.shown} role="status">
+            {t(I18N_KEYS.STATS_SORTED_PARTIAL, {
+              shown: props.answer.rows.length,
+              total: props.answer.total,
+            })}
+          </p>
+        </Show>
       </Show>
     </div>
   );

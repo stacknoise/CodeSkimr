@@ -44,11 +44,17 @@ export const COPIED_MS = 2000;
 
 /** The columns of the indexer table by id, with their head texts, and the key the widths are kept under. */
 export const INDEXER_TABLE_KEY = "indexers";
+export const INDEXER_COLUMN = {
+  tool: "tool",
+  state: "state",
+  version: "version",
+  path: "path",
+} as const;
 export const INDEXER_COLUMNS = [
-  { id: "tool", label: I18N_KEYS.SETTINGS_INDEXERS_COLUMN_TOOL },
-  { id: "state", label: I18N_KEYS.SETTINGS_INDEXERS_COLUMN_STATE },
-  { id: "version", label: I18N_KEYS.SETTINGS_INDEXERS_COLUMN_VERSION },
-  { id: "path", label: I18N_KEYS.SETTINGS_INDEXERS_COLUMN_PATH },
+  { id: INDEXER_COLUMN.tool, label: I18N_KEYS.SETTINGS_INDEXERS_COLUMN_TOOL },
+  { id: INDEXER_COLUMN.state, label: I18N_KEYS.SETTINGS_INDEXERS_COLUMN_STATE },
+  { id: INDEXER_COLUMN.version, label: I18N_KEYS.SETTINGS_INDEXERS_COLUMN_VERSION },
+  { id: INDEXER_COLUMN.path, label: I18N_KEYS.SETTINGS_INDEXERS_COLUMN_PATH },
 ] as const;
 
 /** Id of the command that lists the settings in effect. */
@@ -74,11 +80,17 @@ export const ORIGIN_TEXTS = {
 
 /** The columns of the table of effective settings and the key their widths are kept under. */
 export const EFFECTIVE_TABLE_KEY = "effective-settings";
+export const EFFECTIVE_COLUMN = {
+  key: "key",
+  value: "value",
+  origin: "origin",
+  actions: "actions",
+} as const;
 export const EFFECTIVE_COLUMNS = [
-  { id: "key", label: I18N_KEYS.SETTINGS_EFFECTIVE_COLUMN_KEY },
-  { id: "value", label: I18N_KEYS.SETTINGS_EFFECTIVE_COLUMN_VALUE },
-  { id: "origin", label: I18N_KEYS.SETTINGS_EFFECTIVE_COLUMN_ORIGIN },
-  { id: "actions", label: I18N_KEYS.SETTINGS_EFFECTIVE_COLUMN_ACTIONS },
+  { id: EFFECTIVE_COLUMN.key, label: I18N_KEYS.SETTINGS_EFFECTIVE_COLUMN_KEY },
+  { id: EFFECTIVE_COLUMN.value, label: I18N_KEYS.SETTINGS_EFFECTIVE_COLUMN_VALUE },
+  { id: EFFECTIVE_COLUMN.origin, label: I18N_KEYS.SETTINGS_EFFECTIVE_COLUMN_ORIGIN },
+  { id: EFFECTIVE_COLUMN.actions, label: I18N_KEYS.SETTINGS_EFFECTIVE_COLUMN_ACTIONS },
 ] as const;
 
 /** The command that saves or forgets one number or switch (ADR 0118). */

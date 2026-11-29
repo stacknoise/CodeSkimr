@@ -1,7 +1,8 @@
 import { For } from "solid-js";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths, HeadRow } from "../../shared/table/ResizableHead";
-import { LANGUAGE_COLUMNS, LANGUAGE_TABLE_KEY } from "./consts";
+import { createSorting } from "../../shared/table/createSorting";
+import { SortedHead } from "../../shared/table/SortedHead";
+import { LANGUAGE_COLUMN, LANGUAGE_COLUMNS, LANGUAGE_TABLE_KEY } from "./consts";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { count, languageName, parseTime } from "../projects/format";
@@ -18,18 +19,40 @@ const columns = createTableColumns(
   LANGUAGE_COLUMNS.map((column) => column.id),
 );
 
+/** The value of a language in a column: the name and the tier as the user reads them, the rest
+ * numbers; a language without a tier or a parse time comes last. */
+function valueOf(item: LanguageInfo, column: string): string | number | null {
+  switch (column) {
+    case LANGUAGE_COLUMN.tier:
+      return item.tier === null ? null : t(TIER_TEXT[item.tier]);
+    case LANGUAGE_COLUMN.files:
+      return item.files;
+    case LANGUAGE_COLUMN.lines:
+      return item.loc;
+    case LANGUAGE_COLUMN.symbols:
+      return item.symbols;
+    case LANGUAGE_COLUMN.parseTime:
+      return item.parse_micros;
+    default:
+      return languageName(item.language);
+  }
+}
+
 /** The languages of the project with tier, files, lines, symbols and the parse time of the last full
- * scan (mock 5, language table). Every column can be widened and narrowed. */
+ * scan (mock 5, language table). Every column sorts the table and can be widened and narrowed. */
 export function Languages(props: { languages: readonly LanguageInfo[] }) {
+  const order = createSorting(() => props.languages, valueOf);
   return (
     <div class={styles.wrap}>
       <table class={styles.table} style={columns.style()}>
-        <ColumnWidths columns={columns} />
-        <thead>
-          <HeadRow columns={columns} heads={LANGUAGE_COLUMNS} numberClass={styles.number} />
-        </thead>
+        <SortedHead
+          columns={columns}
+          heads={LANGUAGE_COLUMNS}
+          order={order}
+          numberClass={styles.number}
+        />
         <tbody>
-          <For each={props.languages}>
+          <For each={order.sorted()}>
             {(item) => (
               <tr>
                 <td class={styles.name}>{languageName(item.language)}</td>

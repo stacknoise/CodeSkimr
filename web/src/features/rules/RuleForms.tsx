@@ -214,6 +214,7 @@ function MatrixRow(props: { name: string; names: string[]; row: Row }) {
 }
 
 /** The matrix: a row for each layer with its limit and a tick for each layer it may use. */
+// table-plain: a matrix of ticks in the order of the layers (the order is the rule), not a list to sort
 function Matrix(props: { names: string[]; rows: Row[] }) {
   return (
     <table class={styles.matrix}>
