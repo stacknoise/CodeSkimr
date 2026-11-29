@@ -31,4 +31,4 @@ The manual (`docs/manual/de`, `docs/manual/en`, 17 chapters each) is Markdown in
 - The manual is always the one that matches the program version. The program grows by about 2 MB, mostly screens.
 - A change of the manual needs no code, a new chapter needs one row in `docs/manual/README.md`.
 - The fonts of the UI are not copied; the page uses the system font until a later change adds them.
-- Open (own issues): more screens in the chapters, with an e2e step that fails when a screen named in the manual is missing; the same build for the homepage after the release.
+- A screen named in a chapter that does not exist fails the build, so a figure cannot be forgotten silently. Open (own issue): the same build for the homepage after the release.

@@ -8,6 +8,8 @@ Der Knopf mit dem drehenden Symbol sitzt in der Kopfzeile, links von der Glocke.
 
 ## Was das Panel zeigt
 
+![Das Panel mit zwei laufenden Prozessen](../../screenshots/background-jobs/running-petrol.png)
+
 Zwei Reiter:
 
 - **Laufend** enthält, was läuft oder wartet. Jede Zeile zeigt die Art der Arbeit, den Zustand, das Projekt, die aktuelle Stufe, einen Balken (ein wandernder Streifen, solange die Gesamtmenge noch nicht bekannt ist), wie lange es läuft und wie weit es ist.
@@ -24,5 +26,7 @@ Den Verlauf der Scans eines Projekts (was gescannt wurde, mit welchem Ergebnis) 
 Ein Prozess, der ohne Ergebnis endete (fehlgeschlagen, abgebrochen oder verloren), hat den Knopf **Erneut**. Ein Scan startet noch einmal (ein vollständiger Scan bleibt ein vollständiger Scan), die Prüfung einer Sprache läuft für diese Sprache noch einmal, ein Export wird erneut erstellt, und bei der Statistik öffnet sich die Seite. Solange dieselbe Arbeit schon läuft, ist der Knopf ausgegraut.
 
 ## Liste leeren
+
+![Der Reiter „Beendet“](../../screenshots/background-jobs/ended-petrol.png)
 
 „Liste leeren“ im Reiter Beendet blendet die geschlossenen Prozesse aus; die letzten 20 bleiben stehen. Was läuft, bleibt unberührt, und der Verlauf der Scans wird nicht gelöscht.
