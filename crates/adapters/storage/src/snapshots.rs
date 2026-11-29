@@ -259,7 +259,8 @@ impl<'a> StepClock<'a> {
         (self.report)(step);
     }
 
-    /// The times of the steps that are over, in the order they ended.
+    /// The times of the steps that are over, in the order they ended. `Facts` is the time of the
+    /// whole step, with the steps inside it (`PersistStep::INSIDE_FACTS`) included.
     pub(crate) fn times(&self) -> Vec<StepTime> {
         self.times.borrow().clone()
     }

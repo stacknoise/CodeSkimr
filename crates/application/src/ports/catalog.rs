@@ -21,6 +21,17 @@ pub struct LanguageShare {
     pub parse_micros: Option<u64>,
 }
 
+/// The first symbol of a file with syntax errors.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyntaxErrorSymbol {
+    /// Id of the symbol in the snapshot.
+    pub id: u64,
+    /// Qualified name of the symbol.
+    pub name: String,
+    /// Kind label of the symbol.
+    pub kind: String,
+}
+
 /// A file of the newest snapshot that the parser read with syntax errors (`PRS-103`, ADR 0122),
 /// with the first symbol it declares (not a namespace or module) so that the explorer can open it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,9 +42,8 @@ pub struct SyntaxErrorFile {
     pub language: LanguageId,
     /// Lines of code of the file.
     pub loc: u32,
-    /// The first symbol of the file as its qualified name and kind label; `None` if the parser
-    /// found no symbol in it.
-    pub symbol: Option<(String, String)>,
+    /// The first symbol of the file; `None` if the parser found no symbol in it.
+    pub symbol: Option<SyntaxErrorSymbol>,
 }
 
 /// A project with what its newest snapshot says about it.

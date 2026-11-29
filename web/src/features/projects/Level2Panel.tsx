@@ -28,7 +28,7 @@ import {
   type Level2View,
 } from "./level2";
 import { rescanProject } from "./projects";
-import { isChecked, stateLook } from "./Level2Switch";
+import { isChecked, noLanguage, stateLook } from "./Level2Switch";
 import { Pill } from "../../shared/ui/Pill";
 import type { ProjectRow } from "./types";
 import styles from "./Level2Panel.module.css";
@@ -81,6 +81,9 @@ function Explain(props: { view: Level2View }) {
             </Show>
             <Show when={known().state === LEVEL2_STATE.locked}>
               <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_EXPLAIN_LOCKED)}</p>
+            </Show>
+            <Show when={known().state === LEVEL2_STATE.noLanguage}>
+              <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_EXPLAIN_NO_LANGUAGE)}</p>
             </Show>
             <Show when={known().state === LEVEL2_STATE.notEnabled}>
               <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_EXPLAIN_NOT_ENABLED)}</p>
@@ -228,6 +231,20 @@ function Failure(props: { view: Level2View }) {
   );
 }
 
+/** "Switch on" greyed out, with the reason as its tooltip, for a project without a level 2. */
+function SwitchOnUnavailable() {
+  return (
+    <button
+      type="button"
+      class={styles.primary}
+      disabled
+      title={t(I18N_KEYS.PROJECTS_LEVEL2_NO_LANGUAGE_HINT)}
+    >
+      {t(I18N_KEYS.PROJECTS_LEVEL2_SWITCH_ON)}
+    </button>
+  );
+}
+
 /** The action that the state offers: switch on, or check again if the state is unknown. */
 function Actions(props: { row: ProjectRow; view: Level2View }) {
   const state = () => props.view.status?.state;
@@ -249,6 +266,9 @@ function Actions(props: { row: ProjectRow; view: Level2View }) {
         >
           {t(I18N_KEYS.PROJECTS_LEVEL2_SWITCH_ON)}
         </button>
+      </Show>
+      <Show when={noLanguage(props.view)}>
+        <SwitchOnUnavailable />
       </Show>
       <Show when={isChecked(props.view) && props.view.phase === LEVEL2_PHASE.idle}>
         <button type="button" class={styles.button} onClick={() => askRevoke(props.row.id)}>

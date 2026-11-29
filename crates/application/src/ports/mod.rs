@@ -47,10 +47,11 @@ pub use annotations::{
 };
 pub use catalog::{
     DatabaseInfo, DatabaseState, LanguageShare, ProjectCatalog, ProjectOverview, SyntaxErrorFile,
+    SyntaxErrorSymbol,
 };
 pub use clock::Clock;
 pub use compare::ComparisonSource;
-pub use confirmation::{ConfirmationWindow, Level2Switch, WindowOutcome};
+pub use confirmation::{ConfirmationWindow, Level2Coverage, Level2Switch, WindowOutcome};
 pub use consent::{ConsentGrant, ConsentRecord, ConsentStore, RunPermit};
 pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, LockedSecret};
 pub use digest::ContentDigest;

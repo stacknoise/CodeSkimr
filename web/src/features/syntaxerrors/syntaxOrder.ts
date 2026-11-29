@@ -1,8 +1,9 @@
 import { SORT_DIRECTION } from "../../shared/table/consts";
 import { compareValues, type SortState } from "../../shared/table/sort";
 import { languageName } from "../projects/format";
-import { SYNTAX_COLUMN } from "./consts";
-import type { SyntaxErrorFile } from "./types";
+import { nameSortValue } from "../change/names";
+import { SYNTAX_COLUMN } from "../scan/consts";
+import type { SyntaxErrorFile } from "../scan/types";
 
 /** The value of a file in a column: lines are numbers, the rest texts; a file without a symbol has
  * no value in the column "Symbol" and comes last. */
@@ -13,7 +14,7 @@ function valueOf(file: SyntaxErrorFile, column: string): string | number | null 
     case SYNTAX_COLUMN.lines:
       return file.loc;
     case SYNTAX_COLUMN.symbol:
-      return file.symbol?.name ?? null;
+      return file.symbol === null ? null : nameSortValue(file.symbol.name);
     default:
       return file.path;
   }

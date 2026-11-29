@@ -43,6 +43,8 @@ mod snapshots;
 mod sql;
 mod states;
 mod statistics;
+#[cfg(test)]
+mod step_clock_tests;
 mod store;
 mod symbol_statistics;
 mod tools;
