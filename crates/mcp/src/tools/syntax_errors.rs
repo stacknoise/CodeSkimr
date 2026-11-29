@@ -63,9 +63,9 @@ impl Tools {
                     path: file.path.as_str().to_owned(),
                     language: file.language.as_str().to_owned(),
                     loc: file.loc,
-                    symbol: file.symbol.as_ref().map(|(name, kind)| FirstSymbol {
-                        qualified_name: name.clone(),
-                        kind: kind.clone(),
+                    symbol: file.symbol.as_ref().map(|symbol| FirstSymbol {
+                        qualified_name: symbol.name.clone(),
+                        kind: symbol.kind.clone(),
                     }),
                 })
                 .collect(),
