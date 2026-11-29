@@ -6,12 +6,7 @@ import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { cx } from "../../shared/ui/cx";
 import { Code } from "../../shared/code/Code";
 import { Pill } from "../../shared/ui/Pill";
-import {
-  CAUSE,
-  COMPARE_COLUMNS,
-  COMPARE_TABLE_KEY,
-  REASON,
-} from "./consts";
+import { CAUSE, COMPARE_COLUMNS, COMPARE_TABLE_KEY, REASON } from "./consts";
 import { ChangeFilterBar, FilterEmpty } from "./ChangeFilter";
 import { ChangeName } from "./ChangeName";
 import { changeKinds } from "./change";
