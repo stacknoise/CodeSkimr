@@ -40,6 +40,7 @@ projects-status-running = scan running
 projects-status-running-terminal = scan running (in the console)
 projects-status-running-watch = scan running (watch mode of the console)
 projects-status-running-mcp = scan running (by an agent)
+projects-status-running-level2 = stage 2 running
 projects-status-unscanned = not scanned
 projects-scan-full = full
 projects-scan-incremental = incremental
