@@ -897,3 +897,39 @@ fn a_scan_is_stored_even_when_the_time_of_its_commit_cannot_be_stored() {
     assert!(!steps.contains(&codeskimr_application::stage::PersistStep::Commit));
     assert_ne!(steps.len(), 0);
 }
+
+#[test]
+fn the_history_gives_the_facts_step_without_the_steps_inside_it() {
+    use codeskimr_application::ports::SnapshotStore;
+    use codeskimr_application::stage::PersistStep;
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(3)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    store
+        .persist(data(header(10, codeskimr_domain::ScanMode::Full)))
+        .unwrap();
+    // The stored facts time holds the references, their indexes and the fingerprints.
+    let conn = Connection::open(&db.0).unwrap();
+    for (step, millis) in [
+        (PersistStep::Facts, 600),
+        (PersistStep::References, 40),
+        (PersistStep::ReferenceIndexes, 430),
+        (PersistStep::Fingerprints, 45),
+    ] {
+        conn.execute(
+            "INSERT OR REPLACE INTO scan_steps (scan_id, step, duration_ms)
+             SELECT MIN(id), ?2, ?1 FROM scan_log",
+            rusqlite::params![millis, step.label()],
+        )
+        .unwrap();
+    }
+    let steps = store.scan_history(PROJECT).unwrap().remove(0).steps;
+    let millis = |wanted: PersistStep| {
+        steps
+            .iter()
+            .find(|time| time.step == wanted)
+            .map(|time| time.duration_ms)
+    };
+    assert_eq!(millis(PersistStep::Facts), Some(85));
+    assert_eq!(millis(PersistStep::ReferenceIndexes), Some(430));
+}
