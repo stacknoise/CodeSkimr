@@ -22,7 +22,7 @@ In all these cases the two sides share **no symbol**, only a *contract*: a route
 
 ## Decision
 
-Option 3, in this order. 
+Option 3, in this order.
 
 1. **A bridge is a rule with two sides and a kind.** `kind` is `route`, `key`, `name` or `command`. Each side is a pattern over symbols (language, path, name). A rule never changes level 1 or level 2 references; it adds references of its own.
 2. **Bridge references carry their origin.** A new value `bridge` for the origin of a reference, next to level 1 and level 2. They are never `certain` in the sense of ADR 0033 and are shown as "via bridge" with the rule that produced them. `find_usages`, `impact_of_change`, REST and UI count and show them separately, like unverified results.
