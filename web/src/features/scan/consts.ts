@@ -251,12 +251,19 @@ export const COMMAND_SCANS_LIST = "scans.list";
 /** The columns of the table of the last scans by id, with their head texts, and the key the widths
  * are kept under. */
 export const HISTORY_TABLE_KEY = "scan-history";
+export const HISTORY_COLUMN_ID = {
+  time: "time",
+  mode: "mode",
+  duration: "duration",
+  files: "files",
+  changed: "changed",
+} as const;
 export const HISTORY_COLUMNS = [
-  { id: "time", label: I18N_KEYS.SCAN_HISTORY_COLUMN_TIME, number: false },
-  { id: "mode", label: I18N_KEYS.SCAN_HISTORY_COLUMN_MODE, number: false },
-  { id: "duration", label: I18N_KEYS.SCAN_HISTORY_COLUMN_DURATION, number: true },
-  { id: "files", label: I18N_KEYS.SCAN_HISTORY_COLUMN_FILES, number: true },
-  { id: "changed", label: I18N_KEYS.SCAN_HISTORY_COLUMN_CHANGED, number: true },
+  { id: HISTORY_COLUMN_ID.time, label: I18N_KEYS.SCAN_HISTORY_COLUMN_TIME, number: false },
+  { id: HISTORY_COLUMN_ID.mode, label: I18N_KEYS.SCAN_HISTORY_COLUMN_MODE, number: false },
+  { id: HISTORY_COLUMN_ID.duration, label: I18N_KEYS.SCAN_HISTORY_COLUMN_DURATION, number: true },
+  { id: HISTORY_COLUMN_ID.files, label: I18N_KEYS.SCAN_HISTORY_COLUMN_FILES, number: true },
+  { id: HISTORY_COLUMN_ID.changed, label: I18N_KEYS.SCAN_HISTORY_COLUMN_CHANGED, number: true },
 ] as const;
 
 /** How the day and the time of a scan are written in the list of the last scans. */

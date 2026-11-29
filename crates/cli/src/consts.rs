@@ -365,6 +365,10 @@ pub mod arg {
     pub const TEXT: &str = "text";
     /// `{ $limit }`: the configured maximum.
     pub const LIMIT: &str = "limit";
+    /// `{ $end }`: one-based last line of a function.
+    pub const END: &str = "end";
+    /// `{ $signature }`: the declaration of a constant as written.
+    pub const SIGNATURE: &str = "signature";
     /// `{ $percent }`: similarity in percent.
     pub const PERCENT: &str = "percent";
     /// `{ $original }`: qualified name of the function that was copied.
@@ -517,6 +521,18 @@ pub mod key {
     pub const ERROR: &str = "error";
     /// An answer that is not an object, as a field.
     pub const RESULT: &str = "result";
+    /// The functions of `similar`.
+    pub const MATCHES: &str = "matches";
+    /// The similarity of a function of `similar`.
+    pub const SIMILARITY_PERCENT: &str = "similarity_percent";
+    /// The last line of a function of `similar`.
+    pub const END_LINE: &str = "end_line";
+    /// Whether the key files of `constants` were looked at.
+    pub const KEYS_SEARCHED: &str = "keys_searched";
+    /// The constants of `constants`.
+    pub const CONSTANTS: &str = "constants";
+    /// The configuration and translation keys of `constants`.
+    pub const KEYS: &str = "keys";
     /// The hits of `symbols`.
     pub const HITS: &str = "hits";
     /// The usages of `usages`.
@@ -674,6 +690,16 @@ pub const METRICS_MARKDOWN_MARKER: &str = "<!-- codeskimr-metrics -->";
 pub const COMMAND_SCANS: &str = "scans";
 /// Sub-command that lists the files of the newest scan that were read with syntax errors.
 pub const COMMAND_SYNTAX_ERRORS: &str = "syntax-errors";
+/// Sub-command that finds functions that resemble a function or a piece of code.
+pub const COMMAND_SIMILAR: &str = "similar";
+/// Sub-command that finds constants and keys by name.
+pub const COMMAND_CONSTANTS: &str = "constants";
+/// Option of `similar`: a file with the code to compare with the project.
+pub const ARG_SNIPPET_FILE: &str = "file";
+/// Option of `similar`: the smallest similarity in percent.
+pub const ARG_MIN_SIMILARITY: &str = "min-similarity";
+/// Placeholder shown for a percentage.
+pub const VALUE_PERCENT: &str = "PERCENT";
 /// Sub-command that compares two scans of a project.
 pub const COMMAND_COMPARE: &str = "compare";
 /// Sub-command that shows what the difference between two scans hits.
