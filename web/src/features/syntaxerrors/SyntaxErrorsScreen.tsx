@@ -5,7 +5,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { uiConfig } from "../../shared/settings/ui-config";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths, RestHead } from "../../shared/table/ResizableHead";
+import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { SortHead } from "../../shared/table/SortHead";
 import type { SortState } from "../../shared/table/sort";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
@@ -125,7 +125,6 @@ function Table(props: { project: number; files: readonly SyntaxErrorFile[]; runn
                 />
               )}
             </For>
-            <RestHead columns={columns} />
           </tr>
         </thead>
         <tbody>

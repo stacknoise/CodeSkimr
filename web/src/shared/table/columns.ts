@@ -7,6 +7,7 @@ import {
   COLUMN_MIN_PX,
   COLUMN_SELECTOR,
   FIXED_LAYOUT,
+  FULL_WIDTH,
   NO_WIDTHS,
   PIXEL_UNIT,
   ROW_SELECTOR,
@@ -91,11 +92,12 @@ export function createTableColumns(name: string, ids: readonly string[]) {
       set: (value) => keep({ ...widths(), [id]: clampSize(value, bounds) }),
       reset: () => keep({}),
     }),
-    /** The `style` of the table: fixed layout and a width that fits all columns once they are fixed. */
+    /** The `style` of the table: fixed layout and a width that fills the box but fits all columns once they are fixed. */
     style: (): JSX.CSSProperties =>
       fixed()
         ? {
             "table-layout": FIXED_LAYOUT,
+            width: FULL_WIDTH,
             "min-width": `${total()}${PIXEL_UNIT}`,
           }
         : {},

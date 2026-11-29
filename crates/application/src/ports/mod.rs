@@ -7,6 +7,7 @@
 
 mod analysis;
 mod annotations;
+mod bridges;
 mod catalog;
 mod clock;
 mod compare;
@@ -45,6 +46,7 @@ pub use annotations::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
     AnnotationStore, AnnotationUpdate,
 };
+pub use bridges::{BridgeSymbols, StoredSymbol};
 pub use catalog::{
     DatabaseInfo, DatabaseState, LanguageShare, ProjectCatalog, ProjectOverview, SyntaxErrorFile,
     SyntaxErrorSymbol,

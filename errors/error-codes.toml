@@ -227,6 +227,14 @@ description = "The project file `.codeskimr.toml` changed after the screen read 
 since = "1.1.0"
 
 [[codes]]
+id = "CFG-107"
+name = "bridge_rule_too_wide"
+severity = "warning"
+retryable = false
+description = "A bridge rule of the project would link more places than `bridges.max_links` allows, so it links none; narrow its patterns (ADR 0126)."
+since = "1.2.0"
+
+[[codes]]
 id = "PRJ-101"
 name = "project_source_invalid"
 severity = "error"

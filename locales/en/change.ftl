@@ -37,6 +37,8 @@ change-view-col-usages = Uses
 change-view-col-state = State
 change-view-col-owner = Path
 change-view-col-file = File
+change-view-col-code = Code
+change-view-col-path = Path
 
 change-view-kind-removed = removed
 change-view-kind-added = new

@@ -6,16 +6,9 @@ import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { cx } from "../../shared/ui/cx";
 import { Code } from "../../shared/code/Code";
 import { Pill } from "../../shared/ui/Pill";
-import {
-  CAUSE,
-  COMPARE_COLUMNS,
-  COMPARE_TABLE_KEY,
-  REASON,
-  SIGNATURE_GAP,
-  TITLE_JOIN,
-} from "./consts";
+import { CAUSE, COMPARE_COLUMNS, COMPARE_TABLE_KEY, REASON } from "./consts";
 import { ChangeFilterBar, FilterEmpty } from "./ChangeFilter";
-import { ChangeName, OwnerCell } from "./ChangeName";
+import { ChangeName } from "./ChangeName";
 import { changeKinds } from "./change";
 import { changeFilter, isFiltering, passes } from "./filter";
 import { Figure } from "./Figure";
@@ -67,41 +60,30 @@ function Figures(props: { answer: ChangeAnswer }) {
   );
 }
 
-/** The full text of a row, for the tooltip of a cell that was cut: the name and its signature. */
-function titleOf(row: CompareRow): string {
-  return [row.name, row.signature].filter((part) => part !== null).join(TITLE_JOIN);
-}
-
 const columns = createTableColumns(
   COMPARE_TABLE_KEY,
   COMPARE_COLUMNS.map((column) => column.id),
 );
 
-/** One row of the list: the pills, the symbol with its signature, and the file. */
+/** One row of the list: the pills, the name of the symbol, its code and the file. */
 function Row(props: { row: CompareRow }) {
   return (
     <tr>
       <td class={styles.pills}>
         <For each={props.row.pills}>{(pill) => <Pill tone={pill.tone}>{t(pill.label)}</Pill>}</For>
       </td>
-      <td class={styles.symbol} title={titleOf(props.row)}>
+      <td class={styles.symbol} title={props.row.name}>
         <ChangeName
           name={props.row.name}
           kind={props.row.kind}
           gone={props.row.facts.cause === CAUSE.removed}
-          trail={
-            <Show when={props.row.signature}>
-              {(signature) => (
-                <>
-                  {SIGNATURE_GAP}
-                  <Code path={props.row.path} text={signature()} class={parts.sig} />
-                </>
-              )}
-            </Show>
-          }
         />
       </td>
-      <OwnerCell name={props.row.name} />
+      <td class={styles.code}>
+        <Show when={props.row.signature}>
+          {(signature) => <Code path={props.row.path} text={signature()} class={parts.sig} />}
+        </Show>
+      </td>
       <td class={styles.where} title={props.row.where}>
         {props.row.where}
       </td>

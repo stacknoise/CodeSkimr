@@ -3,7 +3,7 @@ import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths, RestHead } from "../../shared/table/ResizableHead";
+import { ColumnWidths } from "../../shared/table/ResizableHead";
 import type { SortState } from "../../shared/table/sort";
 import { SortHead } from "../../shared/table/SortHead";
 import { seconds } from "../projects/format";
@@ -44,7 +44,6 @@ function Heads() {
             />
           )}
         </For>
-        <RestHead columns={columns} />
       </tr>
     </thead>
   );

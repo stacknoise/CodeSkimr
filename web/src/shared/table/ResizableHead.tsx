@@ -32,32 +32,30 @@ export function ResizableTh(props: {
   );
 }
 
-/** The `colgroup` of a table with fixed widths: a width for every column, none for the empty column
- * at the end that takes what is left, so that the last real column can be widened too. */
+/** The `colgroup` of a table with fixed widths: a width for every column but the last, which takes
+ * what is left of the table, so the table never ends in an empty column. Widening the last column
+ * widens the table (`min-width`), so it can still be resized. */
 export function ColumnWidths(props: { columns: TableColumns }) {
   return (
     <Show when={props.columns.fixed()}>
       <colgroup>
         <For each={props.columns.ids}>
-          {(id) => <col style={{ width: `${props.columns.width(id)}${PIXEL_UNIT}` }} />}
+          {(id, index) => (
+            <col
+              style={
+                index() === props.columns.ids.length - 1
+                  ? {}
+                  : { width: `${props.columns.width(id)}${PIXEL_UNIT}` }
+              }
+            />
+          )}
         </For>
-        <col />
       </colgroup>
     </Show>
   );
 }
 
-/** The empty head cell at the end of a table with fixed widths. */
-export function RestHead(props: { columns: TableColumns }) {
-  return (
-    <Show when={props.columns.fixed()}>
-      <th class={styles.rest} aria-hidden={true} />
-    </Show>
-  );
-}
-
-/** The head row of a table with resizable columns: one cell per column with its label, then the
- * cell that takes the rest of the width. */
+/** The head row of a table with resizable columns: one cell per column with its label. */
 export function HeadRow(props: {
   columns: TableColumns;
   heads: readonly { id: string; label: MessageKey; number?: boolean }[];
@@ -78,7 +76,6 @@ export function HeadRow(props: {
           </ResizableTh>
         )}
       </For>
-      <RestHead columns={props.columns} />
     </tr>
   );
 }
