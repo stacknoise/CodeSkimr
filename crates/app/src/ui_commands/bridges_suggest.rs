@@ -17,7 +17,18 @@ use super::consts::{
 };
 use super::explorer::ExplorerPorts;
 use super::unused_keep::project_file;
-use crate::bridge_suggest::{drafts_from_openapi, interface_files};
+use crate::bridge_proto::drafts_from_proto;
+use crate::bridge_suggest::{FileDrafts, drafts_from_openapi, interface_files};
+use crate::consts::SUGGEST_PROTO_END;
+
+/// The drafts of the interface file `path` with the text `text`, by the ending of its name.
+fn drafts_from_file(path: &str, text: &str) -> Option<FileDrafts> {
+    if path.to_lowercase().ends_with(SUGGEST_PROTO_END) {
+        Some(drafts_from_proto(text))
+    } else {
+        drafts_from_openapi(text)
+    }
+}
 
 /// The input of `bridges.suggest`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -70,7 +81,7 @@ pub(crate) fn suggestions(root: &Path, known: &[BridgeRule]) -> SuggestOut {
         truncated: false,
     };
     for file in interface_files(root) {
-        let Some(read) = drafts_from_openapi(&file.text) else {
+        let Some(read) = drafts_from_file(&file.path, &file.text) else {
             continue;
         };
         out.files.push(SuggestedFile {

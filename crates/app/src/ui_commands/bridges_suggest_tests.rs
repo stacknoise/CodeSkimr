@@ -133,3 +133,22 @@ fn more_drafts_than_one_call_takes_are_cut_and_say_so() {
     assert_eq!(answer["suggestions"].as_array().unwrap().len(), 500);
     assert_eq!(answer["truncated"], true);
 }
+
+#[test]
+fn a_proto_file_gives_one_draft_per_call() {
+    let (fixture, id) = with_rules("");
+    write(
+        &fixture,
+        "proto/orders.proto",
+        "service Orders { rpc GetOrder (A) returns (B); rpc Watch (A) returns (stream B); }",
+    );
+    let answer = fixture
+        .call("bridges.suggest", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(answer["files"][0]["path"], "proto/orders.proto");
+    assert_eq!(answer["files"][0]["operations"], 2);
+    let rules = answer["suggestions"].as_array().unwrap();
+    assert_eq!(rules[0]["contract"], "Orders/GetOrder");
+    assert_eq!(rules[0]["kind"], "name");
+    assert_eq!(rules[0]["source"], "proto/orders.proto");
+}
