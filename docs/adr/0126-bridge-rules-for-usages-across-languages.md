@@ -1,6 +1,6 @@
 # 0126 – Bridge rules for usages across languages
 
-Status: proposed (draft for the product owner; follow-up of roadmap item 4.8 "Sprachübergreifende Verwendungen"; the core question is open, see "Open question")
+Status: accepted (card of the product owner on 2026-11-29: option 3, declared rules first, suggestions from known contracts later; follow-up of roadmap item 4.8 "Sprachübergreifende Verwendungen")
 
 ## Context
 
@@ -20,9 +20,9 @@ In all these cases the two sides share **no symbol**, only a *contract*: a route
 3. **Both, in steps.** Declared rules first (one mechanism, small), then readers for the most common contract kinds that produce the same rules as a suggestion the user can accept.
 4. **Nothing.** Cross-language usages stay unseen; the unused list gets a note for symbols with a public contract.
 
-## Decision (proposal)
+## Decision
 
-Option 3, in this order. Everything below is a proposal until the open question is answered.
+Option 3, in this order. 
 
 1. **A bridge is a rule with two sides and a kind.** `kind` is `route`, `key`, `name` or `command`. Each side is a pattern over symbols (language, path, name). A rule never changes level 1 or level 2 references; it adds references of its own.
 2. **Bridge references carry their origin.** A new value `bridge` for the origin of a reference, next to level 1 and level 2. They are never `certain` in the sense of ADR 0033 and are shown as "via bridge" with the rule that produced them. `find_usages`, `impact_of_change`, REST and UI count and show them separately, like unverified results.
@@ -32,13 +32,13 @@ Option 3, in this order. Everything below is a proposal until the open question 
 6. **Only reading.** Rules never write code and never run it. A rule file is untrusted input: patterns are matched as plain text or a bounded glob, never as a regular expression of unbounded cost, and a rule that matches more than `bridges.max_links` places is refused with an error code (to be registered).
 7. **Budgets.** The bridge pass must stay below 5 % of the scan time on the 100 000 line corpus; the budget is measured in the first package and not loosened afterwards.
 
-## Open question
+## Decided question
 
-**Should a bridge be declared by the user only (option 1), or should CodeSkimr also suggest bridges from OpenAPI, `.proto` and route attributes (option 3)?** Option 3 is recommended: the declared rule is the base and every automatic reader only writes rules the user can accept, so no link appears without a visible rule.
+Should a bridge be declared by the user only, or should CodeSkimr also suggest bridges from OpenAPI, `.proto` and route attributes? The product owner chose option 3 on 2026-11-29: the declared rule is the base, and every automatic reader only writes rules the user can accept, so no link appears without a visible rule.
 
 ## Consequences
 
 - New: bridge rules and their parser (domain), the bridge pass (application), a table for bridge references with a migration (number to be taken when the package starts), the origin `bridge` in the answers of `find_usages` and `impact_of_change`, texts in de and en, a page "Bridges" with rule list and explorer jump from every symbol.
 - Possible packages (estimate, not measured): 1 rule format and parser, 2 bridge pass and storage, 3 answers in MCP, REST, CLI, 4 UI list and dialog, 5 readers for OpenAPI and routes as suggestions. Small enough for 4 to 5 PRs.
 - Not covered: type-safe links over a contract (CodeSkimr does not check that the types match), links over the network between two servers, and links between two projects.
-- The blueprint chapters 9 (references) and 11 (answers) get an addendum in the first package.
+- The blueprint chapters 9 (references), 10 (answers and interfaces) and 11 (the new error code) get an addendum in the first package.
