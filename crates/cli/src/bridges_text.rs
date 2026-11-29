@@ -25,14 +25,16 @@ fn link_line(speak: &Speaker<'_>, link: &Value) -> Result<String, I18nError> {
     Ok([LIST_INDENT, LIST_INDENT, said.as_str()].concat())
 }
 
-/// A rule before the first scan: what it says, but no count that could read as "checked".
-fn unscanned_line(speak: &Speaker<'_>, rule: &Value) -> Result<String, I18nError> {
+/// The line of a rule in the form `message`; a message uses the arguments it needs.
+fn rule_head(speak: &Speaker<'_>, message: &str, rule: &Value) -> Result<String, I18nError> {
     let head = speak.say(
-        CLI_BRIDGES_RULE_UNSCANNED,
+        message,
         &[
             (arg::NAME, text(field(rule, key::NAME))),
             (arg::KIND, text(field(rule, key::KIND))),
             (arg::CONTRACT, text(field(rule, key::CONTRACT))),
+            (arg::COUNT, count(rule, key::LINKS)),
+            (arg::CODE, text(field(rule, key::CODE))),
         ],
     )?;
     Ok([LIST_INDENT, head.as_str()].concat())
@@ -44,17 +46,7 @@ fn rule_lines(speak: &Speaker<'_>, rule: &Value) -> Result<Vec<String>, I18nErro
     } else {
         CLI_BRIDGES_RULE
     };
-    let head = speak.say(
-        message,
-        &[
-            (arg::NAME, text(field(rule, key::NAME))),
-            (arg::KIND, text(field(rule, key::KIND))),
-            (arg::CONTRACT, text(field(rule, key::CONTRACT))),
-            (arg::COUNT, count(rule, key::LINKS)),
-            (arg::CODE, text(field(rule, key::CODE))),
-        ],
-    )?;
-    let mut lines = vec![[LIST_INDENT, head.as_str()].concat()];
+    let mut lines = vec![rule_head(speak, message, rule)?];
     for link in entries(rule, key::SAMPLE) {
         lines.push(link_line(speak, link)?);
     }
@@ -70,7 +62,7 @@ pub(crate) fn bridges_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<S
     if answer.get(key::SCANNED).and_then(Value::as_bool) == Some(false) {
         let mut lines = vec![speak.say(CLI_BRIDGES_UNSCANNED, &[])?];
         for rule in rules {
-            lines.push(unscanned_line(speak, rule)?);
+            lines.push(rule_head(speak, CLI_BRIDGES_RULE_UNSCANNED, rule)?);
         }
         return Ok(lines);
     }
