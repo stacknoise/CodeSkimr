@@ -118,6 +118,10 @@ jobs:
           npm ci
           npm run typecheck
           npm test
+          # The manual of the program (ADR 0127): converter tests, and a build that fails on a
+          # broken link, a missing screen or a chapter that the index does not list.
+          npm run test:manual
+          npm run manual
 
   deps:
     name: deps

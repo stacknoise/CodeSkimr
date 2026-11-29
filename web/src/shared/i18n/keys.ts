@@ -125,6 +125,7 @@ export const I18N_KEYS = {
   ANNOTATIONS_COMMAND_NOTE: "annotations-command-note",
   ANNOTATIONS_COMMAND_TASK: "annotations-command-task",
   APP_NAME: "app-name",
+  APP_HELP: "app-help",
   APP_WORKSPACE: "app-workspace",
   APP_WORKSPACE_LOCAL: "app-workspace-local",
   APP_SEARCH_PLACEHOLDER: "app-search-placeholder",

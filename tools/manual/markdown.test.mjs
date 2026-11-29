@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { checkComplete, readIndex } from "./build.mjs";
+import { convert, escapeHtml, slugify } from "./markdown.mjs";
+
+const options = {
+  heading: (level, text) => `<h${level}>${escapeHtml(text)}</h${level}>`,
+  link: (html, target) => `<a href="${target}">${html}</a>`,
+  image: (alt, source) => `<img alt="${alt}" src="${source}">`,
+};
+
+test("slugify keeps letters and digits", () => {
+  assert.equal(slugify("Sources and credentials"), "sources-and-credentials");
+  assert.equal(slugify("Änderung: Größe"), "änderung-größe");
+});
+
+test("text is escaped, so a chapter cannot bring markup", () => {
+  assert.equal(convert("a <script>x</script> & b", options), "<p>a &lt;script&gt;x&lt;/script&gt; &amp; b</p>");
+});
+
+test("inline markup", () => {
+  const html = convert("**bold** `a<b` *it* [go](x.md) ![alt](p.png)", options);
+  assert.equal(
+    html,
+    '<p><strong>bold</strong> <code>a&lt;b</code> <em>it</em> <a href="x.md">go</a> <img alt="alt" src="p.png"></p>',
+  );
+});
+
+test("blocks: heading, list, code, table, quote", () => {
+  const md = ["# T", "", "- a", "- b", "", "1. one", "", "```sh", "a < b", "```", "", "| H | I |", "|---|---|", "| 1 | 2 |", "", "> note"].join("\n");
+  const html = convert(md, options);
+  assert.match(html, /<h1>T<\/h1>/);
+  assert.match(html, /<ul><li>a<\/li><li>b<\/li><\/ul>/);
+  assert.match(html, /<ol><li>one<\/li><\/ol>/);
+  assert.match(html, /<pre data-language="sh"><code>a &lt; b<\/code><\/pre>/);
+  assert.match(html, /<th>H<\/th><th>I<\/th>.*<td>1<\/td><td>2<\/td>/s);
+  assert.match(html, /<blockquote class="note"><p>note<\/p><\/blockquote>/);
+});
+
+test("a nested list is refused instead of garbled", () => {
+  assert.throws(() => convert("- a\n  - b", options), /nested list/);
+});
+
+test("the index comes from the README and an unlisted chapter fails", () => {
+  const rows = readIndex("| | English | Deutsch |\n|---|---|---|\n| Overview / Übersicht | [en/index.md](en/index.md) | [de/index.md](de/index.md) |");
+  assert.deepEqual(rows, [{ title: { en: "Overview", de: "Übersicht" }, file: { en: "index", de: "index" } }]);
+  assert.throws(() => checkComplete(rows, { en: ["index", "extra"], de: ["index"] }), /extra/);
+});

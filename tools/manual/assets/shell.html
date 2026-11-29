@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>CodeSkimr</title>
+<script src="theme-init.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" id="menu" type="button" aria-label="Menu" aria-controls="nav">&#9776;</button>
+  <strong class="brand">CodeSkimr</strong>
+  <input class="search" id="search" type="search" autocomplete="off" aria-label="Search / Suche" placeholder="Search / Suche  ( / )">
+  <span class="spacer"></span>
+  <span class="seg" id="langs" role="group" aria-label="Language / Sprache"><button type="button" data-lang="de">DE</button><button type="button" data-lang="en">EN</button></span>
+  <span class="seg" id="themes" role="group" aria-label="Theme"><button type="button" data-set="hell">Hell</button><button type="button" data-set="petrol">Petrol</button><button type="button" data-set="dunkel">Dunkel</button></span>
+</header>
+<div class="hits" id="hits" hidden role="listbox"></div>
+<div class="layout">
+  <nav class="nav" id="nav" aria-label="Chapters" data-chapters="<!--NAV-->"></nav>
+  <main class="page" id="page"><!--ARTICLES--></main>
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+<dialog class="zoom" id="zoom"><img alt=""></dialog>
+<script src="manual.js"></script>
+</body>
+</html>
