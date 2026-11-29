@@ -1,6 +1,6 @@
 # 0129 – ABAP constants: groups of declarations and bare names of the same file
 
-Status: proposed (pull request with the label `blueprint-change`; follow-up of issue #914 and of pull request #906)
+Status: accepted with the merge of this pull request (decision card of the product owner on 2026-11-29; follow-up of issue #914 and of pull request #906). Labelled `blueprint-change`.
 
 ## Context
 
