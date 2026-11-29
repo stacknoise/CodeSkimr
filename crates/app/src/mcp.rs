@@ -186,10 +186,44 @@ fn http_service_over(
         running,
         limits,
     };
-    let ports = build_ports(store, config, wiring, (events, secrets))?;
-    let tools = Tools::unscoped(ports, (config.mcp.clone(), config.graph.risk_limits()));
+    let tools = unscoped_tools(store, config, wiring, (events, secrets))?;
     let server = McpServer::new(tools, &messages, principal::remote_client())?;
     Ok(codeskimr_mcp::http_service(&server))
+}
+
+/// The tools without a default project: the caller names the project of every question.
+fn unscoped_tools(
+    store: Arc<SqliteStore>,
+    config: &Config,
+    wiring: Wiring<'_>,
+    (events, secrets): (EventBus, &Arc<Secrets>),
+) -> Result<Tools, CodedError> {
+    let ports = build_ports(store, config, wiring, (events, secrets))?;
+    Ok(Tools::unscoped(
+        ports,
+        (config.mcp.clone(), config.graph.risk_limits()),
+    ))
+}
+
+/// The tools behind the questions "does this exist already?" of the UI (`search.constants` and
+/// `search.similar`): the same code as the MCP tools, so a person and an agent get the same answer.
+/// Nothing scans through them, so they get a bus and a mark of running scans of their own.
+///
+/// # Errors
+/// Any coded failure of loading the language packs or the message texts.
+pub(crate) fn lookup_tools(
+    store: Arc<SqliteStore>,
+    config: &Config,
+    (locations, secrets): (&Locations, &Arc<Secrets>),
+) -> Result<Tools, CodedError> {
+    let wiring = Wiring {
+        locations,
+        messages: Arc::new(Messages::load().map_err(CodedError::caused_by)?),
+        runner: index_runner(locations),
+        running: RunningScans::default(),
+        limits: None,
+    };
+    unscoped_tools(store, config, wiring, (EventBus::new(), secrets))
 }
 
 /// How the scans of the tools run: the runner of the indexers (`None`: real processes), the mark of
