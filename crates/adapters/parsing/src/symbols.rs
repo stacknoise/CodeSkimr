@@ -262,20 +262,45 @@ fn collect<'t>(ctx: &SymbolContext<'_>, root: Node<'t>) -> Vec<Declaration<'t>> 
     found
 }
 
+/// A group that a declaration opened and nothing has closed yet.
+struct OpenGroup {
+    name: String,
+    kind: SymbolKind,
+    /// Where the block that holds the opening declaration (the class, the section) ends.
+    end: usize,
+}
+
+impl OpenGroup {
+    /// Whether a declaration at `offset` lies behind the block of the opening declaration.
+    const fn ends_before(&self, offset: usize) -> bool {
+        self.end <= offset
+    }
+}
+
+/// The end of the block around the statement that holds `node`: the part of the file in which a
+/// group opened by `node` can still be open.
+fn enclosing_end(node: Node<'_>) -> usize {
+    node.parent()
+        .and_then(|statement| statement.parent())
+        .map_or(usize::MAX, |block| block.end_byte())
+}
+
 /// Names the members of groups (ADR 0129): in source order, a declaration that opens a group is
 /// named after the groups around it and starts one; the declarations until the closing one carry
 /// the group's name in front of theirs (`c_style-width`), and the declaration that closes the group
-/// is no symbol. A group ends early where a declaration of another kind follows, so a missing
-/// closing declaration (a syntax error) cannot name the rest of the file.
+/// is no symbol. A group ends early where a declaration of another kind follows or the block that holds
+/// the opening declaration ends, so a missing closing declaration (a syntax error) cannot name the
+/// rest of the file.
 fn name_groups(ctx: &SymbolContext<'_>, found: &mut Vec<Declaration<'_>>) {
     let Some(separator) = ctx.pack.group_separator.as_deref() else {
         return;
     };
-    let mut open: Vec<(String, SymbolKind)> = Vec::new();
+    let mut open: Vec<OpenGroup> = Vec::new();
     found.retain_mut(|declaration| {
+        let start = declaration.node.start_byte();
         if open
             .last()
-            .is_some_and(|(_, kind)| *kind != declaration.kind)
+            .is_some_and(|group| group.kind != declaration.kind || group.ends_before(start))
         {
             open.clear();
         }
@@ -283,14 +308,18 @@ fn name_groups(ctx: &SymbolContext<'_>, found: &mut Vec<Declaration<'_>>) {
             open.pop();
             return false;
         }
-        declaration.group_name = open.last().map(|(name, _)| name.clone());
+        declaration.group_name = open.last().map(|group| group.name.clone());
         if declaration.group == Group::Open {
             let own = ctx.pack.fold_name(text_of(declaration.name, ctx.source));
             let full = declaration.group_name.as_deref().map_or_else(
                 || own.to_string(),
                 |outer| [outer, separator, own.as_ref()].concat(),
             );
-            open.push((full, declaration.kind));
+            open.push(OpenGroup {
+                name: full,
+                kind: declaration.kind,
+                end: enclosing_end(declaration.node),
+            });
         }
         true
     });

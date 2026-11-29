@@ -233,4 +233,45 @@ mod tests {
         );
         assert_eq!(reads(&facts), ["c_style", "c_style-width"]);
     }
+
+    fn constants(facts: &FileFacts) -> Vec<String> {
+        facts
+            .symbols
+            .iter()
+            .filter(|symbol| symbol.kind == SymbolKind::Constant)
+            .map(|symbol| symbol.qualified_name.to_string())
+            .collect()
+    }
+
+    #[test]
+    fn structures_can_be_nested() {
+        let facts = analyze(
+            "CLASS zcl_box DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    CONSTANTS: BEGIN OF a,\n        BEGIN OF b,\n          x TYPE i VALUE 1,\n        END OF b,\n\
+             \x20       y TYPE i VALUE 2,\n      END OF a.\n    CONSTANTS z TYPE i VALUE 3.\nENDCLASS.\n",
+        );
+        assert_eq!(
+            constants(&facts),
+            [
+                "zcl_box=>a",
+                "zcl_box=>a-b",
+                "zcl_box=>a-b-x",
+                "zcl_box=>a-y",
+                "zcl_box=>z"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_structure_without_end_of_names_nothing_behind_its_block() {
+        let facts = analyze(
+            "CLASS zcl_one DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    CONSTANTS: BEGIN OF c_open,\n        x TYPE i VALUE 1.\n    METHODS run.\nENDCLASS.\n\
+             CLASS zcl_two DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    CONSTANTS later TYPE i VALUE 2.\n    METHODS go.\nENDCLASS.\n\
+             CLASS zcl_two IMPLEMENTATION.\n  METHOD go.\n  ENDMETHOD.\nENDCLASS.\n",
+        );
+        let found = constants(&facts);
+        assert!(found.contains(&"zcl_two=>later".to_owned()), "{found:?}");
+        let names = names(&facts);
+        assert!(names.contains(&"zcl_two=>go".to_owned()), "{names:?}");
+        assert!(!found.iter().any(|name| name.starts_with("zcl_two=>c_open")));
+    }
 }
