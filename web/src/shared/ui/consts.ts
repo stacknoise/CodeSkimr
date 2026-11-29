@@ -5,6 +5,11 @@ export const ICON_SIZE = 20;
 export const ICON_SEARCH = "search";
 export const ICON_BRANCH = "branch";
 export const ICON_BELL = "bell";
+export const ICON_BUSY = "busy";
+export const ICON_CLOCK = "clock";
+export const ICON_ALERT = "alert";
+export const ICON_HALT = "halt";
+export const ICON_CHECK = "check";
 export const ICON_DOWNLOAD = "download";
 /** Sizes of the small icons of the top bar. */
 export const ICON_SIZE_SMALL = 13;
@@ -56,6 +61,10 @@ export const ICON_PATHS = {
   copy: ["M9 9h11v11H9z", "M5 15H4V4h11v1"],
   check: ["M5 12.5l4.5 4.5L19 7"],
   cross: ["M6 6l12 12M18 6L6 18"],
+  busy: ["M12 3a9 9 0 1 0 9 9"],
+  clock: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M12 7v5l3 2"],
+  alert: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M12 8v5M12 16v.5"],
+  halt: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M8 12h8"],
   bell: ["M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8", "M10 20a2 2 0 0 0 4 0"],
   annotations: [
     "M9 6h11M9 12h11M9 18h11",

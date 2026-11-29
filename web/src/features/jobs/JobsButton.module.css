@@ -1,0 +1,64 @@
+/* The button of the background processes in the top bar (mock hintergrund-kopfzeile). */
+.button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border: 0;
+    border-radius: var(--radius-button);
+    background: none;
+    color: var(--ink-2);
+    cursor: pointer;
+}
+
+.button:hover,
+.on {
+    background: var(--accent-bg);
+}
+
+.on {
+    color: var(--accent);
+}
+
+.button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.symbol {
+    display: inline-flex;
+}
+
+.turning svg {
+    animation: turn 1s linear infinite;
+}
+
+@keyframes turn {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.count {
+    position: absolute;
+    top: 0;
+    right: -2px;
+    padding: 1px 5px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: var(--accent-fg);
+    font: 600 10px var(--font-sans);
+}
+
+.failed {
+    background: var(--critical);
+    color: var(--surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .turning svg {
+        animation: none;
+    }
+}

@@ -1,13 +1,16 @@
 import { createEffect, ErrorBoundary, For, onCleanup, Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { AlertsDrawer } from "../features/alerts/Drawer";
-import { hideDrawer, refreshCount } from "../features/alerts/store";
+import { drawerShown, hideDrawer, refreshCount } from "../features/alerts/store";
+import { JobsPanel } from "../features/jobs/JobsPanel";
+import { hideJobs, jobsShown } from "../features/jobs/store";
 import { CodesScreen } from "../features/codes/CodesScreen";
 import { BoardScreen } from "../features/annotations/BoardScreen";
 import { ConnectionScreen } from "../features/session/ConnectionScreen";
 import { GraphScreen } from "../features/graph/GraphScreen";
 import { ExplorerScreen } from "../features/explorer/ExplorerScreen";
 import { listenToScans } from "../features/scan/events";
+import { refreshJobs } from "../features/scan/jobs";
 import { ChangeScreen } from "../features/change/ChangeScreen";
 import { ConventionsScreen } from "../features/conventions/ConventionsScreen";
 import { LayersScreen } from "../features/layers/LayersScreen";
@@ -106,17 +109,38 @@ function followProjectOnBell() {
   });
 }
 
+/** Follows the events of scans and reads the job list while the session is connected. */
+function listenWhileConnected() {
+  createEffect(() => {
+    if (sessionState().kind === KIND.connected) {
+      onCleanup(listenToScans());
+      void refreshJobs();
+    }
+  });
+}
+
+/** The alerts and the background processes are both drawers on the right: one closes the other. */
+function oneDrawerAtATime() {
+  createEffect(() => {
+    if (drawerShown()) {
+      hideJobs();
+    }
+  });
+  createEffect(() => {
+    if (jobsShown()) {
+      hideDrawer();
+    }
+  });
+}
+
 /** The frame of every screen: top bar, rail, main area and status bar (blueprint 15.2). */
 export function App() {
   useSearchShortcut(openSearch);
   redirectLegacyScan();
   sendBackWithoutProject();
-  createEffect(() => {
-    if (sessionState().kind === KIND.connected) {
-      onCleanup(listenToScans());
-    }
-  });
+  listenWhileConnected();
   followProjectOnBell();
+  oneDrawerAtATime();
   return (
     <div class={styles.root}>
       <TopBar>
@@ -143,6 +167,7 @@ export function App() {
       </div>
       <QuickSearch />
       <AlertsDrawer />
+      <JobsPanel />
       <StatusBar />
     </div>
   );

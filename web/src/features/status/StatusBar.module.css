@@ -52,3 +52,17 @@
     border-color: var(--line);
     background: var(--bg);
 }
+
+.jobs {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.jobs:hover {
+    color: var(--text);
+    text-decoration: underline;
+}

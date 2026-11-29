@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { moveAlongTabs } from "../../shared/keys/tabs";
 import { cx } from "../../shared/ui/cx";
+import { CountTab } from "../../shared/ui/CountTab";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { AlertItem } from "./AlertItem";
 import {
@@ -43,21 +44,16 @@ const tabAlerts = (id: TabId) => alertsOfTab(id, openAlerts(), doneAlerts());
 
 /** One tab of the drawer, with the number of its alerts. */
 function TabButton(props: { id: TabId }) {
-  const on = () => activeTab() === props.id;
   return (
-    <button
-      type="button"
-      role="tab"
+    <CountTab
       id={`${TAB_ID_PREFIX}${props.id}`}
-      class={cx(styles.tab, on() && styles.on)}
-      aria-selected={on()}
-      aria-controls={PANEL_ID}
-      tabIndex={on() ? TAB_STOP.reachable : TAB_STOP.skipped}
-      onClick={() => selectTab(props.id)}
-    >
-      <span>{t(TAB_NAME[props.id])}</span>
-      <b class={styles.count}>{tabAlerts(props.id).length}</b>
-    </button>
+      panel={PANEL_ID}
+      name={t(TAB_NAME[props.id])}
+      count={tabAlerts(props.id).length}
+      on={activeTab() === props.id}
+      classes={styles}
+      onSelect={() => selectTab(props.id)}
+    />
   );
 }
 

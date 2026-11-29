@@ -45,6 +45,8 @@ export const EVENT = {
 /** The event that tells a scan of another program started, ended or was lost (ADR 0120). The
  * progress of such a scan is an ordinary `scan_progressed`. */
 export const JOB_EVENT = "job_changed";
+/** The type of the event that carries the progress of a job of the server (ADR 0123). */
+export const JOB_PROGRESS_EVENT = "job_progressed";
 
 /** Id of the command that lists the jobs of other programs (ADR 0120). */
 export const COMMAND_JOBS_LIST = "jobs.list";
@@ -67,6 +69,7 @@ export const ORIGIN_TEXT: Record<string, MessageKey> = {
 
 /** The states of a job of the register (`JobStatus` in the domain crate). */
 export const JOB_STATUS = {
+  waiting: "waiting",
   running: "running",
   finished: "finished",
   failed: "failed",
@@ -76,6 +79,7 @@ export const JOB_STATUS = {
 
 /** What a state of a job is called. */
 export const JOB_STATUS_TEXT: Record<string, MessageKey> = {
+  waiting: I18N_KEYS.JOBS_STATE_WAITING,
   running: I18N_KEYS.SCAN_JOBS_STATUS_RUNNING,
   finished: I18N_KEYS.SCAN_JOBS_STATUS_FINISHED,
   failed: I18N_KEYS.SCAN_JOBS_STATUS_FAILED,
