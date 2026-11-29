@@ -469,6 +469,12 @@ pub const SCANS_LIST: &str = "scans.list";
 pub const SCANS_LIST_TITLE: &str = i18n::COMMAND_SCANS_LIST_TITLE;
 /// Description key of `scans.list`.
 pub const SCANS_LIST_DESCRIPTION: &str = i18n::COMMAND_SCANS_LIST_DESCRIPTION;
+/// Id of the command that lists the files of the newest scan with syntax errors (ADR 0122).
+pub const SYNTAX_ERRORS: &str = "scans.syntax_errors";
+/// Title key of `scans.syntax_errors`.
+pub const SYNTAX_ERRORS_TITLE: &str = i18n::COMMAND_SCANS_SYNTAX_ERRORS_TITLE;
+/// Description key of `scans.syntax_errors`.
+pub const SYNTAX_ERRORS_DESCRIPTION: &str = i18n::COMMAND_SCANS_SYNTAX_ERRORS_DESCRIPTION;
 /// Id of the command that compares two scans of a project (ADR 0097).
 pub const SCANS_COMPARE: &str = "scans.compare";
 /// Title key of `scans.compare`.
@@ -638,6 +644,12 @@ pub const JOBS_LIST: &str = "jobs.list";
 pub const JOBS_LIST_TITLE: &str = i18n::COMMAND_JOBS_LIST_TITLE;
 /// Description key of `jobs.list`.
 pub const JOBS_LIST_DESCRIPTION: &str = i18n::COMMAND_JOBS_LIST_DESCRIPTION;
+/// Id of the command that asks a scan of another process to stop (ADR 0120).
+pub const JOBS_CANCEL: &str = "jobs.cancel";
+/// Title key of `jobs.cancel`.
+pub const JOBS_CANCEL_TITLE: &str = i18n::COMMAND_JOBS_CANCEL_TITLE;
+/// Description key of `jobs.cancel`.
+pub const JOBS_CANCEL_DESCRIPTION: &str = i18n::COMMAND_JOBS_CANCEL_DESCRIPTION;
 /// The `kind` of a job that a scan writes, in the answer of `jobs.list`.
 pub const JOB_KIND_SCAN: &str = "scan";
 /// The schema number of the answer of `jobs.list`.

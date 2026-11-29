@@ -3,11 +3,13 @@ import { answer, fetchMock, serve, useServerSession } from "../../tests/commands
 import {
   jobList,
   jobListFailed,
+  cancelJob,
   jobsOf,
   parseJobEvent,
   refreshJobs,
   resetJobs,
   runsElsewhere,
+  stoppableJobOf,
 } from "./jobs";
 import type { JobInfo } from "./jobs";
 
@@ -82,5 +84,41 @@ describe("jobsOf", () => {
     });
     await refreshJobs();
     expect(jobsOf(1).map((job) => job.id)).toEqual([7]);
+  });
+});
+
+describe("stoppableJobOf", () => {
+  it("gives the running scan of a console and none for an agent, an ended scan or another project", async () => {
+    serve({
+      "jobs.list": () =>
+        answer({
+          schema: 1,
+          jobs: [
+            { ...JOB, id: 1, origin: "mcp" },
+            { ...JOB, id: 2, status: "finished" },
+            { ...JOB, id: 3, project: 2 },
+          ],
+        }),
+    });
+    await refreshJobs();
+    expect(stoppableJobOf(1)).toBeNull();
+    serve({ "jobs.list": () => answer({ schema: 1, jobs: [{ ...JOB, id: 4, origin: "watch" }] }) });
+    await refreshJobs();
+    expect(stoppableJobOf(1)?.id).toBe(4);
+  });
+});
+
+describe("cancelJob", () => {
+  it("asks the server to stop the job and survives a refusal", async () => {
+    const asked = vi.fn(() => answer({ job: 4 }));
+    serve({ "jobs.cancel": asked });
+    await cancelJob(4);
+    expect(asked).toHaveBeenCalledTimes(1);
+    serve({
+      "jobs.cancel": () => {
+        throw new Error("refused");
+      },
+    });
+    await expect(cancelJob(4)).resolves.toBeUndefined();
   });
 });

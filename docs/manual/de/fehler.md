@@ -41,6 +41,7 @@ Die vollständige Liste der Codes mit Name, Schweregrad, ob ein Wiederholen hilf
 | `PRJ-103` | der Umfang eines Projekts nennt einen Ordner, der nicht im Projekt liegt (leer, absolut, mit Laufwerk oder mit `..`), eine Sprache mit ungültigem Namen oder mehr Einträge als `scan.max_scope_entries` | Ordner relativ zum Projektordner angeben, zum Beispiel `docs` oder `web/alt` |
 | `PRJ-101` | die Quelle ist weder ein vorhandener Ordner noch eine gültige Git-Adresse, oder die Adresse enthält Geheimnisse oder Leerzeichen oder beginnt mit einem Bindestrich, oder der Branchname ist ungültig, oder der Ordner ist relativ | absoluten Pfad angeben; Geheimnisse aus der Adresse nehmen ([Quellen und Zugangsdaten](quellen-und-zugangsdaten.md)) |
 | `PRJ-201` | kein solches Projekt | zuerst eintragen und scannen |
+| `JOB-101` | der Scan eines anderen Programms, den du abbrechen wolltest, läuft nicht mehr, oder ein Agent führt ihn aus | nichts zu tun, oder im Programm selbst beenden |
 | `PRJ-302` | ein Scan dieses Projekts läuft schon (auch beim Entfernen des Projekts) | abwarten oder abbrechen |
 | `PRJ-303` | der Scan wurde abgebrochen, es gibt keinen neuen Snapshot | bei Bedarf neu starten |
 | `PRJ-304` | eine Konventionsprüfung dieses Projekts läuft schon (Seite Konventionen) | warten, bis sie beendet ist |

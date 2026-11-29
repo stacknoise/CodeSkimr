@@ -21,7 +21,8 @@ import {
   resetChange,
   showChangeTab,
 } from "./change";
-import { clearJump, jumpFailure, jumpMissing } from "./jump";
+import { clearJump } from "./jump";
+import { JumpMissing } from "./JumpMissing";
 import { CompareTab } from "./CompareTab";
 import { CopyMarkdown } from "./CopyMarkdown";
 import {
@@ -234,36 +235,6 @@ function filterReads(): void {
   onCleanup(() => clearTimeout(timer));
 }
 
-/** The line that says a symbol could not be shown in the explorer: the newest scan lacks it, or
- * the call failed (then with its code and the button that copies the details). */
-function JumpMissing() {
-  return (
-    <>
-      <Show when={jumpMissing()}>
-        {(name) => (
-          <p class={styles.status} role="status">
-            {t(I18N_KEYS.CHANGE_JUMP_MISSING, { name: name() })}
-          </p>
-        )}
-      </Show>
-      <Show when={jumpFailure()}>
-        {(failure) => (
-          <NoticeBox
-            class={styles.alert}
-            alert
-            text={
-              failure().code === null
-                ? t(I18N_KEYS.CHANGE_JUMP_FAILED)
-                : errorText(failure().code as ErrorCode)
-            }
-            code={failure().code}
-          />
-        )}
-      </Show>
-    </>
-  );
-}
-
 /** The screen "Change": what the difference between two scans of the project hits (ADR 0097,
  * mocks 29 and erw-auswirkung). One call, `scans.impact`, serves both views. */
 export function ChangeScreen() {
@@ -291,7 +262,7 @@ export function ChangeScreen() {
         </Show>
         <CopyButtons />
       </header>
-      <JumpMissing />
+      <JumpMissing noteClass={styles.status} alertClass={styles.alert} />
       <Show
         when={activeProject()}
         fallback={<p class={styles.status}>{t(I18N_KEYS.CHANGE_VIEW_NO_PROJECT)}</p>}

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-lib
 import { beforeEach, describe, expect, it } from "vitest";
 import { currentPath } from "../../app/router";
 import { setLanguage } from "../../shared/i18n/i18n";
+import { pendingFocus } from "../../shared/navigation/navigation";
 import { openProject } from "../../shared/project/active";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { PROJECT_ROW } from "../../tests/project-row";
@@ -102,6 +103,19 @@ async function showRanking(name: string) {
   render(() => <StatsScreen />);
   fireEvent.click(await screen.findByRole("tab", { name: new RegExp(name) }));
   return screen.findByRole("table", { name: "Ranking" });
+}
+
+const LEFT_OUT_RULE = { symbols: ["*.Migrate"], reason: "called by the migration tool" };
+
+/** A ranking with one unused symbol and `Migrate` left out by the exception list. */
+function withLeftOut(): RankingAnswer {
+  return {
+    ...RANKING,
+    rows: [unusedRow(2, "orphan")],
+    total: 1,
+    unused: { ...UNUSED, left_out: 1 },
+    left_out: [{ row: unusedRow(9, "Migrate"), rule: LEFT_OUT_RULE }],
+  };
 }
 
 describe("StatsScreen: overview", () => {
@@ -384,22 +398,22 @@ describe("StatsScreen: rankings", () => {
   });
 
   it("lists the symbols the exception list leaves out, with the rule on request", async () => {
-    const orphan = unusedRow(2, "orphan");
-    const kept = unusedRow(9, "Migrate");
-    const rule = { symbols: ["*.Migrate"], reason: "called by the migration tool" };
-    served({
-      ...RANKING,
-      rows: [orphan],
-      total: 1,
-      unused: { ...UNUSED, left_out: 1 },
-      left_out: [{ row: kept, rule }],
-    });
+    served(withLeftOut());
     await showRanking("No usage found");
     expect(await screen.findByText("Left out")).toBeInTheDocument();
     expect(screen.getByText("Rule: “called by the migration tool”")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show rule" }));
     expect(screen.getByText("*.Migrate")).toBeInTheDocument();
     expect(screen.getByText(/^1 symbol does not appear in the number above/)).toBeInTheDocument();
+  });
+
+  it("shows a left-out symbol in the explorer", async () => {
+    served(withLeftOut(), OVERVIEW, { "explorer.symbol": () => answer({ breadcrumb: [] }) });
+    await showRanking("No usage found");
+    fireEvent.click(await screen.findByTitle("Show shop::Migrate in the explorer"));
+    await waitFor(() =>
+      expect(pendingFocus()).toEqual({ type: 9, member: null, kind: "function" }),
+    );
   });
 
   it("keeps a symbol on purpose with a reason and loads the statistics again", async () => {

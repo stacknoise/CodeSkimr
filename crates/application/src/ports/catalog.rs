@@ -1,6 +1,6 @@
 //! The overview of all registered projects (adapter: `codeskimr_storage`), for the project list.
 
-use codeskimr_domain::{LanguageId, Project, ProjectId, Snapshot};
+use codeskimr_domain::{LanguageId, Project, ProjectId, RelativePath, Snapshot};
 
 use super::{LeftOut, ScanWarning};
 use crate::error::CodedError;
@@ -19,6 +19,21 @@ pub struct LanguageShare {
     /// Microseconds the last full scan spent parsing its files; `None` for a snapshot from before
     /// the figure was recorded.
     pub parse_micros: Option<u64>,
+}
+
+/// A file of the newest snapshot that the parser read with syntax errors (`PRS-103`, ADR 0122),
+/// with the first symbol it declares (not a namespace or module) so that the explorer can open it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyntaxErrorFile {
+    /// The file, relative to the root of the project.
+    pub path: RelativePath,
+    /// The language of the file.
+    pub language: LanguageId,
+    /// Lines of code of the file.
+    pub loc: u32,
+    /// The first symbol of the file as its qualified name and kind label; `None` if the parser
+    /// found no symbol in it.
+    pub symbol: Option<(String, String)>,
 }
 
 /// A project with what its newest snapshot says about it.
@@ -82,4 +97,11 @@ pub trait ProjectCatalog: Send + Sync {
     /// # Errors
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
     fn languages(&self, project: ProjectId) -> Result<Vec<LanguageShare>, CodedError>;
+
+    /// The files of the newest snapshot of one project that the parser read with syntax errors, in
+    /// the order of their paths; empty before the first scan.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn syntax_error_files(&self, project: ProjectId) -> Result<Vec<SyntaxErrorFile>, CodedError>;
 }

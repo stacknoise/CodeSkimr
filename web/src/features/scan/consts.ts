@@ -49,6 +49,12 @@ export const JOB_EVENT = "job_changed";
 /** Id of the command that lists the jobs of other programs (ADR 0120). */
 export const COMMAND_JOBS_LIST = "jobs.list";
 
+/** The command that asks a scan of another program to stop (ADR 0120). */
+export const COMMAND_JOBS_CANCEL = "jobs.cancel";
+
+/** The channel of an agent: its scans have no way to be stopped from the register. */
+export const ORIGIN_MCP = "mcp";
+
 /** The channel of the scans of this program; every other channel runs in another program. */
 export const ORIGIN_BROWSER = "browser";
 
@@ -263,3 +269,24 @@ export const SECONDS_UNIT = " s";
 
 /** Between the parts of the note under a figure. */
 export const NOTE_SEPARATOR = " · ";
+
+/** Id of the command that lists the files of the newest scan with syntax errors (ADR 0122). */
+export const COMMAND_SYNTAX_ERRORS = "scans.syntax_errors";
+
+/** The columns of the table of files with syntax errors by id, with their head texts, and the key
+ * the widths are kept under. */
+export const SYNTAX_TABLE_KEY = "scan-syntax-errors";
+export const SYNTAX_COLUMN = {
+  path: "path",
+  language: "language",
+  lines: "lines",
+  symbol: "symbol",
+} as const;
+export const SYNTAX_COLUMNS = [
+  { id: SYNTAX_COLUMN.path, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_PATH, number: false },
+  { id: SYNTAX_COLUMN.language, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_LANGUAGE, number: false },
+  { id: SYNTAX_COLUMN.lines, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_LINES, number: true },
+  { id: SYNTAX_COLUMN.symbol, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_SYMBOL, number: false },
+] as const;
+/** The code of the warning that a scan found files with syntax errors. */
+export const SYNTAX_WARNING = "PRS-103";

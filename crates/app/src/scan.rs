@@ -210,6 +210,7 @@ impl Session {
                     &self.jobs,
                     &self.events,
                     (self.project.id, origin, job.mode()),
+                    Some(job.cancel_token()),
                 )
             })
             .flatten();

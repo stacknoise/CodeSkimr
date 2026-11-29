@@ -116,6 +116,14 @@ The questions of the MCP tools `search_symbols`, `find_usages`, `impact_of_chang
 - **Failures.** With `--json` a failure is JSON on standard output, `{ "schema": 1, "error": { "code", "description", "params" } }` with the registered code (`MCP-202` for an unknown symbol, `PRJ-201` for a project that is not registered, `MCP-203` for one without a scan, `MCP-101` for an invalid argument), and the exit code is `1`. Without `--json` the failure is the usual `error[CODE]: text` on standard error. A usage error (an unknown option, a `--direction` or `--budget` outside the list) is exit code `2`.
 - **UI.** The counterpart is the explorer, the search and the usages screen; `--json` is an exception of ADR 0092 whose counterpart is the REST interface.
 
+## `codeskimr syntax-errors`
+
+```
+codeskimr syntax-errors [project] [--json]
+```
+
+Lists the files of the newest scan that the parser read with syntax errors (the ones the warning `PRS-103` counts, ADR 0122): path, language and lines, one per line; `--json` prints the answer of the REST command `scans.syntax_errors` (`files` with `path`, `language`, `loc` and `symbol`, the first symbol the file declares) with `schema` and `stale`. `[project]` as for `scans`. The counterpart is the card "Files with syntax errors" on the tab "Scan". The command only reads the newest scan; it does not scan. A project without such a file prints "No file with syntax errors."
+
 ## `codeskimr scans`, `compare` and `change`
 
 ```

@@ -68,3 +68,4 @@ rename-col-code = Code
 rename-col-kind = Kind
 rename-sites-label = Code places
 rename-texts-label = Text hits
+rename-conflict-explorer = Show in the explorer

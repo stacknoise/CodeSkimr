@@ -494,6 +494,13 @@ pub struct ScansQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr syntax-errors`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyntaxErrorsQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
 /// Which side of the metric changes `codeskimr compare --metrics` prints.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MetricsSide {
@@ -581,6 +588,8 @@ pub enum QueryAction {
     Modules(ModulesQuery),
     /// Lists the retained scans of the project.
     Scans(ScansQuery),
+    /// Lists the files of the newest scan that were read with syntax errors.
+    SyntaxErrors(SyntaxErrorsQuery),
     /// Compares two retained scans.
     Compare(CompareQuery),
     /// Shows what the difference between two retained scans hits.
@@ -601,6 +610,7 @@ impl QueryAction {
             | Self::Rename(RenameQuery { target, .. })
             | Self::Modules(ModulesQuery { target, .. })
             | Self::Scans(ScansQuery { target })
+            | Self::SyntaxErrors(SyntaxErrorsQuery { target })
             | Self::Compare(CompareQuery { target, .. })
             | Self::Change(CompareQuery { target, .. }) => target,
         }

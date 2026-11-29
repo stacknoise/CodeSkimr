@@ -5,7 +5,7 @@ use std::fs;
 
 use codeskimr_cli::{
     ChangeFilterArgs, CompareQuery, MetricsOptions, MetricsSide, QueryAction, QueryTarget,
-    ScansQuery,
+    ScansQuery, SyntaxErrorsQuery,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::ScanMode;
@@ -72,6 +72,33 @@ fn the_scans_are_listed_newest_first_in_json_and_text() {
     }));
     assert!(text.contains("2 kept"), "{text}");
     assert!(text.contains("incremental"), "{text}");
+}
+
+const BROKEN: &str = "namespace Demo;\n\npublic class Broken\n{\n    public void Run( {\n}\n";
+
+fn syntax_errors(json: bool) -> QueryAction {
+    QueryAction::SyntaxErrors(SyntaxErrorsQuery {
+        target: target(json),
+    })
+}
+
+#[test]
+fn syntax_errors_name_the_broken_files_in_json_and_text_or_say_there_are_none() {
+    let world = two_scans();
+    assert_eq!(
+        world.json(&syntax_errors(true))["files"],
+        serde_json::json!([])
+    );
+    let none = world.text(&syntax_errors(false));
+    assert!(none.contains("No file with syntax errors"), "{none}");
+    fs::write(world.folder.join("Broken.cs"), BROKEN).unwrap();
+    world.session.scan_quick(ScanMode::Incremental).unwrap();
+    let answer = world.json(&syntax_errors(true));
+    assert_eq!(answer["files"][0]["path"], "Broken.cs", "{answer}");
+    assert_eq!(answer["files"][0]["language"], "csharp");
+    let text = world.text(&syntax_errors(false));
+    assert!(text.contains("One file with syntax errors"), "{text}");
+    assert!(text.contains("Broken.cs  (csharp, "), "{text}");
 }
 
 #[test]

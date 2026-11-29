@@ -75,7 +75,7 @@ for (const theme of THEMES) {
   test.describe(`a scan of the console (1440 x 900, ${theme})`, () => {
     test.use({ viewport: VIEWPORT });
 
-    test(`greys out the scan buttons and lists the scan, ${theme}`, async ({
+    test(`greys out a new scan, offers to stop this one and lists it, ${theme}`, async ({
       page,
       harness,
     }, info) => {
@@ -109,11 +109,12 @@ for (const theme of THEMES) {
             elapsed_ms: 8300,
           }),
         );
-        await expect(page.getByRole("button", { name: /Cancel/ })).toBeDisabled({ timeout: 1000 });
+        await expect(page.getByRole("button", { name: /Cancel/ })).toBeEnabled({ timeout: 1000 });
       }).toPass();
       await expect(scanAgain).toBeDisabled();
       await expect(scanAgain).toHaveAttribute("title", /in the console/);
-      await expect(page.getByRole("button", { name: /Cancel/ })).toBeDisabled();
+      // A scan of the console can be stopped from here (ADR 0120); only an agent's cannot.
+      await expect(page.getByRole("button", { name: /Cancel/ })).toBeEnabled();
       const list = page.getByRole("region", { name: "Scans of other programs" });
       await expect(list.getByText("in the console")).toBeVisible();
       await expect(list.getByText(/2,364 of 3,812/)).toBeVisible();

@@ -1,6 +1,14 @@
 import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
-import { COMMAND_JOBS_LIST, JOB_EVENT, JOB_STATUS, ORIGIN_BROWSER } from "./consts";
+import { failed as failureOf, type Failure } from "../projects/projects";
+import {
+  COMMAND_JOBS_CANCEL,
+  COMMAND_JOBS_LIST,
+  JOB_EVENT,
+  JOB_STATUS,
+  ORIGIN_BROWSER,
+  ORIGIN_MCP,
+} from "./consts";
 
 /** One job of the register: a scan that runs or ran in another program (`jobs.list`, ADR 0120). */
 export interface JobInfo {
@@ -56,6 +64,42 @@ export function jobsOf(project: number): JobInfo[] {
   return jobs().filter((job) => job.project === project && job.origin !== ORIGIN_BROWSER);
 }
 
+/** The running scan of a project in another program that can be asked to stop: an agent's scan
+ * cannot, so none is given for it. */
+export function stoppableJobOf(project: number): JobInfo | null {
+  return jobsOf(project).find((job) => isRunning(job) && job.origin !== ORIGIN_MCP) ?? null;
+}
+
+const [asked, setAsked] = createSignal<ReadonlySet<number>>(new Set());
+const [stopFailure, setStopFailure] = createSignal<Failure | null>(null);
+
+/** Whether a stop was asked for `job` and the scan has not ended yet. A new run of a watch mode is
+ * another job, so it is never shown as asked. */
+export function stopAsked(job: number): boolean {
+  return asked().has(job);
+}
+
+/** Why the last attempt to stop a scan failed; `null` after a success or before the first try. */
+export const stopFailed = stopFailure;
+
+/** Forgets the failure of the last attempt, for example because another project is shown. */
+export function clearStopFailure(): void {
+  setStopFailure(null);
+}
+
+/** Asks the program that runs `job` to stop it. It ends at its next safe point and the list shows
+ * that; until then the job counts as asked. A refusal or a failed call is kept for the screen. */
+export async function cancelJob(job: number): Promise<void> {
+  setStopFailure(null);
+  setAsked((was) => new Set(was).add(job));
+  try {
+    await runCommand(COMMAND_JOBS_CANCEL, { job });
+  } catch (error) {
+    setAsked((was) => new Set<number>([...was].filter((id) => id !== job)));
+    setStopFailure(failureOf(error));
+  }
+}
+
 /** The project of a `job_changed` message, or `null` if the text is no such message. */
 export function parseJobEvent(text: string): number | null {
   try {
@@ -78,6 +122,8 @@ export function isRunning(job: JobInfo): boolean {
 
 /** Forgets the list; for tests. */
 export function resetJobs(): void {
+  setAsked(new Set<number>());
+  setStopFailure(null);
   setJobs([]);
   setFailed(false);
 }

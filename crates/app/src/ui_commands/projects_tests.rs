@@ -7,7 +7,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::ports::{
     LanguageShare, LastScan, LeftOut, ProjectCatalog, ProjectOverview, ProjectToolCheck,
-    ReportWrite, ScanReport, ScanReportStore, ScanWarning,
+    ReportWrite, ScanReport, ScanReportStore, ScanWarning, SyntaxErrorFile,
 };
 use codeskimr_application::registry::CommandExt;
 use codeskimr_cli::GlobalOptions;
@@ -75,6 +75,10 @@ impl ProjectCatalog for TwoProjects {
     }
 
     fn languages(&self, _project: ProjectId) -> Result<Vec<LanguageShare>, CodedError> {
+        Ok(Vec::new())
+    }
+
+    fn syntax_error_files(&self, _project: ProjectId) -> Result<Vec<SyntaxErrorFile>, CodedError> {
         Ok(Vec::new())
     }
 }

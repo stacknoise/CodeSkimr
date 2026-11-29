@@ -8,6 +8,7 @@ import { useLayer } from "../../shared/keys/layers";
 import { COPY, TONE } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { ExplorerLink } from "../explorer/ExplorerLink";
 import { KindBadge } from "../explorer/KindBadge";
 import { CANCEL_KEY } from "../scan/consts";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
@@ -113,7 +114,10 @@ function ConflictNote(props: { conflict: Conflict }) {
   return (
     <div class={styles.conflict} role="note">
       <strong>{t(I18N_KEYS.RENAME_CONFLICT_LABEL)}</strong>{" "}
-      {t(key(), { name: conflictName(props.conflict) })}
+      {t(key(), { name: conflictName(props.conflict) })}{" "}
+      <ExplorerLink place={{ ...props.conflict, layer: null }} onJump={closeRename}>
+        {t(I18N_KEYS.RENAME_CONFLICT_EXPLORER)}
+      </ExplorerLink>
     </div>
   );
 }

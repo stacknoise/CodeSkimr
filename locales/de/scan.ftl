@@ -11,6 +11,8 @@ scan-progress = { $done } von { $total } Dateien · noch ca. { $remaining } s
 scan-metric-files-per-second = Dateien/s
 scan-metric-lines-per-second = Zeilen/s
 scan-action-cancel = Abbrechen
+scan-action-cancelling = Wird abgebrochen …
+scan-cancel-failed = Der Scan ließ sich nicht abbrechen.
 scan-cancel-key = Esc
 scan-metric-cores = Kerne aktiv
 scan-metric-memory = Speicher
@@ -98,6 +100,14 @@ scan-left-out-unnamed = { $count ->
     [one] Eine Datei wurde ausgelassen. Ihr Name erscheint nach dem nächsten Scan.
    *[other] { $count } Dateien wurden ausgelassen. Ihre Namen erscheinen nach dem nächsten Scan.
 }
+scan-syntax-title = Dateien mit Syntaxfehlern
+scan-syntax-hint = Der Parser hat diese Dateien mit Syntaxfehlern gelesen. Symbole und Verwendungen nach der Fehlerstelle können fehlen. Der Rest des Projekts ist vollständig gescannt.
+scan-syntax-column-path = Pfad
+scan-syntax-column-language = Sprache
+scan-syntax-column-lines = Zeilen
+scan-syntax-column-symbol = Erstes Symbol
+scan-syntax-no-symbol = Der Parser hat in dieser Datei kein Symbol gefunden, der Explorer hat nichts zu zeigen.
+scan-syntax-failed = Die Liste der Dateien mit Syntaxfehlern konnte nicht gelesen werden.
 scan-files-unchanged = Keine Datei geändert · { $checked } geprüft
 
 scan-history-keep = { $count ->
@@ -130,7 +140,7 @@ scan-origin-terminal = in der Konsole
 scan-origin-watch = im Beobachtungsmodus der Konsole
 scan-origin-mcp = durch einen Agenten (MCP)
 scan-external-reason = Ein Scan dieses Projekts läuft { $origin }. Starte einen neuen, wenn er beendet ist.
-scan-external-cancel-hint = Dieser Scan läuft { $origin }. Beende ihn dort, in der Konsole mit Strg+C.
+scan-external-cancel-hint = Dieser Scan läuft { $origin } und lässt sich von hier nicht abbrechen. Beende ihn dort.
 scan-external-unmeasured = wird im anderen Programm gemessen
 scan-jobs-title = Scans anderer Programme
 scan-jobs-note = Scans, die zuletzt in einer Konsole oder durch einen Agenten liefen, 24 Stunden lang aufbewahrt. Ein Scan ohne Lebenszeichen seit 10 Sekunden gilt als beendet.

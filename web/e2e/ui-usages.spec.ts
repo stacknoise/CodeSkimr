@@ -123,7 +123,12 @@ test.describe("the usages screen", () => {
       const graph = page.getByRole("region", { name: "Usage graph" });
       await expect(page.getByText("Hits 4")).toBeVisible();
       await expect(graph.locator("button[class*=dim]")).toHaveCount(0);
-      await page.getByRole("region", { name: "Hits" }).getByText("Demo.Beta.Run").click();
+      // The name leads to the explorer; the rest of the row (here its kind) selects the hit.
+      const hit = page
+        .getByRole("region", { name: "Hits" })
+        .getByRole("button", { name: /Demo\.Beta\.Run/ })
+        .locator("xpath=ancestor::div[contains(@class,'hit')][1]");
+      await hit.locator("span").first().click();
       await expect(graph.locator("button[class*=dim]")).toHaveCount(3);
       await expect(graph.locator('button[title="Demo.Beta.Run"]')).not.toHaveClass(/dim/);
       await shot(page, PATH_SHOTS, `usages-path-${theme}`, info);

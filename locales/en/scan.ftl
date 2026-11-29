@@ -11,6 +11,8 @@ scan-progress = { $done } of { $total } files · about { $remaining } s left
 scan-metric-files-per-second = Files/s
 scan-metric-lines-per-second = Lines/s
 scan-action-cancel = Cancel
+scan-action-cancelling = Cancelling…
+scan-cancel-failed = The scan could not be stopped.
 scan-cancel-key = Esc
 scan-metric-cores = Cores active
 scan-metric-memory = Memory
@@ -98,6 +100,14 @@ scan-left-out-unnamed = { $count ->
     [one] One file was left out. Its name shows after the next scan.
    *[other] { $count } files were left out. Their names show after the next scan.
 }
+scan-syntax-title = Files with syntax errors
+scan-syntax-hint = The parser read these files with syntax errors. Symbols and usages after the error may be missing. The rest of the project is scanned completely.
+scan-syntax-column-path = Path
+scan-syntax-column-language = Language
+scan-syntax-column-lines = Lines
+scan-syntax-column-symbol = First symbol
+scan-syntax-no-symbol = The parser found no symbol in this file, so the explorer has nothing to show.
+scan-syntax-failed = The list of files with syntax errors could not be read.
 scan-files-unchanged = No file changed · { $checked } checked
 
 scan-history-keep = { $count ->
@@ -130,7 +140,7 @@ scan-origin-terminal = in the console
 scan-origin-watch = watch mode of the console
 scan-origin-mcp = by an agent (MCP)
 scan-external-reason = A scan of this project runs { $origin }. Start another one when it has ended.
-scan-external-cancel-hint = This scan runs { $origin }. End it there, in the console with Ctrl+C.
+scan-external-cancel-hint = This scan runs { $origin } and cannot be stopped from here. End it there.
 scan-external-unmeasured = measured in the other program
 scan-jobs-title = Scans of other programs
 scan-jobs-note = Scans that ran lately in a console or through an agent, kept for 24 hours. A scan without a sign of life for 10 seconds counts as ended.
