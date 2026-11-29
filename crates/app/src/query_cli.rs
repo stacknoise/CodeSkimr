@@ -17,24 +17,25 @@ use codeskimr_application::compare::{
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, CodeIndex, FileDiscovery, ProjectRepository};
 use codeskimr_cli::{
-    CompareQuery, ContextQuery, ImpactQuery, MetricsOptions, ModulesQuery, QueryAction, QueryKind,
-    RenameQuery, RulesQuery, SymbolsQuery, UnusedQuery, UsagesQuery, change_markdown,
-    metrics_markdown, query_code_report, query_error_json, query_json, query_text,
+    CompareQuery, ConstantsQuery, ContextQuery, ImpactQuery, MetricsOptions, ModulesQuery,
+    QueryAction, QueryKind, RenameQuery, RulesQuery, SimilarQuery, SymbolsQuery, UnusedQuery,
+    UsagesQuery, change_markdown, metrics_markdown, query_code_report, query_error_json,
+    query_json, query_text,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{Permission, Principal, ProjectId, ProjectSource, SnapshotId};
 use codeskimr_i18n::{I18nError, Messages};
 use codeskimr_mcp::{
-    ContextArgs, DependenciesArgs, ImpactArgs, LEVEL_MODULE, McpError, RenameArgs, RulesArgs,
-    SearchArgs, Tools, UnusedArgs, UsagesArgs,
+    ConstantsArgs, ContextArgs, DependenciesArgs, ImpactArgs, LEVEL_MODULE, McpError, RenameArgs,
+    RulesArgs, SearchArgs, SimilarArgs, Tools, UnusedArgs, UsagesArgs,
 };
 use codeskimr_storage::SqliteStore;
 use serde_json::Value;
 
 use crate::annotations_cli::Surroundings;
 use crate::clock::SystemClock;
-use crate::consts::NEW_VIOLATIONS;
+use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS};
 use crate::mcp::project_tools;
 use crate::ui_commands::{hold, syntax_errors_answer};
 use crate::wiring::{build_analysis, open_store};
@@ -208,7 +209,38 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
         QueryAction::Rules(query) => tools.check_rules(&principal, &rules_args(query)),
         QueryAction::Rename(query) => tools.preview_rename(&principal, &rename_args(query)),
         QueryAction::Modules(query) => tools.get_dependencies(&principal, &modules_args(query)),
+        QueryAction::Constants(query) => tools.find_constants(&principal, &constants_args(query)),
+        QueryAction::Similar(query) => tools.find_similar_code(&principal, &similar_args(query)?),
     }
+}
+
+fn constants_args(query: &ConstantsQuery) -> ConstantsArgs {
+    ConstantsArgs {
+        query: query.query.clone(),
+        project: None,
+        limit: query.limit,
+    }
+}
+
+/// The question of `similar`: the code of the file is read here, the tool only gets the text.
+/// A file that cannot be read is an invalid argument.
+fn similar_args(query: &SimilarQuery) -> Result<SimilarArgs, McpError> {
+    let snippet = query
+        .file
+        .as_deref()
+        .map(|file| {
+            std::fs::read_to_string(file)
+                .map_err(|_| McpError::ArgumentsInvalid(ARG_SIMILAR_FILE.to_owned()))
+        })
+        .transpose()?;
+    Ok(SimilarArgs {
+        symbol: query.symbol.clone(),
+        snippet,
+        language: query.language.clone(),
+        min_similarity_percent: query.min_similarity,
+        project: None,
+        limit: query.limit,
+    })
 }
 
 fn rename_args(query: &RenameQuery) -> RenameArgs {
@@ -328,6 +360,8 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Rules(_) => QueryKind::Rules,
         QueryAction::Rename(_) => QueryKind::Rename,
         QueryAction::Modules(_) => QueryKind::Modules,
+        QueryAction::Constants(_) => QueryKind::Constants,
+        QueryAction::Similar(_) => QueryKind::Similar,
         QueryAction::Scans(_) => QueryKind::Scans,
         QueryAction::SyntaxErrors(_) => QueryKind::SyntaxErrors,
         QueryAction::Compare(_) => QueryKind::Compare,

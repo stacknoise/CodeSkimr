@@ -29,3 +29,7 @@ Option 1.
 - `McpLimits` has three more settings; the validation keeps them in order and below `mcp.max_limit`.
 - A change of the answer of a tool changes the JSON of a command: the version `schema` grows then.
 - The commands load the language packs to wire the tools (as `codeskimr mcp` does), and a check of `stale` walks the project folder, so on a very large project the first answer takes seconds, not milliseconds.
+
+## Addendum: `constants` and `similar`
+
+The two tools of the check family that had no command, `find_constants` and `find_similar_code`, get one each: `codeskimr constants <query>` and `codeskimr similar <symbol>` (or `similar --file <file> --language <id>` for a piece of code). They follow the rules above: the same tool with the same limits, `--json` with `schema` and `stale`, a failure with its registered code. The file of `similar` is read by the command and handed to the tool as the snippet; a file that cannot be read is `MCP-101` with the detail `file`. The UI counterpart (a "Does this exist already?" view beside the search) is a package of its own and is tracked in a GitHub issue; until then the REST interface is the counterpart of `--json`, as for the other commands of this ADR.

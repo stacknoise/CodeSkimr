@@ -140,7 +140,14 @@
     cursor: pointer;
 }
 
-.compare:hover {
+.compare:disabled {
+    border-color: var(--line);
+    background: transparent;
+    color: var(--faint);
+    cursor: not-allowed;
+}
+
+.compare:hover:not(:disabled) {
     border-color: var(--accent);
     color: var(--accent);
 }

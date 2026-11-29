@@ -633,6 +633,8 @@ pub const UI_EDIT_LOCKED_KEYS: [&str; 2] = [
 
 /// The field of the answer of `rules` that counts the violations the held state does not have.
 pub const NEW_VIOLATIONS: &str = "new";
+/// Name of the file option of `similar`, reported when the file cannot be read.
+pub const ARG_SIMILAR_FILE: &str = "file";
 
 /// The folder of the log files inside the data folder (ADR 0115).
 pub const LOG_DIR: &str = "logs";
