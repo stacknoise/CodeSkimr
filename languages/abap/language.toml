@@ -2,7 +2,7 @@
 # Mapping onto the language-neutral symbol kinds:
 #   CLASS ... DEFINITION           -> class       INTERFACE ... ENDINTERFACE -> interface
 #   METHOD in CLASS ... IMPLEMENTATION -> method  METHODS of an interface   -> method
-#   FORM, FUNCTION, MODULE         -> function
+#   FORM, FUNCTION, MODULE         -> function  CONSTANTS -> constant
 # A method is a symbol where it is implemented, not where it is declared, so a method is not found
 # twice (the declaration in the class definition is not a symbol). The grammar is flat: it has no
 # nesting of statements and no section of visibility, so symbols carry no visibility and the

@@ -3,6 +3,7 @@
 scan-title = Scan und Leistung
 scan-state-running = Scan läuft
 scan-state-done = Scan abgeschlossen
+scan-state-level1-done = Stufe 1 abgeschlossen · Stufe 2 läuft
 scan-state-cancelled = Scan abgebrochen
 scan-mode-full = voll
 scan-mode-first = voll (erster Scan)
@@ -132,6 +133,9 @@ scan-history-average-hint = letzte { $count } Scans
 scan-history-compare = Mit aktuellem vergleichen
 scan-history-compare-title = Diesen Scan mit dem aktuellen in der Ansicht Änderung vergleichen
 scan-history-compare-current = Das ist der aktuelle Scan; es gibt nichts Neueres zum Vergleichen.
+scan-history-steps-show = Teilschritte beim Speichern anzeigen
+scan-history-steps-hide = Teilschritte beim Speichern ausblenden
+scan-history-steps-none = Zu diesem Scan sind keine Teilschritte gespeichert; er stammt aus einer älteren Version.
 scan-history-failed = Die letzten Scans konnten nicht gelesen werden.
 
 # Scans anderer Programme (ADR 0120): ein Scan in einer Konsole, im Beobachtungsmodus oder durch einen Agenten.

@@ -1,5 +1,6 @@
 import { compareValues, type SortState } from "../../shared/table/sort";
 import { COLUMN, RULE_ALL } from "./consts";
+import { splitName } from "../change/names";
 import type { Finding } from "./types";
 
 /** The number a finding measures, whatever its rule: lines, complexity or parameters, literals, or
@@ -11,10 +12,12 @@ export function measureOf(finding: Finding): number {
 /** The value of a finding in a column. */
 function valueOf(finding: Finding, column: string): string | number {
   switch (column) {
-    case COLUMN.place:
+    case COLUMN.path:
       return finding.path;
+    case COLUMN.line:
+      return finding.line;
     case COLUMN.symbol:
-      return finding.symbol;
+      return splitName(finding.symbol).short;
     case COLUMN.measure:
       return measureOf(finding);
     default:

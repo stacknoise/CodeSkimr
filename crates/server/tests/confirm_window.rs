@@ -12,8 +12,8 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::level2::{ConfirmationDesk, DeskParts, Launch};
 use codeskimr_application::ports::{
-    ConfirmationWindow, ConsentGrant, ConsentRecord, ConsentStore, Level2Switch, PreviousIndex,
-    ProjectRepository, WindowOutcome,
+    ConfirmationWindow, ConsentGrant, ConsentRecord, ConsentStore, Level2Coverage, Level2Switch,
+    PreviousIndex, ProjectRepository, WindowOutcome,
 };
 use codeskimr_application::registry::Registry;
 use codeskimr_codes::ErrorCode;
@@ -101,6 +101,14 @@ impl ConsentStore for ReadOnlyConsents {
     }
 }
 
+struct AllCovered;
+
+impl Level2Coverage for AllCovered {
+    fn has_language(&self, _project: ProjectId) -> Result<bool, CodedError> {
+        Ok(true)
+    }
+}
+
 struct Setup {
     server: Running,
     window: Arc<Window>,
@@ -112,6 +120,7 @@ fn desk(window: &Arc<Window>, switch: bool, launch: Launch, locked: bool) -> Arc
         switch: Arc::new(Switch(switch)),
         projects: Arc::new(Projects),
         consents: Arc::new(ReadOnlyConsents),
+        coverage: Arc::new(AllCovered),
         launch,
         locked,
         cooldown: Duration::from_secs(3600),

@@ -31,6 +31,7 @@ error-EXP-502 = The project has more references than `export.max_references` all
 error-PRJ-501 = Too many scans are running at the moment. Try again when one has ended.
 error-PRJ-502 = The report of the scan could not be stored. The scan itself is stored; the screens may not show its level until the next scan.
 error-PRJ-503 = The scan added more memory than `scan.max_memory_mb` allows, or the program as a whole passed 70 % of the installed memory, and the scan was stopped before the machine ran out of memory. No snapshot was written. The log names the memory at the start of the scan, the limit that counted and the 70 % ceiling. The program never allows more than these 70 % on this machine, even if you raise `scan.max_memory_mb`. Exclude folders (`scan.excluded_folders`), lower `scan.max_candidates` or scan on a machine with more memory.
+error-PRJ-504 = Stage 2 cannot be switched on for this project: none of its languages has a stage 2, so there is nothing to check.
 error-SRC-201 = A source folder, a source file or a language pack folder does not exist or cannot be read.
 error-SRC-202 = The requested branch does not exist in the remote repository.
 error-SRC-401 = The remote repository requires authentication and no usable credential is available.

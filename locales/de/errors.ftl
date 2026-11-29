@@ -31,6 +31,7 @@ error-EXP-502 = Das Projekt hat mehr Verweisungen, als `export.max_references` f
 error-PRJ-501 = Es laufen gerade zu viele Scans. Versuche es erneut, wenn einer beendet ist.
 error-PRJ-502 = Der Bericht des Scans konnte nicht gespeichert werden. Der Scan selbst ist gespeichert; die Ansichten zeigen seine Stufe vielleicht erst nach dem nächsten Scan.
 error-PRJ-503 = Der Scan hat mehr Arbeitsspeicher zusätzlich belegt, als `scan.max_memory_mb` erlaubt, oder das ganze Programm hat 70 % des eingebauten Speichers überschritten, und der Scan wurde angehalten, bevor dem Rechner der Speicher ausging. Es wurde kein Stand gespeichert. Das Protokoll nennt den Speicher zu Beginn des Scans, die wirksame Grenze und die Obergrenze von 70 %. Mehr als diese 70 % erlaubt das Programm auf diesem Rechner nicht, auch wenn Sie `scan.max_memory_mb` erhöhen. Schließen Sie Ordner aus (`scan.excluded_folders`), senken Sie `scan.max_candidates` oder scannen Sie auf einem Rechner mit mehr Speicher.
+error-PRJ-504 = Stufe 2 lässt sich für dieses Projekt nicht einschalten: Keine seiner Sprachen hat eine Stufe 2, es gäbe nichts zu prüfen.
 error-SRC-201 = Ein Quellordner, eine Quelldatei oder ein Sprachpaket-Ordner existiert nicht oder ist nicht lesbar.
 error-SRC-202 = Der angegebene Branch existiert im Remote-Repository nicht.
 error-SRC-401 = Das Remote-Repository verlangt eine Anmeldung und es ist keine passende Zugangsberechtigung vorhanden.

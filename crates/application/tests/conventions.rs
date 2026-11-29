@@ -173,6 +173,16 @@ mod tests {
                 file,
             })
         }
+
+        /// Stands for the `test_patterns` of a language pack: `test_*.py` is a test file.
+        fn is_test_file(&self, _language: &LanguageId, path: &RelativePath) -> bool {
+            path.as_str().rsplit('/').next().is_some_and(|name| {
+                name.starts_with("test_")
+                    && std::path::Path::new(name)
+                        .extension()
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("py"))
+            })
+        }
     }
 
     fn limits() -> Conventions {
@@ -464,6 +474,41 @@ mod tests {
         let report =
             run(&checker(counted(15, 5, 0)), Principal::local_owner(), &[]).expect("checked");
         assert_eq!(report.findings.len(), 0);
+    }
+
+    fn literal_report(path: &'static str) -> usize {
+        let disk = Disk {
+            files: vec![(
+                path,
+                Body {
+                    loc: 12,
+                    seed: 0,
+                    inner: false,
+                    counted: Some((0, 0, 3)),
+                },
+            )],
+            broken: None,
+        };
+        let report = run(&checker(disk), Principal::local_owner(), &[]).expect("checked");
+        report
+            .findings
+            .iter()
+            .filter(|finding| finding.code == ErrorCode::LiteralFound)
+            .count()
+    }
+
+    #[test]
+    fn literals_in_the_tools_folder_are_allowed_but_not_elsewhere() {
+        assert_eq!(literal_report("tools/measure.py"), 0);
+        assert_eq!(literal_report("src/tools/measure.py"), 1);
+        assert_eq!(literal_report("src/measure.py"), 1);
+    }
+
+    #[test]
+    fn test_files_of_a_language_are_not_checked_but_the_same_code_elsewhere_is() {
+        assert_eq!(literal_report("src/test_measure.py"), 0);
+        assert_eq!(literal_report("src/measure_test.py"), 1);
+        assert_eq!(literal_report("src/measure.py"), 1);
     }
 
     #[test]

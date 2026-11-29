@@ -51,7 +51,7 @@ pub fn status_of(code: ErrorCode) -> StatusCode {
         ErrorCode::ConfirmWindowRateLimited => StatusCode::TOO_MANY_REQUESTS,
         // ADR 0071, decision 11: the state of the configuration, not the request, is the reason;
         // a start that failed is the server's.
-        ErrorCode::Level2SwitchOff => StatusCode::CONFLICT,
+        ErrorCode::Level2SwitchOff | ErrorCode::Level2NoLanguage => StatusCode::CONFLICT,
         ErrorCode::ConfirmWindowFailed => StatusCode::INTERNAL_SERVER_ERROR,
         _ => match code.class() {
             Class::InvalidInput => StatusCode::BAD_REQUEST,
