@@ -34,6 +34,7 @@ Owner: `codeskimr_application`
 | CFG-104 | `project_file_not_writable` | error | no | 0.9.0 | The project file `.codeskimr.toml` could not be written. |
 | CFG-105 | `level2_switch_off` | error | no | 0.9.0 | Level 2 is not enabled in the user configuration; the program does not enable it itself. |
 | CFG-106 | `project_file_changed` | error | no | 1.1.0 | The project file `.codeskimr.toml` changed after the screen read it, so saving would overwrite that change. |
+| CFG-107 | `bridge_rule_too_wide` | warning | no | 1.2.0 | A bridge rule of the project would link more places than `bridges.max_links` allows, so it links none; narrow its patterns (ADR 0126). |
 
 ## PRJ – Projects and snapshots
 

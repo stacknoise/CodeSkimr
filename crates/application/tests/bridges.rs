@@ -84,4 +84,74 @@ mod tests {
         let pairs: Vec<_> = links.iter().map(|link| link.to).collect();
         assert_eq!(pairs, [SymbolId::new(2), SymbolId::new(3)]);
     }
+
+    use codeskimr_application::bridges::BridgeIndex;
+    use codeskimr_application::error::CodedError;
+    use codeskimr_application::ports::{BridgeSymbols, StoredSymbol};
+    use codeskimr_codes::ErrorCode;
+    use codeskimr_domain::SnapshotId;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct Counting {
+        reads: AtomicUsize,
+    }
+
+    impl BridgeSymbols for Counting {
+        fn bridge_symbols(&self, _: SnapshotId) -> Result<Vec<StoredSymbol>, CodedError> {
+            self.reads.fetch_add(1, Ordering::SeqCst);
+            Ok(sample()
+                .iter()
+                .map(|symbol| StoredSymbol {
+                    id: symbol.id,
+                    language: symbol.language.to_owned(),
+                    path: symbol.path.to_owned(),
+                    qualified_name: symbol.qualified_name.to_owned(),
+                })
+                .collect())
+        }
+    }
+
+    fn index() -> (BridgeIndex, Arc<Counting>) {
+        let source = Arc::new(Counting {
+            reads: AtomicUsize::new(0),
+        });
+        (BridgeIndex::new(source.clone()), source)
+    }
+
+    #[test]
+    fn the_links_of_a_snapshot_are_worked_out_once_per_rules() {
+        let (index, source) = index();
+        let wide = config(10, "");
+        let first = index.outcomes(SnapshotId::new(1), &wide.bridges).unwrap();
+        let again = index.outcomes(SnapshotId::new(1), &wide.bridges).unwrap();
+        assert_eq!(first, again);
+        assert_eq!(source.reads.load(Ordering::SeqCst), 1);
+        let narrow = config(1, "");
+        index.outcomes(SnapshotId::new(1), &narrow.bridges).unwrap();
+        index.outcomes(SnapshotId::new(2), &wide.bridges).unwrap();
+        assert_eq!(source.reads.load(Ordering::SeqCst), 3);
+    }
+
+    #[test]
+    fn a_project_without_rules_reads_no_symbols() {
+        let (index, source) = index();
+        let none = Config::defaults().unwrap();
+        let outcomes = index.outcomes(SnapshotId::new(1), &none.bridges).unwrap();
+        assert!(outcomes.is_empty());
+        assert_eq!(source.reads.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn only_a_rule_that_is_too_wide_carries_the_warning() {
+        let (index, _) = index();
+        let outcomes = index
+            .outcomes(SnapshotId::new(1), &config(1, "").bridges)
+            .unwrap();
+        assert_eq!(outcomes[0].code(), Some(ErrorCode::BridgeRuleTooWide));
+        let outcomes = index
+            .outcomes(SnapshotId::new(1), &config(10, "").bridges)
+            .unwrap();
+        assert_eq!(outcomes[0].code(), None);
+    }
 }

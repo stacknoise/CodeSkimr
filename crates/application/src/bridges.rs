@@ -1,9 +1,15 @@
 //! Links between symbols that the bridge rules of a project declare (ADR 0126). The pass is pure:
 //! it takes the rules and the symbols of a scan and says which symbol uses which, nothing else.
 
-use codeskimr_domain::SymbolId;
+use std::sync::{Arc, Mutex, PoisonError};
+
+use codeskimr_codes::ErrorCode;
+use codeskimr_domain::{SnapshotId, SymbolId};
 
 use crate::config::{BridgeRule, Bridges};
+use crate::consts::BRIDGE_CACHE_SNAPSHOTS;
+use crate::error::CodedError;
+use crate::ports::BridgeSymbols;
 
 /// The facts of one symbol that a bridge rule asks about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,4 +95,92 @@ fn link_rule(rule: &BridgeRule, max_links: u32, symbols: &[BridgeSymbol<'_>]) ->
         })
         .collect();
     RuleOutcome::Linked(made)
+}
+
+impl RuleOutcome {
+    /// The warning that says a rule links nothing because it is too wide (`CFG-107`); a rule that
+    /// linked has none.
+    #[must_use]
+    pub const fn code(&self) -> Option<ErrorCode> {
+        match self {
+            Self::Linked(_) => None,
+            Self::TooWide { .. } => Some(ErrorCode::BridgeRuleTooWide),
+        }
+    }
+}
+
+/// The outcomes of the rules for one snapshot, kept with the rules they were worked out for.
+struct Cached {
+    snapshot: SnapshotId,
+    bridges: Bridges,
+    outcomes: Arc<Vec<RuleOutcome>>,
+}
+
+/// Works out the bridges of a snapshot when they are asked for and keeps the links in memory
+/// (ADR 0126, point 3): only the links, not the symbols they were worked out from. The links of the
+/// newest few snapshots are kept; a change of the rules or a new snapshot works them out again.
+pub struct BridgeIndex {
+    source: Arc<dyn BridgeSymbols>,
+    cache: Mutex<Vec<Cached>>,
+}
+
+impl BridgeIndex {
+    /// An index that reads the symbols of a snapshot from `source`.
+    #[must_use]
+    pub fn new(source: Arc<dyn BridgeSymbols>) -> Self {
+        Self {
+            source,
+            cache: Mutex::new(Vec::new()),
+        }
+    }
+
+    /// What every rule of `bridges` links in `snapshot`, in the order of the rules.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group from reading the symbols.
+    pub fn outcomes(
+        &self,
+        snapshot: SnapshotId,
+        bridges: &Bridges,
+    ) -> Result<Arc<Vec<RuleOutcome>>, CodedError> {
+        if bridges.rule.is_empty() {
+            return Ok(Arc::new(Vec::new()));
+        }
+        if let Some(found) = self.cached(snapshot, bridges) {
+            return Ok(found);
+        }
+        let stored = self.source.bridge_symbols(snapshot)?;
+        let symbols: Vec<BridgeSymbol<'_>> = stored
+            .iter()
+            .map(|symbol| BridgeSymbol {
+                id: symbol.id,
+                language: &symbol.language,
+                path: &symbol.path,
+                qualified_name: &symbol.qualified_name,
+            })
+            .collect();
+        let outcomes = Arc::new(link_bridges(bridges, &symbols));
+        self.keep(snapshot, bridges, &outcomes);
+        Ok(outcomes)
+    }
+
+    fn cached(&self, snapshot: SnapshotId, bridges: &Bridges) -> Option<Arc<Vec<RuleOutcome>>> {
+        let cache = self.cache.lock().unwrap_or_else(PoisonError::into_inner);
+        cache
+            .iter()
+            .find(|entry| entry.snapshot == snapshot && &entry.bridges == bridges)
+            .map(|entry| Arc::clone(&entry.outcomes))
+    }
+
+    fn keep(&self, snapshot: SnapshotId, bridges: &Bridges, outcomes: &Arc<Vec<RuleOutcome>>) {
+        let mut cache = self.cache.lock().unwrap_or_else(PoisonError::into_inner);
+        cache.retain(|entry| entry.snapshot != snapshot);
+        cache.push(Cached {
+            snapshot,
+            bridges: bridges.clone(),
+            outcomes: Arc::clone(outcomes),
+        });
+        let surplus = cache.len().saturating_sub(BRIDGE_CACHE_SNAPSHOTS);
+        cache.drain(..surplus);
+    }
 }

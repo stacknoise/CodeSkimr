@@ -537,6 +537,13 @@ pub const OUTLINE_OF_KINDS: &str = "SELECT s.kind, s.id, s.name, s.qualified_nam
     (SELECT f.language FROM files f WHERE f.snapshot_id = s.snapshot_id AND f.id = s.file_id), \
     (SELECT f.path FROM files f WHERE f.snapshot_id = s.snapshot_id AND f.id = s.file_id) \
     FROM symbols s WHERE s.snapshot_id = ?1 AND +s.kind IN (SELECT value FROM json_each(?2))";
+/// The facts of every symbol of a snapshot that a bridge rule matches on (ADR 0126): id, language,
+/// path, qualified name. The symbols of all projects share one table, so the file is read for each
+/// symbol of the snapshot, like the outline does.
+pub const BRIDGE_SYMBOLS: &str = "SELECT s.id, \
+    (SELECT f.language FROM files f WHERE f.snapshot_id = s.snapshot_id AND f.id = s.file_id), \
+    (SELECT f.path FROM files f WHERE f.snapshot_id = s.snapshot_id AND f.id = s.file_id), \
+    s.qualified_name FROM symbols s WHERE s.snapshot_id = ?1";
 /// The language of a file: snapshot, file id.
 pub const FILE_LANGUAGE: &str = "SELECT language FROM files WHERE snapshot_id = ?1 AND id = ?2";
 /// Member table of a symbol: snapshot, symbol, complexity metric.

@@ -9,6 +9,7 @@ mod alerts;
 mod annotations;
 mod answers;
 mod baselines;
+mod bridges;
 mod catalog;
 mod codec;
 mod compare;

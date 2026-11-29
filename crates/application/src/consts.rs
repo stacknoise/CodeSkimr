@@ -397,3 +397,5 @@ pub const TAPS_COUNT: &str = "count";
 pub const JOB_QUICK_MS: i64 = 2_000;
 /// A job that reports its progress by itself is announced at most this often, in milliseconds.
 pub const JOB_PROGRESS_INTERVAL_MS: i64 = 500;
+/// The bridge links of this many snapshots stay in memory, the newest ones (ADR 0126).
+pub const BRIDGE_CACHE_SNAPSHOTS: usize = 4;

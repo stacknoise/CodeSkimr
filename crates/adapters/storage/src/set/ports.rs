@@ -7,16 +7,16 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ids::{project_of_raw, project_of_snapshot};
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
-    AnnotationStore, AnnotationUpdate, CodeIndex, CodeOutline, CodeSpan, CodeStatistics,
-    ComparisonSource, Confirmation, Confirmed, ConsentGrant, ConsentRecord, ConsentStore,
-    DependencyPage, DependencyQuery, FileHit, ImpactPage, LanguageShare, Level2Replacement,
-    MemberRow, OutlineNode, PendingReference, PreviousIndex, PreviousState, ProjectCatalog,
-    ProjectOverview, ProjectRepository, RankedRows, RankingRequest, ReferencePlace,
+    AnnotationStore, AnnotationUpdate, BridgeSymbols, CodeIndex, CodeOutline, CodeSpan,
+    CodeStatistics, ComparisonSource, Confirmation, Confirmed, ConsentGrant, ConsentRecord,
+    ConsentStore, DependencyPage, DependencyQuery, FileHit, ImpactPage, LanguageShare,
+    Level2Replacement, MemberRow, OutlineNode, PendingReference, PreviousIndex, PreviousState,
+    ProjectCatalog, ProjectOverview, ProjectRepository, RankedRows, RankingRequest, ReferencePlace,
     ReferencePlaces, ReferenceSite, ReferenceSites, ReportWrite, SameName, ScanEntry, ScanReport,
     ScanReportStore, ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex,
     SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences,
-    SymbolDetail, SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore,
-    TypeFocus, UnusedCounts, UsageIndex, UsagePage,
+    StoredSymbol, SymbolDetail, SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile,
+    ToolReportStore, TypeFocus, UnusedCounts, UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -141,6 +141,12 @@ impl CodeOutline for SqliteStore {
     forward! { CodeOutline via of_snapshot:
         fn outline(&self, snapshot: SnapshotId) -> Result<Vec<OutlineNode>, CodedError>;
         fn member_rows(&self, snapshot: SnapshotId, symbol: SymbolId) -> Result<Vec<MemberRow>, CodedError>;
+    }
+}
+
+impl BridgeSymbols for SqliteStore {
+    forward! { BridgeSymbols via of_snapshot:
+        fn bridge_symbols(&self, snapshot: SnapshotId) -> Result<Vec<StoredSymbol>, CodedError>;
     }
 }
 
