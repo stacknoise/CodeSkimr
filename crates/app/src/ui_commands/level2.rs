@@ -10,7 +10,9 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::level2::{ConfirmationDesk, DeskParts, Launch, Status, status};
+use codeskimr_application::level2::{
+    ConfirmationDesk, DeskParts, Launch, Status, StoredCoverage, status,
+};
 use codeskimr_application::ports::{ConfirmationWindow, Level2Switch};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_cli::GlobalOptions;
@@ -107,6 +109,7 @@ pub(crate) fn confirmation_desk(
         }),
         projects: catalog.clone(),
         consents: catalog.clone(),
+        coverage: Arc::new(StoredCoverage::new(catalog.clone(), catalog.clone())),
         launch: window.launch,
         locked: false,
         cooldown: std::time::Duration::from_secs(u64::from(

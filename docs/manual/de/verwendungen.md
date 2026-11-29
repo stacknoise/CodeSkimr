@@ -17,6 +17,8 @@ Jede Änderung liest die Verwendungen neu.
 
 ## Der Graph
 
+![Der Bildschirm „Verwendungen“](../../screenshots/usages-petrol.png)
+
 Links eine Spalte je Schritt der Aufrufer, in der Mitte das Symbol im Fokus (gelber Ring), rechts eine Spalte je Schritt der Aufgerufenen. Eine Karte zeigt Typ- und Membername, Art, Schicht und die Zahl der Stellen. Ein Klick auf eine Karte macht dieses Symbol zum Fokus. Linien sind blau (Aufrufe), orange (was der Fokus nutzt), violett (Tests) und grau gestrichelt (vermutet). Je Spalte werden höchstens 30 Karten gezeichnet; die Überschrift sagt, wie viele weitere es gibt. Ein Verweis, der einen Zyklus schließt, wird aufgelistet, aber nicht rückwärts gezeichnet.
 
 ## Die Trefferliste

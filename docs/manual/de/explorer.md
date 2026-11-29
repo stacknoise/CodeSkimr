@@ -4,6 +4,8 @@ Der Explorer zeigt das aktive Projekt ([Projekte und Scan](projekte-und-scan.md)
 
 ## Baum
 
+![Der Explorer: Baum, Details und Quelltext](../../screenshots/explorer-petrol.png)
+
 Schicht, Namensraum, Typ; unter einem Typ die Gruppen „Felder usw.“ und „Methoden“ sowie verschachtelte Typen mit ihren Membern. Typen, die zu keiner Schicht gehören, stehen zuletzt. Am Anfang ist alles zugeklappt und die Übersicht des Projekts zu sehen.
 
 - Ein Klick auf das Dreieck klappt nur auf oder zu. Ein Klick auf einen nicht gewählten Typ wählt ihn aus; ein Klick auf den gewählten Typ klappt ihn auf oder zu. Gruppen klappen von selbst auf und zu. Eine Auswahl ändert nie, was sonst offen ist.
@@ -27,6 +29,8 @@ Die rechte Spalte zeigt Datei, Position und Code des gewählten Members (oder de
 Quelltext zu lesen braucht das Installations-Token. Der Browser hat es nach `codeskimr open`; Sie müssen nichts tun.
 
 ## Schnellsuche
+
+![Die Schnellsuche](../../screenshots/search-petrol.png)
 
 `Strg+K` (`Cmd+K` auf dem Mac) oder das Suchfeld in der Kopfleiste öffnet die Suche über das aktive Projekt.
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LEVEL } from "./consts";
 import { graphLevel, resetGraph, setGraphFocus, setGraphLevel } from "./graph";
-import { edgeKind, edgePath, relatedTo, shown } from "./geometry";
+import { arrowInset, edgeKind, edgePath, relatedTo, shown } from "./geometry";
 import { neighboursOf, violations } from "./neighbours";
 import type { LayerBox, LayerLink } from "./types";
 import { fit, pan, zoomAt } from "./viewport";
@@ -49,6 +49,18 @@ describe("edges", () => {
 
   it("loops above two boxes of one row", () => {
     expect(edgePath(box("a", 0, 100), box("b", 200, 100))).toBe("M50 100 C50 66 250 66 250 100");
+  });
+
+  it("stops the path short of the box so the line ends on the base of the arrow head", () => {
+    const inset = arrowInset(2);
+    expect(inset).toBe(14);
+    expect(edgePath(box("a", 0, 0), box("b", 200, 100), inset)).toBe("M50 40 C50 70 250 70 250 86");
+    expect(edgePath(box("b", 200, 100), box("a", 0, 0), inset)).toBe(
+      "M250 100 C250 70 50 70 50 54",
+    );
+    expect(edgePath(box("a", 0, 100), box("b", 200, 100), inset)).toBe(
+      "M50 100 C50 66 250 66 250 86",
+    );
   });
 });
 

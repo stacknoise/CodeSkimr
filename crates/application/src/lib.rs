@@ -9,6 +9,7 @@ pub mod access;
 pub mod activity;
 pub mod alerts;
 pub mod annotations;
+pub mod bridges;
 pub mod cancel;
 pub mod compare;
 pub mod config;

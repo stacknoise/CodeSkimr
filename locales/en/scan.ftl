@@ -3,6 +3,7 @@
 scan-title = Scan and performance
 scan-state-running = Scan running
 scan-state-done = Scan finished
+scan-state-level1-done = Stage 1 finished · stage 2 running
 scan-state-cancelled = Scan cancelled
 scan-mode-full = full
 scan-mode-first = full (first scan)
@@ -132,6 +133,9 @@ scan-history-average-hint = last { $count } scans
 scan-history-compare = Compare with current
 scan-history-compare-title = Compare this scan with the current one in the view Change
 scan-history-compare-current = This is the current scan; there is nothing newer to compare it with.
+scan-history-steps-show = Show the steps of saving
+scan-history-steps-hide = Hide the steps of saving
+scan-history-steps-none = No steps are stored for this scan; it comes from an older version.
 scan-history-failed = The last scans could not be read.
 
 # Scans of other programs (ADR 0120): a scan in a console, in watch mode or by an agent.
@@ -160,3 +164,18 @@ scan-jobs-status-cancelled = cancelled
 scan-jobs-status-lost = ended without a sign of life
 scan-jobs-progress = { $stage }: { $done } of { $total }
 scan-jobs-progress-unknown = { $stage }
+scan-syntax-running = A scan is running. The list belongs to the scan before and can be opened when the scan is done.
+scan-syntax-none = The newest scan read no file with syntax errors.
+scan-syntax-editor = Open
+scan-syntax-editor-hint = Opens the file in the editor of the settings. The parser does not say where the first error is, so it opens at the first line.
+scan-syntax-editor-unavailable = Needs the editor of the settings and a project from a folder on this machine.
+scan-syntax-notice = { $count ->
+    [one] One file was read with syntax errors.
+   *[other] { $count } files were read with syntax errors.
+}
+scan-syntax-notice-link = Show the files
+scan-syntax-hide-tests = Hide files in test folders ({ $count })
+scan-syntax-hide-tests-hint = Files in folders such as tests are often broken on purpose, for example as fixtures of a parser test.
+scan-syntax-only-tests = All files with syntax errors lie in test folders and are hidden.
+scan-busy-reason = Not possible while a scan is running.
+scan-busy-stats = Not possible while a scan is running. The statistics load when it has ended.

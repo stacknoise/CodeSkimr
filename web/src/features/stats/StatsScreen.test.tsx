@@ -564,3 +564,21 @@ describe("StatsScreen: rankings", () => {
     expect(await screen.findByText("Nothing to show here.")).toBeInTheDocument();
   });
 });
+
+describe("while a scan of the project runs", () => {
+  it("sends no request, says why, and loads once when the scan has ended", async () => {
+    let running = true;
+    served(RANKING, OVERVIEW, {
+      "projects.list": () => answer([{ ...PROJECT_ROW, running, running_in: "terminal" }]),
+    });
+    await refreshProjects();
+    render(() => <StatsScreen />);
+    expect(await screen.findByText(/Not possible while a scan is running/)).toBeInTheDocument();
+    expect(inputs("stats.overview")).toHaveLength(0);
+    expect(screen.queryByText(/Still loading/i)).not.toBeInTheDocument();
+    running = false;
+    await refreshProjects();
+    await waitFor(() => expect(inputs("stats.overview")).toHaveLength(1));
+    expect(screen.queryByText(/Not possible while a scan is running/)).not.toBeInTheDocument();
+  });
+});

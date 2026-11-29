@@ -278,9 +278,15 @@ export async function selectAdd(page: Page, row: Locator, namespace: string): Pr
 }
 
 /** Attaches the screen to the report and, when `UPDATE_SCREENSHOTS` is set, writes it to `dir` for
- * the review by eye. */
-export async function shot(page: Page, dir: string, name: string, info: TestInfo): Promise<void> {
-  const body = await page.screenshot();
+ * the review by eye; `clip` keeps one part of the window. */
+export async function shot(
+  page: Page,
+  dir: string,
+  name: string,
+  info: TestInfo,
+  clip?: { x: number; y: number; width: number; height: number },
+): Promise<void> {
+  const body = await page.screenshot(clip ? { clip } : {});
   await info.attach(name, { body, contentType: "image/png" });
   if (process.env["UPDATE_SCREENSHOTS"]) {
     mkdirSync(dir, { recursive: true });
