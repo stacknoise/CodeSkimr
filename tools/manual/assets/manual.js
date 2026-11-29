@@ -20,16 +20,21 @@
   }
   var slug = NAV[0].en;
 
+  // An address inside the page: every part is percent-encoded, so nothing that came from the DOM can
+  // change what the address means.
+  function hashOf(id) { return "#" + id.split("/").map(encodeURIComponent).join("/"); }
+  function partsOfHash() { return location.hash.slice(1).split("/").map(function (p) { try { return decodeURIComponent(p); } catch (e) { return ""; } }); }
+
   function store(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* private mode */ } }
   function load(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 
   function pickLanguage() {
-    var asked = new URLSearchParams(location.search).get("lang") || (location.hash.slice(1).split("/")[0]) || load(KEY_LANG) || navigator.language || "";
+    var asked = new URLSearchParams(location.search).get("lang") || partsOfHash()[0] || load(KEY_LANG) || navigator.language || "";
     return asked.slice(0, 2) === "de" ? "de" : "en";
   }
 
   function route() {
-    var parts = location.hash.slice(1).split("/");
+    var parts = partsOfHash();
     if (parts[0] === "de" || parts[0] === "en") { lang = parts[0]; }
     var known = NAV.some(function (c) { return c[lang] === parts[1]; });
     slug = known ? parts[1] : NAV[0][lang];
@@ -41,7 +46,7 @@
     nav.textContent = "";
     NAV.forEach(function (c) {
       var a = document.createElement("a");
-      a.href = "#" + lang + "/" + c[lang];
+      a.href = hashOf(lang + "/" + c[lang]);
       a.textContent = c.title[lang];
       if (c[lang] === slug) { a.setAttribute("aria-current", "page"); }
       nav.appendChild(a);
@@ -58,7 +63,7 @@
     toc.appendChild(title);
     heads.forEach(function (h) {
       var a = document.createElement("a");
-      a.href = "#" + h.id;
+      a.href = hashOf(h.id);
       a.textContent = h.textContent;
       toc.appendChild(a);
     });
@@ -73,7 +78,7 @@
     [[i - 1, "← "], [i + 1, " →"]].forEach(function (pair, k) {
       var c = NAV[pair[0]];
       var a = document.createElement(c ? "a" : "span");
-      if (c) { a.href = "#" + lang + "/" + c[lang]; a.textContent = k === 0 ? pair[1] + c.title[lang] : c.title[lang] + pair[1]; }
+      if (c) { a.href = hashOf(lang + "/" + c[lang]); a.textContent = k === 0 ? pair[1] + c.title[lang] : c.title[lang] + pair[1]; }
       bar.appendChild(a);
     });
     article.appendChild(bar);
@@ -155,7 +160,7 @@
     var found = search(query);
     found.forEach(function (hit, i) {
       var a = document.createElement("a");
-      a.href = "#" + hit.entry.id;
+      a.href = hashOf(hit.entry.id);
       a.setAttribute("role", "option");
       a.setAttribute("aria-selected", String(i === 0));
       a.textContent = hit.entry.where ? hit.entry.title + " › " + hit.entry.where : hit.entry.title;
@@ -181,7 +186,7 @@
     $("search").addEventListener("keydown", function (e) {
       if (e.key === "ArrowDown") { e.preventDefault(); moveHit(1); }
       else if (e.key === "ArrowUp") { e.preventDefault(); moveHit(-1); }
-      else if (e.key === "Enter") { var s = $("hits").querySelector("[aria-selected=true]"); if (s) { location.hash = s.getAttribute("href"); closeSearch(); } }
+      else if (e.key === "Enter") { var s = $("hits").querySelector("[aria-selected=true]"); if (s) { s.click(); } }
       else if (e.key === "Escape") { closeSearch(); }
     });
     $("hits").addEventListener("click", closeSearch);
@@ -194,7 +199,7 @@
       if (!to || to === lang) { return; }
       var i = NAV.findIndex(function (c) { return c[lang] === slug; });
       store(KEY_LANG, to);
-      location.hash = "#" + to + "/" + NAV[i][to];
+      location.hash = hashOf(to + "/" + NAV[i][to]);
     });
     $("themes").addEventListener("click", function (e) {
       var to = e.target.getAttribute && e.target.getAttribute("data-set");
@@ -212,7 +217,7 @@
   }
 
   lang = pickLanguage();
-  if (!location.hash) { location.replace("#" + lang + "/" + NAV[0][lang]); }
+  if (!location.hash) { location.replace(hashOf(lang + "/" + NAV[0][lang])); }
   wire();
   show();
 })();
