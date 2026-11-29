@@ -350,7 +350,6 @@ pub fn command_api_over(
         registration: Mutex::new(()),
         tiers: OnceLock::new(),
     });
-    let activity = job_list(&context);
     let mut registry = Registry::new();
     register_projects(&mut registry, catalog, (&context, config))?;
     add(&mut registry, CheckTools { tools })?;
@@ -367,7 +366,7 @@ pub fn command_api_over(
     )?;
     register_views(
         &mut registry,
-        (catalog, &activity),
+        (catalog, &context),
         config,
         (global, locations),
     )?;
@@ -382,10 +381,11 @@ pub fn command_api_over(
 /// explorer, preferences and export.
 fn register_views(
     registry: &mut Registry,
-    (catalog, activity): (&Arc<SqliteStore>, &Activity),
+    (catalog, context): (&Arc<SqliteStore>, &Context),
     config: &Config,
     (global, locations): (&GlobalOptions, &Locations),
 ) -> Result<(), CodedError> {
+    let activity = &job_list(context);
     register_search(registry, catalog)?;
     register_usages(registry, catalog, config.mcp.max_depth)?;
     add(
