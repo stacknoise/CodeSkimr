@@ -175,8 +175,26 @@ fn steps_of(conn: &Connection, project: ProjectId) -> StorageResult<HashMap<i64,
     }
     for times in by_scan.values_mut() {
         times.sort_by_key(|time| time.step);
+        own_facts(times);
     }
     Ok(by_scan)
+}
+
+/// Takes the steps inside `Facts` (references, their indexes, fingerprints) out of its time, which
+/// is stored as the time of the whole step: afterwards the times of a scan add up to the time of
+/// its write, also for scans stored by earlier versions.
+pub(crate) fn own_facts(times: &mut [StepTime]) {
+    let nested: u64 = times
+        .iter()
+        .filter(|time| PersistStep::INSIDE_FACTS.contains(&time.step))
+        .map(|time| time.duration_ms)
+        .sum();
+    for time in times
+        .iter_mut()
+        .filter(|time| time.step == PersistStep::Facts)
+    {
+        time.duration_ms = time.duration_ms.saturating_sub(nested);
+    }
 }
 
 /// A row of the history as stored.

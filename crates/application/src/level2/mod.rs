@@ -7,6 +7,7 @@
 //! own permissions; MCP, REST tokens, watch mode and CI have no way to confirm, and a missing
 //! confirmation stops them like everybody else.
 
+mod coverage;
 mod disguise;
 mod pass;
 mod pause;
@@ -24,6 +25,7 @@ use codeskimr_domain::{FolderPath, Permission, Principal, Project, ProjectId, Pr
 use crate::config::Level2;
 use crate::error::CodedError;
 pub use crate::ports::{ConsentGrant, ConsentRecord, ConsentStore, RunPermit};
+pub use coverage::{StoredCoverage, require_language};
 pub use disguise::{hides_text, is_disguised};
 pub use pass::{Level2Pass, LimitSource};
 pub use renumber::renumbered;

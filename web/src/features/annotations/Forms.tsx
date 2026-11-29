@@ -4,6 +4,8 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { STATUS_LABEL, STATUSES, STATUS, TEXT_ROWS, type TaskStatus } from "./consts";
 import { dateFieldOf, dueOfField } from "./format";
 import { failureView, type FailureView } from "./panelState";
+import { activeProject } from "../../shared/project/active";
+import { busyReason, projectBusy } from "../projects/busy";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import type { ChangeFailure } from "./store";
 import type { Annotation, Draft } from "./types";
@@ -67,7 +69,12 @@ function Form(props: {
         )}
       </Show>
       <div class={styles.buttons}>
-        <button type="submit" class={styles.primary} disabled={props.busy}>
+        <button
+          type="submit"
+          class={styles.primary}
+          disabled={props.busy || projectBusy(activeProject())}
+          title={busyReason(activeProject())}
+        >
           {t(I18N_KEYS.ANNOTATIONS_SAVE)}
         </button>
         <button type="button" class={styles.plain} onClick={props.onCancel}>

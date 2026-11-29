@@ -8,6 +8,9 @@ import { resetLevel2 } from "./level2";
 import { noteLevel2Finished, noteLevel2Progress, resetLevel2Runs } from "./level2run";
 import { refreshProjects } from "./projects";
 import { ProjectsScreen } from "./ProjectsScreen";
+import { titleKey } from "./ScanPanel";
+import { I18N_KEYS } from "../../shared/i18n/keys";
+import { SKIP_REASON } from "../../shared/project/report";
 import { chooseProject, chooseTab, TAB_LEVEL2, TAB_SCAN } from "../../tests/pageTabs";
 import { projectRow } from "../../tests/projectRow";
 import type { LanguageInfo, ProjectRow } from "./types";
@@ -123,6 +126,19 @@ describe("the report of the last scan", () => {
 function info(language: string): LanguageInfo {
   return { language, files: 3, loc: 30, symbols: 5, parse_micros: null, tier: "full" };
 }
+
+describe("the title of the report", () => {
+  it("says stage 2 did not run if every language was only not confirmed", () => {
+    const off = { language: "javascript", outcome: "skipped", reason: SKIP_REASON.notConfirmed };
+    expect(titleKey([off] as never)).toBe(I18N_KEYS.PROJECTS_REPORT_TITLE_NOT_RUN);
+  });
+
+  it("names the last run of stage 2 as soon as one language ran", () => {
+    const off = { language: "javascript", outcome: "skipped", reason: SKIP_REASON.notConfirmed };
+    const ran = { language: "rust", outcome: "checked", files: 3 };
+    expect(titleKey([off, ran] as never)).toBe(I18N_KEYS.PROJECTS_REPORT_TITLE);
+  });
+});
 
 describe("the languages of the report", () => {
   it("lists a language without an indexer in its own group, not in the report", async () => {

@@ -43,7 +43,7 @@ for (const theme of THEMES) {
     await page.getByRole("button", { name: "Check now" }).click();
     await expect(page.getByText("CHK-104", { exact: true })).toBeVisible();
     await expect(page.getByText(/lines, at most 40/)).toBeVisible();
-    await expect(page.getByRole("cell", { name: "Long.Sum" }).first()).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Sum", exact: true }).first()).toBeVisible();
     const box = page.getByRole("table", { name: /./ }).locator("xpath=..");
     expect(await box.evaluate((el) => el.clientWidth >= el.getBoundingClientRect().width - 2)).toBe(
       true,
@@ -52,7 +52,7 @@ for (const theme of THEMES) {
     await page.getByRole("link", { name: "Conventions", exact: true }).click();
     await expect(page.getByText("CHK-104", { exact: true })).toBeVisible();
     await page.getByText("CHK-101", { exact: true }).first().waitFor();
-    const label = page.getByRole("row", { name: /Long\.Label/ });
+    const label = page.getByRole("row", { name: /Label/ });
     await label.locator("summary").click();
     await expect(
       label.getByRole("button", { name: String(LITERAL_LINES[0]), exact: true }),

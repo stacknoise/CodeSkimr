@@ -14,7 +14,16 @@ import {
   URL_CLOSE,
   URL_OPEN,
 } from "./consts";
-import { edgeKind, edgePath, rankColor, isDimmed, relatedTo, shown, styleOf } from "./geometry";
+import {
+  arrowInset,
+  edgeKind,
+  edgePath,
+  rankColor,
+  isDimmed,
+  relatedTo,
+  shown,
+  styleOf,
+} from "./geometry";
 import type { GraphData, LayerBox, LayerLink, Size, View } from "./types";
 import { useNavigation } from "./useNavigation";
 import { transformOf } from "./viewport";
@@ -59,7 +68,7 @@ function Edge(props: {
       {(ends) => (
         <Show when={ends()[0] && ends()[1]}>
           <path
-            d={edgePath(ends()[0]!, ends()[1]!)}
+            d={edgePath(ends()[0]!, ends()[1]!, arrowInset(look().width))}
             fill={NO_FILL}
             stroke={look().color}
             stroke-width={look().width}

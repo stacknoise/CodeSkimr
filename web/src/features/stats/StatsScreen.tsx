@@ -10,6 +10,7 @@ import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { SlowLoad } from "../../shared/ui/SlowLoad";
 import { count } from "../projects/format";
 import { SOURCE_KIND } from "../projects/consts";
+import { projectBusy } from "../projects/busy";
 import { projects, refreshProjects } from "../projects/projects";
 import { Histogram, Hotspots } from "./Charts";
 import {
@@ -307,12 +308,24 @@ function useLoading(project: () => number | null) {
   reloadAfterScan(project);
 }
 
-/** Loads again when a scan ends: the open project stays and its newest scan is another one. */
+/** Loads again when a scan ends: the open project stays and its newest scan is another one. A scan
+ * that changed nothing leaves the snapshot as it is, so the end of the scan itself loads, too; if
+ * both happen, the newer load replaces the older one (`latest`). */
 function reloadAfterScan(project: () => number | null) {
   const newest = () => {
     const row = projects().find((entry) => entry.id === project());
     return row === undefined ? undefined : (row.scan?.snapshot ?? null);
   };
+  createEffect(
+    on(
+      () => [project(), projectBusy(project())] as const,
+      ([id, busy], before) => {
+        if (id !== null && busy === false && before?.[0] === id && before[1]) {
+          void loadStats(id);
+        }
+      },
+    ),
+  );
   createEffect(
     on(
       () => [project(), newest()] as const,
@@ -392,11 +405,19 @@ export function StatsScreen() {
       <HatchPattern />
       <Head name={name()} />
       <Tabs />
+      <Show when={projectBusy(project())}>
+        <NoticeBox text={t(I18N_KEYS.SCAN_BUSY_STATS)} />
+      </Show>
       <Show when={statsFailed()}>
         <NoticeBox class={styles.failed} text={t(I18N_KEYS.STATS_FAILED)} alert={true} />
       </Show>
       <SlowLoad
-        waiting={() => project() !== null && statsOverview() === null && !statsFailed()}
+        waiting={() =>
+          project() !== null &&
+          statsOverview() === null &&
+          !statsFailed() &&
+          !projectBusy(project())
+        }
         class={styles.loading}
       />
       <div

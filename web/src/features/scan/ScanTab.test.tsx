@@ -8,6 +8,7 @@ import { setLanguage } from "../../shared/i18n/i18n";
 import { recordTime, resetTimings } from "../../shared/api/timings";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import type { ProjectRow } from "../projects/types";
+import { noteLevel2Progress, resetLevel2Runs } from "../projects/level2run";
 import { refreshProjects } from "../projects/projects";
 import { refreshStatus } from "../status/status";
 import { listenToScans, resetRuns } from "./events";
@@ -239,6 +240,25 @@ describe("the tab Scan", () => {
     stop();
   });
 
+  it("shows the steps of saving inside the scan, open for the newest, and greys out a scan without them", async () => {
+    setLanguage("en");
+    const stop = await shown();
+    const history = within(await screen.findByRole("region", { name: "Recent scans" }));
+    await history.findAllByRole("button", { name: "Compare with current" });
+    expect(history.getByText("Time per step of saving")).toBeInTheDocument();
+    expect(history.getByText("together")).toBeInTheDocument();
+    const shut = history.getAllByRole("button", {
+      name: "No steps are stored for this scan; it comes from an older version.",
+    });
+    expect(shut).toHaveLength(2);
+    expect(shut[0]).toBeDisabled();
+    fireEvent.click(history.getByRole("button", { name: "Hide the steps of saving" }));
+    expect(history.queryByText("Time per step of saving")).toBeNull();
+    fireEvent.click(history.getByRole("button", { name: "Show the steps of saving" }));
+    expect(history.getByText("Time per step of saving")).toBeInTheDocument();
+    stop();
+  });
+
   it("sorts the column Art by the words shown in German, not by the stored value", async () => {
     const stop = await shown();
     setLanguage("de");
@@ -249,7 +269,8 @@ describe("the tab Scan", () => {
       history
         .getAllByRole("row")
         .slice(1)
-        .map((row) => within(row).queryByText(/^(voll|inkrementell)$/)?.textContent);
+        .map((row) => within(row).queryByText(/^(voll|inkrementell)$/)?.textContent)
+        .filter((mode) => mode !== undefined);
     expect(modes()).toEqual(["inkrementell", "voll", "voll"]);
     sortHistoryBy(null);
     stop();
@@ -379,13 +400,37 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("shows the cores in use while a scan runs and a dash otherwise", async () => {
+  it("shows the cores in use while a scan runs and none once it is over", async () => {
     setLanguage("en");
     const stop = await shown();
     await screen.findByText("No scan running");
     FakeSocket.last?.send(RUNNING);
     const label = await screen.findByText("Cores active");
     expect(label.previousElementSibling?.textContent).toBe("8");
+    FakeSocket.last?.send({ type: "snapshot_created", project: 1, snapshot: 6 });
+    await screen.findByText("Scan finished");
+    expect(label.previousElementSibling?.textContent).toBe("0");
+    stop();
+  });
+
+  it.each([
+    ["browser", "Stage 1 finished · stage 2 running"],
+    ["terminal", /^Scan running · /],
+  ])("names the title of a finished stage 1 by where the scan runs (%s)", async (origin, title) => {
+    setLanguage("en");
+    serve({
+      "projects.list": () => answer([{ ...ROW, running: true, running_in: origin }]),
+      "status.info": () => answer(STATUS),
+      "scans.list": () => answer(HISTORY),
+    });
+    const stop = await shown();
+    if (origin === "browser") {
+      noteLevel2Progress(1, { language: "typescript", stage: "level2_running" });
+    }
+    FakeSocket.last?.send(RUNNING);
+    FakeSocket.last?.send({ type: "snapshot_created", project: 1, snapshot: 6 });
+    expect(await screen.findByText(title)).toBeInTheDocument();
+    resetLevel2Runs();
     stop();
   });
 

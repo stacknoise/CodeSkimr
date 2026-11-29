@@ -37,6 +37,7 @@ import { Shield } from "./Marks";
 import { annotationChanges, change } from "./store";
 import type { Annotation } from "./types";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { whileScanning } from "../projects/busy";
 import styles from "./BoardScreen.module.css";
 
 /** The filter buttons above the columns; each is a switch that says whether it is on. */
@@ -66,6 +67,7 @@ function StatusPick(props: { project: number; task: Annotation }) {
   return (
     <select
       class={styles.status}
+      {...whileScanning(() => props.project)}
       aria-label={t(I18N_KEYS.ANNOTATIONS_TASK_STATUS)}
       value={props.task.status ?? STATUS.open}
       onChange={(event) =>

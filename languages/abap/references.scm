@@ -11,3 +11,8 @@
 ; `name( ... )`, `cls=>name( ... )` and `obj->name( ... )`: an identifier right before a bracket
 (statement (identifier) @name . (parenthesized_group)
   (#not-match? @name "^(?i)(data|final|field-symbol|new|cond|switch|conv|ref|value|reduce|filter|exact|corresponding|boolc|xsdbool|lines|line_exists|line_index|cast|let|for|abs|strlen|to_upper|to_lower)$")) @reference.call
+
+; `cls=>name` and `zif=>name` without a bracket: a static attribute or a constant (a read; with a
+; bracket the name is a call, see above). A bare `name` inside the class is not found yet.
+(statement (identifier) . (operator) @_static . (identifier) @name
+  (#eq? @_static "=>")) @reference.read
