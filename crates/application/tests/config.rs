@@ -846,7 +846,7 @@ const BRIDGE_RULE: &str = "[[bridges.rule]]\nname = \"orders\"\nkind = \"route\"
 #[test]
 fn the_project_file_holds_bridge_rules() {
     let defaults = Config::defaults().expect("defaults");
-    assert!(defaults.bridges.rule.is_empty());
+    assert_eq!(defaults.bridges.rule.len(), 0);
     assert_eq!(defaults.bridges.max_links, 500);
     let config = Config::resolve(&[project(BRIDGE_RULE)]).expect("valid bridge");
     let rule = &config.bridges.rule[0];
