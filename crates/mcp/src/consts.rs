@@ -96,6 +96,14 @@ pub const PARAM_LIMIT: &str = "limit";
 pub const PARAM_DEPTH: &str = "depth";
 /// Parameter of a notice: how many results there were.
 pub const PARAM_TOTAL: &str = "total";
+/// Parameter of a notice: the name of a bridge rule.
+pub const PARAM_RULE: &str = "rule";
+/// Parameter of a notice: how many links a bridge rule would make.
+pub const PARAM_LINKS: &str = "links";
+/// Origin of a usage that a bridge rule made, next to the levels of the scan (ADR 0126).
+pub const ORIGIN_BRIDGE: &str = "bridge";
+/// How sure a bridge usage is: the project declared it, nothing checked it.
+pub const CERTAINTY_DECLARED: &str = "declared";
 
 /// Argument name reported when its value is invalid: the search text.
 pub const ARG_QUERY: &str = "query";

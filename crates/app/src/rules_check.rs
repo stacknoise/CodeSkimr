@@ -13,7 +13,7 @@ use codeskimr_domain::{Layer, Project, ProjectSource, SnapshotId};
 use crate::project_file::{read_project_file, version_of};
 
 /// The configuration that the text of a project file makes.
-fn config_of(text: &str) -> Result<Config, CodedError> {
+pub(crate) fn config_of(text: &str) -> Result<Config, CodedError> {
     let layer = ConfigLayer::parse(LayerSource::Project, text).map_err(CodedError::caused_by)?;
     Config::resolve(&[layer]).map_err(CodedError::caused_by)
 }

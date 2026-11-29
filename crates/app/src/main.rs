@@ -12,6 +12,7 @@ mod alert_tests;
 mod annotations_cli;
 #[cfg(test)]
 mod annotations_cli_tests;
+mod bridge_links;
 mod browser;
 mod check;
 mod clock;

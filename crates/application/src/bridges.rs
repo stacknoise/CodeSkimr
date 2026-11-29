@@ -4,12 +4,12 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{SnapshotId, SymbolId};
+use codeskimr_domain::{Direction, SnapshotId, SymbolId};
 
-use crate::config::{BridgeRule, Bridges};
+use crate::config::{BridgeKind, BridgeRule, Bridges};
 use crate::consts::BRIDGE_CACHE_SNAPSHOTS;
 use crate::error::CodedError;
-use crate::ports::BridgeSymbols;
+use crate::ports::{BridgeSymbols, BridgeView};
 
 /// The facts of one symbol that a bridge rule asks about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -188,5 +188,59 @@ impl BridgeIndex {
         });
         let surplus = cache.len().saturating_sub(BRIDGE_CACHE_SNAPSHOTS);
         cache.drain(..surplus);
+    }
+}
+
+/// One link of a bridge as it concerns one symbol: the rule that made it and the symbol on the
+/// other end.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BridgeUse {
+    /// The name of the rule.
+    pub rule: String,
+    /// What the contract is made of.
+    pub kind: BridgeKind,
+    /// The contract in words, as the rule gives it.
+    pub contract: String,
+    /// The symbol on the other end of the link.
+    pub other: SymbolId,
+}
+
+impl BridgeView {
+    /// The links that end at `symbol` (`Incoming`: its consumers) or start at it (`Outgoing`: its
+    /// providers), in the order of the rules.
+    #[must_use]
+    pub fn uses_of(&self, symbol: SymbolId, direction: Direction) -> Vec<BridgeUse> {
+        let mut found = Vec::new();
+        for (rule, outcome) in self.bridges.rule.iter().zip(self.outcomes.iter()) {
+            let RuleOutcome::Linked(links) = outcome else {
+                continue;
+            };
+            for link in links {
+                let other = match direction {
+                    Direction::Incoming if link.to == symbol => link.from,
+                    Direction::Outgoing if link.from == symbol => link.to,
+                    _ => continue,
+                };
+                found.push(BridgeUse {
+                    rule: rule.name.clone(),
+                    kind: rule.kind,
+                    contract: rule.contract.clone(),
+                    other,
+                });
+            }
+        }
+        found
+    }
+
+    /// The rules that were too wide to link anything, with the number of links they would make.
+    #[must_use]
+    pub fn too_wide(&self) -> Vec<(&str, u64)> {
+        self.outcomes
+            .iter()
+            .filter_map(|outcome| match outcome {
+                RuleOutcome::TooWide { rule, links } => Some((rule.as_str(), *links)),
+                RuleOutcome::Linked(_) => None,
+            })
+            .collect()
     }
 }

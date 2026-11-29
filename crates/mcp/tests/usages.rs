@@ -255,3 +255,53 @@ fn impact_counts_verified_and_unchecked_apart() {
     assert_eq!(answer["unchecked"], 2);
     assert_eq!(answer["preliminary"], true);
 }
+
+#[test]
+fn a_provider_shows_its_consumers_over_the_bridge_apart_from_its_usages() {
+    let answer = tools().find_usages(&owner(), &usages("1")).unwrap();
+    let bridge = &answer["via_bridge"];
+    assert_eq!(bridge["total"], 1);
+    let first = &bridge["usages"][0];
+    assert_eq!(first["origin"], "bridge");
+    assert_eq!(first["certainty"], "declared");
+    assert_eq!(first["rule"], "orders");
+    assert_eq!(first["kind"], "route");
+    assert_eq!(first["contract"], "GET /api/orders");
+    assert_eq!(first["other"]["qualified_name"], "App.Domain.Invoice");
+}
+
+#[test]
+fn bridge_usages_never_count_as_verified_usages() {
+    let plain = tools().find_usages(&owner(), &usages("1")).unwrap();
+    assert!(
+        list(&plain, "usages")
+            .iter()
+            .all(|usage| usage["origin"].is_null())
+    );
+    assert_eq!(plain["total"], 3);
+}
+
+#[test]
+fn a_rule_that_is_too_wide_is_reported_with_its_code() {
+    let answer = tools().find_usages(&owner(), &usages("1")).unwrap();
+    let notice = &answer["via_bridge"]["notices"][0];
+    assert_eq!(notice["code"], "CFG-107");
+    assert_eq!(notice["params"]["rule"], "wide");
+    assert_eq!(notice["params"]["links"], "900");
+}
+
+#[test]
+fn a_consumer_shows_its_providers_when_asked_outgoing() {
+    let mut args = usages("5");
+    args.direction = Some("outgoing".to_owned());
+    let answer = tools().find_usages(&owner(), &args).unwrap();
+    assert_eq!(answer["via_bridge"]["usages"][0]["other"]["id"], 1);
+}
+
+#[test]
+fn the_impact_of_a_provider_names_what_uses_it_over_a_bridge() {
+    let answer = tools()
+        .impact_of_change(&owner(), &impact("1", None))
+        .unwrap();
+    assert_eq!(answer["via_bridge"]["total"], 1);
+}

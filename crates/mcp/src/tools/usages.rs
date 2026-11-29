@@ -8,6 +8,7 @@ use codeskimr_domain::{Direction, Principal, Project, Symbol, UsageQuery, Visibi
 use serde::Serialize;
 use serde_json::Value;
 
+use super::bridges::BridgeAnswer;
 use super::{SnapshotInfo, Tools, parse_key, to_json, truncation_notice};
 use crate::args::{ImpactArgs, UsagesArgs};
 use crate::consts::{
@@ -99,6 +100,9 @@ struct UsagesAnswer {
     preliminary: bool,
     usages: Vec<Usage>,
     notice: Option<CodeReport>,
+    /// What the bridge rules of the project add: usages across languages that a rule declared.
+    /// They are not in `usages` and never count as `verified`.
+    via_bridge: BridgeAnswer,
 }
 
 /// The direction a caller named, or `default` if it named none.
@@ -206,6 +210,8 @@ struct ImpactAnswer {
     preliminary: bool,
     symbols: Vec<Affected>,
     notice: Option<CodeReport>,
+    /// The symbols that use the changed symbol over a bridge rule, one step only.
+    via_bridge: BridgeAnswer,
 }
 
 impl Tools {
@@ -239,6 +245,7 @@ impl Tools {
             page.total,
             depth.clamped.then_some(depth.value),
         );
+        let via_bridge = self.bridge_answer(&scope, found.symbol.id, direction, limit.value)?;
         let usages: Vec<Usage> = page.entries.iter().map(usage).collect();
         let verified = usages.iter().filter(|found| found.site.verified).count();
         to_json(&UsagesAnswer {
@@ -253,6 +260,7 @@ impl Tools {
             preliminary: verified < usages.len(),
             usages,
             notice,
+            via_bridge,
         })
     }
 
@@ -287,6 +295,8 @@ impl Tools {
             .collect();
         let verified = symbols.iter().filter(|symbol| symbol.verified).count();
         let notice = cut_notice(limit.value, limit.clamped, symbols.len(), page.total, None);
+        let via_bridge =
+            self.bridge_answer(&scope, found.symbol.id, Direction::Incoming, limit.value)?;
         to_json(&ImpactAnswer {
             snapshot: scope.info,
             symbol: place_of(&found.symbol),
@@ -299,6 +309,7 @@ impl Tools {
             preliminary: verified < symbols.len(),
             symbols,
             notice,
+            via_bridge,
         })
     }
 }

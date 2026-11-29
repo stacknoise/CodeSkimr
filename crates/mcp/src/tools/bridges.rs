@@ -1,0 +1,98 @@
+//! The usages that the bridge rules of a project add to `find_usages` and `impact_of_change`
+//! (ADR 0126). They are listed apart from the usages of the scan: a rule declared them, nothing
+//! checked them, so they are never `certain` and never count as verified.
+
+use codeskimr_application::config::BridgeKind;
+use codeskimr_application::ports::{SymbolDetail, SymbolKey};
+use codeskimr_codes::ErrorCode;
+use codeskimr_domain::{Direction, SymbolId};
+use serde::Serialize;
+
+use super::usages::{Place, place_of};
+use super::{Scope, Tools, truncation_notice};
+use crate::consts::{CERTAINTY_DECLARED, ORIGIN_BRIDGE, PARAM_LINKS, PARAM_RULE};
+use crate::error::{CodeReport, McpError};
+
+/// A symbol that another language uses over a contract, or one that it uses.
+#[derive(Serialize)]
+pub(super) struct BridgeUsage {
+    origin: &'static str,
+    certainty: &'static str,
+    rule: String,
+    kind: BridgeKind,
+    contract: String,
+    other: Place,
+    path: String,
+}
+
+/// What the bridges say of one symbol.
+#[derive(Serialize)]
+pub(super) struct BridgeAnswer {
+    /// How many bridge links the symbol has, also those that are not listed.
+    total: usize,
+    usages: Vec<BridgeUsage>,
+    /// Notices of the bridges (a rule that is too wide) and of the cut of the list.
+    notices: Vec<CodeReport>,
+}
+
+fn usage(rule: String, kind: BridgeKind, contract: String, other: &SymbolDetail) -> BridgeUsage {
+    BridgeUsage {
+        origin: ORIGIN_BRIDGE,
+        certainty: CERTAINTY_DECLARED,
+        rule,
+        kind,
+        contract,
+        other: place_of(&other.symbol),
+        path: other.path.as_str().to_owned(),
+    }
+}
+
+impl Tools {
+    /// The bridge links of `symbol` in the snapshot of `scope`, at most `limit` of them listed.
+    /// The links of a project without bridge rules are none, and no symbol is read for it.
+    pub(super) fn bridge_answer(
+        &self,
+        scope: &Scope,
+        symbol: SymbolId,
+        direction: Direction,
+        limit: u32,
+    ) -> Result<BridgeAnswer, McpError> {
+        let view = self
+            .bridge_links()
+            .view(&scope.project, scope.snapshot.id)?;
+        let uses = view.uses_of(symbol, direction);
+        let mut notices: Vec<CodeReport> = view
+            .too_wide()
+            .into_iter()
+            .map(|(rule, links)| {
+                CodeReport::new(
+                    ErrorCode::BridgeRuleTooWide,
+                    [
+                        (PARAM_RULE, rule.to_owned()),
+                        (PARAM_LINKS, links.to_string()),
+                    ],
+                )
+            })
+            .collect();
+        if uses.len() > limit as usize {
+            notices.push(truncation_notice(limit, Some(uses.len())));
+        }
+        let mut usages = Vec::new();
+        for found in uses.iter().take(limit as usize) {
+            let key = SymbolKey::Id(found.other);
+            if let Some(other) = self.index().symbol(scope.snapshot.id, &key)? {
+                usages.push(usage(
+                    found.rule.clone(),
+                    found.kind,
+                    found.contract.clone(),
+                    &other,
+                ));
+            }
+        }
+        Ok(BridgeAnswer {
+            total: uses.len(),
+            usages,
+            notices,
+        })
+    }
+}
