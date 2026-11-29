@@ -2,6 +2,8 @@ import { createSignal, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { runsElsewhere } from "../scan/jobs";
+import { busyReason } from "./busy";
 import { REMOVE_ICON } from "./consts";
 import { markRemoving } from "./removing";
 import { Icon, type IconName } from "../../shared/ui/Icon";
@@ -16,6 +18,8 @@ function RowButton(props: {
   onClick: () => void;
   danger?: boolean;
   disabled?: boolean;
+  /** The tooltip instead of the text, for example why the button is off. */
+  hint?: string | undefined;
   /** An icon instead of the text; the text stays as the tooltip. */
   icon?: IconName;
 }) {
@@ -27,7 +31,7 @@ function RowButton(props: {
         props.danger === true && styles.danger,
       )}
       aria-label={props.label}
-      title={props.text}
+      title={props.hint ?? props.text}
       disabled={props.disabled}
       onClick={(event) => {
         event.stopPropagation();
@@ -71,12 +75,17 @@ async function removeProject(id: number, onRemove: () => Promise<boolean>): Prom
 export function RemoveAction(props: { row: ProjectRow; onRemove: () => Promise<boolean> }) {
   const asking = () => askingFor() === props.row.id;
   const remove = () => removeProject(props.row.id, props.onRemove);
+  // The scan of this tab stops when its project is removed; one of another program would lose the
+  // file it writes to, so the button waits for it.
+  const elsewhere = () => runsElsewhere(props.row.running_in);
   return (
     <>
       <RowButton
         label={t(I18N_KEYS.PROJECTS_REMOVE, { name: props.row.name })}
         text={t(I18N_KEYS.PROJECTS_REMOVE_BUTTON)}
         icon={REMOVE_ICON}
+        disabled={elsewhere()}
+        hint={elsewhere() ? busyReason(props.row.id) : undefined}
         onClick={() => setAskingFor(props.row.id)}
       />
       <Show when={asking()}>

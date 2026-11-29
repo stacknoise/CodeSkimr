@@ -10,6 +10,7 @@ import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { SlowLoad } from "../../shared/ui/SlowLoad";
 import { count } from "../projects/format";
 import { SOURCE_KIND } from "../projects/consts";
+import { projectBusy } from "../projects/busy";
 import { projects, refreshProjects } from "../projects/projects";
 import { Histogram, Hotspots } from "./Charts";
 import {
@@ -315,6 +316,17 @@ function reloadAfterScan(project: () => number | null) {
   };
   createEffect(
     on(
+      () => [project(), projectBusy(project())] as const,
+      ([id, busy], before) => {
+        if (id !== null && busy === false && before?.[0] === id && before[1]) {
+          void loadStats(id);
+        }
+      },
+      { defer: true },
+    ),
+  );
+  createEffect(
+    on(
       () => [project(), newest()] as const,
       ([id, now], before) => {
         const [was, scan] = before ?? [];
@@ -392,6 +404,9 @@ export function StatsScreen() {
       <HatchPattern />
       <Head name={name()} />
       <Tabs />
+      <Show when={projectBusy(project())}>
+        <NoticeBox text={t(I18N_KEYS.SCAN_BUSY_STATS)} />
+      </Show>
       <Show when={statsFailed()}>
         <NoticeBox class={styles.failed} text={t(I18N_KEYS.STATS_FAILED)} alert={true} />
       </Show>

@@ -8,6 +8,8 @@ import { dueDate, isLate, shortDate } from "./format";
 import { NoteForm, TaskForm } from "./Forms";
 import { RichText } from "./RichText";
 import { change, type ChangeFailure } from "./store";
+import { activeProject } from "../../shared/project/active";
+import { whileScanning } from "../projects/busy";
 import type { Annotation, Draft } from "./types";
 import styles from "./Cards.module.css";
 
@@ -28,12 +30,21 @@ export function DeleteAction(props: {
     <Show
       when={asking()}
       fallback={
-        <button type="button" onClick={() => setAsking(true)}>
+        <button
+          type="button"
+          {...whileScanning(() => activeProject())}
+          onClick={() => setAsking(true)}
+        >
           {t(I18N_KEYS.ANNOTATIONS_DELETE)}
         </button>
       }
     >
-      <button type="button" class={styles.danger} onClick={() => void remove()}>
+      <button
+        type="button"
+        class={styles.danger}
+        {...whileScanning(() => activeProject())}
+        onClick={() => void remove()}
+      >
         {t(I18N_KEYS.ANNOTATIONS_DELETE_CONFIRM)}
       </button>
       <button type="button" onClick={() => setAsking(false)}>
@@ -60,7 +71,7 @@ function CardActions(props: {
 }) {
   return (
     <ActionRow>
-      <button type="button" onClick={props.onEdit}>
+      <button type="button" {...whileScanning(() => activeProject())} onClick={props.onEdit}>
         {t(I18N_KEYS.ANNOTATIONS_EDIT)}
       </button>
       <DeleteAction onDelete={props.onDelete} onFailed={props.onFailed} />
@@ -161,6 +172,7 @@ function Check(props: { task: Annotation; onToggle: () => void }) {
       class={cx(styles.box, done() && styles.done)}
       aria-checked={done()}
       aria-label={t(I18N_KEYS.ANNOTATIONS_TASK_DONE_TOGGLE, { title: props.task.title ?? "" })}
+      {...whileScanning(() => activeProject())}
       onClick={props.onToggle}
     />
   );

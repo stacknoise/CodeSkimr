@@ -1918,6 +1918,8 @@ export const I18N_KEYS = {
   SCAN_JOBS_STATUS_LOST: "scan-jobs-status-lost",
   SCAN_JOBS_PROGRESS: "scan-jobs-progress",
   SCAN_JOBS_PROGRESS_UNKNOWN: "scan-jobs-progress-unknown",
+  SCAN_BUSY_REASON: "scan-busy-reason",
+  SCAN_BUSY_STATS: "scan-busy-stats",
   NAV_LABEL: "nav-label",
   NAV_PROJECTS: "nav-projects",
   NAV_EXPLORER: "nav-explorer",
