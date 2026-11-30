@@ -974,7 +974,7 @@ fn every_table_of_the_file_has_a_text_in_both_languages() {
         .unwrap()
         .map(Result::unwrap)
         .collect();
-    assert!(!tables.is_empty());
+    assert!(tables.len() > 1, "the file has tables");
     for language in ["en", "de"] {
         let path = format!(
             "{}/../../../locales/{language}/projects.ftl",
