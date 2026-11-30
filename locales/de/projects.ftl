@@ -347,6 +347,7 @@ projects-scope-parent-left-out = Der übergeordnete Ordner ist ausgeschlossen, d
 projects-db-sizes-open = Aufteilung anzeigen
 projects-db-sizes-open-hint = Zeigt, wie viel Platz jede Tabelle und jeder Index der Datei belegt
 projects-db-sizes-running = Während ein Scan läuft nicht möglich: Die Datei wird gerade geschrieben.
+projects-db-sizes-no-file = Nicht möglich: Die Datei des Projekts fehlt oder lässt sich nicht lesen.
 projects-db-sizes-title = Datenbank von „{ $name }“
 projects-db-sizes-file = Datei
 projects-db-sizes-used = Belegt

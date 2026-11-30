@@ -347,6 +347,7 @@ projects-scope-parent-left-out = The folder above is left out, so this one is le
 projects-db-sizes-open = Show breakdown
 projects-db-sizes-open-hint = Shows how much room every table and index of the file takes
 projects-db-sizes-running = Not possible while a scan runs: the file is being written.
+projects-db-sizes-no-file = Not possible: the file of the project is missing or cannot be read.
 projects-db-sizes-title = Database of "{ $name }"
 projects-db-sizes-file = File
 projects-db-sizes-used = Used

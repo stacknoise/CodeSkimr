@@ -1901,6 +1901,7 @@ export const I18N_KEYS = {
   PROJECTS_DB_SIZES_OPEN: "projects-db-sizes-open",
   PROJECTS_DB_SIZES_OPEN_HINT: "projects-db-sizes-open-hint",
   PROJECTS_DB_SIZES_RUNNING: "projects-db-sizes-running",
+  PROJECTS_DB_SIZES_NO_FILE: "projects-db-sizes-no-file",
   PROJECTS_DB_SIZES_TITLE: "projects-db-sizes-title",
   PROJECTS_DB_SIZES_FILE: "projects-db-sizes-file",
   PROJECTS_DB_SIZES_USED: "projects-db-sizes-used",
