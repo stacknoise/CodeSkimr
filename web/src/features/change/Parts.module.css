@@ -83,7 +83,7 @@
 }
 
 .number {
-    text-align: right;
+    text-align: left;
     font: 12px var(--font-mono);
 }
 

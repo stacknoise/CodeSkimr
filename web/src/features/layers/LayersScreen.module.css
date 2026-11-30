@@ -33,14 +33,6 @@
     color: var(--muted);
 }
 
-.alert {
-    margin: 0 0 var(--space-12);
-    padding: var(--space-8) var(--space-12);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-}
-
 .tree,
 .cards,
 .chips {

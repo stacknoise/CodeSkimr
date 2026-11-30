@@ -10,7 +10,7 @@ Sie braucht Schichten. Legen Sie sie in der Oberfläche fest (der Hinweis auf de
 
 - Ein Kasten je Schicht, eine Zeile je Schicht, äußere Schichten oben (die Reihenfolge Ihrer `[[layers]]`).
 - Eine Linie zwischen zwei Kästen heißt „nutzt“. Ihre Beschriftung zählt die Verweise dahinter.
-- Linien gegen die festgelegte Schichtung sind in der Verstoßfarbe markiert, und die Legende zeigt, wie viele es sind. Ein Hinweis oben listet die Verstöße („Anzeigen“ wählt sie aus). Linien, die zu einem Zyklus gehören, sind ebenfalls markiert.
+- Linien gegen die festgelegte Schichtung sind in der Verstoßfarbe markiert, und die Legende zeigt, wie viele es sind. Ein Hinweis oben listet die Verstöße („Anzeigen“ wählt sie aus). Linien, die zu einem Zyklus gehören, sind ebenfalls markiert; bei einer Auswahl bleiben nur die Zyklus-Linien markiert, die das gewählte Modul berühren.
 
 Das Layout berechnet CodeSkimr selbst (geschichtetes Zeichnen), sodass dasselbe Projekt immer dasselbe Bild ergibt.
 
@@ -34,5 +34,7 @@ Die Ebene „Module“ in der Werkzeugleiste zeigt die Namespaces des Projekts a
 Mehr Module als `graph.max_modules` werden nicht gezeichnet und nicht aufgelistet (die am meisten verwendeten bleiben); Zyklen und die beiden Listen zählen immer alle Module. Der Knopf „Die Stellen zeigen“ unter einer Abhängigkeit, die einen Zyklus beendet oder gegen die Schichtung geht, listet die Stellen dieser Abhängigkeit: Datei und Zeile, und welches Symbol des einen Moduls welches Symbol des anderen nutzt. Es sind höchstens `graph.max_places`; wie viele mehr es gibt, steht dabei. Dieselben Zahlen gibt es auf der Kommandozeile (`codeskimr modules`, `--json` für Skripte; `--from` und `--to` nennen eine Abhängigkeit und listen ihre Stellen) und für Agenten (`get_dependencies` mit `level` `module`; `from_module` und `to_module` nennen eine Abhängigkeit).
 
 ## Bekannte Grenzen
+
+Eine Zeile unter der Karte sagt, wenn Importe ein Paket desselben Cargo-Workspace nennen, aber kein Symbol daraus (zum Beispiel weil der Build das Symbol erzeugt), mit der Zahl und den Paketen. Die Karte zählt so einen Import als eine Abhängigkeit auf das Paket als Ganzes: die Linien sind vollständig, was vom Paket genutzt wird, bleibt aber unbekannt. `get_architecture` und `check_rules` nennen dieselben Zahlen als `unresolved_uses`.
 
 Die Karte zeigt nur Beziehungen zwischen Schichten. Eine Linie gilt als „gegen die Schichtung“, wenn die Quellschicht eine `may_use`-Liste hat, die die Zielschicht nicht nennt ([Projekte und Scan](projekte-und-scan.md#schichten)); eine Schicht ohne `may_use` ist nicht beschränkt. Nehmen Sie die Karte als Hinweis, nicht als Urteil.

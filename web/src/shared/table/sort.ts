@@ -60,3 +60,38 @@ export function sortedBy<Row>(
     compareValues(valueOf(a, sort.column), valueOf(b, sort.column), sort.direction, language),
   );
 }
+
+/** How `sortedWithTies` reads a row. */
+export interface TieSort<Row> {
+  /** The value of a row in a column of the sort. */
+  valueOf: (row: Row, column: string) => string | number | null;
+  /** The text that decides between rows that are equal in the column. */
+  tie: (row: Row) => string;
+  /** Without a sort the rows keep their order (the order the server sends them in); by default
+   * they go by `tie`. */
+  keepOrder?: boolean;
+}
+
+/** Sorts rows by the value of the column of the sort, rows that are equal by their `tie` text.
+ * Without a sort the rows go by `tie`, or keep their order for `keepOrder`. */
+export function sortedWithTies<Row>(
+  rows: readonly Row[],
+  sort: SortState | null,
+  by: TieSort<Row>,
+  language: string,
+): Row[] {
+  const byTie = (a: Row, b: Row) =>
+    compareValues(by.tie(a), by.tie(b), SORT_DIRECTION.ascending, language);
+  if (sort === null) {
+    return by.keepOrder === true ? [...rows] : [...rows].sort(byTie);
+  }
+  return [...rows].sort(
+    (a, b) =>
+      compareValues(
+        by.valueOf(a, sort.column),
+        by.valueOf(b, sort.column),
+        sort.direction,
+        language,
+      ) || byTie(a, b),
+  );
+}

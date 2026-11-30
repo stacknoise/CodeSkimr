@@ -5,9 +5,9 @@ use serde::Serialize;
 use toml::{Table, Value};
 
 use super::ConfigLayer;
-use super::consts::{CONVENTIONS_TABLE_HEADER, RULES_NAME_END, keys};
+use super::consts::{CONVENTIONS_TABLE_HEADER, keys};
 use super::error::{ConfigError, LayerSource, Violation};
-use super::layer_file::{rewrite_with, without_tables_where};
+use super::layer_file::{opens_table, rewrite_with, without_tables_where};
 
 /// One setting of the `conventions` table: the key without its table name, and the value, or
 /// `None` to take the key out so the default counts again.
@@ -48,8 +48,7 @@ struct Written<'a> {
 /// Whether a header line opens `[conventions]`; a table that only starts with the same letters,
 /// such as `[conventions_notes]`, is not meant.
 fn is_conventions_header(head: &str) -> bool {
-    head.strip_prefix(CONVENTIONS_TABLE_HEADER)
-        .is_some_and(|rest| rest.starts_with(RULES_NAME_END))
+    opens_table(head, &[CONVENTIONS_TABLE_HEADER])
 }
 
 /// The table `conventions` of `text`; empty if the file has none.

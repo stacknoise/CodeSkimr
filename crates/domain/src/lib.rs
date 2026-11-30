@@ -68,7 +68,7 @@ pub use graph_layout::{
     Layout, LayoutEdge, LayoutGraph, LayoutNode, LayoutParams, NodeIndex, NodePlacement, NodeSize,
 };
 pub use job::{JobId, JobKind, JobRef, JobStatus};
-pub use layer::LayerEdge;
+pub use layer::{CrateUses, LayerEdge};
 pub use layer_map::{LayerMap, layer_map};
 pub use measure::{BodyCounts, SymbolCounts, SymbolLines, measure};
 pub use metric::{Metric, MetricKind, MetricValue};

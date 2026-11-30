@@ -7,6 +7,7 @@ use codeskimr_domain::Principal;
 use serde::Serialize;
 use serde_json::Value;
 
+use super::architecture::{UnresolvedUses, unresolved};
 use super::{SnapshotInfo, Tools, to_json, truncation_notice};
 use crate::args::RulesArgs;
 use crate::consts::{
@@ -88,6 +89,10 @@ struct Answer {
     /// fail the CI and are not held.
     coverage: CoverageRow,
     possible: Vec<RuleRow>,
+    /// The packages of the workspace whose imports name no symbol: layer rules see them as
+    /// dependencies on the package as a whole (ADR 0136); absent when there are none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    unresolved_uses: Vec<UnresolvedUses>,
     notice: Option<CodeReport>,
 }
 
@@ -187,6 +192,10 @@ impl Tools {
                 .iter()
                 .map(|outcome| rule(outcome, shown))
                 .collect(),
+            unresolved_uses: unresolved(
+                &scope.project,
+                self.index().crate_uses(scope.snapshot.id)?,
+            ),
             notice: cut.then(|| truncation_notice(limit.value, None)),
         })
     }

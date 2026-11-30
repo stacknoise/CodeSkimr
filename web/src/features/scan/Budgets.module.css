@@ -41,14 +41,14 @@
     font: 12px var(--font-mono);
     color: var(--muted);
     white-space: nowrap;
-    text-align: right;
+    text-align: left;
 }
 
 .value {
     font: 600 12px var(--font-mono);
     min-width: 64px;
     white-space: nowrap;
-    text-align: right;
+    text-align: left;
     color: var(--muted);
 }
 

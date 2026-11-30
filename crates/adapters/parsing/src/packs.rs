@@ -18,7 +18,7 @@ use crate::consts::{
     NAMING_RULES_SEPARATOR, NAMING_TESTS,
 };
 use crate::error::ParsingError;
-use crate::manifest::{NamespaceSource, PackManifest, Tier};
+use crate::manifest::{NamespaceSource, PackManifest, Tier, WorkspaceRules};
 use crate::pack::LanguagePack;
 
 /// Runs `work` for every index below `count` on at most one thread per core, so that the number of
@@ -132,6 +132,7 @@ pub struct PackSummary {
     namespace_from_folder: bool,
     test_patterns: Vec<String>,
     indexer: Option<IndexerSpec>,
+    workspace: Option<WorkspaceRules>,
 }
 
 impl PackSummary {
@@ -169,6 +170,12 @@ impl PackSummary {
     #[must_use]
     pub const fn namespace_from_folder(&self) -> bool {
         self.namespace_from_folder
+    }
+
+    /// How the packages of a workspace are found, if the language has them (ADR 0136).
+    #[must_use]
+    pub const fn workspace(&self) -> Option<&WorkspaceRules> {
+        self.workspace.as_ref()
     }
 
     /// File extensions the pack claims, without the dot.
@@ -212,6 +219,7 @@ impl Slot {
             namespace_from_folder: manifest.namespace == NamespaceSource::Folder,
             test_patterns: manifest.test_patterns,
             indexer,
+            workspace: manifest.workspace,
         };
         Ok(Self {
             summary,
