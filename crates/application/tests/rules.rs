@@ -403,6 +403,14 @@ fn the_references_are_walked_once_for_the_cycle_rule_and_the_others_together() {
 }
 
 #[test]
+fn the_references_are_not_walked_when_there_is_no_rule_to_judge() {
+    let store = Counting(ring_store(), std::sync::atomic::AtomicUsize::new(0));
+    let outcomes = evaluate(&rules(""), &[], &store, SNAPSHOT).unwrap();
+    assert_eq!(store.1.load(std::sync::atomic::Ordering::Relaxed), 0);
+    assert_eq!(outcomes, Vec::new());
+}
+
+#[test]
 fn the_layers_come_before_the_cycles_and_the_rules_of_the_project_file() {
     let layers = [
         layer("Api", "Shop.Api", Some(&["Data"])),

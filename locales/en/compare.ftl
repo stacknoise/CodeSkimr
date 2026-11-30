@@ -28,21 +28,23 @@ compare-edge-line = { $from } -> { $to }  ({ $count } references)
 compare-cut = The lists were cut to the configured limit; use --json for the totals.
 
 change-head = Change from scan { $base } to scan { $target }: { $changed } symbols changed or removed, { $public } of them public.
-change-usages = Usages: { $certain } sure, { $probable } probable, { $open } not touched.
+change-usages = Usages: { $certain } sure, { $probable } probable; not touched: { $open_certain } sure, { $open_probable } probable.
 change-symbol = { $kind } { $name }  { $path }  ({ $cause })
 change-usage-line = { $line }  ({ $status })
 change-cause-removed = removed
 change-cause-changed = changed: { $reasons }
 change-status-adapted = adapted
 change-status-not-touched = not touched
+change-status-not-touched-probable = not touched, probable
 change-no-impact = The difference changes no signature or visibility and removes no symbol: no usage can break.
 
 change-md-title = ## CodeSkimr: change from scan { $base } to scan { $target }
 change-md-changed = - Changed symbols: { $changed }, of them public: { $public }
 change-md-usages = - Usages: { $certain } sure, { $probable } probable
-change-md-open = - Not touched: { $open }
+change-md-open = - Not touched: { $open_certain } sure, { $open_probable } probable
 change-md-checklist = ### Not touched: check these places
 change-md-item = - [ ] `{ $path }:{ $line }` { $kind } of `{ $symbol }` ({ $cause }), in `{ $holder }`
+change-md-item-probable = - [ ] `{ $path }:{ $line }` { $kind } of `{ $symbol }` ({ $cause }), in `{ $holder }` (probable, often only the same name)
 change-md-none = Every usage that the change can break is adapted in the same change.
 change-md-violations = ### New layer violations
 change-md-cycles = ### New layer cycles
