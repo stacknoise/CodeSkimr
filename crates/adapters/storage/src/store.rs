@@ -435,6 +435,11 @@ impl ProjectDb {
         Ok(cut?)
     }
 
+    /// The database file; `None` for an in-memory database.
+    pub(crate) fn file_path(&self) -> Option<&Path> {
+        self.file.as_deref()
+    }
+
     /// Writes the file anew without its free pages (`VACUUM`, ADR 0133). `available` is the free
     /// disk space; the file is not touched if it is less than twice the used bytes plus a
     /// reserve. A scan that writes, or a reader that blocks the rewrite, makes it fail as busy

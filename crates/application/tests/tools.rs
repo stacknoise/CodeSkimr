@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    Clock, Compaction, DatabaseSizes, IndexArtifact, IndexJob, IndexRunner, IndexerSpec,
+    Clock, Compaction, DatabaseSizes, FreeSpace, IndexArtifact, IndexJob, IndexRunner, IndexerSpec,
     IndexerStatus, LanguageShare, PreviousIndex, ProjectCatalog, ProjectOverview,
     ProjectRepository, ProjectToolCheck, RequirementReader, RequirementValue, SyntaxErrorFile,
     ToolCatalog, ToolIssue, ToolPlan, ToolProblem, ToolReportStore, ToolRequirement, ToolSeen,
@@ -237,7 +237,7 @@ impl ProjectCatalog for World {
         Ok(DatabaseSizes::default())
     }
 
-    fn compact(&self, _: ProjectId, _: u64) -> Result<Compaction, CodedError> {
+    fn compact(&self, _: ProjectId, _: FreeSpace<'_>) -> Result<Compaction, CodedError> {
         Ok(Compaction::default())
     }
 }

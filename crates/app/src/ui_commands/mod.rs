@@ -832,6 +832,7 @@ fn expose_annotations(api: &mut CommandApi) -> Result<(), CodedError> {
 fn register_database(
     registry: &mut Registry,
     catalog: &Arc<SqliteStore>,
+    context: &Arc<Context>,
 ) -> Result<(), CodedError> {
     add(
         registry,
@@ -843,6 +844,7 @@ fn register_database(
         registry,
         ProjectsCompact {
             catalog: catalog.clone(),
+            context: Arc::clone(context),
         },
     )
 }
@@ -869,7 +871,7 @@ fn register_projects(
             test_names: config.conventions.test_folders.clone(),
         },
     )?;
-    register_database(registry, catalog)?;
+    register_database(registry, catalog, context)?;
     add(
         registry,
         RemoveProject {

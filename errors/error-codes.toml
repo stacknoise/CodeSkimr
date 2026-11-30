@@ -553,7 +553,7 @@ name = "not_enough_space_to_compact"
 severity = "error"
 retryable = false
 description = "Not enough free disk space to shrink the project file; the file is unchanged."
-since = "1.1.0"
+since = "1.2.0"
 
 [[codes]]
 id = "STO-601"

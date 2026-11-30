@@ -2,7 +2,7 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    Compaction, DatabaseSizes, LanguageShare, LeftOut, ProjectCatalog, ProjectOverview,
+    Compaction, DatabaseSizes, FreeSpace, LanguageShare, LeftOut, ProjectCatalog, ProjectOverview,
     ScanWarning, SpaceUse, SyntaxErrorFile, SyntaxErrorSymbol,
 };
 use codeskimr_codes::ErrorCode;
@@ -270,10 +270,20 @@ impl ProjectCatalog for ProjectDb {
             .map_err(CodedError::from)
     }
 
-    fn compact(&self, project: ProjectId, available_bytes: u64) -> Result<Compaction, CodedError> {
+    fn compact(
+        &self,
+        project: ProjectId,
+        free_space: FreeSpace<'_>,
+    ) -> Result<Compaction, CodedError> {
         self.read(|conn| load_project(conn, project).map(|_| ()))
             .map_err(CodedError::from)?;
-        self.compact_file(available_bytes).map_err(CodedError::from)
+        let available = match self.file_path() {
+            Some(path) => {
+                free_space(path).map_err(|_| CodedError::new(ErrorCode::DatabaseFailed))?
+            }
+            None => u64::MAX,
+        };
+        self.compact_file(available).map_err(CodedError::from)
     }
 
     fn overviews(&self) -> Result<Vec<ProjectOverview>, CodedError> {

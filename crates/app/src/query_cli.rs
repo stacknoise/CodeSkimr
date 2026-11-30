@@ -38,6 +38,7 @@ use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
 use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS};
 use crate::mcp::project_tools;
+use crate::running::RunningScans;
 use crate::ui_commands::{
     bridges_answer, compact_answer, database_sizes_answer, hold, syntax_errors_answer,
 };
@@ -136,7 +137,13 @@ fn ask_scans(
         QueryAction::DbSizes(_) => {
             as_json(&database_sizes_answer(session.store.as_ref(), project)?)
         }
-        QueryAction::Compact(_) => as_json(&compact_answer(session.store.as_ref(), project)?),
+        QueryAction::Compact(_) => {
+            // The console has no list of running scans of its own; the job register tells it
+            // about the scans of other processes (ADR 0120).
+            let running = RunningScans::default();
+            running.read_register_on_start(session.store.clone());
+            as_json(&compact_answer(session.store.as_ref(), &running, project)?)
+        }
         QueryAction::Bridges(_) => {
             let store = session.store.as_ref();
             let bridges = StoredBridges::new(session.store.clone());

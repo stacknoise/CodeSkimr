@@ -52,3 +52,33 @@ fn shrinking_the_file_of_a_scanned_project_reports_both_sizes() {
     let unknown = fixture.call("projects.compact", json!({ "project": 9999 }));
     assert_eq!(unknown, Err("PRJ-201"));
 }
+
+#[test]
+fn a_project_with_a_running_scan_is_not_shrunk() {
+    use std::num::NonZeroU32;
+
+    use codeskimr_codes::{Coded, ErrorCode};
+    use codeskimr_domain::{FolderPath, ProjectName, ProjectSource};
+    use codeskimr_storage::SqliteStore;
+
+    use super::projects_compact::compact_answer;
+    use crate::running::RunningScans;
+
+    let store = SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap();
+    let running = RunningScans::default();
+    running.read_register_on_start(std::sync::Arc::new(
+        SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap(),
+    ));
+    let project = store
+        .register_project(
+            ProjectName::new("demo").unwrap(),
+            ProjectSource::Folder(FolderPath::new("/work/demo").unwrap()),
+        )
+        .unwrap();
+    let scanning = running.start(project.id).unwrap();
+    let refused = compact_answer(&store, &running, project.id).unwrap_err();
+    assert_eq!(refused.code(), ErrorCode::SnapshotInProgress);
+    drop(scanning);
+    compact_answer(&store, &running, project.id).unwrap();
+    assert!(!running.is_running(project.id));
+}
