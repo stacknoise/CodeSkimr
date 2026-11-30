@@ -67,6 +67,13 @@ export const RULES_ROUTE: Route = {
   icon: "rules",
   needsProject: true,
 };
+/** The bridge rules of the project and what they link over the borders of languages (ADR 0126). */
+export const BRIDGES_ROUTE: Route = {
+  path: "/bridges",
+  label: I18N_KEYS.NAV_BRIDGES,
+  icon: "bridge",
+  needsProject: true,
+};
 /** The layers of the project: where they are set from its namespaces (ADR 0065, ADR 0112). */
 export const LAYERS_ROUTE: Route = {
   path: "/layers",
@@ -115,6 +122,7 @@ export const PROJECT_PATHS: readonly string[] = [
   CHANGE_ROUTE.path,
   LAYERS_ROUTE.path,
   RULES_ROUTE.path,
+  BRIDGES_ROUTE.path,
   CONVENTIONS_ROUTE.path,
   SYNTAX_ROUTE.path,
   LOOKUP_ROUTE.path,
@@ -130,6 +138,7 @@ export const MAIN_ROUTES: Route[] = [
   CHANGE_ROUTE,
   LAYERS_ROUTE,
   RULES_ROUTE,
+  BRIDGES_ROUTE,
   CONVENTIONS_ROUTE,
   SYNTAX_ROUTE,
   LOOKUP_ROUTE,
