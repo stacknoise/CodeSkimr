@@ -9,13 +9,14 @@ use codeskimr_codes::i18n::{
     CLI_CONTEXT_CALLERS, CLI_CONTEXT_DEPENDENCIES, CLI_CONTEXT_DEPENDENCY_LINE, CLI_CONTEXT_FILE,
     CLI_CONTEXT_FILES, CLI_CONTEXT_HEAD, CLI_CONTEXT_LAYER, CLI_CONTEXT_NOTE_LINE,
     CLI_CONTEXT_NOTES, CLI_CONTEXT_SIGNATURE, CLI_QUERY_CUT, CLI_QUERY_IMPACT_LINE, CLI_QUERY_NONE,
-    CLI_QUERY_PRELIMINARY, CLI_QUERY_RULES_CYCLE_LINE, CLI_QUERY_RULES_HEAD, CLI_QUERY_RULES_HELD,
-    CLI_QUERY_RULES_LINE, CLI_QUERY_RULES_NONE, CLI_QUERY_RULES_RULE, CLI_QUERY_STALE,
-    CLI_QUERY_SYMBOL_LINE, CLI_QUERY_UNUSED_LEFT_OUT, CLI_QUERY_UNUSED_LEFT_OUT_LINE,
-    CLI_QUERY_UNUSED_LINE, CLI_RENAME_CONFLICT_LINE, CLI_RENAME_CONFLICTS,
-    CLI_RENAME_DECLARATION_LINE, CLI_RENAME_DISCLAIMER, CLI_RENAME_HEAD, CLI_RENAME_NOT_SEARCHED,
-    CLI_RENAME_PUBLIC, CLI_RENAME_SITES, CLI_RENAME_TEXT_LINE, CLI_RENAME_TEXTS,
-    CLI_SYNTAX_ERRORS_HEAD, CLI_SYNTAX_ERRORS_LINE, CLI_SYNTAX_ERRORS_NONE,
+    CLI_QUERY_PRELIMINARY, CLI_QUERY_RULES_COVERAGE, CLI_QUERY_RULES_CYCLE_LINE,
+    CLI_QUERY_RULES_HEAD, CLI_QUERY_RULES_HELD, CLI_QUERY_RULES_LINE, CLI_QUERY_RULES_NONE,
+    CLI_QUERY_RULES_POSSIBLE_HEAD, CLI_QUERY_RULES_POSSIBLE_LINE, CLI_QUERY_RULES_POSSIBLE_RULE,
+    CLI_QUERY_RULES_RULE, CLI_QUERY_STALE, CLI_QUERY_SYMBOL_LINE, CLI_QUERY_UNUSED_LEFT_OUT,
+    CLI_QUERY_UNUSED_LEFT_OUT_LINE, CLI_QUERY_UNUSED_LINE, CLI_RENAME_CONFLICT_LINE,
+    CLI_RENAME_CONFLICTS, CLI_RENAME_DECLARATION_LINE, CLI_RENAME_DISCLAIMER, CLI_RENAME_HEAD,
+    CLI_RENAME_NOT_SEARCHED, CLI_RENAME_PUBLIC, CLI_RENAME_SITES, CLI_RENAME_TEXT_LINE,
+    CLI_RENAME_TEXTS, CLI_SYNTAX_ERRORS_HEAD, CLI_SYNTAX_ERRORS_LINE, CLI_SYNTAX_ERRORS_NONE,
     CLI_SYNTAX_ERRORS_PROBLEM_MISSING, CLI_SYNTAX_ERRORS_PROBLEM_UNEXPECTED,
 };
 use codeskimr_i18n::{FluentValue, I18nError, Messages};
@@ -390,6 +391,7 @@ fn rules_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nE
         (arg::RESOLVED, count(answer, key::RESOLVED)),
     ];
     let mut lines = vec![speak.say(CLI_QUERY_RULES_HEAD, &head)?];
+    lines.push(coverage_line(speak, answer)?);
     for rule in rules {
         let numbers = [
             (arg::RULE, text(field(rule, key::ID))),
@@ -401,7 +403,51 @@ fn rules_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nE
             lines.push([LIST_INDENT, rule_line(speak, found)?.as_str()].concat());
         }
     }
+    lines.extend(possible_lines(speak, answer)?);
     Ok(lines)
+}
+
+/// The line that says how much the rules looked at and what they left out (ADR 0140).
+fn coverage_line(speak: &Speaker<'_>, answer: &Value) -> Result<String, I18nError> {
+    let coverage = child(answer, key::COVERAGE);
+    let numbers = [
+        (arg::CHECKED, count(&coverage, key::CHECKED)),
+        (arg::UNCERTAIN, count(&coverage, key::UNCERTAIN)),
+        (arg::POSSIBLE, count(&coverage, key::POSSIBLE)),
+    ];
+    speak.say(CLI_QUERY_RULES_COVERAGE, &numbers)
+}
+
+/// The violations the rules would find if the uncertain references were certain: listed apart, they
+/// are neither new nor held.
+fn possible_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nError> {
+    let mut lines = Vec::new();
+    for rule in entries(answer, key::POSSIBLE) {
+        if lines.is_empty() {
+            lines.push(speak.say(CLI_QUERY_RULES_POSSIBLE_HEAD, &[])?);
+        }
+        let numbers = [(arg::RULE, text(field(rule, key::ID)))];
+        lines.push(speak.say(CLI_QUERY_RULES_POSSIBLE_RULE, &numbers)?);
+        for found in entries(rule, key::VIOLATIONS) {
+            lines.push([LIST_INDENT, possible_line(speak, found)?.as_str()].concat());
+        }
+    }
+    Ok(lines)
+}
+
+fn possible_line(speak: &Speaker<'_>, found: &Value) -> Result<String, I18nError> {
+    let place = entries(found, key::PLACES)
+        .first()
+        .cloned()
+        .unwrap_or_default();
+    let numbers = [
+        (arg::FROM, text(field(found, key::FROM))),
+        (arg::TO, text(field(found, key::TO))),
+        (arg::PATH, text(field(&place, key::PATH))),
+        (arg::LINE, count(&place, key::LINE)),
+        (arg::COLUMN, count(&place, key::COLUMN)),
+    ];
+    speak.say(CLI_QUERY_RULES_POSSIBLE_LINE, &numbers)
 }
 
 /// The one line that says the state was held.

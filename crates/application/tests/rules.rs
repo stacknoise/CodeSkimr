@@ -4,7 +4,7 @@
 use codeskimr_application::config::{Config, ConfigLayer, LayerSource, Rules};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ReferencePlace, ReferencePlaces};
-use codeskimr_application::rules::{Baseline, RuleKind, evaluate};
+use codeskimr_application::rules::{Baseline, RuleKind, evaluate, evaluate_covered};
 use codeskimr_domain::Position;
 use codeskimr_domain::{
     Layer, LayerName, NamespaceEdge, NamespaceGraph, NamespaceNode, QualifiedName, RelativePath,
@@ -21,6 +21,14 @@ fn fake(places: Vec<ReferencePlace>) -> Fake {
 }
 
 impl ReferencePlaces for Fake {
+    fn for_each_uncertain_reference(
+        &self,
+        _snapshot: SnapshotId,
+        _visit: &mut dyn FnMut(ReferencePlace),
+    ) -> Result<(), CodedError> {
+        Ok(())
+    }
+
     fn namespaces(&self, _snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
         Ok(self.1.clone())
     }
@@ -387,6 +395,14 @@ impl ReferencePlaces for Counting {
         self.0.for_each_reference(snapshot, visit)
     }
 
+    fn for_each_uncertain_reference(
+        &self,
+        snapshot: SnapshotId,
+        visit: &mut dyn FnMut(ReferencePlace),
+    ) -> Result<(), CodedError> {
+        self.0.for_each_uncertain_reference(snapshot, visit)
+    }
+
     fn namespaces(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
         self.0.namespaces(snapshot)
     }
@@ -428,4 +444,65 @@ fn the_layers_come_before_the_cycles_and_the_rules_of_the_project_file() {
             "public_api:Shop.Data"
         ]
     );
+}
+
+/// A store whose resolver was unsure about some references.
+struct Doubtful(Fake, Vec<ReferencePlace>);
+
+impl ReferencePlaces for Doubtful {
+    fn for_each_reference(
+        &self,
+        snapshot: SnapshotId,
+        visit: &mut dyn FnMut(ReferencePlace),
+    ) -> Result<(), CodedError> {
+        self.0.for_each_reference(snapshot, visit)
+    }
+
+    fn for_each_uncertain_reference(
+        &self,
+        _snapshot: SnapshotId,
+        visit: &mut dyn FnMut(ReferencePlace),
+    ) -> Result<(), CodedError> {
+        self.1.iter().cloned().for_each(visit);
+        Ok(())
+    }
+
+    fn namespaces(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
+        self.0.namespaces(snapshot)
+    }
+}
+
+#[test]
+fn uncertain_references_are_counted_and_the_ones_that_would_break_a_rule_are_listed_apart() {
+    let store = Doubtful(
+        references(),
+        vec![
+            place(
+                "Reports/D.cs",
+                2,
+                "Shop.Reports.D.Run",
+                "Shop.Checkout.Cart.Total",
+            ),
+            place("Reports/D.cs", 8, "Shop.Reports.D.Run", "Shop.Other.Thing"),
+        ],
+    );
+    let covered = evaluate_covered(&rules(PROJECT), &[], &store, SNAPSHOT).unwrap();
+    assert_eq!(covered.coverage.checked, 6);
+    assert_eq!(covered.coverage.uncertain, 2);
+    assert_eq!(covered.coverage.possible, 1);
+    // The certain result is what `evaluate` gives; the possible one never joins it.
+    let certain = evaluate(&rules(PROJECT), &[], &store, SNAPSHOT).unwrap();
+    assert_eq!(covered.outcomes, certain);
+    assert_eq!(covered.possible.len(), 1);
+    assert_eq!(covered.possible[0].kind, RuleKind::Forbid);
+    let found = &covered.possible[0].violations[0];
+    assert_eq!(found.from.as_str(), "Shop.Reports.D.Run");
+    assert_eq!(found.places.len(), 1);
+}
+
+#[test]
+fn without_uncertain_references_the_coverage_has_nothing_left_out() {
+    let covered = evaluate_covered(&rules(PROJECT), &[], &references(), SNAPSHOT).unwrap();
+    assert_eq!(covered.coverage.uncertain, 0);
+    assert!(covered.possible.is_empty());
 }

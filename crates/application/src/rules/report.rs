@@ -4,7 +4,7 @@
 use codeskimr_domain::{Layer, SnapshotId};
 
 use super::baseline::{Baseline, BaselineEntry};
-use super::evaluate::evaluate;
+use super::evaluate::{Coverage, evaluate_covered};
 use super::model::Outcome;
 use crate::config::Rules;
 use crate::error::CodedError;
@@ -19,6 +19,11 @@ pub struct RulesReport {
     pub outcomes: Vec<Outcome>,
     /// Held violations that are gone.
     pub resolved: Vec<BaselineEntry>,
+    /// The rules over the references they left out as uncertain: what would break if the
+    /// resolver were sure (ADR 0140). Never held, never part of the exit code.
+    pub possible: Vec<Outcome>,
+    /// How much the rules looked at and how much they left out.
+    pub coverage: Coverage,
 }
 
 impl RulesReport {
@@ -50,20 +55,25 @@ pub fn report(
     references: &dyn ReferencePlaces,
     snapshot: SnapshotId,
 ) -> Result<RulesReport, CodedError> {
-    let outcomes = evaluate(rules, layers, references, snapshot)?;
+    let evaluated = evaluate_covered(rules, layers, references, snapshot)?;
+    let (possible, coverage) = (evaluated.possible, evaluated.coverage);
     Ok(match baseline {
         Some(held) => {
-            let judged = held.judge(outcomes);
+            let judged = held.judge(evaluated.outcomes);
             RulesReport {
                 held_on: Some(held.held_on.clone()),
                 outcomes: judged.outcomes,
                 resolved: judged.resolved,
+                possible,
+                coverage,
             }
         }
         None => RulesReport {
             held_on: None,
-            outcomes,
+            outcomes: evaluated.outcomes,
             resolved: Vec::new(),
+            possible,
+            coverage,
         },
     })
 }

@@ -263,6 +263,14 @@ impl ReferencePlaces for FakePlaces {
         Ok(())
     }
 
+    fn for_each_uncertain_reference(
+        &self,
+        _snapshot: SnapshotId,
+        _visit: &mut dyn FnMut(ReferencePlace),
+    ) -> Result<(), CodedError> {
+        Ok(())
+    }
+
     fn namespaces(&self, _snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
         Ok(demo_graph())
     }
@@ -1205,6 +1213,24 @@ impl codeskimr_application::ports::ReferencePlaces for Refs {
                 to: codeskimr_domain::QualifiedName::new("Shop.Checkout.Cart.Total").unwrap(),
             });
         }
+        Ok(())
+    }
+
+    fn for_each_uncertain_reference(
+        &self,
+        _: SnapshotId,
+        visit: &mut dyn FnMut(codeskimr_application::ports::ReferencePlace),
+    ) -> Result<(), CodedError> {
+        let at = codeskimr_domain::Position {
+            line: 14,
+            column: 4,
+        };
+        visit(codeskimr_application::ports::ReferencePlace {
+            path: RelativePath::new("Reports/B.cs").unwrap(),
+            span: codeskimr_domain::Span::new(at, at).unwrap(),
+            from: codeskimr_domain::QualifiedName::new("Shop.Reports.B.Maybe").unwrap(),
+            to: codeskimr_domain::QualifiedName::new("Shop.Checkout.Cart.Total").unwrap(),
+        });
         Ok(())
     }
 
