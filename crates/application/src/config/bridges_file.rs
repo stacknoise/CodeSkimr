@@ -4,9 +4,9 @@
 use serde::Serialize;
 
 use super::bridges::BridgeRule;
-use super::consts::{BRIDGES_ARRAY_HEADER, BRIDGES_TABLE_HEADER, RULES_NAME_END, keys};
+use super::consts::{BRIDGES_ARRAY_HEADER, BRIDGES_TABLE_HEADER, keys};
 use super::error::{ConfigError, Violation};
-use super::layer_file::{rewrite_with, without_tables_where};
+use super::layer_file::{opens_table, rewrite_with, without_tables_where};
 
 /// The shape of the written tables.
 #[derive(Serialize)]
@@ -25,12 +25,7 @@ struct Table<'a> {
 /// Whether a header line opens `[bridges]` or a table below it, such as `[[bridges.rule]]`; a
 /// table that only starts with the same letters, such as `[bridges_notes]`, is not meant.
 fn is_bridges_header(head: &str) -> bool {
-    [BRIDGES_TABLE_HEADER, BRIDGES_ARRAY_HEADER]
-        .iter()
-        .any(|start| {
-            head.strip_prefix(start)
-                .is_some_and(|rest| rest.starts_with(RULES_NAME_END))
-        })
+    opens_table(head, &[BRIDGES_TABLE_HEADER, BRIDGES_ARRAY_HEADER])
 }
 
 /// The text of a project file with `rules` as its bridge rules and `max_links` as the most links a

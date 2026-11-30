@@ -8,7 +8,7 @@ import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import type { SortState } from "../../shared/table/sort";
 import { SortHead } from "../../shared/table/SortHead";
-import { ErrorDetails } from "../../shared/ui/ErrorDetails";
+import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { Icon } from "../../shared/ui/Icon";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
@@ -303,24 +303,6 @@ function Result(props: { project: number; answer: ConventionsOut }) {
   );
 }
 
-/** The failure of the check, with the code and its details. */
-function Failure() {
-  return (
-    <Show when={conventionsFailure()}>
-      {(failure) => (
-        <div class={styles.alert} role="alert">
-          {failure().code === null
-            ? t(I18N_KEYS.CONVENTIONS_FAILED)
-            : errorText(failure().code as ErrorCode)}
-          <Show when={failure().code}>
-            {(code) => <ErrorDetails code={code()} message={errorText(code())} />}
-          </Show>
-        </div>
-      )}
-    </Show>
-  );
-}
-
 /** When the last check was done. */
 function CheckedAt() {
   return (
@@ -406,7 +388,7 @@ export function ConventionsScreen() {
         {(project) => (
           <>
             <Toolbar project={project()} />
-            <Failure />
+            <LoadFailure failure={conventionsFailure()} fallback={I18N_KEYS.CONVENTIONS_FAILED} />
             <Show
               when={conventionsAnswer()}
               fallback={

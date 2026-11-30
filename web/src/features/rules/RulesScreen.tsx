@@ -3,7 +3,7 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
-import { ErrorDetails } from "../../shared/ui/ErrorDetails";
+import { LoadFailure } from "../../shared/ui/LoadFailure";
 import {
   heldNow,
   holdFailed,
@@ -96,24 +96,6 @@ function Answer(props: { data: RulesOut; project: number | null }) {
           )}
         </For>
       </Show>
-    </Show>
-  );
-}
-
-/** The failure of the read, with the code and its details. */
-function Failure() {
-  return (
-    <Show when={rulesFailure()}>
-      {(failure) => (
-        <div class={styles.alert} role="alert">
-          {failure().code === null
-            ? t(I18N_KEYS.RULES_LOAD_FAILED)
-            : errorText(failure().code as ErrorCode)}
-          <Show when={failure().code}>
-            {(code) => <ErrorDetails code={code()} message={errorText(code())} />}
-          </Show>
-        </div>
-      )}
     </Show>
   );
 }
@@ -258,7 +240,7 @@ function RulesBody() {
         when={activeProject()}
         fallback={<p class={styles.note}>{t(I18N_KEYS.RULES_NO_PROJECT)}</p>}
       >
-        <Failure />
+        <LoadFailure failure={rulesFailure()} fallback={I18N_KEYS.RULES_LOAD_FAILED} />
         <HoldResult />
         <OpenResult />
         <Show when={rulesData()}>
