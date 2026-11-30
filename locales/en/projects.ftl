@@ -344,11 +344,11 @@ projects-scope-nothing-changed = Nothing was changed.
 projects-scope-parent-left-out = The folder above is left out, so this one is left out too.
 
 # The dialog with the breakdown of the database file of a project (console: db-sizes, issue #923).
-projects-db-sizes-open = Show breakdown
+projects-db-sizes-open = Show storage usage
 projects-db-sizes-open-hint = Shows how much room every table and index of the file takes
 projects-db-sizes-running = Not possible while a scan runs: the file is being written.
 projects-db-sizes-no-file = Not possible: the file of the project is missing or cannot be read.
-projects-db-sizes-title = Database of "{ $name }"
+projects-db-sizes-title = Storage usage of "{ $name }"
 projects-db-sizes-file = File
 projects-db-sizes-used = Used
 projects-db-sizes-free = Free

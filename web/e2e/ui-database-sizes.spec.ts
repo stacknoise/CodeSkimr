@@ -1,5 +1,5 @@
 // The dialog with the sizes of the tables and indexes of a project file (issue #923, mock 51
-// variant B) in the real application: the button "Show breakdown" on the card "Database" opens it,
+// variant B) in the real application: the button "Show storage usage" on the card "Database" opens it,
 // the table lists tables and indexes, and Esc closes it. The server is the real one.
 // `UPDATE_SCREENSHOTS=1` writes the screens (1440 x 900, all three themes) to
 // docs/screenshots/database-sizes/.
@@ -24,10 +24,10 @@ for (const theme of THEMES) {
       const name = `sizes${theme}`;
       await selectScannedProject(page, harness, name, SOURCE);
       await page.getByRole("tab", { name: "Overview" }).click();
-      const open = page.getByRole("button", { name: "Show breakdown" });
+      const open = page.getByRole("button", { name: "Show storage usage" });
       await expect(open).toBeEnabled({ timeout: SCAN_MS });
       await open.click();
-      const dialog = page.getByRole("dialog", { name: `Database of "${name}"` });
+      const dialog = page.getByRole("dialog", { name: `Storage usage of "${name}"` });
       await expect(dialog).toBeVisible();
       await expect(dialog.getByRole("table")).toBeVisible();
       await expect(dialog.getByRole("alert")).toHaveCount(0);

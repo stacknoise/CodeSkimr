@@ -15,7 +15,7 @@ function withFile(state: string, running: boolean): ProjectRow {
   } as ProjectRow;
 }
 
-const breakdown = () => screen.getByRole("button", { name: "Show breakdown" });
+const breakdown = () => screen.getByRole("button", { name: "Show storage usage" });
 
 describe("the button that shows the breakdown of the file", () => {
   it("is on, with its purpose as tooltip, when the file is there and no scan runs", () => {

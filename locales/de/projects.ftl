@@ -344,11 +344,11 @@ projects-scope-nothing-changed = Es wurde nichts geändert.
 projects-scope-parent-left-out = Der übergeordnete Ordner ist ausgeschlossen, daher auch dieser.
 
 # The dialog with the breakdown of the database file of a project (console: db-sizes, issue #923).
-projects-db-sizes-open = Aufteilung anzeigen
+projects-db-sizes-open = Speicherbelegung anzeigen
 projects-db-sizes-open-hint = Zeigt, wie viel Platz jede Tabelle und jeder Index der Datei belegt
 projects-db-sizes-running = Während ein Scan läuft nicht möglich: Die Datei wird gerade geschrieben.
 projects-db-sizes-no-file = Nicht möglich: Die Datei des Projekts fehlt oder lässt sich nicht lesen.
-projects-db-sizes-title = Datenbank von „{ $name }“
+projects-db-sizes-title = Speicherbelegung von „{ $name }“
 projects-db-sizes-file = Datei
 projects-db-sizes-used = Belegt
 projects-db-sizes-free = Frei

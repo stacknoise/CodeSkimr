@@ -202,7 +202,7 @@ scan-retention-confirm = { $count ->
     [one] { NUMBER($count) } älterer Scan wird beim nächsten Scan gelöscht.
    *[other] { NUMBER($count) } ältere Scans werden beim nächsten Scan gelöscht.
 }
-scan-retention-shrink-hint = Gelöschte Scans machen die Datei nicht von selbst kleiner: der Platz wird von den nächsten Scans wieder belegt. „Datei verkleinern“ in der Aufschlüsselung der Datenbank gibt ihn zurück.
+scan-retention-shrink-hint = Gelöschte Scans machen die Datei nicht von selbst kleiner: der Platz wird von den nächsten Scans wieder belegt. „Datei verkleinern“ in der Speicherbelegung der Datenbank gibt ihn zurück.
 scan-retention-failed = Die Zahl konnte nicht gelesen oder gespeichert werden.
 scan-retention-invalid = Eine Zahl von 1 bis { $max } eingeben.
 scan-retention-saved-already = Diese Zahl ist schon gespeichert.
