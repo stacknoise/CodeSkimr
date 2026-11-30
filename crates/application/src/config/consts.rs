@@ -176,6 +176,8 @@ pub mod keys {
     pub const KEYS_MAX_FILE_KB: &str = "keys.max_file_kb";
     /// `conventions.duplicate_similarity_percent`
     pub const DUPLICATE_SIMILARITY_PERCENT: &str = "conventions.duplicate_similarity_percent";
+    /// `conventions`
+    pub const CONVENTIONS: &str = "conventions";
     /// `conventions.disabled_rules`
     pub const DISABLED_RULES: &str = "conventions.disabled_rules";
     /// `conventions.duplicate_min_lines`

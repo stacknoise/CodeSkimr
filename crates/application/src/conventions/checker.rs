@@ -105,12 +105,21 @@ impl ConventionChecker {
         .map(|report| self.without_disabled(report))
     }
 
-    /// `report` without the findings of the rules that are switched off (ADR 0134), and without
-    /// their entries in `not_checked`: a rule nobody asked for is not "not checked".
+    /// `report` without the findings of the rules that are switched off (ADR 0134). Those rules
+    /// are listed in `not_checked`, so a clean report never reads as "all rules are met" when a
+    /// project file has switched some of them off.
     fn without_disabled(&self, mut report: CheckReport) -> CheckReport {
         let off = |code: ErrorCode| self.limits.disabled_rules.iter().any(|id| id == code.id());
+        if self.limits.disabled_rules.is_empty() {
+            return report;
+        }
         report.findings.retain(|finding| !off(finding.code));
-        report.not_checked.retain(|code| !off(*code));
+        for code in SWITCHABLE_RULES.into_iter().filter(|code| off(*code)) {
+            if !report.not_checked.contains(&code) {
+                report.not_checked.push(code);
+            }
+        }
+        report.not_checked.sort_by_key(|code| code.id());
         report
     }
 
@@ -220,6 +229,15 @@ impl ConventionChecker {
         against_stored(items, stored, &rules, inside)
     }
 }
+
+/// The rules a project file can switch off (`conventions.disabled_rules`).
+const SWITCHABLE_RULES: [ErrorCode; 5] = [
+    ErrorCode::LiteralFound,
+    ErrorCode::DuplicateBlock,
+    ErrorCode::FunctionTooLong,
+    ErrorCode::ComplexityTooHigh,
+    ErrorCode::TooManyParameters,
+];
 
 /// The rules this check did not (fully) check: the layering without a stored project that sets
 /// limits between its layers (ADR 0082), and the cognitive complexity, the parameters and the

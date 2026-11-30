@@ -58,12 +58,12 @@ fn is_conventions_header(head: &str) -> bool {
 /// - `CFG-102` if `text` is not TOML, `CFG-101` if `conventions` is not a table.
 fn existing(text: &str) -> Result<Table, ConfigError> {
     let layer = ConfigLayer::parse(LayerSource::Project, text)?;
-    match layer.table().get("conventions") {
+    match layer.table().get(keys::CONVENTIONS) {
         None => Ok(Table::new()),
         Some(Value::Table(table)) => Ok(table.clone()),
         Some(_) => Err(ConfigError::OutOfRange {
-            key: keys::DISABLED_RULES,
-            violation: Violation::MustBeCheckRule,
+            key: keys::CONVENTIONS,
+            violation: Violation::MustBeConventionsTable,
         }),
     }
 }
@@ -90,8 +90,8 @@ pub fn with_conventions(text: &str, changes: &[ConventionChange]) -> Result<Stri
             conventions: &table,
         })
         .map_err(|_| ConfigError::OutOfRange {
-            key: keys::DISABLED_RULES,
-            violation: Violation::MustBeCheckRule,
+            key: keys::CONVENTIONS,
+            violation: Violation::MustBeConventionsTable,
         })?
     };
     let kept = without_tables_where(text, is_conventions_header);

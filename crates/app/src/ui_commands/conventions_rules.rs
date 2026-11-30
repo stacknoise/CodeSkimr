@@ -19,100 +19,23 @@ use codeskimr_domain::{FolderPath, Permission, ProjectId, ProjectSource};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    CONVENTIONS_MAX_RULES_PER_CALL, CONVENTIONS_PREVIEW, CONVENTIONS_PREVIEW_DESCRIPTION,
-    CONVENTIONS_PREVIEW_TITLE, CONVENTIONS_RULES, CONVENTIONS_RULES_DESCRIPTION,
-    CONVENTIONS_RULES_TITLE, CONVENTIONS_SET, CONVENTIONS_SET_DESCRIPTION, CONVENTIONS_SET_TITLE,
+    CONVENTIONS_DISABLED_KEY, CONVENTIONS_MAX_RULES_PER_CALL, CONVENTIONS_MIN_LIMIT,
+    CONVENTIONS_PREVIEW, CONVENTIONS_PREVIEW_DESCRIPTION, CONVENTIONS_PREVIEW_TITLE,
+    CONVENTIONS_RULES, CONVENTIONS_RULES_DESCRIPTION, CONVENTIONS_RULES_TITLE, CONVENTIONS_SET,
+    CONVENTIONS_SET_DESCRIPTION, CONVENTIONS_SET_TITLE,
 };
 use super::conventions::ConventionsPorts;
+use super::conventions_specs::{Limit, SPECS, Spec};
 use super::layers::update_project_file;
 use crate::check::check_folder_with;
 use crate::config_files;
 use crate::project_file::{read_project_file, require_version, version_of};
-
-/// What a rule measures, for the label of its limit.
-const UNIT_NONE: &str = "none";
-const UNIT_LINES: &str = "lines";
-const UNIT_PERCENT: &str = "percent";
-const UNIT_COUNT: &str = "count";
-/// The key of the list of switched-off rules in the table `conventions`.
-const DISABLED_KEY: &str = "disabled_rules";
-
-/// One rule of the check: its code, the key of its limit (none for a rule without one), what the
-/// limit counts and the largest value the screen offers.
-struct Spec {
-    code: ErrorCode,
-    key: Option<&'static str>,
-    unit: &'static str,
-    max: u32,
-}
-
-/// The rules in the order of their codes; `CHK-103` is listed and follows the layers.
-const SPECS: [Spec; 6] = [
-    Spec {
-        code: ErrorCode::LiteralFound,
-        key: None,
-        unit: UNIT_NONE,
-        max: 0,
-    },
-    Spec {
-        code: ErrorCode::DuplicateBlock,
-        key: Some("duplicate_similarity_percent"),
-        unit: UNIT_PERCENT,
-        max: 100,
-    },
-    Spec {
-        code: ErrorCode::LayerViolation,
-        key: None,
-        unit: UNIT_NONE,
-        max: 0,
-    },
-    Spec {
-        code: ErrorCode::FunctionTooLong,
-        key: Some("max_function_lines"),
-        unit: UNIT_LINES,
-        max: 1000,
-    },
-    Spec {
-        code: ErrorCode::ComplexityTooHigh,
-        key: Some("max_cognitive_complexity"),
-        unit: UNIT_COUNT,
-        max: 200,
-    },
-    Spec {
-        code: ErrorCode::TooManyParameters,
-        key: Some("max_parameters"),
-        unit: UNIT_COUNT,
-        max: 50,
-    },
-];
 
 fn spec(id: &str) -> Result<&'static Spec, CodedError> {
     SPECS
         .iter()
         .find(|spec| spec.code.id() == id && spec.code != ErrorCode::LayerViolation)
         .ok_or_else(|| CodedError::new(ErrorCode::ConfigInvalidValue))
-}
-
-/// The value of the limit `key`.
-fn limit_of(conventions: &Conventions, key: &str) -> Option<u32> {
-    match key {
-        "duplicate_similarity_percent" => Some(conventions.duplicate_similarity_percent),
-        "max_function_lines" => Some(conventions.max_function_lines),
-        "max_cognitive_complexity" => Some(conventions.max_cognitive_complexity),
-        "max_parameters" => Some(conventions.max_parameters),
-        _ => None,
-    }
-}
-
-/// Sets the limit `key` of `conventions`.
-fn set_limit(conventions: &mut Conventions, key: &str, value: u32) {
-    let slot = match key {
-        "duplicate_similarity_percent" => &mut conventions.duplicate_similarity_percent,
-        "max_function_lines" => &mut conventions.max_function_lines,
-        "max_cognitive_complexity" => &mut conventions.max_cognitive_complexity,
-        _ => &mut conventions.max_parameters,
-    };
-    *slot = value;
 }
 
 /// The folder and the project file of a folder project.
@@ -172,10 +95,10 @@ fn rules_of(effective: &Conventions, default: &Conventions) -> Vec<RuleOut> {
                 .disabled_rules
                 .iter()
                 .any(|id| id == spec.code.id()),
-            unit: spec.unit,
-            value: spec.key.and_then(|key| limit_of(effective, key)),
-            default: spec.key.and_then(|key| limit_of(default, key)),
-            max: spec.max,
+            unit: spec.unit(),
+            value: spec.limit.as_ref().map(|limit| (limit.get)(effective)),
+            default: spec.limit.as_ref().map(|limit| (limit.get)(default)),
+            max: spec.max(),
             fixed: spec.code == ErrorCode::LayerViolation,
         })
         .collect()
@@ -267,26 +190,42 @@ fn table_changes(
         if !change.enabled {
             off.push(spec.code.id().to_owned());
         }
-        match (spec.key, change.value, change.reset) {
-            (Some(key), value, reset) if reset || value.is_some() => {
-                changes.push(ConventionChange {
-                    key: key.to_owned(),
-                    value: value.filter(|_| !reset).map(ConventionValue::Number),
-                });
-            }
-            (None, value, reset) if reset || value.is_some() => {
-                return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
-            }
-            _ => {}
-        }
+        changes.extend(limit_change(spec, change)?);
     }
     off.sort();
     off.dedup();
     changes.push(ConventionChange {
-        key: DISABLED_KEY.to_owned(),
+        key: CONVENTIONS_DISABLED_KEY.to_owned(),
         value: (!off.is_empty()).then_some(ConventionValue::List(off)),
     });
     Ok(changes)
+}
+
+/// The change of the limit that `change` asks for, if it asks for one.
+///
+/// # Errors
+/// `CFG-101` for a limit of a rule that has none, or a value outside 1 to the maximum of the rule.
+fn limit_change(spec: &Spec, change: &ChangeInput) -> Result<Option<ConventionChange>, CodedError> {
+    if !change.reset && change.value.is_none() {
+        return Ok(None);
+    }
+    let limit = spec
+        .limit
+        .as_ref()
+        .ok_or_else(|| CodedError::new(ErrorCode::ConfigInvalidValue))?;
+    let value = change.value.filter(|_| !change.reset);
+    if value.is_some_and(|number| !in_range(number, limit)) {
+        return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
+    }
+    Ok(Some(ConventionChange {
+        key: limit.key.to_owned(),
+        value: value.map(ConventionValue::Number),
+    }))
+}
+
+/// Whether `value` is a limit the screen offers: 1 up to the maximum of the rule.
+fn in_range(value: u32, limit: &Limit) -> bool {
+    (CONVENTIONS_MIN_LIMIT..=limit.max).contains(&value)
 }
 
 /// The rules switched off in the project file text itself.
@@ -406,23 +345,24 @@ impl ConventionsPreview {
         spec: &Spec,
         principal: codeskimr_domain::Principal,
     ) -> Result<Preview, CodedError> {
-        let key = spec
-            .key
+        let limit = spec
+            .limit
+            .as_ref()
             .ok_or_else(|| CodedError::new(ErrorCode::ConfigInvalidValue))?;
+        if input.value.is_some_and(|value| !in_range(value, limit)) {
+            return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
+        }
         let (folder, _) = folder_of(&self.ports, input.project)?;
         let context = (&self.ports.global, &self.ports.locations);
         let dir = std::path::Path::new(folder.as_str());
-        let now = limit_of(
-            &config_files::load(context.1, context.0, Some(dir))?.conventions,
-            key,
-        );
+        let now = (limit.get)(&config_files::load(context.1, context.0, Some(dir))?.conventions);
         let default = Config::resolve(&[]).map_err(CodedError::caused_by)?;
-        let (now, then) = now
-            .zip(input.value.or_else(|| limit_of(&default.conventions, key)))
-            .ok_or_else(|| CodedError::new(ErrorCode::ConfigInvalidValue))?;
+        let then = input
+            .value
+            .unwrap_or_else(|| (limit.get)(&default.conventions));
         let _run = self.ports.running.begin(input.project)?;
         let checked = check_folder_with(&folder, &[], principal, context, |limits| {
-            set_limit(limits, key, now.min(then));
+            (limit.set)(limits, now.min(then));
             limits.disabled_rules.retain(|id| id != spec.code.id());
         })?;
         let findings = &checked.report.findings;

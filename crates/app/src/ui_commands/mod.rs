@@ -21,6 +21,7 @@ mod conventions;
 mod conventions_rules;
 #[cfg(test)]
 mod conventions_rules_tests;
+mod conventions_specs;
 #[cfg(test)]
 mod conventions_tests;
 mod credential_login;

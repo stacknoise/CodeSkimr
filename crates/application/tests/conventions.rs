@@ -449,8 +449,8 @@ mod tests {
         );
         assert_eq!(
             report.not_checked,
-            Vec::<ErrorCode>::new(),
-            "a switched-off rule is not listed as unchecked"
+            [ErrorCode::LayerViolation, ErrorCode::ComplexityTooHigh],
+            "a switched-off rule is listed, so a clean report does not read as all rules met"
         );
     }
 

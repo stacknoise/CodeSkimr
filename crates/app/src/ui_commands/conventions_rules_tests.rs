@@ -109,6 +109,7 @@ fn wrong_changes_are_refused_and_leave_the_file_alone() {
         json!([{ "id": "CHK-101", "enabled": true, "value": 3 }]),
         json!([{ "id": "CHK-104", "enabled": true, "value": 0 }]),
         json!([{ "id": "CHK-102", "enabled": true, "value": 101 }]),
+        json!([{ "id": "CHK-104", "enabled": true, "value": 1001 }]),
     ] {
         assert_eq!(set(&fixture, id, &changes), Err("CFG-101"), "{changes}");
     }
@@ -215,4 +216,31 @@ fn a_rule_without_a_limit_has_no_preview() {
     let (fixture, id) = installed();
     let ask = json!({ "project": id, "id": "CHK-101", "value": 1 });
     assert_eq!(fixture.call("conventions.preview", ask), Err("CFG-101"));
+}
+
+#[test]
+fn a_preview_refuses_a_limit_out_of_range() {
+    let (fixture, id) = installed();
+    for value in [0, 1001] {
+        let ask = json!({ "project": id, "id": "CHK-104", "value": value });
+        assert_eq!(fixture.call("conventions.preview", ask), Err("CFG-101"));
+    }
+}
+
+#[test]
+fn a_switched_off_rule_is_named_in_the_report() {
+    let (fixture, id) = installed();
+    set(
+        &fixture,
+        id,
+        &json!([{ "id": "CHK-106", "enabled": false }]),
+    )
+    .unwrap();
+    let answer = fixture
+        .call("conventions.check", json!({ "project": id }))
+        .unwrap();
+    assert!(
+        answer["not_checked"].to_string().contains("CHK-106"),
+        "{answer}"
+    );
 }
