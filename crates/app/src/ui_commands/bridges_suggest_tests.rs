@@ -241,3 +241,20 @@ fn the_search_for_source_files_keeps_to_its_limits() {
     assert!(files.iter().all(|file| file["path"] != "big/Big.cs"));
     assert_eq!(answer["search_cut"], true);
 }
+
+#[test]
+fn a_yaml_openapi_file_gives_drafts_like_a_json_one() {
+    let (fixture, id) = with_rules("");
+    write(
+        &fixture,
+        "api/openapi.yaml",
+        "openapi: 3.0.0\npaths:\n  /orders/{id}:\n    get:\n      operationId: getOrder\n",
+    );
+    let answer = fixture
+        .call("bridges.suggest", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(answer["files"][0]["path"], "api/openapi.yaml");
+    let rules = answer["suggestions"].as_array().unwrap();
+    assert_eq!(rules[0]["name"], "openapi-getOrder");
+    assert_eq!(rules[0]["contract"], "GET /orders/{id}");
+}

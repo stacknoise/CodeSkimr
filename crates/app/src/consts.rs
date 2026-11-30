@@ -749,10 +749,18 @@ pub const SUGGEST_MAX_ENTRIES: usize = 50_000;
 pub const SUGGEST_MAX_FILE_BYTES: u64 = 8 * 1024 * 1024;
 /// The most interface files one search returns.
 pub const SUGGEST_MAX_FILES: usize = 20;
-/// A file name that starts like this (in lower case) and ends in `.json` may be an interface.
+/// A file name that starts like this (in lower case) and ends like one of `SUGGEST_NAME_ENDS` may
+/// be an interface.
 pub const SUGGEST_NAME_STARTS: [&str; 2] = ["openapi", "swagger"];
-/// The ending of the files that are read.
-pub const SUGGEST_NAME_END: &str = ".json";
+/// The endings of the `OpenAPI` files that are read (JSON and YAML, ADR 0132).
+pub const SUGGEST_NAME_ENDS: [&str; 3] = [".json", ".yaml", ".yml"];
+/// The endings of the `OpenAPI` files that are YAML.
+pub const SUGGEST_YAML_ENDS: [&str; 2] = [".yaml", ".yml"];
+/// The most nodes the reader of a YAML file builds; an alias counts as the size of its target, so
+/// a file of nested aliases is refused before anything is copied (ADR 0132).
+pub const SUGGEST_YAML_MAX_NODES: usize = 200_000;
+/// The deepest nesting of lists and maps in a YAML file that is read; a deeper file is refused.
+pub const SUGGEST_YAML_MAX_DEPTH: usize = 64;
 /// Between the folders of a relative path in the answer.
 pub const SUGGEST_PATH_SEPARATOR: &str = "/";
 /// The ending of the files that hold the interface of a gRPC service.

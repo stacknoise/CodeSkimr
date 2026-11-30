@@ -24,6 +24,9 @@ mod bridge_routes_tests;
 mod bridge_suggest;
 #[cfg(test)]
 mod bridge_suggest_tests;
+mod bridge_yaml;
+#[cfg(test)]
+mod bridge_yaml_tests;
 mod browser;
 mod check;
 mod clock;
