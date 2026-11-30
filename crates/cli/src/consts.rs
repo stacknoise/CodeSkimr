@@ -901,10 +901,9 @@ pub const METRIC_LIST_DELIMITER: char = ',';
 pub const JSON_NULL_TEXT: &str = "null";
 /// What a control character in a text of the project becomes.
 pub const CONTROL_REPLACEMENT: char = ' ';
-/// Puts the entries of a list below its heading.
 /// Number of arguments that name a violation and the first place of its reference.
 pub const PLACE_ARGS: usize = 5;
-
+/// Puts the entries of a list below its heading.
 pub const LIST_INDENT: &str = "  ";
 /// The indent of a list whose lines start at the left edge, as in Markdown.
 pub const NO_INDENT: &str = "";
