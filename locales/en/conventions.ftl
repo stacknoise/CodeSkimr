@@ -62,6 +62,9 @@ conventions-filter-none = No finding matches the filter.
 
 # The table of rules and limits under the findings (ADR 0134).
 conventions-rules-title = Rules and limits
+conventions-tabs-label = Parts of the screen
+conventions-tab-check = Check
+conventions-tab-rules = Rules and limits
 conventions-rules-saved-in = Saved in the `.codeskimr.toml` of the project, so everyone who gets the project from Git has the same rules.
 conventions-rules-table-label = Rules of the convention check
 conventions-rules-col-on = On

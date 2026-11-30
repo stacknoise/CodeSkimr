@@ -26,6 +26,10 @@ pub struct BodyCounts {
     pub parameters: Option<u32>,
     /// Literals the rule of no literals reports (ADR 0058); `None` if the pack does not report them.
     pub literals: Option<u32>,
+    /// Whether every statement of a constructor body is a plain one: it only stores a parameter
+    /// in a field, passes it to the parent constructor or documents (ADR 0135). `None` if the
+    /// pack does not tell; only meaningful for a constructor.
+    pub plain_body: Option<bool>,
 }
 
 /// The counts of one measurable symbol.

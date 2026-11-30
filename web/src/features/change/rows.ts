@@ -94,6 +94,30 @@ export function impactRows(answer: ChangeAnswer): ImpactRow[] {
   ];
 }
 
+/** The places that are not touched, split by how sure the index is that they use the symbol. */
+export interface OpenCounts {
+  certain: number;
+  probable: number;
+}
+
+/** Splits the not touched places `open` into the sure ones and the `probable` ones. A probable
+ * one is often only a hit by name, so it is not counted as open for sure (issue #978). The numbers
+ * come from the server, which counts the usages the answer lists. */
+export function splitOpen(open: number, probable: number): OpenCounts {
+  return { certain: Math.max(open - probable, 0), probable };
+}
+
+/** The open places of one symbol, sure and probable apart. */
+export function openOf(impact: SymbolImpactOut): OpenCounts {
+  return splitOpen(impact.not_touched, impact.not_touched_probable ?? 0);
+}
+
+/** The open places of the whole answer (the figure over the table). */
+export function openOfAnswer(answer: ChangeAnswer): OpenCounts {
+  const { usages_not_touched: open, usages_not_touched_probable: probable } = answer.summary;
+  return splitOpen(open ?? 0, probable ?? 0);
+}
+
 /** How many usages of the row are not touched: the places that are still to check. */
 export function openCount(row: ImpactRow): number {
   return row.impact?.not_touched ?? 0;

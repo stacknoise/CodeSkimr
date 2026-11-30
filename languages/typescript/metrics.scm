@@ -179,3 +179,31 @@
 ((number) @literal_exempt (#any-of? @literal_exempt "0" "1"))
 (decorator (call_expression arguments: (arguments (_) @literal_exempt)))
 (lexical_declaration "const" (variable_declarator value: (_) @literal_exempt))
+
+; Exceptions of the rule of no literals for texts that only describe (ADR 0135): the empty string,
+; a string given straight to the error that is thrown (`throw new Error("...")`), to the parent
+; constructor (`super("...")`) or to a console call (`console.warn("...")`). A string that is
+; computed, compared or returned still counts.
+((string) @literal_exempt (#any-of? @literal_exempt "\"\"" "''"))
+((template_string) @literal_exempt (#eq? @literal_exempt "``"))
+(throw_statement (new_expression arguments: (arguments [(string) (template_string)] @literal_exempt)))
+(call_expression function: (super) arguments: (arguments [(string) (template_string)] @literal_exempt))
+(call_expression
+  function: (member_expression object: (identifier) @_console property: (property_identifier) @_log)
+  arguments: (arguments . [(string) (template_string)] @literal_exempt)
+  (#eq? @_console "console") (#any-of? @_log "debug" "info" "log" "warn" "error" "trace"))
+
+; Plain statements of a constructor (ADR 0135): a body that holds nothing else only hands its
+; parameters on, so a list of them is dependency injection and the constructors of several classes
+; look alike. Plain are `this.x = y` (also `= a.b`) and the call of the parent constructor; a body
+; without statements (parameter properties) has none to name.
+(method_definition name: (property_identifier) @_ctor body: (statement_block (_) @step)
+  (#eq? @_ctor "constructor") (#not-match? @step "^(//|/\\*)"))
+(method_definition name: (property_identifier) @_ctor
+  body: (statement_block (expression_statement
+    (assignment_expression left: (member_expression object: (this)) right: [(identifier) (member_expression)
+            (binary_expression left: (identifier) operator: ["??" "||"] right: (new_expression))])) @step_plain)
+  (#eq? @_ctor "constructor"))
+(method_definition name: (property_identifier) @_ctor
+  body: (statement_block (expression_statement (call_expression function: (super))) @step_plain)
+  (#eq? @_ctor "constructor"))
