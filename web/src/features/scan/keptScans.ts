@@ -34,11 +34,13 @@ export function createRetention(row: () => ProjectRow) {
   const [answer, { mutate }] = createResource(source, (input) =>
     runCommand<RetentionAnswer>(COMMAND_RETENTION_GET, { project: input.project }),
   );
+  // `latest` throws while the read failed, so a failed read counts as no answer.
+  const current = () => (answer.error ? undefined : answer.latest);
   const [draft, setDraft] = createSignal("");
   const [asking, setAsking] = createSignal<number | null | undefined>(undefined);
   const [failure, setFailure] = createSignal<Failure | undefined>(undefined);
   createEffect(() => {
-    const now = answer.latest;
+    const now = current();
     if (now !== undefined) setDraft(String(now.count));
   });
   const save = async (count: number | null) => {
@@ -55,7 +57,7 @@ export function createRetention(row: () => ProjectRow) {
   };
   /** Saves `count`, or asks first when it deletes scans. */
   const request = (count: number | null) => {
-    const now = answer.latest;
+    const now = current();
     if (now !== undefined && deletedBy(now, count) > 0) setAsking(count);
     else void save(count);
   };
