@@ -100,3 +100,7 @@ export class Defaulted {
     this.events = events ?? new NoEvents();
   }
 }
+
+export function raisingInterpolated(value: string): never {
+  throw new Error(`bad ${value}`);
+}

@@ -72,7 +72,9 @@ mod tests {
         let found = by_name(&facts("typescript", "literals.ts"));
         let literals = |name: &str| body(&found, name).literals;
         assert_eq!(literals("raising"), Some(0));
-        // a computed message still counts: "bad "
+        // an interpolated message is still a message: the text is not the value
+        assert_eq!(literals("raisingInterpolated"), Some(0));
+        // a message put together with an operator still counts: "bad "
         assert_eq!(literals("raisingComputed"), Some(1));
         assert_eq!(literals("describing"), Some(0));
         assert_eq!(literals("returning"), Some(1));

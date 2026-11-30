@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 81,
+      "loc": 84,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -269,9 +269,22 @@
         4
       ],
       "symbol": "literals.Defaulted.constructor"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "literals.raisingInterpolated"
     }
   ],
-  "loc": 81,
+  "loc": 84,
   "references": [
     {
       "at": "8:28",
@@ -461,6 +474,13 @@
       "kind": "type_use",
       "receiver": null,
       "target": "NoEvents"
+    },
+    {
+      "at": "104:12",
+      "from": "literals.raisingInterpolated",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Error"
     }
   ],
   "symbols": [
@@ -470,7 +490,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-102:0",
+      "span": "0:0-106:0",
       "static": false,
       "visibility": null
     },
@@ -741,6 +761,16 @@
       "parent": "literals.Defaulted",
       "signature": "constructor(events?: Events)",
       "span": "98:2-100:3",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.raisingInterpolated",
+      "parent": "literals",
+      "signature": "function raisingInterpolated(value: string): never",
+      "span": "103:7-105:1",
       "static": false,
       "visibility": "public"
     }

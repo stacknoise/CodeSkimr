@@ -98,3 +98,7 @@ class Defaulted:
 
 def weights():
     return 1.0 + 0.0 + 2.5
+
+
+def raising_interpolated(value):
+    raise ValueError(f"bad {value}")

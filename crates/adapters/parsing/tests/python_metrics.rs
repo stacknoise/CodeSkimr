@@ -74,7 +74,9 @@ mod tests {
         let literals = |name: &str| body(&found, name).literals;
         // the message of the raised exception, the docstring
         assert_eq!(literals("raising"), Some(0));
-        // a computed message still counts: "bad "
+        // an interpolated message is still a message: the text is not the value
+        assert_eq!(literals("raising_interpolated"), Some(0));
+        // a message put together with an operator still counts: "bad "
         assert_eq!(literals("raising_computed"), Some(1));
         // the log call and the empty string
         assert_eq!(literals("describing"), Some(0));

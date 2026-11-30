@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 62,
+      "loc": 64,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -295,9 +295,22 @@
         3
       ],
       "symbol": "literals.weights"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "literals.raising_interpolated"
     }
   ],
-  "loc": 62,
+  "loc": 64,
   "references": [
     {
       "at": "20:38",
@@ -438,6 +451,13 @@
       "kind": "call",
       "receiver": "free",
       "target": "NoEvents"
+    },
+    {
+      "at": "103:10",
+      "from": "literals.raising_interpolated",
+      "kind": "call",
+      "receiver": "free",
+      "target": "ValueError"
     }
   ],
   "symbols": [
@@ -447,7 +467,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-100:0",
+      "span": "0:0-104:0",
       "static": false,
       "visibility": null
     },
@@ -708,6 +728,16 @@
       "parent": "literals",
       "signature": "def weights():",
       "span": "98:0-99:26",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.raising_interpolated",
+      "parent": "literals",
+      "signature": "def raising_interpolated(value):",
+      "span": "102:0-103:36",
       "static": false,
       "visibility": "public"
     }

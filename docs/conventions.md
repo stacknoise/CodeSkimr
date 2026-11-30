@@ -31,7 +31,7 @@ The report always lists the rules it did not check (`not_checked`), so a clean r
 
 ## Fewer false alarms (ADR 0135)
 
-For Python, TypeScript, TSX and JavaScript, these are no `CHK-101` literals: the empty string; a string given directly to the exception that is raised (`raise E("...")`, `throw new E("...")`), to the parent constructor (`super().__init__("...")`, `super("...")`) or, as the first argument, to a logging call (Python `debug`, `info`, `warning`, `warn`, `error`, `exception`, `critical`, `log`; `console.debug|info|log|warn|error|trace`). A computed or returned text and every number still count.
+For Python, TypeScript, TSX and JavaScript, these are no `CHK-101` literals: the empty string; a string given directly to the exception that is raised (`raise E("...")`, `throw new E("...")`), to the parent constructor (`super().__init__("...")`, `super("...")`) or, as the first argument, to a logging call (Python `debug`, `info`, `warning`, `warn`, `error`, `exception`, `critical`, `log`; `console.debug|info|log|warn|error|trace`). A message may be interpolated (`f"bad {value}"`, `` `bad ${value}` ``); a text put together with an operator (`"bad " + name`), a returned or compared text, a string inside an interpolation and every number still count.
 
 A *plain constructor* (every statement only stores a parameter in a field, calls the parent constructor or documents; a TypeScript constructor with parameter properties has an empty body) is not reported for `CHK-102` (no marker needed) and not for `CHK-106`. A branch or any other call makes it a normal function again. The other languages are unchanged. There is no setting; a project that wants a rule off uses `conventions.disabled_rules`.
 
