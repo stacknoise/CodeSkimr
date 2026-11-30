@@ -2,14 +2,14 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 14,
+      "loc": 16,
       "operands": null,
       "operators": null,
       "symbol": "FunctionTypes.kt"
     },
     {
       "decisions": null,
-      "loc": 14,
+      "loc": 16,
       "operands": null,
       "operators": null,
       "symbol": "slots"
@@ -66,9 +66,22 @@
         0
       ],
       "symbol": "slots.after"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "slots.described"
     }
   ],
-  "loc": 14,
+  "loc": 16,
   "references": [
     {
       "at": "17:4",
@@ -85,7 +98,7 @@
       "name": "FunctionTypes.kt",
       "parent": null,
       "signature": null,
-      "span": "0:0-19:0",
+      "span": "0:0-24:0",
       "static": false,
       "visibility": null
     },
@@ -95,7 +108,7 @@
       "name": "slots",
       "parent": "FunctionTypes.kt",
       "signature": null,
-      "span": "0:0-19:0",
+      "span": "0:0-24:0",
       "static": false,
       "visibility": null
     },
@@ -154,7 +167,7 @@
       "kind": "function",
       "name": "slots.provide",
       "parent": "slots",
-      "signature": "fun provide(content: () -> Unit)",
+      "signature": "fun provide(content: @Slot () -> Unit)",
       "span": "10:0-12:1",
       "static": false,
       "visibility": "public"
@@ -164,7 +177,7 @@
       "kind": "function",
       "name": "slots.later",
       "parent": "slots",
-      "signature": "fun later(): () -> Unit",
+      "signature": "fun later(): @Slot () -> Unit",
       "span": "14:0-14:34",
       "static": false,
       "visibility": "public"
@@ -176,6 +189,26 @@
       "parent": "slots",
       "signature": "fun after()",
       "span": "16:0-18:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "Takes a `@Slot () -> Unit`, which the grammar cannot read.",
+      "kind": "function",
+      "name": "slots.described",
+      "parent": "slots",
+      "signature": "fun described()",
+      "span": "21:0-21:18",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "slots.SHAPE",
+      "parent": "slots",
+      "signature": "const val SHAPE = \"@Slot () -> Unit\"",
+      "span": "23:0-23:36",
       "static": false,
       "visibility": "public"
     }

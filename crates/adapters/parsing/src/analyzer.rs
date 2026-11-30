@@ -92,8 +92,8 @@ impl TreeSitterAnalyzer {
     fn run(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, ParsingError> {
         let pack = self.packs.get(&request.file.language)?;
         let location = Path::new(request.root.as_str()).join(request.file.path.as_str());
-        let source = decode(&fs::read(location).map_err(ParsingError::FileUnreadable)?)?;
-        let source = prepared(pack, &source);
+        let original = decode(&fs::read(location).map_err(ParsingError::FileUnreadable)?)?;
+        let source = prepared(pack, &original);
         let tree = parse(pack, &source, self.parse_timeout)?;
         let root = tree.root_node();
         let file = request.ids.file();
@@ -101,6 +101,7 @@ impl TreeSitterAnalyzer {
         let ctx = SymbolContext {
             pack,
             source: &source,
+            original: &original,
             file,
             path: &request.file.path,
             ids: request.ids,
@@ -110,9 +111,9 @@ impl TreeSitterAnalyzer {
         let table = symbols::extract(&ctx, root)?;
         let pending = references::extract(&ctx, root, &table)?;
         let lines = classify(root, &pack.comment_nodes);
-        let counted = metrics::counts_of(pack.metrics.as_ref(), root, &source, &table, &lines);
+        let counted = metrics::counts_of(pack.metrics.as_ref(), root, &original, &table, &lines);
         let fingerprints = self.fingerprints_of(pack, root, &table);
-        let hashes = content_hash::of_symbols(pack, root, &source, &table)?;
+        let hashes = content_hash::of_symbols(pack, root, &original, &table)?;
         Ok(FileFacts {
             file: stored_file(
                 request,

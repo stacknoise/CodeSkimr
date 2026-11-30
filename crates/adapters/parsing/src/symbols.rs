@@ -27,8 +27,12 @@ use crate::package::in_package;
 pub struct SymbolContext<'a> {
     /// Language pack of the file.
     pub pack: &'a LanguagePack,
-    /// Decoded text of the file.
+    /// The text of the file as the grammar parses it (ADR 0094, ADR 0137: blanked in places).
     pub source: &'a str,
+    /// The decoded text of the file as it is on disk. It has the same byte offsets as `source`;
+    /// signatures, doc comments and text of literals are cut from it, so a blanked annotation
+    /// stays in what is stored.
+    pub original: &'a str,
     /// Id of the file.
     pub file: FileId,
     /// Path of the file inside the project.
@@ -704,8 +708,8 @@ fn signature_of(
     ctx: &SymbolContext<'_>,
 ) -> Option<String> {
     let text = match (declaration.signature, kind) {
-        (Some(node), _) => text_of(node, ctx.source).trim().to_owned(),
-        (None, SymbolKind::Constant) => text_of(declaration.node, ctx.source).trim().to_owned(),
+        (Some(node), _) => text_of(node, ctx.original).trim().to_owned(),
+        (None, SymbolKind::Constant) => text_of(declaration.node, ctx.original).trim().to_owned(),
         (None, kind) if CALLABLE_KINDS.contains(&kind) => header_of(declaration.node, ctx)?,
         (None, _) => return None,
     };
@@ -728,11 +732,11 @@ fn header_of(node: Node<'_>, ctx: &SymbolContext<'_>) -> Option<String> {
     let mut text = String::new();
     let mut at = node.start_byte();
     for comment in comments {
-        text.push_str(ctx.source.get(at..comment.start)?);
+        text.push_str(ctx.original.get(at..comment.start)?);
         text.push_str(HEADER_SEPARATOR);
         at = comment.end;
     }
-    text.push_str(ctx.source.get(at..end)?);
+    text.push_str(ctx.original.get(at..end)?);
     let header = text
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -800,7 +804,7 @@ fn has_body(pack: &LanguagePack, node: Node<'_>) -> bool {
 fn doc(ctx: &SymbolContext<'_>, nodes: &[Node<'_>]) -> Option<String> {
     let lines: Vec<String> = nodes
         .iter()
-        .filter_map(|node| doc_text(ctx.pack, text_of(*node, ctx.source)))
+        .filter_map(|node| doc_text(ctx.pack, text_of(*node, ctx.original)))
         .flat_map(|text| {
             text.lines()
                 .map(|line| line.trim().to_owned())
