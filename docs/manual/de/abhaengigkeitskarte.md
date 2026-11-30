@@ -35,4 +35,6 @@ Mehr Module als `graph.max_modules` werden nicht gezeichnet und nicht aufgeliste
 
 ## Bekannte Grenzen
 
+Eine Zeile unter der Karte sagt, wenn Importe ein Paket desselben Cargo-Workspace nennen, aber kein Symbol daraus (zum Beispiel weil der Build das Symbol erzeugt), mit der Zahl und den Paketen. Die Karte zählt so einen Import als eine Abhängigkeit auf das Paket als Ganzes: die Linien sind vollständig, was vom Paket genutzt wird, bleibt aber unbekannt. `get_architecture` und `check_rules` nennen dieselben Zahlen als `unresolved_uses`.
+
 Die Karte zeigt nur Beziehungen zwischen Schichten. Eine Linie gilt als „gegen die Schichtung“, wenn die Quellschicht eine `may_use`-Liste hat, die die Zielschicht nicht nennt ([Projekte und Scan](projekte-und-scan.md#schichten)); eine Schicht ohne `may_use` ist nicht beschränkt. Nehmen Sie die Karte als Hinweis, nicht als Urteil.

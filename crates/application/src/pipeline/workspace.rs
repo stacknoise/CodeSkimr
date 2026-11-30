@@ -4,7 +4,8 @@
 use std::collections::{HashMap, HashSet};
 
 use codeskimr_domain::{
-    Confidence, FileId, Reference, ReferenceKind, SourceFile, Span, Symbol, SymbolId, SymbolKind,
+    Confidence, FileId, LanguageId, Reference, ReferenceKind, SourceFile, Span, Symbol, SymbolId,
+    SymbolKind,
 };
 
 use crate::ids::IdSequence;
@@ -54,11 +55,43 @@ impl Workspace {
 
     /// Adds to `reach` the package of each of `files` and what each package may use: itself, the
     /// packages it lists as dependencies and theirs.
-    pub fn reach<'f>(&self, files: impl Iterator<Item = &'f SourceFile>, reach: &mut Reach) {
+    pub fn reach<'f>(
+        &self,
+        files: impl Iterator<Item = &'f SourceFile> + Clone,
+        reach: &mut Reach,
+    ) {
+        let languages = self.languages(files.clone());
         reach.package_of = files
-            .filter_map(|file| Some((file.id, self.package_of(file.path.as_str())?)))
+            .filter_map(|file| {
+                let package = self.package_of(file.path.as_str())?;
+                (languages.get(package).copied().flatten() == Some(&file.language))
+                    .then_some((file.id, package))
+            })
             .collect();
         reach.units = (0..self.crates.len()).map(|at| self.closure(at)).collect();
+    }
+
+    /// The language of the root file of each package, by position: only files of that language
+    /// belong to the package (a TypeScript file in the folder of a cargo package does not).
+    fn languages<'f>(
+        &self,
+        files: impl Iterator<Item = &'f SourceFile>,
+    ) -> Vec<Option<&'f LanguageId>> {
+        let mut found = vec![None; self.crates.len()];
+        let roots: HashMap<&str, usize> = self
+            .crates
+            .iter()
+            .enumerate()
+            .map(|(at, package)| (package.root_file.as_str(), at))
+            .collect();
+        for file in files {
+            if let Some(&at) = roots.get(file.path.as_str())
+                && let Some(slot) = found.get_mut(at)
+            {
+                *slot = Some(&file.language);
+            }
+        }
+        found
     }
 
     /// The package `at` and every package that it uses, directly or through others.
@@ -145,5 +178,52 @@ impl Workspace {
                 })
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use codeskimr_domain::{ContentHash, Loc, RelativePath, SnapshotId};
+
+    use super::*;
+
+    fn file(id: u64, path: &str, language: &str) -> SourceFile {
+        SourceFile {
+            id: FileId::new(id),
+            snapshot: SnapshotId::new(1),
+            path: RelativePath::new(path).unwrap(),
+            language: LanguageId::new(language).unwrap(),
+            content_hash: ContentHash::new("h").unwrap(),
+            loc: Loc(1),
+            syntax_problems: Vec::new(),
+        }
+    }
+
+    fn package(name: &str, folder: &str, uses: &[&str]) -> WorkspaceCrate {
+        WorkspaceCrate {
+            name: name.to_owned(),
+            folder: folder.to_owned(),
+            root_file: RelativePath::new(format!("{folder}/src/lib.rs")).unwrap(),
+            uses: uses.iter().map(|used| (*used).to_owned()).collect(),
+        }
+    }
+
+    #[test]
+    fn only_files_of_the_language_of_the_package_belong_to_it() {
+        let workspace = Workspace::new(vec![package("a", "a", &["b"]), package("b", "b", &[])]);
+        let files = [
+            file(1, "a/src/lib.rs", "rust"),
+            file(2, "a/web/page.ts", "typescript"),
+            file(3, "b/src/lib.rs", "rust"),
+            file(4, "b/web/page.ts", "typescript"),
+        ];
+        let mut reach = Reach::default();
+        workspace.reach(files.iter(), &mut reach);
+        assert_eq!(reach.package_of.get(&FileId::new(1)), Some(&0));
+        assert_eq!(reach.package_of.get(&FileId::new(3)), Some(&1));
+        assert!(!reach.package_of.contains_key(&FileId::new(2)));
+        assert!(!reach.package_of.contains_key(&FileId::new(4)));
+        assert_eq!(reach.units[0], HashSet::from([0, 1]));
+        assert_eq!(reach.units[1], HashSet::from([1]));
     }
 }
