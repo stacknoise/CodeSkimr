@@ -1,0 +1,212 @@
+//! The table of convention rules through the path the server takes (ADR 0133).
+
+use std::fmt::Write as _;
+use std::fs;
+
+use serde_json::{Value, json};
+
+use super::tests::{Fixture, run_as};
+use crate::principal;
+
+fn file(fixture: &Fixture) -> std::path::PathBuf {
+    fixture.root.path().join("app").join(".codeskimr.toml")
+}
+
+fn installed() -> (Fixture, u64) {
+    let fixture = Fixture::new();
+    fixture.registered(9);
+    (fixture, 9)
+}
+
+fn rule<'a>(shown: &'a Value, id: &str) -> &'a Value {
+    shown["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|rule| rule["id"] == id)
+        .unwrap_or_else(|| panic!("rule {id}: {shown}"))
+}
+
+fn set(fixture: &Fixture, id: u64, changes: &Value) -> Result<Value, &'static str> {
+    fixture.call(
+        "conventions.set",
+        json!({ "project": id, "changes": changes }),
+    )
+}
+
+/// A C# method with `lines` statements, over the limit of 40 lines.
+fn long_method(lines: u32) -> String {
+    let mut body = String::new();
+    for number in 0..lines {
+        writeln!(body, "        total += values[{number}];").unwrap();
+    }
+    format!(
+        "namespace Demo;\n\npublic class Long\n{{\n    public int Sum(int[] values)\n    {{\n        var total = 0;\n{body}        return total;\n    }}\n}}\n"
+    )
+}
+
+#[test]
+fn the_rules_are_listed_with_their_limits_and_defaults() {
+    let (fixture, id) = installed();
+    let shown = fixture
+        .call("conventions.rules", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(shown["rules"].as_array().unwrap().len(), 6);
+    let complexity = rule(&shown, "CHK-105");
+    assert_eq!(
+        (&complexity["value"], &complexity["default"]),
+        (&json!(15), &json!(15))
+    );
+    assert_eq!(complexity["enabled"], true);
+    assert_eq!(rule(&shown, "CHK-103")["fixed"], true);
+    assert!(rule(&shown, "CHK-101")["value"].is_null());
+}
+
+#[test]
+fn a_change_is_written_keeps_the_rest_of_the_file_and_shows_in_the_table() {
+    let (fixture, id) = installed();
+    fs::write(file(&fixture), "# my own note\n[keys]\nmax_files = 7\n").unwrap();
+    let changes = json!([
+        { "id": "CHK-105", "enabled": true, "value": 12 },
+        { "id": "CHK-106", "enabled": false, "value": null },
+    ]);
+    assert_eq!(set(&fixture, id, &changes).unwrap()["changed"], 2);
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert!(text.starts_with("# my own note\n[keys]"), "{text}");
+    assert!(text.contains("max_cognitive_complexity = 12"), "{text}");
+    assert!(text.contains("disabled_rules = [\"CHK-106\"]"), "{text}");
+    let shown = fixture
+        .call("conventions.rules", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(rule(&shown, "CHK-105")["value"], 12);
+    assert_eq!(rule(&shown, "CHK-106")["enabled"], false);
+}
+
+#[test]
+fn the_default_takes_the_key_out_and_switching_on_empties_the_list() {
+    let (fixture, id) = installed();
+    fs::write(
+        file(&fixture),
+        "[conventions]\nmax_parameters = 3\ndisabled_rules = [\"CHK-106\"]\n",
+    )
+    .unwrap();
+    let back = json!([{ "id": "CHK-106", "enabled": true, "value": null }]);
+    set(&fixture, id, &back).unwrap();
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert!(
+        !text.contains("max_parameters") && !text.contains("disabled_rules"),
+        "{text}"
+    );
+}
+
+#[test]
+fn wrong_changes_are_refused_and_leave_the_file_alone() {
+    let (fixture, id) = installed();
+    fs::write(file(&fixture), "[keys]\nmax_files = 7\n").unwrap();
+    for changes in [
+        json!([{ "id": "CHK-103", "enabled": false, "value": null }]),
+        json!([{ "id": "CHK-999", "enabled": true, "value": null }]),
+        json!([{ "id": "CHK-101", "enabled": true, "value": 3 }]),
+        json!([{ "id": "CHK-104", "enabled": true, "value": 0 }]),
+        json!([{ "id": "CHK-102", "enabled": true, "value": 101 }]),
+    ] {
+        assert_eq!(set(&fixture, id, &changes), Err("CFG-101"), "{changes}");
+    }
+    assert_eq!(
+        fs::read_to_string(file(&fixture)).unwrap(),
+        "[keys]\nmax_files = 7\n"
+    );
+}
+
+#[test]
+fn a_file_that_changed_since_it_was_shown_is_not_overwritten() {
+    let (fixture, id) = installed();
+    let shown = fixture
+        .call("conventions.rules", json!({ "project": id }))
+        .unwrap();
+    fs::write(file(&fixture), "[keys]\nmax_files = 9\n").unwrap();
+    let input = json!({
+        "project": id,
+        "file_version": shown["file_version"],
+        "changes": [{ "id": "CHK-105", "enabled": true, "value": 12 }],
+    });
+    assert_eq!(fixture.call("conventions.set", input), Err("CFG-106"));
+}
+
+#[test]
+fn writing_needs_the_right_to_manage_and_previewing_the_right_to_read_source() {
+    let (fixture, id) = installed();
+    let input = json!({ "project": id, "changes": [] });
+    for who in [principal::reader(), principal::nobody()] {
+        assert_eq!(
+            run_as(&fixture, who, "conventions.set", input.clone()),
+            Err("AUTH-401")
+        );
+    }
+    let preview = json!({ "project": id, "id": "CHK-104", "value": 50 });
+    assert_eq!(
+        run_as(
+            &fixture,
+            principal::reader(),
+            "conventions.preview",
+            preview
+        ),
+        Err("AUTH-401")
+    );
+}
+
+#[test]
+fn a_switched_off_rule_reports_nothing_and_a_preview_counts_both_limits() {
+    let (fixture, id) = installed();
+    fs::write(
+        fixture.root.path().join("app").join("Long.cs"),
+        long_method(60),
+    )
+    .unwrap();
+    let found = |fixture: &Fixture| -> bool {
+        let answer = fixture
+            .call("conventions.check", json!({ "project": id }))
+            .unwrap();
+        answer["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|finding| finding["code"] == "CHK-104")
+    };
+    assert!(found(&fixture));
+    let ask = |value: u32| {
+        fixture
+            .call(
+                "conventions.preview",
+                json!({ "project": id, "id": "CHK-104", "value": value }),
+            )
+            .unwrap()
+    };
+    assert_eq!(
+        (ask(200)["now"].as_u64(), ask(200)["then"].as_u64()),
+        (Some(1), Some(0))
+    );
+    assert_eq!(
+        (ask(10)["now"].as_u64(), ask(10)["then"].as_u64()),
+        (Some(1), Some(1))
+    );
+    set(
+        &fixture,
+        id,
+        &json!([{ "id": "CHK-104", "enabled": false, "value": null }]),
+    )
+    .unwrap();
+    assert!(!found(&fixture), "a switched-off rule gives no finding");
+    assert_eq!(
+        ask(10)["now"],
+        1,
+        "the preview still counts what the rule would find"
+    );
+}
+
+#[test]
+fn a_rule_without_a_limit_has_no_preview() {
+    let (fixture, id) = installed();
+    let ask = json!({ "project": id, "id": "CHK-101", "value": 1 });
+    assert_eq!(fixture.call("conventions.preview", ask), Err("CFG-101"));
+}

@@ -436,10 +436,17 @@ mod tests {
     fn a_rule_that_is_switched_off_reports_nothing() {
         let mut off = limits();
         off.disabled_rules = vec!["CHK-105".to_owned(), "CHK-103".to_owned()];
-        let report =
-            run(&checker_with(counted(16, 6, 3), off), Principal::local_owner(), &[]).expect("checked");
+        let report = run(
+            &checker_with(counted(16, 6, 3), off),
+            Principal::local_owner(),
+            &[],
+        )
+        .expect("checked");
         let codes: Vec<ErrorCode> = report.findings.iter().map(|finding| finding.code).collect();
-        assert_eq!(codes, [ErrorCode::LiteralFound, ErrorCode::TooManyParameters]);
+        assert_eq!(
+            codes,
+            [ErrorCode::LiteralFound, ErrorCode::TooManyParameters]
+        );
         assert_eq!(
             report.not_checked,
             Vec::<ErrorCode>::new(),

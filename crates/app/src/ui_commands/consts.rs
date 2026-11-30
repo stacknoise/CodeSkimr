@@ -736,3 +736,24 @@ pub const BRIDGES_PREVIEW: &str = "bridges.preview";
 pub const BRIDGES_PREVIEW_TITLE: &str = i18n::COMMAND_BRIDGES_PREVIEW_TITLE;
 /// Description key of `bridges.preview`.
 pub const BRIDGES_PREVIEW_DESCRIPTION: &str = i18n::COMMAND_BRIDGES_PREVIEW_DESCRIPTION;
+
+/// Id of the command that shows the convention rules with their limits and switches (ADR 0133).
+pub const CONVENTIONS_RULES: &str = "conventions.rules";
+/// Title key of `conventions.rules`.
+pub const CONVENTIONS_RULES_TITLE: &str = i18n::COMMAND_CONVENTIONS_RULES_TITLE;
+/// Description key of `conventions.rules`.
+pub const CONVENTIONS_RULES_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_RULES_DESCRIPTION;
+/// Id of the command that switches convention rules and changes their limits.
+pub const CONVENTIONS_SET: &str = "conventions.set";
+/// Title key of `conventions.set`.
+pub const CONVENTIONS_SET_TITLE: &str = i18n::COMMAND_CONVENTIONS_SET_TITLE;
+/// Description key of `conventions.set`.
+pub const CONVENTIONS_SET_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_SET_DESCRIPTION;
+/// Id of the command that counts the findings a changed limit would give.
+pub const CONVENTIONS_PREVIEW: &str = "conventions.preview";
+/// Title key of `conventions.preview`.
+pub const CONVENTIONS_PREVIEW_TITLE: &str = i18n::COMMAND_CONVENTIONS_PREVIEW_TITLE;
+/// Description key of `conventions.preview`.
+pub const CONVENTIONS_PREVIEW_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_PREVIEW_DESCRIPTION;
+/// Most rules one call of `conventions.set` changes.
+pub const CONVENTIONS_MAX_RULES_PER_CALL: usize = 16;

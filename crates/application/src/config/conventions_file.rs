@@ -4,19 +4,39 @@
 use serde::Serialize;
 use toml::{Table, Value};
 
+use super::ConfigLayer;
 use super::consts::{CONVENTIONS_TABLE_HEADER, RULES_NAME_END, keys};
 use super::error::{ConfigError, LayerSource, Violation};
 use super::layer_file::{rewrite_with, without_tables_where};
-use super::ConfigLayer;
 
 /// One setting of the `conventions` table: the key without its table name, and the value, or
 /// `None` to take the key out so the default counts again.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConventionChange {
     /// The key, such as `max_parameters`.
     pub key: String,
     /// The new value; `None` removes the key.
-    pub value: Option<Value>,
+    pub value: Option<ConventionValue>,
+}
+
+/// A value of the `conventions` table: a limit or a list of texts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ConventionValue {
+    /// A limit, such as `max_parameters`.
+    Number(u32),
+    /// A list of texts, such as `disabled_rules`.
+    List(Vec<String>),
+}
+
+impl From<&ConventionValue> for Value {
+    fn from(value: &ConventionValue) -> Self {
+        match value {
+            ConventionValue::Number(number) => Self::Integer(i64::from(*number)),
+            ConventionValue::List(list) => {
+                Self::Array(list.iter().cloned().map(Self::String).collect())
+            }
+        }
+    }
 }
 
 /// The shape of the written table.
@@ -59,7 +79,7 @@ pub fn with_conventions(text: &str, changes: &[ConventionChange]) -> Result<Stri
     let mut table = existing(text)?;
     for change in changes {
         match &change.value {
-            Some(value) => table.insert(change.key.clone(), value.clone()),
+            Some(value) => table.insert(change.key.clone(), value.into()),
             None => table.remove(&change.key),
         };
     }
@@ -83,11 +103,19 @@ mod tests {
     use super::*;
     use crate::config::Config;
 
-    fn set(key: &str, value: Value) -> ConventionChange {
+    fn set(key: &str, value: ConventionValue) -> ConventionChange {
         ConventionChange {
             key: key.to_owned(),
             value: Some(value),
         }
+    }
+
+    fn number(value: u32) -> ConventionValue {
+        ConventionValue::Number(value)
+    }
+
+    fn list(code: &str) -> ConventionValue {
+        ConventionValue::List(vec![code.to_owned()])
     }
 
     fn read(text: &str) -> Config {
@@ -98,14 +126,15 @@ mod tests {
     #[test]
     fn a_value_is_written_at_the_end_and_the_rest_stays() {
         let text = "# mine\n[keys]\nmax_files = 7\n";
-        let written = with_conventions(text, &[set("max_parameters", Value::Integer(4))]).unwrap();
+        let written = with_conventions(text, &[set("max_parameters", number(4))]).unwrap();
         assert!(written.starts_with("# mine\n[keys]\nmax_files = 7\n\n[conventions]\n"));
         assert_eq!(read(&written).conventions.max_parameters, 4);
     }
 
     #[test]
     fn other_keys_of_the_table_stay_and_none_takes_a_key_out() {
-        let text = "[conventions]\nmax_parameters = 4\nduplicate_min_lines = 9\n\n[keys]\nmax_files = 7\n";
+        let text =
+            "[conventions]\nmax_parameters = 4\nduplicate_min_lines = 9\n\n[keys]\nmax_files = 7\n";
         let drop = ConventionChange {
             key: "max_parameters".to_owned(),
             value: None,
@@ -133,22 +162,16 @@ mod tests {
 
     #[test]
     fn invalid_values_and_broken_files_are_refused() {
-        let bad = set("max_parameters", Value::Integer(0));
+        let bad = set("max_parameters", number(0));
         assert!(with_conventions("", &[bad]).is_err());
-        let off = set(
-            "disabled_rules",
-            Value::Array(vec![Value::String("CHK-103".to_owned())]),
-        );
+        let off = set("disabled_rules", list("CHK-103"));
         assert!(with_conventions("", &[off]).is_err());
         assert!(with_conventions("[scan", &[]).is_err());
     }
 
     #[test]
     fn a_rule_can_be_switched_off() {
-        let off = set(
-            "disabled_rules",
-            Value::Array(vec![Value::String("CHK-106".to_owned())]),
-        );
+        let off = set("disabled_rules", list("CHK-106"));
         let written = with_conventions("", &[off]).unwrap();
         assert_eq!(read(&written).conventions.disabled_rules, ["CHK-106"]);
     }
