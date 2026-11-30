@@ -17,3 +17,8 @@ fun later(): @Slot () -> Unit = {}
 fun after() {
     provide { }
 }
+
+/** Takes a `@Slot () -> Unit`, which the grammar cannot read. */
+fun described() {}
+
+const val SHAPE = "@Slot () -> Unit"
