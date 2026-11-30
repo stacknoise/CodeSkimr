@@ -7,12 +7,8 @@ use codeskimr_application::ports::WorkspaceCrate;
 use codeskimr_domain::RelativePath;
 use toml::{Table, Value};
 
+use crate::consts::{PACKAGE_KEY, PATH_SEPARATOR, WORKSPACE_ROOT_FOLDER};
 use crate::manifest::WorkspaceRules;
-
-/// What separates the folders of a project path.
-const PATH_SEPARATOR: char = '/';
-/// The key of a dependency that names the package it really is.
-const PACKAGE_KEY: &str = "package";
 
 /// The packages that `rules` find among `files`: every folder that holds `source_folder/<root
 /// file>` and a readable manifest with a name. A package with several root files is found once,
@@ -40,10 +36,12 @@ pub fn crates_of(
 /// The folder of the package that `path` is the root file of, and how early `rules` list that
 /// file; `None` for every other file.
 fn package_folder<'p>(rules: &WorkspaceRules, path: &'p str) -> Option<(&'p str, usize)> {
-    let (inside, name) = path.rsplit_once(PATH_SEPARATOR).unwrap_or(("", path));
+    let (inside, name) = path
+        .rsplit_once(PATH_SEPARATOR)
+        .unwrap_or((WORKSPACE_ROOT_FOLDER, path));
     let rank = rules.root_files.iter().position(|root| root == name)?;
     if inside == rules.source_folder {
-        return Some(("", rank));
+        return Some((WORKSPACE_ROOT_FOLDER, rank));
     }
     let folder = inside.strip_suffix(rules.source_folder.as_str())?;
     Some((folder.strip_suffix(PATH_SEPARATOR)?, rank))

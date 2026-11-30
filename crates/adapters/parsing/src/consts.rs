@@ -368,3 +368,8 @@ pub const STATEMENT_END: char = ';';
 pub const MAX_SYNTAX_PROBLEMS: usize = 20;
 /// How many characters of a line or of unexpected text are kept for a syntax problem.
 pub const MAX_PROBLEM_TEXT_CHARS: usize = 200;
+
+/// The key of a dependency that names the package it really is.
+pub const PACKAGE_KEY: &str = "package";
+/// The folder of a package that sits directly in the project root.
+pub const WORKSPACE_ROOT_FOLDER: &str = "";

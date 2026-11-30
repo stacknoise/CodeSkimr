@@ -8,7 +8,7 @@ use codeskimr_domain::{
     SymbolKind,
 };
 
-use crate::consts::PATH_SEPARATOR;
+use crate::consts::{PATH_SEPARATOR, PROJECT_ROOT_FOLDER};
 use crate::ids::IdSequence;
 use crate::ports::{CrateRoot, PendingReference, Reach, Receiver, WorkspaceCrate};
 
@@ -48,7 +48,7 @@ impl Workspace {
             }
             folder = parent;
         }
-        self.by_folder.get("").copied()
+        self.by_folder.get(PROJECT_ROOT_FOLDER).copied()
     }
 
     /// Adds to `reach` the package of each of `files` and what each package may use: itself, the

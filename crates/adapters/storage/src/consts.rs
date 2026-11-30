@@ -318,3 +318,6 @@ pub const LOG_COMMIT_TIME_NOT_STORED: &str = "commit_time_not_stored";
 pub const PROBLEM_UNEXPECTED: &str = "unexpected";
 /// Stored label of `SyntaxProblemKind::Missing`.
 pub const PROBLEM_MISSING: &str = "missing";
+
+/// Index of the column of the places that import a package in the rows of `CRATE_USES`.
+pub const CRATE_USES_PLACES_COLUMN: usize = 2;

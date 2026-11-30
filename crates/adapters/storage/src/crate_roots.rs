@@ -6,6 +6,7 @@ use codeskimr_domain::{CrateUses, ReferenceKind, SnapshotId};
 use rusqlite::{Connection, params};
 
 use crate::codec::column_int;
+use crate::consts::CRATE_USES_PLACES_COLUMN;
 use crate::error::StorageResult;
 use crate::sql;
 use crate::store::ProjectDb;
@@ -26,7 +27,7 @@ fn uses(conn: &Connection, snapshot: i64) -> StorageResult<Vec<CrateUses>> {
         Ok(CrateUses {
             name: row.get(0)?,
             module: row.get(1)?,
-            places: row.get(2)?,
+            places: row.get(CRATE_USES_PLACES_COLUMN)?,
         })
     })?;
     Ok(rows.collect::<Result<_, _>>()?)
