@@ -58,6 +58,32 @@ function State(props: { row: ImpactRow }) {
   );
 }
 
+/** The cell of the usage count: the checklist's total, or for a change of the content alone the
+ * number of direct usages in grey (for information), or a dash that says why there is no number. */
+function UsagesCell(props: { row: ImpactRow }) {
+  const info = () => props.row.contentUsages ?? null;
+  return (
+    <td
+      class={cx(parts.number, props.row.impact === null && info() !== null && styles.informative)}
+      title={usagesHint(props.row)}
+    >
+      {props.row.impact?.usages.total ?? info() ?? t(I18N_KEYS.SCAN_UNAVAILABLE)}
+    </td>
+  );
+}
+
+/** The tooltip of the usage cell: what the number is, or why there is none. */
+function usagesHint(row: ImpactRow): string | undefined {
+  if (row.impact !== null) {
+    return undefined;
+  }
+  return t(
+    row.contentUsages == null
+      ? I18N_KEYS.CHANGE_VIEW_USAGES_NONE_HINT
+      : I18N_KEYS.CHANGE_VIEW_USAGES_INFO_HINT,
+  );
+}
+
 /** The cell of the symbol: the kind and the name. */
 function SymbolCell(props: { row: ImpactRow }) {
   return (
@@ -96,12 +122,7 @@ function SymbolRow(props: { row: ImpactRow }) {
       <SymbolCell row={props.row} />
       <OwnerCell name={props.row.symbol.qualified_name} />
       <td class={styles.visibility}>{visibilityText(props.row.symbol.visibility)}</td>
-      <td
-        class={parts.number}
-        title={props.row.impact ? undefined : t(I18N_KEYS.CHANGE_VIEW_USAGES_NONE_HINT)}
-      >
-        {props.row.impact?.usages.total ?? t(I18N_KEYS.SCAN_UNAVAILABLE)}
-      </td>
+      <UsagesCell row={props.row} />
       <td class={parts.number}>
         <State row={props.row} />
       </td>

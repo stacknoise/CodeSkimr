@@ -42,3 +42,8 @@
     max-width: 0;
     overflow: hidden;
 }
+
+/* A usage count without a checklist is for information only, so it is grey. */
+.informative {
+    color: var(--muted);
+}

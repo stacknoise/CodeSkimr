@@ -515,7 +515,28 @@ mod tests {
             .compare(&ask(Some(MID), Some(NEW), true))
             .unwrap();
         let asked = world.usages.asked.lock().unwrap().clone();
-        assert_eq!(asked, vec![(MID, 1, 1), (MID, 2, 1)]);
+        assert_eq!(
+            asked,
+            vec![(MID, 1, 1), (MID, 2, 1), (MID, 5, 1), (MID, 3, 1)],
+            "the symbols of the impact first, then those whose content alone changed"
+        );
+    }
+
+    #[test]
+    fn a_content_change_alone_has_a_usage_count_and_no_checklist() {
+        let answer = comparer(&world(), LIMITS)
+            .compare(&ask(Some(MID), Some(NEW), true))
+            .unwrap();
+        let impact = answer.impact.unwrap();
+        assert_eq!(impact.content_usages.len(), 2);
+        assert!(
+            impact
+                .symbols
+                .items
+                .iter()
+                .all(|one| !impact.content_usages.contains_key(&one.subject.symbol.id)),
+            "a symbol with a checklist has no separate count"
+        );
     }
 
     #[test]
@@ -603,7 +624,10 @@ mod tests {
         let impact = answer.impact.unwrap();
         assert_eq!((impact.symbols.total, impact.symbols.items.len()), (2, 1));
         let asked = world.usages.asked.lock().unwrap().len();
-        assert_eq!(asked, 2, "every symbol is read to know which stay");
+        assert_eq!(
+            asked, 3,
+            "every symbol is read to know which stay, and the one whose content alone changed is counted"
+        );
     }
 
     #[test]
