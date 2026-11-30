@@ -16,6 +16,61 @@
                (field_expression field: (field_identifier) @name)
                (scoped_identifier name: (identifier) @name)])) @reference.call
 
+; Calls in the arguments of a macro (`vec![a()]`, `params![x.b()]`): the arguments are a flat run of
+; tokens, so a call is a name followed by a group in parentheses. A name followed by `!` is a nested
+; macro, not a call; `self`, a name and `::` in front of the name give the receiver as in an
+; expression. The name of a nested macro (`name!(..)`) is no call: `@not_reference` takes it out.
+(token_tree (identifier) @not_reference . "!")
+(token_tree
+  (identifier) @name
+  .
+  (token_tree) @_group
+  (#match? @_group "^\\(")
+  ) @reference.call
+(token_tree
+  "." @receiver.other
+  .
+  (identifier) @name
+  .
+  (token_tree) @_group
+  (#match? @_group "^\\(")) @reference.call
+(token_tree
+  [(self) @receiver.own (identifier) @receiver]
+  .
+  "."
+  .
+  (identifier) @name
+  .
+  (token_tree) @_group
+  (#match? @_group "^\\(")) @reference.call
+(token_tree
+  (identifier) @receiver
+  .
+  "::"
+  .
+  (identifier) @name
+  .
+  (token_tree) @_group
+  (#match? @_group "^\\(")) @reference.call
+
+; Paths in macro arguments (`vec![Style::Plain]`): the type or module in front and the name behind it.
+(token_tree (identifier) @name . "::") @reference.read
+(token_tree (identifier) @receiver . "::" . (identifier) @name) @reference.read
+
+; A function that a `serde` attribute names (`#[serde(default = "name")]`) is called by the derive
+(attribute_item
+  (attribute
+    (identifier) @_attribute
+    arguments: (token_tree
+      _ @_key
+      .
+      "="
+      .
+      (string_literal (string_content) @name)))
+  (#eq? @_attribute "serde")
+  (#match? @_key "^(default|skip_serializing_if|serialize_with|deserialize_with|from|into|try_from)$")
+  (#match? @name "^[A-Za-z_][A-Za-z0-9_]*$")) @reference.call
+
 ; Inheritance and implementation
 (trait_item
   bounds: (trait_bounds [(type_identifier) @name
@@ -26,6 +81,8 @@
           (generic_type type: (type_identifier) @name)
           (scoped_type_identifier name: (type_identifier) @name)]) @reference.implement
 (impl_item "for" body: (declaration_list (function_item name: (identifier) @name) @reference.override))
+; The associated type of a trait implementation (`type Output = u32;`) stands in for that of the trait
+(impl_item "for" body: (declaration_list (type_item name: (type_identifier) @name) @reference.override))
 
 ; Imports: the imported names (`use a::B`, `use a::{B, c::D}`, `use a::B as E`)
 (use_declaration argument: (identifier) @name) @reference.import
@@ -35,6 +92,25 @@
   argument: (use_as_clause path: (scoped_identifier name: (identifier) @name))) @reference.import
 (use_declaration
   argument: (scoped_use_list
+    list: (use_list [(identifier) @name
+                     (scoped_identifier name: (identifier) @name)
+                     (use_as_clause path: (identifier) @name)
+                     (use_as_clause path: (scoped_identifier name: (identifier) @name))]))) @reference.import
+
+; The first segment of the path of an import (`codeskimr_codes` in `use codeskimr_codes::ErrorCode`)
+; is the receiver of the imported name: it tells from which package of the workspace the name comes
+; (ADR 0136). `crate`, `self` and `super` are no identifiers, so they give no receiver.
+(use_declaration argument: [
+    (scoped_identifier path: (identifier) @receiver.root name: (identifier) @name)
+    (scoped_identifier path: (scoped_identifier path: (identifier) @receiver.root) name: (identifier) @name)
+    (scoped_identifier path: (scoped_identifier path: (scoped_identifier path: (identifier) @receiver.root)) name: (identifier) @name)
+    (use_as_clause path: (scoped_identifier path: (identifier) @receiver.root name: (identifier) @name))
+    (use_as_clause path: (scoped_identifier path: (scoped_identifier path: (identifier) @receiver.root) name: (identifier) @name))]) @reference.import
+(use_declaration
+  argument: (scoped_use_list
+    path: [(identifier) @receiver.root
+           (scoped_identifier path: (identifier) @receiver.root)
+           (scoped_identifier path: (scoped_identifier path: (identifier) @receiver.root))]
     list: (use_list [(identifier) @name
                      (scoped_identifier name: (identifier) @name)
                      (use_as_clause path: (identifier) @name)

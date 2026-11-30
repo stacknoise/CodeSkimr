@@ -421,6 +421,7 @@ projects-db-about-sqlite-schema = Die Liste aller Tabellen und Indizes, die SQLi
 projects-db-about-sqlite-sequence = Zähler, die SQLite für automatische Nummern führt.
 projects-db-about-tool-findings = Die auf diesem Rechner gefundenen Sprachwerkzeuge mit Version und Zustand.
 projects-db-about-tool-reports = Wann die Sprachwerkzeuge zuletzt geprüft wurden.
+projects-db-about-crate-roots = Die Cargo-Pakete eines Workspaces mit dem Modulsymbol ihrer Wurzeldatei; Imports anderer Pakete, die kein Symbol nennen, zählen als Verwendung dieses Moduls.
 projects-db-about-references-by-target = Findet die Verwendungen eines Symbols schnell.
 projects-db-about-references-by-source = Findet, was ein Symbol verwendet.
 projects-db-about-references-by-file = Findet die Verweise einer Datei; der Scan braucht ihn, um sie zu ersetzen oder zu löschen.

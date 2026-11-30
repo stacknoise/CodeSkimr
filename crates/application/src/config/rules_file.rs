@@ -3,9 +3,9 @@
 
 use serde::Serialize;
 
-use super::consts::{RULES_ARRAY_HEADER, RULES_NAME_END, RULES_TABLE_HEADER, keys};
+use super::consts::{RULES_ARRAY_HEADER, RULES_TABLE_HEADER, keys};
 use super::error::{ConfigError, Violation};
-use super::layer_file::{rewrite_with, without_tables_where};
+use super::layer_file::{opens_table, rewrite_with, without_tables_where};
 use super::model::{CycleRule, ForbidRule, PublicApiRule, Rules};
 
 /// The shape of the written tables.
@@ -27,12 +27,7 @@ struct Table<'a> {
 /// Whether a header line opens `[rules]` or a table below it, such as `[[rules.forbid]]`; a
 /// table that only starts with the same letters, such as `[rules_notes]`, is not meant.
 fn is_rules_header(head: &str) -> bool {
-    [RULES_TABLE_HEADER, RULES_ARRAY_HEADER]
-        .iter()
-        .any(|start| {
-            head.strip_prefix(start)
-                .is_some_and(|rest| rest.starts_with(RULES_NAME_END))
-        })
+    opens_table(head, &[RULES_TABLE_HEADER, RULES_ARRAY_HEADER])
 }
 
 /// The text of a project file with `wanted` as its rules (`cycles`, `forbid` and `public_api`).

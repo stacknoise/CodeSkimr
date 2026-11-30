@@ -42,7 +42,7 @@
 }
 
 .time {
-    text-align: right;
+    text-align: left;
     font: 12px var(--font-mono);
     color: var(--ink-2);
 }

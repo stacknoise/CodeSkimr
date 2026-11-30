@@ -10,7 +10,7 @@ mod tests {
     use std::sync::{Arc, Mutex, PoisonError};
 
     use codeskimr_application::compare::{
-        CompareLimits, ComparePorts, ComparisonRequest, CriticalOutcome, MetricRules,
+        CompareLimits, ComparePorts, ComparisonRequest, CriticalOutcome, ListWindow, MetricRules,
         MetricsRequest, ScanComparer, UsageStatus,
     };
     use codeskimr_application::config::Config;
@@ -156,6 +156,8 @@ mod tests {
     struct Usages {
         of: HashMap<u64, Vec<(u64, &'static str)>>,
         asked: Arc<Mutex<Vec<(SnapshotId, u64, u32)>>>,
+        /// Ids of the symbols around a usage whose reference is only probable.
+        probable: Vec<u64>,
     }
 
     fn label(id: u64) -> SymbolLabel {
@@ -195,7 +197,11 @@ mod tests {
                         )
                         .unwrap(),
                         kind: ReferenceKind::Call,
-                        confidence: Confidence::Certain,
+                        confidence: if self.probable.contains(from) {
+                            Confidence::Probable
+                        } else {
+                            Confidence::Certain
+                        },
                         verified: false,
                     },
                     path: RelativePath::new(*path).unwrap(),
@@ -331,6 +337,7 @@ mod tests {
             target,
             with_impact: impact,
             filter: ChangeFilter::default(),
+            window: None,
         }
     }
 
@@ -509,6 +516,24 @@ mod tests {
     }
 
     #[test]
+    fn open_places_that_are_only_probable_are_counted_apart() {
+        let mut world = world();
+        world.usages.probable.push(4);
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, true))
+            .unwrap();
+        let impact = answer.impact.unwrap();
+        let gone = &impact.symbols.items[0];
+        assert_eq!((gone.not_touched(), gone.not_touched_probable()), (1, 1));
+        let sig = &impact.symbols.items[1];
+        assert_eq!(
+            (sig.not_touched(), sig.not_touched_probable()),
+            (2, 2),
+            "both open places of Sig sit in the probable holder; the adapted one does not count"
+        );
+    }
+
+    #[test]
     fn the_usages_are_read_in_the_base_scan_one_step_deep() {
         let world = world();
         comparer(&world, LIMITS)
@@ -537,6 +562,36 @@ mod tests {
                 .all(|one| !impact.content_usages.contains_key(&one.subject.symbol.id)),
             "a symbol with a checklist has no separate count"
         );
+    }
+
+    #[test]
+    fn a_window_lists_the_next_entries_and_fewer_usages() {
+        let first = comparer(&world(), LIMITS)
+            .compare(&ask(None, None, true))
+            .unwrap();
+        let window = ListWindow {
+            offset: 1,
+            limit: 1,
+            usages: 1,
+        };
+        let second = comparer(&world(), LIMITS)
+            .compare(&ComparisonRequest {
+                window: Some(window),
+                ..ask(None, None, true)
+            })
+            .unwrap();
+        assert_eq!(second.changed.total, first.changed.total);
+        assert_eq!(second.changed.items.len(), 1);
+        assert_eq!(second.changed.items[0], first.changed.items[1]);
+        let impact = second.impact.unwrap();
+        let all = first.impact.unwrap();
+        assert_eq!(impact.symbols.total, all.symbols.total);
+        assert_eq!(impact.symbols.items.len(), 1);
+        assert_eq!(
+            impact.symbols.items[0].subject,
+            all.symbols.items[1].subject
+        );
+        assert_eq!(impact.symbols.items[0].usages.items.len(), 1);
     }
 
     #[test]

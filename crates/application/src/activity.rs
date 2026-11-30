@@ -383,7 +383,7 @@ fn forget_oldest(state: &mut State) {
 
 /// A statistics query or an export that ended well, and fast: nothing to look at afterwards.
 fn is_quick(row: &ActivityRow) -> bool {
-    matches!(row.kind, JobKind::Stats | JobKind::Export)
+    matches!(row.kind, JobKind::Stats | JobKind::Export | JobKind::Rules)
         && row.status == JobStatus::Finished
         && row
             .ended_ms
@@ -723,6 +723,19 @@ mod tests {
             .begin(JobKind::Stats, project(), None)
             .finish(Err(ErrorCode::UnexpectedInternalError));
         assert_eq!(activity.list().len(), 2, "a failure is always kept");
+    }
+
+    #[test]
+    fn a_quick_judgement_of_the_rules_leaves_no_closed_row_and_a_slow_one_stays() {
+        let (activity, _bus) = list();
+        activity
+            .begin(JobKind::Rules, project(), None)
+            .finish(Ok(()));
+        assert_eq!(activity.list().len(), 0);
+        let slow = activity.begin(JobKind::Rules, project(), None);
+        advance(JOB_QUICK_MS);
+        slow.finish(Ok(()));
+        assert_eq!(activity.list().len(), 1);
     }
 
     fn snapshot_created() -> Event {

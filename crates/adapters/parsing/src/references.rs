@@ -13,6 +13,7 @@ use codeskimr_domain::{QualifiedName, ReferenceKind, SymbolKind};
 use tree_sitter::{Node, QueryCursor, QueryMatch, StreamingIterator};
 
 use crate::captures::{Capture, ReceiverRole, Vocabulary};
+use crate::consts::VALUE_FIELD;
 use crate::error::ParsingError;
 use crate::location::{span_of, text_of};
 use crate::scopes::{Declared, RawDeclaration, Scopes};
@@ -31,6 +32,8 @@ enum Seen {
     Own,
     /// The base of the enclosing object.
     Base,
+    /// The first segment of the path of an import.
+    Root(String),
     /// Anything else.
     Other,
 }
@@ -54,6 +57,8 @@ struct Facts<'t> {
     receivers: HashMap<Range<usize>, Seen>,
     declarations: Vec<RawDeclaration>,
     scopes: Vec<Range<usize>>,
+    /// Byte ranges of names that are no occurrence (`@not_reference`).
+    vetoed: HashSet<Range<usize>>,
 }
 
 /// The roles that the captures of one match play.
@@ -68,6 +73,7 @@ struct Roles<'t> {
     declared_type: Option<Node<'t>>,
     scope: Option<Node<'t>>,
     file_bound: bool,
+    not_reference: Option<Node<'t>>,
 }
 
 impl<'t> Roles<'t> {
@@ -89,6 +95,7 @@ impl<'t> Roles<'t> {
                 Some(Capture::DeclaredType) => roles.declared_type = Some(node),
                 Some(Capture::Scope) => roles.scope = Some(node),
                 Some(Capture::FileBound) => roles.file_bound = true,
+                Some(Capture::NotReference) => roles.not_reference = Some(node),
                 _ => {}
             }
         }
@@ -108,6 +115,9 @@ impl<'t> Facts<'t> {
     }
 
     fn take(&mut self, ctx: &SymbolContext<'_>, roles: &Roles<'t>) {
+        if let Some(node) = roles.not_reference {
+            self.vetoed.insert(node.byte_range());
+        }
         if let Some(scope) = roles.scope {
             self.scopes.push(scope.byte_range());
         }
@@ -134,6 +144,7 @@ impl<'t> Facts<'t> {
                 name: text_of(node, ctx.source).trim().to_owned(),
                 declared_type,
                 at: node.start_byte(),
+                visible_from: visible_from(node),
                 local,
             });
         }
@@ -154,13 +165,24 @@ impl<'t> Facts<'t> {
             ReceiverRole::Member => Seen::Member(text, node.start_byte()),
             ReceiverRole::Own => Seen::Own,
             ReceiverRole::Base => Seen::Base,
+            ReceiverRole::Root => Seen::Root(text),
             ReceiverRole::Other => Seen::Other,
         };
         let entry = self.receivers.entry(name).or_insert(Seen::Other);
-        if matches!(entry, Seen::Other) {
+        // The first segment of an import path counts more than the segment next to the name.
+        if matches!(entry, Seen::Other) || matches!(seen, Seen::Root(_)) {
             *entry = seen;
         }
     }
+}
+
+/// Where a declared name becomes visible: after the value that initialises it (`let a = a();`),
+/// which the declaration names as its `value`; else at the name.
+fn visible_from(name: Node<'_>) -> usize {
+    name.parent()
+        .and_then(|declaration| declaration.child_by_field_name(VALUE_FIELD))
+        .filter(|value| value.start_byte() >= name.end_byte())
+        .map_or(name.start_byte(), |value| value.end_byte())
 }
 
 /// Finds every occurrence the pack's `references.scm` marks. Occurrences outside any declaration
@@ -177,6 +199,10 @@ pub fn extract(
         return Ok(Vec::new());
     };
     let mut facts = Facts::collect(ctx, vocabulary, root);
+    let vetoed = std::mem::take(&mut facts.vetoed);
+    facts
+        .occurrences
+        .retain(|o| !vetoed.contains(&o.name.byte_range()));
     facts.occurrences = expand(ctx, table, std::mem::take(&mut facts.occurrences));
     let scopes = Scopes::new(&facts.scopes, facts.declarations.clone());
     let called = names_of_kind(&facts.occurrences, ReferenceKind::Call);
@@ -388,6 +414,7 @@ fn receiver_of(seen: &Seen, scopes: &Scopes) -> Option<Receiver> {
     match seen {
         Seen::Own => Some(Receiver::Own),
         Seen::Base => Some(Receiver::Base),
+        Seen::Root(name) => QualifiedName::new(name).ok().map(Receiver::Root),
         Seen::Other => Some(Receiver::Unknown),
         Seen::Type(name) => QualifiedName::new(name).ok().map(Receiver::Typed),
         Seen::Member(name, at) => declared_receiver(name, scopes.find_member(name, *at)),

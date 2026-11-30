@@ -58,6 +58,26 @@
     font: 13px var(--font-sans);
 }
 
+.levels {
+    display: grid;
+    gap: var(--space-8);
+    min-width: 0;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    padding: var(--space-10) var(--space-12);
+    color: var(--ink);
+    font: 13px var(--font-sans);
+}
+
+.levels legend {
+    padding: 0 var(--space-4);
+}
+
+.levels .check {
+    align-items: flex-start;
+}
+
 .facts {
     display: grid;
     grid-template-columns: 130px minmax(0, 1fr);

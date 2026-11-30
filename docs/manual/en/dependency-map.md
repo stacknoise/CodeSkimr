@@ -10,7 +10,7 @@ It needs layers. Set them in the UI (the hint on the empty map leads there) or d
 
 - One box per layer, one row per layer, outer layers on top (the order of your `[[layers]]`).
 - A line between two boxes means "uses". Its label counts the references behind it.
-- Lines against the declared layering are marked in the violation colour, and the legend shows how many there are. A banner above lists the violations ("Show" selects them). Lines that belong to a cycle are marked too.
+- Lines against the declared layering are marked in the violation colour, and the legend shows how many there are. A banner above lists the violations ("Show" selects them). Lines that belong to a cycle are marked too; with a selection, only the cycle lines that touch the selected module stay marked.
 
 The layout is calculated by CodeSkimr (layered drawing), so the same project always gives the same picture.
 
@@ -34,5 +34,7 @@ The level "Modules" in the toolbar shows the namespaces of the project as module
 More modules than `graph.max_modules` are not drawn or listed (the most referenced stay); cycles and the two lists always count all modules. The button "Show the places" under a dependency that ends a cycle, or that goes against the layering, lists the places of that dependency: file and line, and which symbol of one module uses which symbol of the other. It lists at most `graph.max_places` of them and says how many more there are. The same numbers are available on the command line (`codeskimr modules`, `--json` for scripts; `--from` and `--to` name a dependency and list its places) and for agents (`get_dependencies` with `level` `module`; `from_module` and `to_module` name a dependency).
 
 ## Known limits
+
+A note under the map says when some imports name a package of the same cargo workspace but no symbol of it (for example because the build generates the symbol), with the number and the packages. The map counts such an import as one dependency on the package as a whole, so the lines are complete, but what is used of the package stays unknown. `get_architecture` and `check_rules` give the same numbers as `unresolved_uses`.
 
 The map shows layer relations only. A line counts as "against the layering" when its source layer has a `may_use` list that does not name the target layer ([Projects and scan](projects-and-scan.md#layers)); a layer without `may_use` has no limit. Use the map as a hint, not as a verdict.

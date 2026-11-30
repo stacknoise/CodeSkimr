@@ -21,6 +21,8 @@ export const DEFAULT_KIND = "route";
 
 /** The two tabs of the screen. */
 export const TAB = { rules: "rules", links: "links" } as const;
+/** Id prefix of the tab buttons. */
+export const TAB_ID_PREFIX = "bridges-tab-";
 
 /** The code of a rule that was too wide and so linked nothing. */
 export const TOO_WIDE_CODE = "CFG-107";

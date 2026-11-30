@@ -10,11 +10,12 @@ use crate::consts::{
     CONTAINER_CAPTURE, CONTINUATION_CAPTURE, DECISION_CAPTURE, DECLARED_TYPE_CAPTURE, DOC_CAPTURE,
     FIELD_CAPTURE, FILE_BOUND_CAPTURE, GROUP_CLOSE_CAPTURE, GROUP_OPEN_CAPTURE,
     HELPER_CAPTURE_PREFIX, LIFT_CAPTURE, LITERAL_CAPTURE, LITERAL_EXEMPT_CAPTURE, LOCAL_CAPTURE,
-    MODIFIER_CAPTURE, NAME_CAPTURE, NESTING_CAPTURE, OPERAND_CAPTURE, OPERATOR_CAPTURE,
-    OWNER_CAPTURE, PARAMETER_CAPTURE, RECEIVER_BASE_CAPTURE, RECEIVER_CAPTURE,
-    RECEIVER_MEMBER_CAPTURE, RECEIVER_OTHER_CAPTURE, RECEIVER_OWN_CAPTURE, RECEIVER_TYPE_CAPTURE,
-    REFERENCE_CAPTURE_PREFIX, SCOPE_CAPTURE, SCOPE_END_CAPTURE, SIGNATURE_CAPTURE, STATIC_CAPTURE,
-    SYMBOL_CAPTURE_PREFIX, VISIBILITY_CAPTURE,
+    MODIFIER_CAPTURE, NAME_CAPTURE, NESTING_CAPTURE, NOT_REFERENCE_CAPTURE, OPERAND_CAPTURE,
+    OPERATOR_CAPTURE, OWNER_CAPTURE, PARAMETER_CAPTURE, RECEIVER_BASE_CAPTURE, RECEIVER_CAPTURE,
+    RECEIVER_MEMBER_CAPTURE, RECEIVER_OTHER_CAPTURE, RECEIVER_OWN_CAPTURE, RECEIVER_ROOT_CAPTURE,
+    RECEIVER_TYPE_CAPTURE, REFERENCE_CAPTURE_PREFIX, SCOPE_CAPTURE, SCOPE_END_CAPTURE,
+    SIGNATURE_CAPTURE, STATIC_CAPTURE, STEP_CAPTURE, STEP_PLAIN_CAPTURE, SYMBOL_CAPTURE_PREFIX,
+    VISIBILITY_CAPTURE,
 };
 
 /// What the syntax says about the receiver in front of a member name.
@@ -30,6 +31,8 @@ pub enum ReceiverRole {
     Own,
     /// The base of the enclosing object.
     Base,
+    /// The first segment of the path of an import (`codeskimr_codes` in `use codeskimr_codes::A`).
+    Root,
     /// Anything else; nothing is known about it.
     Other,
 }
@@ -77,6 +80,8 @@ pub enum Capture {
     GroupClose,
     /// Marker: the occurrence counts only if its name is declared in the same file (ADR 0129).
     FileBound,
+    /// Marker: the name is no occurrence, whatever other patterns say.
+    NotReference,
     /// A node that only a predicate looks at (`_keyword` in `(#match? @_keyword ...)`); it has no
     /// meaning for the adapter (ADR 0113).
     Helper,
@@ -108,6 +113,7 @@ impl Capture {
             RECEIVER_MEMBER_CAPTURE => Some(Self::Receiver(ReceiverRole::Member)),
             RECEIVER_OWN_CAPTURE => Some(Self::Receiver(ReceiverRole::Own)),
             RECEIVER_BASE_CAPTURE => Some(Self::Receiver(ReceiverRole::Base)),
+            RECEIVER_ROOT_CAPTURE => Some(Self::Receiver(ReceiverRole::Root)),
             RECEIVER_OTHER_CAPTURE => Some(Self::Receiver(ReceiverRole::Other)),
             LOCAL_CAPTURE => Some(Self::Local),
             FIELD_CAPTURE => Some(Self::Field),
@@ -119,6 +125,7 @@ impl Capture {
             GROUP_OPEN_CAPTURE => Some(Self::GroupOpen),
             GROUP_CLOSE_CAPTURE => Some(Self::GroupClose),
             FILE_BOUND_CAPTURE => Some(Self::FileBound),
+            NOT_REFERENCE_CAPTURE => Some(Self::NotReference),
             _ => None,
         }
     }
@@ -179,6 +186,10 @@ pub enum MetricRole {
     Literal,
     /// A node whose literal is an exception: it is not reported although `@literal` matches it.
     LiteralExempt,
+    /// A statement of a constructor body.
+    Step,
+    /// A statement of a constructor body that is plain (ADR 0135).
+    StepPlain,
     /// A node that only a predicate looks at (`_word`); it counts for nothing (ADR 0113).
     Helper,
 }
@@ -200,6 +211,12 @@ impl MetricsQuery {
     #[must_use]
     pub fn counts_literals(&self) -> bool {
         self.roles.contains(&MetricRole::Literal)
+    }
+
+    /// Whether the pack tells plain constructor bodies (it captures `@step`, ADR 0135).
+    #[must_use]
+    pub fn counts_steps(&self) -> bool {
+        self.roles.contains(&MetricRole::Step)
     }
 
     /// Whether the pack counts parameters (it captures `@parameter`).
@@ -242,6 +259,8 @@ fn role_of(name: &str) -> Option<MetricRole> {
         PARAMETER_CAPTURE => Some(MetricRole::Parameter),
         LITERAL_CAPTURE => Some(MetricRole::Literal),
         LITERAL_EXEMPT_CAPTURE => Some(MetricRole::LiteralExempt),
+        STEP_CAPTURE => Some(MetricRole::Step),
+        STEP_PLAIN_CAPTURE => Some(MetricRole::StepPlain),
         _ => None,
     }
 }

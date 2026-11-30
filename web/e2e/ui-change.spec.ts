@@ -156,6 +156,10 @@ test("every scan is a row of the history, also a scan without changes, and Chang
   // A scan is a row with the button "Compare with current"; an open scan has a row of steps under it.
   const rows = scanRows(page);
   await expect(rows).toHaveCount(2);
+  // Every scan is shut at first, also the newest: no list of steps is shown until a scan is opened.
+  const history = page.getByRole("region", { name: "Recent scans" });
+  await expect(history.getByText("Time per step of saving")).toHaveCount(0);
+  await expect(history.getByRole("button", { name: "Hide the steps of saving" })).toHaveCount(0);
   // Two scans in a row that find every file as it was: each one is a row of its own, with 0 changed.
   for (const count of [3, 4]) {
     await page.getByRole("button", { name: "Scan again" }).click();
@@ -170,7 +174,7 @@ test("every scan is a row of the history, also a scan without changes, and Chang
   });
 });
 
-test("a project keeps the number of scans it was set to, after a question, and the next scan deletes the rest", async ({
+test("a project keeps the number of scans it was set to, at once, and the next scan deletes the rest", async ({
   page,
   harness,
 }) => {
@@ -183,7 +187,6 @@ test("a project keeps the number of scans it was set to, after a question, and t
   await card.getByRole("button", { name: "Save", exact: true }).click();
   await expect(card.getByText("1 older scan is deleted by the next scan.")).toBeVisible();
   await expect(rows).toHaveCount(2);
-  await card.getByRole("button", { name: "Save and delete" }).click();
   await expect(card.getByText(/Number of this project/)).toBeVisible();
   await page.getByRole("button", { name: "Scan again" }).click();
   // The scan found nothing changed, and it still deleted the first state: what is left is the

@@ -16,6 +16,7 @@ CodeSkimr scannt Code-Repositories und macht sie als Dokumentation navigierbar: 
 | Background processes / Hintergrundprozesse | [en/background-processes.md](en/background-processes.md) | [de/hintergrundprozesse.md](de/hintergrundprozesse.md) |
 | Change / Änderung | [en/change.md](en/change.md) | [de/aenderung.md](de/aenderung.md) |
 | Rules and layers / Regeln und Schichten | [en/rules.md](en/rules.md) | [de/regeln.md](de/regeln.md) |
+| Bridges / Brücken | [en/bridges.md](en/bridges.md) | [de/bruecken.md](de/bruecken.md) |
 | Notes, tasks, critical marks / Notizen, Aufgaben, kritische Markierungen | [en/annotations.md](en/annotations.md) | [de/anmerkungen.md](de/anmerkungen.md) |
 | Language indexers / Sprach-Indexer | [en/indexers.md](en/indexers.md) | [de/indexer.md](de/indexer.md) |
 | MCP setup / MCP einrichten | [en/mcp.md](en/mcp.md) | [de/mcp.md](de/mcp.md) |

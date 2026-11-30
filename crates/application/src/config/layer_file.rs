@@ -6,7 +6,8 @@ use std::collections::HashSet;
 use serde::Serialize;
 
 use super::consts::{
-    BLOCK_SEPARATOR, LAYER_TABLE_HEADER, LINE_END, TABLE_HEADER_START, WINDOWS_LINE_END,
+    BLOCK_SEPARATOR, LAYER_TABLE_HEADER, LINE_END, TABLE_HEADER_START, TABLE_NAME_END,
+    WINDOWS_LINE_END,
 };
 use super::error::{ConfigError, LayerSource, Violation};
 use super::model::LayerRule;
@@ -40,6 +41,16 @@ pub(super) fn without_tables_where(text: &str, starts: impl Fn(&str) -> bool) ->
         }
     }
     kept.join(&LINE_END.to_string())
+}
+
+/// Whether a header line opens one of the tables that start with `headers` (such as `[rules` and
+/// `[[rules`): the name must end there, so a table that only starts with the same letters, such as
+/// `[rules_notes]`, is not meant.
+pub(super) fn opens_table(head: &str, headers: &[&str]) -> bool {
+    headers.iter().any(|start| {
+        head.strip_prefix(start)
+            .is_some_and(|rest| rest.starts_with(TABLE_NAME_END))
+    })
 }
 
 /// The layers of `text` as rules; none if the file has none.

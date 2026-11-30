@@ -561,6 +561,56 @@ fn csharp_namespaces_give_layer_edges_in_get_architecture() {
     );
 }
 
+/// Two cargo packages: `demo-ui` imports `Generated` from `demo-core`, which the build makes and
+/// no source file declares, and `Plain`, which `demo-core` declares.
+#[cfg(test)]
+fn write_rust_workspace(workspace: &Workspace) {
+    let project = workspace.project();
+    let package = |folder: &str, name: &str, dependencies: &str, source: &str| {
+        let at = project.join(folder);
+        fs::create_dir_all(at.join("src")).unwrap();
+        let manifest = format!(
+            "[package]\nname = \"{name}\"\nversion = \"1.0.0\"\n\n[dependencies]\n{dependencies}"
+        );
+        fs::write(at.join("Cargo.toml"), manifest).unwrap();
+        fs::write(at.join("src/lib.rs"), source).unwrap();
+    };
+    package(
+        "core",
+        "demo-core",
+        "",
+        "/// Made by hand.\npub struct Plain;\n",
+    );
+    package(
+        "ui",
+        "demo-ui",
+        "demo-core = { path = \"../core\" }\n",
+        "use demo_core::Generated;\n\n/// Shows it.\npub fn show(value: Generated) -> Generated {\n    value\n}\n",
+    );
+}
+
+#[test]
+fn an_import_of_generated_code_of_another_package_is_a_dependency_on_that_package() {
+    let workspace = Workspace::new();
+    write_rust_workspace(&workspace);
+    let answer = architecture_with_layers(
+        &workspace,
+        "[[layers]]\nname = \"ui\"\nnamespaces = [\"ui\"]\n\n[[layers]]\nname = \"core\"\nnamespaces = [\"core\"]\n",
+    );
+    let edges = answer["dependencies"].as_array().unwrap();
+    assert!(
+        edges
+            .iter()
+            .any(|edge| edge["from"] == "ui" && edge["to"] == "core"),
+        "{edges:?}"
+    );
+    let unresolved = answer["unresolved_uses"].as_array().unwrap();
+    assert_eq!(unresolved.len(), 1, "{unresolved:?}");
+    assert_eq!(unresolved[0]["package"], "demo_core");
+    assert_eq!(unresolved[0]["layer"], "core");
+    assert_eq!(unresolved[0]["places"], 1);
+}
+
 #[cfg(test)]
 fn mcp_without_input(workspace: &Workspace) -> Output {
     workspace

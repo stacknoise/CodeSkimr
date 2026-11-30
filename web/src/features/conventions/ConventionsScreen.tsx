@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, on, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -8,9 +8,10 @@ import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import type { SortState } from "../../shared/table/sort";
 import { SortHead } from "../../shared/table/SortHead";
-import { ErrorDetails } from "../../shared/ui/ErrorDetails";
+import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { Icon } from "../../shared/ui/Icon";
 import { Pill } from "../../shared/ui/Pill";
+import { TabBar } from "../../shared/ui/TabBar";
 import { TONE } from "../../shared/ui/consts";
 import { openPlaceInEditor } from "../explorer/editor";
 import { splitName } from "../change/names";
@@ -26,6 +27,8 @@ import {
   NUMBER_COLUMNS,
   OPEN_ICON,
   PLACE_SEPARATOR,
+  TAB,
+  TAB_ID_PREFIX,
   type Column,
 } from "./consts";
 import {
@@ -36,6 +39,7 @@ import {
   runConventionsCheck,
 } from "./conventions";
 import { markdownOf } from "./copy";
+import { shownTab, showTab } from "./tab";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
 import { measureText, siteLines } from "./measure";
@@ -303,24 +307,6 @@ function Result(props: { project: number; answer: ConventionsOut }) {
   );
 }
 
-/** The failure of the check, with the code and its details. */
-function Failure() {
-  return (
-    <Show when={conventionsFailure()}>
-      {(failure) => (
-        <div class={styles.alert} role="alert">
-          {failure().code === null
-            ? t(I18N_KEYS.CONVENTIONS_FAILED)
-            : errorText(failure().code as ErrorCode)}
-          <Show when={failure().code}>
-            {(code) => <ErrorDetails code={code()} message={errorText(code())} />}
-          </Show>
-        </div>
-      )}
-    </Show>
-  );
-}
-
 /** When the last check was done. */
 function CheckedAt() {
   return (
@@ -390,9 +376,47 @@ function Toolbar(props: { project: number }) {
   );
 }
 
+/** The tab bar: the result of the check and the rules with their limits. */
+function Tabs() {
+  return (
+    <TabBar
+      idPrefix={TAB_ID_PREFIX}
+      label={t(I18N_KEYS.CONVENTIONS_TABS_LABEL)}
+      current={shownTab()}
+      onSelect={showTab}
+      tabs={[
+        { id: TAB.check, label: t(I18N_KEYS.CONVENTIONS_TAB_CHECK) },
+        { id: TAB.rules, label: t(I18N_KEYS.CONVENTIONS_TAB_RULES) },
+      ]}
+    />
+  );
+}
+
+/** The tab "Check": the button, the failure and the result of the last check. */
+function CheckTab(props: { project: number }) {
+  return (
+    <>
+      <Toolbar project={props.project} />
+      <LoadFailure failure={conventionsFailure()} fallback={I18N_KEYS.CONVENTIONS_FAILED} />
+      <Show
+        when={conventionsAnswer()}
+        fallback={
+          <Show when={!conventionsRunning() && conventionsFailure() === null}>
+            <p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_BEFORE_FIRST)}</p>
+          </Show>
+        }
+      >
+        {(answer) => <Result project={props.project} answer={answer()} />}
+      </Show>
+    </>
+  );
+}
+
 /** The screen "Conventions": the convention check of the console for the project
  * folder (ADR 0116). */
 export function ConventionsScreen() {
+  // Another project starts on the tab "Check", as the screen "Bridges" does.
+  createEffect(on(activeProject, () => showTab(TAB.check), { defer: true }));
   return (
     <>
       <header>
@@ -405,19 +429,12 @@ export function ConventionsScreen() {
       >
         {(project) => (
           <>
-            <Toolbar project={project()} />
-            <Failure />
-            <Show
-              when={conventionsAnswer()}
-              fallback={
-                <Show when={!conventionsRunning() && conventionsFailure() === null}>
-                  <p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_BEFORE_FIRST)}</p>
-                </Show>
-              }
-            >
-              {(answer) => <Result project={project()} answer={answer()} />}
-            </Show>
-            <RulesTable project={project()} />
+            <Tabs />
+            <div role="tabpanel">
+              <Show when={shownTab() === TAB.check} fallback={<RulesTable project={project()} />}>
+                <CheckTab project={project()} />
+              </Show>
+            </div>
           </>
         )}
       </Show>

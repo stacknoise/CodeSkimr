@@ -15,6 +15,9 @@ pub struct RawDeclaration {
     pub declared_type: Option<String>,
     /// Byte offset of the name.
     pub at: usize,
+    /// Byte offset from which a local variable is visible: where its initial value ends, so the
+    /// value of `let a = a();` still means the outer `a`.
+    pub visible_from: usize,
     /// Whether it is a local variable or parameter (it hides members) and not a field.
     pub local: bool,
 }
@@ -71,7 +74,9 @@ impl Scopes {
     /// local variable counts only after its declaration.
     #[must_use]
     pub fn find(&self, name: &str, at: usize) -> Option<Declared<'_>> {
-        self.innermost_match(name, at, |found| !found.raw.local || found.raw.at <= at)
+        self.innermost_match(name, at, |found| {
+            !found.raw.local || found.raw.visible_from <= at
+        })
     }
 
     /// Like [`Scopes::find`], but only a field or property: `this.name` never means a local.

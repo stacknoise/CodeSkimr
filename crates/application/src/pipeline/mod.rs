@@ -10,6 +10,7 @@ mod report_step;
 mod scanner;
 mod shape;
 mod stages;
+mod workspace;
 
 pub use carry::Carried;
 pub use flow::{

@@ -4,9 +4,9 @@ use std::fmt;
 use std::str::FromStr;
 
 use crate::consts::{
-    JOB_CANCELLED, JOB_FAILED, JOB_FINISHED, JOB_KIND_EXPORT, JOB_KIND_LEVEL2, JOB_KIND_SCAN,
-    JOB_KIND_STATS, JOB_LOST, JOB_REF_REGISTER, JOB_REF_SERVER, JOB_REF_ZERO, JOB_REF_ZERO_DIGIT,
-    JOB_RUNNING, JOB_WAITING,
+    JOB_CANCELLED, JOB_FAILED, JOB_FINISHED, JOB_KIND_EXPORT, JOB_KIND_LEVEL2, JOB_KIND_RULES,
+    JOB_KIND_SCAN, JOB_KIND_STATS, JOB_LOST, JOB_REF_REGISTER, JOB_REF_SERVER, JOB_REF_ZERO,
+    JOB_REF_ZERO_DIGIT, JOB_RUNNING, JOB_WAITING,
 };
 use crate::error::ModelError;
 use crate::vocabulary::{id_type, labeled_enum};
@@ -59,6 +59,8 @@ labeled_enum!(
         Stats => JOB_KIND_STATS,
         /// An export of a project as one HTML page.
         Export => JOB_KIND_EXPORT,
+        /// A judgement of the architecture rules of a project against its newest scan.
+        Rules => JOB_KIND_RULES,
     }
 );
 

@@ -14,7 +14,7 @@ C# 14 allows an assignment to a null-conditional access: `a?.B = x`, `a?.B += x`
 
 ## Decision
 
-Option 3, for the C# pack only, switched on by `blank_null_conditional_assignment = true` in `language.toml` (default `false`).
+Option 3, for the C# pack only, switched on by `blank_null_conditional_assignment = true` in `language.toml` (default `false`). Since ADR 0137 the key is `blank = { null_conditional_assignment = true }`.
 
 - **What is changed.** A `?` followed by `.name` (or `.name.name…`) or by `[…]`, and then `=` (not `==`, not `=>`), `??=` or a compound sign (`+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`). `a?.B = x` is parsed as `a .B = x`, which is a plain assignment with the same target name.
 - **Width.** The replacement is one space for one `?`, so no byte offset, line or column moves. Spans, snippets and the highlighting of the file read from disk stay right. Everything the analysis reads from the source comes from the prepared text: symbols, signatures, doc comments, content hashes and fingerprints (also the one of a snippet). Literals are fingerprinted by kind only, so their text does not matter. The text of a signature cannot hold an assignment. A doc comment or string that itself contains something like `a?.B = x` shows it with a space for the `?`; that is the one place where prepared text reaches a stored value. A symbol that holds such a line has a different content hash than before.

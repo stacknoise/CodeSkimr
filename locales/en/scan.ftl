@@ -131,7 +131,6 @@ scan-history-column-files = Files
 scan-history-column-changed = Changed
 scan-history-current = current
 scan-history-empty = No scan yet.
-scan-history-note = The duration is stored per scan. Every scan is an entry of its own; a scan without changes shows 0 changed files and confirms the state before it.
 scan-history-last = Last scan
 scan-history-files-changed = { $count ->
     [one] { NUMBER($count) } file changed since the one before
@@ -196,8 +195,6 @@ scan-retention-held = The project holds { $kept } scans now; up to { $max } can 
 scan-retention-copy = One scan takes about { $size } in the file (an estimate from the size of the file).
 scan-retention-save = Save
 scan-retention-default = Use the default
-scan-retention-cancel = Cancel
-scan-retention-confirm-save = Save and delete
 scan-retention-confirm = { $count ->
     [one] { NUMBER($count) } older scan is deleted by the next scan.
    *[other] { NUMBER($count) } older scans are deleted by the next scan.

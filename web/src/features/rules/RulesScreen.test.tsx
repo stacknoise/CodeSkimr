@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { graphLevel, wantedLayer } from "../graph/graph";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { openProject } from "../../shared/project/active";
 import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { pendingFocus } from "../../shared/navigation/navigation";
+import { SLOW_LOAD_DELAY_MS } from "../../shared/ui/consts";
 import { resetRules } from "./rules";
 import { RulesScreen } from "./RulesScreen";
 import type { RuleOut, RulesOut, SymbolRef, ViolationOut } from "./types";
@@ -232,6 +233,47 @@ describe("RulesScreen", () => {
   it("shows the failure of opening", async () => {
     await clickOpen(answer({ code: "APP-605" }, 500));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+
+  it("says why the buttons are off while the rules are still being read", () => {
+    serve({});
+    render(() => <RulesScreen />);
+    for (const name of ["Add rule", "Open .codeskimr.toml", "Hold state"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toBeDisabled();
+      expect(button.getAttribute("title")).toMatch(/still being read/);
+    }
+  });
+
+  it("says that it is still loading when the rules take long", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockImplementation(() => new Promise<Response>(() => undefined));
+      render(() => <RulesScreen />);
+      expect(screen.queryByText(/Still loading/)).not.toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(SLOW_LOAD_DELAY_MS + 1);
+      expect(screen.getByText(/Still loading/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says that reading failed instead of that it is still going on", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(answer({ code: "CFG-102" }, 500)));
+    render(() => <RulesScreen />);
+    await screen.findByRole("alert");
+    const button = screen.getByRole("button", { name: "Add rule" });
+    expect(button).toBeDisabled();
+    expect(button.getAttribute("title")).toMatch(/could not be read/);
+  });
+
+  it("gives the hold button the reason of a project without a scan", async () => {
+    serve({ scanned: false, rules: [] });
+    render(() => <RulesScreen />);
+    await screen.findByText(/has not been scanned yet/);
+    expect(screen.getByRole("button", { name: "Hold state" }).getAttribute("title")).toMatch(
+      /not been scanned/,
+    );
   });
 
   it("switches the open button off for a Git project", async () => {

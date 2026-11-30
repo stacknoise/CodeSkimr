@@ -198,7 +198,7 @@
 .line {
     color: var(--muted);
     font: 12px var(--font-mono);
-    text-align: right;
+    text-align: left;
 }
 
 .table th.line {

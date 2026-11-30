@@ -4,13 +4,13 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
-use codeskimr_domain::{FileId, ReferenceKind, Symbol, SymbolId};
+use codeskimr_domain::{FileId, ReferenceKind, Symbol, SymbolId, SymbolKind};
 
 use super::hierarchy::Hierarchy;
 use super::kinds::is_type;
 use super::lookup::Hit;
 use super::table::SymbolTable;
-use crate::ports::PendingReference;
+use crate::ports::{PendingReference, Reach};
 
 /// The state of one resolution run.
 pub struct Context<'a> {
@@ -22,17 +22,81 @@ pub struct Context<'a> {
     pub(super) replacements: RefCell<HashMap<SymbolId, Vec<&'a Symbol>>>,
     /// Most candidates a place may reach through the bare name.
     pub(super) max_candidates: usize,
+    /// The members that stand in no type but in a module (a Rust `impl` of a type of another module):
+    /// only these can belong to a type by their qualified name.
+    pub(super) apart: HashSet<SymbolId>,
+    /// The language family of each file as a number; names reach only symbols of their own family.
+    families: HashMap<FileId, u32>,
+    /// The package of each file and what each package reaches (ADR 0136).
+    packages: PackageReach,
+}
+
+/// What a name written in one file sees of the other files: the family and the package of the
+/// file, taken once for all the symbols of a lookup.
+#[derive(Clone, Copy)]
+pub struct Viewpoint<'c> {
+    family: Option<&'c u32>,
+    reachable_packages: Option<&'c HashSet<usize>>,
+}
+
+/// The packages of the files and the packages that each package may use.
+struct PackageReach {
+    package_of: HashMap<FileId, usize>,
+    units: Vec<HashSet<usize>>,
 }
 
 impl<'a> Context<'a> {
     /// Starts with an empty state over `table`.
-    pub fn new(table: SymbolTable<'a>, max_candidates: usize) -> Self {
+    pub fn new(table: SymbolTable<'a>, max_candidates: usize, reach: &Reach) -> Self {
+        let apart = apart_members(&table);
         Self {
             table,
+            apart,
             imports: HashMap::new(),
             hierarchy: Hierarchy::default(),
             replacements: RefCell::default(),
             max_candidates,
+            families: numbered(&reach.families),
+            packages: PackageReach {
+                package_of: reach.package_of.clone(),
+                units: reach.units.clone(),
+            },
+        }
+    }
+
+    /// Whether a name written in `from` may mean a symbol declared in `to`: both files are of one
+    /// language family (or one has none) and the package of `to` is one that the package of `from`
+    /// may use (or one of them has no package).
+    pub fn is_reachable(&self, from: FileId, to: FileId) -> bool {
+        self.sees(self.viewpoint(from), to)
+    }
+
+    /// What a name written in `file` sees, to ask for many symbols of `sees`.
+    pub fn viewpoint(&self, file: FileId) -> Viewpoint<'_> {
+        Viewpoint {
+            family: self.families.get(&file),
+            reachable_packages: self
+                .packages
+                .package_of
+                .get(&file)
+                .and_then(|package| self.packages.units.get(*package)),
+        }
+    }
+
+    /// Whether a viewpoint sees the symbols of file `to`.
+    pub fn sees(&self, from: Viewpoint<'_>, to: FileId) -> bool {
+        let same_family = match (from.family, self.families.get(&to)) {
+            (Some(own), Some(other)) => own == other,
+            _ => true,
+        };
+        same_family && self.is_in_reach(from.reachable_packages, to)
+    }
+
+    /// Whether the package of `to` is among the `reachable` ones (`None`: no limit).
+    fn is_in_reach(&self, reachable: Option<&HashSet<usize>>, to: FileId) -> bool {
+        match (reachable, self.packages.package_of.get(&to)) {
+            (Some(reachable), Some(package)) => reachable.contains(package),
+            _ => true,
         }
     }
 
@@ -71,4 +135,31 @@ impl<'a> Context<'a> {
             }
         }
     }
+}
+
+/// The families as numbers, so that a lookup compares integers instead of texts.
+fn numbered(families: &HashMap<FileId, String>) -> HashMap<FileId, u32> {
+    let mut numbers: HashMap<&str, u32> = HashMap::new();
+    families
+        .iter()
+        .map(|(file, family)| {
+            let next = u32::try_from(numbers.len()).unwrap_or(u32::MAX);
+            (*file, *numbers.entry(family.as_str()).or_insert(next))
+        })
+        .collect()
+}
+
+/// The methods and properties whose parent is no type.
+fn apart_members(table: &SymbolTable<'_>) -> HashSet<SymbolId> {
+    table
+        .symbols()
+        .filter(|symbol| matches!(symbol.kind, SymbolKind::Method | SymbolKind::Property))
+        .filter(|symbol| {
+            symbol
+                .parent
+                .and_then(|parent| table.get(parent))
+                .is_some_and(|parent| !is_type(parent.kind))
+        })
+        .map(|symbol| symbol.id)
+        .collect()
 }

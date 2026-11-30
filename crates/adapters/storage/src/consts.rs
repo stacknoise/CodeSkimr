@@ -34,6 +34,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0030_statistics_by_source.sql"),
     include_str!("../migrations/0031_file_syntax_problems.sql"),
     include_str!("../migrations/0032_project_settings.sql"),
+    include_str!("../migrations/0033_crate_roots.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
@@ -153,6 +154,11 @@ pub const EDGE_STEP: u32 = 1;
 pub const HASH_BYTES: usize = 8;
 /// A percentage is this many percent points of the whole.
 pub const PERCENT_BASE: u64 = 100;
+/// How far the stored frequency of a hash is counted when the rarest hashes of a query are picked;
+/// above it a hash is common enough, and counting on would only cost time.
+pub const FREQUENCY_CAP: i64 = 200;
+/// The smallest number of hashes a function must hold to be counted, when every one counts.
+pub const NO_MINIMUM: i64 = 0;
 /// Opens the JSON list that carries the values of an `IN` condition.
 pub const JSON_LIST_OPEN: char = '[';
 /// Closes the JSON list.
@@ -177,6 +183,8 @@ pub const RECEIVER_OWN: &str = "own";
 pub const RECEIVER_BASE: &str = "base";
 /// Stored label of `Receiver::Unknown`.
 pub const RECEIVER_UNKNOWN: &str = "unknown";
+/// Stored label of `Receiver::Root`.
+pub const RECEIVER_ROOT: &str = "root";
 /// Stored label of `Receiver::Free`.
 pub const RECEIVER_FREE: &str = "free";
 
@@ -310,3 +318,6 @@ pub const LOG_COMMIT_TIME_NOT_STORED: &str = "commit_time_not_stored";
 pub const PROBLEM_UNEXPECTED: &str = "unexpected";
 /// Stored label of `SyntaxProblemKind::Missing`.
 pub const PROBLEM_MISSING: &str = "missing";
+
+/// Index of the column of the places that import a package in the rows of `CRATE_USES`.
+pub const CRATE_USES_PLACES_COLUMN: usize = 2;

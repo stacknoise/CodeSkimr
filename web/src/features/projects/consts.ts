@@ -456,6 +456,7 @@ export const DB_ABOUT_TABLES: Readonly<Record<string, I18nKey>> = {
   sqlite_sequence: I18N_KEYS.PROJECTS_DB_ABOUT_SQLITE_SEQUENCE,
   tool_findings: I18N_KEYS.PROJECTS_DB_ABOUT_TOOL_FINDINGS,
   tool_reports: I18N_KEYS.PROJECTS_DB_ABOUT_TOOL_REPORTS,
+  crate_roots: I18N_KEYS.PROJECTS_DB_ABOUT_CRATE_ROOTS,
 };
 
 /** What an index is that needs its own words; any other index is explained by its table. */

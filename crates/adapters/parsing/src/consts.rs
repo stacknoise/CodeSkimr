@@ -54,6 +54,11 @@ pub const PARAMETER_CAPTURE: &str = "parameter";
 pub const LITERAL_CAPTURE: &str = "literal";
 /// Capture name of a node whose literal is an exception of the rule (a docstring, a type string).
 pub const LITERAL_EXEMPT_CAPTURE: &str = "literal_exempt";
+/// Capture of one statement of a constructor body (ADR 0135).
+pub const STEP_CAPTURE: &str = "step";
+/// Capture of a statement of a constructor body that only stores a parameter in a field, calls the
+/// parent constructor or documents (ADR 0135); it is captured together with `@step`.
+pub const STEP_PLAIN_CAPTURE: &str = "step_plain";
 /// Field name that holds the body of a callable declaration in the grammar; a callable without it
 /// (abstract, interface member, extern) is not measured.
 pub const BODY_FIELD: &str = "body";
@@ -104,6 +109,9 @@ pub const GROUP_OPEN_CAPTURE: &str = "group.open";
 pub const GROUP_CLOSE_CAPTURE: &str = "group.close";
 /// Marker of an occurrence that counts only where the name is declared in the same file (ADR 0129).
 pub const FILE_BOUND_CAPTURE: &str = "file_bound";
+/// Marker of a name that is no occurrence although another pattern reports it, as the name of a
+/// macro (`name!(..)`) among the tokens of a macro call; the query cannot exclude it itself.
+pub const NOT_REFERENCE_CAPTURE: &str = "not_reference";
 /// Capture of a receiver that is a name: a variable, a field or a type.
 pub const RECEIVER_CAPTURE: &str = "receiver";
 /// Capture of the type name of a receiver that is a creation expression.
@@ -114,6 +122,8 @@ pub const RECEIVER_OWN_CAPTURE: &str = "receiver.own";
 pub const RECEIVER_MEMBER_CAPTURE: &str = "receiver.member";
 /// Capture of a receiver that is the base of the enclosing object.
 pub const RECEIVER_BASE_CAPTURE: &str = "receiver.base";
+/// Capture of the first segment of the path of an import (ADR 0136).
+pub const RECEIVER_ROOT_CAPTURE: &str = "receiver.root";
 /// Capture of any other receiver; the syntax says nothing more about it.
 pub const RECEIVER_OTHER_CAPTURE: &str = "receiver.other";
 /// Capture of the name of a local variable or parameter that hides members of the same name.
@@ -340,6 +350,14 @@ pub const COALESCE_ASSIGN: &str = "??=";
 pub const ASSIGN_COMPOUND_SIGNS: &str = "+-*/%&|^";
 /// What may not follow the `=`: `==` is a comparison and `=>` a lambda arrow.
 pub const NON_ASSIGN_FOLLOWERS: &str = "=>";
+/// The mark of an annotation (ADR 0137).
+pub const ANNOTATION_MARK: char = '@';
+/// The parenthesis that opens the parameter list of a function type.
+pub const PAREN_OPEN: char = '(';
+/// The parenthesis that closes it.
+pub const PAREN_CLOSE: char = ')';
+/// The arrow between the parameter list and the result of a function type.
+pub const FUNCTION_ARROW: &str = "->";
 /// The character that may be part of a member name besides letters and digits.
 pub const NAME_JOINER: char = '_';
 /// The end of a statement, where the search for the closing bracket of `?[` stops.
@@ -350,3 +368,8 @@ pub const STATEMENT_END: char = ';';
 pub const MAX_SYNTAX_PROBLEMS: usize = 20;
 /// How many characters of a line or of unexpected text are kept for a syntax problem.
 pub const MAX_PROBLEM_TEXT_CHARS: usize = 200;
+
+/// The key of a dependency that names the package it really is.
+pub const PACKAGE_KEY: &str = "package";
+/// The folder of a package that sits directly in the project root.
+pub const WORKSPACE_ROOT_FOLDER: &str = "";
