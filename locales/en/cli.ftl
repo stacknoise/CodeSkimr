@@ -372,6 +372,8 @@ cli-syntax-errors-head = { $count ->
 }
 cli-syntax-errors-none = No file with syntax errors.
 cli-syntax-errors-line = { $path }  ({ $language }, { $lines } lines)
+cli-syntax-errors-problem-missing = { $line }:{ $column }  expected `{ $detail }`
+cli-syntax-errors-problem-unexpected = { $line }:{ $column }  unexpected `{ $detail }`
 
 # The command db-sizes (ADR 0125).
 cli-cmd-db-sizes = Show how much room every table and index of the database file of a project takes (the answer of the command projects.database_sizes); it takes minutes for a file of many gigabytes and should not run next to a scan (the log file grows meanwhile)

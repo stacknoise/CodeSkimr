@@ -32,7 +32,7 @@ fn stored(file: &DiscoveredFile) -> SourceFile {
         language: file.language.clone(),
         content_hash: file.content_hash.clone(),
         loc: Loc(1),
-        syntax_errors: false,
+        syntax_problems: Vec::new(),
     }
 }
 

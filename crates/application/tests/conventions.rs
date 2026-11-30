@@ -154,7 +154,7 @@ mod tests {
                 content_hash: request.file.content_hash.clone(),
                 snapshot: request.snapshot,
                 language: request.file.language.clone(),
-                syntax_errors: false,
+                syntax_problems: Vec::new(),
             };
             let symbols = symbols_of(body, request, &file)?;
             Ok(FileFacts {

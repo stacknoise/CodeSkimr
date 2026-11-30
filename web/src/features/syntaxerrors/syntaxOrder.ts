@@ -4,6 +4,7 @@ import { languageName } from "../projects/format";
 import { nameSortValue } from "../change/names";
 import { SYNTAX_COLUMN } from "../scan/consts";
 import type { SyntaxErrorFile } from "../scan/types";
+import { problemText } from "./problemText";
 
 /** The value of a file in a column: lines are numbers, the rest texts; a file without a symbol has
  * no value in the column "Symbol" and comes last. */
@@ -13,6 +14,12 @@ function valueOf(file: SyntaxErrorFile, column: string): string | number | null 
       return languageName(file.language);
     case SYNTAX_COLUMN.lines:
       return file.loc;
+    case SYNTAX_COLUMN.line:
+      return file.problems[0]?.line ?? null;
+    case SYNTAX_COLUMN.problem:
+      return file.problems[0] === undefined ? null : problemText(file.problems[0]);
+    case SYNTAX_COLUMN.code:
+      return file.problems[0]?.snippet ?? null;
     case SYNTAX_COLUMN.symbol:
       return file.symbol === null ? null : nameSortValue(file.symbol.name);
     default:

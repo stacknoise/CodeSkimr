@@ -33,6 +33,15 @@ fn a_broken_file_is_listed_with_its_first_symbol_and_a_clean_one_is_not() {
     );
     assert!(files[0]["symbol"]["kind"].is_string(), "{answer}");
     assert_eq!(files[0]["test"], false, "{answer}");
+    // The problems say where the parser lost the thread (it recovers as it can), counted from one, with the line of the file.
+    let problem = &files[0]["problems"][0];
+    assert!(problem["line"].as_u64().unwrap() >= 1, "{answer}");
+    assert!(problem["column"].as_u64().unwrap() >= 1, "{answer}");
+    assert!(
+        ["unexpected", "missing"].contains(&problem["kind"].as_str().unwrap()),
+        "{answer}"
+    );
+    assert!(!problem["snippet"].as_str().unwrap().is_empty(), "{answer}");
     // The id is the one the explorer opens the symbol by.
     let symbol = fixture
         .call(

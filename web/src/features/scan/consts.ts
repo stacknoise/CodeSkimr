@@ -293,13 +293,24 @@ export const SYNTAX_COLUMN = {
   language: "language",
   lines: "lines",
   symbol: "symbol",
+  line: "line",
+  problem: "problem",
+  code: "code",
 } as const;
 export const SYNTAX_COLUMNS = [
   { id: SYNTAX_COLUMN.symbol, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_SYMBOL, number: false },
   { id: SYNTAX_COLUMN.path, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_PATH, number: false },
   { id: SYNTAX_COLUMN.language, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_LANGUAGE, number: false },
   { id: SYNTAX_COLUMN.lines, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_LINES, number: true },
+  { id: SYNTAX_COLUMN.line, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_LINE, number: true },
+  { id: SYNTAX_COLUMN.problem, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_PROBLEM, number: false },
+  { id: SYNTAX_COLUMN.code, label: I18N_KEYS.SCAN_SYNTAX_COLUMN_CODE, number: false },
 ] as const;
+/** How many columns of the table (symbol, path, language, lines) a further problem of a file leaves
+ * empty before its own cells. */
+export const SYNTAX_PLACE_COLUMNS = 4;
+/** The kind of a syntax problem in which a token is missing. */
+export const PROBLEM_MISSING = "missing";
 /** Whether the list of files with syntax errors starts without the files of test folders: a fixture
  * that is broken on purpose is no finding. */
 export const HIDE_TESTS_BY_DEFAULT = true;
