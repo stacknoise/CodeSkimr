@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { createSignal } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import type { ProjectRow } from "../projects/types";
@@ -79,5 +80,19 @@ describe("the kept scans of a project", () => {
     fireEvent.input(field, { target: { value: "20" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("PRJ-104");
+  });
+
+  it("keeps a number that was typed when the answer is read again during a scan", async () => {
+    serve({ "retention.get": () => answer(STATE), "projects.list": () => answer([]) });
+    const [row, setRow] = createSignal(ROW);
+    render(() => <Retention row={row()} />);
+    await screen.findByText(/holds \d+ scans now/);
+    const field = screen.getByRole("spinbutton") as HTMLInputElement;
+    fireEvent.input(field, { target: { value: "2" } });
+    setRow({ ...ROW, running: true } as unknown as ProjectRow);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fetchMock.mock.calls.filter(([path]) => String(path).endsWith("retention.get")).length)
+      .toBeGreaterThan(1);
+    expect(field.value).toBe("2");
   });
 });

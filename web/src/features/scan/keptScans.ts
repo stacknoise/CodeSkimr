@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createResource, createSignal } from "solid-js";
+import { createEffect, createMemo, createResource, createSignal, untrack } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import { failed, type Failure } from "../explorer/failure";
 import { projectsReadCount, refreshProjects } from "../projects/projects";
@@ -39,9 +39,15 @@ export function createRetention(row: () => ProjectRow) {
   const [draft, setDraft] = createSignal("");
   const [asking, setAsking] = createSignal<number | null | undefined>(undefined);
   const [failure, setFailure] = createSignal<Failure | undefined>(undefined);
+  // A new answer (the scan started, the list was read) must not wipe a number the user typed and
+  // has not saved yet: the field follows the answer only while it still shows the old number.
+  let shown: string | undefined;
   createEffect(() => {
     const now = current();
-    if (now !== undefined) setDraft(String(now.count));
+    if (now === undefined) return;
+    const next = String(now.count);
+    if (shown === undefined || untrack(draft) === shown) setDraft(next);
+    shown = next;
   });
   const save = async (count: number | null) => {
     setAsking(undefined);

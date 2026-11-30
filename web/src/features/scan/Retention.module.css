@@ -50,6 +50,10 @@
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-8);
+    padding: var(--space-8) var(--space-12);
+    background: var(--warn-bg);
+    border-radius: var(--radius-button);
+    color: var(--warn);
     font-size: 13px;
 }
 
