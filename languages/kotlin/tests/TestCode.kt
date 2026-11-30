@@ -9,4 +9,7 @@ class TestCode {
 
     @Deprecated("old")
     fun deprecated() {}
+
+    @Import(Test::class)
+    fun imported() {}
 }

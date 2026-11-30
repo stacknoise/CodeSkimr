@@ -124,6 +124,10 @@ pub struct TestCodeRules {
     /// Whether words and prefixes are compared without regard to case.
     #[serde(default)]
     pub ignore_case: bool,
+    /// Whether only the words outside parentheses count: the name of an annotation, not its
+    /// arguments (`@Test(timeout = 1)` is a test, `@Import(Test.class)` is not).
+    #[serde(default)]
+    pub ignore_arguments: bool,
 }
 
 /// The source preparations of a pack (`blank = { ... }` in `language.toml`): each one replaces a

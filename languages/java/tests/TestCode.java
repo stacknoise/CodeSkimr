@@ -15,4 +15,10 @@ class TestCode {
     void deprecated() {}
 
     void test() {}
+
+    @Import(Test.class)
+    void imported() {}
+
+    @Test(timeout = 1)
+    void withArguments() {}
 }
