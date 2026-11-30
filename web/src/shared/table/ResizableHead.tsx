@@ -2,7 +2,7 @@ import { For, Show, type JSX } from "solid-js";
 import { t, type MessageKey } from "../i18n/i18n";
 import { ColumnGrip } from "./ColumnGrip";
 import type { TableColumns } from "./columns";
-import { COLUMN_ATTRIBUTE, PIXEL_UNIT } from "./consts";
+import { ACTION_COLUMN_PX, COLUMN_ATTRIBUTE, PIXEL_UNIT } from "./consts";
 import styles from "./ResizableHead.module.css";
 
 /** A head cell with the handle on its right edge. */
@@ -50,6 +50,9 @@ export function ColumnWidths(props: { columns: TableColumns }) {
             />
           )}
         </For>
+        <Show when={props.columns.actionColumn}>
+          <col style={{ width: `${ACTION_COLUMN_PX}${PIXEL_UNIT}` }} />
+        </Show>
       </colgroup>
     </Show>
   );

@@ -18,6 +18,7 @@ use crate::headers::latest_snapshot;
 use crate::projects::{load_project, load_project_any};
 use crate::sql;
 use crate::store::ProjectDb;
+use crate::syntax_problems;
 
 fn project_ids(conn: &Connection) -> StorageResult<Vec<ProjectId>> {
     let mut statement = conn.prepare_cached(sql::PROJECT_IDS)?;
@@ -119,6 +120,7 @@ fn syntax_error_files(
     let rows = statement
         .query_map(params![column_int(snapshot.get())?, skipped], |row| {
             let cols = Cols::new(row);
+            let file = cols.take::<i64>()?;
             let place = (cols.take::<String>()?, cols.take::<String>()?);
             let loc = cols.take::<i64>()?;
             let id = cols.take::<Option<i64>>()?;
@@ -130,11 +132,12 @@ fn syntax_error_files(
                     .map(|id| SyntaxErrorSymbol { id, name, kind }),
                 _ => None,
             };
-            Ok((place, loc, symbol))
+            Ok((file, place, loc, symbol))
         })?
         .collect::<Result<Vec<_>, _>>()?;
+    let mut problems = syntax_problems::load(conn, snapshot)?;
     let mut files = Vec::new();
-    for ((path, language), loc, symbol) in rows {
+    for (file, (path, language), loc, symbol) in rows {
         let (Ok(path), Ok(language)) = (RelativePath::new(path), LanguageId::new(language)) else {
             continue;
         };
@@ -143,6 +146,7 @@ fn syntax_error_files(
             language,
             loc: small_from(loc)?,
             symbol,
+            problems: problems.remove(&file).unwrap_or_default(),
         });
     }
     Ok(files)

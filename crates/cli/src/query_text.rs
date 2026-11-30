@@ -16,6 +16,7 @@ use codeskimr_codes::i18n::{
     CLI_RENAME_DECLARATION_LINE, CLI_RENAME_DISCLAIMER, CLI_RENAME_HEAD, CLI_RENAME_NOT_SEARCHED,
     CLI_RENAME_PUBLIC, CLI_RENAME_SITES, CLI_RENAME_TEXT_LINE, CLI_RENAME_TEXTS,
     CLI_SYNTAX_ERRORS_HEAD, CLI_SYNTAX_ERRORS_LINE, CLI_SYNTAX_ERRORS_NONE,
+    CLI_SYNTAX_ERRORS_PROBLEM_MISSING, CLI_SYNTAX_ERRORS_PROBLEM_UNEXPECTED,
 };
 use codeskimr_i18n::{FluentValue, I18nError, Messages};
 use serde_json::{Map, Value};
@@ -23,8 +24,8 @@ use serde_json::{Map, Value};
 use crate::bridges_text::bridges_lines;
 use crate::change_text::{change_lines, compare_lines, scans_lines};
 use crate::consts::{
-    CHAIN_JOIN, JSON_NULL_TEXT, KIND_DECLARATION, LINE_BREAK, LIST_INDENT, QUERY_SCHEMA_VERSION,
-    TITLE_SEPARATOR, arg, key,
+    CHAIN_JOIN, JSON_NULL_TEXT, KIND_DECLARATION, LINE_BREAK, LIST_INDENT, PROBLEM_MISSING,
+    QUERY_SCHEMA_VERSION, TITLE_SEPARATOR, arg, key,
 };
 use crate::db_sizes_text::db_sizes_lines;
 use crate::find_text::{constants_lines, similar_lines};
@@ -533,6 +534,27 @@ fn syntax_error_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>
             ],
         )?;
         lines.push([LIST_INDENT, line.as_str()].concat());
+        for problem in entries(file, key::PROBLEMS) {
+            let said = syntax_problem_line(speak, problem)?;
+            lines.push([LIST_INDENT, LIST_INDENT, said.as_str()].concat());
+        }
     }
     Ok(lines)
+}
+
+/// One syntax problem of a file: where it is and what the parser expected or met.
+fn syntax_problem_line(speak: &Speaker<'_>, problem: &Value) -> Result<String, I18nError> {
+    let message = if field(problem, key::KIND) == PROBLEM_MISSING {
+        CLI_SYNTAX_ERRORS_PROBLEM_MISSING
+    } else {
+        CLI_SYNTAX_ERRORS_PROBLEM_UNEXPECTED
+    };
+    speak.say(
+        message,
+        &[
+            (arg::LINE, count(problem, key::LINE)),
+            (arg::COLUMN, count(problem, key::COLUMN)),
+            (arg::DETAIL, text(field(problem, key::DETAIL))),
+        ],
+    )
 }

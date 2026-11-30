@@ -44,7 +44,7 @@ import { FindingsFilter, findingFilter } from "./FindingsFilter";
 import type { ConventionsOut, Finding } from "./types";
 import styles from "./ConventionsScreen.module.css";
 
-const columns = createTableColumns(CONVENTIONS_TABLE_KEY, COLUMNS);
+const columns = createTableColumns(CONVENTIONS_TABLE_KEY, COLUMNS, true);
 const [sort, setSort] = createSignal<SortState | null>(DEFAULT_SORT);
 
 /** The project that is shown, as the list of projects knows it. */
@@ -190,7 +190,7 @@ function Row(props: { project: number; finding: Finding }) {
         {measureText(props.finding, PLACE_SEPARATOR)}
         <Sites project={props.project} finding={props.finding} />
       </td>
-      <td>
+      <td class={styles.actionCell}>
         <div class={styles.rowActions}>
           <OpenButton project={props.project} finding={props.finding} />
         </div>

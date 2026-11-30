@@ -32,6 +32,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0028_accepted_loss.sql"),
     include_str!("../migrations/0029_file_syntax_errors.sql"),
     include_str!("../migrations/0030_statistics_by_source.sql"),
+    include_str!("../migrations/0031_file_syntax_problems.sql"),
 ];
 
 /// Files changed by a scan that found nothing changed (ADR 0093).
@@ -280,3 +281,8 @@ pub const SORT_CACHE_SIZE_KIB: i64 = -2_000;
 pub const LOG_CACHE_NOT_RESTORED: &str = "cache_size_not_restored";
 /// Log event: the time of the commit could not be stored with the scan (the snapshot is stored).
 pub const LOG_COMMIT_TIME_NOT_STORED: &str = "commit_time_not_stored";
+
+/// Stored label of `SyntaxProblemKind::Unexpected`.
+pub const PROBLEM_UNEXPECTED: &str = "unexpected";
+/// Stored label of `SyntaxProblemKind::Missing`.
+pub const PROBLEM_MISSING: &str = "missing";

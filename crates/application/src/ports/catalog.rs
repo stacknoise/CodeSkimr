@@ -1,6 +1,6 @@
 //! The overview of all registered projects (adapter: `codeskimr_storage`), for the project list.
 
-use codeskimr_domain::{LanguageId, Project, ProjectId, RelativePath, Snapshot};
+use codeskimr_domain::{LanguageId, Project, ProjectId, RelativePath, Snapshot, SyntaxProblem};
 
 use super::{LeftOut, ScanWarning};
 use crate::error::CodedError;
@@ -44,6 +44,9 @@ pub struct SyntaxErrorFile {
     pub loc: u32,
     /// The first symbol of the file; `None` if the parser found no symbol in it.
     pub symbol: Option<SyntaxErrorSymbol>,
+    /// The first problems of the file, in the order of the file; empty for a scan from before they
+    /// were stored (the next scan that reads the file again stores them).
+    pub problems: Vec<SyntaxProblem>,
 }
 
 /// The room one table or index takes in the file of a project (`SQLite` `dbstat`, ADR 0125).

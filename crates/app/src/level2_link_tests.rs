@@ -52,7 +52,7 @@ mod cases {
             language: LanguageId::new("csharp").unwrap(),
             content_hash: ContentHash::new("h").unwrap(),
             loc: Loc(1),
-            syntax_errors: false,
+            syntax_problems: Vec::new(),
         }];
         let root = FolderPath::new(project.path().to_str().unwrap()).unwrap();
         let scip = ScipImporter::new(Arc::new(FolderText));

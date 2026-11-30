@@ -174,6 +174,20 @@ mod tests {
     }
 
     #[test]
+    fn a_syntax_error_is_kept_with_its_place_and_its_line() {
+        let facts = analyze("src/broken.rs").expect("error tolerant");
+        let problems = &facts.file.syntax_problems;
+        assert!(!problems.is_empty());
+        assert!(problems.iter().all(|problem| problem.line == 0));
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.snippet == "fn broken( {")
+        );
+        assert!(!analyze("src/sample.rs").unwrap().file.has_syntax_errors());
+    }
+
+    #[test]
     fn unknown_language_is_pack_missing() {
         let result = analyze_in(
             &fixtures().join("project"),

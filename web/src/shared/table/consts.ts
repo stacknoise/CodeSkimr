@@ -31,3 +31,7 @@ export const SORT_MARK = { ascending: "▲", descending: "▼" } as const;
 export const SORT_SIGN = { ascending: 1, descending: -1 } as const;
 /** Compares texts without regard to case and accents, and digits by their value. */
 export const TEXT_COLLATION: Intl.CollatorOptions = { sensitivity: "base", numeric: true };
+
+/** Width of the last column of a table that holds only buttons (an icon button of 26 px and its
+ * cell padding): it takes no more room than its button. */
+export const ACTION_COLUMN_PX = 44;

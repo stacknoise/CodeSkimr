@@ -580,9 +580,9 @@ fn connections_opening_a_new_database_at_once_all_succeed() {
 
 /// Takes back the newest schema changes: the scope (version 24), the scan history (version 25), the
 /// scan log (version 26), the times of the steps of a write (version 27) and the syntax error mark
-/// of a file (version 29).
+/// of a file (version 29) with the places of the problems (version 31).
 const NEWEST_CHANGES_DROPPED: &str =
-    "DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
+    "DROP TABLE file_syntax_problems; DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
      ALTER TABLE snapshots DROP COLUMN duration_ms;
      ALTER TABLE snapshots DROP COLUMN files_changed;
      ALTER TABLE files DROP COLUMN syntax_errors;";

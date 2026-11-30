@@ -58,7 +58,10 @@ pub use compare::{
 pub use compare_filter::{ChangeCause, ChangeFilter};
 pub use coupling::{SymbolPair, coupling, coupling_with};
 pub use error::ModelError;
-pub use file::{ContentHash, FileId, LanguageId, Loc, RelativePath, SourceFile};
+pub use file::{
+    ContentHash, FileId, LanguageId, Loc, RelativePath, SourceFile, SyntaxProblem,
+    SyntaxProblemKind,
+};
 pub use fingerprint::{Fingerprint, FingerprintParams, Fingerprints, TokenId, winnow};
 pub use glob::{glob_matches, has_wildcard};
 pub use graph_layout::{

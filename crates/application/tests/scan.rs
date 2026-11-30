@@ -258,7 +258,7 @@ impl FileAnalyzer for World {
             language: request.file.language.clone(),
             content_hash: request.file.content_hash.clone(),
             loc: Loc(3),
-            syntax_errors: false,
+            syntax_problems: Vec::new(),
         };
         let symbol = stem_symbol(request, &file)?;
         let pending = vec![PendingReference {
@@ -1014,7 +1014,7 @@ fn old_file(id: u64, path: &str) -> Result<SourceFile, CodedError> {
         language: model(LanguageId::new("rust"))?,
         content_hash: model(ContentHash::new("old"))?,
         loc: Loc(3),
-        syntax_errors: false,
+        syntax_problems: Vec::new(),
     })
 }
 

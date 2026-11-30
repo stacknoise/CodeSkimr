@@ -1,5 +1,7 @@
 //! Registered projects: the `ProjectRepository` port and saving a project.
 
+use std::collections::HashMap;
+
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     PendingReference, PreviousIndex, PreviousState, ProjectRepository, SkippedFile, StoredNames,
@@ -24,6 +26,7 @@ use crate::read_models;
 use crate::references;
 use crate::sql;
 use crate::store::ProjectDb;
+use crate::syntax_problems::{self, with_flag};
 
 /// A source as stored: kind, location, branch and the name of the credential (never its secret).
 pub(crate) struct SourceColumns {
@@ -463,9 +466,14 @@ fn load_latest_files(conn: &Connection, project: ProjectId) -> StorageResult<Vec
     let raw = column_int(project.get())?;
     let mut statement = conn.prepare_cached(sql::LATEST_FILES)?;
     let rows = statement.query_map(params![raw], file_from)?;
+    let rows = rows.collect::<Result<Vec<_>, _>>()?;
+    let mut problems = match rows.first() {
+        Some(first) => syntax_problems::load(conn, SnapshotId::new(id_from(first.0)?))?,
+        None => HashMap::new(),
+    };
     let mut files = Vec::new();
-    for row in rows {
-        let (snapshot, id, path, language, hash, loc, syntax_errors) = row?;
+    for (snapshot, id, path, language, hash, loc, syntax_errors) in rows {
+        let found = problems.remove(&id).unwrap_or_default();
         files.push(SourceFile {
             id: FileId::new(id_from(id)?),
             snapshot: SnapshotId::new(id_from(snapshot)?),
@@ -473,7 +481,7 @@ fn load_latest_files(conn: &Connection, project: ProjectId) -> StorageResult<Vec
             language: LanguageId::new(language)?,
             content_hash: ContentHash::new(hash)?,
             loc: Loc(small_from(loc)?),
-            syntax_errors,
+            syntax_problems: with_flag(found, syntax_errors),
         });
     }
     Ok(files)
