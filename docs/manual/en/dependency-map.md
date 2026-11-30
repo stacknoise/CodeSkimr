@@ -10,7 +10,7 @@ It needs layers. Set them in the UI (the hint on the empty map leads there) or d
 
 - One box per layer, one row per layer, outer layers on top (the order of your `[[layers]]`).
 - A line between two boxes means "uses". Its label counts the references behind it.
-- Lines against the declared layering are marked in the violation colour, and the legend shows how many there are. A banner above lists the violations ("Show" selects them). Lines that belong to a cycle are marked too.
+- Lines against the declared layering are marked in the violation colour, and the legend shows how many there are. A banner above lists the violations ("Show" selects them). Lines that belong to a cycle are marked too; with a selection, only the cycle lines that touch the selected module stay marked.
 
 The layout is calculated by CodeSkimr (layered drawing), so the same project always gives the same picture.
 

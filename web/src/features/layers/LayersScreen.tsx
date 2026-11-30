@@ -29,7 +29,7 @@ import {
 } from "./layers";
 import { NamespacePicker } from "./NamespacePicker";
 import type { LayersData } from "./types";
-import { ErrorDetails } from "../../shared/ui/ErrorDetails";
+import { LoadFailure } from "../../shared/ui/LoadFailure";
 import styles from "./LayersScreen.module.css";
 
 /** The choice, the name of a new layer, and what they do together. */
@@ -184,18 +184,7 @@ function blocked(data: LayersData): string | null {
 function ProjectView(props: { project: number }) {
   return (
     <>
-      <Show when={layersFailure()}>
-        {(failure) => (
-          <div class={styles.alert} role="alert">
-            {failure().code === null
-              ? t(I18N_KEYS.LAYERS_LOAD_FAILED)
-              : errorText(failure().code as ErrorCode)}
-            <Show when={failure().code}>
-              {(code) => <ErrorDetails code={code()} message={errorText(code())} />}
-            </Show>
-          </div>
-        )}
-      </Show>
+      <LoadFailure failure={layersFailure()} fallback={I18N_KEYS.LAYERS_LOAD_FAILED} />
       <Show when={layersData()}>
         {(data) => (
           <Show when={blocked(data())} fallback={<Editor data={data()} project={props.project} />}>

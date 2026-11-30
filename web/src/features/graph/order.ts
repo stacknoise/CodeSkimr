@@ -1,4 +1,4 @@
-import { compareValues, type SortState } from "../../shared/table/sort";
+import { compareValues, sortedWithTies, type SortState } from "../../shared/table/sort";
 import { SORT_DIRECTION } from "../../shared/table/consts";
 import { CYCLE_JOIN, MODULE_COLUMN } from "./consts";
 import type {
@@ -81,15 +81,7 @@ export function sortRows(
   language: string,
   sort: SortState | null,
 ): ModuleRow[] {
-  const byName = (a: ModuleRow, b: ModuleRow) => compareText(a.name, b.name, language);
-  if (sort === null) {
-    return [...rows].sort(byName);
-  }
-  return [...rows].sort(
-    (a, b) =>
-      compareValues(valueOf(a, sort.column), valueOf(b, sort.column), sort.direction, language) ||
-      byName(a, b),
-  );
+  return sortedWithTies(rows, sort, { valueOf, tie: (row) => row.name }, language);
 }
 
 /** Violations against the layering by their two modules. */

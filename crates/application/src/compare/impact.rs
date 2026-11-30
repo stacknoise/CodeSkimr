@@ -6,8 +6,9 @@ use codeskimr_domain::{
     Comparison, Direction, ImpactSubject, Matched, SnapshotId, SymbolId, UsageQuery,
 };
 
-use super::CompareLimits;
-use super::report::{BridgedUsage, Impact, ImpactUsage, Listed, SymbolImpact, UsageStatus};
+use super::report::{
+    BridgedUsage, Impact, ImpactUsage, ListWindow, Listed, SymbolImpact, UsageStatus,
+};
 use crate::bridge_uses::{BridgeNeighbour, neighbours};
 use crate::bridges::BridgeView;
 use crate::error::CodedError;
@@ -105,14 +106,14 @@ fn content_only(matched: &Matched) -> bool {
 }
 
 /// How many direct usages the listed symbols have that changed in their content alone, read in
-/// `base`. Only the symbols that are listed are read (at most `max_symbols`).
+/// `base`. Only the symbols that are listed are read (the window).
 fn content_counts(
     usages: &dyn UsageIndex,
     base: SnapshotId,
-    (kept, limits): (&Comparison, &CompareLimits),
+    (kept, window): (&Comparison, &ListWindow),
 ) -> Result<HashMap<SymbolId, usize>, CodedError> {
     let mut counts = HashMap::new();
-    for matched in kept.changed.iter().take(limits.max_symbols) {
+    for matched in kept.changed.iter().skip(window.offset).take(window.limit) {
         if content_only(matched) {
             let query = UsageQuery {
                 symbol: matched.base.id,
@@ -138,19 +139,19 @@ pub(super) fn read(
     (usages, index, view): (&dyn UsageIndex, &dyn CodeIndex, &BridgeView),
     base: SnapshotId,
     (whole, kept): (&Comparison, &Comparison),
-    (limits, only_open): (&CompareLimits, bool),
+    (window, only_open): (&ListWindow, bool),
 ) -> Result<Impact, CodedError> {
     let touched = whole.touched_in_base();
     let mut total = 0;
     let mut symbols = Vec::new();
     for subject in kept.impact_subjects() {
-        let listing = symbols.len() < limits.max_symbols;
+        let listing = total >= window.offset && symbols.len() < window.limit;
         if !listing && !only_open {
             total += 1;
             continue;
         }
-        let listed = usages_of(usages, base, (&subject, &touched), limits.max_usages)?;
-        let bridged = bridged_of((index, view), base, (&subject, &touched), limits.max_usages)?;
+        let listed = usages_of(usages, base, (&subject, &touched), window.usages)?;
+        let bridged = bridged_of((index, view), base, (&subject, &touched), window.usages)?;
         if only_open && !has_open_place(&listed, &bridged) {
             continue;
         }
@@ -168,6 +169,6 @@ pub(super) fn read(
             total,
             items: symbols,
         },
-        content_usages: content_counts(usages, base, (kept, limits))?,
+        content_usages: content_counts(usages, base, (kept, window))?,
     })
 }

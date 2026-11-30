@@ -255,7 +255,10 @@ fn the_markdown_has_the_marker_the_numbers_the_checklist_and_the_limit() {
         "{markdown}"
     );
     assert!(markdown.contains("- Usages: 1 sure"), "{markdown}");
-    assert!(markdown.contains("- Not touched: 1"), "{markdown}");
+    assert!(
+        markdown.contains("- Not touched: 1 sure, 0 probable"),
+        "{markdown}"
+    );
     let item = lines
         .iter()
         .find(|line| line.starts_with("- [ ] "))

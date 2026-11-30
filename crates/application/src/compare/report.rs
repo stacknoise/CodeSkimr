@@ -31,11 +31,34 @@ impl<T> Listed<T> {
         Self { total, items }
     }
 
+    /// The entries from `offset` on, at most `limit` of them, with the total of all.
+    #[must_use]
+    pub fn window(items: Vec<T>, offset: usize, limit: usize) -> Self {
+        let total = items.len();
+        Self {
+            total,
+            items: items.into_iter().skip(offset).take(limit).collect(),
+        }
+    }
+
     /// Whether entries were left out.
     #[must_use]
     pub fn is_cut(&self) -> bool {
         self.total > self.items.len()
     }
+}
+
+/// Which part of the lists of a comparison is listed: every list of symbols from `offset` on, at
+/// most `limit` entries, and at most `usages` usages per symbol whose usages a change can break.
+/// A request without a window lists the first `compare.max_symbols` and `compare.max_usages`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ListWindow {
+    /// How many entries of each list are skipped.
+    pub offset: usize,
+    /// Most entries of one list.
+    pub limit: usize,
+    /// Most usages per symbol.
+    pub usages: u32,
 }
 
 /// Which two scans of a project to compare. A snapshot left out is chosen: the target is the
@@ -54,6 +77,8 @@ pub struct ComparisonRequest {
     /// Which symbols of the difference to list; it is applied before the lists are cut to
     /// `compare.max_symbols` (#826).
     pub filter: ChangeFilter,
+    /// Which part of the lists to list; `None` lists the first ones, as `compare.*` says.
+    pub window: Option<ListWindow>,
 }
 
 /// The filter as a surface names it, in labels and text: `codeskimr change --match TEXT --cause ...`,

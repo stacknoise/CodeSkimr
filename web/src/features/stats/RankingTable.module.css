@@ -35,7 +35,7 @@
 
 .rank {
     width: 36px;
-    text-align: right;
+    text-align: left;
     font: 12px var(--font-mono);
     color: var(--muted);
 }

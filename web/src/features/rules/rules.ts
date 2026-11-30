@@ -1,5 +1,7 @@
 import { createSignal } from "solid-js";
 import { ApiError } from "../../shared/api/client";
+import { type MessageKey, t } from "../../shared/i18n/i18n";
+import { I18N_KEYS } from "../../shared/i18n/keys";
 import { runCommand } from "../../shared/api/commands";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { failed, type Failure } from "../explorer/failure";
@@ -15,6 +17,15 @@ let latest = 0;
 export const rulesData = data;
 /** The failure of the last read; `null` if it worked. */
 export const rulesFailure = failure;
+
+/** The reason a button of the screen is off before the rules are read, or `undefined` if it is
+ * not off for that reason; `git` is the reason for a Git project. */
+export function offReason(answer: RulesOut | null, git: MessageKey): string | undefined {
+  if (answer === null) {
+    return t(failure() === null ? I18N_KEYS.RULES_BUTTONS_WAIT : I18N_KEYS.RULES_BUTTONS_FAILED);
+  }
+  return answer.holdable ? undefined : t(git);
+}
 
 /** Reads the rules of a project and their violations. */
 export async function loadRules(project: number): Promise<void> {

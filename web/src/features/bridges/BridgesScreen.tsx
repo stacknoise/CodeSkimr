@@ -2,7 +2,7 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
-import { ErrorDetails } from "../../shared/ui/ErrorDetails";
+import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { projects } from "../projects/projects";
 import {
   bridgesData,
@@ -23,24 +23,6 @@ import { Suggestions } from "./Suggestions";
 import type { BridgesOut } from "./types";
 import styles from "./BridgesScreen.module.css";
 import { createEffect, For, on, onCleanup, Show } from "solid-js";
-
-/** The failure of the read, with the code and its details. */
-function Failure() {
-  return (
-    <Show when={bridgesFailure()}>
-      {(failure) => (
-        <div class={styles.alert} role="alert">
-          {failure().code === null
-            ? t(I18N_KEYS.BRIDGES_LOAD_FAILED)
-            : errorText(failure().code as ErrorCode)}
-          <Show when={failure().code}>
-            {(code) => <ErrorDetails code={code()} message={errorText(code())} />}
-          </Show>
-        </div>
-      )}
-    </Show>
-  );
-}
 
 /** The two tabs with how many rules and links they hold. */
 function Tabs(props: { data: BridgesOut }) {
@@ -141,7 +123,7 @@ export function BridgesScreen() {
         when={activeProject()}
         fallback={<p class={styles.note}>{t(I18N_KEYS.BRIDGES_NO_PROJECT)}</p>}
       >
-        <Failure />
+        <LoadFailure failure={bridgesFailure()} fallback={I18N_KEYS.BRIDGES_LOAD_FAILED} />
         <Show when={bridgesData()}>{(data) => <Answer data={data()} running={running()} />}</Show>
         <Show when={dialogTarget()}>
           {(target) => <RuleDialog project={activeProject() as number} target={target()} />}

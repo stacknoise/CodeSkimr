@@ -474,7 +474,7 @@ fn register_views(
         registry,
         catalog,
         (config.metrics.clone(), config.scan.excluded_folders.clone()),
-        locations,
+        (locations, activity),
     )?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
@@ -1222,6 +1222,7 @@ fn register_bridges_edit(
 fn register_project_file(
     registry: &mut Registry,
     ports: &Arc<ExplorerPorts>,
+    activity: &Activity,
 ) -> Result<(), CodedError> {
     add(
         registry,
@@ -1239,6 +1240,7 @@ fn register_project_file(
         registry,
         RulesShow {
             ports: Arc::clone(ports),
+            activity: Some(activity.clone()),
         },
     )?;
     add(
@@ -1302,7 +1304,7 @@ fn register_explorer(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
     settings: (MetricThresholds, Vec<String>),
-    locations: &Locations,
+    (locations, activity): (&Locations, &Activity),
 ) -> Result<(), CodedError> {
     let ports = explorer_ports(store, settings, locations);
     add(
@@ -1311,7 +1313,7 @@ fn register_explorer(
             ports: Arc::clone(&ports),
         },
     )?;
-    register_project_file(registry, &ports)?;
+    register_project_file(registry, &ports, activity)?;
     register_rules_edit(registry, &ports)?;
     add(
         registry,

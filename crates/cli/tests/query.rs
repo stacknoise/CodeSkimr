@@ -391,6 +391,47 @@ fn a_name_cannot_break_out_of_the_code_span_of_the_markdown() {
     assert_eq!(markdown.lines().next(), Some("<!-- codeskimr-change -->"));
 }
 
+/// An answer with one sure and one probable open place, as `scans.impact` has it.
+fn answer_with_a_probable_open_place() -> serde_json::Value {
+    let usage = |line: u32, confidence: &str| {
+        json!({"from": {"qualified_name": "B.run"}, "path": "b.cs", "line": line,
+               "kind": "call", "confidence": confidence, "status": "not_touched"})
+    };
+    json!({
+        "base": {"snapshot": 1}, "target": {"snapshot": 2},
+        "summary": {"changed_symbols": 1, "public_symbols": 0, "usages_certain": 1,
+                    "usages_probable": 1, "usages_not_touched": 2,
+                    "usages_not_touched_probable": 1},
+        "impact": {"items": [{
+            "symbol": {"qualified_name": "A.run"}, "cause": "removed",
+            "usages": {"items": [usage(3, "certain"), usage(9, "probable")]}
+        }]},
+    })
+}
+
+#[test]
+fn the_markdown_counts_sure_and_probable_open_places_apart() {
+    let messages = Messages::load().unwrap();
+    let answer = answer_with_a_probable_open_place();
+    let markdown = change_markdown(&messages, "en", &answer).unwrap();
+    assert!(
+        markdown.contains("- Not touched: 1 sure, 1 probable"),
+        "{markdown}"
+    );
+    let items: Vec<&str> = markdown
+        .lines()
+        .filter(|line| line.starts_with("- [ ] "))
+        .collect();
+    assert_eq!(items.len(), 2);
+    assert!(!items[0].contains("probable"), "{}", items[0]);
+    assert!(items[1].contains("probable"), "{}", items[1]);
+    let german = change_markdown(&messages, "de", &answer).unwrap();
+    assert!(
+        german.contains("- Nicht angefasst: 1 sicher, 1 wahrscheinlich"),
+        "{german}"
+    );
+}
+
 #[test]
 fn modules_reads_the_depth_the_limit_and_the_output() {
     assert_eq!(
