@@ -100,7 +100,9 @@ version_args = ["--version"]
 min_version = "18.0.0"
 
 [test_code]
-# Test code inside source files (ADR 0141): the functions and classes that pytest and unittest collect
-# by their names.
-callable_prefixes = ["test_"]
-type_prefixes = ["Test"]
+# Test code inside source files (ADR 0141): a class of unittest, found by its base class
+# (`class Checks(unittest.TestCase)`), and every method in it. A function or class with a name like
+# `test_connection` is no test by its name: pytest collects them from test files only, and a file
+# with such a name is a test file by `test_patterns`.
+decoration_kinds = ["argument_list"]
+words = ["TestCase", "IsolatedAsyncioTestCase", "AsyncTestCase"]

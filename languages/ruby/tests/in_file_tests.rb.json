@@ -199,7 +199,6 @@
       "signature": "def test_connection",
       "span": "19:2-21:5",
       "static": false,
-      "test": true,
       "visibility": null
     },
     {

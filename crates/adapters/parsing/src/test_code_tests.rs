@@ -96,3 +96,28 @@ fn the_case_is_ignored_only_if_the_pack_says_so() {
     rules.ignore_case = true;
     assert!(marked(&rules, "for testing"));
 }
+
+#[test]
+fn with_ignored_arguments_only_the_name_of_a_decoration_counts() {
+    let rules = TestCodeRules {
+        words: vec!["Test".to_owned()],
+        ignore_arguments: true,
+        ..TestCodeRules::default()
+    };
+    assert!(marked(&rules, "@Test"));
+    assert!(marked(&rules, "@Test(timeout = 1)"));
+    assert!(marked(&rules, "@org.junit.Test"));
+    assert!(marked(&rules, "[Theory, Test(1)]"));
+    assert!(!marked(&rules, "@Import(Test.class)"));
+    assert!(!marked(&rules, "[Authorize(Roles = Test)]"));
+    assert!(!marked(&rules, "@Import(Other(Test))"));
+}
+
+#[test]
+fn without_it_the_arguments_count_as_well() {
+    let rules = TestCodeRules {
+        words: vec!["test".to_owned()],
+        ..TestCodeRules::default()
+    };
+    assert!(marked(&rules, "#[cfg(test)]"));
+}

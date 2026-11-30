@@ -28,11 +28,11 @@ Option 2, for all packs through one mechanism, which every pack can use. A pack 
 | Rust | an attribute with the word `test`, `test_case`, `rstest` or `bench` (`#[test]`, `#[tokio::test]`, `#[cfg(test)]`, `#[cfg(all(test, unix))]`), except `not` and `cfg_attr` (`#[cfg(not(test))]`, `#[cfg_attr(test, derive(Debug))]`) |
 | Java, Kotlin | the annotations `Test`, `ParameterizedTest`, `RepeatedTest`, `TestFactory`, `TestTemplate` |
 | C# | the attributes `Fact`, `Theory`, `Test`, `TestCase`, `TestCaseSource`, `TestMethod`, `DataTestMethod`, `TestFixture`, `TestClass` |
-| Python | functions and methods named `test_…`, classes named `Test…` |
+| Python | classes with the base `TestCase`, `IsolatedAsyncioTestCase` or `AsyncTestCase` (`class Checks(unittest.TestCase)`), and everything inside; names such as `test_…` do not mark, because production code has them too (#1028) |
 | Go, JavaScript, TypeScript, TSX | none: their tests sit in files that `test_patterns` know (`*_test.go`, `*.test.ts`) or in calls such as `it(...)` that are no symbols |
 | C++ | the functions that the grammar reads for the macros `TEST`, `TEST_F`, `TEST_P`, `TYPED_TEST` (GoogleTest, by the prefix `TEST`), `BOOST_AUTO_TEST_CASE` and `BOOST_FIXTURE_TEST_CASE` |
 | PHP | an attribute with the word `Test` (`#[Test]`), and classes whose name ends in `Test` or `TestCase`; the methods inside such a class are marked with it |
-| Ruby | methods named `test_…` (Minitest, Test::Unit) and classes whose name ends in `Test` or `TestCase` (`class OrderTest < Minitest::Test`); the methods inside are marked with it |
+| Ruby | classes whose name ends in `Test` or `TestCase` (`class OrderTest < Minitest::Test`); the methods inside are marked with it; names such as `test_…` do not mark (#1028) |
 | ABAP | a class whose definition holds the words `FOR TESTING` (compared without regard to case: the grammar has no node for the clause, so the identifiers of the definition are read); the methods of its implementation belong to the class and are marked with it |
 | C | none: `TEST(...) { }` is read as a call and a block, not as a function, so there is no symbol to mark; a test file is a test file by `test_patterns` |
 
@@ -51,7 +51,8 @@ Option 2, for all packs through one mechanism, which every pack can use. A pack 
 - Without `include_tests`, `find_unused` stops listing test functions and test helpers of in-file tests, and lists the production helpers that only tests use. This is a **visible change of numbers** on every project with such tests: the same code gives other numbers than before the update. The manual and the changelog say so.
 - Usage counts of production symbols fall by the calls made from in-file tests, as they already did for `mod tests`.
 - A test that a pack cannot see (a custom attribute, a macro that generates tests) stays production code. Recall comes first (ranking in blueprint 9.4): a missed test costs a false "unused" at most, a wrong mark would hide real code, so the words are exact and the exceptions (`not`, `cfg_attr`) are listed.
-- Python marks every function named `test_…` and every class named `Test…`, as pytest collects them; a production member that has such a name is marked too.
+- Python marks classes by their `TestCase` base, not by name: pytest functions `test_…` outside such a class are not marked (they usually sit in test files anyway), and a production function called `test_connection` stays production (#1028).
+- `ignore_arguments = true` (Java, Kotlin, C#) reads the words of a decoration only outside parentheses, so `@Import(Test.class)` or `[Authorize(Roles = Test)]` mark nothing (#1029).
 - Level 2 symbols (origin `index`) are never marked.
 - Not covered: an `impl` block with `#[cfg(test)]` (the block is no symbol, its methods carry no attribute of their own), and inner attributes at the top of a file (`#![cfg(test)]`; such a file is a test file by its name).
-- Addendum (2026-11-30, issue #1027): the table `[test_code]` has a new key `type_suffixes`. Not covered: PHP `@test` in a docblock and Catch2 `TEST_CASE("...")` (no symbol), because a comment or a string argument is no decoration. A production function whose name starts with `TEST` (C++) or `test_` (Ruby) is marked like a Python `test_…` function; the words are exact, so the loss is a false "unused" at most.
+- Addendum (2026-11-30, issue #1027): the table `[test_code]` has a new key `type_suffixes`. Not covered: PHP `@test` in a docblock and Catch2 `TEST_CASE("...")` (no symbol), because a comment or a string argument is no decoration. A production function whose name starts with `TEST` (C++) is marked; the macro names are exact and in capitals, so the loss is a false "unused" at most.
