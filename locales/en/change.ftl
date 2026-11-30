@@ -28,6 +28,8 @@ change-view-tile-public = of them public
 change-view-tile-usages = affected usages
 change-view-tile-usages-certain = { $count } sure
 change-view-tile-open = places not adapted
+change-view-tile-open-probable = + { $count } probable
+change-view-tile-open-hint = The sure places are counted. Probable hits (often only the same name) stand next to it and do not count as open for sure.
 change-view-tile-files = affected files
 
 change-view-col-symbol = Symbol
@@ -53,6 +55,9 @@ change-view-visibility-internal = internal
 change-view-visibility-private = private
 
 change-view-state-open = { $count } open
+change-view-state-open-split = { $certain } sure, { $probable } probable open
+change-view-state-open-probable = { $count } probable open
+change-view-state-cut-hint = The list of usages is cut: more places than counted here can be open.
 change-view-state-adapted = adapted
 change-view-state-none = no checklist
 

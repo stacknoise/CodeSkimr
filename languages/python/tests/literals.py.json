@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 25,
+      "loc": 64,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -117,9 +117,200 @@
         1
       ],
       "symbol": "literals.Holder.method"
+    },
+    {
+      "decisions": 1,
+      "loc": 5,
+      "operands": [
+        5,
+        6
+      ],
+      "operators": [
+        5,
+        5
+      ],
+      "symbol": "literals.raising"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        3,
+        3
+      ],
+      "symbol": "literals.raising_computed"
+    },
+    {
+      "decisions": 1,
+      "loc": 3,
+      "operands": [
+        5,
+        6
+      ],
+      "operators": [
+        4,
+        4
+      ],
+      "symbol": "literals.describing"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.returning"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "literals.Failure"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        5,
+        6
+      ],
+      "operators": [
+        3,
+        5
+      ],
+      "symbol": "literals.Failure.__init__"
+    },
+    {
+      "decisions": null,
+      "loc": 8,
+      "operands": null,
+      "operators": null,
+      "symbol": "literals.Service"
+    },
+    {
+      "decisions": 0,
+      "loc": 5,
+      "operands": [
+        6,
+        11
+      ],
+      "operators": [
+        2,
+        7
+      ],
+      "symbol": "literals.Service.__init__"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        2,
+        3
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "literals.Service.other"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "literals.Working"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        4,
+        7
+      ],
+      "operators": [
+        3,
+        5
+      ],
+      "symbol": "literals.Working.__init__"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "literals.Branching"
+    },
+    {
+      "decisions": 1,
+      "loc": 3,
+      "operands": [
+        2,
+        4
+      ],
+      "operators": [
+        3,
+        3
+      ],
+      "symbol": "literals.Branching.__init__"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "literals.Defaulted"
+    },
+    {
+      "decisions": 1,
+      "loc": 2,
+      "operands": [
+        4,
+        5
+      ],
+      "operators": [
+        4,
+        4
+      ],
+      "symbol": "literals.Defaulted.__init__"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        2,
+        3
+      ],
+      "symbol": "literals.weights"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "literals.raising_interpolated"
     }
   ],
-  "loc": 25,
+  "loc": 64,
   "references": [
     {
       "at": "20:38",
@@ -134,6 +325,139 @@
       "kind": "write",
       "receiver": null,
       "target": "FIELD"
+    },
+    {
+      "at": "47:14",
+      "from": "literals.raising",
+      "kind": "call",
+      "receiver": "free",
+      "target": "ValueError"
+    },
+    {
+      "at": "52:10",
+      "from": "literals.raising_computed",
+      "kind": "call",
+      "receiver": "free",
+      "target": "ValueError"
+    },
+    {
+      "at": "56:8",
+      "from": "literals.describing",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "info"
+    },
+    {
+      "at": "64:14",
+      "from": "literals.Failure",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Exception"
+    },
+    {
+      "at": "66:8",
+      "from": "literals.Failure.__init__",
+      "kind": "call",
+      "receiver": "free",
+      "target": "super"
+    },
+    {
+      "at": "66:16",
+      "from": "literals.Failure.__init__",
+      "kind": "call",
+      "receiver": "base",
+      "target": "__init__"
+    },
+    {
+      "at": "67:13",
+      "from": "literals.Failure.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "name"
+    },
+    {
+      "at": "73:13",
+      "from": "literals.Service.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "store"
+    },
+    {
+      "at": "74:13",
+      "from": "literals.Service.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "clock"
+    },
+    {
+      "at": "75:13",
+      "from": "literals.Service.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "queue"
+    },
+    {
+      "at": "75:27",
+      "from": "literals.Service.__init__",
+      "kind": "read",
+      "receiver": "unknown",
+      "target": "items"
+    },
+    {
+      "at": "78:13",
+      "from": "literals.Service.other",
+      "kind": "write",
+      "receiver": "own",
+      "target": "store"
+    },
+    {
+      "at": "83:13",
+      "from": "literals.Working.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "store"
+    },
+    {
+      "at": "84:13",
+      "from": "literals.Working.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "count"
+    },
+    {
+      "at": "84:21",
+      "from": "literals.Working.__init__",
+      "kind": "call",
+      "receiver": "free",
+      "target": "len"
+    },
+    {
+      "at": "90:17",
+      "from": "literals.Branching.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "store"
+    },
+    {
+      "at": "95:13",
+      "from": "literals.Defaulted.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "events"
+    },
+    {
+      "at": "95:32",
+      "from": "literals.Defaulted.__init__",
+      "kind": "call",
+      "receiver": "free",
+      "target": "NoEvents"
+    },
+    {
+      "at": "103:10",
+      "from": "literals.raising_interpolated",
+      "kind": "call",
+      "receiver": "free",
+      "target": "ValueError"
     }
   ],
   "symbols": [
@@ -143,7 +467,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-42:0",
+      "span": "0:0-104:0",
       "static": false,
       "visibility": null
     },
@@ -244,6 +568,176 @@
       "parent": "literals.Holder",
       "signature": "def method(self):",
       "span": "39:4-41:24",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "Texts that only describe are exceptions (ADR 0135).",
+      "kind": "function",
+      "name": "literals.raising",
+      "parent": "literals",
+      "signature": "def raising(value):",
+      "span": "44:0-48:16",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.raising_computed",
+      "parent": "literals",
+      "signature": "def raising_computed(value):",
+      "span": "51:0-52:36",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.describing",
+      "parent": "literals",
+      "signature": "def describing(log, value):",
+      "span": "55:0-57:22",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.returning",
+      "parent": "literals",
+      "signature": "def returning():",
+      "span": "60:0-61:17",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "literals.Failure",
+      "parent": "literals",
+      "signature": null,
+      "span": "64:0-67:24",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "literals.Failure.__init__",
+      "parent": "literals.Failure",
+      "signature": "def __init__(self, name):",
+      "span": "65:4-67:24",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "literals.Service",
+      "parent": "literals",
+      "signature": null,
+      "span": "70:0-78:26",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "Wires the parts.",
+      "kind": "constructor",
+      "name": "literals.Service.__init__",
+      "parent": "literals.Service",
+      "signature": "def __init__(self, store, clock, queue):",
+      "span": "71:4-75:32",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "literals.Service.other",
+      "parent": "literals.Service",
+      "signature": "def other(self, store, clock):",
+      "span": "77:4-78:26",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "literals.Working",
+      "parent": "literals",
+      "signature": null,
+      "span": "81:0-84:31",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "literals.Working.__init__",
+      "parent": "literals.Working",
+      "signature": "def __init__(self, store):",
+      "span": "82:4-84:31",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "literals.Branching",
+      "parent": "literals",
+      "signature": null,
+      "span": "87:0-90:30",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "literals.Branching.__init__",
+      "parent": "literals.Branching",
+      "signature": "def __init__(self, store):",
+      "span": "88:4-90:30",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "literals.Defaulted",
+      "parent": "literals",
+      "signature": null,
+      "span": "93:0-95:42",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "literals.Defaulted.__init__",
+      "parent": "literals.Defaulted",
+      "signature": "def __init__(self, events=None):",
+      "span": "94:4-95:42",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.weights",
+      "parent": "literals",
+      "signature": "def weights():",
+      "span": "98:0-99:26",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.raising_interpolated",
+      "parent": "literals",
+      "signature": "def raising_interpolated(value):",
+      "span": "102:0-103:36",
       "static": false,
       "visibility": "public"
     }

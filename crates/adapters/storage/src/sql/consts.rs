@@ -327,13 +327,24 @@ pub const FINGERPRINT_INSERT: &str =
 pub const FINGERPRINTS_OF: &str = "SELECT position, hash FROM fingerprints \
     WHERE symbol_id = ?2 \
     AND EXISTS (SELECT 1 FROM symbols WHERE snapshot_id = ?1 AND id = ?2) ORDER BY position";
-/// Per symbol, how many distinct hashes of a JSON list it holds: snapshot, list.
-pub const FINGERPRINTS_SHARED: &str = "SELECT symbol_id, COUNT(DISTINCT hash) FROM fingerprints \
-    WHERE hash IN (SELECT value FROM json_each(?2)) \
-    AND symbol_id IN (SELECT id FROM symbols WHERE snapshot_id = ?1) GROUP BY symbol_id";
-/// Per symbol of a JSON list, how many distinct hashes it holds: snapshot, list.
+/// How often each hash of a JSON list is stored, counted up to a cap (enough to tell rare hashes
+/// from common ones): list, cap.
+pub const FINGERPRINT_FREQUENCIES: &str = "SELECT j.value, (SELECT COUNT(*) FROM \
+    (SELECT 1 FROM fingerprints WHERE hash = j.value LIMIT ?2)) FROM json_each(?1) j";
+/// Per symbol, how many distinct hashes of a JSON list it holds, for the symbols that hold at
+/// least the given number and share one of the hashes of the prefix list (a function that shares
+/// none of them cannot share that many): snapshot, prefix list, list, smallest number.
+pub const FINGERPRINTS_SHARED: &str = "SELECT p.symbol_id, COUNT(DISTINCT p.hash) FROM fingerprints p \
+    WHERE p.symbol_id IN (SELECT DISTINCT q.symbol_id FROM json_each(?2) j \
+    JOIN fingerprints q ON q.hash = j.value \
+    JOIN symbols s ON s.id = q.symbol_id AND s.snapshot_id = ?1) \
+    AND p.hash IN (SELECT value FROM json_each(?3)) \
+    GROUP BY p.symbol_id HAVING COUNT(DISTINCT p.hash) >= ?4";
+/// Per symbol of a JSON list, how many distinct hashes it holds, at least the given number:
+/// snapshot (unused), list, smallest number.
 pub const FINGERPRINTS_SIZES: &str = "SELECT symbol_id, COUNT(DISTINCT hash) FROM fingerprints \
-    WHERE symbol_id IN (SELECT value FROM json_each(?2)) GROUP BY symbol_id";
+    WHERE symbol_id IN (SELECT value FROM json_each(?2)) \
+    GROUP BY symbol_id HAVING COUNT(DISTINCT hash) >= ?3";
 /// The label of the symbols of a JSON list: snapshot, list.
 pub const SIMILAR_LABELS: &str = "SELECT s.id, s.qualified_name, s.kind, f.path, s.start_line, \
     s.start_column, s.end_line, s.end_column FROM symbols s \

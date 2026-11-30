@@ -69,6 +69,45 @@ mod tests {
     }
 
     #[test]
+    fn texts_that_only_describe_are_not_counted() {
+        let found = by_name(&facts("python", "literals.py"));
+        let literals = |name: &str| body(&found, name).literals;
+        // the message of the raised exception, the docstring
+        assert_eq!(literals("raising"), Some(0));
+        // an interpolated message is still a message: the text is not the value
+        assert_eq!(literals("raising_interpolated"), Some(0));
+        // a message put together with an operator still counts: "bad "
+        assert_eq!(literals("raising_computed"), Some(1));
+        // the log call and the empty string
+        assert_eq!(literals("describing"), Some(0));
+        assert_eq!(literals("returning"), Some(1));
+        // the floats 0.0 and 1.0 are exceptions, 2.5 is not
+        assert_eq!(literals("weights"), Some(1));
+        // the text for the parent constructor
+        assert_eq!(
+            body(
+                &by_name(&facts("python", "literals.py")),
+                "literals.Failure.__init__"
+            )
+            .literals,
+            Some(0)
+        );
+    }
+
+    #[test]
+    fn a_constructor_that_only_stores_its_parameters_is_plain() {
+        let found = by_name(&facts("python", "literals.py"));
+        let plain = |name: &str| body(&found, name).plain_body;
+        assert_eq!(plain("literals.Service.__init__"), Some(true));
+        assert_eq!(plain("literals.Failure.__init__"), Some(true));
+        // a call that works, and a branch, are not plain
+        assert_eq!(plain("literals.Working.__init__"), Some(false));
+        // a default built with `or` is wiring, too
+        assert_eq!(plain("literals.Defaulted.__init__"), Some(true));
+        assert_eq!(plain("literals.Branching.__init__"), Some(false));
+    }
+
+    #[test]
     fn every_literal_is_reported_with_its_line() {
         let found = facts("python", "literals.py");
         let lines = |name: &str| -> Vec<u32> {

@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{RelativePath, SymbolCounts, SymbolId};
+use codeskimr_domain::{RelativePath, SymbolCounts, SymbolId, SymbolKind};
 
 use super::model::{Detail, Finding, Location};
 use crate::ports::FileFacts;
@@ -21,6 +21,9 @@ pub(super) struct Callable {
     pub literals: Option<u32>,
     /// The zero-based lines of those literals, in ascending order.
     pub literal_lines: Vec<u32>,
+    /// A constructor that only hands its parameters on (ADR 0135): no copy of logic, and a list
+    /// of dependencies is no reason for a parameter object.
+    pub plain_constructor: bool,
 }
 
 /// The callables of a file that have a measured body.
@@ -53,6 +56,8 @@ pub(super) fn callables(path: &RelativePath, facts: &FileFacts) -> Vec<Callable>
                 cognitive: body.cognitive,
                 parameters: body.parameters,
                 literals: body.literals,
+                plain_constructor: symbol.kind == SymbolKind::Constructor
+                    && body.plain_body == Some(true),
                 literal_lines: sites
                     .get(&symbol.id)
                     .map_or_else(Vec::new, |lines| lines.to_vec()),
@@ -85,9 +90,10 @@ pub(super) fn too_complex(callables: &[Callable], limit: u32) -> Vec<Finding> {
 }
 
 /// One finding for every callable with more than `limit` parameters.
+/// A plain constructor is left out (ADR 0135).
 pub(super) fn too_many_parameters(callables: &[Callable], limit: u32) -> Vec<Finding> {
     over(callables, ErrorCode::TooManyParameters, limit, |callable| {
-        callable.parameters
+        callable.parameters.filter(|_| !callable.plain_constructor)
     })
 }
 

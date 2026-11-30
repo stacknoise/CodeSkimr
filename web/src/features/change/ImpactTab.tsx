@@ -16,6 +16,7 @@ import {
   factsOf,
   firstToSelect,
   impactRows,
+  openOfAnswer,
   symbolCounts,
 } from "./rows";
 import { SymbolTable } from "./SymbolTable";
@@ -27,6 +28,23 @@ import { PANE_WIDTH_VAR } from "./consts";
 import { impactWidth } from "./panes";
 import parts from "./Parts.module.css";
 import styles from "./ImpactTab.module.css";
+
+/** The figure of the places not adapted: the sure ones, with the probable ones named next to it. */
+function OpenFigure(props: { answer: ChangeAnswer }) {
+  const open = () => openOfAnswer(props.answer);
+  return (
+    <Figure
+      label={t(I18N_KEYS.CHANGE_VIEW_TILE_OPEN)}
+      value={String(open().certain)}
+      small={
+        open().probable > 0
+          ? t(I18N_KEYS.CHANGE_VIEW_TILE_OPEN_PROBABLE, { count: open().probable })
+          : ""
+      }
+      hint={t(I18N_KEYS.CHANGE_VIEW_TILE_OPEN_HINT)}
+    />
+  );
+}
 
 /** The five figures over the table: the symbols, the public ones, the usages they hit, the places
  * not adapted and the files that hold them. */
@@ -56,10 +74,7 @@ function Figures(props: { answer: ChangeAnswer }) {
           count: summary().usages_certain ?? 0,
         })}
       />
-      <Figure
-        label={t(I18N_KEYS.CHANGE_VIEW_TILE_OPEN)}
-        value={String(summary().usages_not_touched ?? 0)}
-      />
+      <OpenFigure answer={props.answer} />
       <Figure
         label={t(I18N_KEYS.CHANGE_VIEW_TILE_FILES)}
         value={String(affectedFiles(props.answer))}

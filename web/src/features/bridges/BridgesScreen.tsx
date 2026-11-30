@@ -13,7 +13,8 @@ import {
   showTab,
   shownTab,
 } from "./bridges";
-import { TAB } from "./consts";
+import { TabBar } from "../../shared/ui/TabBar";
+import { TAB, TAB_ID_PREFIX } from "./consts";
 import { closeDialog, dialogTarget, openDialog } from "./dialog";
 import { LinksTable } from "./LinksTable";
 import { RuleCard } from "./RuleCard";
@@ -44,22 +45,16 @@ function Failure() {
 /** The two tabs with how many rules and links they hold. */
 function Tabs(props: { data: BridgesOut }) {
   const links = () => props.data.rules.reduce((sum, rule) => sum + rule.links, 0);
-  const tab = (id: (typeof TAB)[keyof typeof TAB], label: string, count: number) => (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={shownTab() === id}
-      class={`${styles.tab} ${shownTab() === id ? styles.tabOn : ""}`}
-      onClick={() => showTab(id)}
-    >
-      {label} <span class={styles.count}>{count}</span>
-    </button>
-  );
   return (
-    <div class={styles.tabs} role="tablist">
-      {tab(TAB.rules, t(I18N_KEYS.BRIDGES_TAB_RULES), props.data.rules.length)}
-      {tab(TAB.links, t(I18N_KEYS.BRIDGES_TAB_LINKS), links())}
-    </div>
+    <TabBar
+      idPrefix={TAB_ID_PREFIX}
+      current={shownTab()}
+      onSelect={showTab}
+      tabs={[
+        { id: TAB.rules, label: t(I18N_KEYS.BRIDGES_TAB_RULES), count: props.data.rules.length },
+        { id: TAB.links, label: t(I18N_KEYS.BRIDGES_TAB_LINKS), count: links() },
+      ]}
+    />
   );
 }
 

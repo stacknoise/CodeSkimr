@@ -285,6 +285,8 @@ pub struct SymbolImpactOut {
     pub usages: ListedOut<UsageOut>,
     /// How many of the listed usages are not touched: the checklist.
     pub not_touched: usize,
+    /// Of those, how many are only probable (often a hit by name alone).
+    pub not_touched_probable: usize,
 }
 
 fn subject_parts(subject: &ImpactSubject) -> (&'static str, &[ChangeReason]) {
@@ -304,6 +306,7 @@ impl From<&SymbolImpact> for SymbolImpactOut {
             narrowed: is_narrowed(reasons),
             usages: listed(&impact.usages),
             not_touched: impact.not_touched(),
+            not_touched_probable: impact.not_touched_probable(),
         }
     }
 }
@@ -379,6 +382,8 @@ pub struct SummaryOut {
     pub usages_probable: Option<usize>,
     /// Listed usages that are not touched: the checklist; `None` without the impact.
     pub usages_not_touched: Option<usize>,
+    /// Of those, the probable ones; `None` without the impact.
+    pub usages_not_touched_probable: Option<usize>,
 }
 
 /// The answer to a comparison of two scans of one project.
@@ -465,6 +470,9 @@ fn summary(comparison: &ScanComparison) -> SummaryOut {
         usages_certain: count(|usage| !usage.reference.confidence.is_probable()),
         usages_probable: count(|usage| usage.reference.confidence.is_probable()),
         usages_not_touched: count(|usage| usage.status == UsageStatus::NotTouched),
+        usages_not_touched_probable: count(|usage| {
+            usage.status == UsageStatus::NotTouched && usage.reference.confidence.is_probable()
+        }),
     }
 }
 
