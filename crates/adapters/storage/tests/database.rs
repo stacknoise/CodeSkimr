@@ -958,3 +958,35 @@ fn the_sizes_of_the_tables_and_indexes_are_listed_largest_first_with_the_free_ro
     let unknown = store.database_sizes(codeskimr_domain::ProjectId::new(77));
     assert!(unknown.is_err());
 }
+
+/// Every table of the file has a text for the tooltip of the table of sizes (`db-sizes`, key
+/// `projects-db-about-<table>` in both languages): a new table without its words fails here.
+#[test]
+fn every_table_of_the_file_has_a_text_in_both_languages() {
+    let db = TempDb::new();
+    drop(ProjectDb::open(&db.0, keep(3)).unwrap());
+    let conn = Connection::open(&db.0).unwrap();
+    let mut statement = conn
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+        .unwrap();
+    let tables: Vec<String> = statement
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert!(!tables.is_empty());
+    for language in ["en", "de"] {
+        let path = format!(
+            "{}/../../../locales/{language}/projects.ftl",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let texts = std::fs::read_to_string(path).unwrap();
+        for table in &tables {
+            let key = format!("projects-db-about-{} = ", table.replace('_', "-"));
+            assert!(
+                texts.contains(&key),
+                "{language}: no text for the table {table}"
+            );
+        }
+    }
+}
