@@ -32,6 +32,8 @@ Every table sorts by a press on a column head and has a handle for the width of 
 
 ## Dropdowns are sorted alphabetically (UI principle of 2026-11-28)
 
+In the view "Change" every pill of a row (removed, new, moved, signature, visibility, content) and the pill "no checklist" carry a tooltip that says what it means; the dash in the usage column says why there is no number, and the detail of a change of the content alone says that only a hash is stored, so the old code cannot be shown.
+
 The values of every dropdown (`<select>`) are sorted alphabetically by the text the user reads, in the language of the screen, without regard to case and accents, digits counted as numbers. Use `sortedOptions(items, text)` from `shared/ui/sortedOptions.ts`; a choice such as "All" stays in front of the list. Exceptions need a reason and carry the marker `dropdown-order:` in a comment next to the `<select>`: the scan choices of the view "Change" keep time order (newest first) and the depth choices of the usages are numbers in ascending order. A test (`sortedOptions.test.ts`) fails for a dropdown that neither sorts nor names the marker.
 
 ## Projects (screen 1, mock 23, ADR 0096)

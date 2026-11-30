@@ -39,7 +39,14 @@ function visibilityText(visibility: string | null): string {
 /** The pill of the column "State": how many places are open, or that all were adapted. */
 function State(props: { row: ImpactRow }) {
   return (
-    <Show when={props.row.impact} fallback={<Pill>{t(I18N_KEYS.CHANGE_VIEW_STATE_NONE)}</Pill>}>
+    <Show
+      when={props.row.impact}
+      fallback={
+        <Pill title={t(I18N_KEYS.CHANGE_VIEW_STATE_NONE_HINT)}>
+          {t(I18N_KEYS.CHANGE_VIEW_STATE_NONE)}
+        </Pill>
+      }
+    >
       {(impact) => (
         <Pill tone={impact().not_touched > 0 ? TONE.bad : TONE.good}>
           {impact().not_touched > 0
@@ -78,14 +85,21 @@ function SymbolRow(props: { row: ImpactRow }) {
       <td>
         <span class={styles.pills}>
           <For each={pillsOf(props.row)}>
-            {(pill) => <Pill tone={pill.tone}>{t(pill.label)}</Pill>}
+            {(pill) => (
+              <Pill tone={pill.tone} title={t(pill.hint)}>
+                {t(pill.label)}
+              </Pill>
+            )}
           </For>
         </span>
       </td>
       <SymbolCell row={props.row} />
       <OwnerCell name={props.row.symbol.qualified_name} />
       <td class={styles.visibility}>{visibilityText(props.row.symbol.visibility)}</td>
-      <td class={parts.number}>
+      <td
+        class={parts.number}
+        title={props.row.impact ? undefined : t(I18N_KEYS.CHANGE_VIEW_USAGES_NONE_HINT)}
+      >
         {props.row.impact?.usages.total ?? t(I18N_KEYS.SCAN_UNAVAILABLE)}
       </td>
       <td class={parts.number}>
