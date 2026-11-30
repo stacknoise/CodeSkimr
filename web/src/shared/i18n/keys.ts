@@ -589,6 +589,8 @@ export const I18N_KEYS = {
   CLI_SYNTAX_ERRORS_HEAD: "cli-syntax-errors-head",
   CLI_SYNTAX_ERRORS_NONE: "cli-syntax-errors-none",
   CLI_SYNTAX_ERRORS_LINE: "cli-syntax-errors-line",
+  CLI_SYNTAX_ERRORS_PROBLEM_MISSING: "cli-syntax-errors-problem-missing",
+  CLI_SYNTAX_ERRORS_PROBLEM_UNEXPECTED: "cli-syntax-errors-problem-unexpected",
   CLI_CMD_DB_SIZES: "cli-cmd-db-sizes",
   CLI_DB_SIZES_HEAD: "cli-db-sizes-head",
   CLI_DB_SIZES_LINE: "cli-db-sizes-line",
