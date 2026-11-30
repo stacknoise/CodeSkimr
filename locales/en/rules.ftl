@@ -67,6 +67,7 @@ rules-ring-explorer = Show in the explorer
 rules-symbol-explorer = Show { $name } in the explorer
 rules-symbol-gone = Not in the last scan, so the explorer cannot show it. Scan again.
 rules-add = Add rule
+rules-buttons-wait = The rules are still being read. This takes a while for a large project; the buttons are free afterwards.
 rules-add-git = Folder projects only: a Git project has no project file to write the rules into.
 rules-add-forbid = Ban
 rules-add-forbid-hint = Module A must not use module B

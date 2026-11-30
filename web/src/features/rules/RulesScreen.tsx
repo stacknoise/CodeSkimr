@@ -11,6 +11,7 @@ import {
   loadRules,
   openedNow,
   openFailed,
+  offReason,
   openProjectFile,
   resetRules,
   rulesData,
@@ -132,11 +133,7 @@ function HoldButton(props: { project: number; answer: RulesOut | null }) {
       type="button"
       class={styles.hold}
       disabled={busy() || props.answer?.holdable !== true || props.answer.scanned !== true}
-      title={
-        props.answer?.holdable === false
-          ? t(I18N_KEYS.RULES_HOLD_GIT)
-          : t(I18N_KEYS.RULES_HOLD_HINT)
-      }
+      title={offReason(props.answer, I18N_KEYS.RULES_HOLD_GIT) ?? t(I18N_KEYS.RULES_HOLD_HINT)}
       onClick={hold}
     >
       {t(I18N_KEYS.RULES_HOLD)}
@@ -158,11 +155,7 @@ function OpenButton(props: { project: number; answer: RulesOut | null }) {
       type="button"
       class={styles.hold}
       disabled={busy() || props.answer?.holdable !== true}
-      title={
-        props.answer?.holdable === false
-          ? t(I18N_KEYS.RULES_OPEN_GIT)
-          : t(I18N_KEYS.RULES_OPEN_HINT)
-      }
+      title={offReason(props.answer, I18N_KEYS.RULES_OPEN_GIT) ?? t(I18N_KEYS.RULES_OPEN_HINT)}
       onClick={open}
     >
       {t(I18N_KEYS.RULES_OPEN)}

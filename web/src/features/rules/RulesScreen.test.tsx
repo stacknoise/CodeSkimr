@@ -234,6 +234,16 @@ describe("RulesScreen", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 
+  it("says why the buttons are off while the rules are still being read", () => {
+    serve({});
+    render(() => <RulesScreen />);
+    for (const name of ["Add rule", "Open .codeskimr.toml", "Hold state"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toBeDisabled();
+      expect(button.getAttribute("title")).toMatch(/still being read/);
+    }
+  });
+
   it("switches the open button off for a Git project", async () => {
     serve({ holdable: false });
     render(() => <RulesScreen />);
