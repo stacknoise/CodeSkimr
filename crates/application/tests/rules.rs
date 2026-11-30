@@ -504,5 +504,5 @@ fn uncertain_references_are_counted_and_the_ones_that_would_break_a_rule_are_lis
 fn without_uncertain_references_the_coverage_has_nothing_left_out() {
     let covered = evaluate_covered(&rules(PROJECT), &[], &references(), SNAPSHOT).unwrap();
     assert_eq!(covered.coverage.uncertain, 0);
-    assert!(covered.possible.is_empty());
+    assert_eq!(covered.possible.len(), 0);
 }
