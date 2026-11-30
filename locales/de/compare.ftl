@@ -28,21 +28,23 @@ compare-edge-line = { $from } -> { $to }  ({ $count } Verweise)
 compare-cut = Die Listen wurden auf die eingestellte Grenze gekürzt; --json nennt die Gesamtzahlen.
 
 change-head = Änderung von Scan { $base } zu Scan { $target }: { $changed } Symbole geändert oder entfernt, davon { $public } öffentlich.
-change-usages = Verwendungen: { $certain } sicher, { $probable } wahrscheinlich, { $open } nicht angefasst.
+change-usages = Verwendungen: { $certain } sicher, { $probable } wahrscheinlich; nicht angefasst: { $open_certain } sicher, { $open_probable } wahrscheinlich.
 change-symbol = { $kind } { $name }  { $path }  ({ $cause })
 change-usage-line = { $line }  ({ $status })
 change-cause-removed = entfernt
 change-cause-changed = geändert: { $reasons }
 change-status-adapted = angepasst
 change-status-not-touched = nicht angefasst
+change-status-not-touched-probable = nicht angefasst, wahrscheinlich
 change-no-impact = Der Unterschied ändert keine Signatur oder Sichtbarkeit und entfernt kein Symbol: keine Verwendung kann dadurch brechen.
 
 change-md-title = ## CodeSkimr: Änderung von Scan { $base } zu Scan { $target }
 change-md-changed = - Geänderte Symbole: { $changed }, davon öffentlich: { $public }
 change-md-usages = - Verwendungen: { $certain } sicher, { $probable } wahrscheinlich
-change-md-open = - Nicht angefasst: { $open }
+change-md-open = - Nicht angefasst: { $open_certain } sicher, { $open_probable } wahrscheinlich
 change-md-checklist = ### Nicht angefasst: diese Stellen prüfen
 change-md-item = - [ ] `{ $path }:{ $line }` { $kind } von `{ $symbol }` ({ $cause }), in `{ $holder }`
+change-md-item-probable = - [ ] `{ $path }:{ $line }` { $kind } von `{ $symbol }` ({ $cause }), in `{ $holder }` (wahrscheinlich, oft nur gleicher Name)
 change-md-none = Jede Verwendung, die die Änderung brechen kann, ist in derselben Änderung angepasst.
 change-md-violations = ### Neue Schichtverstöße
 change-md-cycles = ### Neue Schichtzyklen
