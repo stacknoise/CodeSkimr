@@ -30,6 +30,14 @@ def interpolated(data):
     return f"{data['k']}"
 
 
+def substituted(first, second):
+    return f"{first}{second}"
+
+
+def substituted_with_text(first):
+    return f"{first}-x"
+
+
 def flags():
     return True or False or None
 
