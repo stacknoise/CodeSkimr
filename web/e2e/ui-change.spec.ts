@@ -141,6 +141,14 @@ test("every scan is a row of the history, also a scan without changes, and Chang
   const history = page.getByRole("region", { name: "Recent scans" });
   await expect(history.getByText("Time per step of saving")).toHaveCount(0);
   await expect(history.getByRole("button", { name: "Hide the steps of saving" })).toHaveCount(0);
+  // A scan without steps has no arrow at all, only an empty place with the reason; every other
+  // scan has the button that opens it, so each row holds exactly one of the two.
+  for (const row of await rows.all()) {
+    await expect(
+      row.locator("button[aria-expanded], span[title^='No steps are stored']"),
+    ).toHaveCount(1);
+  }
+  await expect(history.locator("button[aria-expanded][disabled]")).toHaveCount(0);
   // Two scans in a row that find every file as it was: each one is a row of its own, with 0 changed.
   for (const count of [3, 4]) {
     await page.getByRole("button", { name: "Scan again" }).click();
