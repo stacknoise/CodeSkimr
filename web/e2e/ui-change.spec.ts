@@ -9,8 +9,10 @@ import path from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
 import {
   expect,
+  inEachTheme,
   keepLaunchFile,
   listedProject,
+  rescanForCompare,
   SCAN_MS,
   shot,
   showTab,
@@ -21,7 +23,6 @@ import {
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/change");
 const HISTORY_SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/scan-history");
-const THEMES = ["hell", "petrol", "dunkel"];
 const BEFORE = [
   "namespace Shop.Pricing;",
   "public class Price { public decimal Round(decimal value) { return value; } }",
@@ -55,27 +56,7 @@ async function addTwiceScanned(
   const row = await listedProject(page, name);
   writeFileSync(path.join(folder, `${name}.cs`), sources.after);
   await row.click({ position: { x: 4, y: 4 } });
-  await showTab(page, "Scan");
-  await page.getByRole("button", { name: "Scan again" }).click();
-  await expect(
-    page.getByRole("button", { name: "Compare with current", disabled: false }),
-  ).toBeVisible({
-    timeout: SCAN_MS,
-  });
-}
-
-/** Runs a test once in each theme, on a window of 1440 x 900. */
-function inEachTheme(
-  title: string,
-  body: (page: Page, harness: Harness, info: TestInfo, theme: string) => Promise<void>,
-): void {
-  for (const theme of THEMES) {
-    test(`${title} (${theme})`, async ({ page, harness }, info) => {
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await page.addInitScript((name) => localStorage.setItem("codeskimr.theme", name), theme);
-      await body(page, harness, info, theme);
-    });
-  }
+  await rescanForCompare(page);
 }
 
 inEachTheme(

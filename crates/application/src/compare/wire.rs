@@ -11,9 +11,10 @@ use codeskimr_domain::{
 use serde::Serialize;
 
 use super::report::{
-    CriticalChange, CriticalOutcome, ImpactUsage, LayerChange, Listed, ScanComparison,
-    SymbolImpact, UsageStatus,
+    BridgedUsage, CriticalChange, CriticalOutcome, ImpactUsage, LayerChange, Listed,
+    ScanComparison, SymbolImpact, UsageStatus,
 };
+use crate::config::BridgeKind;
 use crate::consts::{
     CAUSE_CHANGED, CAUSE_REMOVED, COMPARE_SCHEMA, OUTCOME_CHANGED, OUTCOME_MOVED, OUTCOME_REMOVED,
     REASON_CONTENT, REASON_SIGNATURE, REASON_VISIBILITY, STATUS_ADAPTED, STATUS_NOT_TOUCHED,
@@ -270,6 +271,41 @@ impl From<&ImpactUsage> for UsageOut {
     }
 }
 
+/// A symbol of another language that uses a symbol over a bridge rule (ADR 0126). It is declared
+/// by the project, so it has no line and no confidence.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BridgedUsageOut {
+    /// The consumer.
+    pub from: HolderOut,
+    /// The file of the consumer.
+    pub path: String,
+    /// The name of the rule that links them.
+    pub rule: String,
+    /// What the contract is made of.
+    pub kind: BridgeKind,
+    /// The contract in words.
+    pub contract: String,
+    /// `adapted` if the consumer is changed, moved or removed too, `not_touched` otherwise.
+    pub status: &'static str,
+}
+
+impl From<&BridgedUsage> for BridgedUsageOut {
+    fn from(usage: &BridgedUsage) -> Self {
+        let consumer = &usage.consumer;
+        Self {
+            from: HolderOut::from(&consumer.symbol),
+            path: consumer.path.as_str().to_owned(),
+            rule: consumer.rule.clone(),
+            kind: consumer.kind,
+            contract: consumer.contract.clone(),
+            status: match usage.status {
+                UsageStatus::Adapted => STATUS_ADAPTED,
+                UsageStatus::NotTouched => STATUS_NOT_TOUCHED,
+            },
+        }
+    }
+}
+
 /// A symbol whose usages a change can break, with those usages.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SymbolImpactOut {
@@ -287,6 +323,11 @@ pub struct SymbolImpactOut {
     pub not_touched: usize,
     /// Of those, how many are only probable (often a hit by name alone).
     pub not_touched_probable: usize,
+    /// The symbols that use it over a bridge rule, cut to `compare.max_usages`. They are not in
+    /// `usages` and are counted apart.
+    pub bridged: ListedOut<BridgedUsageOut>,
+    /// How many of the listed bridge uses are not touched.
+    pub not_touched_bridged: usize,
 }
 
 fn subject_parts(subject: &ImpactSubject) -> (&'static str, &[ChangeReason]) {
@@ -307,6 +348,8 @@ impl From<&SymbolImpact> for SymbolImpactOut {
             usages: listed(&impact.usages),
             not_touched: impact.not_touched(),
             not_touched_probable: impact.not_touched_probable(),
+            bridged: listed(&impact.bridged),
+            not_touched_bridged: impact.not_touched_bridged(),
         }
     }
 }
@@ -384,6 +427,10 @@ pub struct SummaryOut {
     pub usages_not_touched: Option<usize>,
     /// Of those, the probable ones; `None` without the impact.
     pub usages_not_touched_probable: Option<usize>,
+    /// Listed uses over a bridge rule, apart from the usages above; `None` without the impact.
+    pub usages_bridged: Option<usize>,
+    /// Of those, the ones not touched; `None` without the impact.
+    pub usages_not_touched_bridged: Option<usize>,
 }
 
 /// The answer to a comparison of two scans of one project.
@@ -438,6 +485,19 @@ fn edges(list: &[LayerChange]) -> Vec<LayerEdgeOut> {
     list.iter().map(LayerEdgeOut::from).collect()
 }
 
+/// How many listed bridge uses `wanted` takes; `None` without the impact.
+fn bridged(comparison: &ScanComparison, wanted: fn(&BridgedUsage) -> bool) -> Option<usize> {
+    comparison.impact.as_ref().map(|impact| {
+        impact
+            .symbols
+            .items
+            .iter()
+            .flat_map(|one| one.bridged.items.iter())
+            .filter(|usage| wanted(usage))
+            .count()
+    })
+}
+
 fn summary(comparison: &ScanComparison) -> SummaryOut {
     let public = |fact: &SymbolFact| fact.visibility == Some(Visibility::Public);
     let public_symbols = comparison
@@ -472,6 +532,10 @@ fn summary(comparison: &ScanComparison) -> SummaryOut {
         usages_not_touched: count(|usage| usage.status == UsageStatus::NotTouched),
         usages_not_touched_probable: count(|usage| {
             usage.status == UsageStatus::NotTouched && usage.reference.confidence.is_probable()
+        }),
+        usages_bridged: bridged(comparison, |_| true),
+        usages_not_touched_bridged: bridged(comparison, |usage| {
+            usage.status == UsageStatus::NotTouched
         }),
     }
 }

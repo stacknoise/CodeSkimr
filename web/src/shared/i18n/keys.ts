@@ -385,6 +385,12 @@ export const I18N_KEYS = {
   CHANGE_VIEW_USAGES_NONE_HINT: "change-view-usages-none-hint",
   CHANGE_VIEW_USAGES_INFO_HINT: "change-view-usages-info-hint",
   CHANGE_VIEW_DETAIL_CONTENT_HINT: "change-view-detail-content-hint",
+  CHANGE_VIEW_TILE_OPEN_BRIDGED: "change-view-tile-open-bridged",
+  CHANGE_VIEW_STATE_OPEN_BRIDGED: "change-view-state-open-bridged",
+  CHANGE_VIEW_BRIDGE_COUNT: "change-view-bridge-count",
+  CHANGE_VIEW_BRIDGE_OPEN: "change-view-bridge-open",
+  CHANGE_VIEW_BRIDGE_PILL: "change-view-bridge-pill",
+  CHANGE_VIEW_BRIDGE_HINT: "change-view-bridge-hint",
   CLI_ERROR_LINE: "cli-error-line",
   CLI_SCAN_STARTED: "cli-scan-started",
   CLI_SCAN_FINISHED: "cli-scan-finished",
@@ -2718,6 +2724,13 @@ export const I18N_KEYS = {
   USAGES_REPORT_FAILED: "usages-report-failed",
   USAGES_REPORT_NO_INDEXER: "usages-report-no-indexer",
   USAGES_REPORT_NONE: "usages-report-none",
+  USAGES_BRIDGE_CHIP: "usages-bridge-chip",
+  USAGES_BRIDGE_KIND: "usages-bridge-kind",
+  USAGES_BRIDGE_STATE: "usages-bridge-state",
+  USAGES_BRIDGE_TIP: "usages-bridge-tip",
+  USAGES_BRIDGE_TITLE: "usages-bridge-title",
+  USAGES_BRIDGE_CUT: "usages-bridge-cut",
+  USAGES_ACCURACY_BRIDGED: "usages-accuracy-bridged",
 } as const;
 
 /** A message key that exists in every language. */

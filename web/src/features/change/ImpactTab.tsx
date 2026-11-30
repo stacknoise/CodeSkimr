@@ -16,6 +16,7 @@ import {
   factsOf,
   firstToSelect,
   impactRows,
+  openBridgedOfAnswer,
   openOfAnswer,
   symbolCounts,
 } from "./rows";
@@ -32,15 +33,21 @@ import styles from "./ImpactTab.module.css";
 /** The figure of the places not adapted: the sure ones, with the probable ones named next to it. */
 function OpenFigure(props: { answer: ChangeAnswer }) {
   const open = () => openOfAnswer(props.answer);
+  const bridged = () => openBridgedOfAnswer(props.answer);
+  const small = () =>
+    [
+      open().probable > 0
+        ? t(I18N_KEYS.CHANGE_VIEW_TILE_OPEN_PROBABLE, { count: open().probable })
+        : "",
+      bridged() > 0 ? t(I18N_KEYS.CHANGE_VIEW_TILE_OPEN_BRIDGED, { count: bridged() }) : "",
+    ]
+      .filter((part) => part !== "")
+      .join(" ");
   return (
     <Figure
       label={t(I18N_KEYS.CHANGE_VIEW_TILE_OPEN)}
       value={String(open().certain)}
-      small={
-        open().probable > 0
-          ? t(I18N_KEYS.CHANGE_VIEW_TILE_OPEN_PROBABLE, { count: open().probable })
-          : ""
-      }
+      small={small()}
       hint={t(I18N_KEYS.CHANGE_VIEW_TILE_OPEN_HINT)}
     />
   );
