@@ -68,7 +68,7 @@ mod tests {
     }
 
     #[test]
-    fn texts_that_only_describe_are_no_literals() {
+    fn texts_that_only_describe_are_not_counted() {
         let found = by_name(&facts("typescript", "literals.ts"));
         let literals = |name: &str| body(&found, name).literals;
         assert_eq!(literals("raising"), Some(0));

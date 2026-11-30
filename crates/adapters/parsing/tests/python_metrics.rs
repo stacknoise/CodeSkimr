@@ -69,7 +69,7 @@ mod tests {
     }
 
     #[test]
-    fn texts_that_only_describe_are_no_literals() {
+    fn texts_that_only_describe_are_not_counted() {
         let found = by_name(&facts("python", "literals.py"));
         let literals = |name: &str| body(&found, name).literals;
         // the message of the raised exception, the docstring
