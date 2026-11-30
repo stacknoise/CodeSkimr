@@ -16,6 +16,7 @@ import {
   factsOf,
   firstToSelect,
   impactRows,
+  openCounts,
   symbolCounts,
 } from "./rows";
 import { SymbolTable } from "./SymbolTable";
@@ -33,6 +34,7 @@ import styles from "./ImpactTab.module.css";
 function Figures(props: { answer: ChangeAnswer }) {
   const summary = () => props.answer.summary;
   const counts = () => symbolCounts(props.answer);
+  const open = () => openCounts(props.answer.impact?.items ?? []);
   const usages = () => (summary().usages_certain ?? 0) + (summary().usages_probable ?? 0);
   return (
     <div class={parts.figures}>
@@ -58,7 +60,13 @@ function Figures(props: { answer: ChangeAnswer }) {
       />
       <Figure
         label={t(I18N_KEYS.CHANGE_VIEW_TILE_OPEN)}
-        value={String(summary().usages_not_touched ?? 0)}
+        value={String(open().certain)}
+        small={
+          open().probable > 0
+            ? t(I18N_KEYS.CHANGE_VIEW_TILE_OPEN_PROBABLE, { count: open().probable })
+            : ""
+        }
+        hint={t(I18N_KEYS.CHANGE_VIEW_TILE_OPEN_HINT)}
       />
       <Figure
         label={t(I18N_KEYS.CHANGE_VIEW_TILE_FILES)}

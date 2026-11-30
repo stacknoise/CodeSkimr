@@ -2,6 +2,7 @@ import {
   CAUSE,
   CAUSE_MOVED,
   CAUSE_PILL,
+  CONFIDENCE,
   MOVE_ARROW,
   REASON,
   REASON_PILL,
@@ -92,6 +93,22 @@ export function impactRows(answer: ChangeAnswer): ImpactRow[] {
     ...without,
     ...answer.added.items.map(addedRow),
   ];
+}
+
+/** The places that are not touched, split by how sure the index is that they use the symbol. */
+export interface OpenCounts {
+  certain: number;
+  probable: number;
+}
+
+/** Counts the not touched usages of `impacts` by confidence: a probable one is often only a hit by
+ * name, so it is not counted as open for sure (issue #978). */
+export function openCounts(impacts: readonly SymbolImpactOut[]): OpenCounts {
+  const open = impacts
+    .flatMap((one) => one.usages.items)
+    .filter((usage) => usage.status === STATUS.notTouched);
+  const probable = open.filter((usage) => usage.confidence !== CONFIDENCE.certain).length;
+  return { certain: open.length - probable, probable };
 }
 
 /** How many usages of the row are not touched: the places that are still to check. */

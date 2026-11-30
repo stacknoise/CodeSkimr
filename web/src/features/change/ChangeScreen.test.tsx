@@ -180,7 +180,7 @@ describe("ChangeScreen, view Impact", () => {
     const table = within(screen.getByRole("grid", { name: "Symbols the change touches" }));
     expect(table.getByText("Calculate")).toBeInTheDocument();
     expect(table.getByText("adapted")).toBeInTheDocument();
-    expect(table.getByText("2 open")).toBeInTheDocument();
+    expect(table.getByText("1 sure, 1 probable open")).toBeInTheDocument();
     expect(table.getAllByText("no checklist").length).toBeGreaterThan(0);
     expect(screen.getByText("1 new layer violation")).toBeInTheDocument();
     expect(screen.getByText("Api uses Data (2 references)")).toBeInTheDocument();
@@ -253,6 +253,45 @@ async function renderContentOnly(usages?: number) {
   return within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
 }
 
+describe("ChangeScreen, open places counted apart (issue #978)", () => {
+  it("names the sure and the probable open places apart in the figure and the table", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    const table = within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
+    expect(table.getByText("1 sure, 1 probable open")).toBeInTheDocument();
+    const figure = screen.getByText("places not adapted").parentElement as HTMLElement;
+    expect(within(figure).getByText("1")).toBeInTheDocument();
+    expect(within(figure).getByText("+ 1 probable")).toBeInTheDocument();
+  });
+
+  it("calls a symbol whose open places are all probable 'probable open', not open for sure", async () => {
+    const probableOnly = {
+      symbol: ROUND,
+      cause: "changed",
+      reasons: ["signature"],
+      narrowed: false,
+      not_touched: 1,
+      usages: {
+        total: 1,
+        is_cut: false,
+        items: [usage("Checkout/Flow.cs", 118, "not_touched", "probable")],
+      },
+    };
+    serveChange({
+      "scans.impact": () =>
+        answer({
+          ...ANSWER,
+          impact: { total: 1, is_cut: false, items: [probableOnly] },
+        }),
+    });
+    render(() => <ChangeScreen />);
+    const table = within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
+    expect(table.getByText("1 probable open")).toBeInTheDocument();
+    const figure = screen.getByText("places not adapted").parentElement as HTMLElement;
+    expect(within(figure).getByText("0")).toBeInTheDocument();
+  });
+});
+
 describe("ChangeScreen, explanations of a row", () => {
   const CONTENT_HINT = /Only a hash of the content is stored/;
 
@@ -318,7 +357,7 @@ describe("ChangeScreen, filter of the symbols", () => {
     expect(screen.getByText("4 of 4")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Only with open places" }));
     expect(screen.getByText("1 of 4")).toBeInTheDocument();
-    expect(table().getByText("2 open")).toBeInTheDocument();
+    expect(table().getByText("1 sure, 1 probable open")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Kind of symbol" }), {
       target: { value: "class" },
