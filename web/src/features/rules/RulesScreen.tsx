@@ -246,6 +246,9 @@ function Header() {
   );
 }
 
+/** Whether the rules are still being read: neither an answer nor a failure is there. */
+const reading = (): boolean => rulesData() === null && rulesFailure() === null;
+
 /** The head, the messages and the rules with their dialogs. */
 function RulesBody() {
   return (
@@ -256,7 +259,9 @@ function RulesBody() {
         fallback={<p class={styles.note}>{t(I18N_KEYS.RULES_NO_PROJECT)}</p>}
       >
         <Failure />
-        <SlowLoad waiting={() => rulesData() === null && rulesFailure() === null} />
+        <Show when={reading()}>
+          <SlowLoad waiting={reading} />
+        </Show>
         <HoldResult />
         <OpenResult />
         <Show when={rulesData()}>
