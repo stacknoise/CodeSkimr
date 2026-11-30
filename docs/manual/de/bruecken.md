@@ -1,0 +1,39 @@
+# Brücken
+
+![Die Seite „Brücken“](../../screenshots/bridges/bridges-petrol.png)
+
+Eine Brücke sagt, dass Symbole zweier Sprachen einen Vertrag teilen, den kein Indexer sieht: eine Route, die ein C#-Dienst anbietet und ein TypeScript-Client aufruft, ein Schlüssel, den das Back-End festlegt und das Front-End liest, ein Ereignisname, den eine Seite sendet und die andere behandelt, ein Kommando, das eine Seite startet und die andere umsetzt. Ohne Brücke zeigt der Explorer keine Verbindung zwischen den beiden Seiten; mit einer zeigen sie auch `find_usages` und `impact_of_change` des MCP-Servers (Feld `via_bridge`).
+
+Eine Brücke ist **deklariert**, nie geprüft: CodeSkimr schaut nicht in den Code, ob der Vertrag wirklich gilt. Es verknüpft die Symbole, die Ihre Regel beschreibt, und sonst nichts.
+
+## Wo die Seite ist
+
+Der Punkt **Brücken** in der linken Leiste öffnet die Seite für das aktive Projekt. Das Projekt muss gescannt sein; davor sagt die Seite das. Ein Git-Projekt hat keinen Projektordner und keine Projektdatei, deshalb lassen sich dort keine Regeln schreiben (der Knopf sagt warum). Solange ein Scan läuft, gehört die Anzeige zum Scan davor; „Übernehmen“ ist dann aus.
+
+## Regeln und Verknüpfungen
+
+Der Reiter **Regeln** hat eine Karte je Regel: Name, Art (Route, Schlüssel, Name oder Kommando), Zahl der Verknüpfungen, den Vertrag in Worten, die Seite des Anbieters (wer den Vertrag anbietet) und die des Nutzers (wer ihn braucht) sowie die Knöpfe **Ändern** und **Löschen**. Eine Regel, die mehr Stellen verknüpfen würde, als die Grenze `bridges.max_links` (standardmäßig 500) erlaubt, trägt „zu breit, verknüpft nichts“; machen Sie eine Seite genauer.
+
+Der Reiter **Verknüpfungen** ist eine Tabelle dessen, was die Regeln verknüpfen: Regel, Art, Nutzer, Anbieter, deren Pfade, Vertrag und Datei. Sie sortiert nach jeder Spalte, und jede Spalte hat einen Griff für die Breite. Ein Klick auf den **Namen** eines Symbols zeigt es im Explorer; ein Klick sonst in der Zeile tut nichts. Die Tabelle zeigt je Regel eine Stichprobe; unten steht, wie viele der Verknüpfungen gezeigt werden.
+
+## Regel hinzufügen, ändern und löschen
+
+![Der Dialog für eine Brücken-Regel](../../screenshots/bridges/bridges-dialog-petrol.png)
+
+**Regel hinzufügen** öffnet einen Dialog mit Name, Art, Vertrag, Grund (frei) und je Seite Sprache, Pfaden und Symbolen (ein Muster je Zeile, `*` für eine beliebige Zeichenfolge, `?` für ein Zeichen; nichts wird als Code ausgeführt oder als regulärer Ausdruck gelesen). Jede Bedingung einer Seite muss für ein Symbol gelten, und jede Seite braucht mindestens eine. Kurz nach der letzten Taste zeigt der Dialog eine Vorschau: wie viele Verknüpfungen die Regel ergäbe und die Grenze, oder dass sie zu breit wäre. **Speichern** ist aus, mit Grund, solange Name, Vertrag oder eine Bedingung fehlt oder der Name vergeben ist.
+
+Beim Speichern wird die Regel als `[[bridges.rule]]` in die `.codeskimr.toml` des Projekts geschrieben, damit alle, die das Projekt aus Git holen, sie haben; Kommentare und übrige Tabellen bleiben. Löschen fragt vorher und entfernt die Regel aus der Datei. Format und Prüfungen stehen in `docs/bridges.md`.
+
+## Vorschläge
+
+Unter den Regeln listet die Seite **Vorschläge aus den Dateien des Projekts**, schon vor dem ersten Scan gefunden:
+
+- `OpenAPI`-Dateien (JSON oder YAML): jede Operation mit `operationId`;
+- `.proto`-Dateien: jeder `rpc` eines `service`;
+- Routen-Attribute im Code: `[HttpGet("/orders")]` in C#, `@GetMapping("/orders")` in Java und Kotlin, `#[get("/orders")]` in Rust und `@app.get("/orders")` in Python.
+
+**Übernehmen** öffnet einen Vorschlag als neue Regel; die Sprachen und bei Routen die Seite des Nutzers wählen Sie noch, denn nur Sie wissen, wer die Route aufruft. Nichts verknüpft, bevor Sie speichern. Ein Vorschlag ist nur ein Angebot, und die Python-Form kann auch einen Dekorator treffen, der keine Route ist. Hat die Suche eine Grenze erreicht, sagt eine Zeile, dass weitere Dateien fehlen können.
+
+## Auf der Konsole und für Agenten
+
+Dieselbe Antwort liefert das MCP-Werkzeug `get_bridges` und die Konsole; Regeln lassen sich auch von Hand in der Datei schreiben (`docs/bridges.md`).
