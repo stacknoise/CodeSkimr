@@ -1,0 +1,183 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 14,
+      "operands": null,
+      "operators": null,
+      "symbol": "FunctionTypes.kt"
+    },
+    {
+      "decisions": null,
+      "loc": 14,
+      "operands": null,
+      "operators": null,
+      "symbol": "slots"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "slots.Slot"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "slots.Holder"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "slots.provide"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "slots.later"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "slots.after"
+    }
+  ],
+  "loc": 14,
+  "references": [
+    {
+      "at": "17:4",
+      "from": "slots.after",
+      "kind": "call",
+      "receiver": null,
+      "target": "provide"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "FunctionTypes.kt",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-19:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "slots",
+      "parent": "FunctionTypes.kt",
+      "signature": null,
+      "span": "0:0-19:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "interface",
+      "name": "slots.Slot",
+      "parent": "slots",
+      "signature": null,
+      "span": "2:0-2:21",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "slots.Holder",
+      "parent": "slots",
+      "signature": null,
+      "span": "4:0-8:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "slots.Holder.head",
+      "parent": "slots.Holder",
+      "signature": null,
+      "span": "5:4-5:35",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "slots.Holder.action",
+      "parent": "slots.Holder",
+      "signature": null,
+      "span": "6:4-6:42",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "slots.Holder.body",
+      "parent": "slots.Holder",
+      "signature": null,
+      "span": "7:4-7:50",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "slots.provide",
+      "parent": "slots",
+      "signature": "fun provide(content: () -> Unit)",
+      "span": "10:0-12:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "slots.later",
+      "parent": "slots",
+      "signature": "fun later(): () -> Unit",
+      "span": "14:0-14:34",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "slots.after",
+      "parent": "slots",
+      "signature": "fun after()",
+      "span": "16:0-18:1",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

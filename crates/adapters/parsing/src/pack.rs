@@ -46,6 +46,8 @@ pub struct LanguagePack {
     pub(crate) bare_names_reach_members: bool,
     /// Whether the question mark of a null-conditional assignment is blanked before parsing (ADR 0094).
     pub(crate) blank_null_conditional_assignment: bool,
+    /// Whether the annotation name of a function type is blanked before parsing (ADR 0137).
+    pub(crate) blank_function_type_annotation: bool,
     /// Joins group and member names, and the parts of a qualified name in the code (ADR 0129).
     pub(crate) group_separator: Option<String>,
     /// Kinds whose bare names in the same file are reads (ADR 0129).
@@ -148,6 +150,7 @@ impl LanguagePack {
             name_case: manifest.name_case,
             bare_names_reach_members: manifest.bare_names_reach_members,
             blank_null_conditional_assignment: manifest.blank_null_conditional_assignment,
+            blank_function_type_annotation: manifest.blank_function_type_annotation,
             group_separator: manifest.group_separator,
             file_bound_kinds: file_bound_kinds(&manifest.file_bound_kinds).map_err(invalid)?,
             comment_nodes: manifest.comment_nodes.into_iter().collect(),

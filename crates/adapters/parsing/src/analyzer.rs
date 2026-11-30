@@ -21,6 +21,7 @@ use crate::content_hash;
 use crate::encoding::decode;
 use crate::error::ParsingError;
 use crate::fingerprints::{self, FingerprintSettings};
+use crate::function_type_annotation;
 use crate::lines::classify;
 use crate::metrics;
 use crate::null_conditional;
@@ -184,6 +185,8 @@ impl SnippetFingerprinter for TreeSitterAnalyzer {
 fn prepared<'s>(pack: &LanguagePack, source: &'s str) -> Cow<'s, str> {
     if pack.blank_null_conditional_assignment {
         null_conditional::prepare(source)
+    } else if pack.blank_function_type_annotation {
+        function_type_annotation::prepare(source)
     } else {
         Cow::Borrowed(source)
     }

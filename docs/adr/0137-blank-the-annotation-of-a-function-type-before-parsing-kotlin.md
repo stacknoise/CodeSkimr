@@ -1,0 +1,27 @@
+# 0137 – Blank the annotation of a function type before parsing Kotlin
+
+Status: proposed (decision of Anton pending; same way as ADR 0094)
+
+## Context
+
+Kotlin writes an annotated function type as `content: @Composable () -> Unit`, which is common in Jetpack Compose code. The Kotlin grammar (`tree-sitter-kotlin-sg`) reads `@Composable ()` as an annotation with arguments and fails at the arrow (`PRS-103`, "unexpected `->`"). Symbols and usages after the error can be missing, which also weakens the layer rules.
+
+## Options
+
+1. Wait for a grammar that knows the syntax.
+2. Fork or patch the grammar: a new dependency source for one construct.
+3. Prepare the source before parsing, as ADR 0094 does for C#: the annotation name in front of a function type becomes spaces of the same width.
+
+## Decision
+
+Option 3, for the Kotlin pack only, switched on by `blank_function_type_annotation = true` in `language.toml` (default `false`).
+
+- **What is changed.** `@Name` (or `@a.b.Name`) followed by at least one space, a balanced parameter list and `->`. Without the space (`@Name(1)`) the parentheses are arguments of a real annotation and stay.
+- **Width.** One space per character of `@Name` (ASCII only), so no offset, line or column moves. The type itself and its parameters stay; only the annotation is lost for the parser, which is no symbol.
+- **Not applied.** Annotations on declarations, annotations with arguments and any other `@` stay as they are.
+
+## Consequences
+
+- Files with annotated function types keep their symbols and usages after the next scan of the changed file or a full scan.
+- Other grammar gaps still end in `PRS-103`; the file list is shown by `codeskimr syntax-errors`.
+- A grammar that knows the syntax makes the key unnecessary.

@@ -173,6 +173,10 @@ pub struct PackManifest {
     /// question mark in front of the assigned member is blanked out before parsing (ADR 0094).
     #[serde(default)]
     pub blank_null_conditional_assignment: bool,
+    /// Whether the grammar reads `@Name () -> T` as an annotation with arguments and the annotation
+    /// name of a function type is blanked out before parsing (ADR 0137).
+    #[serde(default)]
+    pub blank_function_type_annotation: bool,
     /// Syntax node kinds that are comments.
     pub comment_nodes: Vec<String>,
     /// Syntax node kinds that are blocks without a token at their start and end (the indentation
