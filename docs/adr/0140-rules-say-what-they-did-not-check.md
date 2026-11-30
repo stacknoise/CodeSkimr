@@ -1,6 +1,6 @@
 # 0140 – The rules say what they did not check
 
-Status: proposed
+Status: accepted
 
 ## Context
 
