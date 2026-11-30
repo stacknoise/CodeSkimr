@@ -232,6 +232,57 @@ describe("ChangeScreen, view Impact", () => {
 const SEARCH = "Search by qualified name";
 const REGION = { name: "Usages of the selected symbol" };
 
+describe("ChangeScreen, explanations of a row", () => {
+  const CONTENT_HINT = /Only a hash of the content is stored/;
+
+  it("explains the chip, the missing checklist and the missing number by tooltips", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    const table = within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
+    expect(table.getByText("Signature")).toHaveAttribute(
+      "title",
+      expect.stringContaining("callers can break"),
+    );
+    expect(table.getByText("new")).toHaveAttribute(
+      "title",
+      expect.stringContaining("only in the newer scan"),
+    );
+    const none = table.getAllByText("no checklist")[0];
+    expect(none).toHaveAttribute("title", expect.stringContaining("cannot break"));
+  });
+
+  it("explains a change of the content alone and says why there is no old code", async () => {
+    const body = symbol(8, "Price.Total", "int Total()");
+    serveChange({
+      "scans.impact": () =>
+        answer({
+          ...ANSWER,
+          changed: {
+            total: 1,
+            is_cut: false,
+            items: [{ base: body, target: body, reasons: ["content"], narrowed: false }],
+          },
+          removed: { total: 0, is_cut: false, items: [] },
+          added: { total: 0, is_cut: false, items: [] },
+          moved: { total: 0, is_cut: false, items: [] },
+          impact: { total: 0, is_cut: false, items: [] },
+        }),
+    });
+    render(() => <ChangeScreen />);
+    const table = within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
+    expect(table.getByText("Content")).toHaveAttribute("title", expect.stringContaining("body"));
+    expect(table.getByText("no checklist")).toBeInTheDocument();
+    expect(screen.getByText(CONTENT_HINT)).toBeInTheDocument();
+  });
+
+  it("shows no such hint for a change of the signature", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    await screen.findByRole("grid", { name: "Symbols the change touches" });
+    expect(screen.queryByText(CONTENT_HINT)).not.toBeInTheDocument();
+  });
+});
+
 describe("ChangeScreen, filter of the symbols", () => {
   it("searches by qualified name, counts the rows and moves the selection off a hidden row", async () => {
     serveChange();
