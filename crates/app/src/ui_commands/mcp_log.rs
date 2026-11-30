@@ -148,12 +148,16 @@ impl Command for McpLogList {
 
     fn execute(&self, request: Request<'_, Self>) -> Result<McpLogOut, CodedError> {
         access::require(request.principal, Permission::ReadSource)?;
-        let rows = self.log.list(&request.input.filter())?;
-        Ok(McpLogOut {
-            schema: MCP_LOG_SCHEMA,
-            calls: rows.into_iter().map(wire).collect(),
-        })
+        listed(self.log.as_ref(), &request.input.filter())
     }
+}
+
+/// The calls of the log that match `filter`, as the answer of a command.
+fn listed(log: &dyn McpLog, filter: &McpLogFilter) -> Result<McpLogOut, CodedError> {
+    Ok(McpLogOut {
+        schema: MCP_LOG_SCHEMA,
+        calls: log.list(filter)?.into_iter().map(wire).collect(),
+    })
 }
 
 /// Returns every call of the log, for saving as a file.
@@ -176,14 +180,13 @@ impl Command for McpLogExport {
 
     fn execute(&self, request: Request<'_, Self>) -> Result<McpLogOut, CodedError> {
         access::require(request.principal, Permission::ReadSource)?;
-        let filter = McpLogFilter {
-            limit: McpLogLimits::STANDARD.keep_count,
-            ..McpLogFilter::default()
-        };
-        Ok(McpLogOut {
-            schema: MCP_LOG_SCHEMA,
-            calls: self.log.list(&filter)?.into_iter().map(wire).collect(),
-        })
+        listed(
+            self.log.as_ref(),
+            &McpLogFilter {
+                limit: McpLogLimits::STANDARD.keep_count,
+                ..McpLogFilter::default()
+            },
+        )
     }
 }
 
