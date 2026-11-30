@@ -430,7 +430,7 @@ pub const REFERENCE_SITES: &str = "SELECT f.path, a.qualified_name, a.start_line
     WHERE r.snapshot_id = ?1 AND r.kind <> ?2 AND r.confidence = ?3 \
     AND f.path = ?4 \
     ORDER BY a.start_line, a.start_column, r.id";
-/// Every certain reference of a snapshot that is not of kind `test`, with the place of the
+/// Every reference of the given confidence of a snapshot that is not of kind `test`, with the place of the
 /// reference itself (ADR 0104): snapshot, kind to leave out, confidence.
 pub const REFERENCE_PLACES: &str = "SELECT f.path, r.start_line, r.start_column, \
     r.end_line, r.end_column, a.qualified_name, b.qualified_name FROM snapshot_references r \

@@ -40,6 +40,21 @@ fn a_rule_lists_its_violations_with_places_and_marks_the_held_one_old() {
 }
 
 #[test]
+fn the_answer_says_how_much_was_checked_and_lists_what_would_break_a_rule_apart() {
+    let answer = tools()
+        .check_rules(&Principal::local_owner(), &args(None))
+        .unwrap();
+    assert_eq!(answer["coverage"]["checked"], 2);
+    assert_eq!(answer["coverage"]["uncertain"], 1);
+    assert_eq!(answer["coverage"]["possible"], 1);
+    let possible = &answer["possible"][0];
+    assert_eq!(possible["id"], "forbid:Shop.Reports>Shop.Checkout");
+    assert_eq!(possible["violations"][0]["from"], "Shop.Reports.B.Maybe");
+    // The possible ones are not counted as violations.
+    assert_eq!(answer["new"], 1);
+}
+
+#[test]
 fn a_limit_cuts_the_list_of_a_rule_but_not_the_counts() {
     let answer = tools()
         .check_rules(&Principal::local_owner(), &args(Some(1)))

@@ -13,6 +13,10 @@ Die Seite **Regeln** (linke Leiste) prüft die Architekturregeln Ihrer Projektda
 
 Ein Verstoß ist ein Symbol, das ein Symbol erreicht, das es nicht erreichen darf, mit allen Stellen. Beide Namen sind Knöpfe, die das Symbol im Explorer zeigen; ein Zyklus hat den Knopf **Im Explorer zeigen**. Bei einem Namen, den der letzte Scan nicht kennt, ist der Knopf ausgegraut, mit dem Hinweis, neu zu scannen. **Stand festhalten** hält alle jetzigen Verstöße als Altlast fest; die CI (`codeskimr rules`) schlägt dann nur bei neuen fehl.
 
+## Was die Regeln nicht geprüft haben
+
+Die Regeln beurteilen nur sichere Verweise. Ein Verweis, bei dessen Ziel sich der Auflöser nicht sicher ist, bleibt außen vor; „0 Verstöße“ kann deshalb auch „dort nicht geprüft“ heißen. `codeskimr rules` und das Werkzeug `check_rules` sagen darum, wie viel sie angesehen haben: *N Verweise geprüft. M weitere blieben außen vor, weil der Auflöser sich beim Ziel nicht sicher ist. Symbolpaare darunter, die eine Regel verletzen würden: K.* Diese K Paare stehen unter den Regeln als **Mögliche Verstöße**. Sie sind nur ein Hinweis, wo man hinsehen sollte: Sie werden nicht gezählt, nicht festgehalten und ändern den Exit-Code nicht. Stufe 2 der Sprache macht solche Verweise sicher. Die Seite „Regeln“ zeigt diese Zeile noch nicht.
+
 ## Regeln im UI anlegen und ändern
 
 ![Die Seite „Regeln“ mit einer verletzten Verbotsregel](../../screenshots/rules-editor/ui-rules-petrol.png)
