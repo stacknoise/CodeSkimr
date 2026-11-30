@@ -94,6 +94,8 @@ pub const EXCERPT_BYTES: usize = 2 * 1024;
 pub const MAX_SCAN_DEPTH: usize = 32;
 /// The mark between the beginning and the end of a shortened console text.
 pub const EXCERPT_GAP: &str = " [...] ";
+/// Into how many parts a shortened console text is divided: its beginning and its end.
+pub const EXCERPT_PARTS: usize = 2;
 /// Name of the log field that carries the redacted excerpt.
 pub const LOG_EXCERPT: &str = "excerpt";
 /// Name of the log field that carries the indexer name.

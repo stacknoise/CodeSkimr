@@ -1,6 +1,6 @@
 //! Redacting and shortening text that came from an indexer or a tool.
 
-use crate::consts::EXCERPT_GAP;
+use crate::consts::{EXCERPT_GAP, EXCERPT_PARTS};
 
 /// Masks secrets in text that is about to be logged or shown.
 pub type Redact = fn(&str) -> String;
@@ -22,8 +22,8 @@ pub fn excerpt(text: &str, max_bytes: usize, redact: Redact) -> String {
             .to_owned();
     }
     let room = max_bytes - EXCERPT_GAP.len();
-    let head_end = char_floor(&masked, room.div_ceil(2));
-    let tail_start = char_ceil(&masked, masked.len().saturating_sub(room / 2));
+    let head_end = char_floor(&masked, room.div_ceil(EXCERPT_PARTS));
+    let tail_start = char_ceil(&masked, masked.len().saturating_sub(room / EXCERPT_PARTS));
     let head = masked.get(..head_end).unwrap_or_default();
     let tail = masked.get(tail_start..).unwrap_or_default();
     [head, EXCERPT_GAP, tail].concat()
