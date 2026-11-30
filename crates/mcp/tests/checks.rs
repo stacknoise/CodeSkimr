@@ -48,6 +48,7 @@ fn conventions(paths: &[&str]) -> ConventionsArgs {
         paths: Some(paths.iter().map(|path| (*path).to_owned()).collect()),
         project: None,
         limit: None,
+        offset: None,
     }
 }
 
@@ -313,6 +314,7 @@ fn no_paths_check_the_whole_project() {
         paths: None,
         project: None,
         limit: None,
+        offset: None,
     };
     let answer = tools().check_conventions(&owner(), &args).unwrap();
     assert_eq!(answer["files_checked"], 1);
@@ -345,4 +347,42 @@ fn a_principal_without_read_permission_gets_no_answer_from_the_new_tools() {
         assert_eq!(error.code(), ErrorCode::PermissionDenied);
         assert!(error.report().params.is_empty());
     }
+}
+
+#[test]
+fn the_findings_can_be_read_page_by_page_and_are_counted_per_rule() {
+    let first = tools()
+        .check_conventions(
+            &owner(),
+            &ConventionsArgs {
+                paths: None,
+                project: None,
+                limit: Some(2),
+                offset: None,
+            },
+        )
+        .unwrap();
+    assert_eq!(first["total"], 5);
+    assert_eq!(first["findings"].as_array().unwrap().len(), 2);
+    assert_eq!(first["next_offset"], 2);
+    let counted: u64 = first["by_rule"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|rule| rule["count"].as_u64().unwrap())
+        .sum();
+    assert_eq!(counted, 5);
+    let last = tools()
+        .check_conventions(
+            &owner(),
+            &ConventionsArgs {
+                paths: None,
+                project: None,
+                limit: Some(2),
+                offset: Some(4),
+            },
+        )
+        .unwrap();
+    assert_eq!(last["findings"].as_array().unwrap().len(), 1);
+    assert!(last["next_offset"].is_null());
 }

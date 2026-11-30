@@ -2,17 +2,53 @@
 
 use codeskimr_application::access;
 use codeskimr_application::compare::{
-    ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsWanted, change_filter,
-    metrics_request,
+    ComparisonAnswer, ComparisonRequest, FilterWanted, ListWindow, MetricsAnswer, MetricsWanted,
+    ScanComparison, change_filter, metrics_request,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_domain::{Principal, ProjectId, SnapshotId};
 use serde_json::Value;
 
-use super::{Tools, to_json};
+use super::{PageWindow, Tools, to_json, truncation_notice};
 use crate::args::DiffArgs;
-use crate::consts::{METRICS_KEY, READ_TOOL_PERMISSION};
+use crate::consts::{METRICS_KEY, NEXT_OFFSET_KEY, NOTICE_KEY, READ_TOOL_PERMISSION};
 use crate::error::McpError;
+
+/// The `offset` of the next page, if a list goes on beyond the window.
+fn next_page(comparison: &ScanComparison, window: PageWindow) -> Option<usize> {
+    let totals = [
+        comparison.added.total,
+        comparison.removed.total,
+        comparison.changed.total,
+        comparison.moved.total,
+        comparison
+            .impact
+            .as_ref()
+            .map_or(0, |impact| impact.symbols.total),
+    ];
+    totals
+        .into_iter()
+        .find_map(|total| window.next_offset(total))
+}
+
+/// Adds `next_offset` and, where a list or the usages of a symbol are cut or the page is not the
+/// first, the notice `MCP-501` to the answer.
+fn page_marks(
+    object: &mut serde_json::Map<String, Value>,
+    comparison: &ScanComparison,
+    window: PageWindow,
+) {
+    let next = next_page(comparison, window);
+    if let Some(next) = next {
+        object.insert(NEXT_OFFSET_KEY.to_owned(), Value::from(next));
+    }
+    if next.is_some() || window.offset > 0 || window.clamped || comparison.is_cut() {
+        let limit = u32::try_from(window.limit).unwrap_or(u32::MAX);
+        if let Ok(notice) = to_json(&truncation_notice(limit, None)) {
+            object.insert(NOTICE_KEY.to_owned(), notice);
+        }
+    }
+}
 
 impl Tools {
     /// The comparison of two retained scans of the project with the direct usages of every removed
@@ -31,6 +67,7 @@ impl Tools {
     ) -> Result<Value, McpError> {
         access::require(principal, READ_TOOL_PERMISSION)?;
         let project = self.project(args.project)?;
+        let window = self.list_window(args.offset, args.limit);
         let comparison = self.scan_diffs().compare(&ComparisonRequest {
             project: project.id,
             base: args.base.map(SnapshotId::new),
@@ -43,16 +80,22 @@ impl Tools {
                 public_only: args.public_only == Some(true),
                 only_open: args.only_open == Some(true),
             })?,
+            window: Some(ListWindow {
+                offset: window.offset,
+                limit: window.limit,
+                usages: u32::try_from(window.limit).unwrap_or(u32::MAX),
+            }),
         })?;
         let mut answer = to_json(&ComparisonAnswer::new(
             &comparison,
             Some(self.text(COMPARE_DIRECT_ONLY_NOTE)),
         ))?;
-        if args.metrics == Some(true) {
-            let metrics = self.metric_changes(project.id, args)?;
-            if let Some(object) = answer.as_object_mut() {
+        if let Some(object) = answer.as_object_mut() {
+            if args.metrics == Some(true) {
+                let metrics = self.metric_changes(project.id, args)?;
                 object.insert(METRICS_KEY.to_owned(), metrics);
             }
+            page_marks(object, &comparison, window);
         }
         Ok(answer)
     }

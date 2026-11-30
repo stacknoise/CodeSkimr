@@ -10,7 +10,7 @@ mod tests {
     use std::sync::{Arc, Mutex, PoisonError};
 
     use codeskimr_application::compare::{
-        CompareLimits, ComparePorts, ComparisonRequest, CriticalOutcome, MetricRules,
+        CompareLimits, ComparePorts, ComparisonRequest, CriticalOutcome, ListWindow, MetricRules,
         MetricsRequest, ScanComparer, UsageStatus,
     };
     use codeskimr_application::config::Config;
@@ -331,6 +331,7 @@ mod tests {
             target,
             with_impact: impact,
             filter: ChangeFilter::default(),
+            window: None,
         }
     }
 
@@ -537,6 +538,36 @@ mod tests {
                 .all(|one| !impact.content_usages.contains_key(&one.subject.symbol.id)),
             "a symbol with a checklist has no separate count"
         );
+    }
+
+    #[test]
+    fn a_window_lists_the_next_entries_and_fewer_usages() {
+        let first = comparer(&world(), LIMITS)
+            .compare(&ask(None, None, true))
+            .unwrap();
+        let window = ListWindow {
+            offset: 1,
+            limit: 1,
+            usages: 1,
+        };
+        let second = comparer(&world(), LIMITS)
+            .compare(&ComparisonRequest {
+                window: Some(window),
+                ..ask(None, None, true)
+            })
+            .unwrap();
+        assert_eq!(second.changed.total, first.changed.total);
+        assert_eq!(second.changed.items.len(), 1);
+        assert_eq!(second.changed.items[0], first.changed.items[1]);
+        let impact = second.impact.unwrap();
+        let all = first.impact.unwrap();
+        assert_eq!(impact.symbols.total, all.symbols.total);
+        assert_eq!(impact.symbols.items.len(), 1);
+        assert_eq!(
+            impact.symbols.items[0].subject,
+            all.symbols.items[1].subject
+        );
+        assert_eq!(impact.symbols.items[0].usages.items.len(), 1);
     }
 
     #[test]

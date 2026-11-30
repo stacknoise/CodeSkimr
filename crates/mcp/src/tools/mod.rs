@@ -223,6 +223,17 @@ impl Tools {
         }
     }
 
+    /// The window of a list that is read in pages: its limit as `apply_limit` holds it, and the
+    /// entries to skip.
+    pub(crate) fn list_window(&self, offset: Option<u32>, limit: Option<u32>) -> PageWindow {
+        let applied = self.apply_limit(limit);
+        PageWindow {
+            offset: usize::try_from(offset.unwrap_or_default()).unwrap_or(usize::MAX),
+            limit: usize::try_from(applied.value).unwrap_or(usize::MAX),
+            clamped: applied.clamped,
+        }
+    }
+
     /// The page a caller asked for, its limit held to `1..=max_limit`.
     pub(crate) fn page_request(&self, offset: Option<u32>, limit: Option<u32>) -> PageRequest {
         PageRequest {
@@ -420,6 +431,28 @@ pub(crate) fn parse_key(text: &str) -> Result<SymbolKey, McpError> {
     QualifiedName::new(text)
         .map(SymbolKey::Qualified)
         .map_err(|_| invalid())
+}
+
+/// The part of a list that a caller reads: from `offset` on, at most `limit` entries.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct PageWindow {
+    pub offset: usize,
+    pub limit: usize,
+    /// Whether the requested limit was held to the maximum.
+    pub clamped: bool,
+}
+
+impl PageWindow {
+    /// The `offset` of the next page, `None` if the list ends within this one.
+    pub(crate) const fn next_offset(&self, total: usize) -> Option<usize> {
+        let end = self.offset.saturating_add(self.limit);
+        if total > end { Some(end) } else { None }
+    }
+
+    /// The entries of the window.
+    pub(crate) fn take<'a, T>(&self, items: &'a [T]) -> impl Iterator<Item = &'a T> {
+        items.iter().skip(self.offset).take(self.limit)
+    }
 }
 
 /// Turns an answer into JSON. Serialising these plain types does not fail; if it ever does, the

@@ -23,6 +23,7 @@ fn args() -> UnusedArgs {
         include_tests: None,
         project: None,
         limit: None,
+        offset: None,
     }
 }
 
@@ -132,4 +133,32 @@ fn a_broken_exception_list_fails_the_tool_with_its_code() {
     };
     let error = tools().find_unused(&owner(), &asked).unwrap_err();
     assert_eq!(error.code(), ErrorCode::ConfigInvalidValue);
+}
+
+#[test]
+fn the_list_goes_on_with_the_next_offset() {
+    let first = tools()
+        .find_unused(
+            &owner(),
+            &UnusedArgs {
+                limit: Some(1),
+                ..args()
+            },
+        )
+        .unwrap();
+    assert_eq!(first["unused"].as_array().unwrap().len(), 1);
+    assert_eq!(first["next_offset"], 1);
+    let second = tools()
+        .find_unused(
+            &owner(),
+            &UnusedArgs {
+                limit: Some(1),
+                offset: Some(1),
+                ..args()
+            },
+        )
+        .unwrap();
+    assert_eq!(second["unused"].as_array().unwrap().len(), 1);
+    assert!(second["next_offset"].is_null());
+    assert_ne!(first["unused"][0]["id"], second["unused"][0]["id"]);
 }
