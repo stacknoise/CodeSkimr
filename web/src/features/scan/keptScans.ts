@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createResource, createSignal } from "solid-js";
+import { createEffect, createMemo, createResource, createSignal, untrack } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import { failed, type Failure } from "../explorer/failure";
 import { projectsReadCount, refreshProjects } from "../projects/projects";
@@ -19,8 +19,7 @@ export function deletedBy(answer: RetentionAnswer, count: number | null): number
   return Math.max(0, answer.kept - (count ?? answer.default));
 }
 
-/** The number of kept scans of a project: what it is, the text in the field, the question that
- * asks before a number deletes scans, and the calls that save. */
+/** The number of kept scans of a project: what it is, the text in the field and the call that saves. */
 export function createRetention(row: () => ProjectRow) {
   const project = () => row().id;
   // Read again when the newest scan changes or the list of projects was read: a scan alters the
@@ -37,14 +36,18 @@ export function createRetention(row: () => ProjectRow) {
   // `latest` throws while the read failed, so a failed read counts as no answer.
   const current = () => (answer.error ? undefined : answer.latest);
   const [draft, setDraft] = createSignal("");
-  const [asking, setAsking] = createSignal<number | null | undefined>(undefined);
   const [failure, setFailure] = createSignal<Failure | undefined>(undefined);
+  // A new answer (the scan started, the list was read) must not wipe a number the user typed and
+  // has not saved yet: the field follows the answer only while it still shows the old number.
+  let shown: string | undefined;
   createEffect(() => {
     const now = current();
-    if (now !== undefined) setDraft(String(now.count));
+    if (now === undefined) return;
+    const next = String(now.count);
+    if (shown === undefined || untrack(draft) === shown) setDraft(next);
+    shown = next;
   });
   const save = async (count: number | null) => {
-    setAsking(undefined);
     setFailure(undefined);
     try {
       mutate(
@@ -55,11 +58,5 @@ export function createRetention(row: () => ProjectRow) {
       setFailure(failed(error));
     }
   };
-  /** Saves `count`, or asks first when it deletes scans. */
-  const request = (count: number | null) => {
-    const now = current();
-    if (now !== undefined && deletedBy(now, count) > 0) setAsking(count);
-    else void save(count);
-  };
-  return { answer, draft, setDraft, asking, setAsking, failure, request, save };
+  return { answer, draft, setDraft, failure, save };
 }

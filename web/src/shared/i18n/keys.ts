@@ -2263,8 +2263,6 @@ export const I18N_KEYS = {
   SCAN_RETENTION_COPY: "scan-retention-copy",
   SCAN_RETENTION_SAVE: "scan-retention-save",
   SCAN_RETENTION_DEFAULT: "scan-retention-default",
-  SCAN_RETENTION_CANCEL: "scan-retention-cancel",
-  SCAN_RETENTION_CONFIRM_SAVE: "scan-retention-confirm-save",
   SCAN_RETENTION_CONFIRM: "scan-retention-confirm",
   SCAN_RETENTION_SHRINK_HINT: "scan-retention-shrink-hint",
   SCAN_RETENTION_FAILED: "scan-retention-failed",

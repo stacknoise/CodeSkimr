@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { createSignal } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import type { ProjectRow } from "../projects/types";
@@ -48,20 +49,14 @@ describe("the kept scans of a project", () => {
     expect(bodyOf("retention.set")).toEqual({ project: 1, count: 8 });
   });
 
-  it("asks before it deletes scans and saves nothing if the question is cancelled", async () => {
+  it("saves at once with the first click and says that the next scan deletes the rest", async () => {
     const field = await shown();
     fireEvent.input(field, { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("3 older scans are deleted by the next scan.")).toBeTruthy();
-    expect(sets()).toBe(0);
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByText(/older scans are deleted/)).toBeNull();
-    expect(sets()).toBe(0);
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Save and delete" }));
-    await screen.findByText(/Default of the configuration|Number of this project/);
     expect(sets()).toBe(1);
     expect(bodyOf("retention.set")).toEqual({ project: 1, count: 2 });
+    expect(screen.queryByRole("button", { name: "Save and delete" })).toBeNull();
   });
 
   it("refuses a number outside 1 to the limit without a call", async () => {
@@ -79,5 +74,20 @@ describe("the kept scans of a project", () => {
     fireEvent.input(field, { target: { value: "20" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("PRJ-104");
+  });
+
+  it("keeps a number that was typed when the answer is read again during a scan", async () => {
+    serve({ "retention.get": () => answer(STATE), "projects.list": () => answer([]) });
+    const [row, setRow] = createSignal(ROW);
+    render(() => <Retention row={row()} />);
+    await screen.findByText(/holds \d+ scans now/);
+    const field = screen.getByRole("spinbutton") as HTMLInputElement;
+    fireEvent.input(field, { target: { value: "2" } });
+    setRow({ ...ROW, running: true } as unknown as ProjectRow);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(
+      fetchMock.mock.calls.filter(([path]) => String(path).endsWith("retention.get")).length,
+    ).toBeGreaterThan(1);
+    expect(field.value).toBe("2");
   });
 });
