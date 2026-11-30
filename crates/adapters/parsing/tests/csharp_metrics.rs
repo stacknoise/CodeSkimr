@@ -58,6 +58,21 @@ mod tests {
     }
 
     #[test]
+    fn a_constructor_that_only_stores_or_checks_its_parameters_is_plain() {
+        let found = by_name(&facts("csharp", "constructors.cs"));
+        let plain = |name: &str| body(&found, name).plain_body;
+        // an empty body with a call of the parent, and a body of stores and a check
+        assert_eq!(plain("Demo.Failure.Failure"), Some(true));
+        assert_eq!(plain("Demo.Stores.Stores"), Some(true));
+        // a constructor that hands on to another one has an empty body
+        assert_eq!(plain("Demo.Hands.Hands"), Some(true));
+        // a call that works, a branch and an expression body are not plain
+        assert_eq!(plain("Demo.Works.Works"), Some(false));
+        assert_eq!(plain("Demo.Branches.Branches"), Some(false));
+        assert_eq!(plain("Demo.Arrow.Arrow"), Some(false));
+    }
+
+    #[test]
     fn literals_follow_the_exceptions_of_the_rule() {
         let found = by_name(&facts("csharp", "literals.cs"));
         let literals = |name: &str| body(&found, name).literals;

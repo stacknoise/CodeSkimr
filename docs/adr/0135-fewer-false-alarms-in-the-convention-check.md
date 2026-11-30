@@ -40,3 +40,11 @@ Kept out on purpose so that real magic numbers stay visible: literals in templat
 ## Addendum 2026-11-30: template of substitutions alone
 
 In TypeScript, TSX and JavaScript a template string that holds only substitutions (`` `${a}${b}` ``, no text between them) is no literal: it carries no value of its own, it only joins values. A template with any text (`` `id-${a}` ``) and a substitution with nested braces stay literals. The rule lives in the `metrics.scm` of the TypeScript pack, which the TSX and JavaScript packs take over (`[queries] from = "typescript"`). The same holds for Python (#1015): an f-string of substitutions alone (`f"{a}{b}"`, also `rf`) is no literal, an f-string with text (`f"{a}-x"`) or with a string inside a substitution stays one.
+
+## Addendum (2026-11-30): C# and Java
+
+Run on a C# project, the check showed the same kinds of false alarms, and the numbers 0 and 1 with a type suffix:
+
+- **Numbers with a suffix.** The exception for 0 and 1 of ADR 0058 holds for the same numbers with a type suffix and as a float: C# `0m`, `1m`, `0.0`, `1.0f`, `0L`, `1u`; Java `0.0`, `1.0f`, `0d` (and `0L`, `1L` as before). `2m` or `2.5` stay literals. Python (`0.0`, `1.0`, decision 1) and TypeScript (no suffixes) needed nothing.
+- **Plain constructors in C#.** The C# pack opts in with `@step` and `@step_plain` (decision 2): a body is plain if every statement stores a parameter in a field (`x = y`, `this.x = y`, `= a.b`, `= y ?? new T()`, `= y ?? throw ...`) or checks one (`...ThrowIf...(y)`, such as `ArgumentNullException.ThrowIfNull`). The call of the parent or own constructor stands in the initializer, not in the body, so the many exception classes with an empty body and `: base(message)` are plain. An expression-bodied constructor is never plain. Java stays unchanged.
+- Everything else of decisions 3 to 5 holds; there is no new setting.
