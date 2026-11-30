@@ -22,7 +22,7 @@ export const rulesFailure = failure;
  * not off for that reason; `git` is the reason for a Git project. */
 export function offReason(answer: RulesOut | null, git: MessageKey): string | undefined {
   if (answer === null) {
-    return t(I18N_KEYS.RULES_BUTTONS_WAIT);
+    return t(failure() === null ? I18N_KEYS.RULES_BUTTONS_WAIT : I18N_KEYS.RULES_BUTTONS_FAILED);
   }
   return answer.holdable ? undefined : t(git);
 }

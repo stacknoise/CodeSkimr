@@ -133,7 +133,10 @@ function HoldButton(props: { project: number; answer: RulesOut | null }) {
       type="button"
       class={styles.hold}
       disabled={busy() || props.answer?.holdable !== true || props.answer.scanned !== true}
-      title={offReason(props.answer, I18N_KEYS.RULES_HOLD_GIT) ?? t(I18N_KEYS.RULES_HOLD_HINT)}
+      title={
+        offReason(props.answer, I18N_KEYS.RULES_HOLD_GIT) ??
+        t(props.answer?.scanned === false ? I18N_KEYS.RULES_NOT_SCANNED : I18N_KEYS.RULES_HOLD_HINT)
+      }
       onClick={hold}
     >
       {t(I18N_KEYS.RULES_HOLD)}

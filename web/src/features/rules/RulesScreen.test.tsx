@@ -244,6 +244,24 @@ describe("RulesScreen", () => {
     }
   });
 
+  it("says that reading failed instead of that it is still going on", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(answer({ code: "CFG-102" }, 500)));
+    render(() => <RulesScreen />);
+    await screen.findByRole("alert");
+    const button = screen.getByRole("button", { name: "Add rule" });
+    expect(button).toBeDisabled();
+    expect(button.getAttribute("title")).toMatch(/could not be read/);
+  });
+
+  it("gives the hold button the reason of a project without a scan", async () => {
+    serve({ scanned: false, rules: [] });
+    render(() => <RulesScreen />);
+    await screen.findByText(/has not been scanned yet/);
+    expect(screen.getByRole("button", { name: "Hold state" }).getAttribute("title")).toMatch(
+      /not been scanned/,
+    );
+  });
+
   it("switches the open button off for a Git project", async () => {
     serve({ holdable: false });
     render(() => <RulesScreen />);

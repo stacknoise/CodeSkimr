@@ -2038,6 +2038,7 @@ export const I18N_KEYS = {
   RULES_SYMBOL_GONE: "rules-symbol-gone",
   RULES_ADD: "rules-add",
   RULES_BUTTONS_WAIT: "rules-buttons-wait",
+  RULES_BUTTONS_FAILED: "rules-buttons-failed",
   RULES_ADD_GIT: "rules-add-git",
   RULES_ADD_FORBID: "rules-add-forbid",
   RULES_ADD_FORBID_HINT: "rules-add-forbid-hint",
