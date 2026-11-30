@@ -524,6 +524,13 @@
       "kind": "call",
       "receiver": "free",
       "target": "twice"
+    },
+    {
+      "at": "124:19",
+      "from": "declarations::tests::doubles",
+      "kind": "call",
+      "receiver": "free",
+      "target": "double"
     }
   ],
   "symbols": [

@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 80,
+      "loc": 86,
       "operands": null,
       "operators": null,
       "symbol": "references"
@@ -99,9 +99,22 @@
         1
       ],
       "symbol": "references::variants"
+    },
+    {
+      "decisions": 0,
+      "loc": 6,
+      "operands": [
+        8,
+        8
+      ],
+      "operators": [
+        2,
+        6
+      ],
+      "symbol": "references::in_macros"
     }
   ],
-  "loc": 80,
+  "loc": 86,
   "references": [
     {
       "at": "2:23",
@@ -669,6 +682,83 @@
       "kind": "read",
       "receiver": "typed Outer",
       "target": "shape"
+    },
+    {
+      "at": "93:21",
+      "from": "references::in_macros",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Holder"
+    },
+    {
+      "at": "94:19",
+      "from": "references::in_macros",
+      "kind": "call",
+      "receiver": "free",
+      "target": "plain_in_macro"
+    },
+    {
+      "at": "95:20",
+      "from": "references::in_macros",
+      "kind": "call",
+      "receiver": "free",
+      "target": "in_vec"
+    },
+    {
+      "at": "95:37",
+      "from": "references::in_macros",
+      "kind": "call",
+      "receiver": "typed Holder",
+      "target": "method_in_vec"
+    },
+    {
+      "at": "95:55",
+      "from": "references::in_macros",
+      "kind": "read",
+      "receiver": "free",
+      "target": "Util"
+    },
+    {
+      "at": "95:61",
+      "from": "references::in_macros",
+      "kind": "call",
+      "receiver": "named Util",
+      "target": "assoc_in_vec"
+    },
+    {
+      "at": "95:78",
+      "from": "references::in_macros",
+      "kind": "read",
+      "receiver": "free",
+      "target": "Style"
+    },
+    {
+      "at": "95:85",
+      "from": "references::in_macros",
+      "kind": "read",
+      "receiver": "named Style",
+      "target": "Plain"
+    },
+    {
+      "at": "96:36",
+      "from": "references::in_macros",
+      "kind": "call",
+      "receiver": "free",
+      "target": "nested_helper"
+    },
+    {
+      "at": "96:50",
+      "from": "references::in_macros",
+      "kind": "call",
+      "receiver": "free",
+      "target": "inner_call"
+    },
+    {
+      "at": "97:14",
+      "from": "references::in_macros",
+      "kind": "call",
+      "receiver": "own",
+      "target": "own_in_macro"
     }
   ],
   "symbols": [
@@ -678,7 +768,7 @@
       "name": "references",
       "parent": null,
       "signature": null,
-      "span": "0:0-92:0",
+      "span": "0:0-99:0",
       "static": false,
       "visibility": null
     },
@@ -829,6 +919,16 @@
       "parent": "references",
       "signature": "fn variants(id: u32) -> Outer",
       "span": "88:0-91:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "references::in_macros",
+      "parent": "references",
+      "signature": "fn in_macros(holder: Holder)",
+      "span": "93:0-98:1",
       "static": false,
       "visibility": "private"
     }

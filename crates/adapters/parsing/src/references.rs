@@ -54,6 +54,8 @@ struct Facts<'t> {
     receivers: HashMap<Range<usize>, Seen>,
     declarations: Vec<RawDeclaration>,
     scopes: Vec<Range<usize>>,
+    /// Byte ranges of names that are no occurrence (`@not_reference`).
+    vetoed: HashSet<Range<usize>>,
 }
 
 /// The roles that the captures of one match play.
@@ -68,6 +70,7 @@ struct Roles<'t> {
     declared_type: Option<Node<'t>>,
     scope: Option<Node<'t>>,
     file_bound: bool,
+    not_reference: Option<Node<'t>>,
 }
 
 impl<'t> Roles<'t> {
@@ -89,6 +92,7 @@ impl<'t> Roles<'t> {
                 Some(Capture::DeclaredType) => roles.declared_type = Some(node),
                 Some(Capture::Scope) => roles.scope = Some(node),
                 Some(Capture::FileBound) => roles.file_bound = true,
+                Some(Capture::NotReference) => roles.not_reference = Some(node),
                 _ => {}
             }
         }
@@ -108,6 +112,9 @@ impl<'t> Facts<'t> {
     }
 
     fn take(&mut self, ctx: &SymbolContext<'_>, roles: &Roles<'t>) {
+        if let Some(node) = roles.not_reference {
+            self.vetoed.insert(node.byte_range());
+        }
         if let Some(scope) = roles.scope {
             self.scopes.push(scope.byte_range());
         }
@@ -177,6 +184,8 @@ pub fn extract(
         return Ok(Vec::new());
     };
     let mut facts = Facts::collect(ctx, vocabulary, root);
+    let vetoed = std::mem::take(&mut facts.vetoed);
+    facts.occurrences.retain(|o| !vetoed.contains(&o.name.byte_range()));
     facts.occurrences = expand(ctx, table, std::mem::take(&mut facts.occurrences));
     let scopes = Scopes::new(&facts.scopes, facts.declarations.clone());
     let called = names_of_kind(&facts.occurrences, ReferenceKind::Call);

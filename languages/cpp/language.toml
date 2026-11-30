@@ -4,6 +4,8 @@
 # (also `Class::name` outside the class) -> function. Constructors and destructors count as methods.
 # `.h` belongs to the C pack; C++ headers use the other extensions. No visibility.
 id = "cpp"
+# C and C++ use each other's symbols (resolver, `family`).
+family = "c"
 grammar = "cpp"
 tier = "basic"
 extensions = ["cpp", "cc", "cxx", "hpp", "hh", "hxx"]

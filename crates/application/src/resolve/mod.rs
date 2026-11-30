@@ -12,7 +12,7 @@ mod kinds;
 mod lookup;
 mod table;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FileId, Reference, ReferenceKind, Span, Symbol, SymbolId};
@@ -80,10 +80,10 @@ impl ReferenceResolver for ScopedResolver {
         &self,
         symbols: &[Symbol],
         pending: &[PendingReference],
-        test_files: &HashSet<FileId>,
+        (test_files, families): (&HashSet<FileId>, &HashMap<FileId, String>),
         (ids, cancel): (&IdSequence, &CancelToken),
     ) -> Result<Resolution, CodedError> {
-        let mut context = Context::new(SymbolTable::new(symbols), self.max_candidates);
+        let mut context = Context::new(SymbolTable::new(symbols), self.max_candidates, families);
         let mut seen: HashSet<Edge> = HashSet::new();
         let mut references = Vec::new();
         let mut given_up = 0;

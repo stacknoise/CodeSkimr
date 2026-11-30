@@ -16,6 +16,47 @@
                (field_expression field: (field_identifier) @name)
                (scoped_identifier name: (identifier) @name)])) @reference.call
 
+; Calls in the arguments of a macro (`vec![a()]`, `params![x.b()]`): the arguments are a flat run of
+; tokens, so a call is a name followed by a group in parentheses. A name followed by `!` is a nested
+; macro, not a call; `self`, a name and `::` in front of the name give the receiver as in an
+; expression. The name of a nested macro (`name!(..)`) is no call: `@not_reference` takes it out.
+(token_tree (identifier) @not_reference . "!")
+(token_tree
+  (identifier) @name
+  .
+  (token_tree) @_group
+  (#match? @_group "^\\(")
+  ) @reference.call
+(token_tree
+  "." @receiver.other
+  .
+  (identifier) @name
+  .
+  (token_tree) @_group
+  (#match? @_group "^\\(")) @reference.call
+(token_tree
+  [(self) @receiver.own (identifier) @receiver]
+  .
+  "."
+  .
+  (identifier) @name
+  .
+  (token_tree) @_group
+  (#match? @_group "^\\(")) @reference.call
+(token_tree
+  (identifier) @receiver
+  .
+  "::"
+  .
+  (identifier) @name
+  .
+  (token_tree) @_group
+  (#match? @_group "^\\(")) @reference.call
+
+; Paths in macro arguments (`vec![Style::Plain]`): the type or module in front and the name behind it.
+(token_tree (identifier) @name . "::") @reference.read
+(token_tree (identifier) @receiver . "::" . (identifier) @name) @reference.read
+
 ; Inheritance and implementation
 (trait_item
   bounds: (trait_bounds [(type_identifier) @name

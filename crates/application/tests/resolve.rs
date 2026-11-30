@@ -2,7 +2,7 @@
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
+    use std::collections::{HashMap, HashSet};
 
     use codeskimr_application::cancel::CancelToken;
     use codeskimr_application::ids::IdSequence;
@@ -112,7 +112,7 @@ mod tests {
             .resolve(
                 &table.symbols,
                 pending,
-                test_files,
+                (test_files, &HashMap::new()),
                 (&IdSequence::starting_at(1000), &CancelToken::new()),
             )
             .expect("resolves")
@@ -395,6 +395,46 @@ mod tests {
         assert_eq!(resolve(&shop.table, &pending).len(), 1);
     }
 
+    #[test]
+    fn a_name_reaches_only_symbols_of_its_own_language_family() {
+        let mut table = Table::default();
+        // The Rust struct `Panel` (file 1) comes first in every kind group, the component
+        // `Panel` of the `.tsx` file (file 2) is the function the JSX tag means.
+        table.add(SymbolKind::Struct, "model.Panel", None, 1);
+        let component = table.add(SymbolKind::Function, "view.Panel", None, 2);
+        let screen = table.add(SymbolKind::Function, "view.Screen", None, 2);
+        let tag = occurrence(screen, 2, ReferenceKind::Read, "Panel");
+        let families: HashMap<FileId, String> = [(1, "rust"), (2, "tsx")]
+            .into_iter()
+            .map(|(file, family)| (FileId::new(file), family.to_owned()))
+            .collect();
+        let found = ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                std::slice::from_ref(&tag),
+                (&HashSet::new(), &families),
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves");
+        let targets: Vec<SymbolId> = found.references.iter().map(|r| r.to).collect();
+        assert_eq!(targets, [component]);
+    }
+
+    #[test]
+    fn a_name_that_the_own_file_declares_wins_over_a_preferred_kind_elsewhere() {
+        let mut table = Table::default();
+        table.add(SymbolKind::Struct, "other.Panel", None, 1);
+        let view = table.add(SymbolKind::Module, "view", None, 2);
+        let component = table.add(SymbolKind::Function, "view.Panel", Some(view), 2);
+        let screen = table.add(SymbolKind::Function, "view.Screen", Some(view), 2);
+        let tag = occurrence(screen, 2, ReferenceKind::Read, "Panel");
+        let targets: Vec<SymbolId> = resolve(&table, std::slice::from_ref(&tag))
+            .iter()
+            .map(|reference| reference.to)
+            .collect();
+        assert_eq!(targets, [component]);
+    }
+
     fn unknown(mut pending: PendingReference) -> PendingReference {
         pending.receiver = Some(Receiver::Unknown);
         pending
@@ -447,7 +487,7 @@ mod tests {
             .resolve(
                 &table.symbols,
                 std::slice::from_ref(call),
-                &HashSet::new(),
+                (&HashSet::new(), &HashMap::new()),
                 (&IdSequence::starting_at(1000), &CancelToken::new()),
             )
             .expect("resolves")
@@ -504,7 +544,7 @@ mod tests {
             .resolve(
                 &table.symbols,
                 &pending,
-                &HashSet::new(),
+                (&HashSet::new(), &HashMap::new()),
                 (&IdSequence::starting_at(1000), &CancelToken::new()),
             )
             .expect("resolves");

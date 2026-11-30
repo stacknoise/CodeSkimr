@@ -104,6 +104,9 @@ pub const GROUP_OPEN_CAPTURE: &str = "group.open";
 pub const GROUP_CLOSE_CAPTURE: &str = "group.close";
 /// Marker of an occurrence that counts only where the name is declared in the same file (ADR 0129).
 pub const FILE_BOUND_CAPTURE: &str = "file_bound";
+/// Marker of a name that is no occurrence although another pattern reports it, as the name of a
+/// macro (`name!(..)`) among the tokens of a macro call; the query cannot exclude it itself.
+pub const NOT_REFERENCE_CAPTURE: &str = "not_reference";
 /// Capture of a receiver that is a name: a variable, a field or a type.
 pub const RECEIVER_CAPTURE: &str = "receiver";
 /// Capture of the type name of a receiver that is a creation expression.

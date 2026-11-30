@@ -8,7 +8,7 @@ use tree_sitter::Query;
 use crate::consts::{
     COGNITIVE_CAPTURE, COGNITIVE_FLAT_CAPTURE, COGNITIVE_SEQUENCE_CAPTURE, COMMENT_CAPTURE,
     CONTAINER_CAPTURE, CONTINUATION_CAPTURE, DECISION_CAPTURE, DECLARED_TYPE_CAPTURE, DOC_CAPTURE,
-    FIELD_CAPTURE, FILE_BOUND_CAPTURE, GROUP_CLOSE_CAPTURE, GROUP_OPEN_CAPTURE,
+    FIELD_CAPTURE, FILE_BOUND_CAPTURE, GROUP_CLOSE_CAPTURE, GROUP_OPEN_CAPTURE, NOT_REFERENCE_CAPTURE,
     HELPER_CAPTURE_PREFIX, LIFT_CAPTURE, LITERAL_CAPTURE, LITERAL_EXEMPT_CAPTURE, LOCAL_CAPTURE,
     MODIFIER_CAPTURE, NAME_CAPTURE, NESTING_CAPTURE, OPERAND_CAPTURE, OPERATOR_CAPTURE,
     OWNER_CAPTURE, PARAMETER_CAPTURE, RECEIVER_BASE_CAPTURE, RECEIVER_CAPTURE,
@@ -77,6 +77,8 @@ pub enum Capture {
     GroupClose,
     /// Marker: the occurrence counts only if its name is declared in the same file (ADR 0129).
     FileBound,
+    /// Marker: the name is no occurrence, whatever other patterns say.
+    NotReference,
     /// A node that only a predicate looks at (`_keyword` in `(#match? @_keyword ...)`); it has no
     /// meaning for the adapter (ADR 0113).
     Helper,
@@ -119,6 +121,7 @@ impl Capture {
             GROUP_OPEN_CAPTURE => Some(Self::GroupOpen),
             GROUP_CLOSE_CAPTURE => Some(Self::GroupClose),
             FILE_BOUND_CAPTURE => Some(Self::FileBound),
+            NOT_REFERENCE_CAPTURE => Some(Self::NotReference),
             _ => None,
         }
     }

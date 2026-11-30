@@ -70,17 +70,9 @@ impl<'a> Context<'a> {
             return Lookup::of(self.exact(occurrence));
         }
         let receiver = self.receiver_types(occurrence);
-        for kinds in candidates(occurrence.kind) {
-            let mut named = self.named_of(occurrence.target.as_str(), kinds);
-            if occurrence.receiver == Some(Receiver::Free) {
-                // A member needs its receiver here: a bare name is never one.
-                named.retain(|symbol| !self.is_member(symbol));
-            }
-            let mut found = match &receiver {
-                Some(types) => self.in_types(types, &named),
-                None if self.has_unknown_receiver(occurrence) => Self::unknown(&named),
-                None => self.in_scope(occurrence.from, occurrence.file, &named),
-            };
+        let groups = candidates(occurrence.kind);
+        for (index, kinds) in groups.iter().enumerate() {
+            let mut found = self.search(occurrence, receiver.as_deref(), kinds);
             let before = found.symbols.len();
             found
                 .symbols
@@ -88,6 +80,11 @@ impl<'a> Context<'a> {
             if before > 0 && found.symbols.is_empty() {
                 // The occurrence is the declaration itself: no use, and no other symbol of the name.
                 return Lookup::default();
+            }
+            if found.global && self.is_nearer_later(occurrence, receiver.as_deref(), &groups[index + 1..]) {
+                // A name that a scope of the occurrence declares (a component of the same file)
+                // wins over a symbol of a preferred kind that only the bare name reaches.
+                continue;
             }
             if found.global && found.symbols.len() > self.max_candidates {
                 // The name alone reaches too many symbols to say anything about one of them.
@@ -98,6 +95,39 @@ impl<'a> Context<'a> {
             }
         }
         Lookup::default()
+    }
+
+    /// The candidates of one group of kinds: members of the receiver types, the last resort for a
+    /// receiver of unknown type, or what the scopes and imports reach.
+    fn search(
+        &self,
+        occurrence: &PendingReference,
+        receiver: Option<&[SymbolId]>,
+        kinds: &[SymbolKind],
+    ) -> Found<'a> {
+        let mut named = self.named_of(occurrence.file, occurrence.target.as_str(), kinds);
+        if occurrence.receiver == Some(Receiver::Free) {
+            // A member needs its receiver here: a bare name is never one.
+            named.retain(|symbol| !self.is_member(symbol));
+        }
+        match receiver {
+            Some(types) => self.in_types(types, &named),
+            None if self.has_unknown_receiver(occurrence) => Self::unknown(&named),
+            None => self.in_scope(occurrence.from, occurrence.file, &named),
+        }
+    }
+
+    /// Whether a later group of kinds has a candidate that a scope of the occurrence reaches.
+    fn is_nearer_later(
+        &self,
+        occurrence: &PendingReference,
+        receiver: Option<&[SymbolId]>,
+        later: &[&[SymbolKind]],
+    ) -> bool {
+        later.iter().any(|kinds| {
+            let found = self.search(occurrence, receiver, kinds);
+            !found.global && !found.symbols.is_empty()
+        })
     }
 
     /// Whether the occurrence is the name in the declaration of `symbol`: `name: str` in a class
@@ -123,7 +153,9 @@ impl<'a> Context<'a> {
         self.table
             .qualified(occurrence.target.as_str())
             .iter()
-            .filter(|symbol| fits(occurrence.kind, symbol.kind))
+            .filter(|symbol| {
+                fits(occurrence.kind, symbol.kind) && self.is_reachable(occurrence.file, symbol.file)
+            })
             .map(|symbol| Hit {
                 to: symbol.id,
                 kind: reported(occurrence.kind, symbol.kind),
@@ -132,12 +164,13 @@ impl<'a> Context<'a> {
             .collect()
     }
 
-    fn named_of(&self, name: &str, kinds: &[SymbolKind]) -> Vec<&'a Symbol> {
+    /// The symbols of that name and one of the kinds that a name written in `from` can reach.
+    fn named_of(&self, from: FileId, name: &str, kinds: &[SymbolKind]) -> Vec<&'a Symbol> {
         self.table
             .named(name)
             .iter()
             .copied()
-            .filter(|symbol| kinds.contains(&symbol.kind))
+            .filter(|symbol| kinds.contains(&symbol.kind) && self.is_reachable(from, symbol.file))
             .collect()
     }
 
@@ -234,7 +267,7 @@ impl<'a> Context<'a> {
     }
 
     fn type_ids(&self, occurrence: &PendingReference, name: &str) -> Vec<SymbolId> {
-        let named = self.named_of(name, TYPES);
+        let named = self.named_of(occurrence.file, name, TYPES);
         let found = self.in_scope(occurrence.from, occurrence.file, &named);
         found.symbols.iter().map(|symbol| symbol.id).collect()
     }
@@ -410,7 +443,7 @@ impl<'a> Context<'a> {
             return Vec::new();
         }
         let below: HashSet<SymbolId> = self.hierarchy.descendants_of(owner).into_iter().collect();
-        self.named_of(member.name.as_str(), OVERRIDABLE)
+        self.named_of(member.file, member.name.as_str(), OVERRIDABLE)
             .into_iter()
             .filter(|symbol| symbol.kind == member.kind)
             .filter(|symbol| symbol.parent.is_some_and(|parent| below.contains(&parent)))
