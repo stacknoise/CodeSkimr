@@ -162,6 +162,9 @@ fn retention_shows_asks_before_it_deletes_and_saves_with_yes() {
     );
     let text = world.text(&query(false, Some(RetentionChange::Count(1)), false));
     assert!(text.contains("Not saved: 1 older scans"), "{text}");
+    // A number outside the limit is refused before the question, with or without `--yes`.
+    let refused = world.run(&query(true, Some(RetentionChange::Count(0)), false), "en");
+    assert!(refused.is_err(), "0 is refused without the question");
     let saved = world.json(&query(true, Some(RetentionChange::Count(1)), true));
     assert_eq!(
         (saved["saved"].clone(), saved["count"].clone()),

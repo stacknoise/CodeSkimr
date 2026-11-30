@@ -2124,6 +2124,8 @@ export const I18N_KEYS = {
   SCAN_RETENTION_SHRINK_HINT: "scan-retention-shrink-hint",
   SCAN_RETENTION_FAILED: "scan-retention-failed",
   SCAN_RETENTION_INVALID: "scan-retention-invalid",
+  SCAN_RETENTION_SAVED_ALREADY: "scan-retention-saved-already",
+  SCAN_RETENTION_DEFAULT_ALREADY: "scan-retention-default-already",
   NAV_LABEL: "nav-label",
   NAV_PROJECTS: "nav-projects",
   NAV_EXPLORER: "nav-explorer",

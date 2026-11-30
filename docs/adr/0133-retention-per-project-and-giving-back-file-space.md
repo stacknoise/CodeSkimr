@@ -36,3 +36,10 @@ Options 2 and 4.
 - One migration, one new table, three commands (`retention.get`, `retention.set`, `projects.compact`), the codes PRJ-104 and STO-502; BLUEPRINT 6.2 (retention) and the error catalogue are updated.
 - The truncate at the end of a scan adds the time that SQLite needs to copy the last log content into the file; it was due anyway, so the next read does not get slower.
 - `VACUUM` rewrites the whole file and can take many minutes for a large one; that is why it is an action of its own with a check of the free space.
+
+## Addendum (2026-11-30, with the console and the card)
+
+- **The console does not ask on the terminal.** `codeskimr retention --set N` saves a number that deletes scans only with `--yes`; without it, it saves nothing, says how many scans the next scan would delete and how to confirm, and the answer carries `saved: false` and `deleted_scans`. This works the same in scripts and needs no terminal reading. A number outside the limit is refused with PRJ-104 before that question.
+- **A scan that finds nothing changed also prunes.** `confirm` deletes the scans beyond the number, as a scan that writes does, so a lowered number takes effect without a change in the code.
+- **`projects.compact` takes the scan lock of the project** (`PRJ-302` while a scan runs, here or in another process, ADR 0120) instead of reading the register only; the console reads the register but writes no row (issue #963). The check of the free disk space asks for the one file.
+- **Versions:** `PRJ-104` and `STO-502` are since 1.2.0.

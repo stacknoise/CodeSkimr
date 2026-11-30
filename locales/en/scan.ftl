@@ -205,3 +205,5 @@ scan-retention-confirm = { $count ->
 scan-retention-shrink-hint = Deleting scans does not make the file smaller by itself: the room is used again by the next scans. "Shrink file" in the breakdown of the database gives it back.
 scan-retention-failed = The number could not be read or saved.
 scan-retention-invalid = Enter a number from 1 to { $max }.
+scan-retention-saved-already = This number is already saved.
+scan-retention-default-already = The project already uses the default.

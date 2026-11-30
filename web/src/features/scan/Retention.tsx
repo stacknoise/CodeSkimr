@@ -44,6 +44,13 @@ function Question(props: { answer: RetentionAnswer; state: State; count: number 
 /** The field with the number and the buttons that save it or go back to the default. */
 function Editor(props: { answer: RetentionAnswer; state: State }) {
   const count = () => validCount(props.state.draft(), props.answer.max);
+  /** Why saving is off, or `undefined` if it is possible. */
+  const saveReason = () => {
+    if (count() === undefined) {
+      return t(I18N_KEYS.SCAN_RETENTION_INVALID, { max: props.answer.max });
+    }
+    return count() === props.answer.count ? t(I18N_KEYS.SCAN_RETENTION_SAVED_ALREADY) : undefined;
+  };
   return (
     <div class={styles.edit}>
       <label class={styles.label}>
@@ -62,7 +69,8 @@ function Editor(props: { answer: RetentionAnswer; state: State }) {
       <button
         type="button"
         class={styles.button}
-        disabled={count() === undefined || count() === props.answer.count}
+        disabled={saveReason() !== undefined}
+        title={saveReason()}
         onClick={() => props.state.request(count() ?? null)}
       >
         {t(I18N_KEYS.SCAN_RETENTION_SAVE)}
@@ -71,6 +79,7 @@ function Editor(props: { answer: RetentionAnswer; state: State }) {
         type="button"
         class={styles.button}
         disabled={!props.answer.own}
+        title={props.answer.own ? undefined : t(I18N_KEYS.SCAN_RETENTION_DEFAULT_ALREADY)}
         onClick={() => props.state.request(null)}
       >
         {t(I18N_KEYS.SCAN_RETENTION_DEFAULT)}

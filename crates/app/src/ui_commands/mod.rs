@@ -404,8 +404,6 @@ pub fn command_api_over(
     Ok((api, desk))
 }
 
-/// Registers the commands that read the index and the settings: search, usages, graph, status,
-/// explorer, preferences and export.
 /// The list of the retained scans and the commands of the number of scans a project keeps
 /// (ADR 0133).
 fn register_retention(
@@ -441,6 +439,8 @@ fn register_retention(
     add(registry, RetentionSet { ports: retention })
 }
 
+/// Registers the commands that read the index and the settings: search, usages, graph, status,
+/// explorer, preferences and export.
 fn register_views(
     registry: &mut Registry,
     (catalog, context): (&Arc<SqliteStore>, &Context),
@@ -774,7 +774,6 @@ fn expose_bridges(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<BridgesSuggest>()
 }
 
-/// Makes every registered command of the UI reachable over REST.
 /// The commands about the file of a project: shrinking it and the number of scans it keeps.
 fn expose_database(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ProjectsCompact>()?;
@@ -783,6 +782,7 @@ fn expose_database(api: &mut CommandApi) -> Result<(), CodedError> {
     Ok(())
 }
 
+/// Makes every registered command of the UI reachable over REST.
 fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ListProjects>()?;
     api.expose::<ScansSyntaxErrors>()?;

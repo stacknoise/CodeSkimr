@@ -99,11 +99,17 @@ impl RetentionPorts {
         })
     }
 
-    /// `PRJ-104` for 0 or a number above the limit, nothing is deleted.
-    fn set(&self, project: ProjectId, count: Option<u32>) -> Result<RetentionOut, CodedError> {
+    /// `PRJ-104` for 0 or a number above the limit.
+    fn check(&self, count: Option<u32>) -> Result<(), CodedError> {
         if count.is_some_and(|number| number == 0 || number > self.limits.ceiling()) {
             return Err(CodedError::new(ErrorCode::ProjectRetentionInvalid));
         }
+        Ok(())
+    }
+
+    /// `PRJ-104` for 0 or a number above the limit, nothing is deleted.
+    fn set(&self, project: ProjectId, count: Option<u32>) -> Result<RetentionOut, CodedError> {
+        self.check(count)?;
         self.projects.project(project)?;
         self.store.store_retention(project, count)?;
         self.answer(project)
@@ -143,6 +149,11 @@ pub(crate) fn console_retention(
     (change, confirmed): (Option<RetentionChange>, bool),
 ) -> Result<RetentionChanged, CodedError> {
     let state = ports.answer(project)?;
+    // A number outside the limit is refused before the question, so `--yes` never has to be
+    // typed for a number that cannot be saved.
+    if let Some(RetentionChange::Count(count)) = change {
+        ports.check(Some(count))?;
+    }
     let Some(wanted) = change else {
         return Ok(RetentionChanged {
             state,
