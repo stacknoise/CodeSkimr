@@ -26,7 +26,7 @@ for (const theme of THEMES) {
     page,
     harness,
   }, info) => {
-    await openConventions(page, harness as Harness, "rules", [theme, SOURCE]);
+    await openConventions(page, harness as Harness, "limits", [theme, SOURCE]);
     await expect(page.getByText("Rules and limits")).toBeVisible();
     const table = page.getByRole("table", { name: "Rules of the convention check" });
     await expect(table.getByRole("row", { name: /CHK-105/ })).toContainText("15 ");
