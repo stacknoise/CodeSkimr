@@ -185,13 +185,10 @@ function Row(props: {
   );
 }
 
-/** The scans whose steps are open: at first the newest scan that has steps; they stay open while
- * the list is sorted or read again. */
-function createOpened(scans: readonly ScanEntry[]) {
-  const first = scans.find((scan) => scan.steps.length > 0)?.scan;
-  const [opened, setOpened] = createSignal<ReadonlySet<number>>(
-    new Set(first === undefined ? [] : [first]),
-  );
+/** The scans whose steps are open: none at first; they stay open while the list is sorted or
+ * read again. */
+function createOpened() {
+  const [opened, setOpened] = createSignal<ReadonlySet<number>>(new Set());
   const toggle = (scan: number) =>
     setOpened((now) => {
       const next = new Set(now);
@@ -201,44 +198,41 @@ function createOpened(scans: readonly ScanEntry[]) {
   return { opened, toggle };
 }
 
-/** The table of the scans and the note under it. */
+/** The table of the scans. */
 function Table(props: { project: number; scans: readonly ScanEntry[] }) {
   const sorted = createMemo(() =>
     sortedBy(props.scans, historyOrder(), historyValue, currentLanguage()),
   );
   const newest = () => props.scans[0]?.scan;
-  const { opened, toggle } = createOpened(props.scans);
+  const { opened, toggle } = createOpened();
   return (
-    <>
-      <div class={styles.wrap}>
-        <table class={styles.table} style={columns.style()}>
-          <ColumnWidths columns={columns} />
-          <thead>
-            <SortHeads
-              columns={columns}
-              heads={HISTORY_COLUMNS}
-              sort={historyOrder()}
-              onSort={sortHistoryBy}
-              numberClass={styles.number}
-            />
-          </thead>
-          <tbody>
-            <For each={sorted()}>
-              {(scan) => (
-                <Row
-                  project={props.project}
-                  scan={scan}
-                  newest={scan.scan === newest()}
-                  open={opened().has(scan.scan)}
-                  onToggle={() => toggle(scan.scan)}
-                />
-              )}
-            </For>
-          </tbody>
-        </table>
-      </div>
-      <div class={styles.note}>{t(I18N_KEYS.SCAN_HISTORY_NOTE)}</div>
-    </>
+    <div class={styles.wrap}>
+      <table class={styles.table} style={columns.style()}>
+        <ColumnWidths columns={columns} />
+        <thead>
+          <SortHeads
+            columns={columns}
+            heads={HISTORY_COLUMNS}
+            sort={historyOrder()}
+            onSort={sortHistoryBy}
+            numberClass={styles.number}
+          />
+        </thead>
+        <tbody>
+          <For each={sorted()}>
+            {(scan) => (
+              <Row
+                project={props.project}
+                scan={scan}
+                newest={scan.scan === newest()}
+                open={opened().has(scan.scan)}
+                onToggle={() => toggle(scan.scan)}
+              />
+            )}
+          </For>
+        </tbody>
+      </table>
+    </div>
   );
 }
 
