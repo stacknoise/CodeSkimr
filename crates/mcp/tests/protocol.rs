@@ -3,6 +3,10 @@
 #[cfg(test)]
 mod common;
 
+use std::sync::{Arc, Mutex};
+
+use codeskimr_application::ports::{McpCall, McpObserver, McpState, McpTransport};
+use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, PermissionSet, Principal};
 use codeskimr_i18n::Messages;
 use codeskimr_mcp::McpServer;
@@ -56,6 +60,43 @@ async fn connected() -> Client {
 async fn connected_as(principal: Principal) -> Client {
     let messages = Messages::load().unwrap();
     let server = McpServer::new(tools(), &messages, principal).unwrap();
+    serve(server).await
+}
+
+/// Like `connected`, with the log and the switch of ADR 0131 behind the server.
+#[cfg(test)]
+async fn observed(state: McpState) -> (Client, Arc<Watcher>) {
+    let messages = Messages::load().unwrap();
+    let watcher = Arc::new(Watcher {
+        state: Mutex::new(state),
+        calls: Mutex::new(Vec::new()),
+    });
+    let server = McpServer::new(tools(), &messages, Principal::local_owner())
+        .unwrap()
+        .with_observer(watcher.clone(), McpTransport::Stdio);
+    (serve(server).await, watcher)
+}
+
+/// An observer that keeps what it is told.
+#[cfg(test)]
+struct Watcher {
+    state: Mutex<McpState>,
+    calls: Mutex<Vec<McpCall>>,
+}
+
+#[cfg(test)]
+impl McpObserver for Watcher {
+    fn state(&self) -> McpState {
+        *self.state.lock().unwrap()
+    }
+
+    fn record(&self, call: McpCall) {
+        self.calls.lock().unwrap().push(call);
+    }
+}
+
+#[cfg(test)]
+async fn serve(server: McpServer) -> Client {
     let (near, far) = tokio::io::duplex(64 * 1024);
     tokio::spawn(async move {
         let running = server.serve(far).await.unwrap();
@@ -332,4 +373,55 @@ async fn the_level_two_switch_is_no_tool_and_cannot_be_called_as_one() {
         );
         assert!(called["result"]["structuredContent"]["code"] != "OK");
     }
+}
+
+#[tokio::test]
+async fn a_call_is_written_to_the_log_with_the_client_and_the_shaped_parameters() {
+    let (mut client, watcher) = observed(McpState::default()).await;
+    let answer = client
+        .call(
+            2,
+            "tools/call",
+            json!({"name": "search_symbols", "arguments": {"query": "x", "limit": 3}}),
+        )
+        .await;
+    assert_ne!(answer["result"]["isError"], true);
+    let calls = watcher.calls.lock().unwrap();
+    assert_eq!(calls.len(), 1);
+    assert_eq!(
+        (
+            calls[0].tool.as_str(),
+            calls[0].client.as_str(),
+            calls[0].transport
+        ),
+        ("search_symbols", "test 0", McpTransport::Stdio)
+    );
+    assert_eq!(calls[0].code, None);
+    assert!(calls[0].response_bytes > 0);
+    assert!(calls[0].params.as_deref().unwrap().contains("limit"));
+}
+
+#[tokio::test]
+async fn a_server_that_is_switched_off_lists_nothing_and_refuses_every_call() {
+    let off = McpState {
+        enabled: false,
+        ..McpState::default()
+    };
+    let (mut client, watcher) = observed(off).await;
+    assert_eq!(client.tool_names(2).await, Vec::<String>::new());
+    let answer = client
+        .call(
+            3,
+            "tools/call",
+            json!({"name": "search_symbols", "arguments": {"query": "x"}}),
+        )
+        .await;
+    assert_eq!(answer["result"]["isError"], true);
+    assert_eq!(answer["result"]["structuredContent"]["code"], "MCP-204");
+    {
+        let calls = watcher.calls.lock().unwrap();
+        assert_eq!(calls[0].code, Some(ErrorCode::McpSwitchedOff));
+    }
+    *watcher.state.lock().unwrap() = McpState::default();
+    assert_eq!(client.tool_names(4).await.len(), TOOL_NAMES.len());
 }

@@ -18,6 +18,7 @@ import { pendingFocus } from "../../shared/navigation/navigation";
 import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { ConventionsScreen } from "./ConventionsScreen";
 import { resetConventions } from "./conventions";
+import { resetRuleSettings } from "./ruleSettings";
 import type { ConventionsOut, Finding } from "./types";
 
 useServerSession();
@@ -78,9 +79,56 @@ const ANSWER: ConventionsOut = {
   not_checked: ["CHK-101"],
 };
 
+const RULES = {
+  file_version: "1",
+  rules: [
+    {
+      id: "CHK-101",
+      enabled: true,
+      unit: "none",
+      value: null,
+      default: null,
+      max: 0,
+      fixed: false,
+    },
+    {
+      id: "CHK-102",
+      enabled: true,
+      unit: "percent",
+      value: 85,
+      default: 85,
+      max: 100,
+      fixed: false,
+    },
+    { id: "CHK-103", enabled: true, unit: "none", value: null, default: null, max: 0, fixed: true },
+    {
+      id: "CHK-104",
+      enabled: true,
+      unit: "lines",
+      value: 40,
+      default: 40,
+      max: 1000,
+      fixed: false,
+    },
+    { id: "CHK-105", enabled: true, unit: "count", value: 12, default: 15, max: 200, fixed: false },
+    { id: "CHK-106", enabled: false, unit: "count", value: 5, default: 5, max: 50, fixed: false },
+  ],
+};
+
 function serveCheck(body: unknown = ANSWER, status = 200) {
-  fetchMock.mockImplementation(() => Promise.resolve(answer(body, status)));
+  fetchMock.mockImplementation((path: string) =>
+    Promise.resolve(
+      String(path).endsWith("conventions.rules") ? answer(RULES) : answer(body, status),
+    ),
+  );
 }
+
+/** The table of findings, not the table of rules below it. */
+const findingsTable = () => within(screen.getByRole("table", { name: "Findings of the check" }));
+
+/** The calls of the check itself, not of the table of rules. */
+const checkCalls = () =>
+  fetchMock.mock.calls.filter(([path]) => String(path).endsWith("conventions.check"));
 
 async function check() {
   fireEvent.click(screen.getByRole("button", { name: "Check now" }));
@@ -89,6 +137,7 @@ async function check() {
 
 beforeEach(() => {
   resetConventions();
+  resetRuleSettings();
   openProject(7);
   setLanguage("en");
   config.mockReturnValue(SETTINGS);
@@ -100,14 +149,14 @@ describe("the screen Conventions", () => {
     serveCheck();
     render(() => <ConventionsScreen />);
     expect(screen.getByText(/No result yet/)).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(checkCalls()).toHaveLength(0);
     await check();
-    expect(fetchMock.mock.calls[0]?.[0]).toMatch(/conventions\.check$/);
+    expect(checkCalls()[0]?.[0]).toMatch(/conventions\.check$/);
     expect(screen.getByText("212")).toBeInTheDocument();
     expect(screen.getByText("52 lines, at most 40")).toBeInTheDocument();
     expect(screen.getByText("91 % like src/shared/size.ts:12")).toBeInTheDocument();
     expect(screen.getByText("Cognitive complexity 19, at most 15")).toBeInTheDocument();
-    expect(screen.getByText(/CHK-101/)).toBeInTheDocument();
+    expect(screen.getByText(/Not checked by this check.*CHK-101/)).toBeInTheDocument();
     expect(screen.getByText("docs/old.vb PRS-501")).toBeInTheDocument();
   });
 
@@ -116,7 +165,7 @@ describe("the screen Conventions", () => {
     render(() => <ConventionsScreen />);
     await check();
     const places = () =>
-      within(screen.getAllByRole("rowgroup")[1] as HTMLElement)
+      within(findingsTable().getAllByRole("rowgroup")[1] as HTMLElement)
         .getAllByRole("row")
         .map((row) => within(row).getAllByRole("cell")[2]?.textContent);
     expect(places()).toEqual(["src/a.rs", "src/web/format.ts", "src/rules/judge.rs"]);
@@ -134,7 +183,7 @@ describe("the screen Conventions", () => {
     render(() => <ConventionsScreen />);
     await check();
     const column = (index: number) => () =>
-      within(screen.getAllByRole("rowgroup")[1] as HTMLElement)
+      within(findingsTable().getAllByRole("rowgroup")[1] as HTMLElement)
         .getAllByRole("row")
         .map((row) => within(row).getAllByRole("cell")[index]?.textContent);
     const functions = column(1);
@@ -157,7 +206,7 @@ describe("the screen Conventions", () => {
     render(() => <ConventionsScreen />);
     fireEvent.click(screen.getByRole("button", { name: "Check now" }));
     expect(await screen.findByText("No findings in 212 files.")).toBeInTheDocument();
-    expect(screen.getByText(/CHK-101/)).toBeInTheDocument();
+    expect(screen.getByText(/Not checked by this check.*CHK-101/)).toBeInTheDocument();
   });
 
   it("opens the file at the line of a finding in the editor of the settings", async () => {
@@ -193,7 +242,7 @@ describe("the screen Conventions", () => {
     serveCheck();
     render(() => <ConventionsScreen />);
     await check();
-    expect(screen.queryByText(/ lines?$/)).toBeNull();
+    expect(findingsTable().queryByText(/ lines?$/)).toBeNull();
   });
 
   it("shows the function of a finding in the explorer and switches the button off without a symbol", async () => {
@@ -269,7 +318,7 @@ describe("the screen Conventions", () => {
     render(() => <ConventionsScreen />);
     expect(screen.getByText("src/a.rs")).toBeInTheDocument();
     expect(screen.getByText(/Checked at/)).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(checkCalls()).toHaveLength(1);
     openProject(8);
     expect(await screen.findByText(/No result yet/)).toBeInTheDocument();
   });
@@ -279,7 +328,7 @@ describe("the screen Conventions", () => {
     render(() => <ConventionsScreen />);
     await check();
     const places = () =>
-      screen
+      findingsTable()
         .getAllByRole("row")
         .slice(1)
         .map((row) => within(row).getAllByRole("cell")[2]?.textContent);

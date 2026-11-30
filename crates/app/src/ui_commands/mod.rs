@@ -18,6 +18,10 @@ mod bridges_suggest_tests;
 mod bridges_tests;
 mod consts;
 mod conventions;
+mod conventions_rules;
+#[cfg(test)]
+mod conventions_rules_tests;
+mod conventions_specs;
 #[cfg(test)]
 mod conventions_tests;
 mod credential_login;
@@ -56,6 +60,7 @@ mod log;
 mod lookup;
 #[cfg(test)]
 mod lookup_tests;
+mod mcp_log;
 mod preferences;
 mod project_file_open;
 #[cfg(test)]
@@ -169,6 +174,7 @@ use consts::LOCAL_AUTHOR;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
 use conventions::{ConventionsCheck, ConventionsPorts, Runs};
+use conventions_rules::{ConventionsPreview, ConventionsRules, ConventionsSet};
 use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
 use database_sizes::ProjectsDatabaseSizes;
@@ -188,6 +194,7 @@ use level2_revoke::Level2Revoke;
 use locate::ExplorerLocate;
 use log::{LogClear, LogOpenFolder, LogPorts, LogSetLevel, LogStatusCommand, LogTail};
 use lookup::{LookupTools, SearchConstants, SearchSimilar};
+use mcp_log::{McpLogClear, McpLogExport, McpLogList, McpLogSettings, McpLogSettingsSet};
 use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
 use projects::{AddProject, CancelScan, CheckTools, ListProjects, RescanProject};
@@ -461,6 +468,7 @@ fn register_views(
     register_retention(registry, catalog, config)?;
     register_compare(registry, catalog, (config, locations))?;
     register_status(registry, (catalog, activity), config)?;
+    register_mcp_log(registry, catalog)?;
     register_explorer(
         registry,
         catalog,
@@ -484,18 +492,32 @@ fn register_conventions(
     catalog: &Arc<SqliteStore>,
     (global, locations): (&GlobalOptions, &Locations),
 ) -> Result<(), CodedError> {
+    let ports = Arc::new(ConventionsPorts {
+        projects: catalog.clone(),
+        index: catalog.clone(),
+        global: global.clone(),
+        locations: locations.clone(),
+        running: Runs::default(),
+    });
     add(
         registry,
         ConventionsCheck {
-            ports: Arc::new(ConventionsPorts {
-                projects: catalog.clone(),
-                index: catalog.clone(),
-                global: global.clone(),
-                locations: locations.clone(),
-                running: Runs::default(),
-            }),
+            ports: Arc::clone(&ports),
         },
-    )
+    )?;
+    add(
+        registry,
+        ConventionsRules {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        ConventionsSet {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(registry, ConventionsPreview { ports })
 }
 
 /// The list of the jobs of this process: it follows the events of the scans and shows them.
@@ -504,6 +526,40 @@ fn job_list(context: &Context) -> Activity {
     activity.follow(&context.events);
     context.running.show_in(activity.clone());
     activity
+}
+
+/// Registers the commands of the MCP log and the MCP switch (ADR 0131).
+fn register_mcp_log(registry: &mut Registry, catalog: &Arc<SqliteStore>) -> Result<(), CodedError> {
+    add(
+        registry,
+        McpLogList {
+            log: catalog.clone(),
+        },
+    )?;
+    add(
+        registry,
+        McpLogExport {
+            log: catalog.clone(),
+        },
+    )?;
+    add(
+        registry,
+        McpLogClear {
+            log: catalog.clone(),
+        },
+    )?;
+    add(
+        registry,
+        McpLogSettings {
+            log: catalog.clone(),
+        },
+    )?;
+    add(
+        registry,
+        McpLogSettingsSet {
+            log: catalog.clone(),
+        },
+    )
 }
 
 /// Registers the command of the status bar and the three of the list of jobs.
@@ -728,6 +784,9 @@ fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<RulesHold>()?;
     api.expose::<RulesSet>()?;
     api.expose::<ConventionsCheck>()?;
+    api.expose::<ConventionsRules>()?;
+    api.expose::<ConventionsSet>()?;
+    api.expose::<ConventionsPreview>()?;
     api.expose::<RulesPreview>()?;
     api.expose::<ProjectFileOpen>()?;
     api.expose::<UnusedKeep>()?;
@@ -812,6 +871,16 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     expose_project_file(api)?;
     api.expose::<StatusInfo>()?;
     expose_jobs(api)?;
+    expose_mcp_log(api)?;
+    expose_scans(api)?;
+    expose_settings(api)?;
+    expose_log(api)?;
+    api.expose::<HtmlExport>()?;
+    expose_annotations(api)
+}
+
+/// Makes the statistics and the comparison of scans reachable over REST.
+fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<ScansList>()?;
@@ -819,11 +888,16 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ScansMetrics>()?;
     api.expose::<ScansImpact>()?;
     api.expose::<ScansImpactMarkdown>()?;
-    api.expose::<ScansMetricsMarkdown>()?;
-    expose_settings(api)?;
-    expose_log(api)?;
-    api.expose::<HtmlExport>()?;
-    expose_annotations(api)
+    api.expose::<ScansMetricsMarkdown>()
+}
+
+/// Makes the commands of the MCP log reachable over REST.
+fn expose_mcp_log(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<McpLogList>()?;
+    api.expose::<McpLogExport>()?;
+    api.expose::<McpLogClear>()?;
+    api.expose::<McpLogSettings>()?;
+    api.expose::<McpLogSettingsSet>()
 }
 
 /// Makes the commands of the list of jobs reachable over REST.

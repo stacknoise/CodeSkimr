@@ -61,6 +61,11 @@ pub enum Violation {
     /// A bridge rule needs a name that no other has, a contract and two sides that each name at
     /// least one condition.
     MustBeBridgeRule,
+    /// An entry of `conventions.disabled_rules` must be the code of a convention rule that the
+    /// project can switch off.
+    MustBeCheckRule,
+    /// `conventions` must be a table.
+    MustBeConventionsTable,
 }
 
 /// Errors that loading or validating the configuration can produce.

@@ -77,3 +77,13 @@ Skripte, CI und Agenten ohne MCP bekommen dieselben Antworten mit `codeskimr sym
 ## Gibt es das schon? in der App
 
 Die Seite „Gibt es das schon?“ in der Navigation stellt dieselben Fragen wie `find_constants` und `find_similar_code`: Gib einen Teil eines Namens ein, um Konstanten und die Schlüssel von Konfigurations- und Übersetzungsdateien zu sehen, oder füge Code (mit seiner Sprache) ein oder nenne eine Funktion, um die ähnlichen Funktionen des Projekts zu sehen. Ein Klick auf einen Namen zeigt ihn im Explorer. Die Antworten kommen aus dem letzten Scan und sagen, wie alt er ist.
+
+## Das MCP-Log in der App
+
+Die Seite „MCP-Log“ in der Navigation zeigt jeden Aufruf, den ein Agent oder Werkzeug über MCP gemacht hat: wann, welcher Client, welches Werkzeug, für welches Projekt und Symbol, wie lange es dauerte, wie groß die Antwort war und ob er fehlschlug. Ein Klick auf eine Zeile öffnet seine Parameter an der Seite; ein Klick auf den Symbolnamen zeigt es im Explorer. Die Antworten selbst werden nie gespeichert, darum bleibt „Antwort anzeigen“ grau. Der Filter grenzt nach Client, Werkzeug und Projekt ein, zeigt nur Fehler oder sucht in Symbolen und Parametern; „Live“ liest das Log alle zwei Sekunden neu, „Als JSON exportieren“ speichert, was gezeigt wird. „Log leeren“ fragt vorher nach.
+
+Der Reiter „MCP“ in den Einstellungen schaltet MCP an und aus (ganz, oder Standard-Ein-/Ausgabe und HTTP getrennt) und legt fest, was das Log behält: nichts, nur Metadaten, kurze Parameter (Standard) oder volle Parameter. Eine Änderung erreicht einen laufenden Agenten innerhalb einer Sekunde; solange MCP aus ist, sehen Agenten keine Werkzeuge und jeder Aufruf antwortet mit `MCP-204`. Das Log behält höchstens 7 Tage, 10 000 Aufrufe und 64 MB. Geheimnisse in Parametern werden entfernt, bevor etwas gespeichert wird.
+
+Die Statuszeile zeigt immer einen Chip „MCP an“ oder „MCP aus“. Solange MCP aus ist, ist der Chip rot, damit niemand rätselt, warum ein Agent keine Werkzeuge bekommt; ein Klick öffnet das MCP-Log.
+
+![Der rote Chip „MCP aus“ in der Statuszeile](../../screenshots/mcp-log/ui-mcp-chip-off-petrol.png)

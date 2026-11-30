@@ -8,6 +8,9 @@
 mod consts;
 mod files;
 mod jobs;
+mod mcp_log;
+#[cfg(test)]
+mod mcp_log_tests;
 mod ports;
 mod registry;
 mod removal;

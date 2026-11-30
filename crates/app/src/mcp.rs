@@ -8,7 +8,9 @@ use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::level2::LimitSource;
-use codeskimr_application::ports::{CodeIndex, IndexRunner, JobRegister, ProjectScanner};
+use codeskimr_application::ports::{
+    CodeIndex, IndexRunner, JobRegister, McpTransport, ProjectScanner,
+};
 use codeskimr_cli::{GlobalOptions, McpArgs};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::ProjectId;
@@ -22,6 +24,7 @@ use crate::clock::SystemClock;
 use crate::config_files;
 use crate::job_mirror::RegisteredScans;
 use crate::locations::Locations;
+use crate::mcp_recorder::McpRecorder;
 use crate::principal;
 use crate::rules_check::StoredRules;
 use crate::running::{ExclusiveScans, RunningScans};
@@ -66,13 +69,18 @@ pub fn run(
         return Err(CodedError::new(ErrorCode::ProjectNotScanned));
     }
     let messages = Arc::new(Messages::load().map_err(CodedError::caused_by)?);
+    let recorder = McpRecorder::start(store.clone());
     let tools = project_tools(store, &config, (locations, &messages), project.id)?;
-    let server = McpServer::new(tools, &messages, principal::remote_client())?;
-    tokio::runtime::Builder::new_current_thread()
+    let server = McpServer::new(tools, &messages, principal::remote_client())?
+        .with_observer(recorder.clone(), McpTransport::Stdio);
+    let outcome = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-        .map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError))?
-        .block_on(serve_stdio(server))
+        .map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError))
+        .and_then(|runtime| runtime.block_on(serve_stdio(server)));
+    // The process ends now: the last calls must reach the log first (ADR 0131).
+    recorder.close();
+    outcome
 }
 
 /// The MCP tools for one project over `store`, as `codeskimr mcp` serves them. The commands that
@@ -187,8 +195,10 @@ fn http_service_over(
         running,
         limits,
     };
+    let recorder = McpRecorder::start(store.clone());
     let tools = unscoped_tools(store, config, wiring, (events, secrets))?;
-    let server = McpServer::new(tools, &messages, principal::remote_client())?;
+    let server = McpServer::new(tools, &messages, principal::remote_client())?
+        .with_observer(recorder, McpTransport::Http);
     Ok(codeskimr_mcp::http_service(&server))
 }
 

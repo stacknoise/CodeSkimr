@@ -599,6 +599,7 @@ dependencies = [
  "codeskimr_codes",
  "codeskimr_domain",
  "codeskimr_i18n",
+ "http",
  "rmcp",
  "serde",
  "serde_json",

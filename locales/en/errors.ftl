@@ -91,6 +91,7 @@ error-MCP-101 = The MCP tool arguments are invalid.
 error-MCP-201 = The given path is not inside a registered project.
 error-MCP-202 = No symbol with this id or qualified name exists.
 error-MCP-203 = The project has not been scanned yet.
+error-MCP-204 = MCP is switched off in the settings; no tool runs until it is switched on again.
 error-MCP-501 = The result was truncated to the configured limit: its size, or for usages the requested depth (parameter depth).
 error-CLI-101 = The command-line arguments are invalid.
 error-CLI-102 = Watch mode needs a local folder; a Git URL cannot be watched.

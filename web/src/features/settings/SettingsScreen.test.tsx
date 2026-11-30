@@ -57,10 +57,18 @@ describe("SettingsScreen", () => {
 describe("the tabs of the settings screen", () => {
   useServerSession();
 
-  it("shows six tabs and the appearance first", () => {
+  it("shows seven tabs and the appearance first", () => {
     render(() => <SettingsScreen />);
     const names = screen.getAllByRole("tab").map((tab) => tab.textContent);
-    expect(names).toEqual(["Appearance", "Analysis", "Access", "Parameters", "Info", "Diagnosis"]);
+    expect(names).toEqual([
+      "Appearance",
+      "Analysis",
+      "Access",
+      "MCP",
+      "Parameters",
+      "Info",
+      "Diagnosis",
+    ]);
     expect(screen.getByRole("tab", { name: "Appearance" })).toHaveAttribute(
       "aria-selected",
       "true",
