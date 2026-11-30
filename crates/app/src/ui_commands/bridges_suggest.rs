@@ -20,12 +20,16 @@ use super::unused_keep::project_file;
 use crate::bridge_proto::drafts_from_proto;
 use crate::bridge_routes::{drafts_from_code, is_source_file};
 use crate::bridge_suggest::{FileDrafts, code_files, drafts_from_openapi, interface_files};
-use crate::consts::SUGGEST_PROTO_END;
+use crate::bridge_yaml::drafts_from_yaml;
+use crate::consts::{SUGGEST_PROTO_END, SUGGEST_YAML_ENDS};
 
 /// The drafts of the interface file `path` with the text `text`, by the ending of its name.
 fn drafts_from_file(path: &str, text: &str) -> Option<FileDrafts> {
-    if path.to_lowercase().ends_with(SUGGEST_PROTO_END) {
+    let lower = path.to_lowercase();
+    if lower.ends_with(SUGGEST_PROTO_END) {
         Some(drafts_from_proto(text))
+    } else if SUGGEST_YAML_ENDS.iter().any(|end| lower.ends_with(end)) {
+        drafts_from_yaml(text)
     } else {
         drafts_from_openapi(text)
     }

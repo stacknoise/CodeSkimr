@@ -15,9 +15,10 @@ use rusqlite::{Connection, ErrorCode, OpenFlags, Transaction, TransactionBehavio
 use crate::consts::{
     BUSY_TIMEOUT_MS, CACHE_SIZE_KIB, FIRST_ID, ID_STEP, IDLE_READERS, JOURNAL_MODE_WAL,
     KEPT_BUILDS, LOG_READ_CONNECTION_UNAVAILABLE, PRAGMA_CACHE_SIZE, PRAGMA_FOREIGN_KEYS,
-    PRAGMA_JOURNAL_MODE, PRAGMA_MAX_PAGE_COUNT, PRAGMA_ON, PRAGMA_PAGE_COUNT, PRAGMA_SYNCHRONOUS,
-    PRAGMA_TEMP_STORE, SYNCHRONOUS_NORMAL, TEMP_STORE_MEMORY, WAL_SWITCH_ATTEMPTS,
-    WAL_SWITCH_PAUSE_MS,
+    PRAGMA_JOURNAL_MODE, PRAGMA_JOURNAL_SIZE_LIMIT, PRAGMA_MAX_PAGE_COUNT, PRAGMA_ON,
+    PRAGMA_PAGE_COUNT, PRAGMA_SYNCHRONOUS, PRAGMA_TEMP_STORE, PRAGMA_WAL_CHECKPOINT,
+    SYNCHRONOUS_NORMAL, TEMP_STORE_MEMORY, WAL_CHECKPOINT_TRUNCATE, WAL_SIZE_LIMIT_BYTES,
+    WAL_SWITCH_ATTEMPTS, WAL_SWITCH_PAUSE_MS, WAL_TRUNCATE_WAIT_MS,
 };
 use crate::error::StorageResult;
 use crate::sql;
@@ -244,6 +245,7 @@ impl ProjectDb {
         conn.busy_timeout(options.busy_timeout)?;
         conn.pragma_update(None, PRAGMA_FOREIGN_KEYS, PRAGMA_ON)?;
         enable_wal(&conn)?;
+        conn.pragma_update(None, PRAGMA_JOURNAL_SIZE_LIMIT, WAL_SIZE_LIMIT_BYTES)?;
         conn.pragma_update(None, PRAGMA_SYNCHRONOUS, SYNCHRONOUS_NORMAL)?;
         conn.pragma_update(None, PRAGMA_CACHE_SIZE, CACHE_SIZE_KIB)?;
         // No `temp_store = MEMORY` here: the sort of an index build over millions of rows is twice as
@@ -417,6 +419,20 @@ impl ProjectDb {
         Ok(value)
     }
 
+    /// Moves what is left of the write-ahead log into the file and cuts the log file to nothing, so
+    /// a file that a large scan wrote through does not keep the size of that write (ADR 0133). A
+    /// reader that still holds the log keeps part of it; that is no error, the next call gets it.
+    ///
+    /// # Errors
+    /// `STO-601` if the checkpoint fails for another reason than a busy file.
+    pub(crate) fn truncate_log(&self) -> StorageResult<()> {
+        let conn = self.connection();
+        conn.busy_timeout(Duration::from_millis(WAL_TRUNCATE_WAIT_MS))?;
+        let cut = conn.pragma_update(None, PRAGMA_WAL_CHECKPOINT, WAL_CHECKPOINT_TRUNCATE);
+        conn.busy_timeout(self.busy_timeout)?;
+        Ok(cut?)
+    }
+
     /// The first id that is higher than every stored id, to start an `IdSequence` with.
     ///
     /// # Errors
@@ -523,6 +539,29 @@ mod tests {
                 .unwrap(),
             2
         );
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn the_write_ahead_log_is_cut_back_after_a_large_write() {
+        let (store, folder) = file_store("log");
+        store
+            .write(|tx| {
+                tx.execute_batch("CREATE TABLE probe (x BLOB)")?;
+                for _ in 0..200 {
+                    tx.execute("INSERT INTO probe VALUES (zeroblob(65536))", [])?;
+                }
+                Ok(())
+            })
+            .unwrap();
+        let log = folder.join("workspace.db-wal");
+        assert!(std::fs::metadata(&log).unwrap().len() > 1_000_000);
+        store.truncate_log().unwrap();
+        assert_eq!(std::fs::metadata(&log).unwrap().len(), 0);
+        let limit: i64 = store
+            .read(|c| Ok(c.query_row("PRAGMA journal_size_limit", [], |r| r.get(0))?))
+            .unwrap();
+        assert_eq!(limit, crate::consts::WAL_SIZE_LIMIT_BYTES);
         std::fs::remove_dir_all(folder).unwrap();
     }
 

@@ -185,6 +185,10 @@ change-view-kind-signature-hint = Die Signatur hat sich geändert: Aufrufer kön
 change-view-kind-visibility-hint = Die Sichtbarkeit hat sich geändert: Aufrufer können brechen, darum gibt es eine Prüfliste.
 change-view-kind-content-hint = Nur der Rumpf hat sich geändert, Name, Signatur und Sichtbarkeit sind gleich. Aufrufer können dadurch nicht brechen.
 change-view-state-none-hint = Keine Prüfliste, weil die Verwendungen durch diese Änderung nicht brechen können (nur der Inhalt geändert oder das Symbol ist neu).
+<<<<<<< HEAD
 change-view-usages-none-hint = Keine Zahl: Das Symbol ist neu, oder die Zahl wird nur für die ersten aufgelisteten Symbole gelesen.
 change-view-usages-info-hint = Direkte Verwendungen im älteren Scan. Nur zur Information: Weil nur der Inhalt geändert wurde, können sie nicht brechen, darum gibt es keine Prüfliste.
+=======
+change-view-usages-none-hint = Keine Zahl, weil ohne Prüfliste die Verwendungen nicht gelesen werden.
+>>>>>>> 259d91648bd41ea6b6372bda7abe838ffba71b99
 change-view-detail-content-hint = Gespeichert ist nur ein Hash des Inhalts, nicht der alte Code. Darum ist erkennbar, dass sich der Rumpf geändert hat, aber nicht was.

@@ -89,7 +89,7 @@ sends the full list; comments and the other tables of the file stay.
 ## Suggestions from `OpenAPI` files
 
 `bridges.suggest` drafts a rule for every operation with an `operationId` in the `OpenAPI` files
-(JSON) of the project (`docs/server.md`). The draft names the symbols that the id suggests on both
+(JSON or YAML, ADR 0132) of the project (`docs/server.md`). The draft names the symbols that the id suggests on both
 sides, and leaves the two languages open: the user picks them, and only the saved rule links
 anything (ADR 0126, point 5). Operations without an `operationId` are counted, not guessed.
 

@@ -232,6 +232,7 @@ describe("ChangeScreen, view Impact", () => {
 const SEARCH = "Search by qualified name";
 const REGION = { name: "Usages of the selected symbol" };
 
+<<<<<<< HEAD
 /** Renders a comparison with one symbol whose content alone changed (with `usages` its number of
  * direct usages) and returns its table. */
 async function renderContentOnly(usages?: number) {
@@ -253,6 +254,8 @@ async function renderContentOnly(usages?: number) {
   return within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
 }
 
+=======
+>>>>>>> 259d91648bd41ea6b6372bda7abe838ffba71b99
 describe("ChangeScreen, explanations of a row", () => {
   const CONTENT_HINT = /Only a hash of the content is stored/;
 
@@ -273,7 +276,28 @@ describe("ChangeScreen, explanations of a row", () => {
   });
 
   it("explains a change of the content alone and says why there is no old code", async () => {
+<<<<<<< HEAD
     const table = await renderContentOnly();
+=======
+    const body = symbol(8, "Price.Total", "int Total()");
+    serveChange({
+      "scans.impact": () =>
+        answer({
+          ...ANSWER,
+          changed: {
+            total: 1,
+            is_cut: false,
+            items: [{ base: body, target: body, reasons: ["content"], narrowed: false }],
+          },
+          removed: { total: 0, is_cut: false, items: [] },
+          added: { total: 0, is_cut: false, items: [] },
+          moved: { total: 0, is_cut: false, items: [] },
+          impact: { total: 0, is_cut: false, items: [] },
+        }),
+    });
+    render(() => <ChangeScreen />);
+    const table = within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
+>>>>>>> 259d91648bd41ea6b6372bda7abe838ffba71b99
     expect(table.getByText("Content")).toHaveAttribute("title", expect.stringContaining("body"));
     expect(table.getByText("no checklist")).toBeInTheDocument();
     expect(screen.getByText(CONTENT_HINT)).toBeInTheDocument();

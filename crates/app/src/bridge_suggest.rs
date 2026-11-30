@@ -11,7 +11,7 @@ use crate::consts::{
     SUGGEST_CODE_MAX_BYTES, SUGGEST_CODE_MAX_FILES, SUGGEST_CONTRACT_SEPARATOR,
     SUGGEST_KEY_OPENAPI, SUGGEST_KEY_OPERATION_ID, SUGGEST_KEY_PATHS, SUGGEST_KEY_SWAGGER,
     SUGGEST_MAX_DEPTH, SUGGEST_MAX_ENTRIES, SUGGEST_MAX_FILE_BYTES, SUGGEST_MAX_FILES,
-    SUGGEST_METHODS, SUGGEST_NAME_END, SUGGEST_NAME_PREFIX, SUGGEST_NAME_STARTS,
+    SUGGEST_METHODS, SUGGEST_NAME_ENDS, SUGGEST_NAME_PREFIX, SUGGEST_NAME_STARTS,
     SUGGEST_PATH_SEPARATOR, SUGGEST_PROTO_END, SUGGEST_SKIPPED_FOLDERS, SUGGEST_SYMBOL_PREFIX,
 };
 
@@ -86,7 +86,13 @@ fn draft(operation_id: &str, method: &str, path: &str) -> BridgeRule {
 /// Two operations with the same `operationId` give one draft (the first).
 #[must_use]
 pub fn drafts_from_openapi(text: &str) -> Option<FileDrafts> {
-    let document: Value = serde_json::from_str(text).ok()?;
+    drafts_from_document(&serde_json::from_str(text).ok()?)
+}
+
+/// The drafts of an `OpenAPI` or Swagger document that is already read; `None` if it is no such
+/// document. The same for JSON and YAML files.
+#[must_use]
+pub fn drafts_from_document(document: &Value) -> Option<FileDrafts> {
     if document.get(SUGGEST_KEY_OPENAPI).is_none() && document.get(SUGGEST_KEY_SWAGGER).is_none() {
         return None;
     }
@@ -95,6 +101,7 @@ pub fn drafts_from_openapi(text: &str) -> Option<FileDrafts> {
         drafts: Vec::new(),
         skipped: 0,
     };
+    let mut seen = std::collections::HashSet::new();
     for (path, item) in paths {
         for method in SUGGEST_METHODS {
             let Some(operation) = item.get(method) else {
@@ -104,12 +111,7 @@ pub fn drafts_from_openapi(text: &str) -> Option<FileDrafts> {
                 .get(SUGGEST_KEY_OPERATION_ID)
                 .and_then(Value::as_str);
             match id.filter(|name| !name.trim().is_empty()) {
-                Some(name)
-                    if found
-                        .drafts
-                        .iter()
-                        .all(|known| known.name != [SUGGEST_NAME_PREFIX, name].concat()) =>
-                {
+                Some(name) if seen.insert(name) => {
                     found.drafts.push(draft(name, method, path));
                 }
                 Some(_) => {}
@@ -129,11 +131,11 @@ pub(crate) struct InterfaceFile {
 
 fn looks_like_interface(name: &str) -> bool {
     let lower = name.to_lowercase();
-    let is_json = lower.ends_with(SUGGEST_NAME_END)
+    let is_openapi = SUGGEST_NAME_ENDS.iter().any(|end| lower.ends_with(end))
         && SUGGEST_NAME_STARTS
             .iter()
             .any(|start| lower.starts_with(start));
-    is_json || lower.ends_with(SUGGEST_PROTO_END)
+    is_openapi || lower.ends_with(SUGGEST_PROTO_END)
 }
 
 fn relative(root: &std::path::Path, path: &std::path::Path) -> String {
