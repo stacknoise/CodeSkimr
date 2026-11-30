@@ -222,3 +222,4 @@ settings-setting-invalid = This is not a { $kind }. Enter a { $kind }.
 settings-setting-failed = The value could not be saved. Check that the data folder can be written.
 settings-setting-nothing-saved = Nothing is saved in the app for this value.
 settings-log-folder-off = The folder of the log files cannot be opened on this computer.
+settings-tab-mcp = MCP
