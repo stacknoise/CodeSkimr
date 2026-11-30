@@ -367,6 +367,7 @@ fn a_tool_that_does_not_start_is_not_runnable_with_what_it_said_and_blocks_level
         let indexer = &report.findings[0];
         assert_eq!(indexer.state, ToolState::NotRunnable);
         assert_eq!(indexer.found.as_deref(), found);
+        assert_eq!(indexer.install_key, "tool-not-runnable-install");
         assert!(!report.level2_ready(&language("csharp")));
     }
 }

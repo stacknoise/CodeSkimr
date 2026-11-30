@@ -23,3 +23,6 @@ tool-scip-java-purpose = scip-java reads the exact usages of Java and Kotlin cod
 tool-scip-java-install = Install with Coursier: "cs install scip-java" (Coursier itself: "winget install Coursier.Coursier" or get-coursier.io). The Coursier folder must be on the search path, on Windows usually %LOCALAPPDATA%\Coursier\data\bin.
 tool-java-purpose = A JDK builds the Java or Kotlin project, which the indexer needs.
 tool-java-install = Install a JDK, for example from adoptium.net, and make sure "java" is on the search path.
+
+# A tool that is found but crashes on start: what to do instead of installing it again.
+tool-not-runnable-install = It crashes on start, usually because its version and the runtime do not fit (scip-python and scip-typescript need a Node.js version they support; for rust-analyzer run rustup component add rust-analyzer). Use another version of the runtime or update the tool; the message above names the cause.

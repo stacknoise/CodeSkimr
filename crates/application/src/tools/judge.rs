@@ -2,7 +2,9 @@
 
 use codeskimr_domain::{Ceiling, LanguageId, ToolFinding, ToolRole, ToolState};
 
-use crate::consts::{TOOL_INSTALL_SUFFIX, TOOL_KEY_PREFIX, TOOL_PURPOSE_SUFFIX};
+use crate::consts::{
+    TOOL_INSTALL_SUFFIX, TOOL_KEY_PREFIX, TOOL_NOT_RUNNABLE_INSTALL_KEY, TOOL_PURPOSE_SUFFIX,
+};
 use crate::ports::{
     IndexRunner, IndexerSpec, IndexerStatus, ToolIssue, ToolProblem, ToolSpec, ToolVersion,
 };
@@ -94,6 +96,11 @@ fn finding(
 ) -> ToolFinding {
     let outcome = outcome(tool, status, limits);
     let key = |suffix: &str| [TOOL_KEY_PREFIX, tool.program.as_str(), suffix].concat();
+    let install_key = if outcome.state == ToolState::NotRunnable {
+        TOOL_NOT_RUNNABLE_INSTALL_KEY.to_owned()
+    } else {
+        key(TOOL_INSTALL_SUFFIX)
+    };
     ToolFinding {
         language: language.clone(),
         tool: tool.program.clone(),
@@ -102,7 +109,7 @@ fn finding(
         found: outcome.found,
         required: Some(outcome.required.to_string()),
         purpose_key: key(TOOL_PURPOSE_SUFFIX),
-        install_key: key(TOOL_INSTALL_SUFFIX),
+        install_key,
     }
 }
 
