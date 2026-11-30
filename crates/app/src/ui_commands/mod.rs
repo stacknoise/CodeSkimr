@@ -811,6 +811,15 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatusInfo>()?;
     expose_jobs(api)?;
     expose_mcp_log(api)?;
+    expose_scans(api)?;
+    expose_settings(api)?;
+    expose_log(api)?;
+    api.expose::<HtmlExport>()?;
+    expose_annotations(api)
+}
+
+/// Makes the statistics and the comparison of scans reachable over REST.
+fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<ScansList>()?;
@@ -818,11 +827,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ScansMetrics>()?;
     api.expose::<ScansImpact>()?;
     api.expose::<ScansImpactMarkdown>()?;
-    api.expose::<ScansMetricsMarkdown>()?;
-    expose_settings(api)?;
-    expose_log(api)?;
-    api.expose::<HtmlExport>()?;
-    expose_annotations(api)
+    api.expose::<ScansMetricsMarkdown>()
 }
 
 /// Makes the commands of the MCP log reachable over REST.
