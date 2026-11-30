@@ -16,6 +16,16 @@ The tab **Rules** has a card per rule: its name, the kind (route, key, name or c
 
 The tab **Links** is a table of what the rules link: rule, kind, consumer, provider, their paths, contract and file. It sorts by every column and every column has a handle for its width. A click on the **name** of a symbol shows it in the explorer; a click elsewhere in the row does nothing. The table shows a sample per rule; the foot says how many of all links are shown.
 
+### Where bridges are used, and where not
+
+A saved rule is used in these places:
+
+- the tab **Links** of this screen;
+- the MCP tools `find_usages` and `impact_of_change`, which list the links apart from the normal usages in the field `via_bridge` (every entry is marked `declared`, never `certain` or `verified`), and `get_bridges`;
+- the console command `codeskimr bridges` and the REST command `bridges.show`.
+
+Bridges are **not** used (yet) in: the list of usages in the explorer, the view **Change** (impact and comparison) and the checks of the rules (architecture rules, layers and the screen "Conventions"). A bridge changes none of their results. The links are worked out when they are first asked for after a scan, and kept in memory only; they are not stored in the database.
+
 ## Adding, changing and deleting a rule
 
 ![The dialog for a bridge rule](../../screenshots/bridges/bridges-dialog-petrol.png)

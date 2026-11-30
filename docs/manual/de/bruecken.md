@@ -16,6 +16,16 @@ Der Reiter **Regeln** hat eine Karte je Regel: Name, Art (Route, Schlüssel, Nam
 
 Der Reiter **Verknüpfungen** ist eine Tabelle dessen, was die Regeln verknüpfen: Regel, Art, Nutzer, Anbieter, deren Pfade, Vertrag und Datei. Sie sortiert nach jeder Spalte, und jede Spalte hat einen Griff für die Breite. Ein Klick auf den **Namen** eines Symbols zeigt es im Explorer; ein Klick sonst in der Zeile tut nichts. Die Tabelle zeigt je Regel eine Stichprobe; unten steht, wie viele der Verknüpfungen gezeigt werden.
 
+### Wo Brücken genutzt werden und wo nicht
+
+Eine gespeicherte Regel wirkt an diesen Stellen:
+
+- im Reiter **Verknüpfungen** dieser Seite;
+- in den MCP-Werkzeugen `find_usages` und `impact_of_change`, die die Verknüpfungen getrennt von den gewöhnlichen Verwendungen im Feld `via_bridge` auflisten (jeder Eintrag ist `declared`, nie `certain` oder `verified`), und in `get_bridges`;
+- im Konsolenbefehl `codeskimr bridges` und im REST-Befehl `bridges.show`.
+
+Brücken werden **nicht** (noch nicht) genutzt in: der Verwendungsliste im Explorer, der Ansicht **Änderung** (Auswirkung und Vergleich) und den Prüfungen der Regeln (Architekturregeln, Schichten und die Seite „Konventionen“). Eine Brücke ändert deren Ergebnisse nicht. Die Verknüpfungen werden beim ersten Bedarf nach einem Scan berechnet und nur im Speicher gehalten; in der Datenbank stehen sie nicht.
+
 ## Regel hinzufügen, ändern und löschen
 
 ![Der Dialog für eine Brücken-Regel](../../screenshots/bridges/bridges-dialog-petrol.png)
