@@ -60,3 +60,20 @@ test("every text of the page's own controls exists in both languages", async () 
     assert.ok(texts.en[key] && texts.de[key], `missing text ${key}`);
   }
 });
+
+test("texts of a file with Windows line ends are read like those of a file with Unix line ends", async () => {
+  const { parseTexts } = await import("./build.mjs");
+  const unix = "# comment\nmanual-search-placeholder = Search ( / )\nmanual-menu = Menu\n";
+  const windows = unix.replaceAll("\n", "\r\n");
+  assert.deepEqual(parseTexts(windows), { "search-placeholder": "Search ( / )", menu: "Menu" });
+  assert.deepEqual(parseTexts(windows), parseTexts(unix));
+});
+
+test("every text the page's controls use has a non-empty text and none says undefined", async () => {
+  const { readTexts } = await import("./build.mjs");
+  for (const [lang, texts] of Object.entries(readTexts())) {
+    for (const [key, value] of Object.entries(texts)) {
+      assert.ok(value.length > 0 && !/undefined/i.test(value), `${lang}: ${key}`);
+    }
+  }
+});
