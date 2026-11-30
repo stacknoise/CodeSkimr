@@ -451,6 +451,29 @@ mod tests {
         assert_eq!(targets, [forget]);
     }
 
+    #[test]
+    fn an_import_reaches_only_a_namespace_of_its_own_language_family() {
+        let mut table = Table::default();
+        let own = table.add(SymbolKind::Namespace, "Shared", None, 1);
+        table.add(SymbolKind::Namespace, "Shared", None, 2);
+        let caller = table.add(SymbolKind::Function, "App.run", None, 3);
+        let import = occurrence(caller, 3, ReferenceKind::Import, "Shared");
+        let families: HashMap<FileId, String> = [(1, "ecmascript"), (2, "rust"), (3, "ecmascript")]
+            .into_iter()
+            .map(|(file, family)| (FileId::new(file), family.to_owned()))
+            .collect();
+        let found = ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                std::slice::from_ref(&import),
+                (&HashSet::new(), &families),
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves");
+        let targets: Vec<SymbolId> = found.references.iter().map(|r| r.to).collect();
+        assert_eq!(targets, [own]);
+    }
+
     fn unknown(mut pending: PendingReference) -> PendingReference {
         pending.receiver = Some(Receiver::Unknown);
         pending
