@@ -1,0 +1,152 @@
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const rows = vi.hoisted(() => vi.fn());
+vi.mock("../projects/projects", () => ({ projects: rows }));
+
+import { setLanguage } from "../../shared/i18n/i18n";
+import { openProject } from "../../shared/project/active";
+import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
+import { resetRuleSettings } from "./ruleSettings";
+import { RulesTable } from "./RulesTable";
+
+useServerSession();
+
+const rule = (id: string, over: object) => ({
+  id,
+  enabled: true,
+  unit: "none",
+  value: null,
+  default: null,
+  max: 0,
+  fixed: false,
+  ...over,
+});
+
+const RULES = {
+  file_version: "7",
+  rules: [
+    rule("CHK-101", {}),
+    rule("CHK-103", { fixed: true }),
+    rule("CHK-104", { unit: "lines", value: 40, default: 40, max: 1000 }),
+    rule("CHK-105", { unit: "count", value: 12, default: 15, max: 200 }),
+    rule("CHK-106", { unit: "count", value: 5, default: 5, max: 50, enabled: false }),
+  ],
+};
+
+function serveRules(extra: Record<string, () => Response> = {}) {
+  serve({
+    "conventions.rules": () => answer(RULES),
+    "conventions.set": () => answer({ changed: 1 }),
+    ...extra,
+  });
+}
+
+const rowOf = (code: string) => screen.getByRole("row", { name: new RegExp(code) });
+
+beforeEach(() => {
+  resetRuleSettings();
+  openProject(7);
+  setLanguage("en");
+  rows.mockReturnValue([{ id: 7, name: "app", kind: "folder", location: "/work/app" }]);
+});
+
+describe("the table of convention rules", () => {
+  it("lists every rule with what it checks and its limit, and marks a changed limit", async () => {
+    serveRules();
+    render(() => <RulesTable project={7} />);
+    expect(await screen.findByText("Rules and limits")).toBeInTheDocument();
+    expect(await screen.findByText("40 lines")).toBeInTheDocument();
+    expect(screen.getByText("12")).toHaveAttribute("title", "Not the default, which is 15.");
+    expect(screen.getByText("5")).not.toHaveAttribute("title");
+    expect(screen.getByText(/Literals are not allowed in code/)).toBeInTheDocument();
+    const off = within(rowOf("CHK-106")).getByRole("switch");
+    expect(off).not.toBeChecked();
+  });
+
+  it("writes a switch at once and keeps the limit as it is", async () => {
+    serveRules();
+    render(() => <RulesTable project={7} />);
+    fireEvent.click(
+      await within(await screen.findByRole("row", { name: /CHK-105/ })).findByRole("switch"),
+    );
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([p]) => String(p).endsWith("conventions.set"))).toBe(true),
+    );
+    expect(bodyOf("conventions.set")).toEqual({
+      project: 7,
+      file_version: "7",
+      changes: [{ id: "CHK-105", enabled: false }],
+    });
+  });
+
+  it("locks the layer rule and a rule without a limit, and says why", async () => {
+    serveRules();
+    render(() => <RulesTable project={7} />);
+    const layers = await screen.findByRole("row", { name: /CHK-103/ });
+    expect(within(layers).getByRole("switch")).toBeDisabled();
+    expect(within(layers).getByRole("switch")).toHaveAttribute(
+      "title",
+      expect.stringContaining("Layers"),
+    );
+    const literals = rowOf("CHK-101");
+    const pen = within(literals).getByRole("button", { name: "Change the limit of CHK-101" });
+    expect(pen).toBeDisabled();
+    expect(pen).toHaveAttribute("title", "This rule has no limit to change.");
+  });
+
+  it("changes a limit in the dialog with a preview of the findings, and saves it", async () => {
+    serveRules({ "conventions.preview": () => answer({ now: 2, then: 9 }) });
+    render(() => <RulesTable project={7} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Change the limit of CHK-105" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/cognitive complexity of a function/)).toBeInTheDocument();
+    const input = within(dialog).getByRole("textbox");
+    fireEvent.input(input, { target: { value: "10" } });
+    expect(await within(dialog).findByText(/finds 9 instead of 2 \(7 more\)/)).toBeInTheDocument();
+    expect(bodyOf("conventions.preview")).toEqual({ project: 7, id: "CHK-105", value: 10 });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(bodyOf("conventions.set").changes).toEqual([
+      { id: "CHK-105", enabled: true, value: 10 },
+    ]);
+  });
+
+  it("refuses a limit out of range and goes back to the default with its button", async () => {
+    serveRules();
+    render(() => <RulesTable project={7} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Change the limit of CHK-105" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.input(within(dialog).getByRole("textbox"), { target: { value: "0" } });
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("from 1 to 200");
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Back to the default" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(bodyOf("conventions.set").changes).toEqual([
+      { id: "CHK-105", enabled: true, reset: true },
+    ]);
+  });
+
+  it("shows the failure of a save with its code", async () => {
+    serveRules({ "conventions.set": () => answer({ code: "CFG-106" }, 409) });
+    render(() => <RulesTable project={7} />);
+    fireEvent.click(
+      await within(await screen.findByRole("row", { name: /CHK-105/ })).findByRole("switch"),
+    );
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+
+  it("sorts by the limit, and offers nothing for a Git project", async () => {
+    serveRules();
+    const view = render(() => <RulesTable project={7} />);
+    await screen.findByText("40 lines");
+    fireEvent.click(screen.getByRole("button", { name: /Limit/ }));
+    const first = screen.getAllByRole("row")[1] as HTMLElement;
+    expect(first).toHaveTextContent("CHK-104");
+    view.unmount();
+    rows.mockReturnValue([{ id: 7, name: "app", kind: "git", location: "https://x/y.git" }]);
+    resetRuleSettings();
+    render(() => <RulesTable project={7} />);
+    expect(screen.getByText(/has no folder/)).toBeInTheDocument();
+  });
+});

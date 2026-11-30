@@ -18,6 +18,10 @@ mod bridges_suggest_tests;
 mod bridges_tests;
 mod consts;
 mod conventions;
+mod conventions_rules;
+#[cfg(test)]
+mod conventions_rules_tests;
+mod conventions_specs;
 #[cfg(test)]
 mod conventions_tests;
 mod credential_login;
@@ -170,6 +174,7 @@ use consts::LOCAL_AUTHOR;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
 use conventions::{ConventionsCheck, ConventionsPorts, Runs};
+use conventions_rules::{ConventionsPreview, ConventionsRules, ConventionsSet};
 use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
 use database_sizes::ProjectsDatabaseSizes;
@@ -487,18 +492,32 @@ fn register_conventions(
     catalog: &Arc<SqliteStore>,
     (global, locations): (&GlobalOptions, &Locations),
 ) -> Result<(), CodedError> {
+    let ports = Arc::new(ConventionsPorts {
+        projects: catalog.clone(),
+        index: catalog.clone(),
+        global: global.clone(),
+        locations: locations.clone(),
+        running: Runs::default(),
+    });
     add(
         registry,
         ConventionsCheck {
-            ports: Arc::new(ConventionsPorts {
-                projects: catalog.clone(),
-                index: catalog.clone(),
-                global: global.clone(),
-                locations: locations.clone(),
-                running: Runs::default(),
-            }),
+            ports: Arc::clone(&ports),
         },
-    )
+    )?;
+    add(
+        registry,
+        ConventionsRules {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        ConventionsSet {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(registry, ConventionsPreview { ports })
 }
 
 /// The list of the jobs of this process: it follows the events of the scans and shows them.
@@ -765,6 +784,9 @@ fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<RulesHold>()?;
     api.expose::<RulesSet>()?;
     api.expose::<ConventionsCheck>()?;
+    api.expose::<ConventionsRules>()?;
+    api.expose::<ConventionsSet>()?;
+    api.expose::<ConventionsPreview>()?;
     api.expose::<RulesPreview>()?;
     api.expose::<ProjectFileOpen>()?;
     api.expose::<UnusedKeep>()?;
