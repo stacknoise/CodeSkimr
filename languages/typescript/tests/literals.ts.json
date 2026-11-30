@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 84,
+      "loc": 90,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -282,9 +282,35 @@
         2
       ],
       "symbol": "literals.raisingInterpolated"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.joined"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.joinedWithText"
     }
   ],
-  "loc": 84,
+  "loc": 90,
   "references": [
     {
       "at": "8:28",
@@ -490,7 +516,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-106:0",
+      "span": "0:0-114:0",
       "static": false,
       "visibility": null
     },
@@ -771,6 +797,26 @@
       "parent": "literals",
       "signature": "function raisingInterpolated(value: string): never",
       "span": "103:7-105:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.joined",
+      "parent": "literals",
+      "signature": "function joined(a: string, b: string): string",
+      "span": "107:7-109:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.joinedWithText",
+      "parent": "literals",
+      "signature": "function joinedWithText(a: string): string",
+      "span": "111:7-113:1",
       "static": false,
       "visibility": "public"
     }

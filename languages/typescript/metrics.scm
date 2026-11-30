@@ -186,6 +186,8 @@
 ; computed, compared or returned still counts.
 ((string) @literal_exempt (#any-of? @literal_exempt "\"\"" "''"))
 ((template_string) @literal_exempt (#eq? @literal_exempt "``"))
+; A template of substitutions alone (`${a}${b}`) holds no text: it only joins the values.
+((template_string) @literal_exempt (#match? @literal_exempt "^`(\\$\\{[^}`]*\\})+`$"))
 (throw_statement (new_expression arguments: (arguments [(string) (template_string)] @literal_exempt)))
 (call_expression function: (super) arguments: (arguments [(string) (template_string)] @literal_exempt))
 (call_expression

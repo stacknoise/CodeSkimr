@@ -28,7 +28,7 @@ A rule that is wrong in the majority of its findings is switched off by the proj
 
 ## Not done (follow-ups)
 
-Kept out on purpose so that real magic numbers stay visible: all literals in templates or f-strings (only describing texts are exempt), a list of calls whose first argument is exempt (`ensure*`), an own parameter limit for `__init__`, an exception for composition roots, and test patterns in the project file. Each needs its own setting and is a candidate for a later ADR.
+Kept out on purpose so that real magic numbers stay visible: literals in templates or f-strings (only describing texts and, since the addendum of 2026-11-30, templates of substitutions alone are exempt), a list of calls whose first argument is exempt (`ensure*`), an own parameter limit for `__init__`, an exception for composition roots, and test patterns in the project file. Each needs its own setting and is a candidate for a later ADR.
 
 ## Consequences
 
@@ -36,3 +36,7 @@ Kept out on purpose so that real magic numbers stay visible: all literals in tem
 - `BodyCounts` gets the field `plain_body` (`Option<bool>`); the pack manifest of `docs/language-packs.md` names the two captures.
 - A pack can opt in by writing the two captures; nothing else has to change.
 - New codes: none.
+
+## Addendum 2026-11-30: template of substitutions alone
+
+In TypeScript, TSX and JavaScript a template string that holds only substitutions (`` `${a}${b}` ``, no text between them) is no literal: it carries no value of its own, it only joins values. A template with any text (`` `id-${a}` ``) and a substitution with nested braces stay literals. The rule lives in the `metrics.scm` of the TypeScript pack, which the TSX and JavaScript packs take over (`[queries] from = "typescript"`). The same case in Python (an f-string of substitutions alone) is not changed; see the follow-up issue #1015.
