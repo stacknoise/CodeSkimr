@@ -27,6 +27,8 @@ Eine Zeile je Stelle: Art (Aufruf, Lesen, Schreiben, Test usw.), das aufrufende 
 
 Das Seitenfeld zeigt Signatur, die Beschreibung (den Dokumentationskommentar aus dem Code, nur wenn es einen gibt), Zahlen (Stellen, Dateien, Schichten), die **Auswirkung** einer Änderung (erreichte Symbole, Schichten, öffentliche Schnittstellen) und den Knopf „Im Explorer öffnen“. Konstanten, Eigenschaften und Schnittstellen-Member funktionieren wie Methoden.
 
+Stellen, die ein Symbol nur über eine [Brücken-Regel](bruecken.md) nutzen, stehen in einem eigenen Abschnitt „Stellen über Brücken-Regeln“ unter der Liste, mit der Art „Brücke“ und dem Zustand „deklariert“. Sie zählen nicht zu den Treffern und haben weder Zeile noch Sicherheit.
+
 ## Verlässlichkeit: geprüft, ungeprüft, vermutet
 
 CodeSkimr findet Verwendungen auf zwei Wegen. **Ebene 1** löst Namen ohne Typinformation auf: schnell, braucht nichts Installiertes, kann aber Verwendungen übersehen und falsche enthalten. **Ebene 2** übernimmt das Ergebnis des Werkzeugs der Sprache, das die Typen kennt ([Sprach-Indexer](indexer.md)). Jeder Treffer sagt, woher er stammt:
