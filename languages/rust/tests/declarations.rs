@@ -135,3 +135,6 @@ pub fn documented_around_attributes() {}
 /// Documentation that a statement separates from the function below.
 const SEPARATOR: u8 = 1;
 pub fn without_documentation() {}
+
+// The entry point of a program is called by the runtime.
+fn main() {}

@@ -28,8 +28,13 @@ pub const VALUES: &[SymbolKind] = &[
     SymbolKind::Event,
 ];
 /// Kinds of members that a subtype can replace; a call through the base may reach the subtype.
-pub const OVERRIDABLE: &[SymbolKind] =
-    &[SymbolKind::Method, SymbolKind::Property, SymbolKind::Event];
+pub const OVERRIDABLE: &[SymbolKind] = &[
+    SymbolKind::Method,
+    SymbolKind::Property,
+    SymbolKind::Event,
+    // The associated type of a trait (`type Output;`) that an implementation fixes.
+    SymbolKind::TypeAlias,
+];
 /// Kinds that an import names.
 const NAMESPACES: &[SymbolKind] = &[SymbolKind::Namespace, SymbolKind::Module];
 /// Kinds of types that only declare what implementers provide.
