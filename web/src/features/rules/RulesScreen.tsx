@@ -4,6 +4,7 @@ import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { ErrorDetails } from "../../shared/ui/ErrorDetails";
+import { SlowLoad } from "../../shared/ui/SlowLoad";
 import {
   heldNow,
   holdFailed,
@@ -11,6 +12,7 @@ import {
   loadRules,
   openedNow,
   openFailed,
+  offReason,
   openProjectFile,
   resetRules,
   rulesData,
@@ -133,9 +135,8 @@ function HoldButton(props: { project: number; answer: RulesOut | null }) {
       class={styles.hold}
       disabled={busy() || props.answer?.holdable !== true || props.answer.scanned !== true}
       title={
-        props.answer?.holdable === false
-          ? t(I18N_KEYS.RULES_HOLD_GIT)
-          : t(I18N_KEYS.RULES_HOLD_HINT)
+        offReason(props.answer, I18N_KEYS.RULES_HOLD_GIT) ??
+        t(props.answer?.scanned === false ? I18N_KEYS.RULES_NOT_SCANNED : I18N_KEYS.RULES_HOLD_HINT)
       }
       onClick={hold}
     >
@@ -158,11 +159,7 @@ function OpenButton(props: { project: number; answer: RulesOut | null }) {
       type="button"
       class={styles.hold}
       disabled={busy() || props.answer?.holdable !== true}
-      title={
-        props.answer?.holdable === false
-          ? t(I18N_KEYS.RULES_OPEN_GIT)
-          : t(I18N_KEYS.RULES_OPEN_HINT)
-      }
+      title={offReason(props.answer, I18N_KEYS.RULES_OPEN_GIT) ?? t(I18N_KEYS.RULES_OPEN_HINT)}
       onClick={open}
     >
       {t(I18N_KEYS.RULES_OPEN)}
@@ -249,6 +246,9 @@ function Header() {
   );
 }
 
+/** Whether the rules are still being read: neither an answer nor a failure is there. */
+const reading = (): boolean => rulesData() === null && rulesFailure() === null;
+
 /** The head, the messages and the rules with their dialogs. */
 function RulesBody() {
   return (
@@ -259,6 +259,9 @@ function RulesBody() {
         fallback={<p class={styles.note}>{t(I18N_KEYS.RULES_NO_PROJECT)}</p>}
       >
         <Failure />
+        <Show when={reading()}>
+          <SlowLoad waiting={reading} />
+        </Show>
         <HoldResult />
         <OpenResult />
         <Show when={rulesData()}>
