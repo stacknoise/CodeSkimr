@@ -1,6 +1,6 @@
 # 0131 – MCP call log in the UI and a switch for the MCP server
 
-Status: proposed (decision of the product owner of 2026-11-29: variant A of mock 54 with the switch and the privacy settings of variant C). Follow-up of ADR 0092 (everything the console can do is possible in the UI) and ADR 0120 (job register).
+Status: accepted (decision of the product owner of 2026-11-30: variant A of mock 54 with the switch and the privacy settings of variant C, as written here). Follow-up of ADR 0092 (everything the console can do is possible in the UI) and ADR 0120 (job register).
 
 ## Context
 
