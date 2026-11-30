@@ -1,0 +1,219 @@
+//! What the server tells the call log about a call, and the switch (ADR 0131).
+//!
+//! The shaping of the parameters is a pure function of the level, so it is tested without any
+//! protocol. The answer of a call is never looked at beyond its size, its count and its code.
+
+use std::sync::Arc;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+use codeskimr_application::ports::{McpCall, McpLogLevel, McpObserver, McpState, McpTransport};
+use codeskimr_codes::ErrorCode;
+use rmcp::model::{CallToolResult, ContentBlock, JsonObject};
+use rmcp::service::{RequestContext, RoleServer};
+use serde_json::{Map, Value};
+
+use crate::consts::{
+    ANSWER_CODE, ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID, ANSWER_TOTAL, ARG_SNIPPET, CLIENT_SEPARATOR,
+    CLIENT_UNKNOWN, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_PROJECT, PARAM_SYMBOL,
+};
+
+/// The log and the switch of a server, and the way its calls arrive.
+#[derive(Clone)]
+pub(crate) struct Observed {
+    pub(crate) observer: Arc<dyn McpObserver>,
+    pub(crate) transport: McpTransport,
+}
+
+impl Observed {
+    /// The switch and the level as they stand now.
+    pub(crate) fn state(&self) -> McpState {
+        self.observer.state()
+    }
+}
+
+/// What is known of a call before it runs.
+pub(crate) struct Pending {
+    started: Instant,
+    at_ms: i64,
+    client: String,
+    transport: McpTransport,
+    tool: String,
+    shaped: Shaped,
+}
+
+/// The parts of the arguments the log keeps.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct Shaped {
+    pub(crate) project: Option<u64>,
+    pub(crate) symbol: Option<String>,
+    pub(crate) params: Option<String>,
+}
+
+/// How a call ended, as the log needs it.
+pub(crate) struct Outcome {
+    pub(crate) result: CallToolResult,
+    pub(crate) code: Option<ErrorCode>,
+}
+
+impl Pending {
+    /// Notes the start of a call; `None` if the level keeps nothing.
+    pub(crate) fn begin(
+        observed: &Observed,
+        level: McpLogLevel,
+        context: &RequestContext<RoleServer>,
+        (tool, arguments): (&str, Option<&JsonObject>),
+    ) -> Option<Self> {
+        (level != McpLogLevel::Off).then(|| Self {
+            started: Instant::now(),
+            at_ms: now_ms(),
+            client: client_name(context),
+            transport: observed.transport,
+            tool: tool.to_owned(),
+            shaped: shape(level, arguments),
+        })
+    }
+
+    /// The row of the log for the finished call.
+    pub(crate) fn finish(self, outcome: &Outcome) -> McpCall {
+        let structured = outcome.result.structured_content.as_ref();
+        McpCall {
+            at_ms: self.at_ms,
+            client: self.client,
+            transport: self.transport,
+            tool: self.tool,
+            project: self.shaped.project,
+            symbol: self.shaped.symbol,
+            params: self.shaped.params,
+            duration_ms: u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX),
+            response_bytes: answer_bytes(&outcome.result),
+            result_count: structured
+                .and_then(|answer| answer.get(ANSWER_TOTAL))
+                .and_then(Value::as_u64),
+            snapshot: structured
+                .and_then(|answer| answer.get(ANSWER_SNAPSHOT))
+                .and_then(|snapshot| snapshot.get(ANSWER_SNAPSHOT_ID))
+                .and_then(Value::as_u64),
+            code: outcome.code,
+        }
+    }
+}
+
+fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .ok()
+        .and_then(|elapsed| i64::try_from(elapsed.as_millis()).ok())
+        .unwrap_or_default()
+}
+
+/// The size of the answer: the text the client receives.
+fn answer_bytes(result: &CallToolResult) -> u64 {
+    result
+        .content
+        .iter()
+        .map(|block| match block {
+            ContentBlock::Text(text) => text.text.len() as u64,
+            _ => 0,
+        })
+        .sum()
+}
+
+/// The code an error answer carries.
+pub(crate) fn code_of(answer: &CallToolResult) -> Option<ErrorCode> {
+    let id = answer
+        .structured_content
+        .as_ref()?
+        .get(ANSWER_CODE)?
+        .as_str()?;
+    ErrorCode::ALL.iter().copied().find(|code| code.id() == id)
+}
+
+/// The name and version the client announced (stdio), or the `User-Agent` (HTTP, where the
+/// handshake of a session is missing).
+fn client_name(context: &RequestContext<RoleServer>) -> String {
+    if let Some(info) = context.peer.peer_info() {
+        let client = &info.client_info;
+        return [client.name.as_str(), client.version.as_str()].join(&CLIENT_SEPARATOR.to_string());
+    }
+    context
+        .extensions
+        .get::<http::request::Parts>()
+        .and_then(|parts| parts.headers.get(http::header::USER_AGENT))
+        .and_then(|agent| agent.to_str().ok())
+        .map_or_else(|| CLIENT_UNKNOWN.to_owned(), str::to_owned)
+}
+
+/// The project, the symbol and the parameters in the form `level` allows.
+pub(crate) fn shape(level: McpLogLevel, arguments: Option<&JsonObject>) -> Shaped {
+    let Some(arguments) = arguments else {
+        return Shaped::default();
+    };
+    let params = match level {
+        McpLogLevel::ParamsShort | McpLogLevel::ParamsFull => {
+            let kept = arguments
+                .iter()
+                .map(|(key, value)| (key.clone(), keep(level, key, value)))
+                .collect::<Map<String, Value>>();
+            serde_json::to_string(&kept).ok()
+        }
+        McpLogLevel::Off | McpLogLevel::Metadata => None,
+    };
+    Shaped {
+        project: arguments.get(PARAM_PROJECT).and_then(number_of),
+        symbol: arguments.get(PARAM_SYMBOL).map(text_of),
+        params,
+    }
+}
+
+fn number_of(value: &Value) -> Option<u64> {
+    value
+        .as_u64()
+        .or_else(|| value.as_str().and_then(|text| text.parse().ok()))
+}
+
+fn text_of(value: &Value) -> String {
+    value
+        .as_str()
+        .map_or_else(|| value.to_string(), str::to_owned)
+}
+
+/// One value of the parameters: texts that are free text become their length at the short level
+/// and are cut at the full level; everything else stays.
+fn keep(level: McpLogLevel, key: &str, value: &Value) -> Value {
+    match value {
+        Value::String(text) => keep_text(level, key, text),
+        Value::Array(items) => Value::Array(items.iter().map(|v| keep(level, key, v)).collect()),
+        Value::Object(fields) => Value::Object(
+            fields
+                .iter()
+                .map(|(name, v)| (name.clone(), keep(level, name, v)))
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
+fn keep_text(level: McpLogLevel, key: &str, text: &str) -> Value {
+    if level == McpLogLevel::ParamsFull {
+        return Value::String(cut(text, LOG_PARAMS_TEXT_MAX).to_owned());
+    }
+    if key == ARG_SNIPPET || text.chars().count() > LOG_TEXT_MAX {
+        let mut length = Map::new();
+        length.insert(LOG_CHARS_KEY.to_owned(), text.chars().count().into());
+        return Value::Object(length);
+    }
+    Value::String(text.to_owned())
+}
+
+/// `text` cut at `max` bytes, at a character boundary.
+fn cut(text: &str, max: usize) -> &str {
+    let mut end = max.min(text.len());
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
+}
+
+#[cfg(test)]
+#[path = "observe_tests.rs"]
+mod tests;

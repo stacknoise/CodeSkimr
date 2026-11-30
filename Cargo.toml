@@ -51,6 +51,7 @@ same-file = "1"
 # by own calls through `windows-sys`, which needs `unsafe` and so a change of rule R-08 by ADR.
 windows-permissions = "0.2"
 # Names the length-limit error of a request body, to tell "too large" from "client left".
+http = { version = "1", default-features = false }
 http-body-util = { version = "0.1", default-features = false }
 libc = "0.2"
 windows-sys = { version = "0.61", default-features = false }

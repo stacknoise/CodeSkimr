@@ -16,6 +16,7 @@ codeskimr_application = { path = "../application" }
 codeskimr_domain = { path = "../domain" }
 codeskimr_codes = { path = "../codes" }
 codeskimr_i18n = { path = "../adapters/i18n" }
+http.workspace = true
 rmcp.workspace = true
 tokio = { workspace = true, features = ["rt", "io-std"] }
 serde.workspace = true

@@ -736,3 +736,40 @@ pub const BRIDGES_PREVIEW: &str = "bridges.preview";
 pub const BRIDGES_PREVIEW_TITLE: &str = i18n::COMMAND_BRIDGES_PREVIEW_TITLE;
 /// Description key of `bridges.preview`.
 pub const BRIDGES_PREVIEW_DESCRIPTION: &str = i18n::COMMAND_BRIDGES_PREVIEW_DESCRIPTION;
+
+/// Id of the command that lists the calls of the MCP log (ADR 0131).
+pub const MCP_LOG_LIST: &str = "mcp_log.list";
+/// Title key of `mcp_log.list`.
+pub const MCP_LOG_LIST_TITLE: &str = i18n::COMMAND_MCP_LOG_LIST_TITLE;
+/// Description key of `mcp_log.list`.
+pub const MCP_LOG_LIST_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_LIST_DESCRIPTION;
+/// Id of the command that empties the MCP log.
+pub const MCP_LOG_CLEAR: &str = "mcp_log.clear";
+/// Title key of `mcp_log.clear`.
+pub const MCP_LOG_CLEAR_TITLE: &str = i18n::COMMAND_MCP_LOG_CLEAR_TITLE;
+/// Description key of `mcp_log.clear`.
+pub const MCP_LOG_CLEAR_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_CLEAR_DESCRIPTION;
+/// Id of the command that shows the MCP switch and the log settings.
+pub const MCP_LOG_SETTINGS: &str = "mcp_log.settings";
+/// Title key of `mcp_log.settings`.
+pub const MCP_LOG_SETTINGS_TITLE: &str = i18n::COMMAND_MCP_LOG_SETTINGS_TITLE;
+/// Description key of `mcp_log.settings`.
+pub const MCP_LOG_SETTINGS_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_SETTINGS_DESCRIPTION;
+/// Id of the command that returns the whole MCP log for saving.
+pub const MCP_LOG_EXPORT: &str = "mcp_log.export";
+/// Title key of `mcp_log.export`.
+pub const MCP_LOG_EXPORT_TITLE: &str = i18n::COMMAND_MCP_LOG_EXPORT_TITLE;
+/// Description key of `mcp_log.export`.
+pub const MCP_LOG_EXPORT_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_EXPORT_DESCRIPTION;
+/// Id of the command that changes the MCP switch or the log level.
+pub const MCP_LOG_SETTINGS_SET: &str = "mcp_log.settings_set";
+/// Title key of `mcp_log.settings_set`.
+pub const MCP_LOG_SETTINGS_SET_TITLE: &str = i18n::COMMAND_MCP_LOG_SETTINGS_SET_TITLE;
+/// Description key of `mcp_log.settings_set`.
+pub const MCP_LOG_SETTINGS_SET_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_SETTINGS_SET_DESCRIPTION;
+/// The version of the answers of the MCP log commands.
+pub const MCP_LOG_SCHEMA: u32 = 1;
+/// How many calls `mcp_log.list` answers when the input names no limit.
+pub const MCP_LOG_LIST_DEFAULT: u32 = 200;
+/// The most calls `mcp_log.list` answers.
+pub const MCP_LOG_LIST_MAX: u32 = 1_000;

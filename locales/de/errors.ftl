@@ -89,6 +89,7 @@ error-MCP-101 = Die Argumente des MCP-Werkzeugs sind ungültig.
 error-MCP-201 = Der angegebene Pfad liegt in keinem registrierten Projekt.
 error-MCP-202 = Es gibt kein Symbol mit dieser ID oder diesem qualifizierten Namen.
 error-MCP-203 = Das Projekt wurde noch nicht gescannt.
+error-MCP-204 = MCP ist in den Einstellungen abgeschaltet; kein Werkzeug läuft, bis es wieder eingeschaltet wird.
 error-MCP-501 = Das Ergebnis wurde auf das eingestellte Limit gekürzt: seine Größe oder, bei Verwendungen, die angefragte Tiefe (Parameter depth).
 error-CLI-101 = Die Kommandozeilen-Argumente sind ungültig.
 error-CLI-102 = Der Beobachtungsmodus braucht einen lokalen Ordner; eine Git-URL kann nicht beobachtet werden.

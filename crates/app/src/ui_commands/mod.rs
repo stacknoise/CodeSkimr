@@ -56,6 +56,7 @@ mod log;
 mod lookup;
 #[cfg(test)]
 mod lookup_tests;
+mod mcp_log;
 mod preferences;
 mod project_file_open;
 #[cfg(test)]
@@ -184,6 +185,7 @@ use level2_revoke::Level2Revoke;
 use locate::ExplorerLocate;
 use log::{LogClear, LogOpenFolder, LogPorts, LogSetLevel, LogStatusCommand, LogTail};
 use lookup::{LookupTools, SearchConstants, SearchSimilar};
+use mcp_log::{McpLogClear, McpLogExport, McpLogList, McpLogSettings, McpLogSettingsSet};
 use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
 use projects::{AddProject, CancelScan, CheckTools, ListProjects, RescanProject};
@@ -427,6 +429,7 @@ fn register_views(
     )?;
     register_compare(registry, catalog, (config, locations))?;
     register_status(registry, (catalog, activity), config)?;
+    register_mcp_log(registry, catalog)?;
     register_explorer(
         registry,
         catalog,
@@ -470,6 +473,40 @@ fn job_list(context: &Context) -> Activity {
     activity.follow(&context.events);
     context.running.show_in(activity.clone());
     activity
+}
+
+/// Registers the commands of the MCP log and the MCP switch (ADR 0131).
+fn register_mcp_log(registry: &mut Registry, catalog: &Arc<SqliteStore>) -> Result<(), CodedError> {
+    add(
+        registry,
+        McpLogList {
+            log: catalog.clone(),
+        },
+    )?;
+    add(
+        registry,
+        McpLogExport {
+            log: catalog.clone(),
+        },
+    )?;
+    add(
+        registry,
+        McpLogClear {
+            log: catalog.clone(),
+        },
+    )?;
+    add(
+        registry,
+        McpLogSettings {
+            log: catalog.clone(),
+        },
+    )?;
+    add(
+        registry,
+        McpLogSettingsSet {
+            log: catalog.clone(),
+        },
+    )
 }
 
 /// Registers the command of the status bar and the three of the list of jobs.
@@ -769,6 +806,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     expose_project_file(api)?;
     api.expose::<StatusInfo>()?;
     expose_jobs(api)?;
+    expose_mcp_log(api)?;
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<ScansList>()?;
@@ -781,6 +819,15 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     expose_log(api)?;
     api.expose::<HtmlExport>()?;
     expose_annotations(api)
+}
+
+/// Makes the commands of the MCP log reachable over REST.
+fn expose_mcp_log(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<McpLogList>()?;
+    api.expose::<McpLogExport>()?;
+    api.expose::<McpLogClear>()?;
+    api.expose::<McpLogSettings>()?;
+    api.expose::<McpLogSettingsSet>()
 }
 
 /// Makes the commands of the list of jobs reachable over REST.

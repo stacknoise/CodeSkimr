@@ -11,6 +11,7 @@
 mod args;
 mod consts;
 mod error;
+mod observe;
 mod server;
 mod tools;
 

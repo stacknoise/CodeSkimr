@@ -1,0 +1,67 @@
+use serde_json::json;
+
+use super::*;
+
+fn args(value: &Value) -> JsonObject {
+    value.as_object().unwrap().clone()
+}
+
+#[test]
+fn the_short_level_keeps_names_and_numbers_and_replaces_a_snippet_by_its_length() {
+    let arguments = args(&json!({
+        "symbol": "a::b",
+        "project": "7",
+        "depth": 2,
+        "snippet": "fn latest() {}",
+        "query": "x".repeat(200),
+        "paths": ["crates/mcp"]
+    }));
+    let shaped = shape(McpLogLevel::ParamsShort, Some(&arguments));
+    assert_eq!(
+        (shaped.project, shaped.symbol.as_deref()),
+        (Some(7), Some("a::b"))
+    );
+    let params: Value = serde_json::from_str(&shaped.params.unwrap()).unwrap();
+    assert_eq!(params["depth"], 2);
+    assert_eq!(params["snippet"], json!({ "chars": 14 }));
+    assert_eq!(params["query"], json!({ "chars": 200 }));
+    assert_eq!(params["paths"], json!(["crates/mcp"]));
+}
+
+#[test]
+fn the_metadata_level_keeps_the_project_and_the_symbol_only() {
+    let arguments = args(&json!({ "symbol": "a::b", "project": 3, "snippet": "secret" }));
+    let shaped = shape(McpLogLevel::Metadata, Some(&arguments));
+    assert_eq!(
+        shaped,
+        Shaped {
+            project: Some(3),
+            symbol: Some(String::from("a::b")),
+            params: None
+        }
+    );
+}
+
+#[test]
+fn the_full_level_keeps_text_but_cuts_it() {
+    let long = "é".repeat(LOG_PARAMS_TEXT_MAX);
+    let arguments = args(&json!({ "snippet": long }));
+    let shaped = shape(McpLogLevel::ParamsFull, Some(&arguments));
+    let params: Value = serde_json::from_str(&shaped.params.unwrap()).unwrap();
+    let kept = params["snippet"].as_str().unwrap();
+    assert!(kept.len() <= LOG_PARAMS_TEXT_MAX);
+    assert!(kept.starts_with('é'));
+}
+
+#[test]
+fn a_call_without_arguments_has_nothing_to_keep() {
+    assert_eq!(shape(McpLogLevel::ParamsShort, None), Shaped::default());
+}
+
+#[test]
+fn the_code_of_an_error_answer_is_read_from_its_structure() {
+    let mut answer = CallToolResult::default();
+    answer.structured_content = Some(json!({ "code": "MCP-202" }));
+    assert_eq!(code_of(&answer), Some(ErrorCode::SymbolNotFound));
+    assert_eq!(code_of(&CallToolResult::default()), None);
+}

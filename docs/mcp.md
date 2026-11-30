@@ -14,6 +14,12 @@ Implements the first part of blueprint section 10.4: the stdio server with the t
 - **stdio:** `codeskimr mcp`, one project (default project of the calls), the local owner.
 - **Streamable HTTP:** `POST /mcp` of the running app (`codeskimr serve`), see `docs/server.md`. `codeskimr_mcp::http_service(&server)` returns the `tower` service; it is stateless and answers with JSON. Tools are built with `Tools::unscoped`, so a call without `project` is `MCP-101` (`params.detail = project`). The token and the `Host` and `Origin` checks are the job of the web server, not of this crate.
 
+## Call log and switch (ADR 0131)
+
+Every authenticated call is written to the log of the catalog by a writer thread (`crates/app/src/mcp_recorder.rs`): the call puts its row into a queue of 256 rows and goes on. The writer waits for a lock of the catalog at most 50 ms; a row that does not fit or cannot be written is dropped and one warning per minute says so. A row holds the client (name and version of the handshake for stdio, the `User-Agent` for HTTP), the transport, the tool, the project and symbol the call names, the parameters in the form of the log level, the duration, the size and the main count of the answer, the snapshot and the code of a failure; **the answer is never stored**. The level `params_short` (default) keeps names, paths, numbers and flags, and replaces a `snippet` or a text of more than 80 characters by `{"chars": n}`; `metadata` keeps only project and symbol; `params_full` keeps the text cut at 4 KB; `off` writes nothing. Every text passes the redaction of the log (`docs/logging.md`). The log keeps 7 days, 10 000 rows and 64 MB at most.
+
+The master switch and the flags of the two transports live in the catalog, so a running `codeskimr mcp` sees a change within a second. While a transport is off, `tools/list` answers an empty list and every call answers `MCP-204`; the call is recorded with that code. The process itself is still started by the client. The UI shows the log and sets the switch (`docs/server.md`, `mcp_log.*`).
+
 ## Tools
 
 All of them are read-only (`readOnlyHint`) except `rescan`, which is announced with `readOnlyHint: false`. Every answer is structured JSON and states the snapshot it is based on (`snapshot.id`, `snapshot.age_seconds`). `project` is optional everywhere and defaults to the project the server was started for.

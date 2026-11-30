@@ -305,7 +305,7 @@ codeskimr/
 ### 6.2 Storage
 
 - `symbol_rows.origin` (`syntax` | `index`, ADR 0055) tells level 1 symbols from symbols that level 2 creates; created symbols belong to their file, are replaced with its level 2 references in one transaction and have no metrics.
-- One SQLite database file per project plus a small catalog database, in the user data directory (ADR 0095); removing a project removes its file. The UI shows where each file lies and how large it is. The catalog also holds the job register (`jobs`): the scans that run in other processes, with state, stage and a heartbeat, which the server shows in the UI (ADR 0120). The source code itself is **not** copied; the file is read on demand and checked against its hash.
+- One SQLite database file per project plus a small catalog database, in the user data directory (ADR 0095); removing a project removes its file. The UI shows where each file lies and how large it is. The catalog also holds the job register (`jobs`): the scans that run in other processes, with state, stage and a heartbeat, which the server shows in the UI (ADR 0120). The catalog also holds the MCP call log (`mcp_calls`) and the MCP switch (`mcp_state`), written by every process that serves MCP (ADR 0131). The source code itself is **not** copied; the file is read on demand and checked against its hash.
 - **Read models**, rebuilt incrementally after every snapshot:
   - `search_index` – fuzzy search entries for the quick search
   - `usage_counts` – the "Usages" column
@@ -500,6 +500,7 @@ The local commands run as the local owner without login. After 1.0 the team edit
 - **Transports:**
   - stdio: `codeskimr mcp`, for Claude Code, Cursor and similar tools.
   - Streamable HTTP at `/mcp`, when the app is running. The agent then shares the in-memory index; nothing is scanned twice.
+- **Call log and switch (ADR 0131):** every authenticated tool call is written to the catalog by a writer thread through a bounded queue, so a call never waits for the database: client, tool, project, symbol, parameters in the form of the log level (default: free text only as its length), duration, size and error code of the answer, never the answer. Rows are kept for 7 days, at most 10 000 rows and 64 MB. A master switch and a flag for each transport, stored in the catalog and read by every process once per second, refuse every call with `MCP-204` while off. The UI shows the log and sets the switch (`mcp_log.*`).
 - **Purpose:** to be a code agent's reference during development, so that it **reuses instead of duplicating** and **follows the architecture instead of guessing**.
 
 | Tool | Input | Output (compact) |
@@ -1228,6 +1229,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | MCP-201 | `project_not_registered` | The requested path is not inside a registered project. |
 | MCP-202 | `symbol_not_found` | No symbol with this id or qualified name exists in the newest snapshot. |
 | MCP-203 | `project_not_scanned` | The project has no snapshot yet; scan it first. |
+| MCP-204 | `mcp_switched_off` | MCP is switched off in the settings; no tool runs until it is switched on again. |
 | MCP-501 | `response_limit_exceeded` | The result was truncated to the configured limit: its size, or for usages the requested depth (parameter depth). (info) |
 | CLI-101 | `cli_arguments_invalid` | Command-line arguments are invalid. |
 | CLI-102 | `watch_needs_folder` | Watch mode needs a local folder; a Git URL cannot be watched. |

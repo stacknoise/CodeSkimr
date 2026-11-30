@@ -403,3 +403,22 @@ pub const JOB_PROGRESS_INTERVAL_MS: i64 = 500;
 pub const BRIDGE_CACHE_SNAPSHOTS: usize = 4;
 /// How many links of a rule the bridge report lists as a sample (ADR 0126).
 pub const BRIDGE_SAMPLE_LINKS: usize = 5;
+
+/// Label of `McpTransport::Stdio` (ADR 0131).
+pub const MCP_TRANSPORT_STDIO: &str = "stdio";
+/// Label of `McpTransport::Http`.
+pub const MCP_TRANSPORT_HTTP: &str = "http";
+/// Label of `McpLogLevel::Off`.
+pub const MCP_LEVEL_OFF: &str = "off";
+/// Label of `McpLogLevel::Metadata`.
+pub const MCP_LEVEL_METADATA: &str = "metadata";
+/// Label of `McpLogLevel::ParamsShort`.
+pub const MCP_LEVEL_PARAMS_SHORT: &str = "params_short";
+/// Label of `McpLogLevel::ParamsFull`.
+pub const MCP_LEVEL_PARAMS_FULL: &str = "params_full";
+/// Rows of the MCP log older than this are deleted: 7 days, in milliseconds (ADR 0131).
+pub const MCP_LOG_KEEP_MS: i64 = 604_800_000;
+/// At most this many rows stay in the MCP log.
+pub const MCP_LOG_KEEP_COUNT: u32 = 10_000;
+/// At most this many bytes of text stay in the MCP log: 64 MB.
+pub const MCP_LOG_KEEP_BYTES: u64 = 67_108_864;

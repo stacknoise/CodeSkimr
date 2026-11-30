@@ -175,3 +175,22 @@ pub const RULE_PUBLIC_API: &str = "public_api";
 
 /// Key under which `impact_of_diff` adds the metric changes when it is asked for them (ADR 0114).
 pub const METRICS_KEY: &str = "metrics";
+
+/// A text longer than this many characters is logged as its length (ADR 0131).
+pub const LOG_TEXT_MAX: usize = 80;
+/// A text of the level `params_full` is cut at this many bytes (ADR 0131).
+pub const LOG_PARAMS_TEXT_MAX: usize = 4_096;
+/// The key of the object that stands for a text that was left out: its length in characters.
+pub const LOG_CHARS_KEY: &str = "chars";
+/// The label of a client that did not announce itself.
+pub const CLIENT_UNKNOWN: &str = "unknown";
+/// Between the name and the version of a client.
+pub const CLIENT_SEPARATOR: char = ' ';
+/// The field of an answer that holds the snapshot it is based on.
+pub const ANSWER_SNAPSHOT: &str = "snapshot";
+/// The field of that object that holds the id.
+pub const ANSWER_SNAPSHOT_ID: &str = "id";
+/// The field of an answer that holds the number of its items.
+pub const ANSWER_TOTAL: &str = "total";
+/// The field of an error answer that holds the code.
+pub const ANSWER_CODE: &str = "code";

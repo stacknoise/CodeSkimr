@@ -790,6 +790,14 @@ description = "The project has no snapshot yet; scan it first."
 since = "0.1.0"
 
 [[codes]]
+id = "MCP-204"
+name = "mcp_switched_off"
+severity = "error"
+retryable = false
+description = "MCP is switched off in the settings; no tool runs until it is switched on again."
+since = "1.2.0"
+
+[[codes]]
 id = "MCP-501"
 name = "response_limit_exceeded"
 severity = "info"
