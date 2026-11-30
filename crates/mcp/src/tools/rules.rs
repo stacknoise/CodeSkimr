@@ -160,6 +160,7 @@ impl Tools {
         let report = self
             .rules_checks()
             .check(&scope.project, scope.snapshot.id)?;
+        let coverage = report.coverage.unwrap_or_default();
         let shown = usize::try_from(limit.value).unwrap_or(usize::MAX);
         let cut = report
             .outcomes
@@ -177,9 +178,9 @@ impl Tools {
                 .map(|outcome| rule(outcome, shown))
                 .collect(),
             coverage: CoverageRow {
-                checked: report.coverage.checked,
-                uncertain: report.coverage.uncertain,
-                possible: report.coverage.possible,
+                checked: coverage.checked,
+                uncertain: coverage.uncertain,
+                possible: coverage.possible,
             },
             possible: report
                 .possible

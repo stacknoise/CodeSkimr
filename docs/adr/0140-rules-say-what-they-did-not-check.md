@@ -4,7 +4,7 @@ Status: proposed
 
 ## Context
 
-The layer rules and the architecture rules read the certain references of the newest scan, without tests and without names that match several symbols (ADR 0054, ADR 0104, issue #464). A reference the resolver is not sure about (`probable`) is left out. That avoids false alarms, but "0 violations" then also means "nothing was checked" for every reference that stayed `probable`. A real project showed it: a core module used nine types of the business logic, the rules said 0 (ADR 0140 is the answer to that report; the resolver part was fixed in #989).
+The layer rules and the architecture rules read the certain references of the newest scan, without tests and without names that match several symbols (ADR 0054, ADR 0104, issue #464). A reference the resolver is not sure about (`probable`) is left out. That avoids false alarms, but "0 violations" then also means "nothing was checked" for every reference that stayed `probable`. A real project showed it: a core module used nine types of the business logic, the rules said 0 (the resolver part of that report was fixed in #989; this ADR is the other part).
 
 The answer of `rules`, `check_rules` and the screen Rules does not say how much it looked at, so a person cannot tell "kept" from "not checked".
 
@@ -26,5 +26,5 @@ Option 3.
 ## Consequences
 
 - "0 violations" is no longer silent about the uncertain part. `possible > 0` is a hint to look, or to run level 2 for the language.
-- One more pass over the probable references costs time on a large project; it is one query that reads the same columns, measured with the benchmark of the rules.
+- The second pass over the probable references costs time on a large project. It runs only for the command and the tool (`report_covered`); the screen Rules and the hold of the state keep the one pass over the certain references (`report`) until the screen shows the coverage, and then that is measured first. The pass reads the same columns with the same query, and does nothing when no rule is set.
 - The union with files that failed to parse (`PRS-103`) and modules without a layer is a separate step of the same answer (see the follow-up of this ADR).
