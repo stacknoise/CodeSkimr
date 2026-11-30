@@ -81,7 +81,8 @@ impl<'a> Context<'a> {
                 // The occurrence is the declaration itself: no use, and no other symbol of the name.
                 return Lookup::default();
             }
-            if found.global && self.is_nearer_later(occurrence, receiver.as_deref(), &groups[index + 1..]) {
+            let later = groups.get(index + 1..).unwrap_or_default();
+            if found.global && self.is_nearer_later(occurrence, receiver.as_deref(), later) {
                 // A name that a scope of the occurrence declares (a component of the same file)
                 // wins over a symbol of a preferred kind that only the bare name reaches.
                 continue;
@@ -154,7 +155,8 @@ impl<'a> Context<'a> {
             .qualified(occurrence.target.as_str())
             .iter()
             .filter(|symbol| {
-                fits(occurrence.kind, symbol.kind) && self.is_reachable(occurrence.file, symbol.file)
+                fits(occurrence.kind, symbol.kind)
+                    && self.is_reachable(occurrence.file, symbol.file)
             })
             .map(|symbol| Hit {
                 to: symbol.id,
@@ -199,7 +201,7 @@ impl<'a> Context<'a> {
         match (&occurrence.receiver, occurrence.kind) {
             (Some(Receiver::Own), _) => self.enclosing_type(occurrence.from).map(|own| vec![own]),
             (Some(Receiver::Base), _) | (None, ReferenceKind::Override) => self
-                .enclosing_type(occurrence.from)
+                .enclosing_type_of_member(occurrence.from)
                 .map(|own| self.hierarchy.direct_bases_of(own)),
             (Some(Receiver::Typed(name)), _) => Some(self.type_ids(occurrence, name.as_str())),
             (Some(Receiver::Named(name)), _) => {
@@ -259,6 +261,15 @@ impl<'a> Context<'a> {
         })
     }
 
+    /// The type that declares the member `from`, which may itself be a type (an associated type).
+    fn enclosing_type_of_member(&self, from: SymbolId) -> Option<SymbolId> {
+        self.table
+            .ancestors(from)
+            .skip(1)
+            .find(|symbol| is_type(symbol.kind))
+            .map(|symbol| symbol.id)
+    }
+
     fn enclosing_type(&self, from: SymbolId) -> Option<SymbolId> {
         self.table
             .ancestors(from)
@@ -300,13 +311,38 @@ impl<'a> Context<'a> {
             let found: Vec<&'a Symbol> = named
                 .iter()
                 .copied()
-                .filter(|symbol| symbol.parent == Some(id))
+                .filter(|symbol| symbol.parent == Some(id) || self.is_written_apart(symbol, id))
                 .collect();
             if !found.is_empty() {
                 return found;
             }
         }
         Vec::new()
+    }
+
+    /// Whether `symbol` is a member of the type `owner` that a block in another module declares
+    /// (`impl Store { .. }` in a second file of a Rust crate): it is no child of the type, but its
+    /// qualified name says it, `module::Store::name`.
+    fn is_written_apart(&self, symbol: &Symbol, owner: SymbolId) -> bool {
+        let (Some(owner), Some(parent)) = (
+            self.table.get(owner),
+            symbol.parent.and_then(|parent| self.table.get(parent)),
+        ) else {
+            return false;
+        };
+        if is_type(parent.kind) || !matches!(symbol.kind, SymbolKind::Method | SymbolKind::Property)
+        {
+            return false;
+        }
+        symbol
+            .qualified_name
+            .as_str()
+            .strip_prefix(parent.qualified_name.as_str())
+            .and_then(|rest| rest.strip_suffix(symbol.name.as_str()))
+            .is_some_and(|between| {
+                between.trim_matches(|c: char| !(c.is_alphanumeric() || c == NAME_JOINER))
+                    == owner.name.as_str()
+            })
     }
 
     /// Steps 1, 2, 4 and 5 for a name without usable receiver: enclosing scopes from the inside

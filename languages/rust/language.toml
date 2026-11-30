@@ -71,6 +71,8 @@ in = "internal"
 "pub self" = "private"
 # A function of a trait implementation takes the visibility of the trait (see symbols.scm).
 for = "public"
+# The entry point `fn main` (see symbols.scm): the runtime calls it.
+main = "public"
 
 [visibility.parent_defaults]
 trait = "public"

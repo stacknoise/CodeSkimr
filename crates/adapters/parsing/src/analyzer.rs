@@ -168,9 +168,10 @@ impl FileAnalyzer for TreeSitterAnalyzer {
     }
 
     fn language_family(&self, language: &LanguageId) -> String {
-        self.packs
-            .get(language)
-            .map_or_else(|_| language.as_str().to_owned(), |pack| pack.family().to_owned())
+        self.packs.get(language).map_or_else(
+            |_| language.as_str().to_owned(),
+            |pack| pack.family().to_owned(),
+        )
     }
 }
 

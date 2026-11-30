@@ -57,6 +57,20 @@
 (token_tree (identifier) @name . "::") @reference.read
 (token_tree (identifier) @receiver . "::" . (identifier) @name) @reference.read
 
+; A function that a `serde` attribute names (`#[serde(default = "name")]`) is called by the derive
+(attribute_item
+  (attribute
+    (identifier) @_attribute
+    arguments: (token_tree
+      _ @_key
+      .
+      "="
+      .
+      (string_literal (string_content) @name)))
+  (#eq? @_attribute "serde")
+  (#match? @_key "^(default|skip_serializing_if|serialize_with|deserialize_with|from|into|try_from)$")
+  (#match? @name "^[A-Za-z_][A-Za-z0-9_]*$")) @reference.call
+
 ; Inheritance and implementation
 (trait_item
   bounds: (trait_bounds [(type_identifier) @name
@@ -67,6 +81,8 @@
           (generic_type type: (type_identifier) @name)
           (scoped_type_identifier name: (type_identifier) @name)]) @reference.implement
 (impl_item "for" body: (declaration_list (function_item name: (identifier) @name) @reference.override))
+; The associated type of a trait implementation (`type Output = u32;`) stands in for that of the trait
+(impl_item "for" body: (declaration_list (type_item name: (type_identifier) @name) @reference.override))
 
 ; Imports: the imported names (`use a::B`, `use a::{B, c::D}`, `use a::B as E`)
 (use_declaration argument: (identifier) @name) @reference.import

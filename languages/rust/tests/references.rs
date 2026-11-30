@@ -97,3 +97,14 @@ fn in_macros(holder: Holder) {
     let rows = params![holder.name, nested_helper(inner_call(4))];
     log!(self.own_in_macro(5), shown!(not_a_call));
 }
+
+fn shadowing() -> u32 {
+    let shadowed = shadowed();
+    shadowed + 1
+}
+
+#[derive(Deserialize)]
+struct Config {
+    #[serde(default = "fallback_name", rename = "other")]
+    name: String,
+}

@@ -435,6 +435,22 @@ mod tests {
         assert_eq!(targets, [component]);
     }
 
+    #[test]
+    fn a_method_of_an_impl_block_in_another_module_belongs_to_the_type() {
+        let mut table = Table::default();
+        let store = table.add(SymbolKind::Struct, "store.Store", None, 1);
+        let go = table.add(SymbolKind::Method, "store.Store.go", Some(store), 1);
+        let jobs = table.add(SymbolKind::Module, "jobs", None, 2);
+        let forget = table.add(SymbolKind::Method, "jobs.Store.job_forget", Some(jobs), 2);
+        let mut call = occurrence(go, 1, ReferenceKind::Call, "job_forget");
+        call.receiver = Some(Receiver::Own);
+        let targets: Vec<SymbolId> = resolve(&table, std::slice::from_ref(&call))
+            .iter()
+            .map(|reference| reference.to)
+            .collect();
+        assert_eq!(targets, [forget]);
+    }
+
     fn unknown(mut pending: PendingReference) -> PendingReference {
         pending.receiver = Some(Receiver::Unknown);
         pending

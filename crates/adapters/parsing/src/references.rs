@@ -13,6 +13,7 @@ use codeskimr_domain::{QualifiedName, ReferenceKind, SymbolKind};
 use tree_sitter::{Node, QueryCursor, QueryMatch, StreamingIterator};
 
 use crate::captures::{Capture, ReceiverRole, Vocabulary};
+use crate::consts::VALUE_FIELD;
 use crate::error::ParsingError;
 use crate::location::{span_of, text_of};
 use crate::scopes::{Declared, RawDeclaration, Scopes};
@@ -141,6 +142,7 @@ impl<'t> Facts<'t> {
                 name: text_of(node, ctx.source).trim().to_owned(),
                 declared_type,
                 at: node.start_byte(),
+                visible_from: visible_from(node),
                 local,
             });
         }
@@ -170,6 +172,15 @@ impl<'t> Facts<'t> {
     }
 }
 
+/// Where a declared name becomes visible: after the value that initialises it (`let a = a();`),
+/// which the declaration names as its `value`; else at the name.
+fn visible_from(name: Node<'_>) -> usize {
+    name.parent()
+        .and_then(|declaration| declaration.child_by_field_name(VALUE_FIELD))
+        .filter(|value| value.start_byte() >= name.end_byte())
+        .map_or(name.start_byte(), |value| value.end_byte())
+}
+
 /// Finds every occurrence the pack's `references.scm` marks. Occurrences outside any declaration
 /// belong to the module symbol of the file. Packs without the query yield no occurrences.
 ///
@@ -185,7 +196,9 @@ pub fn extract(
     };
     let mut facts = Facts::collect(ctx, vocabulary, root);
     let vetoed = std::mem::take(&mut facts.vetoed);
-    facts.occurrences.retain(|o| !vetoed.contains(&o.name.byte_range()));
+    facts
+        .occurrences
+        .retain(|o| !vetoed.contains(&o.name.byte_range()));
     facts.occurrences = expand(ctx, table, std::mem::take(&mut facts.occurrences));
     let scopes = Scopes::new(&facts.scopes, facts.declarations.clone());
     let called = names_of_kind(&facts.occurrences, ReferenceKind::Call);
