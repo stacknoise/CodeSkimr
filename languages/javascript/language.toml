@@ -10,6 +10,8 @@
 # default exports, `module.exports` and CommonJS assignments. Names that are strings, numbers or
 # computed are skipped.
 id = "javascript"
+# TypeScript, TSX and JavaScript use each other's symbols (resolver, `family`).
+family = "ecmascript"
 grammar = "javascript"
 tier = "full"
 extensions = ["js", "mjs", "cjs", "jsx"]

@@ -132,6 +132,11 @@ pub struct DocBlock {
 pub struct PackManifest {
     /// Id of the language, equal to the folder name.
     pub id: String,
+    /// Language family: packs of one family may use each other's symbols (TypeScript, TSX and
+    /// JavaScript call each other), packs of different families do not (a Rust struct is never
+    /// the target of a JSX tag). Without it the pack is a family of its own.
+    #[serde(default)]
+    pub family: Option<String>,
     /// Name of the built-in grammar.
     pub grammar: String,
     /// Tier of the pack.

@@ -1,6 +1,6 @@
 //! Tests of the scan pipeline, the scanner, the job typestate and the event bus with fake ports.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -296,7 +296,7 @@ impl ReferenceResolver for World {
         &self,
         symbols: &[Symbol],
         pending: &[PendingReference],
-        _test_files: &HashSet<FileId>,
+        _files: (&HashSet<FileId>, &HashMap<FileId, String>),
         (ids, cancel): (&IdSequence, &CancelToken),
     ) -> Result<Resolution, CodedError> {
         self.gate(StageKind::Resolve)?;

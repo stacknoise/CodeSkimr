@@ -184,6 +184,20 @@
       "target": "Mode"
     },
     {
+      "at": "20:23",
+      "from": "impls::Mode::hidden",
+      "kind": "read",
+      "receiver": "free",
+      "target": "Mode"
+    },
+    {
+      "at": "20:29",
+      "from": "impls::Mode::hidden",
+      "kind": "read",
+      "receiver": "named Mode",
+      "target": "Fast"
+    },
+    {
       "at": "24:14",
       "from": "impls::Mode::shown",
       "kind": "call",
