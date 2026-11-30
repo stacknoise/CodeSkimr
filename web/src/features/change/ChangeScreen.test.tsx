@@ -489,6 +489,29 @@ describe("ChangeScreen, button Copy as Markdown", () => {
 });
 
 describe("ChangeScreen, moved and cut", () => {
+  it("shows the usage count of a symbol whose content alone changed, with its explanation", async () => {
+    const body = symbol(8, "Price.Total", "int Total()");
+    serveChange({
+      "scans.impact": () =>
+        answer({
+          ...ANSWER,
+          changed: {
+            total: 1,
+            is_cut: false,
+            items: [{ base: body, target: body, reasons: ["content"], narrowed: false, usages: 7 }],
+          },
+          removed: { total: 0, is_cut: false, items: [] },
+          added: { total: 0, is_cut: false, items: [] },
+          moved: { total: 0, is_cut: false, items: [] },
+          impact: { total: 0, is_cut: false, items: [] },
+        }),
+    });
+    render(() => <ChangeScreen />);
+    const table = within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
+    expect(table.getByText("7")).toHaveAttribute("title", expect.stringContaining("older scan"));
+    expect(table.getByText("Content")).toHaveAttribute("title", expect.stringContaining("body"));
+  });
+
   it("lists a moved symbol that changed its signature with its checklist", async () => {
     const moved = {
       base: { ...symbol(6, "Money.Format", "string Format(int a)"), path: "utils/money.ts" },

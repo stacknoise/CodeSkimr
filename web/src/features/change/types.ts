@@ -23,6 +23,8 @@ export interface MatchedOut {
   target: SymbolOut;
   reasons: string[];
   narrowed: boolean;
+  /** Direct usages of a symbol whose content alone changed (no checklist); absent otherwise. */
+  usages?: number | null;
 }
 
 /** The symbol that holds a usage. */
@@ -116,6 +118,8 @@ export interface ImpactRow {
   before: SymbolOut | null;
   /** Its usages; `null` if the change cannot break any. */
   impact: SymbolImpactOut | null;
+  /** How many direct usages a symbol has whose content alone changed; for information only. */
+  contentUsages?: number | null;
 }
 
 /** The two ends of a comparison as the screen asks for them, by the `scan` id of the entry; `null` leaves the choice to the

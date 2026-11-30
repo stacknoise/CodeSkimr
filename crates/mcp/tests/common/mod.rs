@@ -1526,6 +1526,7 @@ fn sample_comparison(
         layers: LayerChanges::default(),
         impact: request.with_impact.then(|| Impact {
             symbols: Listed::cut(kept.into_iter().map(sample_impact).collect(), 10),
+            content_usages: std::collections::HashMap::new(),
         }),
     }
 }
