@@ -9,7 +9,7 @@ use codeskimr_codes::i18n::{
 use codeskimr_i18n::{FluentValue, I18nError};
 use serde_json::Value;
 
-use crate::consts::change::{NOT_TOUCHED_STATUS, field_name, name};
+use crate::consts::change::{BRIDGE_ARGUMENTS, NOT_TOUCHED_STATUS, field_name, name};
 use crate::consts::{LIST_INDENT, arg, key};
 use crate::speech::{Speaker, child, code, count, entries, field, plain, text};
 
@@ -61,7 +61,7 @@ pub(crate) fn use_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<Strin
 }
 
 /// The numbers of the bridge uses at the head of a change.
-pub(crate) fn summary_args(summary: &Value) -> [(&'static str, FluentValue<'static>); 2] {
+fn summary_args(summary: &Value) -> [(&'static str, FluentValue<'static>); BRIDGE_ARGUMENTS] {
     [
         (name::BRIDGED, count(summary, field_name::USAGES_BRIDGED)),
         (

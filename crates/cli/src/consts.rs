@@ -1059,6 +1059,8 @@ pub mod change {
     pub const LIST_SECTIONS: usize = 4;
     /// Number of arguments of the summary text.
     pub const SUMMARY_ARGUMENTS: usize = 8;
+    /// The arguments of the texts about the uses over a bridge: how many, how many not touched.
+    pub const BRIDGE_ARGUMENTS: usize = 2;
     /// Separates year, month and day.
     pub const DATE_SEPARATOR: &str = "-";
     /// Separates the date from the time.
