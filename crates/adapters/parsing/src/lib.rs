@@ -45,6 +45,7 @@ mod symbols;
 mod syntax_problems;
 mod tools;
 mod visibility;
+mod workspace;
 
 pub use analyzer::TreeSitterAnalyzer;
 pub use digest::Blake3Digest;

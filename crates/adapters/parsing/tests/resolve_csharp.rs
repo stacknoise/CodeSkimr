@@ -5,14 +5,14 @@ mod common;
 
 #[cfg(test)]
 mod tests {
-    use std::collections::{BTreeMap, HashMap, HashSet};
+    use std::collections::BTreeMap;
     use std::path::Path;
     use std::time::Duration;
 
     use super::common::analyze_file;
     use codeskimr_application::cancel::CancelToken;
     use codeskimr_application::ids::IdSequence;
-    use codeskimr_application::ports::{FileFacts, ReferenceResolver};
+    use codeskimr_application::ports::{FileFacts, Reach, ReferenceResolver};
     use codeskimr_application::resolve::ScopedResolver;
     use codeskimr_domain::{Confidence, FolderPath, Reference, ReferenceKind};
     use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
@@ -31,7 +31,7 @@ mod tests {
             .resolve(
                 &facts.symbols,
                 &facts.pending,
-                (&HashSet::new(), &HashMap::new()),
+                &Reach::default(),
                 (&ids, &CancelToken::new()),
             )
             .expect("resolves")

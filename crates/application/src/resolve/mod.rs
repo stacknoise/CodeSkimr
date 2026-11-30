@@ -12,7 +12,7 @@ mod kinds;
 mod lookup;
 mod table;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FileId, Reference, ReferenceKind, Span, Symbol, SymbolId};
@@ -20,7 +20,7 @@ use codeskimr_domain::{FileId, Reference, ReferenceKind, Span, Symbol, SymbolId}
 use crate::cancel::CancelToken;
 use crate::error::CodedError;
 use crate::ids::IdSequence;
-use crate::ports::{PendingReference, ReferenceResolver, Resolution};
+use crate::ports::{PendingReference, Reach, ReferenceResolver, Resolution};
 pub use ambiguity::ambiguous_occurrences;
 use context::Context;
 use lookup::Hit;
@@ -80,10 +80,10 @@ impl ReferenceResolver for ScopedResolver {
         &self,
         symbols: &[Symbol],
         pending: &[PendingReference],
-        (test_files, families): (&HashSet<FileId>, &HashMap<FileId, String>),
+        reach: &Reach,
         (ids, cancel): (&IdSequence, &CancelToken),
     ) -> Result<Resolution, CodedError> {
-        let mut context = Context::new(SymbolTable::new(symbols), self.max_candidates, families);
+        let mut context = Context::new(SymbolTable::new(symbols), self.max_candidates, reach);
         let mut seen: HashSet<Edge> = HashSet::new();
         let mut references = Vec::new();
         let mut given_up = 0;
@@ -103,7 +103,7 @@ impl ReferenceResolver for ScopedResolver {
                 let hits = hits.hits;
                 context.learn(occurrence, &hits);
                 for hit in hits {
-                    let Some(hit) = context.placed(occurrence, hit, test_files) else {
+                    let Some(hit) = context.placed(occurrence, hit, &reach.test_files) else {
                         continue;
                     };
                     if seen.insert(edge_of(occurrence, &hit)) {

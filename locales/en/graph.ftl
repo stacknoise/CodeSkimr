@@ -48,6 +48,7 @@ graph-depth-1 = 1 level
 graph-depth-2 = 2 levels
 graph-selected-type = Type
 graph-types-more = { $count } more types are not shown.
+graph-unresolved-uses = { $count } imports name packages of the workspace ({ $packages }) but no symbol of them, for example because the build generates it. They count as a dependency on the package as a whole.
 graph-types-pick = Choose a type in the explorer first.
 graph-namespaces-more = { $count } more namespaces are not shown.
 graph-namespace-alone = This namespace has no dependencies on others, and no other uses it.

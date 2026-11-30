@@ -77,6 +77,28 @@ pub struct QueriesFrom {
     pub files: Vec<String>,
 }
 
+/// How the packages of a workspace are found (ADR 0136): a package is a folder whose source folder
+/// holds a root file and whose manifest names it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkspaceRules {
+    /// File name of the manifest of a package, such as `Cargo.toml`.
+    pub manifest: String,
+    /// Name of the folder inside the package that holds its source files, such as `src`.
+    pub source_folder: String,
+    /// File names of the root of a package inside the source folder, most wanted first (`lib.rs`
+    /// before `main.rs`): its module is what code of other packages imports from.
+    pub root_files: Vec<String>,
+    /// Path of the key in the manifest that holds the name of the package.
+    pub name_key: Vec<String>,
+    /// Tables of the manifest whose keys name the packages the package depends on.
+    pub dependency_tables: Vec<String>,
+    /// Text of a package name that code writes differently (`-`) ...
+    pub name_from: String,
+    /// ... and how it writes it (`_`).
+    pub name_to: String,
+}
+
 /// Visibility rules of a language.
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -236,6 +258,10 @@ pub struct PackManifest {
     /// Query files taken over from another pack (ADR 0056); without it every file is the pack's own.
     #[serde(default)]
     pub queries: Option<QueriesFrom>,
+    /// How the packages of a workspace are found (ADR 0136); without it the language has no
+    /// notion of packages that other code names.
+    #[serde(default)]
+    pub workspace: Option<WorkspaceRules>,
 }
 
 impl PackManifest {

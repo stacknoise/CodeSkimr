@@ -34,6 +34,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0030_statistics_by_source.sql"),
     include_str!("../migrations/0031_file_syntax_problems.sql"),
     include_str!("../migrations/0032_project_settings.sql"),
+    include_str!("../migrations/0033_crate_roots.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
@@ -182,6 +183,8 @@ pub const RECEIVER_OWN: &str = "own";
 pub const RECEIVER_BASE: &str = "base";
 /// Stored label of `Receiver::Unknown`.
 pub const RECEIVER_UNKNOWN: &str = "unknown";
+/// Stored label of `Receiver::Root`.
+pub const RECEIVER_ROOT: &str = "root";
 /// Stored label of `Receiver::Free`.
 pub const RECEIVER_FREE: &str = "free";
 

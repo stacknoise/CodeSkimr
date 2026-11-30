@@ -12,9 +12,10 @@ use crate::consts::{
     HELPER_CAPTURE_PREFIX, LIFT_CAPTURE, LITERAL_CAPTURE, LITERAL_EXEMPT_CAPTURE, LOCAL_CAPTURE,
     MODIFIER_CAPTURE, NAME_CAPTURE, NESTING_CAPTURE, NOT_REFERENCE_CAPTURE, OPERAND_CAPTURE,
     OPERATOR_CAPTURE, OWNER_CAPTURE, PARAMETER_CAPTURE, RECEIVER_BASE_CAPTURE, RECEIVER_CAPTURE,
-    RECEIVER_MEMBER_CAPTURE, RECEIVER_OTHER_CAPTURE, RECEIVER_OWN_CAPTURE, RECEIVER_TYPE_CAPTURE,
-    REFERENCE_CAPTURE_PREFIX, SCOPE_CAPTURE, SCOPE_END_CAPTURE, SIGNATURE_CAPTURE, STATIC_CAPTURE,
-    STEP_CAPTURE, STEP_PLAIN_CAPTURE, SYMBOL_CAPTURE_PREFIX, VISIBILITY_CAPTURE,
+    RECEIVER_MEMBER_CAPTURE, RECEIVER_OTHER_CAPTURE, RECEIVER_OWN_CAPTURE, RECEIVER_ROOT_CAPTURE,
+    RECEIVER_TYPE_CAPTURE, REFERENCE_CAPTURE_PREFIX, SCOPE_CAPTURE, SCOPE_END_CAPTURE,
+    SIGNATURE_CAPTURE, STATIC_CAPTURE, STEP_CAPTURE, STEP_PLAIN_CAPTURE, SYMBOL_CAPTURE_PREFIX,
+    VISIBILITY_CAPTURE,
 };
 
 /// What the syntax says about the receiver in front of a member name.
@@ -30,6 +31,8 @@ pub enum ReceiverRole {
     Own,
     /// The base of the enclosing object.
     Base,
+    /// The first segment of the path of an import (`codeskimr_codes` in `use codeskimr_codes::A`).
+    Root,
     /// Anything else; nothing is known about it.
     Other,
 }
@@ -110,6 +113,7 @@ impl Capture {
             RECEIVER_MEMBER_CAPTURE => Some(Self::Receiver(ReceiverRole::Member)),
             RECEIVER_OWN_CAPTURE => Some(Self::Receiver(ReceiverRole::Own)),
             RECEIVER_BASE_CAPTURE => Some(Self::Receiver(ReceiverRole::Base)),
+            RECEIVER_ROOT_CAPTURE => Some(Self::Receiver(ReceiverRole::Root)),
             RECEIVER_OTHER_CAPTURE => Some(Self::Receiver(ReceiverRole::Other)),
             LOCAL_CAPTURE => Some(Self::Local),
             FIELD_CAPTURE => Some(Self::Field),

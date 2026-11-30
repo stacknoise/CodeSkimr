@@ -32,6 +32,8 @@ enum Seen {
     Own,
     /// The base of the enclosing object.
     Base,
+    /// The first segment of the path of an import.
+    Root(String),
     /// Anything else.
     Other,
 }
@@ -163,10 +165,12 @@ impl<'t> Facts<'t> {
             ReceiverRole::Member => Seen::Member(text, node.start_byte()),
             ReceiverRole::Own => Seen::Own,
             ReceiverRole::Base => Seen::Base,
+            ReceiverRole::Root => Seen::Root(text),
             ReceiverRole::Other => Seen::Other,
         };
         let entry = self.receivers.entry(name).or_insert(Seen::Other);
-        if matches!(entry, Seen::Other) {
+        // The first segment of an import path counts more than the segment next to the name.
+        if matches!(entry, Seen::Other) || matches!(seen, Seen::Root(_)) {
             *entry = seen;
         }
     }
@@ -410,6 +414,7 @@ fn receiver_of(seen: &Seen, scopes: &Scopes) -> Option<Receiver> {
     match seen {
         Seen::Own => Some(Receiver::Own),
         Seen::Base => Some(Receiver::Base),
+        Seen::Root(name) => QualifiedName::new(name).ok().map(Receiver::Root),
         Seen::Other => Some(Receiver::Unknown),
         Seen::Type(name) => QualifiedName::new(name).ok().map(Receiver::Typed),
         Seen::Member(name, at) => declared_receiver(name, scopes.find_member(name, *at)),

@@ -122,6 +122,8 @@ pub const RECEIVER_OWN_CAPTURE: &str = "receiver.own";
 pub const RECEIVER_MEMBER_CAPTURE: &str = "receiver.member";
 /// Capture of a receiver that is the base of the enclosing object.
 pub const RECEIVER_BASE_CAPTURE: &str = "receiver.base";
+/// Capture of the first segment of the path of an import (ADR 0136).
+pub const RECEIVER_ROOT_CAPTURE: &str = "receiver.root";
 /// Capture of any other receiver; the syntax says nothing more about it.
 pub const RECEIVER_OTHER_CAPTURE: &str = "receiver.other";
 /// Capture of the name of a local variable or parameter that hides members of the same name.

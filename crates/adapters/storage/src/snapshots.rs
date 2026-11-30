@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    Confirmation, Confirmed, Level2Replacement, SnapshotData, SnapshotStore, StepTime,
+    Confirmation, Confirmed, CrateRoot, Level2Replacement, SnapshotData, SnapshotStore, StepTime,
     SymbolFingerprints,
 };
 use codeskimr_application::stage::PersistStep;
@@ -103,6 +103,14 @@ impl SnapshotStore for ProjectDb {
 
     fn next_free_ids(&self, _project: ProjectId) -> Result<(u64, u64), CodedError> {
         Self::next_free_ids(self)
+    }
+
+    fn save_crate_roots(
+        &self,
+        snapshot: SnapshotId,
+        roots: &[CrateRoot],
+    ) -> Result<(), CodedError> {
+        Self::save_crate_roots(self, snapshot, roots)
     }
 }
 
