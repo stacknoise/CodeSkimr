@@ -15,7 +15,7 @@ use rusqlite::types::ToSql;
 use rusqlite::{Connection, params};
 
 use crate::codec::{Cols, SpanColumns, column_int, id_from, json_list, label_from, small_from};
-use crate::consts::{FREQUENCY_CAP, HASH_BYTES, PERCENT_BASE};
+use crate::consts::{FREQUENCY_CAP, HASH_BYTES, NO_MINIMUM, PERCENT_BASE};
 use crate::error::StorageResult;
 use crate::sql;
 use crate::store::ProjectDb;
@@ -215,7 +215,7 @@ fn similar(
     let sizes = symbol_counts(
         conn,
         sql::FINGERPRINTS_SIZES,
-        &[&snapshot, &json_list(shared.keys().copied()), &0_i64],
+        &[&snapshot, &json_list(shared.keys().copied()), &NO_MINIMUM],
     )?;
     let mut ranked = rank(&shared, &sizes, distinct, query.minimum_percent);
     ranked.truncate(usize::try_from(query.limit).unwrap_or(usize::MAX));

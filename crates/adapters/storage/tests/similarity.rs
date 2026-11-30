@@ -209,10 +209,58 @@ fn a_function_is_found_by_its_rare_hashes_however_common_the_others_are() {
     // minimum of 90 percent only a function that shares nine of ten could count: none does.
     let store = registered();
     let query: Vec<u64> = (1..=10).collect();
-    assert!(ask(&store, FIRST, &query, 90).is_empty());
+    assert_eq!(ask(&store, FIRST, &query, 90), Vec::new());
     let found: Vec<u64> = ask(&store, FIRST, &query, 40)
         .iter()
         .map(|hit| hit.symbol.get())
         .collect();
     assert_eq!(found, [21, 22]);
+}
+
+/// The Jaccard percent of two hash lists, rounded down, counted the plain way.
+#[cfg(test)]
+fn plain_percent(query: &[u64], stored: &[u64]) -> u32 {
+    let (a, b): (
+        std::collections::BTreeSet<u64>,
+        std::collections::BTreeSet<u64>,
+    ) = (
+        query.iter().copied().collect(),
+        stored.iter().copied().collect(),
+    );
+    let common = a.intersection(&b).count();
+    let union = a.union(&b).count();
+    u32::try_from(common * 100 / union).unwrap()
+}
+
+#[test]
+fn the_rare_hash_shortcut_finds_what_counting_everything_finds_for_every_minimum() {
+    let store = registered();
+    let stored: [(u64, &[u64]); 4] = [
+        (21, &[1, 2, 3, 4]),
+        (22, &[1, 2, 3, 9]),
+        (23, &[u64::MAX, u64::MAX - 1]),
+        (24, &[7, 8, 9]),
+    ];
+    let queries: [&[u64]; 5] = [
+        &[1, 2, 3, 4],
+        &[1, 2, 3, 4, 5, 6, 7, 8, 9],
+        &[9, 8, 7],
+        &[3, 4, 100, 101, 102],
+        &[u64::MAX, 1],
+    ];
+    for query in queries {
+        for minimum in [1, 10, 25, 34, 40, 50, 60, 75, 85, 99, 100] {
+            let mut expected: Vec<(u64, u32)> = stored
+                .iter()
+                .map(|(id, hashes)| (*id, plain_percent(query, hashes)))
+                .filter(|(_, percent)| *percent >= minimum)
+                .collect();
+            expected.sort_by_key(|(id, percent)| (std::cmp::Reverse(*percent), *id));
+            let found: Vec<(u64, u32)> = ask(&store, FIRST, query, minimum)
+                .iter()
+                .map(|hit| (hit.symbol.get(), hit.percent))
+                .collect();
+            assert_eq!(found, expected, "query {query:?}, minimum {minimum}");
+        }
+    }
 }

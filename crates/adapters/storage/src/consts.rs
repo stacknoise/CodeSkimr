@@ -156,6 +156,8 @@ pub const PERCENT_BASE: u64 = 100;
 /// How far the stored frequency of a hash is counted when the rarest hashes of a query are picked;
 /// above it a hash is common enough, and counting on would only cost time.
 pub const FREQUENCY_CAP: i64 = 200;
+/// The smallest number of hashes a function must hold to be counted, when every one counts.
+pub const NO_MINIMUM: i64 = 0;
 /// Opens the JSON list that carries the values of an `IN` condition.
 pub const JSON_LIST_OPEN: char = '[';
 /// Closes the JSON list.
