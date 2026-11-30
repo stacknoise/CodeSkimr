@@ -99,6 +99,33 @@ pub struct WorkspaceRules {
     pub name_to: String,
 }
 
+/// Which declarations are test code by what is written at them or in their name (ADR 0141).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TestCodeRules {
+    /// Node kinds that decorate a declaration: the siblings directly above it (Rust
+    /// `attribute_item`) and its children and grandchildren (Java `marker_annotation`, C#
+    /// `attribute_list`); the body of the declaration is not searched.
+    #[serde(default)]
+    pub decoration_kinds: Vec<String>,
+    /// Words that make a decoration mark test code, as whole words of its text (`test` in
+    /// `#[tokio::test]` and `#[cfg(all(test, unix))]`). Text in double quotes is not read.
+    #[serde(default)]
+    pub words: Vec<String>,
+    /// Words that take the mark back (`not` in `#[cfg(not(test))]`).
+    #[serde(default)]
+    pub except_words: Vec<String>,
+    /// Prefixes of the names of functions and methods that are tests (`test_`).
+    #[serde(default)]
+    pub callable_prefixes: Vec<String>,
+    /// Prefixes of the names of classes that are tests (`Test`).
+    #[serde(default)]
+    pub type_prefixes: Vec<String>,
+    /// Whether words and prefixes are compared without regard to case.
+    #[serde(default)]
+    pub ignore_case: bool,
+}
+
 /// The source preparations of a pack (`blank = { ... }` in `language.toml`): each one replaces a
 /// part the grammar cannot read by spaces of the same width.
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
@@ -274,6 +301,10 @@ pub struct PackManifest {
     /// notion of packages that other code names.
     #[serde(default)]
     pub workspace: Option<WorkspaceRules>,
+    /// Which declarations are test code although their file is none (ADR 0141); without it the
+    /// language has no such convention.
+    #[serde(default)]
+    pub test_code: Option<TestCodeRules>,
 }
 
 impl PackManifest {

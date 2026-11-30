@@ -98,3 +98,9 @@ min_version = "0.6.0"
 program = "node"
 version_args = ["--version"]
 min_version = "18.0.0"
+
+[test_code]
+# Test code inside source files (ADR 0141): the functions and classes that pytest and unittest collect
+# by their names.
+callable_prefixes = ["test_"]
+type_prefixes = ["Test"]

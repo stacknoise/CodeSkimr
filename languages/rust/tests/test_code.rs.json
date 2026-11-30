@@ -1,0 +1,295 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 21,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_code"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code::production"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code::single_test"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code::helper"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_code::tests"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code::tests::inside"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code::tests::nested"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code::unix_helper"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code::only_in_production"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_code::Plain"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code::async_test"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code::feature_named_test"
+    }
+  ],
+  "loc": 21,
+  "references": [
+    {
+      "at": "16:6",
+      "from": "test_code",
+      "kind": "call",
+      "receiver": null,
+      "target": "all"
+    },
+    {
+      "at": "19:6",
+      "from": "test_code",
+      "kind": "call",
+      "receiver": null,
+      "target": "not"
+    },
+    {
+      "at": "22:17",
+      "from": "test_code",
+      "kind": "call",
+      "receiver": null,
+      "target": "derive"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "test_code",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-30:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_code::production",
+      "parent": "test_code",
+      "signature": "pub fn production()",
+      "span": "0:0-0:22",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_code::single_test",
+      "parent": "test_code",
+      "signature": "fn single_test()",
+      "span": "3:0-3:19",
+      "static": false,
+      "test": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_code::helper",
+      "parent": "test_code",
+      "signature": "fn helper()",
+      "span": "6:0-6:14",
+      "static": false,
+      "test": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "test_code::tests",
+      "parent": "test_code",
+      "signature": null,
+      "span": "9:0-14:1",
+      "static": false,
+      "test": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_code::tests::inside",
+      "parent": "test_code::tests",
+      "signature": "fn inside()",
+      "span": "10:4-10:18",
+      "static": false,
+      "test": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_code::tests::nested",
+      "parent": "test_code::tests",
+      "signature": "fn nested()",
+      "span": "13:4-13:18",
+      "static": false,
+      "test": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_code::unix_helper",
+      "parent": "test_code",
+      "signature": "fn unix_helper()",
+      "span": "17:0-17:19",
+      "static": false,
+      "test": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_code::only_in_production",
+      "parent": "test_code",
+      "signature": "fn only_in_production()",
+      "span": "20:0-20:26",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "test_code::Plain",
+      "parent": "test_code",
+      "signature": null,
+      "span": "23:0-23:17",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_code::async_test",
+      "parent": "test_code",
+      "signature": "async fn async_test()",
+      "span": "26:0-26:24",
+      "static": false,
+      "test": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_code::feature_named_test",
+      "parent": "test_code",
+      "signature": "fn feature_named_test()",
+      "span": "29:0-29:26",
+      "static": false,
+      "visibility": "private"
+    }
+  ]
+}

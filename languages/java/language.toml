@@ -103,3 +103,8 @@ min_version = "0.10.0"
 program = "java"
 version_args = ["-version"]
 min_version = "1.8.0"
+
+[test_code]
+# Test code inside source files (ADR 0141): a declaration with a JUnit annotation.
+decoration_kinds = ["marker_annotation", "annotation"]
+words = ["Test", "ParameterizedTest", "RepeatedTest", "TestFactory", "TestTemplate"]
