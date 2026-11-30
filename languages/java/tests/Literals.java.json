@@ -45,7 +45,7 @@
         2,
         4
       ],
-      "symbol": "demo.Literals.Floats"
+      "symbol": "demo.Literals.floats"
     },
     {
       "decisions": 0,
@@ -316,9 +316,9 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "demo.Literals.Floats",
+      "name": "demo.Literals.floats",
       "parent": "demo.Literals",
-      "signature": "double Floats()",
+      "signature": "double floats()",
       "span": "15:4-17:5",
       "static": false,
       "visibility": "internal"

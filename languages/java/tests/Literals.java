@@ -13,7 +13,7 @@ public class Literals {
         return total + items[0] + 1L > 0L ? 0 : 1;
     }
 
-    double Floats() {
+    double floats() {
         return 0.0 + 1.0f + 0d + 2.5;
     }
 
