@@ -51,7 +51,7 @@ fn imports_that_point_to_a_root_module_are_counted_per_package() {
 fn saving_the_roots_again_replaces_them_and_a_snapshot_without_roots_has_no_uses() {
     let store = registered_store();
     let stored = store.persist(scan()).unwrap();
-    assert!(store.crate_uses(stored.id).unwrap().is_empty());
+    assert_eq!(store.crate_uses(stored.id).unwrap().len(), 0);
     let root = |name: &str| CrateRoot {
         name: name.to_owned(),
         module: SymbolId::new(22),
@@ -67,5 +67,5 @@ fn saving_the_roots_again_replaces_them_and_a_snapshot_without_roots_has_no_uses
         .map(|used| used.name)
         .collect();
     assert_eq!(names, ["second"]);
-    assert!(store.crate_uses(SnapshotId::new(999)).unwrap().is_empty());
+    assert_eq!(store.crate_uses(SnapshotId::new(999)).unwrap().len(), 0);
 }
