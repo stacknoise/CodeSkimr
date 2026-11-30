@@ -452,6 +452,17 @@ mod tests {
         );
     }
 
+    /// The calls of `with_test_module` between the symbols 21 to 32 of a production file.
+    fn with_test_calls(symbols: Vec<codeskimr_domain::Symbol>) -> codeskimr_storage::ProjectDb {
+        let references = vec![
+            reference(40, 11, 32, 21),
+            reference(41, 11, 32, 31),
+            reference(42, 11, 22, 23),
+            reference(43, 11, 32, 23),
+        ];
+        scanned(&[], symbols, references, Vec::new())
+    }
+
     /// A production file with a `tests` module inside: `helper` is called by production code
     /// nowhere and by a test, `fixture` is a helper of the tests that a test calls, `main` calls
     /// `used` (issue #639).
@@ -464,13 +475,7 @@ mod tests {
             symbol(31, 11, SymbolKind::Function, "App.tests.fixture", Some(30)),
             symbol(32, 11, SymbolKind::Function, "App.tests.checks", Some(30)),
         ];
-        let references = vec![
-            reference(40, 11, 32, 21),
-            reference(41, 11, 32, 31),
-            reference(42, 11, 22, 23),
-            reference(43, 11, 32, 23),
-        ];
-        scanned(&[], symbols, references, Vec::new())
+        with_test_calls(symbols)
     }
 
     /// A production file in which the pack marked `checks` and `fixture` as tests (ADR 0141): the
@@ -487,13 +492,7 @@ mod tests {
             marked(symbol(31, 11, SymbolKind::Function, "App.fixture", None)),
             marked(symbol(32, 11, SymbolKind::Function, "App.checks", None)),
         ];
-        let references = vec![
-            reference(40, 11, 32, 21),
-            reference(41, 11, 32, 31),
-            reference(42, 11, 22, 23),
-            reference(43, 11, 32, 23),
-        ];
-        scanned(&[], symbols, references, Vec::new())
+        with_test_calls(symbols)
     }
 
     #[test]
