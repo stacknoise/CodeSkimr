@@ -137,6 +137,14 @@ codeskimr db-sizes [project] [--json]
 
 Shows how much room every table and index of the database file of a project takes (ADR 0125): the head says how much of the file the tables and indexes use, how much is free (the free list, pages that nothing uses) and the size of a page; then one line per table or index, the largest first (the kind is written as `table` or `index` in both languages, as in the JSON answer), with its size, how much of that is unused (free space inside its pages) and its cells (about its rows or entries). `--json` prints the answer of the REST command `projects.database_sizes` (`page_bytes`, `free_bytes`, `used_bytes` and `entries` with `name`, `kind`, `table`, `bytes`, `unused_bytes` and `cells`) with `schema` and `stale`. `[project]` as for `scans`. The command reads every page of the file (`SQLite` `dbstat`), so it takes minutes for a file of many gigabytes; it runs on a connection of its own and holds up neither a scan nor other queries. The read is one transaction: while it runs the write-ahead log cannot be checkpointed past its start, so a scan that writes meanwhile makes the log file grow; run the command when no scan is running. The counterpart in the UI is the button "Show breakdown" on the card "Database" of the project page, which opens a dialog with the same table (issue #923, gap 8 of ADR 0092); it is off while a scan runs.
 
+## `codeskimr compact`
+
+```
+codeskimr compact [project] [--json]
+```
+
+Shrinks the database file of a project (ADR 0133): the file is written anew without its free pages, the space that the deletion of old scans leaves behind. Before it touches the file the command checks that the disk has twice the used room of the file plus 1 GiB free; if not, it stops with `STO-502` and the file stays as it is. It prints the size before and after; `--json` prints the answer of the REST command `projects.compact` (`before_bytes`, `after_bytes`) with `schema` and `stale`. `[project]` as for `scans`. It needs the right to manage, takes minutes for a file of many gigabytes and stops with `STO-302` while a scan or another write holds the file. The counterpart in the UI is the button "Shrink file" in the dialog of the room the tables take.
+
 ## `codeskimr bridges`
 
 ```

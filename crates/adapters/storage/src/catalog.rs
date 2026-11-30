@@ -2,8 +2,8 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    DatabaseSizes, LanguageShare, LeftOut, ProjectCatalog, ProjectOverview, ScanWarning, SpaceUse,
-    SyntaxErrorFile, SyntaxErrorSymbol,
+    Compaction, DatabaseSizes, LanguageShare, LeftOut, ProjectCatalog, ProjectOverview,
+    ScanWarning, SpaceUse, SyntaxErrorFile, SyntaxErrorSymbol,
 };
 use codeskimr_codes::ErrorCode;
 use std::collections::HashMap;
@@ -268,6 +268,12 @@ impl ProjectCatalog for ProjectDb {
         // It reads every page, so it runs apart and holds up neither a scan nor other queries.
         self.read_apart(|conn| database_sizes_of(conn, project))
             .map_err(CodedError::from)
+    }
+
+    fn compact(&self, project: ProjectId, available_bytes: u64) -> Result<Compaction, CodedError> {
+        self.read(|conn| load_project(conn, project).map(|_| ()))
+            .map_err(CodedError::from)?;
+        self.compact_file(available_bytes).map_err(CodedError::from)
     }
 
     fn overviews(&self) -> Result<Vec<ProjectOverview>, CodedError> {

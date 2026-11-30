@@ -35,3 +35,20 @@ fn an_unknown_project_is_refused_with_its_code() {
     let unknown = fixture.call("projects.database_sizes", json!({ "project": 9999 }));
     assert_eq!(unknown, Err("PRJ-201"));
 }
+
+#[test]
+fn shrinking_the_file_of_a_scanned_project_reports_both_sizes() {
+    let fixture = Fixture::installed(None);
+    let id = project(&fixture);
+    let answer = fixture
+        .call("projects.compact", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(answer["project"], json!(id), "{answer}");
+    assert!(answer["before_bytes"].as_u64().unwrap() > 0, "{answer}");
+    assert!(
+        answer["after_bytes"].as_u64().unwrap() <= answer["before_bytes"].as_u64().unwrap(),
+        "{answer}"
+    );
+    let unknown = fixture.call("projects.compact", json!({ "project": 9999 }));
+    assert_eq!(unknown, Err("PRJ-201"));
+}

@@ -86,6 +86,13 @@ pub const PRAGMA_WAL_CHECKPOINT: &str = "wal_checkpoint";
 pub const WAL_CHECKPOINT_TRUNCATE: &str = "TRUNCATE";
 /// How long the cut of the write-ahead log waits for a reader that holds it, in milliseconds.
 pub const WAL_TRUNCATE_WAIT_MS: u64 = 5_000;
+/// Free disk space that shrinking a file needs, as a multiple of its used bytes: the new file and
+/// the log that grows while it is written (ADR 0133).
+pub const COMPACT_SPACE_FACTOR: u64 = 2;
+/// Free disk space that shrinking a file needs besides that: 1 GiB.
+pub const COMPACT_SPACE_RESERVE: u64 = 1024 * 1024 * 1024;
+/// The statement that writes the file anew without its free pages.
+pub const VACUUM: &str = "VACUUM";
 /// Log event: the write-ahead log could not be cut after the scan (a reader holds it; no error).
 pub const LOG_WAL_NOT_TRUNCATED: &str = "wal_not_truncated";
 

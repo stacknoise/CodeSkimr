@@ -85,6 +85,7 @@ The complete list of codes with name, severity, whether retrying helps, the vers
 | `EXP-502` | the project has more references than `export.max_references` (default 600000) | raise the limit in your own config file (about 250 bytes per reference) or export a smaller project |
 | `EXP-201`, `EXP-601` | the export page is missing, or the export file cannot be written | see [HTML export](export.md#errors) |
 | `STO-501` | disk full | free space |
+| `STO-502` | not enough free disk space to shrink the project file (the file stays as it is) | free space of about twice the used bytes of the file, then try again |
 | `CLI-101` | invalid command-line arguments | see `codeskimr --help` |
 | `*-901` | an unexpected internal error | report it with the code |
 
