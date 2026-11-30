@@ -947,7 +947,8 @@ pub mod change {
         pub const PUBLIC: &str = "public";
         pub const CERTAIN: &str = "certain";
         pub const PROBABLE: &str = "probable";
-        pub const OPEN: &str = "open";
+        pub const OPEN_CERTAIN: &str = "open_certain";
+        pub const OPEN_PROBABLE: &str = "open_probable";
         pub const CAUSE: &str = "cause";
         pub const LINE: &str = "line";
         pub const STATUS: &str = "status";
@@ -989,6 +990,8 @@ pub mod change {
         pub const USAGES_CERTAIN: &str = "usages_certain";
         pub const USAGES_PROBABLE: &str = "usages_probable";
         pub const USAGES_NOT_TOUCHED: &str = "usages_not_touched";
+        pub const USAGES_NOT_TOUCHED_PROBABLE: &str = "usages_not_touched_probable";
+        pub const CONFIDENCE: &str = "confidence";
         pub const IMPACT: &str = "impact";
         pub const CAUSE: &str = "cause";
         pub const IS_CUT: &str = "is_cut";
@@ -1006,6 +1009,8 @@ pub mod change {
     pub const REMOVED_CAUSE: &str = "removed";
     /// The `status` of a usage whose holder is untouched, as the answer says it.
     pub const NOT_TOUCHED_STATUS: &str = "not_touched";
+    /// The `confidence` of a usage that is only probable, as the answer says it.
+    pub const PROBABLE_CONFIDENCE: &str = "probable";
     pub const BACKTICK: char = '`';
     pub const APOSTROPHE: &str = "'";
     pub const ERA_DAYS: i64 = 146_097;
@@ -1025,7 +1030,7 @@ pub mod change {
     /// Number of list sections of `compare`.
     pub const LIST_SECTIONS: usize = 4;
     /// Number of arguments of the summary text.
-    pub const SUMMARY_ARGUMENTS: usize = 7;
+    pub const SUMMARY_ARGUMENTS: usize = 8;
     /// Separates year, month and day.
     pub const DATE_SEPARATOR: &str = "-";
     /// Separates the date from the time.

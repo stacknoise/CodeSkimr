@@ -200,6 +200,7 @@ impl<'t> Parts<'t> {
             | Capture::DeclaredType
             | Capture::Scope
             | Capture::FileBound
+            | Capture::NotReference
             | Capture::Helper => {}
         }
     }

@@ -166,6 +166,13 @@ impl FileAnalyzer for TreeSitterAnalyzer {
             .get(language)
             .is_ok_and(|pack| pack.is_test_file(path.as_str()))
     }
+
+    fn language_family(&self, language: &LanguageId) -> String {
+        self.packs.get(language).map_or_else(
+            |_| language.as_str().to_owned(),
+            |pack| pack.family().to_owned(),
+        )
+    }
 }
 
 impl SnippetFingerprinter for TreeSitterAnalyzer {

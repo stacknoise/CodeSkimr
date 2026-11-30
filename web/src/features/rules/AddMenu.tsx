@@ -5,6 +5,7 @@ import { useKeydown } from "../../shared/keys/keydown";
 import { CLOSE_KEY, DIALOG, KIND } from "./consts";
 import { inputOf } from "./edit";
 import { openDialog, saveRules } from "./editor";
+import { offReason } from "./rules";
 import type { RulesOut } from "./types";
 import styles from "./RulesScreen.module.css";
 
@@ -89,7 +90,7 @@ export function AddMenu(props: { project: number; data: RulesOut | null }) {
         aria-haspopup="menu"
         aria-expanded={open()}
         disabled={props.data?.holdable !== true}
-        title={props.data?.holdable === false ? t(I18N_KEYS.RULES_ADD_GIT) : undefined}
+        title={offReason(props.data, I18N_KEYS.RULES_ADD_GIT)}
         onClick={() => setOpen(!open())}
       >
         {t(I18N_KEYS.RULES_ADD)}
