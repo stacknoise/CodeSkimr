@@ -114,7 +114,7 @@ impl ConventionChecker {
             return report;
         }
         report.findings.retain(|finding| !off(finding.code));
-        for code in SWITCHABLE_RULES.into_iter().filter(|code| off(*code)) {
+        for code in SWITCHABLE_RULES.iter().copied().filter(|code| off(*code)) {
             if !report.not_checked.contains(&code) {
                 report.not_checked.push(code);
             }
@@ -231,7 +231,7 @@ impl ConventionChecker {
 }
 
 /// The rules a project file can switch off (`conventions.disabled_rules`).
-const SWITCHABLE_RULES: [ErrorCode; 5] = [
+const SWITCHABLE_RULES: &[ErrorCode] = &[
     ErrorCode::LiteralFound,
     ErrorCode::DuplicateBlock,
     ErrorCode::FunctionTooLong,
@@ -304,4 +304,16 @@ fn fingerprinted(analysed: &[Analysed]) -> Vec<Fingerprinted<'_>> {
             })
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SWITCHABLE_RULES;
+    use crate::config::SWITCHABLE_CHECKS;
+
+    #[test]
+    fn the_switchable_rules_match_the_list_of_the_project_file() {
+        let ids: Vec<&str> = SWITCHABLE_RULES.iter().map(|code| code.id()).collect();
+        assert_eq!(ids, SWITCHABLE_CHECKS);
+    }
 }
