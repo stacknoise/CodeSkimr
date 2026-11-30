@@ -23,6 +23,7 @@ export type ErrorCode =
   | "PRJ-101"
   | "PRJ-102"
   | "PRJ-103"
+  | "PRJ-104"
   | "PRJ-201"
   | "PRJ-301"
   | "PRJ-302"
@@ -59,6 +60,7 @@ export type ErrorCode =
   | "STO-301"
   | "STO-302"
   | "STO-501"
+  | "STO-502"
   | "STO-601"
   | "STO-901"
   | "SEC-201"
@@ -160,6 +162,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRJ-101": { id: "PRJ-101", name: "project_source_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The given source is neither an existing folder nor a valid Git URL.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-101" },
   "PRJ-102": { id: "PRJ-102", name: "project_name_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name of a project is empty, has control or invisible characters or is too long.", since: "1.0.0", deprecated: false, messageKey: "error-PRJ-102" },
   "PRJ-103": { id: "PRJ-103", name: "project_scope_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-103" },
+  "PRJ-104": { id: "PRJ-104", name: "project_retention_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of scans a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count).", since: "1.2.0", deprecated: false, messageKey: "error-PRJ-104" },
   "PRJ-201": { id: "PRJ-201", name: "project_not_found", group: "PRJ", class: "not_found", severity: "error", retryable: false, description: "No project with this id exists.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-201" },
   "PRJ-301": { id: "PRJ-301", name: "project_already_registered", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A project with the same source is already registered.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-301" },
   "PRJ-302": { id: "PRJ-302", name: "snapshot_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A scan for this project is already running.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-302" },
@@ -196,6 +199,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "STO-301": { id: "STO-301", name: "schema_migration_failed", group: "STO", class: "conflict", severity: "error", retryable: false, description: "Applying a database migration failed.", since: "0.1.0", deprecated: false, messageKey: "error-STO-301" },
   "STO-302": { id: "STO-302", name: "transaction_conflict", group: "STO", class: "conflict", severity: "error", retryable: true, description: "A concurrent write conflicted; the operation can be retried.", since: "0.1.0", deprecated: false, messageKey: "error-STO-302" },
   "STO-501": { id: "STO-501", name: "disk_full", group: "STO", class: "limit", severity: "error", retryable: false, description: "Not enough disk space to persist the snapshot.", since: "0.1.0", deprecated: false, messageKey: "error-STO-501" },
+  "STO-502": { id: "STO-502", name: "not_enough_space_to_compact", group: "STO", class: "limit", severity: "error", retryable: false, description: "Not enough free disk space to shrink the project file; the file is unchanged.", since: "1.2.0", deprecated: false, messageKey: "error-STO-502" },
   "STO-601": { id: "STO-601", name: "database_failed", group: "STO", class: "external", severity: "error", retryable: false, description: "The database reported an error that is not covered by a more specific code.", since: "0.1.0", deprecated: false, messageKey: "error-STO-601" },
   "STO-901": { id: "STO-901", name: "stored_data_invalid", group: "STO", class: "internal", severity: "error", retryable: false, description: "Data read from the database violates the domain model; this is a bug or a damaged database.", since: "0.1.0", deprecated: false, messageKey: "error-STO-901" },
   "SEC-201": { id: "SEC-201", name: "credential_not_found", group: "SEC", class: "not_found", severity: "error", retryable: false, description: "The referenced credential does not exist in the keystore.", since: "0.1.0", deprecated: false, messageKey: "error-SEC-201" },

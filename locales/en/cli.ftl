@@ -372,6 +372,8 @@ cli-syntax-errors-head = { $count ->
 }
 cli-syntax-errors-none = No file with syntax errors.
 cli-syntax-errors-line = { $path }  ({ $language }, { $lines } lines)
+cli-syntax-errors-problem-missing = { $line }:{ $column }  expected `{ $detail }`
+cli-syntax-errors-problem-unexpected = { $line }:{ $column }  unexpected `{ $detail }`
 
 # The command db-sizes (ADR 0125).
 cli-cmd-db-sizes = Show how much room every table and index of the database file of a project takes (the answer of the command projects.database_sizes); it takes minutes for a file of many gigabytes and should not run next to a scan (the log file grows meanwhile)
@@ -380,6 +382,9 @@ cli-db-sizes-line = { $name } ({ $kind }): { $size }, of which { $unused } unuse
 cli-db-sizes-none = The database file holds no table.
 cli-db-sizes-size = { $whole }.{ $tenths } { $unit }
 cli-db-sizes-size-bytes = { $whole } { $unit }
+# The command compact (ADR 0133).
+cli-cmd-compact = Shrink the database file of a project by writing it anew without its free pages (the command projects.compact); needs free disk space of twice the used room plus 1 GiB, takes minutes for a file of many gigabytes and stops when a scan runs
+cli-compact-done = Database file shrunk: { $before } before, { $after } after
 
 # The command bridges (ADR 0126).
 cli-cmd-bridges = List the bridge rules of a project and what they link in its newest scan (the answer of the command bridges.show)
@@ -392,3 +397,14 @@ cli-bridges-rule-wide = { $name } ({ $kind }, { $contract }): too wide, it would
 cli-bridges-link = { $from } ({ $fromPath }) uses { $to } ({ $toPath })
 cli-bridges-unscanned = There is no scan yet, so the rules link nothing so far. Scan the project to see the links.
 cli-bridges-rule-unscanned = { $name } ({ $kind }, { $contract })
+# The command retention (ADR 0133).
+cli-cmd-retention = Show or set how many scans a project keeps; a project without its own number keeps snapshots.retention_count. Saving a number deletes nothing: the next scan deletes the older scans
+cli-arg-retention-set = Keep this many scans (at least 1, at most the limit snapshots.retention_max or the default if that is larger)
+cli-arg-retention-default = Go back to the default number of snapshots.retention_count
+cli-arg-retention-yes = Save a number that deletes scans without asking
+cli-retention-line = Kept scans: { $count } ({ $source }), the project holds { $kept } now, at most { $max } can be set
+cli-retention-own = number of the project
+cli-retention-default = default snapshots.retention_count
+cli-retention-saved = Saved. { $deleted } older scans are deleted by the next scan.
+cli-retention-saved-none = Saved. The next scan deletes nothing.
+cli-retention-confirm = Not saved: { $deleted } older scans would be deleted by the next scan. Run the command again with --yes to confirm.

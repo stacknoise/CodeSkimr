@@ -60,7 +60,41 @@ pub struct SourceFile {
     pub content_hash: ContentHash,
     /// Lines of code.
     pub loc: Loc,
-    /// Whether the parser read the file with syntax errors (`PRS-103`): symbols and usages after
-    /// the error may be missing.
-    pub syntax_errors: bool,
+    /// The places where the parser read the file with syntax errors (`PRS-103`), in the order of
+    /// the file and cut at a limit; empty for a file without errors. Symbols and usages after an
+    /// error may be missing.
+    pub syntax_problems: Vec<SyntaxProblem>,
+}
+
+impl SourceFile {
+    /// Whether the parser read the file with syntax errors (`PRS-103`).
+    #[must_use]
+    pub fn has_syntax_errors(&self) -> bool {
+        !self.syntax_problems.is_empty()
+    }
+}
+
+/// What kind of problem the parser found at a place of a file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyntaxProblemKind {
+    /// Text that no rule of the grammar fits (an `ERROR` node of the syntax tree).
+    Unexpected,
+    /// A token the grammar expects and the file lacks (a `MISSING` node).
+    Missing,
+}
+
+/// One syntax problem of a file: where it is, what the parser expected or met, and the line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyntaxProblem {
+    /// Whether text is unexpected or a token is missing.
+    pub kind: SyntaxProblemKind,
+    /// Line of the problem, zero-based as symbol spans are.
+    pub line: u32,
+    /// Column of the problem in bytes within its line, zero-based.
+    pub column: u32,
+    /// For a missing token the kind of the token the grammar expects (`;`, `)`, `identifier`); for
+    /// unexpected text the start of that text, cut at the end of its line.
+    pub detail: String,
+    /// The line of the file that holds the problem, without its line break and cut at a limit.
+    pub snippet: String,
 }

@@ -193,6 +193,8 @@ fn the_log_needs_the_token(url: &str, token: &str) {
             "log.set_level",
             "log.clear",
             "conventions.check",
+            "conventions.preview",
+            "conventions.set",
             "ui_settings.set_value",
         ] {
             let answer = command_request(url, id, &headers, &json!({ "lines": 1 }));

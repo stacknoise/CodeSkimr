@@ -127,7 +127,7 @@ The questions of the MCP tools `search_symbols`, `find_usages`, `impact_of_chang
 codeskimr syntax-errors [project] [--json]
 ```
 
-Lists the files of the newest scan that the parser read with syntax errors (the ones the warning `PRS-103` counts, ADR 0122): path, language and lines, one per line; `--json` prints the answer of the REST command `scans.syntax_errors` (`files` with `path`, `language`, `loc`, `test` and `symbol`, the first symbol the file declares) with `schema` and `stale`. `[project]` as for `scans`. The counterpart is the screen "Syntax errors". The command only reads the newest scan; it does not scan. A project without such a file prints "No file with syntax errors."
+Lists the files of the newest scan that the parser read with syntax errors (the ones the warning `PRS-103` counts, ADR 0122): path, language and lines, one per line, with the first problems of the file under it (`line:column`, and the token that is expected or the text that is unexpected); `--json` prints the answer of the REST command `scans.syntax_errors` (`files` with `path`, `language`, `loc`, `test`, `symbol`, the first symbol the file declares, and `problems`: up to 20 of `kind` `unexpected` or `missing`, one-based `line` and `column`, `detail` and `snippet`, the line of code; empty for a scan from before the places were stored) with `schema` and `stale`. `[project]` as for `scans`. The counterpart is the screen "Syntax errors". The command only reads the newest scan; it does not scan. A project without such a file prints "No file with syntax errors."
 
 ## `codeskimr db-sizes`
 
@@ -136,6 +136,22 @@ codeskimr db-sizes [project] [--json]
 ```
 
 Shows how much room every table and index of the database file of a project takes (ADR 0125): the head says how much of the file the tables and indexes use, how much is free (the free list, pages that nothing uses) and the size of a page; then one line per table or index, the largest first (the kind is written as `table` or `index` in both languages, as in the JSON answer), with its size, how much of that is unused (free space inside its pages) and its cells (about its rows or entries). `--json` prints the answer of the REST command `projects.database_sizes` (`page_bytes`, `free_bytes`, `used_bytes` and `entries` with `name`, `kind`, `table`, `bytes`, `unused_bytes` and `cells`) with `schema` and `stale`. `[project]` as for `scans`. The command reads every page of the file (`SQLite` `dbstat`), so it takes minutes for a file of many gigabytes; it runs on a connection of its own and holds up neither a scan nor other queries. The read is one transaction: while it runs the write-ahead log cannot be checkpointed past its start, so a scan that writes meanwhile makes the log file grow; run the command when no scan is running. The counterpart in the UI is the button "Show breakdown" on the card "Database" of the project page, which opens a dialog with the same table (issue #923, gap 8 of ADR 0092); it is off while a scan runs.
+
+## `codeskimr retention`
+
+```
+codeskimr retention [project] [--set N | --default] [--yes] [--json]
+```
+
+Shows or sets how many scans a project keeps (ADR 0133). A project without its own number keeps `snapshots.retention_count`; the number is stored in the file of the project, not in `.codeskimr.toml`, because it is a matter of the disk of this machine. Without `--set` and `--default` the command shows the number, where it comes from, how many scans the project holds now and the largest number that can be set (the larger of `snapshots.retention_max` and `snapshots.retention_count`). `--set N` (1 or more) chooses a number, `--default` goes back to the default; a number of 0 or above the limit is `PRJ-104`. Saving deletes nothing, the next scan deletes the older scans. If the number is lower than the scans the project holds, the command says how many scans the next scan deletes and saves nothing until it is run again with `--yes` (the console does not ask on the terminal, so it also works in scripts). `--json` prints the answer of `retention.set` (`count`, `own`, `default`, `max`, `kept`) with `saved` and `deleted_scans`. `[project]` as for `scans`. The counterpart in the UI is the card "Kept scans" on the tab "Scan".
+
+## `codeskimr compact`
+
+```
+codeskimr compact [project] [--json]
+```
+
+Shrinks the database file of a project (ADR 0133): the file is written anew without its free pages, the space that the deletion of old scans leaves behind. Before it touches the file the command checks that the disk has twice the used room of the file plus 1 GiB free; if not, it stops with `STO-502` and the file stays as it is. It prints the size before and after; `--json` prints the answer of the REST command `projects.compact` (`before_bytes`, `after_bytes`) with `schema` and `stale`. `[project]` as for `scans`. It needs the right to manage, takes minutes for a file of many gigabytes and stops with `PRJ-302` while a scan of the project runs (also one of another process) and with `STO-302` while something else holds the file. The console reads the job register but writes no row of its own, so a scan that the server starts while `codeskimr compact` runs is not refused and fails later with `STO-302`; do not scan the project meanwhile (issue #963). The counterpart in the UI is the button "Shrink file" in the dialog of the room the tables take.
 
 ## `codeskimr bridges`
 

@@ -8,15 +8,16 @@ use codeskimr_application::ids::{project_of_raw, project_of_snapshot};
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
     AnnotationStore, AnnotationUpdate, BridgeSymbols, CodeIndex, CodeOutline, CodeSpan,
-    CodeStatistics, ComparisonSource, Confirmation, Confirmed, ConsentGrant, ConsentRecord,
-    ConsentStore, DatabaseSizes, DependencyPage, DependencyQuery, FileHit, ImpactPage,
-    LanguageShare, Level2Replacement, MemberRow, OutlineNode, PendingReference, PreviousIndex,
-    PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, RankedRows, RankingRequest,
-    ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, ReportWrite, SameName,
-    ScanEntry, ScanReport, ScanReportStore, ScopeStore, SearchHit, SimilarHit, SimilarQuery,
-    SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames,
-    StoredReferences, StoredSymbol, SymbolDetail, SymbolKey, SymbolState, SymbolStates,
-    SyntaxErrorFile, ToolReportStore, TypeFocus, UnusedCounts, UsageIndex, UsagePage,
+    CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed, ConsentGrant,
+    ConsentRecord, ConsentStore, DatabaseSizes, DependencyPage, DependencyQuery, FileHit,
+    FreeSpace, ImpactPage, LanguageShare, Level2Replacement, MemberRow, OutlineNode,
+    PendingReference, PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview,
+    ProjectRepository, RankedRows, RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite,
+    ReferenceSites, ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore,
+    ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
+    StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail,
+    SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus,
+    UnusedCounts, UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -225,6 +226,13 @@ impl ScopeStore for SqliteStore {
     }
 }
 
+impl RetentionStore for SqliteStore {
+    forward! { RetentionStore via of_project:
+        fn project_retention(&self, project: ProjectId) -> Result<Option<u32>, CodedError>;
+        fn store_retention(&self, project: ProjectId, count: Option<u32>) -> Result<(), CodedError>;
+    }
+}
+
 impl ToolReportStore for SqliteStore {
     forward! { ToolReportStore via of_project:
         fn load(&self, project: ProjectId) -> Result<Option<ToolReport>, CodedError>;
@@ -265,6 +273,7 @@ impl ProjectCatalog for SqliteStore {
         fn languages(&self, project: ProjectId) -> Result<Vec<LanguageShare>, CodedError>;
         fn syntax_error_files(&self, project: ProjectId) -> Result<Vec<SyntaxErrorFile>, CodedError>;
         fn database_sizes(&self, project: ProjectId) -> Result<DatabaseSizes, CodedError>;
+        fn compact(&self, project: ProjectId, free_space: FreeSpace<'_>) -> Result<Compaction, CodedError>;
     }
 }
 

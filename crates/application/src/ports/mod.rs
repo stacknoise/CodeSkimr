@@ -28,6 +28,7 @@ mod query;
 mod references;
 mod report;
 mod rescan;
+mod retention;
 mod scope;
 mod similarity;
 mod source;
@@ -49,8 +50,8 @@ pub use annotations::{
 };
 pub use bridges::{BridgeSymbols, StoredSymbol};
 pub use catalog::{
-    DatabaseInfo, DatabaseSizes, DatabaseState, LanguageShare, ProjectCatalog, ProjectOverview,
-    SpaceUse, SyntaxErrorFile, SyntaxErrorSymbol,
+    Compaction, DatabaseInfo, DatabaseSizes, DatabaseState, FreeSpace, LanguageShare,
+    ProjectCatalog, ProjectOverview, SpaceUse, SyntaxErrorFile, SyntaxErrorSymbol,
 };
 pub use clock::Clock;
 pub use compare::ComparisonSource;
@@ -83,6 +84,7 @@ pub use report::{
     LanguageLine, LanguageOutcome, LastScan, Level2Report, ReportWrite, ScanReport, ScanReportStore,
 };
 pub use rescan::{LeftOut, PathsReport, ProjectScanner, Rescanned, SkippedFile};
+pub use retention::RetentionStore;
 pub use scope::{FolderLister, ListedFile, ScopeStore};
 pub use similarity::{SimilarHit, SimilarQuery, SimilarityIndex};
 pub use source::{

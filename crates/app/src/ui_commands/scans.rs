@@ -30,6 +30,7 @@ use super::consts::{
     SCANS_METRICS_MARKDOWN_DESCRIPTION, SCANS_METRICS_MARKDOWN_TITLE, SCANS_METRICS_TITLE,
 };
 use super::preferences::PreferencesFile;
+use super::retention::RetentionPorts;
 
 /// The input of `scans.list`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -71,8 +72,8 @@ pub struct CompareInput {
 pub struct ScanListPorts {
     pub(super) projects: Arc<dyn ProjectRepository>,
     pub(super) index: Arc<dyn CodeIndex>,
-    /// `snapshots.retention_count`.
-    pub(super) keep: u32,
+    /// How many scans a project keeps (ADR 0133).
+    pub(super) retention: Arc<RetentionPorts>,
 }
 
 /// Lists the retained scans of a project, newest first.
@@ -98,7 +99,10 @@ impl Command for ScansList {
         let project = ProjectId::new(request.input.project);
         self.ports.projects.project(project)?;
         let history = self.ports.index.scan_history(project)?;
-        Ok(ScanListAnswer::new(&history, self.ports.keep))
+        Ok(ScanListAnswer::new(
+            &history,
+            self.ports.retention.keep_of(project)?,
+        ))
     }
 }
 

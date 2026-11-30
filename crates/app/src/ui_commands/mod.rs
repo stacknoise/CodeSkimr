@@ -18,6 +18,10 @@ mod bridges_suggest_tests;
 mod bridges_tests;
 mod consts;
 mod conventions;
+mod conventions_rules;
+#[cfg(test)]
+mod conventions_rules_tests;
+mod conventions_specs;
 #[cfg(test)]
 mod conventions_tests;
 mod credential_login;
@@ -62,6 +66,7 @@ mod project_file_open;
 #[cfg(test)]
 mod project_file_open_tests;
 mod projects;
+mod projects_compact;
 mod projects_pick;
 #[cfg(test)]
 mod projects_pick_tests;
@@ -75,6 +80,9 @@ mod projects_rename_tests;
 mod projects_tests;
 mod rating;
 mod rename_preview;
+mod retention;
+#[cfg(test)]
+mod retention_tests;
 mod rules;
 mod rules_edit;
 #[cfg(test)]
@@ -166,6 +174,7 @@ use consts::LOCAL_AUTHOR;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
 use conventions::{ConventionsCheck, ConventionsPorts, Runs};
+use conventions_rules::{ConventionsPreview, ConventionsRules, ConventionsSet};
 use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
 use database_sizes::ProjectsDatabaseSizes;
@@ -189,10 +198,14 @@ use mcp_log::{McpLogClear, McpLogExport, McpLogList, McpLogSettings, McpLogSetti
 use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
 use projects::{AddProject, CancelScan, CheckTools, ListProjects, RescanProject};
+use projects_compact::ProjectsCompact;
+pub(crate) use projects_compact::compact_answer;
 use projects_pick::{FolderDialogInfo, PickFolder};
 use projects_remove::RemoveProject;
 use projects_rename::{RenameProject, SuggestName};
 use rename_preview::{RenamePreviewCommand, RenamePreviewPorts};
+use retention::{RetentionGet, RetentionSet};
+pub(crate) use retention::{RetentionLimits, RetentionPorts, console_retention};
 pub(crate) use rules::hold;
 use rules::{RulesHold, RulesShow};
 use rules_edit::{RulesPreview, RulesSet};
@@ -398,6 +411,41 @@ pub fn command_api_over(
     Ok((api, desk))
 }
 
+/// The list of the retained scans and the commands of the number of scans a project keeps
+/// (ADR 0133).
+fn register_retention(
+    registry: &mut Registry,
+    catalog: &Arc<SqliteStore>,
+    config: &Config,
+) -> Result<(), CodedError> {
+    let retention = Arc::new(RetentionPorts {
+        projects: catalog.clone(),
+        store: catalog.clone(),
+        index: catalog.clone(),
+        limits: RetentionLimits {
+            default: config.snapshots.retention_count,
+            max: config.snapshots.retention_max,
+        },
+    });
+    add(
+        registry,
+        ScansList {
+            ports: Arc::new(ScanListPorts {
+                projects: catalog.clone(),
+                index: catalog.clone(),
+                retention: retention.clone(),
+            }),
+        },
+    )?;
+    add(
+        registry,
+        RetentionGet {
+            ports: retention.clone(),
+        },
+    )?;
+    add(registry, RetentionSet { ports: retention })
+}
+
 /// Registers the commands that read the index and the settings: search, usages, graph, status,
 /// explorer, preferences and export.
 fn register_views(
@@ -417,16 +465,7 @@ fn register_views(
     )?;
     register_graph(registry, catalog, config.graph.clone())?;
     register_stats(registry, catalog, config, activity)?;
-    add(
-        registry,
-        ScansList {
-            ports: Arc::new(ScanListPorts {
-                projects: catalog.clone(),
-                index: catalog.clone(),
-                keep: config.snapshots.retention_count,
-            }),
-        },
-    )?;
+    register_retention(registry, catalog, config)?;
     register_compare(registry, catalog, (config, locations))?;
     register_status(registry, (catalog, activity), config)?;
     register_mcp_log(registry, catalog)?;
@@ -453,18 +492,32 @@ fn register_conventions(
     catalog: &Arc<SqliteStore>,
     (global, locations): (&GlobalOptions, &Locations),
 ) -> Result<(), CodedError> {
+    let ports = Arc::new(ConventionsPorts {
+        projects: catalog.clone(),
+        index: catalog.clone(),
+        global: global.clone(),
+        locations: locations.clone(),
+        running: Runs::default(),
+    });
     add(
         registry,
         ConventionsCheck {
-            ports: Arc::new(ConventionsPorts {
-                projects: catalog.clone(),
-                index: catalog.clone(),
-                global: global.clone(),
-                locations: locations.clone(),
-                running: Runs::default(),
-            }),
+            ports: Arc::clone(&ports),
         },
-    )
+    )?;
+    add(
+        registry,
+        ConventionsRules {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        ConventionsSet {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(registry, ConventionsPreview { ports })
 }
 
 /// The list of the jobs of this process: it follows the events of the scans and shows them.
@@ -731,6 +784,9 @@ fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<RulesHold>()?;
     api.expose::<RulesSet>()?;
     api.expose::<ConventionsCheck>()?;
+    api.expose::<ConventionsRules>()?;
+    api.expose::<ConventionsSet>()?;
+    api.expose::<ConventionsPreview>()?;
     api.expose::<RulesPreview>()?;
     api.expose::<ProjectFileOpen>()?;
     api.expose::<UnusedKeep>()?;
@@ -777,11 +833,20 @@ fn expose_bridges(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<BridgesSuggest>()
 }
 
+/// The commands about the file of a project: shrinking it and the number of scans it keeps.
+fn expose_database(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<ProjectsCompact>()?;
+    api.expose::<RetentionGet>()?;
+    api.expose::<RetentionSet>()?;
+    Ok(())
+}
+
 /// Makes every registered command of the UI reachable over REST.
 fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ListProjects>()?;
     api.expose::<ScansSyntaxErrors>()?;
     api.expose::<ProjectsDatabaseSizes>()?;
+    expose_database(api)?;
     expose_bridges(api)?;
     api.expose::<AddProject>()?;
     api.expose::<RescanProject>()?;
@@ -807,6 +872,15 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatusInfo>()?;
     expose_jobs(api)?;
     expose_mcp_log(api)?;
+    expose_scans(api)?;
+    expose_settings(api)?;
+    expose_log(api)?;
+    api.expose::<HtmlExport>()?;
+    expose_annotations(api)
+}
+
+/// Makes the statistics and the comparison of scans reachable over REST.
+fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<ScansList>()?;
@@ -814,11 +888,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ScansMetrics>()?;
     api.expose::<ScansImpact>()?;
     api.expose::<ScansImpactMarkdown>()?;
-    api.expose::<ScansMetricsMarkdown>()?;
-    expose_settings(api)?;
-    expose_log(api)?;
-    api.expose::<HtmlExport>()?;
-    expose_annotations(api)
+    api.expose::<ScansMetricsMarkdown>()
 }
 
 /// Makes the commands of the MCP log reachable over REST.
@@ -870,6 +940,28 @@ fn expose_annotations(api: &mut CommandApi) -> Result<(), CodedError> {
     Ok(())
 }
 
+/// The commands about the database file of a project: its room (ADR 0125) and shrinking it
+/// (ADR 0133).
+fn register_database(
+    registry: &mut Registry,
+    catalog: &Arc<SqliteStore>,
+    context: &Arc<Context>,
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        ProjectsDatabaseSizes {
+            catalog: catalog.clone(),
+        },
+    )?;
+    add(
+        registry,
+        ProjectsCompact {
+            catalog: catalog.clone(),
+            context: Arc::clone(context),
+        },
+    )
+}
+
 // codeskimr: allow CHK-102 lists the commands of one area, one entry per command
 fn register_projects(
     registry: &mut Registry,
@@ -892,12 +984,7 @@ fn register_projects(
             test_names: config.conventions.test_folders.clone(),
         },
     )?;
-    add(
-        registry,
-        ProjectsDatabaseSizes {
-            catalog: catalog.clone(),
-        },
-    )?;
+    register_database(registry, catalog, context)?;
     add(
         registry,
         RemoveProject {

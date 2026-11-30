@@ -313,7 +313,7 @@ codeskimr/
   - `type_summary` – the metric strip
 - **Statistics (ADR 0091, ADR 0121):** `symbol_statistics` (one row per type and callable with usage counts, measured values, test flag and the place in the order of path and name), `statistics_facets` and `statistics_complexity` (counts per group) and `snapshot_statistics` (which test folders the rows were counted for); a usage is counted for production or for test code by the symbol it comes from (ADR 0121). Unlike the read models above they are **not** written in the transaction of the snapshot but right after it, in a thread of their own, so that the scan keeps its budget; a snapshot without these rows is valid and gets them at the first question of the statistics screen. A level 2 import deletes the rows of the snapshots it changed.
 - **Scope (ADR 0102):** the tables `scope_languages` and `scope_folders` in the file of the project hold the languages and folders the project leaves out; they are not tied to a snapshot and not touched by retention. An empty scope covers everything.
-- **Retention:** keep the last N snapshots per project (configurable, default from `config/default.toml`). Each snapshot also stores how long its scan took and how many files it changed (`duration_ms`, `files_changed`, ADR 0097). Two retained snapshots can be compared (symbols added, removed, changed, moved) and the usages that a change hits are listed (ADR 0097).
+- **Retention:** keep the last N snapshots per project (configurable, default from `config/default.toml`; a project can choose its own N, which the table `project_settings` of its file holds under the key `retention_count`, ADR 0133). Each snapshot also stores how long its scan took and how many files it changed (`duration_ms`, `files_changed`, ADR 0097). Two retained snapshots can be compared (symbols added, removed, changed, moved) and the usages that a change hits are listed (ADR 0097).
 - **Annotations (ADR 0068):** the tables `annotation`, `annotation_baseline` and `alert` are not tied to a snapshot and are not touched by retention. A symbol is found again by kind, qualified name and parameter types; moving a file to another package of a folder language is a rename (ADR 0119). Dismissed alerts are kept for `annotations.dismissed_retention_days`.
 - Schema migrations are versioned SQL files in `crates/adapters/storage/migrations/` (one set for the catalog, one for the project files), applied when a file is opened.
 
@@ -767,7 +767,7 @@ fn login_with_retry(store: &impl CredentialStore, client: &impl LoginClient, id:
   - metric thresholds (CC ≤ 5 good, ≤ 10 medium; MI ≥ 55 good, ≥ 35 medium; instability ≤ 0.5 stable, ≤ 0.8 medium)
   - performance budgets (section 16)
   - MCP limits
-  - snapshot retention
+  - snapshot retention (`snapshots.retention_count` (5), `snapshots.retention_max` (20, the most a project may be set to keep, ADR 0133); a project can set its own number, kept in its file)
   - watcher debounce
   - level 2 (`level2.*`: switch, time, memory (global and per indexer) and output limits, index size, share of mappable uses). Only the user config, the values the UI saved (ADR 0103; today the memory limit per indexer) and CLI flags may set them; the project file cannot
   - excluded folders (`bin`, `obj`, `.git`, `node_modules`, `target`, `dist` …)
@@ -1163,6 +1163,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | CFG-105 | `level2_switch_off` | Level 2 is not enabled in the user configuration; the program does not enable it itself. |
 | PRJ-101 | `project_source_invalid` | The given source is neither an existing folder nor a valid Git URL. |
 | PRJ-103 | `project_scope_invalid` | The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows. |
+| PRJ-104 | `project_retention_invalid` | The number of scans a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count). |
 | PRJ-201 | `project_not_found` | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | A project with the same source is already registered. |
 | PRJ-302 | `snapshot_in_progress` | A scan for this project is already running. |
@@ -1199,6 +1200,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | STO-301 | `schema_migration_failed` | Applying a database migration failed. |
 | STO-302 | `transaction_conflict` | A concurrent write conflicted; the operation can be retried. |
 | STO-501 | `disk_full` | Not enough disk space to persist the snapshot. |
+| STO-502 | `not_enough_space_to_compact` | Not enough free disk space to shrink the project file; the file is unchanged. |
 | STO-601 | `database_failed` | The database reported an error that is not covered by a more specific code. |
 | STO-901 | `stored_data_invalid` | Data read from the database violates the domain model; this is a bug or a damaged database. |
 | SEC-201 | `credential_not_found` | The referenced credential does not exist in the keystore. |

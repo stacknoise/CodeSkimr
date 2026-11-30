@@ -43,3 +43,35 @@ export interface ConventionsOut {
   unmatched: string[];
   not_checked: string[];
 }
+
+/** One rule of the table (`conventions.rules`). */
+export interface RuleSetting {
+  id: string;
+  enabled: boolean;
+  unit: string;
+  value: number | null;
+  default: number | null;
+  max: number;
+  /** The rule follows the layers and cannot be changed here. */
+  fixed: boolean;
+}
+
+/** What `conventions.rules` answers. */
+export interface RuleSettingsOut {
+  rules: RuleSetting[];
+  file_version: string;
+}
+
+/** One change that `conventions.set` writes: whether the rule is on, and what happens to its limit. */
+export interface RuleChange {
+  id: string;
+  enabled: boolean;
+  value?: number;
+  reset?: boolean;
+}
+
+/** What `conventions.preview` answers: the findings of the rule now and with the other limit. */
+export interface LimitPreview {
+  now: number;
+  then: number;
+}

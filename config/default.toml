@@ -82,9 +82,11 @@ context_items_short = 3
 context_items_medium = 10
 context_items_long = 50
 
-# Snapshot retention (blueprint 6): the last N snapshots per project are kept.
+# Snapshot retention (blueprint 6): the last N snapshots per project are kept. A project can set its own number (ADR 0133).
 [snapshots]
 retention_count = 5
+# The most scans one project may be set to keep (ADR 0133); a global retention_count above it raises the limit.
+retention_max = 20
 
 # File watcher (blueprint 7).
 [watcher]
@@ -149,6 +151,8 @@ duplicate_min_lines = 8
 duplicate_max_owners = 50
 # Files below a folder with one of these names are tests; the convention checks skip them.
 test_folders = ["tests", "benches"]
+# Convention rules that are switched off, by code (CHK-101, CHK-102, CHK-104, CHK-105, CHK-106); their findings are not reported. CHK-103 follows the layers.
+disabled_rules = []
 
 # Scanning.
 [scan]

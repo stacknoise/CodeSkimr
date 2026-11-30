@@ -11,15 +11,16 @@ use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnalyzeRequest, AnnotationCreation,
-    AnnotationFilter, AnnotationStore, AnnotationUpdate, Clock, CodeIndex, CodeSpan, DatabaseSizes,
-    DependencyEdge, DependencyPage, DependencyQuery, DiscoveredFile, Excerpt, FileAnalyzer,
-    FileDiscovery, FileFacts, FileHit, ImpactPage, ImpactedSymbol, KeyEntry, KeyKind, KeySearch,
-    LanguageLine, LanguageOutcome, LanguageShare, LastScan, Level2Report, MemberRef, PathsReport,
-    PreviousIndex, ProjectCatalog, ProjectKeys, ProjectOverview, ProjectRepository, ProjectScanner,
-    ProjectToolCheck, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, ReportWrite,
-    Rescanned, ScanReport, ScanReportStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex,
-    SnippetFingerprinter, SourceText, SymbolDetail, SymbolKey, SymbolLabel, SyntaxErrorFile,
-    SyntaxErrorSymbol, TypeFocus, UsageEntry, UsageIndex, UsagePage,
+    AnnotationFilter, AnnotationStore, AnnotationUpdate, Clock, CodeIndex, CodeSpan, Compaction,
+    DatabaseSizes, DependencyEdge, DependencyPage, DependencyQuery, DiscoveredFile, Excerpt,
+    FileAnalyzer, FileDiscovery, FileFacts, FileHit, FreeSpace, ImpactPage, ImpactedSymbol,
+    KeyEntry, KeyKind, KeySearch, LanguageLine, LanguageOutcome, LanguageShare, LastScan,
+    Level2Report, MemberRef, PathsReport, PreviousIndex, ProjectCatalog, ProjectKeys,
+    ProjectOverview, ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlace,
+    ReferencePlaces, ReferenceSite, ReferenceSites, ReportWrite, Rescanned, ScanReport,
+    ScanReportStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnippetFingerprinter,
+    SourceText, SymbolDetail, SymbolKey, SymbolLabel, SyntaxErrorFile, SyntaxErrorSymbol,
+    TypeFocus, UsageEntry, UsageIndex, UsagePage,
 };
 use codeskimr_application::unused::{Finding, Findings, UnusedSymbols};
 use codeskimr_codes::ErrorCode;
@@ -33,7 +34,7 @@ use codeskimr_domain::{
     SymbolCounts, SymbolId, SymbolKind, SymbolLines, SymbolName, Timestamp, ToolFinding,
     ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
 };
-use codeskimr_domain::{Assessment, RankingQuery, UnusedReason};
+use codeskimr_domain::{Assessment, RankingQuery, SyntaxProblem, SyntaxProblemKind, UnusedReason};
 use codeskimr_i18n::Messages;
 use codeskimr_mcp::{Ports, Tools};
 
@@ -690,7 +691,7 @@ impl FileAnalyzer for FakeDisk {
             path: request.file.path.clone(),
             snapshot: request.snapshot,
             id: request.ids.file(),
-            syntax_errors: false,
+            syntax_problems: Vec::new(),
         };
         let mut function = symbol_named(
             request.ids.symbol().get(),
@@ -739,6 +740,7 @@ pub fn checker() -> Arc<ConventionChecker> {
             duplicate_min_lines: 5,
             duplicate_max_owners: 50,
             test_folders: vec!["tests".to_owned()],
+            disabled_rules: Vec::new(),
         },
     ))
 }
@@ -887,18 +889,30 @@ impl ProjectCatalog for FakeCatalog {
                     name: "Demo.Broken".to_owned(),
                     kind: "class".to_owned(),
                 }),
+                problems: vec![SyntaxProblem {
+                    kind: SyntaxProblemKind::Missing,
+                    line: 4,
+                    column: 11,
+                    detail: ";".to_owned(),
+                    snippet: "    int x = 1".to_owned(),
+                }],
             },
             SyntaxErrorFile {
                 path: RelativePath::new("src/Empty.cs").unwrap(),
                 language: LanguageId::new("csharp").unwrap(),
                 loc: 3,
                 symbol: None,
+                problems: Vec::new(),
             },
         ])
     }
 
     fn database_sizes(&self, _: ProjectId) -> Result<DatabaseSizes, CodedError> {
         Ok(DatabaseSizes::default())
+    }
+
+    fn compact(&self, _: ProjectId, _: FreeSpace<'_>) -> Result<Compaction, CodedError> {
+        Ok(Compaction::default())
     }
 }
 
@@ -1526,6 +1540,7 @@ fn sample_comparison(
         layers: LayerChanges::default(),
         impact: request.with_impact.then(|| Impact {
             symbols: Listed::cut(kept.into_iter().map(sample_impact).collect(), 10),
+            content_usages: std::collections::HashMap::new(),
         }),
     }
 }

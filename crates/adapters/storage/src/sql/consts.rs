@@ -340,6 +340,21 @@ pub const SIMILAR_LABELS: &str = "SELECT s.id, s.qualified_name, s.kind, f.path,
     JOIN files f ON f.snapshot_id = s.snapshot_id AND f.id = s.file_id \
     WHERE s.snapshot_id = ?1 AND s.id IN (SELECT value FROM json_each(?2))";
 
+/// Adds a syntax problem of a file: snapshot, file, ordinal, kind, line, column, detail, snippet.
+pub const SYNTAX_PROBLEM_INSERT: &str = "INSERT INTO file_syntax_problems \
+    (snapshot_id, file_id, ordinal, kind, start_line, start_column, detail, snippet) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)";
+/// Copies the syntax problems of the carried files of the previous snapshot: previous, new. A file
+/// of the new snapshot that was analysed again has its own id and its own rows.
+pub const CARRY_SYNTAX_PROBLEMS: &str = "INSERT OR IGNORE INTO file_syntax_problems \
+    (snapshot_id, file_id, ordinal, kind, start_line, start_column, detail, snippet) \
+    SELECT ?2, p.file_id, p.ordinal, p.kind, p.start_line, p.start_column, p.detail, p.snippet \
+    FROM file_syntax_problems p JOIN files f ON f.snapshot_id = ?2 AND f.id = p.file_id \
+    WHERE p.snapshot_id = ?1";
+/// The syntax problems of a snapshot in the order of the files and of the file: snapshot.
+pub const SYNTAX_PROBLEMS: &str = "SELECT file_id, kind, start_line, start_column, detail, snippet \
+    FROM file_syntax_problems WHERE snapshot_id = ?1 ORDER BY file_id, ordinal";
+
 /// Removes a carried file that no longer exists: snapshot, path.
 pub const FILE_REMOVE: &str = "DELETE FROM files WHERE snapshot_id = ?1 AND path = ?2";
 /// Copies the files of the previous snapshot that were not analysed again: previous, new.
@@ -519,7 +534,7 @@ pub const LANGUAGE_SYMBOLS: &str = "SELECT f.language, COUNT(*) FROM symbol_rows
 /// the qualified name and kind of its first symbol that is not of the kinds in the JSON list (the
 /// explorer opens namespaces and modules as rows of its tree, not as a symbol): snapshot, the kinds
 /// to skip as a JSON list.
-pub const SYNTAX_ERROR_FILES: &str = "SELECT f.path, f.language, f.loc, s.id, s.qualified_name, s.kind \
+pub const SYNTAX_ERROR_FILES: &str = "SELECT f.id, f.path, f.language, f.loc, s.id, s.qualified_name, s.kind \
     FROM files f LEFT JOIN symbol_rows s ON s.id = (SELECT c.id FROM symbol_rows c \
     WHERE c.file_id = f.id AND c.kind NOT IN (SELECT value FROM json_each(?2)) \
     ORDER BY c.start_line, c.id LIMIT 1) \
@@ -582,6 +597,12 @@ pub const SCOPE_FOLDERS: &str =
     "SELECT folder FROM scope_folders WHERE project_id = ?1 ORDER BY folder";
 /// Forgets the languages a project leaves out: project id.
 pub const SCOPE_LANGUAGES_DELETE: &str = "DELETE FROM scope_languages WHERE project_id = ?1";
+/// The number a project chose for a setting: key.
+pub const PROJECT_SETTING_SELECT: &str = "SELECT value FROM project_settings WHERE key = ?1";
+/// Sets a setting of the project: key, value.
+pub const PROJECT_SETTING_UPSERT: &str = "INSERT INTO project_settings (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = excluded.value";
+/// Forgets a setting of the project: key.
+pub const PROJECT_SETTING_DELETE: &str = "DELETE FROM project_settings WHERE key = ?1";
 /// Forgets the folders a project leaves out: project id.
 pub const SCOPE_FOLDERS_DELETE: &str = "DELETE FROM scope_folders WHERE project_id = ?1";
 /// Adds a language that a project leaves out: project id, language.

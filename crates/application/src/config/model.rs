@@ -326,6 +326,8 @@ pub struct McpLimits {
 pub struct SnapshotRetention {
     /// Number of snapshots kept per project.
     pub retention_count: u32,
+    /// The most scans one project may be set to keep (ADR 0133).
+    pub retention_max: u32,
 }
 
 /// File watcher behaviour.
@@ -360,6 +362,8 @@ pub struct Conventions {
     pub duplicate_max_owners: u32,
     /// Folder names whose files are tests; no convention check looks at them.
     pub test_folders: Vec<String>,
+    /// Codes of the convention rules that are switched off (ADR 0134); their findings are left out.
+    pub disabled_rules: Vec<String>,
 }
 
 /// Scan behaviour.

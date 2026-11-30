@@ -25,11 +25,21 @@ const ROW = {
 
 useServerSession();
 
+/** Renders the dialog of `row` with `sizes` served and waits until the table is there. */
+async function shown(
+  sizes: unknown,
+  row: ProjectRow = ROW,
+  extra: Record<string, () => Response> = {},
+) {
+  serve({ "projects.database_sizes": () => answer(sizes), ...extra });
+  const view = render(() => <DatabaseSizesDialog row={row} onClose={() => undefined} />);
+  await screen.findByText("refs_by_symbol");
+  return view;
+}
+
 describe("the sizes of the database", () => {
   it("lists every table and index with its size and measures again on request", async () => {
-    serve({ "projects.database_sizes": () => answer(SIZES) });
-    render(() => <DatabaseSizesDialog row={ROW} onClose={() => undefined} />);
-    expect(await screen.findByText("refs_by_symbol")).toBeTruthy();
+    await shown(SIZES);
     const calls = () =>
       fetchMock.mock.calls.filter(([path]) => String(path).endsWith("projects.database_sizes"));
     expect(calls().length).toBe(1);
@@ -39,9 +49,7 @@ describe("the sizes of the database", () => {
   });
 
   it("explains why the file size is not the sum of used and free", async () => {
-    serve({ "projects.database_sizes": () => answer(SIZES) });
-    render(() => <DatabaseSizesDialog row={ROW} onClose={() => undefined} />);
-    await screen.findByText("refs_by_symbol");
+    await shown(SIZES);
     expect(screen.getByText(/including the write-ahead log \(WAL\)/)).toBeTruthy();
   });
 
@@ -52,12 +60,46 @@ describe("the sizes of the database", () => {
   });
 });
 
+describe("shrinking the file", () => {
+  const FREE = { ...SIZES, free_bytes: 6000 };
+  const shrink = () => screen.getByRole("button", { name: "Shrink file" }) as HTMLButtonElement;
+  const compact = (body: unknown, status = 200) => ({
+    "projects.compact": () => answer(body, status),
+  });
+
+  it("shrinks the file, says the sizes and measures again", async () => {
+    await shown(FREE, ROW, compact({ project: 1, before_bytes: 18000, after_bytes: 12000 }));
+    fireEvent.click(shrink());
+    expect(await screen.findByText(/Shrunk from/)).toBeTruthy();
+    const measured = fetchMock.mock.calls.filter(([path]) =>
+      String(path).endsWith("projects.database_sizes"),
+    );
+    expect(measured.length).toBe(2);
+  });
+
+  it("says with its code why the disk is too small", async () => {
+    await shown(FREE, ROW, compact({ code: "STO-502" }, 507));
+    fireEvent.click(shrink());
+    expect(await screen.findByRole("alert")).toHaveTextContent("STO-502");
+  });
+
+  it("is off when little of the file is free, and says why", async () => {
+    await shown({ ...SIZES, free_bytes: 100 });
+    expect(shrink().disabled).toBe(true);
+    expect(shrink().title).toMatch(/less than a tenth/);
+  });
+
+  it("is off while a scan runs, and says why", async () => {
+    await shown(FREE, { ...ROW, running: true });
+    expect(shrink().disabled).toBe(true);
+    expect(shrink().title).toMatch(/while a scan runs/);
+  });
+});
+
 describe("the dialog while a scan runs", () => {
   it("cannot measure again, and the bars have a width CSS understands in German", async () => {
     setLanguage("de");
-    serve({ "projects.database_sizes": () => answer(SIZES) });
-    render(() => <DatabaseSizesDialog row={{ ...ROW, running: true }} onClose={() => undefined} />);
-    await screen.findByText("refs_by_symbol");
+    await shown(SIZES, { ...ROW, running: true });
     const again = screen.getAllByRole("button").find((b) => b.hasAttribute("title"));
     expect((again as HTMLButtonElement).disabled).toBe(true);
     const widths = Array.from(document.querySelectorAll<HTMLElement>("[style*='width']")).map(

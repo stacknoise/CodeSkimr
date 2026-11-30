@@ -32,6 +32,7 @@ for (const theme of THEMES) {
       await expect(dialog.getByRole("table")).toBeVisible();
       await expect(dialog.getByRole("alert")).toHaveCount(0);
       await expect(dialog.getByRole("row")).not.toHaveCount(1);
+      await expect(dialog.getByRole("button", { name: "Shrink file" })).toBeDisabled();
       await shot(page, SHOTS, `database-sizes-${theme}`, info);
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);

@@ -177,3 +177,14 @@ change-jump-open = Show { $name } in the explorer
 change-jump-gone = Not in the last scan, so the explorer cannot show it: { $name }
 change-jump-missing = "{ $name }" is not in the last scan (any more), so the explorer cannot show it. Scan again.
 change-jump-failed = The symbol could not be opened in the explorer.
+
+change-view-kind-removed-hint = The symbol is not in the newer scan any more. A rename counts as removed plus new.
+change-view-kind-added-hint = The symbol exists only in the newer scan.
+change-view-kind-moved-hint = The symbol is in another file or folder than before.
+change-view-kind-signature-hint = The signature changed: callers can break, so there is a checklist.
+change-view-kind-visibility-hint = The visibility changed: callers can break, so there is a checklist.
+change-view-kind-content-hint = Only the body changed; name, signature and visibility are the same. Callers cannot break by this.
+change-view-state-none-hint = No checklist, because the usages cannot break by this change (only the content changed, or the symbol is new).
+change-view-usages-none-hint = No number: the symbol is new, or the number is read only for the first listed symbols.
+change-view-usages-info-hint = Direct usages in the older scan. For information only: as only the content changed they cannot break, so there is no checklist.
+change-view-detail-content-hint = Only a hash of the content is stored, not the old code. So it is known that the body changed, but not what changed.

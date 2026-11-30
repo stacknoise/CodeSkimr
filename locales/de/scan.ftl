@@ -107,6 +107,15 @@ scan-syntax-column-path = Pfad
 scan-syntax-column-language = Sprache
 scan-syntax-column-lines = Zeilen
 scan-syntax-column-symbol = Erstes Symbol
+scan-syntax-column-line = Zeile
+scan-syntax-column-problem = Problem
+scan-syntax-column-code = Code
+scan-syntax-problem-missing = Erwartet `{ $detail }`
+scan-syntax-problem-unexpected = Unerwartet `{ $detail }`
+scan-syntax-problem-unknown = Stelle nicht gespeichert. Ein neuer Scan der Datei zeigt sie.
+scan-syntax-more = +{ $count }
+scan-syntax-less = Weniger
+scan-syntax-more-hint = Zeigt oder verbirgt die weiteren Probleme dieser Datei, die der Scan gemerkt hat.
 scan-syntax-no-symbol = Der Parser hat in dieser Datei kein Symbol gefunden, der Explorer hat nichts zu zeigen.
 scan-syntax-failed = Die Liste der Dateien mit Syntaxfehlern konnte nicht gelesen werden.
 scan-files-unchanged = Keine Datei geändert · { $checked } geprüft
@@ -167,7 +176,7 @@ scan-jobs-progress-unknown = { $stage }
 scan-syntax-running = Ein Scan läuft. Die Liste gehört zum Scan davor und lässt sich öffnen, wenn der Scan fertig ist.
 scan-syntax-none = Der neueste Scan hat keine Datei mit Syntaxfehlern gelesen.
 scan-syntax-editor = Öffnen
-scan-syntax-editor-hint = Öffnet die Datei im Editor aus den Einstellungen. Der Parser sagt nicht, wo der erste Fehler liegt, daher öffnet sie in der ersten Zeile.
+scan-syntax-editor-hint = Öffnet die Datei im Editor aus den Einstellungen, in der Zeile des ersten Problems.
 scan-syntax-editor-unavailable = Braucht den Editor aus den Einstellungen und ein Projekt aus einem Ordner auf diesem Rechner.
 scan-syntax-notice = { $count ->
     [one] Eine Datei wurde mit Syntaxfehlern gelesen.
@@ -179,3 +188,22 @@ scan-syntax-hide-tests-hint = Dateien in Ordnern wie tests sind oft absichtlich 
 scan-syntax-only-tests = Alle Dateien mit Syntaxfehlern liegen in Testordnern und sind ausgeblendet.
 scan-busy-reason = Während des Scans nicht möglich.
 scan-busy-stats = Während des Scans nicht möglich. Die Statistik wird geladen, sobald er beendet ist.
+scan-retention-title = Behaltene Scans
+scan-retention-label = So viele Scans behalten
+scan-retention-source-own = Zahl dieses Projekts
+scan-retention-source-default = Standard der Konfiguration ({ $count })
+scan-retention-held = Das Projekt hält jetzt { $kept } Scans; bis zu { $max } sind einstellbar.
+scan-retention-copy = Ein Scan belegt etwa { $size } in der Datei (Schätzung aus der Dateigröße).
+scan-retention-save = Speichern
+scan-retention-default = Standard verwenden
+scan-retention-cancel = Abbrechen
+scan-retention-confirm-save = Speichern und löschen
+scan-retention-confirm = { $count ->
+    [one] { NUMBER($count) } älterer Scan wird beim nächsten Scan gelöscht.
+   *[other] { NUMBER($count) } ältere Scans werden beim nächsten Scan gelöscht.
+}
+scan-retention-shrink-hint = Gelöschte Scans machen die Datei nicht von selbst kleiner: der Platz wird von den nächsten Scans wieder belegt. „Datei verkleinern“ in der Aufschlüsselung der Datenbank gibt ihn zurück.
+scan-retention-failed = Die Zahl konnte nicht gelesen oder gespeichert werden.
+scan-retention-invalid = Eine Zahl von 1 bis { $max } eingeben.
+scan-retention-saved-already = Diese Zahl ist schon gespeichert.
+scan-retention-default-already = Das Projekt verwendet schon den Standard.

@@ -4,6 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use codeskimr_application::config::Conventions;
 use codeskimr_application::conventions::{CheckReport, CheckRequest, ConventionChecker};
 use codeskimr_application::error::CodedError;
 use codeskimr_cli::{CheckArgs, GlobalOptions};
@@ -63,9 +64,25 @@ pub fn check_folder(
     root: &FolderPath,
     paths: &[String],
     principal: Principal,
-    (global, locations): (&GlobalOptions, &Locations),
+    context: (&GlobalOptions, &Locations),
 ) -> Result<FolderCheck, CodedError> {
-    let config = config_files::load(locations, global, Some(Path::new(root.as_str())))?;
+    check_folder_with(root, paths, principal, context, |_| {})
+}
+
+/// Like [`check_folder`], with `tweak` applied to the limits first: the preview of a changed
+/// limit in the screen Conventions asks what the check would find with it (ADR 0134).
+///
+/// # Errors
+/// Any coded failure of the configuration, the language packs or the file discovery.
+pub fn check_folder_with(
+    root: &FolderPath,
+    paths: &[String],
+    principal: Principal,
+    (global, locations): (&GlobalOptions, &Locations),
+    tweak: impl FnOnce(&mut Conventions),
+) -> Result<FolderCheck, CodedError> {
+    let mut config = config_files::load(locations, global, Some(Path::new(root.as_str())))?;
+    tweak(&mut config.conventions);
     let Analysis {
         discovery,
         analyzer,

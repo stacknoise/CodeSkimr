@@ -372,6 +372,8 @@ cli-syntax-errors-head = { $count ->
 }
 cli-syntax-errors-none = Keine Datei mit Syntaxfehlern.
 cli-syntax-errors-line = { $path }  ({ $language }, { $lines } Zeilen)
+cli-syntax-errors-problem-missing = { $line }:{ $column }  erwartet `{ $detail }`
+cli-syntax-errors-problem-unexpected = { $line }:{ $column }  unerwartet `{ $detail }`
 
 # The command db-sizes (ADR 0125).
 cli-cmd-db-sizes = Zeigen, wie viel Platz jede Tabelle und jeder Index der Datenbankdatei eines Projekts belegt (die Antwort des Befehls projects.database_sizes); bei einer Datei von vielen Gigabyte dauert das Minuten und sollte nicht neben einem Scan laufen (die Protokolldatei wächst dabei)
@@ -380,6 +382,9 @@ cli-db-sizes-line = { $name } ({ $kind }): { $size }, davon { $unused } ungenutz
 cli-db-sizes-none = Die Datenbankdatei enthält keine Tabelle.
 cli-db-sizes-size = { $whole },{ $tenths } { $unit }
 cli-db-sizes-size-bytes = { $whole } { $unit }
+# The command compact (ADR 0133).
+cli-cmd-compact = Die Datenbankdatei eines Projekts verkleinern, indem sie ohne ihre freien Seiten neu geschrieben wird (der Befehl projects.compact); braucht freien Plattenplatz in doppelter Höhe des belegten Platzes plus 1 GiB, dauert bei einer Datei von vielen Gigabyte Minuten und bricht ab, wenn ein Scan läuft
+cli-compact-done = Datenbankdatei verkleinert: { $before } vorher, { $after } nachher
 
 # The command bridges (ADR 0126).
 cli-cmd-bridges = Die Brücken-Regeln eines Projekts und ihre Verknüpfungen im neuesten Scan auflisten (die Antwort des Befehls bridges.show)
@@ -392,3 +397,14 @@ cli-bridges-rule-wide = { $name } ({ $kind }, { $contract }): zu weit gefasst, s
 cli-bridges-link = { $from } ({ $fromPath }) nutzt { $to } ({ $toPath })
 cli-bridges-unscanned = Es gibt noch keinen Scan, die Regeln verknüpfen deshalb noch nichts. Scannen Sie das Projekt, um die Verknüpfungen zu sehen.
 cli-bridges-rule-unscanned = { $name } ({ $kind }, { $contract })
+# The command retention (ADR 0133).
+cli-cmd-retention = Anzeigen oder einstellen, wie viele Scans ein Projekt behält; ohne eigene Zahl behält ein Projekt snapshots.retention_count. Beim Speichern wird nichts gelöscht: der nächste Scan löscht die älteren Scans
+cli-arg-retention-set = So viele Scans behalten (mindestens 1, höchstens die Grenze snapshots.retention_max oder der Standard, wenn der größer ist)
+cli-arg-retention-default = Zurück zur Standardzahl snapshots.retention_count
+cli-arg-retention-yes = Eine Zahl, die Scans löscht, ohne Rückfrage speichern
+cli-retention-line = Behaltene Scans: { $count } ({ $source }), das Projekt hält jetzt { $kept }, höchstens { $max } sind einstellbar
+cli-retention-own = Zahl des Projekts
+cli-retention-default = Standard snapshots.retention_count
+cli-retention-saved = Gespeichert. { $deleted } ältere Scans werden beim nächsten Scan gelöscht.
+cli-retention-saved-none = Gespeichert. Der nächste Scan löscht nichts.
+cli-retention-confirm = Nicht gespeichert: { $deleted } ältere Scans würden beim nächsten Scan gelöscht. Den Befehl mit --yes wiederholen, um zu bestätigen.

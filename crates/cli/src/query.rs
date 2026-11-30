@@ -12,16 +12,16 @@ use codeskimr_codes::i18n::{
     CLI_ARG_LANGUAGE_FILTER, CLI_ARG_MARKDOWN, CLI_ARG_METRICS_BETTER, CLI_ARG_METRICS_LEVEL,
     CLI_ARG_METRICS_METRIC, CLI_ARG_METRICS_WORSE, CLI_ARG_MODULES_DEPTH, CLI_ARG_MODULES_FROM,
     CLI_ARG_MODULES_TO, CLI_ARG_QUERY_NEW_NAME, CLI_ARG_QUERY_SYMBOL, CLI_ARG_QUERY_TEXT,
-    CLI_ARG_REASON, CLI_ARG_UNUSED_KIND, CLI_CMD_BRIDGES, CLI_CMD_CHANGE, CLI_CMD_COMPARE,
-    CLI_CMD_CONTEXT, CLI_CMD_DB_SIZES, CLI_CMD_IMPACT, CLI_CMD_MODULES, CLI_CMD_PREVIEW_RENAME,
-    CLI_CMD_RULES, CLI_CMD_SCANS, CLI_CMD_SYMBOLS, CLI_CMD_SYNTAX_ERRORS, CLI_CMD_UNUSED,
-    CLI_CMD_USAGES,
+    CLI_ARG_REASON, CLI_ARG_UNUSED_KIND, CLI_CMD_BRIDGES, CLI_CMD_CHANGE, CLI_CMD_COMPACT,
+    CLI_CMD_COMPARE, CLI_CMD_CONTEXT, CLI_CMD_DB_SIZES, CLI_CMD_IMPACT, CLI_CMD_MODULES,
+    CLI_CMD_PREVIEW_RENAME, CLI_CMD_RULES, CLI_CMD_SCANS, CLI_CMD_SYMBOLS, CLI_CMD_SYNTAX_ERRORS,
+    CLI_CMD_UNUSED, CLI_CMD_USAGES,
 };
 
 use crate::args::{
-    BridgesQuery, ChangeFilterArgs, CompareQuery, ContextQuery, DbSizesQuery, ImpactQuery,
-    MetricsOptions, MetricsSide, ModulesQuery, QueryAction, RenameQuery, RulesQuery, ScansQuery,
-    SymbolsQuery, SyntaxErrorsQuery, UnusedQuery, UsagesQuery,
+    BridgesQuery, ChangeFilterArgs, CompactQuery, CompareQuery, ContextQuery, DbSizesQuery,
+    ImpactQuery, MetricsOptions, MetricsSide, ModulesQuery, QueryAction, RenameQuery, RulesQuery,
+    ScansQuery, SymbolsQuery, SyntaxErrorsQuery, UnusedQuery, UsagesQuery,
 };
 use crate::consts::{
     ARG_ASSESSMENT, ARG_BASE, ARG_BETTER, ARG_BUDGET, ARG_CAUSE, ARG_DEPTH, ARG_DIRECTION,
@@ -29,13 +29,13 @@ use crate::consts::{
     ARG_MATCH, ARG_METRIC, ARG_METRICS, ARG_MODULE_FROM, ARG_MODULE_TO, ARG_ONLY_OPEN, ARG_PUBLIC,
     ARG_QUERY_NEW_NAME, ARG_QUERY_PROJECT, ARG_QUERY_SYMBOL, ARG_QUERY_TEXT, ARG_REASON, ARG_ROWS,
     ARG_SCAN_TARGET, ARG_WORSE, ASSESSMENTS, BUDGETS, CAUSES, COMMAND_BRIDGES, COMMAND_CHANGE,
-    COMMAND_COMPARE, COMMAND_CONSTANTS, COMMAND_CONTEXT, COMMAND_DB_SIZES, COMMAND_IMPACT,
-    COMMAND_MODULES, COMMAND_PREVIEW_RENAME, COMMAND_RULES, COMMAND_SCANS, COMMAND_SIMILAR,
-    COMMAND_SYMBOLS, COMMAND_SYNTAX_ERRORS, COMMAND_UNUSED, COMMAND_USAGES, DIRECTIONS,
-    METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT, VALUE_BUDGET, VALUE_CAUSE,
-    VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL, VALUE_METRICS, VALUE_MODULE,
-    VALUE_QUERY_NEW_NAME, VALUE_QUERY_PROJECT, VALUE_QUERY_SYMBOL, VALUE_QUERY_TEXT, VALUE_REASON,
-    VALUE_ROWS, VALUE_SNAPSHOT,
+    COMMAND_COMPACT, COMMAND_COMPARE, COMMAND_CONSTANTS, COMMAND_CONTEXT, COMMAND_DB_SIZES,
+    COMMAND_IMPACT, COMMAND_MODULES, COMMAND_PREVIEW_RENAME, COMMAND_RETENTION, COMMAND_RULES,
+    COMMAND_SCANS, COMMAND_SIMILAR, COMMAND_SYMBOLS, COMMAND_SYNTAX_ERRORS, COMMAND_UNUSED,
+    COMMAND_USAGES, DIRECTIONS, METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT,
+    VALUE_BUDGET, VALUE_CAUSE, VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL,
+    VALUE_METRICS, VALUE_MODULE, VALUE_QUERY_NEW_NAME, VALUE_QUERY_PROJECT, VALUE_QUERY_SYMBOL,
+    VALUE_QUERY_TEXT, VALUE_REASON, VALUE_ROWS, VALUE_SNAPSHOT,
 };
 use crate::error::CliError;
 use crate::query_common::{Say, limit, project_and_json, target, text_of};
@@ -253,6 +253,11 @@ fn db_sizes_command(say: Say<'_>) -> Result<Command, CliError> {
     project_and_output(command, say, false)
 }
 
+fn compact_command(say: Say<'_>) -> Result<Command, CliError> {
+    let command = Command::new(COMMAND_COMPACT).about(say(CLI_CMD_COMPACT)?);
+    project_and_output(command, say, false)
+}
+
 fn bridges_command(say: Say<'_>) -> Result<Command, CliError> {
     let command = Command::new(COMMAND_BRIDGES).about(say(CLI_CMD_BRIDGES)?);
     project_and_output(command, say, false)
@@ -371,6 +376,8 @@ pub fn commands(say: Say<'_>) -> Result<Vec<Command>, CliError> {
         scans_command(say)?,
         syntax_errors_command(say)?,
         db_sizes_command(say)?,
+        compact_command(say)?,
+        crate::retention::retention_command(say)?,
         bridges_command(say)?,
         compare_command(say)?,
         change_command(say)?,
@@ -393,6 +400,8 @@ pub fn is_query(name: &str) -> bool {
         COMMAND_SCANS,
         COMMAND_SYNTAX_ERRORS,
         COMMAND_DB_SIZES,
+        COMMAND_COMPACT,
+        COMMAND_RETENTION,
         COMMAND_BRIDGES,
         COMMAND_COMPARE,
         COMMAND_CHANGE,
@@ -492,6 +501,7 @@ fn project_only_action(name: &str, matches: &ArgMatches) -> QueryAction {
     match name {
         COMMAND_SCANS => QueryAction::Scans(ScansQuery { target }),
         COMMAND_DB_SIZES => QueryAction::DbSizes(DbSizesQuery { target }),
+        COMMAND_COMPACT => QueryAction::Compact(CompactQuery { target }),
         COMMAND_BRIDGES => QueryAction::Bridges(BridgesQuery { target }),
         _ => QueryAction::SyntaxErrors(SyntaxErrorsQuery { target }),
     }
@@ -533,9 +543,12 @@ pub fn action(name: &str, matches: &ArgMatches) -> QueryAction {
         COMMAND_PREVIEW_RENAME => rename_action(matches),
         COMMAND_MODULES => modules_action(matches),
         COMMAND_CONSTANTS | COMMAND_SIMILAR => find_action(name, matches),
-        COMMAND_SCANS | COMMAND_SYNTAX_ERRORS | COMMAND_DB_SIZES | COMMAND_BRIDGES => {
-            project_only_action(name, matches)
-        }
+        COMMAND_SCANS
+        | COMMAND_SYNTAX_ERRORS
+        | COMMAND_DB_SIZES
+        | COMMAND_COMPACT
+        | COMMAND_BRIDGES => project_only_action(name, matches),
+        COMMAND_RETENTION => QueryAction::Retention(crate::retention::retention_action(matches)),
         COMMAND_COMPARE => QueryAction::Compare(compare_query(matches)),
         COMMAND_CHANGE => QueryAction::Change(compare_query(matches)),
         _ => QueryAction::Context(ContextQuery {

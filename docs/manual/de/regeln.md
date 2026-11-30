@@ -37,6 +37,12 @@ Die Seite „Konventionen“ (eigener Punkt in der linken Leiste, neben „Regel
 
 Ein Projekt von einer Git-Adresse hat keinen Ordner auf diesem Rechner; der Knopf ist dort ausgegraut.
 
+### Regeln und Grenzwerte
+
+Unter den Funden listet die Tabelle „Regeln und Grenzwerte“ die Regeln der Prüfung, `CHK-101` bis `CHK-106`, und was jede prüft. Der Schalter vor einer Regel schaltet sie ein oder aus; eine ausgeschaltete Regel meldet nichts. Der Stift öffnet einen Dialog für den Grenzwert der Regel (wie viele Zeilen, wie komplex, wie viele Parameter, wie ähnlich): Er erklärt die Regel, zeigt den Standard und sagt, wie viele Funde die Dateien mit dem getippten Grenzwert ergäben, etwa „Mit 12 findet die Prüfung 9 statt 2 (7 mehr)“. „Zurück zum Standard“ nimmt deinen Wert wieder aus der Datei. Ein Grenzwert, der nicht der Standard ist, ist in der Tabelle markiert.
+
+Beides wird in der Datei `.codeskimr.toml` des Projekts gespeichert, damit alle, die das Projekt aus Git holen, dieselben Regeln haben (ADR 0134). Die Regel `CHK-103` folgt den Schichten und den Regeln des Projekts; ändere sie auf der Seite „Schichten“. Eigene Regeln, etwa „dieser Ordner darf jenen nicht nutzen“, sind die Architekturregeln auf der Seite „Regeln“. In der Konsole geht dasselbe in der Datei oder mit `--set conventions.max_parameters=4`.
+
 ## Brücken-Regeln
 
 Ein Projekt kann festlegen, dass Symbole zweier Sprachen einen Vertrag teilen, zum Beispiel eine Route, die ein C#-Dienst anbietet und ein TypeScript-Client aufruft. Die Regeln stehen in `.codeskimr.toml` als `[[bridges.rule]]`; Format und Prüfungen stehen in `docs/bridges.md`. Vorerst liest und prüft CodeSkimr sie nur; die Verwendungen, die daraus folgen, kommen in späteren Versionen dazu.

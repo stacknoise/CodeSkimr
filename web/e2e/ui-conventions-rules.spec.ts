@@ -1,0 +1,51 @@
+// The table "Rules and limits" on the screen "Conventions" (ADR 0134, mock 55, variant A): a
+// switch per rule, the dialog of a limit with the preview, and what is saved in the project file.
+// `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/conventions-rules/ (`ui-*.png`).
+import path from "node:path";
+import { openConventions, THEMES } from "./conventions-page";
+import { expect, shot, test, type Harness } from "./fixtures";
+
+const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/conventions-rules");
+const STATEMENTS = 50;
+const SOURCE = [
+  "namespace Shop;",
+  "public class Long",
+  "{",
+  "    public int Sum(int[] values)",
+  "    {",
+  "        var total = 0;",
+  ...Array.from({ length: STATEMENTS }, (_, index) => `        total += values[${index}];`),
+  "        return total;",
+  "    }",
+  "}",
+  "",
+].join("\n");
+
+for (const theme of THEMES) {
+  test(`switches a rule off and changes a limit with a preview (${theme})`, async ({
+    page,
+    harness,
+  }, info) => {
+    await openConventions(page, harness as Harness, "limits", [theme, SOURCE]);
+    await expect(page.getByText("Rules and limits")).toBeVisible();
+    const table = page.getByRole("table", { name: "Rules of the convention check" });
+    await expect(table.getByRole("row", { name: /CHK-105/ })).toContainText("15 ");
+    await expect(table.getByRole("switch", { name: /CHK-103/ })).toBeDisabled();
+
+    await table.getByRole("switch", { name: /CHK-106/ }).click();
+    await expect(table.getByRole("switch", { name: /CHK-106/ })).not.toBeChecked();
+
+    await page.getByRole("button", { name: "Change the limit of CHK-104" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox").fill("60");
+    await expect(dialog.getByRole("status")).toContainText(/finds \d+ instead of \d+/);
+    await shot(page, SHOTS, `ui-rules-dialog-${theme}`, info);
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(table.getByRole("row", { name: /CHK-104/ })).toContainText("60 lines");
+    await shot(page, SHOTS, `ui-rules-${theme}`, info);
+
+    await page.getByRole("button", { name: "Check now" }).click();
+    await expect(page.getByText(/Not checked by this check.*CHK-106/)).toBeVisible();
+  });
+}

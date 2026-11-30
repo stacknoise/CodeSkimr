@@ -39,7 +39,14 @@ function visibilityText(visibility: string | null): string {
 /** The pill of the column "State": how many places are open, or that all were adapted. */
 function State(props: { row: ImpactRow }) {
   return (
-    <Show when={props.row.impact} fallback={<Pill>{t(I18N_KEYS.CHANGE_VIEW_STATE_NONE)}</Pill>}>
+    <Show
+      when={props.row.impact}
+      fallback={
+        <Pill title={t(I18N_KEYS.CHANGE_VIEW_STATE_NONE_HINT)}>
+          {t(I18N_KEYS.CHANGE_VIEW_STATE_NONE)}
+        </Pill>
+      }
+    >
       {(impact) => (
         <Pill tone={impact().not_touched > 0 ? TONE.bad : TONE.good}>
           {impact().not_touched > 0
@@ -48,6 +55,32 @@ function State(props: { row: ImpactRow }) {
         </Pill>
       )}
     </Show>
+  );
+}
+
+/** The cell of the usage count: the checklist's total, or for a change of the content alone the
+ * number of direct usages in grey (for information), or a dash that says why there is no number. */
+function UsagesCell(props: { row: ImpactRow }) {
+  const info = () => props.row.contentUsages ?? null;
+  return (
+    <td
+      class={cx(parts.number, props.row.impact === null && info() !== null && styles.informative)}
+      title={usagesHint(props.row)}
+    >
+      {props.row.impact?.usages.total ?? info() ?? t(I18N_KEYS.SCAN_UNAVAILABLE)}
+    </td>
+  );
+}
+
+/** The tooltip of the usage cell: what the number is, or why there is none. */
+function usagesHint(row: ImpactRow): string | undefined {
+  if (row.impact !== null) {
+    return undefined;
+  }
+  return t(
+    row.contentUsages == null
+      ? I18N_KEYS.CHANGE_VIEW_USAGES_NONE_HINT
+      : I18N_KEYS.CHANGE_VIEW_USAGES_INFO_HINT,
   );
 }
 
@@ -78,16 +111,18 @@ function SymbolRow(props: { row: ImpactRow }) {
       <td>
         <span class={styles.pills}>
           <For each={pillsOf(props.row)}>
-            {(pill) => <Pill tone={pill.tone}>{t(pill.label)}</Pill>}
+            {(pill) => (
+              <Pill tone={pill.tone} title={t(pill.hint)}>
+                {t(pill.label)}
+              </Pill>
+            )}
           </For>
         </span>
       </td>
       <SymbolCell row={props.row} />
       <OwnerCell name={props.row.symbol.qualified_name} />
       <td class={styles.visibility}>{visibilityText(props.row.symbol.visibility)}</td>
-      <td class={parts.number}>
-        {props.row.impact?.usages.total ?? t(I18N_KEYS.SCAN_UNAVAILABLE)}
-      </td>
+      <UsagesCell row={props.row} />
       <td class={parts.number}>
         <State row={props.row} />
       </td>

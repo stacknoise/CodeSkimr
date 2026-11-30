@@ -2,8 +2,8 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    DatabaseSizes, LanguageShare, LeftOut, ProjectCatalog, ProjectOverview, ScanWarning, SpaceUse,
-    SyntaxErrorFile, SyntaxErrorSymbol,
+    Compaction, DatabaseSizes, FreeSpace, LanguageShare, LeftOut, ProjectCatalog, ProjectOverview,
+    ScanWarning, SpaceUse, SyntaxErrorFile, SyntaxErrorSymbol,
 };
 use codeskimr_codes::ErrorCode;
 use std::collections::HashMap;
@@ -18,6 +18,7 @@ use crate::headers::latest_snapshot;
 use crate::projects::{load_project, load_project_any};
 use crate::sql;
 use crate::store::ProjectDb;
+use crate::syntax_problems;
 
 fn project_ids(conn: &Connection) -> StorageResult<Vec<ProjectId>> {
     let mut statement = conn.prepare_cached(sql::PROJECT_IDS)?;
@@ -119,6 +120,7 @@ fn syntax_error_files(
     let rows = statement
         .query_map(params![column_int(snapshot.get())?, skipped], |row| {
             let cols = Cols::new(row);
+            let file = cols.take::<i64>()?;
             let place = (cols.take::<String>()?, cols.take::<String>()?);
             let loc = cols.take::<i64>()?;
             let id = cols.take::<Option<i64>>()?;
@@ -130,11 +132,12 @@ fn syntax_error_files(
                     .map(|id| SyntaxErrorSymbol { id, name, kind }),
                 _ => None,
             };
-            Ok((place, loc, symbol))
+            Ok((file, place, loc, symbol))
         })?
         .collect::<Result<Vec<_>, _>>()?;
+    let mut problems = syntax_problems::load(conn, snapshot)?;
     let mut files = Vec::new();
-    for ((path, language), loc, symbol) in rows {
+    for (file, (path, language), loc, symbol) in rows {
         let (Ok(path), Ok(language)) = (RelativePath::new(path), LanguageId::new(language)) else {
             continue;
         };
@@ -143,6 +146,7 @@ fn syntax_error_files(
             language,
             loc: small_from(loc)?,
             symbol,
+            problems: problems.remove(&file).unwrap_or_default(),
         });
     }
     Ok(files)
@@ -268,6 +272,22 @@ impl ProjectCatalog for ProjectDb {
         // It reads every page, so it runs apart and holds up neither a scan nor other queries.
         self.read_apart(|conn| database_sizes_of(conn, project))
             .map_err(CodedError::from)
+    }
+
+    fn compact(
+        &self,
+        project: ProjectId,
+        free_space: FreeSpace<'_>,
+    ) -> Result<Compaction, CodedError> {
+        self.read(|conn| load_project(conn, project).map(|_| ()))
+            .map_err(CodedError::from)?;
+        let available = match self.file_path() {
+            Some(path) => {
+                free_space(path).map_err(|_| CodedError::new(ErrorCode::DatabaseFailed))?
+            }
+            None => u64::MAX,
+        };
+        self.compact_file(available).map_err(CodedError::from)
     }
 
     fn overviews(&self) -> Result<Vec<ProjectOverview>, CodedError> {

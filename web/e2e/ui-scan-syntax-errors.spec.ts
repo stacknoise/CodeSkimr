@@ -1,5 +1,5 @@
 // A scan that finds files with syntax errors says so on the tab "Scan" with a link to the screen
-// "Syntax errors" (issue #713, ADR 0122): a table that sorts by its columns, and a button per file
+// "Syntax errors" (issue #713, ADR 0122): a table that sorts by its columns, and what the problem is (line, expected or unexpected text, the line of code), a button per file
 // that shows its first symbol in the explorer, without an error. The server is the real one; the
 // folder holds one good C# file, two broken C# files and a broken TypeScript file whose first
 // symbol is a function outside of any type, and a broken file in a test folder that stays hidden
@@ -52,6 +52,8 @@ for (const theme of THEMES) {
       await expect(card).toContainText("Broken.cs");
       await expect(card).toContainText("Other.cs");
       await expect(card).toContainText("broken.ts");
+      await expect(card).toContainText(/(Unexpected|Expected) `/);
+      await expect(card).toContainText("public int Value( { return 1; }");
       await expect(card).not.toContainText("Good.cs");
       await expect(card).not.toContainText("Fixture.cs");
       await page.getByRole("checkbox", { name: /Hide files in test folders/ }).uncheck();

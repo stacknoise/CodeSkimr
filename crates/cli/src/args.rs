@@ -536,6 +536,33 @@ pub struct DbSizesQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr compact`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompactQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
+/// What `codeskimr retention` changes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RetentionChange {
+    /// Keep this many scans.
+    Count(u32),
+    /// Go back to `snapshots.retention_count`.
+    Default,
+}
+
+/// Arguments of `codeskimr retention`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RetentionQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+    /// The change, `None` to only show the number.
+    pub change: Option<RetentionChange>,
+    /// `--yes`: a change that deletes scans is saved without asking.
+    pub confirmed: bool,
+}
+
 /// Arguments of `codeskimr bridges`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BridgesQuery {
@@ -638,6 +665,10 @@ pub enum QueryAction {
     SyntaxErrors(SyntaxErrorsQuery),
     /// Lists the room the tables and indexes of the file of the project take.
     DbSizes(DbSizesQuery),
+    /// Writes the database file of the project anew without its free pages.
+    Compact(CompactQuery),
+    /// Shows or sets how many scans the project keeps.
+    Retention(RetentionQuery),
     /// Lists the bridge rules of the project and what they link.
     Bridges(BridgesQuery),
     /// Compares two retained scans.
@@ -664,6 +695,8 @@ impl QueryAction {
             | Self::Scans(ScansQuery { target })
             | Self::SyntaxErrors(SyntaxErrorsQuery { target })
             | Self::DbSizes(DbSizesQuery { target })
+            | Self::Compact(CompactQuery { target })
+            | Self::Retention(RetentionQuery { target, .. })
             | Self::Bridges(BridgesQuery { target })
             | Self::Compare(CompareQuery { target, .. })
             | Self::Change(CompareQuery { target, .. }) => target,

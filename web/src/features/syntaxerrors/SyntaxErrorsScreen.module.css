@@ -114,3 +114,40 @@
     color: var(--muted);
     cursor: not-allowed;
 }
+
+.code {
+    font: 12px var(--font-mono);
+}
+
+.more td {
+    border-top: 0;
+}
+
+.more {
+    background: var(--surface-soft, transparent);
+}
+
+/* The column of the icon button takes no more room than the button. */
+.actionCell {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.iconButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.iconButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

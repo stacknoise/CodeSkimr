@@ -36,6 +36,7 @@ use crate::read_models;
 use crate::similarity;
 use crate::sql;
 use crate::store::ProjectDb;
+use crate::syntax_problems;
 
 impl SnapshotStore for ProjectDb {
     fn persist(&self, data: SnapshotData) -> Result<Snapshot, CodedError> {
@@ -52,7 +53,8 @@ impl SnapshotStore for ProjectDb {
         let clock = StepClock::new(step);
         let stored = self
             .write(|tx| {
-                let stored = write_snapshot(tx, &data, self.retention().get(), &clock)?;
+                let keep = crate::retention::kept(tx, self.retention().get())?;
+                let stored = write_snapshot(tx, &data, keep, &clock)?;
                 self.forget_builds();
                 inside = started.elapsed();
                 clock.begin(PersistStep::Commit);
@@ -92,8 +94,11 @@ impl SnapshotStore for ProjectDb {
     }
 
     fn confirm(&self, scan: &Confirmation) -> Result<Option<Confirmed>, CodedError> {
-        self.write(|tx| confirm(tx, scan, self.retention().get()))
-            .map_err(CodedError::from)
+        self.write(|tx| {
+            let keep = crate::retention::kept(tx, self.retention().get())?;
+            confirm(tx, scan, keep)
+        })
+        .map_err(CodedError::from)
     }
 
     fn next_free_ids(&self, _project: ProjectId) -> Result<(u64, u64), CodedError> {
@@ -118,6 +123,9 @@ fn confirm(conn: &Connection, scan: &Confirmation, keep: u32) -> StorageResult<O
         ],
     )?;
     crate::scan_log::record_confirmed(conn, scan, keep)?;
+    // A lower number of kept scans (ADR 0133) also takes effect when the scan found nothing to
+    // write: the snapshots beyond it go now, not only with the next scan that changes something.
+    prune(conn, column_int(scan.project.get())?, keep)?;
     Ok(Some(Confirmed {
         warnings: warnings(conn, latest.id)?,
         left_out: left_out(conn, latest.id)?,
@@ -583,9 +591,9 @@ fn insert_file(conn: &Connection, snapshot: i64, file: &SourceFile) -> StorageRe
         file.language.as_str(),
         file.content_hash.as_str(),
         i64::from(file.loc.0),
-        file.syntax_errors,
+        file.has_syntax_errors(),
     ])?;
-    Ok(())
+    syntax_problems::insert(conn, snapshot, file)
 }
 
 /// Takes over what an incremental scan did not analyse again from the previous snapshot, except
@@ -606,6 +614,7 @@ fn carry_over(
         return Ok(());
     };
     conn.execute(sql::CARRY_FILES, params![previous, new])?;
+    conn.execute(sql::CARRY_SYNTAX_PROBLEMS, params![previous, new])?;
     for path in removed {
         conn.execute(sql::FILE_REMOVE, params![new, path.as_str()])?;
     }

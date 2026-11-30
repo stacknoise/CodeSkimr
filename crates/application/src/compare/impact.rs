@@ -1,8 +1,10 @@
 //! The usages that the changes of a comparison hit, read in the base scan (ADR 0097, decision 4).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
-use codeskimr_domain::{Comparison, Direction, ImpactSubject, SnapshotId, SymbolId, UsageQuery};
+use codeskimr_domain::{
+    Comparison, Direction, ImpactSubject, Matched, SnapshotId, SymbolId, UsageQuery,
+};
 
 use super::CompareLimits;
 use super::report::{Impact, ImpactUsage, Listed, SymbolImpact, UsageStatus};
@@ -59,6 +61,37 @@ fn has_open_place(listed: &Listed<ImpactUsage>) -> bool {
         .any(|usage| usage.status == UsageStatus::NotTouched)
 }
 
+/// Whether the symbol changed in its content alone, so that its usages cannot break.
+fn content_only(matched: &Matched) -> bool {
+    !matched.reasons.is_empty()
+        && !matched
+            .reasons
+            .iter()
+            .any(|reason| reason.can_break_usages())
+}
+
+/// How many direct usages the listed symbols have that changed in their content alone, read in
+/// `base`. Only the symbols that are listed are read (at most `max_symbols`).
+fn content_counts(
+    usages: &dyn UsageIndex,
+    base: SnapshotId,
+    (kept, limits): (&Comparison, &CompareLimits),
+) -> Result<HashMap<SymbolId, usize>, CodedError> {
+    let mut counts = HashMap::new();
+    for matched in kept.changed.iter().take(limits.max_symbols) {
+        if content_only(matched) {
+            let query = UsageQuery {
+                symbol: matched.base.id,
+                direction: Direction::Incoming,
+                depth: DIRECT,
+                include_tests: true,
+            };
+            counts.insert(matched.base.id, usages.usages(base, &query, 0)?.total);
+        }
+    }
+    Ok(counts)
+}
+
 /// The direct usages of the symbols whose usages a change can break, read in `base`. The symbols
 /// are those of `kept`, the part of `whole` that the filter kept; `whole` tells which usages count
 /// as adapted. With `only_open` a symbol without a place on the checklist is left out and the
@@ -99,5 +132,6 @@ pub(super) fn read(
             total,
             items: symbols,
         },
+        content_usages: content_counts(usages, base, (kept, limits))?,
     })
 }

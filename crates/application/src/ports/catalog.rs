@@ -1,6 +1,6 @@
 //! The overview of all registered projects (adapter: `codeskimr_storage`), for the project list.
 
-use codeskimr_domain::{LanguageId, Project, ProjectId, RelativePath, Snapshot};
+use codeskimr_domain::{LanguageId, Project, ProjectId, RelativePath, Snapshot, SyntaxProblem};
 
 use super::{LeftOut, ScanWarning};
 use crate::error::CodedError;
@@ -44,6 +44,9 @@ pub struct SyntaxErrorFile {
     pub loc: u32,
     /// The first symbol of the file; `None` if the parser found no symbol in it.
     pub symbol: Option<SyntaxErrorSymbol>,
+    /// The first problems of the file, in the order of the file; empty for a scan from before they
+    /// were stored (the next scan that reads the file again stores them).
+    pub problems: Vec<SyntaxProblem>,
 }
 
 /// The room one table or index takes in the file of a project (`SQLite` `dbstat`, ADR 0125).
@@ -72,6 +75,15 @@ pub struct DatabaseSizes {
     pub free_bytes: u64,
     /// Tables and indexes, the one with the most bytes first.
     pub entries: Vec<SpaceUse>,
+}
+
+/// What shrinking the file of a project did.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Compaction {
+    /// Bytes of the file (without its log) before.
+    pub before_bytes: u64,
+    /// Bytes of the file (without its log) after.
+    pub after_bytes: u64,
 }
 
 /// A project with what its newest snapshot says about it.
@@ -121,6 +133,9 @@ pub struct DatabaseInfo {
     pub state: DatabaseState,
 }
 
+/// Tells how many bytes are free on the disk that holds the file at the given path.
+pub type FreeSpace<'a> = &'a dyn Fn(&std::path::Path) -> std::io::Result<u64>;
+
 /// Reads the registered projects.
 pub trait ProjectCatalog: Send + Sync {
     /// All projects in the order they were registered.
@@ -150,4 +165,19 @@ pub trait ProjectCatalog: Send + Sync {
     /// # Errors
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
     fn database_sizes(&self, project: ProjectId) -> Result<DatabaseSizes, CodedError>;
+
+    /// Shrinks the file of one project by writing it anew without its free pages (`VACUUM`,
+    /// ADR 0133). It needs free disk space of twice the used bytes of the file plus a reserve;
+    /// `free_space` tells what the disk of the file has. A file that is written by a scan, or read by a
+    /// long read that blocks the rewrite, is not touched.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, `STO-502` if the free space is not enough
+    /// (the file is unchanged), `STO-302` if the file is in use, otherwise a failure of the `STO`
+    /// group.
+    fn compact(
+        &self,
+        project: ProjectId,
+        free_space: FreeSpace<'_>,
+    ) -> Result<Compaction, CodedError>;
 }

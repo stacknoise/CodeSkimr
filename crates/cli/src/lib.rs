@@ -26,18 +26,20 @@ mod query_common;
 mod query_find;
 mod query_text;
 mod render;
+mod retention;
 mod scope;
 mod speech;
 mod warning;
 
 pub use args::{
     Action, AddAnnotation, AlertsAction, AnnotationFields, AnnotationsAction, BridgesQuery, ById,
-    ChangeFilterArgs, CheckArgs, Clears, CodesArgs, CompareQuery, ConstantsQuery, ContextQuery,
-    CredentialAction, DbSizesQuery, DismissAlerts, ExportArgs, GlobalOptions, ImpactQuery,
-    Invocation, Level2Action, ListAlerts, ListAnnotations, McpArgs, MetricsOptions, MetricsSide,
-    ModulesQuery, OpenArgs, PageArgs, Parsed, ProviderChoice, QueryAction, QueryTarget,
-    RenameQuery, RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs, SimilarQuery, StartArgs,
-    SymbolArg, SymbolsQuery, SyntaxErrorsQuery, UnusedQuery, UpdateAnnotation, UsagesQuery,
+    ChangeFilterArgs, CheckArgs, Clears, CodesArgs, CompactQuery, CompareQuery, ConstantsQuery,
+    ContextQuery, CredentialAction, DbSizesQuery, DismissAlerts, ExportArgs, GlobalOptions,
+    ImpactQuery, Invocation, Level2Action, ListAlerts, ListAnnotations, McpArgs, MetricsOptions,
+    MetricsSide, ModulesQuery, OpenArgs, PageArgs, Parsed, ProviderChoice, QueryAction,
+    QueryTarget, RenameQuery, RetentionChange, RetentionQuery, RulesQuery, ScanArgs, ScansQuery,
+    ScopeArgs, ServeArgs, SimilarQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery,
+    UnusedQuery, UpdateAnnotation, UsagesQuery,
 };
 pub use change_text::change_markdown;
 pub use check::{check_json, check_text};

@@ -23,6 +23,7 @@ import {
 import { scanRuns } from "./events";
 import { ExternalJobs } from "./ExternalJobs";
 import { History } from "./History";
+import { Retention } from "./Retention";
 import { refreshJobs, runsElsewhere } from "./jobs";
 import { originText } from "./jobsView";
 import { Languages } from "./Languages";
@@ -225,6 +226,7 @@ export function ScanTab(props: { row: ProjectRow }) {
       </Show>
       <LeftOut row={props.row} />
       <SyntaxNotice row={props.row} />
+      <Retention row={props.row} />
       <History row={props.row} />
       <ExternalJobs project={props.row.id} />
     </div>

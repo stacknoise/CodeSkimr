@@ -154,7 +154,7 @@ mod tests {
                 content_hash: request.file.content_hash.clone(),
                 snapshot: request.snapshot,
                 language: request.file.language.clone(),
-                syntax_errors: false,
+                syntax_problems: Vec::new(),
             };
             let symbols = symbols_of(body, request, &file)?;
             Ok(FileFacts {
@@ -194,6 +194,7 @@ mod tests {
             duplicate_min_lines: 5,
             duplicate_max_owners: 50,
             test_folders: vec!["spec".to_owned()],
+            disabled_rules: Vec::new(),
         }
     }
 
@@ -432,6 +433,25 @@ mod tests {
     }
 
     #[test]
+    fn a_rule_that_is_switched_off_reports_nothing() {
+        let mut off = limits();
+        off.disabled_rules = vec!["CHK-105".to_owned(), "CHK-103".to_owned()];
+        let report = run(
+            &checker_with(counted(16, 6, 3), off),
+            Principal::local_owner(),
+            &[],
+        )
+        .expect("checked");
+        let reported = report.findings.iter().map(|finding| finding.code);
+        assert!(reported.eq([ErrorCode::LiteralFound, ErrorCode::TooManyParameters]));
+        assert_eq!(
+            report.not_checked,
+            [ErrorCode::LayerViolation, ErrorCode::ComplexityTooHigh],
+            "a switched-off rule is listed, so a clean report does not read as all rules met"
+        );
+    }
+
+    #[test]
     fn a_function_above_the_cognitive_limit_or_the_parameter_limit_is_reported() {
         let report =
             run(&checker(counted(16, 6, 3)), Principal::local_owner(), &[]).expect("checked");
@@ -515,6 +535,7 @@ mod tests {
     fn files_in_test_folders_are_not_checked() {
         let limits = Conventions {
             test_folders: vec!["src".to_owned()],
+            disabled_rules: Vec::new(),
             ..limits()
         };
         let report = run(
