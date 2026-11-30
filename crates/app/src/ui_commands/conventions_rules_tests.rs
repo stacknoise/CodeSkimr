@@ -155,53 +155,59 @@ fn writing_needs_the_right_to_manage_and_previewing_the_right_to_read_source() {
     );
 }
 
+/// Whether the check reports the long method of `Long.cs`.
+fn reports_long_method(fixture: &Fixture, id: u64) -> bool {
+    let answer = fixture
+        .call("conventions.check", json!({ "project": id }))
+        .unwrap();
+    answer["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| finding["code"] == "CHK-104")
+}
+
+/// The preview of the limit `value` for the rule `CHK-104`.
+fn preview(fixture: &Fixture, id: u64, value: u32) -> Value {
+    fixture
+        .call(
+            "conventions.preview",
+            json!({ "project": id, "id": "CHK-104", "value": value }),
+        )
+        .unwrap()
+}
+
 #[test]
-fn a_switched_off_rule_reports_nothing_and_a_preview_counts_both_limits() {
+fn a_switched_off_rule_reports_nothing() {
     let (fixture, id) = installed();
     fs::write(
         fixture.root.path().join("app").join("Long.cs"),
         long_method(60),
     )
     .unwrap();
-    let found = |fixture: &Fixture| -> bool {
-        let answer = fixture
-            .call("conventions.check", json!({ "project": id }))
-            .unwrap();
-        answer["findings"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|finding| finding["code"] == "CHK-104")
-    };
-    assert!(found(&fixture));
-    let ask = |value: u32| {
-        fixture
-            .call(
-                "conventions.preview",
-                json!({ "project": id, "id": "CHK-104", "value": value }),
-            )
-            .unwrap()
-    };
+    assert!(reports_long_method(&fixture, id));
+    let off = json!([{ "id": "CHK-104", "enabled": false }]);
+    set(&fixture, id, &off).unwrap();
+    assert!(!reports_long_method(&fixture, id));
     assert_eq!(
-        (ask(200)["now"].as_u64(), ask(200)["then"].as_u64()),
-        (Some(1), Some(0))
+        preview(&fixture, id, 10)["now"],
+        1,
+        "the preview still counts the rule"
     );
-    assert_eq!(
-        (ask(10)["now"].as_u64(), ask(10)["then"].as_u64()),
-        (Some(1), Some(1))
-    );
-    set(
-        &fixture,
-        id,
-        &json!([{ "id": "CHK-104", "enabled": false,  }]),
+}
+
+#[test]
+fn a_preview_counts_the_findings_with_both_limits() {
+    let (fixture, id) = installed();
+    fs::write(
+        fixture.root.path().join("app").join("Long.cs"),
+        long_method(60),
     )
     .unwrap();
-    assert!(!found(&fixture), "a switched-off rule gives no finding");
-    assert_eq!(
-        ask(10)["now"],
-        1,
-        "the preview still counts what the rule would find"
-    );
+    let loose = preview(&fixture, id, 200);
+    assert_eq!((&loose["now"], &loose["then"]), (&json!(1), &json!(0)));
+    let tight = preview(&fixture, id, 10);
+    assert_eq!((&tight["now"], &tight["then"]), (&json!(1), &json!(1)));
 }
 
 #[test]
