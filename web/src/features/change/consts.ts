@@ -59,18 +59,44 @@ export const VISIBILITY_TEXT: Record<string, MessageKey> = {
 export interface PillSpec {
   label: MessageKey;
   tone: PillTone;
+  /** The tooltip that explains what the pill means. */
+  hint: MessageKey;
 }
 /** The pill that names a reason of a change, by the word the answer uses. */
 export const REASON_PILL: Record<string, PillSpec> = {
-  signature: { label: I18N_KEYS.CHANGE_VIEW_KIND_SIGNATURE, tone: TONE.warn },
-  visibility: { label: I18N_KEYS.CHANGE_VIEW_KIND_VISIBILITY, tone: TONE.warn },
-  content: { label: I18N_KEYS.CHANGE_VIEW_KIND_CONTENT, tone: TONE.neutral },
+  signature: {
+    label: I18N_KEYS.CHANGE_VIEW_KIND_SIGNATURE,
+    tone: TONE.warn,
+    hint: I18N_KEYS.CHANGE_VIEW_KIND_SIGNATURE_HINT,
+  },
+  visibility: {
+    label: I18N_KEYS.CHANGE_VIEW_KIND_VISIBILITY,
+    tone: TONE.warn,
+    hint: I18N_KEYS.CHANGE_VIEW_KIND_VISIBILITY_HINT,
+  },
+  content: {
+    label: I18N_KEYS.CHANGE_VIEW_KIND_CONTENT,
+    tone: TONE.neutral,
+    hint: I18N_KEYS.CHANGE_VIEW_KIND_CONTENT_HINT,
+  },
 };
 /** The pill that names what happened to a symbol that did not change in place. */
 export const CAUSE_PILL: Record<string, PillSpec> = {
-  removed: { label: I18N_KEYS.CHANGE_VIEW_KIND_REMOVED, tone: TONE.bad },
-  added: { label: I18N_KEYS.CHANGE_VIEW_KIND_ADDED, tone: TONE.good },
-  moved: { label: I18N_KEYS.CHANGE_VIEW_KIND_MOVED, tone: TONE.neutral },
+  removed: {
+    label: I18N_KEYS.CHANGE_VIEW_KIND_REMOVED,
+    tone: TONE.bad,
+    hint: I18N_KEYS.CHANGE_VIEW_KIND_REMOVED_HINT,
+  },
+  added: {
+    label: I18N_KEYS.CHANGE_VIEW_KIND_ADDED,
+    tone: TONE.good,
+    hint: I18N_KEYS.CHANGE_VIEW_KIND_ADDED_HINT,
+  },
+  moved: {
+    label: I18N_KEYS.CHANGE_VIEW_KIND_MOVED,
+    tone: TONE.neutral,
+    hint: I18N_KEYS.CHANGE_VIEW_KIND_MOVED_HINT,
+  },
 };
 
 /** The mark in front of a row of the table, as in the mock: plus, tilde, minus. */
