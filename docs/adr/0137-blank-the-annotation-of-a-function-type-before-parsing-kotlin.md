@@ -1,6 +1,6 @@
 # 0137 – Blank the annotation of a function type before parsing Kotlin
 
-Status: proposed (decision of Anton pending; same way as ADR 0094)
+Status: accepted (decision of Anton of 2026-11-30, card answered with "Annehmen")
 
 ## Context
 
