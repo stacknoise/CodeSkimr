@@ -1,0 +1,231 @@
+.header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-8) var(--space-16);
+}
+
+.sub {
+    margin: var(--space-4) 0 var(--space-16);
+    color: var(--muted);
+}
+
+.note {
+    margin: 0 0 var(--space-12);
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.alert {
+    margin: 0 0 var(--space-12);
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+}
+
+.tabs {
+    display: flex;
+    gap: var(--space-4);
+    margin-bottom: var(--space-12);
+    border-bottom: 1px solid var(--line);
+}
+
+.tab {
+    display: inline-flex;
+    gap: var(--space-6);
+    align-items: center;
+    padding: var(--space-6) var(--space-12);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.tabOn {
+    color: var(--ink);
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+}
+
+.count {
+    padding: 0 var(--space-6);
+    border-radius: var(--radius-badge);
+    background: var(--line);
+    font-size: 11px;
+}
+
+.card {
+    margin-bottom: var(--space-12);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    overflow: hidden;
+}
+
+.cardTitle {
+    padding: var(--space-8) var(--space-16);
+    border-bottom: 1px solid var(--line);
+    font-weight: 600;
+}
+
+.rule {
+    display: flex;
+    gap: var(--space-12);
+    align-items: flex-start;
+    padding: var(--space-12) var(--space-16);
+    border-bottom: 1px solid var(--line);
+}
+
+.rule:last-child {
+    border-bottom: 0;
+}
+
+.main {
+    flex: 1;
+    min-width: 0;
+}
+
+.name {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    align-items: center;
+    font-weight: 600;
+}
+
+.contract {
+    margin-top: var(--space-4);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.sides {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    align-items: center;
+    margin-top: var(--space-8);
+}
+
+.side {
+    padding: var(--space-4) var(--space-8);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    font-size: 12px;
+}
+
+.sideLabel {
+    color: var(--muted);
+}
+
+.mono {
+    font-family: var(--font-mono);
+}
+
+.arrow {
+    color: var(--muted);
+}
+
+.badge,
+.wide {
+    padding: 1px var(--space-8);
+    border-radius: var(--radius-badge);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.badge {
+    color: var(--accent);
+    background: var(--accent-bg);
+}
+
+.wide {
+    color: var(--bad);
+    background: var(--bad-bg);
+}
+
+.buttons {
+    display: flex;
+    gap: var(--space-8);
+}
+
+.button {
+    padding: var(--space-4) var(--space-12);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.button:disabled {
+    color: var(--muted);
+    cursor: not-allowed;
+}
+
+.primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-fg);
+}
+
+.danger {
+    color: var(--bad);
+}
+
+.wrap {
+    overflow: auto;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.table th,
+.table td {
+    padding: var(--space-6) var(--space-12);
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.link:hover:not(:disabled) {
+    text-decoration: underline;
+}
+
+.link:disabled {
+    color: var(--muted);
+    cursor: not-allowed;
+}
+
+.language {
+    margin-left: var(--space-6);
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.foot {
+    padding: var(--space-8) var(--space-16);
+    color: var(--muted);
+    font-size: 12px;
+}
