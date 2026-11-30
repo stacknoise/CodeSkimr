@@ -134,6 +134,18 @@ export interface FirstSymbol {
   kind: string;
 }
 
+/** One syntax problem of a file; line and column count from one. */
+export interface SyntaxProblem {
+  /** Text the grammar does not fit (`unexpected`) or a token it expects and the file lacks. */
+  kind: "unexpected" | "missing";
+  line: number;
+  column: number;
+  /** The token that is expected, or the start of the unexpected text. */
+  detail: string;
+  /** The line of the file that holds the problem. */
+  snippet: string;
+}
+
 /** A file of the newest scan that the parser read with syntax errors (`scans.syntax_errors`). */
 export interface SyntaxErrorFile {
   path: string;
@@ -143,6 +155,8 @@ export interface SyntaxErrorFile {
   test: boolean;
   /** `null` if the parser found no symbol in the file. */
   symbol: FirstSymbol | null;
+  /** The first problems of the file in its order; empty for a scan from before they were stored. */
+  problems: SyntaxProblem[];
 }
 
 /** The answer of `scans.syntax_errors`. */

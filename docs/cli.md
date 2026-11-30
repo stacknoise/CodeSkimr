@@ -127,7 +127,7 @@ The questions of the MCP tools `search_symbols`, `find_usages`, `impact_of_chang
 codeskimr syntax-errors [project] [--json]
 ```
 
-Lists the files of the newest scan that the parser read with syntax errors (the ones the warning `PRS-103` counts, ADR 0122): path, language and lines, one per line; `--json` prints the answer of the REST command `scans.syntax_errors` (`files` with `path`, `language`, `loc`, `test` and `symbol`, the first symbol the file declares) with `schema` and `stale`. `[project]` as for `scans`. The counterpart is the screen "Syntax errors". The command only reads the newest scan; it does not scan. A project without such a file prints "No file with syntax errors."
+Lists the files of the newest scan that the parser read with syntax errors (the ones the warning `PRS-103` counts, ADR 0122): path, language and lines, one per line, with the first problems of the file under it (`line:column`, and the token that is expected or the text that is unexpected); `--json` prints the answer of the REST command `scans.syntax_errors` (`files` with `path`, `language`, `loc`, `test`, `symbol`, the first symbol the file declares, and `problems`: up to 20 of `kind` `unexpected` or `missing`, one-based `line` and `column`, `detail` and `snippet`, the line of code; empty for a scan from before the places were stored) with `schema` and `stale`. `[project]` as for `scans`. The counterpart is the screen "Syntax errors". The command only reads the newest scan; it does not scan. A project without such a file prints "No file with syntax errors."
 
 ## `codeskimr db-sizes`
 

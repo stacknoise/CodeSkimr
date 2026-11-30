@@ -48,6 +48,7 @@ function changedRow(answer: ChangeAnswer, matched: MatchedOut): ImpactRow {
     narrowed: matched.narrowed,
     before: matched.base,
     impact: impactOf(answer, CAUSE.changed, matched.base),
+    contentUsages: matched.usages ?? null,
   };
 }
 

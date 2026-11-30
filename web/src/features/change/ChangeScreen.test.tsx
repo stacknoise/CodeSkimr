@@ -232,6 +232,61 @@ describe("ChangeScreen, view Impact", () => {
 const SEARCH = "Search by qualified name";
 const REGION = { name: "Usages of the selected symbol" };
 
+/** Renders a comparison with one symbol whose content alone changed (with `usages` its number of
+ * direct usages) and returns its table. */
+async function renderContentOnly(usages?: number) {
+  const body = symbol(8, "Price.Total", "int Total()");
+  const none = { total: 0, is_cut: false, items: [] };
+  const matched = { base: body, target: body, reasons: ["content"], narrowed: false, usages };
+  serveChange({
+    "scans.impact": () =>
+      answer({
+        ...ANSWER,
+        changed: { total: 1, is_cut: false, items: [matched] },
+        removed: none,
+        added: none,
+        moved: none,
+        impact: none,
+      }),
+  });
+  render(() => <ChangeScreen />);
+  return within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
+}
+
+describe("ChangeScreen, explanations of a row", () => {
+  const CONTENT_HINT = /Only a hash of the content is stored/;
+
+  it("explains the chip, the missing checklist and the missing number by tooltips", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    const table = within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
+    expect(table.getByText("Signature")).toHaveAttribute(
+      "title",
+      expect.stringContaining("callers can break"),
+    );
+    expect(table.getByText("new")).toHaveAttribute(
+      "title",
+      expect.stringContaining("only in the newer scan"),
+    );
+    const none = table.getAllByText("no checklist")[0];
+    expect(none).toHaveAttribute("title", expect.stringContaining("cannot break"));
+  });
+
+  it("explains a change of the content alone and says why there is no old code", async () => {
+    const table = await renderContentOnly();
+    expect(table.getByText("Content")).toHaveAttribute("title", expect.stringContaining("body"));
+    expect(table.getByText("no checklist")).toBeInTheDocument();
+    expect(screen.getByText(CONTENT_HINT)).toBeInTheDocument();
+  });
+
+  it("shows no such hint for a change of the signature", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    await screen.findByRole("grid", { name: "Symbols the change touches" });
+    expect(screen.queryByText(CONTENT_HINT)).not.toBeInTheDocument();
+  });
+});
+
 describe("ChangeScreen, filter of the symbols", () => {
   it("searches by qualified name, counts the rows and moves the selection off a hidden row", async () => {
     serveChange();
@@ -489,6 +544,11 @@ describe("ChangeScreen, button Copy as Markdown", () => {
 });
 
 describe("ChangeScreen, moved and cut", () => {
+  it("shows the usage count of a symbol whose content alone changed, with its explanation", async () => {
+    const table = await renderContentOnly(7);
+    expect(table.getByText("7")).toHaveAttribute("title", expect.stringContaining("older scan"));
+  });
+
   it("lists a moved symbol that changed its signature with its checklist", async () => {
     const moved = {
       base: { ...symbol(6, "Money.Format", "string Format(int a)"), path: "utils/money.ts" },

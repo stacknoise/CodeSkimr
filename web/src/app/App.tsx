@@ -16,6 +16,7 @@ import { ConventionsScreen } from "../features/conventions/ConventionsScreen";
 import { SyntaxErrorsScreen } from "../features/syntaxerrors/SyntaxErrorsScreen";
 import { LookupScreen } from "../features/lookup/LookupScreen";
 import { LayersScreen } from "../features/layers/LayersScreen";
+import { BridgesScreen } from "../features/bridges/BridgesScreen";
 import { RulesScreen } from "../features/rules/RulesScreen";
 import { StatsScreen } from "../features/stats/StatsScreen";
 import { showScan } from "../features/projects/page";
@@ -49,6 +50,7 @@ import {
   CONVENTIONS_ROUTE,
   SYNTAX_ROUTE,
   LOOKUP_ROUTE,
+  BRIDGES_ROUTE,
   RULES_ROUTE,
   SETTINGS_ROUTE,
   STATS_ROUTE,
@@ -69,6 +71,7 @@ const SCREENS: ScreenTable = [
   [CHANGE_ROUTE.path, ChangeScreen],
   [LAYERS_ROUTE.path, LayersScreen],
   [RULES_ROUTE.path, RulesScreen],
+  [BRIDGES_ROUTE.path, BridgesScreen],
   [CONVENTIONS_ROUTE.path, ConventionsScreen],
   [SYNTAX_ROUTE.path, SyntaxErrorsScreen],
   [LOOKUP_ROUTE.path, LookupScreen],

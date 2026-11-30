@@ -42,6 +42,7 @@ mod packs;
 mod references;
 mod scopes;
 mod symbols;
+mod syntax_problems;
 mod tools;
 mod visibility;
 

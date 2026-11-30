@@ -1030,7 +1030,7 @@ fn syntax_error_warning(changed: &[SourceFile], kept: &[SourceFile]) -> Option<S
     let count = changed
         .iter()
         .chain(kept)
-        .filter(|file| file.syntax_errors)
+        .filter(|file| file.has_syntax_errors())
         .count();
     (count > 0).then(|| ScanWarning {
         code: ErrorCode::FileSyntaxErrors,

@@ -32,6 +32,11 @@ function headingOf(row: ImpactRow) {
     : I18N_KEYS.CHANGE_VIEW_DETAIL_CONTENT;
 }
 
+/** Whether the row changed in its content alone: the lines have nothing to show then. */
+function isContentOnly(row: ImpactRow): boolean {
+  return row.cause === CAUSE.changed && diffLines(row).length === 0;
+}
+
 /** The old and the new signature as lines with a sign, in the colours of removed and new. The code
  * has the syntax colours of its language, and the indentation and the line breaks stay. */
 function Lines(props: { lines: DiffLine[] }) {
@@ -163,6 +168,9 @@ export function UsagesPanel(props: { row: ImpactRow }) {
       <div class={styles.top}>
         <span class={parts.figureLabel}>{t(headingOf(props.row))}</span>
         <Lines lines={diffLines(props.row)} />
+        <Show when={isContentOnly(props.row)}>
+          <p class={styles.hint}>{t(I18N_KEYS.CHANGE_VIEW_DETAIL_CONTENT_HINT)}</p>
+        </Show>
         <Show when={props.row.narrowed}>
           <p class={styles.hint}>{t(I18N_KEYS.CHANGE_VIEW_DETAIL_NARROWED)}</p>
         </Show>

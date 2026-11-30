@@ -288,3 +288,9 @@
 .off {
     opacity: 0.6;
 }
+
+/* The column of the icon button takes no more room than the button. */
+.actionCell {
+    width: 1%;
+    white-space: nowrap;
+}

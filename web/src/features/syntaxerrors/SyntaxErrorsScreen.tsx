@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -17,8 +17,17 @@ import { failed } from "../explorer/failure";
 import { count, languageName } from "../projects/format";
 import { projects } from "../projects/projects";
 import type { ProjectRow } from "../projects/types";
-import { HIDE_TESTS_BY_DEFAULT, SYNTAX_COLUMNS, SYNTAX_TABLE_KEY } from "../scan/consts";
-import type { SyntaxErrorFile } from "../scan/types";
+import {
+  HIDE_TESTS_BY_DEFAULT,
+  SYNTAX_COLUMNS,
+  SYNTAX_PLACE_COLUMNS,
+  SYNTAX_TABLE_KEY,
+} from "../scan/consts";
+import type { SyntaxErrorFile, SyntaxProblem } from "../scan/types";
+import { Icon } from "../../shared/ui/Icon";
+import { OPEN_ICON } from "../conventions/consts";
+import { Code } from "../../shared/code/Code";
+import { problemText } from "./problemText";
 import { createSyntaxErrors } from "./syntaxList";
 import { sortSyntaxFiles } from "./syntaxOrder";
 import styles from "./SyntaxErrorsScreen.module.css";
@@ -26,9 +35,10 @@ import styles from "./SyntaxErrorsScreen.module.css";
 const columns = createTableColumns(
   SYNTAX_TABLE_KEY,
   SYNTAX_COLUMNS.map((column) => column.id),
+  true,
 );
 
-/** The first line of a file: the parser does not say where its first error is. */
+/** The line the editor opens a file at when no problem place is stored (a scan from before). */
 const FIRST_LINE = 1;
 
 /** The symbol of a file as a button that shows it in the explorer. A file the parser found no
@@ -73,33 +83,121 @@ function EditorButton(props: { project: number; file: SyntaxErrorFile }) {
   return (
     <button
       type="button"
-      class={styles.small}
+      class={styles.iconButton}
       disabled={!ready()}
+      aria-label={t(I18N_KEYS.SCAN_SYNTAX_EDITOR)}
       title={t(
         ready() ? I18N_KEYS.SCAN_SYNTAX_EDITOR_HINT : I18N_KEYS.SCAN_SYNTAX_EDITOR_UNAVAILABLE,
       )}
-      onClick={() => openPlaceInEditor(props.project, props.file.path, FIRST_LINE)}
+      onClick={() =>
+        openPlaceInEditor(
+          props.project,
+          props.file.path,
+          props.file.problems[0]?.line ?? FIRST_LINE,
+        )
+      }
     >
-      {t(I18N_KEYS.SCAN_SYNTAX_EDITOR)}
+      <Icon name={OPEN_ICON} />
     </button>
   );
 }
 
-function Row(props: { project: number; file: SyntaxErrorFile; running: boolean }) {
+/** The three cells of one problem: its line, what is wrong and the line of code with the colours of
+ * the language of the file. A file without a stored place (scan from before) says so. */
+function ProblemCells(props: {
+  path: string;
+  problem: SyntaxProblem | undefined;
+  extra?: JSX.Element;
+}) {
   return (
-    <tr>
-      <td title={props.file.symbol?.name}>
-        <JumpCell project={props.project} file={props.file} running={props.running} />
-      </td>
-      <td class={styles.path} title={props.file.path}>
-        {props.file.path}
-      </td>
-      <td>{languageName(props.file.language)}</td>
-      <td class={styles.number}>{count(props.file.loc, currentLanguage())}</td>
-      <td>
-        <EditorButton project={props.project} file={props.file} />
-      </td>
-    </tr>
+    <Show
+      when={props.problem}
+      fallback={
+        <>
+          <td />
+          <td class={styles.note}>{t(I18N_KEYS.SCAN_SYNTAX_PROBLEM_UNKNOWN)}</td>
+          <td />
+        </>
+      }
+    >
+      {(problem) => (
+        <>
+          <td class={styles.number}>{problem().line}</td>
+          <td title={`${problem().line}:${problem().column}`}>
+            {problemText(problem())} {props.extra}
+          </td>
+          <td class={styles.code} title={problem().snippet}>
+            <Code path={props.path} text={problem().snippet.trimStart()} />
+          </td>
+        </>
+      )}
+    </Show>
+  );
+}
+
+/** The button that shows the other problems of a file, or hides them again. */
+function MoreButton(props: { count: number; open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      class={styles.small}
+      title={t(I18N_KEYS.SCAN_SYNTAX_MORE_HINT)}
+      aria-expanded={props.open}
+      onClick={props.onToggle}
+    >
+      {props.open
+        ? t(I18N_KEYS.SCAN_SYNTAX_LESS)
+        : t(I18N_KEYS.SCAN_SYNTAX_MORE, { count: props.count })}
+    </button>
+  );
+}
+
+/** The rows of the other problems of a file, under the row of the file. */
+function MoreRows(props: { file: SyntaxErrorFile }) {
+  return (
+    <For each={props.file.problems.slice(1)}>
+      {(problem) => (
+        <tr class={styles.more}>
+          <td colSpan={SYNTAX_PLACE_COLUMNS} />
+          <ProblemCells path={props.file.path} problem={problem} />
+          <td />
+        </tr>
+      )}
+    </For>
+  );
+}
+
+function Row(props: { project: number; file: SyntaxErrorFile; running: boolean }) {
+  const [open, setOpen] = createSignal(false);
+  const others = () => props.file.problems.length - 1;
+  return (
+    <>
+      <tr>
+        <td title={props.file.symbol?.name}>
+          <JumpCell project={props.project} file={props.file} running={props.running} />
+        </td>
+        <td class={styles.path} title={props.file.path}>
+          {props.file.path}
+        </td>
+        <td>{languageName(props.file.language)}</td>
+        <td class={styles.number}>{count(props.file.loc, currentLanguage())}</td>
+        <ProblemCells
+          path={props.file.path}
+          problem={props.file.problems[0]}
+          extra={
+            <Show when={others() > 0}>
+              <MoreButton count={others()} open={open()} onToggle={() => setOpen(!open())} />
+            </Show>
+          }
+        />
+        <td class={styles.actionCell}>
+          <EditorButton project={props.project} file={props.file} />
+        </td>
+      </tr>
+      <Show when={open()}>
+        <MoreRows file={props.file} />
+      </Show>
+    </>
   );
 }
 
