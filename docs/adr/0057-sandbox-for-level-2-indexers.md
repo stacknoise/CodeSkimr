@@ -1,6 +1,6 @@
 # 0057 – Sandbox for level 2 indexers
 
-Status: accepted (Anton, 2026-11-15, decision card; implementation after 1.0, one work package per system, issue #290)
+Status: accepted (Anton, 2026-11-15, decision card; implementation after 1.0, one work package per system, issue #290; amended by ADR 0138: container runner with Podman and Docker, root daemon only with an explicit release)
 
 ## Context
 
