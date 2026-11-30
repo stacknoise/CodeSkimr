@@ -11,6 +11,7 @@ import { SortHead } from "../../shared/table/SortHead";
 import { ErrorDetails } from "../../shared/ui/ErrorDetails";
 import { Icon } from "../../shared/ui/Icon";
 import { Pill } from "../../shared/ui/Pill";
+import { TabBar } from "../../shared/ui/TabBar";
 import { TONE } from "../../shared/ui/consts";
 import { openPlaceInEditor } from "../explorer/editor";
 import { splitName } from "../change/names";
@@ -27,8 +28,8 @@ import {
   OPEN_ICON,
   PLACE_SEPARATOR,
   TAB,
+  TAB_ID_PREFIX,
   type Column,
-  type Tab,
 } from "./consts";
 import {
   conventionsAnswer,
@@ -395,22 +396,17 @@ function Toolbar(props: { project: number }) {
 
 /** The tab bar: the result of the check and the rules with their limits. */
 function Tabs() {
-  const tab = (id: Tab, label: MessageKey) => (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={shownTab() === id}
-      class={`${styles.tab} ${shownTab() === id ? styles.tabOn : ""}`}
-      onClick={() => showTab(id)}
-    >
-      {t(label)}
-    </button>
-  );
   return (
-    <div class={styles.tabs} role="tablist" aria-label={t(I18N_KEYS.CONVENTIONS_TABS_LABEL)}>
-      {tab(TAB.check, I18N_KEYS.CONVENTIONS_TAB_CHECK)}
-      {tab(TAB.rules, I18N_KEYS.CONVENTIONS_TAB_RULES)}
-    </div>
+    <TabBar
+      idPrefix={TAB_ID_PREFIX}
+      label={t(I18N_KEYS.CONVENTIONS_TABS_LABEL)}
+      current={shownTab()}
+      onSelect={showTab}
+      tabs={[
+        { id: TAB.check, label: t(I18N_KEYS.CONVENTIONS_TAB_CHECK) },
+        { id: TAB.rules, label: t(I18N_KEYS.CONVENTIONS_TAB_RULES) },
+      ]}
+    />
   );
 }
 

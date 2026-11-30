@@ -217,28 +217,6 @@
     margin-top: var(--space-4);
 }
 
-.tabs {
-    display: flex;
-    gap: var(--space-4);
-    margin-bottom: var(--space-12);
-    border-bottom: 1px solid var(--line);
-}
-
-.tab {
-    padding: var(--space-6) var(--space-12);
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: transparent;
-    color: var(--muted);
-    cursor: pointer;
-}
-
-.tabOn {
-    color: var(--ink);
-    border-bottom-color: var(--accent);
-    font-weight: 600;
-}
-
 .rulesHead {
     display: flex;
     flex-wrap: wrap;

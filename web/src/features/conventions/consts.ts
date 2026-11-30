@@ -39,6 +39,9 @@ export const TAB = { check: "check", rules: "rules" } as const;
 /** One tab of the screen. */
 export type Tab = (typeof TAB)[keyof typeof TAB];
 
+/** Id prefix of the tab buttons. */
+export const TAB_ID_PREFIX = "conventions-tab-";
+
 /** The value of the choice "all rules" in the filter. */
 export const RULE_ALL = "";
 
