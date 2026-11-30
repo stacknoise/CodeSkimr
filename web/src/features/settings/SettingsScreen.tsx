@@ -25,6 +25,7 @@ import { effectiveSearch } from "./effective";
 import { searchSettings, settingsTab, showSettingsTab } from "./tab";
 import { IndexerMemoryPanel } from "./IndexerMemoryPanel";
 import { IndexersPanel } from "./IndexersPanel";
+import { McpPanel } from "../mcplog/McpPanel";
 import { LogPanel } from "./LogPanel";
 import { ThemeCard } from "./ThemeCard";
 import { LANGUAGES } from "../../shared/i18n/consts";
@@ -180,6 +181,9 @@ function TabPage() {
         <CredentialsPanel />
         <Show when={uiConfig()}>{(config) => <EditorPanel config={config()} />}</Show>
       </Match>
+      <Match when={settingsTab() === SETTINGS_TAB.mcp}>
+        <McpPanel />
+      </Match>
       <Match when={settingsTab() === SETTINGS_TAB.effective}>
         <EffectivePanel />
       </Match>
@@ -194,7 +198,7 @@ function TabPage() {
   );
 }
 
-/** Screen 13: the settings in six tabs (ADR 0098, ADR 0115): appearance (theme with live preview,
+/** Screen 13: the settings in seven tabs (ADR 0098, ADR 0115): appearance (theme with live preview,
  * language), analysis (layers, tools for stage 2), access (Git logins, editor link), the effective
  * settings and information (configuration file, error codes; the version is in the header) (blueprint 15.3). */
 export function SettingsScreen() {

@@ -88,6 +88,13 @@ export const CONVENTIONS_ROUTE: Route = {
   icon: "conventions",
   needsProject: true,
 };
+/** The calls that agents made through MCP, and the switch of MCP (ADR 0131). It shows no project
+ * but the whole catalog. */
+export const MCP_LOG_ROUTE: Route = {
+  path: "/mcp-log",
+  label: I18N_KEYS.NAV_MCP_LOG,
+  icon: "mcp",
+};
 /** The files the newest scan read with syntax errors (`PRS-103`, ADR 0122). */
 export const SYNTAX_ROUTE: Route = {
   path: "/syntax-errors",
@@ -143,6 +150,7 @@ export const MAIN_ROUTES: Route[] = [
   SYNTAX_ROUTE,
   LOOKUP_ROUTE,
   ANNOTATIONS_ROUTE,
+  MCP_LOG_ROUTE,
 ];
 /** Screens in the lower part of the rail. */
 export const FOOTER_ROUTES: Route[] = [SETTINGS_ROUTE];

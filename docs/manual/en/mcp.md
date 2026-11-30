@@ -77,3 +77,9 @@ Scripts, CI and agents without MCP get the same answers from `codeskimr symbols 
 ## Does this exist already? in the app
 
 The page "Exists already?" in the navigation asks the same questions as `find_constants` and `find_similar_code`: type a part of a name to see constants and the keys of configuration and translation files, or paste code (with its language) or name a function to see the functions of the project that resemble it. A click on a name shows it in the explorer. The answers come from the last scan and say how old it is.
+
+## The MCP log in the app
+
+The page "MCP log" in the navigation shows every call that an agent or tool made through MCP: when, which client, which tool, for which project and symbol, how long it took, how big the answer was and whether it failed. A click on a row opens its parameters at the side; a click on the symbol name shows it in the explorer. The answers themselves are never stored, so "Show answer" stays grey. The filter narrows by client, tool and project, shows errors only, or searches symbols and parameters; "Live" reads the log again every two seconds, and "Export as JSON" saves what is shown. "Clear log" asks first.
+
+The tab "MCP" in the settings switches MCP off and on (all of it, or standard input and output and HTTP apart) and chooses what the log keeps: nothing, metadata only, short parameters (the default) or full parameters. A change reaches a running agent within a second; while MCP is off, agents see no tools and every call answers `MCP-204`. The log keeps 7 days, 10,000 calls and 64 MB at most. Secrets in parameters are removed before anything is stored.
