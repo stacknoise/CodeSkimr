@@ -424,3 +424,12 @@ pub const MCP_LOG_KEEP_MS: i64 = 604_800_000;
 pub const MCP_LOG_KEEP_COUNT: u32 = 10_000;
 /// At most this many bytes of text stay in the MCP log: 64 MB.
 pub const MCP_LOG_KEEP_BYTES: u64 = 67_108_864;
+
+/// Name of the file in the project folder that lists the known convention findings (ADR 0142).
+pub const BASELINE_FILE: &str = ".codeskimr-conventions-baseline.toml";
+/// Most lines of the baseline file that are read.
+pub const BASELINE_MAX_LINES: u32 = 1_000_000;
+/// Largest baseline file that is read, in bytes.
+pub const BASELINE_MAX_BYTES: u64 = 33_554_432;
+/// Line break of the written baseline file.
+pub const BASELINE_LINE_BREAK: &str = "\n";

@@ -103,6 +103,10 @@ pub const VALUE_PATH: &str = "PATH";
 pub const ARG_SOURCE: &str = "source";
 /// Argument id and long flag of the Git branch.
 pub const ARG_BRANCH: &str = "branch";
+/// Argument id and long flag that writes the baseline of known convention findings (ADR 0142).
+pub const ARG_UPDATE_BASELINE: &str = "update-baseline";
+/// Argument id and long flag that also lists the known convention findings.
+pub const ARG_INCLUDE_KNOWN: &str = "include-known";
 /// Argument id and long flag of the JSON output switch.
 pub const ARG_JSON: &str = "json";
 /// Argument id and long flag of the watch mode switch.

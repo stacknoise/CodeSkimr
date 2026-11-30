@@ -123,6 +123,11 @@ pub struct CheckArgs {
     pub paths: Vec<PathBuf>,
     /// Print the report as JSON.
     pub json: bool,
+    /// Write every finding as the new baseline of known findings instead of reporting them
+    /// (ADR 0142); needs the whole project, so it does not go with `paths`.
+    pub update_baseline: bool,
+    /// List the known findings of the baseline after the new ones.
+    pub include_known: bool,
 }
 
 /// Arguments of `codeskimr open`.
