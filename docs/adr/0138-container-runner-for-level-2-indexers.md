@@ -1,6 +1,6 @@
 # 0138 – Container runner for level 2 indexers (Podman and Docker)
 
-Status: proposed (direction chosen by Anton on 2026-11-30: a container runner for all indexers, first indexer scip-java; this ADR becomes accepted with his approval of the PR). Follow-up of ADR 0033, ADR 0057 (option D), issue #290. Anton already decided on 2026-11-20: Podman and Docker both supported, no automatic preference when both are usable, image chosen from the project files, root Docker only with a warning and an explicit release.
+Status: accepted (Anton, 2026-11-30, decision card; direction: a container runner for all indexers, first indexer scip-java; implementation in the work packages of point 10, each `security-sensitive`). Follow-up of ADR 0033, ADR 0057 (option D), issue #290. Anton already decided on 2026-11-20: Podman and Docker both supported, no automatic preference when both are usable, image chosen from the project files, root Docker only with a warning and an explicit release.
 
 ## Context
 
