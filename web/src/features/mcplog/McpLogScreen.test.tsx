@@ -1,0 +1,160 @@
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const rows = vi.hoisted(() => vi.fn());
+vi.mock("../projects/projects", () => ({ projects: rows }));
+
+import { setLanguage } from "../../shared/i18n/i18n";
+import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
+import { McpLogScreen, resetMcpScreen } from "./McpLogScreen";
+import { McpPanel } from "./McpPanel";
+import { resetMcpLog, setMcpLive } from "./store";
+import type { McpCall, McpSettings } from "./types";
+
+useServerSession();
+
+function call(over: Partial<McpCall>): McpCall {
+  return {
+    id: 1,
+    at_ms: 1_700_000_000_000,
+    client: "claude-code 2.1",
+    transport: "stdio",
+    tool: "get_symbol",
+    project: 7,
+    symbol: "app::run",
+    params: { depth: 2 },
+    duration_ms: 38,
+    response_bytes: 4_100,
+    result_count: 14,
+    snapshot: 212,
+    code: null,
+    ...over,
+  };
+}
+
+const CALLS: McpCall[] = [
+  call({ id: 3, tool: "find_usages", symbol: "app::util", duration_ms: 9, code: "MCP-202" }),
+  call({ id: 2, client: "cursor 0.4", tool: "search_symbols", symbol: null, params: null }),
+  call({ id: 1 }),
+];
+
+const SETTINGS: McpSettings = {
+  schema: 1,
+  enabled: true,
+  stdio: true,
+  http: true,
+  level: "params_short",
+  levels: ["off", "metadata", "params_short", "params_full"],
+  rows: 3,
+  bytes: 2_048,
+  keep_ms: 604_800_000,
+  keep_count: 10_000,
+  keep_bytes: 67_108_864,
+};
+
+function serveLog(settings: McpSettings = SETTINGS) {
+  serve({
+    "mcp_log.list": () => answer({ schema: 1, calls: CALLS }),
+    "mcp_log.settings": () => answer(settings),
+    "mcp_log.settings_set": () => answer({ ...settings, enabled: false }),
+    "mcp_log.clear": () => answer({ cleared: 3 }),
+  });
+}
+
+beforeEach(() => {
+  setLanguage("en");
+  resetMcpLog();
+  resetMcpScreen();
+  setMcpLive(false);
+  rows.mockReturnValue([{ id: 7, name: "app" }]);
+});
+
+describe("the screen MCP log", () => {
+  it("shows the calls with their project name and the code of a failure", async () => {
+    serveLog();
+    render(() => <McpLogScreen />);
+    await screen.findByRole("table");
+    expect(screen.getByText("3 of 3 calls")).toBeInTheDocument();
+    expect(screen.getAllByText("app").length).toBeGreaterThan(0);
+    expect(screen.getByText("MCP-202")).toBeInTheDocument();
+  });
+
+  it("narrows the table by the filter and by errors only", async () => {
+    serveLog();
+    render(() => <McpLogScreen />);
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByLabelText("Errors only"));
+    expect(screen.getByText("1 of 3 calls")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Errors only"));
+    fireEvent.input(screen.getByRole("searchbox"), { target: { value: "util" } });
+    expect(screen.getByText("1 of 3 calls")).toBeInTheDocument();
+  });
+
+  it("offers the values of a dropdown alphabetically after All", async () => {
+    serveLog();
+    render(() => <McpLogScreen />);
+    await screen.findByRole("table");
+    const tools = screen.getByLabelText("Tool") as HTMLSelectElement;
+    expect([...tools.options].map((option) => option.text)).toEqual([
+      "All",
+      "find_usages",
+      "get_symbol",
+      "search_symbols",
+    ]);
+  });
+
+  it("opens the detail of a call and shows its parameters as text; the answer button is off", async () => {
+    serveLog();
+    render(() => <McpLogScreen />);
+    const table = await screen.findByRole("table");
+    const row = within(table).getByText("search_symbols").closest("tr") as HTMLElement;
+    fireEvent.click(row);
+    const panel = screen.getByRole("complementary");
+    expect(within(panel).getByText(/No parameters were recorded/)).toBeInTheDocument();
+    const answerButton = within(panel).getByRole("button", { name: "Show answer" });
+    expect(answerButton).toBeDisabled();
+    expect(answerButton).toHaveAttribute("title", expect.stringMatching(/never stored/));
+  });
+
+  it("asks before it empties the log", async () => {
+    serveLog();
+    render(() => <McpLogScreen />);
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: "Clear log" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Delete all 3 recorded calls?");
+    expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("mcp_log.clear"))).toBe(
+      false,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("mcp_log.clear"))).toBe(
+        true,
+      ),
+    );
+  });
+
+  it("says that MCP is off", async () => {
+    serveLog({ ...SETTINGS, enabled: false });
+    render(() => <McpLogScreen />);
+    expect(await screen.findByText(/MCP is switched off/)).toBeInTheDocument();
+  });
+});
+
+describe("the tab MCP", () => {
+  it("switches MCP off with the master switch", async () => {
+    serveLog();
+    render(() => <McpPanel />);
+    fireEvent.click(await screen.findByLabelText("MCP is on"));
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(1));
+    const sent = fetchMock.mock.calls.find(([path]) => String(path).endsWith("settings_set"));
+    expect(sent).toBeDefined();
+    expect(bodyOf("mcp_log.settings_set")).toEqual({ enabled: false });
+  });
+
+  it("changes the level", async () => {
+    serveLog();
+    render(() => <McpPanel />);
+    fireEvent.click(await screen.findByLabelText(/^Metadata/));
+    await waitFor(() => expect(bodyOf("mcp_log.settings_set")).toEqual({ level: "metadata" }));
+  });
+});
