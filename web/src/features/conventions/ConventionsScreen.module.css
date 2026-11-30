@@ -222,7 +222,7 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: var(--space-12);
-    margin: var(--space-24) 0 var(--space-8);
+    margin: 0 0 var(--space-8);
 }
 
 .rulesHead h2 {

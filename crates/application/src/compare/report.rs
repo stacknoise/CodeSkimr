@@ -158,6 +158,18 @@ impl SymbolImpact {
             .filter(|usage| usage.status == UsageStatus::NotTouched)
             .count()
     }
+
+    /// How many of the not touched usages are only probable: often a hit by name alone.
+    #[must_use]
+    pub fn not_touched_probable(&self) -> usize {
+        self.usages
+            .items
+            .iter()
+            .filter(|usage| {
+                usage.status == UsageStatus::NotTouched && usage.reference.confidence.is_probable()
+            })
+            .count()
+    }
 }
 
 /// The usages that the changes of a comparison hit. Only direct usages are known: calls by
