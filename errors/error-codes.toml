@@ -1043,7 +1043,7 @@ name = "rule_violation"
 severity = "error"
 retryable = false
 description = "Code breaks an architecture rule of the project."
-since = "1.2.0"
+since = "1.1.0"
 
 [[codes]]
 id = "JOB-101"
