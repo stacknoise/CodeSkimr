@@ -4,6 +4,7 @@ import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { ErrorDetails } from "../../shared/ui/ErrorDetails";
+import { SlowLoad } from "../../shared/ui/SlowLoad";
 import {
   heldNow,
   holdFailed,
@@ -255,6 +256,7 @@ function RulesBody() {
         fallback={<p class={styles.note}>{t(I18N_KEYS.RULES_NO_PROJECT)}</p>}
       >
         <Failure />
+        <SlowLoad waiting={() => rulesData() === null && rulesFailure() === null} />
         <HoldResult />
         <OpenResult />
         <Show when={rulesData()}>

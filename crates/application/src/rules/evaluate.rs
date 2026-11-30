@@ -128,6 +128,10 @@ fn walk(
     snapshot: SnapshotId,
 ) -> Result<Vec<Found>, CodedError> {
     let mut found: Vec<Found> = rules.iter().map(|_| Found::new()).collect();
+    if rules.is_empty() && rings.is_none() {
+        // Nothing to look for: the walk over millions of references would only cost time.
+        return Ok(found);
+    }
     references.for_each_reference(snapshot, &mut |reference: ReferencePlace| {
         if let Some(rings) = rings.as_deref_mut() {
             rings.visit(&reference);

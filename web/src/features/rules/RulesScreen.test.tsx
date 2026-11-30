@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { graphLevel, wantedLayer } from "../graph/graph";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { openProject } from "../../shared/project/active";
 import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { pendingFocus } from "../../shared/navigation/navigation";
+import { SLOW_LOAD_DELAY_MS } from "../../shared/ui/consts";
 import { resetRules } from "./rules";
 import { RulesScreen } from "./RulesScreen";
 import type { RuleOut, RulesOut, SymbolRef, ViolationOut } from "./types";
@@ -241,6 +242,19 @@ describe("RulesScreen", () => {
       const button = screen.getByRole("button", { name });
       expect(button).toBeDisabled();
       expect(button.getAttribute("title")).toMatch(/still being read/);
+    }
+  });
+
+  it("says that it is still loading when the rules take long", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockImplementation(() => new Promise<Response>(() => undefined));
+      render(() => <RulesScreen />);
+      expect(screen.queryByText(/Still loading/)).not.toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(SLOW_LOAD_DELAY_MS + 1);
+      expect(screen.getByText(/Still loading/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
     }
   });
 
