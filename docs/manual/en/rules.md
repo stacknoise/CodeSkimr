@@ -45,4 +45,4 @@ Both are saved in the file `.codeskimr.toml` of the project, so everyone who get
 
 ## Bridge rules
 
-A project can declare that symbols of two languages share a contract, such as a route that a C# service offers and a TypeScript client calls. The rules are written in `.codeskimr.toml` as `[[bridges.rule]]`; the format and the checks are in `docs/bridges.md`. The screen [Bridges](bridges.md) shows, adds, changes and deletes them; `find_usages` shows the links it makes.
+A project can declare that symbols of two languages share a contract, such as a route that a C# service offers and a TypeScript client calls. The rules are written in `.codeskimr.toml` as `[[bridges.rule]]`; the format and the checks are in `docs/bridges.md`. The screen [Bridges](bridges.md) shows, adds, changes and deletes them; the screen "Usages", the view "Change" and `find_usages` show the links it makes, marked "via bridge". The checks of this page (rules, layers, conventions) do not read bridges.
