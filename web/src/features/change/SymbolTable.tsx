@@ -3,7 +3,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
-import { Pill } from "../../shared/ui/Pill";
+import { Pill, type PillTone } from "../../shared/ui/Pill";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { KindBadge } from "../explorer/KindBadge";
@@ -19,7 +19,7 @@ import {
 import { ChangeName, OwnerCell } from "./ChangeName";
 import { changeRowKey, selectChangeRow } from "./change";
 import { impactOrder, sortImpactBy } from "./order";
-import { nextRow, pillsOf } from "./rows";
+import { nextRow, openOf, pillsOf, type OpenCounts } from "./rows";
 import { SortHeads } from "../../shared/table/SortHeads";
 import type { ImpactRow } from "./types";
 import parts from "./Parts.module.css";
@@ -36,7 +36,33 @@ function visibilityText(visibility: string | null): string {
   return key === undefined ? t(I18N_KEYS.SCAN_UNAVAILABLE) : t(key);
 }
 
-/** The pill of the column "State": how many places are open, or that all were adapted. */
+/** The text of the pill of open places: the sure ones, and the probable ones named apart. */
+function openText(open: OpenCounts): string {
+  if (open.certain === 0) {
+    return t(I18N_KEYS.CHANGE_VIEW_STATE_OPEN_PROBABLE, { count: open.probable });
+  }
+  return open.probable === 0
+    ? t(I18N_KEYS.CHANGE_VIEW_STATE_OPEN, { count: open.certain })
+    : t(I18N_KEYS.CHANGE_VIEW_STATE_OPEN_SPLIT, {
+        certain: open.certain,
+        probable: open.probable,
+      });
+}
+
+/** The tone of the pill of the state: red for sure open places, yellow for probable ones, green
+ * for all adapted; a cut list cannot promise that, so it stays neutral without open places. */
+function stateTone(open: OpenCounts, cut: boolean): PillTone {
+  if (open.certain > 0) {
+    return TONE.bad;
+  }
+  if (open.probable > 0) {
+    return TONE.warn;
+  }
+  return cut ? TONE.neutral : TONE.good;
+}
+
+/** The pill of the column "State": how many places are open (sure and probable apart), or that
+ * all were adapted. */
 function State(props: { row: ImpactRow }) {
   return (
     <Show
@@ -47,13 +73,18 @@ function State(props: { row: ImpactRow }) {
         </Pill>
       }
     >
-      {(impact) => (
-        <Pill tone={impact().not_touched > 0 ? TONE.bad : TONE.good}>
-          {impact().not_touched > 0
-            ? t(I18N_KEYS.CHANGE_VIEW_STATE_OPEN, { count: impact().not_touched })
-            : t(I18N_KEYS.CHANGE_VIEW_STATE_ADAPTED)}
-        </Pill>
-      )}
+      {(impact) => {
+        const open = () => openOf(impact());
+        const any = () => open().certain + open().probable > 0;
+        return (
+          <Pill
+            tone={stateTone(open(), impact().usages.is_cut)}
+            title={impact().usages.is_cut ? t(I18N_KEYS.CHANGE_VIEW_STATE_CUT_HINT) : ""}
+          >
+            {any() ? openText(open()) : t(I18N_KEYS.CHANGE_VIEW_STATE_ADAPTED)}
+          </Pill>
+        );
+      }}
     </Show>
   );
 }

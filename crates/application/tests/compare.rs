@@ -156,6 +156,8 @@ mod tests {
     struct Usages {
         of: HashMap<u64, Vec<(u64, &'static str)>>,
         asked: Arc<Mutex<Vec<(SnapshotId, u64, u32)>>>,
+        /// Ids of the symbols around a usage whose reference is only probable.
+        probable: Vec<u64>,
     }
 
     fn label(id: u64) -> SymbolLabel {
@@ -195,7 +197,11 @@ mod tests {
                         )
                         .unwrap(),
                         kind: ReferenceKind::Call,
-                        confidence: Confidence::Certain,
+                        confidence: if self.probable.contains(from) {
+                            Confidence::Probable
+                        } else {
+                            Confidence::Certain
+                        },
                         verified: false,
                     },
                     path: RelativePath::new(*path).unwrap(),
@@ -506,6 +512,24 @@ mod tests {
         let sig = &impact.symbols.items[1];
         assert_eq!(sig.usages.total, 3);
         assert_eq!(sig.not_touched(), 2);
+    }
+
+    #[test]
+    fn open_places_that_are_only_probable_are_counted_apart() {
+        let mut world = world();
+        world.usages.probable.push(4);
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, true))
+            .unwrap();
+        let impact = answer.impact.unwrap();
+        let gone = &impact.symbols.items[0];
+        assert_eq!((gone.not_touched(), gone.not_touched_probable()), (1, 1));
+        let sig = &impact.symbols.items[1];
+        assert_eq!(
+            (sig.not_touched(), sig.not_touched_probable()),
+            (2, 2),
+            "both open places of Sig sit in the probable holder; the adapted one does not count"
+        );
     }
 
     #[test]
