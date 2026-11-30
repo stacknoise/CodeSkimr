@@ -50,8 +50,9 @@ same-file = "1"
 # Windows only: reads who owns a file or folder (issue #372). Last release 2021; it can be replaced
 # by own calls through `windows-sys`, which needs `unsafe` and so a change of rule R-08 by ADR.
 windows-permissions = "0.2"
-# Names the length-limit error of a request body, to tell "too large" from "client left".
+# Reads the `User-Agent` of an HTTP request for the MCP call log (ADR 0131).
 http = { version = "1", default-features = false }
+# Names the length-limit error of a request body, to tell "too large" from "client left".
 http-body-util = { version = "0.1", default-features = false }
 libc = "0.2"
 windows-sys = { version = "0.61", default-features = false }

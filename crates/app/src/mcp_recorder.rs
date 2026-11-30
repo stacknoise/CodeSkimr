@@ -166,9 +166,9 @@ impl McpObserver for McpRecorder {
 /// catalog) and the limit of its size. The parameters are redacted text by text inside the JSON, so
 /// that a replaced secret cannot break the JSON.
 fn redacted(mut call: McpCall) -> McpCall {
-    call.client = shorten(redact(&call.client));
-    call.tool = shorten(call.tool);
-    call.symbol = call.symbol.as_deref().map(|text| shorten(redact(text)));
+    call.client = shorten(redact(&shorten(call.client)));
+    call.tool = shorten(redact(&shorten(call.tool)));
+    call.symbol = call.symbol.map(|text| shorten(redact(&shorten(text))));
     call.params = call.params.as_deref().map(redacted_params);
     call
 }
@@ -176,6 +176,9 @@ fn redacted(mut call: McpCall) -> McpCall {
 /// The parameters with every text and every name redacted; text that is no JSON is not kept. A
 /// result that grew past the limit of a row is replaced by its length.
 fn redacted_params(params: &str) -> String {
+    if params.len() > LOG_PARAMS_TEXT_MAX {
+        return length_only(params);
+    }
     let Ok(value) = serde_json::from_str::<Value>(params) else {
         return length_only(params);
     };
