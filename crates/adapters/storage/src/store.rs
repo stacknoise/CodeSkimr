@@ -9,18 +9,20 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError};
 use std::time::Duration;
 
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::Compaction;
 use codeskimr_domain::SnapshotId;
 use rusqlite::{Connection, ErrorCode, OpenFlags, Transaction, TransactionBehavior};
 
 use crate::consts::{
-    BUSY_TIMEOUT_MS, CACHE_SIZE_KIB, FIRST_ID, ID_STEP, IDLE_READERS, JOURNAL_MODE_WAL,
-    KEPT_BUILDS, LOG_READ_CONNECTION_UNAVAILABLE, PRAGMA_CACHE_SIZE, PRAGMA_FOREIGN_KEYS,
-    PRAGMA_JOURNAL_MODE, PRAGMA_JOURNAL_SIZE_LIMIT, PRAGMA_MAX_PAGE_COUNT, PRAGMA_ON,
-    PRAGMA_PAGE_COUNT, PRAGMA_SYNCHRONOUS, PRAGMA_TEMP_STORE, PRAGMA_WAL_CHECKPOINT,
-    SYNCHRONOUS_NORMAL, TEMP_STORE_MEMORY, WAL_CHECKPOINT_TRUNCATE, WAL_SIZE_LIMIT_BYTES,
+    BUSY_TIMEOUT_MS, CACHE_SIZE_KIB, COMPACT_SPACE_FACTOR, COMPACT_SPACE_RESERVE, FIRST_ID,
+    ID_STEP, IDLE_READERS, JOURNAL_MODE_WAL, KEPT_BUILDS, LOG_READ_CONNECTION_UNAVAILABLE,
+    PRAGMA_CACHE_SIZE, PRAGMA_FOREIGN_KEYS, PRAGMA_FREELIST_COUNT, PRAGMA_JOURNAL_MODE,
+    PRAGMA_JOURNAL_SIZE_LIMIT, PRAGMA_MAX_PAGE_COUNT, PRAGMA_ON, PRAGMA_PAGE_COUNT,
+    PRAGMA_PAGE_SIZE, PRAGMA_SYNCHRONOUS, PRAGMA_TEMP_STORE, PRAGMA_WAL_CHECKPOINT,
+    SYNCHRONOUS_NORMAL, TEMP_STORE_MEMORY, VACUUM, WAL_CHECKPOINT_TRUNCATE, WAL_SIZE_LIMIT_BYTES,
     WAL_SWITCH_ATTEMPTS, WAL_SWITCH_PAUSE_MS, WAL_TRUNCATE_WAIT_MS,
 };
-use crate::error::StorageResult;
+use crate::error::{StorageError, StorageResult};
 use crate::sql;
 use crate::{codec, migrate};
 
@@ -433,6 +435,47 @@ impl ProjectDb {
         Ok(cut?)
     }
 
+    /// The database file; `None` for an in-memory database.
+    pub(crate) fn file_path(&self) -> Option<&Path> {
+        self.file.as_deref()
+    }
+
+    /// Writes the file anew without its free pages (`VACUUM`, ADR 0133). `available` is the free
+    /// disk space; the file is not touched if it is less than twice the used bytes plus a
+    /// reserve. A scan that writes, or a reader that blocks the rewrite, makes it fail as busy
+    /// (`STO-302`).
+    ///
+    /// # Errors
+    /// `STO-502` for too little space, `STO-302` for a file in use, otherwise `STO-601`.
+    pub(crate) fn compact_file(&self, available: u64) -> StorageResult<Compaction> {
+        let conn = match self.conn.try_lock() {
+            Ok(conn) => conn,
+            Err(TryLockError::Poisoned(conn)) => conn.into_inner(),
+            Err(TryLockError::WouldBlock) => return Err(busy()),
+        };
+        let size = |pragma: &str| -> StorageResult<u64> {
+            let value: i64 = conn.pragma_query_value(None, pragma, |row| row.get(0))?;
+            Ok(u64::try_from(value).unwrap_or(0))
+        };
+        let page_bytes = size(PRAGMA_PAGE_SIZE)?;
+        let pages = size(PRAGMA_PAGE_COUNT)?;
+        let free = size(PRAGMA_FREELIST_COUNT)?;
+        let used = pages.saturating_sub(free).saturating_mul(page_bytes);
+        let needed = used
+            .saturating_mul(COMPACT_SPACE_FACTOR)
+            .saturating_add(COMPACT_SPACE_RESERVE);
+        if available < needed {
+            return Err(StorageError::NotEnoughSpaceToCompact);
+        }
+        conn.execute_batch(VACUUM)?;
+        conn.pragma_update(None, PRAGMA_WAL_CHECKPOINT, WAL_CHECKPOINT_TRUNCATE)?;
+        self.forget_builds();
+        Ok(Compaction {
+            before_bytes: pages.saturating_mul(page_bytes),
+            after_bytes: size(PRAGMA_PAGE_COUNT)?.saturating_mul(page_bytes),
+        })
+    }
+
     /// The first id that is higher than every stored id, to start an `IdSequence` with.
     ///
     /// # Errors
@@ -464,6 +507,14 @@ impl ProjectDb {
         })
         .map_err(CodedError::from)
     }
+}
+
+/// The failure of a file that another connection holds.
+fn busy() -> StorageError {
+    StorageError::Sqlite(rusqlite::Error::SqliteFailure(
+        rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
+        None,
+    ))
 }
 
 /// Switches the file to the write-ahead log. While another connection is switching or migrating
@@ -562,6 +613,27 @@ mod tests {
             .read(|c| Ok(c.query_row("PRAGMA journal_size_limit", [], |r| r.get(0))?))
             .unwrap();
         assert_eq!(limit, crate::consts::WAL_SIZE_LIMIT_BYTES);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn compacting_returns_the_free_pages_and_refuses_without_room() {
+        let (store, folder) = file_store("compact");
+        store
+            .write(|tx| {
+                tx.execute_batch("CREATE TABLE probe (x BLOB)")?;
+                for _ in 0..200 {
+                    tx.execute("INSERT INTO probe VALUES (zeroblob(65536))", [])?;
+                }
+                tx.execute("DELETE FROM probe", [])?;
+                Ok(())
+            })
+            .unwrap();
+        let refused = store.compact_file(0).unwrap_err();
+        assert_eq!(codeskimr_codes::Coded::code(&refused).id(), "STO-502");
+        let done = store.compact_file(u64::MAX).unwrap();
+        assert!(done.before_bytes > 10_000_000, "{done:?}");
+        assert!(done.after_bytes < done.before_bytes / 10, "{done:?}");
         std::fs::remove_dir_all(folder).unwrap();
     }
 

@@ -27,7 +27,7 @@ use crate::consts::{
     CHAIN_JOIN, JSON_NULL_TEXT, KIND_DECLARATION, LINE_BREAK, LIST_INDENT, QUERY_SCHEMA_VERSION,
     TITLE_SEPARATOR, arg, key,
 };
-use crate::db_sizes_text::db_sizes_lines;
+use crate::db_sizes_text::{compact_lines, db_sizes_lines};
 use crate::find_text::{constants_lines, similar_lines};
 use crate::modules_text::modules_lines;
 use crate::speech::{
@@ -65,6 +65,8 @@ pub enum QueryKind {
     SyntaxErrors,
     /// `db-sizes`.
     DbSizes,
+    /// `compact`.
+    Compact,
     /// `bridges`.
     Bridges,
     /// `compare`.
@@ -466,6 +468,7 @@ fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<Stri
         QueryKind::Scans => scans_lines(speak, answer),
         QueryKind::SyntaxErrors => syntax_error_lines(speak, answer),
         QueryKind::DbSizes => db_sizes_lines(speak, answer),
+        QueryKind::Compact => compact_lines(speak, answer),
         QueryKind::Bridges => bridges_lines(speak, answer),
         QueryKind::Compare => compare_lines(speak, answer),
         QueryKind::Change => change_lines(speak, answer),
