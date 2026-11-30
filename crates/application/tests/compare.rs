@@ -563,6 +563,7 @@ mod tests {
         let at = |line| Position { line, column: 0 };
         SymbolDetail {
             symbol: Symbol {
+                is_test: false,
                 id: SymbolId::new(id),
                 file: FileId::new(1),
                 kind: SymbolKind::Function,

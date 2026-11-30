@@ -100,11 +100,15 @@ pub(crate) fn load_facts(
     let mut measures = load_measures(conn, snapshot)?;
     let counted = reference_facts(conn, snapshot)?;
     let mut statement = conn.prepare_cached(sql::STATISTICS_SYMBOLS)?;
-    let rows = statement.query_map(params![snapshot], |row| read_fact(&Cols::new(row)))?;
+    let rows = statement.query_map(params![snapshot], |row| {
+        let cols = Cols::new(row);
+        Ok((read_fact(&cols)?, cols.take::<bool>()?))
+    })?;
     let mut all = Vec::new();
     for row in rows {
-        let (mut facts, file) = decode_fact(row?)?;
-        facts.test = counted.test_files.contains(&file);
+        let (row, marked) = row?;
+        let (mut facts, file) = decode_fact(row)?;
+        facts.test = marked || counted.test_files.contains(&file);
         facts.overrides = counted.overriding.contains(&facts.id);
         facts.measures = measures.remove(&facts.id.get()).unwrap_or_default();
         all.push(facts);

@@ -8,6 +8,7 @@ use codeskimr_domain::{
 fn symbol(id: u64, kind: SymbolKind, name: &str) -> Result<Symbol, ModelError> {
     let at = Position { line: 0, column: 0 };
     Ok(Symbol {
+        is_test: false,
         span: Span::new(at, at)?,
         qualified_name: QualifiedName::new(name)?,
         name: SymbolName::new(name)?,

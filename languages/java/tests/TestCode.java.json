@@ -1,0 +1,212 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 13,
+      "operands": null,
+      "operators": null,
+      "symbol": "TestCode.java"
+    },
+    {
+      "decisions": null,
+      "loc": 13,
+      "operands": null,
+      "operators": null,
+      "symbol": "TestCode"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.production"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.marked"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.qualified"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.parameterized"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.deprecated"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.test"
+    }
+  ],
+  "loc": 13,
+  "references": [
+    {
+      "at": "3:5",
+      "from": "TestCode.marked",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Test"
+    },
+    {
+      "at": "9:5",
+      "from": "TestCode.parameterized",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "ParameterizedTest"
+    },
+    {
+      "at": "10:5",
+      "from": "TestCode.parameterized",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "ValueSource"
+    },
+    {
+      "at": "13:5",
+      "from": "TestCode.deprecated",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Deprecated"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "TestCode.java",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-18:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "TestCode",
+      "parent": "TestCode.java",
+      "signature": null,
+      "span": "0:0-17:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.production",
+      "parent": "TestCode",
+      "signature": "void production()",
+      "span": "1:4-1:24",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.marked",
+      "parent": "TestCode",
+      "signature": "@Test void marked()",
+      "span": "3:4-4:20",
+      "static": false,
+      "test": true,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.qualified",
+      "parent": "TestCode",
+      "signature": "@org.junit.jupiter.api.Test void qualified()",
+      "span": "6:4-7:23",
+      "static": false,
+      "test": true,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.parameterized",
+      "parent": "TestCode",
+      "signature": "@ParameterizedTest @ValueSource(ints = 1) void parameterized(int value)",
+      "span": "9:4-11:36",
+      "static": false,
+      "test": true,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.deprecated",
+      "parent": "TestCode",
+      "signature": "@Deprecated void deprecated()",
+      "span": "13:4-14:24",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.test",
+      "parent": "TestCode",
+      "signature": "void test()",
+      "span": "16:4-16:18",
+      "static": false,
+      "visibility": "internal"
+    }
+  ]
+}

@@ -21,7 +21,8 @@ use crate::consts::{
 use crate::error::ParsingError;
 use crate::grammar;
 use crate::manifest::{
-    Blanking, DocBlock, DocSummary, NameCase, NamespaceSource, PackManifest, QueriesFrom, Tier,
+    Blanking, DocBlock, DocSummary, NameCase, NamespaceSource, PackManifest, QueriesFrom,
+    TestCodeRules, Tier,
 };
 use crate::visibility::Visibilities;
 
@@ -48,6 +49,8 @@ pub struct LanguagePack {
     pub(crate) bare_names_reach_members: bool,
     /// What is blanked out of the source before parsing (ADR 0094, ADR 0137).
     pub(crate) blank: Blanking,
+    /// Which declarations are test code by what is written at them (ADR 0141).
+    pub(crate) test_code: Option<TestCodeRules>,
     /// Joins group and member names, and the parts of a qualified name in the code (ADR 0129).
     pub(crate) group_separator: Option<String>,
     /// Kinds whose bare names in the same file are reads (ADR 0129).
@@ -151,6 +154,7 @@ impl LanguagePack {
             name_case: manifest.name_case,
             bare_names_reach_members: manifest.bare_names_reach_members,
             blank: manifest.blank,
+            test_code: manifest.test_code,
             group_separator: manifest.group_separator,
             file_bound_kinds: file_bound_kinds(&manifest.file_bound_kinds).map_err(invalid)?,
             comment_nodes: manifest.comment_nodes.into_iter().collect(),

@@ -52,6 +52,7 @@ mod tests {
             let name = qualified.rsplit('.').next().expect("name");
             let position = Position { line: 0, column: 0 };
             self.symbols.push(Symbol {
+                is_test: false,
                 id,
                 file: FileId::new(file),
                 kind,
@@ -241,6 +242,32 @@ mod tests {
             let found = resolve_with_tests(&shop.table, &from_test, &tests);
             assert_eq!(targets(&found), [tool]);
         }
+    }
+
+    /// Marks a symbol of the table as a test of its file (ADR 0141).
+    fn mark_test(table: &mut Table, symbol: SymbolId) {
+        let index = usize::try_from(symbol.get() - 1).expect("small");
+        table.symbols[index].is_test = true;
+    }
+
+    #[test]
+    fn a_use_from_a_symbol_marked_as_test_is_a_test_reference() {
+        let mut shop = shop();
+        let (_, tool) = shop.table.add_tool("Elsewhere", 3);
+        mark_test(&mut shop.table, shop.save);
+        let from_marked = [occurrence(shop.save, 7, ReferenceKind::TypeUse, "Tool")];
+        let found = resolve(&shop.table, &from_marked);
+        let kinds: Vec<_> = found.iter().map(|r| (r.to, r.kind)).collect();
+        assert_eq!(kinds, [(tool, ReferenceKind::Test)]);
+    }
+
+    #[test]
+    fn a_symbol_marked_as_test_is_no_target_of_production_code() {
+        let mut shop = shop();
+        let (_, tool) = shop.table.add_tool("Elsewhere", 3);
+        mark_test(&mut shop.table, tool);
+        let from_production = [occurrence(shop.save, 2, ReferenceKind::TypeUse, "Tool")];
+        assert_eq!(targets(&resolve(&shop.table, &from_production)), []);
     }
 
     #[test]

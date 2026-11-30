@@ -1,0 +1,202 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 14,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_code"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code.production"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code.test_marked"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_code.TestSuite"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code.TestSuite.helper"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code.TestSuite.test_inside"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_code.Service"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code.Service.test_like_member"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code.Service.run"
+    }
+  ],
+  "loc": 14,
+  "references": [],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "test_code",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-22:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_code.production",
+      "parent": "test_code",
+      "signature": "def production():",
+      "span": "0:0-1:8",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_code.test_marked",
+      "parent": "test_code",
+      "signature": "def test_marked():",
+      "span": "4:0-5:8",
+      "static": false,
+      "test": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "test_code.TestSuite",
+      "parent": "test_code",
+      "signature": null,
+      "span": "8:0-13:12",
+      "static": false,
+      "test": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "test_code.TestSuite.helper",
+      "parent": "test_code.TestSuite",
+      "signature": "def helper(self):",
+      "span": "9:4-10:12",
+      "static": false,
+      "test": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "test_code.TestSuite.test_inside",
+      "parent": "test_code.TestSuite",
+      "signature": "def test_inside(self):",
+      "span": "12:4-13:12",
+      "static": false,
+      "test": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "test_code.Service",
+      "parent": "test_code",
+      "signature": null,
+      "span": "16:0-21:12",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "test_code.Service.test_like_member",
+      "parent": "test_code.Service",
+      "signature": "def test_like_member(self):",
+      "span": "17:4-18:12",
+      "static": false,
+      "test": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "test_code.Service.run",
+      "parent": "test_code.Service",
+      "signature": "def run(self):",
+      "span": "20:4-21:12",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

@@ -168,6 +168,7 @@ pub(crate) struct ReferenceFacts {
 pub(crate) fn reference_facts(conn: &Connection, snapshot: i64) -> StorageResult<ReferenceFacts> {
     let files = id_set(conn, sql::FILE_IDS, snapshot)?;
     let symbols = id_set(conn, sql::SYMBOL_IDS, snapshot)?;
+    let marked = id_set(conn, sql::TEST_SYMBOL_IDS, snapshot)?;
     let mut prepared =
         conn.prepare_cached(&of_snapshot(conn, snapshot, sql::REFERENCE_TALLY_ROWS)?)?;
     let mut rows = prepared.query(params![snapshot])?;
@@ -181,9 +182,12 @@ pub(crate) fn reference_facts(conn: &Connection, snapshot: i64) -> StorageResult
         let kind = label_from::<ReferenceKind>(&cols.take::<String>()?)?;
         let probable = cols.take::<String>()? == Confidence::Probable.label();
         let verified: bool = cols.take()?;
+        let from_marked = marked.contains(&from);
         let (from, to) = (SymbolId::new(id_from(from)?), SymbolId::new(id_from(to)?));
         let test_kind = kind == ReferenceKind::Test;
-        if test_kind {
+        // A reference of a symbol that the pack marked as a test comes from test code inside a
+        // production file; only the references of a test file make it a test file (ADR 0141).
+        if test_kind && !from_marked {
             facts.test_files.insert(FileId::new(id_from(file)?));
         }
         if from != to {

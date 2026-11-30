@@ -254,11 +254,11 @@ pub const FILE_INSERT: &str = "INSERT INTO files \
     (snapshot_id, id, path, language, content_hash, loc, syntax_errors) \
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
 /// Adds a symbol: id, file, kind, name, qualified name, parent, visibility, static,
-/// start line and column, end line and column, signature, doc, origin, content hash.
+/// start line and column, end line and column, signature, doc, origin, content hash, test mark.
 pub const SYMBOL_INSERT: &str = "INSERT INTO symbol_rows (id, file_id, kind, name, \
     qualified_name, parent_id, visibility, is_static, start_line, start_column, end_line, \
-    end_column, signature, doc, origin, content_hash) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)";
+    end_column, signature, doc, origin, content_hash, is_test) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)";
 /// Adds a reference: id, snapshot that writes it, from, to, file, start line and column, end line
 /// and column, kind, confidence, verified.
 pub const REFERENCE_INSERT: &str = "INSERT INTO symbol_references (id, first_snapshot, \
@@ -389,6 +389,9 @@ pub const SEARCH_REBUILD: &str = "INSERT INTO search_index \
     WHERE f.snapshot_id = ?1 AND s.kind <> ?2 ORDER BY s.id";
 /// The ids of the files of a snapshot: snapshot.
 pub const FILE_IDS: &str = "SELECT id FROM files WHERE snapshot_id = ?1";
+/// The ids of the symbols of a snapshot that the pack marked as tests (ADR 0141): snapshot.
+pub const TEST_SYMBOL_IDS: &str = "SELECT s.id FROM symbol_rows s \
+    JOIN files f ON f.id = s.file_id AND f.snapshot_id = ?1 WHERE s.is_test <> 0";
 /// The ids of the symbols of a snapshot: snapshot.
 pub const SYMBOL_IDS: &str = "SELECT s.id FROM symbol_rows s \
     JOIN files f ON f.id = s.file_id AND f.snapshot_id = ?1";
@@ -506,7 +509,7 @@ pub const TYPE_SUMMARY: &str = "SELECT member_count, loc, max_complexity, mainta
 /// `SYMBOL_BY_ID` or `SYMBOL_BY_NAME` follows.
 pub const SYMBOL_SELECT: &str = "SELECT s.id, s.file_id, s.kind, s.name, s.qualified_name, \
     s.parent_id, s.visibility, s.is_static, s.start_line, s.start_column, s.end_line, \
-    s.end_column, s.signature, s.doc, s.origin, f.path FROM symbols s \
+    s.end_column, s.signature, s.doc, s.origin, s.is_test, f.path FROM symbols s \
     JOIN files f ON f.snapshot_id = s.snapshot_id AND f.id = s.file_id \
     WHERE s.snapshot_id = ?1 AND ";
 /// Condition of `SYMBOL_SELECT`: symbol id.
@@ -955,7 +958,7 @@ pub const LEVEL2_LANGUAGES_BY_PROJECT: &str = "SELECT language, outcome, files, 
 
 /// Every symbol of a snapshot with its file, for the statistics: snapshot.
 pub const STATISTICS_SYMBOLS: &str = "SELECT s.id, s.name, s.qualified_name, s.kind, s.parent_id, \
-    s.visibility, s.file_id, f.path, f.language \
+    s.visibility, s.file_id, f.path, f.language, s.is_test \
     FROM symbols s JOIN files f ON f.snapshot_id = s.snapshot_id AND f.id = s.file_id \
     WHERE s.snapshot_id = ?1 ORDER BY s.id";
 /// Every measured value of a snapshot: snapshot.

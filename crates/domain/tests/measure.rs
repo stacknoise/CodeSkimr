@@ -10,6 +10,7 @@ const EPSILON: f64 = 1e-9;
 fn symbol(id: u64, kind: SymbolKind, parent: Option<u64>) -> Result<Symbol, ModelError> {
     let at = Position { line: 0, column: 0 };
     Ok(Symbol {
+        is_test: false,
         id: SymbolId::new(id),
         file: FileId::new(1),
         kind,

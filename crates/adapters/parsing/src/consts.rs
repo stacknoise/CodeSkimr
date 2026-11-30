@@ -286,6 +286,8 @@ pub const NAMING_NAMESPACED: &str = "namespace";
 pub const NAMING_TESTS: &str = "+tests:";
 /// Between two test patterns in the text of the naming rules.
 pub const NAMING_PATTERN_SEPARATOR: &str = ",";
+/// Marks the rules of a pack for test code inside source files in the naming rules (ADR 0141).
+pub const NAMING_TEST_CODE: &str = "+test_code:";
 
 /// Open frames a lifted declaration (`@lift`) needs: the module, the type it joins and the symbol it
 /// is written in.
@@ -295,8 +297,9 @@ pub const LIFT_MIN_FRAMES: usize = 3;
 /// changes when names change for reasons other than a pack key (2: members of an `impl` carry
 /// their type, ADR 0039; 3: methods of Go and C++ carry their owner, ADR 0042; 4: types and members
 /// carry the hash of their tokens, ADR 0068, which an earlier snapshot lacks; 5: a parameter
-/// property of a TypeScript constructor is a field of the class, ADR 0083).
-pub const NAMING_REVISION: &str = "revision=5";
+/// property of a TypeScript constructor is a field of the class, ADR 0083; 6: a symbol carries the mark
+/// of test code inside a source file, ADR 0141).
+pub const NAMING_REVISION: &str = "revision=6";
 
 /// Ends a signature that was cut at `scan.max_signature_chars`.
 pub const SIGNATURE_CUT: &str = "…";
@@ -373,3 +376,11 @@ pub const MAX_PROBLEM_TEXT_CHARS: usize = 200;
 pub const PACKAGE_KEY: &str = "package";
 /// The folder of a package that sits directly in the project root.
 pub const WORKSPACE_ROOT_FOLDER: &str = "";
+
+/// How many levels below a declaration its decorations are searched (a Java annotation sits in the
+/// `modifiers` of the declaration).
+pub const DECORATION_DEPTH: usize = 2;
+/// The quote that ends and starts text the test words are not read from.
+pub const STRING_QUOTE: char = '"';
+/// The character besides letters and digits that a word of a decoration may hold.
+pub const WORD_JOINER: char = '_';
