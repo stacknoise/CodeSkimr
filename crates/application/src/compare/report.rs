@@ -1,10 +1,12 @@
 //! What a comparison of two scans answers (ADR 0097): the same result for the screen, the command
 //! line and the agent.
 
+use std::collections::HashMap;
+
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     AnnotationId, ChangeFilter, ImpactSubject, LayerName, Matched, ProjectId, QualifiedName,
-    Reference, RelativePath, SnapshotId, SymbolFact, SymbolKind,
+    Reference, RelativePath, SnapshotId, SymbolFact, SymbolId, SymbolKind,
 };
 
 use crate::error::CodedError;
@@ -139,6 +141,10 @@ impl SymbolImpact {
 pub struct Impact {
     /// The symbols whose usages can break, cut to `compare.max_symbols`.
     pub symbols: Listed<SymbolImpact>,
+    /// How many direct usages the listed symbols have whose content alone changed, by their id in
+    /// the base scan. It is for information only: those usages cannot break, so there is no
+    /// checklist for them.
+    pub content_usages: HashMap<SymbolId, usize>,
 }
 
 /// A dependency between two layers that is new in the target scan.

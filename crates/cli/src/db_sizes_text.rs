@@ -2,7 +2,7 @@
 //! how full the file of a project is, then every table and index with its room, the largest first.
 
 use codeskimr_codes::i18n::{
-    CLI_DB_SIZES_HEAD, CLI_DB_SIZES_LINE, CLI_DB_SIZES_NONE, CLI_DB_SIZES_SIZE,
+    CLI_COMPACT_DONE, CLI_DB_SIZES_HEAD, CLI_DB_SIZES_LINE, CLI_DB_SIZES_NONE, CLI_DB_SIZES_SIZE,
     CLI_DB_SIZES_SIZE_BYTES,
 };
 use codeskimr_i18n::{FluentValue, I18nError};
@@ -63,6 +63,23 @@ fn space_line(speak: &Speaker<'_>, space: &Value) -> Result<String, I18nError> {
         ],
     )?;
     Ok([LIST_INDENT, line.as_str()].concat())
+}
+
+/// `compact`: the size of the file before and after.
+pub(crate) fn compact_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nError> {
+    Ok(vec![speak.say(
+        CLI_COMPACT_DONE,
+        &[
+            (
+                arg::BEFORE,
+                text(size_text(speak, bytes_of(answer, key::BEFORE_BYTES))?),
+            ),
+            (
+                arg::AFTER,
+                text(size_text(speak, bytes_of(answer, key::AFTER_BYTES))?),
+            ),
+        ],
+    )?])
 }
 
 /// `db-sizes`: the head with the totals, then one line for every table and index.

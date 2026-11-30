@@ -177,6 +177,9 @@ pub struct MatchedOut {
     pub reasons: Vec<&'static str>,
     /// Whether the visibility got narrower.
     pub narrowed: bool,
+    /// For a symbol whose content alone changed and that the impact read: how many direct usages
+    /// it has in the older scan (for information, there is no checklist). Otherwise `None`.
+    pub usages: Option<usize>,
 }
 
 const fn reason_label(reason: ChangeReason) -> &'static str {
@@ -204,6 +207,7 @@ impl From<&Matched> for MatchedOut {
             target: SymbolOut::from(&matched.target),
             reasons: reasons_out(&matched.reasons),
             narrowed: is_narrowed(&matched.reasons),
+            usages: None,
         }
     }
 }
@@ -414,6 +418,17 @@ pub struct ComparisonAnswer {
     pub note: Option<String>,
 }
 
+/// The changed symbols; a symbol of a content change alone carries its number of usages.
+fn changed_listed(comparison: &ScanComparison) -> ListedOut<MatchedOut> {
+    let mut out: ListedOut<MatchedOut> = listed(&comparison.changed);
+    if let Some(impact) = &comparison.impact {
+        for (item, matched) in out.items.iter_mut().zip(&comparison.changed.items) {
+            item.usages = impact.content_usages.get(&matched.base.id).copied();
+        }
+    }
+    out
+}
+
 fn edges(list: &[LayerChange]) -> Vec<LayerEdgeOut> {
     list.iter().map(LayerEdgeOut::from).collect()
 }
@@ -466,7 +481,7 @@ impl ComparisonAnswer {
             summary: summary(comparison),
             added: listed(&comparison.added),
             removed: listed(&comparison.removed),
-            changed: listed(&comparison.changed),
+            changed: changed_listed(comparison),
             moved: listed(&comparison.moved),
             critical: comparison.critical.iter().map(CriticalOut::from).collect(),
             layers: LayersOut {

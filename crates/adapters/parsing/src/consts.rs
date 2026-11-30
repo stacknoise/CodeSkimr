@@ -344,3 +344,9 @@ pub const NON_ASSIGN_FOLLOWERS: &str = "=>";
 pub const NAME_JOINER: char = '_';
 /// The end of a statement, where the search for the closing bracket of `?[` stops.
 pub const STATEMENT_END: char = ';';
+
+/// How many syntax problems of one file are kept: a broken file can hold thousands, and the first
+/// ones say what is wrong (the later ones mostly follow from them).
+pub const MAX_SYNTAX_PROBLEMS: usize = 20;
+/// How many characters of a line or of unexpected text are kept for a syntax problem.
+pub const MAX_PROBLEM_TEXT_CHARS: usize = 200;

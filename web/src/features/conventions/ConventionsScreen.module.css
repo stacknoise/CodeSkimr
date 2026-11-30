@@ -216,3 +216,9 @@
     gap: var(--space-4);
     margin-top: var(--space-4);
 }
+
+/* The column of the icon button takes no more room than the button. */
+.actionCell {
+    width: 1%;
+    white-space: nowrap;
+}

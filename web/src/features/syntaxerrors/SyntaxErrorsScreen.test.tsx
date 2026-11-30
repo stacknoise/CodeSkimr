@@ -49,14 +49,19 @@ const FILES: SyntaxErrorFile[] = [
     loc: 40,
     test: false,
     symbol: { id: 11, name: "Shop.B", kind: "class" },
+    problems: [
+      { kind: "missing", line: 4, column: 14, detail: ";", snippet: "    int total = 1" },
+      { kind: "unexpected", line: 9, column: 3, detail: "}}", snippet: "  }}" },
+    ],
   },
-  { path: "src/A.cs", language: "csharp", loc: 120, test: false, symbol: null },
+  { path: "src/A.cs", language: "csharp", loc: 120, test: false, symbol: null, problems: [] },
   {
     path: "lib/C.py",
     language: "python",
     loc: 7,
     test: false,
     symbol: { id: 12, name: "c.run", kind: "function" },
+    problems: [{ kind: "unexpected", line: 2, column: 1, detail: "def (", snippet: "def (" }],
   },
   {
     path: "tests/fixtures/broken.rs",
@@ -64,6 +69,7 @@ const FILES: SyntaxErrorFile[] = [
     loc: 3,
     test: true,
     symbol: { id: 13, name: "broken", kind: "function" },
+    problems: [],
   },
 ];
 
@@ -99,6 +105,33 @@ describe("the files with syntax errors", () => {
     fireEvent.click(screen.getByRole("button", { name: /Lines/ }));
     expect(paths()).toEqual(["src/A.cs", "src/B.cs", "lib/C.py"]);
     fireEvent.click(screen.getByRole("button", { name: /Lines/ }));
+    expect(paths()).toEqual(["lib/C.py", "src/B.cs", "src/A.cs"]);
+  });
+
+  it("say what the problem is with its line, and show the line of code", async () => {
+    render(() => <SyntaxErrorsScreen />);
+    await screen.findByText("Files with syntax errors · 3");
+    expect(screen.getByText("Expected `;`")).toBeTruthy();
+    expect(screen.getByText("Unexpected `def (`")).toBeTruthy();
+    expect(document.querySelector('td[title="    int total = 1"]')).not.toBeNull();
+  });
+
+  it("show the other problems of a file when its button is pressed", async () => {
+    render(() => <SyntaxErrorsScreen />);
+    await screen.findByText("Files with syntax errors · 3");
+    expect(screen.queryByText("Unexpected `}}`")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "+1" }));
+    expect(screen.getByText("Unexpected `}}`")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Fewer" }));
+    expect(screen.queryByText("Unexpected `}}`")).toBeNull();
+  });
+
+  it("sort by the line of the first problem, files without a place last", async () => {
+    render(() => <SyntaxErrorsScreen />);
+    await screen.findByText("Files with syntax errors · 3");
+    fireEvent.click(screen.getByRole("button", { name: /^Line$/ }));
+    expect(paths()).toEqual(["src/B.cs", "lib/C.py", "src/A.cs"]);
+    fireEvent.click(screen.getByRole("button", { name: /^Line$/ }));
     expect(paths()).toEqual(["lib/C.py", "src/B.cs", "src/A.cs"]);
   });
 
@@ -164,11 +197,13 @@ describe("the files with syntax errors", () => {
     expect(button.title).toMatch(/scan is running/);
   });
 
-  it("open in the editor of the settings at the first line", async () => {
+  it("open in the editor of the settings at the line of the first problem, or the first line", async () => {
     render(() => <SyntaxErrorsScreen />);
     await screen.findByText("Files with syntax errors · 3");
     fireEvent.click(screen.getAllByRole("button", { name: "Open" })[1] as HTMLElement);
     expect(fakes.open).toHaveBeenCalledWith(1, "src/A.cs", 1);
+    fireEvent.click(screen.getAllByRole("button", { name: "Open" })[2] as HTMLElement);
+    expect(fakes.open).toHaveBeenCalledWith(1, "src/B.cs", 4);
   });
 
   it("have the editor button off without an editor, and say why", async () => {
@@ -198,6 +233,7 @@ describe("sortSyntaxFiles", () => {
       loc: 1,
       test: false,
       symbol: { id: 1, name, kind: "method" },
+      problems: [],
     });
     const files = [
       named("a.cs", "Zed.Alpha"),

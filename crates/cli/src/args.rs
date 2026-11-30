@@ -536,6 +536,13 @@ pub struct DbSizesQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr compact`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompactQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
 /// Arguments of `codeskimr bridges`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BridgesQuery {
@@ -638,6 +645,8 @@ pub enum QueryAction {
     SyntaxErrors(SyntaxErrorsQuery),
     /// Lists the room the tables and indexes of the file of the project take.
     DbSizes(DbSizesQuery),
+    /// Writes the database file of the project anew without its free pages.
+    Compact(CompactQuery),
     /// Lists the bridge rules of the project and what they link.
     Bridges(BridgesQuery),
     /// Compares two retained scans.
@@ -664,6 +673,7 @@ impl QueryAction {
             | Self::Scans(ScansQuery { target })
             | Self::SyntaxErrors(SyntaxErrorsQuery { target })
             | Self::DbSizes(DbSizesQuery { target })
+            | Self::Compact(CompactQuery { target })
             | Self::Bridges(BridgesQuery { target })
             | Self::Compare(CompareQuery { target, .. })
             | Self::Change(CompareQuery { target, .. }) => target,

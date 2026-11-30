@@ -6,8 +6,9 @@ use std::sync::{Arc, Mutex, OnceLock};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::ports::{
-    DatabaseSizes, LanguageShare, LastScan, LeftOut, ProjectCatalog, ProjectOverview,
-    ProjectToolCheck, ReportWrite, ScanReport, ScanReportStore, ScanWarning, SyntaxErrorFile,
+    Compaction, DatabaseSizes, FreeSpace, LanguageShare, LastScan, LeftOut, ProjectCatalog,
+    ProjectOverview, ProjectToolCheck, ReportWrite, ScanReport, ScanReportStore, ScanWarning,
+    SyntaxErrorFile,
 };
 use codeskimr_application::registry::CommandExt;
 use codeskimr_cli::GlobalOptions;
@@ -83,6 +84,14 @@ impl ProjectCatalog for TwoProjects {
     }
 
     fn database_sizes(&self, _project: ProjectId) -> Result<DatabaseSizes, CodedError> {
+        Err(CodedError::new(ErrorCode::ProjectNotFound))
+    }
+
+    fn compact(
+        &self,
+        _project: ProjectId,
+        _free_space: FreeSpace<'_>,
+    ) -> Result<Compaction, CodedError> {
         Err(CodedError::new(ErrorCode::ProjectNotFound))
     }
 }

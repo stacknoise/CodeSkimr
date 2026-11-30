@@ -62,6 +62,7 @@ mod project_file_open;
 #[cfg(test)]
 mod project_file_open_tests;
 mod projects;
+mod projects_compact;
 mod projects_pick;
 #[cfg(test)]
 mod projects_pick_tests;
@@ -189,6 +190,8 @@ use mcp_log::{McpLogClear, McpLogExport, McpLogList, McpLogSettings, McpLogSetti
 use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
 use projects::{AddProject, CancelScan, CheckTools, ListProjects, RescanProject};
+use projects_compact::ProjectsCompact;
+pub(crate) use projects_compact::compact_answer;
 use projects_pick::{FolderDialogInfo, PickFolder};
 use projects_remove::RemoveProject;
 use projects_rename::{RenameProject, SuggestName};
@@ -782,6 +785,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ListProjects>()?;
     api.expose::<ScansSyntaxErrors>()?;
     api.expose::<ProjectsDatabaseSizes>()?;
+    api.expose::<ProjectsCompact>()?;
     expose_bridges(api)?;
     api.expose::<AddProject>()?;
     api.expose::<RescanProject>()?;
@@ -870,6 +874,28 @@ fn expose_annotations(api: &mut CommandApi) -> Result<(), CodedError> {
     Ok(())
 }
 
+/// The commands about the database file of a project: its room (ADR 0125) and shrinking it
+/// (ADR 0133).
+fn register_database(
+    registry: &mut Registry,
+    catalog: &Arc<SqliteStore>,
+    context: &Arc<Context>,
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        ProjectsDatabaseSizes {
+            catalog: catalog.clone(),
+        },
+    )?;
+    add(
+        registry,
+        ProjectsCompact {
+            catalog: catalog.clone(),
+            context: Arc::clone(context),
+        },
+    )
+}
+
 // codeskimr: allow CHK-102 lists the commands of one area, one entry per command
 fn register_projects(
     registry: &mut Registry,
@@ -892,12 +918,7 @@ fn register_projects(
             test_names: config.conventions.test_folders.clone(),
         },
     )?;
-    add(
-        registry,
-        ProjectsDatabaseSizes {
-            catalog: catalog.clone(),
-        },
-    )?;
+    register_database(registry, catalog, context)?;
     add(
         registry,
         RemoveProject {

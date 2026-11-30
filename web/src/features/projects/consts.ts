@@ -399,3 +399,15 @@ export const OVERVIEW_LANGUAGE_COLUMNS = [
   { id: OVERVIEW_LANGUAGE_COLUMN.lines, label: I18N_KEYS.SCAN_COLUMN_LINES, number: true },
   { id: OVERVIEW_LANGUAGE_COLUMN.symbols, label: I18N_KEYS.SCAN_COLUMN_SYMBOLS, number: true },
 ] as const;
+
+/** Id of the command that shrinks the file of a project by writing it anew. */
+export const COMMAND_COMPACT = "projects.compact";
+/** The least share of the file that must be free for shrinking to be worth the time. */
+export const COMPACT_MIN_FREE_SHARE = 0.1;
+/** The phases of shrinking the file. */
+export const COMPACT_PHASE = {
+  idle: "idle",
+  running: "running",
+  done: "done",
+  failed: "failed",
+} as const;

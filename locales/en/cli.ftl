@@ -372,6 +372,8 @@ cli-syntax-errors-head = { $count ->
 }
 cli-syntax-errors-none = No file with syntax errors.
 cli-syntax-errors-line = { $path }  ({ $language }, { $lines } lines)
+cli-syntax-errors-problem-missing = { $line }:{ $column }  expected `{ $detail }`
+cli-syntax-errors-problem-unexpected = { $line }:{ $column }  unexpected `{ $detail }`
 
 # The command db-sizes (ADR 0125).
 cli-cmd-db-sizes = Show how much room every table and index of the database file of a project takes (the answer of the command projects.database_sizes); it takes minutes for a file of many gigabytes and should not run next to a scan (the log file grows meanwhile)
@@ -380,6 +382,9 @@ cli-db-sizes-line = { $name } ({ $kind }): { $size }, of which { $unused } unuse
 cli-db-sizes-none = The database file holds no table.
 cli-db-sizes-size = { $whole }.{ $tenths } { $unit }
 cli-db-sizes-size-bytes = { $whole } { $unit }
+# The command compact (ADR 0133).
+cli-cmd-compact = Shrink the database file of a project by writing it anew without its free pages (the command projects.compact); needs free disk space of twice the used room plus 1 GiB, takes minutes for a file of many gigabytes and stops when a scan runs
+cli-compact-done = Database file shrunk: { $before } before, { $after } after
 
 # The command bridges (ADR 0126).
 cli-cmd-bridges = List the bridge rules of a project and what they link in its newest scan (the answer of the command bridges.show)

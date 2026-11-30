@@ -78,7 +78,7 @@ A rule that is too wide carries the warning `CFG-107` and links nothing.
 - REST: the read-only command `bridges.show` gives the same data (see `docs/server.md`).
 - MCP: the tool `get_bridges` (see `docs/mcp.md`).
 
-All three show the same answer; the UI page "Brücken" follows in a later package.
+All three show the same answer; the UI page "Brücken" (`docs/ui.md`) shows the rules, their links and the suggestions, and writes rules through the dialog.
 
 ## Writing the rules from the UI
 

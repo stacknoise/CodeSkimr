@@ -281,6 +281,10 @@ pub mod arg {
     pub const INCOMING: &str = "incoming";
     /// `{ $outgoing }`: places in a module that use other modules.
     pub const OUTGOING: &str = "outgoing";
+    /// `{ $before }`: the size of a file before it was shrunk.
+    pub const BEFORE: &str = "before";
+    /// `{ $after }`: the size of a file after it was shrunk.
+    pub const AFTER: &str = "after";
     /// `{ $whole }`: the part of a stability before the separator.
     pub const WHOLE: &str = "whole";
     /// `{ $hundredths }`: the two digits of a stability after the separator.
@@ -375,6 +379,8 @@ pub mod arg {
     pub const KIND: &str = "kind";
     /// `{ $column }`: one-based column of a usage.
     pub const COLUMN: &str = "column";
+    /// `{ $detail }`: the token a syntax problem expects or the text it met.
+    pub const DETAIL: &str = "detail";
     /// `{ $confidence }`: `certain` or `probable`.
     pub const CONFIDENCE: &str = "confidence";
     /// `{ $depth }`: the step of a walk a symbol was reached in.
@@ -657,6 +663,12 @@ pub mod key {
     pub const LANGUAGE: &str = "language";
     /// The lines of code of a file with syntax errors.
     pub const LOC: &str = "loc";
+    /// The syntax problems of a file with syntax errors.
+    pub const PROBLEMS: &str = "problems";
+    /// The token a syntax problem expects or the text it met.
+    pub const DETAIL: &str = "detail";
+    /// The `kind` of a syntax problem in which a token is missing.
+    pub const PROBLEM_MISSING: &str = "missing";
     /// The bytes of a table or index of a database file.
     pub const BYTES: &str = "bytes";
     /// The bytes of a table or index that hold no data.
@@ -667,6 +679,10 @@ pub mod key {
     pub const USED_BYTES: &str = "used_bytes";
     /// The bytes of a database file that nothing uses.
     pub const FREE_BYTES: &str = "free_bytes";
+    /// The bytes of a database file before it was shrunk.
+    pub const BEFORE_BYTES: &str = "before_bytes";
+    /// The bytes of a database file after it was shrunk.
+    pub const AFTER_BYTES: &str = "after_bytes";
     /// The bytes of a page of a database file.
     pub const PAGE_BYTES: &str = "page_bytes";
     /// The one-based line of a usage.
@@ -744,6 +760,8 @@ pub const ARG_MIN_SIMILARITY: &str = "min-similarity";
 pub const VALUE_PERCENT: &str = "PERCENT";
 /// Sub-command that lists the room the tables and indexes of the file of a project take.
 pub const COMMAND_DB_SIZES: &str = "db-sizes";
+/// Sub-command that shrinks the database file of a project.
+pub const COMMAND_COMPACT: &str = "compact";
 /// Sub-command that lists the bridge rules of a project and what they link.
 pub const COMMAND_BRIDGES: &str = "bridges";
 /// The units `db-sizes` writes sizes in, each 1,024 times the one before.

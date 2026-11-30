@@ -194,3 +194,7 @@ pub const ANSWER_SNAPSHOT_ID: &str = "id";
 pub const ANSWER_TOTAL: &str = "total";
 /// The field of an error answer that holds the code.
 pub const ANSWER_CODE: &str = "code";
+/// The `kind` of a syntax problem in which a token is missing.
+pub const PROBLEM_MISSING: &str = "missing";
+/// The `kind` of a syntax problem in which text is unexpected.
+pub const PROBLEM_UNEXPECTED: &str = "unexpected";

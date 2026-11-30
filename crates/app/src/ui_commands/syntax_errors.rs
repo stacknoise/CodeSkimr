@@ -9,7 +9,7 @@ use codeskimr_application::{
     ports::{ProjectCatalog, SyntaxErrorFile},
     registry::{Command, CommandDescriptor, CommandId, Request},
 };
-use codeskimr_domain::{Permission, ProjectId, in_test_folder};
+use codeskimr_domain::{Permission, ProjectId, SyntaxProblem, SyntaxProblemKind, in_test_folder};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{SYNTAX_ERRORS, SYNTAX_ERRORS_DESCRIPTION, SYNTAX_ERRORS_TITLE};
@@ -33,6 +33,31 @@ pub struct FirstSymbol {
     pub kind: String,
 }
 
+/// What kind of problem the parser found at a place.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProblemKind {
+    /// Text that no rule of the grammar fits.
+    Unexpected,
+    /// A token the grammar expects and the file lacks.
+    Missing,
+}
+
+/// One syntax problem of a file, with one-based line and column as an editor shows them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ProblemRow {
+    /// Whether text is unexpected or a token is missing.
+    pub kind: ProblemKind,
+    /// Line of the problem, one-based.
+    pub line: u32,
+    /// Column of the problem in bytes within its line, one-based.
+    pub column: u32,
+    /// The token the grammar expects (missing) or the start of the unexpected text.
+    pub detail: String,
+    /// The line of the file that holds the problem.
+    pub snippet: String,
+}
+
 /// One file that was read with syntax errors.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SyntaxErrorRow {
@@ -47,6 +72,9 @@ pub struct SyntaxErrorRow {
     pub test: bool,
     /// The first symbol of the file, `null` if the parser found none.
     pub symbol: Option<FirstSymbol>,
+    /// The first problems of the file in the order of the file; empty for a scan from before the
+    /// problems were stored.
+    pub problems: Vec<ProblemRow>,
 }
 
 /// The answer of `scans.syntax_errors`.
@@ -54,6 +82,20 @@ pub struct SyntaxErrorRow {
 pub struct SyntaxErrorsOut {
     /// The files in the order of their paths; empty before the first scan.
     pub files: Vec<SyntaxErrorRow>,
+}
+
+/// The row of a problem: the numbers a person counts from one.
+fn problem_row(problem: SyntaxProblem) -> ProblemRow {
+    ProblemRow {
+        kind: match problem.kind {
+            SyntaxProblemKind::Unexpected => ProblemKind::Unexpected,
+            SyntaxProblemKind::Missing => ProblemKind::Missing,
+        },
+        line: problem.line.saturating_add(1),
+        column: problem.column.saturating_add(1),
+        detail: problem.detail,
+        snippet: problem.snippet,
+    }
 }
 
 /// The row of a file; `test_names` are the folder names that mark test code.
@@ -68,6 +110,7 @@ fn row_of(file: SyntaxErrorFile, test_names: &[String]) -> SyntaxErrorRow {
             name: symbol.name,
             kind: symbol.kind,
         }),
+        problems: file.problems.into_iter().map(problem_row).collect(),
     }
 }
 

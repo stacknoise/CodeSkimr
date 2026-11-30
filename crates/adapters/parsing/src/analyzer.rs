@@ -13,7 +13,7 @@ use codeskimr_application::ports::{
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    FileId, Fingerprints, LanguageId, Loc, RelativePath, SourceFile, lines_of_code,
+    FileId, Fingerprints, LanguageId, Loc, RelativePath, SourceFile, SyntaxProblem, lines_of_code,
 };
 use tree_sitter::{ParseOptions, ParseState, Parser, Point, Tree};
 
@@ -29,6 +29,7 @@ use crate::package::package_of;
 use crate::packs::{LanguagePacks, PackSummary};
 use crate::references;
 use crate::symbols::{self, SymbolContext, SymbolTable};
+use crate::syntax_problems::problems_of;
 
 /// Tree-sitter implementation of the analyze stage (ADR 0013). The syntax tree never leaves it.
 pub struct TreeSitterAnalyzer {
@@ -109,7 +110,12 @@ impl TreeSitterAnalyzer {
         let fingerprints = self.fingerprints_of(pack, root, &table);
         let hashes = content_hash::of_symbols(pack, root, &source, &table)?;
         Ok(FileFacts {
-            file: stored_file(request, file, lines_of_code(lines), root.has_error()),
+            file: stored_file(
+                request,
+                file,
+                lines_of_code(lines),
+                problems_of(root, &source),
+            ),
             symbols: table.symbols,
             pending,
             fingerprints,
@@ -125,7 +131,7 @@ fn stored_file(
     request: &AnalyzeRequest<'_>,
     id: FileId,
     loc: Loc,
-    syntax_errors: bool,
+    syntax_problems: Vec<SyntaxProblem>,
 ) -> SourceFile {
     SourceFile {
         id,
@@ -134,7 +140,7 @@ fn stored_file(
         language: request.file.language.clone(),
         content_hash: request.file.content_hash.clone(),
         loc,
-        syntax_errors,
+        syntax_problems,
     }
 }
 

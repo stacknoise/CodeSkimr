@@ -2,6 +2,7 @@ import { createSignal, type JSX } from "solid-js";
 import { readSetting, writeSetting } from "../settings/storage";
 import { clampSize, type PaneBounds } from "../layout/paneSize";
 import {
+  ACTION_COLUMN_PX,
   COLUMN_ATTRIBUTE,
   COLUMN_MAX_PX,
   COLUMN_MIN_PX,
@@ -63,7 +64,7 @@ function measured(from: Element): Widths {
 
 /** The column widths of one table. A table sizes itself until the user changes a column; then the
  * widths of all columns are fixed (taken from what is on the screen) and kept in the browser. */
-export function createTableColumns(name: string, ids: readonly string[]) {
+export function createTableColumns(name: string, ids: readonly string[], actionColumn = false) {
   const key = TABLE_STORAGE_PREFIX + name;
   const [widths, setWidths] = createSignal<Widths>(parseWidths(readSetting(key), ids));
   const keep = (next: Widths) => {
@@ -71,10 +72,13 @@ export function createTableColumns(name: string, ids: readonly string[]) {
     writeSetting(key, Object.keys(next).length === 0 ? null : JSON.stringify(next));
   };
   const fixed = () => ids.every((id) => widths()[id] !== undefined);
-  const total = () => ids.reduce((sum, id) => sum + (widths()[id] ?? 0), 0);
+  const total = () =>
+    ids.reduce((sum, id) => sum + (widths()[id] ?? 0), actionColumn ? ACTION_COLUMN_PX : 0);
   const bounds = { initial: COLUMN_MIN_PX, ...COLUMN_BOUNDS };
   return {
     ids,
+    /** Whether a narrow column after the resizable ones holds buttons only. */
+    actionColumn,
     fixed,
     width: (id: string) => widths()[id],
     total,
