@@ -47,3 +47,60 @@ export function localConst(): number {
   const names = [`first`];
   return MAX + SUM + names.length;
 }
+
+export function raising(value?: string): string {
+  if (value === undefined) {
+    throw new Error("value is missing");
+  }
+  return value;
+}
+
+export function raisingComputed(value: string): never {
+  throw new Error("bad " + value);
+}
+
+export function describing(value: string): string {
+  console.warn("value is", value);
+  return value || "";
+}
+
+export function returning(): string {
+  return "kept";
+}
+
+export class Failure extends Error {
+  constructor(name: string) {
+    super("failed");
+    this.name = name;
+  }
+}
+
+export class Service {
+  constructor(private readonly store: Store, private readonly clock: Clock) {}
+}
+
+export class Wired {
+  private store: Store;
+  constructor(store: Store, clock: Clock) {
+    // keep them
+    this.store = store;
+    this.clock = clock.now;
+  }
+}
+
+export class Working {
+  constructor(store: Store) {
+    this.store = store;
+    this.count = store.size();
+  }
+}
+
+export class Defaulted {
+  constructor(events?: Events) {
+    this.events = events ?? new NoEvents();
+  }
+}
+
+export function raisingInterpolated(value: string): never {
+  throw new Error(`bad ${value}`);
+}
