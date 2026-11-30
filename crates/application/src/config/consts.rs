@@ -96,6 +96,8 @@ pub mod keys {
     pub const MCP_CONTEXT_ITEMS_LONG: &str = "mcp.context_items_long";
     /// `snapshots.retention_count`
     pub const RETENTION_COUNT: &str = "snapshots.retention_count";
+    /// `snapshots.retention_max`
+    pub const RETENTION_MAX: &str = "snapshots.retention_max";
     /// `annotations.dismissed_retention_days`
     pub const ANNOTATIONS_RETENTION_DAYS: &str = "annotations.dismissed_retention_days";
     /// `annotations.max_text_chars`

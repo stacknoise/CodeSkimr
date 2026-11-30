@@ -35,6 +35,7 @@ mod reads_during_write_tests;
 mod references;
 mod replace;
 mod reports;
+mod retention;
 mod scan_log;
 mod scope;
 mod set;

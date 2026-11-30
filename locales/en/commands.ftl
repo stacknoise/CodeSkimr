@@ -176,3 +176,7 @@ command-bridges-preview-title = Check bridge rules in advance
 command-bridges-preview-description = Shows what wanted bridge rules would link in the newest scan, without writing anything.
 command-bridges-suggest-title = Suggest bridge rules
 command-bridges-suggest-description = Reads the OpenAPI files (JSON) of a folder project and drafts a bridge rule for every operation that has an operationId. A draft links nothing until the user chooses the languages of both sides and saves it as a rule.
+command-retention-get-title = Show how many scans a project keeps
+command-retention-get-description = Tells how many scans the project keeps (its own number or the default of snapshots.retention_count), whether the number is its own, the largest number allowed and how many scans the project holds now. If it holds more than it keeps, the next scan deletes the older ones.
+command-retention-set-title = Set how many scans a project keeps
+command-retention-set-description = Sets the number of scans the project keeps, or null for the default. Nothing is deleted when the number is saved: the next scan deletes the scans beyond it. A number of 0 or above the limit is refused with PRJ-104.

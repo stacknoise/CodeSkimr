@@ -188,3 +188,20 @@ scan-syntax-hide-tests-hint = Dateien in Ordnern wie tests sind oft absichtlich 
 scan-syntax-only-tests = Alle Dateien mit Syntaxfehlern liegen in Testordnern und sind ausgeblendet.
 scan-busy-reason = Während des Scans nicht möglich.
 scan-busy-stats = Während des Scans nicht möglich. Die Statistik wird geladen, sobald er beendet ist.
+scan-retention-title = Behaltene Scans
+scan-retention-label = So viele Scans behalten
+scan-retention-source-own = Zahl dieses Projekts
+scan-retention-source-default = Standard der Konfiguration ({ $count })
+scan-retention-held = Das Projekt hält jetzt { $kept } Scans; bis zu { $max } sind einstellbar.
+scan-retention-copy = Ein Scan belegt etwa { $size } in der Datei (Schätzung aus der Dateigröße).
+scan-retention-save = Speichern
+scan-retention-default = Standard verwenden
+scan-retention-cancel = Abbrechen
+scan-retention-confirm-save = Speichern und löschen
+scan-retention-confirm = { $count ->
+    [one] { NUMBER($count) } älterer Scan wird beim nächsten Scan gelöscht.
+   *[other] { NUMBER($count) } ältere Scans werden beim nächsten Scan gelöscht.
+}
+scan-retention-shrink-hint = Gelöschte Scans machen die Datei nicht von selbst kleiner: der Platz wird von den nächsten Scans wieder belegt. „Datei verkleinern“ in der Aufschlüsselung der Datenbank gibt ihn zurück.
+scan-retention-failed = Die Zahl konnte nicht gelesen oder gespeichert werden.
+scan-retention-invalid = Eine Zahl von 1 bis { $max } eingeben.

@@ -613,3 +613,52 @@ fn the_rows_of_a_pruned_snapshot_go_with_it() {
     let snapshots: Vec<u64> = history.iter().map(|entry| entry.snapshot.get()).collect();
     assert_eq!(snapshots, vec![40], "snapshot 10 and its rows are gone");
 }
+
+#[test]
+fn the_number_a_project_chose_replaces_the_default_of_the_next_scan() {
+    use codeskimr_application::ports::RetentionStore;
+
+    let store = common::store(5);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    assert_eq!(store.project_retention(PROJECT).unwrap(), None);
+    store.persist(first_scan(10)).unwrap();
+    store.persist(b_rewritten("App.B", vec![])).unwrap();
+    let kept = |store: &codeskimr_storage::ProjectDb| store.scan_history(PROJECT).unwrap().len();
+    assert_eq!(kept(&store), 2, "the default of 5 keeps both");
+    store.store_retention(PROJECT, Some(1)).unwrap();
+    assert_eq!(store.project_retention(PROJECT).unwrap(), Some(1));
+    assert_eq!(kept(&store), 2, "saving the number deletes nothing");
+    store
+        .persist(data(header(50, ScanMode::Incremental)))
+        .unwrap();
+    assert_eq!(
+        kept(&store),
+        1,
+        "the next scan prunes to the number of the project"
+    );
+    store.store_retention(PROJECT, None).unwrap();
+    assert_eq!(store.project_retention(PROJECT).unwrap(), None);
+}
+
+#[test]
+fn a_scan_without_changes_prunes_to_the_number_the_project_chose() {
+    use codeskimr_application::ports::RetentionStore;
+
+    let store = common::store(5);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    store.persist(first_scan(10)).unwrap();
+    store.persist(b_rewritten("App.B", vec![])).unwrap();
+    store.store_retention(PROJECT, Some(1)).unwrap();
+    store.confirm(&confirmed_at(40, 5_000)).unwrap().unwrap();
+    let snapshots: std::collections::HashSet<u64> = store
+        .scan_history(PROJECT)
+        .unwrap()
+        .iter()
+        .map(|entry| entry.snapshot.get())
+        .collect();
+    assert_eq!(
+        snapshots,
+        std::collections::HashSet::from([40]),
+        "snapshot 10 is gone"
+    );
+}

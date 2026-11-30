@@ -13,8 +13,8 @@ use codeskimr_application::ports::{
     FreeSpace, ImpactPage, LanguageShare, Level2Replacement, MemberRow, OutlineNode,
     PendingReference, PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview,
     ProjectRepository, RankedRows, RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite,
-    ReferenceSites, ReportWrite, SameName, ScanEntry, ScanReport, ScanReportStore, ScopeStore,
-    SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
+    ReferenceSites, ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore,
+    ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
     StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail,
     SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus,
     UnusedCounts, UsageIndex, UsagePage,
@@ -223,6 +223,13 @@ impl ConsentStore for SqliteStore {
 impl ScopeStore for SqliteStore {
     fn store_scope(&self, project: ProjectId, scope: &Scope) -> Result<(), CodedError> {
         ScopeStore::store_scope(&*self.of_project(project)?, project, scope)
+    }
+}
+
+impl RetentionStore for SqliteStore {
+    forward! { RetentionStore via of_project:
+        fn project_retention(&self, project: ProjectId) -> Result<Option<u32>, CodedError>;
+        fn store_retention(&self, project: ProjectId, count: Option<u32>) -> Result<(), CodedError>;
     }
 }
 

@@ -5,7 +5,8 @@ use std::fs;
 
 use codeskimr_cli::{
     BridgesQuery, ChangeFilterArgs, CompactQuery, CompareQuery, DbSizesQuery, MetricsOptions,
-    MetricsSide, QueryAction, QueryTarget, ScansQuery, SyntaxErrorsQuery,
+    MetricsSide, QueryAction, QueryTarget, RetentionChange, RetentionQuery, ScansQuery,
+    SyntaxErrorsQuery,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::ScanMode;
@@ -134,6 +135,40 @@ fn compact_reports_the_size_before_and_after_in_json_and_text() {
     assert!(answer["after_bytes"].as_u64().unwrap() > 0, "{answer}");
     let text = world.text(&query(false));
     assert!(text.contains("Database file shrunk: "), "{text}");
+}
+
+#[test]
+fn retention_shows_asks_before_it_deletes_and_saves_with_yes() {
+    let world = two_scans();
+    let query = |json, change, confirmed| {
+        QueryAction::Retention(RetentionQuery {
+            target: target(json),
+            change,
+            confirmed,
+        })
+    };
+    let shown = world.json(&query(true, None, false));
+    assert_eq!(shown["own"], false, "{shown}");
+    assert_eq!(shown["kept"], 2, "{shown}");
+    let asked = world.json(&query(true, Some(RetentionChange::Count(1)), false));
+    assert_eq!(
+        (asked["saved"].clone(), asked["deleted_scans"].clone()),
+        (false.into(), 1.into())
+    );
+    assert_eq!(
+        world.json(&query(true, None, false))["own"],
+        false,
+        "nothing was saved"
+    );
+    let text = world.text(&query(false, Some(RetentionChange::Count(1)), false));
+    assert!(text.contains("Not saved: 1 older scans"), "{text}");
+    let saved = world.json(&query(true, Some(RetentionChange::Count(1)), true));
+    assert_eq!(
+        (saved["saved"].clone(), saved["count"].clone()),
+        (true.into(), 1.into())
+    );
+    let back = world.json(&query(true, Some(RetentionChange::Default), true));
+    assert_eq!(back["own"], false, "{back}");
 }
 
 const BRIDGE_RULE: &str = "[[bridges.rule]]\nname = \"calls\"\nkind = \"name\"\ncontract = \"caller asks target\"\n[bridges.rule.provider]\nsymbols = [\"Demo.Target.Do\"]\n[bridges.rule.consumer]\nsymbols = [\"Demo.Caller.Run\"]\n";

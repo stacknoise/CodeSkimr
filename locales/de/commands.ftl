@@ -176,3 +176,7 @@ command-bridges-preview-title = Brücken-Regeln vorab prüfen
 command-bridges-preview-description = Zeigt, was gewünschte Brücken-Regeln im neuesten Scan verknüpfen würden, ohne etwas zu schreiben.
 command-bridges-suggest-title = Brücken-Regeln vorschlagen
 command-bridges-suggest-description = Liest die OpenAPI-Dateien (JSON) eines Ordner-Projekts und entwirft für jede Operation mit operationId eine Brücken-Regel. Ein Entwurf verknüpft nichts, bis die Sprachen beider Seiten gewählt und er als Regel gespeichert wird.
+command-retention-get-title = Anzeigen, wie viele Scans ein Projekt behält
+command-retention-get-description = Nennt, wie viele Scans das Projekt behält (die eigene Zahl oder der Standard snapshots.retention_count), ob die Zahl die eigene ist, die größte erlaubte Zahl und wie viele Scans das Projekt jetzt hält. Hält es mehr, als es behält, löscht der nächste Scan die älteren.
+command-retention-set-title = Einstellen, wie viele Scans ein Projekt behält
+command-retention-set-description = Setzt die Zahl der Scans, die das Projekt behält, oder null für den Standard. Beim Speichern wird nichts gelöscht: der nächste Scan löscht die Scans darüber hinaus. Die Zahl 0 oder eine über der Grenze wird mit PRJ-104 abgelehnt.

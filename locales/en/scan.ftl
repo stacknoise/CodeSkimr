@@ -188,3 +188,20 @@ scan-syntax-hide-tests-hint = Files in folders such as tests are often broken on
 scan-syntax-only-tests = All files with syntax errors lie in test folders and are hidden.
 scan-busy-reason = Not possible while a scan is running.
 scan-busy-stats = Not possible while a scan is running. The statistics load when it has ended.
+scan-retention-title = Kept scans
+scan-retention-label = Keep this many scans
+scan-retention-source-own = Number of this project
+scan-retention-source-default = Default of the configuration ({ $count })
+scan-retention-held = The project holds { $kept } scans now; up to { $max } can be set.
+scan-retention-copy = One scan takes about { $size } in the file (an estimate from the size of the file).
+scan-retention-save = Save
+scan-retention-default = Use the default
+scan-retention-cancel = Cancel
+scan-retention-confirm-save = Save and delete
+scan-retention-confirm = { $count ->
+    [one] { NUMBER($count) } older scan is deleted by the next scan.
+   *[other] { NUMBER($count) } older scans are deleted by the next scan.
+}
+scan-retention-shrink-hint = Deleting scans does not make the file smaller by itself: the room is used again by the next scans. "Shrink file" in the breakdown of the database gives it back.
+scan-retention-failed = The number could not be read or saved.
+scan-retention-invalid = Enter a number from 1 to { $max }.

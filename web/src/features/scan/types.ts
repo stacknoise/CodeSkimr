@@ -163,3 +163,18 @@ export interface SyntaxErrorFile {
 export interface SyntaxErrorsAnswer {
   files: SyntaxErrorFile[];
 }
+
+/** The answer of `retention.get` and `retention.set` (ADR 0133). */
+export interface RetentionAnswer {
+  project: number;
+  /** The number the next scan prunes to. */
+  count: number;
+  /** Whether the project chose the number, not the default. */
+  own: boolean;
+  /** `snapshots.retention_count`. */
+  default: number;
+  /** The most a project may be set to keep. */
+  max: number;
+  /** The scans the project holds now. */
+  kept: number;
+}

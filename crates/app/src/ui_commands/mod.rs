@@ -75,6 +75,9 @@ mod projects_rename_tests;
 mod projects_tests;
 mod rating;
 mod rename_preview;
+mod retention;
+#[cfg(test)]
+mod retention_tests;
 mod rules;
 mod rules_edit;
 #[cfg(test)]
@@ -194,6 +197,8 @@ use projects_pick::{FolderDialogInfo, PickFolder};
 use projects_remove::RemoveProject;
 use projects_rename::{RenameProject, SuggestName};
 use rename_preview::{RenamePreviewCommand, RenamePreviewPorts};
+use retention::{RetentionGet, RetentionSet};
+pub(crate) use retention::{RetentionLimits, RetentionPorts, console_retention};
 pub(crate) use rules::hold;
 use rules::{RulesHold, RulesShow};
 use rules_edit::{RulesPreview, RulesSet};
@@ -401,6 +406,41 @@ pub fn command_api_over(
 
 /// Registers the commands that read the index and the settings: search, usages, graph, status,
 /// explorer, preferences and export.
+/// The list of the retained scans and the commands of the number of scans a project keeps
+/// (ADR 0133).
+fn register_retention(
+    registry: &mut Registry,
+    catalog: &Arc<SqliteStore>,
+    config: &Config,
+) -> Result<(), CodedError> {
+    let retention = Arc::new(RetentionPorts {
+        projects: catalog.clone(),
+        store: catalog.clone(),
+        index: catalog.clone(),
+        limits: RetentionLimits {
+            default: config.snapshots.retention_count,
+            max: config.snapshots.retention_max,
+        },
+    });
+    add(
+        registry,
+        ScansList {
+            ports: Arc::new(ScanListPorts {
+                projects: catalog.clone(),
+                index: catalog.clone(),
+                retention: retention.clone(),
+            }),
+        },
+    )?;
+    add(
+        registry,
+        RetentionGet {
+            ports: retention.clone(),
+        },
+    )?;
+    add(registry, RetentionSet { ports: retention })
+}
+
 fn register_views(
     registry: &mut Registry,
     (catalog, context): (&Arc<SqliteStore>, &Context),
@@ -418,16 +458,7 @@ fn register_views(
     )?;
     register_graph(registry, catalog, config.graph.clone())?;
     register_stats(registry, catalog, config, activity)?;
-    add(
-        registry,
-        ScansList {
-            ports: Arc::new(ScanListPorts {
-                projects: catalog.clone(),
-                index: catalog.clone(),
-                keep: config.snapshots.retention_count,
-            }),
-        },
-    )?;
+    register_retention(registry, catalog, config)?;
     register_compare(registry, catalog, (config, locations))?;
     register_status(registry, (catalog, activity), config)?;
     register_explorer(
@@ -744,11 +775,19 @@ fn expose_bridges(api: &mut CommandApi) -> Result<(), CodedError> {
 }
 
 /// Makes every registered command of the UI reachable over REST.
+/// The commands about the file of a project: shrinking it and the number of scans it keeps.
+fn expose_database(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<ProjectsCompact>()?;
+    api.expose::<RetentionGet>()?;
+    api.expose::<RetentionSet>()?;
+    Ok(())
+}
+
 fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ListProjects>()?;
     api.expose::<ScansSyntaxErrors>()?;
     api.expose::<ProjectsDatabaseSizes>()?;
-    api.expose::<ProjectsCompact>()?;
+    expose_database(api)?;
     expose_bridges(api)?;
     api.expose::<AddProject>()?;
     api.expose::<RescanProject>()?;

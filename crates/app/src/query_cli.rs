@@ -18,9 +18,9 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, CodeIndex, FileDiscovery, ProjectRepository};
 use codeskimr_cli::{
     CompareQuery, ConstantsQuery, ContextQuery, ImpactQuery, MetricsOptions, ModulesQuery,
-    QueryAction, QueryKind, RenameQuery, RulesQuery, SimilarQuery, SymbolsQuery, UnusedQuery,
-    UsagesQuery, change_markdown, metrics_markdown, query_code_report, query_error_json,
-    query_json, query_text,
+    QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery, SimilarQuery, SymbolsQuery,
+    UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, query_code_report,
+    query_error_json, query_json, query_text,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_codes::{Coded, ErrorCode};
@@ -40,7 +40,8 @@ use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS};
 use crate::mcp::project_tools;
 use crate::running::RunningScans;
 use crate::ui_commands::{
-    bridges_answer, compact_answer, database_sizes_answer, hold, syntax_errors_answer,
+    RetentionLimits, RetentionPorts, bridges_answer, compact_answer, console_retention,
+    database_sizes_answer, hold, syntax_errors_answer,
 };
 use crate::wiring::{build_analysis, open_store};
 use crate::{config_files, export, principal, scan_compare};
@@ -126,7 +127,11 @@ fn ask_scans(
     match action {
         QueryAction::Scans(_) => {
             let history = session.store.scan_history(project)?;
-            let keep = session.config.snapshots.retention_count;
+            let keep = codeskimr_application::ports::RetentionStore::project_retention(
+                session.store.as_ref(),
+                project,
+            )?
+            .unwrap_or(session.config.snapshots.retention_count);
             as_json(&ScanListAnswer::new(&history, keep))
         }
         QueryAction::SyntaxErrors(_) => as_json(&syntax_errors_answer(
@@ -144,6 +149,7 @@ fn ask_scans(
             running.read_register_on_start(session.store.clone());
             as_json(&compact_answer(session.store.as_ref(), &running, project)?)
         }
+        QueryAction::Retention(query) => retention_answer(session, project, query),
         QueryAction::Bridges(_) => {
             let store = session.store.as_ref();
             let bridges = StoredBridges::new(session.store.clone());
@@ -153,6 +159,28 @@ fn ask_scans(
         QueryAction::Change(query) => compare_answer(session, around, (project, query), true),
         _ => Err(CodedError::new(ErrorCode::UnexpectedInternalError).into()),
     }
+}
+
+/// The answer of `retention`: the number of the project, changed if the request says so.
+fn retention_answer(
+    session: &Session,
+    project: ProjectId,
+    query: &RetentionQuery,
+) -> Result<Value, QueryFailure> {
+    let ports = RetentionPorts {
+        projects: session.store.clone(),
+        store: session.store.clone(),
+        index: session.store.clone(),
+        limits: RetentionLimits {
+            default: session.config.snapshots.retention_count,
+            max: session.config.snapshots.retention_max,
+        },
+    };
+    as_json(&console_retention(
+        &ports,
+        project,
+        (query.change, query.confirmed),
+    )?)
 }
 
 fn compare_answer(
@@ -220,6 +248,7 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
         | QueryAction::SyntaxErrors(_)
         | QueryAction::DbSizes(_)
         | QueryAction::Compact(_)
+        | QueryAction::Retention(_)
         | QueryAction::Bridges(_)
         | QueryAction::Compare(_)
         | QueryAction::Change(_) => Err(McpError::from(CodedError::new(
@@ -390,6 +419,7 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::SyntaxErrors(_) => QueryKind::SyntaxErrors,
         QueryAction::DbSizes(_) => QueryKind::DbSizes,
         QueryAction::Compact(_) => QueryKind::Compact,
+        QueryAction::Retention(_) => QueryKind::Retention,
         QueryAction::Bridges(_) => QueryKind::Bridges,
         QueryAction::Compare(_) => QueryKind::Compare,
         QueryAction::Change(_) => QueryKind::Change,
@@ -444,6 +474,7 @@ const fn is_history(action: &QueryAction) -> bool {
     matches!(
         action,
         QueryAction::Compact(_)
+            | QueryAction::Retention(_)
             | QueryAction::Scans(_)
             | QueryAction::SyntaxErrors(_)
             | QueryAction::DbSizes(_)

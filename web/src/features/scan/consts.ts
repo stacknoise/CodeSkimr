@@ -316,3 +316,8 @@ export const PROBLEM_MISSING = "missing";
 export const HIDE_TESTS_BY_DEFAULT = true;
 /** The code of the warning that a scan found files with syntax errors. */
 export const SYNTAX_WARNING = "PRS-103";
+
+/** Id of the command that reads how many scans a project keeps (ADR 0133). */
+export const COMMAND_RETENTION_GET = "retention.get";
+/** Id of the command that sets how many scans a project keeps. */
+export const COMMAND_RETENTION_SET = "retention.set";
