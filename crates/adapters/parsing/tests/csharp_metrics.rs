@@ -65,6 +65,8 @@ mod tests {
         assert_eq!(literals("Clean"), Some(0));
         // 42 and 2.5; 0 and 1 are exceptions
         assert_eq!(literals("Numbers"), Some(2));
+        // 0m, 1m, 0.0, 1.0f, 0L and 1u are exceptions; only 2m counts
+        assert_eq!(literals("Suffixed"), Some(1));
         // "x", 'y', the interpolated string, the 2 in its hole and @"raw"
         assert_eq!(literals("Strings"), Some(5));
         // the value of a local const is an exception, the 7 is not

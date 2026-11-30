@@ -13,6 +13,10 @@ public class Literals {
         return total + items[0] + 1L > 0L ? 0 : 1;
     }
 
+    double Floats() {
+        return 0.0 + 1.0f + 0d + 2.5;
+    }
+
     public double numbers() {
         return 42 + 2.5 + 0x10 + 0b11 + 017 + 0 + 1;
     }

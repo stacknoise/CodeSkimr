@@ -115,6 +115,8 @@ mod tests {
         assert_eq!(literals("clean"), Some(0));
         // 42, 2.5, 0x10, 0b11 and 017; 0 and 1 are exceptions
         assert_eq!(literals("numbers"), Some(5));
+        // 0.0, 1.0f and 0d are exceptions; only 2.5 counts
+        assert_eq!(literals("floats"), Some(1));
         // "x", 'y', the text block and "tail"
         assert_eq!(literals("strings"), Some(4));
         // the value of a local final is an exception, the 2 and 50 of its sibling and the 7 are not
