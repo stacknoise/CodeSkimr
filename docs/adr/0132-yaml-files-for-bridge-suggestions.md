@@ -1,6 +1,6 @@
 # 0132 – Reading YAML interface files for bridge suggestions
 
-Status: proposed (work package #939 of ADR 0126, point 5; needs a new library; the product owner decides by card)
+Status: accepted (card of the product owner on 2026-11-30: option 1, `yaml-rust2`; work package #939 of ADR 0126, point 5)
 
 ## Context
 
@@ -26,7 +26,7 @@ Figures from crates.io on 2026-11-29 (to be checked again in the pull request wi
 4. **A reader of our own** for the subset that `OpenAPI` files use. No dependency, but every real file with an anchor, a multi-line key or a flow style that we did not foresee gives a wrong draft or none, and the reader becomes code that needs its own tests for a language we do not own. Not recommended.
 5. **No YAML.** The user writes the rule by hand or converts the file to JSON. No work, but the most common contract format stays out of the suggestions.
 
-## Decision (proposed)
+## Decision
 
 Option 1, `yaml-rust2`, behind one small function.
 
