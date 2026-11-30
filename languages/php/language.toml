@@ -12,3 +12,11 @@ manifest_files = ["composer.json"]
 test_patterns = ["**/*Test.php", "tests/**/*.php"]
 identifier_nodes = ["name", "variable_name"]
 literal_nodes = ["integer", "float", "string", "encapsed_string", "heredoc", "boolean", "null"]
+
+[test_code]
+# Test code inside source files (ADR 0141): a PHP 8 attribute `#[Test]` (PHPUnit) and the classes
+# that hold the tests of PHPUnit by their name (`OrderTest`, `OrderTestCase`); every method inside
+# such a class is test code. The docblock `@test` is a comment and is not read.
+decoration_kinds = ["attribute_list"]
+words = ["Test"]
+type_suffixes = ["Test", "TestCase"]

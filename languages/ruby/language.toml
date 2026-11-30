@@ -18,3 +18,11 @@ identifier_nodes = [
     "global_variable",
 ]
 literal_nodes = ["integer", "float", "string", "symbol", "simple_symbol", "true", "false", "nil"]
+
+[test_code]
+# Test code inside source files (ADR 0141): the methods named `test_…` of Minitest and Test::Unit
+# and the classes that hold them by their name (`OrderTest`, `OrderTestCase`, as in
+# `class OrderTest < Minitest::Test`); every method inside such a class is test code. RSpec files
+# are test files by `test_patterns`; `describe` and `it` blocks are no symbols.
+callable_prefixes = ["test_"]
+type_suffixes = ["Test", "TestCase"]

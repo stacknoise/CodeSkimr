@@ -1,0 +1,151 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 11,
+      "operands": null,
+      "operators": null,
+      "symbol": "in_file_tests"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::production"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::TEST"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::TEST_F"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::BOOST_AUTO_TEST_CASE"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::testimony"
+    }
+  ],
+  "loc": 11,
+  "references": [
+    {
+      "at": "3:10",
+      "from": "in_file_tests::TEST",
+      "kind": "call",
+      "receiver": null,
+      "target": "production"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "in_file_tests",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-15:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "in_file_tests::production",
+      "parent": "in_file_tests",
+      "signature": "int production()",
+      "span": "0:0-0:30",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "in_file_tests::TEST",
+      "parent": "in_file_tests",
+      "signature": "TEST(Suite, Adds)",
+      "span": "2:0-4:1",
+      "static": false,
+      "test": true,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "in_file_tests::TEST_F",
+      "parent": "in_file_tests",
+      "signature": "TEST_F(Fixture, Checks)",
+      "span": "6:0-8:1",
+      "static": false,
+      "test": true,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "in_file_tests::BOOST_AUTO_TEST_CASE",
+      "parent": "in_file_tests",
+      "signature": "BOOST_AUTO_TEST_CASE(boost_case)",
+      "span": "10:0-12:1",
+      "static": false,
+      "test": true,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "in_file_tests::testimony",
+      "parent": "in_file_tests",
+      "signature": "void testimony()",
+      "span": "14:0-14:19",
+      "static": false,
+      "visibility": null
+    }
+  ]
+}

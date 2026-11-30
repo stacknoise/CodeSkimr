@@ -85,14 +85,21 @@ impl TestCodeRules {
     }
 
     fn marks_name(&self, kind: SymbolKind, name: &str) -> bool {
-        let prefixes = if CALLABLE_KINDS.contains(&kind) {
-            &self.callable_prefixes
+        if CALLABLE_KINDS.contains(&kind) {
+            self.callable_prefixes
+                .iter()
+                .any(|prefix| self.starts_with(name, prefix))
         } else if kind == SymbolKind::Class {
-            &self.type_prefixes
+            self.type_prefixes
+                .iter()
+                .any(|prefix| self.starts_with(name, prefix))
+                || self
+                    .type_suffixes
+                    .iter()
+                    .any(|suffix| self.ends_with(name, suffix))
         } else {
-            return false;
-        };
-        prefixes.iter().any(|prefix| self.starts_with(name, prefix))
+            false
+        }
     }
 
     fn contains(&self, list: &[String], word: &str) -> bool {
@@ -105,6 +112,13 @@ impl TestCodeRules {
         } else {
             left == right
         }
+    }
+
+    fn ends_with(&self, name: &str, suffix: &str) -> bool {
+        name.len()
+            .checked_sub(suffix.len())
+            .and_then(|from| name.get(from..))
+            .is_some_and(|end| self.same(end, suffix))
     }
 
     fn starts_with(&self, name: &str, prefix: &str) -> bool {

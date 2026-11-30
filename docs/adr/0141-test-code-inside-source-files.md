@@ -19,7 +19,7 @@ Until now a symbol counted as test code in two ways only: its **file** matches `
 
 Option 2, for all packs through one mechanism, which every pack can use. A pack names what marks a test in its own table `[test_code]` of `language.toml`; a pack without the table has no such convention.
 
-**The rule.** `decoration_kinds` are the node kinds of attributes or annotations. The decorations of a declaration are the siblings of that kind directly above it (comments in between do not break the run) and its children and grandchildren of that kind, outside its body. A declaration is a test if one of the whole words of `words` stands in its decorations and none of `except_words`; text in double quotes is not read (`#[cfg(feature = "test")]` is no test). `callable_prefixes` and `type_prefixes` mark functions, methods and classes by the start of their name. `ignore_case` compares without regard to case. Nothing is evaluated, the text is compared. A symbol inside a marked symbol is marked, so `#[cfg(test)] mod tests` marks every function in it.
+**The rule.** `decoration_kinds` are the node kinds of attributes or annotations. The decorations of a declaration are the siblings of that kind directly above it (comments in between do not break the run) and its children and grandchildren of that kind, outside its body. A declaration is a test if one of the whole words of `words` stands in its decorations and none of `except_words`; text in double quotes is not read (`#[cfg(feature = "test")]` is no test). `callable_prefixes` and `type_prefixes` mark functions, methods and classes by the start of their name, `type_suffixes` classes by the end of their name (compared as written: `Test` matches `OrderTest`, not `Contest`). `ignore_case` compares without regard to case. Nothing is evaluated, the text is compared. A symbol inside a marked symbol is marked, so `#[cfg(test)] mod tests` marks every function in it.
 
 **Packs.**
 
@@ -30,7 +30,11 @@ Option 2, for all packs through one mechanism, which every pack can use. A pack 
 | C# | the attributes `Fact`, `Theory`, `Test`, `TestCase`, `TestCaseSource`, `TestMethod`, `DataTestMethod`, `TestFixture`, `TestClass` |
 | Python | functions and methods named `test_…`, classes named `Test…` |
 | Go, JavaScript, TypeScript, TSX | none: their tests sit in files that `test_patterns` know (`*_test.go`, `*.test.ts`) or in calls such as `it(...)` that are no symbols |
-| C, C++, PHP, Ruby, ABAP | none yet: the tests are macros, comments or `FOR TESTING` clauses that need their own readers; the pack can add a `[test_code]` table later without a change of the engine |
+| C++ | the functions that the grammar reads for the macros `TEST`, `TEST_F`, `TEST_P`, `TYPED_TEST` (GoogleTest, by the prefix `TEST`), `BOOST_AUTO_TEST_CASE` and `BOOST_FIXTURE_TEST_CASE` |
+| PHP | an attribute with the word `Test` (`#[Test]`), and classes whose name ends in `Test` or `TestCase`; the methods inside such a class are marked with it |
+| Ruby | methods named `test_…` (Minitest, Test::Unit) and classes whose name ends in `Test` or `TestCase` (`class OrderTest < Minitest::Test`); the methods inside are marked with it |
+| ABAP | a class whose definition holds the words `FOR TESTING` (compared without regard to case: the grammar has no node for the clause, so the identifiers of the definition are read); the methods of its implementation belong to the class and are marked with it |
+| C | none: `TEST(...) { }` is read as a call and a block, not as a function, so there is no symbol to mark; a test file is a test file by `test_patterns` |
 
 **Domain.** `Symbol` has a flag `is_test`, `true` only for a symbol marked this way.
 
@@ -50,3 +54,4 @@ Option 2, for all packs through one mechanism, which every pack can use. A pack 
 - Python marks every function named `test_…` and every class named `Test…`, as pytest collects them; a production member that has such a name is marked too.
 - Level 2 symbols (origin `index`) are never marked.
 - Not covered: an `impl` block with `#[cfg(test)]` (the block is no symbol, its methods carry no attribute of their own), and inner attributes at the top of a file (`#![cfg(test)]`; such a file is a test file by its name).
+- Addendum (2026-11-30, issue #1027): the table `[test_code]` has a new key `type_suffixes`. Not covered: PHP `@test` in a docblock and Catch2 `TEST_CASE("...")` (no symbol), because a comment or a string argument is no decoration. A production function whose name starts with `TEST` (C++) or `test_` (Ruby) is marked like a Python `test_…` function; the words are exact, so the loss is a false "unused" at most.

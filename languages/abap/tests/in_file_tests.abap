@@ -1,0 +1,27 @@
+REPORT zin_file_tests.
+
+CLASS zcl_order DEFINITION.
+  PUBLIC SECTION.
+    METHODS total RETURNING VALUE(rv) TYPE i.
+ENDCLASS.
+
+CLASS zcl_order IMPLEMENTATION.
+  METHOD total.
+    rv = 1.
+  ENDMETHOD.
+ENDCLASS.
+
+CLASS ltc_order DEFINITION FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  PRIVATE SECTION.
+    METHODS checks_total FOR TESTING.
+    METHODS build_order.
+ENDCLASS.
+
+CLASS ltc_order IMPLEMENTATION.
+  METHOD checks_total.
+    build_order( ).
+  ENDMETHOD.
+
+  METHOD build_order.
+  ENDMETHOD.
+ENDCLASS.

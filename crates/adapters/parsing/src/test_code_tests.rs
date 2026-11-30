@@ -73,6 +73,20 @@ fn names_count_by_prefix_for_the_kinds_the_pack_names() {
 }
 
 #[test]
+fn a_class_is_a_test_by_the_end_of_its_name_as_written() {
+    let rules = TestCodeRules {
+        type_suffixes: vec!["Test".to_owned(), "TestCase".to_owned()],
+        ..TestCodeRules::default()
+    };
+    assert!(rules.marks("", SymbolKind::Class, "OrderTest"));
+    assert!(rules.marks("", SymbolKind::Class, "OrderTestCase"));
+    assert!(!rules.marks("", SymbolKind::Class, "Contest"));
+    assert!(!rules.marks("", SymbolKind::Class, "Test2"));
+    assert!(!rules.marks("", SymbolKind::Function, "OrderTest"));
+    assert!(!rules.marks("", SymbolKind::Class, "st"));
+}
+
+#[test]
 fn the_case_is_ignored_only_if_the_pack_says_so() {
     let mut rules = TestCodeRules {
         words: vec!["TESTING".to_owned()],
