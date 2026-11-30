@@ -40,3 +40,61 @@ class Holder:
     def method(self):
         """Doc."""
         return [1, 2, 3]
+
+
+def raising(value):
+    """Texts that only describe are exceptions (ADR 0135)."""
+    if value is None:
+        raise ValueError("value is missing")
+    return value
+
+
+def raising_computed(value):
+    raise ValueError("bad " + value)
+
+
+def describing(log, value):
+    log.info("value is %s", value)
+    return value or ""
+
+
+def returning():
+    return "kept"
+
+
+class Failure(Exception):
+    def __init__(self, name):
+        super().__init__("failed")
+        self.name = name
+
+
+class Service:
+    def __init__(self, store, clock, queue):
+        """Wires the parts."""
+        self.store = store
+        self.clock = clock
+        self.queue = queue.items
+
+    def other(self, store, clock):
+        self.store = store
+
+
+class Working:
+    def __init__(self, store):
+        self.store = store
+        self.count = len(store)
+
+
+class Branching:
+    def __init__(self, store):
+        if store:
+            self.store = store
+
+
+class Defaulted:
+    def __init__(self, events=None):
+        self.events = events or NoEvents()
+
+
+def weights():
+    return 1.0 + 0.0 + 2.5

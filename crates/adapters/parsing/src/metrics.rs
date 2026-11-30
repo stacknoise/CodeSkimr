@@ -29,6 +29,9 @@ struct Tally<'t> {
     /// The literals, by node id with the zero-based row they start in; an exempt one is taken off
     /// when the body is totalled.
     literals: HashMap<usize, u32>,
+    /// The statements of a constructor body and those of them that are plain (ADR 0135).
+    steps: u32,
+    plain_steps: u32,
 }
 
 /// What the pack of the file counts besides decisions and Halstead (ADR 0048).
@@ -52,6 +55,7 @@ impl Tally<'_> {
             cognitive: support.cognitive.then_some(cognitive),
             parameters: support.parameters.then_some(self.parameters),
             literals: support.literals.then_some(literals),
+            plain_body: None,
         }
     }
 }
@@ -137,6 +141,8 @@ fn record<'t>(found: &mut Found<'t>, owner: SymbolId, role: Role, node: Node<'t>
             }
         }
         Role::Parameter => entry.parameters += 1,
+        Role::Step => entry.steps += 1,
+        Role::StepPlain => entry.plain_steps += 1,
         Role::Literal => drop(
             entry
                 .literals
@@ -278,6 +284,8 @@ pub struct Counted {
 struct Measured<'t> {
     found: Found<'t>,
     support: Support,
+    /// Whether the pack tells plain constructor bodies (ADR 0135).
+    steps: bool,
     ranges: HashMap<SymbolId, Range<usize>>,
 }
 
@@ -290,6 +298,7 @@ impl<'t> Measured<'t> {
                 parameters: query.counts_parameters(),
                 literals: query.counts_literals(),
             },
+            steps: query.counts_steps(),
             ranges: table
                 .callables()
                 .map(|(symbol, range)| (symbol.id, range.clone()))
@@ -322,7 +331,11 @@ impl<'t> Measured<'t> {
         let empty = Tally::default();
         let tally = self.found.tallies.get(&id).unwrap_or(&empty);
         let literals = self.literal_rows(tally).len();
-        tally.counts(self.support, self.cognitive(id, tally), size(literals))
+        let counts = tally.counts(self.support, self.cognitive(id, tally), size(literals));
+        BodyCounts {
+            plain_body: self.steps.then_some(tally.steps == tally.plain_steps),
+            ..counts
+        }
     }
 
     /// The zero-based rows of the literals of a callable that count, in row order. A row repeats

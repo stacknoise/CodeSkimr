@@ -190,14 +190,17 @@ impl ConventionChecker {
         })
     }
 
-    /// Whether `finding` is a copy that its function excuses with the marker (ADR 0070).
+    /// Whether `finding` is a copy that its function excuses with the marker (ADR 0070), or a
+    /// constructor that only hands its parameters on (ADR 0135).
     fn allowed(&self, analysed: &[Analysed], root: &FolderPath, finding: &Finding) -> bool {
         finding.code == ErrorCode::DuplicateBlock
             && analysed
                 .iter()
                 .flat_map(|done| &done.callables)
                 .find(|callable| callable.location == finding.location)
-                .is_some_and(|callable| is_allowed(self.text.as_ref(), root, callable))
+                .is_some_and(|callable| {
+                    callable.plain_constructor || is_allowed(self.text.as_ref(), root, callable)
+                })
     }
 
     /// The findings about length, cognitive complexity and parameters.
