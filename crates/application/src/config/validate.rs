@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use super::consts::{
     FORBIDDEN_EDITOR_SCHEMES, MAX_INDEXER_MEMORY_MB, MAX_PARALLEL_RUNS_LIMIT, PATH_SEPARATORS,
-    PERCENT_MAX, PLACEHOLDER_PATH, SCHEME_EXTRA_CHARS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN,
+    PERCENT_MAX, PLACEHOLDER_PATH, SCHEME_EXTRA_CHARS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN,
     URL_SCHEME_SEPARATOR, keys,
 };
 use super::error::{ConfigError, Violation};
@@ -92,7 +92,18 @@ fn check_conventions(conventions: &Conventions) -> Result<(), ConfigError> {
         keys::DUPLICATE_SIMILARITY_PERCENT,
         conventions.duplicate_similarity_percent,
     )?;
-    Ok(())
+    check_disabled_rules(&conventions.disabled_rules)
+}
+
+/// Only the codes in [`SWITCHABLE_CHECKS`] can be switched off.
+fn check_disabled_rules(disabled: &[String]) -> Result<(), ConfigError> {
+    if disabled
+        .iter()
+        .all(|code| SWITCHABLE_CHECKS.contains(&code.as_str()))
+    {
+        return Ok(());
+    }
+    fail(keys::DISABLED_RULES, Violation::MustBeCheckRule)
 }
 
 fn check_annotations(annotations: &Annotations) -> Result<(), ConfigError> {

@@ -8,6 +8,7 @@
 mod bridges;
 mod bridges_file;
 mod consts;
+mod conventions_file;
 mod effective;
 mod error;
 mod layer;
@@ -19,7 +20,8 @@ mod validate;
 
 pub use bridges::{BridgeKind, BridgeRule, BridgeSide, Bridges};
 pub use bridges_file::with_bridges;
-pub use consts::{MAX_INDEXER_MEMORY_MB, PROJECT_CONFIG_FILE};
+pub use consts::{MAX_INDEXER_MEMORY_MB, PROJECT_CONFIG_FILE, SWITCHABLE_CHECKS};
+pub use conventions_file::{ConventionChange, with_conventions};
 pub use effective::EffectiveSetting;
 pub use error::{ConfigError, LayerSource, Violation};
 pub use layer::ConfigLayer;

@@ -102,6 +102,16 @@ impl ConventionChecker {
             (request.stored.as_ref(), request.root),
             (unchecked, unmatched),
         )
+        .map(|report| self.without_disabled(report))
+    }
+
+    /// `report` without the findings of the rules that are switched off (ADR 0133), and without
+    /// their entries in `not_checked`: a rule nobody asked for is not "not checked".
+    fn without_disabled(&self, mut report: CheckReport) -> CheckReport {
+        let off = |code: ErrorCode| self.limits.disabled_rules.iter().any(|id| id == code.id());
+        report.findings.retain(|finding| !off(finding.code));
+        report.not_checked.retain(|code| !off(*code));
+        report
     }
 
     fn analyse(

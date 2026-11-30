@@ -1,0 +1,155 @@
+//! Writes the settings of the convention checks into the text of a project file (ADR 0133):
+//! everything but the `[conventions]` table stays as it is, the table is written anew at the end.
+
+use serde::Serialize;
+use toml::{Table, Value};
+
+use super::consts::{CONVENTIONS_TABLE_HEADER, RULES_NAME_END, keys};
+use super::error::{ConfigError, LayerSource, Violation};
+use super::layer_file::{rewrite_with, without_tables_where};
+use super::ConfigLayer;
+
+/// One setting of the `conventions` table: the key without its table name, and the value, or
+/// `None` to take the key out so the default counts again.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConventionChange {
+    /// The key, such as `max_parameters`.
+    pub key: String,
+    /// The new value; `None` removes the key.
+    pub value: Option<Value>,
+}
+
+/// The shape of the written table.
+#[derive(Serialize)]
+struct Written<'a> {
+    conventions: &'a Table,
+}
+
+/// Whether a header line opens `[conventions]`; a table that only starts with the same letters,
+/// such as `[conventions_notes]`, is not meant.
+fn is_conventions_header(head: &str) -> bool {
+    head.strip_prefix(CONVENTIONS_TABLE_HEADER)
+        .is_some_and(|rest| rest.starts_with(RULES_NAME_END))
+}
+
+/// The table `conventions` of `text`; empty if the file has none.
+///
+/// # Errors
+/// - `CFG-102` if `text` is not TOML, `CFG-101` if `conventions` is not a table.
+fn existing(text: &str) -> Result<Table, ConfigError> {
+    let layer = ConfigLayer::parse(LayerSource::Project, text)?;
+    match layer.table().get("conventions") {
+        None => Ok(Table::new()),
+        Some(Value::Table(table)) => Ok(table.clone()),
+        Some(_) => Err(ConfigError::OutOfRange {
+            key: keys::DISABLED_RULES,
+            violation: Violation::MustBeCheckRule,
+        }),
+    }
+}
+
+/// The text of a project file with `changes` applied to its `[conventions]` table. The rest of
+/// the file stays; the table is written anew at the end, so comments inside it are lost. The
+/// result must be a valid project file.
+///
+/// # Errors
+/// - `CFG-102` if `text` is not valid TOML (the file is then left alone).
+/// - `CFG-101` if a value is not valid, or the table is not one.
+pub fn with_conventions(text: &str, changes: &[ConventionChange]) -> Result<String, ConfigError> {
+    let mut table = existing(text)?;
+    for change in changes {
+        match &change.value {
+            Some(value) => table.insert(change.key.clone(), value.clone()),
+            None => table.remove(&change.key),
+        };
+    }
+    let block = if table.is_empty() {
+        String::new()
+    } else {
+        toml::to_string(&Written {
+            conventions: &table,
+        })
+        .map_err(|_| ConfigError::OutOfRange {
+            key: keys::DISABLED_RULES,
+            violation: Violation::MustBeCheckRule,
+        })?
+    };
+    let kept = without_tables_where(text, is_conventions_header);
+    rewrite_with(text, &kept, &block)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::Config;
+
+    fn set(key: &str, value: Value) -> ConventionChange {
+        ConventionChange {
+            key: key.to_owned(),
+            value: Some(value),
+        }
+    }
+
+    fn read(text: &str) -> Config {
+        let layer = ConfigLayer::parse(LayerSource::Project, text).unwrap();
+        Config::resolve(&[layer]).unwrap()
+    }
+
+    #[test]
+    fn a_value_is_written_at_the_end_and_the_rest_stays() {
+        let text = "# mine\n[keys]\nmax_files = 7\n";
+        let written = with_conventions(text, &[set("max_parameters", Value::Integer(4))]).unwrap();
+        assert!(written.starts_with("# mine\n[keys]\nmax_files = 7\n\n[conventions]\n"));
+        assert_eq!(read(&written).conventions.max_parameters, 4);
+    }
+
+    #[test]
+    fn other_keys_of_the_table_stay_and_none_takes_a_key_out() {
+        let text = "[conventions]\nmax_parameters = 4\nduplicate_min_lines = 9\n\n[keys]\nmax_files = 7\n";
+        let drop = ConventionChange {
+            key: "max_parameters".to_owned(),
+            value: None,
+        };
+        let written = with_conventions(text, &[drop]).unwrap();
+        let config = read(&written);
+        assert_eq!(config.conventions.duplicate_min_lines, 9);
+        assert_eq!(config.conventions.max_parameters, 5);
+        assert!(written.contains("[keys]\nmax_files = 7"));
+    }
+
+    #[test]
+    fn the_last_key_leaves_no_empty_table_and_only_the_exact_header_matches() {
+        let text = "[conventions]\nmax_parameters = 4\n\n[keys]\nmax_files = 7\n";
+        let drop = ConventionChange {
+            key: "max_parameters".to_owned(),
+            value: None,
+        };
+        let written = with_conventions(text, &[drop]).unwrap();
+        assert!(!written.contains("[conventions]"));
+        assert!(written.contains("[keys]"));
+        assert!(is_conventions_header("[conventions]"));
+        assert!(!is_conventions_header("[conventions_notes]"));
+    }
+
+    #[test]
+    fn invalid_values_and_broken_files_are_refused() {
+        let bad = set("max_parameters", Value::Integer(0));
+        assert!(with_conventions("", &[bad]).is_err());
+        let off = set(
+            "disabled_rules",
+            Value::Array(vec![Value::String("CHK-103".to_owned())]),
+        );
+        assert!(with_conventions("", &[off]).is_err());
+        assert!(with_conventions("[scan", &[]).is_err());
+    }
+
+    #[test]
+    fn a_rule_can_be_switched_off() {
+        let off = set(
+            "disabled_rules",
+            Value::Array(vec![Value::String("CHK-106".to_owned())]),
+        );
+        let written = with_conventions("", &[off]).unwrap();
+        assert_eq!(read(&written).conventions.disabled_rules, ["CHK-106"]);
+    }
+}

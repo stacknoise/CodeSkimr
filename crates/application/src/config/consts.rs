@@ -176,6 +176,8 @@ pub mod keys {
     pub const KEYS_MAX_FILE_KB: &str = "keys.max_file_kb";
     /// `conventions.duplicate_similarity_percent`
     pub const DUPLICATE_SIMILARITY_PERCENT: &str = "conventions.duplicate_similarity_percent";
+    /// `conventions.disabled_rules`
+    pub const DISABLED_RULES: &str = "conventions.disabled_rules";
     /// `conventions.duplicate_min_lines`
     pub const DUPLICATE_MIN_LINES: &str = "conventions.duplicate_min_lines";
     /// `conventions.duplicate_max_owners`
@@ -291,6 +293,12 @@ pub const RULES_ARRAY_HEADER: &str = "[[rules";
 pub const BRIDGES_TABLE_HEADER: &str = "[bridges";
 /// Start of the header of an array of tables below `bridges`, such as `[[bridges.rule]]`.
 pub const BRIDGES_ARRAY_HEADER: &str = "[[bridges";
+/// Start of the header of the table `conventions`, such as `[conventions]`.
+pub const CONVENTIONS_TABLE_HEADER: &str = "[conventions";
+/// The codes of the convention rules that `conventions.disabled_rules` can switch off. `CHK-103`
+/// is not among them: the layer rule is set by the layers (ADR 0054), and `CHK-107` belongs to
+/// the architecture rules.
+pub const SWITCHABLE_CHECKS: [&str; 5] = ["CHK-101", "CHK-102", "CHK-104", "CHK-105", "CHK-106"];
 /// First character of every table header line.
 pub const TABLE_HEADER_START: char = '[';
 /// Separates the kept part of the project file from the written layers.

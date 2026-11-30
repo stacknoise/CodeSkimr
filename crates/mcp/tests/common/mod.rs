@@ -739,6 +739,7 @@ pub fn checker() -> Arc<ConventionChecker> {
             duplicate_min_lines: 5,
             duplicate_max_owners: 50,
             test_folders: vec!["tests".to_owned()],
+            disabled_rules: Vec::new(),
         },
     ))
 }

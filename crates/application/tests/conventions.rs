@@ -194,6 +194,7 @@ mod tests {
             duplicate_min_lines: 5,
             duplicate_max_owners: 50,
             test_folders: vec!["spec".to_owned()],
+            disabled_rules: Vec::new(),
         }
     }
 
@@ -432,6 +433,21 @@ mod tests {
     }
 
     #[test]
+    fn a_rule_that_is_switched_off_reports_nothing() {
+        let mut off = limits();
+        off.disabled_rules = vec!["CHK-105".to_owned(), "CHK-103".to_owned()];
+        let report =
+            run(&checker_with(counted(16, 6, 3), off), Principal::local_owner(), &[]).expect("checked");
+        let codes: Vec<ErrorCode> = report.findings.iter().map(|finding| finding.code).collect();
+        assert_eq!(codes, [ErrorCode::LiteralFound, ErrorCode::TooManyParameters]);
+        assert_eq!(
+            report.not_checked,
+            Vec::<ErrorCode>::new(),
+            "a switched-off rule is not listed as unchecked"
+        );
+    }
+
+    #[test]
     fn a_function_above_the_cognitive_limit_or_the_parameter_limit_is_reported() {
         let report =
             run(&checker(counted(16, 6, 3)), Principal::local_owner(), &[]).expect("checked");
@@ -515,6 +531,7 @@ mod tests {
     fn files_in_test_folders_are_not_checked() {
         let limits = Conventions {
             test_folders: vec!["src".to_owned()],
+            disabled_rules: Vec::new(),
             ..limits()
         };
         let report = run(
