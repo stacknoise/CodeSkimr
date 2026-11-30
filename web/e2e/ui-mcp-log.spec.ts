@@ -4,12 +4,13 @@
 // test server. `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/mcp-log/.
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { expect, keepLaunchFile, setTheme, shot, test, type Harness } from "./fixtures";
+import { addScannedProject, expect, setTheme, shot, test, type Harness } from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/mcp-log");
 const VIEWPORT = { width: 1440, height: 900 };
 const THEMES = ["hell", "petrol", "dunkel"];
 const NOW = Date.now();
+const SOURCE = "namespace Shop;\npublic class Cart {}\n";
 
 const CALLS = [
   {
@@ -82,9 +83,10 @@ async function fakeLog(page: Page): Promise<void> {
   );
 }
 
-async function signIn(page: Page, harness: Harness): Promise<void> {
-  const { copy } = keepLaunchFile(await harness.launchFile());
-  await page.goto(`file://${copy}`);
+/** Signs in with one scanned project: without a project the program keeps the window "New project"
+ * open, and the other screens of the rail stay shut. */
+async function signIn(page: Page, harness: Harness, name: string): Promise<void> {
+  await addScannedProject(page, harness, name, SOURCE);
 }
 
 test.afterEach(async ({ page }) => {
@@ -101,7 +103,7 @@ for (const theme of THEMES) {
     }, info) => {
       await setTheme(page, theme);
       await fakeLog(page);
-      await signIn(page, harness);
+      await signIn(page, harness, `mcplog${theme}`);
       await page.getByRole("link", { name: "MCP log", exact: true }).click();
       const table = page.getByRole("table", { name: "Calls through MCP" });
       await expect(table.getByText("find_usages")).toBeVisible();
@@ -124,7 +126,7 @@ for (const theme of THEMES) {
     test(`asks before MCP goes off, ${theme}`, async ({ page, harness }, info) => {
       await setTheme(page, theme);
       await fakeLog(page);
-      await signIn(page, harness);
+      await signIn(page, harness, `mcpset${theme}`);
       await page.getByRole("link", { name: "Settings", exact: true }).click();
       await page.getByRole("tab", { name: "MCP", exact: true }).click();
       const master = page.getByLabel("MCP is on");
