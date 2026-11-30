@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::consts::change::{NOT_TOUCHED_STATUS, field_name, name};
 use crate::consts::{LIST_INDENT, arg, key};
-use crate::speech::{Speaker, child, count, entries, field, text};
+use crate::speech::{Speaker, child, code, count, entries, field, plain, text};
 
 /// The listed bridge uses of an answer of `usages` or `impact`.
 fn uses_of(answer: &Value) -> &[Value] {
@@ -141,22 +141,13 @@ pub(crate) fn markdown_items(
         lines.push(speak.say(
             CHANGE_MD_ITEM_BRIDGE,
             &[
-                (
-                    name::PATH,
-                    text(crate::change_text::code(&field(found, key::PATH))),
-                ),
-                (name::SYMBOL, text(crate::change_text::code(symbol))),
-                (name::CAUSE, text(crate::speech::plain(cause))),
-                (
-                    name::RULE,
-                    text(crate::change_text::code(&field(found, key::RULE))),
-                ),
+                (name::PATH, text(code(&field(found, key::PATH)))),
+                (name::SYMBOL, text(code(symbol))),
+                (name::CAUSE, text(plain(cause))),
+                (name::RULE, text(code(&field(found, key::RULE)))),
                 (
                     name::HOLDER,
-                    text(crate::change_text::code(&field(
-                        &child(found, key::FROM),
-                        key::QUALIFIED_NAME,
-                    ))),
+                    text(code(&field(&child(found, key::FROM), key::QUALIFIED_NAME))),
                 ),
             ],
         )?);

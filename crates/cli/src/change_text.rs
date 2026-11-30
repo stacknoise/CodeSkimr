@@ -23,16 +23,16 @@ use serde_json::Value;
 
 use crate::bridge_use_text;
 use crate::consts::change::{
-    APOSTROPHE, BACKTICK, CENTURY, CENTURY_DAYS, DATE_SEPARATOR, DATE_TIME_SEPARATOR, EPOCH_SHIFT,
-    ERA_DAYS, FOUR_YEARS_DAYS, LEAP_CYCLE, LIST_SECTIONS, MARCH, MARCH_BASED_NEW_YEAR,
-    MONTH_CYCLE_DAYS, MONTH_CYCLE_MONTHS, MONTH_OFFSET, MONTHS_SHIFT_BACK, NOT_TOUCHED_STATUS,
-    PAIR_WIDTH, PROBABLE_CONFIDENCE, REASON_SEPARATOR, REMOVED_CAUSE, SECONDS_PER_DAY,
-    SECONDS_PER_HOUR, SECONDS_PER_MINUTE, SUMMARY_ARGUMENTS, TIME_SEPARATOR, YEAR_DAYS, YEAR_WIDTH,
-    YEARS_PER_ERA, ZERO_DIGIT, field_name, name,
+    CENTURY, CENTURY_DAYS, DATE_SEPARATOR, DATE_TIME_SEPARATOR, EPOCH_SHIFT, ERA_DAYS,
+    FOUR_YEARS_DAYS, LEAP_CYCLE, LIST_SECTIONS, MARCH, MARCH_BASED_NEW_YEAR, MONTH_CYCLE_DAYS,
+    MONTH_CYCLE_MONTHS, MONTH_OFFSET, MONTHS_SHIFT_BACK, NOT_TOUCHED_STATUS, PAIR_WIDTH,
+    PROBABLE_CONFIDENCE, REASON_SEPARATOR, REMOVED_CAUSE, SECONDS_PER_DAY, SECONDS_PER_HOUR,
+    SECONDS_PER_MINUTE, SUMMARY_ARGUMENTS, TIME_SEPARATOR, YEAR_DAYS, YEAR_WIDTH, YEARS_PER_ERA,
+    ZERO_DIGIT, field_name, name,
 };
 use crate::consts::{LINE_BREAK, LIST_INDENT, MARKDOWN_MARKER, key};
 use crate::speech::{
-    Line, Speaker, child, count, entries, field, json_list, plain, section, text, texts,
+    Line, Speaker, child, code, count, entries, field, json_list, plain, section, text, texts,
     usage_line as query_usage_line,
 };
 
@@ -429,11 +429,6 @@ pub(crate) fn change_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<St
     }
     lines.push(speak.say(COMPARE_DIRECT_ONLY_NOTE, &[])?);
     Ok(lines)
-}
-
-/// A name or path for a code span of Markdown: no control characters, no backticks.
-pub(crate) fn code(value: &str) -> String {
-    plain(value).replace(BACKTICK, APOSTROPHE)
 }
 
 fn markdown_checklist(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nError> {

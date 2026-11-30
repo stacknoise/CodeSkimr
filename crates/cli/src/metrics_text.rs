@@ -15,7 +15,6 @@ use codeskimr_domain::MetricKind;
 use codeskimr_i18n::{I18nError, Messages};
 use serde_json::Value;
 
-use crate::change_text::code;
 use crate::consts::change::{field_name, name};
 use crate::consts::metrics::{
     ARG_BETTER, ARG_CROSSING, ARG_FROM, ARG_LEVEL, ARG_LOOKED, ARG_METRIC, ARG_MOVE, ARG_MOVES,
@@ -23,6 +22,7 @@ use crate::consts::metrics::{
     ROUNDING, TO, WORSE,
 };
 use crate::consts::{LINE_BREAK, METRICS_MARKDOWN_MARKER, NO_INDENT, arg, key};
+use crate::speech::code;
 use crate::speech::{Speaker, child, count, entries, field, section, section_with, text};
 
 /// The name of a metric as text; its label if it has no name.
