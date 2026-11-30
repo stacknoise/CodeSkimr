@@ -6,6 +6,7 @@
 //! see unscanned edits. The report lists what it does not check in `not_checked`.
 
 mod allowed;
+mod baseline;
 pub(crate) mod checker;
 mod duplicates;
 mod layering;
@@ -13,6 +14,8 @@ mod length;
 mod model;
 mod stored;
 
+pub use crate::consts::BASELINE_FILE;
+pub use baseline::{Baseline, Known};
 pub use checker::ConventionChecker;
 pub use model::{
     CheckReport, CheckRequest, Detail, Finding, Location, Measure, StoredProject, Unchecked,

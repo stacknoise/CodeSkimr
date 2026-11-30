@@ -197,6 +197,8 @@ pub struct CheckReport {
     pub files_checked: u32,
     /// Findings, ordered by file, line and code.
     pub findings: Vec<Finding>,
+    /// The findings that the baseline of the project lists (ADR 0142); they are not in `findings`.
+    pub known: Vec<Finding>,
     /// Selected files that could not be analysed.
     pub unchecked: Vec<Unchecked>,
     /// Requested paths that selected no file, as the check read them. A caller that gets one

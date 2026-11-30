@@ -35,6 +35,10 @@ For Python, TypeScript, TSX and JavaScript, these are no `CHK-101` literals: the
 
 A *plain constructor* (every statement only stores a parameter in a field, calls the parent constructor or documents; a TypeScript constructor with parameter properties has an empty body) is not reported for `CHK-102` (no marker needed) and not for `CHK-106`. A branch or any other call makes it a normal function again. The other languages are unchanged. There is no setting; a project that wants a rule off uses `conventions.disabled_rules`.
 
+## Baseline of known findings (ADR 0142)
+
+A project can keep the findings it knows and lives with for now in `.codeskimr-baseline.toml` next to its `.codeskimr.toml`. Each entry is a table `[[known]]` with `rule`, `path` and `symbol`; lines are not part of it, so moving code does not make a known finding new. The check (console, MCP, UI) leaves the known findings out of `findings` and counts them in `known`. An entry hides one rule at one symbol and nothing else. A known finding that gets worse stays known: the baseline records the debt, not its size. `codeskimr check --update-baseline` writes the file from a check of the whole project; `--include-known` and the MCP parameter `include_known` list the known findings. The file is plain text and belongs into the repository, so shrinking it is a change like any other.
+
 ## Reasoned exception for mapping functions (ADR 0070)
 
 A pure mapping function (it copies the fields of one shape into another, no branch, no loop) can be excused from `CHK-102` with a comment directly above its declaration:
