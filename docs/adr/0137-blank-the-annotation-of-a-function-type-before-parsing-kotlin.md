@@ -18,6 +18,7 @@ Option 3, for the Kotlin pack only, switched on by `blank_function_type_annotati
 
 - **What is changed.** `@Name` (or `@a.b.Name`) followed by at least one space, a balanced parameter list and `->`. Without the space (`@Name(1)`) the parentheses are arguments of a real annotation and stay.
 - **Width.** One space per character of `@Name` (ASCII only), so no offset, line or column moves. The type itself and its parameters stay; only the annotation is lost for the parser, which is no symbol.
+- **What reaches stored values.** Symbols, signatures and doc comments are read from the prepared text. The signature of a function with such a parameter shows the type without its annotation (`fun provide(content: () -> Unit)`); the same happens to a string or a comment that holds text of this shape (it shows spaces for `@Name`). The annotation is no symbol and no reference, so nothing else is lost. A symbol with such a signature has a different content hash than before.
 - **Not applied.** Annotations on declarations, annotations with arguments and any other `@` stay as they are.
 
 ## Consequences

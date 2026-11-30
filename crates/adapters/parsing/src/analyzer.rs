@@ -183,13 +183,17 @@ impl SnippetFingerprinter for TreeSitterAnalyzer {
 
 /// The source as the grammar of the pack can parse it, in the same width (ADR 0094).
 fn prepared<'s>(pack: &LanguagePack, source: &'s str) -> Cow<'s, str> {
-    if pack.blank_null_conditional_assignment {
+    let first = if pack.blank_null_conditional_assignment {
         null_conditional::prepare(source)
-    } else if pack.blank_function_type_annotation {
-        function_type_annotation::prepare(source)
     } else {
         Cow::Borrowed(source)
+    };
+    if pack.blank_function_type_annotation
+        && let Cow::Owned(second) = function_type_annotation::prepare(&first)
+    {
+        return Cow::Owned(second);
     }
+    first
 }
 
 fn parse(pack: &LanguagePack, source: &str, timeout: Duration) -> Result<Tree, ParsingError> {
