@@ -205,6 +205,7 @@ fn compare_answer(
                 public_only: query.filter.public_only,
                 only_open: query.filter.only_open,
             })?,
+            window: None,
         })?;
     let note = around
         .messages
@@ -337,6 +338,7 @@ fn unused_args(query: &UnusedQuery) -> UnusedArgs {
         include_tests: Some(query.include_tests),
         project: None,
         limit: query.limit,
+        offset: None,
     }
 }
 

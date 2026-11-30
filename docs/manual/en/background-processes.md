@@ -1,6 +1,6 @@
 # Background processes
 
-Some work takes a while: a scan, the check of stage 2, loading the statistics, an export. The panel **Background processes** shows all of it in one place, whoever started it: the browser, the console (`codeskimr scan`), its watch mode or an agent through MCP.
+Some work takes a while: a scan, the check of stage 2, loading the statistics, an export, the check of the rules. The panel **Background processes** shows all of it in one place, whoever started it: the browser, the console (`codeskimr scan`), its watch mode or an agent through MCP.
 
 ## Opening the panel
 
@@ -19,11 +19,11 @@ The history of the scans of a project (what was scanned, with which result) stay
 
 ## Cancel
 
-"Cancel" asks a job to stop. It ends at the next safe point; what is saved already stays untouched. The button is always there. It is greyed out with the reason as a tooltip when the job cannot be stopped from here: a scan that an agent started through MCP, or a job that is already stopping. A cancelled statistics query or export gives no result; the program that asked sees the quiet code `JOB-102`, which is no error.
+"Cancel" asks a job to stop. It ends at the next safe point; what is saved already stays untouched. The button is always there. It is greyed out with the reason as a tooltip when the job cannot be stopped from here: a scan that an agent started through MCP, or a job that is already stopping. The check of the rules cannot be cancelled: it has no place at which it could look at a stop; it shows a moving stripe until it is done. A cancelled statistics query or export gives no result; the program that asked sees the quiet code `JOB-102`, which is no error.
 
 ## Retry
 
-A job that ended without a result (failed, cancelled or lost) has the button **Retry**. A scan starts again (a full scan stays a full scan), the check of a language runs again for that language, an export is made again, and for statistics the page opens. The button is greyed out while the same work is running.
+A job that ended without a result (failed, cancelled or lost) has the button **Retry**. A scan starts again (a full scan stays a full scan), the check of a language runs again for that language, an export is made again, and for the statistics or the check of the rules the matching page ("Statistics" or "Rules") of the project opens. The button is greyed out while the same work is running.
 
 ## Clear list
 

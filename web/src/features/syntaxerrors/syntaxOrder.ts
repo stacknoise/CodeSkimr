@@ -1,5 +1,4 @@
-import { SORT_DIRECTION } from "../../shared/table/consts";
-import { compareValues, type SortState } from "../../shared/table/sort";
+import { sortedWithTies, type SortState } from "../../shared/table/sort";
 import { languageName } from "../projects/format";
 import { nameSortValue } from "../change/names";
 import { SYNTAX_COLUMN } from "../scan/consts";
@@ -33,14 +32,5 @@ export function sortSyntaxFiles(
   language: string,
   sort: SortState | null,
 ): SyntaxErrorFile[] {
-  const byPath = (a: SyntaxErrorFile, b: SyntaxErrorFile) =>
-    compareValues(a.path, b.path, SORT_DIRECTION.ascending, language);
-  if (sort === null) {
-    return [...files].sort(byPath);
-  }
-  return [...files].sort(
-    (a, b) =>
-      compareValues(valueOf(a, sort.column), valueOf(b, sort.column), sort.direction, language) ||
-      byPath(a, b),
-  );
+  return sortedWithTies(files, sort, { valueOf, tie: (file) => file.path }, language);
 }

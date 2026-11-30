@@ -21,6 +21,6 @@ tool-cargo-purpose = Cargo und die Rust-Toolchain laden die Abhängigkeiten des 
 tool-cargo-install = Die Rust-Toolchain mit rustup (rustup.rs) installieren, in der Version, die rust-toolchain.toml nennt.
 
 tool-scip-java-purpose = scip-java liest die genauen Verwendungen von Java- und Kotlin-Code aus dem Compiler (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
-tool-scip-java-install = Siehe die Installationsanleitung von scip-java unter github.com/sourcegraph/scip-java.
+tool-scip-java-install = Installation mit Coursier: "cs install scip-java" (Coursier selbst: "winget install Coursier.Coursier" oder get-coursier.io). Der Ordner von Coursier muss im Suchpfad liegen, unter Windows meist %LOCALAPPDATA%\Coursier\data\bin.
 tool-java-purpose = Ein JDK baut das Java- oder Kotlin-Projekt, was der Indexer braucht.
 tool-java-install = Ein JDK installieren, zum Beispiel von adoptium.net, und dafür sorgen, dass "java" im Suchpfad liegt.

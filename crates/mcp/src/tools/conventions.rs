@@ -1,6 +1,5 @@
 //! `check_conventions`.
 
-use codeskimr_application::access;
 use codeskimr_application::conventions::{
     CheckReport, CheckRequest, Finding, Location, StoredProject, Unchecked,
 };
@@ -8,10 +7,11 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FolderPath, Principal, Project, ProjectSource};
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::BTreeMap;
 
-use super::{Tools, to_json, truncation_notice};
+use super::{PageWindow, Tools, to_json, truncation_notice};
 use crate::args::ConventionsArgs;
-use crate::consts::{LINE_OFFSET, READ_TOOL_PERMISSION};
+use crate::consts::LINE_OFFSET;
 use crate::error::{CodeReport, McpError};
 use codeskimr_application::error::CodedError;
 
@@ -113,6 +113,10 @@ struct Answer {
     files_checked: u32,
     /// Number of findings, also those that are not listed.
     total: usize,
+    /// Findings per rule, for all findings of the check and not only the listed ones.
+    by_rule: Vec<RuleCount>,
+    /// The `offset` of the next page; nothing if the last finding is listed.
+    next_offset: Option<usize>,
     findings: Vec<Violation>,
     /// Selected files that could not be analysed.
     unchecked: Vec<Skipped>,
@@ -133,17 +137,38 @@ fn root_of(project: &Project) -> Result<&FolderPath, McpError> {
     }
 }
 
-fn answer(report: CheckReport, limit: u32, clamped: bool) -> Answer {
+#[derive(Serialize)]
+struct RuleCount {
+    code: &'static str,
+    count: usize,
+}
+
+/// How many findings every rule has, the rules in the order of their codes.
+fn by_rule(findings: &[Finding]) -> Vec<RuleCount> {
+    let mut counts: BTreeMap<&'static str, usize> = BTreeMap::new();
+    for finding in findings {
+        *counts.entry(finding.code.id()).or_default() += 1;
+    }
+    counts
+        .into_iter()
+        .map(|(code, count)| RuleCount { code, count })
+        .collect()
+}
+
+fn answer(report: CheckReport, window: PageWindow) -> Answer {
     let total = report.findings.len();
-    let wanted = usize::try_from(limit).unwrap_or(usize::MAX);
+    let limit = u32::try_from(window.limit).unwrap_or(u32::MAX);
     Answer {
         files_checked: report.files_checked,
         total,
-        findings: report.findings.iter().take(wanted).map(violation).collect(),
+        by_rule: by_rule(&report.findings),
+        next_offset: window.next_offset(total),
+        findings: window.take(&report.findings).map(violation).collect(),
         unchecked: report.unchecked.iter().map(skipped).collect(),
         unmatched: report.unmatched,
         not_checked: report.not_checked.iter().map(|code| code.id()).collect(),
-        notice: (clamped || total > wanted).then(|| truncation_notice(limit, Some(total))),
+        notice: (window.clamped || window.next_offset(total).is_some())
+            .then(|| truncation_notice(limit, Some(total))),
     }
 }
 
@@ -154,7 +179,14 @@ fn answer(report: CheckReport, limit: u32, clamped: bool) -> Answer {
 /// # Errors
 /// The internal error code if the answer cannot be written as JSON.
 pub fn conventions_answer(report: CheckReport, limit: u32) -> Result<Value, McpError> {
-    to_json(&answer(report, limit, false))
+    to_json(&answer(
+        report,
+        PageWindow {
+            offset: 0,
+            limit: usize::try_from(limit).unwrap_or(usize::MAX),
+            clamped: false,
+        },
+    ))
 }
 
 impl Tools {
@@ -169,9 +201,8 @@ impl Tools {
         principal: &Principal,
         args: &ConventionsArgs,
     ) -> Result<Value, McpError> {
-        access::require(principal, READ_TOOL_PERMISSION)?;
-        let project = self.project(args.project)?;
-        let limit = self.apply_limit(args.limit);
+        let (project, window) =
+            self.paged_project(*principal, (args.project, args.offset, args.limit))?;
         let paths = args.paths.clone().unwrap_or_default();
         // Without a snapshot the check compares the selected files with each other only.
         let snapshot = self.index().latest_snapshot(project.id)?;
@@ -186,6 +217,6 @@ impl Tools {
                 snapshot: snapshot.id,
             }),
         })?;
-        to_json(&answer(report, limit.value, limit.clamped))
+        to_json(&answer(report, window))
     }
 }

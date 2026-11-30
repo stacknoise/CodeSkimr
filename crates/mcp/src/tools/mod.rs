@@ -24,6 +24,7 @@ mod usages;
 
 use std::sync::Arc;
 
+use codeskimr_application::access;
 use codeskimr_application::annotations::PageRequest;
 use codeskimr_application::bridges::BridgeLinks;
 use codeskimr_application::compare::ScanDiffs;
@@ -39,12 +40,14 @@ use codeskimr_application::ports::{
 use codeskimr_application::rules::RulesChecks;
 use codeskimr_application::unused::UnusedSymbols;
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{Project, ProjectId, QualifiedName, RiskLimits, Snapshot, SymbolId};
+use codeskimr_domain::{
+    Principal, Project, ProjectId, QualifiedName, RiskLimits, Snapshot, SymbolId,
+};
 use codeskimr_i18n::Messages;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::consts::{ARG_DEPTH, ARG_SYMBOL, MIN_LIMIT, PARAM_PROJECT};
+use crate::consts::{ARG_DEPTH, ARG_SYMBOL, MIN_LIMIT, PARAM_PROJECT, READ_TOOL_PERMISSION};
 use crate::error::{CodeReport, McpError};
 pub use conventions::conventions_answer;
 
@@ -220,6 +223,28 @@ impl Tools {
         AppliedLimit {
             value: wanted.clamp(MIN_LIMIT, self.limits.max_limit),
             clamped: wanted > self.limits.max_limit,
+        }
+    }
+
+    /// The project of a call that lists in pages and the window it asks for, after the check of
+    /// the permission `read`.
+    pub(crate) fn paged_project(
+        &self,
+        principal: Principal,
+        (project, offset, limit): (Option<u64>, Option<u32>, Option<u32>),
+    ) -> Result<(Project, PageWindow), McpError> {
+        access::require(&principal, READ_TOOL_PERMISSION)?;
+        Ok((self.project(project)?, self.list_window(offset, limit)))
+    }
+
+    /// The window of a list that is read in pages: its limit as `apply_limit` holds it, and the
+    /// entries to skip.
+    pub(crate) fn list_window(&self, offset: Option<u32>, limit: Option<u32>) -> PageWindow {
+        let applied = self.apply_limit(limit);
+        PageWindow {
+            offset: usize::try_from(offset.unwrap_or_default()).unwrap_or(usize::MAX),
+            limit: usize::try_from(applied.value).unwrap_or(usize::MAX),
+            clamped: applied.clamped,
         }
     }
 
@@ -420,6 +445,28 @@ pub(crate) fn parse_key(text: &str) -> Result<SymbolKey, McpError> {
     QualifiedName::new(text)
         .map(SymbolKey::Qualified)
         .map_err(|_| invalid())
+}
+
+/// The part of a list that a caller reads: from `offset` on, at most `limit` entries.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct PageWindow {
+    pub offset: usize,
+    pub limit: usize,
+    /// Whether the requested limit was held to the maximum.
+    pub clamped: bool,
+}
+
+impl PageWindow {
+    /// The `offset` of the next page, `None` if the list ends within this one.
+    pub(crate) const fn next_offset(self, total: usize) -> Option<usize> {
+        let end = self.offset.saturating_add(self.limit);
+        if total > end { Some(end) } else { None }
+    }
+
+    /// The entries of the window.
+    pub(crate) fn take<T>(self, items: &[T]) -> impl Iterator<Item = &T> {
+        items.iter().skip(self.offset).take(self.limit)
+    }
 }
 
 /// Turns an answer into JSON. Serialising these plain types does not fail; if it ever does, the
