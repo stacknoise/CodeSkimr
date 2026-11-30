@@ -8,11 +8,9 @@ use codeskimr_domain::{
     SymbolKind,
 };
 
+use crate::consts::PATH_SEPARATOR;
 use crate::ids::IdSequence;
 use crate::ports::{CrateRoot, PendingReference, Reach, Receiver, WorkspaceCrate};
-
-/// What separates the folders of a project path.
-const PATH_SEPARATOR: char = '/';
 
 /// The packages of the project and the files they hold.
 pub struct Workspace {
