@@ -49,8 +49,8 @@ fn recorded_calls_reach_the_catalog_after_close_and_a_secret_in_a_parameter_does
     let rows = store.list(&filter).unwrap();
     assert_eq!(rows.len(), 3);
     let params = rows[0].call.params.as_deref().unwrap();
-    assert!(!params.contains("ghp_"), "{params}");
-    assert!(params.contains("redacted"), "{params}");
+    assert!(!params.contains("ghp_"), "a secret is in the parameters");
+    assert!(params.contains("redacted"), "no mark of the redaction");
 }
 
 #[test]
@@ -171,10 +171,10 @@ fn a_secret_in_the_parameters_is_replaced_and_the_json_stays_valid() {
     let params = kept.params.unwrap();
     assert!(
         serde_json::from_str::<serde_json::Value>(&params).is_ok(),
-        "{params}"
+        "the parameters are no JSON"
     );
     for text in [&params, &kept.client, kept.symbol.as_ref().unwrap()] {
-        assert!(!text.contains("ghp_"), "{text}");
+        assert!(!text.contains("ghp_"), "a secret is left in a text");
     }
 }
 
@@ -190,6 +190,6 @@ fn parameters_that_grow_past_the_limit_or_are_no_json_are_replaced_by_their_leng
     let params = redacted(broken).params.unwrap();
     assert!(
         !params.contains("ghp_") && params.contains(LOG_CHARS_KEY),
-        "{params}"
+        "the text of broken parameters was kept"
     );
 }
