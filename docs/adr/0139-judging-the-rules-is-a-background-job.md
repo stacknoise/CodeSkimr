@@ -1,4 +1,4 @@
-# 0138 – Judging the rules is a job of the list of background processes
+# 0139 – Judging the rules is a job of the list of background processes
 
 Status: accepted (request of the product owner of 2026-11-30: reading the rules of a large project takes long and must show in the list of background processes, like the other long calls). Amends ADR 0123.
 

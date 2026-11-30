@@ -273,7 +273,7 @@ fn rules_out(outcomes: &[Outcome], rules: &Rules, layers: &[Layer]) -> Vec<RuleO
 /// Shows the rules of a project.
 pub struct RulesShow {
     pub(super) ports: Arc<ExplorerPorts>,
-    /// The list of jobs the judgement shows in while it runs (ADR 0138); `None` without a list.
+    /// The list of jobs the judgement shows in while it runs (ADR 0139); `None` without a list.
     pub(super) activity: Option<Activity>,
 }
 
