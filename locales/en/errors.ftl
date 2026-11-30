@@ -21,6 +21,7 @@ error-CFG-107 = A bridge rule of the project would link too many places, so it l
 error-PRJ-101 = The source is neither an existing folder nor a valid Git URL.
 error-PRJ-102 = The display name is empty, has control or invisible characters or is too long.
 error-PRJ-103 = The scope names a folder that is not inside the project, a language with an invalid name, or more entries than `scan.max_scope_entries` allows.
+error-PRJ-104 = The number of kept scans must be at least 1 and at most the limit (the larger of `snapshots.retention_max` and `snapshots.retention_count`).
 error-PRJ-201 = The project is not registered. Scan its folder first with `codeskimr scan`.
 error-PRJ-301 = A project with the same source is already registered.
 error-PRJ-302 = A scan for this project is already running.

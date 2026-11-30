@@ -28,6 +28,7 @@ mod query;
 mod references;
 mod report;
 mod rescan;
+mod retention;
 mod scope;
 mod similarity;
 mod source;
@@ -83,6 +84,7 @@ pub use report::{
     LanguageLine, LanguageOutcome, LastScan, Level2Report, ReportWrite, ScanReport, ScanReportStore,
 };
 pub use rescan::{LeftOut, PathsReport, ProjectScanner, Rescanned, SkippedFile};
+pub use retention::RetentionStore;
 pub use scope::{FolderLister, ListedFile, ScopeStore};
 pub use similarity::{SimilarHit, SimilarQuery, SimilarityIndex};
 pub use source::{

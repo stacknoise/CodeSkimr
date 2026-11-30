@@ -597,6 +597,12 @@ pub const SCOPE_FOLDERS: &str =
     "SELECT folder FROM scope_folders WHERE project_id = ?1 ORDER BY folder";
 /// Forgets the languages a project leaves out: project id.
 pub const SCOPE_LANGUAGES_DELETE: &str = "DELETE FROM scope_languages WHERE project_id = ?1";
+/// The number a project chose for a setting: key.
+pub const PROJECT_SETTING_SELECT: &str = "SELECT value FROM project_settings WHERE key = ?1";
+/// Sets a setting of the project: key, value.
+pub const PROJECT_SETTING_UPSERT: &str = "INSERT INTO project_settings (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = excluded.value";
+/// Forgets a setting of the project: key.
+pub const PROJECT_SETTING_DELETE: &str = "DELETE FROM project_settings WHERE key = ?1";
 /// Forgets the folders a project leaves out: project id.
 pub const SCOPE_FOLDERS_DELETE: &str = "DELETE FROM scope_folders WHERE project_id = ?1";
 /// Adds a language that a project leaves out: project id, language.

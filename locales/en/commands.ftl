@@ -186,3 +186,7 @@ command-mcp-log-export-title = Export the MCP log
 command-mcp-log-export-description = Returns every call of the MCP log as JSON for saving. With the level of full parameters the file can contain code, so it needs the token like reading source text.
 command-mcp-log-settings-set-title = Change the MCP switch or the log level
 command-mcp-log-settings-set-description = Switches MCP on or off as a whole or for stdio or HTTP only, and sets the log level (off, metadata, shortened or full parameters). The change counts for new calls within a second, also in a running client; a call that the switch refuses answers with MCP-204.
+command-retention-get-title = Show how many scans a project keeps
+command-retention-get-description = Tells how many scans the project keeps (its own number or the default of snapshots.retention_count), whether the number is its own, the largest number allowed and how many scans the project holds now. If it holds more than it keeps, the next scan deletes the older ones.
+command-retention-set-title = Set how many scans a project keeps
+command-retention-set-description = Sets the number of scans the project keeps, or null for the default. Nothing is deleted when the number is saved: the next scan deletes the scans beyond it. A number of 0 or above the limit is refused with PRJ-104.
