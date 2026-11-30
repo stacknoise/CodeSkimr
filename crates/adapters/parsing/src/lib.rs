@@ -28,6 +28,7 @@ mod digest;
 mod encoding;
 mod error;
 mod fingerprints;
+mod function_type_annotation;
 mod grammar;
 mod highlight;
 mod indexer;
