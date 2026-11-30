@@ -60,7 +60,7 @@ conventions-filter-reset-off = Es ist kein Filter gesetzt, also gibt es nichts z
 conventions-filter-count = { $shown } von { $listed }
 conventions-filter-none = Kein Fund passt zum Filter.
 
-# Die Tabelle der Regeln und Grenzwerte unter den Funden (ADR 0133).
+# Die Tabelle der Regeln und Grenzwerte unter den Funden (ADR 0134).
 conventions-rules-title = Regeln und Grenzwerte
 conventions-rules-saved-in = Gespeichert in der `.codeskimr.toml` des Projekts, damit alle, die das Projekt aus Git holen, dieselben Regeln haben.
 conventions-rules-table-label = Regeln der Konventionsprüfung

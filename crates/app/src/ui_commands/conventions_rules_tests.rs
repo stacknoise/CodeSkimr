@@ -1,4 +1,4 @@
-//! The table of convention rules through the path the server takes (ADR 0133).
+//! The table of convention rules through the path the server takes (ADR 0134).
 
 use std::fmt::Write as _;
 use std::fs;

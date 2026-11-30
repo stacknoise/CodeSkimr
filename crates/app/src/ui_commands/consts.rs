@@ -737,7 +737,7 @@ pub const BRIDGES_PREVIEW_TITLE: &str = i18n::COMMAND_BRIDGES_PREVIEW_TITLE;
 /// Description key of `bridges.preview`.
 pub const BRIDGES_PREVIEW_DESCRIPTION: &str = i18n::COMMAND_BRIDGES_PREVIEW_DESCRIPTION;
 
-/// Id of the command that shows the convention rules with their limits and switches (ADR 0133).
+/// Id of the command that shows the convention rules with their limits and switches (ADR 0134).
 pub const CONVENTIONS_RULES: &str = "conventions.rules";
 /// Title key of `conventions.rules`.
 pub const CONVENTIONS_RULES_TITLE: &str = i18n::COMMAND_CONVENTIONS_RULES_TITLE;

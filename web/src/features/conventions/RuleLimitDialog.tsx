@@ -223,7 +223,7 @@ async function writeRule(
   if (done) props.onClose();
 }
 
-/** The dialog that changes the limit of one rule (mock 55, variant A, ADR 0133): what the rule
+/** The dialog that changes the limit of one rule (mock 55, variant A, ADR 0134): what the rule
  * checks, the limit with the default, and what the files would give with the typed limit. */
 export function RuleLimitDialog(props: {
   project: number;

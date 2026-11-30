@@ -60,7 +60,7 @@ conventions-filter-reset-off = No filter is set, so there is nothing to reset.
 conventions-filter-count = { $shown } of { $listed }
 conventions-filter-none = No finding matches the filter.
 
-# The table of rules and limits under the findings (ADR 0133).
+# The table of rules and limits under the findings (ADR 0134).
 conventions-rules-title = Rules and limits
 conventions-rules-saved-in = Saved in the `.codeskimr.toml` of the project, so everyone who gets the project from Git has the same rules.
 conventions-rules-table-label = Rules of the convention check

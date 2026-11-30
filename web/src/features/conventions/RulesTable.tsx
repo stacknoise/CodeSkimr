@@ -239,7 +239,7 @@ function useRulesOf(project: () => number, git: () => boolean): void {
 }
 
 /** The rules of the convention check as a table under the findings (mock 55, variant A, ADR
- * 0133): each rule has a switch, what it checks and its limit, and a pen opens the dialog of the
+ * 0134): each rule has a switch, what it checks and its limit, and a pen opens the dialog of the
  * limit. What is saved goes into the `.codeskimr.toml` of the project. */
 export function RulesTable(props: { project: number }) {
   const [editing, setEditing] = createSignal<string | null>(null);

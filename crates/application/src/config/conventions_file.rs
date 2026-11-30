@@ -1,4 +1,4 @@
-//! Writes the settings of the convention checks into the text of a project file (ADR 0133):
+//! Writes the settings of the convention checks into the text of a project file (ADR 0134):
 //! everything but the `[conventions]` table stays as it is, the table is written anew at the end.
 
 use serde::Serialize;

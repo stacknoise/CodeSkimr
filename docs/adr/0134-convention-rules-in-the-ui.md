@@ -1,4 +1,4 @@
-# 0133 – Showing and changing the convention rules in the UI
+# 0134 – Showing and changing the convention rules in the UI
 
 Status: accepted (variant A of mock 55 was chosen by the product owner on 2026-11-30: a table of the rules under the findings, a dialog for the limit). Labelled `security-sensitive`: it writes into a file of the project folder. Follow-up of ADR 0092, ADR 0112 and ADR 0116.
 

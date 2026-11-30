@@ -70,7 +70,7 @@ pub fn check_folder(
 }
 
 /// Like [`check_folder`], with `tweak` applied to the limits first: the preview of a changed
-/// limit in the screen Conventions asks what the check would find with it (ADR 0133).
+/// limit in the screen Conventions asks what the check would find with it (ADR 0134).
 ///
 /// # Errors
 /// Any coded failure of the configuration, the language packs or the file discovery.

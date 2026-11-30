@@ -41,7 +41,7 @@ A project from a Git address has no folder on this machine, so the button is off
 
 Below the findings the table "Rules and limits" lists the rules of the check, `CHK-101` to `CHK-106`, with what each one checks. The switch in front of a rule turns it on or off; a rule that is off reports nothing. The pen opens a dialog for the limit of the rule (how many lines, how complex, how many parameters, how similar): it explains the rule, shows the default and says how many findings the files would give with the limit you type, for example "with 12 the check finds 9 instead of 2 (7 more)". "Back to the default" takes your value out of the file. A limit that is not the default is marked in the table.
 
-Both are saved in the file `.codeskimr.toml` of the project, so everyone who gets the project from Git has the same rules (ADR 0133). The rule `CHK-103` follows the layers and the rules of the project; change it on the screen "Layers". Your own rules, such as "this folder may not use that one", are the architecture rules on the screen "Rules". On the console the same is done in the file or with `--set conventions.max_parameters=4`.
+Both are saved in the file `.codeskimr.toml` of the project, so everyone who gets the project from Git has the same rules (ADR 0134). The rule `CHK-103` follows the layers and the rules of the project; change it on the screen "Layers". Your own rules, such as "this folder may not use that one", are the architecture rules on the screen "Rules". On the console the same is done in the file or with `--set conventions.max_parameters=4`.
 
 ## Bridge rules
 

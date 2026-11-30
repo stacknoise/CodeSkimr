@@ -1,7 +1,7 @@
 //! The commands behind the table of rules on the screen "Conventions": `conventions.rules` shows
 //! the rules of the convention check with their switches and limits, `conventions.set` writes a
 //! change into the project file, `conventions.preview` counts what a changed limit would find
-//! (ADR 0133).
+//! (ADR 0134).
 
 use std::path::PathBuf;
 use std::sync::Arc;
