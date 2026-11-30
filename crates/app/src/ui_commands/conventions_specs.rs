@@ -58,7 +58,7 @@ const fn limited(code: ErrorCode, limit: Limit) -> Spec {
 }
 
 /// The rules in the order of their codes; `CHK-103` is listed and follows the layers.
-pub(super) static SPECS: [Spec; 6] = [
+pub(super) static SPECS: &[Spec] = &[
     bare(ErrorCode::LiteralFound),
     limited(
         ErrorCode::DuplicateBlock,
