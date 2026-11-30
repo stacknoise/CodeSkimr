@@ -241,17 +241,17 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("shows the steps of saving inside the scan, shut at first, and greys out a scan without them", async () => {
+  it("shows the steps of saving inside the scan, shut at first, and gives a scan without them no arrow", async () => {
     setLanguage("en");
     const stop = await shown();
     const history = within(await screen.findByRole("region", { name: "Recent scans" }));
     await history.findAllByRole("button", { name: "Compare with current" });
     expect(history.queryByText("Time per step of saving")).toBeNull();
-    const shut = history.getAllByRole("button", {
-      name: "No steps are stored for this scan; it comes from an older version.",
-    });
-    expect(shut).toHaveLength(2);
-    expect(shut[0]).toBeDisabled();
+    const none =
+      "No steps are stored for this scan (for example an incremental scan, or a scan from an older version).";
+    // No button: the place keeps its width and says why in its tooltip.
+    expect(history.getAllByTitle(none)).toHaveLength(2);
+    expect(history.queryByRole("button", { name: none })).toBeNull();
     fireEvent.click(history.getByRole("button", { name: "Show the steps of saving" }));
     expect(history.getByText("Time per step of saving")).toBeInTheDocument();
     expect(history.getByText("together")).toBeInTheDocument();
