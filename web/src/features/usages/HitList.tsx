@@ -14,7 +14,7 @@ import { kindText, location, STATE_LABEL } from "./hitText";
 import { hitCode, hitFilter, selectedHit, setHitFilter, setSelectedHit } from "./usages";
 import { splitName } from "../change/names";
 import { ExplorerLink } from "../explorer/ExplorerLink";
-import type { Hit, Place, UsagesAnswer } from "./types";
+import type { BridgeHit, Hit, Place, UsagesAnswer } from "./types";
 import styles from "./HitList.module.css";
 
 /** The code line of a hit with the used symbol marked and the code in the syntax colours of its
@@ -77,6 +77,42 @@ function Row(props: { hit: Hit; place: Place; index: number }) {
   );
 }
 
+/** One symbol that uses the focus over a bridge rule: no code line and no verification, the rule and
+ * its contract stand where the code stands. */
+function BridgeRow(props: { link: BridgeHit }) {
+  const where = () => splitName(props.link.other.qualified_name);
+  return (
+    <div class={styles.hit} style={{ "grid-template-columns": gridColumns() }}>
+      <span class={cx(styles.kind, styles.bridge)}>{t(I18N_KEYS.USAGES_BRIDGE_KIND)}</span>
+      <span class={styles.where} title={props.link.other.qualified_name}>
+        <ExplorerLink place={props.link.other}>{where().short}</ExplorerLink>
+        <Show when={where().owner !== ""}>
+          <span class={styles.owner}>{where().owner}</span>
+        </Show>
+      </span>
+      <span class={styles.code} title={props.link.contract}>
+        {props.link.rule} · {props.link.contract}
+      </span>
+      <span class={styles.place}>{props.link.path}</span>
+      <span class={cx(styles.state, styles.declared)} title={t(I18N_KEYS.USAGES_BRIDGE_TIP)}>
+        {t(I18N_KEYS.USAGES_BRIDGE_STATE)}
+      </span>
+    </div>
+  );
+}
+
+/** The links over bridge rules, below the hits and apart from them. */
+function Bridges(props: { links: BridgeHit[] }) {
+  return (
+    <Show when={props.links.length > 0}>
+      <div class={styles.bridges} role={ROLE.region}>
+        <b>{t(I18N_KEYS.USAGES_BRIDGE_TITLE)}</b>
+      </div>
+      <For each={props.links}>{(link) => <BridgeRow link={link} />}</For>
+    </Show>
+  );
+}
+
 /** The box that narrows the list to the rows that contain what the user types. */
 function FilterBox() {
   return (
@@ -95,7 +131,7 @@ function FilterBox() {
 }
 
 /** The head of the list: the count and the counts by kind, the cut note and the keys. */
-function ListHead(props: { answer: UsagesAnswer; hits: Hit[] }) {
+function ListHead(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }) {
   const kinds = () => countKinds(props.hits);
   const walk = () => props.answer.incoming ?? props.answer.outgoing;
   return (
@@ -109,6 +145,11 @@ function ListHead(props: { answer: UsagesAnswer; hits: Hit[] }) {
       <Show when={kinds().presumed > 0}>
         <Pill>
           {t(I18N_KEYS.USAGES_PRESUMED)} {kinds().presumed}
+        </Pill>
+      </Show>
+      <Show when={props.bridges.length > 0}>
+        <Pill tone={PILL_TONE.accent} title={t(I18N_KEYS.USAGES_BRIDGE_TIP)}>
+          {t(I18N_KEYS.USAGES_BRIDGE_CHIP, { count: props.bridges.length })}
         </Pill>
       </Show>
       <Show when={(walk()?.total ?? 0) > (walk()?.hits.length ?? 0)}>
@@ -131,10 +172,10 @@ function ListHead(props: { answer: UsagesAnswer; hits: Hit[] }) {
 }
 
 /** The rows of the list, or the sentence that says why there are none. */
-function Hits(props: { answer: UsagesAnswer; hits: Hit[] }) {
+function Hits(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }) {
   return (
     <Show
-      when={props.hits.length > 0}
+      when={props.hits.length > 0 || props.bridges.length > 0}
       fallback={
         <p class={styles.empty}>
           {t(I18N_KEYS.USAGES_HITS_EMPTY)}
@@ -147,12 +188,13 @@ function Hits(props: { answer: UsagesAnswer; hits: Hit[] }) {
       <For each={props.hits}>
         {(hit, index) => <Row hit={hit} place={listedPlace(props.answer, hit)} index={index()} />}
       </For>
+      <Bridges links={props.bridges} />
     </Show>
   );
 }
 
 /** The hit list of screen 6 with the counts by kind and by certainty (mock 6). */
-export function HitList(props: { answer: UsagesAnswer; hits: Hit[] }) {
+export function HitList(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }) {
   return (
     <div
       class={styles.list}
@@ -160,11 +202,11 @@ export function HitList(props: { answer: UsagesAnswer; hits: Hit[] }) {
       role={ROLE.region}
       aria-label={t(I18N_KEYS.USAGES_HITS_LABEL)}
     >
-      <ListHead answer={props.answer} hits={props.hits} />
+      <ListHead answer={props.answer} hits={props.hits} bridges={props.bridges} />
       <div class={styles.scroller}>
         <ColumnHead />
         <div class={styles.rows}>
-          <Hits answer={props.answer} hits={props.hits} />
+          <Hits answer={props.answer} hits={props.hits} bridges={props.bridges} />
         </div>
       </div>
     </div>

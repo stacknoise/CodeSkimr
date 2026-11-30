@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use codeskimr_application::access;
+use codeskimr_application::bridge_uses::{BridgeNeighbour, BridgeSource, neighbours};
+use codeskimr_application::config::BridgeKind;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     CodeIndex, ProjectRepository, ScanReportStore, SourceText, SymbolKey, SymbolLabel, UsageEntry,
@@ -110,6 +112,33 @@ pub struct Summary {
     pub unchecked: usize,
     /// Of the unchecked ones, those that level 1 itself is unsure about.
     pub probable: usize,
+    /// Symbols of other languages that use the symbol over a bridge rule (ADR 0126). They are not
+    /// part of the places above: a rule declared them, no scan found them.
+    pub bridged: usize,
+}
+
+/// A symbol at the other end of a bridge rule: no line, no confidence, only the rule.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BridgeHit {
+    /// Name of the rule that links the two.
+    pub rule: String,
+    /// What the contract is made of.
+    pub kind: BridgeKind,
+    /// The contract in words.
+    pub contract: String,
+    /// File of the symbol at the other end.
+    pub path: String,
+    /// The symbol at the other end.
+    pub other: Place,
+}
+
+/// The bridge links of one direction.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BridgeWalk {
+    /// Number of links found, also those that were cut.
+    pub total: usize,
+    /// The links, in the order of the rules.
+    pub hits: Vec<BridgeHit>,
 }
 
 /// A layer and the number of symbols a change reaches in it.
@@ -155,6 +184,10 @@ pub struct UsagesOut {
     pub incoming: Option<Walk>,
     /// Callees, if the direction asked for them.
     pub outgoing: Option<Walk>,
+    /// The consumers over a bridge rule, if the direction asked for them; apart from `incoming`.
+    pub bridge_incoming: Option<BridgeWalk>,
+    /// The providers over a bridge rule, if the direction asked for them; apart from `outgoing`.
+    pub bridge_outgoing: Option<BridgeWalk>,
     /// The direct usages counted.
     pub summary: Summary,
     /// What a change reaches.
@@ -176,6 +209,7 @@ pub struct UsagesPorts {
     pub(super) usages: Arc<dyn UsageIndex>,
     pub(super) text: Arc<dyn SourceText>,
     pub(super) reports: Arc<dyn ScanReportStore>,
+    pub(super) bridges: Arc<dyn BridgeSource>,
     pub(super) max_depth: u32,
 }
 
@@ -203,7 +237,62 @@ fn hit(project: &Project, entry: &UsageEntry) -> Hit {
     }
 }
 
+fn bridge_hit(project: &Project, found: BridgeNeighbour) -> BridgeHit {
+    BridgeHit {
+        rule: found.rule,
+        kind: found.kind,
+        contract: found.contract,
+        path: found.path.to_string(),
+        other: place(project, &found.symbol),
+    }
+}
+
 impl UsagesPorts {
+    /// The links of the bridge rules at `symbol` in one direction, at most `USAGES_LIMIT`.
+    fn bridge_walk(
+        &self,
+        (project, snapshot): (&Project, SnapshotId),
+        symbol: SymbolId,
+        direction: Direction,
+    ) -> Result<BridgeWalk, CodedError> {
+        let view = self.bridges.view_of(project.id, snapshot)?;
+        let (total, found) = neighbours(
+            &view,
+            (self.index.as_ref(), snapshot),
+            (symbol, direction),
+            USAGES_LIMIT as usize,
+        )?;
+        Ok(BridgeWalk {
+            total,
+            hits: found
+                .into_iter()
+                .map(|one| bridge_hit(project, one))
+                .collect(),
+        })
+    }
+
+    /// The bridge links in the directions `way` asks for, and how many consumers the symbol has
+    /// over a bridge (read for the count alone if the callers are not asked for).
+    fn bridges(
+        &self,
+        at: (&Project, SnapshotId),
+        symbol: SymbolId,
+        way: Way,
+    ) -> Result<(Option<BridgeWalk>, Option<BridgeWalk>, usize), CodedError> {
+        let walk = |wanted, direction| {
+            (way == Way::Both || way == wanted)
+                .then(|| self.bridge_walk(at, symbol, direction))
+                .transpose()
+        };
+        let incoming = walk(Way::Incoming, Direction::Incoming)?;
+        let outgoing = walk(Way::Outgoing, Direction::Outgoing)?;
+        let consumers = match &incoming {
+            Some(found) => found.total,
+            None => self.bridge_walk(at, symbol, Direction::Incoming)?.total,
+        };
+        Ok((incoming, outgoing, consumers))
+    }
+
     fn walk(
         &self,
         project: &Project,
@@ -218,7 +307,7 @@ impl UsagesPorts {
         })
     }
 
-    fn summary(incoming: &Walk) -> Summary {
+    fn summary(incoming: &Walk, bridged: usize) -> Summary {
         let direct = || incoming.hits.iter().filter(|found| found.depth == 1);
         let verified = direct().filter(|found| found.verified).count();
         Summary {
@@ -236,6 +325,7 @@ impl UsagesPorts {
             probable: direct()
                 .filter(|found| !found.verified && found.confidence == Confidence::Probable.label())
                 .count(),
+            bridged,
         }
     }
 
@@ -353,7 +443,14 @@ impl UsagesQuery {
             include_tests: input.include_tests,
         };
         let direct = ports.walk(&project, snapshot, &query)?;
-        Ok(UsagesPorts::summary(&direct))
+        let bridged = ports
+            .bridge_walk(
+                (&project, snapshot),
+                SymbolId::new(input.symbol),
+                Direction::Incoming,
+            )?
+            .total;
+        Ok(UsagesPorts::summary(&direct, bridged))
     }
 }
 
@@ -388,7 +485,9 @@ impl Command for UsagesQuery {
             qualified_name: detail.symbol.qualified_name.clone(),
             kind: detail.symbol.kind,
         };
-        let summary = UsagesPorts::summary(&direct);
+        let (bridge_incoming, bridge_outgoing, bridged) =
+            ports.bridges((&project, snapshot), detail.symbol.id, input.way)?;
+        let summary = UsagesPorts::summary(&direct, bridged);
         Ok(UsagesOut {
             snapshot: snapshot.get(),
             symbol: place(&project, &label),
@@ -401,6 +500,8 @@ impl Command for UsagesQuery {
             level2: level2_state(&summary),
             language: detail.language.to_string(),
             scan_report: ReportView::stored(ports.reports.as_ref(), id),
+            bridge_incoming,
+            bridge_outgoing,
             summary,
             impact: ports.impact(&project, snapshot, detail.symbol.id)?,
         })
@@ -429,6 +530,7 @@ mod level2_tests {
             verified: 0,
             unchecked: 3,
             probable: 0,
+            bridged: 0,
         };
         assert_eq!(level2_state(&none), LEVEL2_UNAVAILABLE);
         let some = Summary {

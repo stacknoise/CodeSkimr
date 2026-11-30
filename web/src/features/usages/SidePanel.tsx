@@ -102,6 +102,9 @@ function Accuracy(props: { answer: UsagesAnswer }) {
           presumed: summary().probable,
         })}
       </p>
+      <Show when={(summary().bridged ?? 0) > 0}>
+        <p>{t(I18N_KEYS.USAGES_ACCURACY_BRIDGED, { count: summary().bridged ?? 0 })}</p>
+      </Show>
       <Show when={accuracyNote(props.answer)}>{(note) => <p>{note()}</p>}</Show>
       <Show when={props.answer.level2 === LEVEL2_UNAVAILABLE}>
         <p class={styles.warning}>{t(I18N_KEYS.USAGES_LEVEL2_UNAVAILABLE)}</p>

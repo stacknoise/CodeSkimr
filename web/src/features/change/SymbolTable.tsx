@@ -18,8 +18,9 @@ import {
 } from "./consts";
 import { ChangeName, OwnerCell } from "./ChangeName";
 import { changeRowKey, selectChangeRow } from "./change";
+import { OPEN_JOIN } from "./consts";
 import { impactOrder, sortImpactBy } from "./order";
-import { nextRow, openOf, pillsOf, type OpenCounts } from "./rows";
+import { nextRow, openBridged, openOf, pillsOf, type OpenCounts } from "./rows";
 import { SortHeads } from "../../shared/table/SortHeads";
 import type { ImpactRow } from "./types";
 import parts from "./Parts.module.css";
@@ -37,7 +38,7 @@ function visibilityText(visibility: string | null): string {
 }
 
 /** The text of the pill of open places: the sure ones, and the probable ones named apart. */
-function openText(open: OpenCounts): string {
+function scanOpenText(open: OpenCounts): string {
   if (open.certain === 0) {
     return t(I18N_KEYS.CHANGE_VIEW_STATE_OPEN_PROBABLE, { count: open.probable });
   }
@@ -49,13 +50,25 @@ function openText(open: OpenCounts): string {
       });
 }
 
+/** The text of the pill of open places with the places over a bridge rule named apart: they are
+ * declared by the project and never count as sure or probable. */
+function openText(open: OpenCounts, bridged: number): string {
+  const bridgedText = t(I18N_KEYS.CHANGE_VIEW_STATE_OPEN_BRIDGED, { count: bridged });
+  if (bridged === 0) {
+    return scanOpenText(open);
+  }
+  return open.certain + open.probable === 0
+    ? bridgedText
+    : `${scanOpenText(open)}${OPEN_JOIN}${bridgedText}`;
+}
+
 /** The tone of the pill of the state: red for sure open places, yellow for probable ones, green
  * for all adapted; a cut list cannot promise that, so it stays neutral without open places. */
-function stateTone(open: OpenCounts, cut: boolean): PillTone {
+function stateTone(open: OpenCounts, bridged: number, cut: boolean): PillTone {
   if (open.certain > 0) {
     return TONE.bad;
   }
-  if (open.probable > 0) {
+  if (open.probable > 0 || bridged > 0) {
     return TONE.warn;
   }
   return cut ? TONE.neutral : TONE.good;
@@ -75,13 +88,14 @@ function State(props: { row: ImpactRow }) {
     >
       {(impact) => {
         const open = () => openOf(impact());
-        const any = () => open().certain + open().probable > 0;
+        const bridged = () => openBridged(impact());
+        const any = () => open().certain + open().probable + bridged() > 0;
         return (
           <Pill
-            tone={stateTone(open(), impact().usages.is_cut)}
+            tone={stateTone(open(), bridged(), impact().usages.is_cut)}
             title={impact().usages.is_cut ? t(I18N_KEYS.CHANGE_VIEW_STATE_CUT_HINT) : ""}
           >
-            {any() ? openText(open()) : t(I18N_KEYS.CHANGE_VIEW_STATE_ADAPTED)}
+            {any() ? openText(open(), bridged()) : t(I18N_KEYS.CHANGE_VIEW_STATE_ADAPTED)}
           </Pill>
         );
       }}

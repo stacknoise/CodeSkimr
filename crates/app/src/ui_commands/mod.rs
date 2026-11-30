@@ -169,6 +169,7 @@ pub(crate) use bridges::bridges_answer;
 use bridges_edit::{BridgesPreview, BridgesSet};
 use bridges_suggest::BridgesSuggest;
 use codeskimr_application::activity::Activity;
+use codeskimr_application::bridge_uses::ProjectBridges;
 use codeskimr_storage::SqliteStore;
 use consts::LOCAL_AUTHOR;
 #[cfg(test)]
@@ -1364,6 +1365,10 @@ fn usages_ports(store: &Arc<SqliteStore>, max_depth: u32) -> Arc<UsagesPorts> {
         usages: store.clone(),
         text: Arc::new(FolderText),
         reports: store.clone(),
+        bridges: Arc::new(ProjectBridges::new(
+            store.clone(),
+            Arc::new(StoredBridges::new(store.clone())),
+        )),
         max_depth,
     })
 }

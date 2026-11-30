@@ -9,6 +9,7 @@ use codeskimr_domain::{
     Reference, RelativePath, SnapshotId, SymbolFact, SymbolId, SymbolKind,
 };
 
+use crate::bridge_uses::BridgeNeighbour;
 use crate::error::CodedError;
 use crate::ports::{ScanEntry, SymbolLabel};
 
@@ -114,6 +115,17 @@ pub struct ImpactUsage {
     pub status: UsageStatus,
 }
 
+/// A symbol of another language that uses a symbol of the base scan over a bridge rule (ADR 0126).
+/// The project declared the link, no scan found it, so it has no confidence and is counted apart
+/// from the sure and the probable usages.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BridgedUsage {
+    /// The consumer, the rule that links it and its file.
+    pub consumer: BridgeNeighbour,
+    /// Adapted or not touched, by the symbol of the consumer itself.
+    pub status: UsageStatus,
+}
+
 /// The direct usages of one symbol that a change can break, in the base scan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SymbolImpact {
@@ -121,6 +133,8 @@ pub struct SymbolImpact {
     pub subject: ImpactSubject,
     /// Its direct usages, cut to `compare.max_usages`.
     pub usages: Listed<ImpactUsage>,
+    /// The symbols that use it over a bridge rule, cut to `compare.max_usages`.
+    pub bridged: Listed<BridgedUsage>,
 }
 
 impl SymbolImpact {
@@ -143,6 +157,16 @@ impl SymbolImpact {
             .filter(|usage| {
                 usage.status == UsageStatus::NotTouched && usage.reference.confidence.is_probable()
             })
+            .count()
+    }
+
+    /// How many of the listed bridge uses are not touched: places the scan cannot see.
+    #[must_use]
+    pub fn not_touched_bridged(&self) -> usize {
+        self.bridged
+            .items
+            .iter()
+            .filter(|usage| usage.status == UsageStatus::NotTouched)
             .count()
     }
 }

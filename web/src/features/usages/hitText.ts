@@ -3,7 +3,7 @@ import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { LOCATION_JOIN, REF_LABEL, STATE, type State } from "./consts";
 import { listedPlace, matchesQuery, placeKey, stateOf } from "./hits";
-import type { Hit, UsagesAnswer } from "./types";
+import type { BridgeHit, Hit, UsagesAnswer } from "./types";
 
 /** The text of the state of a hit. */
 export const STATE_LABEL: Record<State, MessageKey> = {
@@ -44,4 +44,23 @@ export function filterHits(
   return query.trim() === ""
     ? hits
     : hits.filter((hit) => matchesQuery(rowText(answer, hit, code), query));
+}
+
+/** Everything a row of a bridge link shows, as one text for the filter. */
+export function bridgeText(link: BridgeHit): string {
+  return [
+    t(I18N_KEYS.USAGES_BRIDGE_KIND),
+    link.other.qualified_name,
+    link.rule,
+    link.contract,
+    link.path,
+    t(I18N_KEYS.USAGES_BRIDGE_STATE),
+  ].join(LOCATION_JOIN);
+}
+
+/** The bridge links whose row contains every word of `query`. */
+export function filterBridges(links: BridgeHit[], query: string): BridgeHit[] {
+  return query.trim() === ""
+    ? links
+    : links.filter((link) => matchesQuery(bridgeText(link), query));
 }
