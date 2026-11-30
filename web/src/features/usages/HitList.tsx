@@ -47,9 +47,22 @@ function CodeText(props: { hit: Hit }) {
   );
 }
 
+/** The cell with the symbol of a row: its short name as the jump into the explorer and the place
+ * it lives in, small and grey after it. */
+function Where(props: { place: Place }) {
+  const where = () => splitName(props.place.qualified_name);
+  return (
+    <span class={styles.where} title={props.place.qualified_name}>
+      <ExplorerLink place={props.place}>{where().short}</ExplorerLink>
+      <Show when={where().owner !== ""}>
+        <span class={styles.owner}>{where().owner}</span>
+      </Show>
+    </span>
+  );
+}
+
 function Row(props: { hit: Hit; place: Place; index: number }) {
   const state = () => stateOf(props.hit);
-  const where = () => splitName(props.place.qualified_name);
   let row: HTMLDivElement | undefined;
   createEffect(() => {
     if (selectedHit() === props.index) {
@@ -67,12 +80,7 @@ function Row(props: { hit: Hit; place: Place; index: number }) {
       <span class={cx(styles.kind, props.hit.kind === REF.test && styles.test)}>
         {kindText(props.hit)}
       </span>
-      <span class={styles.where} title={props.place.qualified_name}>
-        <ExplorerLink place={props.place}>{where().short}</ExplorerLink>
-        <Show when={where().owner !== ""}>
-          <span class={styles.owner}>{where().owner}</span>
-        </Show>
-      </span>
+      <Where place={props.place} />
       <CodeText hit={props.hit} />
       <span class={styles.place}>{location(props.hit)}</span>
       <span
@@ -88,16 +96,10 @@ function Row(props: { hit: Hit; place: Place; index: number }) {
 /** One symbol that uses the focus over a bridge rule: no code line and no verification, the rule and
  * its contract stand where the code stands. */
 function BridgeRow(props: { link: BridgeHit }) {
-  const where = () => splitName(props.link.other.qualified_name);
   return (
     <div class={styles.hit} style={{ "grid-template-columns": gridColumns() }}>
       <span class={cx(styles.kind, styles.bridge)}>{t(I18N_KEYS.USAGES_BRIDGE_KIND)}</span>
-      <span class={styles.where} title={props.link.other.qualified_name}>
-        <ExplorerLink place={props.link.other}>{where().short}</ExplorerLink>
-        <Show when={where().owner !== ""}>
-          <span class={styles.owner}>{where().owner}</span>
-        </Show>
-      </span>
+      <Where place={props.link.other} />
       <span class={styles.code} title={props.link.contract}>
         {props.link.rule} · {props.link.contract}
       </span>
