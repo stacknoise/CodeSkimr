@@ -116,3 +116,36 @@ fn the_rights_are_checked_before_anything_is_read_or_changed() {
     assert_eq!(set.code(), ErrorCode::PermissionDenied);
     assert!(McpLogSettings { log: store }.run(&reader, ()).is_ok());
 }
+
+#[test]
+fn a_secret_of_a_call_is_in_neither_the_list_nor_the_export_nor_the_settings() {
+    use crate::mcp_recorder::McpRecorder;
+    use codeskimr_application::ports::McpObserver;
+
+    let secret = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
+    let store = store();
+    let recorder = McpRecorder::start(store.clone());
+    let mut leaky = call("search_symbols", None);
+    leaky.client = format!("agent {secret}");
+    leaky.symbol = Some(format!("a::{secret}"));
+    leaky.params = Some(format!(
+        "{{\"query\":\"{secret}\",\"nested\":{{\"{secret}\":[\"{secret}\"]}}}}"
+    ));
+    leaky.at_ms = crate::job_mirror::now_ms();
+    recorder.record(leaky);
+    recorder.close();
+    let who = principal::resolve();
+    let list = McpLogList { log: store.clone() }
+        .run(&who, McpLogListInput::default())
+        .unwrap();
+    let export = McpLogExport { log: store.clone() }.run(&who, ()).unwrap();
+    let settings = McpLogSettings { log: store }.run(&who, ()).unwrap();
+    assert_eq!(list.calls.len(), 1);
+    for (name, text) in [
+        ("list", serde_json::to_string(&list).unwrap()),
+        ("export", serde_json::to_string(&export).unwrap()),
+        ("settings", serde_json::to_string(&settings).unwrap()),
+    ] {
+        assert!(!text.contains("ghp_"), "secret in {name}");
+    }
+}

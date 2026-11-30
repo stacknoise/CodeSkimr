@@ -54,6 +54,23 @@ fn the_full_level_keeps_text_but_cuts_it() {
 }
 
 #[test]
+fn the_parameters_of_a_row_are_bounded_in_all_not_only_per_text() {
+    let many = (0..40)
+        .map(|index| {
+            (
+                format!("key{index}"),
+                json!("é".repeat(LOG_PARAMS_TEXT_MAX / 4)),
+            )
+        })
+        .collect::<serde_json::Map<String, Value>>();
+    let shaped = shape(McpLogLevel::ParamsFull, Some(&many));
+    let params = shaped.params.unwrap();
+    assert!(params.len() <= LOG_PARAMS_TEXT_MAX, "{}", params.len());
+    let value: Value = serde_json::from_str(&params).unwrap();
+    assert!(value[LOG_CHARS_KEY].as_u64().unwrap() > 0);
+}
+
+#[test]
 fn a_call_without_arguments_has_nothing_to_keep() {
     assert_eq!(shape(McpLogLevel::ParamsShort, None), Shaped::default());
 }

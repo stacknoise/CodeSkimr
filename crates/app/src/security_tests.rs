@@ -214,9 +214,25 @@ fn more_traffic(url: &str, token: &str) -> Vec<String> {
     answers.extend(mcp_tool_traffic(url, token));
     let call = json!({ "name": "get_architecture", "arguments": { "project": 99 } });
     answers.push(mcp(url, Some(token), 2, "tools/call", &call));
+    answers.extend(log_traffic(url, token));
     answers.push(mcp(url, Some("csk_wrong"), 3, "tools/list", &json!({})));
     answers.push(mcp(url, None, 4, "tools/list", &json!({})));
     answers
+}
+
+/// A call that carries the canary credential as its query, and then the reads of the MCP log, the
+/// list and the export (ADR 0131): the log must hold no secret of a call, in no answer.
+fn log_traffic(url: &str, token: &str) -> Vec<String> {
+    let call = json!({
+        "name": "search_symbols",
+        "arguments": { "project": 1, "query": CREDENTIAL_CANARY }
+    });
+    vec![
+        mcp(url, Some(token), 5, "tools/call", &call),
+        command(url, Some(token), "mcp_log.list", &json!({})),
+        command(url, Some(token), "mcp_log.export", &json!({})),
+        command(url, Some(token), "mcp_log.settings", &json!({})),
+    ]
 }
 
 /// Every tool of the real MCP service on the registered project, the same way an agent calls it,

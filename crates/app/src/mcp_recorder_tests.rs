@@ -1,6 +1,12 @@
 use std::num::NonZeroU32;
 
-use codeskimr_application::ports::{McpLogFilter, McpLogLevel, McpTransport};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::{
+    McpCallRow, McpLogFilter, McpLogLevel, McpLogLimits, McpLogStats, McpTransport,
+};
+use codeskimr_mcp::{LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 use codeskimr_storage::SqliteStore;
 
 use super::*;
@@ -48,6 +54,28 @@ fn recorded_calls_reach_the_catalog_after_close_and_a_secret_in_a_parameter_does
 }
 
 #[test]
+fn the_text_fields_of_a_row_are_bounded() {
+    let store = store();
+    let recorder = McpRecorder::start(store.clone());
+    let mut long = call("a::b");
+    long.client = "é".repeat(MCP_LOG_FIELD_MAX);
+    long.tool = "t".repeat(MCP_LOG_FIELD_MAX * 4);
+    long.symbol = Some("s".repeat(MCP_LOG_FIELD_MAX * 4));
+    recorder.record(long);
+    recorder.close();
+    let rows = store
+        .list(&McpLogFilter {
+            limit: 10,
+            ..McpLogFilter::default()
+        })
+        .unwrap();
+    let kept = &rows[0].call;
+    assert!(kept.client.len() <= MCP_LOG_FIELD_MAX);
+    assert!(kept.tool.len() <= MCP_LOG_FIELD_MAX);
+    assert!(kept.symbol.as_ref().unwrap().len() <= MCP_LOG_FIELD_MAX);
+}
+
+#[test]
 fn a_call_after_close_is_dropped_without_failing() {
     let store = store();
     let recorder = McpRecorder::start(store.clone());
@@ -56,21 +84,112 @@ fn a_call_after_close_is_dropped_without_failing() {
     assert_eq!(store.stats().unwrap().rows, 0);
 }
 
+/// Waits until `check` holds, at most a few seconds.
+fn eventually(check: impl Fn() -> bool) -> bool {
+    for _ in 0..200 {
+        if check() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    false
+}
+
 #[test]
-fn the_switch_is_read_from_the_catalog_and_cached() {
+fn the_switch_is_read_at_the_start_and_then_again_by_the_reader_not_by_a_call() {
     let store = store();
-    let recorder = McpRecorder::start_with(store.clone(), Duration::from_secs(3_600));
-    assert_eq!(recorder.state(), McpState::default());
     let off = McpState {
         enabled: false,
         level: McpLogLevel::Off,
         ..McpState::default()
     };
     store.set_state(off).unwrap();
-    // Still cached: the change is seen after the cache time only.
-    assert_eq!(recorder.state(), McpState::default());
-    let uncached = McpRecorder::start_with(store, Duration::ZERO);
-    assert_eq!(uncached.state(), off);
+    // Known before the first call: the first read is done at the start.
+    let recorder = McpRecorder::start_with(store.clone(), Duration::from_millis(20));
+    assert_eq!(recorder.state(), off);
+    store.set_state(McpState::default()).unwrap();
+    assert!(eventually(|| recorder.state() == McpState::default()));
     recorder.close();
-    uncached.close();
+}
+
+#[test]
+fn a_slow_read_of_the_switch_does_not_hold_up_a_call() {
+    let log = Arc::new(SlowState::default());
+    let recorder = McpRecorder::start_with(log.clone(), Duration::from_millis(10));
+    assert!(eventually(|| log.reads.load(Ordering::SeqCst) >= 2));
+    let started = Instant::now();
+    for _ in 0..100 {
+        let _ = recorder.state();
+    }
+    assert!(started.elapsed() < Duration::from_millis(500));
+    recorder.close();
+}
+
+/// A log whose switch takes long to read, as a catalog does that a scan or the pruning holds.
+#[derive(Default)]
+struct SlowState {
+    reads: AtomicUsize,
+}
+
+impl McpLog for SlowState {
+    fn insert(&self, _: &[McpCall], _: u64) -> Result<(), CodedError> {
+        Ok(())
+    }
+    fn prune(&self, _: i64, _: &McpLogLimits) -> Result<(), CodedError> {
+        Ok(())
+    }
+    fn list(&self, _: &McpLogFilter) -> Result<Vec<McpCallRow>, CodedError> {
+        Ok(Vec::new())
+    }
+    fn clear(&self) -> Result<u64, CodedError> {
+        Ok(0)
+    }
+    fn stats(&self) -> Result<McpLogStats, CodedError> {
+        Ok(McpLogStats::default())
+    }
+    fn state(&self) -> Result<McpState, CodedError> {
+        if self.reads.fetch_add(1, Ordering::SeqCst) > 0 {
+            std::thread::sleep(Duration::from_millis(300));
+        }
+        Ok(McpState::default())
+    }
+    fn set_state(&self, _: McpState) -> Result<(), CodedError> {
+        Ok(())
+    }
+}
+
+#[test]
+fn a_secret_in_the_parameters_is_replaced_and_the_json_stays_valid() {
+    let secret = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
+    let mut secret_call = call("a::b");
+    secret_call.client = format!("agent {secret}");
+    secret_call.symbol = Some(format!("a::{secret}"));
+    secret_call.params = Some(format!(
+        "{{\"{secret}\":\"x\",\"query\":\"{secret}\",\"nested\":[{{\"token\":\"{secret}\"}}]}}"
+    ));
+    let kept = redacted(secret_call);
+    let params = kept.params.unwrap();
+    assert!(
+        serde_json::from_str::<serde_json::Value>(&params).is_ok(),
+        "{params}"
+    );
+    for text in [&params, &kept.client, kept.symbol.as_ref().unwrap()] {
+        assert!(!text.contains("ghp_"), "{text}");
+    }
+}
+
+#[test]
+fn parameters_that_grow_past_the_limit_or_are_no_json_are_replaced_by_their_length() {
+    let mut big = call("a::b");
+    big.params = Some(format!("{{\"a\":\"{}\"}}", "x".repeat(LOG_PARAMS_TEXT_MAX)));
+    assert!(redacted(big).params.unwrap().len() <= LOG_PARAMS_TEXT_MAX);
+    let mut broken = call("a::b");
+    broken.params = Some(String::from(
+        "{not json ghp_abcdefghijklmnopqrstuvwxyz0123456789",
+    ));
+    let params = redacted(broken).params.unwrap();
+    assert!(
+        !params.contains("ghp_") && params.contains(LOG_CHARS_KEY),
+        "{params}"
+    );
 }

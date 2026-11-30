@@ -154,7 +154,7 @@ pub(crate) fn shape(level: McpLogLevel, arguments: Option<&JsonObject>) -> Shape
                 .iter()
                 .map(|(key, value)| (key.clone(), keep(level, key, value)))
                 .collect::<Map<String, Value>>();
-            serde_json::to_string(&kept).ok()
+            serde_json::to_string(&kept).ok().map(fit_row)
         }
         McpLogLevel::Off | McpLogLevel::Metadata => None,
     };
@@ -163,6 +163,17 @@ pub(crate) fn shape(level: McpLogLevel, arguments: Option<&JsonObject>) -> Shape
         symbol: arguments.get(PARAM_SYMBOL).map(text_of),
         params,
     }
+}
+
+/// The parameters of one row: at most `LOG_PARAMS_TEXT_MAX` bytes in all. Longer parameters are
+/// replaced by their length, so that the row stays valid JSON and the size of a row is bounded.
+fn fit_row(params: String) -> String {
+    if params.len() <= LOG_PARAMS_TEXT_MAX {
+        return params;
+    }
+    let mut length = Map::new();
+    length.insert(LOG_CHARS_KEY.to_owned(), params.chars().count().into());
+    Value::Object(length).to_string()
 }
 
 fn number_of(value: &Value) -> Option<u64> {

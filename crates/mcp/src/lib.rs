@@ -20,7 +20,7 @@ pub use args::{
     DependenciesArgs, DiffArgs, ImpactArgs, ProjectArgs, RenameArgs, RescanArgs, RulesArgs,
     SearchArgs, SimilarArgs, SymbolArgs, SyntaxErrorsArgs, UnusedArgs, UsagesArgs,
 };
-pub use consts::LEVEL_MODULE;
+pub use consts::{LEVEL_MODULE, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 pub use error::{CodeReport, McpError};
 pub use server::McpServer;
 pub use tools::{Ports, SnapshotInfo, Tools, conventions_answer};

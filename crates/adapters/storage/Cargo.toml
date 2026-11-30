@@ -45,3 +45,7 @@ harness = false
 [[bench]]
 name = "statistics"
 harness = false
+
+[[bench]]
+name = "mcp_log"
+harness = false

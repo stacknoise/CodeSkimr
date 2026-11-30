@@ -888,3 +888,10 @@ pub const MCP_SWITCH_CACHE: Duration = Duration::from_secs(1);
 pub const LOG_MCP_LOG_DROPPED: &str = "mcp_log_dropped";
 /// Log event: the switch of MCP could not be read; the last value stays.
 pub const LOG_MCP_SWITCH_UNREAD: &str = "mcp_switch_unread";
+
+/// The longest text of the client, the tool or the symbol of a call in the log, in bytes: a row of
+/// the log has a bounded size (ADR 0131).
+pub const MCP_LOG_FIELD_MAX: usize = 256;
+
+/// Name of the thread that reads the switch of MCP.
+pub const MCP_SWITCH_THREAD_NAME: &str = "codeskimr-mcp-switch";

@@ -6,19 +6,22 @@
 //! is read from the catalog at most once per second and cached, so a change reaches a running
 //! client within a second.
 
-use std::sync::mpsc::{Receiver, SyncSender, TryRecvError, sync_channel};
+use std::sync::mpsc::{
+    Receiver, RecvTimeoutError, Sender, SyncSender, TryRecvError, channel, sync_channel,
+};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{McpCall, McpLog, McpLogLimits, McpObserver, McpState};
 use codeskimr_codes::Coded;
+use codeskimr_mcp::{LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
+use serde_json::{Map, Value};
 
 use crate::consts::{
-    LOG_MCP_LOG_DROPPED, LOG_MCP_SWITCH_UNREAD, MCP_LOG_BATCH, MCP_LOG_BUSY_MS,
+    LOG_MCP_LOG_DROPPED, LOG_MCP_SWITCH_UNREAD, MCP_LOG_BATCH, MCP_LOG_BUSY_MS, MCP_LOG_FIELD_MAX,
     MCP_LOG_PRUNE_INTERVAL, MCP_LOG_QUEUE, MCP_LOG_THREAD_NAME, MCP_LOG_WARN_INTERVAL,
-    MCP_SWITCH_CACHE,
+    MCP_SWITCH_CACHE, MCP_SWITCH_THREAD_NAME,
 };
 use crate::job_mirror::now_ms;
 use crate::redact::redact;
@@ -47,29 +50,27 @@ impl Throttle {
     }
 }
 
-/// The switch as it was read last.
-struct Cached {
-    read_at: Option<Instant>,
-    state: McpState,
-}
-
 /// The log and the switch of one process: it is what the MCP server of the process asks.
+///
+/// A call never touches the catalog: it reads the switch from memory and hands its row to a queue.
+/// A reader thread reads the switch from the catalog every `cache_for` (the catalog may be locked
+/// by a scan or by the pruning of the log for seconds, and a call must not wait for that).
 pub struct McpRecorder {
-    log: Arc<dyn McpLog>,
     sender: Mutex<Option<SyncSender<McpCall>>>,
     writer: Mutex<Option<JoinHandle<()>>>,
-    cache: Mutex<Cached>,
-    cache_for: Duration,
+    state: Arc<Mutex<McpState>>,
+    reader: Mutex<Option<(Sender<()>, JoinHandle<()>)>>,
     warnings: Throttle,
 }
 
 impl McpRecorder {
-    /// Starts the writer thread over `log`.
+    /// Starts the writer thread and the reader of the switch over `log`.
     pub fn start(log: Arc<dyn McpLog>) -> Arc<Self> {
         Self::start_with(log, MCP_SWITCH_CACHE)
     }
 
-    /// Like [`Self::start`], with the time the switch is cached.
+    /// Like [`Self::start`], with the time between two reads of the switch. The first read is done
+    /// before this returns, so the switch is known when the first call comes.
     pub fn start_with(log: Arc<dyn McpLog>, cache_for: Duration) -> Arc<Self> {
         let (sender, receiver) = sync_channel(MCP_LOG_QUEUE);
         let writer_log = Arc::clone(&log);
@@ -77,21 +78,20 @@ impl McpRecorder {
             .name(MCP_LOG_THREAD_NAME.to_owned())
             .spawn(move || write_rows(writer_log.as_ref(), &receiver))
             .ok();
+        let state = Arc::new(Mutex::new(log.state().unwrap_or_default()));
+        let reader = spawn_reader(log, Arc::clone(&state), cache_for);
         Arc::new(Self {
-            log,
             sender: Mutex::new(writer.is_some().then_some(sender)),
             writer: Mutex::new(writer),
-            cache: Mutex::new(Cached {
-                read_at: None,
-                state: McpState::default(),
-            }),
-            cache_for,
+            state,
+            reader: Mutex::new(reader),
             warnings: Throttle::new(MCP_LOG_WARN_INTERVAL),
         })
     }
 
-    /// Writes what is queued and stops the writer; a process that ends right after its last call
-    /// calls it, so that the last rows are not lost. Calls that come later are dropped.
+    /// Writes what is queued and stops the writer and the reader; a process that ends right after
+    /// its last call calls it, so that the last rows are not lost. Calls that come later are
+    /// dropped.
     pub fn close(&self) {
         drop(
             self.sender
@@ -99,6 +99,15 @@ impl McpRecorder {
                 .unwrap_or_else(PoisonError::into_inner)
                 .take(),
         );
+        let reader = self
+            .reader
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        if let Some((stop, thread)) = reader {
+            drop(stop);
+            let _ = thread.join();
+        }
         let writer = self
             .writer
             .lock()
@@ -108,36 +117,38 @@ impl McpRecorder {
             let _ = writer.join();
         }
     }
+}
 
-    fn fresh(&self) -> Option<McpState> {
-        let cache = self.cache.lock().unwrap_or_else(PoisonError::into_inner);
-        cache
-            .read_at
-            .filter(|at| at.elapsed() < self.cache_for)
-            .map(|_| cache.state)
-    }
-
-    fn warn(&self, event: &str, error: &CodedError) {
-        if self.warnings.due() {
-            tracing::warn!(event, code = error.code().id());
-        }
-    }
+/// The reader of the switch: reads it every `every` until `stop` is dropped. A failed read keeps
+/// the last value and is tried again; one warning per minute says so.
+fn spawn_reader(
+    log: Arc<dyn McpLog>,
+    state: Arc<Mutex<McpState>>,
+    every: Duration,
+) -> Option<(Sender<()>, JoinHandle<()>)> {
+    let (stop, stopped) = channel::<()>();
+    let thread = std::thread::Builder::new()
+        .name(MCP_SWITCH_THREAD_NAME.to_owned())
+        .spawn(move || {
+            let warnings = Throttle::new(MCP_LOG_WARN_INTERVAL);
+            while let Err(RecvTimeoutError::Timeout) = stopped.recv_timeout(every) {
+                match log.state() {
+                    Ok(read) => *state.lock().unwrap_or_else(PoisonError::into_inner) = read,
+                    Err(error) => {
+                        if warnings.due() {
+                            tracing::warn!(event = LOG_MCP_SWITCH_UNREAD, code = error.code().id());
+                        }
+                    }
+                }
+            }
+        })
+        .ok()?;
+    Some((stop, thread))
 }
 
 impl McpObserver for McpRecorder {
     fn state(&self) -> McpState {
-        if let Some(state) = self.fresh() {
-            return state;
-        }
-        let read = self.log.state();
-        let mut cache = self.cache.lock().unwrap_or_else(PoisonError::into_inner);
-        match read {
-            Ok(state) => cache.state = state,
-            Err(error) => self.warn(LOG_MCP_SWITCH_UNREAD, &error),
-        }
-        // A failed read keeps the last value and is tried again after the cache time.
-        cache.read_at = Some(Instant::now());
-        cache.state
+        *self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn record(&self, call: McpCall) {
@@ -152,12 +163,57 @@ impl McpObserver for McpRecorder {
 }
 
 /// The text of a call after the redaction of the log (secrets in a parameter never reach the
-/// catalog).
+/// catalog) and the limit of its size. The parameters are redacted text by text inside the JSON, so
+/// that a replaced secret cannot break the JSON.
 fn redacted(mut call: McpCall) -> McpCall {
-    call.client = redact(&call.client);
-    call.symbol = call.symbol.as_deref().map(redact);
-    call.params = call.params.as_deref().map(redact);
+    call.client = shorten(redact(&call.client));
+    call.tool = shorten(call.tool);
+    call.symbol = call.symbol.as_deref().map(|text| shorten(redact(text)));
+    call.params = call.params.as_deref().map(redacted_params);
     call
+}
+
+/// The parameters with every text and every name redacted; text that is no JSON is not kept. A
+/// result that grew past the limit of a row is replaced by its length.
+fn redacted_params(params: &str) -> String {
+    let Ok(value) = serde_json::from_str::<Value>(params) else {
+        return length_only(params);
+    };
+    let text = redact_value(value).to_string();
+    if text.len() > LOG_PARAMS_TEXT_MAX {
+        return length_only(&text);
+    }
+    text
+}
+
+fn length_only(text: &str) -> String {
+    let mut length = Map::new();
+    length.insert(LOG_CHARS_KEY.to_owned(), text.chars().count().into());
+    Value::Object(length).to_string()
+}
+
+fn redact_value(value: Value) -> Value {
+    match value {
+        Value::String(text) => Value::String(redact(&text)),
+        Value::Array(items) => Value::Array(items.into_iter().map(redact_value).collect()),
+        Value::Object(fields) => Value::Object(
+            fields
+                .into_iter()
+                .map(|(name, inner)| (redact(&name), redact_value(inner)))
+                .collect(),
+        ),
+        other => other,
+    }
+}
+
+/// `text` cut at `MCP_LOG_FIELD_MAX` bytes, at a character boundary.
+fn shorten(mut text: String) -> String {
+    let mut end = MCP_LOG_FIELD_MAX.min(text.len());
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text.truncate(end);
+    text
 }
 
 /// The writer: takes the queued rows in batches, writes them, and forgets old rows now and then.
