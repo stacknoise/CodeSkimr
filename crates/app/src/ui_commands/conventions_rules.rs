@@ -219,7 +219,7 @@ impl Command for ConventionsRules {
     }
 }
 
-/// One change of the table: the rule, whether it is on, and its limit (`None` for the default).
+/// One change of the table: the rule, whether it is on, and what happens to its limit.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChangeInput {
@@ -227,8 +227,11 @@ pub struct ChangeInput {
     pub id: String,
     /// Whether the rule is on.
     pub enabled: bool,
-    /// The limit; `None` takes the key out so the default counts again.
+    /// The limit to write; left out, the limit stays as it is.
     pub value: Option<u32>,
+    /// Takes the key of the limit out so the default counts again; it wins over `value`.
+    #[serde(default)]
+    pub reset: bool,
 }
 
 /// The input of `conventions.set`.
@@ -264,13 +267,17 @@ fn table_changes(
         if !change.enabled {
             off.push(spec.code.id().to_owned());
         }
-        match (spec.key, change.value) {
-            (Some(key), value) => changes.push(ConventionChange {
-                key: key.to_owned(),
-                value: value.map(ConventionValue::Number),
-            }),
-            (None, Some(_)) => return Err(CodedError::new(ErrorCode::ConfigInvalidValue)),
-            (None, None) => {}
+        match (spec.key, change.value, change.reset) {
+            (Some(key), value, reset) if reset || value.is_some() => {
+                changes.push(ConventionChange {
+                    key: key.to_owned(),
+                    value: value.filter(|_| !reset).map(ConventionValue::Number),
+                });
+            }
+            (None, value, reset) if reset || value.is_some() => {
+                return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
+            }
+            _ => {}
         }
     }
     off.sort();

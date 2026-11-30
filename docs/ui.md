@@ -192,6 +192,10 @@ The convention check of the console (`codeskimr check`) for the project that is 
 
 Later changes: the table sits in a box that scrolls sideways, so it never leaves the box; the columns are rule, function (short name, the qualified name is the tooltip), place and measure (left-aligned). A filter row (text in function and path, choice of rule, alphabetical) filters the listed findings in the browser. The result of the last check is kept per project in the memory of the app while other screens are visited (nothing is stored; a reload clears it). `.claude` is in `scan.excluded_folders` by default, because the Git worktrees of coding agents are full copies of the project.
 
+### Rules and limits (ADR 0133, mock 55, variant A)
+
+Below the findings the screen has the table "Rules and limits" for a folder project: a switch per rule (written at once), the code and name, what the rule checks, the limit (a limit that is not the default is marked, the default is in its tooltip) and a pen. The pen opens a dialog with the explanation, a stepper (1 to the maximum of the rule, the default beside it), a preview ("with 12 the check finds 9 instead of 2 (7 more)", a moment after the last key) and the buttons "Back to the default", "Cancel" and "Save". Commands: `conventions.rules`, `conventions.set`, `conventions.preview`. Values are written into the `[conventions]` table of the project file. Greyed out with the reason as tooltip: the switch of `CHK-103` (it follows the layers), the pen of a rule without a limit, and everything for a Git project. The table is sortable with width handles.
+
 ## Does this exist already? (screen "Exists already?", ADR 0099, mock 48)
 
 The questions of the MCP tools `find_constants` and `find_similar_code` for a person, on their own page (`/exists`, right after "Conventions" in the rail), with the commands `search.constants` and `search.similar` behind it (the same tools, so a person, the console and an agent get the same answer). Two tabs keep what was typed and found while the user visits another tab or screen; a reload forgets it.

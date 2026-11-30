@@ -62,6 +62,10 @@ test_folders = ["tests", "benches"]
 
 The same check is in the UI as the screen "Conventions" (ADR 0116, command `conventions.check`): the whole folder of a folder project, with the same answer as `check_conventions`.
 
+## Switching rules off and changing limits
+
+`conventions.disabled_rules` lists the codes of rules that are switched off, for example `disabled_rules = ["CHK-106"]` (allowed: `CHK-101`, `CHK-102`, `CHK-104`, `CHK-105`, `CHK-106`; `CHK-103` follows the layers, ADR 0133). A rule that is off reports nothing and is not listed in `not_checked`. In the UI the table "Rules and limits" on the screen Conventions has a switch per rule and a dialog for the limit; both write into the `[conventions]` table of the `.codeskimr.toml` of the project (ADR 0133). The console does the same with the file or `--set conventions.max_parameters=4`.
+
 ## Not part of this package
 
 - The duplicate check against the stored project in `codeskimr check` (it has no store; over MCP it is done, #94).

@@ -68,7 +68,7 @@ fn a_change_is_written_keeps_the_rest_of_the_file_and_shows_in_the_table() {
     fs::write(file(&fixture), "# my own note\n[keys]\nmax_files = 7\n").unwrap();
     let changes = json!([
         { "id": "CHK-105", "enabled": true, "value": 12 },
-        { "id": "CHK-106", "enabled": false, "value": null },
+        { "id": "CHK-106", "enabled": false },
     ]);
     assert_eq!(set(&fixture, id, &changes).unwrap()["changed"], 2);
     let text = fs::read_to_string(file(&fixture)).unwrap();
@@ -90,7 +90,7 @@ fn the_default_takes_the_key_out_and_switching_on_empties_the_list() {
         "[conventions]\nmax_parameters = 3\ndisabled_rules = [\"CHK-106\"]\n",
     )
     .unwrap();
-    let back = json!([{ "id": "CHK-106", "enabled": true, "value": null }]);
+    let back = json!([{ "id": "CHK-106", "enabled": true, "reset": true }]);
     set(&fixture, id, &back).unwrap();
     let text = fs::read_to_string(file(&fixture)).unwrap();
     assert!(
@@ -104,8 +104,8 @@ fn wrong_changes_are_refused_and_leave_the_file_alone() {
     let (fixture, id) = installed();
     fs::write(file(&fixture), "[keys]\nmax_files = 7\n").unwrap();
     for changes in [
-        json!([{ "id": "CHK-103", "enabled": false, "value": null }]),
-        json!([{ "id": "CHK-999", "enabled": true, "value": null }]),
+        json!([{ "id": "CHK-103", "enabled": false,  }]),
+        json!([{ "id": "CHK-999", "enabled": true,  }]),
         json!([{ "id": "CHK-101", "enabled": true, "value": 3 }]),
         json!([{ "id": "CHK-104", "enabled": true, "value": 0 }]),
         json!([{ "id": "CHK-102", "enabled": true, "value": 101 }]),
@@ -193,7 +193,7 @@ fn a_switched_off_rule_reports_nothing_and_a_preview_counts_both_limits() {
     set(
         &fixture,
         id,
-        &json!([{ "id": "CHK-104", "enabled": false, "value": null }]),
+        &json!([{ "id": "CHK-104", "enabled": false,  }]),
     )
     .unwrap();
     assert!(!found(&fixture), "a switched-off rule gives no finding");
