@@ -442,11 +442,8 @@ mod tests {
             &[],
         )
         .expect("checked");
-        let codes: Vec<ErrorCode> = report.findings.iter().map(|finding| finding.code).collect();
-        assert_eq!(
-            codes,
-            [ErrorCode::LiteralFound, ErrorCode::TooManyParameters]
-        );
+        let reported = report.findings.iter().map(|finding| finding.code);
+        assert!(reported.eq([ErrorCode::LiteralFound, ErrorCode::TooManyParameters]));
         assert_eq!(
             report.not_checked,
             [ErrorCode::LayerViolation, ErrorCode::ComplexityTooHigh],
