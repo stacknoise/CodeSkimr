@@ -624,7 +624,10 @@ mod tests {
         let impact = answer.impact.unwrap();
         assert_eq!((impact.symbols.total, impact.symbols.items.len()), (2, 1));
         let asked = world.usages.asked.lock().unwrap().len();
-        assert_eq!(asked, 2, "every symbol is read to know which stay");
+        assert_eq!(
+            asked, 3,
+            "every symbol is read to know which stay, and the one whose content alone changed is counted"
+        );
     }
 
     #[test]

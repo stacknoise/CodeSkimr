@@ -132,10 +132,6 @@ pub(super) fn read(
             total,
             items: symbols,
         },
-        content_usages: if only_open {
-            HashMap::new()
-        } else {
-            content_counts(usages, base, (kept, limits))?
-        },
+        content_usages: content_counts(usages, base, (kept, limits))?,
     })
 }
