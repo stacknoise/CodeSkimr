@@ -170,6 +170,10 @@
     cursor: pointer;
 }
 
+span.toggle {
+    cursor: default;
+}
+
 button.toggle::before {
     content: "";
     display: block;
@@ -187,7 +191,7 @@ button.toggle.open::before {
     border-bottom: 0;
 }
 
-.toggle:hover:not(:disabled) {
+button.toggle:hover {
     color: var(--accent);
 }
 
