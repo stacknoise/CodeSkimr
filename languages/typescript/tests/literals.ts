@@ -104,3 +104,11 @@ export class Defaulted {
 export function raisingInterpolated(value: string): never {
   throw new Error(`bad ${value}`);
 }
+
+export function joined(a: string, b: string): string {
+  return `${a}${b}`;
+}
+
+export function joinedWithText(a: string): string {
+  return `${a}-x`;
+}

@@ -78,6 +78,9 @@ mod tests {
         assert_eq!(literals("raisingComputed"), Some(1));
         assert_eq!(literals("describing"), Some(0));
         assert_eq!(literals("returning"), Some(1));
+        // a template of substitutions alone only joins values; one with text still counts
+        assert_eq!(literals("joined"), Some(0));
+        assert_eq!(literals("joinedWithText"), Some(1));
         assert_eq!(
             body(
                 &by_name(&facts("typescript", "literals.ts")),

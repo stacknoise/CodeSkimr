@@ -28,6 +28,7 @@ mod digest;
 mod encoding;
 mod error;
 mod fingerprints;
+mod function_type_annotation;
 mod grammar;
 mod highlight;
 mod indexer;
@@ -45,6 +46,7 @@ mod symbols;
 mod syntax_problems;
 mod tools;
 mod visibility;
+mod workspace;
 
 pub use analyzer::TreeSitterAnalyzer;
 pub use digest::Blake3Digest;

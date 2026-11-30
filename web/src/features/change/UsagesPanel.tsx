@@ -8,8 +8,8 @@ import { Pill } from "../../shared/ui/Pill";
 import { ChangeName } from "./ChangeName";
 import { CAUSE, CAUSE_MOVED, CONFIDENCE, LINE_SEPARATOR, REASON, SIGN, STATUS } from "./consts";
 import { changeOnlyOpen, showOnlyOpen } from "./change";
-import { diffLines, groupUsages, type DiffLine } from "./rows";
-import type { ImpactRow, SymbolImpactOut, UsageOut } from "./types";
+import { bridgedUses, diffLines, groupUsages, openBridged, type DiffLine } from "./rows";
+import type { BridgedUsageOut, ImpactRow, SymbolImpactOut, UsageOut } from "./types";
 import parts from "./Parts.module.css";
 import styles from "./UsagesPanel.module.css";
 
@@ -84,6 +84,56 @@ function Usage(props: { usage: UsageOut }) {
   );
 }
 
+/** One use over a bridge rule: the symbol of the other language, the rule and the contract that
+ * link it, and whether the change adapted it. No line and no confidence: the project declared it. */
+function BridgedUse(props: { use: BridgedUsageOut }) {
+  const adapted = () => props.use.status === STATUS.adapted;
+  return (
+    <div class={styles.usage}>
+      <span class={styles.line}>{props.use.rule}</span>
+      <span class={styles.holder} title={props.use.path}>
+        <ChangeName name={props.use.from.qualified_name} kind={props.use.from.kind} />
+      </span>
+      <Pill tone={TONE.accent} title={props.use.contract}>
+        {t(I18N_KEYS.CHANGE_VIEW_BRIDGE_PILL)}
+      </Pill>
+      <Pill tone={adapted() ? TONE.good : TONE.bad}>
+        {t(
+          adapted()
+            ? I18N_KEYS.CHANGE_VIEW_STATUS_ADAPTED
+            : I18N_KEYS.CHANGE_VIEW_STATUS_NOT_TOUCHED,
+        )}
+      </Pill>
+    </div>
+  );
+}
+
+/** The uses over bridge rules under the usages of the scan: counted apart, as declared places. */
+function Bridged(props: { impact: SymbolImpactOut }) {
+  const uses = () => bridgedUses(props.impact, changeOnlyOpen());
+  const total = () => props.impact.bridged?.total ?? 0;
+  return (
+    <Show when={total() > 0}>
+      <div class={styles.summary}>
+        <b>{t(I18N_KEYS.CHANGE_VIEW_BRIDGE_COUNT, { count: total() })}</b>
+        <Pill tone={openBridged(props.impact) > 0 ? TONE.warn : TONE.good}>
+          {t(I18N_KEYS.CHANGE_VIEW_BRIDGE_OPEN, { count: openBridged(props.impact) })}
+        </Pill>
+      </div>
+      <p class={styles.hint}>{t(I18N_KEYS.CHANGE_VIEW_BRIDGE_HINT)}</p>
+      <For each={uses()}>{(use) => <BridgedUse use={use} />}</For>
+      <Show when={props.impact.bridged?.is_cut}>
+        <p class={styles.cut}>
+          {t(I18N_KEYS.CHANGE_VIEW_USAGES_CUT, {
+            shown: props.impact.bridged?.items.length ?? 0,
+            total: total(),
+          })}
+        </p>
+      </Show>
+    </Show>
+  );
+}
+
 /** The usages of one file, under a head that says how many are still open. */
 function Group(props: { path: string; open: number; usages: UsageOut[] }) {
   return (
@@ -139,7 +189,10 @@ function Usages(props: { impact: SymbolImpactOut }) {
           {t(I18N_KEYS.CHANGE_VIEW_USAGES_PROBABLE, { count: items().length - certain() })}
         </Pill>
         <span class={parts.spacer} />
-        <Filter open={props.impact.not_touched} all={items().length} />
+        <Filter
+          open={props.impact.not_touched + openBridged(props.impact)}
+          all={items().length + (props.impact.bridged?.items.length ?? 0)}
+        />
       </div>
       <For each={groups()}>{(group) => <Group {...group} />}</For>
       <Show when={groups().length === 0}>
@@ -153,6 +206,7 @@ function Usages(props: { impact: SymbolImpactOut }) {
           })}
         </p>
       </Show>
+      <Bridged impact={props.impact} />
     </>
   );
 }

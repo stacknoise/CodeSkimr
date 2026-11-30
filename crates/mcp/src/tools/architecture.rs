@@ -1,7 +1,7 @@
 //! `get_architecture`.
 
 use codeskimr_application::access;
-use codeskimr_domain::{Layer, LayerEdge, Principal};
+use codeskimr_domain::{CrateUses, Layer, LayerEdge, Principal, Project};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -36,12 +36,39 @@ struct Dependency {
     in_cycle: bool,
 }
 
+/// Imports of a package of the workspace that name no symbol of it (ADR 0136). Layers count them as
+/// dependencies on the package, but what is used of it stays unknown.
+#[derive(Serialize)]
+pub(super) struct UnresolvedUses {
+    /// The package as code writes it.
+    package: String,
+    /// The layer that holds the package, if one does.
+    layer: Option<String>,
+    /// How many imports point to the package as a whole.
+    places: u32,
+}
+
+/// The imports without a symbol per package, for the answers of `get_architecture` and
+/// `check_rules`.
+pub(super) fn unresolved(project: &Project, uses: Vec<CrateUses>) -> Vec<UnresolvedUses> {
+    uses.into_iter()
+        .map(|used| UnresolvedUses {
+            layer: project.layer_name_of(&used.module),
+            package: used.name,
+            places: used.places,
+        })
+        .collect()
+}
+
 #[derive(Serialize)]
 struct Answer {
     snapshot: SnapshotInfo,
     project: String,
     layers: Vec<LayerInfo>,
     dependencies: Vec<Dependency>,
+    /// The packages of the workspace whose imports name no symbol; absent when there are none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    unresolved_uses: Vec<UnresolvedUses>,
     conventions: ConventionInfo,
 }
 
@@ -100,6 +127,10 @@ impl Tools {
             project: scope.project.name.as_str().to_owned(),
             layers: scope.project.layers.iter().map(layer).collect(),
             dependencies: edges.iter().map(dependency).collect(),
+            unresolved_uses: unresolved(
+                &scope.project,
+                self.index().crate_uses(scope.snapshot.id)?,
+            ),
             conventions: self.conventions(),
         })
     }

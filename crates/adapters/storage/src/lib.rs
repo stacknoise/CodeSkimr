@@ -15,6 +15,7 @@ mod codec;
 mod compare;
 mod consent;
 mod consts;
+mod crate_roots;
 mod cycles;
 mod detail;
 mod error;

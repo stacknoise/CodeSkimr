@@ -97,6 +97,25 @@
                      (use_as_clause path: (identifier) @name)
                      (use_as_clause path: (scoped_identifier name: (identifier) @name))]))) @reference.import
 
+; The first segment of the path of an import (`codeskimr_codes` in `use codeskimr_codes::ErrorCode`)
+; is the receiver of the imported name: it tells from which package of the workspace the name comes
+; (ADR 0136). `crate`, `self` and `super` are no identifiers, so they give no receiver.
+(use_declaration argument: [
+    (scoped_identifier path: (identifier) @receiver.root name: (identifier) @name)
+    (scoped_identifier path: (scoped_identifier path: (identifier) @receiver.root) name: (identifier) @name)
+    (scoped_identifier path: (scoped_identifier path: (scoped_identifier path: (identifier) @receiver.root)) name: (identifier) @name)
+    (use_as_clause path: (scoped_identifier path: (identifier) @receiver.root name: (identifier) @name))
+    (use_as_clause path: (scoped_identifier path: (scoped_identifier path: (identifier) @receiver.root) name: (identifier) @name))]) @reference.import
+(use_declaration
+  argument: (scoped_use_list
+    path: [(identifier) @receiver.root
+           (scoped_identifier path: (identifier) @receiver.root)
+           (scoped_identifier path: (scoped_identifier path: (identifier) @receiver.root))]
+    list: (use_list [(identifier) @name
+                     (scoped_identifier name: (identifier) @name)
+                     (use_as_clause path: (identifier) @name)
+                     (use_as_clause path: (scoped_identifier name: (identifier) @name))]))) @reference.import
+
 ; Type uses: annotations, field and return types, generic arguments, struct expressions, the type
 ; of an `impl` and the bounds of a type parameter. The name of a generic type (`Vec` in
 ; `Vec<Foo>`) counts as well; the traits of `impl` and of supertrait lists have patterns of their own.

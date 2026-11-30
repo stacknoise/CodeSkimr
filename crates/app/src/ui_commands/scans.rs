@@ -132,6 +132,7 @@ fn answer(
             public_only: input.public_only,
             only_open: input.only_open,
         })?,
+        window: None,
     })?;
     Ok(ComparisonAnswer::new(&comparison, None))
 }

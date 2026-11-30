@@ -21,7 +21,7 @@ use crate::consts::{
 use crate::error::ParsingError;
 use crate::grammar;
 use crate::manifest::{
-    DocBlock, DocSummary, NameCase, NamespaceSource, PackManifest, QueriesFrom, Tier,
+    Blanking, DocBlock, DocSummary, NameCase, NamespaceSource, PackManifest, QueriesFrom, Tier,
 };
 use crate::visibility::Visibilities;
 
@@ -46,8 +46,8 @@ pub struct LanguagePack {
     pub(crate) name_case: NameCase,
     /// Whether a name without receiver inside a function can mean a member of its type (ADR 0053).
     pub(crate) bare_names_reach_members: bool,
-    /// Whether the question mark of a null-conditional assignment is blanked before parsing (ADR 0094).
-    pub(crate) blank_null_conditional_assignment: bool,
+    /// What is blanked out of the source before parsing (ADR 0094, ADR 0137).
+    pub(crate) blank: Blanking,
     /// Joins group and member names, and the parts of a qualified name in the code (ADR 0129).
     pub(crate) group_separator: Option<String>,
     /// Kinds whose bare names in the same file are reads (ADR 0129).
@@ -150,7 +150,7 @@ impl LanguagePack {
             namespace: manifest.namespace,
             name_case: manifest.name_case,
             bare_names_reach_members: manifest.bare_names_reach_members,
-            blank_null_conditional_assignment: manifest.blank_null_conditional_assignment,
+            blank: manifest.blank,
             group_separator: manifest.group_separator,
             file_bound_kinds: file_bound_kinds(&manifest.file_bound_kinds).map_err(invalid)?,
             comment_nodes: manifest.comment_nodes.into_iter().collect(),

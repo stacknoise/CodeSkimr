@@ -1508,6 +1508,7 @@ fn sample_impact(
             cause: ImpactCause::Removed,
         },
         usages: Listed::cut(usages, 1),
+        bridged: Listed::cut(Vec::new(), 1),
     }
 }
 

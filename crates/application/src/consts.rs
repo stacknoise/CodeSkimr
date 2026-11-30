@@ -46,6 +46,8 @@ pub const STAGE_LABELS: [&str; 6] = [
 
 /// Separator of the parts of a project-relative path.
 pub const PATH_SEPARATOR: char = '/';
+/// The folder of a file that lies directly in the project root, as the pipeline writes it.
+pub const PROJECT_ROOT_FOLDER: &str = "";
 /// The separator Windows users type; it is turned into [`PATH_SEPARATOR`].
 pub const WINDOWS_SEPARATOR: char = '\\';
 /// Name of the current folder; it selects the whole project.

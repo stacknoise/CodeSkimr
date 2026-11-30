@@ -1135,3 +1135,15 @@ pub const IN_FILES_OF_SNAPSHOT: &str =
 /// The number of files of a snapshot and of distinct files in the database: snapshot.
 pub const FILE_SHARE: &str = "SELECT (SELECT COUNT(*) FROM files WHERE snapshot_id = ?1), \
     (SELECT COUNT(DISTINCT id) FROM files)";
+
+/// Forgets the roots of the packages of a snapshot: snapshot.
+pub const CRATE_ROOTS_DELETE: &str = "DELETE FROM crate_roots WHERE snapshot_id = ?1";
+/// Records the root module of a package: snapshot, name, module symbol.
+pub const CRATE_ROOT_INSERT: &str =
+    "INSERT INTO crate_roots (snapshot_id, name, module_id) VALUES (?1, ?2, ?3)";
+/// The imports that point to the root module of a package, per package with that module: snapshot,
+/// kind `import`.
+pub const CRATE_USES: &str = "SELECT c.name, s.qualified_name, COUNT(*) FROM crate_roots c \
+    JOIN symbols s ON s.snapshot_id = c.snapshot_id AND s.id = c.module_id \
+    JOIN snapshot_references r ON r.snapshot_id = c.snapshot_id AND r.to_symbol = c.module_id \
+    WHERE c.snapshot_id = ?1 AND r.kind = ?2 GROUP BY c.name ORDER BY c.name";

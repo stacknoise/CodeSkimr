@@ -19,6 +19,12 @@ impl Tracked {
         )
     }
 
+    /// Opens a row of `kind` for `project` that cannot be stopped: the command has no place at
+    /// which it could look at a stop.
+    pub(super) fn begin_fixed(activity: Option<&Activity>, kind: JobKind, project: u64) -> Self {
+        Self(activity.map(|list| list.begin(kind, ProjectId::new(project), None)))
+    }
+
     /// Reports how far the command is.
     pub(super) fn step(&self, done: usize, total: usize) {
         if let Some(handle) = &self.0 {

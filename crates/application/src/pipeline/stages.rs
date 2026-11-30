@@ -17,6 +17,7 @@ use codeskimr_codes::{Coded, ErrorCode};
 
 use super::carry::Carried;
 use super::flow::{Interruption, Stage, StageContext};
+use super::workspace::Workspace;
 use crate::consts::{
     DONE_STEP, FILE_ID_BLOCK, FIRST_INDEX, INDEX_STEP, LEFT_OUT_STEP, LOG_FILE_SKIPPED,
     LOG_SCAN_WARNING, LOG_VERIFIED_DISCARDED, MIN_WORKERS, NAMING_RULES_SEPARATOR,
@@ -25,10 +26,10 @@ use crate::consts::{
 use crate::error::CodedError;
 use crate::ids::IdSequence;
 use crate::ports::{
-    AnalyzeRequest, Clock, Confirmation, DiscoveredFile, FileAnalyzer, FileDiscovery, FileFacts,
-    LeftOut, MetricsCalculator, PathsReport, PendingReference, PreviousState, ProjectRepository,
-    ReferenceResolver, ScanWarning, SkippedFile, SnapshotData, SnapshotStore, SourceProvider,
-    StartingFolders, StoredNames, SymbolFingerprints, SymbolHash,
+    AnalyzeRequest, Clock, Confirmation, CrateRoot, DiscoveredFile, FileAnalyzer, FileDiscovery,
+    FileFacts, LeftOut, MetricsCalculator, PathsReport, PendingReference, PreviousState,
+    ProjectRepository, Reach, ReferenceResolver, ScanWarning, SkippedFile, SnapshotData,
+    SnapshotStore, SourceProvider, StartingFolders, StoredNames, SymbolFingerprints, SymbolHash,
 };
 use crate::selection::Selection;
 use crate::stage::StageKind;
@@ -141,6 +142,8 @@ pub struct Resolved {
     pub carried: Carried,
     /// The places that level 1 gave up for having too many candidates (`RES-304`).
     pub given_up: u64,
+    /// The packages of the workspace with the module symbol of their root file (ADR 0136).
+    pub crate_roots: Vec<CrateRoot>,
 }
 
 /// Output of the measure stage.
@@ -166,6 +169,18 @@ pub struct Measured {
     pub carried: Carried,
     /// The places that level 1 gave up for having too many candidates (`RES-304`).
     pub given_up: u64,
+    /// The packages of the workspace with the module symbol of their root file (ADR 0136).
+    pub crate_roots: Vec<CrateRoot>,
+}
+
+/// Logs how many references of level 2 the scan had to discard, if any.
+fn log_discarded(carried: &Carried) {
+    if carried.discarded_verified > 0 {
+        tracing::info!(
+            event = LOG_VERIFIED_DISCARDED,
+            count = carried.discarded_verified
+        );
+    }
 }
 
 /// Counts a list as `u32`, saturating instead of failing.
@@ -856,6 +871,7 @@ impl Resolved {
             hashes: input.hashes,
             carried: input.carried,
             given_up: u64::MIN,
+            crate_roots: Vec::new(),
         }
     }
 }
@@ -879,15 +895,14 @@ impl ResolveStage {
         let total = count(&names);
         ctx.progress(0, total);
         let table = level_one_symbols(&carried.symbols, &symbols);
-        let resolved = self.resolve_names(&table, &names, (&files, &carried.files), ctx)?;
+        let (resolved, crate_roots) = self.resolve_in_workspace(
+            (&table, &names),
+            (&run.root, files.iter().chain(&carried.files).collect()),
+            ctx,
+        )?;
         let given_up = resolved.given_up;
         let references = carried.reconcile(resolved.references, self.projects.as_ref())?;
-        if carried.discarded_verified > 0 {
-            tracing::info!(
-                event = LOG_VERIFIED_DISCARDED,
-                count = carried.discarded_verified
-            );
-        }
+        log_discarded(&carried);
         ctx.progress(total, total);
         Ok(Resolved {
             run,
@@ -900,25 +915,59 @@ impl ResolveStage {
             hashes,
             carried,
             given_up,
+            crate_roots,
         })
     }
 
-    /// Resolves `names` against `table`; `files` are the changed and the carried files.
+    /// Resolves `names` against `table` in the workspace that the `files` of `root` make, with the
+    /// dependencies on packages that no symbol names, and gives the root modules of its packages.
+    fn resolve_in_workspace(
+        &self,
+        (table, names): (&[Symbol], &[PendingReference]),
+        (root, files): (&FolderPath, Vec<&SourceFile>),
+        ctx: &StageContext<'_>,
+    ) -> Result<(crate::ports::Resolution, Vec<CrateRoot>), Interruption> {
+        let workspace = self.workspace(root, &files);
+        let reach = self.reach(&workspace, &files);
+        let mut resolved = self.resolve_names(table, names, &reach, ctx)?;
+        let roots = workspace.roots(&files, table);
+        let edges = workspace.imports(
+            names,
+            (&resolved.references, &roots),
+            (&reach.package_of, &self.ids),
+        );
+        resolved.references.extend(edges);
+        Ok((resolved, roots))
+    }
+
+    /// Resolves `names` against `table`.
     fn resolve_names(
         &self,
         table: &[Symbol],
         names: &[PendingReference],
-        files: (&[SourceFile], &[SourceFile]),
+        reach: &Reach,
         ctx: &StageContext<'_>,
     ) -> Result<crate::ports::Resolution, Interruption> {
-        let all = || files.0.iter().chain(files.1);
-        let (test_files, families) = (self.test_files(all()), self.families(all()));
-        Ok(self.resolver.resolve(
-            table,
-            names,
-            (&test_files, &families),
-            (&self.ids, ctx.cancel_token()),
-        )?)
+        Ok(self
+            .resolver
+            .resolve(table, names, reach, (&self.ids, ctx.cancel_token()))?)
+    }
+
+    /// The packages of the workspace below `root`, found from the paths of `files`.
+    fn workspace(&self, root: &FolderPath, files: &[&SourceFile]) -> Workspace {
+        let paths: Vec<RelativePath> = files.iter().map(|file| file.path.clone()).collect();
+        Workspace::new(self.analyzer.workspace_crates(root, &paths))
+    }
+
+    /// What a name written in one of `files` may reach.
+    fn reach(&self, workspace: &Workspace, files: &[&SourceFile]) -> Reach {
+        let mut reach = Reach {
+            test_files: self.test_files(files.iter().copied()),
+            families: self.families(files.iter().copied()),
+            ..Reach::default()
+        };
+        workspace.reach(files.iter().copied(), &mut reach);
+        reach
     }
 
     /// The language family of each of `files` (names of one family reach each other).
@@ -994,6 +1043,7 @@ impl Measured {
             hashes: input.hashes,
             carried: input.carried,
             given_up: input.given_up,
+            crate_roots: input.crate_roots,
         }
     }
 }
@@ -1140,7 +1190,7 @@ impl Stage for PersistStage {
             left_out: paths.left_out.clone(),
             skipped: input.run.skipped,
         };
-        let stored = self.write(data, ctx)?;
+        let stored = self.write(data, &input.crate_roots, ctx)?;
         log_warnings(&warnings);
         ctx.progress(1, 1);
         Ok(Persisted {
@@ -1155,10 +1205,17 @@ impl Stage for PersistStage {
 
 impl PersistStage {
     /// Writes the snapshot and lets the stage tell which step of the write it is in.
-    fn write(&self, data: SnapshotData, ctx: &StageContext<'_>) -> Result<Snapshot, Interruption> {
-        Ok(self
+    fn write(
+        &self,
+        data: SnapshotData,
+        roots: &[CrateRoot],
+        ctx: &StageContext<'_>,
+    ) -> Result<Snapshot, Interruption> {
+        let stored = self
             .store
-            .persist_with_steps(data, &|step| ctx.step(step))?)
+            .persist_with_steps(data, &|step| ctx.step(step))?;
+        self.store.save_crate_roots(stored.id, roots)?;
+        Ok(stored)
     }
 
     /// The end of a scan that found nothing changed: `snapshot` stays as it is and gets the time

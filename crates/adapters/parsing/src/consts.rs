@@ -122,6 +122,8 @@ pub const RECEIVER_OWN_CAPTURE: &str = "receiver.own";
 pub const RECEIVER_MEMBER_CAPTURE: &str = "receiver.member";
 /// Capture of a receiver that is the base of the enclosing object.
 pub const RECEIVER_BASE_CAPTURE: &str = "receiver.base";
+/// Capture of the first segment of the path of an import (ADR 0136).
+pub const RECEIVER_ROOT_CAPTURE: &str = "receiver.root";
 /// Capture of any other receiver; the syntax says nothing more about it.
 pub const RECEIVER_OTHER_CAPTURE: &str = "receiver.other";
 /// Capture of the name of a local variable or parameter that hides members of the same name.
@@ -348,6 +350,14 @@ pub const COALESCE_ASSIGN: &str = "??=";
 pub const ASSIGN_COMPOUND_SIGNS: &str = "+-*/%&|^";
 /// What may not follow the `=`: `==` is a comparison and `=>` a lambda arrow.
 pub const NON_ASSIGN_FOLLOWERS: &str = "=>";
+/// The mark of an annotation (ADR 0137).
+pub const ANNOTATION_MARK: char = '@';
+/// The parenthesis that opens the parameter list of a function type.
+pub const PAREN_OPEN: char = '(';
+/// The parenthesis that closes it.
+pub const PAREN_CLOSE: char = ')';
+/// The arrow between the parameter list and the result of a function type.
+pub const FUNCTION_ARROW: &str = "->";
 /// The character that may be part of a member name besides letters and digits.
 pub const NAME_JOINER: char = '_';
 /// The end of a statement, where the search for the closing bracket of `?[` stops.
@@ -358,3 +368,8 @@ pub const STATEMENT_END: char = ';';
 pub const MAX_SYNTAX_PROBLEMS: usize = 20;
 /// How many characters of a line or of unexpected text are kept for a syntax problem.
 pub const MAX_PROBLEM_TEXT_CHARS: usize = 200;
+
+/// The key of a dependency that names the package it really is.
+pub const PACKAGE_KEY: &str = "package";
+/// The folder of a package that sits directly in the project root.
+pub const WORKSPACE_ROOT_FOLDER: &str = "";

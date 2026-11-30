@@ -10,10 +10,12 @@ use codeskimr_application::config::Similarity;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     AnalyzeRequest, FileAnalyzer, FileFacts, SnippetFingerprinter, SymbolFingerprints,
+    WorkspaceCrate,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    FileId, Fingerprints, LanguageId, Loc, RelativePath, SourceFile, SyntaxProblem, lines_of_code,
+    FileId, Fingerprints, FolderPath, LanguageId, Loc, RelativePath, SourceFile, SyntaxProblem,
+    lines_of_code,
 };
 use tree_sitter::{ParseOptions, ParseState, Parser, Point, Tree};
 
@@ -21,6 +23,7 @@ use crate::content_hash;
 use crate::encoding::decode;
 use crate::error::ParsingError;
 use crate::fingerprints::{self, FingerprintSettings};
+use crate::function_type_annotation;
 use crate::lines::classify;
 use crate::metrics;
 use crate::null_conditional;
@@ -30,6 +33,7 @@ use crate::packs::{LanguagePacks, PackSummary};
 use crate::references;
 use crate::symbols::{self, SymbolContext, SymbolTable};
 use crate::syntax_problems::problems_of;
+use crate::workspace;
 
 /// Tree-sitter implementation of the analyze stage (ADR 0013). The syntax tree never leaves it.
 pub struct TreeSitterAnalyzer {
@@ -173,6 +177,14 @@ impl FileAnalyzer for TreeSitterAnalyzer {
             |pack| pack.family().to_owned(),
         )
     }
+
+    fn workspace_crates(&self, root: &FolderPath, files: &[RelativePath]) -> Vec<WorkspaceCrate> {
+        self.packs
+            .iter()
+            .filter_map(PackSummary::workspace)
+            .flat_map(|rules| workspace::crates_of(rules, Path::new(root.as_str()), files))
+            .collect()
+    }
 }
 
 impl SnippetFingerprinter for TreeSitterAnalyzer {
@@ -189,11 +201,17 @@ impl SnippetFingerprinter for TreeSitterAnalyzer {
 
 /// The source as the grammar of the pack can parse it, in the same width (ADR 0094).
 fn prepared<'s>(pack: &LanguagePack, source: &'s str) -> Cow<'s, str> {
-    if pack.blank_null_conditional_assignment {
+    let first = if pack.blank.null_conditional_assignment {
         null_conditional::prepare(source)
     } else {
         Cow::Borrowed(source)
+    };
+    if pack.blank.function_type_annotation
+        && let Cow::Owned(second) = function_type_annotation::prepare(&first)
+    {
+        return Cow::Owned(second);
     }
+    first
 }
 
 fn parse(pack: &LanguagePack, source: &str, timeout: Duration) -> Result<Tree, ParsingError> {
