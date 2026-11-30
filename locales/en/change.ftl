@@ -185,10 +185,6 @@ change-view-kind-signature-hint = The signature changed: callers can break, so t
 change-view-kind-visibility-hint = The visibility changed: callers can break, so there is a checklist.
 change-view-kind-content-hint = Only the body changed; name, signature and visibility are the same. Callers cannot break by this.
 change-view-state-none-hint = No checklist, because the usages cannot break by this change (only the content changed, or the symbol is new).
-<<<<<<< HEAD
 change-view-usages-none-hint = No number: the symbol is new, or the number is read only for the first listed symbols.
 change-view-usages-info-hint = Direct usages in the older scan. For information only: as only the content changed they cannot break, so there is no checklist.
-=======
-change-view-usages-none-hint = No number, because the usages are not read for a symbol without a checklist.
->>>>>>> 259d91648bd41ea6b6372bda7abe838ffba71b99
 change-view-detail-content-hint = Only a hash of the content is stored, not the old code. So it is known that the body changed, but not what changed.

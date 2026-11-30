@@ -317,6 +317,7 @@ export const I18N_KEYS = {
   CHANGE_VIEW_KIND_CONTENT_HINT: "change-view-kind-content-hint",
   CHANGE_VIEW_STATE_NONE_HINT: "change-view-state-none-hint",
   CHANGE_VIEW_USAGES_NONE_HINT: "change-view-usages-none-hint",
+  CHANGE_VIEW_USAGES_INFO_HINT: "change-view-usages-info-hint",
   CHANGE_VIEW_DETAIL_CONTENT_HINT: "change-view-detail-content-hint",
   CLI_ERROR_LINE: "cli-error-line",
   CLI_SCAN_STARTED: "cli-scan-started",

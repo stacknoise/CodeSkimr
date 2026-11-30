@@ -122,16 +122,7 @@ function SymbolRow(props: { row: ImpactRow }) {
       <SymbolCell row={props.row} />
       <OwnerCell name={props.row.symbol.qualified_name} />
       <td class={styles.visibility}>{visibilityText(props.row.symbol.visibility)}</td>
-<<<<<<< HEAD
       <UsagesCell row={props.row} />
-=======
-      <td
-        class={parts.number}
-        title={props.row.impact ? undefined : t(I18N_KEYS.CHANGE_VIEW_USAGES_NONE_HINT)}
-      >
-        {props.row.impact?.usages.total ?? t(I18N_KEYS.SCAN_UNAVAILABLE)}
-      </td>
->>>>>>> 259d91648bd41ea6b6372bda7abe838ffba71b99
       <td class={parts.number}>
         <State row={props.row} />
       </td>
