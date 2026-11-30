@@ -66,3 +66,21 @@
     color: var(--text);
     text-decoration: underline;
 }
+
+.chip {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--good);
+    font: inherit;
+    cursor: pointer;
+}
+
+.chip:hover {
+    text-decoration: underline;
+}
+
+.chipOff {
+    color: var(--bad);
+    font-weight: 600;
+}
