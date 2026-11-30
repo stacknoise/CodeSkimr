@@ -8,6 +8,7 @@ use codeskimr_codes::i18n::CLI_QUERY_USAGE_LINE;
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use serde_json::{Map, Value};
 
+use crate::consts::change::{APOSTROPHE, BACKTICK};
 use crate::consts::{CONTROL_REPLACEMENT, LIST_INDENT, arg, key};
 
 /// The messages in one language.
@@ -39,6 +40,11 @@ pub(crate) fn plain(text: &str) -> String {
             }
         })
         .collect()
+}
+
+/// A name or path for a code span of Markdown: no control characters, no backticks.
+pub(crate) fn code(value: &str) -> String {
+    plain(value).replace(BACKTICK, APOSTROPHE)
 }
 
 /// A field of `value` as a plain text; empty if it is missing or `null`.
