@@ -22,6 +22,8 @@ fn args(base: Option<u64>, target: Option<u64>) -> DiffArgs {
         kind: None,
         public_only: None,
         only_open: None,
+        limit: None,
+        offset: None,
     }
 }
 
@@ -158,4 +160,21 @@ fn an_unknown_cause_or_kind_is_refused() {
             .unwrap_err();
         assert_eq!(error.code(), ErrorCode::RequestInvalid);
     }
+}
+
+#[test]
+fn a_cut_answer_carries_the_notice_and_the_limit_is_held_to_the_maximum() {
+    let cut = tools()
+        .impact_of_diff(&Principal::local_owner(), &args(Some(5), Some(6)))
+        .unwrap();
+    assert_eq!(cut["notice"]["code"], "MCP-501");
+    let wide = DiffArgs {
+        limit: Some(1_000_000),
+        ..args(Some(5), Some(6))
+    };
+    let held = tools()
+        .impact_of_diff(&Principal::local_owner(), &wide)
+        .unwrap();
+    // The limits of the test server hold a call to three entries.
+    assert_eq!(held["notice"]["params"]["limit"], "3");
 }
