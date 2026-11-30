@@ -7,7 +7,7 @@ mod common;
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
     use std::time::Duration;
 
     use super::common::analyze_file;
@@ -15,13 +15,16 @@ mod tests {
     use codeskimr_domain::FolderPath;
     use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
 
+    const PARSE_TIMEOUT: Duration = Duration::from_secs(10);
+
+    fn languages_folder() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages")
+    }
+
     #[test]
     fn a_problem_on_a_line_with_an_annotated_function_type_keeps_the_annotation() {
-        let languages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
-        let analyzer = TreeSitterAnalyzer::new(
-            LanguagePacks::load(&languages).expect("packs"),
-            Duration::from_secs(10),
-        );
+        let packs = LanguagePacks::load(&languages_folder()).expect("language packs load");
+        let analyzer = TreeSitterAnalyzer::new(packs, PARSE_TIMEOUT);
         let folder =
             std::env::temp_dir().join(format!("codeskimr-kotlin-problems-{}", std::process::id()));
         fs::create_dir_all(&folder).expect("folder");
