@@ -15,10 +15,10 @@ import {
   SYMBOL_COLUMNS,
   SYMBOL_TABLE_KEY,
   VISIBILITY_TEXT,
+  OPEN_JOIN,
 } from "./consts";
 import { ChangeName, OwnerCell } from "./ChangeName";
 import { changeRowKey, selectChangeRow } from "./change";
-import { OPEN_JOIN } from "./consts";
 import { impactOrder, sortImpactBy } from "./order";
 import { nextRow, openBridged, openOf, pillsOf, type OpenCounts } from "./rows";
 import { SortHeads } from "../../shared/table/SortHeads";

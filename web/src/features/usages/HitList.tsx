@@ -9,7 +9,15 @@ import { Pill } from "../../shared/ui/Pill";
 import { TONE as PILL_TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
 import { KEY, NO_HIT, LEVEL2_UNAVAILABLE, SCROLL_NEAREST, REF, ROLE, STATE, TRUE } from "./consts";
-import { countKinds, listedPlace, placeKey, shortName, splitAt, stateOf } from "./hits";
+import {
+  bridgeTotal,
+  countKinds,
+  listedPlace,
+  placeKey,
+  shortName,
+  splitAt,
+  stateOf,
+} from "./hits";
 import { kindText, location, STATE_LABEL } from "./hitText";
 import { hitCode, hitFilter, selectedHit, setHitFilter, setSelectedHit } from "./usages";
 import { splitName } from "../change/names";
@@ -102,13 +110,18 @@ function BridgeRow(props: { link: BridgeHit }) {
 }
 
 /** The links over bridge rules, below the hits and apart from them. */
-function Bridges(props: { links: BridgeHit[] }) {
+function Bridges(props: { links: BridgeHit[]; total: number }) {
   return (
     <Show when={props.links.length > 0}>
       <div class={styles.bridges} role={ROLE.region}>
         <b>{t(I18N_KEYS.USAGES_BRIDGE_TITLE)}</b>
       </div>
       <For each={props.links}>{(link) => <BridgeRow link={link} />}</For>
+      <Show when={props.total > props.links.length}>
+        <p class={styles.cut}>
+          {t(I18N_KEYS.USAGES_BRIDGE_CUT, { shown: props.links.length, total: props.total })}
+        </p>
+      </Show>
     </Show>
   );
 }
@@ -149,7 +162,7 @@ function ListHead(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit
       </Show>
       <Show when={props.bridges.length > 0}>
         <Pill tone={PILL_TONE.accent} title={t(I18N_KEYS.USAGES_BRIDGE_TIP)}>
-          {t(I18N_KEYS.USAGES_BRIDGE_CHIP, { count: props.bridges.length })}
+          {t(I18N_KEYS.USAGES_BRIDGE_CHIP, { count: bridgeTotal(props.answer, props.bridges) })}
         </Pill>
       </Show>
       <Show when={(walk()?.total ?? 0) > (walk()?.hits.length ?? 0)}>
@@ -188,7 +201,7 @@ function Hits(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }
       <For each={props.hits}>
         {(hit, index) => <Row hit={hit} place={listedPlace(props.answer, hit)} index={index()} />}
       </For>
-      <Bridges links={props.bridges} />
+      <Bridges links={props.bridges} total={bridgeTotal(props.answer, props.bridges)} />
     </Show>
   );
 }
