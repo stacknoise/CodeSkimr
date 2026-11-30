@@ -36,3 +36,11 @@ class Contest
     {
     }
 }
+
+class Checks extends TestCase
+{
+    public function build(): int
+    {
+        return 1;
+    }
+}

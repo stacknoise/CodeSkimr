@@ -20,9 +20,11 @@ identifier_nodes = [
 literal_nodes = ["integer", "float", "string", "symbol", "simple_symbol", "true", "false", "nil"]
 
 [test_code]
-# Test code inside source files (ADR 0141): the classes that hold Minitest and Test::Unit tests by
-# their name (`OrderTest`, `OrderTestCase`, as in `class OrderTest < Minitest::Test`); every method
-# inside such a class is test code. A method named `test_…` alone does not mark, because production
+# Test code inside source files (ADR 0141): the classes that hold Minitest and Test::Unit tests, found
+# by their base class (`class Checks < Minitest::Test`, `< ActiveSupport::TestCase`) or by the end of
+# their name (`OrderTest`, `OrderTestCase`); every method inside such a class is test code. A method named `test_…` alone does not mark, because production
 # code has such names too (#1028). RSpec files are test files by `test_patterns`; `describe` and
 # `it` blocks are no symbols.
+decoration_kinds = ["superclass"]
+words = ["Test", "TestCase"]
 type_suffixes = ["Test", "TestCase"]

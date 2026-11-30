@@ -27,3 +27,9 @@ class Contest
     3
   end
 end
+
+class Checks < ActiveSupport::TestCase
+  def build
+    1
+  end
+end

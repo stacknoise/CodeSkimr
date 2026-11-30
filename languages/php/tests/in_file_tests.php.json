@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 32,
+      "loc": 39,
       "operands": null,
       "operators": null,
       "symbol": "in_file_tests"
@@ -105,9 +105,29 @@
         0
       ],
       "symbol": "in_file_tests\\Contest\\run"
+    },
+    {
+      "decisions": null,
+      "loc": 7,
+      "operands": null,
+      "operators": null,
+      "symbol": "in_file_tests\\Checks"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests\\Checks\\build"
     }
   ],
-  "loc": 32,
+  "loc": 39,
   "references": [],
   "symbols": [
     {
@@ -116,7 +136,7 @@
       "name": "in_file_tests",
       "parent": null,
       "signature": null,
-      "span": "0:0-38:0",
+      "span": "0:0-46:0",
       "static": false,
       "visibility": null
     },
@@ -212,6 +232,28 @@
       "signature": "public function run(): void",
       "span": "34:4-36:5",
       "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "in_file_tests\\Checks",
+      "parent": "in_file_tests",
+      "signature": null,
+      "span": "39:0-45:1",
+      "static": false,
+      "test": true,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "in_file_tests\\Checks\\build",
+      "parent": "in_file_tests\\Checks",
+      "signature": "public function build(): int",
+      "span": "41:4-44:5",
+      "static": false,
+      "test": true,
       "visibility": null
     }
   ]

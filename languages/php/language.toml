@@ -15,8 +15,8 @@ literal_nodes = ["integer", "float", "string", "encapsed_string", "heredoc", "bo
 
 [test_code]
 # Test code inside source files (ADR 0141): a PHP 8 attribute `#[Test]` (PHPUnit) and the classes
-# that hold the tests of PHPUnit by their name (`OrderTest`, `OrderTestCase`); every method inside
-# such a class is test code. The docblock `@test` is a comment and is not read.
-decoration_kinds = ["attribute_list"]
-words = ["Test"]
+# that hold the tests of PHPUnit, found by their base class (`extends TestCase`) or by the end of
+# their name (`OrderTest`); every method inside such a class is test code. The docblock `@test` is a comment and is not read.
+decoration_kinds = ["attribute_list", "base_clause"]
+words = ["Test", "TestCase"]
 type_suffixes = ["Test", "TestCase"]

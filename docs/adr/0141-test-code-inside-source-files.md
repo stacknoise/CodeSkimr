@@ -31,8 +31,8 @@ Option 2, for all packs through one mechanism, which every pack can use. A pack 
 | Python | classes with the base `TestCase`, `IsolatedAsyncioTestCase` or `AsyncTestCase` (`class Checks(unittest.TestCase)`), and everything inside; names such as `test_…` do not mark, because production code has them too (#1028) |
 | Go, JavaScript, TypeScript, TSX | none: their tests sit in files that `test_patterns` know (`*_test.go`, `*.test.ts`) or in calls such as `it(...)` that are no symbols |
 | C++ | the functions that the grammar reads for the macros `TEST`, `TEST_F`, `TEST_P`, `TYPED_TEST` (GoogleTest, by the prefix `TEST`), `BOOST_AUTO_TEST_CASE` and `BOOST_FIXTURE_TEST_CASE` |
-| PHP | an attribute with the word `Test` (`#[Test]`), and classes whose name ends in `Test` or `TestCase`; the methods inside such a class are marked with it |
-| Ruby | classes whose name ends in `Test` or `TestCase` (`class OrderTest < Minitest::Test`); the methods inside are marked with it; names such as `test_…` do not mark (#1028) |
+| PHP | an attribute with the word `Test` (`#[Test]`), and classes with the base `TestCase` (`extends TestCase`) or whose name ends in `Test` or `TestCase`; the methods inside such a class are marked with it |
+| Ruby | classes with the base `Test` or `TestCase` (`class Checks < Minitest::Test`, `< ActiveSupport::TestCase`) or whose name ends in `Test` or `TestCase`; the methods inside are marked with it; names such as `test_…` do not mark (#1028) |
 | ABAP | a class whose definition holds the words `FOR TESTING` (compared without regard to case: the grammar has no node for the clause, so the identifiers of the definition are read); the methods of its implementation belong to the class and are marked with it |
 | C | none: `TEST(...) { }` is read as a call and a block, not as a function, so there is no symbol to mark; a test file is a test file by `test_patterns` |
 

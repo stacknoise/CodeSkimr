@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 24,
+      "loc": 29,
       "operands": null,
       "operators": null,
       "symbol": "in_file_tests"
@@ -105,9 +105,29 @@
         0
       ],
       "symbol": "in_file_tests::Contest::run"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "in_file_tests::Checks"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::Checks::build"
     }
   ],
-  "loc": 24,
+  "loc": 29,
   "references": [
     {
       "at": "10:4",
@@ -124,7 +144,7 @@
       "name": "in_file_tests",
       "parent": null,
       "signature": null,
-      "span": "0:0-29:0",
+      "span": "0:0-35:0",
       "static": false,
       "visibility": null
     },
@@ -219,6 +239,28 @@
       "signature": "def run",
       "span": "25:2-27:5",
       "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "in_file_tests::Checks",
+      "parent": "in_file_tests",
+      "signature": null,
+      "span": "30:0-34:3",
+      "static": false,
+      "test": true,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "in_file_tests::Checks::build",
+      "parent": "in_file_tests::Checks",
+      "signature": "def build",
+      "span": "31:2-33:5",
+      "static": false,
+      "test": true,
       "visibility": null
     }
   ]
