@@ -25,8 +25,8 @@ use serde_json::{Map, Value};
 use crate::bridges_text::bridges_lines;
 use crate::change_text::{change_lines, compare_lines, scans_lines};
 use crate::consts::{
-    CHAIN_JOIN, JSON_NULL_TEXT, KIND_DECLARATION, LINE_BREAK, LIST_INDENT, QUERY_SCHEMA_VERSION,
-    TITLE_SEPARATOR, arg, key,
+    CHAIN_JOIN, JSON_NULL_TEXT, KIND_DECLARATION, LINE_BREAK, LIST_INDENT, PLACE_ARGS,
+    QUERY_SCHEMA_VERSION, TITLE_SEPARATOR, arg, key,
 };
 use crate::db_sizes_text::{compact_lines, db_sizes_lines};
 use crate::find_text::{constants_lines, similar_lines};
@@ -437,7 +437,7 @@ fn possible_line(speak: &Speaker<'_>, found: &Value) -> Result<String, I18nError
 }
 
 /// The two symbols of a violation and the first place of its reference, as arguments of a line.
-fn first_place_args(found: &Value) -> [(&'static str, FluentValue<'static>); 5] {
+fn first_place_args(found: &Value) -> [(&'static str, FluentValue<'static>); PLACE_ARGS] {
     let place = entries(found, key::PLACES)
         .first()
         .cloned()
