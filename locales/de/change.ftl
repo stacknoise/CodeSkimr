@@ -57,6 +57,7 @@ change-view-visibility-private = privat
 change-view-state-open = { $count } offen
 change-view-state-open-split = { $certain } sicher, { $probable } wahrscheinlich offen
 change-view-state-open-probable = { $count } wahrscheinlich offen
+change-view-state-cut-hint = Die Liste der Verwendungen ist abgeschnitten: Es können mehr Stellen offen sein, als hier gezählt.
 change-view-state-adapted = angepasst
 change-view-state-none = keine Prüfliste
 

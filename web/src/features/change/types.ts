@@ -53,6 +53,8 @@ export interface SymbolImpactOut {
   narrowed: boolean;
   usages: Listed<UsageOut>;
   not_touched: number;
+  /** Of those, the probable ones; absent in an answer of an older version. */
+  not_touched_probable?: number;
 }
 
 /** A critical symbol the change touches. */
@@ -83,6 +85,7 @@ export interface SummaryOut {
   usages_certain: number | null;
   usages_probable: number | null;
   usages_not_touched: number | null;
+  usages_not_touched_probable?: number | null;
 }
 
 /** The answer of `scans.compare` and `scans.impact` (docs/compare.md, `"schema": 1`). */

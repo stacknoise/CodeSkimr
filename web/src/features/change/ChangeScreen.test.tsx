@@ -91,6 +91,7 @@ const ANSWER: ChangeAnswer = {
     usages_certain: 2,
     usages_probable: 1,
     usages_not_touched: 2,
+    usages_not_touched_probable: 1,
   },
   added: {
     total: 1,
@@ -127,6 +128,7 @@ const ANSWER: ChangeAnswer = {
         reasons: ["signature"],
         narrowed: false,
         not_touched: 2,
+        not_touched_probable: 1,
         usages: {
           total: 3,
           is_cut: false,
@@ -264,6 +266,38 @@ describe("ChangeScreen, open places counted apart (issue #978)", () => {
     expect(within(figure).getByText("+ 1 probable")).toBeInTheDocument();
   });
 
+  it("takes the numbers from the server, so a cut list never shows 'adapted' for open places", async () => {
+    const cut = {
+      symbol: ROUND,
+      cause: "changed",
+      reasons: ["signature"],
+      narrowed: false,
+      not_touched: 7,
+      not_touched_probable: 2,
+      usages: {
+        total: 40,
+        is_cut: true,
+        items: [usage("Checkout/Flow.cs", 118, "adapted")],
+      },
+    };
+    serveChange({
+      "scans.impact": () =>
+        answer({
+          ...ANSWER,
+          summary: { ...ANSWER.summary, usages_not_touched: 7, usages_not_touched_probable: 2 },
+          impact: { total: 1, is_cut: true, items: [cut] },
+        }),
+    });
+    render(() => <ChangeScreen />);
+    const table = within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
+    const pill = table.getByText("5 sure, 2 probable open");
+    expect(pill).toHaveAttribute("title", expect.stringContaining("cut"));
+    expect(table.queryByText("adapted")).not.toBeInTheDocument();
+    const figure = screen.getByText("places not adapted").parentElement as HTMLElement;
+    expect(within(figure).getByText("5")).toBeInTheDocument();
+    expect(within(figure).getByText("+ 2 probable")).toBeInTheDocument();
+  });
+
   it("calls a symbol whose open places are all probable 'probable open', not open for sure", async () => {
     const probableOnly = {
       symbol: ROUND,
@@ -271,6 +305,7 @@ describe("ChangeScreen, open places counted apart (issue #978)", () => {
       reasons: ["signature"],
       narrowed: false,
       not_touched: 1,
+      not_touched_probable: 1,
       usages: {
         total: 1,
         is_cut: false,
@@ -281,6 +316,7 @@ describe("ChangeScreen, open places counted apart (issue #978)", () => {
       "scans.impact": () =>
         answer({
           ...ANSWER,
+          summary: { ...ANSWER.summary, usages_not_touched: 1, usages_not_touched_probable: 1 },
           impact: { total: 1, is_cut: false, items: [probableOnly] },
         }),
     });

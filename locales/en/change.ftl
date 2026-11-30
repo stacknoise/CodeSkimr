@@ -57,6 +57,7 @@ change-view-visibility-private = private
 change-view-state-open = { $count } open
 change-view-state-open-split = { $certain } sure, { $probable } probable open
 change-view-state-open-probable = { $count } probable open
+change-view-state-cut-hint = The list of usages is cut: more places than counted here can be open.
 change-view-state-adapted = adapted
 change-view-state-none = no checklist
 

@@ -16,7 +16,7 @@ import {
   factsOf,
   firstToSelect,
   impactRows,
-  openCounts,
+  openOfAnswer,
   symbolCounts,
 } from "./rows";
 import { SymbolTable } from "./SymbolTable";
@@ -34,7 +34,7 @@ import styles from "./ImpactTab.module.css";
 function Figures(props: { answer: ChangeAnswer }) {
   const summary = () => props.answer.summary;
   const counts = () => symbolCounts(props.answer);
-  const open = () => openCounts(props.answer.impact?.items ?? []);
+  const open = () => openOfAnswer(props.answer);
   const usages = () => (summary().usages_certain ?? 0) + (summary().usages_probable ?? 0);
   return (
     <div class={parts.figures}>

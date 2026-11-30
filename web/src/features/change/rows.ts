@@ -2,7 +2,6 @@ import {
   CAUSE,
   CAUSE_MOVED,
   CAUSE_PILL,
-  CONFIDENCE,
   MOVE_ARROW,
   REASON,
   REASON_PILL,
@@ -101,14 +100,22 @@ export interface OpenCounts {
   probable: number;
 }
 
-/** Counts the not touched usages of `impacts` by confidence: a probable one is often only a hit by
- * name, so it is not counted as open for sure (issue #978). */
-export function openCounts(impacts: readonly SymbolImpactOut[]): OpenCounts {
-  const open = impacts
-    .flatMap((one) => one.usages.items)
-    .filter((usage) => usage.status === STATUS.notTouched);
-  const probable = open.filter((usage) => usage.confidence !== CONFIDENCE.certain).length;
-  return { certain: open.length - probable, probable };
+/** Splits the not touched places `open` into the sure ones and the `probable` ones. A probable
+ * one is often only a hit by name, so it is not counted as open for sure (issue #978). The numbers
+ * come from the server, which counts the usages the answer lists. */
+export function splitOpen(open: number, probable: number): OpenCounts {
+  return { certain: Math.max(open - probable, 0), probable };
+}
+
+/** The open places of one symbol, sure and probable apart. */
+export function openOf(impact: SymbolImpactOut): OpenCounts {
+  return splitOpen(impact.not_touched, impact.not_touched_probable ?? 0);
+}
+
+/** The open places of the whole answer (the figure over the table). */
+export function openOfAnswer(answer: ChangeAnswer): OpenCounts {
+  const { usages_not_touched: open, usages_not_touched_probable: probable } = answer.summary;
+  return splitOpen(open ?? 0, probable ?? 0);
 }
 
 /** How many usages of the row are not touched: the places that are still to check. */

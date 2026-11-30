@@ -266,6 +266,7 @@ export const I18N_KEYS = {
   CHANGE_VIEW_STATE_OPEN: "change-view-state-open",
   CHANGE_VIEW_STATE_OPEN_SPLIT: "change-view-state-open-split",
   CHANGE_VIEW_STATE_OPEN_PROBABLE: "change-view-state-open-probable",
+  CHANGE_VIEW_STATE_CUT_HINT: "change-view-state-cut-hint",
   CHANGE_VIEW_STATE_ADAPTED: "change-view-state-adapted",
   CHANGE_VIEW_STATE_NONE: "change-view-state-none",
   CHANGE_VIEW_TABLE_LABEL: "change-view-table-label",
