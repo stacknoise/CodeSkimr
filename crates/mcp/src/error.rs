@@ -20,6 +20,8 @@ pub enum McpError {
     SymbolNotFound(String),
     /// The project has no snapshot yet (`MCP-203`).
     ProjectNotScanned(u64),
+    /// MCP is switched off in the settings (`MCP-204`, ADR 0131).
+    SwitchedOff,
     /// A port failed; its own code is kept.
     Port(CodedError),
 }
@@ -37,6 +39,7 @@ impl Coded for McpError {
             Self::ProjectNotRegistered(_) => ErrorCode::ProjectNotRegistered,
             Self::SymbolNotFound(_) => ErrorCode::SymbolNotFound,
             Self::ProjectNotScanned(_) => ErrorCode::ProjectNotScanned,
+            Self::SwitchedOff => ErrorCode::McpSwitchedOff,
             Self::Port(error) => error.code(),
         }
     }
@@ -88,7 +91,7 @@ impl McpError {
                 CodeReport::new(code, [(PARAM_PROJECT, project.to_string())])
             }
             Self::SymbolNotFound(symbol) => CodeReport::new(code, [(PARAM_SYMBOL, symbol.clone())]),
-            Self::Port(_) => CodeReport::new(code, []),
+            Self::SwitchedOff | Self::Port(_) => CodeReport::new(code, []),
         }
     }
 }

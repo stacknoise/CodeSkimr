@@ -71,6 +71,7 @@ mod login_jobs;
 mod mcp;
 #[cfg(test)]
 mod mcp_http_tests;
+mod mcp_recorder;
 #[cfg(test)]
 mod memory_keystore;
 mod memory_limit;

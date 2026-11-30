@@ -91,6 +91,7 @@ export type ErrorCode =
   | "MCP-201"
   | "MCP-202"
   | "MCP-203"
+  | "MCP-204"
   | "MCP-501"
   | "CLI-101"
   | "CLI-102"
@@ -229,6 +230,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "MCP-201": { id: "MCP-201", name: "project_not_registered", group: "MCP", class: "not_found", severity: "error", retryable: false, description: "The requested path is not inside a registered project.", since: "0.1.0", deprecated: false, messageKey: "error-MCP-201" },
   "MCP-202": { id: "MCP-202", name: "symbol_not_found", group: "MCP", class: "not_found", severity: "error", retryable: false, description: "No symbol with this id or qualified name exists in the newest snapshot.", since: "0.1.0", deprecated: false, messageKey: "error-MCP-202" },
   "MCP-203": { id: "MCP-203", name: "project_not_scanned", group: "MCP", class: "not_found", severity: "error", retryable: true, description: "The project has no snapshot yet; scan it first.", since: "0.1.0", deprecated: false, messageKey: "error-MCP-203" },
+  "MCP-204": { id: "MCP-204", name: "mcp_switched_off", group: "MCP", class: "not_found", severity: "error", retryable: false, description: "MCP is switched off in the settings; no tool runs until it is switched on again.", since: "1.2.0", deprecated: false, messageKey: "error-MCP-204" },
   "MCP-501": { id: "MCP-501", name: "response_limit_exceeded", group: "MCP", class: "limit", severity: "info", retryable: false, description: "The result was truncated to the configured limit: its size, or for usages the requested depth (parameter depth).", since: "0.1.0", deprecated: false, messageKey: "error-MCP-501" },
   "CLI-101": { id: "CLI-101", name: "cli_arguments_invalid", group: "CLI", class: "invalid_input", severity: "error", retryable: false, description: "Command-line arguments are invalid.", since: "0.1.0", deprecated: false, messageKey: "error-CLI-101" },
   "CLI-102": { id: "CLI-102", name: "watch_needs_folder", group: "CLI", class: "invalid_input", severity: "error", retryable: false, description: "Watch mode needs a local folder; a Git URL cannot be watched.", since: "0.1.0", deprecated: false, messageKey: "error-CLI-102" },

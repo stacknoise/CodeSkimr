@@ -20,6 +20,7 @@ mod indexer;
 mod jobs;
 mod keys;
 mod level2;
+mod mcp_log;
 mod memory;
 mod mentions;
 mod outline;
@@ -67,6 +68,10 @@ pub use indexer::{
 pub use jobs::{JobEnd, JobLimits, JobProgress, JobRegister, JobRow, JobStart};
 pub use keys::{KeyEntry, KeyKind, KeySearch, ProjectKeys};
 pub use level2::{ImportRequest, Imported, ReferenceImporter};
+pub use mcp_log::{
+    McpCall, McpCallRow, McpLog, McpLogFilter, McpLogLevel, McpLogLimits, McpLogStats, McpObserver,
+    McpState, McpTransport,
+};
 pub use memory::{MemoryGauge, MemoryLimit, MemoryWatch};
 pub use mentions::{Mention, MentionLimits, Mentions, NameMentions};
 pub use outline::{CodeOutline, MemberRow, OutlineNode};

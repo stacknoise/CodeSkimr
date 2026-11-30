@@ -1,0 +1,151 @@
+use std::num::NonZeroU32;
+
+use codeskimr_application::ports::{McpCall, McpTransport};
+use codeskimr_application::registry::CommandExt;
+use codeskimr_codes::Coded;
+use codeskimr_storage::SqliteStore;
+
+use super::*;
+use crate::principal;
+
+fn store() -> Arc<SqliteStore> {
+    Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap())
+}
+
+fn call(tool: &str, code: Option<ErrorCode>) -> McpCall {
+    McpCall {
+        at_ms: 1_000,
+        client: String::from("claude-code 2.1"),
+        transport: McpTransport::Stdio,
+        tool: String::from(tool),
+        project: Some(1),
+        symbol: Some(String::from("a::b")),
+        params: Some(String::from("{\"depth\":2}")),
+        duration_ms: 38,
+        response_bytes: 4_100,
+        result_count: Some(14),
+        snapshot: Some(212),
+        code,
+    }
+}
+
+#[test]
+fn the_list_shows_the_calls_with_their_parameters_as_json_and_narrows_by_filter() {
+    let store = store();
+    store
+        .insert(
+            &[
+                call("get_symbol", None),
+                call("find_usages", Some(ErrorCode::SymbolNotFound)),
+            ],
+            50,
+        )
+        .unwrap();
+    let list = McpLogList { log: store };
+    let who = principal::resolve();
+    let all = list.run(&who, McpLogListInput::default()).unwrap();
+    assert_eq!(all.calls.len(), 2);
+    assert_eq!(all.calls[0].tool, "find_usages");
+    assert_eq!(all.calls[0].code, Some("MCP-202"));
+    assert_eq!(all.calls[0].params.as_ref().unwrap()["depth"], 2);
+    let errors = McpLogListInput {
+        errors_only: true,
+        limit: Some(5),
+        ..McpLogListInput::default()
+    };
+    assert_eq!(list.run(&who, errors).unwrap().calls.len(), 1);
+}
+
+#[test]
+fn the_switch_and_the_level_change_only_what_is_given_and_a_wrong_level_is_refused() {
+    let store = store();
+    let set = McpLogSettingsSet { log: store.clone() };
+    let who = principal::resolve();
+    let off = McpSettingsInput {
+        http: Some(false),
+        level: Some(String::from("metadata")),
+        ..McpSettingsInput::default()
+    };
+    let answer = set.run(&who, off).unwrap();
+    assert_eq!(
+        (answer.enabled, answer.stdio, answer.http, answer.level),
+        (true, true, false, "metadata")
+    );
+    assert_eq!(store.state().unwrap().level, McpLogLevel::Metadata);
+    let wrong = McpSettingsInput {
+        level: Some(String::from("everything")),
+        ..McpSettingsInput::default()
+    };
+    assert_eq!(
+        set.run(&who, wrong).unwrap_err().code(),
+        ErrorCode::RequestInvalid
+    );
+    let shown = McpLogSettings { log: store }.run(&who, ()).unwrap();
+    assert_eq!((shown.http, shown.levels.len()), (false, 4));
+}
+
+#[test]
+fn clear_says_how_many_calls_went_and_export_holds_them_all() {
+    let store = store();
+    store
+        .insert(&[call("get_symbol", None), call("get_symbol", None)], 50)
+        .unwrap();
+    let who = principal::resolve();
+    let exported = McpLogExport { log: store.clone() }.run(&who, ()).unwrap();
+    assert_eq!(exported.calls.len(), 2);
+    let cleared = McpLogClear { log: store.clone() }.run(&who, ()).unwrap();
+    assert_eq!(cleared.cleared, 2);
+    assert_eq!(store.stats().unwrap().rows, 0);
+}
+
+#[test]
+fn the_rights_are_checked_before_anything_is_read_or_changed() {
+    let store = store();
+    let reader = principal::reader();
+    let denied = McpLogList { log: store.clone() }
+        .run(&reader, McpLogListInput::default())
+        .unwrap_err();
+    assert_eq!(denied.code(), ErrorCode::PermissionDenied);
+    let export = McpLogExport { log: store.clone() }
+        .run(&reader, ())
+        .unwrap_err();
+    assert_eq!(export.code(), ErrorCode::PermissionDenied);
+    let set = McpLogSettingsSet { log: store.clone() }
+        .run(&reader, McpSettingsInput::default())
+        .unwrap_err();
+    assert_eq!(set.code(), ErrorCode::PermissionDenied);
+    assert!(McpLogSettings { log: store }.run(&reader, ()).is_ok());
+}
+
+#[test]
+fn a_secret_of_a_call_is_in_neither_the_list_nor_the_export_nor_the_settings() {
+    use crate::mcp_recorder::McpRecorder;
+    use codeskimr_application::ports::McpObserver;
+
+    let secret = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
+    let store = store();
+    let recorder = McpRecorder::start(store.clone());
+    let mut leaky = call("search_symbols", None);
+    leaky.client = format!("agent {secret}");
+    leaky.symbol = Some(format!("a::{secret}"));
+    leaky.params = Some(format!(
+        "{{\"query\":\"{secret}\",\"nested\":{{\"{secret}\":[\"{secret}\"]}}}}"
+    ));
+    leaky.at_ms = crate::job_mirror::now_ms();
+    recorder.record(leaky);
+    recorder.close();
+    let who = principal::resolve();
+    let list = McpLogList { log: store.clone() }
+        .run(&who, McpLogListInput::default())
+        .unwrap();
+    let export = McpLogExport { log: store.clone() }.run(&who, ()).unwrap();
+    let settings = McpLogSettings { log: store }.run(&who, ()).unwrap();
+    assert_eq!(list.calls.len(), 1);
+    for (name, text) in [
+        ("list", serde_json::to_string(&list).unwrap()),
+        ("export", serde_json::to_string(&export).unwrap()),
+        ("settings", serde_json::to_string(&settings).unwrap()),
+    ] {
+        assert!(!text.contains("ghp_"), "secret in {name}");
+    }
+}

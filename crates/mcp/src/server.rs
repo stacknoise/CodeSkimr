@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::{McpObserver, McpTransport};
 use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     MCP_SERVER_INSTRUCTIONS, MCP_TOOL_CHECK_CONVENTIONS, MCP_TOOL_CHECK_RULES,
@@ -42,6 +43,7 @@ use crate::consts::{
     TOOL_LIST_ANNOTATIONS, TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS,
 };
 use crate::error::McpError;
+use crate::observe::{Observed, Outcome, Pending, code_of};
 use crate::tools::Tools;
 
 /// The MCP server: the tools plus the texts it announces to clients. Cloning is cheap: the tools
@@ -52,6 +54,7 @@ pub struct McpServer {
     definitions: Vec<Tool>,
     instructions: String,
     principal: Principal,
+    observed: Option<Observed>,
 }
 
 fn definition<A: JsonSchema + 'static>(
@@ -163,12 +166,36 @@ impl McpServer {
     ) -> Result<Self, CodedError> {
         Ok(Self {
             principal,
+            observed: None,
             tools: Arc::new(tools),
             definitions: definitions(messages)?,
             instructions: messages
                 .format(TEXT_LANGUAGE, MCP_SERVER_INSTRUCTIONS, None)
                 .map_err(CodedError::caused_by)?,
         })
+    }
+
+    /// Lets the server write its calls to `observer` and ask it for the switch (ADR 0131).
+    /// `transport` says how the calls of this server arrive.
+    #[must_use]
+    pub fn with_observer(
+        mut self,
+        observer: Arc<dyn McpObserver>,
+        transport: McpTransport,
+    ) -> Self {
+        self.observed = Some(Observed {
+            observer,
+            transport,
+        });
+        self
+    }
+
+    /// Whether the switch lets a call of this server run. A server without an observer always
+    /// does.
+    fn switched_on(&self) -> bool {
+        self.observed
+            .as_ref()
+            .is_none_or(|observed| observed.state().allows(observed.transport))
     }
 
     /// Runs one tool. A failing tool is an answer with `is_error`, not a protocol error.
@@ -247,6 +274,27 @@ impl McpServer {
     }
 }
 
+impl McpServer {
+    /// Runs the call on a blocking thread, so a slow query never stalls the protocol loop.
+    async fn run_blocking(&self, request: CallToolRequestParams) -> Result<Outcome, ErrorData> {
+        let tools = Arc::clone(&self.tools);
+        let principal = self.principal;
+        let result = tokio::task::spawn_blocking(move || {
+            Self::run(&tools, principal, &request.name, request.arguments)
+        })
+        .await
+        .map_err(|_| {
+            ErrorData::internal_error(ErrorCode::UnexpectedInternalError.description(), None)
+        })?;
+        let code = result
+            .is_error
+            .unwrap_or(false)
+            .then(|| code_of(&result))
+            .flatten();
+        Ok(Outcome { result, code })
+    }
+}
+
 impl ServerHandler for McpServer {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
@@ -264,7 +312,8 @@ impl ServerHandler for McpServer {
             .definitions
             .iter()
             .filter(|tool| {
-                access::require(&self.principal, required_permission(&tool.name)).is_ok()
+                self.switched_on()
+                    && access::require(&self.principal, required_permission(&tool.name)).is_ok()
             })
             .cloned()
             .collect();
@@ -279,7 +328,8 @@ impl ServerHandler for McpServer {
             .iter()
             .find(|tool| tool.name == name)
             .filter(|tool| {
-                access::require(&self.principal, required_permission(&tool.name)).is_ok()
+                self.switched_on()
+                    && access::require(&self.principal, required_permission(&tool.name)).is_ok()
             })
             .cloned()
     }
@@ -287,17 +337,24 @@ impl ServerHandler for McpServer {
     async fn call_tool(
         &self,
         request: CallToolRequestParams,
-        _context: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
-        let tools = Arc::clone(&self.tools);
-        let principal = self.principal;
-        let result = tokio::task::spawn_blocking(move || {
-            Self::run(&tools, principal, &request.name, request.arguments)
-        })
-        .await
-        .map_err(|_| {
-            ErrorData::internal_error(ErrorCode::UnexpectedInternalError.description(), None)
-        })?;
-        Ok(result.into())
+        let pending = self.observed.as_ref().and_then(|observed| {
+            let level = observed.state().level;
+            let arguments = request.arguments.as_ref();
+            Pending::begin(observed, level, &context, (&request.name, arguments))
+        });
+        let outcome = if self.switched_on() {
+            self.run_blocking(request).await?
+        } else {
+            Outcome {
+                result: failure(&McpError::SwitchedOff),
+                code: Some(ErrorCode::McpSwitchedOff),
+            }
+        };
+        if let (Some(observed), Some(pending)) = (&self.observed, pending) {
+            observed.observer.record(pending.finish(&outcome));
+        }
+        Ok(outcome.result.into())
     }
 }

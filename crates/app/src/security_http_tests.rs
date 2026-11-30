@@ -207,6 +207,36 @@ fn the_log_needs_the_token(url: &str, token: &str) {
     assert_eq!(status(&answer), 200);
 }
 
+/// The MCP log names symbols and parameters, and the switch decides who may use the tools: every
+/// command but the plain state (`mcp_log.settings`, a `read` like the status bar) needs the token,
+/// and those that change something an own host and origin (ADR 0131).
+fn the_mcp_log_needs_the_token_and_the_origin(url: &str, token: &str) {
+    for wrong in [None, Some("csk_wrong"), Some("")] {
+        let headers: Vec<String> = wrong.map(bearer).into_iter().collect();
+        for id in [
+            "mcp_log.list",
+            "mcp_log.export",
+            "mcp_log.clear",
+            "mcp_log.settings_set",
+        ] {
+            let answer = command_request(url, id, &headers, &json!({}));
+            assert_eq!(status(&answer), 401, "{id}, token {wrong:?}");
+            assert!(answer.contains("API-401"), "{id}");
+        }
+    }
+    assert_guarded(url, token, "mcp_log.clear", &json!(null));
+    assert_guarded(
+        url,
+        token,
+        "mcp_log.settings_set",
+        &json!({ "enabled": false }),
+    );
+    let right = [bearer(token)];
+    let answer = command_request(url, "mcp_log.settings", &right, &json!(null));
+    assert_eq!(status(&answer), 200);
+    assert!(answer.contains("\"enabled\":true"), "{answer}");
+}
+
 /// A foreign `Host` or `Origin` is refused with `API-402`, whatever the token.
 fn host_and_origin(url: &str, token: &str, source: &str) {
     let address = url.trim_start_matches(URL_SCHEME);
@@ -484,6 +514,7 @@ fn bad_tokens_hosts_and_origins_are_refused_and_the_event_stream_leaks_nothing()
         stopping_a_job_needs_the_token_and_the_origin(url, token);
         the_folder_dialog_needs_the_token_and_the_origin(url, token);
         the_log_needs_the_token(url, token);
+        the_mcp_log_needs_the_token_and_the_origin(url, token);
         let mut answers = credentials_need_the_token(url, token);
         answers.extend(cors_and_headers(url, token));
         let (foreign, stream) = event_stream(url, token, &source);

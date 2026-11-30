@@ -57,7 +57,15 @@ pub const REGISTRY_SCHEMA: &str = "\
         stage_elapsed_ms INTEGER NOT NULL DEFAULT 0, \
         started INTEGER NOT NULL, updated INTEGER NOT NULL, ended INTEGER, \
         code TEXT, snapshot INTEGER, \
-        cancel_requested INTEGER NOT NULL DEFAULT 0) STRICT;";
+        cancel_requested INTEGER NOT NULL DEFAULT 0) STRICT; \
+    CREATE TABLE IF NOT EXISTS mcp_calls ( \
+        id INTEGER PRIMARY KEY AUTOINCREMENT, \
+        at INTEGER NOT NULL, client TEXT NOT NULL, transport TEXT NOT NULL, tool TEXT NOT NULL, \
+        project INTEGER, symbol TEXT, params TEXT, \
+        duration_ms INTEGER NOT NULL, response_bytes INTEGER NOT NULL, \
+        result_count INTEGER, snapshot INTEGER, code TEXT, \
+        bytes INTEGER NOT NULL) STRICT; \
+    CREATE TABLE IF NOT EXISTS mcp_state (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;";
 /// The installation id, if one was written.
 pub const INSTALLATION_ID: &str = "SELECT id FROM installation LIMIT 1";
 /// Writes the installation id.
@@ -148,3 +156,44 @@ pub const JOB_LIST: &str = "SELECT id, project, origin, mode, owner, status, sta
     stage_elapsed_ms, started, updated, ended, code, snapshot FROM jobs ORDER BY id DESC";
 /// The rows of a project that goes.
 pub const JOB_DELETE_PROJECT: &str = "DELETE FROM jobs WHERE project = ?1";
+
+/// Writes one call of the MCP log; the last column is the size of its text.
+pub const MCP_INSERT: &str = "INSERT INTO mcp_calls (at, client, transport, tool, project, symbol, params, \
+    duration_ms, response_bytes, result_count, snapshot, code, bytes) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)";
+/// Deletes the calls older than the limit: now, age.
+pub const MCP_PRUNE_AGE: &str = "DELETE FROM mcp_calls WHERE at < ?1 - ?2";
+/// Keeps the newest calls only: how many.
+pub const MCP_PRUNE_COUNT: &str = "DELETE FROM mcp_calls WHERE id NOT IN \
+    (SELECT id FROM mcp_calls ORDER BY id DESC LIMIT ?1)";
+/// Keeps the newest calls whose text adds up to at most the given bytes.
+pub const MCP_PRUNE_BYTES: &str = "DELETE FROM mcp_calls WHERE id <= (SELECT COALESCE(MAX(id), 0) FROM \
+    (SELECT id, SUM(bytes) OVER (ORDER BY id DESC) AS running FROM mcp_calls) WHERE running > ?1)";
+/// The newest calls that match the filter: client, tool, project, errors only, since, search, limit.
+pub const MCP_LIST: &str = "SELECT id, at, client, transport, tool, project, symbol, params, duration_ms, \
+    response_bytes, result_count, snapshot, code FROM mcp_calls \
+    WHERE (?1 IS NULL OR client = ?1) AND (?2 IS NULL OR tool = ?2) \
+    AND (?3 IS NULL OR project = ?3) AND (?4 = 0 OR code IS NOT NULL) \
+    AND (?5 IS NULL OR at >= ?5) \
+    AND (?6 IS NULL OR instr(lower(coalesce(symbol, '') || ' ' || coalesce(params, '')), lower(?6)) > 0) \
+    ORDER BY id DESC LIMIT ?7";
+/// Deletes every call.
+pub const MCP_CLEAR: &str = "DELETE FROM mcp_calls";
+/// The number of calls and the bytes of their text.
+pub const MCP_STATS: &str = "SELECT COUNT(*), COALESCE(SUM(bytes), 0) FROM mcp_calls";
+/// Every value of the MCP switch.
+pub const MCP_STATE_LIST: &str = "SELECT key, value FROM mcp_state";
+/// Writes one value of the MCP switch.
+pub const MCP_STATE_SET: &str = "INSERT OR REPLACE INTO mcp_state (key, value) VALUES (?1, ?2)";
+/// The key of the master switch.
+pub const MCP_KEY_ENABLED: &str = "enabled";
+/// The key of the flag of stdio.
+pub const MCP_KEY_STDIO: &str = "stdio";
+/// The key of the flag of HTTP.
+pub const MCP_KEY_HTTP: &str = "http";
+/// The key of the level of the log.
+pub const MCP_KEY_LEVEL: &str = "level";
+/// The stored value of a switch that is on.
+pub const MCP_VALUE_ON: &str = "on";
+/// The stored value of a switch that is off.
+pub const MCP_VALUE_OFF: &str = "off";

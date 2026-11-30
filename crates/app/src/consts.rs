@@ -870,3 +870,29 @@ pub const SUGGEST_COMMENT_STARTS: [&str; 4] = ["//", "#", "/*", "*"];
 pub const SUGGEST_CODE_MAX_FILES: usize = 200;
 /// Source files above this size are skipped.
 pub const SUGGEST_CODE_MAX_BYTES: u64 = 512 * 1024;
+
+/// Name of the thread that writes the MCP call log (ADR 0131).
+pub const MCP_LOG_THREAD_NAME: &str = "mcp-log";
+/// The queue between the calls and the writer of the MCP log: a full queue drops the row.
+pub const MCP_LOG_QUEUE: usize = 256;
+/// The writer waits this long for a lock of the catalog, in milliseconds; then the rows are dropped.
+pub const MCP_LOG_BUSY_MS: u64 = 50;
+/// The writer takes at most this many rows into one transaction.
+pub const MCP_LOG_BATCH: usize = 64;
+/// The writer forgets old rows at most this often.
+pub const MCP_LOG_PRUNE_INTERVAL: Duration = Duration::from_secs(60);
+/// A failure of the MCP log is logged at most this often.
+pub const MCP_LOG_WARN_INTERVAL: Duration = Duration::from_secs(60);
+/// A process reads the switch of MCP at most this often.
+pub const MCP_SWITCH_CACHE: Duration = Duration::from_secs(1);
+/// Log event: rows of the MCP log could not be written and were dropped.
+pub const LOG_MCP_LOG_DROPPED: &str = "mcp_log_dropped";
+/// Log event: the switch of MCP could not be read; the last value stays.
+pub const LOG_MCP_SWITCH_UNREAD: &str = "mcp_switch_unread";
+
+/// The longest text of the client, the tool or the symbol of a call in the log, in bytes: a row of
+/// the log has a bounded size (ADR 0131).
+pub const MCP_LOG_FIELD_MAX: usize = 256;
+
+/// Name of the thread that reads the switch of MCP.
+pub const MCP_SWITCH_THREAD_NAME: &str = "codeskimr-mcp-switch";
