@@ -29,6 +29,7 @@ import {
 import { type Compact, createCompact } from "./compact";
 import { CompactButton, CompactStatus } from "./CompactControls";
 import { count, size } from "./format";
+import { aboutText } from "./sizesAbout";
 import { sortSpaces } from "./sizesOrder";
 import type { DatabaseSizesAnswer, DatabaseSpace, ProjectRow } from "./types";
 import styles from "./DatabaseSizesDialog.module.css";
@@ -77,7 +78,7 @@ function Row(props: { space: DatabaseSpace; used: number }) {
   const language = () => currentLanguage();
   return (
     <tr>
-      <td class={styles.name} title={props.space.name}>
+      <td class={styles.name} title={aboutText(props.space) ?? props.space.name}>
         {props.space.name}
       </td>
       <td>{kindText(props.space.kind)}</td>

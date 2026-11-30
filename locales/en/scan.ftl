@@ -143,7 +143,7 @@ scan-history-compare-title = Compare this scan with the current one in the view 
 scan-history-compare-current = This is the current scan; there is nothing newer to compare it with.
 scan-history-steps-show = Show the steps of saving
 scan-history-steps-hide = Hide the steps of saving
-scan-history-steps-none = No steps are stored for this scan; it comes from an older version.
+scan-history-steps-none = No steps are stored for this scan (for example an incremental scan, or a scan from an older version).
 scan-history-failed = The last scans could not be read.
 
 # Scans of other programs (ADR 0120): a scan in a console, in watch mode or by an agent.
@@ -199,7 +199,7 @@ scan-retention-confirm = { $count ->
     [one] { NUMBER($count) } older scan is deleted by the next scan.
    *[other] { NUMBER($count) } older scans are deleted by the next scan.
 }
-scan-retention-shrink-hint = Deleting scans does not make the file smaller by itself: the room is used again by the next scans. "Shrink file" in the breakdown of the database gives it back.
+scan-retention-shrink-hint = Deleting scans does not make the file smaller by itself: the room is used again by the next scans. "Shrink file" in the storage usage of the database gives it back.
 scan-retention-failed = The number could not be read or saved.
 scan-retention-invalid = Enter a number from 1 to { $max }.
 scan-retention-saved-already = This number is already saved.

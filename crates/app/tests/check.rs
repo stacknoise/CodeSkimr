@@ -85,6 +85,57 @@ mod tests {
     }
 
     #[test]
+    fn the_baseline_hides_known_findings_and_is_written_by_update_baseline() {
+        let project = Project::new();
+        let written = project.check(&["--update-baseline"]);
+        assert!(written.status.success(), "{written:?}");
+        let file = project
+            .root
+            .path()
+            .join("project/.codeskimr-conventions-baseline.toml");
+        let text = fs::read_to_string(&file).unwrap();
+        assert!(text.contains("rule = \"CHK-102\""), "{text}");
+        assert!(text.contains("path = \"src/Ledger.cs\""), "{text}");
+        let json = report(&project.check(&["--json"]));
+        assert_eq!(json["findings"], serde_json::json!([]));
+        assert_eq!(json["known"], 1);
+        assert!(json.get("known_findings").is_none());
+        let shown = report(&project.check(&["--json", "--include-known"]));
+        assert_eq!(shown["known_findings"][0]["path"], "src/Ledger.cs");
+        fs::write(&file, "[[known]\n").unwrap();
+        let broken = project.check(&["--json"]);
+        assert!(!broken.status.success());
+        assert!(String::from_utf8_lossy(&broken.stderr).contains("CFG-102"));
+    }
+
+    #[test]
+    fn the_held_state_of_the_rules_is_left_alone() {
+        let project = Project::new();
+        let held = "held_on = \"2026-11-30\"\n\n[[entries]]\nrule = \"forbid\"\nfrom = \"a\"\nto = \"b\"\n";
+        let rules = project.root.path().join("project/.codeskimr-baseline.toml");
+        fs::write(&rules, held).unwrap();
+        let written = project.check(&["--update-baseline"]);
+        assert!(written.status.success(), "{written:?}");
+        assert_eq!(fs::read_to_string(&rules).unwrap(), held);
+        let json = report(&project.check(&["--json"]));
+        assert_eq!(json["known"], 1);
+    }
+
+    #[test]
+    fn the_baseline_cannot_be_updated_for_some_paths_only() {
+        let project = Project::new();
+        let refused = project.check(&["--update-baseline", "src/Ledger.cs"]);
+        assert!(!refused.status.success());
+        assert!(
+            !project
+                .root
+                .path()
+                .join("project/.codeskimr-conventions-baseline.toml")
+                .exists()
+        );
+    }
+
+    #[test]
     fn a_path_selects_files_and_a_clean_selection_exits_with_zero() {
         let project = Project::new();
         let output = project.check(&["--json", "src/Ledger.cs", "src/Greeter.cs"]);

@@ -5,6 +5,7 @@
 //! composition root (`codeskimr`) runs the request against the wired application.
 
 mod args;
+mod bridge_use_text;
 mod bridges_text;
 mod change_text;
 mod check;
@@ -42,7 +43,7 @@ pub use args::{
     UnusedQuery, UpdateAnnotation, UsagesQuery,
 };
 pub use change_text::change_markdown;
-pub use check::{check_json, check_text};
+pub use check::{baseline_written_text, check_json, check_text};
 pub use codes::codes_text;
 pub use consent::{
     confirm_prompt, confirm_target, confirm_warning, from_ui_notice, from_ui_wait,

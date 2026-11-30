@@ -1,0 +1,240 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 20,
+      "operands": null,
+      "operators": null,
+      "symbol": "TestCode.cs"
+    },
+    {
+      "decisions": null,
+      "loc": 15,
+      "operands": null,
+      "operators": null,
+      "symbol": "TestCode"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.Production"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.Marked"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.Theoretical"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.Obsolete"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.Authorized"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.Listed"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "Fixture"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Fixture.Inside"
+    }
+  ],
+  "loc": 20,
+  "references": [
+    {
+      "at": "14:15",
+      "from": "TestCode.Authorized",
+      "kind": "read",
+      "receiver": null,
+      "target": "Roles"
+    },
+    {
+      "at": "14:23",
+      "from": "TestCode.Authorized",
+      "kind": "read",
+      "receiver": null,
+      "target": "Test"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "TestCode.cs",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-26:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "TestCode",
+      "parent": "TestCode.cs",
+      "signature": null,
+      "span": "0:0-19:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.Production",
+      "parent": "TestCode",
+      "signature": "void Production()",
+      "span": "2:4-2:24",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.Marked",
+      "parent": "TestCode",
+      "signature": "[Fact] void Marked()",
+      "span": "4:4-5:20",
+      "static": false,
+      "test": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.Theoretical",
+      "parent": "TestCode",
+      "signature": "[Theory] [InlineData(1)] void Theoretical(int value)",
+      "span": "7:4-9:34",
+      "static": false,
+      "test": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.Obsolete",
+      "parent": "TestCode",
+      "signature": "[Obsolete(\"old\")] void Obsolete()",
+      "span": "11:4-12:22",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.Authorized",
+      "parent": "TestCode",
+      "signature": "[Authorize(Roles = Test)] void Authorized()",
+      "span": "14:4-15:24",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.Listed",
+      "parent": "TestCode",
+      "signature": "[Theory, InlineData(1)] void Listed(int value)",
+      "span": "17:4-18:29",
+      "static": false,
+      "test": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Fixture",
+      "parent": "TestCode.cs",
+      "signature": null,
+      "span": "21:0-25:1",
+      "static": false,
+      "test": true,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Fixture.Inside",
+      "parent": "Fixture",
+      "signature": "void Inside()",
+      "span": "24:4-24:20",
+      "static": false,
+      "test": true,
+      "visibility": "private"
+    }
+  ]
+}

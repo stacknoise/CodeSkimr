@@ -22,6 +22,7 @@ use codeskimr_codes::i18n::{
 use codeskimr_i18n::{FluentValue, I18nError, Messages};
 use serde_json::{Map, Value};
 
+use crate::bridge_use_text;
 use crate::bridges_text::bridges_lines;
 use crate::change_text::{change_lines, compare_lines, scans_lines};
 use crate::consts::{
@@ -501,11 +502,30 @@ fn rename_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18n
     Ok(lines)
 }
 
+/// A list of `usages` or `impact` and the bridge uses under it. The note that nothing was found
+/// is left out if the bridge uses are there.
+fn with_bridge_uses(
+    speak: &Speaker<'_>,
+    answer: &Value,
+    (list, line): (&str, Line),
+) -> Result<Vec<String>, I18nError> {
+    if !bridge_use_text::has_uses(answer) {
+        return list_lines(speak, (answer, list), line);
+    }
+    let mut lines = if entries(answer, list).is_empty() {
+        Vec::new()
+    } else {
+        list_lines(speak, (answer, list), line)?
+    };
+    lines.extend(bridge_use_text::use_lines(speak, answer)?);
+    Ok(lines)
+}
+
 fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<String>, I18nError> {
     match kind {
         QueryKind::Symbols => list_lines(speak, (answer, key::HITS), symbol_line),
-        QueryKind::Usages => list_lines(speak, (answer, key::USAGES), usage_line),
-        QueryKind::Impact => list_lines(speak, (answer, key::SYMBOLS), impact_line),
+        QueryKind::Usages => with_bridge_uses(speak, answer, (key::USAGES, usage_line)),
+        QueryKind::Impact => with_bridge_uses(speak, answer, (key::SYMBOLS, impact_line)),
         QueryKind::Context => context_lines(speak, answer),
         QueryKind::Unused => unused_lines(speak, answer),
         QueryKind::Rules => rules_lines(speak, answer),

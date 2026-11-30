@@ -112,3 +112,10 @@ requirement = { file = "global.json", format = "json", path = ["sdk", "version"]
 # `rollForward` of global.json can only limit from above: the newest version that the project lets
 # through is counted from the version it names (a tool beyond it is `too_new`). No `rollForward`
 # means `latestPatch`. A value that is not listed limits nothing.
+
+[test_code]
+# Test code inside source files (ADR 0141): a declaration with an attribute of xUnit, NUnit or MSTest.
+decoration_kinds = ["attribute_list"]
+words = ["Fact", "Theory", "Test", "TestCase", "TestCaseSource", "TestMethod", "DataTestMethod", "TestFixture", "TestClass"]
+# Only the name of an annotation counts, not its arguments (`@Import(Test.class)` is no test).
+ignore_arguments = true

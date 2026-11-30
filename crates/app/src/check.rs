@@ -1,11 +1,14 @@
 //! `codeskimr check`: runs the convention checks over the current folder.
 
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use codeskimr_application::config::Conventions;
-use codeskimr_application::conventions::{CheckReport, CheckRequest, ConventionChecker};
+use codeskimr_application::conventions::{
+    BASELINE_FILE, Baseline, CheckReport, CheckRequest, ConventionChecker, Finding,
+};
 use codeskimr_application::error::CodedError;
 use codeskimr_cli::{CheckArgs, GlobalOptions};
 use codeskimr_codes::ErrorCode;
@@ -13,6 +16,7 @@ use codeskimr_domain::{FolderPath, Principal};
 use codeskimr_source::FolderText;
 
 use crate::config_files;
+use crate::consts::BASELINE_NEIGHBOUR_SUFFIX;
 use crate::locations::Locations;
 use crate::principal;
 use crate::wiring::{Analysis, build_analysis};
@@ -30,7 +34,7 @@ pub fn run(
     global: &GlobalOptions,
     locations: &Locations,
     current_dir: &Path,
-) -> Result<CheckReport, CodedError> {
+) -> Result<Checked, CodedError> {
     let root = fs::canonicalize(current_dir)
         .ok()
         .and_then(|path| FolderPath::new(path.to_str()?).ok())
@@ -40,8 +44,50 @@ pub fn run(
         .iter()
         .map(|path| below_root(path, &root))
         .collect();
-    check_folder(&root, &paths, principal::resolve(), (global, locations))
-        .map(|checked| checked.report)
+    let report = check_folder(&root, &paths, principal::resolve(), (global, locations))?.report;
+    if !args.update_baseline {
+        return Ok(Checked {
+            report,
+            written: None,
+        });
+    }
+    let written = write_baseline(&root, &report)?;
+    Ok(Checked {
+        report: CheckReport {
+            findings: Vec::new(),
+            known: [report.known, report.findings].concat(),
+            ..report
+        },
+        written: Some(written),
+    })
+}
+
+/// What `codeskimr check` did.
+#[derive(Debug)]
+pub struct Checked {
+    /// What the check found; after `--update-baseline` every finding is a known one.
+    pub report: CheckReport,
+    /// How many findings were written to the baseline file, if it was asked to.
+    pub written: Option<usize>,
+}
+
+/// Writes every finding of `report`, known and new, as the baseline of the project at `root`
+/// (ADR 0142) and tells how many there are.
+///
+/// # Errors
+/// `CFG-108` if the file cannot be written.
+fn write_baseline(root: &FolderPath, report: &CheckReport) -> Result<usize, CodedError> {
+    let all: Vec<Finding> = report
+        .known
+        .iter()
+        .chain(&report.findings)
+        .cloned()
+        .collect();
+    let baseline = Baseline::of(&all);
+    let text = baseline.render()?;
+    write_whole(&Path::new(root.as_str()).join(BASELINE_FILE), &text)
+        .map_err(|_| CodedError::new(ErrorCode::BaselineNotWritable))?;
+    Ok(baseline.len())
 }
 
 /// The result of `check_folder`, with the largest number of results the configuration lets an
@@ -103,6 +149,18 @@ pub fn check_folder_with(
     Ok(FolderCheck {
         report,
         max_limit: config.mcp.max_limit,
+    })
+}
+
+/// Writes `text` into `target` so that a failure half way leaves the old file: the text goes into
+/// a neighbour first, which then replaces the file.
+fn write_whole(target: &Path, text: &str) -> io::Result<()> {
+    let mut neighbour = target.as_os_str().to_owned();
+    neighbour.push(BASELINE_NEIGHBOUR_SUFFIX);
+    let neighbour = PathBuf::from(neighbour);
+    fs::write(&neighbour, text)?;
+    fs::rename(&neighbour, target).inspect_err(|_| {
+        let _ = fs::remove_file(&neighbour);
     })
 }
 

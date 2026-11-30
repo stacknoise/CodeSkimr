@@ -20,7 +20,7 @@ Option 3, for the Kotlin pack only, switched on by `blank = { function_type_anno
 
 - **What is changed.** `@Name` (or `@a.b.Name`) followed by at least one space, a balanced parameter list and `->`. Without the space (`@Name(1)`) the parentheses are arguments of a real annotation and stay.
 - **Width.** One space per character of `@Name` (ASCII only), so no offset, line or column moves. The type itself and its parameters stay; only the annotation is lost for the parser, which is no symbol.
-- **What reaches stored values.** Symbols, signatures and doc comments are read from the prepared text. The signature of a function with such a parameter shows the type without its annotation (`fun provide(content: () -> Unit)`); the same happens to a string or a comment that holds text of this shape (it shows spaces for `@Name`). The annotation is no symbol and no reference, so nothing else is lost. A symbol with such a signature has a different content hash than before.
+- **What reaches stored values.** The parser reads the prepared text; signatures, doc comments, the text of literals (a constant keeps its whole declaration), the texts of the syntax problems (`codeskimr syntax-errors`) and the tokens of the content hash are cut from the original text with the same offsets. The signature of a function with such a parameter keeps its annotation (`fun provide(content: @Composable () -> Unit)`), and a string or a comment that holds text of this shape keeps it. A change of only the annotation therefore shows in the signature. The content hash stays blind to the annotation, which is no leaf of the tree. The same holds for the `?` that ADR 0094 blanks in C# (issue #1001, 2026-11-30; until then the stored text lacked the annotation).
 - **Not applied.** Annotations on declarations, annotations with arguments and any other `@` stay as they are.
 
 ## Consequences
@@ -29,4 +29,3 @@ Option 3, for the Kotlin pack only, switched on by `blank = { function_type_anno
 - Other grammar gaps still end in `PRS-103`; the file list is shown by `codeskimr syntax-errors`.
 - A grammar that knows the syntax makes the key unnecessary.
 
-- Follow-up: signature, doc comment and literal text are to be read from the original text with the same offsets (issue #1001).

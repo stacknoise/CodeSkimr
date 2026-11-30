@@ -78,6 +78,11 @@
     cursor: pointer;
 }
 
+.link:disabled {
+    color: var(--muted);
+    cursor: default;
+}
+
 .table {
     width: 100%;
     margin-top: var(--space-8);

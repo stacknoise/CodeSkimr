@@ -1,0 +1,202 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 11,
+      "operands": null,
+      "operators": null,
+      "symbol": "TestCode.kt"
+    },
+    {
+      "decisions": null,
+      "loc": 11,
+      "operands": null,
+      "operators": null,
+      "symbol": "TestCode"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.production"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.marked"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.parameterized"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.deprecated"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.imported"
+    }
+  ],
+  "loc": 11,
+  "references": [
+    {
+      "at": "3:5",
+      "from": "TestCode.marked",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Test"
+    },
+    {
+      "at": "6:5",
+      "from": "TestCode.parameterized",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "ParameterizedTest"
+    },
+    {
+      "at": "7:29",
+      "from": "TestCode.parameterized",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "9:5",
+      "from": "TestCode.deprecated",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Deprecated"
+    },
+    {
+      "at": "12:5",
+      "from": "TestCode.imported",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Import"
+    },
+    {
+      "at": "12:12",
+      "from": "TestCode.imported",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Test"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "TestCode.kt",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-15:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "TestCode",
+      "parent": "TestCode.kt",
+      "signature": null,
+      "span": "0:0-14:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.production",
+      "parent": "TestCode",
+      "signature": "fun production()",
+      "span": "1:4-1:23",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.marked",
+      "parent": "TestCode",
+      "signature": "@Test fun marked()",
+      "span": "3:4-4:19",
+      "static": false,
+      "test": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.parameterized",
+      "parent": "TestCode",
+      "signature": "@ParameterizedTest fun parameterized(value: Int)",
+      "span": "6:4-7:36",
+      "static": false,
+      "test": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.deprecated",
+      "parent": "TestCode",
+      "signature": "@Deprecated(\"old\") fun deprecated()",
+      "span": "9:4-10:23",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.imported",
+      "parent": "TestCode",
+      "signature": "@Import(Test::class) fun imported()",
+      "span": "12:4-13:21",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

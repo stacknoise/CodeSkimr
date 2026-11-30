@@ -114,3 +114,10 @@ min_version = "0.10.0"
 program = "java"
 version_args = ["-version"]
 min_version = "1.8.0"
+
+[test_code]
+# Test code inside source files (ADR 0141): a declaration with a JUnit or kotlin.test annotation.
+decoration_kinds = ["annotation"]
+words = ["Test", "ParameterizedTest", "RepeatedTest", "TestFactory", "TestTemplate"]
+# Only the name of an annotation counts, not its arguments (`@Import(Test.class)` is no test).
+ignore_arguments = true

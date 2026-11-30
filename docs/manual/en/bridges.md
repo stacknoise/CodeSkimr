@@ -2,7 +2,7 @@
 
 ![The screen "Bridges"](../../screenshots/bridges/bridges-petrol.png)
 
-A bridge says that symbols of two languages share a contract that no indexer can see: a route that a C# service offers and a TypeScript client calls, a key that a back end defines and a front end reads, an event name that one side sends and the other handles, a command that one side starts and the other implements. Without a bridge the explorer shows no link between the two sides; with one, `find_usages` and `impact_of_change` of the MCP server show it too (field `via_bridge`).
+A bridge says that symbols of two languages share a contract that no indexer can see: a route that a C# service offers and a TypeScript client calls, a key that a back end defines and a front end reads, an event name that one side sends and the other handles, a command that one side starts and the other implements. Without a bridge CodeSkimr shows no link between the two sides; with one, the screen "Usages", the view "Change" and `find_usages` and `impact_of_change` of the MCP server show it (field `via_bridge`), each time marked "via bridge".
 
 A bridge is **declared**, never checked: CodeSkimr does not look into the code to see whether the contract really holds. It links the symbols that your rule describes and nothing else.
 
@@ -21,10 +21,12 @@ The tab **Links** is a table of what the rules link: rule, kind, consumer, provi
 A saved rule is used in these places:
 
 - the tab **Links** of this screen;
-- the MCP tools `find_usages` and `impact_of_change`, which list the links apart from the normal usages in the field `via_bridge` (every entry is marked `declared`, never `certain` or `verified`), and `get_bridges`;
+- the screen **Usages** (from the explorer with `U`): its own section "Places via bridge rules" below the hit list and a chip "Via bridge" with the number in the header. The rows carry the kind "bridge" and the state "declared"; they have no line number and no certainty, because no scan found them in the code. A click on the symbol name jumps to the explorer, as in every list. The numbers "sure" and "probable" do not change; the side panel names the places via bridges in addition;
+- the view **Change**: when a removed or changed symbol has users over a bridge, the tile "not touched" counts them apart ("+ n via bridge"), the table row says "n open via bridge", and the detail on the right has a block of its own with the mark "via bridge". "Only with open places" counts them: a symbol whose only open place runs over a bridge stays in the list. The comparison of the metrics is not affected;
+- the MCP tools `find_usages` and `impact_of_change`, which list the links apart from the normal usages in the field `via_bridge` (every entry is marked `declared`, never `certain` or `verified`), `impact_of_diff` (fields `bridged` and `usages_bridged`) and `get_bridges`;
 - the console command `codeskimr bridges` and the REST command `bridges.show`.
 
-Bridges are **not** used (yet) in: the list of usages in the explorer, the view **Change** (impact and comparison) and the checks of the rules (architecture rules, layers and the screen "Conventions"). A bridge changes none of their results. The links are worked out when they are first asked for after a scan, and kept in memory only; they are not stored in the database.
+Everywhere a bridge is declared, never checked, and counted **apart** from the sure and the probable usages. Bridges are **not** used in the checks of the rules (architecture rules, layers and the screen "Conventions"); a bridge changes none of their results. The links are worked out when they are first asked for after a scan, and kept in memory only; they are not stored in the database.
 
 ## Adding, changing and deleting a rule
 

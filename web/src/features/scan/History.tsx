@@ -82,29 +82,28 @@ function Cards(props: { answer: ScanHistoryAnswer }) {
   );
 }
 
-/** The button in front of a scan that folds its steps of saving open and shut; it is greyed out
- * with the reason for a scan that was stored before the steps were kept. */
+/** The button in front of a scan that folds its steps of saving open and shut. A scan stored
+ * without steps (an incremental one, or one from an older version) has nothing to open: it gets
+ * an empty place of the same width, so the times stay in line, and the reason as its tooltip. */
 function Toggle(props: { scan: ScanEntry; open: boolean; onToggle: () => void }) {
   const none = () => props.scan.steps.length === 0;
   const title = () =>
-    t(
-      none()
-        ? I18N_KEYS.SCAN_HISTORY_STEPS_NONE
-        : props.open
-          ? I18N_KEYS.SCAN_HISTORY_STEPS_HIDE
-          : I18N_KEYS.SCAN_HISTORY_STEPS_SHOW,
-    );
+    t(props.open ? I18N_KEYS.SCAN_HISTORY_STEPS_HIDE : I18N_KEYS.SCAN_HISTORY_STEPS_SHOW);
   return (
-    <button
-      type="button"
-      class={styles.toggle}
-      classList={{ [styles.open ?? ""]: props.open }}
-      disabled={none()}
-      aria-expanded={props.open}
-      aria-label={title()}
-      title={title()}
-      onClick={props.onToggle}
-    />
+    <Show
+      when={!none()}
+      fallback={<span class={styles.toggle} title={t(I18N_KEYS.SCAN_HISTORY_STEPS_NONE)} />}
+    >
+      <button
+        type="button"
+        class={styles.toggle}
+        classList={{ [styles.open ?? ""]: props.open }}
+        aria-expanded={props.open}
+        aria-label={title()}
+        title={title()}
+        onClick={props.onToggle}
+      />
+    </Show>
   );
 }
 

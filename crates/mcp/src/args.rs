@@ -289,6 +289,9 @@ pub struct ConventionsArgs {
     /// How many findings are skipped, to read the next page: the `next_offset` of the answer; 0 if
     /// left out.
     pub offset: Option<u32>,
+    /// Also list the findings that the baseline of the project (`.codeskimr-conventions-baseline.toml`) knows,
+    /// each marked `known`; false if left out. They are counted in `known` either way.
+    pub include_known: Option<bool>,
 }
 
 /// Arguments of `get_dependencies`. Exactly one of `symbol`, `layer` and `level` is given.

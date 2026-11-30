@@ -260,6 +260,7 @@ mod cases {
     /// The symbol an import creates, numbered by the importer from 500.
     fn created(id: u64, file: FileId, parent: Option<u64>) -> codeskimr_domain::Symbol {
         codeskimr_domain::Symbol {
+            is_test: false,
             id: SymbolId::new(id),
             file,
             kind: codeskimr_domain::SymbolKind::Enum,

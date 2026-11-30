@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 33));
+    assert_eq!((mode.as_str(), version), ("wal", 34));
 }
 
 #[test]
@@ -581,9 +581,9 @@ fn connections_opening_a_new_database_at_once_all_succeed() {
 /// Takes back the newest schema changes: the scope (version 24), the scan history (version 25), the
 /// scan log (version 26), the times of the steps of a write (version 27) and the syntax error mark
 /// of a file (version 29) with the places of the problems (version 31) and the settings of a
-/// project (version 32) and the roots of the packages (version 33).
+/// project (version 32) the roots of the packages (version 33) and the test mark of a symbol (version 34).
 const NEWEST_CHANGES_DROPPED: &str =
-    "DROP TABLE crate_roots; DROP TABLE project_settings; DROP TABLE file_syntax_problems; DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
+    "DROP VIEW symbols; CREATE VIEW symbols AS SELECT f.snapshot_id AS snapshot_id, s.id AS id, s.file_id AS file_id, s.kind AS kind, s.name AS name, s.qualified_name AS qualified_name, s.parent_id AS parent_id, s.visibility AS visibility, s.is_static AS is_static, s.start_line AS start_line, s.start_column AS start_column, s.end_line AS end_line, s.end_column AS end_column, s.signature AS signature, s.doc AS doc, s.origin AS origin FROM files f JOIN symbol_rows s ON s.file_id = f.id; ALTER TABLE symbol_rows DROP COLUMN is_test; DROP TABLE crate_roots; DROP TABLE project_settings; DROP TABLE file_syntax_problems; DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
      ALTER TABLE snapshots DROP COLUMN duration_ms;
      ALTER TABLE snapshots DROP COLUMN files_changed;
      ALTER TABLE files DROP COLUMN syntax_errors;";
@@ -957,4 +957,36 @@ fn the_sizes_of_the_tables_and_indexes_are_listed_largest_first_with_the_free_ro
     );
     let unknown = store.database_sizes(codeskimr_domain::ProjectId::new(77));
     assert!(unknown.is_err());
+}
+
+/// Every table of the file has a text for the tooltip of the table of sizes (`db-sizes`, key
+/// `projects-db-about-<table>` in both languages): a new table without its words fails here.
+#[test]
+fn every_table_of_the_file_has_a_text_in_both_languages() {
+    let db = TempDb::new();
+    drop(ProjectDb::open(&db.0, keep(3)).unwrap());
+    let conn = Connection::open(&db.0).unwrap();
+    let mut statement = conn
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+        .unwrap();
+    let tables: Vec<String> = statement
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert!(tables.len() > 1, "the file has tables");
+    for language in ["en", "de"] {
+        let path = format!(
+            "{}/../../../locales/{language}/projects.ftl",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let texts = std::fs::read_to_string(path).unwrap();
+        for table in &tables {
+            let key = format!("projects-db-about-{} = ", table.replace('_', "-"));
+            assert!(
+                texts.contains(&key),
+                "{language}: no text for the table {table}"
+            );
+        }
+    }
 }

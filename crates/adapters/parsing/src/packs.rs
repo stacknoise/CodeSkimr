@@ -15,10 +15,10 @@ use codeskimr_domain::LanguageId;
 use crate::consts::{
     ID_MISMATCH, LOAD_PANICKED, MANIFEST_FILE, MIN_LOAD_THREADS, NAMING_FILE_IN_NAMES,
     NAMING_NAMESPACED, NAMING_PATTERN_SEPARATOR, NAMING_REVISION, NAMING_RULE_SEPARATOR,
-    NAMING_RULES_SEPARATOR, NAMING_TESTS,
+    NAMING_RULES_SEPARATOR, NAMING_TEST_CODE, NAMING_TESTS,
 };
 use crate::error::ParsingError;
-use crate::manifest::{NamespaceSource, PackManifest, Tier, WorkspaceRules};
+use crate::manifest::{NamespaceSource, PackManifest, TestCodeRules, Tier, WorkspaceRules};
 use crate::pack::LanguagePack;
 
 /// Runs `work` for every index below `count` on at most one thread per core, so that the number of
@@ -133,6 +133,7 @@ pub struct PackSummary {
     test_patterns: Vec<String>,
     indexer: Option<IndexerSpec>,
     workspace: Option<WorkspaceRules>,
+    test_code: Option<TestCodeRules>,
 }
 
 impl PackSummary {
@@ -178,6 +179,13 @@ impl PackSummary {
         self.workspace.as_ref()
     }
 
+    /// Which declarations are test code by what is written at them, if the language has such a
+    /// convention (ADR 0141).
+    #[must_use]
+    pub const fn test_code(&self) -> Option<&TestCodeRules> {
+        self.test_code.as_ref()
+    }
+
     /// File extensions the pack claims, without the dot.
     #[must_use]
     pub fn extensions(&self) -> &[String] {
@@ -220,6 +228,7 @@ impl Slot {
             test_patterns: manifest.test_patterns,
             indexer,
             workspace: manifest.workspace,
+            test_code: manifest.test_code,
         };
         Ok(Self {
             summary,
@@ -332,6 +341,8 @@ impl LanguagePacks {
                     },
                     NAMING_TESTS,
                     pack.test_patterns().join(NAMING_PATTERN_SEPARATOR).as_str(),
+                    NAMING_TEST_CODE,
+                    format!("{:?}", pack.test_code).as_str(),
                 ]
                 .concat()
             })

@@ -15,6 +15,7 @@ jobs-kind-level2-language = Level 2 check ({ $language })
 jobs-kind-stats = Load statistics
 jobs-kind-export = Export as HTML
 jobs-kind-rules = Check rules
+jobs-kind-compact = Shrink file
 jobs-state-waiting = waiting
 jobs-project = Project { $project }
 jobs-since = for { $time }

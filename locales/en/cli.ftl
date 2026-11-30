@@ -41,6 +41,8 @@ cli-watch-started = Watching for changes. Press Ctrl+C to stop.
 cli-watch-updated = { $changed } changed files scanned again in { $millis } ms.
 cli-cmd-check = Check files against the code rules (length, duplicates, cognitive complexity, parameters, literals) and exit with 1 if there are findings
 cli-arg-paths = Files or folders to check, relative to the current folder (default: everything)
+cli-arg-update-baseline = Write every finding as the new baseline of known findings (.codeskimr-conventions-baseline.toml) instead of reporting them; checks the whole project
+cli-arg-include-known = Also list the findings that the baseline of the project knows
 cli-check-finding = { $path }:{ $line }: { $code } { $message }
 cli-check-too-complex = { $name } has the cognitive complexity { $value }, at most { $limit } is allowed.
 cli-check-too-many-parameters = { $name } has { $value } parameters, at most { $limit } are allowed.
@@ -63,6 +65,15 @@ cli-check-summary = { $files ->
     [one] 1 finding
    *[other] { $findings } findings
 }.
+cli-check-known = { $count ->
+    [one] 1 known finding is hidden by the baseline.
+   *[other] { $count } known findings are hidden by the baseline.
+}
+cli-check-known-heading = Known findings (baseline):
+cli-check-baseline-written = Baseline written: { $count ->
+    [one] 1 finding
+   *[other] { $count } findings
+} in .codeskimr-conventions-baseline.toml.
 cli-check-not-checked = Not checked yet: { $codes }.
 cli-check-unmatched = No file matches { $path }. Check the path.
 cli-cmd-open = Open CodeSkimr in the browser (the local server must be running)
@@ -290,6 +301,8 @@ cli-query-none = Nothing found.
 cli-query-symbol-line = { $kind } { $name }  { $path }  (id { $id })
 cli-query-usage-line = { $path }:{ $line }:{ $column }  { $kind }, { $confidence }, in { $name }
 cli-query-impact-line = step { $depth }  { $kind } { $name }  { $path }
+cli-query-bridge-head = Via bridge rules, declared by the project and not checked ({ $shown } of { $total }):
+cli-query-bridge-line = { $path }  { $kind } { $name }  rule { $rule }: { $contract }
 cli-query-similar-line = { $percent } %  { $kind } { $name }  { $path }:{ $line }-{ $end }
 cli-query-constant-line = { $name }  { $path }  { $signature }
 cli-query-constant-bare-line = { $name }  { $path }

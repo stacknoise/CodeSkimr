@@ -22,13 +22,18 @@ use crate::location::{span_between, span_of, text_of};
 use crate::manifest::{DocBlock, DocSummary};
 use crate::pack::LanguagePack;
 use crate::package::in_package;
+use crate::test_code::decoration_text;
 
 /// What the extraction needs to know about the file.
 pub struct SymbolContext<'a> {
     /// Language pack of the file.
     pub pack: &'a LanguagePack,
-    /// Decoded text of the file.
+    /// The text of the file as the grammar parses it (ADR 0094, ADR 0137: blanked in places).
     pub source: &'a str,
+    /// The decoded text of the file as it is on disk. It has the same byte offsets as `source`;
+    /// signatures, doc comments and text of literals are cut from it, so a blanked annotation
+    /// stays in what is stored.
+    pub original: &'a str,
     /// Id of the file.
     pub file: FileId,
     /// Path of the file inside the project.
@@ -396,6 +401,7 @@ fn merge_nodes<'t>(nodes: &mut Vec<Node<'t>>, more: &mut Vec<Node<'t>>) {
 
 struct Frame {
     kind: SymbolKind,
+    is_test: bool,
     end: usize,
     index: usize,
     id: SymbolId,
@@ -415,6 +421,8 @@ struct NewSymbol {
     signature: Option<String>,
     doc: Option<String>,
     has_body: bool,
+    /// Whether what is written at the declaration marks it as test code (ADR 0141).
+    is_test: bool,
 }
 
 struct Builder<'a, 'c> {
@@ -491,6 +499,7 @@ impl Builder<'_, '_> {
                 signature: None,
                 doc: None,
                 has_body: false,
+                is_test: false,
             },
         )
     }
@@ -607,8 +616,12 @@ impl Builder<'_, '_> {
             |(_, symbol)| symbol.qualified_name.to_string(),
         );
         let (index, id) = known.map_or((top.index, top.id), |(index, symbol)| (index, symbol.id));
+        let is_test = known.map_or(top.is_test, |(index, _)| {
+            self.symbols.get(index).is_some_and(|symbol| symbol.is_test)
+        });
         self.stack.push(Frame {
             kind: SymbolKind::Namespace,
+            is_test,
             end,
             index,
             id,
@@ -625,9 +638,11 @@ impl Builder<'_, '_> {
     ) -> Result<(), ParsingError> {
         let id = self.ctx.ids.symbol();
         let index = self.symbols.len();
+        let is_test = new.is_test || self.stack.last().is_some_and(|frame| frame.is_test);
         self.parents
             .push(self.stack.last().map(|frame| frame.index));
         self.symbols.push(Symbol {
+            is_test,
             id,
             file: self.ctx.file,
             kind: new.kind,
@@ -646,6 +661,7 @@ impl Builder<'_, '_> {
         }
         self.stack.push(Frame {
             kind: new.kind,
+            is_test,
             end: new.range.end,
             index,
             id,
@@ -655,6 +671,19 @@ impl Builder<'_, '_> {
         self.name_starts.push(new.name_start);
         Ok(())
     }
+}
+
+/// Whether what is written at the declaration, or its name, makes it test code (ADR 0141).
+fn is_test_declaration(
+    ctx: &SymbolContext<'_>,
+    declaration: &Declaration<'_>,
+    kind: SymbolKind,
+    name: &str,
+) -> bool {
+    ctx.pack.test_code.as_ref().is_some_and(|rules| {
+        let decoration = decoration_text(ctx.pack, declaration.node, ctx.source);
+        rules.marks(&decoration, kind, name)
+    })
 }
 
 /// The symbol for `declaration`; a scope end node stretches span and range beyond the declaration.
@@ -677,6 +706,7 @@ fn new_symbol(
     let pack = ctx.pack;
     let kind = kind_of(pack, declaration, &words, parent);
     let visibility = pack.visibility.of(kind, &name, &words, parent);
+    let is_test = is_test_declaration(ctx, declaration, kind, &name);
     Ok(NewSymbol {
         kind,
         name,
@@ -691,6 +721,7 @@ fn new_symbol(
         signature: signature_of(kind, declaration, ctx),
         doc: doc(ctx, &declaration.docs),
         has_body: has_body(pack, declaration.node),
+        is_test,
     })
 }
 
@@ -704,8 +735,8 @@ fn signature_of(
     ctx: &SymbolContext<'_>,
 ) -> Option<String> {
     let text = match (declaration.signature, kind) {
-        (Some(node), _) => text_of(node, ctx.source).trim().to_owned(),
-        (None, SymbolKind::Constant) => text_of(declaration.node, ctx.source).trim().to_owned(),
+        (Some(node), _) => text_of(node, ctx.original).trim().to_owned(),
+        (None, SymbolKind::Constant) => text_of(declaration.node, ctx.original).trim().to_owned(),
         (None, kind) if CALLABLE_KINDS.contains(&kind) => header_of(declaration.node, ctx)?,
         (None, _) => return None,
     };
@@ -728,11 +759,11 @@ fn header_of(node: Node<'_>, ctx: &SymbolContext<'_>) -> Option<String> {
     let mut text = String::new();
     let mut at = node.start_byte();
     for comment in comments {
-        text.push_str(ctx.source.get(at..comment.start)?);
+        text.push_str(ctx.original.get(at..comment.start)?);
         text.push_str(HEADER_SEPARATOR);
         at = comment.end;
     }
-    text.push_str(ctx.source.get(at..end)?);
+    text.push_str(ctx.original.get(at..end)?);
     let header = text
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -800,7 +831,7 @@ fn has_body(pack: &LanguagePack, node: Node<'_>) -> bool {
 fn doc(ctx: &SymbolContext<'_>, nodes: &[Node<'_>]) -> Option<String> {
     let lines: Vec<String> = nodes
         .iter()
-        .filter_map(|node| doc_text(ctx.pack, text_of(*node, ctx.source)))
+        .filter_map(|node| doc_text(ctx.pack, text_of(*node, ctx.original)))
         .flat_map(|text| {
             text.lines()
                 .map(|line| line.trim().to_owned())

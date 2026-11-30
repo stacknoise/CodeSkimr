@@ -127,8 +127,6 @@ pub const JOB_REQUEST_CANCEL: &str = "UPDATE jobs SET cancel_requested = 1 \
     WHERE id = ?1 AND status = ?2 AND origin <> ?3";
 /// Whether a row was asked to stop: id.
 pub const JOB_CANCEL_REQUESTED: &str = "SELECT cancel_requested FROM jobs WHERE id = ?1";
-/// The kind of a job of the register that a scan writes.
-pub const JOB_KIND_SCAN: &str = "scan";
 /// A new running row: kind, project, origin, mode, owner, status, now.
 pub const JOB_INSERT: &str = "INSERT INTO jobs (kind, project, origin, mode, owner, status, started, updated) \
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)";
@@ -153,7 +151,7 @@ pub const JOB_PRUNE_COUNT: &str = "DELETE FROM jobs WHERE status <> ?2 AND id NO
     (SELECT id FROM jobs WHERE status <> ?2 ORDER BY id DESC LIMIT ?1)";
 /// Every row, newest first.
 pub const JOB_LIST: &str = "SELECT id, project, origin, mode, owner, status, stage, done, total, \
-    stage_elapsed_ms, started, updated, ended, code, snapshot FROM jobs ORDER BY id DESC";
+    stage_elapsed_ms, started, updated, ended, code, snapshot, kind FROM jobs ORDER BY id DESC";
 /// The rows of a project that goes.
 pub const JOB_DELETE_PROJECT: &str = "DELETE FROM jobs WHERE project = ?1";
 

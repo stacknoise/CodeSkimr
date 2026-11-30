@@ -749,3 +749,24 @@ fn an_unknown_cause_is_refused_by_the_parser() {
     let arguments = ["codeskimr", "change", "--cause", "vanished"];
     assert!(parse(arguments.iter().copied(), &messages, "en").is_err());
 }
+
+#[test]
+fn the_text_of_usages_lists_the_bridge_uses_under_the_usages() {
+    let messages = Messages::load().unwrap();
+    let via_bridge = json!({"total": 3, "usages": [{
+        "origin": "bridge", "certainty": "declared", "rule": "orders-route", "kind": "route",
+        "contract": "GET /orders/{id}", "path": "web/orders.ts",
+        "other": {"id": 9, "qualified_name": "client.getOrder", "kind": "function"}
+    }], "notices": []});
+    let only_bridge = json!({"usages": [], "via_bridge": via_bridge});
+    let text = query_text(&messages, "en", QueryKind::Usages, (&only_bridge, None)).unwrap();
+    assert!(text.contains("(1 of 3)"), "{text}");
+    assert!(
+        text.contains("web/orders.ts  function client.getOrder  rule orders-route"),
+        "{text}"
+    );
+    assert!(!text.contains("Nothing found."), "{text}");
+    let none = json!({"usages": [], "via_bridge": {"total": 0, "usages": [], "notices": []}});
+    let text = query_text(&messages, "en", QueryKind::Usages, (&none, None)).unwrap();
+    assert_eq!(text, "Nothing found.");
+}

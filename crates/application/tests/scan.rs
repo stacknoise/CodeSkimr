@@ -1021,6 +1021,7 @@ fn old_file(id: u64, path: &str) -> Result<SourceFile, CodedError> {
 fn stem_symbol(request: &AnalyzeRequest<'_>, file: &SourceFile) -> Result<Symbol, CodedError> {
     let stem = request.file.path.as_str().trim_end_matches(".rs");
     Ok(Symbol {
+        is_test: false,
         id: request.ids.symbol(),
         file: file.id,
         kind: SymbolKind::Function,
@@ -1038,6 +1039,7 @@ fn stem_symbol(request: &AnalyzeRequest<'_>, file: &SourceFile) -> Result<Symbol
 
 fn old_symbol(id: u64, file: u64, name: &str) -> Result<Symbol, CodedError> {
     Ok(Symbol {
+        is_test: false,
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind: SymbolKind::Function,

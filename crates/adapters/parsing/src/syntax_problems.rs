@@ -7,7 +7,8 @@ use tree_sitter::{Node, TreeCursor};
 use crate::consts::{MAX_PROBLEM_TEXT_CHARS, MAX_SYNTAX_PROBLEMS};
 
 /// The first problems of the tree below `root` in the order of the file; empty if the tree has no
-/// error. `source` is the text the tree was parsed from.
+/// error. The places come from the tree, which was parsed from the prepared text; `source` is the
+/// original text of the file with the same offsets, so a blanked annotation stays in the stored lines.
 pub fn problems_of(root: Node<'_>, source: &str) -> Vec<SyntaxProblem> {
     let mut found = Vec::new();
     if root.has_error() {

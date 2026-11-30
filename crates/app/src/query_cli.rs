@@ -40,7 +40,7 @@ use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS};
 use crate::mcp::project_tools;
 use crate::running::RunningScans;
 use crate::ui_commands::{
-    RetentionLimits, RetentionPorts, bridges_answer, compact_answer, console_retention,
+    RetentionLimits, RetentionPorts, bridges_answer, compact_in_console, console_retention,
     database_sizes_answer, hold, syntax_errors_answer,
 };
 use crate::wiring::{build_analysis, open_store};
@@ -147,7 +147,7 @@ fn ask_scans(
             // about the scans of other processes (ADR 0120).
             let running = RunningScans::default();
             running.read_register_on_start(session.store.clone());
-            as_json(&compact_answer(session.store.as_ref(), &running, project)?)
+            as_json(&compact_in_console(&session.store, &running, project)?)
         }
         QueryAction::Retention(query) => retention_answer(session, project, query),
         QueryAction::Bridges(_) => {
