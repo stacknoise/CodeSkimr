@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::access;
+use codeskimr_application::activity::Activity;
 use codeskimr_application::config::{CycleRule, Rules};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, ReferencePlaces};
@@ -12,7 +13,7 @@ use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Req
 use codeskimr_application::rules::{BASELINE_FILE, Baseline, Outcome, Ring, RuleKind, report};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    Layer, Permission, Project, ProjectSource, QualifiedName, SnapshotId, Timestamp,
+    JobKind, Layer, Permission, Project, ProjectSource, QualifiedName, SnapshotId, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 
@@ -23,6 +24,7 @@ use super::consts::{
 use super::explorer::ExplorerPorts;
 use super::layers::write_project_file;
 use super::rules_symbols::attach_symbols;
+use super::tracked::Tracked;
 use crate::clock::SystemClock;
 use crate::rules_check::{project_file_state, project_files};
 
@@ -271,6 +273,8 @@ fn rules_out(outcomes: &[Outcome], rules: &Rules, layers: &[Layer]) -> Vec<RuleO
 /// Shows the rules of a project.
 pub struct RulesShow {
     pub(super) ports: Arc<ExplorerPorts>,
+    /// The list of jobs the judgement shows in while it runs (ADR 0138); `None` without a list.
+    pub(super) activity: Option<Activity>,
 }
 
 impl Command for RulesShow {
@@ -291,7 +295,19 @@ impl Command for RulesShow {
     /// - `CFG-102` / `CFG-101` if the project file or the held state cannot be read or holds an
     ///   invalid value: the screen fails instead of showing every rule as kept.
     fn execute(&self, request: Request<'_, Self>) -> Result<RulesOut, CodedError> {
-        let (project, snapshot) = self.ports.project_and_newest(request.input.project)?;
+        let tracked = Tracked::begin_fixed(
+            self.activity.as_ref(),
+            JobKind::Rules,
+            request.input.project,
+        );
+        tracked.finish(self.show(request.input))
+    }
+}
+
+impl RulesShow {
+    /// The rules of the project with their violations over its newest scan.
+    fn show(&self, input: ShowInput) -> Result<RulesOut, CodedError> {
+        let (project, snapshot) = self.ports.project_and_newest(input.project)?;
         let snapshot_id = snapshot.map(|snapshot| snapshot.id);
         let files = project_files(&project.source)?;
         let holdable = matches!(project.source, ProjectSource::Folder(_));
