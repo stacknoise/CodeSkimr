@@ -12,7 +12,7 @@ import {
   WORD_SEPARATOR,
   type State,
 } from "./consts";
-import type { CodeLine, Hit, Place, UsagesAnswer } from "./types";
+import type { BridgeHit, CodeLine, Hit, Place, UsagesAnswer } from "./types";
 
 /** The hits the list shows: the direct ones of the callers if the answer has them, else of the
  * callees. A symbol picked in the graph narrows them to the hits between it and the focus. */
@@ -21,6 +21,21 @@ export function listedHits(answer: UsagesAnswer, picked: number | null = null): 
     (hit) => hit.depth === DIRECT_DEPTH,
   );
   return picked === null ? direct : direct.filter((hit) => listedPlace(answer, hit).id === picked);
+}
+
+/** The bridge links the list shows next to the hits: those of the callers if the answer has them,
+ * else of the callees. A symbol picked in the graph narrows them to that symbol. */
+export function listedBridges(answer: UsagesAnswer, picked: number | null = null): BridgeHit[] {
+  const links =
+    (answer.incoming === null ? answer.bridge_outgoing : answer.bridge_incoming)?.hits ?? [];
+  return picked === null ? links : links.filter((link) => link.other.id === picked);
+}
+
+/** How many bridge links there are: the total of the answer while the list shows all of them,
+ * else (a filter or a picked symbol narrows it) the number shown. */
+export function bridgeTotal(answer: UsagesAnswer, shown: BridgeHit[]): number {
+  const walk = answer.incoming === null ? answer.bridge_outgoing : answer.bridge_incoming;
+  return walk && walk.hits.length === shown.length ? walk.total : shown.length;
 }
 
 /** How sure a hit is: verified by level 2, presumed by level 1 itself, or just unchecked. */

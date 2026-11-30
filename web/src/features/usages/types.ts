@@ -20,6 +20,22 @@ export interface Hit {
   to: Place;
 }
 
+/** A symbol at the other end of a bridge rule (ADR 0126): declared by the project, never found in
+ * the code, so it has no line and no confidence. */
+export interface BridgeHit {
+  rule: string;
+  kind: string;
+  contract: string;
+  path: string;
+  other: Place;
+}
+
+/** The bridge links of one direction. */
+export interface BridgeWalk {
+  total: number;
+  hits: BridgeHit[];
+}
+
 /** The references of one direction. */
 export interface Walk {
   total: number;
@@ -33,6 +49,8 @@ export interface Summary {
   verified: number;
   unchecked: number;
   probable: number;
+  /** Symbols that use the symbol over a bridge rule; absent in an export of an older version. */
+  bridged?: number;
 }
 
 export interface Impact {
@@ -55,6 +73,10 @@ export interface UsagesAnswer {
   depth: number;
   incoming: Walk | null;
   outgoing: Walk | null;
+  /** The consumers over a bridge rule; absent in an export of an older version. */
+  bridge_incoming?: BridgeWalk | null;
+  /** The providers over a bridge rule; absent in an export of an older version. */
+  bridge_outgoing?: BridgeWalk | null;
   summary: Summary;
   impact: Impact;
   /** `unavailable` while no indexer exists for the project. */

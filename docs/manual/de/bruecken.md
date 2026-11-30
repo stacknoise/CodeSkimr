@@ -2,7 +2,7 @@
 
 ![Die Seite „Brücken“](../../screenshots/bridges/bridges-petrol.png)
 
-Eine Brücke sagt, dass Symbole zweier Sprachen einen Vertrag teilen, den kein Indexer sieht: eine Route, die ein C#-Dienst anbietet und ein TypeScript-Client aufruft, ein Schlüssel, den das Back-End festlegt und das Front-End liest, ein Ereignisname, den eine Seite sendet und die andere behandelt, ein Kommando, das eine Seite startet und die andere umsetzt. Ohne Brücke zeigt der Explorer keine Verbindung zwischen den beiden Seiten; mit einer zeigen sie auch `find_usages` und `impact_of_change` des MCP-Servers (Feld `via_bridge`).
+Eine Brücke sagt, dass Symbole zweier Sprachen einen Vertrag teilen, den kein Indexer sieht: eine Route, die ein C#-Dienst anbietet und ein TypeScript-Client aufruft, ein Schlüssel, den das Back-End festlegt und das Front-End liest, ein Ereignisname, den eine Seite sendet und die andere behandelt, ein Kommando, das eine Seite startet und die andere umsetzt. Ohne Brücke zeigt CodeSkimr keine Verbindung zwischen den beiden Seiten; mit einer zeigen sie die Seite „Verwendungen“, die Ansicht „Änderung“ und `find_usages` und `impact_of_change` des MCP-Servers (Feld `via_bridge`), jeweils als „über Brücke“ markiert.
 
 Eine Brücke ist **deklariert**, nie geprüft: CodeSkimr schaut nicht in den Code, ob der Vertrag wirklich gilt. Es verknüpft die Symbole, die Ihre Regel beschreibt, und sonst nichts.
 
@@ -21,10 +21,12 @@ Der Reiter **Verknüpfungen** ist eine Tabelle dessen, was die Regeln verknüpfe
 Eine gespeicherte Regel wirkt an diesen Stellen:
 
 - im Reiter **Verknüpfungen** dieser Seite;
-- in den MCP-Werkzeugen `find_usages` und `impact_of_change`, die die Verknüpfungen getrennt von den gewöhnlichen Verwendungen im Feld `via_bridge` auflisten (jeder Eintrag ist `declared`, nie `certain` oder `verified`), und in `get_bridges`;
+- in der Seite **Verwendungen** (vom Explorer mit `U`): ein eigener Abschnitt „Stellen über Brücken-Regeln“ unter der Trefferliste, dazu der Chip „Über Brücke“ mit der Zahl in der Kopfzeile. Die Zeilen tragen die Art „Brücke“ und den Zustand „deklariert“; sie haben keine Zeilennummer und keine Sicherheit, denn kein Scan hat sie im Code gefunden. Ein Klick auf den Symbolnamen springt in den Explorer wie bei jeder Liste. Die Zahlen „sicher“ und „wahrscheinlich“ ändern sich nicht; die Seitenleiste nennt die Stellen über Brücken zusätzlich;
+- in der Ansicht **Änderung**: Hat ein entferntes oder geändertes Symbol Nutzer über eine Brücke, zählt die Kachel „nicht angefasst“ sie getrennt („+ n über Brücke“), die Zeile der Tabelle nennt „n über Brücke offen“, und das Detail rechts hat einen eigenen Block mit der Marke „über Brücke“. „Nur mit offenen Stellen“ rechnet sie mit: ein Symbol, dessen einzige offene Stelle über eine Brücke läuft, bleibt in der Liste. Der Vergleich der Kennzahlen ist nicht betroffen;
+- in den MCP-Werkzeugen `find_usages` und `impact_of_change`, die die Verknüpfungen getrennt von den gewöhnlichen Verwendungen im Feld `via_bridge` auflisten (jeder Eintrag ist `declared`, nie `certain` oder `verified`), in `impact_of_diff` (Felder `bridged` und `usages_bridged`) und in `get_bridges`;
 - im Konsolenbefehl `codeskimr bridges` und im REST-Befehl `bridges.show`.
 
-Brücken werden **nicht** (noch nicht) genutzt in: der Verwendungsliste im Explorer, der Ansicht **Änderung** (Auswirkung und Vergleich) und den Prüfungen der Regeln (Architekturregeln, Schichten und die Seite „Konventionen“). Eine Brücke ändert deren Ergebnisse nicht. Die Verknüpfungen werden beim ersten Bedarf nach einem Scan berechnet und nur im Speicher gehalten; in der Datenbank stehen sie nicht.
+Überall gilt: Eine Brücke ist deklariert, nie geprüft, und wird **getrennt** von den sicheren und wahrscheinlichen Verwendungen gezählt. Brücken werden **nicht** genutzt in den Prüfungen der Regeln (Architekturregeln, Schichten und die Seite „Konventionen“); eine Brücke ändert deren Ergebnisse nicht. Die Verknüpfungen werden beim ersten Bedarf nach einem Scan berechnet und nur im Speicher gehalten; in der Datenbank stehen sie nicht.
 
 ## Regel hinzufügen, ändern und löschen
 

@@ -20,6 +20,7 @@ use std::sync::Arc;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{AnnotationKind, Comparison, ProjectId, SnapshotId, compare_symbols};
 
+use crate::bridge_uses::BridgeSource;
 use crate::config::Compare;
 pub use crate::consts::CROSSING_INTO_POOR;
 use crate::error::CodedError;
@@ -29,13 +30,13 @@ use crate::ports::{
 pub use metrics::{MetricComparison, MetricRules, MetricsRequest};
 pub use metrics_wire::{MetricChangeOut, MetricsAnswer, MetricsWanted, MoveOut, metrics_request};
 pub use report::{
-    ComparisonRequest, CriticalChange, CriticalOutcome, FilterWanted, Impact, ImpactUsage,
-    LayerChange, LayerChanges, ListWindow, Listed, ScanComparison, SymbolImpact, UsageStatus,
-    change_filter,
+    BridgedUsage, ComparisonRequest, CriticalChange, CriticalOutcome, FilterWanted, Impact,
+    ImpactUsage, LayerChange, LayerChanges, ListWindow, Listed, ScanComparison, SymbolImpact,
+    UsageStatus, change_filter,
 };
 pub use wire::{
-    ComparisonAnswer, CriticalOut, HolderOut, LayerEdgeOut, LayersOut, ListedOut, MatchedOut,
-    ScanListAnswer, ScanOut, StepOut, SummaryOut, SymbolImpactOut, SymbolOut, UsageOut,
+    BridgedUsageOut, ComparisonAnswer, CriticalOut, HolderOut, LayerEdgeOut, LayersOut, ListedOut,
+    MatchedOut, ScanListAnswer, ScanOut, StepOut, SummaryOut, SymbolImpactOut, SymbolOut, UsageOut,
 };
 
 /// The limits of the lists of a comparison (`compare.*`).
@@ -79,6 +80,8 @@ pub struct ComparePorts {
     pub usages: Arc<dyn UsageIndex>,
     /// The critical marks of the project.
     pub annotations: Arc<dyn AnnotationStore>,
+    /// The bridges of the project: who uses a changed symbol over a bridge rule (ADR 0126).
+    pub bridges: Arc<dyn BridgeSource>,
 }
 
 /// What the surfaces ask: the comparison of two scans. [`ScanComparer`] answers it; a surface
@@ -146,8 +149,9 @@ impl ScanComparer {
         let impact = request
             .with_impact
             .then(|| {
+                let view = self.ports.bridges.view_of(request.project, base.snapshot)?;
                 impact::read(
-                    &*self.ports.usages,
+                    (&*self.ports.usages, &*self.ports.index, &view),
                     base.snapshot,
                     (&comparison, &kept),
                     (&window, request.filter.only_open),

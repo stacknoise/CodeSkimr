@@ -89,34 +89,128 @@ pub fn evaluate(
     references: &dyn ReferencePlaces,
     snapshot: SnapshotId,
 ) -> Result<Vec<Outcome>, CodedError> {
+    Ok(evaluate_counted(rules, layers, references, snapshot)?.0)
+}
+
+/// `evaluate` and how many certain references it looked at.
+fn evaluate_counted(
+    rules: &Rules,
+    layers: &[Layer],
+    references: &dyn ReferencePlaces,
+    snapshot: SnapshotId,
+) -> Result<(Vec<Outcome>, u64), CodedError> {
     let graph = match rules.cycles {
         CycleRule::Deny => Some(references.namespaces(snapshot)?),
         CycleRule::Off => None,
     };
     let mut rings = graph.as_ref().map(Rings::new);
     let rules = rules_of(rules, layers);
-    let found = walk(&rules, rings.as_mut(), references, snapshot)?;
-    let judged = rules.iter().zip(found).map(|(rule, hits)| Outcome {
-        id: rule.id(),
-        kind: rule.kind(),
-        violations: hits
-            .into_iter()
-            .map(|((from, to), places)| Violation {
-                from,
-                to,
-                places,
-                old: false,
-                ring: None,
-            })
-            .collect(),
-    });
+    let walked = walk(
+        &rules,
+        rings.as_mut(),
+        references,
+        (snapshot, Sure::Certain),
+    )?;
+    let mut judged = outcomes_of(&rules, walked.found);
     let cycles = rings.map(Rings::into_outcome);
-    let mut judged: Vec<Outcome> = judged.collect();
     let layered = judged
         .first()
         .is_some_and(|outcome| outcome.kind == RuleKind::Layers);
     let rest = judged.split_off(usize::from(layered));
-    Ok(judged.into_iter().chain(cycles).chain(rest).collect())
+    let all = judged.into_iter().chain(cycles).chain(rest).collect();
+    Ok((all, walked.looked_at))
+}
+
+fn outcomes_of(rules: &[Rule<'_>], found: Vec<Found>) -> Vec<Outcome> {
+    rules
+        .iter()
+        .zip(found)
+        .map(|(rule, hits)| Outcome {
+            id: rule.id(),
+            kind: rule.kind(),
+            violations: hits
+                .into_iter()
+                .map(|((from, to), places)| Violation {
+                    from,
+                    to,
+                    places,
+                    old: false,
+                    ring: None,
+                })
+                .collect(),
+        })
+        .collect()
+}
+
+/// What the rules looked at and what they left out (ADR 0140).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Coverage {
+    /// Certain references the rules judged.
+    pub checked: u64,
+    /// References the rules left out because the resolver was not sure about them.
+    pub uncertain: u64,
+    /// Pairs of symbols among those that would break a rule if they were certain.
+    pub possible: usize,
+}
+
+/// The answer of the rules with what they did not check.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Evaluated {
+    /// What `evaluate` gives.
+    pub outcomes: Vec<Outcome>,
+    /// The rules again, over the uncertain references: only those with a possible violation.
+    pub possible: Vec<Outcome>,
+    /// The numbers behind both.
+    pub coverage: Coverage,
+}
+
+/// `evaluate` with the coverage: the same rules once more over the uncertain references (not for
+/// the cycle rule, which has no single reference to blame).
+///
+/// # Errors
+/// A coded failure of the `STO` group.
+pub fn evaluate_covered(
+    rules: &Rules,
+    layers: &[Layer],
+    references: &dyn ReferencePlaces,
+    snapshot: SnapshotId,
+) -> Result<Evaluated, CodedError> {
+    let (outcomes, checked) = evaluate_counted(rules, layers, references, snapshot)?;
+    let reading = rules_of(rules, layers);
+    let walked = walk(&reading, None, references, (snapshot, Sure::Probable))?;
+    let possible: Vec<Outcome> = outcomes_of(&reading, walked.found)
+        .into_iter()
+        .filter(|outcome| !outcome.violations.is_empty())
+        .collect();
+    let pairs = possible
+        .iter()
+        .map(|outcome| outcome.violations.len())
+        .sum();
+    Ok(Evaluated {
+        outcomes,
+        possible,
+        coverage: Coverage {
+            checked,
+            uncertain: walked.looked_at,
+            possible: pairs,
+        },
+    })
+}
+
+/// Which references a walk looks at.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Sure {
+    /// The certain ones: the rules judge them.
+    Certain,
+    /// The ones the resolver is not sure about: only counted and held against the rules for the
+    /// answer "possible" (ADR 0140).
+    Probable,
+}
+
+/// What a walk found: the pairs that break each rule and how many references it looked at.
+struct Walked {
+    found: Vec<Found>,
+    looked_at: u64,
 }
 
 /// Looks at every certain reference once: the rings note the places of their weakest edges and
@@ -125,14 +219,16 @@ fn walk(
     rules: &[Rule<'_>],
     mut rings: Option<&mut Rings<'_>>,
     references: &dyn ReferencePlaces,
-    snapshot: SnapshotId,
-) -> Result<Vec<Found>, CodedError> {
+    (snapshot, sure): (SnapshotId, Sure),
+) -> Result<Walked, CodedError> {
     let mut found: Vec<Found> = rules.iter().map(|_| Found::new()).collect();
+    let mut looked_at = 0;
     if rules.is_empty() && rings.is_none() {
         // Nothing to look for: the walk over millions of references would only cost time.
-        return Ok(found);
+        return Ok(Walked { found, looked_at });
     }
-    references.for_each_reference(snapshot, &mut |reference: ReferencePlace| {
+    let mut visit = |reference: ReferencePlace| {
+        looked_at += 1;
         if let Some(rings) = rings.as_deref_mut() {
             rings.visit(&reference);
         }
@@ -148,6 +244,10 @@ fn walk(
                     });
             }
         }
-    })?;
-    Ok(found)
+    };
+    match sure {
+        Sure::Certain => references.for_each_reference(snapshot, &mut visit)?,
+        Sure::Probable => references.for_each_uncertain_reference(snapshot, &mut visit)?,
+    }
+    Ok(Walked { found, looked_at })
 }

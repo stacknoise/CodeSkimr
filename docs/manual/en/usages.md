@@ -27,6 +27,8 @@ One row per place: kind (call, read, write, test and so on), the calling symbol,
 
 The side panel shows signature, the description (the documentation comment from the code, only if there is one), counts (places, files, layers), the **impact** of a change (symbols reached, layers, public interfaces) and the button "Open in Explorer". Constants, properties and interface members work the same way as methods.
 
+Places that use a symbol only over a [bridge rule](bridges.md) are listed in a section of their own, "Places via bridge rules", below the list, with the kind "bridge" and the state "declared". They do not count as hits and have neither line nor certainty.
+
 ## Certainty: verified, unchecked, presumed
 
 CodeSkimr finds usages in two ways. **Level 1** resolves names without type information: fast, needs nothing installed, but it can miss usages and can include wrong ones. **Level 2** takes the result of the language's own tool, which knows the types ([Language indexers](indexers.md)). Every hit says which one produced it:

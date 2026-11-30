@@ -63,6 +63,8 @@ mod tests {
         // every part of a concatenation counts; so does a string inside an interpolation
         assert_eq!(literals("joined"), Some(2));
         assert_eq!(literals("interpolated"), Some(2));
+        assert_eq!(literals("substituted"), Some(0));
+        assert_eq!(literals("substituted_with_text"), Some(1));
         assert_eq!(literals("flags"), Some(0));
         // 1, 2 and 3: the 1 is an exception, a class field outside a function counts for nobody
         assert_eq!(literals("method"), Some(2));

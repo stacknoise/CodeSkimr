@@ -13,6 +13,10 @@ The screen **Rules** (left bar) checks the architecture rules of your project fi
 
 A violation is a symbol that reaches a symbol it must not reach, with every place. Both names are buttons that show the symbol in the explorer; a ring has the button **Show in the explorer**. A name that the last scan does not know is off, with the hint to scan again. **Hold state** records all current violations as old burdens; the CI (`codeskimr rules`) then fails only for new ones.
 
+## What the rules did not check
+
+The rules judge certain references only. A reference whose target the resolver is not sure about is left out, so "0 violations" can also mean "not checked there". `codeskimr rules` and the tool `check_rules` therefore say how much they looked at: *Checked N references. M more were left out because the resolver is not sure about their target. Pairs of symbols among them that would break a rule: K.* Those K pairs are listed below the rules as **Possible violations**. They are only a hint where to look: they are not counted, not held and do not change the exit code. Level 2 for the language makes such references sure. The screen Rules does not show this line yet.
+
 ## Creating and changing rules in the UI
 
 ![The screen "Rules" with a violated ban](../../screenshots/rules-editor/ui-rules-petrol.png)
@@ -45,4 +49,4 @@ Both are saved in the file `.codeskimr.toml` of the project, so everyone who get
 
 ## Bridge rules
 
-A project can declare that symbols of two languages share a contract, such as a route that a C# service offers and a TypeScript client calls. The rules are written in `.codeskimr.toml` as `[[bridges.rule]]`; the format and the checks are in `docs/bridges.md`. The screen [Bridges](bridges.md) shows, adds, changes and deletes them; `find_usages` shows the links it makes.
+A project can declare that symbols of two languages share a contract, such as a route that a C# service offers and a TypeScript client calls. The rules are written in `.codeskimr.toml` as `[[bridges.rule]]`; the format and the checks are in `docs/bridges.md`. The screen [Bridges](bridges.md) shows, adds, changes and deletes them; the screen "Usages", the view "Change" and `find_usages` show the links it makes, marked "via bridge". The checks of this page (rules, layers, conventions) do not read bridges.

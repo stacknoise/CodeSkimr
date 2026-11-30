@@ -150,6 +150,8 @@
 ; exceptions like the integers 0 and 1.
 ((float) @literal_exempt (#any-of? @literal_exempt "0.0" "1.0"))
 ((string) @literal_exempt (#any-of? @literal_exempt "\"\"" "''"))
+; An f-string of substitutions alone (f"{a}{b}") holds no text: it only joins the values (ADR 0135).
+((string) @literal_exempt (#match? @literal_exempt "^([rR]?[fF]|[fF][rR])(\"|')(\\{[^{}\"']*\\})+(\"|')$"))
 (raise_statement (call arguments: (argument_list (string) @literal_exempt)))
 (call
   function: (attribute object: (call function: (identifier) @_super) attribute: (identifier) @_init)

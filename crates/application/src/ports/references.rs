@@ -60,6 +60,18 @@ pub trait ReferencePlaces: Send + Sync {
         visit: &mut dyn FnMut(ReferencePlace),
     ) -> Result<(), CodedError>;
 
+    /// Hands each reference that the rules leave out because the resolver is not sure about it
+    /// (`probable`), not of kind `test`, to `visit`: the part of the code the rules did not
+    /// check (ADR 0140).
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn for_each_uncertain_reference(
+        &self,
+        snapshot: SnapshotId,
+        visit: &mut dyn FnMut(ReferencePlace),
+    ) -> Result<(), CodedError>;
+
     /// The namespaces of the snapshot and the references between them, not collapsed: the
     /// modules of the cycle rule (ADR 0105).
     ///
