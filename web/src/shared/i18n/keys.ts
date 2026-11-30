@@ -1220,6 +1220,7 @@ export const I18N_KEYS = {
   GRAPH_DEPTH_2: "graph-depth-2",
   GRAPH_SELECTED_TYPE: "graph-selected-type",
   GRAPH_TYPES_MORE: "graph-types-more",
+  GRAPH_UNRESOLVED_USES: "graph-unresolved-uses",
   GRAPH_TYPES_PICK: "graph-types-pick",
   GRAPH_NAMESPACES_MORE: "graph-namespaces-more",
   GRAPH_NAMESPACE_ALONE: "graph-namespace-alone",

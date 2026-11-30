@@ -6,7 +6,9 @@ mod tests {
 
     use codeskimr_application::cancel::CancelToken;
     use codeskimr_application::ids::IdSequence;
-    use codeskimr_application::ports::{PendingReference, Receiver, ReferenceResolver, Resolution};
+    use codeskimr_application::ports::{
+        PendingReference, Reach, Receiver, ReferenceResolver, Resolution,
+    };
     use codeskimr_application::resolve::ScopedResolver;
     use codeskimr_domain::{
         Confidence, FileId, Position, QualifiedName, Reference, ReferenceKind, Span, Symbol,
@@ -112,7 +114,10 @@ mod tests {
             .resolve(
                 &table.symbols,
                 pending,
-                (test_files, &HashMap::new()),
+                &Reach {
+                    test_files: test_files.clone(),
+                    ..Reach::default()
+                },
                 (&IdSequence::starting_at(1000), &CancelToken::new()),
             )
             .expect("resolves")
@@ -409,7 +414,10 @@ mod tests {
             .resolve(
                 &table.symbols,
                 std::slice::from_ref(occurrence),
-                (&HashSet::new(), &families),
+                &Reach {
+                    families,
+                    ..Reach::default()
+                },
                 (&IdSequence::starting_at(1000), &CancelToken::new()),
             )
             .expect("resolves")
@@ -438,6 +446,55 @@ mod tests {
         let tag = occurrence(screen, 2, ReferenceKind::Read, "Panel");
         let targets = targets_in_families(&table, &tag, &[(1, "rust"), (2, "tsx")]);
         assert_eq!(targets, [component]);
+    }
+
+    /// The targets of one occurrence when file 1 is in package 0, file 2 in package 1 and file 3 in
+    /// package 2, and package 0 uses package 1 only.
+    fn targets_in_packages(table: &Table, occurrence: &PendingReference) -> Vec<SymbolId> {
+        let reach = Reach {
+            package_of: HashMap::from([
+                (FileId::new(1), 0),
+                (FileId::new(2), 1),
+                (FileId::new(3), 2),
+            ]),
+            units: vec![
+                HashSet::from([0, 1]),
+                HashSet::from([1]),
+                HashSet::from([2]),
+            ],
+            ..Reach::default()
+        };
+        ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                std::slice::from_ref(occurrence),
+                &reach,
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves")
+            .references
+            .iter()
+            .map(|reference| reference.to)
+            .collect()
+    }
+
+    #[test]
+    fn a_method_name_reaches_only_packages_that_the_calling_package_may_use() {
+        let mut table = Table::default();
+        let caller = table.add(SymbolKind::Function, "app.run", None, 1);
+        let used = table.add(SymbolKind::Function, "core.finish", None, 2);
+        table.add(SymbolKind::Function, "other.finish", None, 3);
+        let call = occurrence(caller, 1, ReferenceKind::Call, "finish");
+        assert_eq!(targets_in_packages(&table, &call), [used]);
+    }
+
+    #[test]
+    fn a_file_of_no_package_and_a_name_of_no_package_reach_each_other() {
+        let mut table = Table::default();
+        let caller = table.add(SymbolKind::Function, "tool.run", None, 9);
+        let found = table.add(SymbolKind::Function, "core.finish", None, 2);
+        let call = occurrence(caller, 9, ReferenceKind::Call, "finish");
+        assert_eq!(targets_in_packages(&table, &call), [found]);
     }
 
     #[test]
@@ -529,7 +586,7 @@ mod tests {
             .resolve(
                 &table.symbols,
                 std::slice::from_ref(call),
-                (&HashSet::new(), &HashMap::new()),
+                &Reach::default(),
                 (&IdSequence::starting_at(1000), &CancelToken::new()),
             )
             .expect("resolves")
@@ -586,7 +643,7 @@ mod tests {
             .resolve(
                 &table.symbols,
                 &pending,
-                (&HashSet::new(), &HashMap::new()),
+                &Reach::default(),
                 (&IdSequence::starting_at(1000), &CancelToken::new()),
             )
             .expect("resolves");

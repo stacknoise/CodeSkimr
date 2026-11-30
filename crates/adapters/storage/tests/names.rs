@@ -75,6 +75,7 @@ fn every_kind_of_receiver_survives_storing_and_loading() {
         Some(Receiver::Own),
         Some(Receiver::Base),
         Some(Receiver::Unknown),
+        Some(Receiver::Root(QualifiedName::new("demo_core").unwrap())),
         Some(Receiver::Free),
     ];
     let written: Vec<PendingReference> = receivers

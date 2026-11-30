@@ -38,6 +38,7 @@ const BOX = { width: 160, height: 44, order: 0, layer: null, types: null, symbol
 const GRAPH = {
   snapshot: 5,
   focus: null,
+  unresolved: [],
   width: 400,
   height: 300,
   boxes: [
@@ -100,6 +101,25 @@ describe("GraphScreen", () => {
     expect(screen.getByRole("button", { name: "Ui" })).toBeInTheDocument();
     expect(screen.getByText("3 nodes · 2 edges")).toBeInTheDocument();
     expect(screen.getByText("against layering (1)")).toBeInTheDocument();
+  });
+
+  it("notes the imports that name a package of the workspace and no symbol of it", async () => {
+    const unresolved = [
+      { package: "demo_core", layer: "Domain", places: 3 },
+      { package: "demo_io", layer: null, places: 2 },
+    ];
+    served({ ...GRAPH, unresolved });
+    render(() => <GraphScreen />);
+    expect(
+      await screen.findByText(/5 imports name packages of the workspace \(demo_core, demo_io\)/),
+    ).toBeInTheDocument();
+  });
+
+  it("has no such note when every import names a symbol", async () => {
+    served(GRAPH);
+    render(() => <GraphScreen />);
+    await screen.findByRole("button", { name: "Domain" });
+    expect(screen.queryByText(/imports name packages/)).toBeNull();
   });
 
   it("draws a band with the name of every layer behind the boxes", async () => {

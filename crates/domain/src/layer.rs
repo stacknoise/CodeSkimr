@@ -16,3 +16,16 @@ pub struct LayerEdge {
     /// Whether the edge is part of a dependency cycle.
     pub in_cycle: bool,
 }
+
+/// The imports that name a package of the workspace and no symbol of it (ADR 0136). The code
+/// that the package generates or a macro makes is not in the source files, so level 1 knows the
+/// dependency but not what it uses.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CrateUses {
+    /// The name by which code writes the package.
+    pub name: String,
+    /// The qualified name of the module symbol of its root file, which tells the layer it is in.
+    pub module: String,
+    /// How many imports point to the package as a whole.
+    pub places: u32,
+}
