@@ -1,4 +1,4 @@
-# 0131 – The retention is set per project, and the project file gives its space back
+# 0133 – The retention is set per project, and the project file gives its space back
 
 Status: proposed (requested by the product owner on 2026-11-30; waits for his approval)
 
