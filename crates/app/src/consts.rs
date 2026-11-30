@@ -759,6 +759,8 @@ pub const SUGGEST_YAML_ENDS: [&str; 2] = [".yaml", ".yml"];
 /// The most nodes the reader of a YAML file builds; an alias counts as the size of its target, so
 /// a file of nested aliases is refused before anything is copied (ADR 0132).
 pub const SUGGEST_YAML_MAX_NODES: usize = 200_000;
+/// The deepest nesting of lists and maps in a YAML file that is read; a deeper file is refused.
+pub const SUGGEST_YAML_MAX_DEPTH: usize = 64;
 /// Between the folders of a relative path in the answer.
 pub const SUGGEST_PATH_SEPARATOR: &str = "/";
 /// The ending of the files that hold the interface of a gRPC service.

@@ -85,3 +85,16 @@ fn a_big_flat_file_is_read_completely() {
 fn a_file_over_the_node_limit_is_not_read() {
     assert_eq!(drafts_from_yaml(&flat(40_000)), None);
 }
+
+#[test]
+fn a_deeply_nested_file_is_refused_without_overflowing_the_stack() {
+    let block = format!("openapi: 3.0.0\npaths:\n  x:\n{}", "- ".repeat(150_000));
+    assert_eq!(drafts_from_yaml(&block), None);
+    let flow = format!("openapi: 3.0.0\npaths: {}", "[".repeat(1_000));
+    assert_eq!(drafts_from_yaml(&flow), None);
+    let mut nested_maps = String::new();
+    for level in 0..3_000 {
+        writeln!(nested_maps, "{}a:", " ".repeat(level)).expect("writing to a string");
+    }
+    assert_eq!(drafts_from_yaml(&nested_maps), None);
+}
