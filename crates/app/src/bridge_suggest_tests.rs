@@ -49,3 +49,18 @@ fn a_file_that_is_no_interface_gives_nothing() {
     assert!(drafts_from_openapi("not json").is_none());
     assert!(drafts_from_openapi("{\"openapi\":\"3\"}").is_none());
 }
+
+#[test]
+fn a_document_with_many_operations_is_read_in_linear_time() {
+    let paths: Vec<String> = (0..20_000)
+        .map(|number| format!("\"/p{number}\":{{\"get\":{{\"operationId\":\"op{number}\"}}}}"))
+        .collect();
+    let text = format!("{{\"openapi\":\"3\",\"paths\":{{{}}}}}", paths.join(","));
+    let started = std::time::Instant::now();
+    let found = drafts_from_openapi(&text).expect("an OpenAPI file");
+    assert_eq!(found.drafts.len(), 20_000);
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(20),
+        "the check for repeated ids must not compare every pair"
+    );
+}
