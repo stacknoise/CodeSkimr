@@ -4,8 +4,8 @@
 use std::fs;
 
 use codeskimr_cli::{
-    BridgesQuery, ChangeFilterArgs, CompareQuery, DbSizesQuery, MetricsOptions, MetricsSide,
-    QueryAction, QueryTarget, ScansQuery, SyntaxErrorsQuery,
+    BridgesQuery, ChangeFilterArgs, CompactQuery, CompareQuery, DbSizesQuery, MetricsOptions,
+    MetricsSide, QueryAction, QueryTarget, ScansQuery, SyntaxErrorsQuery,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::ScanMode;
@@ -119,6 +119,21 @@ fn db_sizes_lists_the_tables_and_indexes_in_json_and_text() {
     let text = world.text(&query(false));
     assert!(text.contains("Database file: "), "{text}");
     assert!(text.contains("files (table): "), "{text}");
+}
+
+#[test]
+fn compact_reports_the_size_before_and_after_in_json_and_text() {
+    let world = two_scans();
+    let query = |json| {
+        QueryAction::Compact(CompactQuery {
+            target: target(json),
+        })
+    };
+    let answer = world.json(&query(true));
+    assert!(answer["before_bytes"].as_u64().unwrap() > 0, "{answer}");
+    assert!(answer["after_bytes"].as_u64().unwrap() > 0, "{answer}");
+    let text = world.text(&query(false));
+    assert!(text.contains("Database file shrunk: "), "{text}");
 }
 
 const BRIDGE_RULE: &str = "[[bridges.rule]]\nname = \"calls\"\nkind = \"name\"\ncontract = \"caller asks target\"\n[bridges.rule.provider]\nsymbols = [\"Demo.Target.Do\"]\n[bridges.rule.consumer]\nsymbols = [\"Demo.Caller.Run\"]\n";

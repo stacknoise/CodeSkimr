@@ -38,7 +38,10 @@ use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
 use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS};
 use crate::mcp::project_tools;
-use crate::ui_commands::{bridges_answer, database_sizes_answer, hold, syntax_errors_answer};
+use crate::running::RunningScans;
+use crate::ui_commands::{
+    bridges_answer, compact_answer, database_sizes_answer, hold, syntax_errors_answer,
+};
 use crate::wiring::{build_analysis, open_store};
 use crate::{config_files, export, principal, scan_compare};
 
@@ -134,6 +137,13 @@ fn ask_scans(
         QueryAction::DbSizes(_) => {
             as_json(&database_sizes_answer(session.store.as_ref(), project)?)
         }
+        QueryAction::Compact(_) => {
+            // The console has no list of running scans of its own; the job register tells it
+            // about the scans of other processes (ADR 0120).
+            let running = RunningScans::default();
+            running.read_register_on_start(session.store.clone());
+            as_json(&compact_answer(session.store.as_ref(), &running, project)?)
+        }
         QueryAction::Bridges(_) => {
             let store = session.store.as_ref();
             let bridges = StoredBridges::new(session.store.clone());
@@ -209,6 +219,7 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
         QueryAction::Scans(_)
         | QueryAction::SyntaxErrors(_)
         | QueryAction::DbSizes(_)
+        | QueryAction::Compact(_)
         | QueryAction::Bridges(_)
         | QueryAction::Compare(_)
         | QueryAction::Change(_) => Err(McpError::from(CodedError::new(
@@ -378,6 +389,7 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Scans(_) => QueryKind::Scans,
         QueryAction::SyntaxErrors(_) => QueryKind::SyntaxErrors,
         QueryAction::DbSizes(_) => QueryKind::DbSizes,
+        QueryAction::Compact(_) => QueryKind::Compact,
         QueryAction::Bridges(_) => QueryKind::Bridges,
         QueryAction::Compare(_) => QueryKind::Compare,
         QueryAction::Change(_) => QueryKind::Change,
@@ -431,7 +443,8 @@ fn failing(action: &QueryAction, answer: &Value) -> bool {
 const fn is_history(action: &QueryAction) -> bool {
     matches!(
         action,
-        QueryAction::Scans(_)
+        QueryAction::Compact(_)
+            | QueryAction::Scans(_)
             | QueryAction::SyntaxErrors(_)
             | QueryAction::DbSizes(_)
             | QueryAction::Bridges(_)

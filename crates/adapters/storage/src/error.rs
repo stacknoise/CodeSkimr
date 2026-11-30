@@ -41,6 +41,8 @@ pub(crate) enum StorageError {
     AlertNotFound,
     /// The symbol already has a critical annotation.
     CriticalExists,
+    /// The disk has not the room that shrinking the file needs.
+    NotEnoughSpaceToCompact,
 }
 
 impl StorageError {
@@ -86,6 +88,7 @@ impl Coded for StorageError {
             Self::AnnotationNotFound => ErrorCode::AnnotationNotFound,
             Self::AlertNotFound => ErrorCode::AlertNotFound,
             Self::CriticalExists => ErrorCode::CriticalAlreadyMarked,
+            Self::NotEnoughSpaceToCompact => ErrorCode::NotEnoughSpaceToCompact,
         }
     }
 }
@@ -111,7 +114,8 @@ impl Error for StorageError {
             | Self::AnnotationInvalid
             | Self::AnnotationNotFound
             | Self::AlertNotFound
-            | Self::CriticalExists => None,
+            | Self::CriticalExists
+            | Self::NotEnoughSpaceToCompact => None,
         }
     }
 }

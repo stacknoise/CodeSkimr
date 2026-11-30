@@ -11,15 +11,16 @@ use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnalyzeRequest, AnnotationCreation,
-    AnnotationFilter, AnnotationStore, AnnotationUpdate, Clock, CodeIndex, CodeSpan, DatabaseSizes,
-    DependencyEdge, DependencyPage, DependencyQuery, DiscoveredFile, Excerpt, FileAnalyzer,
-    FileDiscovery, FileFacts, FileHit, ImpactPage, ImpactedSymbol, KeyEntry, KeyKind, KeySearch,
-    LanguageLine, LanguageOutcome, LanguageShare, LastScan, Level2Report, MemberRef, PathsReport,
-    PreviousIndex, ProjectCatalog, ProjectKeys, ProjectOverview, ProjectRepository, ProjectScanner,
-    ProjectToolCheck, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, ReportWrite,
-    Rescanned, ScanReport, ScanReportStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex,
-    SnippetFingerprinter, SourceText, SymbolDetail, SymbolKey, SymbolLabel, SyntaxErrorFile,
-    SyntaxErrorSymbol, TypeFocus, UsageEntry, UsageIndex, UsagePage,
+    AnnotationFilter, AnnotationStore, AnnotationUpdate, Clock, CodeIndex, CodeSpan, Compaction,
+    DatabaseSizes, DependencyEdge, DependencyPage, DependencyQuery, DiscoveredFile, Excerpt,
+    FileAnalyzer, FileDiscovery, FileFacts, FileHit, FreeSpace, ImpactPage, ImpactedSymbol,
+    KeyEntry, KeyKind, KeySearch, LanguageLine, LanguageOutcome, LanguageShare, LastScan,
+    Level2Report, MemberRef, PathsReport, PreviousIndex, ProjectCatalog, ProjectKeys,
+    ProjectOverview, ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlace,
+    ReferencePlaces, ReferenceSite, ReferenceSites, ReportWrite, Rescanned, ScanReport,
+    ScanReportStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnippetFingerprinter,
+    SourceText, SymbolDetail, SymbolKey, SymbolLabel, SyntaxErrorFile, SyntaxErrorSymbol,
+    TypeFocus, UsageEntry, UsageIndex, UsagePage,
 };
 use codeskimr_application::unused::{Finding, Findings, UnusedSymbols};
 use codeskimr_codes::ErrorCode;
@@ -907,6 +908,10 @@ impl ProjectCatalog for FakeCatalog {
 
     fn database_sizes(&self, _: ProjectId) -> Result<DatabaseSizes, CodedError> {
         Ok(DatabaseSizes::default())
+    }
+
+    fn compact(&self, _: ProjectId, _: FreeSpace<'_>) -> Result<Compaction, CodedError> {
+        Ok(Compaction::default())
     }
 }
 

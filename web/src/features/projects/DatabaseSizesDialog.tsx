@@ -26,6 +26,8 @@ import {
   PERCENT,
   SHARE_OPTIONS,
 } from "./consts";
+import { type Compact, createCompact } from "./compact";
+import { CompactButton, CompactStatus } from "./CompactControls";
 import { count, size } from "./format";
 import { sortSpaces } from "./sizesOrder";
 import type { DatabaseSizesAnswer, DatabaseSpace, ProjectRow } from "./types";
@@ -175,6 +177,7 @@ function Foot(props: {
   answer: Resource<DatabaseSizesAnswer>;
   running: boolean;
   onAgain: () => void;
+  compact: Compact;
 }) {
   const copier = createCopier();
   const ready = () =>
@@ -191,6 +194,7 @@ function Foot(props: {
       >
         {t(I18N_KEYS.PROJECTS_DB_SIZES_MEASURE_AGAIN)}
       </button>
+      <CompactButton sizes={ready()} running={props.running} compact={props.compact} />
       <button
         type="button"
         class={styles.button}
@@ -245,16 +249,23 @@ function Head(props: {
   );
 }
 
+/** The measurement of the file and the shrinking of it, which measures again when it is done. */
+function createSizes(project: () => number) {
+  const [round, setRound] = createSignal(0);
+  const [answer] = createResource(round, () =>
+    runCommand<DatabaseSizesAnswer>(COMMAND_DATABASE_SIZES, { project: project() }),
+  );
+  const again = () => setRound(round() + 1);
+  return { answer, again, compact: createCompact(project, again) };
+}
+
 /** The dialog with the room every table and index of the file of a project takes (console:
  * `db-sizes`, issue #923, mock 51 variant B). It measures when it opens, which reads every page and
  * takes minutes for a large file, and can measure again. */
 export function DatabaseSizesDialog(props: { row: ProjectRow; onClose: () => void }) {
   let dialog: HTMLDivElement | undefined;
   let close: HTMLButtonElement | undefined;
-  const [round, setRound] = createSignal(0);
-  const [answer] = createResource(round, () =>
-    runCommand<DatabaseSizesAnswer>(COMMAND_DATABASE_SIZES, { project: props.row.id }),
-  );
+  const { answer, again, compact } = createSizes(() => props.row.id);
   useLayer(() => true);
   useKeydown((event) => {
     if (event.key === CANCEL_KEY) {
@@ -278,7 +289,8 @@ export function DatabaseSizesDialog(props: { row: ProjectRow; onClose: () => voi
         {(table) => <Figures row={props.row} answer={table()} />}
       </Show>
       <Body answer={answer} />
-      <Foot answer={answer} running={props.row.running} onAgain={() => setRound(round() + 1)} />
+      <CompactStatus state={compact.state()} />
+      <Foot answer={answer} running={props.row.running} onAgain={again} compact={compact} />
     </Modal>
   );
 }

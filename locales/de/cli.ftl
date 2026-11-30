@@ -382,6 +382,9 @@ cli-db-sizes-line = { $name } ({ $kind }): { $size }, davon { $unused } ungenutz
 cli-db-sizes-none = Die Datenbankdatei enthält keine Tabelle.
 cli-db-sizes-size = { $whole },{ $tenths } { $unit }
 cli-db-sizes-size-bytes = { $whole } { $unit }
+# The command compact (ADR 0133).
+cli-cmd-compact = Die Datenbankdatei eines Projekts verkleinern, indem sie ohne ihre freien Seiten neu geschrieben wird (der Befehl projects.compact); braucht freien Plattenplatz in doppelter Höhe des belegten Platzes plus 1 GiB, dauert bei einer Datei von vielen Gigabyte Minuten und bricht ab, wenn ein Scan läuft
+cli-compact-done = Datenbankdatei verkleinert: { $before } vorher, { $after } nachher
 
 # The command bridges (ADR 0126).
 cli-cmd-bridges = Die Brücken-Regeln eines Projekts und ihre Verknüpfungen im neuesten Scan auflisten (die Antwort des Befehls bridges.show)

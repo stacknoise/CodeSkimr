@@ -155,3 +155,10 @@ export interface ConfirmWindow {
   launch: "window" | "copy";
   command?: string;
 }
+
+/** The answer of `projects.compact`: the size of the file without its log before and after. */
+export interface CompactAnswer {
+  project: number;
+  before_bytes: number;
+  after_bytes: number;
+}

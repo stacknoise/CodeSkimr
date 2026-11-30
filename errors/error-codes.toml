@@ -548,6 +548,14 @@ description = "Not enough disk space to persist the snapshot."
 since = "0.1.0"
 
 [[codes]]
+id = "STO-502"
+name = "not_enough_space_to_compact"
+severity = "error"
+retryable = false
+description = "Not enough free disk space to shrink the project file; the file is unchanged."
+since = "1.2.0"
+
+[[codes]]
 id = "STO-601"
 name = "database_failed"
 severity = "error"

@@ -85,6 +85,7 @@ Die vollständige Liste der Codes mit Name, Schweregrad, ob ein Wiederholen hilf
 | `EXP-502` | das Projekt hat mehr Verweisungen als `export.max_references` (Vorgabe 600000) | Grenze in der eigenen Konfigurationsdatei erhöhen (etwa 250 Byte je Verweisung) oder ein kleineres Projekt exportieren |
 | `EXP-201`, `EXP-601` | die Export-Seite fehlt, oder die Exportdatei kann nicht geschrieben werden | siehe [HTML-Export](export.md#fehler) |
 | `STO-501` | Datenträger voll | Platz schaffen |
+| `STO-502` | zu wenig freier Platz, um die Projektdatei zu verkleinern (die Datei bleibt unverändert) | etwa das Doppelte der belegten Bytes der Datei freimachen, dann erneut versuchen |
 | `CLI-101` | ungültige Kommandozeilenargumente | siehe `codeskimr --help` |
 | `*-901` | ein unerwarteter interner Fehler | mit dem Code melden |
 
