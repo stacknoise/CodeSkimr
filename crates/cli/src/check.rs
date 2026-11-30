@@ -3,9 +3,10 @@
 use codeskimr_application::conventions::{CheckReport, Detail, Finding, Location};
 use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
-    CLI_CHECK_DUPLICATE, CLI_CHECK_FINDING, CLI_CHECK_LAYER, CLI_CHECK_LITERALS,
-    CLI_CHECK_NOT_CHECKED, CLI_CHECK_SITES, CLI_CHECK_SUMMARY, CLI_CHECK_TOO_COMPLEX,
-    CLI_CHECK_TOO_LONG, CLI_CHECK_TOO_MANY_PARAMETERS, CLI_CHECK_UNCHECKED, CLI_CHECK_UNMATCHED,
+    CLI_CHECK_BASELINE_WRITTEN, CLI_CHECK_DUPLICATE, CLI_CHECK_FINDING, CLI_CHECK_KNOWN,
+    CLI_CHECK_KNOWN_HEADING, CLI_CHECK_LAYER, CLI_CHECK_LITERALS, CLI_CHECK_NOT_CHECKED,
+    CLI_CHECK_SITES, CLI_CHECK_SUMMARY, CLI_CHECK_TOO_COMPLEX, CLI_CHECK_TOO_LONG,
+    CLI_CHECK_TOO_MANY_PARAMETERS, CLI_CHECK_UNCHECKED, CLI_CHECK_UNMATCHED,
 };
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use serde::Serialize;
@@ -20,13 +21,13 @@ use crate::consts::{CODE_LIST_SEPARATOR, LINE_BREAK, arg};
 pub fn check_text(
     messages: &Messages,
     language: &str,
-    report: &CheckReport,
+    (report, show_known): (&CheckReport, bool),
 ) -> Result<String, I18nError> {
     let mut lines = Vec::new();
-    for finding in &report.findings {
-        lines.push(finding_line(messages, language, finding)?);
-        lines.push(detail_line(messages, language, finding)?);
-        lines.extend(sites_line(messages, language, finding)?);
+    lines.extend(finding_lines(messages, language, &report.findings)?);
+    if show_known && !report.known.is_empty() {
+        lines.push(messages.format(language, CLI_CHECK_KNOWN_HEADING, None)?);
+        lines.extend(finding_lines(messages, language, &report.known)?);
     }
     for skipped in &report.unchecked {
         let mut args = FluentArgs::new();
@@ -44,11 +45,45 @@ pub fn check_text(
     summary.set(arg::FILES, FluentValue::from(report.files_checked));
     summary.set(arg::FINDINGS, FluentValue::from(report.findings.len()));
     lines.push(messages.format(language, CLI_CHECK_SUMMARY, Some(&summary))?);
+    if !report.known.is_empty() {
+        let mut known = FluentArgs::new();
+        known.set(arg::COUNT, FluentValue::from(report.known.len()));
+        lines.push(messages.format(language, CLI_CHECK_KNOWN, Some(&known))?);
+    }
     let codes: Vec<&str> = report.not_checked.iter().map(|code| code.id()).collect();
     let mut open = FluentArgs::new();
     open.set(arg::CODES, codes.join(CODE_LIST_SEPARATOR));
     lines.push(messages.format(language, CLI_CHECK_NOT_CHECKED, Some(&open))?);
     Ok(lines.join(LINE_BREAK))
+}
+
+/// The lines of `findings`: where, what and the lines of the places.
+fn finding_lines(
+    messages: &Messages,
+    language: &str,
+    findings: &[Finding],
+) -> Result<Vec<String>, I18nError> {
+    let mut lines = Vec::new();
+    for finding in findings {
+        lines.push(finding_line(messages, language, finding)?);
+        lines.push(detail_line(messages, language, finding)?);
+        lines.extend(sites_line(messages, language, finding)?);
+    }
+    Ok(lines)
+}
+
+/// The line that says how many findings `codeskimr check --update-baseline` wrote.
+///
+/// # Errors
+/// `I18N-201` if the message is missing.
+pub fn baseline_written_text(
+    messages: &Messages,
+    language: &str,
+    count: usize,
+) -> Result<String, I18nError> {
+    let mut args = FluentArgs::new();
+    args.set(arg::COUNT, FluentValue::from(count));
+    messages.format(language, CLI_CHECK_BASELINE_WRITTEN, Some(&args))
 }
 
 fn say(messages: &Messages, language: &str, code: ErrorCode) -> Result<String, I18nError> {
@@ -197,6 +232,9 @@ struct JsonUnchecked {
 struct JsonReport<'a> {
     files_checked: u32,
     findings: Vec<JsonFinding>,
+    known: usize,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    known_findings: Vec<JsonFinding>,
     unchecked: Vec<JsonUnchecked>,
     unmatched: &'a [String],
     not_checked: Vec<&'static str>,
@@ -232,10 +270,16 @@ fn json_finding(finding: &Finding) -> JsonFinding {
 ///
 /// # Errors
 /// The serializer's error; plain numbers and text never fail.
-pub fn check_json(report: &CheckReport) -> Result<String, serde_json::Error> {
+pub fn check_json(report: &CheckReport, show_known: bool) -> Result<String, serde_json::Error> {
     serde_json::to_string(&JsonReport {
         files_checked: report.files_checked,
         findings: report.findings.iter().map(json_finding).collect(),
+        known: report.known.len(),
+        known_findings: if show_known {
+            report.known.iter().map(json_finding).collect()
+        } else {
+            Vec::new()
+        },
         unchecked: report
             .unchecked
             .iter()

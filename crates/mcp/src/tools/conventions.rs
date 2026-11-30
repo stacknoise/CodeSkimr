@@ -68,6 +68,8 @@ struct Violation {
     /// `CHK-101` and `CHK-103`: the one-based lines of the single literals or references.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     site_lines: Vec<u32>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    known: bool,
     #[serde(flatten)]
     layering: Option<LayerUse>,
     /// `CHK-102`: the earlier function this one copies.
@@ -77,7 +79,7 @@ struct Violation {
 }
 
 // codeskimr: allow CHK-102 maps a finding of the check into the violation of the answer
-fn violation(finding: &Finding) -> Violation {
+fn violation(finding: &Finding, known: bool) -> Violation {
     let measure = finding.detail.measure();
     Violation {
         code: finding.code.id(),
@@ -89,6 +91,7 @@ fn violation(finding: &Finding) -> Violation {
         max_value: measure.value.and(measure.limit),
         literals: measure.literals,
         site_lines: measure.site_lines(),
+        known,
         layering: measure.layering.map(layer_use),
         duplicate_of: measure.duplicate_of.map(place),
         similarity_percent: measure.similarity_percent,
@@ -115,6 +118,9 @@ struct Answer {
     total: usize,
     /// Findings per rule, for all findings of the check and not only the listed ones.
     by_rule: Vec<RuleCount>,
+    /// How many findings the baseline of the project knows (ADR 0142); they are not in `total`
+    /// unless `include_known` was given.
+    known: usize,
     /// The `offset` of the next page; nothing if the last finding is listed.
     next_offset: Option<usize>,
     findings: Vec<Violation>,
@@ -155,15 +161,27 @@ fn by_rule(findings: &[Finding]) -> Vec<RuleCount> {
         .collect()
 }
 
-fn answer(report: CheckReport, window: PageWindow) -> Answer {
-    let total = report.findings.len();
+fn answer(report: CheckReport, window: PageWindow, include_known: bool) -> Answer {
+    let known = report.known.len();
+    let known_rows = report.known.iter().filter(|_| include_known);
+    let rows: Vec<(&Finding, bool)> = report
+        .findings
+        .iter()
+        .map(|finding| (finding, false))
+        .chain(known_rows.map(|finding| (finding, true)))
+        .collect();
+    let total = rows.len();
     let limit = u32::try_from(window.limit).unwrap_or(u32::MAX);
     Answer {
         files_checked: report.files_checked,
         total,
         by_rule: by_rule(&report.findings),
+        known,
         next_offset: window.next_offset(total),
-        findings: window.take(&report.findings).map(violation).collect(),
+        findings: window
+            .take(&rows)
+            .map(|(finding, is_known)| violation(finding, *is_known))
+            .collect(),
         unchecked: report.unchecked.iter().map(skipped).collect(),
         unmatched: report.unmatched,
         not_checked: report.not_checked.iter().map(|code| code.id()).collect(),
@@ -186,6 +204,7 @@ pub fn conventions_answer(report: CheckReport, limit: u32) -> Result<Value, McpE
             limit: usize::try_from(limit).unwrap_or(usize::MAX),
             clamped: false,
         },
+        false,
     ))
 }
 
@@ -217,6 +236,6 @@ impl Tools {
                 snapshot: snapshot.id,
             }),
         })?;
-        to_json(&answer(report, window))
+        to_json(&answer(report, window, args.include_known.unwrap_or(false)))
     }
 }

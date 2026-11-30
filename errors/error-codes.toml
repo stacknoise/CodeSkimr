@@ -235,6 +235,14 @@ description = "A bridge rule of the project would link more places than `bridges
 since = "1.1.0"
 
 [[codes]]
+id = "CFG-108"
+name = "baseline_not_writable"
+severity = "error"
+retryable = false
+description = "The baseline file `.codeskimr-conventions-baseline.toml` of the project could not be written (ADR 0142)."
+since = "1.1.0"
+
+[[codes]]
 id = "PRJ-101"
 name = "project_source_invalid"
 severity = "error"

@@ -41,6 +41,8 @@ cli-watch-started = Änderungen werden beobachtet. Mit Strg+C beenden.
 cli-watch-updated = { $changed } geänderte Dateien in { $millis } ms erneut gescannt.
 cli-cmd-check = Dateien gegen die Code-Regeln prüfen (Länge, Duplikate, kognitive Komplexität, Parameter, Literale) und bei Funden mit 1 beenden
 cli-arg-paths = Dateien oder Ordner, relativ zum aktuellen Ordner (Standard: alles)
+cli-arg-update-baseline = Alle Funde als neue Baseline bekannter Funde (.codeskimr-conventions-baseline.toml) schreiben, statt sie zu melden; prüft das ganze Projekt
+cli-arg-include-known = Auch die Funde auflisten, die die Baseline des Projekts kennt
 cli-check-finding = { $path }:{ $line }: { $code } { $message }
 cli-check-too-complex = { $name } hat die kognitive Komplexität { $value }, erlaubt sind höchstens { $limit }.
 cli-check-too-many-parameters = { $name } hat { $value } Parameter, erlaubt sind höchstens { $limit }.
@@ -63,6 +65,15 @@ cli-check-summary = { $files ->
     [one] 1 Fund
    *[other] { $findings } Funde
 }.
+cli-check-known = { $count ->
+    [one] 1 bekannter Fund wird von der Baseline ausgeblendet.
+   *[other] { $count } bekannte Funde werden von der Baseline ausgeblendet.
+}
+cli-check-known-heading = Bekannte Funde (Baseline):
+cli-check-baseline-written = Baseline geschrieben: { $count ->
+    [one] 1 Fund
+   *[other] { $count } Funde
+} in .codeskimr-conventions-baseline.toml.
 cli-check-not-checked = Noch nicht geprüft: { $codes }.
 cli-check-unmatched = Keine Datei passt zu { $path }. Prüfe den Pfad.
 cli-cmd-open = CodeSkimr im Browser öffnen (der lokale Server muss laufen)

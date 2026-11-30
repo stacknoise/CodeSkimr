@@ -7,6 +7,7 @@ use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{FolderPath, Permission, RelativePath, SnapshotId};
 
 use super::allowed::is_allowed;
+use super::baseline::Baseline;
 use super::duplicates::{Fingerprinted, duplicates};
 use super::layering::{can_be_checked, layering};
 use super::length::{
@@ -103,6 +104,10 @@ impl ConventionChecker {
             (unchecked, unmatched),
         )
         .map(|report| self.without_disabled(report))
+        .and_then(|mut report| {
+            Baseline::load(self.text.as_ref(), request.root)?.apply(&mut report);
+            Ok(report)
+        })
     }
 
     /// `report` without the findings of the rules that are switched off (ADR 0134). Those rules
@@ -184,6 +189,7 @@ impl ConventionChecker {
         Ok(CheckReport {
             files_checked: u32::try_from(analysed.len()).unwrap_or(u32::MAX),
             findings,
+            known: Vec::new(),
             unchecked,
             not_checked: not_checked(analysed, stored),
             unmatched,

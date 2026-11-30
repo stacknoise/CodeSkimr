@@ -49,6 +49,7 @@ fn conventions(paths: &[&str]) -> ConventionsArgs {
         project: None,
         limit: None,
         offset: None,
+        include_known: None,
     }
 }
 
@@ -315,6 +316,7 @@ fn no_paths_check_the_whole_project() {
         project: None,
         limit: None,
         offset: None,
+        include_known: None,
     };
     let answer = tools().check_conventions(&owner(), &args).unwrap();
     assert_eq!(answer["files_checked"], 1);
@@ -339,6 +341,7 @@ fn the_findings_can_be_read_page_by_page_and_are_counted_per_rule() {
                 project: None,
                 limit: Some(2),
                 offset: None,
+                include_known: None,
             },
         )
         .unwrap();
@@ -360,6 +363,7 @@ fn the_findings_can_be_read_page_by_page_and_are_counted_per_rule() {
                 project: None,
                 limit: Some(2),
                 offset: Some(4),
+                include_known: None,
             },
         )
         .unwrap();
