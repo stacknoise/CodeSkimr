@@ -1,5 +1,5 @@
 import { navigate } from "../../app/router";
-import { STATS_ROUTE } from "../../app/consts";
+import { RULES_ROUTE, STATS_ROUTE } from "../../app/consts";
 import { openProject } from "../../shared/project/active";
 import { isExporting, exportProject } from "../export/exportHtml";
 import { projects, projectsScanning, rescanProject } from "../projects/projects";
@@ -19,21 +19,30 @@ export function retryBlocked(job: JobInfo): boolean {
   if (job.kind === KIND.export) {
     return isExporting();
   }
-  if (job.kind === KIND.stats) {
+  if (job.kind === KIND.stats || job.kind === KIND.rules) {
     return false;
   }
   return projectsScanning().has(job.project);
 }
 
+/** The page that runs a job of the kind again by opening it, `null` for the other kinds. */
+function pageOf(job: JobInfo): string | null {
+  if (job.kind === KIND.stats) {
+    return STATS_ROUTE.path;
+  }
+  return job.kind === KIND.rules ? RULES_ROUTE.path : null;
+}
+
 /** Runs the command again that started the job (ADR 0123): a scan and a run of stage 2 start
- * again, an export is made again, statistics are opened as a page. */
+ * again, an export is made again, statistics and rules are opened as a page. */
 export function retryJob(job: JobInfo): void {
   if (!canRetry(job) || retryBlocked(job)) {
     return;
   }
-  if (job.kind === KIND.stats) {
+  const page = pageOf(job);
+  if (page !== null) {
     openProject(job.project);
-    navigate(STATS_ROUTE.path);
+    navigate(page);
     hideJobs();
     return;
   }
