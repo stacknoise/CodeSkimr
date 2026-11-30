@@ -1,6 +1,6 @@
 # 0135 – Fewer false alarms of the convention check for texts and plain constructors
 
-Status: proposed (product owner agreed to the direction on 2026-11-30). Labelled `blueprint-change`: it widens the exceptions of R-06 (ADR 0058) and R-02 for the check of foreign projects. Follow-up of ADR 0058, ADR 0070 and ADR 0134.
+Status: accepted (product owner, 2026-11-30). Labelled `blueprint-change`: it widens the exceptions of R-06 (ADR 0058) and R-02 for the check of foreign projects. Follow-up of ADR 0058, ADR 0070 and ADR 0134.
 
 ## Context
 
