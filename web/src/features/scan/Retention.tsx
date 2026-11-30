@@ -6,7 +6,7 @@ import { NoticeBox } from "../../shared/ui/NoticeBox";
 import type { Failure as Failed } from "../explorer/failure";
 import { size } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
-import { createRetention, deletedBy, validCount } from "./retention";
+import { createRetention, deletedBy, validCount } from "./keptScans";
 import type { RetentionAnswer } from "./types";
 import styles from "./Retention.module.css";
 
