@@ -408,7 +408,7 @@ async fn a_server_that_is_switched_off_lists_nothing_and_refuses_every_call() {
         ..McpState::default()
     };
     let (mut client, watcher) = observed(off).await;
-    assert!(client.tool_names(2).await.is_empty());
+    assert_eq!(client.tool_names(2).await, Vec::<String>::new());
     let answer = client
         .call(
             3,
