@@ -97,7 +97,7 @@ function Retention(props: { settings: McpSettings }) {
 /** The levels of the log as radio buttons, each with what it keeps. */
 function Levels(props: { settings: McpSettings }) {
   return (
-    <fieldset class={styles.field}>
+    <fieldset class={styles.levels}>
       <legend>{t(I18N_KEYS.MCP_SETTINGS_LEVEL)}</legend>
       <For each={LEVELS}>
         {(level) => (

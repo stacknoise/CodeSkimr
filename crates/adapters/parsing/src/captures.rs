@@ -14,7 +14,7 @@ use crate::consts::{
     OWNER_CAPTURE, PARAMETER_CAPTURE, RECEIVER_BASE_CAPTURE, RECEIVER_CAPTURE,
     RECEIVER_MEMBER_CAPTURE, RECEIVER_OTHER_CAPTURE, RECEIVER_OWN_CAPTURE, RECEIVER_TYPE_CAPTURE,
     REFERENCE_CAPTURE_PREFIX, SCOPE_CAPTURE, SCOPE_END_CAPTURE, SIGNATURE_CAPTURE, STATIC_CAPTURE,
-    SYMBOL_CAPTURE_PREFIX, VISIBILITY_CAPTURE,
+    STEP_CAPTURE, STEP_PLAIN_CAPTURE, SYMBOL_CAPTURE_PREFIX, VISIBILITY_CAPTURE,
 };
 
 /// What the syntax says about the receiver in front of a member name.
@@ -179,6 +179,10 @@ pub enum MetricRole {
     Literal,
     /// A node whose literal is an exception: it is not reported although `@literal` matches it.
     LiteralExempt,
+    /// A statement of a constructor body.
+    Step,
+    /// A statement of a constructor body that is plain (ADR 0135).
+    StepPlain,
     /// A node that only a predicate looks at (`_word`); it counts for nothing (ADR 0113).
     Helper,
 }
@@ -200,6 +204,12 @@ impl MetricsQuery {
     #[must_use]
     pub fn counts_literals(&self) -> bool {
         self.roles.contains(&MetricRole::Literal)
+    }
+
+    /// Whether the pack tells plain constructor bodies (it captures `@step`, ADR 0135).
+    #[must_use]
+    pub fn counts_steps(&self) -> bool {
+        self.roles.contains(&MetricRole::Step)
     }
 
     /// Whether the pack counts parameters (it captures `@parameter`).
@@ -242,6 +252,8 @@ fn role_of(name: &str) -> Option<MetricRole> {
         PARAMETER_CAPTURE => Some(MetricRole::Parameter),
         LITERAL_CAPTURE => Some(MetricRole::Literal),
         LITERAL_EXEMPT_CAPTURE => Some(MetricRole::LiteralExempt),
+        STEP_CAPTURE => Some(MetricRole::Step),
+        STEP_PLAIN_CAPTURE => Some(MetricRole::StepPlain),
         _ => None,
     }
 }

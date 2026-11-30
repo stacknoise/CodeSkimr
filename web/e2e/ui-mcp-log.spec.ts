@@ -8,6 +8,8 @@ import { addScannedProject, expect, setTheme, shot, test, type Harness } from ".
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/mcp-log");
 const VIEWPORT = { width: 1440, height: 900 };
+/** The status bar at the foot of the window. */
+const STATUS_BAR = { x: 0, y: VIEWPORT.height - 28, width: VIEWPORT.width, height: 28 };
 const THEMES = ["hell", "petrol", "dunkel"];
 const NOW = Date.now();
 const SOURCE = "namespace Shop;\npublic class Cart {}\n";
@@ -74,12 +76,12 @@ const SETTINGS = {
   keep_bytes: 67_108_864,
 };
 
-async function fakeLog(page: Page): Promise<void> {
+async function fakeLog(page: Page, settings = SETTINGS): Promise<void> {
   await page.route("**/api/v1/commands/mcp_log.list", (route) =>
     route.fulfill({ json: { schema: 1, calls: CALLS } }),
   );
   await page.route("**/api/v1/commands/mcp_log.settings", (route) =>
-    route.fulfill({ json: SETTINGS }),
+    route.fulfill({ json: settings }),
   );
 }
 
@@ -123,6 +125,24 @@ for (const theme of THEMES) {
       await shot(page, SHOTS, `ui-mcp-log-${theme}`, info);
     });
 
+    test(`shows the chip of the status bar, on and off, ${theme}`, async ({
+      page,
+      harness,
+    }, info) => {
+      await setTheme(page, theme);
+      await fakeLog(page);
+      await signIn(page, harness, `mcpchip${theme}`);
+      const on = page.getByRole("contentinfo").getByRole("button", { name: /MCP on/ });
+      await expect(on).toBeVisible();
+      await page.unroute("**/api/v1/commands/mcp_log.settings");
+      await fakeLog(page, { ...SETTINGS, enabled: false });
+      const off = page.getByRole("contentinfo").getByRole("button", { name: /MCP off/ });
+      await expect(off).toBeVisible({ timeout: 15_000 });
+      await shot(page, SHOTS, `ui-mcp-chip-off-${theme}`, info, STATUS_BAR);
+      await off.click();
+      await expect(page.getByRole("table", { name: "Calls through MCP" })).toBeVisible();
+    });
+
     test(`asks before MCP goes off, ${theme}`, async ({ page, harness }, info) => {
       await setTheme(page, theme);
       await fakeLog(page);
@@ -131,6 +151,13 @@ for (const theme of THEMES) {
       await page.getByRole("tab", { name: "MCP", exact: true }).click();
       const master = page.getByLabel("MCP is on");
       await expect(master).toBeChecked();
+      // The levels sit in the flow of the card: the group holds all four options and ends above
+      // the button that opens the log.
+      const levels = await page.getByRole("group", { name: "What the log keeps" }).boundingBox();
+      const full = await page.getByLabel(/Full parameters/).boundingBox();
+      const open = await page.getByRole("button", { name: "Open the MCP log" }).boundingBox();
+      expect(full && levels && full.y + full.height <= levels.y + levels.height).toBe(true);
+      expect(levels && open && levels.y + levels.height <= open.y).toBe(true);
       await master.click();
       await expect(page.getByRole("alert")).toContainText("Switch MCP off?");
       await expect(master).toBeChecked();

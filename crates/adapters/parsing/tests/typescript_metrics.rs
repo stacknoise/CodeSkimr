@@ -68,6 +68,40 @@ mod tests {
     }
 
     #[test]
+    fn texts_that_only_describe_are_not_counted() {
+        let found = by_name(&facts("typescript", "literals.ts"));
+        let literals = |name: &str| body(&found, name).literals;
+        assert_eq!(literals("raising"), Some(0));
+        // an interpolated message is still a message: the text is not the value
+        assert_eq!(literals("raisingInterpolated"), Some(0));
+        // a message put together with an operator still counts: "bad "
+        assert_eq!(literals("raisingComputed"), Some(1));
+        assert_eq!(literals("describing"), Some(0));
+        assert_eq!(literals("returning"), Some(1));
+        assert_eq!(
+            body(
+                &by_name(&facts("typescript", "literals.ts")),
+                "literals.Failure.constructor"
+            )
+            .literals,
+            Some(0)
+        );
+    }
+
+    #[test]
+    fn a_constructor_that_only_stores_its_parameters_is_plain() {
+        let found = by_name(&facts("typescript", "literals.ts"));
+        let plain = |name: &str| body(&found, name).plain_body;
+        // parameter properties leave an empty body
+        assert_eq!(plain("literals.Service.constructor"), Some(true));
+        assert_eq!(plain("literals.Wired.constructor"), Some(true));
+        // the call of the parent constructor and a field assignment are plain, too
+        assert_eq!(plain("literals.Failure.constructor"), Some(true));
+        assert_eq!(plain("literals.Working.constructor"), Some(false));
+        assert_eq!(plain("literals.Defaulted.constructor"), Some(true));
+    }
+
+    #[test]
     fn parameters_are_counted_without_the_this_type() {
         let found = by_name(&facts("typescript", "cognitive.ts"));
         let parameters = |name: &str| body(&found, name).parameters;

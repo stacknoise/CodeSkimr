@@ -329,7 +329,7 @@ impl<'a> Context<'a> {
         let Some(parent) = symbol.parent.and_then(|id| self.table.get(id)) else {
             return false;
         };
-        parent.kind == SymbolKind::Namespace
+        matches!(parent.kind, SymbolKind::Namespace | SymbolKind::Module)
             && self
                 .imports
                 .get(&file)
