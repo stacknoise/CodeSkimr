@@ -71,7 +71,7 @@ pub struct JobsOut {
 fn wire(row: &JobRow) -> JobWire {
     JobWire {
         id: JobRef::Register(row.id).to_string(),
-        kind: JobKind::Scan.label(),
+        kind: row.kind.label(),
         project: row.project.get(),
         origin: row.origin.label(),
         mode: Some(row.mode.label()),
@@ -89,8 +89,11 @@ fn wire(row: &JobRow) -> JobWire {
         ended_ms: row.ended_ms,
         code: row.code.map(ErrorCode::id),
         snapshot: row.snapshot.map(codeskimr_domain::SnapshotId::get),
-        // A scan of the MCP process cannot be stopped from here (ADR 0120).
-        cancelable: row.status.is_running() && row.origin != ScanOrigin::Mcp,
+        // A scan of the MCP process cannot be stopped from here (ADR 0120), and shrinking the
+        // file of a project cannot be stopped at all.
+        cancelable: row.status.is_running()
+            && row.origin != ScanOrigin::Mcp
+            && row.kind != JobKind::Compact,
     }
 }
 
@@ -313,6 +316,7 @@ mod tests {
 
     fn begin(store: &SqliteStore, project: u64, origin: ScanOrigin) -> JobId {
         let start = JobStart {
+            kind: JobKind::Scan,
             project: ProjectId::new(project),
             origin,
             mode: ScanMode::Full,
@@ -325,6 +329,7 @@ mod tests {
         store
             .begin(
                 &JobStart {
+                    kind: JobKind::Scan,
                     project: ProjectId::new(1),
                     origin,
                     mode: ScanMode::Full,
@@ -334,6 +339,25 @@ mod tests {
                 &JobLimits::STANDARD,
             )
             .unwrap()
+    }
+
+    #[test]
+    fn a_shrinking_of_the_file_is_listed_by_its_kind_and_cannot_be_cancelled() {
+        let store = SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap();
+        let start = JobStart {
+            kind: JobKind::Compact,
+            project: ProjectId::new(1),
+            origin: ScanOrigin::Terminal,
+            mode: ScanMode::Full,
+            owner: String::from("someone"),
+        };
+        store.begin(&start, now_ms(), &JobLimits::STANDARD).unwrap();
+        let rows = store.list(now_ms(), &JobLimits::STANDARD).unwrap();
+        let job = wire(&rows[0]);
+        assert_eq!(
+            (job.kind, job.status, job.cancelable),
+            ("compact", "running", false)
+        );
     }
 
     #[test]

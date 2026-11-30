@@ -1296,6 +1296,7 @@ export const I18N_KEYS = {
   JOBS_KIND_STATS: "jobs-kind-stats",
   JOBS_KIND_EXPORT: "jobs-kind-export",
   JOBS_KIND_RULES: "jobs-kind-rules",
+  JOBS_KIND_COMPACT: "jobs-kind-compact",
   JOBS_STATE_WAITING: "jobs-state-waiting",
   JOBS_PROJECT: "jobs-project",
   JOBS_SINCE: "jobs-since",

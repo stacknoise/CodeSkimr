@@ -1,0 +1,178 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 16,
+      "operands": null,
+      "operators": null,
+      "symbol": "TestCode.cs"
+    },
+    {
+      "decisions": null,
+      "loc": 11,
+      "operands": null,
+      "operators": null,
+      "symbol": "TestCode"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.Production"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.Marked"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.Theoretical"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.Obsolete"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "Fixture"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Fixture.Inside"
+    }
+  ],
+  "loc": 16,
+  "references": [],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "TestCode.cs",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-20:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "TestCode",
+      "parent": "TestCode.cs",
+      "signature": null,
+      "span": "0:0-13:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.Production",
+      "parent": "TestCode",
+      "signature": "void Production()",
+      "span": "2:4-2:24",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.Marked",
+      "parent": "TestCode",
+      "signature": "[Fact] void Marked()",
+      "span": "4:4-5:20",
+      "static": false,
+      "test": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.Theoretical",
+      "parent": "TestCode",
+      "signature": "[Theory] [InlineData(1)] void Theoretical(int value)",
+      "span": "7:4-9:34",
+      "static": false,
+      "test": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.Obsolete",
+      "parent": "TestCode",
+      "signature": "[Obsolete(\"old\")] void Obsolete()",
+      "span": "11:4-12:22",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Fixture",
+      "parent": "TestCode.cs",
+      "signature": null,
+      "span": "15:0-19:1",
+      "static": false,
+      "test": true,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Fixture.Inside",
+      "parent": "Fixture",
+      "signature": "void Inside()",
+      "span": "18:4-18:20",
+      "static": false,
+      "test": true,
+      "visibility": "private"
+    }
+  ]
+}

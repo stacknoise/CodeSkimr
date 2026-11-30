@@ -11,7 +11,8 @@ import { hideJobs } from "./store";
 /** Whether a job can be run again: it ended without a result (it failed, was cancelled or got
  * lost). A finished job has nothing to repeat. */
 export function canRetry(job: JobInfo): boolean {
-  return RETRY_STATUSES.includes(job.status);
+  // Shrinking the file runs in the console and is started there again, never as a scan.
+  return job.kind !== KIND.compact && RETRY_STATUSES.includes(job.status);
 }
 
 /** Whether the same work is already under way, which is the reason to grey the button out. */

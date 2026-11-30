@@ -480,6 +480,8 @@ pub const JOB_KIND_STATS: &str = "stats";
 pub const JOB_KIND_EXPORT: &str = "export";
 /// Label of `JobKind::Rules`.
 pub const JOB_KIND_RULES: &str = "rules";
+/// Label of `JobKind::Compact`.
+pub const JOB_KIND_COMPACT: &str = "compact";
 /// The prefix of the id of a job of the job register (ADR 0123).
 pub const JOB_REF_REGISTER: char = 'r';
 /// The prefix of the id of a job of the server process (ADR 0123).

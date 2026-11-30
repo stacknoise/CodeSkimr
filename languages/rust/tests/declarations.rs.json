@@ -972,6 +972,7 @@
       "signature": null,
       "span": "119:0-126:1",
       "static": false,
+      "test": true,
       "visibility": "private"
     },
     {
@@ -982,6 +983,7 @@
       "signature": "fn doubles()",
       "span": "123:4-125:5",
       "static": false,
+      "test": true,
       "visibility": "private"
     },
     {

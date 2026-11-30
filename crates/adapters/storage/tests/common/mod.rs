@@ -79,6 +79,7 @@ pub fn symbol(
 ) -> Symbol {
     let name = qualified.rsplit('.').next().unwrap();
     Symbol {
+        is_test: false,
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind,

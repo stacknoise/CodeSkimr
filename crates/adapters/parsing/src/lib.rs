@@ -44,6 +44,7 @@ mod references;
 mod scopes;
 mod symbols;
 mod syntax_problems;
+mod test_code;
 mod tools;
 mod visibility;
 mod workspace;

@@ -84,6 +84,7 @@ mod tests {
         };
         let path = request.file.path.as_str();
         Ok(Symbol {
+            is_test: false,
             id: request.ids.symbol(),
             file: file.id,
             kind: if constructor {

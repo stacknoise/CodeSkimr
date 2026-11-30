@@ -452,6 +452,17 @@ mod tests {
         );
     }
 
+    /// The calls of `with_test_module` between the symbols 21 to 32 of a production file.
+    fn with_test_calls(symbols: Vec<codeskimr_domain::Symbol>) -> codeskimr_storage::ProjectDb {
+        let references = vec![
+            reference(40, 11, 32, 21),
+            reference(41, 11, 32, 31),
+            reference(42, 11, 22, 23),
+            reference(43, 11, 32, 23),
+        ];
+        scanned(&[], symbols, references, Vec::new())
+    }
+
     /// A production file with a `tests` module inside: `helper` is called by production code
     /// nowhere and by a test, `fixture` is a helper of the tests that a test calls, `main` calls
     /// `used` (issue #639).
@@ -464,13 +475,54 @@ mod tests {
             symbol(31, 11, SymbolKind::Function, "App.tests.fixture", Some(30)),
             symbol(32, 11, SymbolKind::Function, "App.tests.checks", Some(30)),
         ];
-        let references = vec![
-            reference(40, 11, 32, 21),
-            reference(41, 11, 32, 31),
-            reference(42, 11, 22, 23),
-            reference(43, 11, 32, 23),
+        with_test_calls(symbols)
+    }
+
+    /// A production file in which the pack marked `checks` and `fixture` as tests (ADR 0141): the
+    /// same facts as `with_test_module`, without a module named like a test.
+    fn with_marked_tests() -> codeskimr_storage::ProjectDb {
+        let marked = |mut symbol: codeskimr_domain::Symbol| {
+            symbol.is_test = true;
+            symbol
+        };
+        let symbols = vec![
+            symbol(21, 11, SymbolKind::Function, "App.helper", None),
+            symbol(22, 11, SymbolKind::Function, "App.main", None),
+            symbol(23, 11, SymbolKind::Function, "App.used", None),
+            marked(symbol(31, 11, SymbolKind::Function, "App.fixture", None)),
+            marked(symbol(32, 11, SymbolKind::Function, "App.checks", None)),
         ];
-        scanned(&[], symbols, references, Vec::new())
+        with_test_calls(symbols)
+    }
+
+    #[test]
+    fn a_symbol_marked_as_test_is_test_code_and_its_calls_are_no_production_usage() {
+        let store = with_marked_tests();
+        assert_eq!(ranked_names(&store, Ranking::MostUsed, false), [23]);
+        assert_eq!(ranked_names(&store, Ranking::Unused, false), [21, 22]);
+        let facts = store.symbol_facts(SNAPSHOT, setup(&[], &[])).unwrap();
+        let test_ids: Vec<u64> = facts
+            .iter()
+            .filter(|fact| fact.test)
+            .map(|fact| fact.id.get())
+            .collect();
+        assert_eq!(test_ids, [31, 32]);
+    }
+
+    #[test]
+    fn test_references_of_a_marked_symbol_do_not_make_its_file_a_test_file() {
+        let mut symbols = vec![
+            symbol(21, 11, SymbolKind::Function, "App.helper", None),
+            symbol(22, 11, SymbolKind::Function, "App.main", None),
+            symbol(32, 11, SymbolKind::Function, "App.checks", None),
+        ];
+        symbols[2].is_test = true;
+        let mut from_test = reference(40, 11, 32, 21);
+        from_test.kind = codeskimr_domain::ReferenceKind::Test;
+        let store = scanned(&[], symbols, vec![from_test], Vec::new());
+        let facts = store.symbol_facts(SNAPSHOT, setup(&[], &[])).unwrap();
+        let marks: Vec<(u64, bool)> = facts.iter().map(|f| (f.id.get(), f.test)).collect();
+        assert_eq!(marks, [(21, false), (22, false), (32, true)]);
     }
 
     fn ranked_names(

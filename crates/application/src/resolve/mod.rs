@@ -120,10 +120,11 @@ impl ReferenceResolver for ScopedResolver {
 }
 
 impl Context<'_> {
-    /// The hit as it is stored: `None` if it points from production code into a test file (test
+    /// The hit as it is stored: `None` if it points from production code into test code (test
     /// helpers are no target of code that ships, however unique their name is, so a library call
-    /// of the same name is not taken for the helper; a test file may use them), and a test
-    /// reference if the occurrence is in a test file. The hits are dropped after `learn`, which
+    /// of the same name is not taken for the helper; test code may use them), and a test
+    /// reference if the occurrence is in test code: in a test file, or in a symbol that the pack
+    /// marked as a test (ADR 0141). The hits are dropped after `learn`, which
     /// sees all of them: what a file imports or a type inherits does not depend on the target
     /// being kept.
     fn placed(
@@ -132,15 +133,20 @@ impl Context<'_> {
         mut hit: Hit,
         test_files: &HashSet<FileId>,
     ) -> Option<Hit> {
-        if test_files.contains(&occurrence.file) {
+        let from_test = test_files.contains(&occurrence.file)
+            || self
+                .table
+                .get(occurrence.from)
+                .is_some_and(|source| source.is_test);
+        if from_test {
             hit.kind = kinds::in_test(hit.kind);
             return Some(hit);
         }
-        let into_test_file = self
+        let into_test = self
             .table
             .get(hit.to)
-            .is_some_and(|target| test_files.contains(&target.file));
-        (!into_test_file).then_some(hit)
+            .is_some_and(|target| target.is_test || test_files.contains(&target.file));
+        (!into_test).then_some(hit)
     }
 }
 
