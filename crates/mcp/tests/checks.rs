@@ -329,27 +329,6 @@ fn the_check_needs_the_right_to_read_source() {
 }
 
 #[test]
-fn a_principal_without_read_permission_gets_no_answer_from_the_new_tools() {
-    let nobody = Principal::limited(PermissionSet::none().with(Permission::ReadSource));
-    let tools = tools();
-    let constants = ConstantsArgs {
-        query: "limit".to_owned(),
-        project: None,
-        limit: None,
-    };
-    let errors = [
-        tools.find_similar_code(&nobody, &symbol("1")),
-        tools.find_constants(&nobody, &constants),
-        tools.check_conventions(&nobody, &conventions(&[])),
-    ];
-    for result in errors {
-        let error = result.unwrap_err();
-        assert_eq!(error.code(), ErrorCode::PermissionDenied);
-        assert!(error.report().params.is_empty());
-    }
-}
-
-#[test]
 fn the_findings_can_be_read_page_by_page_and_are_counted_per_rule() {
     let server = tools();
     let first = server
@@ -386,4 +365,25 @@ fn the_findings_can_be_read_page_by_page_and_are_counted_per_rule() {
         .unwrap();
     assert_eq!(last["findings"].as_array().unwrap().len(), 1);
     assert!(last["next_offset"].is_null());
+}
+
+#[test]
+fn a_principal_without_read_permission_gets_no_answer_from_the_new_tools() {
+    let nobody = Principal::limited(PermissionSet::none().with(Permission::ReadSource));
+    let tools = tools();
+    let constants = ConstantsArgs {
+        query: "limit".to_owned(),
+        project: None,
+        limit: None,
+    };
+    let errors = [
+        tools.find_similar_code(&nobody, &symbol("1")),
+        tools.find_constants(&nobody, &constants),
+        tools.check_conventions(&nobody, &conventions(&[])),
+    ];
+    for result in errors {
+        let error = result.unwrap_err();
+        assert_eq!(error.code(), ErrorCode::PermissionDenied);
+        assert!(error.report().params.is_empty());
+    }
 }
