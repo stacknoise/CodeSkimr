@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { COPY, TONE } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
+import { projectBusy } from "./busy";
 import { DatabaseSizesDialog } from "./DatabaseSizesDialog";
 import { DB_STATE } from "./consts";
 import { size } from "./format";
@@ -19,23 +20,26 @@ const LOOK: Record<Database["state"], { text: MessageKey; tone: PillTone }> = {
   [DB_STATE.removing]: { text: I18N_KEYS.PROJECTS_DB_STATE_REMOVING, tone: TONE.warn },
 };
 
-/** The button that opens the breakdown of the file (console: `db-sizes`). It reads every page of
- * the file: it needs a file that is there and no scan that writes it (the log file would grow
- * meanwhile), and says why it is off. */
+/** Why the breakdown cannot be opened now, or `undefined` if it can. It reads every page of the
+ * file: it needs a file that is there and no scan that writes it (the log file would grow
+ * meanwhile), in this tab or in another program. */
+function breakdownReason(row: ProjectRow): string | undefined {
+  if (row.running || projectBusy(row.id)) return t(I18N_KEYS.PROJECTS_DB_SIZES_RUNNING);
+  return row.database?.state === DB_STATE.ok ? undefined : t(I18N_KEYS.PROJECTS_DB_SIZES_NO_FILE);
+}
+
+/** The button that opens the breakdown of the file (console: `db-sizes`). While it cannot be
+ * opened it is shown as off, and its tooltip says why. */
 function BreakdownButton(props: { row: ProjectRow }) {
   const [open, setOpen] = createSignal(false);
-  const blocked = () => props.row.running || props.row.database?.state !== DB_STATE.ok;
+  const reason = () => breakdownReason(props.row);
   return (
     <>
       <button
         type="button"
         class={styles.link}
-        disabled={blocked()}
-        title={t(
-          props.row.running
-            ? I18N_KEYS.PROJECTS_DB_SIZES_RUNNING
-            : I18N_KEYS.PROJECTS_DB_SIZES_OPEN_HINT,
-        )}
+        disabled={reason() !== undefined}
+        title={reason() ?? t(I18N_KEYS.PROJECTS_DB_SIZES_OPEN_HINT)}
         onClick={() => setOpen(true)}
       >
         {t(I18N_KEYS.PROJECTS_DB_SIZES_OPEN)}
