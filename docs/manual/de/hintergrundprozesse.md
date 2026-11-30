@@ -1,6 +1,6 @@
 # Hintergrundprozesse
 
-Manche Arbeit dauert: ein Scan, die Prüfung der Stufe 2, das Laden der Statistik, ein Export. Das Panel **Hintergrundprozesse** zeigt alles an einer Stelle, egal wer es gestartet hat: der Browser, die Konsole (`codeskimr scan`), deren Watch-Modus oder ein Agent über MCP.
+Manche Arbeit dauert: ein Scan, die Prüfung der Stufe 2, das Laden der Statistik, ein Export, die Prüfung der Regeln. Das Panel **Hintergrundprozesse** zeigt alles an einer Stelle, egal wer es gestartet hat: der Browser, die Konsole (`codeskimr scan`), deren Watch-Modus oder ein Agent über MCP.
 
 ## Das Panel öffnen
 
@@ -19,11 +19,11 @@ Den Verlauf der Scans eines Projekts (was gescannt wurde, mit welchem Ergebnis) 
 
 ## Abbrechen
 
-„Abbrechen“ bittet einen Prozess aufzuhören. Er endet am nächsten sicheren Punkt; was schon gespeichert ist, bleibt unberührt. Der Knopf ist immer da. Er ist ausgegraut, und der Tooltip nennt den Grund, wenn der Prozess von hier aus nicht gestoppt werden kann: ein Scan, den ein Agent über MCP gestartet hat, oder ein Prozess, der schon stoppt. Eine abgebrochene Statistik-Abfrage oder ein abgebrochener Export liefert kein Ergebnis; das Programm, das gefragt hat, sieht den stillen Code `JOB-102`, der kein Fehler ist.
+„Abbrechen“ bittet einen Prozess aufzuhören. Er endet am nächsten sicheren Punkt; was schon gespeichert ist, bleibt unberührt. Der Knopf ist immer da. Er ist ausgegraut, und der Tooltip nennt den Grund, wenn der Prozess von hier aus nicht gestoppt werden kann: ein Scan, den ein Agent über MCP gestartet hat, oder ein Prozess, der schon stoppt. Die Prüfung der Regeln lässt sich nicht abbrechen, sie hat keine Stelle, an der sie einen Stopp prüfen könnte; sie zeigt einen wandernden Streifen, bis sie fertig ist. Eine abgebrochene Statistik-Abfrage oder ein abgebrochener Export liefert kein Ergebnis; das Programm, das gefragt hat, sieht den stillen Code `JOB-102`, der kein Fehler ist.
 
 ## Erneut
 
-Ein Prozess, der ohne Ergebnis endete (fehlgeschlagen, abgebrochen oder verloren), hat den Knopf **Erneut**. Ein Scan startet noch einmal (ein vollständiger Scan bleibt ein vollständiger Scan), die Prüfung einer Sprache läuft für diese Sprache noch einmal, ein Export wird erneut erstellt, und bei der Statistik öffnet sich die Seite. Solange dieselbe Arbeit schon läuft, ist der Knopf ausgegraut.
+Ein Prozess, der ohne Ergebnis endete (fehlgeschlagen, abgebrochen oder verloren), hat den Knopf **Erneut**. Ein Scan startet noch einmal (ein vollständiger Scan bleibt ein vollständiger Scan), die Prüfung einer Sprache läuft für diese Sprache noch einmal, ein Export wird erneut erstellt, und bei der Statistik oder der Prüfung der Regeln öffnet sich die jeweilige Seite („Statistik“ oder „Regeln“) des Projekts. Solange dieselbe Arbeit schon läuft, ist der Knopf ausgegraut.
 
 ## Liste leeren
 
