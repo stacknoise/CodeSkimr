@@ -202,3 +202,17 @@ fn a_bulk_load_finds_the_same_similar_functions() {
     let symbols: Vec<u64> = hits.iter().map(|hit| hit.symbol.get()).collect();
     assert_eq!(symbols, vec![21, 22]);
 }
+
+#[test]
+fn a_function_is_found_by_its_rare_hashes_however_common_the_others_are() {
+    // Query 1..=10; 21 and 22 share four hashes each (40 percent), 24 shares 7, 8 and 9. With a
+    // minimum of 90 percent only a function that shares nine of ten could count: none does.
+    let store = registered();
+    let query: Vec<u64> = (1..=10).collect();
+    assert!(ask(&store, FIRST, &query, 90).is_empty());
+    let found: Vec<u64> = ask(&store, FIRST, &query, 40)
+        .iter()
+        .map(|hit| hit.symbol.get())
+        .collect();
+    assert_eq!(found, [21, 22]);
+}
