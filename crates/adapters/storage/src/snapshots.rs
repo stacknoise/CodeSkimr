@@ -22,8 +22,8 @@ use crate::codec::column_int;
 use crate::consts::{
     BULK_FINGERPRINTS_MIN, BULK_REFERENCES_MIN, BULK_REFERENCES_SHARE_DIVISOR,
     LARGE_LOAD_REFERENCES_MIN, LOAD_CACHE_SIZE_KIB, LOG_CACHE_NOT_RESTORED,
-    LOG_COMMIT_TIME_NOT_STORED, LOG_PERSIST_STEP, PRAGMA_CACHE_SIZE, PRAGMA_DEFER_FOREIGN_KEYS,
-    PRAGMA_ON, SORT_CACHE_SIZE_KIB,
+    LOG_COMMIT_TIME_NOT_STORED, LOG_PERSIST_STEP, LOG_WAL_NOT_TRUNCATED, PRAGMA_CACHE_SIZE,
+    PRAGMA_DEFER_FOREIGN_KEYS, PRAGMA_ON, SORT_CACHE_SIZE_KIB,
 };
 use crate::error::{StorageError, StorageResult};
 use crate::headers::{
@@ -74,6 +74,10 @@ impl SnapshotStore for ProjectDb {
             self.write(|tx| crate::scan_log::record_commit(tx, stored.id, elapsed_ms))
         {
             tracing::warn!(event = LOG_COMMIT_TIME_NOT_STORED, %cause);
+        }
+        // A large write leaves a write-ahead log as big as itself; cut it so the file shrinks.
+        if let Err(cause) = self.truncate_log() {
+            tracing::warn!(event = LOG_WAL_NOT_TRUNCATED, %cause);
         }
         Ok(stored)
     }

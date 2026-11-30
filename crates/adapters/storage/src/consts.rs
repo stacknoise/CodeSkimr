@@ -75,6 +75,19 @@ pub const PRAGMA_MAX_PAGE_COUNT: &str = "max_page_count";
 pub const WAL_SWITCH_ATTEMPTS: u32 = 100;
 /// Pause between two tries to switch to the write-ahead log.
 pub const WAL_SWITCH_PAUSE_MS: u64 = 20;
+/// Name of the pragma that limits the size the write-ahead log keeps after a checkpoint.
+pub const PRAGMA_JOURNAL_SIZE_LIMIT: &str = "journal_size_limit";
+/// The size the write-ahead log file keeps once it is reset: 256 MiB (ADR 0133). Without a limit the
+/// file keeps the size of the largest write, which was more than 10 GB for a large full scan.
+pub const WAL_SIZE_LIMIT_BYTES: i64 = 256 * 1024 * 1024;
+/// Name of the pragma that moves the write-ahead log into the file.
+pub const PRAGMA_WAL_CHECKPOINT: &str = "wal_checkpoint";
+/// The mode that also cuts the write-ahead log file to nothing.
+pub const WAL_CHECKPOINT_TRUNCATE: &str = "TRUNCATE";
+/// How long the cut of the write-ahead log waits for a reader that holds it, in milliseconds.
+pub const WAL_TRUNCATE_WAIT_MS: u64 = 5_000;
+/// Log event: the write-ahead log could not be cut after the scan (a reader holds it; no error).
+pub const LOG_WAL_NOT_TRUNCATED: &str = "wal_not_truncated";
 
 /// Stored form of `ProjectSource::Folder`.
 pub const SOURCE_FOLDER: &str = "folder";
