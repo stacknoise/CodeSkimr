@@ -106,13 +106,13 @@
 }
 
 .share {
-    text-align: right;
+    text-align: left;
     font: 12px var(--font-mono);
     color: var(--ink-2);
 }
 
 .time {
-    text-align: right;
+    text-align: left;
     font: 12px var(--font-mono);
     color: var(--ink-2);
 }
