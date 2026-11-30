@@ -16,6 +16,8 @@
 # Visibility: `public` is the default, `internal` is visible in the module, `protected` and
 # `private` as written.
 id = "kotlin"
+# Java and Kotlin use each other's symbols (resolver, `family`).
+family = "jvm"
 grammar = "kotlin"
 tier = "full"
 extensions = ["kt", "kts"]
