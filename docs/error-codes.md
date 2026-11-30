@@ -269,5 +269,5 @@ Owner: `codeskimr_application, codeskimr_storage`
 
 | Code | Name | Severity | Retryable | Since | Description |
 |---|---|---|---|---|---|
-| JOB-101 | `job_not_cancellable` | error | no | 1.2.0 | There is no such job, it has ended already or its program cannot be stopped from here. |
-| JOB-102 | `job_cancelled` | info | yes | 1.2.0 | A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123). |
+| JOB-101 | `job_not_cancellable` | error | no | 1.1.0 | There is no such job, it has ended already or its program cannot be stopped from here. |
+| JOB-102 | `job_cancelled` | info | yes | 1.1.0 | A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123). |
