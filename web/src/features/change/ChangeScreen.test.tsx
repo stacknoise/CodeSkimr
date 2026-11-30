@@ -232,6 +232,27 @@ describe("ChangeScreen, view Impact", () => {
 const SEARCH = "Search by qualified name";
 const REGION = { name: "Usages of the selected symbol" };
 
+/** Renders a comparison with one symbol whose content alone changed (with `usages` its number of
+ * direct usages) and returns its table. */
+async function renderContentOnly(usages?: number) {
+  const body = symbol(8, "Price.Total", "int Total()");
+  const none = { total: 0, is_cut: false, items: [] };
+  const matched = { base: body, target: body, reasons: ["content"], narrowed: false, usages };
+  serveChange({
+    "scans.impact": () =>
+      answer({
+        ...ANSWER,
+        changed: { total: 1, is_cut: false, items: [matched] },
+        removed: none,
+        added: none,
+        moved: none,
+        impact: none,
+      }),
+  });
+  render(() => <ChangeScreen />);
+  return within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
+}
+
 describe("ChangeScreen, explanations of a row", () => {
   const CONTENT_HINT = /Only a hash of the content is stored/;
 
@@ -252,24 +273,7 @@ describe("ChangeScreen, explanations of a row", () => {
   });
 
   it("explains a change of the content alone and says why there is no old code", async () => {
-    const body = symbol(8, "Price.Total", "int Total()");
-    serveChange({
-      "scans.impact": () =>
-        answer({
-          ...ANSWER,
-          changed: {
-            total: 1,
-            is_cut: false,
-            items: [{ base: body, target: body, reasons: ["content"], narrowed: false }],
-          },
-          removed: { total: 0, is_cut: false, items: [] },
-          added: { total: 0, is_cut: false, items: [] },
-          moved: { total: 0, is_cut: false, items: [] },
-          impact: { total: 0, is_cut: false, items: [] },
-        }),
-    });
-    render(() => <ChangeScreen />);
-    const table = within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
+    const table = await renderContentOnly();
     expect(table.getByText("Content")).toHaveAttribute("title", expect.stringContaining("body"));
     expect(table.getByText("no checklist")).toBeInTheDocument();
     expect(screen.getByText(CONTENT_HINT)).toBeInTheDocument();
@@ -541,26 +545,8 @@ describe("ChangeScreen, button Copy as Markdown", () => {
 
 describe("ChangeScreen, moved and cut", () => {
   it("shows the usage count of a symbol whose content alone changed, with its explanation", async () => {
-    const body = symbol(8, "Price.Total", "int Total()");
-    serveChange({
-      "scans.impact": () =>
-        answer({
-          ...ANSWER,
-          changed: {
-            total: 1,
-            is_cut: false,
-            items: [{ base: body, target: body, reasons: ["content"], narrowed: false, usages: 7 }],
-          },
-          removed: { total: 0, is_cut: false, items: [] },
-          added: { total: 0, is_cut: false, items: [] },
-          moved: { total: 0, is_cut: false, items: [] },
-          impact: { total: 0, is_cut: false, items: [] },
-        }),
-    });
-    render(() => <ChangeScreen />);
-    const table = within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
+    const table = await renderContentOnly(7);
     expect(table.getByText("7")).toHaveAttribute("title", expect.stringContaining("older scan"));
-    expect(table.getByText("Content")).toHaveAttribute("title", expect.stringContaining("body"));
   });
 
   it("lists a moved symbol that changed its signature with its checklist", async () => {
