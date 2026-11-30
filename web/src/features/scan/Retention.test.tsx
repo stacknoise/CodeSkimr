@@ -85,8 +85,9 @@ describe("the kept scans of a project", () => {
     fireEvent.input(field, { target: { value: "2" } });
     setRow({ ...ROW, running: true } as unknown as ProjectRow);
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(fetchMock.mock.calls.filter(([path]) => String(path).endsWith("retention.get")).length)
-      .toBeGreaterThan(1);
+    expect(
+      fetchMock.mock.calls.filter(([path]) => String(path).endsWith("retention.get")).length,
+    ).toBeGreaterThan(1);
     expect(field.value).toBe("2");
   });
 });
