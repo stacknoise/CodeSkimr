@@ -11,7 +11,7 @@ use codeskimr_application::ports::{
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::Permission;
+use codeskimr_domain::{Permission, Principal};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -128,6 +128,22 @@ impl McpLogListInput {
     }
 }
 
+/// The descriptor of a command of the log that only reads.
+const fn reading(
+    id: &'static str,
+    (title_key, description_key): (&'static str, &'static str),
+    permission: Permission,
+) -> CommandDescriptor {
+    CommandDescriptor {
+        id: CommandId::new(id),
+        title_key,
+        description_key,
+        shortcut: None,
+        read_only: true,
+        permission,
+    }
+}
+
 /// Lists the newest calls that match the filter.
 pub struct McpLogList {
     pub(super) log: Arc<dyn McpLog>,
@@ -137,27 +153,41 @@ impl Command for McpLogList {
     type Input = McpLogListInput;
     type Output = McpLogOut;
 
-    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
-        id: CommandId::new(MCP_LOG_LIST),
-        title_key: MCP_LOG_LIST_TITLE,
-        description_key: MCP_LOG_LIST_DESCRIPTION,
-        shortcut: None,
-        read_only: true,
-        permission: Permission::ReadSource,
-    };
+    const DESCRIPTOR: CommandDescriptor = reading(
+        MCP_LOG_LIST,
+        (MCP_LOG_LIST_TITLE, MCP_LOG_LIST_DESCRIPTION),
+        Permission::ReadSource,
+    );
 
     fn execute(&self, request: Request<'_, Self>) -> Result<McpLogOut, CodedError> {
-        access::require(request.principal, Permission::ReadSource)?;
-        listed(self.log.as_ref(), &request.input.filter())
+        read_log(
+            self.log.as_ref(),
+            *request.principal,
+            &request.input.filter(),
+        )
     }
 }
 
-/// The calls of the log that match `filter`, as the answer of a command.
-fn listed(log: &dyn McpLog, filter: &McpLogFilter) -> Result<McpLogOut, CodedError> {
+/// The calls of the log that match `filter`, as the answer of a command; the caller needs the
+/// right to read source text, because parameters can hold some.
+fn read_log(
+    log: &dyn McpLog,
+    principal: Principal,
+    filter: &McpLogFilter,
+) -> Result<McpLogOut, CodedError> {
+    access::require(&principal, Permission::ReadSource)?;
     Ok(McpLogOut {
         schema: MCP_LOG_SCHEMA,
         calls: log.list(filter)?.into_iter().map(wire).collect(),
     })
+}
+
+/// What the export asks for: every call the log keeps.
+fn whole_log() -> McpLogFilter {
+    McpLogFilter {
+        limit: McpLogLimits::STANDARD.keep_count,
+        ..McpLogFilter::default()
+    }
 }
 
 /// Returns every call of the log, for saving as a file.
@@ -169,24 +199,14 @@ impl Command for McpLogExport {
     type Input = ();
     type Output = McpLogOut;
 
-    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
-        id: CommandId::new(MCP_LOG_EXPORT),
-        title_key: MCP_LOG_EXPORT_TITLE,
-        description_key: MCP_LOG_EXPORT_DESCRIPTION,
-        shortcut: None,
-        read_only: true,
-        permission: Permission::ReadSource,
-    };
+    const DESCRIPTOR: CommandDescriptor = reading(
+        MCP_LOG_EXPORT,
+        (MCP_LOG_EXPORT_TITLE, MCP_LOG_EXPORT_DESCRIPTION),
+        Permission::ReadSource,
+    );
 
     fn execute(&self, request: Request<'_, Self>) -> Result<McpLogOut, CodedError> {
-        access::require(request.principal, Permission::ReadSource)?;
-        listed(
-            self.log.as_ref(),
-            &McpLogFilter {
-                limit: McpLogLimits::STANDARD.keep_count,
-                ..McpLogFilter::default()
-            },
-        )
+        read_log(self.log.as_ref(), *request.principal, &whole_log())
     }
 }
 
@@ -278,14 +298,11 @@ impl Command for McpLogSettings {
     type Input = ();
     type Output = McpSettingsOut;
 
-    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
-        id: CommandId::new(MCP_LOG_SETTINGS),
-        title_key: MCP_LOG_SETTINGS_TITLE,
-        description_key: MCP_LOG_SETTINGS_DESCRIPTION,
-        shortcut: None,
-        read_only: true,
-        permission: Permission::Read,
-    };
+    const DESCRIPTOR: CommandDescriptor = reading(
+        MCP_LOG_SETTINGS,
+        (MCP_LOG_SETTINGS_TITLE, MCP_LOG_SETTINGS_DESCRIPTION),
+        Permission::Read,
+    );
 
     fn execute(&self, request: Request<'_, Self>) -> Result<McpSettingsOut, CodedError> {
         access::require(request.principal, Permission::Read)?;

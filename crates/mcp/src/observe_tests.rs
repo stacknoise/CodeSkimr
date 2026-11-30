@@ -43,14 +43,18 @@ fn the_metadata_level_keeps_the_project_and_the_symbol_only() {
 }
 
 #[test]
-fn the_full_level_keeps_text_but_cuts_it() {
-    let long = "é".repeat(LOG_PARAMS_TEXT_MAX);
-    let arguments = args(&json!({ "snippet": long }));
-    let shaped = shape(McpLogLevel::ParamsFull, Some(&arguments));
+fn the_full_level_keeps_text_that_fits_the_row_and_replaces_what_does_not() {
+    let fits = args(&json!({ "snippet": "é".repeat(LOG_PARAMS_TEXT_MAX / 4) }));
+    let shaped = shape(McpLogLevel::ParamsFull, Some(&fits));
     let params: Value = serde_json::from_str(&shaped.params.unwrap()).unwrap();
-    let kept = params["snippet"].as_str().unwrap();
-    assert!(kept.len() <= LOG_PARAMS_TEXT_MAX);
-    assert!(kept.starts_with('é'));
+    assert!(params["snippet"].as_str().unwrap().starts_with('é'));
+    let too_long = args(&json!({ "snippet": "é".repeat(LOG_PARAMS_TEXT_MAX) }));
+    let params = shape(McpLogLevel::ParamsFull, Some(&too_long))
+        .params
+        .unwrap();
+    assert!(params.len() <= LOG_PARAMS_TEXT_MAX);
+    let value: Value = serde_json::from_str(&params).unwrap();
+    assert!(value[LOG_CHARS_KEY].as_u64().unwrap() > 0);
 }
 
 #[test]
