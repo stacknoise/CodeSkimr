@@ -43,25 +43,18 @@ export const COLUMNS: readonly Column[] = [
   COLUMN.results,
   COLUMN.status,
 ];
-/** The columns whose values are numbers: they start with the largest. */
-export const NUMBER_COLUMNS: readonly Column[] = [
-  COLUMN.time,
-  COLUMN.duration,
-  COLUMN.size,
-  COLUMN.results,
-];
-/** The texts of the heads. */
-export const COLUMN_LABELS: Record<Column, MessageKey> = {
-  time: I18N_KEYS.MCP_LOG_COL_TIME,
-  client: I18N_KEYS.MCP_LOG_COL_CLIENT,
-  tool: I18N_KEYS.MCP_LOG_COL_TOOL,
-  project: I18N_KEYS.MCP_LOG_COL_PROJECT,
-  symbol: I18N_KEYS.MCP_LOG_COL_SYMBOL,
-  duration: I18N_KEYS.MCP_LOG_COL_DURATION,
-  size: I18N_KEYS.MCP_LOG_COL_SIZE,
-  results: I18N_KEYS.MCP_LOG_COL_RESULTS,
-  status: I18N_KEYS.MCP_LOG_COL_STATUS,
-};
+/** The heads of the table: the column, its text and whether it holds numbers. */
+export const COLUMN_HEADS = [
+  { id: COLUMN.time, label: I18N_KEYS.MCP_LOG_COL_TIME, number: true },
+  { id: COLUMN.client, label: I18N_KEYS.MCP_LOG_COL_CLIENT, number: false },
+  { id: COLUMN.tool, label: I18N_KEYS.MCP_LOG_COL_TOOL, number: false },
+  { id: COLUMN.project, label: I18N_KEYS.MCP_LOG_COL_PROJECT, number: false },
+  { id: COLUMN.symbol, label: I18N_KEYS.MCP_LOG_COL_SYMBOL, number: false },
+  { id: COLUMN.duration, label: I18N_KEYS.MCP_LOG_COL_DURATION, number: true },
+  { id: COLUMN.size, label: I18N_KEYS.MCP_LOG_COL_SIZE, number: true },
+  { id: COLUMN.results, label: I18N_KEYS.MCP_LOG_COL_RESULTS, number: true },
+  { id: COLUMN.status, label: I18N_KEYS.MCP_LOG_COL_STATUS, number: false },
+] as const;
 /** The newest call first. */
 export const DEFAULT_SORT: SortState | null = null;
 
@@ -112,3 +105,5 @@ export const DAY_MS = 86_400_000;
 export const SEARCH_ID = "mcp-log-search";
 /** The element that carries the download of the export. */
 export const LINK_TAG = "a";
+/** The level that keeps the parameters as they came; choosing it asks first. */
+export const LEVEL_FULL = "params_full";

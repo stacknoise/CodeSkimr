@@ -8,7 +8,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import type { SortState } from "../../shared/table/sort";
-import { SortHead } from "../../shared/table/SortHead";
+import { SortHeads } from "../../shared/table/SortHeads";
 import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
 import { clearJump, jumpMissing, showInExplorer } from "../change/jump";
@@ -16,15 +16,7 @@ import { clock, count, size } from "../projects/format";
 import { projects } from "../projects/projects";
 import { SETTINGS_TAB } from "../settings/consts";
 import { showSettingsTab } from "../settings/tab";
-import {
-  COLUMN,
-  COLUMN_LABELS,
-  COLUMNS,
-  DEFAULT_SORT,
-  MCP_LOG_TABLE_KEY,
-  NUMBER_COLUMNS,
-  POLL_MS,
-} from "./consts";
+import { COLUMN, COLUMN_HEADS, COLUMNS, DEFAULT_SORT, MCP_LOG_TABLE_KEY, POLL_MS } from "./consts";
 import { Detail } from "./Detail";
 import { Filters } from "./Filters";
 import { passes, sortCalls } from "./filter";
@@ -64,20 +56,7 @@ const projectName = (id: number): string =>
 function Heads() {
   return (
     <thead>
-      <tr>
-        <For each={COLUMNS}>
-          {(column) => (
-            <SortHead
-              columns={columns}
-              id={column}
-              label={t(COLUMN_LABELS[column])}
-              sort={sort()}
-              numeric={NUMBER_COLUMNS.includes(column)}
-              onSort={setSort}
-            />
-          )}
-        </For>
-      </tr>
+      <SortHeads columns={columns} heads={COLUMN_HEADS} sort={sort()} onSort={setSort} />
     </thead>
   );
 }
@@ -93,7 +72,11 @@ function SymbolCell(props: { call: McpCall }) {
           type="button"
           class={styles.nameLink}
           disabled={project() === null}
-          title={t(I18N_KEYS.MCP_LOG_SYMBOL_HINT)}
+          title={t(
+            project() === null
+              ? I18N_KEYS.MCP_LOG_SYMBOL_NO_PROJECT
+              : I18N_KEYS.MCP_LOG_SYMBOL_HINT,
+          )}
           onClick={(event) => {
             event.stopPropagation();
             const id = project();

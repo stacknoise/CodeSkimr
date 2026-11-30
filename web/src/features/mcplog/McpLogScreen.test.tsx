@@ -116,6 +116,17 @@ describe("the screen MCP log", () => {
     expect(answerButton).toHaveAttribute("title", expect.stringMatching(/never stored/));
   });
 
+  it("greys out the symbol of a call without a project and says why", async () => {
+    serve({
+      "mcp_log.list": () => answer({ schema: 1, calls: [call({ project: null })] }),
+      "mcp_log.settings": () => answer(SETTINGS),
+    });
+    render(() => <McpLogScreen />);
+    const link = await screen.findByRole("button", { name: "app::run" });
+    expect(link).toBeDisabled();
+    expect(link).toHaveAttribute("title", expect.stringMatching(/names no project/));
+  });
+
   it("asks before it empties the log", async () => {
     serveLog();
     render(() => <McpLogScreen />);
@@ -141,17 +152,32 @@ describe("the screen MCP log", () => {
 });
 
 describe("the tab MCP", () => {
-  it("switches MCP off with the master switch", async () => {
+  it("asks before it switches MCP off, and does nothing when the answer is no", async () => {
     serveLog();
     render(() => <McpPanel />);
     fireEvent.click(await screen.findByLabelText("MCP is on"));
-    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(1));
-    const sent = fetchMock.mock.calls.find(([path]) => String(path).endsWith("settings_set"));
-    expect(sent).toBeDefined();
-    expect(bodyOf("mcp_log.settings_set")).toEqual({ enabled: false });
+    expect(screen.getByRole("alert")).toHaveTextContent("Switch MCP off?");
+    expect(screen.getByLabelText("MCP is on")).toBeChecked();
+    expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("settings_set"))).toBe(
+      false,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByLabelText("MCP is on"));
+    fireEvent.click(screen.getByRole("button", { name: "Switch off" }));
+    await waitFor(() => expect(bodyOf("mcp_log.settings_set")).toEqual({ enabled: false }));
   });
 
-  it("changes the level", async () => {
+  it("changes the level, and asks first for full parameters", async () => {
+    serveLog();
+    render(() => <McpPanel />);
+    fireEvent.click(await screen.findByLabelText(/^Full parameters/));
+    expect(screen.getByRole("alert")).toHaveTextContent("Keep full parameters?");
+    fireEvent.click(screen.getByRole("button", { name: "Keep full parameters" }));
+    await waitFor(() => expect(bodyOf("mcp_log.settings_set")).toEqual({ level: "params_full" }));
+  });
+
+  it("changes a level without a question", async () => {
     serveLog();
     render(() => <McpPanel />);
     fireEvent.click(await screen.findByLabelText(/^Metadata/));

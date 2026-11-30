@@ -1,11 +1,11 @@
-import { For, onMount, Show } from "solid-js";
+import { createSignal, For, onMount, Show } from "solid-js";
 import { MCP_LOG_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { count, size } from "../projects/format";
-import { DAY_MS, LEVELS } from "./consts";
+import { DAY_MS, LEVEL_FULL, LEVELS } from "./consts";
 import { changeMcpSettings, loadMcpSettings, mcpSettings, mcpSettingsFailure } from "./store";
 import type { McpSettings } from "./types";
 import styles from "../settings/SettingsScreen.module.css";
@@ -24,10 +24,51 @@ function Switch(props: {
         type="checkbox"
         checked={props.checked}
         disabled={props.disabled}
-        onChange={(event) => props.onChange(event.currentTarget.checked)}
+        onChange={(event) => {
+          props.onChange(event.currentTarget.checked);
+          // The box shows the setting, not the click: a change that asks first leaves it as it is.
+          event.currentTarget.checked = props.checked;
+        }}
       />
       <span>{props.label}</span>
     </label>
+  );
+}
+
+/** A change that asks first: switching MCP off and keeping full parameters. */
+const CONFIRM = { off: "off", full: "full" } as const;
+type Confirm = (typeof CONFIRM)[keyof typeof CONFIRM];
+const [asking, setAsking] = createSignal<Confirm | null>(null);
+
+/** The words of the question of each change and of the button that agrees. */
+const QUESTIONS = {
+  off: { text: I18N_KEYS.MCP_SETTINGS_CONFIRM_OFF, yes: I18N_KEYS.MCP_SETTINGS_CONFIRM_OFF_YES },
+  full: { text: I18N_KEYS.MCP_SETTINGS_CONFIRM_FULL, yes: I18N_KEYS.MCP_SETTINGS_CONFIRM_FULL_YES },
+} as const;
+
+/** What happens when the question is answered with yes. */
+function agree(what: Confirm): void {
+  setAsking(null);
+  void changeMcpSettings(what === CONFIRM.off ? { enabled: false } : { level: LEVEL_FULL });
+}
+
+/** The question in the place of the change, with the button that agrees and the one that
+ * leaves everything as it is. */
+function Question() {
+  return (
+    <Show when={asking()}>
+      {(what) => (
+        <div class={styles.note} role="alert">
+          <p>{t(QUESTIONS[what()].text)}</p>
+          <button type="button" class={styles.field} onClick={() => agree(what())}>
+            {t(QUESTIONS[what()].yes)}
+          </button>{" "}
+          <button type="button" class={styles.field} onClick={() => setAsking(null)}>
+            {t(I18N_KEYS.MCP_SETTINGS_CONFIRM_NO)}
+          </button>
+        </div>
+      )}
+    </Show>
   );
 }
 
@@ -65,7 +106,12 @@ function Levels(props: { settings: McpSettings }) {
               type="radio"
               name={LEVEL_GROUP}
               checked={props.settings.level === level.id}
-              onChange={() => void changeMcpSettings({ level: level.id })}
+              onChange={(event) => {
+                event.currentTarget.checked = props.settings.level === level.id;
+                level.id === LEVEL_FULL
+                  ? setAsking(CONFIRM.full)
+                  : void changeMcpSettings({ level: level.id });
+              }}
             />
             <span>
               {t(level.label)} <span class={styles.muted}>{t(level.hint)}</span>
@@ -88,7 +134,9 @@ function Switches(props: { settings: McpSettings }) {
         label={t(I18N_KEYS.MCP_SETTINGS_ENABLED)}
         hint={t(I18N_KEYS.MCP_SETTINGS_ENABLED_HINT)}
         checked={props.settings.enabled}
-        onChange={(enabled) => void changeMcpSettings({ enabled })}
+        onChange={(enabled) =>
+          enabled ? void changeMcpSettings({ enabled }) : setAsking(CONFIRM.off)
+        }
       />
       <Switch
         label={t(I18N_KEYS.MCP_SETTINGS_STDIO)}
@@ -127,6 +175,7 @@ export function McpPanel() {
         {(settings) => (
           <>
             <Switches settings={settings()} />
+            <Question />
             <Levels settings={settings()} />
             <Retention settings={settings()} />
           </>
