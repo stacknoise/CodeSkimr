@@ -19,10 +19,11 @@ test.describe("the manual in the program", () => {
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     // No control may show the word "undefined" for a text that is missing.
     await expect(page.getByRole("searchbox")).toHaveAttribute("placeholder", "Search ( / )");
-    const lost = await page.evaluate(() =>
-      Array.from(document.querySelectorAll("input, button, [aria-label]")).filter((el) =>
-        ["placeholder", "aria-label"].some((name) => el.getAttribute(name) === "undefined"),
-      ).length,
+    const lost = await page.evaluate(
+      () =>
+        Array.from(document.querySelectorAll("input, button, [aria-label]")).filter((el) =>
+          ["placeholder", "aria-label"].some((name) => el.getAttribute(name) === "undefined"),
+        ).length,
     );
     expect(lost).toBe(0);
     const nav = page.getByRole("navigation", { name: "Chapters" });
