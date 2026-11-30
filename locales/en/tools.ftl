@@ -25,4 +25,4 @@ tool-java-purpose = A JDK builds the Java or Kotlin project, which the indexer n
 tool-java-install = Install a JDK, for example from adoptium.net, and make sure "java" is on the search path.
 
 # A tool that is found but crashes on start: what to do instead of installing it again.
-tool-not-runnable-install = It crashes on start, usually because its version and the runtime do not fit (scip-python and scip-typescript need a Node.js version they support; for rust-analyzer run rustup component add rust-analyzer). Use another version of the runtime or update the tool; the message above names the cause.
+tool-not-runnable-install = It crashes on start, usually because its version and the runtime do not fit (scip-python and scip-typescript need a Node.js version they support; for rust-analyzer run rustup component add rust-analyzer). Use another version of the runtime or update the tool; the error line that was found names the cause.
