@@ -24,6 +24,7 @@ mod usages;
 
 use std::sync::Arc;
 
+use codeskimr_application::access;
 use codeskimr_application::annotations::PageRequest;
 use codeskimr_application::bridges::BridgeLinks;
 use codeskimr_application::compare::ScanDiffs;
@@ -39,12 +40,14 @@ use codeskimr_application::ports::{
 use codeskimr_application::rules::RulesChecks;
 use codeskimr_application::unused::UnusedSymbols;
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{Project, ProjectId, QualifiedName, RiskLimits, Snapshot, SymbolId};
+use codeskimr_domain::{
+    Principal, Project, ProjectId, QualifiedName, RiskLimits, Snapshot, SymbolId,
+};
 use codeskimr_i18n::Messages;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::consts::{ARG_DEPTH, ARG_SYMBOL, MIN_LIMIT, PARAM_PROJECT};
+use crate::consts::{ARG_DEPTH, ARG_SYMBOL, MIN_LIMIT, PARAM_PROJECT, READ_TOOL_PERMISSION};
 use crate::error::{CodeReport, McpError};
 pub use conventions::conventions_answer;
 
@@ -221,6 +224,17 @@ impl Tools {
             value: wanted.clamp(MIN_LIMIT, self.limits.max_limit),
             clamped: wanted > self.limits.max_limit,
         }
+    }
+
+    /// The project of a call that lists in pages and the window it asks for, after the check of
+    /// the permission `read`.
+    pub(crate) fn paged_project(
+        &self,
+        principal: Principal,
+        (project, offset, limit): (Option<u64>, Option<u32>, Option<u32>),
+    ) -> Result<(Project, PageWindow), McpError> {
+        access::require(&principal, READ_TOOL_PERMISSION)?;
+        Ok((self.project(project)?, self.list_window(offset, limit)))
     }
 
     /// The window of a list that is read in pages: its limit as `apply_limit` holds it, and the
@@ -444,13 +458,13 @@ pub(crate) struct PageWindow {
 
 impl PageWindow {
     /// The `offset` of the next page, `None` if the list ends within this one.
-    pub(crate) const fn next_offset(&self, total: usize) -> Option<usize> {
+    pub(crate) const fn next_offset(self, total: usize) -> Option<usize> {
         let end = self.offset.saturating_add(self.limit);
         if total > end { Some(end) } else { None }
     }
 
     /// The entries of the window.
-    pub(crate) fn take<'a, T>(&self, items: &'a [T]) -> impl Iterator<Item = &'a T> {
+    pub(crate) fn take<T>(self, items: &[T]) -> impl Iterator<Item = &T> {
         items.iter().skip(self.offset).take(self.limit)
     }
 }

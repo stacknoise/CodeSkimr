@@ -1,6 +1,5 @@
 //! `impact_of_diff`: what the difference between two scans of the project hits (ADR 0097).
 
-use codeskimr_application::access;
 use codeskimr_application::compare::{
     ComparisonAnswer, ComparisonRequest, FilterWanted, ListWindow, MetricsAnswer, MetricsWanted,
     ScanComparison, change_filter, metrics_request,
@@ -11,7 +10,7 @@ use serde_json::Value;
 
 use super::{PageWindow, Tools, to_json, truncation_notice};
 use crate::args::DiffArgs;
-use crate::consts::{METRICS_KEY, NEXT_OFFSET_KEY, NOTICE_KEY, READ_TOOL_PERMISSION};
+use crate::consts::{METRICS_KEY, NEXT_OFFSET_KEY, NOTICE_KEY};
 use crate::error::McpError;
 
 /// The `offset` of the next page, if a list goes on beyond the window.
@@ -65,9 +64,8 @@ impl Tools {
         principal: &Principal,
         args: &DiffArgs,
     ) -> Result<Value, McpError> {
-        access::require(principal, READ_TOOL_PERMISSION)?;
-        let project = self.project(args.project)?;
-        let window = self.list_window(args.offset, args.limit);
+        let (project, window) =
+            self.paged_project(*principal, (args.project, args.offset, args.limit))?;
         let comparison = self.scan_diffs().compare(&ComparisonRequest {
             project: project.id,
             base: args.base.map(SnapshotId::new),

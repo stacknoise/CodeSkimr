@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use serde::Serialize;
 
 use super::consts::{
-    BLOCK_SEPARATOR, LAYER_TABLE_HEADER, LINE_END, RULES_NAME_END, TABLE_HEADER_START,
+    BLOCK_SEPARATOR, LAYER_TABLE_HEADER, LINE_END, TABLE_HEADER_START, TABLE_NAME_END,
     WINDOWS_LINE_END,
 };
 use super::error::{ConfigError, LayerSource, Violation};
@@ -49,7 +49,7 @@ pub(super) fn without_tables_where(text: &str, starts: impl Fn(&str) -> bool) ->
 pub(super) fn opens_table(head: &str, headers: &[&str]) -> bool {
     headers.iter().any(|start| {
         head.strip_prefix(start)
-            .is_some_and(|rest| rest.starts_with(RULES_NAME_END))
+            .is_some_and(|rest| rest.starts_with(TABLE_NAME_END))
     })
 }
 

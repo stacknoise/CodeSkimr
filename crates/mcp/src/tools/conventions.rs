@@ -1,6 +1,5 @@
 //! `check_conventions`.
 
-use codeskimr_application::access;
 use codeskimr_application::conventions::{
     CheckReport, CheckRequest, Finding, Location, StoredProject, Unchecked,
 };
@@ -12,7 +11,7 @@ use std::collections::BTreeMap;
 
 use super::{PageWindow, Tools, to_json, truncation_notice};
 use crate::args::ConventionsArgs;
-use crate::consts::{LINE_OFFSET, READ_TOOL_PERMISSION};
+use crate::consts::LINE_OFFSET;
 use crate::error::{CodeReport, McpError};
 use codeskimr_application::error::CodedError;
 
@@ -202,9 +201,8 @@ impl Tools {
         principal: &Principal,
         args: &ConventionsArgs,
     ) -> Result<Value, McpError> {
-        access::require(principal, READ_TOOL_PERMISSION)?;
-        let project = self.project(args.project)?;
-        let window = self.list_window(args.offset, args.limit);
+        let (project, window) =
+            self.paged_project(*principal, (args.project, args.offset, args.limit))?;
         let paths = args.paths.clone().unwrap_or_default();
         // Without a snapshot the check compares the selected files with each other only.
         let snapshot = self.index().latest_snapshot(project.id)?;

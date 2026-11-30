@@ -351,7 +351,8 @@ fn a_principal_without_read_permission_gets_no_answer_from_the_new_tools() {
 
 #[test]
 fn the_findings_can_be_read_page_by_page_and_are_counted_per_rule() {
-    let first = tools()
+    let server = tools();
+    let first = server
         .check_conventions(
             &owner(),
             &ConventionsArgs {
@@ -372,7 +373,7 @@ fn the_findings_can_be_read_page_by_page_and_are_counted_per_rule() {
         .map(|rule| rule["count"].as_u64().unwrap())
         .sum();
     assert_eq!(counted, 5);
-    let last = tools()
+    let last = server
         .check_conventions(
             &owner(),
             &ConventionsArgs {
