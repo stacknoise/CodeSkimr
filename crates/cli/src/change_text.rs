@@ -7,13 +7,14 @@
 use codeskimr_codes::i18n::{
     CHANGE_CAUSE_CHANGED, CHANGE_CAUSE_REMOVED, CHANGE_HEAD, CHANGE_MD_CHANGED,
     CHANGE_MD_CHECKLIST, CHANGE_MD_CRITICAL, CHANGE_MD_CRITICAL_LINE, CHANGE_MD_CUT,
-    CHANGE_MD_CYCLES, CHANGE_MD_EDGE, CHANGE_MD_ITEM, CHANGE_MD_NONE, CHANGE_MD_NOTE,
-    CHANGE_MD_OPEN, CHANGE_MD_TITLE, CHANGE_MD_USAGES, CHANGE_MD_VIOLATIONS, CHANGE_NO_IMPACT,
-    CHANGE_STATUS_ADAPTED, CHANGE_STATUS_NOT_TOUCHED, CHANGE_SYMBOL, CHANGE_USAGE_LINE,
-    CHANGE_USAGES, COMPARE_ADDED, COMPARE_CHANGED, COMPARE_CHANGED_LINE, COMPARE_COUNTS,
-    COMPARE_CRITICAL, COMPARE_CRITICAL_LINE, COMPARE_CUT, COMPARE_CYCLES, COMPARE_DIRECT_ONLY_NOTE,
-    COMPARE_DURATION, COMPARE_EDGE_LINE, COMPARE_HEAD, COMPARE_MOVED, COMPARE_MOVED_LINE,
-    COMPARE_NARROWED, COMPARE_REMOVED, COMPARE_SCANS_HEAD, COMPARE_SCANS_LINE, COMPARE_SCANS_NONE,
+    CHANGE_MD_CYCLES, CHANGE_MD_EDGE, CHANGE_MD_ITEM, CHANGE_MD_ITEM_PROBABLE, CHANGE_MD_NONE,
+    CHANGE_MD_NOTE, CHANGE_MD_OPEN, CHANGE_MD_TITLE, CHANGE_MD_USAGES, CHANGE_MD_VIOLATIONS,
+    CHANGE_NO_IMPACT, CHANGE_STATUS_ADAPTED, CHANGE_STATUS_NOT_TOUCHED,
+    CHANGE_STATUS_NOT_TOUCHED_PROBABLE, CHANGE_SYMBOL, CHANGE_USAGE_LINE, CHANGE_USAGES,
+    COMPARE_ADDED, COMPARE_CHANGED, COMPARE_CHANGED_LINE, COMPARE_COUNTS, COMPARE_CRITICAL,
+    COMPARE_CRITICAL_LINE, COMPARE_CUT, COMPARE_CYCLES, COMPARE_DIRECT_ONLY_NOTE, COMPARE_DURATION,
+    COMPARE_EDGE_LINE, COMPARE_HEAD, COMPARE_MOVED, COMPARE_MOVED_LINE, COMPARE_NARROWED,
+    COMPARE_REMOVED, COMPARE_SCANS_HEAD, COMPARE_SCANS_LINE, COMPARE_SCANS_NONE,
     COMPARE_SCANS_STEP, COMPARE_SCANS_STEPS, COMPARE_SYMBOL_LINE, COMPARE_UNKNOWN,
     COMPARE_VIOLATIONS,
 };
@@ -24,9 +25,9 @@ use crate::consts::change::{
     APOSTROPHE, BACKTICK, CENTURY, CENTURY_DAYS, DATE_SEPARATOR, DATE_TIME_SEPARATOR, EPOCH_SHIFT,
     ERA_DAYS, FOUR_YEARS_DAYS, LEAP_CYCLE, LIST_SECTIONS, MARCH, MARCH_BASED_NEW_YEAR,
     MONTH_CYCLE_DAYS, MONTH_CYCLE_MONTHS, MONTH_OFFSET, MONTHS_SHIFT_BACK, NOT_TOUCHED_STATUS,
-    PAIR_WIDTH, REASON_SEPARATOR, REMOVED_CAUSE, SECONDS_PER_DAY, SECONDS_PER_HOUR,
-    SECONDS_PER_MINUTE, SUMMARY_ARGUMENTS, TIME_SEPARATOR, YEAR_DAYS, YEAR_WIDTH, YEARS_PER_ERA,
-    ZERO_DIGIT, field_name, name,
+    PAIR_WIDTH, PROBABLE_CONFIDENCE, REASON_SEPARATOR, REMOVED_CAUSE, SECONDS_PER_DAY,
+    SECONDS_PER_HOUR, SECONDS_PER_MINUTE, SUMMARY_ARGUMENTS, TIME_SEPARATOR, YEAR_DAYS, YEAR_WIDTH,
+    YEARS_PER_ERA, ZERO_DIGIT, field_name, name,
 };
 use crate::consts::{LINE_BREAK, LIST_INDENT, MARKDOWN_MARKER, key};
 use crate::speech::{
@@ -329,8 +330,16 @@ fn cause_text(speak: &Speaker<'_>, entry: &Value) -> Result<String, I18nError> {
     speak.say(CHANGE_CAUSE_CHANGED, &reasons)
 }
 
+/// Whether the usage is not touched and only probable: often a hit by name alone.
+fn open_probable(usage: &Value) -> bool {
+    field(usage, field_name::STATUS) == NOT_TOUCHED_STATUS
+        && field(usage, field_name::CONFIDENCE) == PROBABLE_CONFIDENCE
+}
+
 fn status_text(speak: &Speaker<'_>, usage: &Value) -> Result<String, I18nError> {
-    let message = if field(usage, field_name::STATUS) == NOT_TOUCHED_STATUS {
+    let message = if open_probable(usage) {
+        CHANGE_STATUS_NOT_TOUCHED_PROBABLE
+    } else if field(usage, field_name::STATUS) == NOT_TOUCHED_STATUS {
         CHANGE_STATUS_NOT_TOUCHED
     } else {
         CHANGE_STATUS_ADAPTED
@@ -371,6 +380,15 @@ fn summary_args(answer: &Value) -> [(&'static str, FluentValue<'static>); SUMMAR
     let summary = child(answer, field_name::SUMMARY);
     let base = child(answer, field_name::BASE);
     let target = child(answer, field_name::TARGET);
+    let open_total = summary
+        .get(field_name::USAGES_NOT_TOUCHED)
+        .and_then(Value::as_u64)
+        .unwrap_or_default();
+    let open_probable = summary
+        .get(field_name::USAGES_NOT_TOUCHED_PROBABLE)
+        .and_then(Value::as_u64)
+        .unwrap_or_default();
+    let open_certain = open_total.saturating_sub(open_probable);
     [
         (name::BASE, count(&base, field_name::SNAPSHOT)),
         (name::TARGET, count(&target, field_name::SNAPSHOT)),
@@ -378,7 +396,8 @@ fn summary_args(answer: &Value) -> [(&'static str, FluentValue<'static>); SUMMAR
         (name::PUBLIC, count(&summary, field_name::PUBLIC_SYMBOLS)),
         (name::CERTAIN, count(&summary, field_name::USAGES_CERTAIN)),
         (name::PROBABLE, count(&summary, field_name::USAGES_PROBABLE)),
-        (name::OPEN, count(&summary, field_name::USAGES_NOT_TOUCHED)),
+        (name::OPEN_CERTAIN, FluentValue::from(open_certain)),
+        (name::OPEN_PROBABLE, FluentValue::from(open_probable)),
     ]
 }
 
@@ -421,8 +440,13 @@ fn markdown_checklist(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>
             if field(usage, field_name::STATUS) != NOT_TOUCHED_STATUS {
                 continue;
             }
+            let message = if open_probable(usage) {
+                CHANGE_MD_ITEM_PROBABLE
+            } else {
+                CHANGE_MD_ITEM
+            };
             lines.push(speak.say(
-                CHANGE_MD_ITEM,
+                message,
                 &[
                     (name::PATH, text(code(&field(usage, key::PATH)))),
                     (name::LINE, count(usage, key::LINE)),
