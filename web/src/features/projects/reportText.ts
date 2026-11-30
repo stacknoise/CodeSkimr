@@ -1,7 +1,7 @@
 import { codeText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import {
-  FAILED_TODO,
+  failedTodo,
   NO_PROJECT_FILE_TEXT,
   ORIGIN_TEXT,
   OUTCOME,
@@ -77,7 +77,7 @@ export function reportRow(line: LanguageReport): ReportRow {
   const language = languageName(line.language);
   if (line.outcome === OUTCOME.failed) {
     const code = line.code ?? "";
-    const todo = FAILED_TODO[code] ?? I18N_KEYS.PROJECTS_REPORT_TODO_RETRY;
+    const todo = failedTodo(code, line.language);
     return {
       language,
       text: codeText(code),
