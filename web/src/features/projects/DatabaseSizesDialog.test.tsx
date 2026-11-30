@@ -123,4 +123,36 @@ describe("the order of the sizes", () => {
     });
     expect(sorted.map((s) => s.name)).toEqual(["files", "refs", "refs_by_symbol"]);
   });
+
+  it("says in a tooltip what each table and index is for", async () => {
+    const real = (name: string, kind: string, table: string): DatabaseSpace => ({
+      name,
+      kind: kind as DatabaseSpace["kind"],
+      table,
+      bytes: 1000,
+      unused_bytes: 0,
+      cells: 5,
+    });
+    serve({
+      "projects.database_sizes": () =>
+        answer({
+          ...SIZES,
+          entries: [
+            real("symbol_references", "table", "symbol_references"),
+            real("references_by_target", "index", "symbol_references"),
+            real("symbols_by_kind", "index", "symbol_rows"),
+            real("sqlite_autoindex_files_1", "index", "files"),
+            real("refs_by_symbol", "index", "unknown"),
+          ],
+        }),
+    });
+    render(() => <DatabaseSizesDialog row={ROW} onClose={() => undefined} />);
+    await screen.findByText("refs_by_symbol");
+    const title = (name: string) => screen.getByText(name).getAttribute("title");
+    expect(title("symbol_references")).toMatch(/Every place where one symbol uses another/);
+    expect(title("references_by_target")).toMatch(/usages of a symbol/);
+    expect(title("symbols_by_kind")).toMatch(/index of the table symbol_rows.*The symbols/i);
+    expect(title("sqlite_autoindex_files_1")).toMatch(/unique/);
+    expect(title("refs_by_symbol")).toMatch(/index of the table unknown/i);
+  });
 });

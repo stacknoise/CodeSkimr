@@ -7,7 +7,9 @@ use std::sync::Arc;
 use codeskimr_application::config::{Config, ConfigLayer, LayerSource, PROJECT_CONFIG_FILE, Rules};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::ReferencePlaces;
-use codeskimr_application::rules::{BASELINE_FILE, Baseline, RulesChecks, RulesReport, report};
+use codeskimr_application::rules::{
+    BASELINE_FILE, Baseline, RulesChecks, RulesReport, report_covered,
+};
 use codeskimr_domain::{Layer, Project, ProjectSource, SnapshotId};
 
 use crate::project_file::{read_project_file, version_of};
@@ -90,7 +92,7 @@ impl StoredRules {
 impl RulesChecks for StoredRules {
     fn check(&self, project: &Project, snapshot: SnapshotId) -> Result<RulesReport, CodedError> {
         let (rules, baseline) = files_of(&project.source)?;
-        report(
+        report_covered(
             &rules,
             &project.layers,
             baseline.as_ref(),

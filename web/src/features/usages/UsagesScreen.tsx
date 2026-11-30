@@ -9,9 +9,9 @@ import type { Card } from "./graph";
 import { ORIENTATION, SIDE } from "../../shared/layout/consts";
 import { Splitter } from "../../shared/layout/Splitter";
 import { HitList } from "./HitList";
-import { filterHits } from "./hitText";
+import { filterBridges, filterHits } from "./hitText";
 import { hitsHeight, panelWidth } from "./layout";
-import { listedHits, listedPlace } from "./hits";
+import { listedBridges, listedHits, listedPlace } from "./hits";
 import { nextHit, useUsagesKeys } from "./keys";
 import { moveUsages, originPlace, originSymbol } from "../../shared/navigation/navigation";
 import { SidePanel } from "./SidePanel";
@@ -128,8 +128,15 @@ function useHits(answer: () => UsagesAnswer): () => Hit[] {
     );
 }
 
+/** The bridge links the list shows, narrowed to the symbol picked and to the filter. */
+function useBridges(answer: () => UsagesAnswer) {
+  return () =>
+    filterBridges(listedBridges(answer(), previewAnswer()?.symbol.id ?? null), hitFilter());
+}
+
 function Body(props: { answer: UsagesAnswer }) {
   const hits = useHits(() => props.answer);
+  const bridges = useBridges(() => props.answer);
   const selectedPlace = () => {
     const hit = hits()[selectedHit()];
     return hit ? listedPlace(props.answer, hit) : undefined;
@@ -153,7 +160,7 @@ function Body(props: { answer: UsagesAnswer }) {
           onOpen={(card) => !card.focus && moveUsages(card.place.id)}
         />
         <Splitter pane={hitsHeight} orientation={ORIENTATION.horizontal} side={SIDE.after} />
-        <HitList answer={props.answer} hits={hits()} />
+        <HitList answer={props.answer} hits={hits()} bridges={bridges()} />
       </section>
       <Splitter pane={panelWidth} orientation={ORIENTATION.vertical} side={SIDE.after} />
       <SidePanel

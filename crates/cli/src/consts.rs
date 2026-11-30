@@ -273,6 +273,12 @@ pub mod arg {
     pub const RESOLVED: &str = "resolved";
     /// `{ $places }`: how many places a violation has.
     pub const PLACES: &str = "places";
+    /// `{ $checked }`: how many certain references the rules judged.
+    pub const CHECKED: &str = "checked";
+    /// `{ $uncertain }`: how many references the rules left out as uncertain.
+    pub const UNCERTAIN: &str = "uncertain";
+    /// `{ $possible }`: how many pairs of symbols among them would break a rule.
+    pub const POSSIBLE: &str = "possible";
     /// `{ $rule }`: the id of a rule.
     pub const RULE: &str = "rule";
     /// `{ $chain }`: the way round a ring of modules.
@@ -553,6 +559,10 @@ pub mod key {
     pub const CONTRACT: &str = "contract";
     /// The first links of a bridge rule.
     pub const SAMPLE: &str = "sample";
+    /// The bridge uses of a symbol in the answer of `usages` and `impact`.
+    pub const VIA_BRIDGE: &str = "via_bridge";
+    /// The symbol at the other end of a bridge link.
+    pub const OTHER: &str = "other";
     /// Version of the format; added to every answer.
     pub const SCHEMA: &str = "schema";
     /// Whether files changed since the scan; added to every answer.
@@ -611,6 +621,14 @@ pub mod key {
     pub const ENTRIES: &str = "entries";
     /// The violations of a rule.
     pub const VIOLATIONS: &str = "violations";
+    /// What the rules checked and left out (ADR 0140).
+    pub const COVERAGE: &str = "coverage";
+    /// The rules again over the uncertain references.
+    pub const POSSIBLE: &str = "possible";
+    /// Certain references the rules judged.
+    pub const CHECKED: &str = "checked";
+    /// References the rules left out.
+    pub const UNCERTAIN: &str = "uncertain";
     /// The places of a violation.
     pub const PLACES: &str = "places";
     /// The ring of modules behind a cycle violation.
@@ -887,6 +905,8 @@ pub const METRIC_LIST_DELIMITER: char = ',';
 pub const JSON_NULL_TEXT: &str = "null";
 /// What a control character in a text of the project becomes.
 pub const CONTROL_REPLACEMENT: char = ' ';
+/// Number of arguments that name a violation and the first place of its reference.
+pub const PLACE_ARGS: usize = 5;
 /// Puts the entries of a list below its heading.
 pub const LIST_INDENT: &str = "  ";
 /// The indent of a list whose lines start at the left edge, as in Markdown.
@@ -949,6 +969,10 @@ pub mod change {
         pub const PROBABLE: &str = "probable";
         pub const OPEN_CERTAIN: &str = "open_certain";
         pub const OPEN_PROBABLE: &str = "open_probable";
+        pub const BRIDGED: &str = "bridged";
+        pub const OPEN_BRIDGED: &str = "open_bridged";
+        pub const RULE: &str = "rule";
+        pub const CONTRACT: &str = "contract";
         pub const CAUSE: &str = "cause";
         pub const LINE: &str = "line";
         pub const STATUS: &str = "status";
@@ -991,6 +1015,10 @@ pub mod change {
         pub const USAGES_PROBABLE: &str = "usages_probable";
         pub const USAGES_NOT_TOUCHED: &str = "usages_not_touched";
         pub const USAGES_NOT_TOUCHED_PROBABLE: &str = "usages_not_touched_probable";
+        pub const USAGES_BRIDGED: &str = "usages_bridged";
+        pub const USAGES_NOT_TOUCHED_BRIDGED: &str = "usages_not_touched_bridged";
+        /// The consumers of a symbol over a bridge rule, apart from its usages.
+        pub const BRIDGED: &str = "bridged";
         pub const CONFIDENCE: &str = "confidence";
         pub const IMPACT: &str = "impact";
         pub const CAUSE: &str = "cause";
@@ -1031,6 +1059,8 @@ pub mod change {
     pub const LIST_SECTIONS: usize = 4;
     /// Number of arguments of the summary text.
     pub const SUMMARY_ARGUMENTS: usize = 8;
+    /// The arguments of the texts about the uses over a bridge: how many, how many not touched.
+    pub const BRIDGE_ARGUMENTS: usize = 2;
     /// Separates year, month and day.
     pub const DATE_SEPARATOR: &str = "-";
     /// Separates the date from the time.

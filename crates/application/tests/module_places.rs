@@ -27,6 +27,14 @@ impl ReferencePlaces for Store {
         Ok(())
     }
 
+    fn for_each_uncertain_reference(
+        &self,
+        _snapshot: SnapshotId,
+        _visit: &mut dyn FnMut(ReferencePlace),
+    ) -> Result<(), CodedError> {
+        Ok(())
+    }
+
     fn namespaces(&self, _snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
         Ok(self.graph.clone())
     }

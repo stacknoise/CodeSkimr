@@ -4,7 +4,7 @@
 use codeskimr_domain::{Layer, SnapshotId};
 
 use super::baseline::{Baseline, BaselineEntry};
-use super::evaluate::evaluate;
+use super::evaluate::{Coverage, evaluate, evaluate_covered};
 use super::model::Outcome;
 use crate::config::Rules;
 use crate::error::CodedError;
@@ -19,6 +19,12 @@ pub struct RulesReport {
     pub outcomes: Vec<Outcome>,
     /// Held violations that are gone.
     pub resolved: Vec<BaselineEntry>,
+    /// The rules over the references they left out as uncertain: what would break if the
+    /// resolver were sure (ADR 0140). Never held, never part of the exit code.
+    pub possible: Vec<Outcome>,
+    /// How much the rules looked at and how much they left out; `None` if the answer was made
+    /// without the second pass (`report`).
+    pub coverage: Option<Coverage>,
 }
 
 impl RulesReport {
@@ -39,7 +45,8 @@ impl RulesReport {
 }
 
 /// Evaluates the `layers` and `rules` over `snapshot` and judges the result against `baseline`, if
-/// there is one.
+/// there is one. It looks at the certain references only: `possible` is empty and `coverage` is
+/// `None`, so the answer costs one pass (the screen Rules).
 ///
 /// # Errors
 /// A coded failure of the `STO` group.
@@ -51,19 +58,48 @@ pub fn report(
     snapshot: SnapshotId,
 ) -> Result<RulesReport, CodedError> {
     let outcomes = evaluate(rules, layers, references, snapshot)?;
-    Ok(match baseline {
+    Ok(judged(outcomes, baseline, (Vec::new(), None)))
+}
+
+/// `report` and the coverage: a second pass over the references the resolver is not sure about
+/// (ADR 0140), for the command and the tool.
+///
+/// # Errors
+/// A coded failure of the `STO` group.
+pub fn report_covered(
+    rules: &Rules,
+    layers: &[Layer],
+    baseline: Option<&Baseline>,
+    references: &dyn ReferencePlaces,
+    snapshot: SnapshotId,
+) -> Result<RulesReport, CodedError> {
+    let evaluated = evaluate_covered(rules, layers, references, snapshot)?;
+    let covered = (evaluated.possible, Some(evaluated.coverage));
+    Ok(judged(evaluated.outcomes, baseline, covered))
+}
+
+fn judged(
+    outcomes: Vec<Outcome>,
+    baseline: Option<&Baseline>,
+    (possible, coverage): (Vec<Outcome>, Option<Coverage>),
+) -> RulesReport {
+    match baseline {
         Some(held) => {
             let judged = held.judge(outcomes);
             RulesReport {
                 held_on: Some(held.held_on.clone()),
                 outcomes: judged.outcomes,
                 resolved: judged.resolved,
+                possible,
+                coverage,
             }
         }
         None => RulesReport {
             held_on: None,
             outcomes,
             resolved: Vec::new(),
+            possible,
+            coverage,
         },
-    })
+    }
 }

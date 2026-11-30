@@ -1,5 +1,5 @@
 import type { MessageKey } from "../../shared/i18n/i18n";
-import { I18N_KEYS } from "../../shared/i18n/keys";
+import { I18N_KEYS, type I18nKey } from "../../shared/i18n/keys";
 
 /** Ids of the commands of the project list (crates/app/src/ui_commands/consts.rs). */
 export const COMMAND = {
@@ -411,3 +411,63 @@ export const COMPACT_PHASE = {
   done: "done",
   failed: "failed",
 } as const;
+
+/** What a table of the database file is: its name and the text that explains it. */
+export const DB_ABOUT_TABLES: Readonly<Record<string, I18nKey>> = {
+  symbol_references: I18N_KEYS.PROJECTS_DB_ABOUT_SYMBOL_REFERENCES,
+  pending_references: I18N_KEYS.PROJECTS_DB_ABOUT_PENDING_REFERENCES,
+  fingerprints: I18N_KEYS.PROJECTS_DB_ABOUT_FINGERPRINTS,
+  symbol_rows: I18N_KEYS.PROJECTS_DB_ABOUT_SYMBOL_ROWS,
+  search_index: I18N_KEYS.PROJECTS_DB_ABOUT_SEARCH_INDEX,
+  metric_rows: I18N_KEYS.PROJECTS_DB_ABOUT_METRIC_ROWS,
+  symbol_statistics: I18N_KEYS.PROJECTS_DB_ABOUT_SYMBOL_STATISTICS,
+  usage_counts: I18N_KEYS.PROJECTS_DB_ABOUT_USAGE_COUNTS,
+  coupling_rows: I18N_KEYS.PROJECTS_DB_ABOUT_COUPLING_ROWS,
+  files: I18N_KEYS.PROJECTS_DB_ABOUT_FILES,
+  type_summary: I18N_KEYS.PROJECTS_DB_ABOUT_TYPE_SUMMARY,
+  file_syntax_problems: I18N_KEYS.PROJECTS_DB_ABOUT_FILE_SYNTAX_PROBLEMS,
+  statistics_facets: I18N_KEYS.PROJECTS_DB_ABOUT_STATISTICS_FACETS,
+  statistics_complexity: I18N_KEYS.PROJECTS_DB_ABOUT_STATISTICS_COMPLEXITY,
+  snapshots: I18N_KEYS.PROJECTS_DB_ABOUT_SNAPSHOTS,
+  alert: I18N_KEYS.PROJECTS_DB_ABOUT_ALERT,
+  annotation: I18N_KEYS.PROJECTS_DB_ABOUT_ANNOTATION,
+  annotation_baseline: I18N_KEYS.PROJECTS_DB_ABOUT_ANNOTATION_BASELINE,
+  identity: I18N_KEYS.PROJECTS_DB_ABOUT_IDENTITY,
+  layer_graph: I18N_KEYS.PROJECTS_DB_ABOUT_LAYER_GRAPH,
+  layer_namespaces: I18N_KEYS.PROJECTS_DB_ABOUT_LAYER_NAMESPACES,
+  layer_uses: I18N_KEYS.PROJECTS_DB_ABOUT_LAYER_USES,
+  layers: I18N_KEYS.PROJECTS_DB_ABOUT_LAYERS,
+  level2_consent: I18N_KEYS.PROJECTS_DB_ABOUT_LEVEL2_CONSENT,
+  level2_languages: I18N_KEYS.PROJECTS_DB_ABOUT_LEVEL2_LANGUAGES,
+  level2_reports: I18N_KEYS.PROJECTS_DB_ABOUT_LEVEL2_REPORTS,
+  parse_times: I18N_KEYS.PROJECTS_DB_ABOUT_PARSE_TIMES,
+  project_settings: I18N_KEYS.PROJECTS_DB_ABOUT_PROJECT_SETTINGS,
+  projects: I18N_KEYS.PROJECTS_DB_ABOUT_PROJECTS,
+  scan_log: I18N_KEYS.PROJECTS_DB_ABOUT_SCAN_LOG,
+  scan_reports: I18N_KEYS.PROJECTS_DB_ABOUT_SCAN_REPORTS,
+  scan_steps: I18N_KEYS.PROJECTS_DB_ABOUT_SCAN_STEPS,
+  scope_folders: I18N_KEYS.PROJECTS_DB_ABOUT_SCOPE_FOLDERS,
+  scope_languages: I18N_KEYS.PROJECTS_DB_ABOUT_SCOPE_LANGUAGES,
+  snapshot_left_out: I18N_KEYS.PROJECTS_DB_ABOUT_SNAPSHOT_LEFT_OUT,
+  snapshot_skipped_files: I18N_KEYS.PROJECTS_DB_ABOUT_SNAPSHOT_SKIPPED_FILES,
+  snapshot_statistics: I18N_KEYS.PROJECTS_DB_ABOUT_SNAPSHOT_STATISTICS,
+  snapshot_warnings: I18N_KEYS.PROJECTS_DB_ABOUT_SNAPSHOT_WARNINGS,
+  sqlite_schema: I18N_KEYS.PROJECTS_DB_ABOUT_SQLITE_SCHEMA,
+  sqlite_sequence: I18N_KEYS.PROJECTS_DB_ABOUT_SQLITE_SEQUENCE,
+  tool_findings: I18N_KEYS.PROJECTS_DB_ABOUT_TOOL_FINDINGS,
+  tool_reports: I18N_KEYS.PROJECTS_DB_ABOUT_TOOL_REPORTS,
+  crate_roots: I18N_KEYS.PROJECTS_DB_ABOUT_CRATE_ROOTS,
+};
+
+/** What an index is that needs its own words; any other index is explained by its table. */
+export const DB_ABOUT_INDEXES: Readonly<Record<string, I18nKey>> = {
+  references_by_target: I18N_KEYS.PROJECTS_DB_ABOUT_REFERENCES_BY_TARGET,
+  references_by_source: I18N_KEYS.PROJECTS_DB_ABOUT_REFERENCES_BY_SOURCE,
+  references_by_file: I18N_KEYS.PROJECTS_DB_ABOUT_REFERENCES_BY_FILE,
+  references_verified: I18N_KEYS.PROJECTS_DB_ABOUT_REFERENCES_VERIFIED,
+  fingerprints_by_hash: I18N_KEYS.PROJECTS_DB_ABOUT_FINGERPRINTS_BY_HASH,
+  pending_references_by_file: I18N_KEYS.PROJECTS_DB_ABOUT_PENDING_REFERENCES_BY_FILE,
+};
+
+/** The start of the name of an index that SQLite made to keep values unique. */
+export const DB_AUTOINDEX_PREFIX = "sqlite_autoindex_";

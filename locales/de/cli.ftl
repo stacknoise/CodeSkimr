@@ -232,6 +232,10 @@ cli-query-rules-held = { $entries ->
     [one] Stand festgehalten am { $date }: 1 Verstoß gilt jetzt als Altlast. Die Datei .codeskimr-baseline.toml gehört ins Repository.
    *[other] Stand festgehalten am { $date }: { $entries } Verstöße gelten jetzt als Altlast. Die Datei .codeskimr-baseline.toml gehört ins Repository.
 }
+cli-query-rules-coverage = { $checked } Verweise geprüft. { $uncertain } weitere blieben außen vor, weil der Auflöser sich beim Ziel nicht sicher ist. Symbolpaare darunter, die eine Regel verletzen würden: { $possible }.
+cli-query-rules-possible-head = Mögliche Verstöße (nicht gezählt und nicht festgehalten; sie zeigen nur, wo man hinsehen sollte, Stufe 2 macht sie sicher):
+cli-query-rules-possible-rule = { $rule }:
+cli-query-rules-possible-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }
 cli-query-rules-none = Die Projektdatei legt keine Architekturregeln fest.
 cli-query-rules-rule = { $rule }: { $new } neu von { $total }
 cli-query-rules-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }  ({ $held ->
@@ -286,6 +290,8 @@ cli-query-none = Nichts gefunden.
 cli-query-symbol-line = { $kind } { $name }  { $path }  (Id { $id })
 cli-query-usage-line = { $path }:{ $line }:{ $column }  { $kind }, { $confidence }, in { $name }
 cli-query-impact-line = Schritt { $depth }  { $kind } { $name }  { $path }
+cli-query-bridge-head = Über Brücken-Regeln, vom Projekt deklariert und nicht geprüft ({ $shown } von { $total }):
+cli-query-bridge-line = { $path }  { $kind } { $name }  Regel { $rule }: { $contract }
 cli-query-similar-line = { $percent } %  { $kind } { $name }  { $path }:{ $line }-{ $end }
 cli-query-constant-line = { $name }  { $path }  { $signature }
 cli-query-constant-bare-line = { $name }  { $path }

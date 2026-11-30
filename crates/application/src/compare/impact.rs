@@ -6,9 +6,13 @@ use codeskimr_domain::{
     Comparison, Direction, ImpactSubject, Matched, SnapshotId, SymbolId, UsageQuery,
 };
 
-use super::report::{Impact, ImpactUsage, ListWindow, Listed, SymbolImpact, UsageStatus};
+use super::report::{
+    BridgedUsage, Impact, ImpactUsage, ListWindow, Listed, SymbolImpact, UsageStatus,
+};
+use crate::bridge_uses::{BridgeNeighbour, neighbours};
+use crate::bridges::BridgeView;
 use crate::error::CodedError;
-use crate::ports::{UsageEntry, UsageIndex};
+use crate::ports::{CodeIndex, UsageEntry, UsageIndex};
 
 /// Only the references that point at the symbol itself are known and listed.
 const DIRECT: u32 = 1;
@@ -52,12 +56,44 @@ fn usages_of(
     })
 }
 
-/// Whether a list of usages has a place that no change touches: the symbol is on the checklist.
-fn has_open_place(listed: &Listed<ImpactUsage>) -> bool {
+/// The consumers of one subject over a bridge rule in `base`, as adapted or not touched.
+fn bridged_of(
+    (index, view): (&dyn CodeIndex, &BridgeView),
+    base: SnapshotId,
+    (subject, touched): (&ImpactSubject, &HashSet<SymbolId>),
+    max_usages: u32,
+) -> Result<Listed<BridgedUsage>, CodedError> {
+    let (total, found) = neighbours(
+        view,
+        (index, base),
+        (subject.symbol.id, Direction::Incoming),
+        max_usages as usize,
+    )?;
+    let dress = |consumer: BridgeNeighbour| {
+        let status = if touched.contains(&consumer.symbol.id) {
+            UsageStatus::Adapted
+        } else {
+            UsageStatus::NotTouched
+        };
+        BridgedUsage { consumer, status }
+    };
+    Ok(Listed {
+        total,
+        items: found.into_iter().map(dress).collect(),
+    })
+}
+
+/// Whether a symbol has a place that no change touches, found by the scan or declared by a bridge:
+/// the symbol is on the checklist.
+fn has_open_place(listed: &Listed<ImpactUsage>, bridged: &Listed<BridgedUsage>) -> bool {
     listed
         .items
         .iter()
         .any(|usage| usage.status == UsageStatus::NotTouched)
+        || bridged
+            .items
+            .iter()
+            .any(|usage| usage.status == UsageStatus::NotTouched)
 }
 
 /// Whether the symbol changed in its content alone, so that its usages cannot break.
@@ -100,7 +136,7 @@ fn content_counts(
 /// # Errors
 /// A coded failure of the `STO` group.
 pub(super) fn read(
-    usages: &dyn UsageIndex,
+    (usages, index, view): (&dyn UsageIndex, &dyn CodeIndex, &BridgeView),
     base: SnapshotId,
     (whole, kept): (&Comparison, &Comparison),
     (window, only_open): (&ListWindow, bool),
@@ -115,7 +151,8 @@ pub(super) fn read(
             continue;
         }
         let listed = usages_of(usages, base, (&subject, &touched), window.usages)?;
-        if only_open && !has_open_place(&listed) {
+        let bridged = bridged_of((index, view), base, (&subject, &touched), window.usages)?;
+        if only_open && !has_open_place(&listed, &bridged) {
             continue;
         }
         total += 1;
@@ -123,6 +160,7 @@ pub(super) fn read(
             symbols.push(SymbolImpact {
                 subject,
                 usages: listed,
+                bridged,
             });
         }
     }

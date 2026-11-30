@@ -21,17 +21,18 @@ use codeskimr_codes::i18n::{
 use codeskimr_i18n::{FluentValue, I18nError, Messages};
 use serde_json::Value;
 
+use crate::bridge_use_text;
 use crate::consts::change::{
-    APOSTROPHE, BACKTICK, CENTURY, CENTURY_DAYS, DATE_SEPARATOR, DATE_TIME_SEPARATOR, EPOCH_SHIFT,
-    ERA_DAYS, FOUR_YEARS_DAYS, LEAP_CYCLE, LIST_SECTIONS, MARCH, MARCH_BASED_NEW_YEAR,
-    MONTH_CYCLE_DAYS, MONTH_CYCLE_MONTHS, MONTH_OFFSET, MONTHS_SHIFT_BACK, NOT_TOUCHED_STATUS,
-    PAIR_WIDTH, PROBABLE_CONFIDENCE, REASON_SEPARATOR, REMOVED_CAUSE, SECONDS_PER_DAY,
-    SECONDS_PER_HOUR, SECONDS_PER_MINUTE, SUMMARY_ARGUMENTS, TIME_SEPARATOR, YEAR_DAYS, YEAR_WIDTH,
-    YEARS_PER_ERA, ZERO_DIGIT, field_name, name,
+    CENTURY, CENTURY_DAYS, DATE_SEPARATOR, DATE_TIME_SEPARATOR, EPOCH_SHIFT, ERA_DAYS,
+    FOUR_YEARS_DAYS, LEAP_CYCLE, LIST_SECTIONS, MARCH, MARCH_BASED_NEW_YEAR, MONTH_CYCLE_DAYS,
+    MONTH_CYCLE_MONTHS, MONTH_OFFSET, MONTHS_SHIFT_BACK, NOT_TOUCHED_STATUS, PAIR_WIDTH,
+    PROBABLE_CONFIDENCE, REASON_SEPARATOR, REMOVED_CAUSE, SECONDS_PER_DAY, SECONDS_PER_HOUR,
+    SECONDS_PER_MINUTE, SUMMARY_ARGUMENTS, TIME_SEPARATOR, YEAR_DAYS, YEAR_WIDTH, YEARS_PER_ERA,
+    ZERO_DIGIT, field_name, name,
 };
 use crate::consts::{LINE_BREAK, LIST_INDENT, MARKDOWN_MARKER, key};
 use crate::speech::{
-    Line, Speaker, child, count, entries, field, json_list, plain, section, text, texts,
+    Line, Speaker, child, code, count, entries, field, json_list, plain, section, text, texts,
     usage_line as query_usage_line,
 };
 
@@ -372,6 +373,7 @@ fn impact_block(speak: &Speaker<'_>, entry: &Value) -> Result<Vec<String>, I18nE
     for usage in entries(&child(entry, key::USAGES), key::ITEMS) {
         lines.push([LIST_INDENT, usage_line(speak, usage)?.as_str()].concat());
     }
+    lines.extend(bridge_use_text::change_lines(speak, entry, status_text)?);
     Ok(lines)
 }
 
@@ -409,6 +411,10 @@ pub(crate) fn change_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<St
         speak.say(CHANGE_HEAD, &args)?,
         speak.say(CHANGE_USAGES, &args)?,
     ];
+    lines.extend(bridge_use_text::change_summary(
+        speak,
+        &child(answer, field_name::SUMMARY),
+    )?);
     let impact = child(answer, field_name::IMPACT);
     let symbols = entries(&impact, key::ITEMS);
     if symbols.is_empty() {
@@ -425,17 +431,16 @@ pub(crate) fn change_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<St
     Ok(lines)
 }
 
-/// A name or path for a code span of Markdown: no control characters, no backticks.
-pub(crate) fn code(value: &str) -> String {
-    plain(value).replace(BACKTICK, APOSTROPHE)
-}
-
 fn markdown_checklist(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nError> {
     let impact = child(answer, field_name::IMPACT);
     let mut lines = Vec::new();
     for entry in entries(&impact, key::ITEMS) {
         let symbol = field(&child(entry, field_name::SYMBOL), key::QUALIFIED_NAME);
         let cause = cause_text(speak, entry)?;
+        lines.extend(bridge_use_text::markdown_items(
+            speak,
+            (entry, &symbol, &cause),
+        )?);
         for usage in entries(&child(entry, key::USAGES), key::ITEMS) {
             if field(usage, field_name::STATUS) != NOT_TOUCHED_STATUS {
                 continue;
@@ -551,6 +556,10 @@ pub fn change_markdown(
         speak.say(CHANGE_MD_USAGES, &args)?,
         speak.say(CHANGE_MD_OPEN, &args)?,
     ];
+    lines.extend(bridge_use_text::markdown_summary(
+        &speak,
+        &child(answer, field_name::SUMMARY),
+    )?);
     let checklist = markdown_checklist(&speak, answer)?;
     if checklist.is_empty() {
         lines.extend([String::new(), speak.say(CHANGE_MD_NONE, &[])?]);

@@ -62,6 +62,17 @@ struct RuleRow {
     violations: Vec<ViolationRow>,
 }
 
+/// How much the rules looked at and what they left out (ADR 0140).
+#[derive(Serialize)]
+struct CoverageRow {
+    /// Certain references the rules judged.
+    checked: u64,
+    /// References left out because the resolver was not sure about them.
+    uncertain: u64,
+    /// Pairs of symbols among them that would break a rule if they were certain.
+    possible: usize,
+}
+
 #[derive(Serialize)]
 struct Answer {
     snapshot: SnapshotInfo,
@@ -74,6 +85,10 @@ struct Answer {
     /// Held violations that are gone.
     resolved: usize,
     rules: Vec<RuleRow>,
+    /// What `rules` did not check, and the rules again over the uncertain references: they never
+    /// fail the CI and are not held.
+    coverage: CoverageRow,
+    possible: Vec<RuleRow>,
     /// The packages of the workspace whose imports name no symbol: layer rules see them as
     /// dependencies on the package as a whole (ADR 0136); absent when there are none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -150,6 +165,7 @@ impl Tools {
         let report = self
             .rules_checks()
             .check(&scope.project, scope.snapshot.id)?;
+        let coverage = report.coverage.unwrap_or_default();
         let shown = usize::try_from(limit.value).unwrap_or(usize::MAX);
         let cut = report
             .outcomes
@@ -163,6 +179,16 @@ impl Tools {
             resolved: report.resolved.len(),
             rules: report
                 .outcomes
+                .iter()
+                .map(|outcome| rule(outcome, shown))
+                .collect(),
+            coverage: CoverageRow {
+                checked: coverage.checked,
+                uncertain: coverage.uncertain,
+                possible: coverage.possible,
+            },
+            possible: report
+                .possible
                 .iter()
                 .map(|outcome| rule(outcome, shown))
                 .collect(),

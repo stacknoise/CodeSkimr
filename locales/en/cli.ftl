@@ -232,6 +232,10 @@ cli-query-rules-held = { $entries ->
     [one] State held on { $date }: 1 violation now counts as an old burden. Commit the file .codeskimr-baseline.toml.
    *[other] State held on { $date }: { $entries } violations now count as old burdens. Commit the file .codeskimr-baseline.toml.
 }
+cli-query-rules-coverage = Checked { $checked } references. { $uncertain } more were left out because the resolver is not sure about their target. Pairs of symbols among them that would break a rule: { $possible }.
+cli-query-rules-possible-head = Possible violations (not counted and not held; they only hint where to look, level 2 makes them sure):
+cli-query-rules-possible-rule = { $rule }:
+cli-query-rules-possible-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }
 cli-query-rules-none = The project file declares no architecture rules.
 cli-query-rules-rule = { $rule }: { $new } new of { $total }
 cli-query-rules-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }  ({ $held ->
@@ -286,6 +290,8 @@ cli-query-none = Nothing found.
 cli-query-symbol-line = { $kind } { $name }  { $path }  (id { $id })
 cli-query-usage-line = { $path }:{ $line }:{ $column }  { $kind }, { $confidence }, in { $name }
 cli-query-impact-line = step { $depth }  { $kind } { $name }  { $path }
+cli-query-bridge-head = Via bridge rules, declared by the project and not checked ({ $shown } of { $total }):
+cli-query-bridge-line = { $path }  { $kind } { $name }  rule { $rule }: { $contract }
 cli-query-similar-line = { $percent } %  { $kind } { $name }  { $path }:{ $line }-{ $end }
 cli-query-constant-line = { $name }  { $path }  { $signature }
 cli-query-constant-bare-line = { $name }  { $path }

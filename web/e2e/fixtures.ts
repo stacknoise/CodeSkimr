@@ -335,3 +335,29 @@ export function fakeJob(fields: Record<string, unknown>): Record<string, unknown
 export async function setTheme(page: Page, theme: string): Promise<void> {
   await page.addInitScript((value) => localStorage.setItem("codeskimr.theme", value), theme);
 }
+
+/** The themes the screens are shot in. */
+export const THEMES = ["hell", "petrol", "dunkel"];
+
+/** Runs a test once in each theme, on a window of 1440 x 900. */
+export function inEachTheme(
+  title: string,
+  body: (page: Page, harness: Harness, info: TestInfo, theme: string) => Promise<void>,
+): void {
+  for (const theme of THEMES) {
+    test(`${title} (${theme})`, async ({ page, harness }, info) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.addInitScript((name) => localStorage.setItem("codeskimr.theme", name), theme);
+      await body(page, harness as Harness, info, theme);
+    });
+  }
+}
+
+/** Scans the open project again on its tab "Scan" and waits until it can be compared. */
+export async function rescanForCompare(page: Page): Promise<void> {
+  await showTab(page, "Scan");
+  await page.getByRole("button", { name: "Scan again" }).click();
+  await expect(
+    page.getByRole("button", { name: "Compare with current", disabled: false }),
+  ).toBeVisible({ timeout: SCAN_MS });
+}
