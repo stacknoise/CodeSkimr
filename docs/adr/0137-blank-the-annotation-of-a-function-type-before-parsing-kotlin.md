@@ -14,7 +14,9 @@ Kotlin writes an annotated function type as `content: @Composable () -> Unit`, w
 
 ## Decision
 
-Option 3, for the Kotlin pack only, switched on by `blank_function_type_annotation = true` in `language.toml` (default `false`).
+Option 3, for the Kotlin pack only, switched on by `blank = { function_type_annotation = true }` in `language.toml` (default `false`).
+
+**The setting.** Both source preparations live in one table, `blank`, of `language.toml`, because four separate booleans in the manifest are refused by the lint `struct_excessive_bools`. The key `blank_null_conditional_assignment` of ADR 0094 is now `blank = { null_conditional_assignment = true }`; the behaviour of ADR 0094 is unchanged.
 
 - **What is changed.** `@Name` (or `@a.b.Name`) followed by at least one space, a balanced parameter list and `->`. Without the space (`@Name(1)`) the parentheses are arguments of a real annotation and stay.
 - **Width.** One space per character of `@Name` (ASCII only), so no offset, line or column moves. The type itself and its parameters stay; only the annotation is lost for the parser, which is no symbol.
@@ -26,3 +28,5 @@ Option 3, for the Kotlin pack only, switched on by `blank_function_type_annotati
 - Files with annotated function types keep their symbols and usages after the next scan of the changed file or a full scan.
 - Other grammar gaps still end in `PRS-103`; the file list is shown by `codeskimr syntax-errors`.
 - A grammar that knows the syntax makes the key unnecessary.
+
+- Follow-up: signature, doc comment and literal text are to be read from the original text with the same offsets (issue #1001).
