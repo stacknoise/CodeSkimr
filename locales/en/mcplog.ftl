@@ -74,3 +74,7 @@ mcp-settings-confirm-off-yes = Switch off
 mcp-settings-confirm-full = Keep full parameters? The log then stores the parameters as they came (secrets removed, cut at 4 KB), which can include source text.
 mcp-settings-confirm-full-yes = Keep full parameters
 mcp-settings-confirm-no = Cancel
+mcp-log-chip-on = MCP on
+mcp-log-chip-off = MCP off
+mcp-log-chip-on-hint = Agents can use the MCP tools. Opens the MCP log.
+mcp-log-chip-off-hint = MCP is switched off: agents get no tools. Opens the MCP log.

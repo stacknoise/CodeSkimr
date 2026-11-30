@@ -12,6 +12,8 @@ import { STATUS_DOT } from "../../app/consts";
 import { pollUnanswered } from "../../shared/api/poll";
 import { COUNT_SEPARATOR, LANGUAGE_LABELS, STATUS_POLL_MS } from "./consts";
 import { openJobs, showJobs } from "../jobs/store";
+import { loadMcpSettings } from "../mcplog/store";
+import { McpChip } from "./McpChip";
 import { Performance } from "./Performance";
 import styles from "./StatusBar.module.css";
 import { refreshStatus, statusInfo } from "./status";
@@ -121,6 +123,11 @@ function LanguageSwitch() {
   );
 }
 
+/** Reads what the status bar shows and changes by itself: the status and the MCP switch. */
+function refreshStatusAndMcp(signal: AbortSignal): Promise<unknown> {
+  return Promise.all([refreshStatus(signal), loadMcpSettings()]);
+}
+
 /** The status bar of every screen: connection, counts, start time, memory and the language
  * switch. The numbers are measured, not decoration (blueprint 15.5). */
 export function StatusBar() {
@@ -129,10 +136,11 @@ export function StatusBar() {
       return;
     }
     void refreshStatus();
+    void loadMcpSettings();
     if (!projectsLoaded()) {
       void refreshProjects();
     }
-    onCleanup(pollUnanswered(refreshStatus, STATUS_POLL_MS));
+    onCleanup(pollUnanswered(refreshStatusAndMcp, STATUS_POLL_MS));
   });
   return (
     <footer class={styles.status}>
@@ -142,6 +150,7 @@ export function StatusBar() {
       <Measurements />
       <Performance />
       <Background />
+      <McpChip />
       <LanguageSwitch />
     </footer>
   );
