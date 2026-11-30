@@ -118,7 +118,7 @@ impl TestCodeRules {
 /// parentheses if `outside_parentheses` is set.
 fn words_of(text: &str, outside_parentheses: bool) -> impl Iterator<Item = &str> {
     let mut quoted = false;
-    let mut depth = 0_usize;
+    let mut depth: usize = 0;
     let mut start: Option<usize> = None;
     let mut words = Vec::new();
     for (at, ch) in text.char_indices() {
