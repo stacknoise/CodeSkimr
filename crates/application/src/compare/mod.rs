@@ -32,8 +32,7 @@ pub use metrics_wire::{MetricChangeOut, MetricsAnswer, MetricsWanted, MoveOut, m
 pub use report::{
     BridgedUsage, ComparisonRequest, CriticalChange, CriticalOutcome, FilterWanted, Impact,
     ImpactUsage, LayerChange, LayerChanges, ListWindow, Listed, ScanComparison, SymbolImpact,
-    UsageStatus,
-    change_filter,
+    UsageStatus, change_filter,
 };
 pub use wire::{
     BridgedUsageOut, ComparisonAnswer, CriticalOut, HolderOut, LayerEdgeOut, LayersOut, ListedOut,
