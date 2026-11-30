@@ -1,6 +1,7 @@
 //! `codeskimr check`: runs the convention checks over the current folder.
 
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -15,6 +16,7 @@ use codeskimr_domain::{FolderPath, Principal};
 use codeskimr_source::FolderText;
 
 use crate::config_files;
+use crate::consts::BASELINE_NEIGHBOUR_SUFFIX;
 use crate::locations::Locations;
 use crate::principal;
 use crate::wiring::{Analysis, build_analysis};
@@ -83,7 +85,7 @@ fn write_baseline(root: &FolderPath, report: &CheckReport) -> Result<usize, Code
         .collect();
     let baseline = Baseline::of(&all);
     let text = baseline.render()?;
-    fs::write(Path::new(root.as_str()).join(BASELINE_FILE), text)
+    write_whole(&Path::new(root.as_str()).join(BASELINE_FILE), &text)
         .map_err(|_| CodedError::new(ErrorCode::BaselineNotWritable))?;
     Ok(baseline.len())
 }
@@ -147,6 +149,18 @@ pub fn check_folder_with(
     Ok(FolderCheck {
         report,
         max_limit: config.mcp.max_limit,
+    })
+}
+
+/// Writes `text` into `target` so that a failure half way leaves the old file: the text goes into
+/// a neighbour first, which then replaces the file.
+fn write_whole(target: &Path, text: &str) -> io::Result<()> {
+    let mut neighbour = target.as_os_str().to_owned();
+    neighbour.push(BASELINE_NEIGHBOUR_SUFFIX);
+    let neighbour = PathBuf::from(neighbour);
+    fs::write(&neighbour, text)?;
+    fs::rename(&neighbour, target).inspect_err(|_| {
+        let _ = fs::remove_file(&neighbour);
     })
 }
 

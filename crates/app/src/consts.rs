@@ -896,3 +896,6 @@ pub const MCP_LOG_FIELD_MAX: usize = 256;
 
 /// Name of the thread that reads the switch of MCP.
 pub const MCP_SWITCH_THREAD_NAME: &str = "codeskimr-mcp-switch";
+
+/// Added to the name of the baseline file for the neighbour it is written to first (ADR 0142).
+pub const BASELINE_NEIGHBOUR_SUFFIX: &str = ".new";

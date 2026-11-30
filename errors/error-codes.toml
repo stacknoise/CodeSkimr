@@ -239,7 +239,7 @@ id = "CFG-108"
 name = "baseline_not_writable"
 severity = "error"
 retryable = false
-description = "The baseline file `.codeskimr-baseline.toml` of the project could not be written (ADR 0142)."
+description = "The baseline file `.codeskimr-conventions-baseline.toml` of the project could not be written (ADR 0142)."
 since = "1.1.0"
 
 [[codes]]

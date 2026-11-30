@@ -76,7 +76,7 @@ codeskimr check --update-baseline
 
 Runs the convention checks (`docs/conventions.md`) over the current folder, or over the files and folders named, relative to it. Nothing is stored and no scan is needed. The text output has two lines per finding (`path:line: CHK-104 message`, then the numbers), the files that were skipped, a summary and the rules that are not checked yet; `--json` prints one line with `files_checked`, `findings`, `unchecked` and `not_checked` (lines are one-based). The exit code is `1` if there is at least one finding or a named path matches no file, so CI can fail on it.
 
-Findings that the project has agreed to live with are listed in `.codeskimr-baseline.toml` in the project folder (ADR 0142). The check leaves them out and says how many it hid (`known` in the JSON); `--include-known` lists them after the new ones. `--update-baseline` checks the whole project, writes every finding it finds as the new baseline (the entries of fixed findings drop out) and exits with `0`; it cannot be combined with paths (`CLI-101`). A baseline that cannot be written gives `CFG-108`, one that is not valid `CFG-102`.
+Findings that the project has agreed to live with are listed in `.codeskimr-conventions-baseline.toml` in the project folder (ADR 0142). The check leaves them out and says how many it hid (`known` in the JSON); `--include-known` lists them after the new ones. `--update-baseline` checks the whole project, writes every finding it finds as the new baseline (the entries of fixed findings drop out) and exits with `0`; it cannot be combined with paths (`CLI-101`). A baseline that cannot be written gives `CFG-108`, one that is not valid `CFG-102`.
 
 ## `codeskimr codes`
 

@@ -8,7 +8,7 @@ Run on CodeSkimr's own code (#970), `check_conventions` reports hundreds of find
 
 ## Decision
 
-1. **The file.** A project may have `.codeskimr-baseline.toml` in its folder, next to `.codeskimr.toml`. It holds one table per known finding:
+1. **The file.** (The name is `.codeskimr-conventions-baseline.toml`: `.codeskimr-baseline.toml` already holds the held state of the architecture rules, ADR 0104; the two files are independent and neither reads or writes the other.) A project may have `.codeskimr-conventions-baseline.toml` in its folder, next to `.codeskimr.toml`. It holds one table per known finding:
 
    ```toml
    [[known]]

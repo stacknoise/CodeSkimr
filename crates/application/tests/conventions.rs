@@ -494,7 +494,7 @@ mod tests {
         let again = Baseline::parse(&baseline.render().expect("written")).expect("read");
         assert_eq!(again, baseline);
         assert_eq!(baseline.len(), 2);
-        assert_eq!(BASELINE_FILE, ".codeskimr-baseline.toml");
+        assert_eq!(BASELINE_FILE, ".codeskimr-conventions-baseline.toml");
     }
 
     /// The codes of the findings for the sample files under `limits`.
