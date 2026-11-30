@@ -437,6 +437,7 @@ export const I18N_KEYS = {
   CLI_CHECK_UNCHECKED: "cli-check-unchecked",
   CLI_CHECK_SUMMARY: "cli-check-summary",
   CLI_CHECK_NOT_CHECKED: "cli-check-not-checked",
+  CLI_CHECK_LAYERS_HINT: "cli-check-layers-hint",
   CLI_CHECK_UNMATCHED: "cli-check-unmatched",
   CLI_CMD_OPEN: "cli-cmd-open",
   CLI_ARG_NO_BROWSER: "cli-arg-no-browser",
