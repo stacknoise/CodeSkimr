@@ -2,7 +2,7 @@
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
+    use std::collections::{HashMap, HashSet};
 
     use codeskimr_application::cancel::CancelToken;
     use codeskimr_application::ids::IdSequence;
@@ -112,7 +112,7 @@ mod tests {
             .resolve(
                 &table.symbols,
                 pending,
-                test_files,
+                (test_files, &HashMap::new()),
                 (&IdSequence::starting_at(1000), &CancelToken::new()),
             )
             .expect("resolves")
@@ -395,6 +395,88 @@ mod tests {
         assert_eq!(resolve(&shop.table, &pending).len(), 1);
     }
 
+    /// The targets of one occurrence when the files belong to these language families.
+    fn targets_in_families(
+        table: &Table,
+        occurrence: &PendingReference,
+        families: &[(u64, &str)],
+    ) -> Vec<SymbolId> {
+        let families: HashMap<FileId, String> = families
+            .iter()
+            .map(|(file, family)| (FileId::new(*file), (*family).to_owned()))
+            .collect();
+        ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                std::slice::from_ref(occurrence),
+                (&HashSet::new(), &families),
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves")
+            .references
+            .iter()
+            .map(|reference| reference.to)
+            .collect()
+    }
+
+    /// The targets of one occurrence, all files of one family.
+    fn targets_of(table: &Table, occurrence: &PendingReference) -> Vec<SymbolId> {
+        resolve(table, std::slice::from_ref(occurrence))
+            .iter()
+            .map(|reference| reference.to)
+            .collect()
+    }
+
+    #[test]
+    fn a_name_reaches_only_symbols_of_its_own_language_family() {
+        let mut table = Table::default();
+        // The Rust struct `Panel` (file 1) comes first in every kind group, the component
+        // `Panel` of the `.tsx` file (file 2) is the function the JSX tag means.
+        table.add(SymbolKind::Struct, "model.Panel", None, 1);
+        let component = table.add(SymbolKind::Function, "view.Panel", None, 2);
+        let screen = table.add(SymbolKind::Function, "view.Screen", None, 2);
+        let tag = occurrence(screen, 2, ReferenceKind::Read, "Panel");
+        let targets = targets_in_families(&table, &tag, &[(1, "rust"), (2, "tsx")]);
+        assert_eq!(targets, [component]);
+    }
+
+    #[test]
+    fn a_name_that_the_own_file_declares_wins_over_a_preferred_kind_elsewhere() {
+        let mut table = Table::default();
+        table.add(SymbolKind::Struct, "other.Panel", None, 1);
+        let view = table.add(SymbolKind::Module, "view", None, 2);
+        let component = table.add(SymbolKind::Function, "view.Panel", Some(view), 2);
+        let screen = table.add(SymbolKind::Function, "view.Screen", Some(view), 2);
+        let tag = occurrence(screen, 2, ReferenceKind::Read, "Panel");
+        let targets = targets_of(&table, &tag);
+        assert_eq!(targets, [component]);
+    }
+
+    #[test]
+    fn a_method_of_an_impl_block_in_another_module_belongs_to_the_type() {
+        let mut table = Table::default();
+        let store = table.add(SymbolKind::Struct, "store.Store", None, 1);
+        let go = table.add(SymbolKind::Method, "store.Store.go", Some(store), 1);
+        let jobs = table.add(SymbolKind::Module, "jobs", None, 2);
+        let forget = table.add(SymbolKind::Method, "jobs.Store.job_forget", Some(jobs), 2);
+        let mut call = occurrence(go, 1, ReferenceKind::Call, "job_forget");
+        call.receiver = Some(Receiver::Own);
+        let targets = targets_of(&table, &call);
+        assert_eq!(targets, [forget]);
+    }
+
+    #[test]
+    fn an_import_reaches_only_a_namespace_of_its_own_language_family() {
+        let mut table = Table::default();
+        let own = table.add(SymbolKind::Namespace, "Shared", None, 1);
+        table.add(SymbolKind::Namespace, "Shared", None, 2);
+        let caller = table.add(SymbolKind::Function, "App.run", None, 3);
+        let import = occurrence(caller, 3, ReferenceKind::Import, "Shared");
+        let families = [(1, "ecmascript"), (2, "rust"), (3, "ecmascript")];
+        let targets = targets_in_families(&table, &import, &families);
+        assert_eq!(targets, [own]);
+    }
+
     fn unknown(mut pending: PendingReference) -> PendingReference {
         pending.receiver = Some(Receiver::Unknown);
         pending
@@ -447,7 +529,7 @@ mod tests {
             .resolve(
                 &table.symbols,
                 std::slice::from_ref(call),
-                &HashSet::new(),
+                (&HashSet::new(), &HashMap::new()),
                 (&IdSequence::starting_at(1000), &CancelToken::new()),
             )
             .expect("resolves")
@@ -504,7 +586,7 @@ mod tests {
             .resolve(
                 &table.symbols,
                 &pending,
-                &HashSet::new(),
+                (&HashSet::new(), &HashMap::new()),
                 (&IdSequence::starting_at(1000), &CancelToken::new()),
             )
             .expect("resolves");

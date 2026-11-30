@@ -246,6 +246,10 @@ impl FileAnalyzer for TimesOut {
     fn is_test_file(&self, language: &LanguageId, path: &RelativePath) -> bool {
         self.inner.is_test_file(language, path)
     }
+
+    fn language_family(&self, language: &LanguageId) -> String {
+        self.inner.language_family(language)
+    }
 }
 
 /// A full scan with the real adapters in which `path` runs into the time limit.

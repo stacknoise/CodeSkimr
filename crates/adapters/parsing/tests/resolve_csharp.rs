@@ -5,7 +5,7 @@ mod common;
 
 #[cfg(test)]
 mod tests {
-    use std::collections::{BTreeMap, HashSet};
+    use std::collections::{BTreeMap, HashMap, HashSet};
     use std::path::Path;
     use std::time::Duration;
 
@@ -31,7 +31,7 @@ mod tests {
             .resolve(
                 &facts.symbols,
                 &facts.pending,
-                &HashSet::new(),
+                (&HashSet::new(), &HashMap::new()),
                 (&ids, &CancelToken::new()),
             )
             .expect("resolves")

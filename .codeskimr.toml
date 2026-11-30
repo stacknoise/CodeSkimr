@@ -2,6 +2,12 @@
 # qualified name wins; names are module paths of this repository. `may_use` lists the layers a
 # layer may depend on (ADR 0054, blueprint 4.2).
 
+# The generated ABAP grammar (`crates/adapters/grammar_abap/vendor`: C code of the parser) is not
+# our code: it would add syntax errors, long functions and 10 000 lines of C to every self scan
+# (see #974). The list replaces the default one, so the defaults are repeated.
+[scan]
+excluded_folders = ["bin", "obj", ".git", ".claude", "node_modules", "target", "dist", "vendor"]
+
 [[layers]]
 name = "app"
 namespaces = ["crates::app"]

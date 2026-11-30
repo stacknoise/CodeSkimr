@@ -879,10 +879,7 @@ impl ResolveStage {
         let total = count(&names);
         ctx.progress(0, total);
         let table = level_one_symbols(&carried.symbols, &symbols);
-        let test_files = self.test_files(files.iter().chain(&carried.files));
-        let resolved =
-            self.resolver
-                .resolve(&table, &names, &test_files, (&self.ids, ctx.cancel_token()))?;
+        let resolved = self.resolve_names(&table, &names, (&files, &carried.files), ctx)?;
         let given_up = resolved.given_up;
         let references = carried.reconcile(resolved.references, self.projects.as_ref())?;
         if carried.discarded_verified > 0 {
@@ -904,6 +901,31 @@ impl ResolveStage {
             carried,
             given_up,
         })
+    }
+
+    /// Resolves `names` against `table`; `files` are the changed and the carried files.
+    fn resolve_names(
+        &self,
+        table: &[Symbol],
+        names: &[PendingReference],
+        files: (&[SourceFile], &[SourceFile]),
+        ctx: &StageContext<'_>,
+    ) -> Result<crate::ports::Resolution, Interruption> {
+        let all = || files.0.iter().chain(files.1);
+        let (test_files, families) = (self.test_files(all()), self.families(all()));
+        Ok(self.resolver.resolve(
+            table,
+            names,
+            (&test_files, &families),
+            (&self.ids, ctx.cancel_token()),
+        )?)
+    }
+
+    /// The language family of each of `files` (names of one family reach each other).
+    fn families<'a>(&self, files: impl Iterator<Item = &'a SourceFile>) -> HashMap<FileId, String> {
+        files
+            .map(|file| (file.id, self.analyzer.language_family(&file.language)))
+            .collect()
     }
 
     /// Ids of the files among `files` that are test files of their language.
