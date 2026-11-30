@@ -170,7 +170,7 @@ test("every scan is a row of the history, also a scan without changes, and Chang
   });
 });
 
-test("a project keeps the number of scans it was set to, after a question, and the next scan deletes the rest", async ({
+test("a project keeps the number of scans it was set to, at once, and the next scan deletes the rest", async ({
   page,
   harness,
 }) => {
@@ -183,7 +183,6 @@ test("a project keeps the number of scans it was set to, after a question, and t
   await card.getByRole("button", { name: "Save", exact: true }).click();
   await expect(card.getByText("1 older scan is deleted by the next scan.")).toBeVisible();
   await expect(rows).toHaveCount(2);
-  await card.getByRole("button", { name: "Save and delete" }).click();
   await expect(card.getByText(/Number of this project/)).toBeVisible();
   await page.getByRole("button", { name: "Scan again" }).click();
   // The scan found nothing changed, and it still deleted the first state: what is left is the
