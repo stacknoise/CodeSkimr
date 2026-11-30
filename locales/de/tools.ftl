@@ -5,7 +5,7 @@
 tool-scip-dotnet-purpose = scip-dotnet liest die genauen Verwendungen von C#-Code aus dem Compiler (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
 tool-scip-dotnet-install = Installation mit "dotnet tool install --global scip-dotnet".
 tool-dotnet-purpose = Das .NET SDK baut das C#-Projekt, was der Indexer braucht, in der Version, die das Projekt verlangt (global.json).
-tool-dotnet-install = Das .NET SDK von dotnet.microsoft.com/download installieren, in der Version, die global.json nennt.
+tool-dotnet-install = Das .NET SDK von dotnet.microsoft.com/download installieren, in der Version, die global.json nennt. Ein weiteres SDK daneben ist in Ordnung, passt aber keines zu global.json, bricht dotnet mit „A compatible .NET SDK was not found“ ab: Die genannte Version installieren oder rollForward in global.json lockern.
 
 tool-scip-typescript-purpose = scip-typescript liest die genauen Verwendungen von TypeScript- und JavaScript-Code aus dem Compiler (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
 tool-scip-typescript-install = Installation mit "npm install -g @sourcegraph/scip-typescript".

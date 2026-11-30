@@ -82,7 +82,7 @@ projects-tools-state-missing = fehlt
 projects-tools-state-not-runnable = gefunden, startet aber nicht: { $found }
 projects-tools-state-not-runnable-silent = gefunden, startet aber nicht
 projects-tools-state-too-old = zu alt: { $found } installiert, { $required } gefordert
-projects-tools-state-too-new = zu neu: { $found } installiert, mehr, als das Projekt erlaubt (es nennt { $required })
+projects-tools-state-too-new = zu neu: { $found } installiert, mehr, als das Projekt erlaubt (es nennt { $required }); ohne passende installierte Version schlägt Stufe 2 fehl
 projects-tools-state-unknown = Version nicht lesbar (gefordert: { $required })
 projects-tools-for = für { $languages }
 projects-tools-purpose = Wofür: { $text }
@@ -218,7 +218,7 @@ projects-report-todo-RES-502 = Zeitgrenze erhöhen (level2.timeout_seconds in de
 projects-report-todo-RES-503 = Ausgabegrenze erhöhen (level2.max_output_bytes in der Konfiguration), dann erneut prüfen.
 projects-report-todo-RES-601 = Protokoll ansehen (Umgebungsvariable CODESKIMR_LOG=info beim Scan): Am Anfang der Ausgabe des Indexers steht, was schiefging. Das beheben, dann erneut prüfen.
 projects-report-todo-RES-601-rust = Protokoll ansehen (Umgebungsvariable CODESKIMR_LOG=info beim Scan). Steht dort, dass eine Rust-Toolchain fehlt, installieren Sie sie wie im Protokoll genannt („rustup toolchain install“ im Projektordner), dann erneut prüfen.
-projects-report-todo-RES-601-csharp = Protokoll ansehen (Umgebungsvariable CODESKIMR_LOG=info beim Scan). Prüfen, ob „dotnet build“ im Projektordner funktioniert und das .NET-SDK zum Projekt passt: Es kann neuer sein als das, was global.json verlangt oder was der Indexer unterstützt. Die Version in global.json festlegen oder das SDK installieren, auf das das Projekt zielt, dann erneut prüfen.
+projects-report-todo-RES-601-csharp = Protokoll ansehen (Umgebungsvariable CODESKIMR_LOG=info beim Scan). Prüfen, ob „dotnet build“ im Projektordner funktioniert und das .NET-SDK zum Projekt passt: Steht im Protokoll „A compatible .NET SDK was not found“, passt keines der installierten SDKs zu global.json („dotnet --list-sdks“ zeigt sie). Das SDK installieren, das global.json nennt, oder rollForward dort lockern, dann erneut prüfen.
 projects-report-todo-RES-601-java = Protokoll ansehen (Umgebungsvariable CODESKIMR_LOG=info beim Scan). Prüfen, ob das Projekt mit seinem Build-Werkzeug (Gradle oder Maven) baut und ein passendes JDK installiert ist, dann erneut prüfen.
 projects-report-todo-RES-601-node = Protokoll ansehen (Umgebungsvariable CODESKIMR_LOG=info beim Scan). Prüfen, ob Node.js installiert ist und die Abhängigkeiten des Projekts installiert sind („npm install“ im Projektordner), dann erneut prüfen.
 projects-report-todo-RES-601-python = Protokoll ansehen (Umgebungsvariable CODESKIMR_LOG=info beim Scan). Prüfen, ob Node.js installiert ist (der Python-Indexer braucht es) und die Python-Umgebung des Projekts gefunden wird, dann erneut prüfen.
