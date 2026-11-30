@@ -34,6 +34,14 @@ Under the rules the screen lists **suggestions from the files of the project**, 
 
 **Accept** opens a suggestion as a new rule; you still choose the languages and, for routes, the consumer side, because only you know who calls the route. Nothing links before you save. A suggestion is only a proposal, and the Python shape can also match a decorator that is no route. If the search reached a limit, a line says that more files may be missing.
 
+### How a suggestion comes about
+
+- **Only text is read.** CodeSkimr looks at the files in the project folder as they are now; no scan and no guessing about what the code does. A Git project has no folder, so it has no suggestions.
+- **Which files.** `OpenAPI` files are those whose name starts with `openapi` or `swagger` and ends in `.json`, `.yaml` or `.yml`; every `.proto` file counts. Source files are searched for route attributes (up to 200 files, each up to 512 KB). The search goes up to 6 folders deep, up to 20 `OpenAPI` files and 20 `.proto` files, and skips `.git`, `.claude`, `node_modules`, `target`, `dist`, `build`, `vendor` and the folders you excluded from scans.
+- **When a suggestion appears.** An `OpenAPI` operation gives one only if it has an `operationId`; operations without one are counted, not guessed. A `service` call in a `.proto` file gives one. A route attribute gives one if the next declaration has a name. The same `operationId` twice gives one suggestion.
+- **What it contains.** The kind is `route` (for `.proto` files `name`) and the contract is the method and path, such as `GET /orders/{id}`. The name is `openapi-` or `proto-` plus the id. For `OpenAPI` and `.proto` the two sides get the symbol names the id suggests (`getOrder`, `GetOrder`, as written, first letter up, first letter down); for a route attribute the provider side is the file, language and handler, and the consumer side is empty. No language is chosen, and no suggestion links anything.
+- **What is left out.** A suggestion whose name a rule of the project already has is hidden. If a limit above was reached, the line "the search reached a limit" says so.
+
 ## On the console and for agents
 
 The same answer comes from the MCP tool `get_bridges` and the console; rules can also be written in the file by hand (`docs/bridges.md`).

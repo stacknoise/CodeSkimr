@@ -34,6 +34,14 @@ Unter den Regeln listet die Seite **Vorschläge aus den Dateien des Projekts**, 
 
 **Übernehmen** öffnet einen Vorschlag als neue Regel; die Sprachen und bei Routen die Seite des Nutzers wählen Sie noch, denn nur Sie wissen, wer die Route aufruft. Nichts verknüpft, bevor Sie speichern. Ein Vorschlag ist nur ein Angebot, und die Python-Form kann auch einen Dekorator treffen, der keine Route ist. Hat die Suche eine Grenze erreicht, sagt eine Zeile, dass weitere Dateien fehlen können.
 
+### Wie ein Vorschlag zustande kommt
+
+- **Nur Text wird gelesen.** CodeSkimr schaut die Dateien im Projektordner so an, wie sie jetzt sind; kein Scan nötig und kein Raten, was der Code tut. Ein Git-Projekt hat keinen Ordner, darum dort keine Vorschläge.
+- **Welche Dateien.** `OpenAPI`-Dateien sind die, deren Name mit `openapi` oder `swagger` beginnt und auf `.json`, `.yaml` oder `.yml` endet; jede `.proto`-Datei zählt. In Quelldateien wird nach Routen-Attributen gesucht (bis 200 Dateien, je bis 512 KB). Die Suche geht höchstens 6 Ordner tief, nimmt höchstens 20 `OpenAPI`- und 20 `.proto`-Dateien und überspringt `.git`, `.claude`, `node_modules`, `target`, `dist`, `build`, `vendor` und die Ordner, die Sie von Scans ausgenommen haben.
+- **Wann ein Vorschlag erscheint.** Eine `OpenAPI`-Operation ergibt nur einen, wenn sie eine `operationId` hat; Operationen ohne werden gezählt, nicht erraten. Ein Aufruf eines `service` in einer `.proto`-Datei ergibt einen. Ein Routen-Attribut ergibt einen, wenn die nächste Deklaration einen Namen hat. Dieselbe `operationId` zweimal ergibt einen Vorschlag.
+- **Was er enthält.** Die Art ist `route` (bei `.proto` `name`), der Vertrag Methode und Pfad, etwa `GET /orders/{id}`. Der Name ist `openapi-` oder `proto-` plus die Id. Bei `OpenAPI` und `.proto` bekommen beide Seiten die Symbolnamen, die die Id nahelegt (`getOrder`, `GetOrder`: wie geschrieben, erster Buchstabe groß, erster Buchstabe klein); bei einem Routen-Attribut ist die Seite des Anbieters Datei, Sprache und Handler, die Seite des Nutzers bleibt leer. Eine Sprache ist nicht gewählt, und kein Vorschlag verknüpft etwas.
+- **Was fehlt.** Ein Vorschlag, dessen Namen schon eine Regel des Projekts hat, wird ausgeblendet. Wurde eine Grenze oben erreicht, sagt die Zeile „Die Suche hat eine Grenze erreicht“ das.
+
 ## Auf der Konsole und für Agenten
 
 Dieselbe Antwort liefert das MCP-Werkzeug `get_bridges` und die Konsole; Regeln lassen sich auch von Hand in der Datei schreiben (`docs/bridges.md`).
