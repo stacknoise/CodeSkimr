@@ -71,6 +71,7 @@ pub fn symbol_named(id: u64, kind: SymbolKind, qualified: &str) -> Symbol {
     let start = Position { line: 4, column: 0 };
     let end = Position { line: 9, column: 1 };
     Symbol {
+        is_test: false,
         id: SymbolId::new(id),
         file: FileId::new(1),
         kind,

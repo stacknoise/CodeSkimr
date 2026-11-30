@@ -22,6 +22,7 @@ use crate::location::{span_between, span_of, text_of};
 use crate::manifest::{DocBlock, DocSummary};
 use crate::pack::LanguagePack;
 use crate::package::in_package;
+use crate::test_code::decoration_text;
 
 /// What the extraction needs to know about the file.
 pub struct SymbolContext<'a> {
@@ -396,6 +397,7 @@ fn merge_nodes<'t>(nodes: &mut Vec<Node<'t>>, more: &mut Vec<Node<'t>>) {
 
 struct Frame {
     kind: SymbolKind,
+    is_test: bool,
     end: usize,
     index: usize,
     id: SymbolId,
@@ -415,6 +417,8 @@ struct NewSymbol {
     signature: Option<String>,
     doc: Option<String>,
     has_body: bool,
+    /// Whether what is written at the declaration marks it as test code (ADR 0141).
+    is_test: bool,
 }
 
 struct Builder<'a, 'c> {
@@ -491,6 +495,7 @@ impl Builder<'_, '_> {
                 signature: None,
                 doc: None,
                 has_body: false,
+                is_test: false,
             },
         )
     }
@@ -607,8 +612,12 @@ impl Builder<'_, '_> {
             |(_, symbol)| symbol.qualified_name.to_string(),
         );
         let (index, id) = known.map_or((top.index, top.id), |(index, symbol)| (index, symbol.id));
+        let is_test = known.map_or(top.is_test, |(index, _)| {
+            self.symbols.get(index).is_some_and(|symbol| symbol.is_test)
+        });
         self.stack.push(Frame {
             kind: SymbolKind::Namespace,
+            is_test,
             end,
             index,
             id,
@@ -625,9 +634,11 @@ impl Builder<'_, '_> {
     ) -> Result<(), ParsingError> {
         let id = self.ctx.ids.symbol();
         let index = self.symbols.len();
+        let is_test = new.is_test || self.stack.last().is_some_and(|frame| frame.is_test);
         self.parents
             .push(self.stack.last().map(|frame| frame.index));
         self.symbols.push(Symbol {
+            is_test,
             id,
             file: self.ctx.file,
             kind: new.kind,
@@ -646,6 +657,7 @@ impl Builder<'_, '_> {
         }
         self.stack.push(Frame {
             kind: new.kind,
+            is_test,
             end: new.range.end,
             index,
             id,
@@ -655,6 +667,19 @@ impl Builder<'_, '_> {
         self.name_starts.push(new.name_start);
         Ok(())
     }
+}
+
+/// Whether what is written at the declaration, or its name, makes it test code (ADR 0141).
+fn is_test_declaration(
+    ctx: &SymbolContext<'_>,
+    declaration: &Declaration<'_>,
+    kind: SymbolKind,
+    name: &str,
+) -> bool {
+    ctx.pack.test_code.as_ref().is_some_and(|rules| {
+        let decoration = decoration_text(ctx.pack, declaration.node, ctx.source);
+        rules.marks(&decoration, kind, name)
+    })
 }
 
 /// The symbol for `declaration`; a scope end node stretches span and range beyond the declaration.
@@ -677,6 +702,7 @@ fn new_symbol(
     let pack = ctx.pack;
     let kind = kind_of(pack, declaration, &words, parent);
     let visibility = pack.visibility.of(kind, &name, &words, parent);
+    let is_test = is_test_declaration(ctx, declaration, kind, &name);
     Ok(NewSymbol {
         kind,
         name,
@@ -691,6 +717,7 @@ fn new_symbol(
         signature: signature_of(kind, declaration, ctx),
         doc: doc(ctx, &declaration.docs),
         has_body: has_body(pack, declaration.node),
+        is_test,
     })
 }
 

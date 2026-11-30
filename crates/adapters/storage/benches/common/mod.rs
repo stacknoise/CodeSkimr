@@ -27,6 +27,7 @@ pub fn span(line: u32) -> Option<Span> {
 /// Symbol `id`, named by `name`, in one of the files.
 pub fn symbol(id: u64, name: &str) -> Option<Symbol> {
     Some(Symbol {
+        is_test: false,
         id: SymbolId::new(id),
         file: FileId::new(id % FILES + 1),
         kind: SymbolKind::Function,
