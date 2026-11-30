@@ -13,19 +13,21 @@ use codeskimr_domain::{
 
 const SNAPSHOT: SnapshotId = SnapshotId::new(1);
 
-struct Fake(Vec<ReferencePlace>, NamespaceGraph);
+/// The certain references, the namespaces and the references the resolver was not sure about.
+struct Fake(Vec<ReferencePlace>, NamespaceGraph, Vec<ReferencePlace>);
 
 /// A fake store with the references and no namespaces.
 fn fake(places: Vec<ReferencePlace>) -> Fake {
-    Fake(places, NamespaceGraph::default())
+    Fake(places, NamespaceGraph::default(), Vec::new())
 }
 
 impl ReferencePlaces for Fake {
     fn for_each_uncertain_reference(
         &self,
         _snapshot: SnapshotId,
-        _visit: &mut dyn FnMut(ReferencePlace),
+        visit: &mut dyn FnMut(ReferencePlace),
     ) -> Result<(), CodedError> {
+        self.2.iter().cloned().for_each(visit);
         Ok(())
     }
 
@@ -293,6 +295,7 @@ fn ring_store() -> Fake {
             &["Shop.Api", "Shop.Cart", "Shop.Data"],
             &[(0, 2, 2), (1, 0, 1), (2, 0, 1)],
         ),
+        Vec::new(),
     )
 }
 
@@ -330,7 +333,11 @@ fn the_cycle_rule_is_silent_when_it_is_off_and_kept_without_a_ring() {
             .len(),
         0
     );
-    let acyclic = Fake(Vec::new(), namespaces(&["A", "B"], &[(0, 1, 3)]));
+    let acyclic = Fake(
+        Vec::new(),
+        namespaces(&["A", "B"], &[(0, 1, 3)]),
+        Vec::new(),
+    );
     let outcomes = evaluate(&rules(CYCLES), &[], &acyclic, SNAPSHOT).unwrap();
     assert_eq!(outcomes.len(), 1);
     assert_eq!(outcomes[0].violations.len(), 0);
@@ -364,6 +371,7 @@ fn the_identity_of_a_ring_is_sorted_by_name_whatever_the_order_of_the_graph() {
             &["Shop.Data", "Shop.Cart", "Shop.Api"],
             &[(0, 2, 2), (2, 0, 1)],
         ),
+        Vec::new(),
     );
     let held = evaluate(&rules(CYCLES), &[], &store, SNAPSHOT).unwrap();
     let baseline = Baseline::holding("2026-11-26", &held);
@@ -375,6 +383,7 @@ fn a_ring_of_three_modules_has_a_chain_that_closes_after_every_module() {
     let store = Fake(
         Vec::new(),
         namespaces(&["A", "B", "C"], &[(0, 1, 3), (1, 2, 2), (2, 0, 1)]),
+        Vec::new(),
     );
     let outcomes = evaluate(&rules(CYCLES), &[], &store, SNAPSHOT).unwrap();
     let ring = outcomes[0].violations[0].ring.as_ref().unwrap();
@@ -446,46 +455,18 @@ fn the_layers_come_before_the_cycles_and_the_rules_of_the_project_file() {
     );
 }
 
-/// A store whose resolver was unsure about some references.
-struct Doubtful(Fake, Vec<ReferencePlace>);
-
-impl ReferencePlaces for Doubtful {
-    fn for_each_reference(
-        &self,
-        snapshot: SnapshotId,
-        visit: &mut dyn FnMut(ReferencePlace),
-    ) -> Result<(), CodedError> {
-        self.0.for_each_reference(snapshot, visit)
-    }
-
-    fn for_each_uncertain_reference(
-        &self,
-        _snapshot: SnapshotId,
-        visit: &mut dyn FnMut(ReferencePlace),
-    ) -> Result<(), CodedError> {
-        self.1.iter().cloned().for_each(visit);
-        Ok(())
-    }
-
-    fn namespaces(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
-        self.0.namespaces(snapshot)
-    }
-}
-
 #[test]
 fn uncertain_references_are_counted_and_the_ones_that_would_break_a_rule_are_listed_apart() {
-    let store = Doubtful(
-        references(),
-        vec![
-            place(
-                "Reports/D.cs",
-                2,
-                "Shop.Reports.D.Run",
-                "Shop.Checkout.Cart.Total",
-            ),
-            place("Reports/D.cs", 8, "Shop.Reports.D.Run", "Shop.Other.Thing"),
-        ],
-    );
+    let mut store = references();
+    store.2 = vec![
+        place(
+            "Reports/D.cs",
+            2,
+            "Shop.Reports.D.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+        place("Reports/D.cs", 8, "Shop.Reports.D.Run", "Shop.Other.Thing"),
+    ];
     let covered = evaluate_covered(&rules(PROJECT), &[], &store, SNAPSHOT).unwrap();
     assert_eq!(covered.coverage.checked, 6);
     assert_eq!(covered.coverage.uncertain, 2);

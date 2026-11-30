@@ -351,16 +351,13 @@ fn rule_line(speak: &Speaker<'_>, found: &Value) -> Result<String, I18nError> {
     if let Some(ring) = found.get(key::RING).filter(|ring| ring.is_object()) {
         return cycle_line(speak, found, ring);
     }
-    let place = entries(found, key::PLACES)
-        .first()
-        .cloned()
-        .unwrap_or_default();
+    let [from, to, path, line, column] = first_place_args(found);
     let numbers = [
-        (arg::FROM, text(field(found, key::FROM))),
-        (arg::TO, text(field(found, key::TO))),
-        (arg::PATH, text(field(&place, key::PATH))),
-        (arg::LINE, count(&place, key::LINE)),
-        (arg::COLUMN, count(&place, key::COLUMN)),
+        from,
+        to,
+        path,
+        line,
+        column,
         (
             arg::HELD,
             text(
@@ -436,18 +433,22 @@ fn possible_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I1
 }
 
 fn possible_line(speak: &Speaker<'_>, found: &Value) -> Result<String, I18nError> {
+    speak.say(CLI_QUERY_RULES_POSSIBLE_LINE, &first_place_args(found))
+}
+
+/// The two symbols of a violation and the first place of its reference, as arguments of a line.
+fn first_place_args(found: &Value) -> [(&'static str, FluentValue<'static>); 5] {
     let place = entries(found, key::PLACES)
         .first()
         .cloned()
         .unwrap_or_default();
-    let numbers = [
+    [
         (arg::FROM, text(field(found, key::FROM))),
         (arg::TO, text(field(found, key::TO))),
         (arg::PATH, text(field(&place, key::PATH))),
         (arg::LINE, count(&place, key::LINE)),
         (arg::COLUMN, count(&place, key::COLUMN)),
-    ];
-    speak.say(CLI_QUERY_RULES_POSSIBLE_LINE, &numbers)
+    ]
 }
 
 /// The one line that says the state was held.
