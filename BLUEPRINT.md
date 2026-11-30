@@ -367,7 +367,7 @@ languages/csharp/
 - visibility keywords and defaults
 - project manifest files (`*.csproj`, `package.json`, `pom.xml`, `go.mod`, `Cargo.toml`, `pyproject.toml` …)
 - test file patterns
-- source preparation before parsing where the grammar lacks a syntax (`blank_null_conditional_assignment`, C# 14, ADR 0094)
+- source preparation before parsing where the grammar lacks a syntax (`blank = { null_conditional_assignment = true }`, C# 14, ADR 0094; `blank = { function_type_annotation = true }`, Kotlin, ADR 0137)
 - the tier (`full` | `basic`)
 
 ### 8.2 Tiers

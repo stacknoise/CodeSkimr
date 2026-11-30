@@ -350,6 +350,14 @@ pub const COALESCE_ASSIGN: &str = "??=";
 pub const ASSIGN_COMPOUND_SIGNS: &str = "+-*/%&|^";
 /// What may not follow the `=`: `==` is a comparison and `=>` a lambda arrow.
 pub const NON_ASSIGN_FOLLOWERS: &str = "=>";
+/// The mark of an annotation (ADR 0137).
+pub const ANNOTATION_MARK: char = '@';
+/// The parenthesis that opens the parameter list of a function type.
+pub const PAREN_OPEN: char = '(';
+/// The parenthesis that closes it.
+pub const PAREN_CLOSE: char = ')';
+/// The arrow between the parameter list and the result of a function type.
+pub const FUNCTION_ARROW: &str = "->";
 /// The character that may be part of a member name besides letters and digits.
 pub const NAME_JOINER: char = '_';
 /// The end of a statement, where the search for the closing bracket of `?[` stops.
