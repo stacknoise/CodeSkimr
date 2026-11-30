@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 14,
+      "loc": 16,
       "operands": null,
       "operators": null,
       "symbol": "test_code"
@@ -31,14 +31,34 @@
         0,
         0
       ],
-      "symbol": "test_code.test_marked"
+      "symbol": "test_code.test_connection"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_code.Testimonial"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "test_code.Testimonial.render"
     },
     {
       "decisions": null,
       "loc": 5,
       "operands": null,
       "operators": null,
-      "symbol": "test_code.TestSuite"
+      "symbol": "test_code.Checks"
     },
     {
       "decisions": 0,
@@ -51,7 +71,7 @@
         0,
         0
       ],
-      "symbol": "test_code.TestSuite.helper"
+      "symbol": "test_code.Checks.helper"
     },
     {
       "decisions": 0,
@@ -64,11 +84,11 @@
         0,
         0
       ],
-      "symbol": "test_code.TestSuite.test_inside"
+      "symbol": "test_code.Checks.test_inside"
     },
     {
       "decisions": null,
-      "loc": 5,
+      "loc": 3,
       "operands": null,
       "operators": null,
       "symbol": "test_code.Service"
@@ -84,24 +104,33 @@
         0,
         0
       ],
-      "symbol": "test_code.Service.test_like_member"
-    },
-    {
-      "decisions": 0,
-      "loc": 2,
-      "operands": [
-        0,
-        0
-      ],
-      "operators": [
-        0,
-        0
-      ],
       "symbol": "test_code.Service.run"
     }
   ],
-  "loc": 14,
-  "references": [],
+  "loc": 16,
+  "references": [
+    {
+      "at": "0:7",
+      "from": "test_code",
+      "kind": "import",
+      "receiver": null,
+      "target": "unittest"
+    },
+    {
+      "at": "16:13",
+      "from": "test_code.Checks",
+      "kind": "read",
+      "receiver": null,
+      "target": "unittest"
+    },
+    {
+      "at": "16:22",
+      "from": "test_code.Checks",
+      "kind": "inherit",
+      "receiver": "named unittest",
+      "target": "TestCase"
+    }
+  ],
   "symbols": [
     {
       "doc": null,
@@ -109,7 +138,7 @@
       "name": "test_code",
       "parent": null,
       "signature": null,
-      "span": "0:0-22:0",
+      "span": "0:0-27:0",
       "static": false,
       "visibility": null
     },
@@ -119,50 +148,69 @@
       "name": "test_code.production",
       "parent": "test_code",
       "signature": "def production():",
-      "span": "0:0-1:8",
+      "span": "3:0-4:8",
       "static": false,
       "visibility": "public"
     },
     {
       "doc": null,
       "kind": "function",
-      "name": "test_code.test_marked",
+      "name": "test_code.test_connection",
       "parent": "test_code",
-      "signature": "def test_marked():",
-      "span": "4:0-5:8",
+      "signature": "def test_connection():",
+      "span": "7:0-8:8",
       "static": false,
-      "test": true,
       "visibility": "public"
     },
     {
       "doc": null,
       "kind": "class",
-      "name": "test_code.TestSuite",
+      "name": "test_code.Testimonial",
       "parent": "test_code",
       "signature": null,
-      "span": "8:0-13:12",
+      "span": "11:0-13:12",
       "static": false,
-      "test": true,
       "visibility": "public"
     },
     {
       "doc": null,
       "kind": "method",
-      "name": "test_code.TestSuite.helper",
-      "parent": "test_code.TestSuite",
-      "signature": "def helper(self):",
-      "span": "9:4-10:12",
-      "static": false,
-      "test": true,
-      "visibility": "public"
-    },
-    {
-      "doc": null,
-      "kind": "method",
-      "name": "test_code.TestSuite.test_inside",
-      "parent": "test_code.TestSuite",
-      "signature": "def test_inside(self):",
+      "name": "test_code.Testimonial.render",
+      "parent": "test_code.Testimonial",
+      "signature": "def render(self):",
       "span": "12:4-13:12",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "test_code.Checks",
+      "parent": "test_code",
+      "signature": null,
+      "span": "16:0-21:12",
+      "static": false,
+      "test": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "test_code.Checks.helper",
+      "parent": "test_code.Checks",
+      "signature": "def helper(self):",
+      "span": "17:4-18:12",
+      "static": false,
+      "test": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "test_code.Checks.test_inside",
+      "parent": "test_code.Checks",
+      "signature": "def test_inside(self):",
+      "span": "20:4-21:12",
       "static": false,
       "test": true,
       "visibility": "public"
@@ -173,19 +221,8 @@
       "name": "test_code.Service",
       "parent": "test_code",
       "signature": null,
-      "span": "16:0-21:12",
+      "span": "24:0-26:12",
       "static": false,
-      "visibility": "public"
-    },
-    {
-      "doc": null,
-      "kind": "method",
-      "name": "test_code.Service.test_like_member",
-      "parent": "test_code.Service",
-      "signature": "def test_like_member(self):",
-      "span": "17:4-18:12",
-      "static": false,
-      "test": true,
       "visibility": "public"
     },
     {
@@ -194,7 +231,7 @@
       "name": "test_code.Service.run",
       "parent": "test_code.Service",
       "signature": "def run(self):",
-      "span": "20:4-21:12",
+      "span": "25:4-26:12",
       "static": false,
       "visibility": "public"
     }

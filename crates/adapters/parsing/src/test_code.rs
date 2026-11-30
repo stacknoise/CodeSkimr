@@ -9,7 +9,8 @@ use codeskimr_domain::SymbolKind;
 use tree_sitter::Node;
 
 use crate::consts::{
-    CALLABLE_KINDS, DECORATION_DEPTH, HEADER_SEPARATOR, STRING_QUOTE, WORD_JOINER,
+    CALLABLE_KINDS, DECORATION_DEPTH, HEADER_SEPARATOR, PAREN_CLOSE, PAREN_OPEN, STRING_QUOTE,
+    WORD_JOINER,
 };
 use crate::manifest::TestCodeRules;
 use crate::pack::LanguagePack;
@@ -75,7 +76,7 @@ impl TestCodeRules {
 
     fn marks_decoration(&self, decoration: &str) -> bool {
         let mut hit = false;
-        for word in words_of(decoration) {
+        for word in words_of(decoration, self.ignore_arguments) {
             if self.contains(&self.except_words, word) {
                 return false;
             }
@@ -113,13 +114,17 @@ impl TestCodeRules {
     }
 }
 
-/// The words of a text: runs of letters, digits and underscores outside double quotes.
-fn words_of(text: &str) -> impl Iterator<Item = &str> {
+/// The words of a text: runs of letters, digits and underscores outside double quotes, and outside
+/// parentheses if `outside_parentheses` is set.
+fn words_of(text: &str, outside_parentheses: bool) -> impl Iterator<Item = &str> {
     let mut quoted = false;
+    let mut depth: usize = 0;
     let mut start: Option<usize> = None;
     let mut words = Vec::new();
     for (at, ch) in text.char_indices() {
-        let in_word = !quoted && (ch.is_alphanumeric() || ch == WORD_JOINER);
+        let hidden = outside_parentheses && depth > 0;
+        let counted = !quoted && !hidden;
+        let in_word = counted && (ch.is_alphanumeric() || ch == WORD_JOINER);
         match (in_word, start) {
             (true, None) => start = Some(at),
             (false, Some(from)) => {
@@ -130,6 +135,10 @@ fn words_of(text: &str) -> impl Iterator<Item = &str> {
         }
         if ch == STRING_QUOTE {
             quoted = !quoted;
+        } else if !quoted && ch == PAREN_OPEN {
+            depth += 1;
+        } else if !quoted && ch == PAREN_CLOSE {
+            depth = depth.saturating_sub(1);
         }
     }
     if let Some(from) = start {

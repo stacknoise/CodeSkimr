@@ -2,14 +2,14 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 13,
+      "loc": 17,
       "operands": null,
       "operators": null,
       "symbol": "TestCode.java"
     },
     {
       "decisions": null,
-      "loc": 13,
+      "loc": 17,
       "operands": null,
       "operators": null,
       "symbol": "TestCode"
@@ -91,9 +91,35 @@
         0
       ],
       "symbol": "TestCode.test"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.imported"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "TestCode.withArguments"
     }
   ],
-  "loc": 13,
+  "loc": 17,
   "references": [
     {
       "at": "3:5",
@@ -122,6 +148,27 @@
       "kind": "type_use",
       "receiver": null,
       "target": "Deprecated"
+    },
+    {
+      "at": "18:5",
+      "from": "TestCode.imported",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Import"
+    },
+    {
+      "at": "18:12",
+      "from": "TestCode.imported",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Test"
+    },
+    {
+      "at": "21:5",
+      "from": "TestCode.withArguments",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Test"
     }
   ],
   "symbols": [
@@ -131,7 +178,7 @@
       "name": "TestCode.java",
       "parent": null,
       "signature": null,
-      "span": "0:0-18:0",
+      "span": "0:0-24:0",
       "static": false,
       "visibility": null
     },
@@ -141,7 +188,7 @@
       "name": "TestCode",
       "parent": "TestCode.java",
       "signature": null,
-      "span": "0:0-17:1",
+      "span": "0:0-23:1",
       "static": false,
       "visibility": "internal"
     },
@@ -206,6 +253,27 @@
       "signature": "void test()",
       "span": "16:4-16:18",
       "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.imported",
+      "parent": "TestCode",
+      "signature": "@Import(Test.class) void imported()",
+      "span": "18:4-19:22",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "TestCode.withArguments",
+      "parent": "TestCode",
+      "signature": "@Test(timeout = 1) void withArguments()",
+      "span": "21:4-22:27",
+      "static": false,
+      "test": true,
       "visibility": "internal"
     }
   ]
