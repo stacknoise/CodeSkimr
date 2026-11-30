@@ -196,8 +196,6 @@ scan-retention-held = Das Projekt hält jetzt { $kept } Scans; bis zu { $max } s
 scan-retention-copy = Ein Scan belegt etwa { $size } in der Datei (Schätzung aus der Dateigröße).
 scan-retention-save = Speichern
 scan-retention-default = Standard verwenden
-scan-retention-cancel = Abbrechen
-scan-retention-confirm-save = Speichern und löschen
 scan-retention-confirm = { $count ->
     [one] { NUMBER($count) } älterer Scan wird beim nächsten Scan gelöscht.
    *[other] { NUMBER($count) } ältere Scans werden beim nächsten Scan gelöscht.

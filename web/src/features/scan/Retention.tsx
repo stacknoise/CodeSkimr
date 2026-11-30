@@ -20,24 +20,13 @@ function copyText(row: ProjectRow, answer: RetentionAnswer): string | undefined 
     : undefined;
 }
 
-/** The question before a number that deletes scans is saved. */
-function Question(props: { answer: RetentionAnswer; state: State; count: number | null }) {
+/** Tells that the next scan deletes the scans beyond the saved number. Shown for as long as the
+ * project holds more scans than it keeps, so it is still there after a reload. */
+function Pending(props: { answer: RetentionAnswer }) {
   return (
-    <div class={styles.question} role="alert">
-      <span>
-        {t(I18N_KEYS.SCAN_RETENTION_CONFIRM, { count: deletedBy(props.answer, props.count) })}
-      </span>
-      <button
-        type="button"
-        class={styles.button}
-        onClick={() => void props.state.save(props.count)}
-      >
-        {t(I18N_KEYS.SCAN_RETENTION_CONFIRM_SAVE)}
-      </button>
-      <button type="button" class={styles.button} onClick={() => props.state.setAsking(undefined)}>
-        {t(I18N_KEYS.SCAN_RETENTION_CANCEL)}
-      </button>
-    </div>
+    <p class={styles.pending} role="status">
+      {t(I18N_KEYS.SCAN_RETENTION_CONFIRM, { count: deletedBy(props.answer, props.answer.count) })}
+    </p>
   );
 }
 
@@ -71,7 +60,7 @@ function Editor(props: { answer: RetentionAnswer; state: State }) {
         class={styles.button}
         disabled={saveReason() !== undefined}
         title={saveReason()}
-        onClick={() => props.state.request(count() ?? null)}
+        onClick={() => void props.state.save(count() ?? null)}
       >
         {t(I18N_KEYS.SCAN_RETENTION_SAVE)}
       </button>
@@ -80,7 +69,7 @@ function Editor(props: { answer: RetentionAnswer; state: State }) {
         class={styles.button}
         disabled={!props.answer.own}
         title={props.answer.own ? undefined : t(I18N_KEYS.SCAN_RETENTION_DEFAULT_ALREADY)}
-        onClick={() => props.state.request(null)}
+        onClick={() => void props.state.save(null)}
       >
         {t(I18N_KEYS.SCAN_RETENTION_DEFAULT)}
       </button>
@@ -101,8 +90,8 @@ function Failure(props: { failure: Failed }) {
 }
 
 /** The card "Kept scans" (ADR 0133): how many scans the project keeps, where the number comes
- * from, and a field to change it. A number that deletes scans asks first; nothing is deleted
- * before the next scan. */
+ * from, and a field to change it. The number is saved at once; scans beyond it are deleted by
+ * the next scan, and a note says how many. */
 export function Retention(props: { row: ProjectRow }) {
   const state = createRetention(() => props.row);
   return (
@@ -124,8 +113,8 @@ export function Retention(props: { row: ProjectRow }) {
               {t(I18N_KEYS.SCAN_RETENTION_HELD, { kept: answer().kept, max: answer().max })}
             </p>
             <Editor answer={answer()} state={state} />
-            <Show when={state.asking() !== undefined}>
-              <Question answer={answer()} state={state} count={state.asking() ?? null} />
+            <Show when={deletedBy(answer(), answer().count) > 0}>
+              <Pending answer={answer()} />
             </Show>
             <Show when={copyText(props.row, answer())}>
               {(text) => <p class={styles.note}>{text()}</p>}

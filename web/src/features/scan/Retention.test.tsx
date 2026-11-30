@@ -49,20 +49,14 @@ describe("the kept scans of a project", () => {
     expect(bodyOf("retention.set")).toEqual({ project: 1, count: 8 });
   });
 
-  it("asks before it deletes scans and saves nothing if the question is cancelled", async () => {
+  it("saves at once with the first click and says that the next scan deletes the rest", async () => {
     const field = await shown();
     fireEvent.input(field, { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("3 older scans are deleted by the next scan.")).toBeTruthy();
-    expect(sets()).toBe(0);
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByText(/older scans are deleted/)).toBeNull();
-    expect(sets()).toBe(0);
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Save and delete" }));
-    await screen.findByText(/Default of the configuration|Number of this project/);
     expect(sets()).toBe(1);
     expect(bodyOf("retention.set")).toEqual({ project: 1, count: 2 });
+    expect(screen.queryByRole("button", { name: "Save and delete" })).toBeNull();
   });
 
   it("refuses a number outside 1 to the limit without a call", async () => {
