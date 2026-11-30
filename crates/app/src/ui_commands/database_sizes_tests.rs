@@ -89,18 +89,12 @@ fn registered_project() -> (
 ) {
     use std::num::NonZeroU32;
 
-    use codeskimr_domain::{FolderPath, ProjectName, ProjectSource};
     use codeskimr_storage::SqliteStore;
 
     let store = std::sync::Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap());
     let running = crate::running::RunningScans::default();
     running.read_register_on_start(store.clone());
-    let project = store
-        .register_project(
-            ProjectName::new("demo").unwrap(),
-            ProjectSource::Folder(FolderPath::new("/work/demo").unwrap()),
-        )
-        .unwrap();
+    let project = super::projects_tests::demo_project(&store);
     (store, project.id, running)
 }
 
