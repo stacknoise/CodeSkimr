@@ -13,6 +13,8 @@
 # signatures, index and call signatures, class static blocks, `export { x }` lists, anonymous
 # default exports. Names that are strings, numbers or computed are skipped.
 id = "typescript"
+# TypeScript, TSX and JavaScript use each other's symbols (resolver, `family`).
+family = "ecmascript"
 grammar = "typescript"
 tier = "full"
 extensions = ["ts", "mts", "cts"]

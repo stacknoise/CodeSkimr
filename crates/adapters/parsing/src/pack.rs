@@ -28,6 +28,8 @@ use crate::visibility::Visibilities;
 /// Everything the analyzer needs to understand one language.
 pub struct LanguagePack {
     pub(crate) id: LanguageId,
+    /// The family of the pack (`family` of its manifest, else its id).
+    pub(crate) family: String,
     pub(crate) tier: Tier,
     pub(crate) extensions: Vec<String>,
     project_files: Vec<String>,
@@ -135,6 +137,7 @@ impl LanguagePack {
         let kinds_by_parent = parent_kinds(manifest.kinds_by_parent).map_err(invalid)?;
         Ok(Self {
             kinds_by_parent,
+            family: manifest.family.unwrap_or_else(|| manifest.id.clone()),
             id,
             tier: manifest.tier,
             extensions: manifest.extensions,
@@ -205,6 +208,12 @@ impl LanguagePack {
     #[must_use]
     pub fn is_test_file(&self, path: &str) -> bool {
         self.test_files.is_match(path)
+    }
+
+    /// The family of the pack: packs of one family may use each other's symbols.
+    #[must_use]
+    pub fn family(&self) -> &str {
+        &self.family
     }
 
     /// File extensions the pack claims, without the dot.

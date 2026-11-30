@@ -200,9 +200,10 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("shows how long each step of saving took for the newest scan that kept the times", async () => {
+  it("shows how long each step of saving took for a scan that kept the times, once it is opened", async () => {
     const stop = await shown();
     const history = within(await screen.findByRole("region", { name: "Recent scans" }));
+    fireEvent.click(await history.findByRole("button", { name: "Show the steps of saving" }));
     expect(await history.findByText("Time per step of saving")).toBeInTheDocument();
     expect(history.getByText("Build reference indexes")).toBeInTheDocument();
     expect(history.getByText("1.5 s")).toBeInTheDocument();
@@ -240,22 +241,22 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("shows the steps of saving inside the scan, open for the newest, and greys out a scan without them", async () => {
+  it("shows the steps of saving inside the scan, shut at first, and greys out a scan without them", async () => {
     setLanguage("en");
     const stop = await shown();
     const history = within(await screen.findByRole("region", { name: "Recent scans" }));
     await history.findAllByRole("button", { name: "Compare with current" });
-    expect(history.getByText("Time per step of saving")).toBeInTheDocument();
-    expect(history.getByText("together")).toBeInTheDocument();
+    expect(history.queryByText("Time per step of saving")).toBeNull();
     const shut = history.getAllByRole("button", {
       name: "No steps are stored for this scan; it comes from an older version.",
     });
     expect(shut).toHaveLength(2);
     expect(shut[0]).toBeDisabled();
-    fireEvent.click(history.getByRole("button", { name: "Hide the steps of saving" }));
-    expect(history.queryByText("Time per step of saving")).toBeNull();
     fireEvent.click(history.getByRole("button", { name: "Show the steps of saving" }));
     expect(history.getByText("Time per step of saving")).toBeInTheDocument();
+    expect(history.getByText("together")).toBeInTheDocument();
+    fireEvent.click(history.getByRole("button", { name: "Hide the steps of saving" }));
+    expect(history.queryByText("Time per step of saving")).toBeNull();
     stop();
   });
 

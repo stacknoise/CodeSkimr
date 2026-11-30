@@ -90,3 +90,21 @@ fn variants(id: u32) -> Outer {
     let shape = Shape::Circle { radius: id };
     Outer { inner: Pair { left: id, right: 1 }, shape }
 }
+
+fn in_macros(holder: Holder) {
+    println!("{}", plain_in_macro(1));
+    let list = vec![in_vec(), holder.method_in_vec(2), Util::assoc_in_vec(3), Style::Plain];
+    let rows = params![holder.name, nested_helper(inner_call(4))];
+    log!(self.own_in_macro(5), shown!(not_a_call));
+}
+
+fn shadowing() -> u32 {
+    let shadowed = shadowed();
+    shadowed + 1
+}
+
+#[derive(Deserialize)]
+struct Config {
+    #[serde(default = "fallback_name", rename = "other")]
+    name: String,
+}

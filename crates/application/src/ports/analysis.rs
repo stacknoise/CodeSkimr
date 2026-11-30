@@ -1,6 +1,6 @@
 //! Understanding code (adapters: `codeskimr_parsing` and the metrics of `codeskimr_domain`).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use codeskimr_domain::{
@@ -144,6 +144,12 @@ pub trait FileAnalyzer: Send + Sync {
     fn is_test_file(&self, _language: &LanguageId, _path: &RelativePath) -> bool {
         false
     }
+
+    /// The family of `language`: names of one family may refer to each other, names of different
+    /// families never do (`family` of the pack). The default is the language itself.
+    fn language_family(&self, language: &LanguageId) -> String {
+        language.as_str().to_owned()
+    }
 }
 
 /// Fingerprints a piece of code that is not part of a scanned file, for `find_similar_code`
@@ -173,7 +179,10 @@ pub struct Resolution {
 pub trait ReferenceResolver: Send + Sync {
     /// Resolves `pending` against the global symbol table `symbols`. Names that match nothing are
     /// dropped; ambiguous ones become `Confidence::Probable`. A call, read, write or type use in
-    /// one of the `test_files` is reported with the kind `test`.
+    /// one of the test files (first of `files`) is reported with the kind `test`.
+    ///
+    /// An occurrence reaches only symbols of files in its own language family (second of `files`, by
+    /// file); a file without an entry belongs to no family and reaches everything.
     ///
     /// A run that sees `cancel` raised stops with `PRJ-303`.
     ///
@@ -183,7 +192,7 @@ pub trait ReferenceResolver: Send + Sync {
         &self,
         symbols: &[Symbol],
         pending: &[PendingReference],
-        test_files: &HashSet<FileId>,
+        files: (&HashSet<FileId>, &HashMap<FileId, String>),
         run: (&IdSequence, &CancelToken),
     ) -> Result<Resolution, CodedError>;
 }

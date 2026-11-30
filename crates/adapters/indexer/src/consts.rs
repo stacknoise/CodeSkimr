@@ -88,10 +88,14 @@ pub const DRAIN_GRACE: Duration = Duration::from_millis(500);
 pub const READ_CHUNK: usize = 8 * 1024;
 /// Most bytes of each console stream that are kept (the end of it).
 pub const CAPTURE_BYTES: usize = 32 * 1024;
-/// Most bytes of the console that go into a log line or an error.
+/// Most bytes of the console that go into a log line or an error (its beginning and its end).
 pub const EXCERPT_BYTES: usize = 2 * 1024;
 /// Deepest folder level that is measured in the output folder.
 pub const MAX_SCAN_DEPTH: usize = 32;
+/// The mark between the beginning and the end of a shortened console text.
+pub const EXCERPT_GAP: &str = " [...] ";
+/// Into how many parts a shortened console text is divided: its beginning and its end.
+pub const EXCERPT_PARTS: usize = 2;
 /// Name of the log field that carries the redacted excerpt.
 pub const LOG_EXCERPT: &str = "excerpt";
 /// Name of the log field that carries the indexer name.
