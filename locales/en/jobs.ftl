@@ -49,3 +49,6 @@ jobs-status-running =
     }
 jobs-status-none = no background processes
 jobs-status-open = Open the panel of background processes
+jobs-details = Details
+jobs-details-hide = Hide details
+jobs-details-none = No details are stored for this failure. The project page shows the last stage 2 run in the tab "Exact check (stage 2)"; the terminal shows more with codeskimr scan.
