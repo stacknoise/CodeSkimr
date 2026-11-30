@@ -211,7 +211,8 @@ B['59b']=function(){
  +'<div class="ft2"><span class="btn">Abbrechen</span><span class="btn pri">2 Dokumente importieren</span></div></div>';
  return shell('An',head('Anweisungen','','')+'<div class="card" style="overflow:hidden">'+docTable(1)+'</div>','<div class="shade">'+dlg+'</div>','Mock 59 B: Dateien des Projekts importieren.');
 };
-var q=new URLSearchParams(location.search),v=q.get('v'),t=q.get('t'),keys=v?[v]:Object.keys(B);
+var q=new URLSearchParams(location.search),all=Object.keys(B),themes=['hell','petrol','dunkel'];
+var v=all.filter(function(k){return k===q.get('v')})[0],t=themes.filter(function(k){return k===q.get('t')})[0]||'petrol',keys=v?[v]:all;
 document.body.insertAdjacentHTML('beforeend',keys.map(function(k){return '<div id="'+k+'">'+B[k]()+'</div>'}).join(''));
-document.querySelectorAll('.board').forEach(function(b){b.className='board '+(t||'petrol')});
+document.querySelectorAll('.board').forEach(function(b){b.className='board '+t});
 </script></body></html>
