@@ -41,16 +41,16 @@ function Question(props: { answer: RetentionAnswer; state: State; count: number 
   );
 }
 
+/** Why saving is off for the number in the field, or `undefined` if it is possible. */
+function saveOffReason(count: number | undefined, answer: RetentionAnswer): string | undefined {
+  if (count === undefined) return t(I18N_KEYS.SCAN_RETENTION_INVALID, { max: answer.max });
+  return count === answer.count ? t(I18N_KEYS.SCAN_RETENTION_SAVED_ALREADY) : undefined;
+}
+
 /** The field with the number and the buttons that save it or go back to the default. */
 function Editor(props: { answer: RetentionAnswer; state: State }) {
   const count = () => validCount(props.state.draft(), props.answer.max);
-  /** Why saving is off, or `undefined` if it is possible. */
-  const saveReason = () => {
-    if (count() === undefined) {
-      return t(I18N_KEYS.SCAN_RETENTION_INVALID, { max: props.answer.max });
-    }
-    return count() === props.answer.count ? t(I18N_KEYS.SCAN_RETENTION_SAVED_ALREADY) : undefined;
-  };
+  const saveReason = () => saveOffReason(count(), props.answer);
   return (
     <div class={styles.edit}>
       <label class={styles.label}>
