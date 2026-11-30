@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{JobId, JobKind, JobRef, JobStatus, ProjectId, SnapshotId};
+use codeskimr_domain::{JobId, JobRef, JobStatus, ProjectId, SnapshotId};
 
 use crate::events::{Event, JobChanged, ScanProgressed, ScanStopped, StopReason};
 use crate::ports::{JobEnd, JobProgress, JobRow};
@@ -59,7 +59,7 @@ pub fn changes(previous: &BTreeMap<JobId, JobRow>, now: &[JobRow]) -> Vec<Event>
         if before.is_none_or(|seen| seen.status != row.status) {
             events.push(Event::JobChanged(JobChanged {
                 job: JobRef::Register(row.id),
-                kind: JobKind::Scan,
+                kind: row.kind,
                 project: row.project,
                 origin: row.origin,
                 status: row.status,
@@ -106,7 +106,7 @@ fn stopped_event(row: &JobRow, before: Option<&JobRow>) -> Option<Event> {
 
 #[cfg(test)]
 mod tests {
-    use codeskimr_domain::{ScanMode, ScanOrigin};
+    use codeskimr_domain::{JobKind, ScanMode, ScanOrigin};
 
     use super::*;
     use crate::stage::StageKind;
@@ -114,6 +114,7 @@ mod tests {
     fn row(id: u64, status: JobStatus, done: u32) -> JobRow {
         JobRow {
             id: JobId::new(id),
+            kind: JobKind::Scan,
             project: ProjectId::new(3),
             origin: ScanOrigin::Terminal,
             mode: ScanMode::Full,

@@ -123,13 +123,14 @@ fn a_caller_without_the_right_to_register_cannot_remove() {
 #[test]
 fn a_project_that_another_process_scans_is_not_removed_even_when_nobody_watches() {
     use codeskimr_application::ports::{JobLimits, JobRegister, JobStart};
-    use codeskimr_domain::{ScanMode, ScanOrigin};
+    use codeskimr_domain::{JobKind, ScanMode, ScanOrigin};
 
     use crate::job_mirror::now_ms;
 
     let running = RunningScans::default();
     let (store, project, command, input) = demo(&running);
     let start = JobStart {
+        kind: JobKind::Scan,
         project: project.id,
         origin: ScanOrigin::Terminal,
         mode: ScanMode::Full,

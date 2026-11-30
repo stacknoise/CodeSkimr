@@ -4,7 +4,7 @@
 //! A row holds ids, labels and numbers, never a path, a name, a source text or a credential.
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{JobId, JobStatus, ProjectId, ScanMode, ScanOrigin, SnapshotId};
+use codeskimr_domain::{JobId, JobKind, JobStatus, ProjectId, ScanMode, ScanOrigin, SnapshotId};
 
 use crate::consts::{JOB_KEEP_COUNT, JOB_KEEP_MS, JOB_STALE_MS};
 use crate::error::CodedError;
@@ -13,6 +13,8 @@ use crate::stage::StageKind;
 /// What a process tells when it starts a scan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct JobStart {
+    /// What the job does.
+    pub kind: JobKind,
     /// The project that is scanned.
     pub project: ProjectId,
     /// The channel that started the scan.
@@ -72,6 +74,8 @@ impl JobLimits {
 pub struct JobRow {
     /// The row.
     pub id: JobId,
+    /// What the job does.
+    pub kind: JobKind,
     /// The project that is scanned.
     pub project: ProjectId,
     /// The channel that started the scan.
