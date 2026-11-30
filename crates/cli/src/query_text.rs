@@ -24,8 +24,8 @@ use serde_json::{Map, Value};
 use crate::bridges_text::bridges_lines;
 use crate::change_text::{change_lines, compare_lines, scans_lines};
 use crate::consts::{
-    CHAIN_JOIN, JSON_NULL_TEXT, KIND_DECLARATION, LINE_BREAK, LIST_INDENT, PROBLEM_MISSING,
-    QUERY_SCHEMA_VERSION, TITLE_SEPARATOR, arg, key,
+    CHAIN_JOIN, JSON_NULL_TEXT, KIND_DECLARATION, LINE_BREAK, LIST_INDENT, QUERY_SCHEMA_VERSION,
+    TITLE_SEPARATOR, arg, key,
 };
 use crate::db_sizes_text::db_sizes_lines;
 use crate::find_text::{constants_lines, similar_lines};
@@ -544,7 +544,7 @@ fn syntax_error_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>
 
 /// One syntax problem of a file: where it is and what the parser expected or met.
 fn syntax_problem_line(speak: &Speaker<'_>, problem: &Value) -> Result<String, I18nError> {
-    let message = if field(problem, key::KIND) == PROBLEM_MISSING {
+    let message = if field(problem, key::KIND) == key::PROBLEM_MISSING {
         CLI_SYNTAX_ERRORS_PROBLEM_MISSING
     } else {
         CLI_SYNTAX_ERRORS_PROBLEM_UNEXPECTED

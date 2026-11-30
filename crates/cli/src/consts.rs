@@ -663,6 +663,8 @@ pub mod key {
     pub const PROBLEMS: &str = "problems";
     /// The token a syntax problem expects or the text it met.
     pub const DETAIL: &str = "detail";
+    /// The `kind` of a syntax problem in which a token is missing.
+    pub const PROBLEM_MISSING: &str = "missing";
     /// The bytes of a table or index of a database file.
     pub const BYTES: &str = "bytes";
     /// The bytes of a table or index that hold no data.
@@ -1003,6 +1005,3 @@ pub mod change {
     /// Fills a number up to its width.
     pub const ZERO_DIGIT: &str = "0";
 }
-
-/// The `kind` of a syntax problem in which a token is missing.
-pub const PROBLEM_MISSING: &str = "missing";
