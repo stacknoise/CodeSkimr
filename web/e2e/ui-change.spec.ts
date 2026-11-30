@@ -138,6 +138,15 @@ test("'Compare with current' of the tab Scan opens the view Comparison with that
   await expect(page.getByLabel("Target (after)")).toContainText("Current scan");
 });
 
+/** The rows of the list of recent scans: a scan is a row with the button "Compare with current";
+ * an open scan has a row of steps under it. */
+function scanRows(page: Page) {
+  return page
+    .getByRole("region", { name: "Recent scans" })
+    .locator("tbody tr")
+    .filter({ has: page.getByRole("button", { name: "Compare with current" }) });
+}
+
 test("every scan is a row of the history, also a scan without changes, and Change says nothing changed", async ({
   page,
   harness,
@@ -145,10 +154,7 @@ test("every scan is a row of the history, also a scan without changes, and Chang
   await page.setViewportSize({ width: 1440, height: 900 });
   await addTwiceScanned(page, harness, "changesame");
   // A scan is a row with the button "Compare with current"; an open scan has a row of steps under it.
-  const rows = page
-    .getByRole("region", { name: "Recent scans" })
-    .locator("tbody tr")
-    .filter({ has: page.getByRole("button", { name: "Compare with current" }) });
+  const rows = scanRows(page);
   await expect(rows).toHaveCount(2);
   // Two scans in a row that find every file as it was: each one is a row of its own, with 0 changed.
   for (const count of [3, 4]) {
@@ -162,6 +168,29 @@ test("every scan is a row of the history, also a scan without changes, and Chang
   await expect(page.getByText(/Nothing changed: both scans have the same state/)).toBeVisible({
     timeout: SCAN_MS,
   });
+});
+
+test("a project keeps the number of scans it was set to, after a question, and the next scan deletes the rest", async ({
+  page,
+  harness,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await addTwiceScanned(page, harness, "keepone");
+  const rows = scanRows(page);
+  await expect(rows).toHaveCount(2);
+  const card = page.getByRole("region", { name: "Kept scans" });
+  await card.getByRole("spinbutton").fill("1");
+  await card.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(card.getByText("1 older scan is deleted by the next scan.")).toBeVisible();
+  await expect(rows).toHaveCount(2);
+  await card.getByRole("button", { name: "Save and delete" }).click();
+  await expect(card.getByText(/Number of this project/)).toBeVisible();
+  await page.getByRole("button", { name: "Scan again" }).click();
+  // The scan found nothing changed, and it still deleted the first state: what is left is the
+  // scan that wrote the newest state (1 file changed) and the scan that confirmed it (0).
+  await expect(rows.first().locator("td").nth(4)).toHaveText("0", { timeout: SCAN_MS });
+  await expect(rows.nth(1).locator("td").nth(4)).toHaveText("1");
+  await expect(rows).toHaveCount(2);
 });
 
 const MANY = 120;

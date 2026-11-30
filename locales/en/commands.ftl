@@ -182,3 +182,7 @@ command-conventions-set-title = Change the convention rules
 command-conventions-set-description = Switches convention rules on or off and changes their limits in the `[conventions]` table of the `.codeskimr.toml` of a folder project; comments and the other tables stay.
 command-conventions-preview-title = Preview a changed limit
 command-conventions-preview-description = Counts how many findings a rule gives now and how many it would give with another limit, by checking the files of the project folder. Nothing is written.
+command-retention-get-title = Show how many scans a project keeps
+command-retention-get-description = Tells how many scans the project keeps (its own number or the default of snapshots.retention_count), whether the number is its own, the largest number allowed and how many scans the project holds now. If it holds more than it keeps, the next scan deletes the older ones.
+command-retention-set-title = Set how many scans a project keeps
+command-retention-set-description = Sets the number of scans the project keeps, or null for the default. Nothing is deleted when the number is saved: the next scan deletes the scans beyond it. A number of 0 or above the limit is refused with PRJ-104.

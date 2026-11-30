@@ -326,6 +326,8 @@ pub struct McpLimits {
 pub struct SnapshotRetention {
     /// Number of snapshots kept per project.
     pub retention_count: u32,
+    /// The most scans one project may be set to keep (ADR 0133).
+    pub retention_max: u32,
 }
 
 /// File watcher behaviour.

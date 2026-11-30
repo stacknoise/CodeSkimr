@@ -259,6 +259,14 @@ description = "The scope of a project names a folder that is not a folder inside
 since = "1.1.0"
 
 [[codes]]
+id = "PRJ-104"
+name = "project_retention_invalid"
+severity = "error"
+retryable = false
+description = "The number of scans a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count)."
+since = "1.2.0"
+
+[[codes]]
 id = "PRJ-201"
 name = "project_not_found"
 severity = "error"

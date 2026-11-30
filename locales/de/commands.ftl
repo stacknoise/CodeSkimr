@@ -182,3 +182,7 @@ command-conventions-set-title = Konventionsregeln ändern
 command-conventions-set-description = Schaltet Konventionsregeln ein oder aus und ändert ihre Grenzwerte in der Tabelle `[conventions]` der `.codeskimr.toml` eines Ordnerprojekts; Kommentare und übrige Tabellen bleiben.
 command-conventions-preview-title = Geänderten Grenzwert vorab prüfen
 command-conventions-preview-description = Zählt, wie viele Funde eine Regel jetzt gibt und wie viele sie mit einem anderen Grenzwert gäbe, indem es die Dateien des Projektordners prüft. Es wird nichts geschrieben.
+command-retention-get-title = Anzeigen, wie viele Scans ein Projekt behält
+command-retention-get-description = Nennt, wie viele Scans das Projekt behält (die eigene Zahl oder der Standard snapshots.retention_count), ob die Zahl die eigene ist, die größte erlaubte Zahl und wie viele Scans das Projekt jetzt hält. Hält es mehr, als es behält, löscht der nächste Scan die älteren.
+command-retention-set-title = Einstellen, wie viele Scans ein Projekt behält
+command-retention-set-description = Setzt die Zahl der Scans, die das Projekt behält, oder null für den Standard. Beim Speichern wird nichts gelöscht: der nächste Scan löscht die Scans darüber hinaus. Die Zahl 0 oder eine über der Grenze wird mit PRJ-104 abgelehnt.

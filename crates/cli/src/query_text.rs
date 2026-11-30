@@ -67,6 +67,8 @@ pub enum QueryKind {
     DbSizes,
     /// `compact`.
     Compact,
+    /// `retention`.
+    Retention,
     /// `bridges`.
     Bridges,
     /// `compare`.
@@ -469,6 +471,7 @@ fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<Stri
         QueryKind::SyntaxErrors => syntax_error_lines(speak, answer),
         QueryKind::DbSizes => db_sizes_lines(speak, answer),
         QueryKind::Compact => compact_lines(speak, answer),
+        QueryKind::Retention => crate::retention::retention_lines(speak, answer),
         QueryKind::Bridges => bridges_lines(speak, answer),
         QueryKind::Compare => compare_lines(speak, answer),
         QueryKind::Change => change_lines(speak, answer),

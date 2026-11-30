@@ -397,3 +397,14 @@ cli-bridges-rule-wide = { $name } ({ $kind }, { $contract }): too wide, it would
 cli-bridges-link = { $from } ({ $fromPath }) uses { $to } ({ $toPath })
 cli-bridges-unscanned = There is no scan yet, so the rules link nothing so far. Scan the project to see the links.
 cli-bridges-rule-unscanned = { $name } ({ $kind }, { $contract })
+# The command retention (ADR 0133).
+cli-cmd-retention = Show or set how many scans a project keeps; a project without its own number keeps snapshots.retention_count. Saving a number deletes nothing: the next scan deletes the older scans
+cli-arg-retention-set = Keep this many scans (at least 1, at most the limit snapshots.retention_max or the default if that is larger)
+cli-arg-retention-default = Go back to the default number of snapshots.retention_count
+cli-arg-retention-yes = Save a number that deletes scans without asking
+cli-retention-line = Kept scans: { $count } ({ $source }), the project holds { $kept } now, at most { $max } can be set
+cli-retention-own = number of the project
+cli-retention-default = default snapshots.retention_count
+cli-retention-saved = Saved. { $deleted } older scans are deleted by the next scan.
+cli-retention-saved-none = Saved. The next scan deletes nothing.
+cli-retention-confirm = Not saved: { $deleted } older scans would be deleted by the next scan. Run the command again with --yes to confirm.

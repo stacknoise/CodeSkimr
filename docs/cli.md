@@ -137,6 +137,14 @@ codeskimr db-sizes [project] [--json]
 
 Shows how much room every table and index of the database file of a project takes (ADR 0125): the head says how much of the file the tables and indexes use, how much is free (the free list, pages that nothing uses) and the size of a page; then one line per table or index, the largest first (the kind is written as `table` or `index` in both languages, as in the JSON answer), with its size, how much of that is unused (free space inside its pages) and its cells (about its rows or entries). `--json` prints the answer of the REST command `projects.database_sizes` (`page_bytes`, `free_bytes`, `used_bytes` and `entries` with `name`, `kind`, `table`, `bytes`, `unused_bytes` and `cells`) with `schema` and `stale`. `[project]` as for `scans`. The command reads every page of the file (`SQLite` `dbstat`), so it takes minutes for a file of many gigabytes; it runs on a connection of its own and holds up neither a scan nor other queries. The read is one transaction: while it runs the write-ahead log cannot be checkpointed past its start, so a scan that writes meanwhile makes the log file grow; run the command when no scan is running. The counterpart in the UI is the button "Show breakdown" on the card "Database" of the project page, which opens a dialog with the same table (issue #923, gap 8 of ADR 0092); it is off while a scan runs.
 
+## `codeskimr retention`
+
+```
+codeskimr retention [project] [--set N | --default] [--yes] [--json]
+```
+
+Shows or sets how many scans a project keeps (ADR 0133). A project without its own number keeps `snapshots.retention_count`; the number is stored in the file of the project, not in `.codeskimr.toml`, because it is a matter of the disk of this machine. Without `--set` and `--default` the command shows the number, where it comes from, how many scans the project holds now and the largest number that can be set (the larger of `snapshots.retention_max` and `snapshots.retention_count`). `--set N` (1 or more) chooses a number, `--default` goes back to the default; a number of 0 or above the limit is `PRJ-104`. Saving deletes nothing, the next scan deletes the older scans. If the number is lower than the scans the project holds, the command says how many scans the next scan deletes and saves nothing until it is run again with `--yes` (the console does not ask on the terminal, so it also works in scripts). `--json` prints the answer of `retention.set` (`count`, `own`, `default`, `max`, `kept`) with `saved` and `deleted_scans`. `[project]` as for `scans`. The counterpart in the UI is the card "Kept scans" on the tab "Scan".
+
 ## `codeskimr compact`
 
 ```
