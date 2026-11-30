@@ -2191,7 +2191,6 @@ export const I18N_KEYS = {
   SCAN_HISTORY_COLUMN_CHANGED: "scan-history-column-changed",
   SCAN_HISTORY_CURRENT: "scan-history-current",
   SCAN_HISTORY_EMPTY: "scan-history-empty",
-  SCAN_HISTORY_NOTE: "scan-history-note",
   SCAN_HISTORY_LAST: "scan-history-last",
   SCAN_HISTORY_FILES_CHANGED: "scan-history-files-changed",
   SCAN_HISTORY_AVERAGE: "scan-history-average",
