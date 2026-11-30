@@ -14,6 +14,7 @@ use codeskimr_storage::ProjectDb;
 use common::{PROJECT, TempDb, data, file, header, project, store};
 use rusqlite::Connection;
 
+#[cfg(test)]
 fn problem(line: u32, kind: SyntaxProblemKind, detail: &str) -> SyntaxProblem {
     SyntaxProblem {
         kind,
@@ -24,6 +25,7 @@ fn problem(line: u32, kind: SyntaxProblemKind, detail: &str) -> SyntaxProblem {
     }
 }
 
+#[cfg(test)]
 /// A full scan: `alpha.cs` (71) has two problems, `beta.cs` (72) none, `gamma.cs` (73) one.
 fn full_scan() -> SnapshotData {
     let mut scan = data(header(10, ScanMode::Full));
@@ -38,6 +40,7 @@ fn full_scan() -> SnapshotData {
     scan
 }
 
+#[cfg(test)]
 fn problems_of(store: &ProjectDb) -> Vec<(String, Vec<SyntaxProblem>)> {
     store
         .syntax_error_files(PROJECT)
