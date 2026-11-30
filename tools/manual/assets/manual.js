@@ -10,7 +10,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var TEXTS = JSON.parse(document.body.getAttribute("data-texts"));
   var lang = "en";
-  function text(key) { return TEXTS[lang][key]; }
+  function text(key) { return TEXTS[lang][key] || TEXTS.en[key] || key; }
 
   // The labels of the page's own controls come from locales/<lang>/manual.ftl (baked in by the build).
   function applyTexts() {
