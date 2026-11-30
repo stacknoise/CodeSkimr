@@ -395,6 +395,38 @@ mod tests {
         assert_eq!(resolve(&shop.table, &pending).len(), 1);
     }
 
+    /// The targets of one occurrence when the files belong to these language families.
+    fn targets_in_families(
+        table: &Table,
+        occurrence: &PendingReference,
+        families: &[(u64, &str)],
+    ) -> Vec<SymbolId> {
+        let families: HashMap<FileId, String> = families
+            .iter()
+            .map(|(file, family)| (FileId::new(*file), (*family).to_owned()))
+            .collect();
+        ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                std::slice::from_ref(occurrence),
+                (&HashSet::new(), &families),
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves")
+            .references
+            .iter()
+            .map(|reference| reference.to)
+            .collect()
+    }
+
+    /// The targets of one occurrence, all files of one family.
+    fn targets_of(table: &Table, occurrence: &PendingReference) -> Vec<SymbolId> {
+        resolve(table, std::slice::from_ref(occurrence))
+            .iter()
+            .map(|reference| reference.to)
+            .collect()
+    }
+
     #[test]
     fn a_name_reaches_only_symbols_of_its_own_language_family() {
         let mut table = Table::default();
@@ -404,19 +436,7 @@ mod tests {
         let component = table.add(SymbolKind::Function, "view.Panel", None, 2);
         let screen = table.add(SymbolKind::Function, "view.Screen", None, 2);
         let tag = occurrence(screen, 2, ReferenceKind::Read, "Panel");
-        let families: HashMap<FileId, String> = [(1, "rust"), (2, "tsx")]
-            .into_iter()
-            .map(|(file, family)| (FileId::new(file), family.to_owned()))
-            .collect();
-        let found = ScopedResolver::default()
-            .resolve(
-                &table.symbols,
-                std::slice::from_ref(&tag),
-                (&HashSet::new(), &families),
-                (&IdSequence::starting_at(1000), &CancelToken::new()),
-            )
-            .expect("resolves");
-        let targets: Vec<SymbolId> = found.references.iter().map(|r| r.to).collect();
+        let targets = targets_in_families(&table, &tag, &[(1, "rust"), (2, "tsx")]);
         assert_eq!(targets, [component]);
     }
 
@@ -428,10 +448,7 @@ mod tests {
         let component = table.add(SymbolKind::Function, "view.Panel", Some(view), 2);
         let screen = table.add(SymbolKind::Function, "view.Screen", Some(view), 2);
         let tag = occurrence(screen, 2, ReferenceKind::Read, "Panel");
-        let targets: Vec<SymbolId> = resolve(&table, std::slice::from_ref(&tag))
-            .iter()
-            .map(|reference| reference.to)
-            .collect();
+        let targets = targets_of(&table, &tag);
         assert_eq!(targets, [component]);
     }
 
@@ -444,10 +461,7 @@ mod tests {
         let forget = table.add(SymbolKind::Method, "jobs.Store.job_forget", Some(jobs), 2);
         let mut call = occurrence(go, 1, ReferenceKind::Call, "job_forget");
         call.receiver = Some(Receiver::Own);
-        let targets: Vec<SymbolId> = resolve(&table, std::slice::from_ref(&call))
-            .iter()
-            .map(|reference| reference.to)
-            .collect();
+        let targets = targets_of(&table, &call);
         assert_eq!(targets, [forget]);
     }
 
@@ -458,19 +472,8 @@ mod tests {
         table.add(SymbolKind::Namespace, "Shared", None, 2);
         let caller = table.add(SymbolKind::Function, "App.run", None, 3);
         let import = occurrence(caller, 3, ReferenceKind::Import, "Shared");
-        let families: HashMap<FileId, String> = [(1, "ecmascript"), (2, "rust"), (3, "ecmascript")]
-            .into_iter()
-            .map(|(file, family)| (FileId::new(file), family.to_owned()))
-            .collect();
-        let found = ScopedResolver::default()
-            .resolve(
-                &table.symbols,
-                std::slice::from_ref(&import),
-                (&HashSet::new(), &families),
-                (&IdSequence::starting_at(1000), &CancelToken::new()),
-            )
-            .expect("resolves");
-        let targets: Vec<SymbolId> = found.references.iter().map(|r| r.to).collect();
+        let families = [(1, "ecmascript"), (2, "rust"), (3, "ecmascript")];
+        let targets = targets_in_families(&table, &import, &families);
         assert_eq!(targets, [own]);
     }
 
