@@ -17,7 +17,9 @@ use codeskimr_application::ports::{
     JobEnd, JobLimits, JobProgress, JobRegister, JobStart, ProjectScanner, Rescanned,
 };
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{JobId, JobStatus, Principal, ProjectId, ScanMode, ScanOrigin, SnapshotId};
+use codeskimr_domain::{
+    JobId, JobKind, JobStatus, Principal, ProjectId, ScanMode, ScanOrigin, SnapshotId,
+};
 
 use crate::consts::{
     JOB_HEARTBEAT, JOB_MIRROR_THREAD_NAME, JOB_OWNER_SEPARATOR, JOB_WRITE_INTERVAL,
@@ -61,10 +63,23 @@ impl JobMirror {
     pub fn begin(
         register: &Arc<dyn JobRegister>,
         events: &EventBus,
+        job: (ProjectId, ScanOrigin, ScanMode),
+        cancel: Option<CancelToken>,
+    ) -> Option<Self> {
+        Self::begin_as(register, events, JobKind::Scan, job, cancel)
+    }
+
+    /// Like `begin`, for a job of another `kind` than a scan, such as shrinking the file of a
+    /// project.
+    pub fn begin_as(
+        register: &Arc<dyn JobRegister>,
+        events: &EventBus,
+        kind: JobKind,
         (project, origin, mode): (ProjectId, ScanOrigin, ScanMode),
         cancel: Option<CancelToken>,
     ) -> Option<Self> {
         let start = JobStart {
+            kind,
             project,
             origin,
             mode,

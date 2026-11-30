@@ -101,7 +101,7 @@ fn registered_project() -> (
 #[test]
 fn shrinking_in_the_console_leaves_a_closed_row_in_the_job_register() {
     use codeskimr_application::ports::{JobLimits, JobRegister};
-    use codeskimr_domain::{JobStatus, ScanOrigin};
+    use codeskimr_domain::{JobKind, JobStatus, ScanOrigin};
 
     use super::compact_in_console;
     use crate::job_mirror::now_ms;
@@ -111,8 +111,18 @@ fn shrinking_in_the_console_leaves_a_closed_row_in_the_job_register() {
     let rows = store.list(now_ms(), &JobLimits::STANDARD).unwrap();
     assert_eq!(rows.len(), 1);
     assert_eq!(
-        (rows[0].project, rows[0].origin, rows[0].status),
-        (project, ScanOrigin::Terminal, JobStatus::Finished)
+        (
+            rows[0].kind,
+            rows[0].project,
+            rows[0].origin,
+            rows[0].status
+        ),
+        (
+            JobKind::Compact,
+            project,
+            ScanOrigin::Terminal,
+            JobStatus::Finished
+        )
     );
     assert_eq!(rows[0].snapshot, None);
 }
@@ -121,13 +131,14 @@ fn shrinking_in_the_console_leaves_a_closed_row_in_the_job_register() {
 fn shrinking_in_the_console_is_refused_while_another_process_scans_and_says_so_in_the_row() {
     use codeskimr_application::ports::{JobLimits, JobRegister, JobStart};
     use codeskimr_codes::{Coded, ErrorCode};
-    use codeskimr_domain::{JobStatus, ScanMode, ScanOrigin};
+    use codeskimr_domain::{JobKind, JobStatus, ScanMode, ScanOrigin};
 
     use super::compact_in_console;
     use crate::job_mirror::now_ms;
 
     let (store, project, running) = registered_project();
     let foreign = JobStart {
+        kind: JobKind::Scan,
         project,
         origin: ScanOrigin::Watch,
         mode: ScanMode::Incremental,

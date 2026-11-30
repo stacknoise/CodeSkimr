@@ -13,7 +13,7 @@ use codeskimr_application::{
     registry::{Command, CommandDescriptor, CommandId, Request},
 };
 use codeskimr_codes::Coded;
-use codeskimr_domain::{Permission, ProjectId, ScanMode, ScanOrigin};
+use codeskimr_domain::{JobKind, Permission, ProjectId, ScanMode, ScanOrigin};
 use serde::{Deserialize, Serialize};
 
 use super::Context;
@@ -86,9 +86,10 @@ pub(crate) fn compact_in_console<S: ProjectCatalog + JobRegister + 'static>(
     // when it is gone.
     let events = EventBus::new();
     let register: Arc<dyn JobRegister> = store.clone();
-    let mirror = JobMirror::begin(
+    let mirror = JobMirror::begin_as(
         &register,
         &events,
+        JobKind::Compact,
         (project, ScanOrigin::Terminal, ScanMode::Full),
         None,
     );

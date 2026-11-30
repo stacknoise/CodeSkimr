@@ -104,13 +104,14 @@ mod tests {
 
     use codeskimr_application::events::Event;
     use codeskimr_application::ports::JobStart;
-    use codeskimr_domain::{JobStatus, ProjectId, ScanMode, ScanOrigin, SnapshotId};
+    use codeskimr_domain::{JobKind, JobStatus, ProjectId, ScanMode, ScanOrigin, SnapshotId};
     use codeskimr_storage::SqliteStore;
 
     use super::*;
 
     fn other_process() -> JobStart {
         JobStart {
+            kind: JobKind::Scan,
             project: ProjectId::new(2),
             origin: ScanOrigin::Terminal,
             mode: ScanMode::Full,

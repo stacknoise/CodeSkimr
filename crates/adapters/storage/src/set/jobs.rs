@@ -10,7 +10,7 @@ use rusqlite::{OptionalExtension, Row, params};
 use super::SqliteStore;
 use super::consts::{
     JOB_ANY_STALE, JOB_BEAT, JOB_CANCEL_REQUESTED, JOB_DELETE_PROJECT, JOB_END, JOB_INSERT,
-    JOB_KIND_SCAN, JOB_LIST, JOB_MARK_LOST, JOB_PRUNE_AGE, JOB_PRUNE_COUNT, JOB_REQUEST_CANCEL,
+    JOB_LIST, JOB_MARK_LOST, JOB_PRUNE_AGE, JOB_PRUNE_COUNT, JOB_REQUEST_CANCEL,
 };
 use super::registry::Registry;
 use crate::codec::{Cols, column_int, id_from, small_from};
@@ -34,7 +34,7 @@ impl Registry {
         conn.execute(
             JOB_INSERT,
             params![
-                JOB_KIND_SCAN,
+                start.kind.label(),
                 column_int(start.project.get())?,
                 start.origin.label(),
                 start.mode.label(),
@@ -167,8 +167,10 @@ fn job_columns(row: &Row<'_>) -> StorageResult<JobRow> {
     let ended_ms = cols.take()?;
     let code: Option<String> = cols.take()?;
     let snapshot: Option<i64> = cols.take()?;
+    let kind: String = cols.take()?;
     Ok(JobRow {
         id: JobId::new(id),
+        kind: kind.parse()?,
         project: ProjectId::new(project),
         origin: origin.parse()?,
         mode: mode.parse()?,
@@ -239,7 +241,7 @@ impl JobRegister for SqliteStore {
 mod tests {
     use std::num::NonZeroU32;
 
-    use codeskimr_domain::{ScanMode, ScanOrigin};
+    use codeskimr_domain::{JobKind, ScanMode, ScanOrigin};
 
     use super::*;
 
@@ -255,6 +257,7 @@ mod tests {
 
     fn start(project: u64) -> JobStart {
         JobStart {
+            kind: JobKind::Scan,
             project: ProjectId::new(project),
             origin: ScanOrigin::Terminal,
             mode: ScanMode::Full,
@@ -277,6 +280,24 @@ mod tests {
             code: None,
             snapshot: Some(SnapshotId::new(5)),
         }
+    }
+
+    #[test]
+    fn the_kind_of_a_job_is_written_and_read_back() {
+        let store = store();
+        let shrink = JobStart {
+            kind: JobKind::Compact,
+            ..start(3)
+        };
+        store.begin(&start(3), 1_000, &LIMITS).unwrap();
+        store.begin(&shrink, 1_001, &LIMITS).unwrap();
+        let kinds: Vec<JobKind> = store
+            .list(1_002, &LIMITS)
+            .unwrap()
+            .iter()
+            .map(|row| row.kind)
+            .collect();
+        assert_eq!(kinds, [JobKind::Compact, JobKind::Scan]);
     }
 
     #[test]
