@@ -82,7 +82,11 @@ impl<'a> Context<'a> {
                 return Lookup::default();
             }
             let later = groups.get(index + 1..).unwrap_or_default();
-            if found.global && self.is_nearer_later(occurrence, receiver.as_deref(), later) {
+            if found.global
+                && !found.symbols.is_empty()
+                && !self.has_unknown_receiver(occurrence)
+                && self.is_nearer_later(occurrence, receiver.as_deref(), later)
+            {
                 // A name that a scope of the occurrence declares (a component of the same file)
                 // wins over a symbol of a preferred kind that only the bare name reaches.
                 continue;
@@ -168,11 +172,12 @@ impl<'a> Context<'a> {
 
     /// The symbols of that name and one of the kinds that a name written in `from` can reach.
     fn named_of(&self, from: FileId, name: &str, kinds: &[SymbolKind]) -> Vec<&'a Symbol> {
+        let own = self.family_of(from);
         self.table
             .named(name)
             .iter()
             .copied()
-            .filter(|symbol| kinds.contains(&symbol.kind) && self.is_reachable(from, symbol.file))
+            .filter(|symbol| kinds.contains(&symbol.kind) && self.is_in_family(own, symbol.file))
             .collect()
     }
 
