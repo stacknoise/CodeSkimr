@@ -17,9 +17,9 @@ use serde_json::Value;
 
 use super::consts::{
     MCP_LOG_CLEAR, MCP_LOG_CLEAR_DESCRIPTION, MCP_LOG_CLEAR_TITLE, MCP_LOG_EXPORT,
-    MCP_LOG_EXPORT_DESCRIPTION, MCP_LOG_EXPORT_TITLE, MCP_LOG_LIST, MCP_LOG_LIST_DEFAULT,
-    MCP_LOG_LIST_DESCRIPTION, MCP_LOG_LIST_MAX, MCP_LOG_LIST_TITLE, MCP_LOG_SCHEMA,
-    MCP_LOG_SETTINGS, MCP_LOG_SETTINGS_DESCRIPTION, MCP_LOG_SETTINGS_SET,
+    MCP_LOG_EXPORT_DESCRIPTION, MCP_LOG_EXPORT_TITLE, MCP_LOG_LEVELS, MCP_LOG_LIST,
+    MCP_LOG_LIST_DEFAULT, MCP_LOG_LIST_DESCRIPTION, MCP_LOG_LIST_MAX, MCP_LOG_LIST_TITLE,
+    MCP_LOG_SCHEMA, MCP_LOG_SETTINGS, MCP_LOG_SETTINGS_DESCRIPTION, MCP_LOG_SETTINGS_SET,
     MCP_LOG_SETTINGS_SET_DESCRIPTION, MCP_LOG_SETTINGS_SET_TITLE, MCP_LOG_SETTINGS_TITLE,
 };
 
@@ -247,13 +247,6 @@ pub struct McpSettingsOut {
     pub keep_bytes: u64,
 }
 
-const LEVELS: [McpLogLevel; 4] = [
-    McpLogLevel::Off,
-    McpLogLevel::Metadata,
-    McpLogLevel::ParamsShort,
-    McpLogLevel::ParamsFull,
-];
-
 fn settings_out(log: &dyn McpLog) -> Result<McpSettingsOut, CodedError> {
     let state = log.state()?;
     let held = log.stats()?;
@@ -264,7 +257,7 @@ fn settings_out(log: &dyn McpLog) -> Result<McpSettingsOut, CodedError> {
         stdio: state.stdio,
         http: state.http,
         level: state.level.label(),
-        levels: LEVELS.iter().map(|level| level.label()).collect(),
+        levels: MCP_LOG_LEVELS.iter().map(|level| level.label()).collect(),
         rows: held.rows,
         bytes: held.bytes,
         keep_ms: limits.keep_ms,

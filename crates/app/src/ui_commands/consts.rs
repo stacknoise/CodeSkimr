@@ -1,5 +1,6 @@
 //! Fixed values of the commands the browser UI uses.
 
+use codeskimr_application::ports::McpLogLevel;
 use codeskimr_codes::i18n;
 
 /// Id of the command that lists the projects.
@@ -773,3 +774,11 @@ pub const MCP_LOG_SCHEMA: u32 = 1;
 pub const MCP_LOG_LIST_DEFAULT: u32 = 200;
 /// The most calls `mcp_log.list` answers.
 pub const MCP_LOG_LIST_MAX: u32 = 1_000;
+
+/// The levels of the MCP log, in the order of the settings (ADR 0131).
+pub const MCP_LOG_LEVELS: [McpLogLevel; 4] = [
+    McpLogLevel::Off,
+    McpLogLevel::Metadata,
+    McpLogLevel::ParamsShort,
+    McpLogLevel::ParamsFull,
+];
