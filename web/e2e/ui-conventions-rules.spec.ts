@@ -1,4 +1,4 @@
-// The table "Rules and limits" on the screen "Conventions" (ADR 0134, mock 55, variant A): a
+// The tab "Rules and limits" on the screen "Conventions" (ADR 0134, mock 55, variant A): a
 // switch per rule, the dialog of a limit with the preview, and what is saved in the project file.
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/conventions-rules/ (`ui-*.png`).
 import path from "node:path";
@@ -27,7 +27,8 @@ for (const theme of THEMES) {
     harness,
   }, info) => {
     await openConventions(page, harness as Harness, "limits", [theme, SOURCE]);
-    await expect(page.getByText("Rules and limits")).toBeVisible();
+    await page.getByRole("tab", { name: "Rules and limits" }).click();
+    await expect(page.getByRole("button", { name: "Check now" })).toBeHidden();
     const table = page.getByRole("table", { name: "Rules of the convention check" });
     await expect(table.getByRole("row", { name: /CHK-105/ })).toContainText("15 ");
     await expect(table.getByRole("switch", { name: /CHK-103/ })).toBeDisabled();
@@ -45,6 +46,7 @@ for (const theme of THEMES) {
     await expect(table.getByRole("row", { name: /CHK-104/ })).toContainText("60 lines");
     await shot(page, SHOTS, `ui-rules-${theme}`, info);
 
+    await page.getByRole("tab", { name: "Check", exact: true }).click();
     await page.getByRole("button", { name: "Check now" }).click();
     await expect(page.getByText(/Not checked by this check.*CHK-106/)).toBeVisible();
   });
