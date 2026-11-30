@@ -11,10 +11,11 @@ use codeskimr_application::ports::{SimilarHit, SimilarQuery, SimilarityIndex, Sy
 use codeskimr_domain::{
     Fingerprint, Fingerprints, QualifiedName, RelativePath, SnapshotId, SymbolId,
 };
+use rusqlite::types::ToSql;
 use rusqlite::{Connection, params};
 
 use crate::codec::{Cols, SpanColumns, column_int, id_from, json_list, label_from, small_from};
-use crate::consts::{HASH_BYTES, PERCENT_BASE};
+use crate::consts::{FREQUENCY_CAP, HASH_BYTES, NO_MINIMUM, PERCENT_BASE};
 use crate::error::StorageResult;
 use crate::sql;
 use crate::store::ProjectDb;
@@ -63,15 +64,14 @@ fn stored(conn: &Connection, snapshot: i64, symbol: SymbolId) -> StorageResult<F
     Ok(Fingerprints::from_entries(entries))
 }
 
-/// Counts per symbol from a statement that returns `(symbol, count)` rows.
-fn counts(
+/// Reads `(symbol, count)` rows of a prepared statement.
+fn symbol_counts(
     conn: &Connection,
     statement: &str,
-    snapshot: i64,
-    list: &str,
+    bound: &[&dyn ToSql],
 ) -> StorageResult<HashMap<i64, u64>> {
     let mut prepared = conn.prepare_cached(statement)?;
-    let rows = prepared.query_map(params![snapshot, list], |row| {
+    let rows = prepared.query_map(bound, |row| {
         let cols = Cols::new(row);
         Ok((cols.take::<i64>()?, cols.take::<i64>()?))
     })?;
@@ -81,6 +81,56 @@ fn counts(
         found.insert(symbol, id_from(count)?);
     }
     Ok(found)
+}
+
+/// The `count` hashes that are stored least often: any function that shares `distinct - count + 1`
+/// hashes of the query holds at least one of them, so only the functions that hold one can reach
+/// the similarity asked for.
+fn rarest(conn: &Connection, hashes: &[i64], count: usize) -> StorageResult<Vec<i64>> {
+    let mut prepared = conn.prepare_cached(sql::FINGERPRINT_FREQUENCIES)?;
+    let rows = prepared.query_map(
+        params![json_list(hashes.iter().copied()), FREQUENCY_CAP],
+        |row| {
+            let cols = Cols::new(row);
+            Ok((cols.take::<i64>()?, cols.take::<i64>()?))
+        },
+    )?;
+    let mut frequencies = Vec::new();
+    for row in rows {
+        let (hash, frequency) = row?;
+        frequencies.push((frequency, hash));
+    }
+    frequencies.sort_unstable();
+    Ok(frequencies
+        .into_iter()
+        .take(count)
+        .map(|(_, hash)| hash)
+        .collect())
+}
+
+/// Per stored function that shares at least `smallest` of the distinct `hashes`, how many it
+/// shares.
+fn shared_counts(
+    conn: &Connection,
+    snapshot: i64,
+    hashes: &[i64],
+    smallest: u64,
+) -> StorageResult<HashMap<i64, u64>> {
+    let prefix = hashes
+        .len()
+        .saturating_sub(usize::try_from(smallest).unwrap_or(usize::MAX))
+        + 1;
+    let first = json_list(rarest(conn, hashes, prefix)?.into_iter());
+    symbol_counts(
+        conn,
+        sql::FINGERPRINTS_SHARED,
+        &[
+            &snapshot,
+            &first,
+            &json_list(hashes.iter().copied()),
+            &column_int(smallest)?,
+        ],
+    )
 }
 
 /// A candidate: a stored function and the percent it resembles the query.
@@ -151,18 +201,22 @@ fn similar(
 ) -> StorageResult<Vec<SimilarHit>> {
     let snapshot = column_int(snapshot.get())?;
     let prints = query.fingerprints;
-    let hashes = json_list(prints.entries().iter().map(|entry| to_column(entry.hash)));
-    let mut shared = counts(conn, sql::FINGERPRINTS_SHARED, snapshot, &hashes)?;
+    let hashes = distinct_hashes(prints);
+    let distinct = u64::try_from(hashes.len()).unwrap_or(u64::MAX);
+    // With `common` shared hashes the percent is at most `common * 100 / distinct`, so a function
+    // that shares fewer than this many cannot reach the minimum.
+    let smallest = (u64::from(query.minimum_percent) * distinct)
+        .div_ceil(PERCENT_BASE)
+        .max(1);
+    let mut shared = shared_counts(conn, snapshot, &hashes, smallest)?;
     if let Some(excluded) = query.exclude {
         shared.remove(&column_int(excluded.get())?);
     }
-    let sizes = counts(
+    let sizes = symbol_counts(
         conn,
         sql::FINGERPRINTS_SIZES,
-        snapshot,
-        &json_list(shared.keys().copied()),
+        &[&snapshot, &json_list(shared.keys().copied()), &NO_MINIMUM],
     )?;
-    let distinct = u64::try_from(distinct_hashes(prints)).unwrap_or(u64::MAX);
     let mut ranked = rank(&shared, &sizes, distinct, query.minimum_percent);
     ranked.truncate(usize::try_from(query.limit).unwrap_or(usize::MAX));
     let found = labels(
@@ -176,11 +230,16 @@ fn similar(
         .collect()
 }
 
-fn distinct_hashes(query: &Fingerprints) -> usize {
-    let mut hashes: Vec<u64> = query.entries().iter().map(|entry| entry.hash).collect();
+/// The distinct hashes of a query as column values.
+fn distinct_hashes(query: &Fingerprints) -> Vec<i64> {
+    let mut hashes: Vec<i64> = query
+        .entries()
+        .iter()
+        .map(|entry| to_column(entry.hash))
+        .collect();
     hashes.sort_unstable();
     hashes.dedup();
-    hashes.len()
+    hashes
 }
 
 impl SimilarityIndex for ProjectDb {

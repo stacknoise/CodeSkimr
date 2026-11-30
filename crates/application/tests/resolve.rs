@@ -654,6 +654,43 @@ mod tests {
         assert_eq!(found[0].confidence, Confidence::Certain);
     }
 
+    /// Two modules of one package: a class `pkg.entry.Entry`, and a function `pkg.log.write` in
+    /// another file that names the class in a type annotation.
+    fn two_modules() -> (Table, SymbolId, SymbolId) {
+        let mut table = Table::default();
+        let entry = table.add(SymbolKind::Module, "pkg.entry", None, 1);
+        let class = table.add(SymbolKind::Class, "pkg.entry.Entry", Some(entry), 1);
+        let log = table.add(SymbolKind::Module, "pkg.log", None, 2);
+        let write = table.add(SymbolKind::Function, "pkg.log.write", Some(log), 2);
+        (table, class, write)
+    }
+
+    #[test]
+    fn a_type_of_an_imported_module_is_certain() {
+        let (table, class, write) = two_modules();
+        let import = occurrence(write, 2, ReferenceKind::Import, "pkg.entry");
+        let type_use = occurrence(write, 2, ReferenceKind::TypeUse, "Entry");
+        let found = resolve(&table, &[import, type_use]);
+        let uses: Vec<&Reference> = found
+            .iter()
+            .filter(|reference| reference.kind == ReferenceKind::TypeUse)
+            .collect();
+        assert_eq!(uses.len(), 1);
+        assert_eq!(
+            (uses[0].to, uses[0].confidence),
+            (class, Confidence::Certain)
+        );
+    }
+
+    #[test]
+    fn a_type_of_a_module_that_is_not_imported_stays_probable() {
+        let (table, class, write) = two_modules();
+        let type_use = occurrence(write, 2, ReferenceKind::TypeUse, "Entry");
+        let found = resolve(&table, &[type_use]);
+        assert_eq!(targets(&found), [class]);
+        assert_eq!(found[0].confidence, Confidence::Probable);
+    }
+
     /// A class `Demo.Box` with a field `count` and a method `run`, and a free read of `count`.
     fn box_with_count() -> (Table, SymbolId, PendingReference) {
         let mut table = Table::default();

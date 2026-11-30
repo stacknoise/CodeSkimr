@@ -54,6 +54,11 @@ pub const PARAMETER_CAPTURE: &str = "parameter";
 pub const LITERAL_CAPTURE: &str = "literal";
 /// Capture name of a node whose literal is an exception of the rule (a docstring, a type string).
 pub const LITERAL_EXEMPT_CAPTURE: &str = "literal_exempt";
+/// Capture of one statement of a constructor body (ADR 0135).
+pub const STEP_CAPTURE: &str = "step";
+/// Capture of a statement of a constructor body that only stores a parameter in a field, calls the
+/// parent constructor or documents (ADR 0135); it is captured together with `@step`.
+pub const STEP_PLAIN_CAPTURE: &str = "step_plain";
 /// Field name that holds the body of a callable declaration in the grammar; a callable without it
 /// (abstract, interface member, extern) is not measured.
 pub const BODY_FIELD: &str = "body";

@@ -28,6 +28,8 @@ mod tests {
         seed: u32,
         /// A second function with the same body inside the first one.
         inner: bool,
+        /// Whether its functions are constructors, and whether their bodies are plain (ADR 0135).
+        constructor: Option<bool>,
         /// Cognitive complexity and parameters of its functions; `None` is a pack that does not count.
         counted: Option<(u32, u32, u32)>,
     }
@@ -69,6 +71,7 @@ mod tests {
         request: &AnalyzeRequest<'_>,
         file: &SourceFile,
         lines: (u32, u32),
+        constructor: bool,
     ) -> Result<Symbol, CodedError> {
         let start = Position {
             line: lines.0,
@@ -82,7 +85,11 @@ mod tests {
         Ok(Symbol {
             id: request.ids.symbol(),
             file: file.id,
-            kind: SymbolKind::Function,
+            kind: if constructor {
+                SymbolKind::Constructor
+            } else {
+                SymbolKind::Function
+            },
             name: model(SymbolName::new("run"))?,
             qualified_name: model(QualifiedName::new(format!("{path}::run")))?,
             parent: None,
@@ -114,10 +121,15 @@ mod tests {
     ) -> Result<Vec<Symbol>, CodedError> {
         let mut symbols = Vec::new();
         if body.loc > 0 {
-            symbols.push(function(request, file, (4, 40))?);
+            symbols.push(function(
+                request,
+                file,
+                (4, 40),
+                body.constructor.is_some(),
+            )?);
         }
         if body.inner {
-            symbols.push(function(request, file, (10, 12))?);
+            symbols.push(function(request, file, (10, 12), false)?);
         }
         Ok(symbols)
     }
@@ -130,6 +142,7 @@ mod tests {
                 cognitive: body.counted.map(|(cognitive, _, _)| cognitive),
                 parameters: body.counted.map(|(_, parameters, _)| parameters),
                 literals: body.counted.map(|(_, _, literals)| literals),
+                plain_body: body.constructor,
                 ..BodyCounts::default()
             }),
             counted: true,
@@ -249,6 +262,7 @@ mod tests {
             loc: 9,
             seed: 0,
             inner: false,
+            constructor: None,
             counted: Some((cognitive, 1, 0)),
         };
         Disk {
@@ -328,6 +342,7 @@ mod tests {
                         loc: 12,
                         seed: 0,
                         inner: false,
+                        constructor: None,
                         counted: None,
                     },
                 ),
@@ -337,6 +352,7 @@ mod tests {
                         loc: 90,
                         seed: 0,
                         inner: false,
+                        constructor: None,
                         counted: None,
                     },
                 ),
@@ -346,6 +362,7 @@ mod tests {
                         loc: 8,
                         seed: 500,
                         inner: false,
+                        constructor: None,
                         counted: None,
                     },
                 ),
@@ -417,6 +434,51 @@ mod tests {
         assert_eq!(codes_with(limits), [ErrorCode::FunctionTooLong]);
     }
 
+    fn constructors(plain: bool, parameters: u32) -> Disk {
+        let body = || Body {
+            loc: 9,
+            seed: 0,
+            inner: false,
+            constructor: Some(plain),
+            counted: Some((0, parameters, 0)),
+        };
+        Disk {
+            files: vec![("src/a.rs", body()), ("src/b.rs", body())],
+            broken: None,
+        }
+    }
+
+    fn codes_of(disk: Disk) -> Vec<ErrorCode> {
+        let report = run(&checker(disk), Principal::local_owner(), &[]).expect("checked");
+        report.findings.iter().map(|finding| finding.code).collect()
+    }
+
+    #[test]
+    fn constructors_that_only_hand_on_their_parameters_are_no_copies_and_may_take_many() {
+        assert_eq!(codes_of(constructors(true, 9)), []);
+    }
+
+    #[test]
+    fn constructors_that_do_more_are_still_copies_and_still_count_their_parameters() {
+        assert_eq!(
+            codes_of(constructors(false, 9)),
+            [
+                ErrorCode::TooManyParameters,
+                ErrorCode::DuplicateBlock,
+                ErrorCode::TooManyParameters
+            ]
+        );
+    }
+
+    #[test]
+    fn a_plain_body_does_not_excuse_a_function_that_is_no_constructor() {
+        let mut disk = constructors(true, 9);
+        for (_, body) in &mut disk.files {
+            body.constructor = None;
+        }
+        assert_eq!(codes_of(disk).len(), 3);
+    }
+
     fn counted(cognitive: u32, parameters: u32, literals: u32) -> Disk {
         Disk {
             files: vec![(
@@ -425,6 +487,7 @@ mod tests {
                     loc: 12,
                     seed: 0,
                     inner: false,
+                    constructor: None,
                     counted: Some((cognitive, parameters, literals)),
                 },
             )],
@@ -504,6 +567,7 @@ mod tests {
                     loc: 12,
                     seed: 0,
                     inner: false,
+                    constructor: None,
                     counted: Some((0, 0, 3)),
                 },
             )],
@@ -612,6 +676,7 @@ mod tests {
             loc: 5,
             seed: 0,
             inner: false,
+            constructor: None,
             counted: None,
         };
         let checker = only(vec![("a.rs", copy()), ("b.rs", copy()), ("c.rs", copy())]);
@@ -719,6 +784,7 @@ mod tests {
             loc: 5,
             seed,
             inner: false,
+            constructor: None,
             counted: None,
         }
     }
@@ -739,6 +805,7 @@ mod tests {
                     loc: 9,
                     seed: 0,
                     inner: false,
+                    constructor: None,
                     counted: Some((0, 1, 0)),
                 },
             )],
@@ -801,6 +868,7 @@ mod tests {
                         loc: 0,
                         seed: 0,
                         inner: false,
+                        constructor: None,
                         counted: None,
                     },
                 ),
@@ -829,6 +897,7 @@ mod tests {
             loc: 5,
             seed: 0,
             inner: true,
+            constructor: None,
             counted: None,
         };
         let report =
@@ -845,6 +914,7 @@ mod tests {
                     loc: 5,
                     seed: 0,
                     inner: false,
+                    constructor: None,
                     counted: None,
                 },
             ),
@@ -854,6 +924,7 @@ mod tests {
                     loc: 5,
                     seed: 9,
                     inner: false,
+                    constructor: None,
                     counted: None,
                 },
             ),
