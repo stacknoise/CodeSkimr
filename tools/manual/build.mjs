@@ -109,20 +109,24 @@ function pageOf(lang, chapters) {
   return articles;
 }
 
-/** The texts of the page's own controls, `{en: {key: text}, de: {...}}`, from `locales/<lang>/manual.ftl`
- * (`key = text` lines; comments start with `#`). */
-export function readTexts() {
+/** The messages of one Fluent file, `{key: text}`, from `manual-<key> = text` lines; comments start
+ * with `#`. Lines may end with a carriage return (a Windows checkout), which is not part of the text. */
+export function parseTexts(source) {
   const texts = {};
-  for (const lang of LANGS) {
-    texts[lang] = {};
-    for (const line of readFileSync(join(ROOT, "locales", lang, "manual.ftl"), "utf8").split("\n")) {
-      const match = /^manual-([a-z-]+) = (.+)$/.exec(line);
-      if (match) {
-        texts[lang][match[1]] = match[2].trim();
-      }
+  for (const line of source.split(/\r?\n/)) {
+    const match = /^manual-([a-z-]+) = (.+)$/.exec(line);
+    if (match) {
+      texts[match[1]] = match[2].trim();
     }
   }
   return texts;
+}
+
+/** The texts of the page's own controls, `{en: {key: text}, de: {...}}`, from `locales/<lang>/manual.ftl`. */
+export function readTexts() {
+  return Object.fromEntries(
+    LANGS.map((lang) => [lang, parseTexts(readFileSync(join(ROOT, "locales", lang, "manual.ftl"), "utf8"))]),
+  );
 }
 
 const SHELL = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "assets/shell.html"), "utf8");

@@ -54,7 +54,6 @@ for (const theme of THEMES) {
     ).toBeVisible();
     await page.getByRole("table", FINDINGS).getByText("CHK-101", { exact: true }).first().waitFor();
     const label = page.getByRole("table", FINDINGS).getByRole("row", { name: /Label/ });
-    // The table of rules below the findings makes the page taller; a plain click lands on its scroll box.
     await label.locator("summary").evaluate((el) => (el as HTMLElement).click());
     await expect(
       label.getByRole("button", { name: String(LITERAL_LINES[0]), exact: true }),

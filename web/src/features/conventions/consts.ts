@@ -34,6 +34,14 @@ export const NUMBER_COLUMNS: readonly Column[] = [COLUMN.measure];
 /** The table keeps the order of the server (by file, then by place) until a column is pressed. */
 export const DEFAULT_SORT: SortState | null = null;
 
+/** The two tabs of the screen: the result of the check and the rules with their limits. */
+export const TAB = { check: "check", rules: "rules" } as const;
+/** One tab of the screen. */
+export type Tab = (typeof TAB)[keyof typeof TAB];
+
+/** Id prefix of the tab buttons. */
+export const TAB_ID_PREFIX = "conventions-tab-";
+
 /** The value of the choice "all rules" in the filter. */
 export const RULE_ALL = "";
 
