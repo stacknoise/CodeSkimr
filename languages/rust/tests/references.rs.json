@@ -140,21 +140,21 @@
       "at": "2:23",
       "from": "references",
       "kind": "import",
-      "receiver": null,
+      "receiver": "root std",
       "target": "BTreeMap"
     },
     {
       "at": "2:43",
       "from": "references",
       "kind": "import",
-      "receiver": "named hash_map",
+      "receiver": "root std",
       "target": "Entry"
     },
     {
       "at": "3:9",
       "from": "references",
       "kind": "import",
-      "receiver": "named std",
+      "receiver": "root std",
       "target": "fmt"
     },
     {

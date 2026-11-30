@@ -10,10 +10,12 @@ use codeskimr_application::config::Similarity;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     AnalyzeRequest, FileAnalyzer, FileFacts, SnippetFingerprinter, SymbolFingerprints,
+    WorkspaceCrate,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    FileId, Fingerprints, LanguageId, Loc, RelativePath, SourceFile, SyntaxProblem, lines_of_code,
+    FileId, Fingerprints, FolderPath, LanguageId, Loc, RelativePath, SourceFile, SyntaxProblem,
+    lines_of_code,
 };
 use tree_sitter::{ParseOptions, ParseState, Parser, Point, Tree};
 
@@ -31,6 +33,7 @@ use crate::packs::{LanguagePacks, PackSummary};
 use crate::references;
 use crate::symbols::{self, SymbolContext, SymbolTable};
 use crate::syntax_problems::problems_of;
+use crate::workspace;
 
 /// Tree-sitter implementation of the analyze stage (ADR 0013). The syntax tree never leaves it.
 pub struct TreeSitterAnalyzer {
@@ -173,6 +176,14 @@ impl FileAnalyzer for TreeSitterAnalyzer {
             |_| language.as_str().to_owned(),
             |pack| pack.family().to_owned(),
         )
+    }
+
+    fn workspace_crates(&self, root: &FolderPath, files: &[RelativePath]) -> Vec<WorkspaceCrate> {
+        self.packs
+            .iter()
+            .filter_map(PackSummary::workspace)
+            .flat_map(|rules| workspace::crates_of(rules, Path::new(root.as_str()), files))
+            .collect()
     }
 }
 

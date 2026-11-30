@@ -34,6 +34,7 @@ const MAP: GraphData = {
   width: 400,
   height: 300,
   focus: null,
+  unresolved: [],
   bands: [],
   boxes: [
     box("Shop.Domain.Order"),

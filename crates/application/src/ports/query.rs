@@ -2,7 +2,7 @@
 //! (adapter: `codeskimr_storage`).
 
 use codeskimr_domain::{
-    CommitHash, LanguageId, LayerEdge, Metric, NamespaceGraph, ProjectId, QualifiedName,
+    CommitHash, CrateUses, LanguageId, LayerEdge, Metric, NamespaceGraph, ProjectId, QualifiedName,
     RelativePath, ScanMode, Snapshot, SnapshotId, Span, Symbol, SymbolId, SymbolKind, SymbolName,
     Timestamp,
 };
@@ -206,6 +206,16 @@ pub trait CodeIndex: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn layer_edges(&self, snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError>;
+
+    /// The imports of a snapshot that name a package of the workspace and no symbol of it, per
+    /// package (ADR 0136). The default knows no package.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError> {
+        let _ = snapshot;
+        Ok(Vec::new())
+    }
 
     /// The namespaces of a snapshot with their type counts, and the references between them.
     ///

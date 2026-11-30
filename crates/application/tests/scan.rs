@@ -1,6 +1,6 @@
 //! Tests of the scan pipeline, the scanner, the job typestate and the event bus with fake ports.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -25,10 +25,10 @@ use codeskimr_application::ports::{
     FileAnalyzer, FileDiscovery, FileFacts, ImportRequest, Imported, IndexArtifact, IndexJob,
     IndexRunner, IndexerSpec, IndexerStatus, LeftOut, Level2Replacement, MemoryGauge, MemoryLimit,
     MetricsCalculator, PathsReport, PendingReference, PreviousIndex, PreviousState,
-    ProjectRepository, ProjectScanner, Receiver, ReferenceImporter, ReferenceResolver, ReportWrite,
-    Resolution, ScanReport, ScanReportStore, ScanWarning, SkippedFile, SnapshotData, SnapshotStore,
-    SourceProvider, StartingFolders, StoredNames, StoredReferences, SymbolFingerprints, ToolSpec,
-    ToolVersion,
+    ProjectRepository, ProjectScanner, Reach, Receiver, ReferenceImporter, ReferenceResolver,
+    ReportWrite, Resolution, ScanReport, ScanReportStore, ScanWarning, SkippedFile, SnapshotData,
+    SnapshotStore, SourceProvider, StartingFolders, StoredNames, StoredReferences,
+    SymbolFingerprints, ToolSpec, ToolVersion,
 };
 use codeskimr_application::stage::StageKind;
 use codeskimr_codes::{Coded, ErrorCode};
@@ -296,7 +296,7 @@ impl ReferenceResolver for World {
         &self,
         symbols: &[Symbol],
         pending: &[PendingReference],
-        _files: (&HashSet<FileId>, &HashMap<FileId, String>),
+        _reach: &Reach,
         (ids, cancel): (&IdSequence, &CancelToken),
     ) -> Result<Resolution, CodedError> {
         self.gate(StageKind::Resolve)?;

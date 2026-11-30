@@ -154,6 +154,19 @@ pub struct GraphOut {
     pub links: Vec<LinkOut>,
     /// On the level `types`: the type in the middle and what the picture leaves out.
     pub focus: Option<FocusOut>,
+    /// On the level `layers`: the packages of the workspace whose imports name no symbol (ADR 0136).
+    pub unresolved: Vec<UnresolvedOut>,
+}
+
+/// The imports that name a package of the workspace and no symbol of it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct UnresolvedOut {
+    /// The package as code writes it.
+    pub package: String,
+    /// The layer that holds the package, if one does.
+    pub layer: Option<String>,
+    /// How many imports point to the package as a whole.
+    pub places: u32,
 }
 
 /// The type in the middle of a map on the level `types`.
@@ -299,6 +312,19 @@ fn layers_out(
     snapshot: SnapshotId,
 ) -> Result<GraphOut, CodedError> {
     let edges = ports.index.layer_edges(snapshot)?;
+    let unresolved = ports
+        .index
+        .crate_uses(snapshot)?
+        .into_iter()
+        .map(|used| UnresolvedOut {
+            layer: layers
+                .iter()
+                .find(|layer| layer.owns(&used.module))
+                .map(|layer| layer.name.as_str().to_owned()),
+            package: used.name,
+            places: used.places,
+        })
+        .collect();
     let look = &ports.look;
     let map = layer_map(layers, &edges, look.node_size(), &look.layout_params())
         .map_err(CodedError::caused_by)?;
@@ -307,6 +333,7 @@ fn layers_out(
         height: map.layout.height,
         boxes: boxes_out(&map, look),
         links: edges.iter().map(link_out).collect(),
+        unresolved,
         ..GraphOut::default()
     })
 }

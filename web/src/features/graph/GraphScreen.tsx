@@ -89,10 +89,27 @@ function noEdgesText(current: GraphData) {
   return singleLayer(current) ? I18N_KEYS.GRAPH_SINGLE_LAYER : I18N_KEYS.GRAPH_NO_EDGES;
 }
 
-/** The notes under the map: types left out, no edges. */
+/** The note about imports that name a package of the workspace and no symbol of it: the layer map
+ * counts them as dependencies on the package (ADR 0136), so the reader knows what they stand for. */
+function UnresolvedNote(props: { current: GraphData }) {
+  const places = () => props.current.unresolved.reduce((sum, used) => sum + used.places, 0);
+  return (
+    <Show when={graphLevel() === LEVEL.layers && places() > 0}>
+      <p class={styles.note}>
+        {t(I18N_KEYS.GRAPH_UNRESOLVED_USES, {
+          count: places(),
+          packages: props.current.unresolved.map((used) => used.package).join(", "),
+        })}
+      </p>
+    </Show>
+  );
+}
+
+/** The notes under the map: types left out, no edges, imports without a symbol. */
 function Notes(props: { current: GraphData }) {
   return (
     <>
+      <UnresolvedNote current={props.current} />
       <Show when={moreTypes(props.current)}>
         {(count) => (
           <p class={styles.note}>

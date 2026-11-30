@@ -34,6 +34,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0030_statistics_by_source.sql"),
     include_str!("../migrations/0031_file_syntax_problems.sql"),
     include_str!("../migrations/0032_project_settings.sql"),
+    include_str!("../migrations/0033_crate_roots.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
@@ -182,6 +183,8 @@ pub const RECEIVER_OWN: &str = "own";
 pub const RECEIVER_BASE: &str = "base";
 /// Stored label of `Receiver::Unknown`.
 pub const RECEIVER_UNKNOWN: &str = "unknown";
+/// Stored label of `Receiver::Root`.
+pub const RECEIVER_ROOT: &str = "root";
 /// Stored label of `Receiver::Free`.
 pub const RECEIVER_FREE: &str = "free";
 
@@ -315,3 +318,6 @@ pub const LOG_COMMIT_TIME_NOT_STORED: &str = "commit_time_not_stored";
 pub const PROBLEM_UNEXPECTED: &str = "unexpected";
 /// Stored label of `SyntaxProblemKind::Missing`.
 pub const PROBLEM_MISSING: &str = "missing";
+
+/// Index of the column of the places that import a package in the rows of `CRATE_USES`.
+pub const CRATE_USES_PLACES_COLUMN: usize = 2;

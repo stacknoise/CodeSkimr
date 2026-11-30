@@ -10,7 +10,7 @@ use super::hierarchy::Hierarchy;
 use super::kinds::is_type;
 use super::lookup::Hit;
 use super::table::SymbolTable;
-use crate::ports::PendingReference;
+use crate::ports::{PendingReference, Reach};
 
 /// The state of one resolution run.
 pub struct Context<'a> {
@@ -27,15 +27,27 @@ pub struct Context<'a> {
     pub(super) apart: HashSet<SymbolId>,
     /// The language family of each file as a number; names reach only symbols of their own family.
     families: HashMap<FileId, u32>,
+    /// The package of each file and what each package reaches (ADR 0136).
+    packages: PackageReach,
+}
+
+/// What a name written in one file sees of the other files: the family and the package of the
+/// file, taken once for all the symbols of a lookup.
+#[derive(Clone, Copy)]
+pub struct Viewpoint<'c> {
+    family: Option<&'c u32>,
+    reachable_packages: Option<&'c HashSet<usize>>,
+}
+
+/// The packages of the files and the packages that each package may use.
+struct PackageReach {
+    package_of: HashMap<FileId, usize>,
+    units: Vec<HashSet<usize>>,
 }
 
 impl<'a> Context<'a> {
     /// Starts with an empty state over `table`.
-    pub fn new(
-        table: SymbolTable<'a>,
-        max_candidates: usize,
-        families: &HashMap<FileId, String>,
-    ) -> Self {
+    pub fn new(table: SymbolTable<'a>, max_candidates: usize, reach: &Reach) -> Self {
         let apart = apart_members(&table);
         Self {
             table,
@@ -44,27 +56,48 @@ impl<'a> Context<'a> {
             hierarchy: Hierarchy::default(),
             replacements: RefCell::default(),
             max_candidates,
-            families: numbered(families),
+            families: numbered(&reach.families),
+            packages: PackageReach {
+                package_of: reach.package_of.clone(),
+                units: reach.units.clone(),
+            },
         }
     }
 
     /// Whether a name written in `from` may mean a symbol declared in `to`: both files are of one
-    /// language family, or the family of one of them is unknown.
+    /// language family (or one has none) and the package of `to` is one that the package of `from`
+    /// may use (or one of them has no package).
     pub fn is_reachable(&self, from: FileId, to: FileId) -> bool {
-        self.is_in_family(self.families.get(&from), to)
+        self.sees(self.viewpoint(from), to)
     }
 
-    /// Whether a symbol of file `to` is of the family `own` (`None`: unknown, reaches all).
-    pub fn is_in_family(&self, own: Option<&u32>, to: FileId) -> bool {
-        match (own, self.families.get(&to)) {
-            (Some(own), Some(other)) => own == other,
-            _ => true,
+    /// What a name written in `file` sees, to ask for many symbols of `sees`.
+    pub fn viewpoint(&self, file: FileId) -> Viewpoint<'_> {
+        Viewpoint {
+            family: self.families.get(&file),
+            reachable_packages: self
+                .packages
+                .package_of
+                .get(&file)
+                .and_then(|package| self.packages.units.get(*package)),
         }
     }
 
-    /// The number of the family of a file, `None` if it has none.
-    pub fn family_of(&self, file: FileId) -> Option<&u32> {
-        self.families.get(&file)
+    /// Whether a viewpoint sees the symbols of file `to`.
+    pub fn sees(&self, from: Viewpoint<'_>, to: FileId) -> bool {
+        let same_family = match (from.family, self.families.get(&to)) {
+            (Some(own), Some(other)) => own == other,
+            _ => true,
+        };
+        same_family && self.is_in_reach(from.reachable_packages, to)
+    }
+
+    /// Whether the package of `to` is among the `reachable` ones (`None`: no limit).
+    fn is_in_reach(&self, reachable: Option<&HashSet<usize>>, to: FileId) -> bool {
+        match (reachable, self.packages.package_of.get(&to)) {
+            (Some(reachable), Some(package)) => reachable.contains(package),
+            _ => true,
+        }
     }
 
     /// Takes in what a resolved occurrence tells: an import widens what its file sees, a base
