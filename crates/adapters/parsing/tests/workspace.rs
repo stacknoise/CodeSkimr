@@ -104,6 +104,6 @@ mod tests {
                 "x/not_src/lib.rs",
             ],
         );
-        assert!(found.is_empty());
+        assert_eq!(found.len(), 0);
     }
 }
