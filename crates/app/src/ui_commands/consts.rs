@@ -512,6 +512,18 @@ pub const DATABASE_SIZES: &str = "projects.database_sizes";
 pub const DATABASE_SIZES_TITLE: &str = i18n::COMMAND_PROJECTS_DATABASE_SIZES_TITLE;
 /// Description key of `projects.database_sizes`.
 pub const DATABASE_SIZES_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_DATABASE_SIZES_DESCRIPTION;
+/// Id of the command that reads how many scans a project keeps (ADR 0133).
+pub const RETENTION_GET: &str = "retention.get";
+/// Title key of `retention.get`.
+pub const RETENTION_GET_TITLE: &str = i18n::COMMAND_RETENTION_GET_TITLE;
+/// Description key of `retention.get`.
+pub const RETENTION_GET_DESCRIPTION: &str = i18n::COMMAND_RETENTION_GET_DESCRIPTION;
+/// Id of the command that sets how many scans a project keeps (ADR 0133).
+pub const RETENTION_SET: &str = "retention.set";
+/// Title key of `retention.set`.
+pub const RETENTION_SET_TITLE: &str = i18n::COMMAND_RETENTION_SET_TITLE;
+/// Description key of `retention.set`.
+pub const RETENTION_SET_DESCRIPTION: &str = i18n::COMMAND_RETENTION_SET_DESCRIPTION;
 /// Id of the command that shrinks the database file of a project (ADR 0133).
 pub const COMPACT: &str = "projects.compact";
 /// Title key of `projects.compact`.

@@ -33,7 +33,11 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0029_file_syntax_errors.sql"),
     include_str!("../migrations/0030_statistics_by_source.sql"),
     include_str!("../migrations/0031_file_syntax_problems.sql"),
+    include_str!("../migrations/0032_project_settings.sql"),
 ];
+
+/// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
+pub const SETTING_RETENTION_COUNT: &str = "retention_count";
 
 /// Files changed by a scan that found nothing changed (ADR 0093).
 pub const UNCHANGED_FILES: u32 = 0;

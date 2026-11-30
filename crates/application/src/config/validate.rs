@@ -28,6 +28,7 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     check_budgets(&config.budgets)?;
     check_mcp(&config.mcp)?;
     positive(keys::RETENTION_COUNT, config.snapshots.retention_count)?;
+    positive(keys::RETENTION_MAX, config.snapshots.retention_max)?;
     positive(keys::DEBOUNCE_MS, config.watcher.debounce_ms)?;
     positive(keys::MAX_WAIT_MS, config.watcher.max_wait_ms)?;
     if config.watcher.max_wait_ms < config.watcher.debounce_ms {

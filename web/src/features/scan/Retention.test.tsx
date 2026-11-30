@@ -1,0 +1,83 @@
+import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { describe, expect, it } from "vitest";
+import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
+import type { ProjectRow } from "../projects/types";
+import { Retention } from "./Retention";
+import type { RetentionAnswer } from "./types";
+
+const ROW = {
+  id: 1,
+  name: "shop",
+  database: { path: "/data/1.db", size_bytes: 10_000_000, state: "ok" },
+} as unknown as ProjectRow;
+const STATE: RetentionAnswer = { project: 1, count: 5, own: false, default: 5, max: 20, kept: 5 };
+
+useServerSession();
+
+/** Serves the number and echoes what is set; `saved` lists the calls of `retention.set`. */
+async function shown(state: RetentionAnswer = STATE, set?: () => Response) {
+  serve({
+    "retention.get": () => answer(state),
+    "retention.set": set ?? (() => answer({ ...state, ...(bodyOf("retention.set") ?? {}) })),
+    "projects.list": () => answer([]),
+  });
+  render(() => <Retention row={ROW} />);
+  await screen.findByText(/holds \d+ scans now/);
+  return screen.getByRole("spinbutton") as HTMLInputElement;
+}
+
+const sets = () =>
+  fetchMock.mock.calls.filter(([path]) => String(path).endsWith("retention.set")).length;
+
+describe("the kept scans of a project", () => {
+  it("shows where the number comes from and an estimate of one scan", async () => {
+    const field = await shown();
+    expect(field.value).toBe("5");
+    expect(screen.getByText(/Default of the configuration \(5\)/)).toBeTruthy();
+    expect(screen.getByText(/One scan takes about/)).toBeTruthy();
+    const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+  });
+
+  it("saves a number that deletes nothing at once", async () => {
+    const field = await shown({ ...STATE, kept: 2 });
+    fireEvent.input(field, { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText(/Number of this project|Default of the configuration/);
+    expect(sets()).toBe(1);
+    expect(bodyOf("retention.set")).toEqual({ project: 1, count: 8 });
+  });
+
+  it("asks before it deletes scans and saves nothing if the question is cancelled", async () => {
+    const field = await shown();
+    fireEvent.input(field, { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("3 older scans are deleted by the next scan.")).toBeTruthy();
+    expect(sets()).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText(/older scans are deleted/)).toBeNull();
+    expect(sets()).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Save and delete" }));
+    await screen.findByText(/Default of the configuration|Number of this project/);
+    expect(sets()).toBe(1);
+    expect(bodyOf("retention.set")).toEqual({ project: 1, count: 2 });
+  });
+
+  it("refuses a number outside 1 to the limit without a call", async () => {
+    const field = await shown();
+    for (const bad of ["0", "21", ""]) {
+      fireEvent.input(field, { target: { value: bad } });
+      expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(
+        true,
+      );
+    }
+  });
+
+  it("says with its code what the server refuses", async () => {
+    const field = await shown(STATE, () => answer({ code: "PRJ-104" }, 400));
+    fireEvent.input(field, { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("PRJ-104");
+  });
+});

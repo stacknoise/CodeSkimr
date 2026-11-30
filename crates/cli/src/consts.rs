@@ -281,6 +281,14 @@ pub mod arg {
     pub const INCOMING: &str = "incoming";
     /// `{ $outgoing }`: places in a module that use other modules.
     pub const OUTGOING: &str = "outgoing";
+    /// `{ $kept }`: the scans a project holds now.
+    pub const KEPT: &str = "kept";
+    /// `{ $source }`: where the number of kept scans comes from, as text.
+    pub const SOURCE: &str = "source";
+    /// `{ $max }`: the largest number of kept scans a project may be set to.
+    pub const MAX: &str = "max";
+    /// `{ $deleted }`: the scans the next scan deletes.
+    pub const DELETED: &str = "deleted";
     /// `{ $before }`: the size of a file before it was shrunk.
     pub const BEFORE: &str = "before";
     /// `{ $after }`: the size of a file after it was shrunk.
@@ -679,6 +687,16 @@ pub mod key {
     pub const USED_BYTES: &str = "used_bytes";
     /// The bytes of a database file that nothing uses.
     pub const FREE_BYTES: &str = "free_bytes";
+    /// Whether the number of kept scans is the project's own.
+    pub const OWN: &str = "own";
+    /// The scans a project holds now.
+    pub const KEPT: &str = "kept";
+    /// The largest number of kept scans a project may be set to.
+    pub const MAX: &str = "max";
+    /// Whether `retention` saved the number.
+    pub const SAVED: &str = "saved";
+    /// The scans the next scan deletes after the number.
+    pub const DELETED_SCANS: &str = "deleted_scans";
     /// The bytes of a database file before it was shrunk.
     pub const BEFORE_BYTES: &str = "before_bytes";
     /// The bytes of a database file after it was shrunk.
@@ -760,6 +778,12 @@ pub const ARG_MIN_SIMILARITY: &str = "min-similarity";
 pub const VALUE_PERCENT: &str = "PERCENT";
 /// Sub-command that lists the room the tables and indexes of the file of a project take.
 pub const COMMAND_DB_SIZES: &str = "db-sizes";
+/// Sub-command that shows or sets how many scans a project keeps.
+pub const COMMAND_RETENTION: &str = "retention";
+/// Option of `retention`: the number of scans to keep.
+pub const ARG_RETENTION_SET: &str = "set";
+/// Flag of `retention`: go back to the default number.
+pub const ARG_RETENTION_DEFAULT: &str = "default";
 /// Sub-command that shrinks the database file of a project.
 pub const COMMAND_COMPACT: &str = "compact";
 /// Sub-command that lists the bridge rules of a project and what they link.

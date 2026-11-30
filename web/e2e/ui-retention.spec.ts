@@ -1,0 +1,36 @@
+// The card "Kept scans" on the tab Scan of the project page (ADR 0133) in the real application:
+// it shows the number the project keeps and where it comes from, and its buttons are off with a
+// reason while there is nothing to save. `UPDATE_SCREENSHOTS=1` writes the screens (1440 x 900,
+// all three themes) to docs/screenshots/kept-scans/.
+import path from "node:path";
+import { expect, SCAN_MS, selectScannedProject, shot, test } from "./fixtures";
+
+const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/kept-scans");
+const VIEWPORT = { width: 1440, height: 900 };
+const THEMES = ["hell", "petrol", "dunkel"];
+const SOURCE =
+  "namespace Kept;\n\npublic class Counter\n{\n    public int Next(int a) { return a + 1; }\n}\n";
+
+for (const theme of THEMES) {
+  test.describe(`the kept scans of a project (1440 x 900, ${theme})`, () => {
+    test.use({ viewport: VIEWPORT });
+
+    test(`the card shows the default and explains the buttons that are off, ${theme}`, async ({
+      page,
+      harness,
+    }, info) => {
+      await page.addInitScript((value) => localStorage.setItem("codeskimr.theme", value), theme);
+      await selectScannedProject(page, harness, `kept${theme}`, SOURCE);
+      const card = page.getByRole("region", { name: "Kept scans" });
+      await expect(card.getByText(/Default of the configuration \(5\)/)).toBeVisible({
+        timeout: SCAN_MS,
+      });
+      const save = card.getByRole("button", { name: "Save", exact: true });
+      await expect(save).toBeDisabled();
+      await expect(save).toHaveAttribute("title", /already saved/);
+      await expect(card.getByRole("button", { name: "Use the default" })).toBeDisabled();
+      await card.scrollIntoViewIfNeeded();
+      await shot(page, SHOTS, `kept-scans-${theme}`, info);
+    });
+  });
+}

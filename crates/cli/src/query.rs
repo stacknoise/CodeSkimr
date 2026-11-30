@@ -30,12 +30,12 @@ use crate::consts::{
     ARG_QUERY_NEW_NAME, ARG_QUERY_PROJECT, ARG_QUERY_SYMBOL, ARG_QUERY_TEXT, ARG_REASON, ARG_ROWS,
     ARG_SCAN_TARGET, ARG_WORSE, ASSESSMENTS, BUDGETS, CAUSES, COMMAND_BRIDGES, COMMAND_CHANGE,
     COMMAND_COMPACT, COMMAND_COMPARE, COMMAND_CONSTANTS, COMMAND_CONTEXT, COMMAND_DB_SIZES,
-    COMMAND_IMPACT, COMMAND_MODULES, COMMAND_PREVIEW_RENAME, COMMAND_RULES, COMMAND_SCANS,
-    COMMAND_SIMILAR, COMMAND_SYMBOLS, COMMAND_SYNTAX_ERRORS, COMMAND_UNUSED, COMMAND_USAGES,
-    DIRECTIONS, METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT, VALUE_BUDGET,
-    VALUE_CAUSE, VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL, VALUE_METRICS,
-    VALUE_MODULE, VALUE_QUERY_NEW_NAME, VALUE_QUERY_PROJECT, VALUE_QUERY_SYMBOL, VALUE_QUERY_TEXT,
-    VALUE_REASON, VALUE_ROWS, VALUE_SNAPSHOT,
+    COMMAND_IMPACT, COMMAND_MODULES, COMMAND_PREVIEW_RENAME, COMMAND_RETENTION, COMMAND_RULES,
+    COMMAND_SCANS, COMMAND_SIMILAR, COMMAND_SYMBOLS, COMMAND_SYNTAX_ERRORS, COMMAND_UNUSED,
+    COMMAND_USAGES, DIRECTIONS, METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT,
+    VALUE_BUDGET, VALUE_CAUSE, VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL,
+    VALUE_METRICS, VALUE_MODULE, VALUE_QUERY_NEW_NAME, VALUE_QUERY_PROJECT, VALUE_QUERY_SYMBOL,
+    VALUE_QUERY_TEXT, VALUE_REASON, VALUE_ROWS, VALUE_SNAPSHOT,
 };
 use crate::error::CliError;
 use crate::query_common::{Say, limit, project_and_json, target, text_of};
@@ -377,6 +377,7 @@ pub fn commands(say: Say<'_>) -> Result<Vec<Command>, CliError> {
         syntax_errors_command(say)?,
         db_sizes_command(say)?,
         compact_command(say)?,
+        crate::retention::retention_command(say)?,
         bridges_command(say)?,
         compare_command(say)?,
         change_command(say)?,
@@ -400,6 +401,7 @@ pub fn is_query(name: &str) -> bool {
         COMMAND_SYNTAX_ERRORS,
         COMMAND_DB_SIZES,
         COMMAND_COMPACT,
+        COMMAND_RETENTION,
         COMMAND_BRIDGES,
         COMMAND_COMPARE,
         COMMAND_CHANGE,
@@ -546,6 +548,7 @@ pub fn action(name: &str, matches: &ArgMatches) -> QueryAction {
         | COMMAND_DB_SIZES
         | COMMAND_COMPACT
         | COMMAND_BRIDGES => project_only_action(name, matches),
+        COMMAND_RETENTION => QueryAction::Retention(crate::retention::retention_action(matches)),
         COMMAND_COMPARE => QueryAction::Compare(compare_query(matches)),
         COMMAND_CHANGE => QueryAction::Change(compare_query(matches)),
         _ => QueryAction::Context(ContextQuery {

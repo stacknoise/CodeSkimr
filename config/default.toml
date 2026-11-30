@@ -82,9 +82,11 @@ context_items_short = 3
 context_items_medium = 10
 context_items_long = 50
 
-# Snapshot retention (blueprint 6): the last N snapshots per project are kept.
+# Snapshot retention (blueprint 6): the last N snapshots per project are kept. A project can set its own number (ADR 0133).
 [snapshots]
 retention_count = 5
+# The most scans one project may be set to keep (ADR 0133); a global retention_count above it raises the limit.
+retention_max = 20
 
 # File watcher (blueprint 7).
 [watcher]
