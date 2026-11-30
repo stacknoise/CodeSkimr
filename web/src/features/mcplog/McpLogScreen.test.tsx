@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const rows = vi.hoisted(() => vi.fn());
-vi.mock("../projects/projects", () => ({ projects: rows }));
+const projectRows = vi.hoisted(() => vi.fn());
+vi.mock("../projects/projects", () => ({ projects: projectRows }));
 
 import { setLanguage } from "../../shared/i18n/i18n";
 import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
@@ -66,7 +66,7 @@ beforeEach(() => {
   resetMcpLog();
   resetMcpScreen();
   setMcpLive(false);
-  rows.mockReturnValue([{ id: 7, name: "app" }]);
+  projectRows.mockReturnValue([{ id: 7, name: "app" }]);
 });
 
 describe("the screen MCP log", () => {
