@@ -119,7 +119,7 @@ impl TreeSitterAnalyzer {
                 request,
                 file,
                 lines_of_code(lines),
-                problems_of(root, &source),
+                problems_of(root, &original),
             ),
             symbols: table.symbols,
             pending,
