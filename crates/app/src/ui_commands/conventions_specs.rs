@@ -50,7 +50,7 @@ const fn bare(code: ErrorCode) -> Spec {
     Spec { code, limit: None }
 }
 
-const fn limited(code: ErrorCode, limit: Limit) -> Spec {
+const fn with_limit(code: ErrorCode, limit: Limit) -> Spec {
     Spec {
         code,
         limit: Some(limit),
@@ -60,7 +60,7 @@ const fn limited(code: ErrorCode, limit: Limit) -> Spec {
 /// The rules in the order of their codes; `CHK-103` is listed and follows the layers.
 pub(super) static SPECS: &[Spec] = &[
     bare(ErrorCode::LiteralFound),
-    limited(
+    with_limit(
         ErrorCode::DuplicateBlock,
         Limit {
             key: CONVENTIONS_KEY_SIMILARITY,
@@ -71,7 +71,7 @@ pub(super) static SPECS: &[Spec] = &[
         },
     ),
     bare(ErrorCode::LayerViolation),
-    limited(
+    with_limit(
         ErrorCode::FunctionTooLong,
         Limit {
             key: CONVENTIONS_KEY_LINES,
@@ -81,7 +81,7 @@ pub(super) static SPECS: &[Spec] = &[
             set: |c, value| c.max_function_lines = value,
         },
     ),
-    limited(
+    with_limit(
         ErrorCode::ComplexityTooHigh,
         Limit {
             key: CONVENTIONS_KEY_COMPLEXITY,
@@ -91,7 +91,7 @@ pub(super) static SPECS: &[Spec] = &[
             set: |c, value| c.max_cognitive_complexity = value,
         },
     ),
-    limited(
+    with_limit(
         ErrorCode::TooManyParameters,
         Limit {
             key: CONVENTIONS_KEY_PARAMETERS,
