@@ -754,3 +754,53 @@ pub const BRIDGES_PREVIEW: &str = "bridges.preview";
 pub const BRIDGES_PREVIEW_TITLE: &str = i18n::COMMAND_BRIDGES_PREVIEW_TITLE;
 /// Description key of `bridges.preview`.
 pub const BRIDGES_PREVIEW_DESCRIPTION: &str = i18n::COMMAND_BRIDGES_PREVIEW_DESCRIPTION;
+
+/// Id of the command that shows the convention rules with their limits and switches (ADR 0134).
+pub const CONVENTIONS_RULES: &str = "conventions.rules";
+/// Title key of `conventions.rules`.
+pub const CONVENTIONS_RULES_TITLE: &str = i18n::COMMAND_CONVENTIONS_RULES_TITLE;
+/// Description key of `conventions.rules`.
+pub const CONVENTIONS_RULES_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_RULES_DESCRIPTION;
+/// Id of the command that switches convention rules and changes their limits.
+pub const CONVENTIONS_SET: &str = "conventions.set";
+/// Title key of `conventions.set`.
+pub const CONVENTIONS_SET_TITLE: &str = i18n::COMMAND_CONVENTIONS_SET_TITLE;
+/// Description key of `conventions.set`.
+pub const CONVENTIONS_SET_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_SET_DESCRIPTION;
+/// Id of the command that counts the findings a changed limit would give.
+pub const CONVENTIONS_PREVIEW: &str = "conventions.preview";
+/// Title key of `conventions.preview`.
+pub const CONVENTIONS_PREVIEW_TITLE: &str = i18n::COMMAND_CONVENTIONS_PREVIEW_TITLE;
+/// Description key of `conventions.preview`.
+pub const CONVENTIONS_PREVIEW_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_PREVIEW_DESCRIPTION;
+/// Most rules one call of `conventions.set` changes.
+pub const CONVENTIONS_MAX_RULES_PER_CALL: usize = 16;
+
+/// What the limit of a convention rule counts, as the screen names it (`conventions.rules`).
+pub const LIMIT_UNIT_NONE: &str = "none";
+/// The limit counts code lines.
+pub const LIMIT_UNIT_LINES: &str = "lines";
+/// The limit is a share in percent.
+pub const LIMIT_UNIT_PERCENT: &str = "percent";
+/// The limit counts things, such as parameters or points of complexity.
+pub const LIMIT_UNIT_COUNT: &str = "count";
+/// Key of the list of switched-off rules in the table `conventions` of the project file.
+pub const CONVENTIONS_DISABLED_KEY: &str = "disabled_rules";
+/// Key of the similarity limit in the table `conventions`.
+pub const CONVENTIONS_KEY_SIMILARITY: &str = "duplicate_similarity_percent";
+/// Key of the limit of code lines of a function.
+pub const CONVENTIONS_KEY_LINES: &str = "max_function_lines";
+/// Key of the limit of cognitive complexity.
+pub const CONVENTIONS_KEY_COMPLEXITY: &str = "max_cognitive_complexity";
+/// Key of the limit of parameters.
+pub const CONVENTIONS_KEY_PARAMETERS: &str = "max_parameters";
+/// Largest similarity the screen offers, in percent.
+pub const CONVENTIONS_MAX_SIMILARITY: u32 = 100;
+/// Largest limit of code lines the screen offers.
+pub const CONVENTIONS_MAX_LINES: u32 = 1000;
+/// Largest limit of cognitive complexity the screen offers.
+pub const CONVENTIONS_MAX_COMPLEXITY: u32 = 200;
+/// Largest limit of parameters the screen offers.
+pub const CONVENTIONS_MAX_PARAMETERS: u32 = 50;
+/// Smallest limit a convention rule can be given.
+pub const CONVENTIONS_MIN_LIMIT: u32 = 1;

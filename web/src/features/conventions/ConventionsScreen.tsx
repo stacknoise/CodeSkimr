@@ -41,6 +41,7 @@ import { COPY } from "../../shared/ui/consts";
 import { measureText, siteLines } from "./measure";
 import { filterFindings, sortFindings } from "./order";
 import { FindingsFilter, findingFilter } from "./FindingsFilter";
+import { RulesTable } from "./RulesTable";
 import type { ConventionsOut, Finding } from "./types";
 import styles from "./ConventionsScreen.module.css";
 
@@ -416,6 +417,7 @@ export function ConventionsScreen() {
             >
               {(answer) => <Result project={project()} answer={answer()} />}
             </Show>
+            <RulesTable project={project()} />
           </>
         )}
       </Show>
