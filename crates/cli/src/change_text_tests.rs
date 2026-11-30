@@ -35,18 +35,18 @@ fn the_last_day_of_a_year_and_a_current_date() {
 
 #[test]
 fn the_text_names_the_probable_usage_and_the_split_of_the_open_places() {
-    let usage = |line: u32, confidence: &str| {
-        json!({"from": {"qualified_name": "B.run"}, "path": "b.cs", "line": line,
-               "kind": "call", "confidence": confidence, "status": "not_touched"})
+    let place = |line: u32, how_sure: &str| {
+        json!({"from": {"qualified_name": "Caller.go"}, "path": "caller.rs", "line": line,
+               "kind": "reference", "confidence": how_sure, "status": "not_touched"})
     };
     let answer = json!({
-        "base": {"snapshot": 1}, "target": {"snapshot": 2},
-        "summary": {"changed_symbols": 1, "public_symbols": 0, "usages_certain": 1,
-                    "usages_probable": 1, "usages_not_touched": 2,
-                    "usages_not_touched_probable": 1},
+        "base": {"snapshot": 4}, "target": {"snapshot": 5},
+        "summary": {"changed_symbols": 1, "public_symbols": 1, "usages_certain": 2,
+                    "usages_probable": 2, "usages_not_touched": 3,
+                    "usages_not_touched_probable": 2},
         "impact": {"items": [{
-            "symbol": {"qualified_name": "A.run"}, "cause": "removed",
-            "usages": {"items": [usage(3, "certain"), usage(9, "probable")]}
+            "symbol": {"qualified_name": "Target.go"}, "cause": "changed",
+            "usages": {"items": [place(5, "certain"), place(11, "probable")]}
         }]},
     });
     let messages = Messages::load().unwrap();
@@ -55,6 +55,6 @@ fn the_text_names_the_probable_usage_and_the_split_of_the_open_places() {
         language: "en",
     };
     let text = change_lines(&speak, &answer).unwrap().join("\n");
-    assert!(text.contains("not touched: 1 sure, 1 probable"), "{text}");
+    assert!(text.contains("not touched: 1 sure, 2 probable"), "{text}");
     assert!(text.contains("(not touched, probable)"), "{text}");
 }
