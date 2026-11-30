@@ -26,7 +26,9 @@ import {
   NUMBER_COLUMNS,
   OPEN_ICON,
   PLACE_SEPARATOR,
+  TAB,
   type Column,
+  type Tab,
 } from "./consts";
 import {
   conventionsAnswer,
@@ -36,6 +38,7 @@ import {
   runConventionsCheck,
 } from "./conventions";
 import { markdownOf } from "./copy";
+import { shownTab, showTab } from "./tab";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
 import { measureText, siteLines } from "./measure";
@@ -390,6 +393,47 @@ function Toolbar(props: { project: number }) {
   );
 }
 
+/** The tab bar: the result of the check and the rules with their limits. */
+function Tabs() {
+  const tab = (id: Tab, label: MessageKey) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={shownTab() === id}
+      class={`${styles.tab} ${shownTab() === id ? styles.tabOn : ""}`}
+      onClick={() => showTab(id)}
+    >
+      {t(label)}
+    </button>
+  );
+  return (
+    <div class={styles.tabs} role="tablist" aria-label={t(I18N_KEYS.CONVENTIONS_TABS_LABEL)}>
+      {tab(TAB.check, I18N_KEYS.CONVENTIONS_TAB_CHECK)}
+      {tab(TAB.rules, I18N_KEYS.CONVENTIONS_TAB_RULES)}
+    </div>
+  );
+}
+
+/** The tab "Check": the button, the failure and the result of the last check. */
+function CheckTab(props: { project: number }) {
+  return (
+    <>
+      <Toolbar project={props.project} />
+      <Failure />
+      <Show
+        when={conventionsAnswer()}
+        fallback={
+          <Show when={!conventionsRunning() && conventionsFailure() === null}>
+            <p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_BEFORE_FIRST)}</p>
+          </Show>
+        }
+      >
+        {(answer) => <Result project={props.project} answer={answer()} />}
+      </Show>
+    </>
+  );
+}
+
 /** The screen "Conventions": the convention check of the console for the project
  * folder (ADR 0116). */
 export function ConventionsScreen() {
@@ -405,19 +449,12 @@ export function ConventionsScreen() {
       >
         {(project) => (
           <>
-            <Toolbar project={project()} />
-            <Failure />
-            <Show
-              when={conventionsAnswer()}
-              fallback={
-                <Show when={!conventionsRunning() && conventionsFailure() === null}>
-                  <p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_BEFORE_FIRST)}</p>
-                </Show>
-              }
-            >
-              {(answer) => <Result project={project()} answer={answer()} />}
-            </Show>
-            <RulesTable project={project()} />
+            <Tabs />
+            <div role="tabpanel">
+              <Show when={shownTab() === TAB.check} fallback={<RulesTable project={project()} />}>
+                <CheckTab project={project()} />
+              </Show>
+            </div>
           </>
         )}
       </Show>

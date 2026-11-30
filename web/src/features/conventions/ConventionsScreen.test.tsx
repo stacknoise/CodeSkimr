@@ -18,7 +18,9 @@ import { pendingFocus } from "../../shared/navigation/navigation";
 import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { ConventionsScreen } from "./ConventionsScreen";
 import { resetConventions } from "./conventions";
+import { TAB } from "./consts";
 import { resetRuleSettings } from "./ruleSettings";
+import { showTab } from "./tab";
 import type { ConventionsOut, Finding } from "./types";
 
 useServerSession();
@@ -343,6 +345,22 @@ describe("the screen Conventions", () => {
     fireEvent.input(screen.getByRole("searchbox"), { target: { value: "zzz" } });
     expect(screen.getByText("No finding matches the filter.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
+  });
+
+  it("shows the rules in their own tab, apart from the result of the check", async () => {
+    serveCheck();
+    showTab(TAB.check);
+    render(() => <ConventionsScreen />);
+    const rules = () => screen.queryByRole("table", { name: "Rules of the convention check" });
+    expect(screen.getByRole("tab", { name: "Check" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Check now" })).toBeInTheDocument();
+    expect(rules()).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Rules and limits" }));
+    await waitFor(() => expect(rules()).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: "Check now" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Check" }));
+    expect(rules()).toBeNull();
+    expect(screen.getByRole("button", { name: "Check now" })).toBeInTheDocument();
   });
 
   it("asks for a project first", () => {

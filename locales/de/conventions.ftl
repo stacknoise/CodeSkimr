@@ -62,6 +62,9 @@ conventions-filter-none = Kein Fund passt zum Filter.
 
 # Die Tabelle der Regeln und Grenzwerte unter den Funden (ADR 0134).
 conventions-rules-title = Regeln und Grenzwerte
+conventions-tabs-label = Bereiche der Seite
+conventions-tab-check = Prüfung
+conventions-tab-rules = Regeln und Grenzwerte
 conventions-rules-saved-in = Gespeichert in der `.codeskimr.toml` des Projekts, damit alle, die das Projekt aus Git holen, dieselben Regeln haben.
 conventions-rules-table-label = Regeln der Konventionsprüfung
 conventions-rules-col-on = An
