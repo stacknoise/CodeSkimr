@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
-use codeskimr_domain::{FileId, ReferenceKind, Symbol, SymbolId};
+use codeskimr_domain::{FileId, ReferenceKind, Symbol, SymbolId, SymbolKind};
 
 use super::hierarchy::Hierarchy;
 use super::kinds::is_type;
@@ -22,6 +22,9 @@ pub struct Context<'a> {
     pub(super) replacements: RefCell<HashMap<SymbolId, Vec<&'a Symbol>>>,
     /// Most candidates a place may reach through the bare name.
     pub(super) max_candidates: usize,
+    /// The members that stand in no type but in a module (a Rust `impl` of a type of another module):
+    /// only these can belong to a type by their qualified name.
+    pub(super) apart: HashSet<SymbolId>,
     /// The language family of each file as a number; names reach only symbols of their own family.
     families: HashMap<FileId, u32>,
 }
@@ -33,8 +36,10 @@ impl<'a> Context<'a> {
         max_candidates: usize,
         families: &HashMap<FileId, String>,
     ) -> Self {
+        let apart = apart_members(&table);
         Self {
             table,
+            apart,
             imports: HashMap::new(),
             hierarchy: Hierarchy::default(),
             replacements: RefCell::default(),
@@ -108,5 +113,20 @@ fn numbered(families: &HashMap<FileId, String>) -> HashMap<FileId, u32> {
             let next = u32::try_from(numbers.len()).unwrap_or(u32::MAX);
             (*file, *numbers.entry(family.as_str()).or_insert(next))
         })
+        .collect()
+}
+
+/// The methods and properties whose parent is no type.
+fn apart_members(table: &SymbolTable<'_>) -> HashSet<SymbolId> {
+    table
+        .symbols()
+        .filter(|symbol| matches!(symbol.kind, SymbolKind::Method | SymbolKind::Property))
+        .filter(|symbol| {
+            symbol
+                .parent
+                .and_then(|parent| table.get(parent))
+                .is_some_and(|parent| !is_type(parent.kind))
+        })
+        .map(|symbol| symbol.id)
         .collect()
 }

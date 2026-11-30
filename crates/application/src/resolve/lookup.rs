@@ -329,16 +329,15 @@ impl<'a> Context<'a> {
     /// (`impl Store { .. }` in a second file of a Rust crate): it is no child of the type, but its
     /// qualified name says it, `module::Store::name`.
     fn is_written_apart(&self, symbol: &Symbol, owner: SymbolId) -> bool {
+        if !self.apart.contains(&symbol.id) {
+            return false;
+        }
         let (Some(owner), Some(parent)) = (
             self.table.get(owner),
             symbol.parent.and_then(|parent| self.table.get(parent)),
         ) else {
             return false;
         };
-        if is_type(parent.kind) || !matches!(symbol.kind, SymbolKind::Method | SymbolKind::Property)
-        {
-            return false;
-        }
         symbol
             .qualified_name
             .as_str()
