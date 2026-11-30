@@ -182,6 +182,8 @@ export const I18N_KEYS = {
   BRIDGES_COL_KIND: "bridges-col-kind",
   BRIDGES_COL_CONSUMER: "bridges-col-consumer",
   BRIDGES_COL_PROVIDER: "bridges-col-provider",
+  BRIDGES_COL_CONSUMER_PATH: "bridges-col-consumer-path",
+  BRIDGES_COL_PROVIDER_PATH: "bridges-col-provider-path",
   BRIDGES_COL_CONTRACT: "bridges-col-contract",
   BRIDGES_COL_SOURCE: "bridges-col-source",
   BRIDGES_SYMBOL_EXPLORER: "bridges-symbol-explorer",

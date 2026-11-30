@@ -31,8 +31,8 @@ for (const theme of THEMES) {
     page,
     harness,
   }, info) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript((name) => localStorage.setItem("codeskimr.theme", name), theme);
+    await page.setViewportSize({ width: 1440, height: 900 });
     const row = await addScannedProject(page, harness as Harness, `bridges${theme}`, SOURCE, {
       ".codeskimr.toml": RULES,
       "client.ts": CLIENT,
@@ -43,7 +43,7 @@ for (const theme of THEMES) {
     await expect(page.getByRole("button", { name: "Change" })).toBeVisible();
     await shot(page, SHOTS, `bridges-${theme}`, info);
     await page.getByRole("tab", { name: /Links/ }).click();
-    await expect(page.getByRole("columnheader", { name: /Consumer/ })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: /Consumer path/ })).toBeVisible();
     await page.getByRole("tab", { name: /Rules/ }).click();
     await page.getByRole("button", { name: "Change" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();

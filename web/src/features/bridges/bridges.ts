@@ -107,6 +107,13 @@ export async function saveBridges(input: BridgesInput): Promise<boolean> {
   return true;
 }
 
+/** Writes `rules` as the whole set of rules of the project; `false` if they are not valid or the
+ * write failed. */
+export async function saveRuleList(project: number, rules: RuleInput[] | null): Promise<boolean> {
+  const input = rules === null ? null : inputFor(project, rules);
+  return input === null ? false : saveBridges(input);
+}
+
 /** Forgets what was read, when the screen is left. */
 export function resetBridges(): void {
   latest += 1;

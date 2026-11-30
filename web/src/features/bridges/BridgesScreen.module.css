@@ -229,3 +229,8 @@
     color: var(--muted);
     font-size: 12px;
 }
+
+.path {
+    color: var(--muted);
+    font-size: 12px;
+}

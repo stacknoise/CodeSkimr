@@ -6,6 +6,7 @@ import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { SortHeads } from "../../shared/table/SortHeads";
+import { splitName } from "../change/names";
 import { languageName } from "../projects/format";
 import { openInExplorer } from "../usages/usages";
 import { LINK_COLUMNS, LINKS_TABLE_KEY } from "./consts";
@@ -46,8 +47,10 @@ function valueOf(row: Row, column: string): string {
   const values: Record<string, string> = {
     rule: row.rule,
     kind: row.kind,
-    consumer: row.consumer.qualified_name,
-    provider: row.provider.qualified_name,
+    consumer: splitName(row.consumer.qualified_name).short,
+    consumerPath: row.consumer.path,
+    provider: splitName(row.provider.qualified_name).short,
+    providerPath: row.provider.path,
   };
   return values[column] ?? "";
 }
@@ -76,7 +79,7 @@ function Jump(props: { symbol: LinkedSymbol; language: string | null; running: b
           })
         }
       >
-        {props.symbol.qualified_name}
+        {splitName(props.symbol.qualified_name).short}
       </button>
       <Show when={props.language}>
         {(language) => <span class={styles.language}>{languageName(language())}</span>}
@@ -91,19 +94,25 @@ function LinkRow(props: { row: Row; running: boolean }) {
     <tr>
       <td>{props.row.rule}</td>
       <td>{props.row.kind}</td>
-      <td>
+      <td title={props.row.consumer.qualified_name}>
         <Jump
           symbol={props.row.consumer}
           language={props.row.consumerLanguage}
           running={props.running}
         />
       </td>
-      <td>
+      <td class={styles.path} title={props.row.consumer.path}>
+        {props.row.consumer.path}
+      </td>
+      <td title={props.row.provider.qualified_name}>
         <Jump
           symbol={props.row.provider}
           language={props.row.providerLanguage}
           running={props.running}
         />
+      </td>
+      <td class={styles.path} title={props.row.provider.path}>
+        {props.row.provider.path}
       </td>
     </tr>
   );

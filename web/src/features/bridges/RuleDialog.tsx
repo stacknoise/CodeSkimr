@@ -1,4 +1,3 @@
-import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -9,7 +8,7 @@ import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { LANGUAGE_NAMES } from "../projects/consts";
 import { languageName } from "../projects/format";
 import styles from "../rules/RuleDialog.module.css";
-import { bridgesData, inputFor, previewBridges, saveBridges, saveFailed } from "./bridges";
+import { bridgesData, inputFor, previewBridges, saveFailed, saveRuleList } from "./bridges";
 import {
   CLOSE_KEY,
   DEFAULT_KIND,
@@ -22,6 +21,7 @@ import {
 import { type BridgeDialog, closeDialog } from "./dialog";
 import { changed, inputOf, languageOf, ruleValid, sideOf, textOf } from "./edit";
 import type { BridgesOut, RuleInput, SideOut } from "./types";
+import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
 
 /** A labelled text field of the dialog. */
 function Field(props: { label: string; value: string; onInput: (value: string) => void }) {
@@ -214,32 +214,24 @@ function usePreview(project: number, rules: () => RuleInput[] | null, name: () =
   return text;
 }
 
-/** The failure of the last save, with its code. */
-function SaveFailure() {
-  return (
-    <Show when={saveFailed() !== undefined}>
-      <p class={styles.error} role="alert">
-        {saveFailed() === null
-          ? t(I18N_KEYS.BRIDGES_SAVE_FAILED)
-          : errorText(saveFailed() as NonNullable<ReturnType<typeof saveFailed>>)}
-      </p>
-    </Show>
-  );
+/** The text for the failure of the last save, `null` if it did not fail. */
+function failureText(): string | null {
+  const code = saveFailed();
+  if (code === undefined) {
+    return null;
+  }
+  return code === null ? t(I18N_KEYS.BRIDGES_SAVE_FAILED) : errorText(code);
 }
 
 /** The buttons: cancel and save (or delete). Save is off while the rule is not valid. */
 function Foot(props: { remove: boolean; project: number; rules: () => RuleInput[] | null }) {
   const [busy, setBusy] = createSignal(false);
   const save = async () => {
-    const list = props.rules();
-    const input = list === null ? null : inputFor(props.project, list);
-    if (input !== null) {
-      setBusy(true);
-      if (await saveBridges(input)) {
-        closeDialog();
-      }
-      setBusy(false);
+    setBusy(true);
+    if (await saveRuleList(props.project, props.rules())) {
+      closeDialog();
     }
+    setBusy(false);
   };
   return (
     <div class={styles.foot}>
@@ -294,7 +286,13 @@ function Body(props: {
           {props.preview}
         </p>
       </Show>
-      <SaveFailure />
+      <Show when={failureText()}>
+        {(message) => (
+          <p class={styles.error} role="alert">
+            {message()}
+          </p>
+        )}
+      </Show>
     </div>
   );
 }

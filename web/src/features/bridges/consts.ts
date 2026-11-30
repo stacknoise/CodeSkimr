@@ -48,7 +48,9 @@ export const LINK_COLUMNS: readonly { id: string; label: MessageKey }[] = [
   { id: "rule", label: I18N_KEYS.BRIDGES_COL_RULE },
   { id: "kind", label: I18N_KEYS.BRIDGES_COL_KIND },
   { id: "consumer", label: I18N_KEYS.BRIDGES_COL_CONSUMER },
+  { id: "consumerPath", label: I18N_KEYS.BRIDGES_COL_CONSUMER_PATH },
   { id: "provider", label: I18N_KEYS.BRIDGES_COL_PROVIDER },
+  { id: "providerPath", label: I18N_KEYS.BRIDGES_COL_PROVIDER_PATH },
 ];
 /** The table of the suggestions: its name in the storage and its columns. */
 export const SUGGEST_TABLE_KEY = "bridge-suggestions";

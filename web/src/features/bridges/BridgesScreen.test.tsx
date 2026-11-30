@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@solidjs/testing-library";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openProject } from "../../shared/project/active";
 import { pendingFocus } from "../../shared/navigation/navigation";
 import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
@@ -8,12 +8,17 @@ import { BridgesScreen } from "./BridgesScreen";
 import { closeDialog } from "./dialog";
 import type { BridgesOut, SuggestOut } from "./types";
 
+const fakes = vi.hoisted(() => ({ rows: vi.fn() }));
+
+vi.mock("../projects/projects", () => ({ projects: fakes.rows }));
+
 useServerSession();
 
 beforeEach(() => {
   resetBridges();
   closeDialog();
   openProject(1);
+  fakes.rows.mockReturnValue([{ id: 1, running: false }]);
 });
 
 const ORDERS = {
@@ -90,7 +95,7 @@ describe("BridgesScreen", () => {
     serveAll();
     render(() => <BridgesScreen />);
     fireEvent.click(await screen.findByRole("tab", { name: /Links/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Orders.Controller.Get" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Get" }));
     await Promise.resolve();
     expect(pendingFocus()).toEqual({ type: 9, member: null, kind: null });
   });
@@ -122,5 +127,66 @@ describe("BridgesScreen", () => {
     expect(sent.file_version).toBe("3");
     expect(sent.rules.map((rule) => rule.name)).toEqual(["orders"]);
     expect(fetchMock).toHaveBeenCalled();
+  });
+
+  it("shows the short name as the button and the path in a column of its own", async () => {
+    serveAll();
+    render(() => <BridgesScreen />);
+    fireEvent.click(await screen.findByRole("tab", { name: /Links/ }));
+    expect(await screen.findByRole("button", { name: "Get" })).toHaveAttribute(
+      "title",
+      expect.stringContaining("Orders.Controller.Get"),
+    );
+    expect(screen.getByText("Orders/C.cs")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /Provider path/ })).toBeInTheDocument();
+  });
+
+  it("sorts the links when a head is pressed", async () => {
+    const second = { ...ORDERS, name: "alpha", sample: ORDERS.sample };
+    serve({
+      "bridges.show": () => answer({ ...SHOWN, rules: [ORDERS, second] }),
+      "bridges.suggest": () => answer(SUGGESTED),
+    });
+    render(() => <BridgesScreen />);
+    fireEvent.click(await screen.findByRole("tab", { name: /Links/ }));
+    const names = () =>
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.textContent?.slice(0, 5));
+    expect(names()).toEqual(["order", "alpha"]);
+    fireEvent.click(screen.getByRole("button", { name: /^Rule/ }));
+    expect(names()).toEqual(["alpha", "order"]);
+  });
+
+  it("switches off the jump and Accept while a scan runs, and says why", async () => {
+    fakes.rows.mockReturnValue([{ id: 1, running: true }]);
+    serveAll();
+    render(() => <BridgesScreen />);
+    const accept = await screen.findByRole("button", { name: "Accept" });
+    expect(accept).toBeDisabled();
+    expect(accept).toHaveAttribute("title", expect.stringContaining("scan"));
+    fireEvent.click(screen.getByRole("tab", { name: /Links/ }));
+    expect(await screen.findByRole("button", { name: "Get" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Get" })).toHaveAttribute(
+      "title",
+      expect.stringContaining("scan"),
+    );
+  });
+
+  it("switches off Add rule for a Git project with the reason, but not while loading", async () => {
+    serve({
+      "bridges.show": () => answer({ ...SHOWN, file_version: undefined }),
+      "bridges.suggest": () => answer(SUGGESTED),
+    });
+    render(() => <BridgesScreen />);
+    const add = screen.getByRole("button", { name: "Add rule" });
+    expect(add).toBeDisabled();
+    expect(add).not.toHaveAttribute("title");
+    await screen.findByText("GET /api/orders/{id}");
+    expect(screen.getByRole("button", { name: "Add rule" })).toHaveAttribute(
+      "title",
+      expect.stringContaining("Git"),
+    );
   });
 });
