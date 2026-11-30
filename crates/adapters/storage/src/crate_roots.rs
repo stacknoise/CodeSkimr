@@ -5,7 +5,7 @@ use codeskimr_application::ports::CrateRoot;
 use codeskimr_domain::{CrateUses, ReferenceKind, SnapshotId};
 use rusqlite::{Connection, params};
 
-use crate::codec::{Cols, column_int, small_from};
+use crate::codec::column_int;
 use crate::error::StorageResult;
 use crate::sql;
 use crate::store::ProjectDb;
@@ -23,23 +23,13 @@ fn save(conn: &Connection, snapshot: i64, roots: &[CrateRoot]) -> StorageResult<
 fn uses(conn: &Connection, snapshot: i64) -> StorageResult<Vec<CrateUses>> {
     let mut statement = conn.prepare_cached(sql::CRATE_USES)?;
     let rows = statement.query_map(params![snapshot, ReferenceKind::Import.label()], |row| {
-        let cols = Cols::new(row);
-        Ok((
-            cols.take::<String>()?,
-            cols.take::<String>()?,
-            cols.take::<i64>()?,
-        ))
+        Ok(CrateUses {
+            name: row.get(0)?,
+            module: row.get(1)?,
+            places: row.get(2)?,
+        })
     })?;
-    let mut found = Vec::new();
-    for row in rows {
-        let (name, module, places) = row?;
-        found.push(CrateUses {
-            name,
-            module,
-            places: small_from(places)?,
-        });
-    }
-    Ok(found)
+    Ok(rows.collect::<Result<_, _>>()?)
 }
 
 impl ProjectDb {
