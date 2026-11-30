@@ -361,6 +361,11 @@ describe("the screen Conventions", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Check" }));
     expect(rules()).toBeNull();
     expect(screen.getByRole("button", { name: "Check now" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Rules and limits" }));
+    openProject(8);
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "Check" })).toHaveAttribute("aria-selected", "true"),
+    );
   });
 
   it("asks for a project first", () => {

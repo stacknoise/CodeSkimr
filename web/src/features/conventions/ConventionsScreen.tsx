@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, on, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -437,6 +437,8 @@ function CheckTab(props: { project: number }) {
 /** The screen "Conventions": the convention check of the console for the project
  * folder (ADR 0116). */
 export function ConventionsScreen() {
+  // Another project starts on the tab "Check", as the screen "Bridges" does.
+  createEffect(on(activeProject, () => showTab(TAB.check), { defer: true }));
   return (
     <>
       <header>
