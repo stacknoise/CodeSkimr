@@ -202,3 +202,6 @@ pub const ANSWER_CODE: &str = "code";
 pub const PROBLEM_MISSING: &str = "missing";
 /// The `kind` of a syntax problem in which text is unexpected.
 pub const PROBLEM_UNEXPECTED: &str = "unexpected";
+
+/// How many namespaces without a layer `get_architecture` names; its `total` says how many there are.
+pub const WITHOUT_LAYER_LIMIT: usize = 100;

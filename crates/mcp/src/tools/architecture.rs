@@ -1,13 +1,13 @@
 //! `get_architecture`.
 
 use codeskimr_application::access;
-use codeskimr_domain::{CrateUses, Layer, LayerEdge, Principal, Project};
+use codeskimr_domain::{CrateUses, Layer, LayerEdge, NamespaceGraph, Principal, Project};
 use serde::Serialize;
 use serde_json::Value;
 
 use super::{SnapshotInfo, Tools, to_json};
 use crate::args::ArchitectureArgs;
-use crate::consts::READ_TOOL_PERMISSION;
+use crate::consts::{READ_TOOL_PERMISSION, WITHOUT_LAYER_LIMIT};
 use crate::error::McpError;
 
 #[derive(Serialize)]
@@ -60,6 +60,35 @@ pub(super) fn unresolved(project: &Project, uses: Vec<CrateUses>) -> Vec<Unresol
         .collect()
 }
 
+/// The namespaces that no layer holds: the layer rules do not look at them, so a rule that finds
+/// nothing says nothing about them.
+#[derive(Serialize)]
+struct WithoutLayer {
+    /// How many namespaces no layer holds.
+    total: usize,
+    /// The first of them, by name, at most [`WITHOUT_LAYER_LIMIT`].
+    namespaces: Vec<String>,
+}
+
+/// The namespaces of the snapshot that no layer holds; `None` if the project has no layers or every
+/// namespace sits in one.
+fn without_layer(project: &Project, graph: &NamespaceGraph) -> Option<WithoutLayer> {
+    if project.layers.is_empty() {
+        return None;
+    }
+    let names: Vec<String> = graph
+        .namespaces
+        .iter()
+        .map(|node| node.name.as_str())
+        .filter(|name| project.layer_name_of(name).is_none())
+        .map(str::to_owned)
+        .collect();
+    (!names.is_empty()).then(|| WithoutLayer {
+        total: names.len(),
+        namespaces: names.into_iter().take(WITHOUT_LAYER_LIMIT).collect(),
+    })
+}
+
 #[derive(Serialize)]
 struct Answer {
     snapshot: SnapshotInfo,
@@ -69,6 +98,9 @@ struct Answer {
     /// The packages of the workspace whose imports name no symbol; absent when there are none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     unresolved_uses: Vec<UnresolvedUses>,
+    /// The namespaces that no layer holds; absent when there are none or the project has no layers.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    without_layer: Option<WithoutLayer>,
     conventions: ConventionInfo,
 }
 
@@ -131,7 +163,65 @@ impl Tools {
                 &scope.project,
                 self.index().crate_uses(scope.snapshot.id)?,
             ),
+            without_layer: without_layer(
+                &scope.project,
+                &self.index().namespace_graph(scope.snapshot.id)?,
+            ),
             conventions: self.conventions(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use codeskimr_domain::{
+        FolderPath, LayerName, NamespaceNode, ProjectId, ProjectName, ProjectSource, QualifiedName,
+    };
+
+    use super::*;
+
+    fn project(layers: Vec<Layer>) -> Project {
+        Project {
+            id: ProjectId::new(1),
+            name: ProjectName::new("Demo").unwrap(),
+            source: ProjectSource::Folder(FolderPath::new("/work/demo").unwrap()),
+            layers,
+        }
+    }
+
+    fn core_layer() -> Layer {
+        Layer {
+            may_use: None,
+            name: LayerName::new("Core").unwrap(),
+            namespaces: vec![QualifiedName::new("app.core").unwrap()],
+        }
+    }
+
+    fn graph(names: &[&str]) -> NamespaceGraph {
+        NamespaceGraph {
+            namespaces: names
+                .iter()
+                .map(|name| NamespaceNode {
+                    name: QualifiedName::new(*name).unwrap(),
+                    types: 1,
+                })
+                .collect(),
+            edges: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn namespaces_below_no_layer_are_named_with_their_total() {
+        let names = ["app.core", "app.core.io", "app.coreish", "tests"];
+        let found = without_layer(&project(vec![core_layer()]), &graph(&names)).unwrap();
+        assert_eq!(found.total, 2);
+        assert_eq!(found.namespaces, ["app.coreish", "tests"]);
+    }
+
+    #[test]
+    fn nothing_is_named_when_every_namespace_has_a_layer_or_the_project_has_none() {
+        let held = graph(&["app.core", "app.core.io"]);
+        assert!(without_layer(&project(vec![core_layer()]), &held).is_none());
+        assert!(without_layer(&project(Vec::new()), &graph(&["tests"])).is_none());
     }
 }
