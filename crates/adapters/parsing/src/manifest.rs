@@ -118,6 +118,10 @@ pub struct TestCodeRules {
     /// Prefixes of the names of functions and methods that are tests (`test_`).
     #[serde(default)]
     pub callable_prefixes: Vec<String>,
+    /// Whole names of functions and methods that are tests (the macros of `GoogleTest`, `TEST_F`),
+    /// compared as written. Unlike a prefix, `TEST_F` does not match `TEST_FLAG`.
+    #[serde(default)]
+    pub callable_names: Vec<String>,
     /// Prefixes of the names of classes that are tests (`Test`).
     #[serde(default)]
     pub type_prefixes: Vec<String>,

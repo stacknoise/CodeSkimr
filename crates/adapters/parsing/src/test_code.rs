@@ -87,9 +87,13 @@ impl TestCodeRules {
 
     fn marks_name(&self, kind: SymbolKind, name: &str) -> bool {
         if CALLABLE_KINDS.contains(&kind) {
-            self.callable_prefixes
+            self.callable_names
                 .iter()
-                .any(|prefix| self.starts_with(name, prefix))
+                .any(|listed| self.same(listed, name))
+                || self
+                    .callable_prefixes
+                    .iter()
+                    .any(|prefix| self.starts_with(name, prefix))
         } else if kind == SymbolKind::Class {
             self.type_prefixes
                 .iter()
