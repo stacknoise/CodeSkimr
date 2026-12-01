@@ -16,7 +16,7 @@ The product owner wants a section in which the most common design patterns are e
 
 Option 2.
 
-**Screen.** A page "Design patterns" with the route `/patterns` and a button in the rail. It needs no open project and no scan; it works offline. A list of the patterns leads to one lesson. The lesson has a stepper (five steps), the text of the step, a diagram in which the boxes and arrows of the step are marked, the code of the step with the lines of the step marked (Rust, TypeScript, Python), a switch "Without pattern / With pattern" and a part "Try it": the parts of the example can be switched on and off, and a button runs the example. The page follows the UI principles of `docs/ui.md` (code with syntax highlighting, what is not available is greyed out with a tooltip, tables left-aligned and sortable).
+**Screen.** A page "Design patterns" with the route `/patterns` and a button in the rail. It needs no open project and no scan; it works offline. A list of the patterns leads to one lesson. The lesson has a stepper (five steps), the text of the step, a diagram in which the boxes and arrows of the step are marked, the code of the step with the lines of the step marked (Rust, TypeScript, Python), a switch "Without pattern / With pattern" and a part "Try it": the parts of the example can be switched on and off, and a button runs the example. The rail button sits last in the upper part, below "Tasks and notes" and above the group with the MCP log and the settings. The whole page works with the keyboard: the steps with the arrow keys, the switches and the buttons with Tab, Space and Enter, and focus is visible. The page follows the UI principles of `docs/ui.md` (code with syntax highlighting, what is not available is greyed out with a tooltip, tables left-aligned and sortable).
 
 **Patterns.** The sixteen patterns of mock 69, each with five steps (starting point, interface, wiring, call, consequences): Singleton, Factory Method, Abstract Factory, Builder, Prototype; Adapter, Decorator, Facade, Proxy, Composite; Observer, Strategy, Command, State, Iterator, Template Method. A new pattern is a new file, not new code. The package is cut so that the page and the first lessons (Observer, Strategy, Factory Method, Singleton, Decorator) come first; the rest follow as separate pull requests of the same ADR.
 
@@ -34,7 +34,9 @@ Option 2.
 - The words (title, explanation of each step, labels, "when to use it, when not") are in `locales/de/patterns.ftl` and `locales/en/patterns.ftl`, so a lesson is German and English like the rest of the UI.
 - `codeskimr_codegen` generates `web/src/features/patterns/lessons.generated.ts` from the files; the UI has no literal for lesson content (blueprint 3, R-06). A file with a missing text key, a line range outside the code or a language without code fails the generation, as a missing image fails the manual (ADR 0127).
 
-**The code of the examples is invented.** It is small, written for the lesson, and compiles in the languages named. No example is taken from a project of the product owner or from a private project (ADR 0017); the sample data of the mocks (`beispiel-shop`) stay in the mocks.
+**The texts and the code of the examples are our own.** The lesson texts are written for CodeSkimr, not taken from books or web pages. The code is small and invented. A test checks the syntax of every example with the grammars CodeSkimr has (Rust, TypeScript, Python) and fails the build for a parse error; that the examples also compile is checked by hand when a lesson is written. No example is taken from a project of the product owner or from a private project (ADR 0017); the sample data of the mocks (`beispiel-shop`) stay in the mocks.
+
+**New place for values.** `patterns/*.toml` and the generated `web/src/features/patterns/lessons.generated.ts` join the places in which values may stand (`CLAUDE.md`, blueprint 3 rule R-06 and the folder overview). After acceptance the blueprint and `CLAUDE.md` are changed in the package that brings the generator, by this ADR.
 
 **No effect on scan, storage or API.** The page reads no database and adds no endpoint, no migration and no dependency.
 
@@ -51,5 +53,6 @@ Option 2.
 - A new use case, a CLI command and an MCP tool (read-only, so not `security-sensitive`); `docs/mcp.md`, `docs/cli.md` and the manual get a section.
 - A wrong detection is possible; the labels and the note keep it a hint.
 - About ten new locale keys per pattern and role; the frontend tests check that every key exists in both languages.
+- The new rail button changes every picture of the manual that shows the rail: the package with the button renews them (ADR 0127, `manual:screens`, as for #1066).
 - The rail gets one more button. A button without a project is not greyed out; there is no data to wait for.
 - The first version explains and does not judge: a pattern is no quality mark. The page says so.
