@@ -19,7 +19,7 @@ use crate::consts::{
     CAUSE_CHANGED, CAUSE_REMOVED, COMPARE_SCHEMA, OUTCOME_CHANGED, OUTCOME_MOVED, OUTCOME_REMOVED,
     REASON_CONTENT, REASON_SIGNATURE, REASON_VISIBILITY, STATUS_ADAPTED, STATUS_NOT_TOUCHED,
 };
-use crate::ports::{ScanEntry, SymbolLabel};
+use crate::ports::{ScanEntry, StepTime, SymbolLabel};
 
 /// The lines of the editor start at one, the positions of the model at zero.
 const LINE_OFFSET: u32 = 1;
@@ -63,6 +63,15 @@ pub struct StepOut {
     pub duration_ms: u64,
 }
 
+impl From<&StepTime> for StepOut {
+    fn from(time: &StepTime) -> Self {
+        Self {
+            step: time.step.label(),
+            duration_ms: time.duration_ms,
+        }
+    }
+}
+
 impl From<&ScanEntry> for ScanOut {
     fn from(entry: &ScanEntry) -> Self {
         Self {
@@ -76,14 +85,7 @@ impl From<&ScanEntry> for ScanOut {
             duration_ms: entry.duration_ms,
             files_changed: entry.files_changed,
             program_version: entry.program_version.clone(),
-            steps: entry
-                .steps
-                .iter()
-                .map(|time| StepOut {
-                    step: time.step.label(),
-                    duration_ms: time.duration_ms,
-                })
-                .collect(),
+            steps: entry.steps.iter().map(StepOut::from).collect(),
         }
     }
 }

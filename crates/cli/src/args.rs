@@ -542,6 +542,13 @@ pub struct ScansQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr snapshots`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SnapshotsQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
 /// Arguments of `codeskimr syntax-errors`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SyntaxErrorsQuery {
@@ -683,6 +690,8 @@ pub enum QueryAction {
     Similar(SimilarQuery),
     /// Lists the retained scans of the project.
     Scans(ScansQuery),
+    /// Lists the kept snapshots of the project (ADR 0155).
+    Snapshots(SnapshotsQuery),
     /// Lists the files of the newest scan that were read with syntax errors.
     SyntaxErrors(SyntaxErrorsQuery),
     /// Lists the room the tables and indexes of the file of the project take.
@@ -716,6 +725,7 @@ impl QueryAction {
             | Self::Constants(ConstantsQuery { target, .. })
             | Self::Similar(SimilarQuery { target, .. })
             | Self::Scans(ScansQuery { target })
+            | Self::Snapshots(SnapshotsQuery { target })
             | Self::SyntaxErrors(SyntaxErrorsQuery { target })
             | Self::DbSizes(DbSizesQuery { target })
             | Self::Compact(CompactQuery { target })
