@@ -387,6 +387,10 @@ pub const STRING_QUOTE: char = '"';
 /// The character besides letters and digits that a word of a decoration may hold.
 pub const WORD_JOINER: char = '_';
 
+/// Length of the marks `//`, `/*` and `*/` that start and end a comment.
+pub const COMMENT_MARK_LEN: usize = 2;
+/// What the `*` of an alias pattern without star stands for.
+pub const NO_STAR_TEXT: &str = "";
 /// How deep a configuration file may extend others when the aliases of imports are read (ADR 0146).
 pub const EXTENDS_DEPTH: usize = 5;
 /// The largest configuration file (`tsconfig.json`) that is read: 1 MiB; a larger one is treated as

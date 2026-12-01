@@ -14,10 +14,10 @@ use std::time::SystemTime;
 use serde_json::Value;
 
 use crate::consts::{
-    EXTENDS_DEPTH, JSON_BACKSLASH, JSON_CLOSERS, JSON_COMMA, JSON_NEWLINE, JSON_QUOTE, JSON_SLASH,
-    JSON_STAR, MODULE_BASE_URL_KEY, MODULE_CONFIG_MAX_BYTES, MODULE_DOT, MODULE_EXTENDS_KEY,
-    MODULE_JSON_EXTENSION, MODULE_OPTIONS_KEY, MODULE_PARENT, MODULE_PATHS_KEY,
-    MODULE_RELATIVE_PREFIXES, MODULE_WILDCARD, NO_EXTENSION, PATH_SEPARATOR_TEXT,
+    COMMENT_MARK_LEN, EXTENDS_DEPTH, JSON_BACKSLASH, JSON_CLOSERS, JSON_COMMA, JSON_NEWLINE,
+    JSON_QUOTE, JSON_SLASH, JSON_STAR, MODULE_BASE_URL_KEY, MODULE_CONFIG_MAX_BYTES, MODULE_DOT,
+    MODULE_EXTENDS_KEY, MODULE_JSON_EXTENSION, MODULE_OPTIONS_KEY, MODULE_PARENT, MODULE_PATHS_KEY,
+    MODULE_RELATIVE_PREFIXES, MODULE_WILDCARD, NO_EXTENSION, NO_STAR_TEXT, PATH_SEPARATOR_TEXT,
 };
 
 /// How a pack names the files of its imports (`[module_paths]` of `language.toml`).
@@ -307,7 +307,7 @@ fn is_relative(specifier: &str) -> bool {
 /// that equals the specifier; `None` if the pattern does not match.
 fn matched<'s>(pattern: &str, specifier: &'s str) -> Option<&'s str> {
     match pattern.split_once(MODULE_WILDCARD) {
-        None => (pattern == specifier).then_some(""),
+        None => (pattern == specifier).then_some(NO_STAR_TEXT),
         Some((head, tail)) => specifier
             .strip_prefix(head)?
             .strip_suffix(tail)
@@ -413,7 +413,7 @@ fn comment_end(chars: &[char], at: usize) -> Option<usize> {
                 .position(|&c| c == JSON_NEWLINE)
                 .map_or(chars.len(), |end| at + end),
         ),
-        Some(&JSON_STAR) => Some(block_end(chars, at + 2)),
+        Some(&JSON_STAR) => Some(block_end(chars, at + COMMENT_MARK_LEN)),
         _ => None,
     }
 }
@@ -424,7 +424,7 @@ fn block_end(chars: &[char], at: usize) -> usize {
         .find(|&place| {
             chars.get(place) == Some(&JSON_STAR) && chars.get(place + 1) == Some(&JSON_SLASH)
         })
-        .map_or(chars.len(), |place| place + 2)
+        .map_or(chars.len(), |place| place + COMMENT_MARK_LEN)
 }
 
 /// Whether the comma at `at` stands right before a closing bracket.
