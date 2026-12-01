@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { highlightParts, matchesAll, searchTerms } from "./highlight";
+import { highlightParts, matchesAll, searchTerms } from "./textMatch";
 
 describe("searchTerms", () => {
   it("splits at blanks and drops empty words and case", () => {

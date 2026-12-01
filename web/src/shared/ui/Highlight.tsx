@@ -1,5 +1,5 @@
 import { For } from "solid-js";
-import { highlightParts } from "./highlight";
+import { highlightParts } from "./textMatch";
 import styles from "./Highlight.module.css";
 
 /** A text in which the stretches that a search term hit are marked (`mark`, colour `--mark`). */

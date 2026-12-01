@@ -6,7 +6,7 @@ import { createSorting } from "../../shared/table/createSorting";
 import { SortedHead } from "../../shared/table/SortedHead";
 import { TONE } from "../../shared/ui/consts";
 import { Highlight } from "../../shared/ui/Highlight";
-import { searchTerms } from "../../shared/ui/highlight";
+import { searchTerms } from "../../shared/ui/textMatch";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill } from "../../shared/ui/Pill";
 import {

@@ -4,7 +4,7 @@ import { runCommand } from "../../shared/api/commands";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { matchesAll, searchTerms } from "../../shared/ui/highlight";
+import { matchesAll, searchTerms } from "../../shared/ui/textMatch";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import {
   EDIT,
