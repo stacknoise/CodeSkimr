@@ -4,6 +4,7 @@ import { runCommand } from "../../shared/api/commands";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { matchesAll, searchTerms } from "../../shared/ui/highlight";
 import {
   EDIT,
   EFFECTIVE_COMMAND,
@@ -11,6 +12,7 @@ import {
   KEY_SEPARATOR,
   LIST_SEPARATOR,
   NO_VALUE,
+  PARAMETER_TEXTS,
   ORIGIN,
   SET_VALUE_COMMAND,
   UNIT_SUFFIXES,
@@ -91,20 +93,33 @@ export function groupOf(key: string): string {
   return key.split(KEY_SEPARATOR)[0] ?? key;
 }
 
-/** The settings that match the search text (in the key or the value) and, if `onlyChanged`, were
- * not left at the default. */
+/** What the parameter does, as the dialog explains it; empty if no text is known for the key. */
+export function explanationOf(key: string): string {
+  const message = PARAMETER_TEXTS[key];
+  return message === undefined ? "" : t(message);
+}
+
+/** The settings that match the search text and, if `onlyChanged`, were not left at the default.
+ * Every word of the text must hit the key, the value, the heading of its group or the explanation
+ * (case does not matter), so "timeout parse" finds `scan.parse_timeout_ms`. */
 export function filterSettings(
   all: EffectiveSetting[],
   search: string,
   onlyChanged: boolean,
 ): EffectiveSetting[] {
-  const needle = search.trim().toLowerCase();
+  const terms = searchTerms(search);
   return all.filter(
     (setting) =>
       (!onlyChanged || setting.origin !== ORIGIN.default) &&
-      (needle === "" ||
-        setting.key.toLowerCase().includes(needle) ||
-        setting.value.toLowerCase().includes(needle)),
+      matchesAll(
+        [
+          setting.key,
+          setting.value,
+          groupTitle(groupOf(setting.key)),
+          explanationOf(setting.key),
+        ].join(" "),
+        terms,
+      ),
   );
 }
 

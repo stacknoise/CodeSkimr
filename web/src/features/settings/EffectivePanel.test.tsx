@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it } from "vitest";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { ConfigSourcesPanel, EffectivePanel } from "./EffectivePanel";
@@ -112,12 +112,27 @@ describe("EffectivePanel", () => {
   it("narrows the list by search and to the values that differ from the default", async () => {
     await shown();
     setEffectiveSearch("port");
-    expect(await screen.findByText("server.port")).toBeInTheDocument();
+    expect(await screen.findByText("server.")).toBeInTheDocument();
     expect(screen.queryByText("scan.max_workers")).toBeNull();
     setEffectiveSearch("");
     fireEvent.click(screen.getByLabelText("Only values that differ from the default"));
     expect(screen.queryByText("server.port")).toBeNull();
     expect(screen.getByText("3 of 6 settings shown")).toBeInTheDocument();
+  });
+
+  it("finds a parameter by a word of its explanation and marks the hits", async () => {
+    await shown();
+    setEffectiveSearch("threads analyse");
+    const hits = await screen.findAllByText(/threads|analyse/u, { selector: "mark" });
+    expect(hits.length).toBe(2);
+    expect(screen.queryByText("server.")).toBeNull();
+    expect(screen.getByText("3 of 6 settings shown".replace("3", "1"))).toBeInTheDocument();
+  });
+
+  it("hides a group without a hit", async () => {
+    await shown();
+    setEffectiveSearch("zzz");
+    expect(await screen.findByText("No setting matches.")).toBeInTheDocument();
   });
 
   it("greys out the change button of a value that is locked or set by a flag, with the reason", async () => {
@@ -274,7 +289,9 @@ describe("EffectivePanel", () => {
     await shown();
     fireEvent.click(screen.getAllByRole("button", { name: "Change" })[0]!);
     expect(
-      screen.getByText(/Most threads that analyse files at the same time/),
+      within(screen.getByRole("dialog")).getByText(
+        /Most threads that analyse files at the same time/,
+      ),
     ).toBeInTheDocument();
   });
 

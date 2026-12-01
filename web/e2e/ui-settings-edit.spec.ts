@@ -84,3 +84,18 @@ for (const theme of THEMES) {
     await expect(row.getByText("Saved in the app")).toBeHidden();
   });
 }
+
+for (const theme of THEMES) {
+  test(`searches the parameters by a word of the explanation and marks the hits (${theme})`, async ({
+    page,
+    harness,
+  }, info) => {
+    await openEffective(page, harness as Harness, theme);
+    await page.getByLabel("Search parameters …").fill("threads analyse");
+    const row = page.getByRole("row").filter({ hasText: KEY });
+    await expect(row).toBeVisible();
+    await expect(row.locator("mark").first()).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: LOCKED })).toHaveCount(0);
+    await shot(page, SHOTS, `ui-search-${theme}`, info);
+  });
+}
