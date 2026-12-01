@@ -18,7 +18,7 @@ The names belong to a language or a framework, and blueprint 4.2 keeps language 
 
 Option 2.
 
-**Pack key.** `[entry_points]` with `fence` (a name that begins and ends with it, `__` for `__str__`; the name `__x` of name mangling does not match), `names` (whole names) and `prefixes` (beginnings of names). Only functions and methods are marked. Python lists the fence and the entry points of Home Assistant (`async_setup`, `async_setup_entry`, `async_unload_entry`, `async_remove_entry`, `async_migrate_entry`, prefix `async_step_`); PHP lists the prefix `__` for its magic methods. No other pack has the table.
+**Pack key.** `[entry_points]` with `fence` (a name that begins and ends with it, `__` for `__str__`; the name `__x` of name mangling does not match), `names` (whole names) and `prefixes` (beginnings of names). Only functions and methods are marked. Python lists the fence and the entry points of Home Assistant (`async_setup`, `async_setup_entry`, `async_unload_entry`, `async_remove_entry`, `async_migrate_entry`, prefix `async_step_`); PHP lists the prefix `__` for its magic methods; this holds for every method that begins so, also a private `__helper`, on purpose: PHP reserves the prefix `__` for magic methods. No other pack has the table.
 
 **Domain.** `Symbol::is_entry` is `true` for a marked symbol; `SymbolFacts::entry` carries it, and `is_indirect` is true for it, as for a constructor.
 
@@ -28,6 +28,6 @@ Option 2.
 
 ## Consequences
 
-- Marked symbols no longer appear in `find_unused`, the ranking and the counts of the statistics. This is a visible change of numbers on Python and PHP projects; the manual and the changelog say so.
+- Marked symbols no longer appear in `find_unused`, the ranking and the counts of the statistics. This is a visible change of numbers on Python and PHP projects; `docs/mcp.md` and `docs/language-packs.md` say so, and the release notes name the full scan after the update.
 - A name that looks like an entry point but is called directly by the project is not listed as unused either. Recall of "unused" comes second to not reporting used code (ranking in blueprint 9.4).
 - A new framework is a change of one pack file, not of code.
