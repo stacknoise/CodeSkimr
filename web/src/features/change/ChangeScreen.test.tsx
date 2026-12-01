@@ -879,8 +879,7 @@ describe("ChangeScreen, without an answer", () => {
   it("names the other program in the reason and starts nothing on a click", async () => {
     serveChange({
       "scans.impact": () => answer({ code: "CMP-301" }, 409),
-      "projects.list": () =>
-        answer([projectRow({ id: 1, running: true, running_in: "terminal" })]),
+      "projects.list": () => answer([projectRow({ id: 1, running: true, running_in: "terminal" })]),
     });
     await refreshProjects();
     render(() => <ChangeScreen />);
