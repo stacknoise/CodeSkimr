@@ -121,7 +121,12 @@ pub struct TestCodeRules {
     /// Prefixes of the names of classes that are tests (`Test`).
     #[serde(default)]
     pub type_prefixes: Vec<String>,
-    /// Whether words and prefixes are compared without regard to case.
+    /// Suffixes of the names of classes that are tests (`Test` in `Minitest` and `PHPUnit`, where
+    /// `OrderTest` holds the tests and their helpers). Compared as written, so `Test` does not
+    /// match `Contest`.
+    #[serde(default)]
+    pub type_suffixes: Vec<String>,
+    /// Whether words, prefixes and suffixes are compared without regard to case.
     #[serde(default)]
     pub ignore_case: bool,
     /// Whether only the words outside parentheses count: the name of an annotation, not its
