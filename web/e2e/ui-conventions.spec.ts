@@ -4,7 +4,7 @@
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { openConventions, THEMES } from "./conventions-page";
-import { expect, shot, test, type Harness } from "./fixtures";
+import { dragColumn, expect, shot, test, type Harness } from "./fixtures";
 
 const FINDINGS = { name: "Findings of the check" };
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/conventions-check");
@@ -165,12 +165,7 @@ for (const [locale, words] of Object.entries(WORDS)) {
         expect(lines?.height ?? 0).toBeLessThan(oneLine * 1.5);
       };
       await fits();
-      const box = (await table.getByRole("separator").nth(1).boundingBox())!;
-      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x - 40, y, { steps: 4 });
-      await page.mouse.up();
+      await dragColumn(page, table.getByRole("separator").nth(1), -40);
       await fits();
     });
   }
