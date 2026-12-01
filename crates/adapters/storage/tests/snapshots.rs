@@ -62,6 +62,11 @@ fn the_history_lists_the_retained_scans_newest_first_with_duration_and_changed_f
     let ids: Vec<u64> = history.iter().map(|entry| entry.snapshot.get()).collect();
     assert_eq!(ids, vec![40, 10], "newest first");
     assert_eq!(history[0].files_changed, Some(1));
+    assert_eq!(
+        history[0].program_version.as_deref(),
+        Some(env!("CARGO_PKG_VERSION")),
+        "a scan names the version of the program that made it"
+    );
     assert!(
         history[0].duration_ms.is_some(),
         "a scan that began is timed"

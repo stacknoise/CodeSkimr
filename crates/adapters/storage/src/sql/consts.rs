@@ -74,7 +74,7 @@ pub const SNAPSHOT_SCAN_SET: &str =
 /// The retained scans of a project, newest first, each with the totals of its snapshot: project
 /// id (ADR 0097, ADR 0093).
 pub const SCAN_HISTORY: &str = "SELECT l.id, l.snapshot_id, l.commit_hash, l.created, l.mode, \
-    s.files, s.symbols, s.refs, l.duration_ms, l.files_changed FROM scan_log l \
+    s.files, s.symbols, s.refs, l.duration_ms, l.files_changed, l.program_version FROM scan_log l \
     JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 AND NOT EXISTS \
     (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY l.id DESC";
 /// The times of the steps of the scans of a project: project id.
@@ -86,9 +86,10 @@ pub const SCAN_STEP_INSERT: &str =
     "INSERT OR REPLACE INTO scan_steps (scan_id, step, duration_ms) VALUES (?1, ?2, ?3)";
 /// The scan that wrote a snapshot (its oldest row): snapshot id.
 pub const SCAN_LOG_WRITER: &str = "SELECT MIN(id) FROM scan_log WHERE snapshot_id = ?1";
-/// Records a scan: snapshot id, time, commit, mode, duration in milliseconds, changed files.
+/// Records a scan: snapshot id, time, commit, mode, duration in milliseconds, changed files,
+/// version of the program.
 pub const SCAN_LOG_INSERT: &str = "INSERT INTO scan_log (snapshot_id, created, commit_hash, mode, \
-    duration_ms, files_changed) VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+    duration_ms, files_changed, program_version) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
 /// Deletes the rows of a snapshot but the one of the scan that wrote it (the oldest, with the real
 /// duration and changed files) and its newest ones: snapshot id, number of newest rows to keep.
 pub const SCAN_LOG_TRIM: &str = "DELETE FROM scan_log WHERE snapshot_id = ?1 \

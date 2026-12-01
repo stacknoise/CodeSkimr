@@ -47,6 +47,8 @@ pub struct ScanOut {
     /// Files that scan changed against the previous snapshot; `None` for the first scan and for
     /// a snapshot written before this was stored.
     pub files_changed: Option<u32>,
+    /// The version of the program that made the scan; `None` for a scan stored before it was kept.
+    pub program_version: Option<String>,
     /// How long each step of writing the snapshot took, in the order of the write; empty for a
     /// scan that wrote nothing and for one stored before the times were kept.
     pub steps: Vec<StepOut>,
@@ -73,6 +75,7 @@ impl From<&ScanEntry> for ScanOut {
             symbols: entry.symbols,
             duration_ms: entry.duration_ms,
             files_changed: entry.files_changed,
+            program_version: entry.program_version.clone(),
             steps: entry
                 .steps
                 .iter()
