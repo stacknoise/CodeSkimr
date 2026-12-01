@@ -11,10 +11,10 @@ import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
 import { compareScans, compareWithCurrent } from "../change/change";
 import { count, languageName } from "../projects/format";
-import { projectsReadCount, projectsScanning } from "../projects/projects";
+import { busyReason } from "../projects/busy";
+import { projectsReadCount } from "../projects/projects";
 import type { ProjectRow } from "../projects/types";
 import { statusInfo } from "../status/status";
-import { runsElsewhere } from "./jobs";
 import {
   COMMAND_SNAPSHOTS_LIST,
   COMPARE_PICKS,
@@ -37,10 +37,20 @@ const columns = createTableColumns(
   SNAPSHOT_ACTION_PX,
 );
 
+/** The ticks that still name a kept snapshot: the next scan can delete a ticked one, and a tick
+ * for a snapshot that is gone must not count towards the two of a comparison. */
+export function keptTicks(
+  ticked: readonly number[],
+  snapshots: readonly SnapshotEntry[],
+): readonly number[] {
+  return ticked.filter((id) => snapshots.some((entry) => entry.snapshot === id));
+}
+
 /** The state of the two ticks and of the open rows of the list. */
-function createPicks() {
+function createPicks(snapshots: () => readonly SnapshotEntry[]) {
   const [opened, setOpened] = createSignal<ReadonlySet<number>>(new Set());
-  const [ticked, setTicked] = createSignal<readonly number[]>([]);
+  const [marked, setTicked] = createSignal<readonly number[]>([]);
+  const ticked = () => keptTicks(marked(), snapshots());
   const toggle = (snapshot: number) =>
     setOpened((now) => {
       const next = new Set(now);
@@ -152,17 +162,10 @@ function Detail(props: { entry: SnapshotEntry }) {
   );
 }
 
-/** Why a comparison is off while a scan runs, or `undefined` when none runs. A scan of another
- * program runs in the same database, so it counts too. */
-function busyReason(row: ProjectRow): string | undefined {
-  const busy = row.running || projectsScanning().has(row.id) || runsElsewhere(row.running_in);
-  return busy ? t(I18N_KEYS.SCAN_SNAPSHOTS_COMPARE_BUSY) : undefined;
-}
-
 /** The button that compares a snapshot with the current one. */
 function Compare(props: { row: ProjectRow; entry: SnapshotEntry; newest: boolean }) {
   const reason = () =>
-    props.newest ? t(I18N_KEYS.SCAN_HISTORY_COMPARE_CURRENT) : busyReason(props.row);
+    props.newest ? t(I18N_KEYS.SCAN_HISTORY_COMPARE_CURRENT) : busyReason(props.row.id);
   return (
     <button
       type="button"
@@ -267,7 +270,7 @@ function CompareTicked(props: {
   ticked: readonly number[];
 }) {
   const reason = () =>
-    busyReason(props.row) ??
+    busyReason(props.row.id) ??
     (props.ticked.length === COMPARE_PICKS
       ? undefined
       : t(I18N_KEYS.SCAN_SNAPSHOTS_COMPARE_PICK_TWO));
@@ -313,7 +316,7 @@ function Table(props: { row: ProjectRow; snapshots: readonly SnapshotEntry[] }) 
   const sorted = createMemo(() =>
     sortedBy(props.snapshots, snapshotOrder(), snapshotValue, currentLanguage()),
   );
-  const picks = createPicks();
+  const picks = createPicks(() => props.snapshots);
   const newest = () => props.snapshots[0]?.snapshot;
   return (
     <>

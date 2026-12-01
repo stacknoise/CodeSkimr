@@ -260,6 +260,19 @@ describe("the scan buttons", () => {
   });
 });
 
+describe("the menu of the button New scan", () => {
+  it("closes on a click beside it and on Esc", async () => {
+    const panel = await scanTab();
+    fireEvent.click(within(panel).getByRole("button", { name: "New scan" }));
+    expect(within(panel).getByRole("menu")).toBeVisible();
+    fireEvent.click(document.body);
+    expect(within(panel).queryByRole("menu")).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: "New scan" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(within(panel).queryByRole("menu")).toBeNull();
+  });
+});
+
 describe("a scan of another program", () => {
   it("greys out the button New scan and names where the scan runs", async () => {
     const panel = await scanTab({ ...ROW, running: true, running_in: "terminal" });
@@ -274,7 +287,7 @@ describe("stage 2 running", () => {
     const buttons = await scanTab({ ...ROW, running: true });
     const newScan = within(buttons).getByRole("button", { name: "New scan" });
     expect(newScan).toBeDisabled();
-    expect(newScan).toHaveAttribute("title", expect.stringContaining("A scan is running"));
+    expect(newScan).toHaveAttribute("title", expect.stringContaining("while a scan is running"));
     await chooseTab(TAB_LEVEL2);
     const panel = await screen.findByRole("region", { name: "Scan" });
     noteLevel2Progress(4, { language: "csharp", stage: "level2_running" });

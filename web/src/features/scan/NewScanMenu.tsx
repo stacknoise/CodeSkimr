@@ -1,9 +1,10 @@
-import { createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { type MessageKey, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { useKeydown } from "../../shared/keys/keydown";
 import { useLayer } from "../../shared/keys/layers";
-import { projectsScanning, rescanProject } from "../projects/projects";
+import { busyReason } from "../projects/busy";
+import { rescanProject } from "../projects/projects";
 import type { ProjectRow } from "../projects/types";
 import { NEW_SCAN_CLOSE_KEY } from "./consts";
 import { runsElsewhere } from "./jobs";
@@ -44,7 +45,7 @@ function offReason(row: ProjectRow): string | undefined {
   if (runsElsewhere(origin)) {
     return elsewhereText(I18N_KEYS.SCAN_EXTERNAL_REASON, origin);
   }
-  return row.running || projectsScanning().has(row.id) ? t(I18N_KEYS.SCAN_NEW_BUSY) : undefined;
+  return busyReason(row.id);
 }
 
 /** The entries of the open menu. */
@@ -68,6 +69,23 @@ function MenuList(props: { onPick: (kind: Kind) => void }) {
   );
 }
 
+/** Closes a menu on a click beside it: while `open()` is true, a click outside `host()` calls
+ * `close`. */
+function closeOnClickAway(
+  open: () => boolean,
+  host: () => HTMLElement | undefined,
+  close: () => void,
+): void {
+  createEffect(() => {
+    if (!open()) return;
+    const away = (event: MouseEvent) => {
+      if (!host()?.contains(event.target as Node)) close();
+    };
+    document.addEventListener("click", away);
+    onCleanup(() => document.removeEventListener("click", away));
+  });
+}
+
 /** The button "New scan" and its menu for the kind of scan. While a scan runs here or in another
  * program the button stays, switched off, and names the reason as its tooltip. */
 export function NewScanMenu(props: { row: ProjectRow }) {
@@ -78,13 +96,19 @@ export function NewScanMenu(props: { row: ProjectRow }) {
       setOpen(false);
     }
   });
+  let host: HTMLSpanElement | undefined;
+  closeOnClickAway(
+    open,
+    () => host,
+    () => setOpen(false),
+  );
   const reason = () => offReason(props.row);
   const pick = (kind: Kind) => {
     setOpen(false);
     kind.run(props.row.id);
   };
   return (
-    <span class={styles.host}>
+    <span class={styles.host} ref={host}>
       <button
         type="button"
         class={styles.button}

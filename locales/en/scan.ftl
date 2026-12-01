@@ -137,7 +137,6 @@ scan-history-steps-hide = Hide the steps of saving
 scan-history-steps-none = No steps are stored for this scan (for example an incremental scan, or a scan from an older version).
 scan-history-failed = The last scans could not be read.
 scan-new = New scan
-scan-new-busy = A scan is running. Start a new one when it has ended.
 scan-new-incremental = Incremental
 scan-new-incremental-hint = Reads only the changed files. Stage 2 runs where it is allowed.
 scan-recent-count = { $count ->
@@ -161,7 +160,6 @@ scan-snapshots-pick = Select snapshot { $snapshot } for the comparison
 scan-snapshots-compare-selected = Compare the two selected
 scan-snapshots-compare-selected-hint = Compare the two selected snapshots in the view Change.
 scan-snapshots-compare-pick-two = Tick two snapshots to compare them.
-scan-snapshots-compare-busy = A scan is running. Compare the snapshots when it has ended.
 scan-snapshots-created-by = Created by the scan of { $when }
 scan-snapshots-confirmed = { $count ->
     [one] Confirmed by { NUMBER($count) } scan, the last one on { $when }
