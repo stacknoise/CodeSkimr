@@ -1012,7 +1012,7 @@ Coverage target: ≥ 80 % lines for `domain` and `application`; adapters are cov
 |---|---|---|---|---|---|
 | Rust | rust-analyzer 1.97.0 | rust-analyzer over LSP (same) | 100 % (747 of 747) | 99.9 % (747 of 748) | Reaches the threshold on this sample (seed 2, 300 symbols: 99.1 % and 100 %); the corpus is CodeSkimr itself |
 | TypeScript | scip-typescript 0.6.2 | TypeScript language service (same compiler) | 99.4 % (613 of 617) | 100 % (613 of 613) | The 4 wrong uses are `RoomNode.id` through a union type, where the index is right; reaches the threshold on this sample |
-| Python | scip-python 0.6.8 | Jedi (independent: Pyright against Jedi) | 67.2 % (347 of 516) | 99.1 % (347 of 350) | Precision is a lower bound: Jedi finds no use of instance attributes and annotations (where Jedi answers, precision is 90.1 %); import lines do not count as uses any more (#250) |
+| Python | scip-python 0.6.8 | Jedi (independent: Pyright against Jedi) | 67.2 % (347 of 516) | 99.1 % (347 of 350) | Precision is a lower bound: Jedi finds no use of instance attributes and annotations (where Jedi answers, precision is 90.1 %); fewer import lines count as uses than before (#250) |
 | Java | scip-java 0.12.3 | javac (same compiler) | 100 % (556 of 556) | 100 % (556 of 556) | Reaches the threshold on this sample (seed 2, 300 symbols: 100 % and 99.8 %); `module-info.java` is not compiled |
 | C# | scip-dotnet 0.2.16 | Roslyn (same compiler) | 60.2 % (68 of 113) | 34.2 % (68 of 199) | Indexer fault: calls of overloaded extension methods carry the first overload (#258); `new X(...)` has no constructor use (#259); on the other symbols 141 of 142 are exact |
 
