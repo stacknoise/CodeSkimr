@@ -182,6 +182,8 @@ pub mod keys {
     pub const DUPLICATE_SIMILARITY_PERCENT: &str = "conventions.duplicate_similarity_percent";
     /// `conventions`
     pub const CONVENTIONS: &str = "conventions";
+    /// `conventions.test_patterns`
+    pub const TEST_PATTERNS: &str = "conventions.test_patterns";
     /// `conventions.disabled_rules`
     pub const DISABLED_RULES: &str = "conventions.disabled_rules";
     /// `conventions.duplicate_min_lines`
