@@ -154,8 +154,8 @@ test("every scan is a row of the history, also a scan without changes, and Chang
     await page.getByRole("button", { name: "Scan again" }).click();
     await expect(rows).toHaveCount(count, { timeout: SCAN_MS });
   }
-  await expect(rows.first().locator("td").nth(4)).toHaveText("0");
-  await expect(rows.nth(1).locator("td").nth(4)).toHaveText("0");
+  await expect(rows.first().locator("td").nth(5)).toHaveText("0");
+  await expect(rows.nth(1).locator("td").nth(5)).toHaveText("0");
   // The newest scan against the one before it: the same state, so the answer is "nothing changed".
   await page.getByRole("link", { name: "Change", exact: true }).click();
   await expect(page.getByText(/Nothing changed: both scans have the same state/)).toBeVisible({
@@ -180,8 +180,8 @@ test("a project keeps the number of scans it was set to, at once, and the next s
   await page.getByRole("button", { name: "Scan again" }).click();
   // The scan found nothing changed, and it still deleted the first state: what is left is the
   // scan that wrote the newest state (1 file changed) and the scan that confirmed it (0).
-  await expect(rows.first().locator("td").nth(4)).toHaveText("0", { timeout: SCAN_MS });
-  await expect(rows.nth(1).locator("td").nth(4)).toHaveText("1");
+  await expect(rows.first().locator("td").nth(5)).toHaveText("0", { timeout: SCAN_MS });
+  await expect(rows.nth(1).locator("td").nth(5)).toHaveText("1");
   await expect(rows).toHaveCount(2);
 });
 
