@@ -47,6 +47,7 @@ mod tests {
             symbols: 1,
             duration_ms: None,
             files_changed: None,
+            program_version: None,
             steps: Vec::new(),
         }
     }
@@ -430,6 +431,7 @@ mod tests {
         let again = |scan: u64| ScanEntry {
             scan,
             files_changed: Some(0),
+            program_version: None,
             ..entry(NEW)
         };
         world.index.history = vec![again(103), again(102), entry(NEW), entry(MID), entry(OLD)];

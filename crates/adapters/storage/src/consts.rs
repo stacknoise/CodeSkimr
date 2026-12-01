@@ -36,6 +36,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0032_project_settings.sql"),
     include_str!("../migrations/0033_crate_roots.sql"),
     include_str!("../migrations/0034_symbol_is_test.sql"),
+    include_str!("../migrations/0035_scan_program_version.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
@@ -322,3 +323,6 @@ pub const PROBLEM_MISSING: &str = "missing";
 
 /// Index of the column of the places that import a package in the rows of `CRATE_USES`.
 pub const CRATE_USES_PLACES_COLUMN: usize = 2;
+
+/// The version of the program that writes the scans; it goes with every row of the scan log.
+pub const PROGRAM_VERSION: &str = env!("CARGO_PKG_VERSION");

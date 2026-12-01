@@ -110,6 +110,8 @@ pub struct ScanEntry {
     /// Files the scan changed against the previous snapshot, `0` for a scan that found nothing
     /// changed; `None` for the first scan and for a scan stored before it was kept.
     pub files_changed: Option<u32>,
+    /// The version of the program that made the scan; `None` for a scan stored before it was kept.
+    pub program_version: Option<String>,
     /// How long each step of writing the snapshot took, in the order of the write; empty for a
     /// scan that wrote nothing and for a scan stored before the times were kept.
     pub steps: Vec<StepTime>,
