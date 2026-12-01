@@ -1,0 +1,187 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Mock 70: Scans tab of the project page</title><style>
+.hell{--bg:#F6F7F9;--surface:#FFFFFF;--line:#E3E6EB;--soft:#EEF0F3;--ink:#14171C;--ink2:#3A414C;--muted:#5B6370;--accent:#2457D6;--accentbg:#EAF0FD;--fg:#fff;--good:#15803D;--goodbg:#EAF7EF;--warn:#B45309;--warnbg:#FFF4E5;--bad:#B91C1C;--badbg:#FDF2F2;--k1:#2457D6;--k2:#7C3AED;--k3:#0F766E;--k5:#BE185D;--shade:rgba(10,14,20,.45)}
+.petrol{--bg:#F4F6F8;--surface:#FFFFFF;--line:#DDE3EA;--soft:#E8EDF2;--ink:#1B2430;--ink2:#3A4656;--muted:#5D6B7C;--accent:#0C727B;--accentbg:#DFF1F2;--fg:#fff;--good:#1F7A45;--goodbg:#DDF3E5;--warn:#8A5A00;--warnbg:#FBECCB;--bad:#A82D2D;--badbg:#F9DCDC;--k1:#2457D6;--k2:#7C3AED;--k3:#0F766E;--k5:#BE185D;--shade:rgba(10,14,20,.45)}
+.dunkel{--bg:#12171D;--surface:#1A212A;--line:#2C3643;--soft:#232C37;--ink:#E6EBF1;--ink2:#C5CED9;--muted:#97A4B4;--accent:#3BB6C1;--accentbg:#16363B;--fg:#06222A;--good:#5FD18B;--goodbg:#173826;--warn:#F0BD5A;--warnbg:#3A2D10;--bad:#FF8C8C;--badbg:#401B1B;--k1:#6E9BFF;--k2:#A78BFA;--k3:#2DD4BF;--k5:#F472B6;--shade:rgba(0,0,0,.55)}
+*{box-sizing:border-box}html,body{margin:0;background:#888}
+.board{position:relative;width:1440px;height:1000px;overflow:hidden;background:var(--bg);color:var(--ink);font:13px Inter,system-ui,sans-serif;display:flex;flex-direction:column;margin-bottom:12px}
+.mono,code{font-family:'JetBrains Mono','DejaVu Sans Mono',monospace;font-size:12px}
+header{height:48px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.logo{width:24px;height:24px;border-radius:6px;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-weight:700}
+.sp{flex:1}.main{display:flex;flex:1;min-height:0}
+.rail{width:56px;flex:none;background:var(--surface);border-right:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.rail i{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:var(--muted);font-style:normal;font-size:11px;font-weight:700}.rail i.on{background:var(--accentbg);color:var(--accent)}
+.content{flex:1;padding:16px 24px;display:flex;flex-direction:column;gap:12px;min-width:0;overflow:hidden}
+h1{margin:0;font:600 22px Inter}.sub{color:var(--muted);margin-top:3px;line-height:1.5}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.k{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.status{height:28px;flex:none;border-top:1px solid var(--line);background:var(--surface);display:flex;align-items:center;gap:18px;padding:0 16px;font:12px 'JetBrains Mono','DejaVu Sans Mono',monospace;color:var(--muted)}
+.btn{font:12px Inter,sans-serif;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:5px 10px;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.btn.pri{background:var(--accent);color:var(--fg);border-color:var(--accent)}.btn.off{opacity:.45;border-style:dashed}.btn.bad{color:var(--bad);border-color:var(--bad)}
+.pill{display:inline-block;font-size:11px;font-weight:700;border-radius:9px;padding:2px 9px;white-space:nowrap}
+.pill.good{background:var(--goodbg);color:var(--good)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.n{background:var(--soft);color:var(--ink2)}.pill.acc{background:var(--accentbg);color:var(--accent)}
+.sel{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 10px;display:flex;gap:6px;align-items:center;color:var(--ink2)}.sel b{font-weight:600;color:var(--ink)}.sel::after{content:'▾';color:var(--muted)}
+.search2{border:1px solid var(--line);border-radius:8px;padding:6px 12px;color:var(--muted);background:var(--surface);width:230px}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th{position:relative;text-align:left;font:600 11px Inter;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden}
+th.s{color:var(--accent)}th .rz{position:absolute;right:0;top:7px;bottom:7px;width:5px;border-right:2px solid var(--line)}
+td{padding:8px 10px;border-bottom:1px solid var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+tr.cur td{background:var(--accentbg)}
+.lnk{color:var(--accent);font-weight:600;border-bottom:1px dotted var(--accent)}.dim{color:var(--muted)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}.tab{padding:9px 14px;color:var(--ink2);border-bottom:2px solid transparent;white-space:nowrap;display:flex;gap:6px;align-items:center}.tab.on{color:var(--accent);border-color:var(--accent);font-weight:600}
+.tab .n{font:11px 'JetBrains Mono',monospace;background:var(--soft);border-radius:9px;padding:1px 7px}.tab.on .n{background:var(--accentbg)}
+.split{display:flex;flex:1;min-height:0;gap:0}.pane{min-width:0;display:flex;flex-direction:column}
+.gut{width:9px;flex:none;display:grid;place-items:center;cursor:col-resize}.gut::after{content:'';width:3px;height:36px;border-radius:2px;background:var(--line)}
+.md{line-height:1.6;color:var(--ink2)}.md h3{margin:14px 0 4px;font:600 14px Inter;color:var(--ink)}.md p{margin:4px 0}.md ul{margin:4px 0;padding-left:20px}
+.code{margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:12px/1.55 'JetBrains Mono','DejaVu Sans Mono',monospace;white-space:pre-wrap;overflow:hidden;color:var(--ink2)}
+.tk{color:var(--k1)}.ts{color:var(--k3)}.tn{color:var(--k5)}.tb{color:var(--k2)}
+.meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.who{display:inline-flex;gap:6px;align-items:center}.who b{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px;background:var(--k2);color:#fff}.who b.u{background:var(--accent);color:var(--fg)}
+.shade{position:absolute;inset:48px 0 28px 0;background:var(--shade);display:grid;place-items:center}
+.dlg{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.28);display:flex;flex-direction:column}
+.dlg h2{margin:0;padding:16px 18px 6px;font:600 17px Inter}.dlg .bd{padding:6px 18px 12px}.dlg .ft2{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.ban{display:flex;gap:10px;align-items:flex-start;border-radius:8px;padding:9px 12px;line-height:1.5}.ban.warn{background:var(--warnbg);color:var(--warn)}.ban.bad{background:var(--badbg);color:var(--bad)}.ban.acc{background:var(--accentbg);color:var(--accent)}.ban.good{background:var(--goodbg);color:var(--good)}
+.df{font:12px/1.6 'JetBrains Mono','DejaVu Sans Mono',monospace;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.df div{padding:1px 10px;white-space:pre-wrap;overflow:hidden}.df .a{background:var(--goodbg);color:var(--good)}.df .r{background:var(--badbg);color:var(--bad)}.df .f{background:var(--warnbg);color:var(--warn)}
+.fl{display:grid;grid-template-columns:120px 1fr;gap:8px 12px;align-items:center;margin:8px 0}.fl label{color:var(--muted);font-size:12px;font-weight:600}
+.field{border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--bg);color:var(--ink2)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;width:max-content}.seg span{padding:6px 14px;border-right:1px solid var(--line);color:var(--ink2)}.seg span:last-child{border:0}.seg span.on{background:var(--accent);color:var(--fg);font-weight:600}
+.tree div{padding:3px 8px;border-radius:6px;white-space:nowrap}.tree .on{background:var(--accentbg);color:var(--accent);font-weight:600}.tree .i1{padding-left:24px}.tree .i2{padding-left:40px}.tree .i3{padding-left:56px}
+.nc{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--k2);margin-left:6px}
+.sc{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface)}.sc+.sc{margin-top:8px}.sc .t{display:flex;gap:8px;align-items:center;font-weight:600}
+.cmp td:first-child{font-weight:600;color:var(--ink2)}
+.ok{color:var(--good);font-weight:700}.mid{color:var(--warn);font-weight:700}.no{color:var(--bad);font-weight:700}
+.note{position:absolute;left:80px;bottom:40px;max-width:760px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 14px;color:var(--ink2);font-size:12px;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.tip{position:absolute;background:var(--ink);color:var(--surface);font-size:12px;border-radius:6px;padding:6px 10px;max-width:300px;line-height:1.4}
+.chk{display:inline-block;width:15px;height:15px;border:1.5px solid var(--muted);border-radius:4px;vertical-align:middle;margin-right:8px}.chk.on{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--surface)}
+.cap{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface);border-radius:10px 10px 0 0}.cap b{font-size:14px}
+.det{padding:12px 16px 14px 44px;background:var(--bg);border-bottom:1px solid var(--soft);display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;white-space:normal}
+.bar{display:flex;gap:8px;align-items:center;margin:3px 0}.bar i{display:block;height:7px;border-radius:4px;background:var(--accent)}.bar span{width:150px;color:var(--ink2)}.bar em{font-style:normal;color:var(--muted);font:12px 'JetBrains Mono',monospace}
+.stat{display:flex;gap:18px;flex-wrap:wrap}.stat div{display:flex;flex-direction:column}.stat b{font-size:18px}
+.tl{position:relative;padding-left:26px}.tl::before{content:'';position:absolute;left:8px;top:8px;bottom:8px;width:2px;background:var(--line)}.tl .dot{position:absolute;left:-23px;top:14px;width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}
+.run{display:flex;gap:14px;align-items:center}.prog{flex:1;height:8px;border-radius:5px;background:var(--soft);overflow:hidden}.prog i{display:block;height:100%;background:var(--accent)}
+.mk{display:inline-block;font:700 11px 'JetBrains Mono',monospace;border-radius:5px;padding:1px 6px;background:var(--accent);color:var(--fg)}
+</style></head><body><script>
+/* Sample data only. Project "shop-backend" is invented. Tables are always left aligned (ui rule of 2026-11-30); lists sort and widen (shared/table). Names of states are no navigation (only symbol names lead to the explorer). */
+var RAIL=['Pr','Ex','Gr','St','Ch','Rg','Br'];
+function shell(body,over,note,run){
+ var rail=RAIL.map(function(r){return '<i class="'+(r==='Pr'?'on':'')+'" title="'+r+'">'+r+'</i>'}).join('');
+ return '<div class="board"><header><div class="logo">C</div><b>CodeSkimr</b><span class="sel"><b>shop-backend</b></span><div class="sp"></div><span class="search2">Suche (Strg+K)</span></header>'
+ +'<div class="main"><div class="rail">'+rail+'</div><div class="content">'+body+(note?'<div class="note" style="position:static;margin-top:auto;flex:none;max-width:none">'+note+'</div>':'')+'</div></div>'
+ +'<div class="status"><span>'+(run?'Scan läuft · 62 %':'Snapshot 14 · 01.12. 11:40')+'</span><span>1 842 Symbole</span><span>MCP an</span></div>'+(over||'')+'</div>';
+}
+function th(l,s,w){return '<th'+(s?' class="s"':'')+(w?' style="width:'+w+'px"':'')+'>'+l+(s?' ▼':'')+'<i class="rz"></i></th>'}
+function seg(on){return '<div class="seg"><span'+(on===0?' class="on"':'')+'>Letzte Scans 5</span><span'+(on===1?' class="on"':'')+'>Gespeicherte Snapshots 8</span></div>'}
+function tabs(on,a,b){return '<div class="tabs"><div class="tab'+(on===0?' on':'')+'">'+a+'</div><div class="tab'+(on===1?' on':'')+'">'+b+'</div></div>'}
+function ptabs(){return '<div class="tabs"><div class="tab">Übersicht</div><div class="tab on">Scan</div><div class="tab">Umfang</div><div class="tab">Genaue Prüfung (Stufe 2)</div><div class="tab">Werkzeuge</div></div>'}
+function phead(){return '<div style="display:flex;align-items:flex-start;gap:12px"><div><h1>shop-backend</h1><div class="sub mono">/home/dev/shop-backend · Branch main</div></div><div class="sp"></div><span class="btn">Im Explorer öffnen</span></div>'}
+function ext(open){
+ if(!open)return '<div class="card" style="padding:10px 16px;display:flex;gap:18px;align-items:center;flex:none"><span style="color:var(--muted)">▸</span><b>Scans anderer Programme</b><span class="pill n">2</span><span class="dim">Konsole, Watch-Modus oder Agent in den letzten 24 Stunden</span></div>';
+ return '<div class="card" style="overflow:hidden;flex:none"><div class="cap"><span style="color:var(--muted)">▾</span><b>Scans anderer Programme</b><span class="pill n">2</span><span class="dim">in den letzten 24 Stunden. Ein Scan ohne Lebenszeichen seit 10 Sekunden gilt als beendet.</span></div><table><colgroup><col style="width:130px"><col style="width:160px"><col style="width:120px"><col style="width:150px"><col style="width:260px"><col></colgroup><tr>'+th('Gestartet',1)+th('Von')+th('Art')+th('Zustand')+th('Fortschritt')+th('Dauer')+'</tr><tr class="cur"><td>01.12. 11:52</td><td>Konsole</td><td>inkrementell</td><td><span class="pill n">läuft</span></td><td>Analyse: 212 von 412 Dateien</td><td>14 s</td></tr><tr><td>01.12. 10:05</td><td>Watch-Modus</td><td>inkrementell</td><td><span class="pill good">beendet</span></td><td>—</td><td>2,3 s</td></tr></table></div>';
+}
+function perf(){return '<div class="card" style="padding:10px 16px;display:flex;gap:18px;align-items:center;flex:none"><span style="color:var(--muted)">▸</span><b>Leistung</b><span class="dim">Pipeline, Leistungsziele, Sprachen und Parsezeiten, eingeklappt wie die übrigen Abschnitte</span></div>'}
+var TOP=function(){return ptabs()};
+/* the status strip: replaces the cards, pipeline and hints that stood above the table */
+function strip(run){
+ if(run)return '<div class="card" style="padding:12px 16px"><div class="run"><b>Scan läuft</b><span class="pill n">inkrementell</span><div class="prog"><i style="width:62%"></i></div><span class="dim">Schritt 4 von 6 · Metriken · noch etwa 12 s</span><span class="btn bad">Abbrechen (Esc)</span></div></div>';
+ return '<div class="card" style="padding:12px 16px"><div class="run"><div><b>Letzter Scan: 01.12. 11:40</b> <span class="pill good">Keine Änderung</span><div class="dim" style="margin-top:3px">0 von 412 Dateien geändert. Ein Scan ohne Änderung legt keinen neuen Snapshot an, er bestätigt den letzten (Snapshot 14).</div></div><div class="sp"></div><span class="btn pri">Neuer Scan ▾</span></div></div>';
+}
+var SC=[['01.12. 11:40','inkrementell','2,1 s','0','<span class="pill good">bestätigt</span> Snapshot 14','Konsole'],
+['01.12. 10:05','inkrementell','2,3 s','0','<span class="pill good">bestätigt</span> Snapshot 14','Watch-Modus'],
+['01.12. 09:12','inkrementell','31 s','7','<span class="pill acc">neu</span> Snapshot 14','Oberfläche'],
+['30.11. 16:40','inkrementell','28 s','12','<span class="pill acc">neu</span> Snapshot 13','Agent (MCP)'],
+['29.11. 14:02','vollständig','4 min 12 s','412','<span class="pill acc">neu</span> Snapshot 12','Oberfläche']];
+function scanTable(){
+ var h='<table><colgroup><col style="width:130px"><col style="width:120px"><col style="width:110px"><col style="width:120px"><col style="width:200px"><col></colgroup><tr>'+th('Zeit',1)+th('Art')+th('Dauer')+th('Geändert')+th('Ergebnis')+th('Gestartet von')+'</tr>';
+ SC.forEach(function(r){h+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td><td>'+r[4]+'</td><td class="dim">'+r[5]+'</td></tr>'});
+ return h+'</table>';
+}
+function param(label,val,key,src){return '<span class="sel" title="'+key+'">'+label+' <b>'+val+'</b></span><span class="dim">'+src+' · <span class="lnk">Parameter …</span></span>'}
+function capScans(){return '<div class="cap"><b>Letzte Scans</b><span class="pill n">5</span><div class="sp"></div>'+param('Zeige die letzten','5','scan.recent_count','Standard der Konfiguration')+'</div>'}
+function capSnapshots(extra){return '<div class="cap"><b>Gespeicherte Snapshots</b><span class="pill n">8</span><div class="sp"></div>'+(extra||'')+param('Behalte','8','snapshots.retention_count','Wert dieses Projekts, höchstens 20')+'</div>'}
+/* the stored states */
+var SCOF={14:[['01.12. 11:40',0],['01.12. 10:05',0],['01.12. 09:12',1]],12:[['30.11. 08:15',0],['29.11. 18:30',0],['29.11. 16:02',0],['29.11. 14:02',1]]};
+var ST=[[14,'01.12. 09:12','e07c4a1','7','1 842','38 MB','3','Neu: 7 Dateien geändert gegenüber Snapshot 13'],
+[13,'30.11. 16:40','b91d02c','12','1 806','38 MB','1',''],[12,'29.11. 14:02','4ac7710','412','1 790','37 MB','4',''],
+[11,'27.11. 10:31','90be3d5','3','1 771','36 MB','1',''],[10,'25.11. 17:08','1f2c8aa','25','1 765','36 MB','2',''],
+[9,'24.11. 09:44','c0d93e1','9','1 702','35 MB','1',''],[8,'22.11. 12:20','7be5410','2','1 698','34 MB','1','']];
+function stRow(r,o){o=o||{};
+ return '<tr'+(o.cur?' class="cur"':'')+'><td>'+(o.chk!==undefined?'<span class="chk'+(o.chk?' on':'')+'"></span>':'')+'<span style="color:var(--muted)">'+(o.open?'▾':'▸')+'</span> <b>Snapshot '+r[0]+'</b>'+(r[0]===14?' <span class="pill acc">aktuell</span>':'')+(o.mk?' <span class="mk">'+o.mk+'</span>':'')+'</td><td>'+r[1]+'</td><td class="mono">'+r[2]+'</td><td>'+r[3]+'</td><td>'+r[4]+'</td><td>'+r[5]+'</td><td>'+r[6]+'</td><td>'+(o.act||'<span class="btn">Mit aktuellem vergleichen</span>')+'</td></tr>'
+ +(o.open?'<tr><td colspan="8" style="padding:0;white-space:normal">'+detail(r)+'</td></tr>':'');
+}
+function stHead(){return '<table><colgroup><col style="width:220px"><col style="width:120px"><col style="width:90px"><col style="width:140px"><col style="width:90px"><col style="width:80px"><col style="width:110px"><col></colgroup><tr>'+th('Snapshot',1)+th('Erzeugt')+th('Commit')+th('Geändert')+th('Symbole')+th('Größe')+th('Bestätigt von')+th('')+'</tr>'}
+function detail(r){
+ var steps=[['Dateien und Symbole speichern',58,'18,2 s'],['Verweise speichern',24,'7,6 s'],['Ergebnis prüfen',9,'2,8 s'],['Übersichten berechnen',7,'2,2 s'],['Abschluss',2,'0,6 s']];
+ return '<div class="det"><div><div class="k">Herkunft</div><div class="stat" style="margin:6px 0"><div><b>'+r[3]+'</b><span class="dim">Dateien geändert</span></div><div><b>'+r[4]+'</b><span class="dim">Symbole</span></div><div><b>'+r[5]+'</b><span class="dim">in der Datei</span></div></div><div class="dim">Branch main · Commit <span class="mono">'+r[2]+'</span><br>Gemacht mit Version 1.2.0-rc.10</div><div class="k" style="margin-top:10px">Sprachen</div><div class="dim" style="margin-top:3px">C# 71 % · TypeScript 22 % · SQL 7 %</div></div>'
+ +'<div><div class="k">Zeit je Teilschritt beim Speichern · 31,4 s</div>'+steps.map(function(s){return '<div class="bar"><span>'+s[0]+'</span><i style="width:'+s[1]+'px"></i><em>'+s[2]+'</em></div>'}).join('')+'</div>'
+ +'<div><div class="k">Scans, die diesen Snapshot erzeugt oder bestätigt haben · '+r[6]+'</div><table style="margin-top:4px">'+(SCOF[r[0]]||[[r[1].slice(0,6)+' '+r[1].slice(7),1]]).map(function(x){return '<tr><td style="padding:3px 0;border:0">'+x[0]+'</td><td style="border:0;padding:3px 0"><span class="pill '+(x[1]?'acc':'good')+'">'+(x[1]?'erzeugt':'bestätigt')+'</span></td></tr>'}).join('')+'</table><div style="margin-top:8px;display:flex;gap:8px"><span class="btn">Mit aktuellem vergleichen</span><span class="btn off" title="Der aktuelle Snapshot bleibt immer erhalten">Löschen</span></div></div></div>';
+}
+var B={};
+/* ---------- A: two lists under each other ---------- */
+B['70a1']=function(){
+ var sel='<div class="cap" style="border-top:1px solid var(--line);border-radius:0 0 10px 10px"><span class="dim">2 Snapshots gewählt:</span><b>Snapshot 12 → Snapshot 14</b><span class="dim">· 419 Dateien, 52 Symbole unterscheiden sich</span><div class="sp"></div><span class="btn pri">In „Änderung“ vergleichen</span></div>';
+ var rows=stRow(ST[0],{chk:1,cur:1,act:'<span class="btn off" title="Das ist der aktuelle Snapshot. Es gibt nichts Neueres zum Vergleichen.">Mit aktuellem vergleichen</span>'})+stRow(ST[1],{chk:0,open:1,mk:''})+stRow(ST[2],{chk:1})+stRow(ST[3],{chk:0});
+ return shell(phead()+TOP()+strip(0)
+  +'<div class="card" style="overflow:hidden;flex:none">'+capScans()+scanTable()+'</div>'
+  +'<div class="card" style="overflow:hidden;flex:1;min-height:0">'+capSnapshots()+sel.replace('border-top:1px solid var(--line);border-radius:0 0 10px 10px','border-radius:0')+stHead().replace('</table>','')+rows+'</table></div>',
+  '','Variante A: alles im Reiter „Scan“ der Projektseite, wie heute. Oben die Kurzliste der letzten Scans, darunter die gespeicherten Snapshots mit aufklappbaren Zeilen. Zwei Haken wählen zwei Snapshots zum Vergleichen. Die Zahl in beiden Köpfen ist ein Parameter.');
+};
+B['70a2']=function(){
+ var rows=ST.slice(0,6).map(function(r){return stRow(r,{chk:0,cur:r[0]===14,act:'<span class="btn off" title="Nicht möglich, solange ein Scan läuft.">Mit aktuellem vergleichen</span>'})}).join('');
+ var run=SC.slice();
+ return shell(phead()+TOP()+strip(1)
+  +'<div class="card" style="overflow:hidden;flex:none">'+capScans()+'<table><colgroup><col style="width:130px"><col style="width:120px"><col style="width:110px"><col style="width:120px"><col style="width:200px"><col></colgroup><tr>'+th('Zeit',1)+th('Art')+th('Dauer')+th('Geändert')+th('Ergebnis')+th('Gestartet von')+'</tr><tr class="cur"><td>01.12. 11:52</td><td>inkrementell</td><td>läuft</td><td class="dim">—</td><td><span class="pill n">läuft</span></td><td class="dim">Oberfläche</td></tr>'+SC.slice(0,4).map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td><td>'+r[4]+'</td><td class="dim">'+r[5]+'</td></tr>'}).join('')+'</table></div>'
+  +'<div class="card" style="overflow:hidden;flex:1;min-height:0">'+capSnapshots()+stHead()+rows.replace(/<\/table>$/,'')+'</table></div>',
+  '<div class="tip" style="left:930px;top:640px">Nicht möglich, solange ein Scan läuft.</div>','Variante A, während ein Scan läuft: die laufende Zeile steht oben in der Liste, „Vergleichen“ ist ausgegraut und sagt im Tooltip warum (UI-Regel vom 27.11./29.11.).',1);
+};
+B['70a3']=function(){
+ var menu='<div class="dlg" style="position:absolute;left:1088px;top:236px;width:330px;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.25)"><div style="padding:10px 14px;border-bottom:1px solid var(--soft)"><b>Inkrementell</b> <span class="pill acc">Standard</span><div class="dim" style="margin-top:2px">Liest nur geänderte Dateien. Stufe 2 läuft, wenn sie freigegeben ist.</div></div><div style="padding:10px 14px;border-bottom:1px solid var(--soft)"><b>Nur Stufe 1</b><div class="dim" style="margin-top:2px">Schneller Scan ohne Build-Werkzeuge.</div></div><div style="padding:10px 14px"><b>Vollständig</b><div class="dim" style="margin-top:2px">Liest jede Datei neu, wie „codeskimr scan“ in der Konsole. Dauert länger und erzeugt einen eigenen Snapshot.</div></div></div>';
+ return shell(phead()+TOP()+strip(0)+ext(1)
+  +'<div class="card" style="overflow:hidden;flex:none">'+capScans()+scanTable().replace(/<tr><td>30\.11.*?<\/tr>/,'').replace(/<tr><td>29\.11.*?<\/tr>/,'')+'</div>'+perf(),
+  menu,'Variante A: der Knopf „Neuer Scan“ ist ein Knopf mit Menü für die Art des Scans (heute drei Knöpfe auf der Seite). Darunter, aufgeklappt, „Scans anderer Programme“ (Konsole, Watch-Modus, Agent); zugeklappt zeigt der Abschnitt nur die Zahl. Läuft ein fremder Scan, ist „Neuer Scan“ ausgegraut und nennt ihn im Tooltip.');
+};
+/* ---------- B: two tabs ---------- */
+B['70b1']=function(){
+ return shell(phead()+TOP()+seg(0)+strip(0)
+  +'<div class="card" style="overflow:hidden;flex:none">'+capScans()+scanTable()+'</div>'
+  +'<div class="ban acc">Zwei Scans haben heute nichts geändert und Snapshot 14 nur bestätigt. Die Liste der Snapshots zeigt deshalb nur eine Zeile dafür. <span class="lnk">Zu den Snapshotsn</span></div>',
+  '','Variante B, Umschalter „Letzte Scans“: Hier sieht man nur Läufe. Die Spalte „Ergebnis“ verbindet jeden Scan mit seinem Snapshot. Wer vergleichen will, schaltet auf „Gespeicherte Snapshots“ um.');
+};
+B['70b2']=function(){
+ var pick='<div class="card" style="padding:12px 16px"><div class="run"><b>Vergleichen</b><span class="sel">Von <b>Snapshot 12 · 29.11.</b></span><span style="color:var(--muted)">→</span><span class="sel">Nach <b>Snapshot 14 · 01.12. (aktuell)</b></span><span class="dim">419 Dateien · 52 Symbole</span><div class="sp"></div><span class="btn pri">In „Änderung“ öffnen</span></div></div>';
+ var A='<span class="btn">Als „Von“</span> <span class="btn">Als „Nach“</span>';var rows=stRow(ST[0],{cur:1,act:A})+stRow(ST[1],{open:1,act:A})+stRow(ST[2],{act:A})+stRow(ST[3],{act:A})+stRow(ST[4],{act:A})+stRow(ST[5],{act:A});
+ return shell(phead()+TOP()+seg(1)+pick
+  +'<div class="card" style="overflow:hidden;flex:1;min-height:0">'+capSnapshots()+stHead()+rows+'</table></div>',
+  '','Variante B, Umschalter „Gespeicherte Snapshots“: Oben steht eine Vergleichsleiste mit Von und Nach (Dropdowns, sortiert), darunter die aufklappbaren Snapshots. Kein Haken in den Zeilen, dafür weniger Knöpfe.');
+};
+/* ---------- C: timeline, scans sit under the state they made or confirmed ---------- */
+B['70c1']=function(){
+ function card(r,open,scans,mk){
+  return '<div style="position:relative"><span class="dot" style="position:absolute;left:-23px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)"></span><div class="card" style="overflow:hidden"><div style="display:flex;gap:12px;align-items:center;padding:10px 14px"><span style="color:var(--muted)">'+(open?'▾':'▸')+'</span><b>Snapshot '+r[0]+'</b>'+(r[0]===14?'<span class="pill acc">aktuell</span>':'')+(mk?'<span class="mk">'+mk+'</span>':'')+'<span class="dim">'+r[1]+' · <span class="mono">'+r[2]+'</span> · '+r[3]+' Dateien geändert · '+r[4]+' Symbole · '+r[5]+'</span><div class="sp"></div>'+(r[0]===14?'':'<span class="btn">Mit aktuellem vergleichen</span>')+'<span class="btn">'+(mk?'Basis':'Als Basis')+'</span></div>'
+  +(scans?'<div style="padding:0 14px 10px 40px;color:var(--ink2)">'+scans+'</div>':'')+(open?detail(r):'')+'</div></div>';
+ }
+ var s14='<div class="dim" style="margin-bottom:4px">3 Scans: <b style="color:var(--ink2)">09:12 erzeugt</b> · 10:05 bestätigt · 11:40 bestätigt</div>';
+ var left='<div class="tl" style="flex:1;min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:10px"><div class="cap" style="border:1px solid var(--line);border-radius:10px"><b>Gespeicherte Snapshots</b><span class="pill n">8</span><div class="sp"></div><span class="dim">Basis wählen, dann „Vergleichen“ bei einem anderen Snapshot</span>'+param('Behalte','8','snapshots.retention_count','Wert dieses Projekts')+'</div>'
+  +card(ST[0],0,s14)+card(ST[1],1,'<div class="dim">1 Scan: 30.11. 16:40 erzeugt</div>')+card(ST[2],0,'<div class="dim">4 Scans: 29.11. 14:02 erzeugt · 3 bestätigt</div>','Basis')+card(ST[3],0,'')+'</div>';
+ var right='<div class="card" style="width:430px;flex:none;overflow:hidden;align-self:flex-start">'+capScans().replace('Zeige die letzten','Letzte')+'<table><colgroup><col style="width:112px"><col style="width:95px"><col style="width:60px"><col></colgroup><tr>'+th('Zeit',1)+th('Art')+th('Dauer')+th('Snapshot')+'</tr>'+SC.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1].slice(0,6)+'.</td><td>'+r[2].replace(' min ','m ')+'</td><td>'+r[4].replace('bestätigt','=').replace('neu','＋')+'</td></tr>'}).join('')+'</table><div class="dim" style="padding:8px 12px;line-height:1.5">＋ erzeugt einen neuen Snapshot · = bestätigt den letzten, nichts geändert</div></div>';
+ return shell(phead()+TOP()+strip(0)+'<div style="display:flex;gap:16px;flex:1;min-height:0">'+left+right+'</div>',
+  '','Variante C: Zeitleiste. Jeder Snapshot ist eine Karte und zeigt, welche Scans ihn erzeugt oder bestätigt haben. „Letzte Scans“ steht schmal rechts als reine Laufliste. Anschaulich, aber nicht als Tabelle sortierbar (nur über Sortierauswahl).');
+};
+/* ---------- D: terms ---------- */
+B['70d']=function(){
+ var rows=[['Snapshot','Snapshot','<span class="pill good">gewählt</span>','Anton, 1.12.: „Snapshot ist gut“. Eine Sprache für Code, ADRs, REST, MCP und Oberfläche.','Fachwort; in der deutschen Oberfläche ein Fremdwort.'],
+ ['Stand','state','<span class="pill n">verworfen</span>','Kurz, schon in der alten Oberfläche.','Kann auch „Zustand“ heißen, passt nicht zu ADRs und Code.'],
+ ['Abbild','image','<span class="pill n">verworfen</span>','Trifft „ein Scan erzeugt ein Abbild“.','Klingt nach einer Kopie des Codes; gespeichert wird nur das Analyse-Ergebnis.'],
+ ['Momentaufnahme','snapshot','<span class="pill n">verworfen</span>','Anschaulich.','Zu lang für Spaltenköpfe und Knöpfe.']];
+ var t='<table><colgroup><col style="width:150px"><col style="width:120px"><col style="width:130px"><col style="width:460px"><col></colgroup><tr>'+th('Deutsch',1)+th('Englisch')+th('Urteil')+th('Dafür')+th('Dagegen')+'</tr>'+rows.map(function(r){return '<tr><td style="white-space:normal"><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td>'+r[2]+'</td><td style="white-space:normal;line-height:1.5">'+r[3]+'</td><td style="white-space:normal;line-height:1.5">'+r[4]+'</td></tr>'}).join('')+'</table>';
+ var use='<table><colgroup><col style="width:240px"><col style="width:330px"><col></colgroup><tr>'+th('Stelle',1)+th('Deutsch')+th('Englisch')+'</tr>'
+ +[['Seite','Scans','Scans'],['Liste 1','Letzte Scans','Recent scans'],['Liste 2','Gespeicherte Snapshots','Stored snapshots'],['Scan mit Änderung','erzeugt Snapshot 14','creates snapshot 14'],['Scan ohne Änderung','bestätigt Snapshot 14','confirms snapshot 14'],['Vergleichen','Snapshot 12 mit Snapshot 14 vergleichen','Compare snapshot 12 with snapshot 14'],['Parameter 1','Zeige die letzten … Scans','Show the last … scans'],['Parameter 2','Behalte … Snapshots','Keep … snapshots'],['Hinweis','Ein Scan ohne Änderung legt keinen neuen Snapshot an, er bestätigt den letzten.','A scan without changes writes no new snapshot; it confirms the last one.']].map(function(r){return '<tr><td class="dim">'+r[0]+'</td><td style="white-space:normal">'+r[1]+'</td><td style="white-space:normal">'+r[2]+'</td></tr>'}).join('')+'</table>';
+ return shell(head('Begriffe','Ein Scan erzeugt einen Snapshot. Verglichen und gespeichert werden Snapshots.','')+'<div class="card" style="overflow:hidden;flex:none">'+t+'</div><div class="card" style="overflow:hidden;flex:none"><div class="cap"><b>So läse sich die Oberfläche mit der Empfehlung</b></div>'+use+'</div>',
+  '','Begriffe, von Anton am 1.12. entschieden: „Snapshot“. Die Texte liegen getrennt in den Fluent-Dateien. Der Name des Parameters der Scan-Liste (`scan.recent_count`) ist ein Vorschlag.');
+};
+function head(title,sub,btns){return '<div style="display:flex;align-items:flex-start;gap:12px"><div><h1>'+title+'</h1><div class="sub">'+sub+'</div></div><div class="sp"></div>'+(btns||'')+'</div>'}
+var q=new URLSearchParams(location.search),all=Object.keys(B),themes=['hell','petrol','dunkel'];
+var v=all.filter(function(k){return k===q.get('v')})[0],t=themes.filter(function(k){return k===q.get('t')})[0]||'petrol',keys=v?[v]:all;
+document.body.insertAdjacentHTML('beforeend',keys.map(function(k){return '<div id="'+k+'">'+B[k]()+'</div>'}).join(''));
+document.querySelectorAll('.board').forEach(function(b){b.className='board '+t});
+</script></body></html>
