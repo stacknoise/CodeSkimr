@@ -271,7 +271,7 @@ id = "PRJ-104"
 name = "project_retention_invalid"
 severity = "error"
 retryable = false
-description = "The number of scans a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count)."
+description = "The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count)."
 since = "1.1.0"
 
 [[codes]]
@@ -962,7 +962,7 @@ id = "CMP-101"
 name = "comparison_order_invalid"
 severity = "error"
 retryable = false
-description = "The base of a comparison is not an older snapshot than its target; the base is the older scan, the target the newer one (ADR 0097)."
+description = "The base of a comparison is not an older snapshot than its target; the base is the older snapshot, the target the newer one (ADR 0097)."
 since = "1.1.0"
 
 [[codes]]
@@ -970,7 +970,7 @@ id = "CMP-201"
 name = "snapshot_not_found"
 severity = "error"
 retryable = false
-description = "A snapshot of the comparison does not exist or retention has removed it; only the retained scans of the project can be compared, and a project with one scan has nothing to compare (ADR 0097)."
+description = "A snapshot of the comparison does not exist or retention has removed it; only the retained snapshots of the project can be compared, and a project with one snapshot has nothing to compare (ADR 0097)."
 since = "1.1.0"
 
 [[codes]]

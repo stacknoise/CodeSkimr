@@ -26,7 +26,7 @@ Kritische Symbole haben in der Member-Tabelle einen Streifen und die Beschriftun
 
 ![Die Schublade mit den Meldungen](../../screenshots/visual/alerts-petrol.png)
 
-Nach einem Scan vergleicht CodeSkimr jedes kritische Symbol mit seinem zuletzt bestätigten Stand. Die Glocke in der oberen Leiste zeigt, wie viele Meldungen offen sind. Es gibt drei Arten:
+Nach einem Scan vergleicht CodeSkimr jedes kritische Symbol mit seinem zuletzt bestätigten Zustand. Die Glocke in der oberen Leiste zeigt, wie viele Meldungen offen sind. Es gibt drei Arten:
 
 - **Geändert:** Inhalt, Signatur, Komplexität oder Zeilenzahl haben sich geändert.
 - **Entfernt:** Das Symbol gibt es nicht mehr; die Meldung sagt, wie viele Stellen noch darauf verweisen.

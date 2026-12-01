@@ -92,7 +92,7 @@ scan-tier-basic = basic
 scan-left-out-title = Files left out
 scan-left-out-hint = These files could not be analysed. The rest of the project was scanned.
 scan-left-out-missing = missing in the result
-scan-left-out-kept = shown as the previous scan saw it
+scan-left-out-kept = shown as the previous snapshot saw it
 scan-left-out-more = { $count ->
     [one] and one more file
    *[other] and { $count } more files
@@ -148,8 +148,8 @@ scan-history-files-changed = { $count ->
 scan-history-average = Average
 scan-history-average-hint = last { $count } scans
 scan-history-compare = Compare with current
-scan-history-compare-title = Compare this scan with the current one in the view Change
-scan-history-compare-current = This is the current scan; there is nothing newer to compare it with.
+scan-history-compare-title = Compare this snapshot with the current one in the view Change
+scan-history-compare-current = This is the current snapshot; there is nothing newer to compare it with.
 scan-history-steps-show = Show the steps of saving
 scan-history-steps-hide = Hide the steps of saving
 scan-history-steps-none = No steps are stored for this scan (for example an incremental scan, or a scan from an older version).
@@ -185,7 +185,7 @@ scan-jobs-status-lost = ended without a sign of life
 scan-jobs-progress = { $stage }: { $done } of { $total }
 scan-jobs-progress-unknown = { $stage }
 scan-syntax-running = A scan is running. The list belongs to the scan before and can be opened when the scan is done.
-scan-syntax-none = The newest scan read no file with syntax errors.
+scan-syntax-none = The newest snapshot read no file with syntax errors.
 scan-syntax-editor = Open
 scan-syntax-editor-hint = Opens the file in the editor of the settings, at the line of the first problem.
 scan-syntax-editor-unavailable = Needs the editor of the settings and a project from a folder on this machine.
@@ -199,19 +199,19 @@ scan-syntax-hide-tests-hint = Files in folders such as tests are often broken on
 scan-syntax-only-tests = All files with syntax errors lie in test folders and are hidden.
 scan-busy-reason = Not possible while a scan is running.
 scan-busy-stats = Not possible while a scan is running. The statistics load when it has ended.
-scan-retention-title = Kept scans
-scan-retention-label = Keep this many scans
+scan-retention-title = Kept snapshots
+scan-retention-label = Keep this many snapshots
 scan-retention-source-own = Number of this project
 scan-retention-source-default = Default of the configuration ({ $count })
-scan-retention-held = The project holds { $kept } scans now; up to { $max } can be set.
-scan-retention-copy = One scan takes about { $size } in the file (an estimate from the size of the file).
+scan-retention-held = The project holds { $kept } snapshots now; up to { $max } can be set.
+scan-retention-copy = One snapshot takes about { $size } in the file (an estimate from the size of the file).
 scan-retention-save = Save
 scan-retention-default = Use the default
 scan-retention-confirm = { $count ->
-    [one] { NUMBER($count) } older scan is deleted by the next scan.
-   *[other] { NUMBER($count) } older scans are deleted by the next scan.
+    [one] { NUMBER($count) } older snapshot is deleted by the next scan.
+   *[other] { NUMBER($count) } older snapshots are deleted by the next scan.
 }
-scan-retention-shrink-hint = Deleting scans does not make the file smaller by itself: the room is used again by the next scans. "Shrink file" in the storage usage of the database gives it back.
+scan-retention-shrink-hint = Deleting snapshots does not make the file smaller by itself: the room is used again by the next scans. "Shrink file" in the storage usage of the database gives it back.
 scan-retention-failed = The number could not be read or saved.
 scan-retention-invalid = Enter a number from 1 to { $max }.
 scan-retention-saved-already = This number is already saved.
