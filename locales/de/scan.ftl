@@ -120,33 +120,15 @@ scan-syntax-no-symbol = Der Parser hat in dieser Datei kein Symbol gefunden, der
 scan-syntax-failed = Die Liste der Dateien mit Syntaxfehlern konnte nicht gelesen werden.
 scan-files-unchanged = Keine Datei geändert · { $checked } geprüft
 
-scan-history-keep = { $scans ->
-    [one] { NUMBER($scans) } Scan
-   *[other] { NUMBER($scans) } Scans
-} in { $states ->
-    [one] { NUMBER($states) } Snapshot
-   *[other] { NUMBER($states) } Snapshots
-} (bis zu { NUMBER($keep) } { $keep ->
-    [one] Snapshot wird
-   *[other] Snapshots werden
-} aufbewahrt)
-scan-history-keep-hint = Ein Snapshot ist das, was ein Scan mit Änderungen gespeichert hat. Ein Scan ohne Änderung bestätigt den letzten Snapshot und legt keinen neuen an; seine Zeile bleibt in der Liste. Aufbewahrt wird nur die eingestellte Zahl von Snapshots, die Liste kann deshalb mehr Scans zeigen.
 scan-history-column-time = Zeitpunkt
 scan-history-column-mode = Art
 scan-history-column-duration = Dauer
 scan-history-column-files = Dateien
 scan-history-column-version = Version
 scan-history-version-other = Mit einer anderen Version gemacht als das laufende Programm ({ $version }); die Ergebnisse können abweichen.
-scan-history-column-changed = Geändert
+scan-history-column-changed = Dateien geändert
 scan-history-current = aktuell
 scan-history-empty = Noch kein Scan.
-scan-history-last = Letzter Scan
-scan-history-files-changed = { $count ->
-    [one] { NUMBER($count) } Datei geändert seit dem vorigen
-   *[other] { NUMBER($count) } Dateien geändert seit dem vorigen
-}
-scan-history-average = Durchschnitt
-scan-history-average-hint = letzte { $count } Scans
 scan-history-compare = Mit aktuellem vergleichen
 scan-history-compare-title = Diesen Snapshot mit dem aktuellen in der Ansicht Änderung vergleichen
 scan-history-compare-current = Das ist der aktuelle Snapshot; es gibt nichts Neueres zum Vergleichen.
@@ -154,6 +136,40 @@ scan-history-steps-show = Teilschritte beim Speichern anzeigen
 scan-history-steps-hide = Teilschritte beim Speichern ausblenden
 scan-history-steps-none = Zu diesem Scan sind keine Teilschritte gespeichert (z. B. bei einem inkrementellen Scan oder einem Scan aus einer älteren Version).
 scan-history-failed = Die letzten Scans konnten nicht gelesen werden.
+scan-new = Neuer Scan
+scan-new-busy = Ein Scan läuft. Starte einen neuen, wenn er beendet ist.
+scan-new-incremental = Inkrementell
+scan-new-incremental-hint = Liest nur die geänderten Dateien. Stufe 2 läuft, wo sie erlaubt ist.
+scan-recent-count = { $count ->
+    [one] { NUMBER($count) } Scan
+   *[other] { NUMBER($count) } Scans
+}
+scan-recent-column-result = Ergebnis
+scan-recent-result-new = Neuer Snapshot { $snapshot }
+scan-recent-result-confirmed = Snapshot { $snapshot } bestätigt
+scan-snapshots-title = Gespeicherte Snapshots
+scan-snapshots-count = { $count ->
+    [one] { NUMBER($count) } Snapshot
+   *[other] { NUMBER($count) } Snapshots
+}
+scan-snapshots-empty = Noch kein Snapshot.
+scan-snapshots-failed = Die gespeicherten Snapshots konnten nicht gelesen werden.
+scan-snapshots-column-commit = Commit
+scan-snapshots-column-scans = Scans
+scan-snapshots-column-lines = Zeilen
+scan-snapshots-pick = Snapshot { $snapshot } für den Vergleich auswählen
+scan-snapshots-compare-selected = Die zwei gewählten vergleichen
+scan-snapshots-compare-selected-hint = Die beiden gewählten Snapshots in der Ansicht Änderung vergleichen.
+scan-snapshots-compare-pick-two = Hake zwei Snapshots an, um sie zu vergleichen.
+scan-snapshots-compare-busy = Ein Scan läuft. Vergleiche die Snapshots, wenn er beendet ist.
+scan-snapshots-created-by = Erzeugt vom Scan von { $when }
+scan-snapshots-confirmed = { $count ->
+    [one] Von { NUMBER($count) } Scan bestätigt, zuletzt am { $when }
+   *[other] Von { NUMBER($count) } Scans bestätigt, zuletzt am { $when }
+}
+scan-snapshots-not-confirmed = Seitdem hat ihn kein Scan bestätigt.
+scan-snapshots-languages = Sprachen des Snapshots
+scan-snapshots-version = Gemacht mit Version
 
 # Scans anderer Programme (ADR 0120): ein Scan in einer Konsole, im Beobachtungsmodus oder durch einen Agenten.
 scan-state-running-in = Scan läuft · { $origin }

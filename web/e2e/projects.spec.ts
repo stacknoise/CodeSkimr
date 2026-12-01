@@ -7,6 +7,7 @@ import {
   leaveScanScreen,
   SCANNED_STATE,
   showTab,
+  startScan,
   test,
   watchPolicy,
   openNewForm,
@@ -60,7 +61,7 @@ test.describe("the project list", () => {
     await expect(page.getByRole("tab", { name: "Scan", selected: true })).toBeVisible();
     // The button of the tab starts the scan; its header says what kind of scan runs. A scan
     // without changes is over at once (ADR 0093).
-    await page.getByRole("button", { name: "Scan again" }).click();
+    await startScan(page);
     await expect(page.getByText(/· incremental/).first()).toBeVisible({ timeout: SCAN_MS });
   });
 

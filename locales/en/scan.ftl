@@ -120,33 +120,15 @@ scan-syntax-no-symbol = The parser found no symbol in this file, so the explorer
 scan-syntax-failed = The list of files with syntax errors could not be read.
 scan-files-unchanged = No file changed · { $checked } checked
 
-scan-history-keep = { $scans ->
-    [one] { NUMBER($scans) } scan
-   *[other] { NUMBER($scans) } scans
-} in { $states ->
-    [one] { NUMBER($states) } snapshot
-   *[other] { NUMBER($states) } snapshots
-} (up to { NUMBER($keep) } { $keep ->
-    [one] snapshot is
-   *[other] snapshots are
-} kept)
-scan-history-keep-hint = A snapshot is what a scan with changes stored. A scan without a change confirms the latest snapshot and adds no new one; its row stays in the list. Only the set number of snapshots is kept, so the list can show more scans.
 scan-history-column-time = Time
 scan-history-column-mode = Kind
 scan-history-column-duration = Duration
 scan-history-column-files = Files
 scan-history-column-version = Version
 scan-history-version-other = Made by another version than the running program ({ $version }); its results can differ.
-scan-history-column-changed = Changed
+scan-history-column-changed = Files changed
 scan-history-current = current
 scan-history-empty = No scan yet.
-scan-history-last = Last scan
-scan-history-files-changed = { $count ->
-    [one] { NUMBER($count) } file changed since the one before
-   *[other] { NUMBER($count) } files changed since the one before
-}
-scan-history-average = Average
-scan-history-average-hint = last { $count } scans
 scan-history-compare = Compare with current
 scan-history-compare-title = Compare this snapshot with the current one in the view Change
 scan-history-compare-current = This is the current snapshot; there is nothing newer to compare it with.
@@ -154,6 +136,40 @@ scan-history-steps-show = Show the steps of saving
 scan-history-steps-hide = Hide the steps of saving
 scan-history-steps-none = No steps are stored for this scan (for example an incremental scan, or a scan from an older version).
 scan-history-failed = The last scans could not be read.
+scan-new = New scan
+scan-new-busy = A scan is running. Start a new one when it has ended.
+scan-new-incremental = Incremental
+scan-new-incremental-hint = Reads only the changed files. Stage 2 runs where it is allowed.
+scan-recent-count = { $count ->
+    [one] { NUMBER($count) } scan
+   *[other] { NUMBER($count) } scans
+}
+scan-recent-column-result = Result
+scan-recent-result-new = New snapshot { $snapshot }
+scan-recent-result-confirmed = Confirmed snapshot { $snapshot }
+scan-snapshots-title = Stored snapshots
+scan-snapshots-count = { $count ->
+    [one] { NUMBER($count) } snapshot
+   *[other] { NUMBER($count) } snapshots
+}
+scan-snapshots-empty = No snapshot yet.
+scan-snapshots-failed = The stored snapshots could not be read.
+scan-snapshots-column-commit = Commit
+scan-snapshots-column-scans = Scans
+scan-snapshots-column-lines = Lines
+scan-snapshots-pick = Select snapshot { $snapshot } for the comparison
+scan-snapshots-compare-selected = Compare the two selected
+scan-snapshots-compare-selected-hint = Compare the two selected snapshots in the view Change.
+scan-snapshots-compare-pick-two = Tick two snapshots to compare them.
+scan-snapshots-compare-busy = A scan is running. Compare the snapshots when it has ended.
+scan-snapshots-created-by = Created by the scan of { $when }
+scan-snapshots-confirmed = { $count ->
+    [one] Confirmed by { NUMBER($count) } scan, the last one on { $when }
+   *[other] Confirmed by { NUMBER($count) } scans, the last one on { $when }
+}
+scan-snapshots-not-confirmed = No scan has confirmed it since.
+scan-snapshots-languages = Languages of the snapshot
+scan-snapshots-version = Made by version
 
 # Scans of other programs (ADR 0120): a scan in a console, in watch mode or by an agent.
 scan-state-running-in = Scan running · { $origin }
