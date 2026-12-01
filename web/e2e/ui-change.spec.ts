@@ -116,7 +116,7 @@ test("'Compare with current' of the tab Scan opens the view Comparison with that
   await button.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("tab", { name: "Comparison", selected: true })).toBeVisible();
-  await expect(page.getByLabel("Target (after)")).toContainText("Current scan (");
+  await expect(page.getByLabel("Target (after)")).toContainText("Current snapshot (");
 });
 
 /** The rows of the list of recent scans: a scan is a row with the button "Compare with current";
@@ -156,9 +156,9 @@ test("every scan is a row of the history, also a scan without changes, and Chang
   }
   await expect(rows.first().locator("td").nth(5)).toHaveText("0");
   await expect(rows.nth(1).locator("td").nth(5)).toHaveText("0");
-  // The newest scan against the one before it: the same state, so the answer is "nothing changed".
+  // The newest scan against the one before it: the same content, so the answer is "nothing changed".
   await page.getByRole("link", { name: "Change", exact: true }).click();
-  await expect(page.getByText(/Nothing changed: both scans have the same state/)).toBeVisible({
+  await expect(page.getByText(/Nothing changed: both snapshots have the same content/)).toBeVisible({
     timeout: SCAN_MS,
   });
 });
@@ -171,10 +171,10 @@ test("a project keeps the number of scans it was set to, at once, and the next s
   await addTwiceScanned(page, harness, "keepone");
   const rows = scanRows(page);
   await expect(rows).toHaveCount(2);
-  const card = page.getByRole("region", { name: "Kept scans" });
+  const card = page.getByRole("region", { name: "Kept snapshots" });
   await card.getByRole("spinbutton").fill("1");
   await card.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(card.getByText("1 older scan is deleted by the next scan.")).toBeVisible();
+  await expect(card.getByText("1 older snapshot is deleted by the next scan.")).toBeVisible();
   await expect(rows).toHaveCount(2);
   await expect(card.getByText(/Number of this project/)).toBeVisible();
   await page.getByRole("button", { name: "Scan again" }).click();

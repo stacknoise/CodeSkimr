@@ -21,7 +21,7 @@ jobs:
           language: de
 ```
 
-Die Action führt keinen Code des Pull Requests aus: Stufe 2 bleibt aus. Die Action scannt erst den Basis-Stand, dann den Stand des Pull Requests und schreibt die Ausgabe von `codeskimr change --markdown` (die zwei neuesten Scans). Sie läuft auf Linux-Runnern. Eingaben: `version` (Release von CodeSkimr), `language` (`de` oder `en`), `fail-on` (`none`, `new-layer-violation` oder `new-cycle`; Standard `none`), `github-token`.
+Die Action führt keinen Code des Pull Requests aus: Stufe 2 bleibt aus. Die Action scannt erst den Basis-Stand, dann den Stand des Pull Requests und schreibt die Ausgabe von `codeskimr change --markdown` (die zwei neuesten Snapshots). Sie läuft auf Linux-Runnern. Eingaben: `version` (Release von CodeSkimr), `language` (`de` oder `en`), `fail-on` (`none`, `new-layer-violation` oder `new-cycle`; Standard `none`), `github-token`.
 
 - **Forks.** Der Token eines Pull Requests aus einem Fork darf nicht kommentieren. Die Action schreibt den Text dann in die Zusammenfassung des Laufs. Dafür nicht auf `pull_request_target` wechseln: Das würde Code des Forks mit Schreibrechten ausführen.
 - **Grenzen.** Bekannt sind nur direkte Verwendungen; Reflection, Zeichenketten und andere Repositories sieht CodeSkimr nicht. Der Kommentar sagt das.

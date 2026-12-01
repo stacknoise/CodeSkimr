@@ -282,7 +282,7 @@ codeskimr/
 | Entity | Meaning | Key fields |
 |---|---|---|
 | `Project` | registered repository | id, name, source (folder \| git url + branch), layers, settings |
-| `Snapshot` | one scan state | id, project, commit (if Git), created, mode (full \| incremental), stats |
+| `Snapshot` | the stored result of one scan | id, project, commit (if Git), created, mode (full \| incremental), stats |
 | `File` | source file | id, snapshot, path, language, content hash, loc |
 | `Symbol` | anything with a name | id, file, kind, name, qualified name, parent symbol, visibility, static, span, signature, doc, origin (`syntax` \| `index`, ADR 0055) |
 | `Reference` | one occurrence of a symbol | id, from symbol, to symbol, file, span, kind, confidence |
@@ -479,8 +479,8 @@ codeskimr check <path>            run the convention checks (for CI)
 codeskimr symbols|usages|impact|context <query|symbol>, codeskimr unused, codeskimr syntax-errors, codeskimr rules, codeskimr modules, codeskimr constants <query>, codeskimr similar <symbol>|--file <file> --language <id>, codeskimr preview-rename <symbol> <new-name>   the questions of the MCP tools `search_symbols`, `find_usages`, `impact_of_change`, `get_context`, `find_unused`, `find_syntax_errors`, `check_rules`, `get_dependencies` with `level` `module`, `find_constants`, `find_similar_code`, `preview_rename` for scripts and CI (`--json` with `schema` and `stale`, ADR 0099); `rules` exits with 1 only for new violations (ADR 0104)
 codeskimr codes [<code>]          list error codes / explain one code
 codeskimr scans <project>         list the retained scans with duration (ADR 0097, from 1.1)
-codeskimr compare <project>       compare two scans: added, removed, changed, moved; --match/--cause/--kind/--public filter before the cut (ADR 0097, ADR 0117, from 1.1)
-codeskimr change <project>        usages that a change between two scans hits, with the ones not touched; same filter and --only-open (ADR 0097, ADR 0117, from 1.1)
+codeskimr compare <project>       compare two snapshots: added, removed, changed, moved; --match/--cause/--kind/--public filter before the cut (ADR 0097, ADR 0117, from 1.1)
+codeskimr change <project>        usages that a change between two snapshots hits, with the ones not touched; same filter and --only-open (ADR 0097, ADR 0117, from 1.1)
 ```
 
 Everything the command line can do has a counterpart in the UI; the exceptions (the consent to level 2, the start options, `--json`) and the gaps still open are listed in ADR 0092.
@@ -524,7 +524,7 @@ The local commands run as the local owner without login. After 1.0 the team edit
 | `get_bridges` | project? | the bridge rules of the project file with what each links in the newest scan: contract, sides, number of links, a sample, and `CFG-107` for a rule that is too wide (ADR 0126, read-only) |
 | `list_annotations` | symbol? or project, kind? | notes, tasks and critical marks with target and status (ADR 0068, read-only) |
 | `get_alerts` | project, state? | open alerts for critical symbols: kind, what changed, symbol (ADR 0068, read-only) |
-| `impact_of_diff` | project, base?, target?, name?, cause?, kind?, public_only?, only_open? (filter before the cut, ADR 0117) | symbols added, removed, changed and moved between two scans, per changed symbol the usages with "adapted" or "not touched" (ADR 0097, from 1.1, read-only) |
+| `impact_of_diff` | project, base?, target?, name?, cause?, kind?, public_only?, only_open? (filter before the cut, ADR 0117) | symbols added, removed, changed and moved between two snapshots, per changed symbol the usages with "adapted" or "not touched" (ADR 0097, from 1.1, read-only) |
 
 **Resources:** `codeskimr://<project>/architecture`, `codeskimr://<project>/conventions`, `codeskimr://<project>/errors`.
 
@@ -774,7 +774,7 @@ fn login_with_retry(store: &impl CredentialStore, client: &impl LoginClient, id:
   - architecture rules (`rules.*`, ADR 0104 to 0107): `cycles` (`off`), `[[rules.forbid]]` and `[[rules.public_api]]` tables of the project file; they only report, so the project file may set them. Old violations are held in `.codeskimr-baseline.toml` next to it
   - bridge rules (`bridges.*`, ADR 0126): `max_links` (500) and `[[bridges.rule]]` tables of the project file (`name`, `kind`, `contract`, `provider`, `consumer`, optional `reason`); they only declare which symbols of two languages share a contract, so the project file may set them. Today the rules are read and checked; the bridge pass follows in later packages
   - annotations (`annotations.*`, ADR 0068): `dismissed_retention_days` (30), `max_text_chars` (4000), `max_title_chars` (500), `max_assignee_chars` (100), `max_name_chars` (500), `max_parameter_chars` (200), `max_parameters` (32), `default_page_size` (100), `max_page_size` (500)
-  - comparison of two scans (`compare.*`, ADR 0097): `max_symbols` (200, entries per list of symbols), `max_usages` (50, usages per symbol)
+  - comparison of two snapshots (`compare.*`, ADR 0097): `max_symbols` (200, entries per list of symbols), `max_usages` (50, usages per symbol)
 - **Overrides,** applied in this order: user config file → the settings the UI saved in the data folder (ADR 0103; today the memory limit per indexer) → project config (`.codeskimr.toml` in the repository) → CLI flags. The project config may only lower `scan.max_source_mb`, `scan.parse_timeout_ms`, `scan.max_candidates` and `scan.max_memory_mb`, not raise them above the value of the defaults and the user file, so that a scanned repository cannot lift the protection of the scanning machine (ADR 0040).
 - **Typed config:** the config is deserialised into typed structs and validated at start-up. Invalid values produce `CFG-1xx` errors. There is no `config.get("string")` anywhere in the code.
 - **`consts.rs` / `consts.ts`:** technical constants that are not tunable. One file per crate or feature, never a global constants file.
@@ -948,7 +948,7 @@ Reference: the budgets are meant for a mid-range developer laptop (class recorde
 | Quick search per keystroke | < 10 ms |
 | Switch selected type (explorer) | < 16 ms (one frame) |
 | Usages query, depth 2 | < 20 ms |
-| Comparison of two scans with the usages of the changed symbols (benchmark `scan_compare/impact_20k`, 20,000 symbols, 100,000 references; ADR 0144) | < 250 ms |
+| Comparison of two snapshots with the usages of the changed symbols (benchmark `scan_compare/impact_20k`, 20,000 symbols, 100,000 references; ADR 0144) | < 250 ms |
 | Graph layout (≤ 200 nodes) | < 50 ms |
 | Full scan, 100k LOC (full tier) | < 1 s |
 | Incremental re-scan after saving one file | < 300 ms |
@@ -1164,7 +1164,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | CFG-105 | `level2_switch_off` | Level 2 is not enabled in the user configuration; the program does not enable it itself. |
 | PRJ-101 | `project_source_invalid` | The given source is neither an existing folder nor a valid Git URL. |
 | PRJ-103 | `project_scope_invalid` | The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows. |
-| PRJ-104 | `project_retention_invalid` | The number of scans a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count). |
+| PRJ-104 | `project_retention_invalid` | The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count). |
 | PRJ-201 | `project_not_found` | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | A project with the same source is already registered. |
 | PRJ-302 | `snapshot_in_progress` | A scan for this project is already running. |
@@ -1250,8 +1250,8 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | ANN-201 | `annotation_not_found` | No annotation with this id exists. |
 | ANN-202 | `alert_not_found` | No alert with this id exists. |
 | ANN-301 | `critical_already_marked` | The symbol already has a critical mark; a symbol has at most one. |
-| CMP-101 | `comparison_order_invalid` | The base of a comparison is not an older snapshot than its target; the base is the older scan, the target the newer one (ADR 0097). |
-| CMP-201 | `snapshot_not_found` | A snapshot of the comparison does not exist or retention has removed it; only the retained scans of the project can be compared, and a project with one scan has nothing to compare (ADR 0097). |
+| CMP-101 | `comparison_order_invalid` | The base of a comparison is not an older snapshot than its target; the base is the older snapshot, the target the newer one (ADR 0097). |
+| CMP-201 | `snapshot_not_found` | A snapshot of the comparison does not exist or retention has removed it; only the retained snapshots of the project can be compared, and a project with one snapshot has nothing to compare (ADR 0097). |
 | CMP-301 | `naming_rules_differ` | The two snapshots were scanned with different naming rules, so their symbols cannot be matched by name; a full scan of the project writes a snapshot with the current rules and the comparison can be repeated (ADR 0097). |
 | UI-201 | `api_unreachable` | The UI cannot reach the local server. |
 | UI-901 | `unexpected_ui_error` | An uncaught exception was converted at a feature boundary (bug). |
@@ -1396,4 +1396,5 @@ The screen has five tabs on top (ADR 0098) and one search field at the end of th
 | Port | trait in the application layer that the core depends on |
 | Read model | precomputed query structure (CQRS) |
 | SCIP | open format for compiler-precise code-intelligence indexes |
-| Snapshot | the analysed state of a project at one point in time |
+| Scan | one run that reads the changed files of a project; it creates a snapshot when something changed and confirms the newest one when nothing did |
+| Snapshot | the stored result of a scan: the analysed project at one point in time; what is kept (retention) and what is compared |

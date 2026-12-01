@@ -2,7 +2,7 @@
 
 nav-rules = Regeln
 rules-title = Regeln
-rules-subtitle = aus .codeskimr.toml · geprüft gegen den letzten Scan
+rules-subtitle = aus .codeskimr.toml · geprüft gegen den letzten Snapshot
 rules-no-project = Wählen Sie zuerst ein Projekt, dessen Regeln Sie sehen möchten.
 rules-not-scanned = Das Projekt wurde noch nicht gescannt, deshalb kann keine Regel beurteilt werden. Scannen Sie es zuerst.
 rules-load-failed = Die Regeln des Projekts konnten nicht gelesen werden.
@@ -70,7 +70,7 @@ rules-explain-hide = Die Erklärung zuklappen
 rules-why-title = Warum ist das ein Verstoß?
 rules-why-layers = Die Schicht { $from } darf { $uses } nutzen. { $to } liegt in der Schicht { $to_layer }.
 rules-why-places = Alle Verweise
-rules-symbol-gone = Nicht im letzten Scan, der Explorer kann es nicht zeigen. Neu scannen.
+rules-symbol-gone = Nicht im letzten Snapshot, der Explorer kann es nicht zeigen. Neu scannen.
 rules-add = Regel hinzufügen
 rules-buttons-wait = Die Regeln werden noch gelesen. Bei einem großen Projekt dauert das, die Knöpfe sind danach frei.
 rules-buttons-failed = Die Regeln konnten nicht gelesen werden, siehe die Meldung auf der Seite.
@@ -102,11 +102,11 @@ rules-layers-help = Die Zeile nutzt die Spalten. Ohne „Limit“ darf eine Schi
 rules-layers-limit = Limit
 rules-layers-uses = darf nutzen →
 rules-layers-none = Das Projekt hat noch keine Schichten. Lege sie zuerst im Schicht-Editor an.
-rules-preview-checking = Prüfe gegen den letzten Scan …
-rules-preview-none = Mit dem letzten Scan gäbe es keinen Verstoß.
+rules-preview-checking = Prüfe gegen den letzten Snapshot …
+rules-preview-none = Mit dem letzten Snapshot gäbe es keinen Verstoß.
 rules-preview-some = { $count ->
-    [one] Mit dem letzten Scan wäre das 1 Verstoß ({ $old } davon schon festgehalten).
-   *[other] Mit dem letzten Scan wären das { $count } Verstöße ({ $old } davon schon festgehalten).
+    [one] Mit dem letzten Snapshot wäre das 1 Verstoß ({ $old } davon schon festgehalten).
+   *[other] Mit dem letzten Snapshot wären das { $count } Verstöße ({ $old } davon schon festgehalten).
 }
 rules-preview-unscanned = Das Projekt hat noch keinen Scan, darum gibt es keine Vorschau.
 rules-preview-invalid = Das ist noch keine Regel: Prüfe die Namen.

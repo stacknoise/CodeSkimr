@@ -104,7 +104,7 @@ describe("the source column", () => {
     renderWith(() => answer({ ...TYPE_SOURCE, lines: [] }));
     await openOrder();
     expect(
-      await screen.findByText("The file is shorter than at the last scan. Scan the project again."),
+      await screen.findByText("The file is shorter than at the last snapshot. Scan the project again."),
     ).toBeTruthy();
   });
 });

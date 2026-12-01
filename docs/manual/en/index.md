@@ -15,7 +15,7 @@ Everything runs on your machine. The server only listens on `127.0.0.1`; your co
 | Statistics | rankings: the most used symbols, the ones nobody uses, the most complex | [Statistics](statistics.md) |
 | Background processes | what runs now, from the browser, the console or an agent; cancel and retry | [Background processes](background-processes.md) |
 | Rules | architecture rules in the project file (layers, bans, cycles, public interface), their violations, creating them in the UI, and the check of the code rules | [Rules](rules.md) |
-| Change | compare two scans and see which usages a difference hits, with a checklist of the places not touched | [Change](change.md) |
+| Change | compare two snapshots and see which usages a difference hits, with a checklist of the places not touched | [Change](change.md) |
 | Notes, tasks, critical marks | mark symbols as critical, write notes, track tasks, get alerts when a critical symbol changes | [Notes, tasks and critical marks](annotations.md) |
 | Language indexers (level 2) | make usages exact by letting the language's own tool check them; off by default | [Language indexers](indexers.md) |
 | MCP server | give code agents the same knowledge | [MCP setup](mcp.md) |
