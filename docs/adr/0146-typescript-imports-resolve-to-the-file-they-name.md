@@ -1,6 +1,6 @@
 # 0146 – TypeScript imports resolve to the file they name, with the path aliases of the tsconfig
 
-Status: proposed (issue #1057; the product owner chose "both" on 2026-12-01: resolve the aliases, and name dependencies that are only probable apart)
+Status: accepted (issue #1057; the product owner chose "both" on 2026-12-01: resolve the aliases, and name dependencies that are only probable apart; he accepted the ADR on 2026-12-01)
 
 ## Context
 
