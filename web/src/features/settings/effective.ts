@@ -5,6 +5,7 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { matchesAll, searchTerms } from "../../shared/ui/highlight";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import {
   EDIT,
   EFFECTIVE_COMMAND,
@@ -123,21 +124,21 @@ export function filterSettings(
   );
 }
 
-/** The settings by table, in the order of `GROUP_TEXTS`; a table that is not listed comes last. */
+/** The settings by table, the tables sorted alphabetically by the heading the user reads (in the
+ * language of the screen); inside a table the settings keep the order they come in. */
 export function groupSettings(settings: EffectiveSetting[]): SettingGroup[] {
-  const names = Object.keys(GROUP_TEXTS);
-  const rank = (name: string) => {
-    const index = names.indexOf(name);
-    return index < 0 ? names.length : index;
-  };
   const groups = new Map<string, EffectiveSetting[]>();
   for (const setting of settings) {
     const name = groupOf(setting.key);
     groups.set(name, [...(groups.get(name) ?? []), setting]);
   }
-  return [...groups.entries()]
-    .map(([name, entries]) => ({ name, settings: entries }))
-    .sort((a, b) => rank(a.name) - rank(b.name));
+  const named = [...groups.entries()].map(([name, entries]) => ({ name, settings: entries }));
+  return sortedOptions(named, (group) => groupTitle(group.name));
+}
+
+/** The settings in the order of their keys, the start order of the table before a head is pressed. */
+export function byKey(settings: EffectiveSetting[]): EffectiveSetting[] {
+  return sortedOptions(settings, (setting) => setting.key);
 }
 
 /** The heading of a table of the configuration; its own name if no text is known. */
