@@ -11,6 +11,7 @@ use codeskimr_domain::{
 };
 
 use super::{InstructionService, Viewer};
+use crate::consts::{SCOPE_RANK_FOLDER, SCOPE_RANK_PROJECT};
 use crate::error::CodedError;
 
 /// What the list narrows to; a field that is `None` does not narrow.
@@ -88,8 +89,8 @@ const fn rank(kind: ScopeKind) -> u8 {
     match kind {
         ScopeKind::Symbol => 0,
         ScopeKind::Module => 1,
-        ScopeKind::Folder => 2,
-        ScopeKind::Project => 3,
+        ScopeKind::Folder => SCOPE_RANK_FOLDER,
+        ScopeKind::Project => SCOPE_RANK_PROJECT,
     }
 }
 

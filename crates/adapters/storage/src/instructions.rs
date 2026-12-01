@@ -165,8 +165,8 @@ fn ensure_documents(conn: &Connection, creation: &InstructionCreation) -> Storag
     let mut full = count(conn, sql::INSTRUCTION_COUNT, &[])? >= limits.documents;
     if new.origin == InstructionOrigin::Agent {
         let all = count(conn, sql::INSTRUCTION_COUNT_OF_ORIGIN, &[&agent])?;
-        let args: [&dyn rusqlite::ToSql; 2] = [&agent, &new.author_name];
-        let own = count(conn, sql::INSTRUCTION_COUNT_OF_ORIGIN_AND_AUTHOR, &args)?;
+        let args: &[&dyn rusqlite::ToSql] = &[&agent, &new.author_name];
+        let own = count(conn, sql::INSTRUCTION_COUNT_OF_ORIGIN_AND_AUTHOR, args)?;
         full = full || all >= limits.agent_documents || own >= limits.agent_documents_per_author;
     }
     if full {

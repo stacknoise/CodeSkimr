@@ -254,8 +254,8 @@ fn a_new_project_document_of_an_agent_is_a_proposal_and_not_handed_out() {
     let stored = document(&written);
     assert_eq!(stored.status, InstructionStatus::Proposed);
     assert_eq!(stored.trust(), Trust::UnreviewedProposal);
-    assert!(approved_text(&fixture, "a").is_empty());
-    assert!(approved_text(&fixture, "b").is_empty());
+    assert_eq!(approved_text(&fixture, "a"), Vec::<String>::new());
+    assert_eq!(approved_text(&fixture, "b"), Vec::<String>::new());
 }
 
 #[test]
@@ -280,12 +280,12 @@ fn own_text_is_unreviewed_and_does_not_exist_for_other_agents() {
         .service
         .write(PROJECT, &agent("b"), change(&stored, "taken"));
     assert_eq!(code(foreign_write), ErrorCode::InstructionNotFound);
-    assert!(
+    assert_eq!(
         fixture
             .service
             .list(PROJECT, Viewer::Agent("b"), ListFilter::default())
-            .unwrap()
-            .is_empty()
+            .unwrap(),
+        Vec::new()
     );
     assert!(
         fixture
@@ -327,7 +327,7 @@ fn unreviewed_text_comes_only_on_request_and_only_to_its_author() {
         .service
         .handout(PROJECT, "b", (&place, ask(true)))
         .unwrap();
-    assert!(other.unreviewed.is_empty());
+    assert_eq!(other.unreviewed, Vec::new());
 }
 
 #[test]
@@ -413,7 +413,7 @@ fn approving_with_an_old_revision_fails_and_changes_nothing() {
         .unwrap();
     assert_eq!(done.instruction.content.body, "v2");
     assert_eq!(done.outdated, 1);
-    assert!(fixture.service.open_proposals(PROJECT).unwrap().is_empty());
+    assert_eq!(fixture.service.open_proposals(PROJECT).unwrap(), Vec::new());
     assert_ne!(other.id, first.id);
 }
 
@@ -442,7 +442,7 @@ fn rejecting_a_proposal_keeps_the_approved_text_and_rejecting_a_new_document_del
             },
         )
         .unwrap();
-    assert!(fixture.service.everything(PROJECT).unwrap().is_empty());
+    assert_eq!(fixture.service.everything(PROJECT).unwrap(), Vec::new());
 }
 
 #[test]
@@ -458,7 +458,7 @@ fn a_person_edit_makes_open_proposals_outdated() {
         .write(PROJECT, &person(), change(&stored, "three"))
         .unwrap();
     assert_eq!(edited.outdated, 1);
-    assert!(fixture.service.open_proposals(PROJECT).unwrap().is_empty());
+    assert_eq!(fixture.service.open_proposals(PROJECT).unwrap(), Vec::new());
 }
 
 #[test]

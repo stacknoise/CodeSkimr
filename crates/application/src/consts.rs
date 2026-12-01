@@ -488,3 +488,8 @@ pub const INSTRUCTION_BUDGET_SHORT: usize = 4_096;
 pub const INSTRUCTION_BUDGET_MEDIUM: usize = 16_384;
 /// Bytes of approved text that an answer with the budget `long` may hold.
 pub const INSTRUCTION_BUDGET_LONG: usize = 65_536;
+
+/// Rank of a folder scope: how far from the place an instruction applies (ADR 0153).
+pub const SCOPE_RANK_FOLDER: u8 = 2;
+/// Rank of a project scope: the widest place an instruction applies to (ADR 0153).
+pub const SCOPE_RANK_PROJECT: u8 = 3;

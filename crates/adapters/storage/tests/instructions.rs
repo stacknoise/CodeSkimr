@@ -126,7 +126,7 @@ fn replacing_counts_the_revision_and_rejects_open_proposals_as_outdated() {
     assert_eq!(changed.instruction.content.body, "two");
     assert_eq!(changed.instruction.origin, InstructionOrigin::Person);
     assert_eq!(changed.outdated, 2);
-    assert!(store.list_proposals(PROJECT).unwrap().is_empty());
+    assert_eq!(store.list_proposals(PROJECT).unwrap(), Vec::new());
 }
 
 #[test]
@@ -193,7 +193,7 @@ fn approving_a_proposal_makes_it_the_text_and_outdates_the_others() {
     assert_eq!(changed.instruction.revision, 2);
     assert_eq!(changed.instruction.author_name, "a");
     assert_eq!(changed.outdated, 1);
-    assert!(store.list_proposals(PROJECT).unwrap().is_empty());
+    assert_eq!(store.list_proposals(PROJECT).unwrap(), Vec::new());
 }
 
 #[test]
@@ -250,7 +250,7 @@ fn rejecting_a_proposal_keeps_the_text_and_rejecting_a_proposed_document_deletes
     store
         .reject(&decision(&stored, Some(&proposal), proposal.revision))
         .unwrap();
-    assert!(store.list_proposals(PROJECT).unwrap().is_empty());
+    assert_eq!(store.list_proposals(PROJECT).unwrap(), Vec::new());
     assert_eq!(store.list_instructions(PROJECT).unwrap().len(), 1);
     let proposed = store
         .create_instruction(&creation("idea", InstructionStatus::Proposed, "a"))
@@ -267,8 +267,8 @@ fn deleting_removes_the_document_with_its_proposals() {
     let stored = approved(&store, "one");
     propose(&store, &stored, "a", "p1");
     store.delete_instruction(PROJECT, stored.id).unwrap();
-    assert!(store.list_instructions(PROJECT).unwrap().is_empty());
-    assert!(store.list_proposals(PROJECT).unwrap().is_empty());
+    assert_eq!(store.list_instructions(PROJECT).unwrap(), Vec::new());
+    assert_eq!(store.list_proposals(PROJECT).unwrap(), Vec::new());
     let error = store.delete_instruction(PROJECT, stored.id).unwrap_err();
     assert_eq!(code_of(&error), "INS-201");
 }
