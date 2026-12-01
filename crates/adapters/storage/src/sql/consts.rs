@@ -442,7 +442,7 @@ pub const REFERENCE_PLACES: &str = "SELECT f.path, r.start_line, r.start_column,
     JOIN files f ON f.snapshot_id = r.snapshot_id AND f.id = r.file_id \
     JOIN symbols b ON b.snapshot_id = r.snapshot_id AND b.id = r.to_symbol \
     WHERE r.snapshot_id = ?1 AND r.kind <> ?2 AND r.confidence = ?3 \
-    ORDER BY f.path, r.start_line, r.start_column, r.id";
+    ORDER BY f.path, r.start_line, r.start_column, r.end_line, r.end_column, r.from_symbol, r.id";
 /// Adds a layer graph edge: snapshot, from, to, count, violates, in cycle.
 pub const EDGE_INSERT: &str = "INSERT INTO layer_graph \
     (snapshot_id, from_layer, to_layer, edge_count, violates_layering, in_cycle) \

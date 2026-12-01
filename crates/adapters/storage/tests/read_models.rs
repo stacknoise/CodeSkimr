@@ -309,3 +309,36 @@ fn every_certain_reference_of_the_snapshot_comes_with_its_own_place() {
         "test and probable references are left out"
     );
 }
+
+#[test]
+fn the_candidates_of_one_place_come_next_to_each_other() {
+    // Two referring symbols at the same range, two candidates each, ids interleaved: the rules
+    // judge the candidates of one place together and rely on this order (ADR 0148).
+    let symbols = vec![
+        symbol(41, 11, SymbolKind::Namespace, "App.Api", None),
+        symbol(44, 11, SymbolKind::Class, "App.Api.Controller", None),
+        symbol(47, 11, SymbolKind::Class, "App.Api.Other", None),
+        symbol(45, 11, SymbolKind::Class, "App.Core.Service", None),
+        symbol(46, 11, SymbolKind::Class, "App.Data.Repo", None),
+    ];
+    let references = vec![
+        probable(reference(61, 11, 44, 45)),
+        probable(reference(62, 11, 47, 45)),
+        probable(reference(63, 11, 44, 46)),
+        probable(reference(64, 11, 47, 46)),
+    ];
+    let mut found = Vec::new();
+    scanned(&[], symbols, references, vec![])
+        .for_each_uncertain_reference(SNAPSHOT, &mut |place| found.push(place))
+        .unwrap();
+    let froms: Vec<&str> = found.iter().map(|place| place.from.as_str()).collect();
+    assert_eq!(
+        froms,
+        [
+            "App.Api.Controller",
+            "App.Api.Controller",
+            "App.Api.Other",
+            "App.Api.Other"
+        ]
+    );
+}
