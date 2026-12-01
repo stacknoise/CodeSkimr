@@ -87,7 +87,7 @@ function Foot(props: {
   );
 }
 
-/** The dialog "Update baseline" (mock 56, variant A, ADR 0142): what writing the file does, from
+/** The dialog "Update baseline" (mock 65, variant A, ADR 0142): what writing the file does, from
  * the counts of the last check, and the way to look at the new findings first. */
 export function BaselineDialog(props: {
   project: number;

@@ -23,7 +23,7 @@ function KnownSwitch(props: { known: number }) {
   );
 }
 
-/** The strip above the findings (mock 56, variant A, ADR 0142): how many known findings the
+/** The strip above the findings (mock 65, variant A, ADR 0142): how many known findings the
  * baseline hides, the switch that lists them, and the button that writes the baseline. The button
  * is off, with the reason as tooltip, for a project without a folder and while a check runs. */
 export function BaselineStrip(props: {
