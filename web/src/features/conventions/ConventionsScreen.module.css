@@ -220,12 +220,6 @@
 }
 
 .sites {
-    width: 0;
-    min-width: 100%;
-    white-space: normal;
-}
-
-.sites {
     margin-top: var(--space-4);
     color: var(--muted);
     font-size: 12px;

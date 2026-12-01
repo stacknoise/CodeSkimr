@@ -77,8 +77,8 @@ for (const theme of THEMES) {
 
 /** What of the first row of the table does not fit its cell, by column: the text of a cell that
  * reaches beyond its box, and the head of the table that is wider than its frame. */
-async function overflowOf(page: Page): Promise<{ cells: number[]; frame: boolean }> {
-  return page.getByRole("table", FINDINGS).evaluate((table) => {
+async function overflowOf(page: Page, name: string): Promise<{ cells: number[]; frame: boolean }> {
+  return page.getByRole("table", { name }).evaluate((table) => {
     const row = table.querySelector("tbody tr") as HTMLElement;
     const frame = table.parentElement as HTMLElement;
     return {
@@ -88,33 +88,57 @@ async function overflowOf(page: Page): Promise<{ cells: number[]; frame: boolean
   });
 }
 
-test("the column Measured shows its whole text and the button, before and after a drag", async ({
-  page,
-  harness,
-}) => {
-  await openConventions(page, harness as Harness, "fit", ["petrol", SOURCE]);
-  await page.getByRole("button", { name: "Check now" }).click();
-  const table = page.getByRole("table", FINDINGS);
-  await table.getByText("CHK-101", { exact: true }).first().waitFor();
-  const row = table.getByRole("row", { name: /Label/ });
-  const fits = async () => {
-    const { cells, frame } = await overflowOf(page);
-    expect(cells.every((extra) => extra <= 0)).toBe(true);
-    expect(frame).toBe(false);
-    const text = await row.getByText("3 literals").boundingBox();
-    const lines = await row.locator("summary").boundingBox();
-    const button = await row.getByRole("button", { name: "Open" }).boundingBox();
-    expect((text?.x ?? 0) + (text?.width ?? 0)).toBeLessThanOrEqual(button?.x ?? 0);
-    expect((lines?.x ?? 0) + (lines?.width ?? 0)).toBeLessThanOrEqual(button?.x ?? 0);
-    expect(lines?.height ?? 0).toBeLessThan(2 * (text?.height ?? 1));
-  };
-  await fits();
-  const handle = page.getByRole("separator", { name: /Change width of column Function/ });
-  const box = (await handle.boundingBox())!;
-  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x - 40, y, { steps: 4 });
-  await page.mouse.up();
-  await fits();
-});
+/** The words of the screen that the test looks for, by language of the browser. */
+const WORDS = {
+  "en-US": {
+    page: "Conventions",
+    run: "Check now",
+    table: FINDINGS.name,
+    open: "Open",
+    literals: "3 literals",
+  },
+  "de-DE": {
+    page: "Konventionen",
+    run: "Jetzt prüfen",
+    table: "Funde der Prüfung",
+    open: "Öffnen",
+    literals: "3 Literale",
+  },
+};
+
+for (const [locale, words] of Object.entries(WORDS)) {
+  test.describe(`the column Measured in ${locale}`, () => {
+    test("shows its whole text and the button, before and after a drag", async ({
+      page,
+      harness,
+    }) => {
+      await openConventions(page, harness as Harness, "fit", ["petrol", SOURCE]);
+      if (locale === "de-DE") {
+        await page.getByRole("button", { name: "DE", exact: true }).click();
+      }
+      await page.getByRole("button", { name: words.run }).click();
+      const table = page.getByRole("table", { name: words.table });
+      await table.getByText("CHK-101", { exact: true }).first().waitFor();
+      const row = table.getByRole("row", { name: /Label/ });
+      const fits = async () => {
+        const { cells, frame } = await overflowOf(page, words.table);
+        expect(cells.every((extra) => extra <= 0)).toBe(true);
+        expect(frame).toBe(false);
+        const text = await row.getByText(words.literals).boundingBox();
+        const lines = await row.locator("summary").boundingBox();
+        const button = await row.getByRole("button", { name: words.open }).boundingBox();
+        expect((text?.x ?? 0) + (text?.width ?? 0)).toBeLessThanOrEqual(button?.x ?? 0);
+        expect((lines?.x ?? 0) + (lines?.width ?? 0)).toBeLessThanOrEqual(button?.x ?? 0);
+        expect(lines?.height ?? 0).toBeLessThan(2 * (text?.height ?? 1));
+      };
+      await fits();
+      const box = (await table.getByRole("separator").nth(1).boundingBox())!;
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - 40, y, { steps: 4 });
+      await page.mouse.up();
+      await fits();
+    });
+  });
+}
