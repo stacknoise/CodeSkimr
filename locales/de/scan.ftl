@@ -120,10 +120,14 @@ scan-syntax-no-symbol = Der Parser hat in dieser Datei kein Symbol gefunden, der
 scan-syntax-failed = Die Liste der Dateien mit Syntaxfehlern konnte nicht gelesen werden.
 scan-files-unchanged = Keine Datei geändert · { $checked } geprüft
 
-scan-history-keep = { $count ->
-    [one] { NUMBER($count) } Stand wird aufbewahrt
-   *[other] { NUMBER($count) } Stände werden aufbewahrt
-}
+scan-history-keep = { $scans ->
+    [one] { NUMBER($scans) } Scan
+   *[other] { NUMBER($scans) } Scans
+} in { $states ->
+    [one] { NUMBER($states) } Stand
+   *[other] { NUMBER($states) } Ständen
+} (bis zu { NUMBER($keep) } Stände werden aufbewahrt)
+scan-history-keep-hint = Ein Stand ist das, was ein Scan mit Änderungen gespeichert hat. Ein Scan ohne Änderung bestätigt den letzten Stand und gibt keinen neuen Stand ab; seine Zeile bleibt in der Liste. Aufbewahrt werden nur die eingestellte Zahl von Ständen, die Liste kann deshalb mehr Scans zeigen.
 scan-history-column-time = Zeitpunkt
 scan-history-column-mode = Art
 scan-history-column-duration = Dauer
