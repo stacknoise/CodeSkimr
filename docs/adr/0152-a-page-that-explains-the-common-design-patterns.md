@@ -1,6 +1,6 @@
 # 0152 – A page that explains the common design patterns, step by step
 
-Status: proposed. Labelled `blueprint-change` (a new screen and a new kind of shipped content). Decision of the product owner of 2026-12-01: variant B of mock 69 (`docs/mocks/DesignPatterns.html`). The links to places in the project's own code (variants A and C of the mock) are a separate matter, see "Not done".
+Status: proposed. Labelled `blueprint-change` (a new screen, a new kind of shipped content, a new use case and an MCP tool). Decision of the product owner of 2026-12-01: variant B of mock 69 (`docs/mocks/DesignPatterns.html`). On 2026-12-01 he also asked for the places in the project's own code (variants A and C of the mock) from the start, and for all common patterns, not five.
 
 ## Context
 
@@ -18,7 +18,14 @@ Option 2.
 
 **Screen.** A page "Design patterns" with the route `/patterns` and a button in the rail. It needs no open project and no scan; it works offline. A list of the patterns leads to one lesson. The lesson has a stepper (five steps), the text of the step, a diagram in which the boxes and arrows of the step are marked, the code of the step with the lines of the step marked (Rust, TypeScript, Python), a switch "Without pattern / With pattern" and a part "Try it": the parts of the example can be switched on and off, and a button runs the example. The page follows the UI principles of `docs/ui.md` (code with syntax highlighting, what is not available is greyed out with a tooltip, tables left-aligned and sortable).
 
-**Patterns of the first version.** Observer, Strategy, Factory Method, Singleton and Decorator. Each has five steps: starting point, interface, wiring, call, consequences. A new pattern is a new file, not new code.
+**Patterns.** The sixteen patterns of mock 69, each with five steps (starting point, interface, wiring, call, consequences): Singleton, Factory Method, Abstract Factory, Builder, Prototype; Adapter, Decorator, Facade, Proxy, Composite; Observer, Strategy, Command, State, Iterator, Template Method. A new pattern is a new file, not new code. The package is cut so that the page and the first lessons (Observer, Strategy, Factory Method, Singleton, Decorator) come first; the rest follow as separate pull requests of the same ADR.
+
+**Places in the project (mock 69 D).** The page has two tabs: "Catalogue" (the lessons) and "Patterns in the project" (a sortable table: pattern, symbol, path, role, certainty; the side panel shows the roles in the place, and the name of the symbol is the only link to the explorer). A count on each pattern in the catalogue leads to the filtered table.
+- **Detection from the facts of the scan, on demand.** No new storage, no migration: the application layer reads symbols, inheritance and implementation edges, members and references of the newest scan and judges them with the rules in the `[detect]` table of `patterns/<id>.toml` (roles with conditions on kind, relations and member shapes; no code per pattern). The rules are language-neutral; a language pack only has to deliver the facts it delivers today.
+- **Certainty, never a verdict.** A place is `certain` when the structure matches and a name hint agrees (`*Observer`, `*Factory`), `probable` when only the structure matches. Only direct relations count (like ADR 0081, ADR 0146); the page says that the detection is an approximation and that a pattern is no quality mark. A place can match several patterns.
+- **Same ability in the console and for agents** (UI principle of 2026-11-24): `codeskimr patterns` and a read-only MCP tool `find_patterns` (pattern, symbol, role, certainty, path), with the registered output of the other read tools; the table and the tool share one use case.
+- **Budget.** The detection runs per request in under one second for 100 000 lines (blueprint budget); if a project is bigger, the answer is cut with a note.
+- **Accuracy is measured.** The corpus gets a small set of known places per pattern (Rust: CodeSkimr, Python: click, ABAP: abap2xlsx); the acceptance notes report precision and recall per pattern in percent only (no private counts).
 
 **The try-out is scripted, nothing is run.** The example is a small model in the browser: a list of parts that are on or off and, per press of the button, the lines of a log that the lesson file lists for that case. No example code is executed, parsed or sent anywhere. This keeps the page free of a sandbox and of any security question.
 
@@ -33,13 +40,16 @@ Option 2.
 
 ## Not done
 
-- **Places in the project's own code** (mock 69 A and C): which classes play the roles of a pattern. This needs a detection from structure and names, which is an approximation and finds direct uses only (like the probable layers, ADR 0146). It gets its own ADR after this page exists. The mock 69 C and D show the intended form, with the labels "certain" and "probable".
-- A quiz, more patterns than the five and a free example editor.
+- A quiz and a free example editor.
+- Patterns that need data flow or runtime knowledge (Singleton as "one instance at runtime", Proxy that only forwards by reflection): the detection reports the structure it sees and marks the rest `probable`.
+- A suggestion of missing patterns ("where would a pattern help"): greyed out in the mock with a tooltip, not built.
 - The manual (ADR 0127) gets a chapter that points to the page; this is a task of the package, not of this decision.
 
 ## Consequences
 
-- A new kind of shipped content (`patterns/`) and a generator step; the build checks it.
-- About ten new locale keys per pattern; the frontend tests check that every key exists in both languages.
+- A new kind of shipped content (`patterns/`) and a generator step; the build checks it. The same files drive the lessons and the detection, so a pattern is explained and found by one definition.
+- A new use case, a CLI command and an MCP tool (read-only, so not `security-sensitive`); `docs/mcp.md`, `docs/cli.md` and the manual get a section.
+- A wrong detection is possible; the labels and the note keep it a hint.
+- About ten new locale keys per pattern and role; the frontend tests check that every key exists in both languages.
 - The rail gets one more button. A button without a project is not greyed out; there is no data to wait for.
 - The first version explains and does not judge: a pattern is no quality mark. The page says so.
