@@ -22,6 +22,8 @@ The agent starts `codeskimr mcp` itself and talks to it over standard input and 
 
 For Claude Code: `claude mcp add codeskimr -- codeskimr mcp --project /path/to/your/project`. Use the full path of `codeskimr` if it is not on the `PATH`. Without `--project` the current folder of the agent is used. Nothing but the protocol is written to standard output; errors go to standard error.
 
+**If the tools do not show up in the agent:** an agent reads its MCP entries when a session starts, so a session that was already running does not see a new entry; start a new one. `claude mcp list` shows whether the entry is there and starts. For a program that is not on the `PATH`, give the full path (on Windows with `.exe`; in JSON the backslashes are doubled: `"C:\\Tools\\codeskimr.exe"`). With `claude mcp add --scope project ...` the entry is written to the file `.mcp.json` of the project folder and applies to everyone who works in it; the default scope is only for you in this folder.
+
 ## 2. HTTP at `/mcp`
 
 The running app (`codeskimr serve`) offers the same tools at `http://127.0.0.1:7421/mcp` (streamable HTTP, answers are JSON, no session is kept). One app serves all projects, so **every call names its project** (`project` argument; a call without it is `MCP-101`). The project ids are the ones of the project list.

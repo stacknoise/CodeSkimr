@@ -22,6 +22,8 @@ Der Agent startet `codeskimr mcp` selbst und spricht darüber mit CodeSkimr übe
 
 Für Claude Code: `claude mcp add codeskimr -- codeskimr mcp --project /pfad/zu/ihrem/projekt`. Nehmen Sie den vollen Pfad von `codeskimr`, wenn es nicht im `PATH` liegt. Ohne `--project` gilt der aktuelle Ordner des Agenten. Auf der Standardausgabe steht nichts außer dem Protokoll; Fehler gehen auf die Standardfehlerausgabe.
 
+**Wenn die Werkzeuge im Agenten fehlen:** Ein Agent liest seine MCP-Einträge beim Start einer Sitzung, eine schon laufende Sitzung sieht einen neuen Eintrag also nicht; starten Sie eine neue. `claude mcp list` zeigt, ob der Eintrag da ist und startet. Liegt das Programm nicht im `PATH`, geben Sie den vollen Pfad an (unter Windows mit `.exe`; in JSON werden die Rückwärtsschrägstriche doppelt geschrieben: `"C:\\Tools\\codeskimr.exe"`). Mit `claude mcp add --scope project ...` wird der Eintrag in die Datei `.mcp.json` im Projektordner geschrieben und gilt für alle, die darin arbeiten; ohne Angabe gilt er nur für Sie in diesem Ordner.
+
 ## 2. HTTP unter `/mcp`
 
 Die laufende App (`codeskimr serve`) bietet dieselben Werkzeuge unter `http://127.0.0.1:7421/mcp` an (Streamable HTTP, Antworten sind JSON, es wird keine Sitzung gehalten). Eine App bedient alle Projekte, deshalb **nennt jeder Aufruf sein Projekt** (Argument `project`; ein Aufruf ohne es ergibt `MCP-101`). Die Projekt-IDs sind die der Projektliste.
