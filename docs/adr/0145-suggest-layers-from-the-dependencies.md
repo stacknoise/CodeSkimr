@@ -1,6 +1,6 @@
 # 0145 – Suggesting layers from the measured dependencies
 
-Status: proposed (the screen is Mock 64 A, chosen by the product owner on 2026-12-01; the algorithm below is for his review)
+Status: accepted (the screen is Mock 64 A, chosen by the product owner on 2026-12-01; the product owner accepted the ADR on 2026-12-01)
 
 ## Context
 
