@@ -1,4 +1,4 @@
-//! Accesses to `#name` members of a TypeScript class are usages of those members (find_unused
+//! Accesses to `#name` members of a TypeScript class are usages of those members (`find_unused`
 //! must not call a member unused that its own class uses).
 
 #[cfg(test)]
