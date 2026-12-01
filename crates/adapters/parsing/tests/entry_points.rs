@@ -71,6 +71,6 @@ mod tests {
     #[test]
     fn a_pack_without_the_table_marks_nothing() {
         let source = "export class A {\n  __proto__() {}\n  async_step_x() {}\n}\n";
-        assert!(entries("typescript", "a.ts", source).is_empty());
+        assert_eq!(entries("typescript", "a.ts", source), Vec::<String>::new());
     }
 }
