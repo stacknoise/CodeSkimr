@@ -3,16 +3,13 @@
 
 #[cfg(test)]
 mod common;
+#[cfg(test)]
+#[path = "common/inline.rs"]
+mod inline;
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-    use std::time::Duration;
-
-    use super::common::analyze_file;
-    use codeskimr_application::ids::IdSequence;
-    use codeskimr_domain::FolderPath;
-    use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
+    use super::inline::facts_of;
 
     const SOURCE: &str = "export class Client {\n  #token = '';\n  #unused() { return 0; }\n  \
         #call(path: string) { return path; }\n  get(path: string) { return this.#call(path); }\n  \
@@ -21,19 +18,7 @@ mod tests {
 
     /// The sorted names that the analysis of `SOURCE` as `language` reports as occurrences.
     fn occurrences(language: &str, file: &str) -> Vec<String> {
-        let languages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
-        let packs = LanguagePacks::load(&languages).expect("packs");
-        let analyzer = TreeSitterAnalyzer::new(packs, Duration::from_secs(10));
-        let dir = tempfile::tempdir().expect("dir");
-        std::fs::write(dir.path().join(file), SOURCE).expect("source");
-        let root = FolderPath::new(dir.path().to_string_lossy()).expect("root");
-        let facts = analyze_file(
-            &analyzer,
-            &IdSequence::starting_at(1),
-            &root,
-            file,
-            language,
-        );
+        let facts = facts_of(language, file, SOURCE);
         let mut names: Vec<String> = facts
             .pending
             .iter()
