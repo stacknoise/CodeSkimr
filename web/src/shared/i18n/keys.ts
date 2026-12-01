@@ -2732,6 +2732,7 @@ export const I18N_KEYS = {
   TOOL_JAVA_PURPOSE: "tool-java-purpose",
   TOOL_JAVA_INSTALL: "tool-java-install",
   TOOL_NOT_RUNNABLE_INSTALL: "tool-not-runnable-install",
+  TOOL_SCIP_PYTHON_REGEX_INSTALL: "tool-scip-python-regex-install",
   USAGES_TITLE: "usages-title",
   USAGES_DIRECTION_LABEL: "usages-direction-label",
   USAGES_MODE_BOTH: "usages-mode-both",
