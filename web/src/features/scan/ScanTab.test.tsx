@@ -275,7 +275,7 @@ describe("the tab Scan", () => {
     expect(history.queryByRole("button", { name: none })).toBeNull();
     fireEvent.click(history.getByRole("button", { name: "Show the steps of saving" }));
     expect(history.getByText("Time per step of saving")).toBeInTheDocument();
-    expect(history.getByText("together")).toBeInTheDocument();
+    expect(history.getByText("Total")).toBeInTheDocument();
     fireEvent.click(history.getByRole("button", { name: "Hide the steps of saving" }));
     expect(history.queryByText("Time per step of saving")).toBeNull();
     stop();

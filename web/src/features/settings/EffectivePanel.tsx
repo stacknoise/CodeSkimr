@@ -17,6 +17,7 @@ import {
   ORIGIN_TEXTS,
 } from "./consts";
 import {
+  byKey,
   displayValue,
   effectiveSearch,
   effectiveFailed,
@@ -193,7 +194,7 @@ function Table(props: {
   settings: EffectiveSetting[];
   onChange: (setting: EffectiveSetting) => void;
 }) {
-  const order = createSorting(() => props.settings, valueOf);
+  const order = createSorting(() => byKey(props.settings), valueOf);
   return (
     <div class={styles.scroll}>
       <table class={styles.table} style={columns.style()}>
