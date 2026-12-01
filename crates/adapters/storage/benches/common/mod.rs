@@ -105,8 +105,8 @@ pub fn data(snapshot: u64, first_file: u64, content: Content) -> SnapshotData {
     }
 }
 
-/// A store that keeps `retention` snapshots and holds one snapshot with `symbols`, their content `hashes`, `references` and
-/// measured values in `FILES` files.
+/// A store that keeps `retention` snapshots and holds one snapshot with `symbols`, their content
+/// `hashes`, `references` and measured values in `FILES` files.
 pub fn store(
     retention: u32,
     symbols: Vec<Symbol>,

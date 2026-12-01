@@ -167,6 +167,8 @@ fn queries(c: &mut Criterion) -> Option<()> {
         "compared: {} added, {} removed, {} changed, {} moved, {listed} symbols with usages listed",
         answer.added.total, answer.removed.total, answer.changed.total, answer.moved.total
     );
+    // A set-up that compares nothing would measure nothing.
+    (listed > 0 && answer.changed.total > 0).then_some(())?;
     let mut group = c.benchmark_group("scan_compare");
     for (name, with_impact) in [("plain_20k", false), ("impact_20k", true)] {
         group.bench_function(name, |b| {
