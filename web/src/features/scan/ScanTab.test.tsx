@@ -55,6 +55,7 @@ function cancelCalls(): string[] {
 }
 
 const STATUS = {
+  version: "1.1.0",
   startup_ms: 180,
   memory_mb: 88,
   workers: 8,
@@ -98,6 +99,7 @@ const HISTORY = {
       symbols: 9,
       duration_ms: 2400,
       files_changed: 37,
+      program_version: "1.1.0",
       steps: [
         { step: "references", duration_ms: 400 },
         { step: "reference_indexes", duration_ms: 1500 },
@@ -114,6 +116,7 @@ const HISTORY = {
       symbols: 9,
       duration_ms: 600,
       files_changed: 4,
+      program_version: "1.1.0",
       steps: [],
     },
     {
@@ -126,6 +129,7 @@ const HISTORY = {
       symbols: 9,
       duration_ms: null,
       files_changed: null,
+      program_version: "1.0.0",
       steps: [],
     },
   ],
@@ -238,6 +242,21 @@ describe("the tab Scan", () => {
     expect(firstColumn().filter(Boolean)).toHaveLength(1);
     expect(firstColumn()[0]).not.toBe(true);
     sortHistoryBy(null);
+    stop();
+  });
+
+  it("marks a scan of another version than the running program (mock 62 a)", async () => {
+    setLanguage("en");
+    const stop = await shown();
+    const history = within(await screen.findByRole("region", { name: "Recent scans" }));
+    await history.findAllByRole("button", { name: "Compare with current" });
+    expect(history.getAllByText("1.1.0")).toHaveLength(2);
+    const older = history.getByText("1.0.0");
+    expect(older).toHaveAttribute(
+      "title",
+      "Made by another version than the running program (1.1.0); its results can differ.",
+    );
+    expect(history.getAllByTitle(/^Made by another version/)).toHaveLength(1);
     stop();
   });
 

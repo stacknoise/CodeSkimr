@@ -2280,6 +2280,8 @@ export const I18N_KEYS = {
   SCAN_HISTORY_COLUMN_MODE: "scan-history-column-mode",
   SCAN_HISTORY_COLUMN_DURATION: "scan-history-column-duration",
   SCAN_HISTORY_COLUMN_FILES: "scan-history-column-files",
+  SCAN_HISTORY_COLUMN_VERSION: "scan-history-column-version",
+  SCAN_HISTORY_VERSION_OTHER: "scan-history-version-other",
   SCAN_HISTORY_COLUMN_CHANGED: "scan-history-column-changed",
   SCAN_HISTORY_CURRENT: "scan-history-current",
   SCAN_HISTORY_EMPTY: "scan-history-empty",
