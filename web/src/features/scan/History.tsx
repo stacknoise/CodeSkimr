@@ -244,6 +244,7 @@ function Table(props: { project: number; scans: readonly ScanEntry[] }) {
             sort={historyOrder()}
             onSort={sortHistoryBy}
             numberClass={styles.number}
+            trailing={<th aria-label={t(I18N_KEYS.SCAN_HISTORY_COMPARE)} />}
           />
         </thead>
         <tbody>
