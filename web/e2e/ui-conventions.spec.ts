@@ -74,3 +74,47 @@ for (const theme of THEMES) {
     await shot(page, SHOTS, `ui-conventions-${theme}`, info);
   });
 }
+
+/** What of the first row of the table does not fit its cell, by column: the text of a cell that
+ * reaches beyond its box, and the head of the table that is wider than its frame. */
+async function overflowOf(page: Page): Promise<{ cells: number[]; frame: boolean }> {
+  return page.getByRole("table", FINDINGS).evaluate((table) => {
+    const row = table.querySelector("tbody tr") as HTMLElement;
+    const frame = table.parentElement as HTMLElement;
+    return {
+      cells: Array.from(row.children).map((cell) => cell.scrollWidth - cell.clientWidth),
+      frame: frame.scrollWidth > frame.clientWidth,
+    };
+  });
+}
+
+test("the column Measured shows its whole text and the button, before and after a drag", async ({
+  page,
+  harness,
+}) => {
+  await openConventions(page, harness as Harness, "fit", ["petrol", SOURCE]);
+  await page.getByRole("button", { name: "Check now" }).click();
+  const table = page.getByRole("table", FINDINGS);
+  await table.getByText("CHK-101", { exact: true }).first().waitFor();
+  const row = table.getByRole("row", { name: /Label/ });
+  const fits = async () => {
+    const { cells, frame } = await overflowOf(page);
+    expect(cells.every((extra) => extra <= 0)).toBe(true);
+    expect(frame).toBe(false);
+    const text = await row.getByText("3 literals").boundingBox();
+    const lines = await row.locator("summary").boundingBox();
+    const button = await row.getByRole("button", { name: "Open" }).boundingBox();
+    expect((text?.x ?? 0) + (text?.width ?? 0)).toBeLessThanOrEqual(button?.x ?? 0);
+    expect((lines?.x ?? 0) + (lines?.width ?? 0)).toBeLessThanOrEqual(button?.x ?? 0);
+    expect(lines?.height ?? 0).toBeLessThan(2 * (text?.height ?? 1));
+  };
+  await fits();
+  const handle = page.getByRole("separator", { name: /Change width of column Function/ });
+  const box = (await handle.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y, { steps: 4 });
+  await page.mouse.up();
+  await fits();
+});
