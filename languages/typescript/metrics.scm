@@ -190,6 +190,11 @@
 ((template_string) @literal_exempt (#match? @literal_exempt "^`(\\$\\{[^}`]*\\})+`$"))
 ; A string key of an object literal names the property; the value is what counts (ADR 0149).
 (object (pair key: (string) @literal_exempt))
+; The first string argument of a call is no literal when the project lists the call in
+; `conventions.exempt_calls` (ADR 0149); the callee is the last name of the call.
+(call_expression
+  function: [(identifier) @literal_callee (member_expression property: (property_identifier) @literal_callee)]
+  arguments: (arguments . [(string) (template_string)] @literal_first_arg))
 ; The text a `typeof` is compared with names a type (ADR 0149).
 (binary_expression
   left: (unary_expression operator: "typeof")

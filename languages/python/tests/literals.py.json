@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 83,
+      "loc": 85,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -400,9 +400,22 @@
         2
       ],
       "symbol": "literals.cast_type_name"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        8,
+        9
+      ],
+      "operators": [
+        4,
+        8
+      ],
+      "symbol": "literals.translated"
     }
   ],
-  "loc": 83,
+  "loc": 85,
   "references": [
     {
       "at": "20:38",
@@ -627,6 +640,27 @@
       "kind": "call",
       "receiver": "free",
       "target": "cast"
+    },
+    {
+      "at": "138:16",
+      "from": "literals.translated",
+      "kind": "call",
+      "receiver": "own",
+      "target": "text"
+    },
+    {
+      "at": "138:38",
+      "from": "literals.translated",
+      "kind": "call",
+      "receiver": "free",
+      "target": "other"
+    },
+    {
+      "at": "138:63",
+      "from": "literals.translated",
+      "kind": "call",
+      "receiver": "own",
+      "target": "ensure_name"
     }
   ],
   "symbols": [
@@ -636,7 +670,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-135:0",
+      "span": "0:0-139:0",
       "static": false,
       "visibility": null
     },
@@ -987,6 +1021,16 @@
       "parent": "literals",
       "signature": "def cast_type_name(value):",
       "span": "133:0-134:30",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.translated",
+      "parent": "literals",
+      "signature": "def translated(self):",
+      "span": "137:0-138:91",
       "static": false,
       "visibility": "public"
     }

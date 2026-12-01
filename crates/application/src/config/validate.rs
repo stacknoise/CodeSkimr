@@ -3,9 +3,9 @@
 use std::collections::HashSet;
 
 use super::consts::{
-    FORBIDDEN_EDITOR_SCHEMES, MAX_INDEXER_MEMORY_MB, MAX_PARALLEL_RUNS_LIMIT, PATH_SEPARATORS,
-    PERCENT_MAX, PLACEHOLDER_PATH, SCHEME_EXTRA_CHARS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS,
-    UNIT_MAX, UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
+    CALL_NAME_EXTRA, FORBIDDEN_EDITOR_SCHEMES, MAX_INDEXER_MEMORY_MB, MAX_PARALLEL_RUNS_LIMIT,
+    PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS,
+    SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
@@ -100,7 +100,24 @@ fn check_conventions(conventions: &Conventions) -> Result<(), ConfigError> {
         conventions.duplicate_similarity_percent,
     )?;
     check_test_patterns(&conventions.test_patterns)?;
+    check_exempt_calls(&conventions.exempt_calls)?;
     check_disabled_rules(&conventions.disabled_rules)
+}
+
+/// Every entry of `conventions.exempt_calls` is a name of letters, digits and `_`, with an optional
+/// `*` at its end; nothing else (no regular expression, no qualified name).
+fn check_exempt_calls(entries: &[String]) -> Result<(), ConfigError> {
+    let name = |entry: &String| {
+        let bare = entry.strip_suffix(PREFIX_MARK).unwrap_or(entry);
+        !bare.is_empty()
+            && bare
+                .chars()
+                .all(|ch| ch.is_alphanumeric() || ch == CALL_NAME_EXTRA)
+    };
+    if entries.iter().all(name) {
+        return Ok(());
+    }
+    fail(keys::EXEMPT_CALLS, Violation::MustBeCallName)
 }
 
 /// Every entry of `conventions.test_patterns` must compile as a glob.

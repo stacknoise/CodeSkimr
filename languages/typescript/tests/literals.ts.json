@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 111,
+      "loc": 114,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -374,9 +374,22 @@
         6
       ],
       "symbol": "literals.typeTests"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        8,
+        8
+      ],
+      "operators": [
+        4,
+        7
+      ],
+      "symbol": "literals.translated"
     }
   ],
-  "loc": 111,
+  "loc": 114,
   "references": [
     {
       "at": "8:28",
@@ -636,6 +649,34 @@
       "kind": "write",
       "receiver": "own",
       "target": "options"
+    },
+    {
+      "at": "140:33",
+      "from": "literals.translated",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Translator"
+    },
+    {
+      "at": "141:14",
+      "from": "literals.translated",
+      "kind": "call",
+      "receiver": "typed Translator",
+      "target": "t"
+    },
+    {
+      "at": "141:33",
+      "from": "literals.translated",
+      "kind": "call",
+      "receiver": null,
+      "target": "other"
+    },
+    {
+      "at": "141:53",
+      "from": "literals.translated",
+      "kind": "call",
+      "receiver": null,
+      "target": "ensureName"
     }
   ],
   "symbols": [
@@ -645,7 +686,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-139:0",
+      "span": "0:0-143:0",
       "static": false,
       "visibility": null
     },
@@ -1006,6 +1047,16 @@
       "parent": "literals",
       "signature": "function typeTests(value: unknown): boolean",
       "span": "136:7-138:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.translated",
+      "parent": "literals",
+      "signature": "function translated(i18n: Translator)",
+      "span": "140:7-142:1",
       "static": false,
       "visibility": "public"
     }

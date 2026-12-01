@@ -211,6 +211,7 @@ mod tests {
             duplicate_max_owners: 50,
             test_folders: vec!["spec".to_owned()],
             test_patterns: Vec::new(),
+            exempt_calls: Vec::new(),
             disabled_rules: Vec::new(),
         }
     }
@@ -737,6 +738,7 @@ mod tests {
         let limits = Conventions {
             test_folders: vec!["src".to_owned()],
             test_patterns: Vec::new(),
+            exempt_calls: Vec::new(),
             disabled_rules: Vec::new(),
             ..limits()
         };
@@ -754,6 +756,7 @@ mod tests {
     fn files_matching_a_test_pattern_are_not_checked() {
         let limits = |pattern: &str| Conventions {
             test_patterns: vec![pattern.to_owned()],
+            exempt_calls: Vec::new(),
             ..limits()
         };
         let checked = |pattern: &str| {

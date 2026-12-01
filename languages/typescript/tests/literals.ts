@@ -137,3 +137,7 @@ export function describingKeys(value: number) {
 export function typeTests(value: unknown): boolean {
   return typeof value === "string" || "number" !== typeof value;
 }
+
+export function translated(i18n: Translator) {
+  return i18n.t("save-button") + other("raw-text") + ensureName("field", "kept");
+}

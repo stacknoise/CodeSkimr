@@ -28,6 +28,7 @@ mod digest;
 mod encoding;
 mod entry_points;
 mod error;
+mod exempt_calls;
 mod fingerprints;
 mod function_type_annotation;
 mod grammar;

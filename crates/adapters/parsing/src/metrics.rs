@@ -10,6 +10,7 @@ use codeskimr_domain::{
 use tree_sitter::{Node, QueryCursor, StreamingIterator};
 
 use crate::captures::{MetricRole as Role, MetricsQuery};
+use crate::exempt_calls::ExemptCalls;
 use crate::location::text_of;
 use crate::symbols::SymbolTable;
 
@@ -82,12 +83,19 @@ struct Found<'t> {
 /// Runs the query once and assigns every capture to the innermost callable that contains it. A
 /// lambda is no symbol, so its captures count for the enclosing callable; a named local function
 /// is its own symbol. Captures outside any callable (field initialisers) count for nobody.
-fn tally<'t>(query: &MetricsQuery, root: Node<'t>, source: &str, table: &SymbolTable) -> Found<'t> {
+fn tally<'t>(
+    query: &MetricsQuery,
+    root: Node<'t>,
+    source: &str,
+    table: &SymbolTable,
+    calls: &ExemptCalls,
+) -> Found<'t> {
     let mut found = Found::default();
     let mut seen: HashSet<(Role, usize)> = HashSet::new();
     let mut cursor = QueryCursor::new();
     let mut matches = cursor.matches(&query.query, root, source.as_bytes());
     while let Some(matched) = matches.next() {
+        exempt_first_arg(&mut found, (query, source, calls), matched.captures());
         for capture in matched.captures() {
             let role = usize::try_from(capture.index)
                 .ok()
@@ -112,6 +120,35 @@ fn tally<'t>(query: &MetricsQuery, root: Node<'t>, source: &str, table: &SymbolT
         }
     }
     found
+}
+
+/// Takes the first string argument of a call off the literals when the project lists the callee as
+/// describing (ADR 0149). The callee and the argument come from one pattern.
+fn exempt_first_arg(
+    found: &mut Found<'_>,
+    (query, source, calls): (&MetricsQuery, &str, &ExemptCalls),
+    captures: &[tree_sitter::QueryCapture<'_>],
+) {
+    if calls.is_empty() {
+        return;
+    }
+    let node_of = |wanted: Role| {
+        captures
+            .iter()
+            .find(|capture| {
+                usize::try_from(capture.index)
+                    .ok()
+                    .and_then(|index| query.roles.get(index))
+                    == Some(&wanted)
+            })
+            .map(|capture| capture.node)
+    };
+    if let (Some(callee), Some(argument)) =
+        (node_of(Role::LiteralCallee), node_of(Role::LiteralFirstArg))
+        && calls.names(text_of(callee, source))
+    {
+        found.exempt.insert(argument.id());
+    }
 }
 
 fn record<'t>(found: &mut Found<'t>, owner: SymbolId, role: Role, node: Node<'t>, source: &str) {
@@ -148,8 +185,8 @@ fn record<'t>(found: &mut Found<'t>, owner: SymbolId, role: Role, node: Node<'t>
                 .literals
                 .insert(node.id(), size(node.start_position().row)),
         ),
-        Role::Comment | Role::Nesting | Role::Continuation | Role::LiteralExempt | Role::Helper => {
-        }
+        // Roles that are read while matching (nesting, exceptions, callees) add nothing here.
+        _ => {}
     }
 }
 
@@ -240,13 +277,13 @@ fn code_lines(
 /// A pack without `metrics.scm` delivers lines only.
 #[must_use]
 pub fn counts_of(
-    query: Option<&MetricsQuery>,
+    (query, calls): (Option<&MetricsQuery>, &ExemptCalls),
     root: Node<'_>,
     source: &str,
     table: &SymbolTable,
     lines: &[LineKind],
 ) -> Counted {
-    let measured = query.map(|query| Measured::new(query, root, source, table));
+    let measured = query.map(|query| Measured::new(query, root, source, table, calls));
     let local = locals(&table.symbols);
     let counts = table
         .symbols
@@ -290,9 +327,15 @@ struct Measured<'t> {
 }
 
 impl<'t> Measured<'t> {
-    fn new(query: &MetricsQuery, root: Node<'t>, source: &str, table: &SymbolTable) -> Self {
+    fn new(
+        query: &MetricsQuery,
+        root: Node<'t>,
+        source: &str,
+        table: &SymbolTable,
+        calls: &ExemptCalls,
+    ) -> Self {
         Self {
-            found: tally(query, root, source, table),
+            found: tally(query, root, source, table, calls),
             support: Support {
                 cognitive: query.counts_cognitive(),
                 parameters: query.counts_parameters(),

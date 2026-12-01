@@ -596,6 +596,29 @@ fn the_metric_thresholds_must_be_positive_and_have_defaults() {
 }
 
 #[test]
+fn the_calls_with_a_describing_argument_are_names_with_an_optional_prefix_mark() {
+    for entry in ["i18n.t", "t*x", "", "*", "a b", "t(\\d+)"] {
+        assert_rejected(&[(
+            &format!("[conventions]\nexempt_calls = [{entry:?}]\n"),
+            "conventions.exempt_calls",
+            Violation::MustBeCallName,
+        )]);
+    }
+    let config = Config::resolve(&[user(
+        "[conventions]\nexempt_calls = [\"text\", \"ensure*\"]\n",
+    )])
+    .expect("valid");
+    assert_eq!(config.conventions.exempt_calls, ["text", "ensure*"]);
+    assert!(
+        Config::defaults()
+            .expect("defaults")
+            .conventions
+            .exempt_calls
+            .contains(&"t".to_owned())
+    );
+}
+
+#[test]
 fn every_error_maps_to_a_registered_code() {
     let error = Config::resolve(&[user("[watcher]\ndebounce_ms = 0\n")]).expect_err("range");
     assert_eq!(error.code().id(), "CFG-101");

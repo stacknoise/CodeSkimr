@@ -9,7 +9,19 @@ mod support;
 
 #[cfg(test)]
 mod tests {
-    use super::support::{body, by_name, facts, highlights_compile};
+    use super::support::{body, by_name, facts, facts_with_calls, highlights_compile};
+
+    #[test]
+    fn the_first_string_of_a_listed_call_is_not_counted() {
+        let literals = |calls: &[&str]| {
+            let found = by_name(&facts_with_calls("python", "literals.py", calls));
+            body(&found, "translated").literals
+        };
+        // without a list all four strings count
+        assert_eq!(literals(&[]), Some(4));
+        // `self.text` is named by its last name; `ensure*` is a prefix; `other` is not listed
+        assert_eq!(literals(&["text", "ensure*"]), Some(2));
+    }
 
     #[test]
     fn decision_points_follow_the_counting_rules() {
