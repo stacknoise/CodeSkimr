@@ -36,6 +36,7 @@ mod lines;
 mod location;
 mod manifest;
 mod metrics;
+mod modules;
 mod null_conditional;
 mod pack;
 mod package;

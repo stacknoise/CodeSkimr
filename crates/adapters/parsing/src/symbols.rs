@@ -20,6 +20,7 @@ use crate::consts::{
 use crate::error::ParsingError;
 use crate::location::{span_between, span_of, text_of};
 use crate::manifest::{DocBlock, DocSummary};
+use crate::modules::ModuleResolver;
 use crate::pack::LanguagePack;
 use crate::package::in_package;
 use crate::test_code::decoration_text;
@@ -45,6 +46,10 @@ pub struct SymbolContext<'a> {
     /// The package of the file, if the pack names symbols after folders and the file is in a
     /// package (ADR 0119): every name inside the file starts with it.
     pub package: Option<&'a str>,
+    /// The project folder, where the files that imports name are looked up (ADR 0146).
+    pub root: &'a Path,
+    /// Finds the file that the module of an import names.
+    pub modules: &'a ModuleResolver,
 }
 
 /// The symbols of a file and where they sit, so occurrences can be assigned to a symbol.
@@ -206,6 +211,7 @@ impl<'t> Parts<'t> {
             | Capture::Scope
             | Capture::FileBound
             | Capture::NotReference
+            | Capture::Module
             | Capture::Helper => {}
         }
     }

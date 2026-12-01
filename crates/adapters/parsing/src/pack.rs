@@ -24,6 +24,7 @@ use crate::manifest::{
     Blanking, DocBlock, DocSummary, NameCase, NamespaceSource, PackManifest, QueriesFrom,
     TestCodeRules, Tier,
 };
+use crate::modules::ModulePaths;
 use crate::visibility::Visibilities;
 
 /// Everything the analyzer needs to understand one language.
@@ -51,6 +52,8 @@ pub struct LanguagePack {
     pub(crate) blank: Blanking,
     /// Which declarations are test code by what is written at them (ADR 0141).
     pub(crate) test_code: Option<TestCodeRules>,
+    /// How the module of an import names a file (ADR 0146).
+    pub(crate) module_paths: Option<ModulePaths>,
     /// Joins group and member names, and the parts of a qualified name in the code (ADR 0129).
     pub(crate) group_separator: Option<String>,
     /// Kinds whose bare names in the same file are reads (ADR 0129).
@@ -134,14 +137,13 @@ impl LanguagePack {
         folder: &str,
     ) -> Result<Self, ParsingError> {
         let invalid = |reason: String| ParsingError::invalid(folder, reason);
-        let id = pack_id(&manifest.id, folder)?;
         let visibility = Visibilities::resolve(manifest.visibility).map_err(invalid)?;
         let modifier_kinds = modifier_kinds(manifest.modifier_kinds).map_err(invalid)?;
         let kinds_by_parent = parent_kinds(manifest.kinds_by_parent).map_err(invalid)?;
         Ok(Self {
             kinds_by_parent,
             family: manifest.family.unwrap_or_else(|| manifest.id.clone()),
-            id,
+            id: pack_id(&manifest.id, folder)?,
             tier: manifest.tier,
             extensions: manifest.extensions,
             project_files: manifest.manifest_files,
@@ -155,6 +157,7 @@ impl LanguagePack {
             bare_names_reach_members: manifest.bare_names_reach_members,
             blank: manifest.blank,
             test_code: manifest.test_code,
+            module_paths: manifest.module_paths,
             group_separator: manifest.group_separator,
             file_bound_kinds: file_bound_kinds(&manifest.file_bound_kinds).map_err(invalid)?,
             comment_nodes: manifest.comment_nodes.into_iter().collect(),

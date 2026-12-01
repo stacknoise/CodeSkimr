@@ -26,6 +26,7 @@ use crate::fingerprints::{self, FingerprintSettings};
 use crate::function_type_annotation;
 use crate::lines::classify;
 use crate::metrics;
+use crate::modules::ModuleResolver;
 use crate::null_conditional;
 use crate::pack::LanguagePack;
 use crate::package::package_of;
@@ -41,18 +42,20 @@ pub struct TreeSitterAnalyzer {
     parse_timeout: Duration,
     fingerprinting: Option<FingerprintSettings>,
     signature_limit: usize,
+    modules: ModuleResolver,
 }
 
 impl TreeSitterAnalyzer {
     /// Creates an analyzer over the installed packs; a file that takes longer than `parse_timeout`
     /// to parse fails with `PRS-501`.
     #[must_use]
-    pub const fn new(packs: LanguagePacks, parse_timeout: Duration) -> Self {
+    pub fn new(packs: LanguagePacks, parse_timeout: Duration) -> Self {
         Self {
             packs,
             parse_timeout,
             fingerprinting: None,
             signature_limit: usize::MAX,
+            modules: ModuleResolver::default(),
         }
     }
 
@@ -107,6 +110,8 @@ impl TreeSitterAnalyzer {
             ids: request.ids,
             signature_limit: self.signature_limit,
             package: package.as_deref(),
+            root: Path::new(request.root.as_str()),
+            modules: &self.modules,
         };
         let table = symbols::extract(&ctx, root)?;
         let pending = references::extract(&ctx, root, &table)?;

@@ -384,3 +384,42 @@ pub const DECORATION_DEPTH: usize = 2;
 pub const STRING_QUOTE: char = '"';
 /// The character besides letters and digits that a word of a decoration may hold.
 pub const WORD_JOINER: char = '_';
+
+/// How deep a configuration file may extend others when the aliases of imports are read (ADR 0146).
+pub const EXTENDS_DEPTH: usize = 5;
+/// The object of the compiler options in a `tsconfig.json`.
+pub const MODULE_OPTIONS_KEY: &str = "compilerOptions";
+/// The key of the aliases of imports in the compiler options.
+pub const MODULE_PATHS_KEY: &str = "paths";
+/// The key of the folder that bare imports and aliases count from.
+pub const MODULE_BASE_URL_KEY: &str = "baseUrl";
+/// The key of the file a configuration extends.
+pub const MODULE_EXTENDS_KEY: &str = "extends";
+/// The character of an alias that stands for any text.
+pub const MODULE_WILDCARD: char = '*';
+/// Capture of the module an import comes from: its text without the quotes (ADR 0146).
+pub const MODULE_CAPTURE: &str = "module";
+/// The folder of the importing file and the one above it, as an import writes them.
+pub const MODULE_DOT: &str = ".";
+/// The folder above, as an import writes it.
+pub const MODULE_PARENT: &str = "..";
+/// What a relative import starts with.
+pub const MODULE_RELATIVE_PREFIXES: [&str; 2] = ["./", "../"];
+/// The extension of the file a configuration extends when its name leaves it out.
+pub const MODULE_JSON_EXTENSION: &str = "json";
+/// The separator of the parts of a path as text.
+pub const PATH_SEPARATOR_TEXT: &str = "/";
+/// A quote of a JSON text.
+pub const JSON_QUOTE: char = '"';
+/// The escape character of a JSON text.
+pub const JSON_BACKSLASH: char = '\\';
+/// The slash that starts a comment in a configuration file.
+pub const JSON_SLASH: char = '/';
+/// The star of a block comment in a configuration file.
+pub const JSON_STAR: char = '*';
+/// The end of a line comment.
+pub const JSON_NEWLINE: char = '\n';
+/// The comma between the entries of a JSON text.
+pub const JSON_COMMA: char = ',';
+/// The characters that close an object or a list.
+pub const JSON_CLOSERS: [char; 2] = ['}', ']'];
