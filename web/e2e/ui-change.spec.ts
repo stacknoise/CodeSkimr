@@ -160,9 +160,11 @@ test("every scan is a row of the history, also a scan without changes, and Chang
   await expect(rows.nth(1).locator("td").nth(5)).toHaveText("0");
   // The newest scan against the one before it: the same content, so the answer is "nothing changed".
   await page.getByRole("link", { name: "Change", exact: true }).click();
-  await expect(page.getByText(/Nothing changed: both snapshots have the same content/)).toBeVisible({
-    timeout: SCAN_MS,
-  });
+  await expect(page.getByText(/Nothing changed: both snapshots have the same content/)).toBeVisible(
+    {
+      timeout: SCAN_MS,
+    },
+  );
 });
 
 test("a project keeps the number of scans it was set to, at once, and the next scan deletes the rest", async ({

@@ -695,7 +695,10 @@ describe("ChangeScreen, button Copy as Markdown", () => {
 describe("ChangeScreen, moved and cut", () => {
   it("shows the usage count of a symbol whose content alone changed, with its explanation", async () => {
     const table = await renderContentOnly(7);
-    expect(table.getByText("7")).toHaveAttribute("title", expect.stringContaining("older snapshot"));
+    expect(table.getByText("7")).toHaveAttribute(
+      "title",
+      expect.stringContaining("older snapshot"),
+    );
   });
 
   it("lists a moved symbol that changed its signature with its checklist", async () => {
@@ -1038,7 +1041,9 @@ describe("ChangeScreen, jump to the explorer", () => {
     const gone = within(grid).getByTitle(/Not in the last snapshot.*LegacyPricing.Calculate/);
     expect(gone).toBeDisabled();
     fireEvent.click(within(grid).getByTitle("Show Price.Round in the explorer"));
-    expect(await screen.findByText(/"Price.Round" is not in the last snapshot/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/"Price.Round" is not in the last snapshot/),
+    ).toBeInTheDocument();
   });
 
   it("reports a failed lookup as a failure, not as a missing symbol", async () => {
