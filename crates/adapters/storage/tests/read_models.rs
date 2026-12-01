@@ -356,6 +356,7 @@ fn probable_references_between_layers_are_counted_per_place_and_apart_from_the_c
         symbol(23, 11, SymbolKind::Class, "App.Data.Repo", None),
         symbol(24, 11, SymbolKind::Class, "App.Api.Own", None),
         symbol(26, 11, SymbolKind::Class, "App.Core.Other", None),
+        symbol(27, 11, SymbolKind::Class, "App.Free.Util", None),
     ];
     let at = |mut found: Reference, line: u32| {
         found.span = common::span(line);
@@ -370,6 +371,9 @@ fn probable_references_between_layers_are_counted_per_place_and_apart_from_the_c
         at(probable(reference(34, 11, 21, 24)), 5),
         // A certain reference is no probable one.
         at(reference(35, 11, 21, 23), 7),
+        // A place with a candidate that no layer owns may be no dependency either.
+        at(probable(reference(37, 11, 21, 22)), 11),
+        at(probable(reference(38, 11, 21, 27)), 11),
         // A second place into the same layer.
         at(probable(reference(36, 11, 21, 22)), 9),
     ];
