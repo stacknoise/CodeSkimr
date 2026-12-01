@@ -118,6 +118,14 @@
     color: var(--muted);
 }
 
+.explanation {
+    display: block;
+    margin-top: var(--space-4);
+    font: 12px var(--font-sans);
+    color: var(--muted);
+    white-space: normal;
+}
+
 .rowButton {
     height: 26px;
     margin-left: var(--space-4);

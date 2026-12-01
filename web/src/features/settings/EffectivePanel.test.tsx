@@ -114,7 +114,9 @@ describe("EffectivePanel", () => {
       "Local server",
       "Scan",
     ]);
-    const keys = screen.getAllByText(/^scan\./).map((cell) => cell.textContent);
+    const keys = screen
+      .getAllByText(/^scan\./)
+      .map((cell) => /^scan\.[a-z_]+/u.exec(cell.textContent ?? "")?.[0]);
     expect(keys).toEqual(["scan.excluded_folders", "scan.max_workers"]);
     setLanguage("de");
     expect(headings().map((head) => head.textContent)).toEqual([
@@ -137,12 +139,27 @@ describe("EffectivePanel", () => {
   it("narrows the list by search and to the values that differ from the default", async () => {
     await shown();
     setEffectiveSearch("port");
-    expect(await screen.findByText("server.port")).toBeInTheDocument();
+    expect(await screen.findByText("server.")).toBeInTheDocument();
     expect(screen.queryByText("scan.max_workers")).toBeNull();
     setEffectiveSearch("");
     fireEvent.click(screen.getByLabelText("Only values that differ from the default"));
     expect(screen.queryByText("server.port")).toBeNull();
     expect(screen.getByText("3 of 6 settings shown")).toBeInTheDocument();
+  });
+
+  it("finds a parameter by a word of its explanation and marks the hits", async () => {
+    await shown();
+    setEffectiveSearch("threads analyse");
+    const hits = await screen.findAllByText(/threads|analyse/u, { selector: "mark" });
+    expect(hits.length).toBe(2);
+    expect(screen.queryByText("server.")).toBeNull();
+    expect(screen.getByText("1 of 6 settings shown")).toBeInTheDocument();
+  });
+
+  it("hides a group without a hit", async () => {
+    await shown();
+    setEffectiveSearch("zzz");
+    expect(await screen.findByText("No setting matches.")).toBeInTheDocument();
   });
 
   it("greys out the change button of a value that is locked or set by a flag, with the reason", async () => {
@@ -300,7 +317,9 @@ describe("EffectivePanel", () => {
     const row = screen.getByText("scan.max_workers").closest("tr")!;
     fireEvent.click(within(row).getByRole("button", { name: "Change" }));
     expect(
-      screen.getByText(/Most threads that analyse files at the same time/),
+      within(screen.getByRole("dialog")).getByText(
+        /Most threads that analyse files at the same time/,
+      ),
     ).toBeInTheDocument();
   });
 
