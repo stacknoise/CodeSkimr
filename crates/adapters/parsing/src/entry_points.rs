@@ -20,9 +20,10 @@ impl EntryPointRules {
     /// Whether the name is a fence, a name, and a fence again, with something in between.
     fn is_fenced(&self, name: &str) -> bool {
         !self.fence.is_empty()
-            && name.len() > 2 * self.fence.len()
-            && name.starts_with(&self.fence)
-            && name.ends_with(&self.fence)
+            && name
+                .strip_prefix(&self.fence)
+                .and_then(|rest| rest.strip_suffix(&self.fence))
+                .is_some_and(|inner| !inner.is_empty())
     }
 }
 
