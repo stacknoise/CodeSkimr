@@ -106,10 +106,20 @@ function UnresolvedNote(props: { current: GraphData }) {
   );
 }
 
+/** The note under a map with dashed lines: they are no dependencies of the rules (mock 68 A). */
+function ProbableNote(props: { current: GraphData }) {
+  return (
+    <Show when={graphLevel() === LEVEL.layers && (props.current.probable?.length ?? 0) > 0}>
+      <p class={styles.note}>{t(I18N_KEYS.GRAPH_PROBABLE_NOTE)}</p>
+    </Show>
+  );
+}
+
 /** The notes under the map: types left out, no edges, imports without a symbol. */
 function Notes(props: { current: GraphData }) {
   return (
     <>
+      <ProbableNote current={props.current} />
       <UnresolvedNote current={props.current} />
       <Show when={moreTypes(props.current)}>
         {(count) => (
@@ -230,6 +240,7 @@ function MapPane(props: { state: MapState; actions: Actions; current: GraphData 
         layers={props.current.boxes.length}
         links={props.current.links.length}
         violations={violations(props.current.links).length}
+        probable={props.current.probable?.length}
       />
     </div>
   );

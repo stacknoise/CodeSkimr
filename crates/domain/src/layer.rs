@@ -29,6 +29,19 @@ pub struct ProbableEdge {
     pub places: u32,
 }
 
+/// The probable pairs that no certain edge has: a pair that is certain already needs no hint.
+#[must_use]
+pub fn only_probable(certain: &[LayerEdge], found: Vec<ProbableEdge>) -> Vec<ProbableEdge> {
+    found
+        .into_iter()
+        .filter(|edge| {
+            !certain
+                .iter()
+                .any(|known| known.from == edge.from && known.to == edge.to)
+        })
+        .collect()
+}
+
 /// The imports that name a package of the workspace and no symbol of it (ADR 0136). The code
 /// that the package generates or a macro makes is not in the source files, so level 1 knows the
 /// dependency but not what it uses.
