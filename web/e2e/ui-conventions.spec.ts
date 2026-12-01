@@ -114,7 +114,7 @@ test("the column Measured shows its whole text and the button, before and after 
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x + 40, y, { steps: 4 });
+  await page.mouse.move(x - 40, y, { steps: 4 });
   await page.mouse.up();
   await fits();
 });
