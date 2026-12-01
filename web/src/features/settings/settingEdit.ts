@@ -33,7 +33,9 @@ export const KIND_TEXTS: Record<ValueKind, MessageKey> = {
   list: I18N_KEYS.SETTINGS_SETTING_KIND_LIST,
 };
 
-/** The entries of a list given as TOML text; empty if the text is no list of strings. */
+/** The entries of a list given as TOML text; empty if the text is no list of strings. The server
+ * writes and shows a list as a JSON array of strings (`UiValue::toml_text` in `ui_settings.rs`), which
+ * is also valid TOML, so both sides share this format and `JSON.parse` reads it. */
 export function listEntries(text: string): string[] {
   try {
     const parsed: unknown = JSON.parse(text);
