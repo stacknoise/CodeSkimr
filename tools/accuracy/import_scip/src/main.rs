@@ -104,10 +104,11 @@ fn import(store: &SqliteStore, job: &Job<'_>) -> Result<Imported, String> {
 /// Stores the references of the covered files with fresh ids.
 fn replace(
     store: &SqliteStore,
+    project: ProjectId,
     snapshot: SnapshotId,
     outcome: ImportOutcome,
 ) -> Result<(), String> {
-    let first = store.next_free_id().map_err(|e| e.to_string())?;
+    let (first, _) = store.next_free_ids(project).map_err(|e| e.to_string())?;
     let symbol_count = u64::try_from(outcome.symbols.len()).map_err(|e| e.to_string())?;
     let symbol_first = first;
     let first = first.saturating_add(symbol_count);
@@ -214,7 +215,7 @@ fn run(args: &[String]) -> Result<String, String> {
     } = import(&store, &job)?;
     let stats = outcome.stats;
     let created = outcome.symbols.len();
-    replace(&store, snapshot, outcome)?;
+    replace(&store, job.project, snapshot, outcome)?;
     Ok(report(stats, created, causes))
 }
 

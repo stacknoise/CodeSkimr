@@ -1,0 +1,11 @@
+/home/user/CodeSkimr/tools/accuracy/import_scip/target/debug/deps/gix_pathspec-811bfebf5cc217af.d: /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/lib.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/pattern.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/search/mod.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/search/init.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/search/matching.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/parse.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/defaults.rs
+
+/home/user/CodeSkimr/tools/accuracy/import_scip/target/debug/deps/libgix_pathspec-811bfebf5cc217af.rmeta: /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/lib.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/pattern.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/search/mod.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/search/init.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/search/matching.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/parse.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/defaults.rs
+
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/lib.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/pattern.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/search/mod.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/search/init.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/search/matching.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/parse.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gix-pathspec-0.22.1/src/defaults.rs:

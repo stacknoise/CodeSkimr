@@ -1,0 +1,2 @@
+cargo::rerun-if-changed=/home/user/CodeSkimr/crates/codes/../../errors/error-codes.toml
+cargo::rerun-if-changed=/home/user/CodeSkimr/crates/codes/../../locales

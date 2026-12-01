@@ -165,6 +165,12 @@ jobs:
           cargo audit --deny warnings -f tools/accuracy/import_scip/Cargo.lock --ignore RUSTSEC-2026-0574 --ignore RUSTSEC-2026-0575 --ignore RUSTSEC-2026-0576 --ignore RUSTSEC-2026-0577 --ignore RUSTSEC-2026-0578 --ignore RUSTSEC-2026-0579 --ignore RUSTSEC-2026-0580 --ignore RUSTSEC-2026-0581 --ignore RUSTSEC-2026-0582
           cargo deny --manifest-path tools/accuracy/import_scip/Cargo.toml --config deny.toml --locked check
           cargo machete tools/accuracy/import_scip
+      # Issue #595: the measuring tool is built and linted, too: a change of the product crates that
+      # it uses (the store, `Creation`) once broke it unnoticed.
+      - name: clippy and tests (import_scip workspace)
+        run: |
+          cargo clippy --locked --all-targets --manifest-path tools/accuracy/import_scip/Cargo.toml -- -D warnings
+          cargo test --locked --manifest-path tools/accuracy/import_scip/Cargo.toml
       # Section 12: Git must never send credentials over plain HTTP. The feature that allows it is a
       # dev-dependency of the login tests and must not be part of the product (issue #58).
       - name: no plain-HTTP credentials in the product
