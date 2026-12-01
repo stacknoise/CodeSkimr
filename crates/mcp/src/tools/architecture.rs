@@ -58,7 +58,7 @@ fn probable(edge: &ProbableEdge) -> ProbableDependency {
 }
 
 /// The probable pairs that no certain edge has: a pair that is certain already needs no hint.
-fn only_probable(certain: &[LayerEdge], found: Vec<ProbableEdge>) -> Vec<ProbableDependency> {
+fn only_probable(certain: &[LayerEdge], found: &[ProbableEdge]) -> Vec<ProbableDependency> {
     found
         .iter()
         .filter(|edge| {
@@ -199,7 +199,8 @@ impl Tools {
             dependencies: edges.iter().map(dependency).collect(),
             probable_dependencies: only_probable(
                 &edges,
-                self.index()
+                &self
+                    .index()
                     .probable_layer_edges(scope.snapshot.id, &scope.project.layers)?,
             ),
             unresolved_uses: unresolved(

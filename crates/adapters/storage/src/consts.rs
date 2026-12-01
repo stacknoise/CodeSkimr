@@ -151,6 +151,8 @@ pub const PRAGMA_DEFER_FOREIGN_KEYS: &str = "defer_foreign_keys";
 pub const PRAGMA_ON: bool = true;
 /// Weight of one reference in the layer graph.
 pub const EDGE_STEP: u32 = 1;
+/// How many columns give the range of a reference: start line and column, end line and column.
+pub const SPAN_COLUMN_COUNT: usize = 4;
 
 /// Bits of a fingerprint hash; the column holds them as a signed integer of the same width.
 pub const HASH_BYTES: usize = 8;

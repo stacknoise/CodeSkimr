@@ -7,14 +7,14 @@ use codeskimr_domain::{Confidence, Layer, ProbableEdge, ReferenceKind, SnapshotI
 use rusqlite::{Connection, params};
 
 use crate::codec::{Cols, column_int, id_from};
-use crate::consts::EDGE_STEP;
+use crate::consts::{EDGE_STEP, SPAN_COLUMN_COUNT};
 use crate::error::StorageResult;
 use crate::read_models::layer_of_symbols;
 use crate::sql;
 use crate::store::ProjectDb;
 
 /// Where a place is and who refers there: the key of the candidates that belong together.
-type Place = (i64, [i64; 4], i64);
+type Place = (i64, [i64; SPAN_COLUMN_COUNT], i64);
 
 /// Collects the layers the candidates of one place lie in, and counts the places per pair.
 struct Places {
