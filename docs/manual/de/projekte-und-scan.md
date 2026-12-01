@@ -21,6 +21,8 @@ Ein Scan, der in einer Konsole läuft (`codeskimr scan`, auch die Neuscans mit `
 
 Dieselbe Quelle wird nur einmal eingetragen. Zwei Scans desselben Projekts können nicht gleichzeitig laufen (`PRJ-302`).
 
+Solange ein Scan eines Projekts läuft (in diesem Fenster, in einer Konsole, im Watch-Modus oder durch einen Agenten), ist alles ausgegraut, was in die Datenbank des Projekts schreibt, mit dem Tooltip „Während des Scans nicht möglich.“: Notizen und Aufgaben anlegen, ändern, löschen und abhaken, ein Symbol als kritisch markieren (auch mit den Tasten `K`, `N` und `T`), Hinweise verwerfen, umbenennen und, bei einem Scan eines anderen Programms, das Projekt entfernen. Lesen geht weiter; die Knöpfe gehen wieder, sobald der Scan endet.
+
 Ein relativer Ordnerpfad wird abgelehnt (`PRJ-101`); der Ordner, in dem der Server zufällig läuft, entscheidet also nie, was gescannt wird.
 
 ## Der Reiter „Scan“ und die Leistungsziele
