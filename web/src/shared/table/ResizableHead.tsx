@@ -32,30 +32,18 @@ export function ResizableTh(props: {
   );
 }
 
-/** The `colgroup` of a table with fixed widths: a width for every column but the last, which takes
- * what is left of the table, so the table never ends in an empty column. A table with a column of
- * buttons after the resizable ones gives every resizable column its width, so the handle of the
- * last of them moves its column too; the column of buttons takes what is left (at least its own
- * width, see `createTableColumns`). Widening the last column
- * widens the table (`min-width`), so it can still be resized. */
+/** The `colgroup` of a table with fixed widths: a width for every column, so a handle changes the
+ * column it sits at and no other (as in every table that can be resized). Behind them stands a
+ * column without a width, which takes what is left of the box and is empty; it is the column of
+ * buttons of a table that has one. A table that is wider than its box scrolls (`min-width`). */
 export function ColumnWidths(props: { columns: TableColumns }) {
   return (
     <Show when={props.columns.fixed()}>
       <colgroup>
         <For each={props.columns.ids}>
-          {(id, index) => (
-            <col
-              style={
-                index() === props.columns.ids.length - 1 && !props.columns.actionColumn
-                  ? {}
-                  : { width: `${props.columns.width(id)}${PIXEL_UNIT}` }
-              }
-            />
-          )}
+          {(id) => <col style={{ width: `${props.columns.width(id)}${PIXEL_UNIT}` }} />}
         </For>
-        <Show when={props.columns.actionColumn}>
-          <col />
-        </Show>
+        <col />
       </colgroup>
     </Show>
   );

@@ -263,7 +263,7 @@ describe("the tab Scan", () => {
     expect(buttons).toHaveLength(HISTORY.scans.length);
     // The current scan has nothing newer to compare with: its button is shown but greyed out.
     expect(buttons[0]).toBeDisabled();
-    expect(buttons[0]).toHaveAttribute("title", expect.stringContaining("current scan"));
+    expect(buttons[0]).toHaveAttribute("title", expect.stringContaining("current snapshot"));
     fireEvent.click(buttons[1] as HTMLElement);
     expect(currentPath()).toBe("/change");
     expect(enterChange().base).toBe(HISTORY.scans[1]?.snapshot);
@@ -368,7 +368,7 @@ describe("the tab Scan", () => {
     expect(screen.getAllByText("PRS-101")).toHaveLength(2);
     expect(screen.getAllByText("missing in the result")).toHaveLength(2);
     expect(screen.getByText("PRS-501")).toBeInTheDocument();
-    expect(screen.getByText("shown as the previous scan saw it")).toBeInTheDocument();
+    expect(screen.getByText("shown as the previous snapshot saw it")).toBeInTheDocument();
     expect(screen.getByText("and 3 more files")).toBeInTheDocument();
     expect(
       screen.getAllByText("A source file is not valid UTF-8 or UTF-16 and was skipped."),

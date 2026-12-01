@@ -179,7 +179,7 @@ fn retention_shows_asks_before_it_deletes_and_saves_with_yes() {
         "nothing was saved"
     );
     let text = world.text(&query(false, Some(RetentionChange::Count(1)), false));
-    assert!(text.contains("Not saved: 1 older scans"), "{text}");
+    assert!(text.contains("Not saved: 1 older snapshots"), "{text}");
     // A number outside the limit is refused before the question, with or without `--yes`.
     let refused = world.run(&query(true, Some(RetentionChange::Count(0)), false), "en");
     assert!(refused.is_err(), "0 is refused without the question");
@@ -340,5 +340,5 @@ fn compare_metrics_prints_the_markdown_for_a_comment() {
     found.markdown = true;
     let text = world.text(&QueryAction::Compare(found));
     assert!(text.starts_with("<!-- codeskimr-metrics -->"), "{text}");
-    assert!(text.contains("metric changes from scan"), "{text}");
+    assert!(text.contains("metric changes from snapshot"), "{text}");
 }

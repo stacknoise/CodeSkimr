@@ -9,7 +9,7 @@ layers-not-editable = A Git project has no project folder the layers could be wr
 layers-load-failed = The layers of the project could not be read.
 layers-namespaces-title = Detected namespaces
 layers-namespaces-note = A tick selects the namespace together with everything below it.
-layers-namespaces-empty = The last scan found no namespaces.
+layers-namespaces-empty = The last snapshot found no namespaces.
 layers-types = { $count ->
     [one] { NUMBER($count) } type
    *[other] { NUMBER($count) } types
@@ -47,7 +47,7 @@ layers-create-off = Choose types and give the layer a name first.
 layers-save-off-unchanged = Nothing was changed.
 layers-reset-off = Nothing was changed, so there is nothing to discard.
 layers-suggest-open = Suggest from dependencies …
-layers-suggest-open-title = Proposes layers from the dependencies the last scan measured. Nothing is saved before you confirm.
+layers-suggest-open-title = Proposes layers from the dependencies the last snapshot measured. Nothing is saved before you confirm.
 layers-suggest-title = Suggest layers
 layers-suggest-loading = Measuring the dependencies …
 layers-suggest-failed = The suggestion could not be made.
@@ -55,7 +55,7 @@ layers-suggest-intro = From { $count ->
     [one] { NUMBER($count) } checked reference.
    *[other] { NUMBER($count) } checked references.
 } Low layers are used by as many layers as possible and use as few as possible.
-layers-suggest-empty = The last scan found no dependencies between namespaces, so there is nothing to suggest.
+layers-suggest-empty = The last snapshot found no dependencies between namespaces, so there is nothing to suggest.
 layers-suggest-col-layer = Layer
 layers-suggest-col-namespaces = Namespaces
 layers-suggest-col-may-use = May use

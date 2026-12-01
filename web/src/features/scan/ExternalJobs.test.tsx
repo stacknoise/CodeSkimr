@@ -95,4 +95,19 @@ describe("the list of the scans of other programs", () => {
     fireEvent.click(screen.getByRole("button", { name: /Art/ }));
     expect(within(bodyRows()[0] as HTMLElement).getByText("inkrementell")).toBeInTheDocument();
   });
+
+  it("is open while a scan of another program runs and shows how many there were", async () => {
+    await shownWith([JOB, { ...JOB, id: "r8", status: "finished", ended_ms: JOB.started_ms + 1 }]);
+    expect(screen.getByRole("group", { name: "Scans of other programs" })).toHaveAttribute("open");
+    expect(
+      within(screen.getByRole("group", { name: "Scans of other programs" })).getByText("2"),
+    ).toBeInTheDocument();
+  });
+
+  it("is folded when no scan of another program runs", async () => {
+    await shownWith([{ ...JOB, status: "finished", ended_ms: JOB.started_ms + 1 }]);
+    expect(screen.getByRole("group", { name: "Scans of other programs" })).not.toHaveAttribute(
+      "open",
+    );
+  });
 });

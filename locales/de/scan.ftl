@@ -92,7 +92,7 @@ scan-tier-basic = Basis
 scan-left-out-title = Ausgelassene Dateien
 scan-left-out-hint = Diese Dateien konnten nicht analysiert werden. Der Rest des Projekts wurde gescannt.
 scan-left-out-missing = fehlt im Ergebnis
-scan-left-out-kept = Stand des vorigen Scans bleibt
+scan-left-out-kept = Eintrag aus dem vorigen Snapshot bleibt
 scan-left-out-more = { $count ->
     [one] und eine weitere Datei
    *[other] und { $count } weitere Dateien
@@ -148,8 +148,8 @@ scan-history-files-changed = { $count ->
 scan-history-average = Durchschnitt
 scan-history-average-hint = letzte { $count } Scans
 scan-history-compare = Mit aktuellem vergleichen
-scan-history-compare-title = Diesen Scan mit dem aktuellen in der Ansicht Änderung vergleichen
-scan-history-compare-current = Das ist der aktuelle Scan; es gibt nichts Neueres zum Vergleichen.
+scan-history-compare-title = Diesen Snapshot mit dem aktuellen in der Ansicht Änderung vergleichen
+scan-history-compare-current = Das ist der aktuelle Snapshot; es gibt nichts Neueres zum Vergleichen.
 scan-history-steps-show = Teilschritte beim Speichern anzeigen
 scan-history-steps-hide = Teilschritte beim Speichern ausblenden
 scan-history-steps-none = Zu diesem Scan sind keine Teilschritte gespeichert (z. B. bei einem inkrementellen Scan oder einem Scan aus einer älteren Version).
@@ -164,6 +164,9 @@ scan-external-reason = Ein Scan dieses Projekts läuft { $origin }. Starte einen
 scan-external-cancel-hint = Dieser Scan läuft { $origin } und lässt sich von hier nicht abbrechen. Beende ihn dort.
 scan-external-unmeasured = wird im anderen Programm gemessen
 scan-jobs-title = Scans anderer Programme
+scan-jobs-hint = Konsole, Watch-Modus oder Agent in den letzten 24 Stunden
+scan-performance-title = Leistung
+scan-performance-hint = Pipeline, Sprachen und Parsezeiten
 scan-jobs-note = Scans, die zuletzt in einer Konsole oder durch einen Agenten liefen, 24 Stunden lang aufbewahrt. Ein Scan ohne Lebenszeichen seit 10 Sekunden gilt als beendet.
 scan-jobs-table-label = Scans anderer Programme
 scan-jobs-empty = Zuletzt lief kein Scan eines anderen Programms.
@@ -182,7 +185,7 @@ scan-jobs-status-lost = ohne Lebenszeichen beendet
 scan-jobs-progress = { $stage }: { $done } von { $total }
 scan-jobs-progress-unknown = { $stage }
 scan-syntax-running = Ein Scan läuft. Die Liste gehört zum Scan davor und lässt sich öffnen, wenn der Scan fertig ist.
-scan-syntax-none = Der neueste Scan hat keine Datei mit Syntaxfehlern gelesen.
+scan-syntax-none = Der neueste Snapshot hat keine Datei mit Syntaxfehlern gelesen.
 scan-syntax-editor = Öffnen
 scan-syntax-editor-hint = Öffnet die Datei im Editor aus den Einstellungen, in der Zeile des ersten Problems.
 scan-syntax-editor-unavailable = Braucht den Editor aus den Einstellungen und ein Projekt aus einem Ordner auf diesem Rechner.
@@ -196,19 +199,19 @@ scan-syntax-hide-tests-hint = Dateien in Ordnern wie tests sind oft absichtlich 
 scan-syntax-only-tests = Alle Dateien mit Syntaxfehlern liegen in Testordnern und sind ausgeblendet.
 scan-busy-reason = Während des Scans nicht möglich.
 scan-busy-stats = Während des Scans nicht möglich. Die Statistik wird geladen, sobald er beendet ist.
-scan-retention-title = Behaltene Scans
-scan-retention-label = So viele Scans behalten
+scan-retention-title = Behaltene Snapshots
+scan-retention-label = So viele Snapshots behalten
 scan-retention-source-own = Zahl dieses Projekts
 scan-retention-source-default = Standard der Konfiguration ({ $count })
-scan-retention-held = Das Projekt hält jetzt { $kept } Scans; bis zu { $max } sind einstellbar.
-scan-retention-copy = Ein Scan belegt etwa { $size } in der Datei (Schätzung aus der Dateigröße).
+scan-retention-held = Das Projekt hält jetzt { $kept } Snapshots; bis zu { $max } sind einstellbar.
+scan-retention-copy = Ein Snapshot belegt etwa { $size } in der Datei (Schätzung aus der Dateigröße).
 scan-retention-save = Speichern
 scan-retention-default = Standard verwenden
 scan-retention-confirm = { $count ->
-    [one] { NUMBER($count) } älterer Scan wird beim nächsten Scan gelöscht.
-   *[other] { NUMBER($count) } ältere Scans werden beim nächsten Scan gelöscht.
+    [one] { NUMBER($count) } älterer Snapshot wird beim nächsten Scan gelöscht.
+   *[other] { NUMBER($count) } ältere Snapshots werden beim nächsten Scan gelöscht.
 }
-scan-retention-shrink-hint = Gelöschte Scans machen die Datei nicht von selbst kleiner: der Platz wird von den nächsten Scans wieder belegt. „Datei verkleinern“ in der Speicherbelegung der Datenbank gibt ihn zurück.
+scan-retention-shrink-hint = Gelöschte Snapshots machen die Datei nicht von selbst kleiner: der Platz wird von den nächsten Scans wieder belegt. „Datei verkleinern“ in der Speicherbelegung der Datenbank gibt ihn zurück.
 scan-retention-failed = Die Zahl konnte nicht gelesen oder gespeichert werden.
 scan-retention-invalid = Eine Zahl von 1 bis { $max } eingeben.
 scan-retention-saved-already = Diese Zahl ist schon gespeichert.

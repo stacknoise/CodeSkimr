@@ -26,10 +26,9 @@ import { History } from "./History";
 import { Retention } from "./Retention";
 import { refreshJobs, runsElsewhere } from "./jobs";
 import { originText } from "./jobsView";
-import { Languages } from "./Languages";
 import { LeftOut } from "./LeftOut";
 import { SyntaxNotice } from "./SyntaxNotice";
-import { Pipeline } from "./Pipeline";
+import { ScanPerformance } from "./ScanPerformance";
 import { Progress } from "./Progress";
 import { latestRun } from "./run";
 import type { Run } from "./types";
@@ -219,16 +218,13 @@ export function ScanTab(props: { row: ProjectRow }) {
           />
         )}
       </Show>
-      <Show when={shown()}>{(current) => <Pipeline run={current()} />}</Show>
       <Indexer project={props.row.id} />
-      <Show when={props.row.languages.length > 0}>
-        <Languages languages={props.row.languages} />
-      </Show>
+      <ExternalJobs project={props.row.id} />
       <LeftOut row={props.row} />
       <SyntaxNotice row={props.row} />
       <Retention row={props.row} />
       <History row={props.row} />
-      <ExternalJobs project={props.row.id} />
+      <ScanPerformance row={props.row} run={shown()} running={running()} />
     </div>
   );
 }

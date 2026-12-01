@@ -21,7 +21,7 @@ jobs:
           language: en
 ```
 
-The Action runs no code of the pull request: level 2 stays off. The Action scans the base commit, then the head commit of the pull request, and posts `codeskimr change --markdown` (the two newest scans). It runs on Linux runners. Inputs: `version` (release of CodeSkimr), `language` (`de` or `en`), `fail-on` (`none`, `new-layer-violation` or `new-cycle`; default `none`), `github-token`.
+The Action runs no code of the pull request: level 2 stays off. The Action scans the base commit, then the head commit of the pull request, and posts `codeskimr change --markdown` (the two newest snapshots). It runs on Linux runners. Inputs: `version` (release of CodeSkimr), `language` (`de` or `en`), `fail-on` (`none`, `new-layer-violation` or `new-cycle`; default `none`), `github-token`.
 
 - **Forks.** The token of a pull request from a fork cannot write comments. The Action then writes the text to the job summary. Do not switch to `pull_request_target` for this: it would run code of the fork with write rights.
 - **Limits.** Only direct usages are known; reflection, strings and other repositories are not seen. The comment says so.

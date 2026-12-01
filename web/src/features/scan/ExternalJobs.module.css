@@ -4,12 +4,6 @@
     gap: var(--space-12);
 }
 
-.title {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 700;
-}
-
 .wrap {
     background: var(--surface);
     border: 1px solid var(--line);
