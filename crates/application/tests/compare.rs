@@ -566,6 +566,7 @@ mod tests {
         SymbolDetail {
             symbol: Symbol {
                 is_test: false,
+                is_entry: false,
                 id: SymbolId::new(id),
                 file: FileId::new(1),
                 kind: SymbolKind::Function,

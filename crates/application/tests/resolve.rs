@@ -53,6 +53,7 @@ mod tests {
             let position = Position { line: 0, column: 0 };
             self.symbols.push(Symbol {
                 is_test: false,
+                is_entry: false,
                 id,
                 file: FileId::new(file),
                 kind,
