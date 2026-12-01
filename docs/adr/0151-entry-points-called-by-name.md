@@ -1,6 +1,6 @@
 # 0151 – Entry points that the runtime or a framework calls by name
 
-Status: proposed
+Status: accepted (decision of Anton of 2026-12-01)
 
 ## Context
 
