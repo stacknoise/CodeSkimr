@@ -133,6 +133,22 @@ fn constructors_and_overriding_members_are_never_listed_as_unused() -> Result<()
     Ok(())
 }
 
+#[test]
+fn members_the_runtime_or_a_framework_calls_are_never_listed_as_unused() -> Result<(), ModelError> {
+    let facts = [
+        fact(1, SymbolKind::Method, "__post_init__", "a.py")?,
+        fact(2, SymbolKind::Method, "__str__", "a.py")?,
+        fact(3, SymbolKind::Function, "async_setup_entry", "b.py")?,
+        fact(4, SymbolKind::Method, "async_step_user", "b.py")?,
+        fact(5, SymbolKind::Method, "__mangled", "c.py")?,
+        fact(6, SymbolKind::Method, "____", "c.py")?,
+        fact(8, SymbolKind::Method, "orphan", "c.py")?,
+    ];
+    let wanted = query(Ranking::Unused);
+    assert_eq!(names(&facts, &wanted), ["____", "__mangled", "orphan"]);
+    Ok(())
+}
+
 /// Marks the test code among `facts` by the name `tests` and tells which facts are marked.
 fn marked(facts: &mut [SymbolFacts]) -> Vec<bool> {
     mark_tests(facts, &["tests".to_owned()]);

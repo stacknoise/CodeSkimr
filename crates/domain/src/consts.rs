@@ -393,6 +393,21 @@ pub const ORDER_ALL: &str = "all";
 pub const GLOB_ANY: char = '*';
 /// The glob sign for exactly one character.
 pub const GLOB_ONE: char = '?';
+/// A name that begins and ends with this is called by the language runtime (`__post_init__`,
+/// `__str__`, `__toString`), never by name, so "no usage found" says nothing about it.
+pub const RUNTIME_NAME_FENCE: &str = "__";
+/// Entry points that frameworks call by name; "no usage found" says nothing about them.
+pub const FRAMEWORK_ENTRY_NAMES: &[&str] = &[
+    "async_setup",
+    "async_setup_entry",
+    "async_unload_entry",
+    "async_remove_entry",
+    "async_migrate_entry",
+    "async_get_config_entry_diagnostics",
+];
+/// A name with one of these beginnings is a framework entry point as well (Home Assistant flow
+/// steps such as `async_step_user`).
+pub const FRAMEWORK_ENTRY_PREFIXES: &[&str] = &["async_step_"];
 /// Label of `UnusedReason::Private`.
 pub const REASON_PRIVATE: &str = "private";
 /// Label of `UnusedReason::Internal`.
