@@ -2,14 +2,14 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 45,
+      "loc": 80,
       "operands": null,
       "operators": null,
       "symbol": "constructors.cs"
     },
     {
       "decisions": null,
-      "loc": 45,
+      "loc": 80,
       "operands": null,
       "operators": null,
       "symbol": "Demo"
@@ -146,9 +146,115 @@
         1
       ],
       "symbol": "Demo.Arrow.Arrow"
+    },
+    {
+      "decisions": null,
+      "loc": 10,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Plain"
+    },
+    {
+      "decisions": 1,
+      "loc": 5,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        4,
+        5
+      ],
+      "symbol": "Demo.Plain.Plain"
+    },
+    {
+      "decisions": null,
+      "loc": 9,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Computes"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        3,
+        3
+      ],
+      "symbol": "Demo.Computes.Computes"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Demo.Computes.Compute"
+    },
+    {
+      "decisions": null,
+      "loc": 9,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Heavy"
+    },
+    {
+      "decisions": 1,
+      "loc": 4,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        4,
+        4
+      ],
+      "symbol": "Demo.Heavy.Heavy"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Demo.Heavy.Make"
+    },
+    {
+      "decisions": null,
+      "loc": 7,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.ChecksWithCall"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        5,
+        5
+      ],
+      "operators": [
+        2,
+        5
+      ],
+      "symbol": "Demo.ChecksWithCall.ChecksWithCall"
     }
   ],
-  "loc": 45,
+  "loc": 80,
   "references": [
     {
       "at": "2:30",
@@ -240,6 +346,90 @@
       "kind": "write",
       "receiver": null,
       "target": "_count"
+    },
+    {
+      "at": "65:13",
+      "from": "Demo.Plain.Plain",
+      "kind": "write",
+      "receiver": "own",
+      "target": "_name"
+    },
+    {
+      "at": "66:8",
+      "from": "Demo.Plain.Plain",
+      "kind": "write",
+      "receiver": null,
+      "target": "_store"
+    },
+    {
+      "at": "76:8",
+      "from": "Demo.Computes.Computes",
+      "kind": "write",
+      "receiver": null,
+      "target": "_count"
+    },
+    {
+      "at": "76:17",
+      "from": "Demo.Computes.Computes",
+      "kind": "call",
+      "receiver": null,
+      "target": "Compute"
+    },
+    {
+      "at": "76:31",
+      "from": "Demo.Computes.Computes",
+      "kind": "read",
+      "receiver": "unknown",
+      "target": "Result"
+    },
+    {
+      "at": "88:8",
+      "from": "Demo.Heavy.Heavy",
+      "kind": "write",
+      "receiver": null,
+      "target": "_store"
+    },
+    {
+      "at": "88:42",
+      "from": "Demo.Heavy.Heavy",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "StringBuilder"
+    },
+    {
+      "at": "88:56",
+      "from": "Demo.Heavy.Heavy",
+      "kind": "call",
+      "receiver": null,
+      "target": "Make"
+    },
+    {
+      "at": "98:8",
+      "from": "Demo.ChecksWithCall.ChecksWithCall",
+      "kind": "read",
+      "receiver": null,
+      "target": "System"
+    },
+    {
+      "at": "98:15",
+      "from": "Demo.ChecksWithCall.ChecksWithCall",
+      "kind": "read",
+      "receiver": "named System",
+      "target": "ArgumentNullException"
+    },
+    {
+      "at": "98:37",
+      "from": "Demo.ChecksWithCall.ChecksWithCall",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "ThrowIfNull"
+    },
+    {
+      "at": "98:54",
+      "from": "Demo.ChecksWithCall.ChecksWithCall",
+      "kind": "call",
+      "receiver": "typed string",
+      "target": "Trim"
     }
   ],
   "symbols": [
@@ -249,7 +439,7 @@
       "name": "constructors.cs",
       "parent": null,
       "signature": null,
-      "span": "0:0-57:0",
+      "span": "0:0-101:0",
       "static": false,
       "visibility": null
     },
@@ -259,7 +449,7 @@
       "name": "Demo",
       "parent": "constructors.cs",
       "signature": null,
-      "span": "0:0-57:0",
+      "span": "0:0-101:0",
       "static": false,
       "visibility": null
     },
@@ -440,6 +630,146 @@
       "parent": "Demo.Arrow",
       "signature": "public Arrow(long count)",
       "span": "55:4-55:52",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Plain",
+      "parent": "Demo",
+      "signature": null,
+      "span": "58:0-68:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "Demo.Plain._name",
+      "parent": "Demo.Plain",
+      "signature": null,
+      "span": "60:28-60:33",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "Demo.Plain._store",
+      "parent": "Demo.Plain",
+      "signature": null,
+      "span": "61:28-61:34",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "Demo.Plain.Plain",
+      "parent": "Demo.Plain",
+      "signature": "public Plain(string name, object store)",
+      "span": "63:4-67:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Computes",
+      "parent": "Demo",
+      "signature": null,
+      "span": "70:0-80:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "Demo.Computes._count",
+      "parent": "Demo.Computes",
+      "signature": null,
+      "span": "72:16-72:22",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "Demo.Computes.Computes",
+      "parent": "Demo.Computes",
+      "signature": "public Computes(System.Threading.Tasks.Task<int> task)",
+      "span": "74:4-77:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Computes.Compute",
+      "parent": "Demo.Computes",
+      "signature": "private static System.Threading.Tasks.Task<int> Compute(System.Threading.Tasks.Task<int> task)",
+      "span": "79:4-79:107",
+      "static": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Heavy",
+      "parent": "Demo",
+      "signature": null,
+      "span": "82:0-92:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "Demo.Heavy._store",
+      "parent": "Demo.Heavy",
+      "signature": null,
+      "span": "84:19-84:25",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "Demo.Heavy.Heavy",
+      "parent": "Demo.Heavy",
+      "signature": "public Heavy(object store)",
+      "span": "86:4-89:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Heavy.Make",
+      "parent": "Demo.Heavy",
+      "signature": "private static int Make()",
+      "span": "91:4-91:35",
+      "static": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.ChecksWithCall",
+      "parent": "Demo",
+      "signature": null,
+      "span": "94:0-100:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "Demo.ChecksWithCall.ChecksWithCall",
+      "parent": "Demo.ChecksWithCall",
+      "signature": "public ChecksWithCall(string name)",
+      "span": "96:4-99:5",
       "static": false,
       "visibility": "public"
     }
