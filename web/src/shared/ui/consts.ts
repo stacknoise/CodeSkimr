@@ -1,4 +1,3 @@
-import type { ErrorCode } from "../api/error-codes.generated";
 /** Drawing of an icon: a 24 by 24 grid, strokes only (blueprint 15.2). */
 export const ICON_VIEW_BOX = "0 0 24 24";
 export const ICON_SIZE = 20;
@@ -113,11 +112,6 @@ export const COPIED_MS = 2000;
 export const DETAILS_ROWS = 4;
 /** What stands between the code and the message in the details of an error note. */
 export const DETAILS_SEPARATOR = ": ";
-/** The error of a comparison between scans that used different naming rules: only a full scan helps. */
-export const NAMING_RULES_DIFFER: ErrorCode = "CMP-301";
-/** Errors that only explain what to do (the user needs no report): they show their code, but no
- * button "Copy details". Real technical errors keep it. */
-export const EXPLAINING_CODES: readonly ErrorCode[] = [NAMING_RULES_DIFFER];
 /** How long an answer may take before the screen says that it is still loading, in milliseconds. */
 export const SLOW_LOAD_DELAY_MS = 1000;
 

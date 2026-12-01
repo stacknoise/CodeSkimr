@@ -3,10 +3,10 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
-import { NAMING_RULES_DIFFER } from "../../shared/ui/consts";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { busyReason, scanOffReason } from "../projects/busy";
 import { projects, rescanProject } from "../projects/projects";
+import { NAMING_RULES_DIFFER } from "./consts";
 import styles from "./ChangeScreen.module.css";
 
 /** Why the full scan cannot start now, `undefined` when it can: another scan of the project runs. */

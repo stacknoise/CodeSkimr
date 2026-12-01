@@ -1,20 +1,17 @@
 import { Show } from "solid-js";
 import type { ErrorCode } from "../api/error-codes.generated";
-import { DETAILS_SEPARATOR, EXPLAINING_CODES } from "./consts";
+import { DETAILS_SEPARATOR } from "./consts";
 import { CopyDetails } from "./CopyDetails";
 import { cx } from "./cx";
 import styles from "./ErrorDetails.module.css";
 
 /** The code of an error in small monospace type, and the button "Copy details" that puts the code
- * and the message on the clipboard, so that a report can quote them (blueprint 11.5). An error that
- * only explains (`EXPLAINING_CODES`) has the code alone. */
+ * and the message on the clipboard, so that a report can quote them (blueprint 11.5). */
 export function ErrorDetails(props: { code: ErrorCode; message: string }) {
   return (
     <div class={styles.details}>
       <code class={styles.code}>{props.code}</code>
-      <Show when={!EXPLAINING_CODES.includes(props.code)}>
-        <CopyDetails text={`${props.code}${DETAILS_SEPARATOR}${props.message}`} />
-      </Show>
+      <CopyDetails text={`${props.code}${DETAILS_SEPARATOR}${props.message}`} />
     </div>
   );
 }

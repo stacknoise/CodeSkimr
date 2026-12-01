@@ -850,7 +850,7 @@ describe("ChangeScreen, without an answer", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("CMP-301");
   });
 
-  it("offers a full scan, and no copy button, when the naming rules differ", async () => {
+  it("offers a full scan, next to the copy button, when the naming rules differ", async () => {
     serveChange({
       "scans.impact": () => answer({ code: "CMP-301" }, 409),
       "projects.rescan": () => answer({}),
@@ -858,7 +858,7 @@ describe("ChangeScreen, without an answer", () => {
     render(() => <ChangeScreen />);
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("CMP-301");
-    expect(within(alert).queryByRole("button", { name: "Copy details" })).toBeNull();
+    expect(within(alert).getByRole("button", { name: "Copy details" })).toBeInTheDocument();
     fireEvent.click(within(alert).getByRole("button", { name: "Start full scan" }));
     await vi.waitFor(() => expect(bodiesOf("projects.rescan")).toHaveLength(1));
     expect(bodiesOf("projects.rescan")[0]).toMatchObject({ project: 1, full: true });

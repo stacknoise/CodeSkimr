@@ -17,7 +17,7 @@ Every failure CodeSkimr reports has a code of the form `PREFIX-CNN`, for example
 ![Details of an error with the button to copy them](../../screenshots/errors/details-kopieren-petrol.png)
 
 - **Command line:** `error[SRC-401]: text` on standard error, in your language. Exit code 1 (2 for invalid arguments).
-- **Browser:** the message of the screen, with the code in small type and a button "Copy details" that puts the code and the message on the clipboard, ready to paste into a report. Messages that only explain what to do (such as CMP-301 on "Change") show the code without this button; for CMP-301 "Start full scan" starts the scan that helps.
+- **Browser:** the message of the screen, with the code in small type and a button "Copy details" that puts the code and the message on the clipboard, ready to paste into a report.
 - **REST:** `{ "code": "API-401", "description": "…" }` with the matching HTTP status.
 - **MCP:** a tool result with `isError: true` and `code`, `description` (English) and `params`.
 
