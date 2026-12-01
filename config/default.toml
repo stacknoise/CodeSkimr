@@ -58,6 +58,9 @@ pack_load_ms = 1500
 # The questions of one `stats.overview` on a project of 20,000 symbols and 100,000 references, from
 # the numbers the scan counted (ADR 0121).
 statistics_overview_ms = 20
+# Comparing two scans with the usages of the changed symbols, on 20,000 symbols and 100,000
+# references (ADR 0144).
+scan_compare_ms = 250
 idle_cpu_percent = 0
 memory_1m_loc_mb = 500
 binary_size_mb = 60
