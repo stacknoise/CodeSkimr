@@ -23,6 +23,7 @@ import {
   edgePath,
   rankColor,
   isDimmed,
+  probableOpacity,
   relatedTo,
   shown,
   styleOf,
@@ -86,10 +87,16 @@ function Edge(props: {
 }
 
 /** A dependency that only probable references show (mock 68 A): dashed and in the warning colour, with the number
- * of places. It is no dependency of the rules, and it follows no selection. */
-function ProbableEdge(props: { link: ProbableLink; data: GraphData }) {
+ * of places. It is no dependency of the rules; it steps back with the other edges while a box is selected. */
+function ProbableEdge(props: {
+  link: ProbableLink;
+  data: GraphData;
+  selected: string | null;
+  weak: boolean;
+}) {
   const from = () => props.data.boxes.find((box) => box.name === props.link.from);
   const to = () => props.data.boxes.find((box) => box.name === props.link.to);
+  const opacity = () => probableOpacity(props.link, props.selected, props.weak);
   return (
     <Show when={from() && to()}>
       <path
@@ -99,8 +106,9 @@ function ProbableEdge(props: { link: ProbableLink; data: GraphData }) {
         stroke-width={PROBABLE_STYLE.width}
         stroke-dasharray={PROBABLE_STYLE.dash}
         marker-end={URL_OPEN + PROBABLE_STYLE.marker + URL_CLOSE}
+        opacity={opacity()}
       />
-      <text class={styles.probableLabel} {...edgeLabelAt(from()!, to()!)}>
+      <text class={styles.probableLabel} opacity={opacity()} {...edgeLabelAt(from()!, to()!)}>
         {PROBABLE_SIGN + props.link.places}
       </text>
     </Show>
@@ -151,7 +159,14 @@ function Edges(props: {
       </For>
       <Show when={!props.violationsOnly}>
         <For each={props.data.probable ?? []}>
-          {(link) => <ProbableEdge link={link} data={props.data} />}
+          {(link) => (
+            <ProbableEdge
+              link={link}
+              data={props.data}
+              selected={props.selected}
+              weak={props.weak}
+            />
+          )}
         </For>
       </Show>
     </svg>

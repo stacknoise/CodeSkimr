@@ -126,6 +126,19 @@ describe("GraphScreen", () => {
     expect(screen.getByText(/only probable \(number = places\)/)).toBeInTheDocument();
   });
 
+  it("lets a dashed line step back with the other edges when a box it does not touch is selected", async () => {
+    served({ ...GRAPH, probable: [{ from: "Ui", to: "Infra", places: 12 }] });
+    const { container } = render(() => <GraphScreen />);
+    await screen.findByText("≈ 12");
+    const dashed = () => container.querySelector("path[stroke-dasharray='7 5']");
+    expect(dashed()).toHaveAttribute("opacity", "1");
+    fireEvent.click(await screen.findByRole("button", { name: "Domain" }));
+    expect(dashed()).toHaveAttribute("opacity", "0.35");
+    expect(screen.getByText("≈ 12")).toHaveAttribute("opacity", "0.35");
+    fireEvent.click(screen.getByRole("button", { name: "Ui", pressed: false }));
+    expect(dashed()).toHaveAttribute("opacity", "1");
+  });
+
   it("shows no dashed line, note or legend entry when nothing is only probable", async () => {
     served(GRAPH);
     render(() => <GraphScreen />);
