@@ -25,7 +25,6 @@ const SOURCE = [
 
 const grip = (page: Page, name: string) => columnGrip(page, name);
 const drag = (page: Page, name: string, dx: number) => dragColumn(page, grip(page, name), dx);
-<<<<<<< HEAD
 
 /** Opens the member table of the class Calculator in the explorer of a new project. */
 async function openMembers(page: Page, harness: Harness, name: string): Promise<void> {
@@ -43,8 +42,6 @@ async function openHits(page: Page): Promise<void> {
   await page.keyboard.press("u");
   await expect(page.getByText("Hits 1")).toBeVisible();
 }
-=======
->>>>>>> origin/main
 
 for (const theme of THEMES) {
   test(`widens columns by dragging in all tables (${theme})`, async ({ page, harness }, info) => {
