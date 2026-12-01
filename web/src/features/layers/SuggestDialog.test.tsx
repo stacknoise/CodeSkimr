@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it } from "vitest";
-import { setLanguage } from "../../shared/i18n/i18n";
-import { openProject } from "../../shared/project/active";
-import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { PROJECT_ROW } from "../../tests/project-row";
+import { answer, fetchMock, useServerSession } from "../../tests/commands";
+import { openProject } from "../../shared/project/active";
+import { setLanguage } from "../../shared/i18n/i18n";
 import { layersDraft, resetLayers } from "./layers";
 import { LayersScreen } from "./LayersScreen";
 import { closeSuggest } from "./suggest";

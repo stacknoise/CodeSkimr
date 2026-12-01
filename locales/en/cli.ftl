@@ -425,3 +425,20 @@ cli-retention-default = default snapshots.retention_count
 cli-retention-saved = Saved. { $deleted } older scans are deleted by the next scan.
 cli-retention-saved-none = Saved. The next scan deletes nothing.
 cli-retention-confirm = Not saved: { $deleted } older scans would be deleted by the next scan. Run the command again with --yes to confirm.
+
+# The command layers suggest (ADR 0145).
+cli-cmd-layers = Work with the layers of a project
+cli-cmd-layers-suggest = Propose layers from the measured dependencies of the newest scan (the answer of the command layers.suggest); nothing is written without --write
+cli-arg-layers-max = Propose at most this many layers (the default is graph.suggest_max_layers)
+cli-arg-layers-write = Write the proposal into the layers of .codeskimr.toml
+cli-arg-layers-yes = Replace layers that the file has already
+cli-layers-head = Proposed layers: { $count } from { $references } references, lowest first
+cli-layers-line = { $name }: { $namespaces }
+cli-layers-line-uses = { $name } (may use { $layers }): { $namespaces }
+cli-layers-back-head = Dependencies against the layering: { $count }
+cli-layers-back = { $from } ({ $from_layer }) uses { $to } ({ $to_layer }), { $count } references
+cli-layers-unplaced = No dependency touches, so no layer: { $names }
+cli-layers-none = The newest scan has no dependencies between namespaces, so there is nothing to propose.
+cli-layers-written = Written into the layers of .codeskimr.toml.
+cli-layers-exist = Not written: the file has layers already. Run the command again with --write --yes to replace them.
+cli-layers-hint = Nothing was written. Add --write to put the proposal into .codeskimr.toml.

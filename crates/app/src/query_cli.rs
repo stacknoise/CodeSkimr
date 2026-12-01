@@ -17,9 +17,9 @@ use codeskimr_application::compare::{
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, CodeIndex, FileDiscovery, ProjectRepository};
 use codeskimr_cli::{
-    CompareQuery, ConstantsQuery, ContextQuery, ImpactQuery, MetricsOptions, ModulesQuery,
-    QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery, SimilarQuery, SymbolsQuery,
-    UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, query_code_report,
+    CompareQuery, ConstantsQuery, ContextQuery, ImpactQuery, LayersSuggestQuery, MetricsOptions,
+    ModulesQuery, QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery, SimilarQuery,
+    SymbolsQuery, UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, query_code_report,
     query_error_json, query_json, query_text,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
@@ -40,8 +40,8 @@ use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS};
 use crate::mcp::project_tools;
 use crate::running::RunningScans;
 use crate::ui_commands::{
-    RetentionLimits, RetentionPorts, bridges_answer, compact_in_console, console_retention,
-    database_sizes_answer, hold, syntax_errors_answer,
+    ConsoleSuggest, RetentionLimits, RetentionPorts, bridges_answer, compact_in_console,
+    console_retention, database_sizes_answer, hold, suggest_in_console, syntax_errors_answer,
 };
 use crate::wiring::{build_analysis, open_store};
 use crate::{config_files, export, principal, scan_compare};
@@ -150,6 +150,7 @@ fn ask_scans(
             as_json(&compact_in_console(&session.store, &running, project)?)
         }
         QueryAction::Retention(query) => retention_answer(session, project, query),
+        QueryAction::LayersSuggest(query) => layers_answer(session, project, query),
         QueryAction::Bridges(_) => {
             let store = session.store.as_ref();
             let bridges = StoredBridges::new(session.store.clone());
@@ -159,6 +160,25 @@ fn ask_scans(
         QueryAction::Change(query) => compare_answer(session, around, (project, query), true),
         _ => Err(CodedError::new(ErrorCode::UnexpectedInternalError).into()),
     }
+}
+
+/// The answer of `layers suggest` (ADR 0145).
+fn layers_answer(
+    session: &Session,
+    project: ProjectId,
+    query: &LayersSuggestQuery,
+) -> Result<Value, QueryFailure> {
+    let ask = ConsoleSuggest {
+        max_layers: query.max_layers,
+        write: query.write,
+        confirmed: query.confirmed,
+    };
+    let given = (
+        &principal::resolve(),
+        project,
+        session.config.graph.suggest_max_layers,
+    );
+    as_json(&suggest_in_console(session.store.as_ref(), given, ask)?)
 }
 
 /// The answer of `retention`: the number of the project, changed if the request says so.
@@ -249,6 +269,7 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
         | QueryAction::SyntaxErrors(_)
         | QueryAction::DbSizes(_)
         | QueryAction::Compact(_)
+        | QueryAction::LayersSuggest(_)
         | QueryAction::Retention(_)
         | QueryAction::Bridges(_)
         | QueryAction::Compare(_)
@@ -415,6 +436,9 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Rules(_) => QueryKind::Rules,
         QueryAction::Rename(_) => QueryKind::Rename,
         QueryAction::Modules(_) => QueryKind::Modules,
+        QueryAction::LayersSuggest(LayersSuggestQuery { write, .. }) => {
+            QueryKind::LayersSuggest { write: *write }
+        }
         QueryAction::Constants(_) => QueryKind::Constants,
         QueryAction::Similar(_) => QueryKind::Similar,
         QueryAction::Scans(_) => QueryKind::Scans,
@@ -476,6 +500,7 @@ const fn is_history(action: &QueryAction) -> bool {
     matches!(
         action,
         QueryAction::Compact(_)
+            | QueryAction::LayersSuggest(_)
             | QueryAction::Retention(_)
             | QueryAction::Scans(_)
             | QueryAction::SyntaxErrors(_)

@@ -6,8 +6,8 @@ use std::fs;
 use std::path::PathBuf;
 
 use codeskimr_cli::{
-    ContextQuery, GlobalOptions, ImpactQuery, ModulesQuery, QueryAction, QueryTarget, RenameQuery,
-    RulesQuery, ScopeArgs, SymbolsQuery, UnusedQuery, UsagesQuery,
+    ContextQuery, GlobalOptions, ImpactQuery, LayersSuggestQuery, ModulesQuery, QueryAction,
+    QueryTarget, RenameQuery, RulesQuery, ScopeArgs, SymbolsQuery, UnusedQuery, UsagesQuery,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_i18n::Messages;
@@ -566,4 +566,25 @@ fn modules_with_two_modules_answer_the_places_of_that_dependency() {
     assert_eq!(answer["from"], "Demo");
     assert_eq!(answer["total"], 0);
     assert_eq!(answer["places"], serde_json::json!([]));
+}
+
+fn layers_suggest(json: bool, write: bool) -> QueryAction {
+    QueryAction::LayersSuggest(LayersSuggestQuery {
+        max_layers: None,
+        write,
+        confirmed: false,
+        target: target(json),
+    })
+}
+
+#[test]
+fn layers_suggest_answers_the_proposal_and_writes_nothing_unasked() {
+    let world = World::new();
+    let answer = world.json(&layers_suggest(true, false));
+    assert_eq!(answer["written"], false);
+    assert!(answer["layers"].is_array());
+    assert!(answer["toml"].is_string());
+    let text = world.answered(&layers_suggest(false, false)).text;
+    assert!(!text.is_empty(), "{text}");
+    assert!(!world.folder.join(".codeskimr.toml").exists());
 }

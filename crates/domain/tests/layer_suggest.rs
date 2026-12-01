@@ -5,21 +5,18 @@ use codeskimr_domain::{
 };
 
 fn graph(names: &[&str], edges: &[(usize, usize, u32)]) -> Result<NamespaceGraph, ModelError> {
-    Ok(NamespaceGraph {
-        namespaces: names
-            .iter()
-            .map(|name| {
-                Ok(NamespaceNode {
-                    name: QualifiedName::new(*name)?,
-                    types: 1,
-                })
-            })
-            .collect::<Result<_, ModelError>>()?,
-        edges: edges
-            .iter()
-            .map(|&(from, to, count)| NamespaceEdge { from, to, count })
-            .collect(),
-    })
+    let mut namespaces = Vec::new();
+    for name in names {
+        namespaces.push(NamespaceNode {
+            name: QualifiedName::new(*name)?,
+            types: 1,
+        });
+    }
+    let edges = edges
+        .iter()
+        .map(|&(from, to, count)| NamespaceEdge { from, to, count })
+        .collect();
+    Ok(NamespaceGraph { namespaces, edges })
 }
 
 const NAMES: [&str; 8] = [

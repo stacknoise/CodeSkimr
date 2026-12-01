@@ -425,3 +425,20 @@ cli-retention-default = Standard snapshots.retention_count
 cli-retention-saved = Gespeichert. { $deleted } ältere Scans werden beim nächsten Scan gelöscht.
 cli-retention-saved-none = Gespeichert. Der nächste Scan löscht nichts.
 cli-retention-confirm = Nicht gespeichert: { $deleted } ältere Scans würden beim nächsten Scan gelöscht. Den Befehl mit --yes wiederholen, um zu bestätigen.
+
+# Der Befehl layers suggest (ADR 0145).
+cli-cmd-layers = Mit den Schichten eines Projekts arbeiten
+cli-cmd-layers-suggest = Schichten aus den gemessenen Abhängigkeiten des neuesten Scans vorschlagen (die Antwort des Befehls layers.suggest); ohne --write wird nichts geschrieben
+cli-arg-layers-max = Höchstens so viele Schichten vorschlagen (Standard ist graph.suggest_max_layers)
+cli-arg-layers-write = Den Vorschlag in die Schichten der .codeskimr.toml schreiben
+cli-arg-layers-yes = Schichten ersetzen, die die Datei schon hat
+cli-layers-head = Vorgeschlagene Schichten: { $count } aus { $references } Verweisen, die unterste zuerst
+cli-layers-line = { $name }: { $namespaces }
+cli-layers-line-uses = { $name } (darf { $layers } nutzen): { $namespaces }
+cli-layers-back-head = Abhängigkeiten gegen die Schichtung: { $count }
+cli-layers-back = { $from } ({ $from_layer }) nutzt { $to } ({ $to_layer }), { $count } Verweise
+cli-layers-unplaced = Keine Abhängigkeit berührt sie, darum keine Schicht: { $names }
+cli-layers-none = Der neueste Scan hat keine Abhängigkeiten zwischen Namensräumen, darum gibt es nichts vorzuschlagen.
+cli-layers-written = In die Schichten der .codeskimr.toml geschrieben.
+cli-layers-exist = Nicht geschrieben: die Datei hat schon Schichten. Den Befehl mit --write --yes noch einmal starten, um sie zu ersetzen.
+cli-layers-hint = Es wurde nichts geschrieben. Mit --write kommt der Vorschlag in die .codeskimr.toml.

@@ -191,6 +191,7 @@ use indexers::ListIndexers;
 use jobs::{JobsCancel, JobsClear, JobsList};
 use layers::{LayersGet, LayersSet};
 use layers_suggest::LayersSuggest;
+pub(crate) use layers_suggest::{ConsoleSuggest, suggest_in_console};
 use level2::Level2StatusCommand;
 pub(crate) use level2::{Window, confirmation_desk};
 use level2_revoke::Level2Revoke;

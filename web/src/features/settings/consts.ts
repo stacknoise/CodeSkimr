@@ -294,6 +294,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "graph.risk_instability_gap": I18N_KEYS.PARAMETER_GRAPH_RISK_INSTABILITY_GAP,
   "graph.risk_max": I18N_KEYS.PARAMETER_GRAPH_RISK_MAX,
   "graph.max_modules": I18N_KEYS.PARAMETER_GRAPH_MAX_MODULES,
+  "graph.suggest_max_layers": I18N_KEYS.PARAMETER_GRAPH_SUGGEST_MAX_LAYERS,
   "graph.max_places": I18N_KEYS.PARAMETER_GRAPH_MAX_PLACES,
   "compare.max_symbols": I18N_KEYS.PARAMETER_COMPARE_MAX_SYMBOLS,
   "compare.max_usages": I18N_KEYS.PARAMETER_COMPARE_MAX_USAGES,
