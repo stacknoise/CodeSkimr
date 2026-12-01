@@ -1,6 +1,6 @@
 # 0149 – More describing texts are no literals (templates, translation keys, field names)
 
-Status: proposed. Labelled `blueprint-change`: it widens the exceptions of R-06 (ADR 0058) for the check of foreign projects. Follow-up of ADR 0135, which left templates and `ensure*` out on purpose ("Not done").
+Status: accepted (product owner, 2026-12-01, decision card "Alle drei annehmen"). Labelled `blueprint-change`: it widens the exceptions of R-06 (ADR 0058) for the check of foreign projects. Follow-up of ADR 0135, which left templates and `ensure*` out on purpose ("Not done").
 
 ## Context
 
