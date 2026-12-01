@@ -68,6 +68,12 @@ mod tests {
         // the string keys and the texts of a typeof test describe; only the 2 counts (ADR 0149)
         assert_eq!(literals("describingKeys"), Some(1));
         assert_eq!(literals("typeTests"), Some(0));
+    }
+
+    #[test]
+    fn markup_templates_count_only_text_and_sizes() {
+        let found = by_name(&facts("typescript", "literals.ts"));
+        let literals = |name: &str| body(&found, name).literals;
         // templates of markup alone describe; a sentence, a title and a size count (ADR 0149)
         assert_eq!(literals("markupOnly"), Some(0));
         assert_eq!(literals("markupWithSentence"), Some(1));
