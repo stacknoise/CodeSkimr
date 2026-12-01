@@ -575,7 +575,7 @@ pub struct CompactQuery {
 pub enum RetentionChange {
     /// Keep this many scans.
     Count(u32),
-    /// Go back to `snapshots.retention_count`.
+    /// Go back to the default (`snapshots.retention_count`, `scans.recent_count`).
     Default,
 }
 
@@ -586,6 +586,8 @@ pub struct RetentionQuery {
     pub target: QueryTarget,
     /// The change, `None` to only show the number.
     pub change: Option<RetentionChange>,
+    /// The change of the number of last scans listed (ADR 0155), `None` to leave it.
+    pub recent: Option<RetentionChange>,
     /// `--yes`: a change that deletes scans is saved without asking.
     pub confirmed: bool,
 }

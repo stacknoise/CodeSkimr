@@ -429,6 +429,11 @@ cli-retention-default = default snapshots.retention_count
 cli-retention-saved = Saved. { $deleted } older snapshots are deleted by the next scan.
 cli-retention-saved-none = Saved. The next scan deletes nothing.
 cli-retention-confirm = Not saved: { $deleted } older snapshots would be deleted by the next scan. Run the command again with --yes to confirm.
+cli-arg-retention-recent = Keep this many scans in the list "Last scans" (at least 1, at most the limit scans.recent_max or the default if that is larger)
+cli-arg-retention-recent-default = Go back to the default number of scans.recent_count for the last scans
+cli-retention-recent-line = Last scans: { $count } ({ $source }), at most { $max } can be set
+cli-retention-recent-own = number of the project
+cli-retention-recent-default = default scans.recent_count
 
 # The command layers suggest (ADR 0145).
 cli-cmd-layers = Work with the layers of a project

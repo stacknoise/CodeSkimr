@@ -37,6 +37,7 @@ mod tests {
         let options = StoreOptions {
             growth_limit_pages: None,
             busy_timeout: quick,
+            ..StoreOptions::default()
         };
         let store = ProjectDb::open_with(&db.0, NonZeroU32::new(3).unwrap(), options).unwrap();
         let mut scan = data(header(10, ScanMode::Full));

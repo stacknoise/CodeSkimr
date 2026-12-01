@@ -30,29 +30,42 @@ function Pending(props: { answer: RetentionAnswer }) {
   );
 }
 
-/** Why saving is off for the number in the field, or `undefined` if it is possible. */
-function saveOffReason(count: number | undefined, answer: RetentionAnswer): string | undefined {
-  if (count === undefined) return t(I18N_KEYS.SCAN_RETENTION_INVALID, { max: answer.max });
-  return count === answer.count ? t(I18N_KEYS.SCAN_RETENTION_SAVED_ALREADY) : undefined;
+/** What the field with a number and its two buttons need. */
+interface NumberField {
+  label: string;
+  max: number;
+  /** The number that is saved now. */
+  saved: number;
+  /** Whether the project chose it, not the default. */
+  own: boolean;
+  draft: string;
+  setDraft: (value: string) => void;
+  save: (count: number | null) => Promise<void>;
 }
 
-/** The field with the number and the buttons that save it or go back to the default. */
-function Editor(props: { answer: RetentionAnswer; state: State }) {
-  const count = () => validCount(props.state.draft(), props.answer.max);
-  const saveReason = () => saveOffReason(count(), props.answer);
+/** Why saving is off for the number in the field, or `undefined` if it is possible. */
+function saveOffReason(count: number | undefined, field: NumberField): string | undefined {
+  if (count === undefined) return t(I18N_KEYS.SCAN_RETENTION_INVALID, { max: field.max });
+  return count === field.saved ? t(I18N_KEYS.SCAN_RETENTION_SAVED_ALREADY) : undefined;
+}
+
+/** The field with a number and the buttons that save it or go back to the default. */
+function Editor(props: { field: NumberField }) {
+  const count = () => validCount(props.field.draft, props.field.max);
+  const saveReason = () => saveOffReason(count(), props.field);
   return (
-    <div class={styles.edit}>
+    <div class={styles.edit} role="group" aria-label={props.field.label}>
       <label class={styles.label}>
-        {t(I18N_KEYS.SCAN_RETENTION_LABEL)}
+        {props.field.label}
         <input
           type="number"
           class={styles.input}
           min={1}
-          max={props.answer.max}
-          value={props.state.draft()}
+          max={props.field.max}
+          value={props.field.draft}
           aria-invalid={count() === undefined}
-          title={t(I18N_KEYS.SCAN_RETENTION_INVALID, { max: props.answer.max })}
-          onInput={(event) => props.state.setDraft(event.currentTarget.value)}
+          title={t(I18N_KEYS.SCAN_RETENTION_INVALID, { max: props.field.max })}
+          onInput={(event) => props.field.setDraft(event.currentTarget.value)}
         />
       </label>
       <button
@@ -60,21 +73,47 @@ function Editor(props: { answer: RetentionAnswer; state: State }) {
         class={styles.button}
         disabled={saveReason() !== undefined}
         title={saveReason()}
-        onClick={() => void props.state.save(count() ?? null)}
+        onClick={() => void props.field.save(count() ?? null)}
       >
         {t(I18N_KEYS.SCAN_RETENTION_SAVE)}
       </button>
       <button
         type="button"
         class={styles.button}
-        disabled={!props.answer.own}
-        title={props.answer.own ? undefined : t(I18N_KEYS.SCAN_RETENTION_DEFAULT_ALREADY)}
-        onClick={() => void props.state.save(null)}
+        disabled={!props.field.own}
+        title={props.field.own ? undefined : t(I18N_KEYS.SCAN_RETENTION_DEFAULT_ALREADY)}
+        onClick={() => void props.field.save(null)}
       >
         {t(I18N_KEYS.SCAN_RETENTION_DEFAULT)}
       </button>
     </div>
   );
+}
+
+/** The field of the number of kept snapshots. */
+function keptField(answer: RetentionAnswer, state: State): NumberField {
+  return {
+    label: t(I18N_KEYS.SCAN_RETENTION_LABEL),
+    max: answer.max,
+    saved: answer.count,
+    own: answer.own,
+    draft: state.draft(),
+    setDraft: state.setDraft,
+    save: state.save,
+  };
+}
+
+/** The field of the number of last scans (ADR 0155). */
+function recentField(answer: RetentionAnswer, state: State): NumberField {
+  return {
+    label: t(I18N_KEYS.SCAN_RECENT_LABEL),
+    max: answer.recent_max,
+    saved: answer.recent,
+    own: answer.recent_own,
+    draft: state.recentDraft(),
+    setDraft: state.setRecentDraft,
+    save: state.saveRecent,
+  };
 }
 
 /** What went wrong with saving, with its code. */
@@ -89,9 +128,48 @@ function Failure(props: { failure: Failed }) {
   );
 }
 
-/** The card "Kept scans" (ADR 0133): how many scans the project keeps, where the number comes
- * from, and a field to change it. The number is saved at once; scans beyond it are deleted by
- * the next scan, and a note says how many. */
+/** The number of last scans: the field and where the number comes from (ADR 0155). */
+function RecentPart(props: { answer: RetentionAnswer; state: State }) {
+  return (
+    <>
+      <Editor field={recentField(props.answer, props.state)} />
+      <p class={styles.note}>
+        {props.answer.recent_own
+          ? t(I18N_KEYS.SCAN_RECENT_SOURCE_OWN)
+          : t(I18N_KEYS.SCAN_RECENT_SOURCE_DEFAULT, { count: props.answer.recent_default })}
+        {" · "}
+        {t(I18N_KEYS.SCAN_RECENT_HINT, { max: props.answer.recent_max })}
+      </p>
+    </>
+  );
+}
+
+/** The number of kept snapshots: where it comes from, the field, and what the next scan deletes. */
+function KeptPart(props: { row: ProjectRow; answer: RetentionAnswer; state: State }) {
+  return (
+    <>
+      <p class={styles.note}>
+        {props.answer.own
+          ? t(I18N_KEYS.SCAN_RETENTION_SOURCE_OWN)
+          : t(I18N_KEYS.SCAN_RETENTION_SOURCE_DEFAULT, { count: props.answer.default })}
+        {" · "}
+        {t(I18N_KEYS.SCAN_RETENTION_HELD, { kept: props.answer.kept, max: props.answer.max })}
+      </p>
+      <Editor field={keptField(props.answer, props.state)} />
+      <Show when={deletedBy(props.answer, props.answer.count) > 0}>
+        <Pending answer={props.answer} />
+      </Show>
+      <Show when={copyText(props.row, props.answer)}>
+        {(text) => <p class={styles.note}>{text()}</p>}
+      </Show>
+      <p class={styles.note}>{t(I18N_KEYS.SCAN_RETENTION_SHRINK_HINT)}</p>
+    </>
+  );
+}
+
+/** The card "Kept scans" (ADR 0133, ADR 0155): how many last scans the list shows and how many
+ * snapshots the project keeps, where the numbers come from, and a field to change each. A number
+ * is saved at once; snapshots beyond it are deleted by the next scan, and a note says how many. */
 export function Retention(props: { row: ProjectRow }) {
   const state = createRetention(() => props.row);
   return (
@@ -105,21 +183,8 @@ export function Retention(props: { row: ProjectRow }) {
       <Show when={state.answer.error ? undefined : state.answer.latest}>
         {(answer) => (
           <>
-            <p class={styles.note}>
-              {answer().own
-                ? t(I18N_KEYS.SCAN_RETENTION_SOURCE_OWN)
-                : t(I18N_KEYS.SCAN_RETENTION_SOURCE_DEFAULT, { count: answer().default })}
-              {" · "}
-              {t(I18N_KEYS.SCAN_RETENTION_HELD, { kept: answer().kept, max: answer().max })}
-            </p>
-            <Editor answer={answer()} state={state} />
-            <Show when={deletedBy(answer(), answer().count) > 0}>
-              <Pending answer={answer()} />
-            </Show>
-            <Show when={copyText(props.row, answer())}>
-              {(text) => <p class={styles.note}>{text()}</p>}
-            </Show>
-            <p class={styles.note}>{t(I18N_KEYS.SCAN_RETENTION_SHRINK_HINT)}</p>
+            <RecentPart answer={answer()} state={state} />
+            <KeptPart row={props.row} answer={answer()} state={state} />
           </>
         )}
       </Show>

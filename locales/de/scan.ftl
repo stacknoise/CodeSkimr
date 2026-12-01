@@ -212,6 +212,10 @@ scan-retention-confirm = { $count ->
    *[other] { NUMBER($count) } ältere Snapshots werden beim nächsten Scan gelöscht.
 }
 scan-retention-shrink-hint = Gelöschte Snapshots machen die Datei nicht von selbst kleiner: der Platz wird von den nächsten Scans wieder belegt. „Datei verkleinern“ in der Speicherbelegung der Datenbank gibt ihn zurück.
+scan-recent-label = So viele letzte Scans in der Liste behalten
+scan-recent-source-own = Letzte Scans: Zahl dieses Projekts
+scan-recent-source-default = Letzte Scans: Standard der Konfiguration ({ $count })
+scan-recent-hint = Der Scan, der einen behaltenen Snapshot angelegt hat, bleibt immer in der Liste; bis zu { $max } sind einstellbar.
 scan-retention-failed = Die Zahl konnte nicht gelesen oder gespeichert werden.
 scan-retention-invalid = Eine Zahl von 1 bis { $max } eingeben.
 scan-retention-saved-already = Diese Zahl ist schon gespeichert.

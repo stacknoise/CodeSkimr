@@ -25,6 +25,7 @@ export type ErrorCode =
   | "PRJ-102"
   | "PRJ-103"
   | "PRJ-104"
+  | "PRJ-105"
   | "PRJ-201"
   | "PRJ-301"
   | "PRJ-302"
@@ -165,6 +166,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRJ-102": { id: "PRJ-102", name: "project_name_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name of a project is empty, has control or invisible characters or is too long.", since: "1.0.0", deprecated: false, messageKey: "error-PRJ-102" },
   "PRJ-103": { id: "PRJ-103", name: "project_scope_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-103" },
   "PRJ-104": { id: "PRJ-104", name: "project_retention_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-104" },
+  "PRJ-105": { id: "PRJ-105", name: "project_recent_scans_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-105" },
   "PRJ-201": { id: "PRJ-201", name: "project_not_found", group: "PRJ", class: "not_found", severity: "error", retryable: false, description: "No project with this id exists.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-201" },
   "PRJ-301": { id: "PRJ-301", name: "project_already_registered", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A project with the same source is already registered.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-301" },
   "PRJ-302": { id: "PRJ-302", name: "snapshot_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A scan for this project is already running.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-302" },

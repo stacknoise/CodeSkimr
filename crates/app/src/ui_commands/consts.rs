@@ -538,6 +538,12 @@ pub const RETENTION_SET: &str = "retention.set";
 pub const RETENTION_SET_TITLE: &str = i18n::COMMAND_RETENTION_SET_TITLE;
 /// Description key of `retention.set`.
 pub const RETENTION_SET_DESCRIPTION: &str = i18n::COMMAND_RETENTION_SET_DESCRIPTION;
+/// Id of the command that sets how many last scans a project lists (ADR 0155).
+pub const RETENTION_SET_RECENT: &str = "retention.set_recent";
+/// Title key of `retention.set_recent`.
+pub const RETENTION_SET_RECENT_TITLE: &str = i18n::COMMAND_RETENTION_SET_RECENT_TITLE;
+/// Description key of `retention.set_recent`.
+pub const RETENTION_SET_RECENT_DESCRIPTION: &str = i18n::COMMAND_RETENTION_SET_RECENT_DESCRIPTION;
 /// Id of the command that shrinks the database file of a project (ADR 0133).
 pub const COMPACT: &str = "projects.compact";
 /// Title key of `projects.compact`.

@@ -33,6 +33,8 @@ pub struct Config {
     pub mcp: McpLimits,
     /// Snapshot retention.
     pub snapshots: SnapshotRetention,
+    /// The log of the scans of a project (ADR 0155).
+    pub scans: ScanLog,
     /// File watcher behaviour.
     pub watcher: Watcher,
     /// Syntax fingerprints for similar-code search and duplicate detection.
@@ -331,6 +333,16 @@ pub struct SnapshotRetention {
     pub retention_count: u32,
     /// The most scans one project may be set to keep (ADR 0133).
     pub retention_max: u32,
+}
+
+/// The log of the scans of a project (ADR 0155).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScanLog {
+    /// Number of last scans kept in the log per project.
+    pub recent_count: u32,
+    /// The most scans one project may be set to keep in the log.
+    pub recent_max: u32,
 }
 
 /// File watcher behaviour.
