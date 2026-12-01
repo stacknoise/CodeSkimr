@@ -8,7 +8,7 @@ The screen "Change" compares two scans of the open project and shows what the di
 
 CodeSkimr keeps the last states of a project (five by default); a state is what a scan with changes stored. Every scan is an entry of its own in the list; a scan that found nothing changed shows "0 changed" and confirms the latest state without adding a new one. The list can therefore show more scans than states are kept. The screen compares the newest scan with the one before it; if nothing changed between them, it says so. In the tab "Comparison" you can pick any two kept scans: the base is the older one, the target the newer one. The project needs at least two scans.
 
-The tab "Scan" of the project page lists the kept scans. The button "Compare with current" in a row opens this screen with that scan as the base and the newest scan as the target.
+The tab "Scan" of the project page lists the scans of the kept states. The button "Compare with current" in a row opens this screen with that scan as the base and the newest scan as the target.
 
 ## Impact
 
