@@ -1703,6 +1703,7 @@ export const I18N_KEYS = {
   PARAMETER_KEYS_MAX_DEPTH: "parameter-keys-max-depth",
   PARAMETER_CONVENTIONS_TEST_FOLDERS: "parameter-conventions-test-folders",
   PARAMETER_CONVENTIONS_TEST_PATTERNS: "parameter-conventions-test-patterns",
+  PARAMETER_CONVENTIONS_EXEMPT_CALLS: "parameter-conventions-exempt-calls",
   PROJECTS_TITLE: "projects-title",
   PROJECTS_SUMMARY: "projects-summary",
   PROJECTS_NEW: "projects-new",

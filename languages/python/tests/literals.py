@@ -133,3 +133,7 @@ def describing_keys(value):
 
 def cast_type_name(value):
     return cast("Item", value)
+
+
+def translated(self):
+    return self.text("save-button") + other("raw-text") + self.ensure_name("field", "kept")

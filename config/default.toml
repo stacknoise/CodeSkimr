@@ -156,6 +156,8 @@ duplicate_max_owners = 50
 test_folders = ["tests", "benches"]
 # Globs on the path relative to the project whose files are tests, besides `test_folders` and the test patterns of the language packs (for example "**/*.testing.ts"); the convention checks skip them. `*` stays inside one folder, `**` crosses folders.
 test_patterns = []
+# Calls whose first string argument only describes (a translation key, a field name) and is no literal of CHK-101 (ADR 0149). An entry is the last name of the call (`t` matches `t(...)` and `i18n.t(...)`); a trailing `*` matches a prefix (`ensure*`). Keyword and further arguments still count. A language pack reads the list only when it marks first arguments (Python, TypeScript, TSX, JavaScript).
+exempt_calls = ["t", "tr", "translate", "gettext", "ngettext", "_", "ensure*"]
 # Convention rules that are switched off, by code (CHK-101, CHK-102, CHK-104, CHK-105, CHK-106); their findings are not reported. CHK-103 follows the layers.
 disabled_rules = []
 

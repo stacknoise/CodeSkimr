@@ -154,6 +154,11 @@
 ((string) @literal_exempt (#match? @literal_exempt "^([rR]?[fF]|[fF][rR])(\"|')(\\{[^{}\"']*\\})+(\"|')$"))
 ; A string key of a dict literal names the entry; the value is what counts (ADR 0149).
 (dictionary (pair key: (string) @literal_exempt))
+; The first string argument of a call is no literal when the project lists the call in
+; `conventions.exempt_calls` (ADR 0149); the callee is the last name of the call.
+(call
+  function: [(identifier) @literal_callee (attribute attribute: (identifier) @literal_callee)]
+  arguments: (argument_list . (string) @literal_first_arg))
 ; The type name given to `cast` is a type, not a value (ADR 0149).
 (call
   function: [(identifier) @_cast (attribute attribute: (identifier) @_cast)]

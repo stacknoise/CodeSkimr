@@ -9,7 +9,7 @@ mod support;
 
 #[cfg(test)]
 mod tests {
-    use super::support::{body, by_name, facts, highlights_compile};
+    use super::support::{body, by_name, facts, facts_with_calls, highlights_compile};
 
     #[test]
     fn decision_points_follow_the_counting_rules() {
@@ -68,6 +68,18 @@ mod tests {
         // the string keys and the texts of a typeof test describe; only the 2 counts (ADR 0149)
         assert_eq!(literals("describingKeys"), Some(1));
         assert_eq!(literals("typeTests"), Some(0));
+    }
+
+    #[test]
+    fn the_first_string_of_a_listed_call_is_not_counted() {
+        let literals = |calls: &[&str]| {
+            let found = by_name(&facts_with_calls("typescript", "literals.ts", calls));
+            body(&found, "translated").literals
+        };
+        // without a list all three strings and the second argument count
+        assert_eq!(literals(&[]), Some(4));
+        // `i18n.t` is named by its last name `t`; `ensure*` is a prefix; `other` is not listed
+        assert_eq!(literals(&["t", "ensure*"]), Some(2));
     }
 
     #[test]

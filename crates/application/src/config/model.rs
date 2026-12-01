@@ -369,6 +369,10 @@ pub struct Conventions {
     /// at them (ADR 0150). `*` stays inside one folder, `**` crosses folders, so
     /// `**/*.testing.ts` is a test file at any depth.
     pub test_patterns: Vec<String>,
+    /// Names of calls whose first string argument only describes and is no literal of `CHK-101`
+    /// (ADR 0149): the last name of the call (`t` for `t(...)` and `i18n.t(...)`), or a prefix
+    /// that ends in `*` (`ensure*`). Keyword and further arguments still count.
+    pub exempt_calls: Vec<String>,
     /// Codes of the convention rules that are switched off (ADR 0134); their findings are left out.
     pub disabled_rules: Vec<String>,
 }

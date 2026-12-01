@@ -54,6 +54,12 @@ pub const PARAMETER_CAPTURE: &str = "parameter";
 pub const LITERAL_CAPTURE: &str = "literal";
 /// Capture name of a node whose literal is an exception of the rule (a docstring, a type string).
 pub const LITERAL_EXEMPT_CAPTURE: &str = "literal_exempt";
+/// Capture of the name of the function or method that a call names (the last part of a qualified
+/// call); it pairs with `@literal_first_arg` in one pattern (ADR 0149).
+pub const LITERAL_CALLEE_CAPTURE: &str = "literal_callee";
+/// Capture of the first positional string argument of a call; the literal is no literal when the
+/// project lists the callee as describing (ADR 0149).
+pub const LITERAL_FIRST_ARG_CAPTURE: &str = "literal_first_arg";
 /// Capture of one statement of a constructor body (ADR 0135).
 pub const STEP_CAPTURE: &str = "step";
 /// Capture of a statement of a constructor body that only stores a parameter in a field, calls the

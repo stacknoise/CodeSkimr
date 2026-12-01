@@ -9,6 +9,11 @@ pub const PROJECT_CONFIG_FILE: &str = ".codeskimr.toml";
 /// Separator of dotted key paths such as `metrics.cyclomatic_good_max`.
 pub const KEY_SEPARATOR: char = '.';
 
+/// The mark at the end of an entry of `conventions.exempt_calls` that makes it a prefix.
+pub const PREFIX_MARK: char = '*';
+/// The characters besides letters and digits that a call name may hold.
+pub const CALL_NAME_EXTRA: char = '_';
+
 /// Key under which a raw command-line value is wrapped so that it parses as TOML.
 pub const OVERRIDE_VALUE_KEY: &str = "value";
 
@@ -184,6 +189,8 @@ pub mod keys {
     pub const DUPLICATE_SIMILARITY_PERCENT: &str = "conventions.duplicate_similarity_percent";
     /// `conventions`
     pub const CONVENTIONS: &str = "conventions";
+    /// `conventions.exempt_calls`
+    pub const EXEMPT_CALLS: &str = "conventions.exempt_calls";
     /// `conventions.test_patterns`
     pub const TEST_PATTERNS: &str = "conventions.test_patterns";
     /// `conventions.disabled_rules`

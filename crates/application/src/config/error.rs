@@ -66,6 +66,8 @@ pub enum Violation {
     MustBeCheckRule,
     /// An entry of `conventions.test_patterns` must be a valid glob.
     MustBeGlob,
+    /// An entry of `conventions.exempt_calls` must be a name, optionally with one `*` at its end.
+    MustBeCallName,
     /// `conventions` must be a table.
     MustBeConventionsTable,
 }

@@ -138,6 +138,10 @@ export function typeTests(value: unknown): boolean {
   return typeof value === "string" || "number" !== typeof value;
 }
 
+export function translated(i18n: Translator) {
+  return i18n.t("save-button") + other("raw-text") + ensureName("field", "kept");
+}
+
 export function markupOnly(items: string[]) {
   return html`<ul class="list" role="list">${items}<li data-kind="a">•</li><br/></ul>`;
 }

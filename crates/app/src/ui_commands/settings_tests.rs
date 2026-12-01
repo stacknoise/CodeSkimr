@@ -169,6 +169,17 @@ fn a_list_with_a_broken_glob_or_of_the_wrong_kind_is_not_saved() {
         save(&fixture, "conventions.test_patterns", &json!(["[unclosed"])),
         Err("CFG-101")
     );
+    // a call name holds no dot and no space (ADR 0149); a prefix ends in a star
+    assert_eq!(
+        save(&fixture, "conventions.exempt_calls", &json!(["i18n.t"])),
+        Err("CFG-101")
+    );
+    save(
+        &fixture,
+        "conventions.exempt_calls",
+        &json!(["text", "ensure*"]),
+    )
+    .unwrap();
     assert_eq!(
         save(&fixture, "conventions.test_patterns", &json!(5)),
         Err("API-101")
