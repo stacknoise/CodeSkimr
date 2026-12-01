@@ -153,7 +153,7 @@ describe("EffectivePanel", () => {
     const hits = await screen.findAllByText(/threads|analyse/u, { selector: "mark" });
     expect(hits.length).toBe(2);
     expect(screen.queryByText("server.")).toBeNull();
-    expect(screen.getByText("3 of 6 settings shown".replace("3", "1"))).toBeInTheDocument();
+    expect(screen.getByText("1 of 6 settings shown")).toBeInTheDocument();
   });
 
   it("hides a group without a hit", async () => {
