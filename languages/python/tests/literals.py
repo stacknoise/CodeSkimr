@@ -110,3 +110,18 @@ def weights():
 
 def raising_interpolated(value):
     raise ValueError(f"bad {value}")
+
+
+class Seeded:
+    def __init__(self, store):
+        self.store = store
+        self.rounds: dict[str, int] = {}
+        self.items = []
+        self.label = ""
+        self.limit = 3
+
+
+class SeededFilled:
+    def __init__(self, store):
+        self.store = store
+        self.items = [store]
