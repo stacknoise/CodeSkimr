@@ -23,6 +23,7 @@ const grip = (page: Page, name: string) =>
 /** Drags the handle of a column by `dx` pixels and returns how much the column grew. */
 async function drag(page: Page, name: string, dx: number): Promise<number> {
   const handle = grip(page, name);
+  await handle.scrollIntoViewIfNeeded();
   const cell = handle.locator("xpath=..");
   const before = (await cell.boundingBox())?.width ?? 0;
   const box = await handle.boundingBox();
@@ -63,3 +64,48 @@ for (const theme of THEMES) {
     await shot(page, SHOTS, `usages-${theme}`, info);
   });
 }
+
+/** The widths of all head cells of the row a handle sits in. */
+const rowWidths = (page: Page, name: string) =>
+  grip(page, name)
+    .locator("xpath=../..")
+    .evaluate((row) => Array.from(row.children).map((cell) => (cell as HTMLElement).offsetWidth));
+
+/** Drags the handle of `name` right and left and checks that only its own column changes. */
+async function onlyOwnColumnMoves(page: Page, name: string) {
+  await drag(page, name, 20); // fixes the widths of the table at the first change
+  const head = await rowWidths(page, name);
+  const own = await grip(page, name)
+    .locator("xpath=..")
+    .evaluate((cell) => Array.from(cell.parentElement?.children ?? []).indexOf(cell));
+  for (const dx of [50, -30]) {
+    const grown = await drag(page, name, dx);
+    expect(`${name} ${dx} -> ${grown}`).toBe(`${name} ${dx} -> ${dx}`);
+    const now = await rowWidths(page, name);
+    now.forEach((width, index) => {
+      if (index !== own) {
+        expect(Math.abs(width - (head[index] ?? 0))).toBeLessThanOrEqual(1);
+      }
+    });
+    head[own] = now[own] ?? 0;
+  }
+}
+
+test("a handle moves only the column left of it, to the right and to the left", async ({
+  page,
+  harness,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const row = await addScannedProject(page, harness as Harness, "columnsonly", SOURCE);
+  await row.click();
+  await openInExplorer(page);
+  await page.getByText("Demo", { exact: true }).click();
+  await page.getByText("Calculator", { exact: true }).click();
+  await expect(page.getByText("Members 1")).toBeVisible();
+  await onlyOwnColumnMoves(page, "Type / signature");
+  await page.getByRole("button", { name: /Add/ }).first().click();
+  await page.keyboard.press("u");
+  await expect(page.getByText("Hits 1")).toBeVisible();
+  await onlyOwnColumnMoves(page, "Place");
+  await onlyOwnColumnMoves(page, "Certainty");
+});
