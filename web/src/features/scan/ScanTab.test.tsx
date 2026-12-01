@@ -181,6 +181,14 @@ async function cancelsOnlyOnSecondEsc(): Promise<void> {
 }
 
 /** The screen with a server that also answers `projects.cancel`. */
+/** The tab with its list of the last scans, once the compare buttons are there. */
+async function shownHistory() {
+  const stop = await shown();
+  const history = within(await screen.findByRole("region", { name: "Recent scans" }));
+  await history.findAllByRole("button", { name: "Compare with current" });
+  return { stop, history };
+}
+
 async function shownWithCancel() {
   setLanguage("en");
   serve({
@@ -229,9 +237,7 @@ describe("the tab Scan", () => {
   });
 
   it("sorts the list of the last scans by the head that is pressed and keeps the current mark", async () => {
-    const stop = await shown();
-    const history = within(await screen.findByRole("region", { name: "Recent scans" }));
-    await history.findAllByRole("button", { name: "Compare with current" });
+    const { stop, history } = await shownHistory();
     const firstColumn = () =>
       history
         .getAllByRole("row")
@@ -247,9 +253,7 @@ describe("the tab Scan", () => {
 
   it("marks a scan of another version than the running program (mock 62 a)", async () => {
     setLanguage("en");
-    const stop = await shown();
-    const history = within(await screen.findByRole("region", { name: "Recent scans" }));
-    await history.findAllByRole("button", { name: "Compare with current" });
+    const { stop, history } = await shownHistory();
     expect(history.getAllByText("1.1.0")).toHaveLength(2);
     const older = history.getByText("1.0.0");
     expect(older).toHaveAttribute(
@@ -262,9 +266,7 @@ describe("the tab Scan", () => {
 
   it("shows the steps of saving inside the scan, shut at first, and gives a scan without them no arrow", async () => {
     setLanguage("en");
-    const stop = await shown();
-    const history = within(await screen.findByRole("region", { name: "Recent scans" }));
-    await history.findAllByRole("button", { name: "Compare with current" });
+    const { stop, history } = await shownHistory();
     expect(history.queryByText("Time per step of saving")).toBeNull();
     const none =
       "No steps are stored for this scan (for example an incremental scan, or a scan from an older version).";
