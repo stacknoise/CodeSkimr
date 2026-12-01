@@ -25,6 +25,8 @@ While a scan of a project runs (in this window, in a console, in watch mode or b
 
 The statistics screen shows the hint "Not possible while a scan is running. The statistics load when it has ended." and loads by itself when the scan is over. The sizes of the tables in the dialog of the project database say "Not possible while a scan runs: the file is being written.", and so does shrinking the file; both work again after the scan.
 
+![The statistics screen while a scan runs](../../screenshots/scan-progress/scan-locked-petrol.png)
+
 A relative folder path is refused (`PRJ-101`), so the folder the server happens to run in never decides what is scanned.
 
 ## The tab "Scan" and the performance targets

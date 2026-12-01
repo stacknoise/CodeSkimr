@@ -116,6 +116,10 @@ for (const theme of THEMES) {
       });
       await expect(page.locator("[title]").first()).toBeVisible();
       await shot(page, SHOTS, `scan-progress-resolve-${theme}`, info);
+      // The functions that wait for the scan are off, with the reason (issue #908).
+      await page.getByRole("link", { name: "Statistics" }).click();
+      await expect(page.getByText(/Not possible while a scan is running/)).toBeVisible();
+      await shot(page, SHOTS, `scan-locked-${theme}`, info);
       held.release();
     });
   });

@@ -25,6 +25,8 @@ Solange ein Scan eines Projekts läuft (in diesem Fenster, in einer Konsole, im 
 
 Die Statistik zeigt den Hinweis „Während des Scans nicht möglich. Die Statistik wird geladen, sobald er beendet ist.“ und lädt von selbst, wenn der Scan zu Ende ist. Die Größen der Tabellen im Dialog der Projektdatenbank sagen „Während ein Scan läuft nicht möglich: Die Datei wird gerade geschrieben.“, ebenso das Verkleinern der Datei; beides geht nach dem Scan wieder.
 
+![Die Statistik, solange ein Scan läuft](../../screenshots/scan-progress/scan-locked-petrol.png)
+
 Ein relativer Ordnerpfad wird abgelehnt (`PRJ-101`); der Ordner, in dem der Server zufällig läuft, entscheidet also nie, was gescannt wird.
 
 ## Der Reiter „Scan“ und die Leistungsziele
