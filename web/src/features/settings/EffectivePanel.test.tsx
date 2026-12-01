@@ -198,23 +198,23 @@ describe("EffectivePanel", () => {
     });
   });
 
-  it("names the registered text when the configuration refuses a list, and keeps the dialog open", async () => {
-    serveList("CFG-101");
+  /** Opens the dialog of the list, saves it unchanged and returns the alert the refusal shows. */
+  async function refusedWith(code: string): Promise<HTMLElement> {
+    serveList(code);
     render(() => <EffectivePanel />);
     await screen.findByText("conventions.test_patterns");
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("CFG-101");
+    return screen.findByRole("alert");
+  }
+
+  it("names the registered text when the configuration refuses a list, and keeps the dialog open", async () => {
+    expect(await refusedWith("CFG-101")).toHaveTextContent("CFG-101");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("says that an entry of a list was refused when the request itself is invalid", async () => {
-    serveList("API-101");
-    render(() => <EffectivePanel />);
-    await screen.findByText("conventions.test_patterns");
-    fireEvent.click(screen.getByRole("button", { name: "Change" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/at least one entry is not valid/);
+    expect(await refusedWith("API-101")).toHaveTextContent(/at least one entry is not valid/);
   });
 
   it("explains in the dialog what the parameter does", async () => {
