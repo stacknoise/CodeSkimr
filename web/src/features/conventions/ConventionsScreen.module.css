@@ -294,3 +294,8 @@
     width: 1%;
     white-space: nowrap;
 }
+
+/* A finding that the baseline knows: quieter than the new ones. */
+.knownRow td {
+    color: var(--muted);
+}

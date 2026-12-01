@@ -285,6 +285,9 @@ pub struct Budgets {
     /// The questions of one statistics overview on a project of 100,000 references, in
     /// milliseconds.
     pub statistics_overview_ms: u32,
+    /// Comparing two scans with the usages of the changed symbols on a project of 20,000 symbols
+    /// and 100,000 references, in milliseconds.
+    pub scan_compare_ms: u32,
     /// Idle CPU load in percent.
     pub idle_cpu_percent: u32,
     /// Memory for 1M lines of code, in megabytes.

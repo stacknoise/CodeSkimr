@@ -192,6 +192,7 @@ fn the_log_needs_the_token(url: &str, token: &str) {
             "log.tail",
             "log.set_level",
             "log.clear",
+            "conventions.baseline",
             "conventions.check",
             "conventions.preview",
             "conventions.set",
@@ -202,6 +203,7 @@ fn the_log_needs_the_token(url: &str, token: &str) {
             assert!(answer.contains("API-401"), "{id}");
         }
     }
+    assert_guarded(url, token, "conventions.baseline", &json!({ "project": 1 }));
     let right = [bearer(token)];
     let answer = command_request(url, "log.status", &right, &json!(null));
     assert_eq!(status(&answer), 200);

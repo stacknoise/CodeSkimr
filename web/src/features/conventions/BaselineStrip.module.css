@@ -1,0 +1,49 @@
+.strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12);
+    margin-bottom: var(--space-12);
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-card);
+    background: var(--accent-bg);
+}
+
+.text {
+    min-width: 0;
+}
+
+.spacer {
+    flex: 1;
+}
+
+.switchLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+}
+
+.switch {
+    cursor: pointer;
+}
+
+.switch:disabled {
+    cursor: default;
+}
+
+.button {
+    height: 28px;
+    padding: 0 var(--space-12);
+    border-radius: var(--radius-button);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font: 13px var(--font-sans);
+    cursor: pointer;
+}
+
+.button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}

@@ -190,6 +190,7 @@ impl ConventionChecker {
             files_checked: u32::try_from(analysed.len()).unwrap_or(u32::MAX),
             findings,
             known: Vec::new(),
+            baseline_entries: 0,
             unchecked,
             not_checked: not_checked(analysed, stored),
             unmatched,

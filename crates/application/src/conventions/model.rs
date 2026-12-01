@@ -199,6 +199,9 @@ pub struct CheckReport {
     pub findings: Vec<Finding>,
     /// The findings that the baseline of the project lists (ADR 0142); they are not in `findings`.
     pub known: Vec<Finding>,
+    /// How many entries the baseline file lists; the ones that no finding matches any more are
+    /// the difference to `known` (ADR 0142).
+    pub baseline_entries: usize,
     /// Selected files that could not be analysed.
     pub unchecked: Vec<Unchecked>,
     /// Requested paths that selected no file, as the check read them. A caller that gets one

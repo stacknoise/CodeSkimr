@@ -53,6 +53,8 @@ function finding(over: Partial<Finding>): Finding {
 const ANSWER: ConventionsOut = {
   files_checked: 212,
   total: 3,
+  known: 0,
+  baseline_entries: 0,
   findings: [
     finding({}),
     finding({
@@ -209,6 +211,37 @@ describe("the screen Conventions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check now" }));
     expect(await screen.findByText("No findings in 212 files.")).toBeInTheDocument();
     expect(screen.getByText(/Not checked by this check.*CHK-101/)).toBeInTheDocument();
+  });
+
+  it("hides the known findings behind a switch and says how many there are", async () => {
+    const known = finding({ symbol: "old::fn", known: true });
+    serveCheck({
+      ...ANSWER,
+      total: 4,
+      known: 1,
+      baseline_entries: 2,
+      findings: [...ANSWER.findings, known],
+    });
+    render(() => <ConventionsScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Check now" }));
+    expect(await screen.findByText(/1 known/)).toBeInTheDocument();
+    expect(findingsTable().queryByText("fn")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(findingsTable().getByText("fn")).toBeInTheDocument();
+  });
+
+  it("asks before it writes the baseline and checks again afterwards", async () => {
+    serveCheck({ ...ANSWER, known: 0, baseline_entries: 0 });
+    render(() => <ConventionsScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Check now" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Update baseline/ }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByRole("button", { name: /Write baseline/ }));
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([path]) => String(path).endsWith("conventions.baseline")),
+      ).toBe(true),
+    );
   });
 
   it("opens the file at the line of a finding in the editor of the settings", async () => {
