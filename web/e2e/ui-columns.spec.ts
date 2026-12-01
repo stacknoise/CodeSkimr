@@ -3,7 +3,16 @@
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/columns/.
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { addScannedProject, expect, shot, test, type Harness, openInExplorer } from "./fixtures";
+import {
+  addScannedProject,
+  columnGrip,
+  dragColumn,
+  expect,
+  shot,
+  test,
+  type Harness,
+  openInExplorer,
+} from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/columns");
 const THEMES = ["hell", "petrol", "dunkel"];
@@ -14,28 +23,8 @@ const SOURCE = [
   "",
 ].join("\n");
 
-/** The handle of the column `name` (the first one when a screen has two tables). */
-const grip = (page: Page, name: string) =>
-  page
-    .getByRole("separator", { name: `Change width of column ${name} (drag, or arrow keys)` })
-    .first();
-
-/** Drags the handle of a column by `dx` pixels and returns how much the column grew. */
-async function drag(page: Page, name: string, dx: number): Promise<number> {
-  const handle = grip(page, name);
-  await handle.scrollIntoViewIfNeeded();
-  const cell = handle.locator("xpath=..");
-  const before = (await cell.boundingBox())?.width ?? 0;
-  const box = await handle.boundingBox();
-  const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
-  const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + dx / 2, y, { steps: 4 });
-  await page.mouse.move(x + dx, y, { steps: 4 });
-  await page.mouse.up();
-  return ((await cell.boundingBox())?.width ?? 0) - before;
-}
+const grip = (page: Page, name: string) => columnGrip(page, name);
+const drag = (page: Page, name: string, dx: number) => dragColumn(page, grip(page, name), dx);
 
 for (const theme of THEMES) {
   test(`widens columns by dragging in all tables (${theme})`, async ({ page, harness }, info) => {

@@ -11,6 +11,8 @@ import {
   expect,
   inEachTheme,
   keepLaunchFile,
+  columnGrip,
+  dragColumn,
   listedProject,
   rescanForCompare,
   SCAN_MS,
@@ -363,33 +365,12 @@ test("the button column of the recent scans is a column of its own and every han
   await page.setViewportSize({ width: 2200, height: 900 });
   await addTwiceScanned(page, harness, "changecolumns");
   const region = page.getByRole("region", { name: "Recent scans" });
-  const grip = (name: string) =>
-    region.getByRole("separator", { name: `Change width of column ${name} (drag, or arrow keys)` });
+  const grip = columnGrip(region, "Changed");
 
-  // The last handle, the one in front of the buttons, widens the column "Changed".
-  const head = grip("Changed").locator("xpath=..");
-  await grip("Changed").scrollIntoViewIfNeeded();
-  const before = (await head.boundingBox())?.width ?? 0;
-  const box = await grip("Changed").boundingBox();
-  const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
-  const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + 20, y, { steps: 4 });
-  await page.mouse.move(x + 40, y, { steps: 4 });
-  await page.mouse.up();
-  const widened = (await head.boundingBox())?.width ?? 0;
-  expect(widened - before).toBeGreaterThan(20);
-
-  // The handle takes the column back as well: it follows the pointer in both directions.
-  const back = await grip("Changed").boundingBox();
-  const bx = (back?.x ?? 0) + (back?.width ?? 0) / 2;
-  await page.mouse.move(bx, y);
-  await page.mouse.down();
-  await page.mouse.move(bx - 20, y, { steps: 4 });
-  await page.mouse.move(bx - 40, y, { steps: 4 });
-  await page.mouse.up();
-  expect(widened - ((await head.boundingBox())?.width ?? 0)).toBeGreaterThan(20);
+  // The last handle, the one in front of the buttons, widens the column "Changed" and takes it back.
+  const head = grip.locator("xpath=..");
+  expect(await dragColumn(page, grip, 40)).toBeGreaterThan(20);
+  expect(await dragColumn(page, grip, -40)).toBeLessThan(-20);
 
   // The buttons stand in their own column, to the right of the column "Changed".
   const headRight = ((await head.boundingBox())?.x ?? 0) + ((await head.boundingBox())?.width ?? 0);
