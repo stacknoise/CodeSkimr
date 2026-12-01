@@ -635,7 +635,7 @@ pub mod key {
     pub const CHECKED: &str = "checked";
     /// References the rules left out.
     pub const UNCERTAIN: &str = "uncertain";
-    /// Places with an allowed candidate among several, not counted as possible (ADR 0146).
+    /// Places with an allowed candidate among several, not counted as possible (ADR 0148).
     pub const NARROWED: &str = "narrowed";
     /// The places of a violation.
     pub const PLACES: &str = "places";

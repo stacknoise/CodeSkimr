@@ -531,3 +531,35 @@ fn a_name_with_an_allowed_candidate_is_narrowed_and_not_a_possible_violation() {
         .sum();
     assert_eq!(places, 2);
 }
+
+#[test]
+fn two_places_at_the_same_range_with_different_callers_are_judged_apart() {
+    let mut store = references();
+    store.2 = vec![
+        place(
+            "Reports/F.cs",
+            4,
+            "Shop.Reports.F.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+        place(
+            "Reports/F.cs",
+            4,
+            "Shop.Reports.F.Run",
+            "Shop.Reports.Own.Total",
+        ),
+        place(
+            "Reports/F.cs",
+            4,
+            "Shop.Reports.G.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+    ];
+    let covered = evaluate_covered(&rules(PROJECT), &[], &store, SNAPSHOT).unwrap();
+    assert_eq!(covered.coverage.narrowed, 1);
+    assert_eq!(covered.coverage.possible, 1);
+    assert_eq!(
+        covered.possible[0].violations[0].from.as_str(),
+        "Shop.Reports.G.Run"
+    );
+}

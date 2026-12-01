@@ -147,7 +147,7 @@ pub struct Coverage {
     /// Pairs of symbols among those that would break a rule if they were certain.
     pub possible: usize,
     /// Places where the name matches several symbols and at least one of them is allowed by a
-    /// rule that the others break: they are not counted as possible (ADR 0146).
+    /// rule that the others break: they are not counted as possible (ADR 0148).
     pub narrowed: u64,
 }
 
@@ -253,7 +253,7 @@ fn same_occurrence(first: &ReferencePlace, next: &ReferencePlace) -> bool {
     first.path == next.path && first.span == next.span && first.from == next.from
 }
 
-/// Collects the candidates of one occurrence and judges them together (ADR 0146).
+/// Collects the candidates of one occurrence and judges them together (ADR 0148).
 struct Occurrences<'a, 'r> {
     rules: &'a [Rule<'r>],
     found: Vec<Found>,

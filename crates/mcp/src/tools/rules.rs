@@ -72,7 +72,7 @@ struct CoverageRow {
     /// Pairs of symbols among them that would break a rule if they were certain.
     possible: usize,
     /// Places with several candidate targets of which one is allowed: not counted as possible
-    /// (ADR 0146).
+    /// (ADR 0148).
     narrowed: u64,
 }
 
