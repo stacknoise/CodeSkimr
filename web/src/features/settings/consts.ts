@@ -145,8 +145,8 @@ export const SETTING_DIALOG_FIELD_ID = "setting-dialog-field";
 export const SETTING_SUBMIT_KEY = "Enter";
 export const SETTING_CANCEL_KEY = "Escape";
 
-/** The tables of `config/default.toml` in the order the screen shows them; a table that is not
- * listed here comes after them under its own name. */
+/** The headings of the tables of `config/default.toml`; a table that is not listed here is shown
+ * under its own name. The screen sorts the tables alphabetically by the heading, not in this order. */
 export const GROUP_TEXTS: Record<string, MessageKey> = {
   scan: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_SCAN,
   level2: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_LEVEL2,
