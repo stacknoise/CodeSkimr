@@ -179,7 +179,9 @@ fn violations_of(outcome: &Outcome, layers: &[Layer]) -> Vec<ViolationOut> {
             ring: violation.ring.as_ref().map(ring_out),
             from_symbol: None,
             to_symbol: None,
-            from_layer: in_layers.then(|| layer_of(layers, &violation.from)).flatten(),
+            from_layer: in_layers
+                .then(|| layer_of(layers, &violation.from))
+                .flatten(),
             to_layer: in_layers.then(|| layer_of(layers, &violation.to)).flatten(),
             places: violation
                 .places
