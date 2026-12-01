@@ -1,6 +1,6 @@
 # 0152 – A page that explains the common design patterns, step by step
 
-Status: proposed. Labelled `blueprint-change` (a new screen, a new kind of shipped content, a new use case and an MCP tool). Decision of the product owner of 2026-12-01: variant B of mock 69 (`docs/mocks/DesignPatterns.html`). On 2026-12-01 he also asked for the places in the project's own code (variants A and C of the mock) from the start, and for all common patterns, not five.
+Status: accepted (decision of Anton of 2026-12-01). Labelled `blueprint-change` (a new screen, a new kind of shipped content, a new use case and an MCP tool). Decision of the product owner of 2026-12-01: variant B of mock 69 (`docs/mocks/DesignPatterns.html`). On 2026-12-01 he also asked for the places in the project's own code (variants A and C of the mock) from the start, and for all common patterns, not five.
 
 ## Context
 
