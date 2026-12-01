@@ -23,6 +23,10 @@ The same gap exists for relative imports (`../data/site`): the path is not read 
 - `package.json` fields `imports` and `exports`, and aliases of bundlers (Vite, webpack, SvelteKit `$lib`) that no tsconfig names.
 - The same step for other languages; Python and Java already read the path of an import.
 
+## Implementation status
+
+The first implementation (#1076) covers named imports (`import { x } from "…"`), relative paths and the aliases of the tsconfig, with a fixed `extends` depth of 5. Parts of this ADR follow in issue #1077: default and namespace imports by path, the `left_out` entry `tsconfig_unreadable`, the setting `scan.max_tsconfig_depth`, and the full scan after a change of a tsconfig or of a file it extends (the `manifest_files` of a pack only decide the project roots today; no scan mode follows from them). A tsconfig larger than 1 MiB counts as unreadable. What an import names depends on which files exist, so an incremental scan that sees a file come or go in such a language analyses all files of that language again (port `resolves_imports_by_file`). This is correct but costs time on large TypeScript projects whenever a file is created or deleted; analysing only the files whose imports could name the file is a refinement in #1077. Until then an unreadable tsconfig gives no aliases and the imports stay plain names.
+
 ## Consequences
 
 - A TypeScript project with aliases gets edges between its layers without level 2, and `certain` replaces `probable` for the names it imports, which also raises the precision of `usages`, `impact` and `unused` for them.

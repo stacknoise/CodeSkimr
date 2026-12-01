@@ -143,6 +143,14 @@ pub trait FileAnalyzer: Send + Sync {
         false
     }
 
+    /// Whether the analysis of a file of `language` depends on which other files exist, because
+    /// the pack resolves the module of an import to a file (ADR 0146). A file that comes or goes
+    /// then changes what the files that import it name, so an incremental scan that sees one analyses
+    /// all files of the language again. The default knows no such language.
+    fn resolves_imports_by_file(&self, _language: &LanguageId) -> bool {
+        false
+    }
+
     /// Whether `path` is a test file of `language` (`test_patterns` of its pack). The resolver
     /// reports a use from a test file with the kind `test`. The default knows no test file.
     fn is_test_file(&self, _language: &LanguageId, _path: &RelativePath) -> bool {

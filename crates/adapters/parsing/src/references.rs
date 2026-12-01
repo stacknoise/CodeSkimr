@@ -13,6 +13,7 @@ use codeskimr_domain::{QualifiedName, ReferenceKind, SymbolKind};
 use tree_sitter::{Node, QueryCursor, QueryMatch, StreamingIterator};
 
 use crate::captures::{Capture, ReceiverRole, Vocabulary};
+use crate::consts::PATH_SEPARATOR_TEXT;
 use crate::consts::VALUE_FIELD;
 use crate::error::ParsingError;
 use crate::location::{span_of, text_of};
@@ -47,6 +48,8 @@ struct Occurrence<'t> {
     /// The name as the occurrence means it, where it differs from the text of the node: the first
     /// parts of a qualified name in the code (`c_style-width`).
     text: Option<String>,
+    /// For an import: the module it comes from, as written without the quotes (ADR 0146).
+    module: Option<String>,
 }
 
 /// Everything the query reports about a file, in the order it was found.
@@ -74,6 +77,7 @@ struct Roles<'t> {
     scope: Option<Node<'t>>,
     file_bound: bool,
     not_reference: Option<Node<'t>>,
+    module: Option<Node<'t>>,
 }
 
 impl<'t> Roles<'t> {
@@ -96,6 +100,7 @@ impl<'t> Roles<'t> {
                 Some(Capture::Scope) => roles.scope = Some(node),
                 Some(Capture::FileBound) => roles.file_bound = true,
                 Some(Capture::NotReference) => roles.not_reference = Some(node),
+                Some(Capture::Module) => roles.module = Some(node),
                 _ => {}
             }
         }
@@ -127,6 +132,9 @@ impl<'t> Facts<'t> {
                 name: node,
                 bound: roles.file_bound,
                 text: None,
+                module: roles
+                    .module
+                    .map(|node| text_of(node, ctx.source).to_owned()),
             });
         }
         if let (Some((role, receiver)), Some(name)) = (roles.receiver, roles.name) {
@@ -263,6 +271,7 @@ fn named<'t>(occurrence: &Occurrence<'t>, name: &str) -> Occurrence<'t> {
         name: occurrence.name,
         bound: false,
         text: Some(name.to_owned()),
+        module: occurrence.module.clone(),
     }
 }
 
@@ -351,7 +360,8 @@ fn pending_reference(
         || ctx.pack.fold_name(text_of(node, ctx.source).trim()),
         Cow::Borrowed,
     );
-    let name = name.as_ref();
+    let imported = imported_module(ctx, occurrence);
+    let name = imported.as_deref().unwrap_or(name.as_ref());
     let seen = facts.receivers.get(&node.byte_range());
     let hidden = seen.is_none()
         && scopes
@@ -375,6 +385,18 @@ fn pending_reference(
             None => free_receiver(ctx, from.kind, occurrence.kind),
         },
     }))
+}
+
+/// The qualified name of the module that an import comes from, when the module is a file of the
+/// project: the path of the file (ADR 0146). The import then widens what its file sees by that
+/// module, as an import of a namespace does. `None` for every other occurrence.
+fn imported_module(ctx: &SymbolContext<'_>, occurrence: &Occurrence<'_>) -> Option<String> {
+    let module = occurrence.module.as_deref()?;
+    let rules = ctx.pack.module_paths.as_ref()?;
+    let file = ctx
+        .modules
+        .resolve(rules, ctx.root, (ctx.path.as_str(), module))?;
+    Some(file.replace(PATH_SEPARATOR_TEXT, ctx.pack.separator.as_str()))
 }
 
 /// The receiver of a name without one: where members need their receiver, a name inside a
