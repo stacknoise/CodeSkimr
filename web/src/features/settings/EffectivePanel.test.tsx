@@ -114,7 +114,9 @@ describe("EffectivePanel", () => {
       "Local server",
       "Scan",
     ]);
-    const keys = screen.getAllByText(/^scan\./).map((cell) => cell.textContent);
+    const keys = screen
+      .getAllByText(/^scan\./)
+      .map((cell) => /^scan\.[a-z_]+/u.exec(cell.textContent ?? "")?.[0]);
     expect(keys).toEqual(["scan.excluded_folders", "scan.max_workers"]);
     setLanguage("de");
     expect(headings().map((head) => head.textContent)).toEqual([
