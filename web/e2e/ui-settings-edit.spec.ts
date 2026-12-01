@@ -11,6 +11,7 @@ const THEMES = ["hell", "petrol", "dunkel"];
 const KEY = "scan.max_workers";
 const SOURCE = "namespace Shop;\npublic class Item {}\n";
 const LOCKED = "level2.enabled";
+const LIST_KEY = "conventions.test_patterns";
 
 /** Opens the tab "Parameters" in `theme`, with one scanned project so the screens are open. */
 async function openEffective(page: Page, harness: Harness, name: string): Promise<void> {
@@ -42,6 +43,34 @@ for (const theme of THEMES) {
     await expect(row.getByText("Saved in the app")).toBeVisible();
     await expect(row.getByRole("cell", { name: "3", exact: true })).toBeVisible();
     await shot(page, SHOTS, `ui-table-${theme}`, info);
+    await row.getByRole("button", { name: "Default" }).click();
+    await expect(row.getByText("Saved in the app")).toBeHidden();
+  });
+}
+
+for (const theme of THEMES) {
+  test(`edits a list with one entry per line and goes back to the default (${theme})`, async ({
+    page,
+    harness,
+  }, info) => {
+    await openEffective(page, harness as Harness, theme);
+    const row = page.getByRole("row").filter({ hasText: LIST_KEY });
+    await row.getByRole("button", { name: "Change" }).click();
+    const dialog = page.getByRole("dialog", { name: "Change value" });
+    const field = dialog.getByLabel("New value");
+    await expect(dialog.getByText("One entry per line")).toBeVisible();
+    await field.fill("**/*.testing.ts\n\n**/fixtures/**\n**/*.testing.ts");
+    await shot(page, SHOTS, `ui-list-dialog-${theme}`, info);
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(row.getByText("Saved in the app")).toBeVisible();
+    await expect(row.getByText("**/*.testing.ts, **/fixtures/**")).toBeVisible();
+    await shot(page, SHOTS, `ui-list-table-${theme}`, info);
+    await row.getByRole("button", { name: "Change" }).click();
+    await dialog.getByLabel("New value").fill("[unclosed");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog.getByRole("alert")).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
     await row.getByRole("button", { name: "Default" }).click();
     await expect(row.getByText("Saved in the app")).toBeHidden();
   });
