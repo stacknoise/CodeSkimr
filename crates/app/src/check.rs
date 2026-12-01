@@ -76,7 +76,7 @@ pub struct Checked {
 ///
 /// # Errors
 /// `CFG-108` if the file cannot be written.
-fn write_baseline(root: &FolderPath, report: &CheckReport) -> Result<usize, CodedError> {
+pub(crate) fn write_baseline(root: &FolderPath, report: &CheckReport) -> Result<usize, CodedError> {
     let all: Vec<Finding> = report
         .known
         .iter()

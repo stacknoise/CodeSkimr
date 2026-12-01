@@ -192,6 +192,7 @@ fn the_log_needs_the_token(url: &str, token: &str) {
             "log.tail",
             "log.set_level",
             "log.clear",
+            "conventions.baseline",
             "conventions.check",
             "conventions.preview",
             "conventions.set",

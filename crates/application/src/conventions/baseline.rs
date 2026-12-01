@@ -117,6 +117,7 @@ impl Baseline {
 
     /// Moves the known findings of `report` from `findings` to `known`.
     pub fn apply(&self, report: &mut CheckReport) {
+        report.baseline_entries = self.known.len();
         if self.known.is_empty() {
             return;
         }

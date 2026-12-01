@@ -3,6 +3,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { splitName } from "../change/names";
 import { LINE_LIST_SEPARATOR, MARKDOWN, PLACE_SEPARATOR } from "./consts";
 import { measureText, placeText, siteLines } from "./measure";
+import { newFindings, newTotal } from "./conventions";
 import type { ConventionsOut, Finding } from "./types";
 
 /** The lines of the single literals or references of a finding in words; empty if there are none. */
@@ -35,12 +36,10 @@ function bullet(finding: Finding): string {
 export function markdownOf(answer: ConventionsOut, project: string): string {
   const head = t(I18N_KEYS.CONVENTIONS_MARKDOWN_HEAD, {
     project,
-    findings: answer.total,
+    findings: newTotal(answer),
     files: answer.files_checked,
   });
-  const lines =
-    answer.findings.length === 0
-      ? [t(I18N_KEYS.CONVENTIONS_MARKDOWN_NONE)]
-      : answer.findings.map(bullet);
+  const fresh = newFindings(answer);
+  const lines = fresh.length === 0 ? [t(I18N_KEYS.CONVENTIONS_MARKDOWN_NONE)] : fresh.map(bullet);
   return [head, ...lines].join(MARKDOWN.lineBreak);
 }

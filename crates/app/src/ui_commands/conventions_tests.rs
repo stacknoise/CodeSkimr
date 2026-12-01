@@ -130,3 +130,51 @@ fn without_a_scan_every_finding_has_no_symbol_but_the_check_still_runs() {
     let answer = check(&fixture, 9);
     assert!(long_finding(&answer)["symbol_ref"].is_null(), "{answer}");
 }
+
+#[test]
+fn the_baseline_written_from_the_screen_hides_the_findings_it_lists() {
+    let fixture = Fixture::new();
+    let project = fixture.scanned();
+    let app = fixture.root.path().join("app");
+    fs::write(app.join("Long.cs"), long_method(60)).unwrap();
+    let before = check(&fixture, project);
+    let found = before["total"].as_u64().unwrap();
+    assert!(found >= 1, "{before}");
+    let written = fixture
+        .call("conventions.baseline", json!({ "project": project }))
+        .unwrap();
+    assert_eq!(written["written"], found);
+    assert_eq!(written["added"], found);
+    assert_eq!(written["dropped"], 0);
+    assert!(app.join(".codeskimr-conventions-baseline.toml").exists());
+    let after = check(&fixture, project);
+    assert_eq!(after["known"], found, "{after}");
+    assert_eq!(after["baseline_entries"], found);
+    assert!(
+        after["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|finding| finding["known"] == true),
+        "{after}"
+    );
+    assert_eq!(
+        fixture
+            .call("conventions.baseline", json!({ "project": project }))
+            .unwrap()["added"],
+        0
+    );
+}
+
+#[test]
+fn writing_the_baseline_needs_the_right_to_manage() {
+    let fixture = Fixture::new();
+    let project = fixture.scanned();
+    let input = json!({ "project": project });
+    for who in [principal::reader(), principal::nobody()] {
+        assert_eq!(
+            run_as(&fixture, who, "conventions.baseline", input.clone()),
+            Err("AUTH-401")
+        );
+    }
+}

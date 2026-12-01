@@ -18,6 +18,7 @@ mod bridges_suggest_tests;
 mod bridges_tests;
 mod consts;
 mod conventions;
+mod conventions_baseline;
 mod conventions_rules;
 #[cfg(test)]
 mod conventions_rules_tests;
@@ -175,6 +176,7 @@ use consts::LOCAL_AUTHOR;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
 use conventions::{ConventionsCheck, ConventionsPorts, Runs};
+use conventions_baseline::ConventionsBaseline;
 use conventions_rules::{ConventionsPreview, ConventionsRules, ConventionsSet};
 use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
@@ -518,6 +520,12 @@ fn register_conventions(
             ports: Arc::clone(&ports),
         },
     )?;
+    add(
+        registry,
+        ConventionsBaseline {
+            ports: Arc::clone(&ports),
+        },
+    )?;
     add(registry, ConventionsPreview { ports })
 }
 
@@ -787,6 +795,7 @@ fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ConventionsCheck>()?;
     api.expose::<ConventionsRules>()?;
     api.expose::<ConventionsSet>()?;
+    api.expose::<ConventionsBaseline>()?;
     api.expose::<ConventionsPreview>()?;
     api.expose::<RulesPreview>()?;
     api.expose::<ProjectFileOpen>()?;

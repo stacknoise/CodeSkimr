@@ -135,8 +135,8 @@ impl Command for ConventionsCheck {
             *request.principal,
             (&self.ports.global, &self.ports.locations),
         )?;
-        let mut answer =
-            conventions_answer(checked.report, checked.max_limit).map_err(CodedError::caused_by)?;
+        let mut answer = conventions_answer(checked.report, checked.max_limit, true)
+            .map_err(CodedError::caused_by)?;
         let snapshot = self
             .ports
             .index
