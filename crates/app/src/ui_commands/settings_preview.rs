@@ -13,6 +13,8 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, ProjectId};
 use serde::{Deserialize, Serialize};
 
+use crate::consts::{UI_LIST_MAX_ENTRIES, UI_LIST_MAX_ENTRY_CHARS};
+
 use super::consts::{
     PREVIEW_KEY_FOLDERS, PREVIEW_KEY_PATTERNS, PREVIEW_SAMPLES, SETTINGS_LIST_PREVIEW,
     SETTINGS_LIST_PREVIEW_DESCRIPTION, SETTINGS_LIST_PREVIEW_TITLE,
@@ -73,6 +75,16 @@ pub struct SettingsListPreview {
 }
 
 impl SettingsListPreview {
+    /// The entries are held to the limits of saving a list, so that nobody can make the server
+    /// build thousands of globs and run each over every file of a project (REST reaches this).
+    fn check_size(entries: &[String]) -> Result<(), CodedError> {
+        let too_long = |entry: &String| entry.chars().count() > UI_LIST_MAX_ENTRY_CHARS;
+        if entries.len() > UI_LIST_MAX_ENTRIES || entries.iter().any(too_long) {
+            return Err(CodedError::new(ErrorCode::RequestInvalid));
+        }
+        Ok(())
+    }
+
     fn kind_of(key: &str) -> Result<PreviewKind, CodedError> {
         match key {
             PREVIEW_KEY_FOLDERS => Ok(PreviewKind::Folders),
@@ -96,11 +108,12 @@ impl Command for SettingsListPreview {
     };
 
     /// # Errors
-    /// `AUTH-401` without the right to read, `API-101` for a key without a preview, `PRJ-201`
+    /// `AUTH-401` without the right to read, `API-101` for a key without a preview or too many or too long entries, `PRJ-201`
     /// for an unknown project.
     fn execute(&self, request: Request<'_, Self>) -> Result<PreviewOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
         let kind = Self::kind_of(&request.input.key)?;
+        Self::check_size(&request.input.entries)?;
         let files: Vec<_> = self
             .projects
             .latest_files(ProjectId::new(request.input.project))?

@@ -5,6 +5,7 @@ use serde_json::json;
 
 use super::stats_tests::project;
 use super::tests::Fixture;
+use crate::consts::{UI_LIST_MAX_ENTRIES, UI_LIST_MAX_ENTRY_CHARS};
 
 #[test]
 fn folder_names_and_globs_show_the_files_they_match() {
@@ -48,4 +49,28 @@ fn a_key_without_a_preview_and_an_unknown_project_are_refused() {
         ),
         Err("PRJ-201")
     );
+}
+
+#[test]
+fn too_many_or_too_long_entries_are_refused_like_saving_a_list() {
+    let fixture = Fixture::installed(None);
+    let id = project(&fixture);
+    let preview = |entries: Vec<String>| {
+        fixture.call(
+            "settings.list_preview",
+            json!({ "project": id, "key": "conventions.test_patterns", "entries": entries }),
+        )
+    };
+    let many: Vec<String> = (0..=UI_LIST_MAX_ENTRIES)
+        .map(|n| format!("a{n}/*"))
+        .collect();
+    assert_eq!(preview(many), Err("API-101"));
+    assert_eq!(
+        preview(vec!["x".repeat(UI_LIST_MAX_ENTRY_CHARS + 1)]),
+        Err("API-101")
+    );
+    let fits: Vec<String> = (0..UI_LIST_MAX_ENTRIES)
+        .map(|n| format!("a{n}/*"))
+        .collect();
+    assert!(preview(fits).is_ok());
 }

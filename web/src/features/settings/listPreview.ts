@@ -60,15 +60,24 @@ export function createListPreview(key: () => string, text: () => string) {
     const timer = setTimeout(() => void ask(project, entries), PREVIEW_DELAY_MS);
     onCleanup(() => clearTimeout(timer));
   });
+  // The newest question wins: an answer to an older draft that arrives late is dropped.
+  let latest = 0;
   const ask = async (project: number, entries: string[]) => {
+    latest += 1;
+    const mine = latest;
     try {
       const answer = await loadListPreview(project, key(), entries);
+      if (mine !== latest) {
+        return;
+      }
       setView({
         state: answer.files === 0 ? PREVIEW_STATE.noScan : PREVIEW_STATE.ready,
         entries: answer.entries,
       });
     } catch {
-      setView({ state: PREVIEW_STATE.failed, entries: [] });
+      if (mine === latest) {
+        setView({ state: PREVIEW_STATE.failed, entries: [] });
+      }
     }
   };
   return view;
