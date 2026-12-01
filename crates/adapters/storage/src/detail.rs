@@ -6,8 +6,9 @@ use codeskimr_application::ports::{
     TypeFocus,
 };
 use codeskimr_domain::{
-    CrateUses, FileId, LanguageId, LayerEdge, Metric, MetricValue, NamespaceGraph, ProjectId,
-    QualifiedName, RelativePath, Snapshot, SnapshotId, Symbol, SymbolId, SymbolName,
+    CrateUses, FileId, LanguageId, Layer, LayerEdge, Metric, MetricValue, NamespaceGraph,
+    ProbableEdge, ProjectId, QualifiedName, RelativePath, Snapshot, SnapshotId, Symbol, SymbolId,
+    SymbolName,
 };
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -290,6 +291,14 @@ impl CodeIndex for ProjectDb {
 
     fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError> {
         Self::crate_uses(self, snapshot)
+    }
+
+    fn probable_layer_edges(
+        &self,
+        snapshot: SnapshotId,
+        layers: &[Layer],
+    ) -> Result<Vec<ProbableEdge>, CodedError> {
+        Self::probable_layer_edges(self, snapshot, layers)
     }
 
     fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {

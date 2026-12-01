@@ -424,6 +424,12 @@ pub const SYMBOL_NAMES: &str = "SELECT id, qualified_name FROM symbols WHERE sna
 /// matches several symbols are no layer edges (issue #464).
 pub const REFERENCE_ENDS: &str = "SELECT from_symbol, to_symbol FROM snapshot_references \
     WHERE snapshot_id = ?1 AND kind <> ?2 AND confidence = ?3";
+/// The ends of the references of a snapshot with a given confidence, one place after the other
+/// (the candidates of one place are adjacent): snapshot, excluded kind, confidence.
+pub const PROBABLE_ENDS: &str = "SELECT file_id, start_line, start_column, end_line, end_column, \
+    from_symbol, to_symbol FROM snapshot_references \
+    WHERE snapshot_id = ?1 AND kind <> ?2 AND confidence = ?3 \
+    ORDER BY file_id, start_line, start_column, end_line, end_column, from_symbol, id";
 /// The certain references of a snapshot that start in one file, with both ends named:
 /// snapshot, excluded kind (`test`), confidence (`certain`), path.
 pub const REFERENCE_SITES: &str = "SELECT f.path, a.qualified_name, a.start_line, a.start_column, \

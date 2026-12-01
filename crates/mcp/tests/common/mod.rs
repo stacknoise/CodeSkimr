@@ -28,11 +28,11 @@ use codeskimr_domain::{
     AcceptedLoss, Alert, Annotation, AnnotationId, BodyCounts, Confidence, ContentHash, Direction,
     FileId, Fingerprint, Fingerprints, FolderPath, LanguageId, Layer, LayerEdge, LayerName, Loc,
     Metric, MetricKind, MetricValue, NamespaceEdge, NamespaceGraph, NamespaceNode, Position,
-    Principal, Project, ProjectId, ProjectName, ProjectSource, QualifiedName, Reference,
-    ReferenceId, ReferenceKind, RelativePath, RiskLimits, ScanLevel, ScanMode, ScanOrigin,
-    SkipReason, Snapshot, SnapshotId, SnapshotStats, SourceFile, Span, Symbol, SymbolBaseline,
-    SymbolCounts, SymbolId, SymbolKind, SymbolLines, SymbolName, Timestamp, ToolFinding,
-    ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
+    Principal, ProbableEdge, Project, ProjectId, ProjectName, ProjectSource, QualifiedName,
+    Reference, ReferenceId, ReferenceKind, RelativePath, RiskLimits, ScanLevel, ScanMode,
+    ScanOrigin, SkipReason, Snapshot, SnapshotId, SnapshotStats, SourceFile, Span, Symbol,
+    SymbolBaseline, SymbolCounts, SymbolId, SymbolKind, SymbolLines, SymbolName, Timestamp,
+    ToolFinding, ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
 };
 use codeskimr_domain::{Assessment, RankingQuery, SyntaxProblem, SyntaxProblemKind, UnusedReason};
 use codeskimr_i18n::Messages;
@@ -197,6 +197,18 @@ impl CodeIndex for FakeIndex {
         _lines: (u32, u32),
     ) -> Result<Vec<CodeSpan>, CodedError> {
         Ok(Vec::new())
+    }
+
+    fn probable_layer_edges(
+        &self,
+        _snapshot: SnapshotId,
+        _layers: &[Layer],
+    ) -> Result<Vec<ProbableEdge>, CodedError> {
+        Ok(vec![ProbableEdge {
+            from: LayerName::new("Application").unwrap(),
+            to: LayerName::new("Infrastructure").unwrap(),
+            places: 4,
+        }])
     }
 
     fn layer_edges(&self, _snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError> {
