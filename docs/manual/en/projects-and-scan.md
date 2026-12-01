@@ -23,6 +23,8 @@ The same source is registered only once. Two scans of the same project cannot ru
 
 While a scan of a project runs (in this window, in a console, in watch mode or by an agent), everything that writes into the database of the project is greyed out with the tooltip "Not possible while a scan is running.": adding, changing, deleting and ticking notes and tasks, marking a symbol as critical (also with the keys `K`, `N` and `T`), dismissing alerts, renaming and, for a scan of another program, removing the project. Reading goes on; the buttons work again as soon as the scan ends.
 
+The statistics screen shows the hint "Not possible while a scan is running. The statistics load when it has ended." and loads by itself when the scan is over. The sizes of the tables in the dialog of the project database say "Not possible while a scan runs: the file is being written.", and so does shrinking the file; both work again after the scan.
+
 A relative folder path is refused (`PRJ-101`), so the folder the server happens to run in never decides what is scanned.
 
 ## The tab "Scan" and the performance targets
