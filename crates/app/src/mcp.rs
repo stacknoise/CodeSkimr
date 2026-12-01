@@ -22,6 +22,7 @@ use codeskimr_storage::SqliteStore;
 use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
 use crate::config_files;
+use crate::fresh_layers::FreshLayers;
 use crate::job_mirror::RegisteredScans;
 use crate::locations::Locations;
 use crate::mcp_recorder::McpRecorder;
@@ -264,6 +265,19 @@ fn convention_checker(analysis: &Analysis, config: &Config) -> Arc<ConventionChe
     ))
 }
 
+/// The scanner for `rescan`: it reads the layers of the project file again, and one scan per
+/// project runs at a time.
+fn exclusive_scanner(
+    scanner: impl ProjectScanner + 'static,
+    store: &Arc<SqliteStore>,
+    running: RunningScans,
+) -> Arc<dyn ProjectScanner> {
+    Arc::new(ExclusiveScans::new(
+        FreshLayers::new(scanner, store.clone()),
+        running,
+    ))
+}
+
 /// The ports of the tools: the store for everything it implements, the analysis ports the
 /// convention check and the snippet fingerprints read files and language packs through, and the
 /// scanner for `rescan`.
@@ -281,15 +295,16 @@ fn build_ports(
 ) -> Result<Ports, CodedError> {
     let analysis = build_analysis(config, locations)?;
     let checker = convention_checker(&analysis, config);
-    let scanner: Arc<dyn ProjectScanner> = Arc::new(ExclusiveScans::new(
+    let scanner = exclusive_scanner(
         scanner_over(
             &analysis,
             (&store, config, locations),
             (events, secrets),
             limits,
         ),
+        &store,
         running,
-    ));
+    );
     let snippets = analysis.snippets;
     let tool_check = tool_checker(&store, (locations, runner))?;
     Ok(Ports {
