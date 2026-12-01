@@ -4,7 +4,7 @@ Status: proposed. Labelled `blueprint-change`: it widens the definition of a pla
 
 ## Context
 
-ADR 0135 calls a constructor *plain* if every statement only stores a parameter in a field, calls the parent constructor or documents. A first run of rc.9 on a Python and TypeScript project showed that one more statement kind belongs to the same wiring: a field that gets a fixed start value, such as `self._rounds: dict[str, Round] = {}` or `this.options = []`.
+ADR 0135 calls a constructor *plain* if every statement only stores a parameter in a field, calls the parent constructor or documents. A first run of rc.9 on a Python and TypeScript project showed that one more statement kind belongs to the same wiring: a field that gets a fixed start value, such as `self._cache: dict[str, int] = {}` or `this.options = []`.
 
 One such line makes the constructor "not plain", so it is reported again: `CHK-106` for a service with many dependencies (Python), and `CHK-102` at 100 % for the TypeScript constructors that only set default values. Nobody would fix these: the start value is not logic, and a parameter object does not help.
 
