@@ -188,6 +188,17 @@
 ((template_string) @literal_exempt (#eq? @literal_exempt "``"))
 ; A template of substitutions alone (`${a}${b}`) holds no text: it only joins the values.
 ((template_string) @literal_exempt (#match? @literal_exempt "^`(\\$\\{[^}`]*\\})+`$"))
+; A string key of an object literal names the property; the value is what counts (ADR 0149).
+(object (pair key: (string) @literal_exempt))
+; The text a `typeof` is compared with names a type (ADR 0149).
+(binary_expression
+  left: (unary_expression operator: "typeof")
+  operator: ["===" "!==" "==" "!="]
+  right: (string) @literal_exempt)
+(binary_expression
+  left: (string) @literal_exempt
+  operator: ["===" "!==" "==" "!="]
+  right: (unary_expression operator: "typeof"))
 (throw_statement (new_expression arguments: (arguments [(string) (template_string)] @literal_exempt)))
 (call_expression function: (super) arguments: (arguments [(string) (template_string)] @literal_exempt))
 (call_expression

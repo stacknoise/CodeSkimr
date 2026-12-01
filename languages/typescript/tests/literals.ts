@@ -129,3 +129,11 @@ export class SeededFilled {
     this.options = [store];
   }
 }
+
+export function describingKeys(value: number) {
+  return { "first": value, "second": value + 2 };
+}
+
+export function typeTests(value: unknown): boolean {
+  return typeof value === "string" || "number" !== typeof value;
+}

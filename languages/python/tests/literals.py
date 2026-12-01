@@ -125,3 +125,11 @@ class SeededFilled:
     def __init__(self, store):
         self.store = store
         self.items = [store]
+
+
+def describing_keys(value):
+    return {"first": value, "second": value + 2}
+
+
+def cast_type_name(value):
+    return cast("Item", value)
