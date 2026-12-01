@@ -57,9 +57,8 @@ function ArrowHeads() {
 
 /** The boxes at both ends of a link, looked up on demand so that they follow the props. */
 function endsOf(props: { data: GraphData; link: { from: string; to: string } }) {
-  const find = (end: "from" | "to") => () =>
-    props.data.boxes.find((box) => box.name === props.link[end]);
-  return [find("from"), find("to")] as const;
+  const find = (name: () => string) => () => props.data.boxes.find((box) => box.name === name());
+  return [find(() => props.link.from), find(() => props.link.to)] as const;
 }
 
 function Edge(props: {
