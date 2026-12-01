@@ -11,6 +11,8 @@ import {
   expect,
   inEachTheme,
   keepLaunchFile,
+  columnGrip,
+  dragColumn,
   listedProject,
   rescanForCompare,
   SCAN_MS,
@@ -355,3 +357,31 @@ inEachTheme(
     await expect(worse.getByText("Fee", { exact: true }).first()).toBeVisible();
   },
 );
+
+test("the button column of the recent scans is a column of its own and every handle moves its column", async ({
+  page,
+  harness,
+}) => {
+  await page.setViewportSize({ width: 2200, height: 900 });
+  await addTwiceScanned(page, harness, "changecolumns");
+  const region = page.getByRole("region", { name: "Recent scans" });
+  const grip = columnGrip(region, "Changed");
+
+  // The last handle, the one in front of the buttons, widens the column "Changed" and takes it back.
+  const head = grip.locator("xpath=..");
+  expect(await dragColumn(page, grip, 40)).toBeGreaterThan(20);
+  expect(await dragColumn(page, grip, -40)).toBeLessThan(-20);
+
+  // The buttons stand in their own column, to the right of the column "Changed".
+  const headRight = ((await head.boundingBox())?.x ?? 0) + ((await head.boundingBox())?.width ?? 0);
+  for (const button of await region.getByRole("button", { name: "Compare with current" }).all()) {
+    expect(((await button.boundingBox())?.x ?? 0) + 1).toBeGreaterThanOrEqual(headRight);
+  }
+
+  // The button of the current scan is grey and says why.
+  const grey = region.getByRole("button", { name: "Compare with current", disabled: true });
+  await expect(grey).toHaveAttribute("title", /current snapshot/);
+
+  // A scan made by this version names it.
+  await expect(region.locator("tbody tr").first().locator("td").nth(2)).not.toHaveText("—");
+});
