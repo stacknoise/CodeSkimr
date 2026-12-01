@@ -3,16 +3,13 @@
 
 #[cfg(test)]
 mod common;
+#[cfg(test)]
+#[path = "common/inline.rs"]
+mod inline;
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-    use std::time::Duration;
-
-    use super::common::analyze_file;
-    use codeskimr_application::ids::IdSequence;
-    use codeskimr_domain::FolderPath;
-    use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
+    use super::inline::facts_of;
 
     const PYTHON: &str = "class Config:\n    def __post_init__(self):\n        pass\n\n    \
         def __str__(self):\n        return ''\n\n    def __mangled(self):\n        pass\n\n    \
@@ -25,19 +22,7 @@ mod tests {
 
     /// The names of the symbols of `source` that the pack marked as entry points.
     fn entries(language: &str, file: &str, source: &str) -> Vec<String> {
-        let languages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
-        let packs = LanguagePacks::load(&languages).expect("packs");
-        let analyzer = TreeSitterAnalyzer::new(packs, Duration::from_secs(10));
-        let dir = tempfile::tempdir().expect("dir");
-        std::fs::write(dir.path().join(file), source).expect("source");
-        let root = FolderPath::new(dir.path().to_string_lossy()).expect("root");
-        let facts = analyze_file(
-            &analyzer,
-            &IdSequence::starting_at(1),
-            &root,
-            file,
-            language,
-        );
+        let facts = facts_of(language, file, source);
         let mut names: Vec<String> = facts
             .symbols
             .iter()
