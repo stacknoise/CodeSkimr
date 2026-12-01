@@ -597,6 +597,8 @@ pub struct Graph {
     pub max_modules: u32,
     /// Most places of one dependency between modules that are listed.
     pub max_places: u32,
+    /// Most layers that a suggestion from the dependencies proposes (ADR 0145).
+    pub suggest_max_layers: u32,
 }
 
 impl Graph {

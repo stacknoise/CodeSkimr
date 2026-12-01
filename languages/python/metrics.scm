@@ -152,6 +152,13 @@
 ((string) @literal_exempt (#any-of? @literal_exempt "\"\"" "''"))
 ; An f-string of substitutions alone (f"{a}{b}") holds no text: it only joins the values (ADR 0135).
 ((string) @literal_exempt (#match? @literal_exempt "^([rR]?[fF]|[fF][rR])(\"|')(\\{[^{}\"']*\\})+(\"|')$"))
+; A string key of a dict literal names the entry; the value is what counts (ADR 0149).
+(dictionary (pair key: (string) @literal_exempt))
+; The type name given to `cast` is a type, not a value (ADR 0149).
+(call
+  function: [(identifier) @_cast (attribute attribute: (identifier) @_cast)]
+  arguments: (argument_list . (string) @literal_exempt)
+  (#eq? @_cast "cast"))
 (raise_statement (call arguments: (argument_list (string) @literal_exempt)))
 (call
   function: (attribute object: (call function: (identifier) @_super) attribute: (identifier) @_init)

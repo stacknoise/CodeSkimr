@@ -21,6 +21,7 @@ pub mod error;
 pub mod events;
 pub mod ids;
 pub mod jobs;
+pub mod layer_suggest;
 pub mod level2;
 pub mod metrics;
 pub mod module_places;

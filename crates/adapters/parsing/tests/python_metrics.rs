@@ -68,6 +68,9 @@ mod tests {
         assert_eq!(literals("flags"), Some(0));
         // 1, 2 and 3: the 1 is an exception, a class field outside a function counts for nobody
         assert_eq!(literals("method"), Some(2));
+        // the string keys of a dict and the type name of `cast` describe; only the 2 counts (ADR 0149)
+        assert_eq!(literals("describing_keys"), Some(1));
+        assert_eq!(literals("cast_type_name"), Some(0));
     }
 
     #[test]

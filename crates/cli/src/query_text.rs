@@ -60,6 +60,11 @@ pub enum QueryKind {
     Rename,
     /// `modules`.
     Modules,
+    /// `layers suggest`; whether `--write` was asked.
+    LayersSuggest {
+        /// Whether the writing was asked for.
+        write: bool,
+    },
     /// `constants`.
     Constants,
     /// `similar`.
@@ -562,6 +567,9 @@ fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<Stri
         QueryKind::RulesHeld => held_lines(speak, answer),
         QueryKind::Rename => rename_lines(speak, answer),
         QueryKind::Modules => modules_lines(speak, answer),
+        QueryKind::LayersSuggest { write } => {
+            crate::layers_suggest::layers_lines(speak, answer, write)
+        }
         QueryKind::Constants => constants_lines(speak, answer),
         QueryKind::Similar => similar_lines(speak, answer),
         QueryKind::Scans => scans_lines(speak, answer),

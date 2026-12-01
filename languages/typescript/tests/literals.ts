@@ -129,3 +129,47 @@ export class SeededFilled {
     this.options = [store];
   }
 }
+
+export function describingKeys(value: number) {
+  return { "first": value, "second": value + 2 };
+}
+
+export function typeTests(value: unknown): boolean {
+  return typeof value === "string" || "number" !== typeof value;
+}
+
+export function markupOnly(items: string[]) {
+  return html`<ul class="list" role="list">${items}<li data-kind="a">•</li><br/></ul>`;
+}
+
+export function markupWithSentence(name: string) {
+  return html`<p class="note">Saved ${name} now</p>`;
+}
+
+export function markupWithTitle() {
+  return html`<button title="Save the file">+</button>`;
+}
+
+export function markupWithSize() {
+  return svg`<path class="glyph" d="M0 0h24v24"/>`;
+}
+
+export function markupWithSmallNumbers() {
+  return svg`<path d="M0 1"/>`;
+}
+
+export function otherTag(name: string) {
+  return css`<b>${name}</b>`;
+}
+
+export function markupWithForeignText() {
+  return html`<p class="note">Größe</p>`;
+}
+
+export function markupWithJapaneseText() {
+  return html`<p>保存</p>`;
+}
+
+export function markupWithLiteralInSubstitution(items: string[]) {
+  return html`<ul class="list">${items.join(", ")}</ul>`;
+}

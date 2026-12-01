@@ -107,7 +107,18 @@ export const EDIT = {
 } as const;
 
 /** The kinds of value the dialog edits. */
-export const VALUE_KIND = { switch: "switch", int: "int", float: "float" } as const;
+export const VALUE_KIND = {
+  switch: "switch",
+  int: "int",
+  float: "float",
+  list: "list",
+} as const;
+/** Rows of the field of a list. */
+export const LIST_FIELD_ROWS = 8;
+/** A default written as a TOML list starts with this. */
+export const LIST_OPEN = "[";
+/** The entries of a list in the field: one per line. */
+export const LIST_LINE_BREAK = "\n";
 /** The words of a switch value in the answer. */
 export const SWITCH_ON = "true";
 export const SWITCH_OFF = "false";
@@ -248,6 +259,8 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "scan.overview_depth": I18N_KEYS.PARAMETER_SCAN_OVERVIEW_DEPTH,
   "scan.overview_max_folders": I18N_KEYS.PARAMETER_SCAN_OVERVIEW_MAX_FOLDERS,
   "conventions.max_function_lines": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_FUNCTION_LINES,
+  "conventions.test_folders": I18N_KEYS.PARAMETER_CONVENTIONS_TEST_FOLDERS,
+  "conventions.test_patterns": I18N_KEYS.PARAMETER_CONVENTIONS_TEST_PATTERNS,
   "conventions.max_cognitive_complexity": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_COGNITIVE_COMPLEXITY,
   "conventions.max_parameters": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_PARAMETERS,
   "conventions.duplicate_similarity_percent":
@@ -294,6 +307,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "graph.risk_instability_gap": I18N_KEYS.PARAMETER_GRAPH_RISK_INSTABILITY_GAP,
   "graph.risk_max": I18N_KEYS.PARAMETER_GRAPH_RISK_MAX,
   "graph.max_modules": I18N_KEYS.PARAMETER_GRAPH_MAX_MODULES,
+  "graph.suggest_max_layers": I18N_KEYS.PARAMETER_GRAPH_SUGGEST_MAX_LAYERS,
   "graph.max_places": I18N_KEYS.PARAMETER_GRAPH_MAX_PLACES,
   "compare.max_symbols": I18N_KEYS.PARAMETER_COMPARE_MAX_SYMBOLS,
   "compare.max_usages": I18N_KEYS.PARAMETER_COMPARE_MAX_USAGES,

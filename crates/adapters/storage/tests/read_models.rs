@@ -146,13 +146,19 @@ fn type_summary_has_members_and_metrics_for_types_only() {
     );
 }
 
+/// Three layers: Api, Core and Data, each with the namespace of its name below `App`.
 #[cfg(test)]
-fn layered() -> codeskimr_storage::ProjectDb {
-    let layers = [
+fn demo_layers() -> [(&'static str, &'static [&'static str]); 3] {
+    [
         ("Api", &["App.Api"][..]),
         ("Core", &["App.Core"]),
         ("Data", &["App.Data"]),
-    ];
+    ]
+}
+
+#[cfg(test)]
+fn layered() -> codeskimr_storage::ProjectDb {
+    let layers = demo_layers();
     let symbols = vec![
         symbol(21, 11, SymbolKind::Class, "App.Api.Controller", None),
         symbol(22, 11, SymbolKind::Class, "App.Core.Service", None),
@@ -341,4 +347,44 @@ fn the_candidates_of_one_place_come_next_to_each_other() {
             "App.Api.Other"
         ]
     );
+}
+
+#[test]
+fn probable_references_between_layers_are_counted_per_place_and_apart_from_the_certain_ones() {
+    let layers = demo_layers();
+    let symbols = vec![
+        symbol(27, 11, SymbolKind::Class, "App.Free.Util", None),
+        symbol(24, 11, SymbolKind::Class, "App.Api.Own", None),
+        symbol(21, 11, SymbolKind::Class, "App.Api.Controller", None),
+        symbol(22, 11, SymbolKind::Class, "App.Core.Service", None),
+        symbol(26, 11, SymbolKind::Class, "App.Core.Other", None),
+        symbol(23, 11, SymbolKind::Class, "App.Data.Repo", None),
+    ];
+    let at = |mut found: Reference, line: u32| {
+        found.span = common::span(line);
+        found
+    };
+    let references = vec![
+        // One place with two candidates in the same layer: one dependency, not two.
+        at(probable(reference(31, 11, 21, 22)), 3),
+        at(probable(reference(32, 11, 21, 26)), 3),
+        // A place with a candidate in the layer of the caller may be no dependency at all.
+        at(probable(reference(33, 11, 21, 23)), 5),
+        at(probable(reference(34, 11, 21, 24)), 5),
+        // A certain reference is no probable one.
+        at(reference(35, 11, 21, 23), 7),
+        // A place with a candidate that no layer owns may be no dependency either.
+        at(probable(reference(37, 11, 21, 22)), 11),
+        at(probable(reference(38, 11, 21, 27)), 11),
+        // A second place into the same layer.
+        at(probable(reference(36, 11, 21, 22)), 9),
+    ];
+    let store = scanned(&layers, symbols, references, vec![]);
+    let layers = common::project(1, "/work/app", &layers).layers;
+    let found = store.probable_layer_edges(SNAPSHOT, &layers).unwrap();
+    let shown: Vec<_> = found
+        .iter()
+        .map(|edge| (edge.from.as_str(), edge.to.as_str(), edge.places))
+        .collect();
+    assert_eq!(shown, [("Api", "Core", 2)]);
 }

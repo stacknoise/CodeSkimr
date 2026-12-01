@@ -33,6 +33,7 @@ blake3 = { workspace = true }
 globset = { workspace = true }
 toml = { workspace = true }
 serde = { workspace = true }
+serde_json = { workspace = true }
 tree-sitter = { workspace = true }
 tree-sitter-rust = { workspace = true }
 tree-sitter-c-sharp = { workspace = true }
@@ -49,5 +50,4 @@ tree-sitter-php = { workspace = true, optional = true }
 codeskimr_grammar_abap = { path = "../grammar_abap", optional = true }
 
 [dev-dependencies]
-serde_json = { workspace = true }
 tempfile = { workspace = true }

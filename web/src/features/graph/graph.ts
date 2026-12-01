@@ -66,7 +66,7 @@ async function loadLevel(project: number) {
 /** The map and the numbers of the level "modules". */
 async function loadModules(project: number) {
   const answer = await runCommand<ModulesData>(MODULES_COMMAND, { project, depth: depth() });
-  return { map: { ...answer, focus: null, unresolved: [] }, modules: answer };
+  return { map: { ...answer, focus: null, unresolved: [], probable: [] }, modules: answer };
 }
 
 /** The places of a dependency between two modules, merged to the depth of the map. */

@@ -9,8 +9,8 @@ use super::consts::{
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
-    Annotations, Budgets, Compare, Config, Conventions, Editor, KeySources, Level2, McpLimits,
-    MetricThresholds, Scan, Ui,
+    Annotations, Budgets, Compare, Config, Conventions, Editor, Graph, KeySources, Level2,
+    McpLimits, MetricThresholds, Scan, Ui,
 };
 
 fn check_keys(sources: &KeySources) -> Result<(), ConfigError> {
@@ -52,16 +52,22 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     check_level2(&config.level2)?;
     check_editor(&config.editor)?;
     check_ui(&config.ui)?;
-    positive(keys::GRAPH_NODE_WIDTH, config.graph.node_width)?;
-    positive(keys::GRAPH_NODE_HEIGHT, config.graph.node_height)?;
-    positive(keys::GRAPH_ROW_BOXES, config.graph.row_boxes)?;
-    positive(keys::GRAPH_RISK_MAX, config.graph.risk_max)?;
-    positive(keys::GRAPH_MAX_MODULES, config.graph.max_modules)?;
-    positive(keys::GRAPH_MAX_PLACES, config.graph.max_places)?;
+    check_graph(&config.graph)?;
     positive(keys::EXPORT_MAX_REFERENCES, config.export.max_references)?;
     positive(keys::COMPARE_MAX_SYMBOLS, config.compare.max_symbols)?;
     positive(keys::COMPARE_MAX_USAGES, config.compare.max_usages)?;
     check_metric_thresholds(&config.compare)
+}
+
+/// The sizes and limits of the dependency map must be positive.
+fn check_graph(graph: &Graph) -> Result<(), ConfigError> {
+    positive(keys::GRAPH_NODE_WIDTH, graph.node_width)?;
+    positive(keys::GRAPH_NODE_HEIGHT, graph.node_height)?;
+    positive(keys::GRAPH_ROW_BOXES, graph.row_boxes)?;
+    positive(keys::GRAPH_RISK_MAX, graph.risk_max)?;
+    positive(keys::GRAPH_MAX_MODULES, graph.max_modules)?;
+    positive(keys::GRAPH_MAX_PLACES, graph.max_places)?;
+    positive(keys::GRAPH_SUGGEST_MAX_LAYERS, graph.suggest_max_layers)
 }
 
 /// The thresholds of the metric changes (ADR 0114) must be positive: zero would list every move.

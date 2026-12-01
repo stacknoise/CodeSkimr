@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 79,
+      "loc": 83,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -374,9 +374,35 @@
         4
       ],
       "symbol": "literals.SeededFilled.__init__"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        4,
+        5
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "literals.describing_keys"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "literals.cast_type_name"
     }
   ],
-  "loc": 79,
+  "loc": 83,
   "references": [
     {
       "at": "20:38",
@@ -594,6 +620,13 @@
       "kind": "write",
       "receiver": "own",
       "target": "items"
+    },
+    {
+      "at": "134:11",
+      "from": "literals.cast_type_name",
+      "kind": "call",
+      "receiver": "free",
+      "target": "cast"
     }
   ],
   "symbols": [
@@ -603,7 +636,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-127:0",
+      "span": "0:0-135:0",
       "static": false,
       "visibility": null
     },
@@ -934,6 +967,26 @@
       "parent": "literals.SeededFilled",
       "signature": "def __init__(self, store):",
       "span": "124:4-126:28",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.describing_keys",
+      "parent": "literals",
+      "signature": "def describing_keys(value):",
+      "span": "129:0-130:48",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.cast_type_name",
+      "parent": "literals",
+      "signature": "def cast_type_name(value):",
+      "span": "133:0-134:30",
       "static": false,
       "visibility": "public"
     }
