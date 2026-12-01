@@ -9,8 +9,7 @@ import {
 } from "../../shared/project/report";
 import { cx } from "../../shared/ui/cx";
 import { cancelScan } from "../scan/cancel";
-import { runsElsewhere } from "../scan/jobs";
-import { elsewhereText } from "../scan/jobsView";
+import { scanOffReason } from "./busy";
 import {
   LEVEL2_START,
   PROJECT_TAB,
@@ -302,12 +301,7 @@ function ScanButton(props: {
 export function ScanButtons(props: { row: ProjectRow }) {
   const busy = () => props.row.running || projectsScanning().has(props.row.id);
   const id = () => props.row.id;
-  // A scan of another program names itself as the reason (a function that is not available is
-  // shown, greyed out, with the reason).
-  const why = (usual?: string) => {
-    const origin = props.row.running_in;
-    return runsElsewhere(origin) ? elsewhereText(I18N_KEYS.SCAN_EXTERNAL_REASON, origin) : usual;
-  };
+  const why = (usual?: string) => scanOffReason(props.row.running_in, usual);
   return (
     <>
       <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_BUILD_NOTE)}</p>

@@ -14,9 +14,6 @@ export const COMMAND = {
 } as const;
 
 /** The two views of the screen (ADR 0097). */
-/** The error of a comparison between scans that used different naming rules: only a full scan helps. */
-export const NAMING_RULES_DIFFER = "CMP-301";
-
 export const TAB = { impact: "impact", compare: "compare", metrics: "metrics" } as const;
 
 /** The tabs in their order, with their texts. */

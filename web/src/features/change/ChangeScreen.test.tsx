@@ -8,6 +8,8 @@ import { pendingFocus } from "../../shared/navigation/navigation";
 import { compareWithCurrent, resetChange, showChangeTab } from "./change";
 import { ChangeScreen } from "./ChangeScreen";
 import { TAB } from "./consts";
+import { projectRow } from "../../tests/projectRow";
+import { refreshProjects } from "../projects/projects";
 import type { ChangeAnswer, MetricsAnswer, SymbolOut, UsageOut } from "./types";
 
 useServerSession();
@@ -860,6 +862,18 @@ describe("ChangeScreen, without an answer", () => {
     fireEvent.click(within(alert).getByRole("button", { name: "Start full scan" }));
     await vi.waitFor(() => expect(bodiesOf("projects.rescan")).toHaveLength(1));
     expect(bodiesOf("projects.rescan")[0]).toMatchObject({ project: 1, full: true });
+  });
+
+  it("greys out the full scan with the reason while a scan runs", async () => {
+    serveChange({
+      "scans.impact": () => answer({ code: "CMP-301" }, 409),
+      "projects.list": () => answer([projectRow({ id: 1, running: true })]),
+    });
+    await refreshProjects();
+    render(() => <ChangeScreen />);
+    const button = await screen.findByRole("button", { name: "Start full scan" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", "Not possible while a scan is running.");
   });
 
   it("keeps the copy button for a technical failure", async () => {
