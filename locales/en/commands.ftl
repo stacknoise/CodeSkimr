@@ -202,3 +202,5 @@ command-retention-get-title = Show how many scans a project keeps
 command-retention-get-description = Tells how many scans the project keeps (its own number or the default of snapshots.retention_count), whether the number is its own, the largest number allowed and how many scans the project holds now. If it holds more than it keeps, the next scan deletes the older ones.
 command-retention-set-title = Set how many scans a project keeps
 command-retention-set-description = Sets the number of scans the project keeps, or null for the default. Nothing is deleted when the number is saved: the next scan deletes the scans beyond it. A number of 0 or above the limit is refused with PRJ-104.
+command-retention-set-recent-title = Set how many last scans a project lists
+command-retention-set-recent-description = Sets the number of last scans the project keeps in the list "Last scans", or null for the default scans.recent_count. The scan that created a kept snapshot always stays in the list. Nothing is deleted when the number is saved: the next scan shortens the list. A number of 0 or above the limit is refused with PRJ-105.

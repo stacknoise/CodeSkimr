@@ -110,6 +110,8 @@ Die Tabelle „Letzte Scans“ im Reiter **Scan** hat die Spalte **Version**: di
 
 Jeder volle Scan schreibt eine ganze Kopie der Fakten in die Datei des Projekts, die Datei wächst also mit der Zahl der behaltenen Scans (bei einem großen Projekt mehrere Gigabyte je Kopie). Ein Projekt behält `snapshots.retention_count` Scans (standardmäßig 5), wenn es keine eigene Zahl hat. Die Zahl stellen Sie im Reiter **Scan** in der Karte **Behaltene Scans** ein, oder mit `codeskimr retention` (ADR 0133). Eine Zahl unter der Zahl der gehaltenen Scans wird sofort gespeichert, und die Karte nennt, wie viele ältere Scans der nächste Scan löscht; beim Speichern wird nichts gelöscht, der nächste Scan löscht die älteren. Gelöschte Scans lassen freien Platz in der Datei, den die nächsten Scans wieder nutzen, aber die Datei selbst wird nicht kleiner. **Datei verkleinern** in der Speicherbelegung der Datenbank (Projektseite, Karte **Datenbank**) oder `codeskimr compact` schreibt die Datei ohne den freien Platz neu; es braucht freien Plattenplatz von etwa dem Doppelten des belegten Platzes plus 1 GiB und geht nicht, solange ein Scan des Projekts läuft.
 
+Die Liste **Letzte Scans** behält die neuesten Scans des Projekts, `scans.recent_count` davon (standardmäßig 5), und immer den Scan, der einen behaltenen Snapshot angelegt hat. Die Zahl stellen Sie in derselben Karte ein (**So viele letzte Scans in der Liste behalten**) oder mit `codeskimr retention --recent N`; sie wird sofort gespeichert, und der nächste Scan kürzt die Liste.
+
 Nach jedem Scan schneidet CodeSkimr außerdem das Schreibprotokoll neben der Datei (die `-wal`-Datei) ab, damit es nicht groß bleibt.
 
 ## Dateien mit Syntaxfehlern

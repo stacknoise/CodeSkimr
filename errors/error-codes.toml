@@ -275,6 +275,14 @@ description = "The number of scans a project keeps is 0 or above the limit (the 
 since = "1.1.0"
 
 [[codes]]
+id = "PRJ-105"
+name = "project_recent_scans_invalid"
+severity = "error"
+retryable = false
+description = "The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count)."
+since = "1.1.0"
+
+[[codes]]
 id = "PRJ-201"
 name = "project_not_found"
 severity = "error"

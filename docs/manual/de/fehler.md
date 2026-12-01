@@ -42,6 +42,7 @@ Die vollständige Liste der Codes mit Name, Schweregrad, ob ein Wiederholen hilf
 | `PRJ-102` | der Anzeigename eines Projekts ist leer, enthält Steuer- oder unsichtbare Zeichen oder ist länger als 80 Zeichen | kürzeren Namen ohne Zeilenumbruch eingeben |
 | `PRJ-103` | der Umfang eines Projekts nennt einen Ordner, der nicht im Projekt liegt (leer, absolut, mit Laufwerk oder mit `..`), eine Sprache mit ungültigem Namen oder mehr Einträge als `scan.max_scope_entries` | Ordner relativ zum Projektordner angeben, zum Beispiel `docs` oder `web/alt` |
 | `PRJ-104` | die Zahl der behaltenen Scans eines Projekts ist 0 oder über der Grenze (der größere Wert aus `snapshots.retention_max` und `snapshots.retention_count`) | eine Zahl von 1 bis zur Grenze wählen |
+| `PRJ-105` | die Zahl der angezeigten letzten Scans ist 0 oder über der Grenze (der größere Wert aus `scans.recent_max` und `scans.recent_count`) | eine Zahl von 1 bis zur Grenze wählen |
 | `PRJ-101` | die Quelle ist weder ein vorhandener Ordner noch eine gültige Git-Adresse, oder die Adresse enthält Geheimnisse oder Leerzeichen oder beginnt mit einem Bindestrich, oder der Branchname ist ungültig, oder der Ordner ist relativ | absoluten Pfad angeben; Geheimnisse aus der Adresse nehmen ([Quellen und Zugangsdaten](quellen-und-zugangsdaten.md)) |
 | `PRJ-201` | kein solches Projekt | zuerst eintragen und scannen |
 | `JOB-101` | der Scan eines anderen Programms, den du abbrechen wolltest, läuft nicht mehr, oder ein Agent führt ihn aus | nichts zu tun, oder im Programm selbst beenden |

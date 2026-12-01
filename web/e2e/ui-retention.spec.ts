@@ -25,10 +25,13 @@ for (const theme of THEMES) {
       await expect(card.getByText(/Default of the configuration \(5\)/)).toBeVisible({
         timeout: SCAN_MS,
       });
-      const save = card.getByRole("button", { name: "Save", exact: true });
-      await expect(save).toBeDisabled();
-      await expect(save).toHaveAttribute("title", /already saved/);
-      await expect(card.getByRole("button", { name: "Use the default" })).toBeDisabled();
+      for (const label of ["Keep this many scans", "Keep this many last scans in the list"]) {
+        const field = card.getByRole("group", { name: label });
+        const save = field.getByRole("button", { name: "Save", exact: true });
+        await expect(save).toBeDisabled();
+        await expect(save).toHaveAttribute("title", /already saved/);
+        await expect(field.getByRole("button", { name: "Use the default" })).toBeDisabled();
+      }
       await card.scrollIntoViewIfNeeded();
       await shot(page, SHOTS, `kept-scans-${theme}`, info);
     });

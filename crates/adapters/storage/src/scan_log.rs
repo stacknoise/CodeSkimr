@@ -1,8 +1,8 @@
 //! The log of the scans of a project: one row for every scan, also one that found nothing changed
 //! (ADR 0093, ADR 0097). A scan that writes a snapshot logs it as its own; a scan that confirms the
 //! newest snapshot logs the snapshot it confirmed, so several rows can share one snapshot. The rows
-//! go with their snapshot (`ON DELETE CASCADE`), and a snapshot keeps at most the newest
-//! `snapshots.retention_count` rows besides the one of the scan that wrote it.
+//! go with their snapshot (`ON DELETE CASCADE`). A project keeps the newest `scans.recent_count`
+//! rows besides the row of the scan that wrote each kept snapshot (ADR 0155).
 
 use std::collections::HashMap;
 
@@ -102,14 +102,8 @@ pub(crate) fn record_commit(
     )
 }
 
-/// Logs a scan that found nothing changed against the snapshot it confirmed (no file changed),
-/// then drops the rows of that snapshot except the one of the scan that wrote it and the newest
-/// `keep`.
-pub(crate) fn record_confirmed(
-    conn: &Connection,
-    scan: &Confirmation,
-    keep: u32,
-) -> StorageResult<()> {
+/// Logs a scan that found nothing changed against the snapshot it confirmed (no file changed).
+pub(crate) fn record_confirmed(conn: &Connection, scan: &Confirmation) -> StorageResult<()> {
     insert(
         conn,
         &Logged {
@@ -121,8 +115,14 @@ pub(crate) fn record_confirmed(
             files_changed: Some(UNCHANGED_FILES),
         },
     )?;
+    Ok(())
+}
+
+/// Drops the rows of the log of `project` that are not among its newest `keep` and are not the
+/// row of the scan that wrote a kept snapshot, so the detail of a snapshot stays complete.
+pub(crate) fn trim(conn: &Connection, project: ProjectId, keep: u32) -> StorageResult<()> {
     conn.prepare_cached(sql::SCAN_LOG_TRIM)?
-        .execute(params![column_int(scan.snapshot.get())?, keep])?;
+        .execute(params![column_int(project.get())?, keep])?;
     Ok(())
 }
 

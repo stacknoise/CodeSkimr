@@ -568,12 +568,15 @@ fn confirmed_at(snapshot: u64, at: i64) -> Confirmation {
     }
 }
 
-/// The history of a project with `retention`, after the scan of snapshot 10 and one confirming
-/// scan at each of `times`.
+/// The history of a project that lists `recent` last scans, after the scan of snapshot 10 and
+/// one confirming scan at each of `times`.
 #[cfg(test)]
-fn history_after_confirming(retention: u32, times: &[i64]) -> Vec<ScanEntry> {
-    let store = common::store(retention);
+fn history_after_confirming(recent: u32, times: &[i64]) -> Vec<ScanEntry> {
+    use codeskimr_application::ports::RetentionStore;
+
+    let store = common::store(5);
     store.save_project(&project(1, "/work/app", &[])).unwrap();
+    store.store_recent_scans(PROJECT, Some(recent)).unwrap();
     store.persist(first_scan(10)).unwrap();
     for at in times {
         store.confirm(&confirmed_at(10, *at)).unwrap().unwrap();
@@ -599,12 +602,54 @@ fn every_confirmed_scan_is_a_row_of_the_history_with_no_changed_files() {
 }
 
 #[test]
-fn a_snapshot_keeps_the_row_of_its_scan_and_the_newest_confirmations_up_to_the_retention() {
+fn the_log_keeps_the_newest_scans_and_the_row_of_the_scan_that_wrote_the_snapshot() {
     let times: Vec<i64> = history_after_confirming(2, &[2_000, 3_000, 4_000])
         .iter()
         .map(|entry| entry.created.0)
         .collect();
     assert_eq!(times, vec![4_000, 3_000, 1_000], "the writing scan stays");
+}
+
+#[test]
+fn the_log_keeps_the_row_of_every_kept_snapshot_beyond_the_newest_scans() {
+    use codeskimr_application::ports::RetentionStore;
+
+    let store = common::store(5);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    store.store_recent_scans(PROJECT, Some(1)).unwrap();
+    store.persist(first_scan(10)).unwrap();
+    store.confirm(&confirmed_at(10, 2_000)).unwrap().unwrap();
+    store.persist(b_rewritten("App.B", vec![])).unwrap();
+    store.confirm(&confirmed_at(40, 5_000)).unwrap().unwrap();
+    let snapshots: Vec<u64> = store
+        .scan_history(PROJECT)
+        .unwrap()
+        .iter()
+        .map(|entry| entry.snapshot.get())
+        .collect();
+    assert_eq!(
+        snapshots,
+        vec![40, 40, 10],
+        "the newest scan, the scan that wrote snapshot 40 and the one that wrote snapshot 10"
+    );
+}
+
+#[test]
+fn the_number_of_last_scans_a_project_chose_replaces_the_default() {
+    use codeskimr_application::ports::RetentionStore;
+
+    let store = common::store(5);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    assert_eq!(store.project_recent_scans(PROJECT).unwrap(), None);
+    store.store_recent_scans(PROJECT, Some(3)).unwrap();
+    assert_eq!(store.project_recent_scans(PROJECT).unwrap(), Some(3));
+    store.store_recent_scans(PROJECT, None).unwrap();
+    assert_eq!(store.project_recent_scans(PROJECT).unwrap(), None);
+    assert_eq!(
+        store.project_retention(PROJECT).unwrap(),
+        None,
+        "the number of snapshots is a setting of its own"
+    );
 }
 
 #[test]

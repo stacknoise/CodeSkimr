@@ -127,12 +127,11 @@ fn ask_scans(
     match action {
         QueryAction::Scans(_) => {
             let history = session.store.scan_history(project)?;
-            let keep = codeskimr_application::ports::RetentionStore::project_retention(
-                session.store.as_ref(),
-                project,
-            )?
-            .unwrap_or(session.config.snapshots.retention_count);
-            as_json(&ScanListAnswer::new(&history, keep))
+            let ports = retention_ports(session);
+            as_json(&ScanListAnswer::new(
+                &history,
+                (ports.keep_of(project)?, ports.recent_of(project)?),
+            ))
         }
         QueryAction::SyntaxErrors(_) => as_json(&syntax_errors_answer(
             session.store.as_ref(),
@@ -187,20 +186,21 @@ fn retention_answer(
     project: ProjectId,
     query: &RetentionQuery,
 ) -> Result<Value, QueryFailure> {
-    let ports = RetentionPorts {
+    as_json(&console_retention(
+        &retention_ports(session),
+        project,
+        query,
+    )?)
+}
+
+/// What the scan list and `retention` read and write.
+fn retention_ports(session: &Session) -> RetentionPorts {
+    RetentionPorts {
         projects: session.store.clone(),
         store: session.store.clone(),
         index: session.store.clone(),
-        limits: RetentionLimits {
-            default: session.config.snapshots.retention_count,
-            max: session.config.snapshots.retention_max,
-        },
-    };
-    as_json(&console_retention(
-        &ports,
-        project,
-        (query.change, query.confirmed),
-    )?)
+        limits: RetentionLimits::of(&session.config),
+    }
 }
 
 fn compare_answer(

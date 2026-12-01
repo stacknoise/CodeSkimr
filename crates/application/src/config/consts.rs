@@ -105,6 +105,10 @@ pub mod keys {
     pub const RETENTION_COUNT: &str = "snapshots.retention_count";
     /// `snapshots.retention_max`
     pub const RETENTION_MAX: &str = "snapshots.retention_max";
+    /// `scans.recent_count`
+    pub const RECENT_COUNT: &str = "scans.recent_count";
+    /// `scans.recent_max`
+    pub const RECENT_MAX: &str = "scans.recent_max";
     /// `annotations.dismissed_retention_days`
     pub const ANNOTATIONS_RETENTION_DAYS: &str = "annotations.dismissed_retention_days";
     /// `annotations.max_text_chars`
