@@ -10,7 +10,7 @@ tier = "basic"
 extensions = ["go"]
 separator = "."
 # Frames that let the highlighter read a lone signature (docs/language-packs.md).
-fragment_frames = [{ before = "type _ interface {\n", after = "\n}" }]
+fragment_frames = [{ before = "package p\ntype T interface {\n", after = "\n}\n" }]
 comment_nodes = ["comment"]
 manifest_files = ["go.mod", "go.work"]
 test_patterns = ["**/*_test.go"]

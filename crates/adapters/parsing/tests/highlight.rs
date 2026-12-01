@@ -293,7 +293,10 @@ fn a_php_method_signature_is_coloured_inside_the_class_frame() {
 #[test]
 fn a_go_interface_method_is_coloured_inside_the_interface_frame() {
     let code = ["Load(name string) (n int, err error)"];
-    assert!(!run("a.go", &code).is_empty());
+    assert_eq!(
+        names("a.go", &code, TokenClass::Type),
+        ["string", "int", "error"]
+    );
 }
 
 #[test]
