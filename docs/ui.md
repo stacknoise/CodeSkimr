@@ -203,6 +203,10 @@ The convention check of the console (`codeskimr check`) for the project that is 
 
 Later changes: the table sits in a box that scrolls sideways, so it never leaves the box; the columns are rule, function (short name, the qualified name is the tooltip), place and measure (left-aligned). A filter row (text in function and path, choice of rule, alphabetical) filters the listed findings in the browser. The result of the last check is kept per project in the memory of the app while other screens are visited (nothing is stored; a reload clears it). `.claude` is in `scan.excluded_folders` by default, because the Git worktrees of coding agents are full copies of the project.
 
+### Explaining a violation (mock 63, variant B)
+
+A violation row on the screen Rules has an arrow at the left (`ExplainToggle` in `web/src/features/rules/RuleCard.tsx`, `aria-expanded`, tooltip "Explain this violation"). It opens the explanation below the row: a sentence why it is a violation (for a layer rule from `from_layer` and `to_layer` of `rules.show`: "The layer X may use Y. Z sits in the layer W."), then every place `path:line:column`. The row itself keeps the first places only. A ring of modules (rule `cycles`) has no arrow: its card already shows the way round, the weakest edge and where to cut. Console: `codeskimr rules --explain`.
+
 ### Rules and limits (ADR 0134, mock 55, variant A)
 
 **Baseline (ADR 0142, mock 65 variant A).** Between the figures and the table a strip says how many findings the baseline `.codeskimr-conventions-baseline.toml` knows, with a switch "Show known" (off while none is known; known rows are muted and carry a "known" pill) and the button "Update baseline …". The figures count the new findings and add a figure "Known"; "Copy as Markdown" lists the new ones only. The button opens a dialog with what writing does (new findings come in, paid entries drop out, the rest stays), a warning if new findings exist, and the buttons "Cancel", "Look at the new findings" and "Write baseline". It runs `conventions.baseline` (right to manage) and checks again. It is off with the reason as tooltip for a Git project and while a check runs.

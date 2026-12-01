@@ -247,6 +247,7 @@ cli-query-rules-coverage = { $checked } Verweise geprüft. { $uncertain } weiter
 cli-query-rules-possible-head = Mögliche Verstöße (nicht gezählt und nicht festgehalten; sie zeigen nur, wo man hinsehen sollte, Stufe 2 macht sie sicher):
 cli-query-rules-possible-rule = { $rule }:
 cli-query-rules-possible-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }
+cli-query-rules-place = { $path }:{ $line }:{ $column }
 cli-query-rules-none = Die Projektdatei legt keine Architekturregeln fest.
 cli-query-rules-rule = { $rule }: { $new } neu von { $total }
 cli-query-rules-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }  ({ $held ->
@@ -256,6 +257,7 @@ cli-query-rules-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }  ({
         [one] 1 Stelle
        *[other] { $places } Stellen
     })
+cli-arg-explain = Jede Fundstelle jedes Verstoßes auflisten, nicht nur die erste
 cli-arg-hold = Den Stand festhalten statt prüfen: alle jetzigen Verstöße gelten als Altlast; schreibt .codeskimr-baseline.toml neben die Projektdatei (nur Ordnerprojekte)
 cli-query-rules-cycle-line = { $chain }  ({ $modules } Module, schwächste Kante { $weakest ->
         [one] 1 Verweis
