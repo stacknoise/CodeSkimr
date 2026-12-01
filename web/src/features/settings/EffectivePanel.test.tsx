@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it } from "vitest";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { ConfigSourcesPanel, EffectivePanel } from "./EffectivePanel";
 import { closeProject, openProject } from "../../shared/project/active";
+import { setLanguage } from "../../shared/i18n/i18n";
 import { setEffectiveSearch } from "./effective";
 import type { EffectiveSettings } from "./effective";
 
@@ -101,6 +102,32 @@ describe("EffectivePanel", () => {
     expect(screen.getByText("6 of 6 settings shown")).toBeInTheDocument();
   });
 
+  it("sorts the groups alphabetically in the language of the screen and the keys inside a group", async () => {
+    await shown();
+    const headings = () =>
+      screen
+        .getAllByRole("columnheader", { name: /./ })
+        .filter((head) => head.getAttribute("scope") === "colgroup");
+    expect(headings().map((head) => head.textContent)).toEqual([
+      "Interface",
+      "Level 2",
+      "Local server",
+      "Scan",
+    ]);
+    const keys = screen
+      .getAllByText(/^scan\./)
+      .map((cell) => /^scan\.[a-z_]+/u.exec(cell.textContent ?? "")?.[0]);
+    expect(keys).toEqual(["scan.excluded_folders", "scan.max_workers"]);
+    setLanguage("de");
+    expect(headings().map((head) => head.textContent)).toEqual([
+      "Lokaler Server",
+      "Oberfläche",
+      "Scan",
+      "Stufe 2",
+    ]);
+    setLanguage("en");
+  });
+
   it("names the file that was read and the flags of the start", async () => {
     serve({ "settings.effective": () => answer(LISTING) });
     render(() => <ConfigSourcesPanel />);
@@ -112,12 +139,27 @@ describe("EffectivePanel", () => {
   it("narrows the list by search and to the values that differ from the default", async () => {
     await shown();
     setEffectiveSearch("port");
-    expect(await screen.findByText("server.port")).toBeInTheDocument();
+    expect(await screen.findByText("server.")).toBeInTheDocument();
     expect(screen.queryByText("scan.max_workers")).toBeNull();
     setEffectiveSearch("");
     fireEvent.click(screen.getByLabelText("Only values that differ from the default"));
     expect(screen.queryByText("server.port")).toBeNull();
     expect(screen.getByText("3 of 6 settings shown")).toBeInTheDocument();
+  });
+
+  it("finds a parameter by a word of its explanation and marks the hits", async () => {
+    await shown();
+    setEffectiveSearch("threads analyse");
+    const hits = await screen.findAllByText(/threads|analyse/u, { selector: "mark" });
+    expect(hits.length).toBe(2);
+    expect(screen.queryByText("server.")).toBeNull();
+    expect(screen.getByText("1 of 6 settings shown")).toBeInTheDocument();
+  });
+
+  it("hides a group without a hit", async () => {
+    await shown();
+    setEffectiveSearch("zzz");
+    expect(await screen.findByText("No setting matches.")).toBeInTheDocument();
   });
 
   it("greys out the change button of a value that is locked or set by a flag, with the reason", async () => {
@@ -272,9 +314,12 @@ describe("EffectivePanel", () => {
 
   it("explains in the dialog what the parameter does", async () => {
     await shown();
-    fireEvent.click(screen.getAllByRole("button", { name: "Change" })[0]!);
+    const row = screen.getByText("scan.max_workers").closest("tr")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Change" }));
     expect(
-      screen.getByText(/Most threads that analyse files at the same time/),
+      within(screen.getByRole("dialog")).getByText(
+        /Most threads that analyse files at the same time/,
+      ),
     ).toBeInTheDocument();
   });
 

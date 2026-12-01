@@ -25,6 +25,8 @@ separator = "."
 file_in_names = false
 # The grammar reads `@Slot () -> Unit` as an annotation with arguments: the annotation name of a function type is blanked out before parsing (ADR 0137).
 blank = { function_type_annotation = true }
+# Frames that let the highlighter read a lone signature (docs/language-packs.md).
+fragment_frames = [{ before = "class _ {\n", after = "\n}" }]
 comment_nodes = ["line_comment", "multiline_comment"]
 manifest_files = [
     "build.gradle.kts",

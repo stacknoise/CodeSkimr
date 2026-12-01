@@ -121,7 +121,6 @@ var B={};
 B['70a1']=function(){
  var sel='<div class="cap" style="border-top:1px solid var(--line);border-radius:0 0 10px 10px"><span class="dim">2 Snapshots gewählt:</span><b>Snapshot 12 → Snapshot 14</b><span class="dim">· 419 Dateien, 52 Symbole unterscheiden sich</span><div class="sp"></div><span class="btn pri">In „Änderung“ vergleichen</span></div>';
  var rows=stRow(ST[0],{chk:1,cur:1,act:'<span class="btn off" title="Das ist der aktuelle Snapshot. Es gibt nichts Neueres zum Vergleichen.">Mit aktuellem vergleichen</span>'})+stRow(ST[1],{chk:0,open:1,mk:''})+stRow(ST[2],{chk:1})+stRow(ST[3],{chk:0});
- rows=rows.replace('Snapshot 13</b>','Snapshot 13</b>');
  return shell(phead()+TOP()+strip(0)
   +'<div class="card" style="overflow:hidden;flex:none">'+capScans()+scanTable()+'</div>'
   +'<div class="card" style="overflow:hidden;flex:1;min-height:0">'+capSnapshots()+sel.replace('border-top:1px solid var(--line);border-radius:0 0 10px 10px','border-radius:0')+stHead().replace('</table>','')+rows+'</table></div>',

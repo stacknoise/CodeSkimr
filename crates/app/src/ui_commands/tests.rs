@@ -1646,3 +1646,19 @@ fn the_places_of_a_project_without_a_scan_are_empty() {
     assert!(found["snapshot"].is_null());
     assert_eq!(found["total"], 0);
 }
+
+#[test]
+fn the_signature_of_an_interface_method_is_coloured_as_a_method() {
+    let fixture = Fixture::new();
+    let shown = fixture
+        .call(
+            "code.highlight",
+            json!({ "pieces": [{ "path": "Store.cs", "text": "Item Load(string name);" }] }),
+        )
+        .unwrap();
+    let tokens = shown["pieces"][0]["tokens"].as_array().unwrap();
+    assert!(tokens.iter().any(|token| token["line"] == 0
+        && token["start"] == 5
+        && token["end"] == 9
+        && token["class"] == "function"));
+}

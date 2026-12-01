@@ -21,6 +21,8 @@ tier = "full"
 extensions = ["java"]
 separator = "."
 file_in_names = false
+# Frames that let the highlighter read a lone signature (docs/language-packs.md).
+fragment_frames = [{ before = "class _ {\n", after = "\n}" }]
 comment_nodes = ["line_comment", "block_comment"]
 manifest_files = [
     "pom.xml",

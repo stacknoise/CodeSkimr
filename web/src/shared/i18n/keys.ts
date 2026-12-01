@@ -2356,6 +2356,7 @@ export const I18N_KEYS = {
   SCAN_SYNTAX_FAILED: "scan-syntax-failed",
   SCAN_FILES_UNCHANGED: "scan-files-unchanged",
   SCAN_HISTORY_KEEP: "scan-history-keep",
+  SCAN_HISTORY_KEEP_HINT: "scan-history-keep-hint",
   SCAN_HISTORY_COLUMN_TIME: "scan-history-column-time",
   SCAN_HISTORY_COLUMN_MODE: "scan-history-column-mode",
   SCAN_HISTORY_COLUMN_DURATION: "scan-history-column-duration",

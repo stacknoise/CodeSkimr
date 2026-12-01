@@ -323,6 +323,11 @@ pub const HIGHLIGHT_TIMEOUT: std::time::Duration = std::time::Duration::from_mil
 pub const CAPTURE_PART_SEPARATOR: char = '.';
 /// Joins lines into the text that is parsed.
 pub const LINE_BREAK: &str = "\n";
+
+/// The most lines of a piece that counts as a fragment: only a fragment is tried inside the frames
+/// of its pack (`fragment_frames`), a whole file is coloured as it is, so it costs one parse.
+pub const FRAGMENT_MAX_LINES: usize = 12;
+
 /// Capture of a comment in `highlights.scm`.
 pub const HIGHLIGHT_COMMENT: &str = "comment";
 /// Capture of a string or character literal, and its escapes.
