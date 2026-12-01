@@ -447,6 +447,12 @@ pub mod arg {
     pub const INSTALL: &str = "install";
     /// `{ $seconds }` in the launch message is the same name as the scan duration.
     pub const LAUNCH_SECONDS: &str = SECONDS;
+    /// `{ $layers }`: the layers a layer may use.
+    pub const LAYERS: &str = "layers";
+    /// `{ $namespaces }`: the namespaces of a layer.
+    pub const NAMESPACES: &str = "namespaces";
+    /// `{ $names }`: namespaces without a layer.
+    pub const NAMES: &str = "names";
 }
 
 /// Separates the lines of a multi-line message.
@@ -783,6 +789,22 @@ pub mod key {
     pub const TO_LAYER: &str = "to_layer";
     /// Field of a module: its name.
     pub const NAME: &str = "name";
+    /// Field of the answer of `layers suggest`: the namespaces of a layer.
+    pub const NAMESPACES: &str = "namespaces";
+    /// Field of the answer of `layers suggest`: the layers a layer may use.
+    pub const MAY_USE: &str = "may_use";
+    /// Field of the answer of `layers suggest`: dependencies against the layering.
+    pub const BACK_REFERENCES: &str = "back_references";
+    /// Field of the answer of `layers suggest`: namespaces no dependency touches.
+    pub const UNPLACED: &str = "unplaced";
+    /// Field of the answer of `layers suggest`: the layers the project file has already.
+    pub const LAYERS_EXIST: &str = "layers_exist";
+    /// Field of the answer of `layers suggest`: whether the file was written.
+    pub const WRITTEN: &str = "written";
+    /// Field of the answer of `layers suggest`: the proposed layers.
+    pub const LAYERS: &str = "layers";
+    /// Field of the answer of `layers suggest`: the references the proposal is based on.
+    pub const REFERENCES: &str = "references";
 }
 
 /// The first line of `change --markdown`: a script that updates one comment on a pull request
@@ -812,6 +834,14 @@ pub const COMMAND_RETENTION: &str = "retention";
 pub const ARG_RETENTION_SET: &str = "set";
 /// Flag of `retention`: go back to the default number.
 pub const ARG_RETENTION_DEFAULT: &str = "default";
+/// Sub-command group of the layers; its only command is `suggest`.
+pub const COMMAND_LAYERS: &str = "layers";
+/// Sub-command of `layers` that proposes layers from the dependencies.
+pub const COMMAND_LAYERS_SUGGEST: &str = "suggest";
+/// Option of `layers suggest`: the most layers proposed.
+pub const ARG_MAX_LAYERS: &str = "max-layers";
+/// Flag of `layers suggest`: write the proposal into the project file.
+pub const ARG_WRITE: &str = "write";
 /// Sub-command that shrinks the database file of a project.
 pub const COMMAND_COMPACT: &str = "compact";
 /// Sub-command that lists the bridge rules of a project and what they link.

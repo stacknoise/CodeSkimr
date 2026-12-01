@@ -30,13 +30,13 @@ use crate::consts::{
     ARG_ONLY_OPEN, ARG_PUBLIC, ARG_QUERY_NEW_NAME, ARG_QUERY_PROJECT, ARG_QUERY_SYMBOL,
     ARG_QUERY_TEXT, ARG_REASON, ARG_ROWS, ARG_SCAN_TARGET, ARG_WORSE, ASSESSMENTS, BUDGETS, CAUSES,
     COMMAND_BRIDGES, COMMAND_CHANGE, COMMAND_COMPACT, COMMAND_COMPARE, COMMAND_CONSTANTS,
-    COMMAND_CONTEXT, COMMAND_DB_SIZES, COMMAND_IMPACT, COMMAND_MODULES, COMMAND_PREVIEW_RENAME,
-    COMMAND_RETENTION, COMMAND_RULES, COMMAND_SCANS, COMMAND_SIMILAR, COMMAND_SYMBOLS,
-    COMMAND_SYNTAX_ERRORS, COMMAND_UNUSED, COMMAND_USAGES, DIRECTIONS, METRIC_LIST_DELIMITER,
-    REASONS, UNUSED_KINDS, VALUE_ASSESSMENT, VALUE_BUDGET, VALUE_CAUSE, VALUE_DIRECTION,
-    VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL, VALUE_METRICS, VALUE_MODULE, VALUE_QUERY_NEW_NAME,
-    VALUE_QUERY_PROJECT, VALUE_QUERY_SYMBOL, VALUE_QUERY_TEXT, VALUE_REASON, VALUE_ROWS,
-    VALUE_SNAPSHOT,
+    COMMAND_CONTEXT, COMMAND_DB_SIZES, COMMAND_IMPACT, COMMAND_LAYERS, COMMAND_MODULES,
+    COMMAND_PREVIEW_RENAME, COMMAND_RETENTION, COMMAND_RULES, COMMAND_SCANS, COMMAND_SIMILAR,
+    COMMAND_SYMBOLS, COMMAND_SYNTAX_ERRORS, COMMAND_UNUSED, COMMAND_USAGES, DIRECTIONS,
+    METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT, VALUE_BUDGET, VALUE_CAUSE,
+    VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL, VALUE_METRICS, VALUE_MODULE,
+    VALUE_QUERY_NEW_NAME, VALUE_QUERY_PROJECT, VALUE_QUERY_SYMBOL, VALUE_QUERY_TEXT, VALUE_REASON,
+    VALUE_ROWS, VALUE_SNAPSHOT,
 };
 use crate::error::CliError;
 use crate::query_common::{Say, limit, project_and_json, target, text_of};
@@ -378,6 +378,7 @@ pub fn commands(say: Say<'_>) -> Result<Vec<Command>, CliError> {
         rules_command(say)?,
         rename_command(say)?,
         modules_command(say)?,
+        crate::layers_suggest::layers_command(say)?,
         constants_command(say)?,
         similar_command(say)?,
         scans_command(say)?,
@@ -402,6 +403,7 @@ pub fn is_query(name: &str) -> bool {
         COMMAND_RULES,
         COMMAND_PREVIEW_RENAME,
         COMMAND_MODULES,
+        COMMAND_LAYERS,
         COMMAND_CONSTANTS,
         COMMAND_SIMILAR,
         COMMAND_SCANS,
@@ -514,6 +516,20 @@ fn project_only_action(name: &str, matches: &ArgMatches) -> QueryAction {
     }
 }
 
+fn impact_action(matches: &ArgMatches) -> QueryAction {
+    QueryAction::Impact(ImpactQuery {
+        symbol: text_of(matches, ARG_QUERY_SYMBOL),
+        limit: matches.get_one::<u32>(ARG_ROWS).copied(),
+        target: target(matches),
+    })
+}
+
+/// `layers`, whose one command `suggest` clap makes sure of.
+fn layers_action(matches: &ArgMatches) -> QueryAction {
+    crate::layers_suggest::layers_action(matches)
+        .map_or_else(|| modules_action(matches), QueryAction::LayersSuggest)
+}
+
 fn rules_action(matches: &ArgMatches) -> QueryAction {
     QueryAction::Rules(RulesQuery {
         limit: matches.get_one::<u32>(ARG_ROWS).copied(),
@@ -541,15 +557,12 @@ pub fn action(name: &str, matches: &ArgMatches) -> QueryAction {
             limit: limit(),
             target: target(matches),
         }),
-        COMMAND_IMPACT => QueryAction::Impact(ImpactQuery {
-            symbol: text_of(matches, ARG_QUERY_SYMBOL),
-            limit: limit(),
-            target: target(matches),
-        }),
+        COMMAND_IMPACT => impact_action(matches),
         COMMAND_UNUSED => unused_action(matches),
         COMMAND_RULES => rules_action(matches),
         COMMAND_PREVIEW_RENAME => rename_action(matches),
         COMMAND_MODULES => modules_action(matches),
+        COMMAND_LAYERS => layers_action(matches),
         COMMAND_CONSTANTS | COMMAND_SIMILAR => find_action(name, matches),
         COMMAND_SCANS
         | COMMAND_SYNTAX_ERRORS

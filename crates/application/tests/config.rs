@@ -536,6 +536,11 @@ fn the_size_of_a_graph_box_must_be_positive() {
             Violation::MustBePositive,
         ),
         (
+            "[graph]\nsuggest_max_layers = 0\n",
+            "graph.suggest_max_layers",
+            Violation::MustBePositive,
+        ),
+        (
             "[graph]\nmax_places = 0\n",
             "graph.max_places",
             Violation::MustBePositive,

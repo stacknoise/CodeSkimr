@@ -25,7 +25,7 @@ pub use conventions_file::{ConventionChange, ConventionValue, with_conventions};
 pub use effective::EffectiveSetting;
 pub use error::{ConfigError, LayerSource, Violation};
 pub use layer::ConfigLayer;
-pub use layer_file::{LayerLimit, with_layer_limits, with_layers};
+pub use layer_file::{LayerLimit, with_exact_layers, with_layer_limits, with_layers};
 pub use model::{
     Annotations, Budgets, Compare, Config, Conventions, CycleRule, Editor, Export, ForbidRule,
     Graph, KeySources, LayerRule, Level2, McpLimits, MetricThresholds, PublicApiRule, Rules, Scan,

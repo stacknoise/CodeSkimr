@@ -130,6 +130,8 @@ pub mod keys {
     pub const GRAPH_MAX_MODULES: &str = "graph.max_modules";
     /// `graph.max_places`
     pub const GRAPH_MAX_PLACES: &str = "graph.max_places";
+    /// `graph.suggest_max_layers`
+    pub const GRAPH_SUGGEST_MAX_LAYERS: &str = "graph.suggest_max_layers";
     /// `export.max_references`
     pub const EXPORT_MAX_REFERENCES: &str = "export.max_references";
     /// `compare.max_symbols`

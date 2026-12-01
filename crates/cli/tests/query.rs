@@ -1,10 +1,10 @@
 //! The query commands: their arguments, and the JSON and text they print.
 
 use codeskimr_cli::{
-    Action, ChangeFilterArgs, CompareQuery, ContextQuery, ImpactQuery, MetricsSide, ModulesQuery,
-    Parsed, QueryAction, QueryKind, QueryTarget, RenameQuery, ScansQuery, SymbolsQuery,
-    UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, parse, query_code_report,
-    query_error_json, query_json, query_text,
+    Action, ChangeFilterArgs, CompareQuery, ContextQuery, ImpactQuery, LayersSuggestQuery,
+    MetricsSide, ModulesQuery, Parsed, QueryAction, QueryKind, QueryTarget, RenameQuery,
+    ScansQuery, SymbolsQuery, UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, parse,
+    query_code_report, query_error_json, query_json, query_text,
 };
 use codeskimr_i18n::Messages;
 use serde_json::{Value, json};
@@ -769,4 +769,40 @@ fn the_text_of_usages_lists_the_bridge_uses_under_the_usages() {
     let none = json!({"usages": [], "via_bridge": {"total": 0, "usages": [], "notices": []}});
     let text = query_text(&messages, "en", QueryKind::Usages, (&none, None)).unwrap();
     assert_eq!(text, "Nothing found.");
+}
+
+#[test]
+fn layers_suggest_reads_the_limit_the_writing_and_the_confirmation() {
+    assert_eq!(
+        action(&[
+            "codeskimr",
+            "layers",
+            "suggest",
+            "--max-layers",
+            "4",
+            "--write",
+            "--yes",
+            "--json"
+        ]),
+        QueryAction::LayersSuggest(LayersSuggestQuery {
+            max_layers: Some(4),
+            write: true,
+            confirmed: true,
+            target: QueryTarget {
+                project: None,
+                json: true
+            },
+        })
+    );
+}
+
+#[test]
+fn layers_suggest_wants_the_writing_for_the_confirmation_and_a_command() {
+    let messages = Messages::load().unwrap();
+    for arguments in [
+        vec!["codeskimr", "layers", "suggest", "--yes"],
+        vec!["codeskimr", "layers"],
+    ] {
+        assert!(parse(arguments, &messages, "en").is_err());
+    }
 }
