@@ -26,10 +26,8 @@ mod tests {
     /// The names of the symbols of `source` that the pack marked as entry points.
     fn entries(language: &str, file: &str, source: &str) -> Vec<String> {
         let languages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
-        let analyzer = TreeSitterAnalyzer::new(
-            LanguagePacks::load(&languages).expect("packs"),
-            Duration::from_secs(10),
-        );
+        let packs = LanguagePacks::load(&languages).expect("packs");
+        let analyzer = TreeSitterAnalyzer::new(packs, Duration::from_secs(10));
         let dir = tempfile::tempdir().expect("dir");
         std::fs::write(dir.path().join(file), source).expect("source");
         let root = FolderPath::new(dir.path().to_string_lossy()).expect("root");
