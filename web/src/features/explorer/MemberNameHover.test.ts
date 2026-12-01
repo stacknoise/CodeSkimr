@@ -13,4 +13,9 @@ describe("the name of a member in the explorer table", () => {
     const sheet = readFileSync("src/features/explorer/MemberTable.module.css", "utf8");
     expect(rule(sheet, ".pick:hover .pickName")).toContain("text-decoration: underline");
   });
+
+  it("does not hit every span of the button, such as the kind badge", () => {
+    const sheet = readFileSync("src/features/explorer/MemberTable.module.css", "utf8");
+    expect(sheet).not.toMatch(/\.pick:hover span\s*\{/);
+  });
 });
