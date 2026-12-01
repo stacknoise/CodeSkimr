@@ -100,6 +100,16 @@ pub struct WorkspaceRules {
     pub name_to: String,
 }
 
+/// A frame for a fragment of code that is no valid code on its own (`fragment_frames`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FragmentFrame {
+    /// Text put in front of the fragment; it ends with a line break.
+    pub before: String,
+    /// Text put behind the fragment.
+    pub after: String,
+}
+
 /// Which declarations are test code by what is written at them or in their name (ADR 0141).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -270,6 +280,12 @@ pub struct PackManifest {
     /// What is blanked out of the source before parsing, for a grammar that cannot read it.
     #[serde(default)]
     pub blank: Blanking,
+    /// Frames the highlighter tries for a short piece of code, such as the signature of an
+    /// interface method, that the grammar cannot read alone: the first frame that parses without
+    /// a syntax error is used for the colours and then cut away again. Without frames a piece is
+    /// coloured as it is.
+    #[serde(default)]
+    pub fragment_frames: Vec<FragmentFrame>,
     /// Syntax node kinds that are comments.
     pub comment_nodes: Vec<String>,
     /// Syntax node kinds that are blocks without a token at their start and end (the indentation

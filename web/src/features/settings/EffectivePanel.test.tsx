@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it } from "vitest";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { ConfigSourcesPanel, EffectivePanel } from "./EffectivePanel";
 import { closeProject, openProject } from "../../shared/project/active";
+import { setLanguage } from "../../shared/i18n/i18n";
 import { setEffectiveSearch } from "./effective";
 import type { EffectiveSettings } from "./effective";
 
@@ -99,6 +100,30 @@ describe("EffectivePanel", () => {
     expect(screen.getByText("Command line")).toBeInTheDocument();
     expect(screen.getAllByText("config.toml")).toHaveLength(2);
     expect(screen.getByText("6 of 6 settings shown")).toBeInTheDocument();
+  });
+
+  it("sorts the groups alphabetically in the language of the screen and the keys inside a group", async () => {
+    await shown();
+    const headings = () =>
+      screen
+        .getAllByRole("columnheader", { name: /./ })
+        .filter((head) => head.getAttribute("scope") === "colgroup");
+    expect(headings().map((head) => head.textContent)).toEqual([
+      "Interface",
+      "Level 2",
+      "Local server",
+      "Scan",
+    ]);
+    const keys = screen.getAllByText(/^scan\./).map((cell) => cell.textContent);
+    expect(keys).toEqual(["scan.excluded_folders", "scan.max_workers"]);
+    setLanguage("de");
+    expect(headings().map((head) => head.textContent)).toEqual([
+      "Lokaler Server",
+      "Oberfläche",
+      "Scan",
+      "Stufe 2",
+    ]);
+    setLanguage("en");
   });
 
   it("names the file that was read and the flags of the start", async () => {
@@ -272,7 +297,8 @@ describe("EffectivePanel", () => {
 
   it("explains in the dialog what the parameter does", async () => {
     await shown();
-    fireEvent.click(screen.getAllByRole("button", { name: "Change" })[0]!);
+    const row = screen.getByText("scan.max_workers").closest("tr")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Change" }));
     expect(
       screen.getByText(/Most threads that analyse files at the same time/),
     ).toBeInTheDocument();
