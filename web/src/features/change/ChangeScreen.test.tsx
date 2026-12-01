@@ -876,6 +876,21 @@ describe("ChangeScreen, without an answer", () => {
     expect(button).toHaveAttribute("title", "Not possible while a scan is running.");
   });
 
+  it("names the other program in the reason and starts nothing on a click", async () => {
+    serveChange({
+      "scans.impact": () => answer({ code: "CMP-301" }, 409),
+      "projects.list": () =>
+        answer([projectRow({ id: 1, running: true, running_in: "terminal" })]),
+    });
+    await refreshProjects();
+    render(() => <ChangeScreen />);
+    const button = await screen.findByRole("button", { name: "Start full scan" });
+    expect(button).toBeDisabled();
+    expect(button.getAttribute("title")).toMatch(/runs/);
+    fireEvent.click(button);
+    expect(bodiesOf("projects.rescan")).toHaveLength(0);
+  });
+
   it("keeps the copy button for a technical failure", async () => {
     serveChange({ "scans.impact": () => answer({ code: "CMP-201" }, 409) });
     render(() => <ChangeScreen />);
