@@ -111,6 +111,13 @@ pub const TOOL_INSTALL_SUFFIX: &str = "-install";
 /// The message key that tells what to do with a tool that is found but does not start: the
 /// install hint of the tool does not help there, the tool is installed already.
 pub const TOOL_NOT_RUNNABLE_INSTALL_KEY: &str = "tool-not-runnable-install";
+/// The tool whose crash on Windows has a known cause and a known repair (see below).
+pub const TOOL_SCIP_PYTHON: &str = "scip-python";
+/// What `scip-python` 0.6.x says when it crashes on Windows: it builds a regular expression from
+/// the path separator (`\`) without escaping it (upstream issue sourcegraph/scip-python#210).
+pub const TOOL_SCIP_PYTHON_REGEX_MARKER: &str = "Invalid regular expression";
+/// The message key with the repair of that crash, used instead of the general key above.
+pub const TOOL_SCIP_PYTHON_REGEX_INSTALL_KEY: &str = "tool-scip-python-regex-install";
 /// Separators of a date such as `2024-05-01` or `2024/05/01`.
 pub const DATE_SEPARATORS: &[char] = &['-', '/'];
 /// A number of this many digits or more is a date or an id (`20240501`), not a version.
