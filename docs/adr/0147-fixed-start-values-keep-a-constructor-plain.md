@@ -1,6 +1,6 @@
 # 0147 – Fixed start values keep a constructor plain
 
-Status: proposed. Labelled `blueprint-change`: it widens the definition of a plain constructor of ADR 0135 (decision 2). Follow-up of ADR 0135 and ADR 0070.
+Status: accepted (product owner, 2026-12-01, decision card "Alle drei annehmen"). Labelled `blueprint-change`: it widens the definition of a plain constructor of ADR 0135 (decision 2). Follow-up of ADR 0135 and ADR 0070.
 
 ## Context
 
