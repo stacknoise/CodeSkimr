@@ -3,7 +3,7 @@
 //! `codeskimr check --update-baseline` does (ADR 0142).
 
 use codeskimr_application::{
-    access,
+    access::require,
     error::CodedError,
     registry::{Command, CommandDescriptor, CommandId, Request},
 };
@@ -60,7 +60,7 @@ impl Command for ConventionsBaseline {
     /// - `CFG-102` if the baseline file is not valid, `CFG-108` if it cannot be written, and the
     ///   coded failures of the check.
     fn execute(&self, request: Request<'_, Self>) -> Result<Rewritten, CodedError> {
-        access::require(request.principal, Permission::Manage)?;
+        require(request.principal, Permission::Manage)?;
         let run = self
             .ports
             .check_project(*request.principal, request.input.project)?;
