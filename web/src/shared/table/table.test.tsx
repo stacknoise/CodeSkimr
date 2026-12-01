@@ -5,8 +5,8 @@ import { ColumnWidths, ResizableTh } from "./ResizableHead";
 
 const IDS = ["one", "two", "three"] as const;
 
-function Sample(props: { name: string }) {
-  const columns = createTableColumns(props.name, IDS);
+function Sample(props: { name: string; action?: boolean | number }) {
+  const columns = createTableColumns(props.name, IDS, props.action);
   return (
     <table data-testid="table" style={columns.style()}>
       <ColumnWidths columns={columns} />
@@ -60,6 +60,17 @@ describe("resizable table", () => {
     const before = minWidth();
     fireEvent.keyDown(grip("three"), { key: "ArrowRight", shiftKey: true });
     expect(minWidth()).toBeGreaterThan(before);
+  });
+
+  it("gives every column its width when buttons follow, the last handle included", () => {
+    render(() => <Sample name="action" action={200} />);
+    fireEvent.keyDown(grip("three"), { key: "ArrowRight" });
+    const cols = screen.getByTestId("table").querySelectorAll("col");
+    expect(cols).toHaveLength(IDS.length + 1);
+    expect(cols[IDS.length - 1]?.style.width).not.toBe("");
+    expect(cols[IDS.length]?.style.width).toBe("");
+    const minWidth = Number.parseInt(screen.getByTestId("table").style.minWidth, 10);
+    expect(minWidth).toBeGreaterThanOrEqual(200);
   });
 
   it("never goes below the minimum, remembers the widths and goes back on a double click", () => {

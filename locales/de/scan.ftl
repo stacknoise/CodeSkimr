@@ -57,7 +57,7 @@ scan-stage-persist = Speichern
 scan-stage-persist-detail = SQLite, Suchindex
 scan-step-line = { $step } · { $number } / { $of } · seit { $time }
 scan-steps-title = Dauer der Teilschritte beim Speichern
-scan-steps-total = zusammen
+scan-steps-total = Zusammen
 scan-steps-unit = { $seconds } s
 scan-step-header = Scan anlegen
 scan-step-prune-before-load = Alte Scans vorab entfernen
@@ -120,10 +120,17 @@ scan-syntax-no-symbol = Der Parser hat in dieser Datei kein Symbol gefunden, der
 scan-syntax-failed = Die Liste der Dateien mit Syntaxfehlern konnte nicht gelesen werden.
 scan-files-unchanged = Keine Datei geändert · { $checked } geprüft
 
-scan-history-keep = { $count ->
-    [one] { NUMBER($count) } Stand wird aufbewahrt
-   *[other] { NUMBER($count) } Stände werden aufbewahrt
-}
+scan-history-keep = { $scans ->
+    [one] { NUMBER($scans) } Scan
+   *[other] { NUMBER($scans) } Scans
+} in { $states ->
+    [one] { NUMBER($states) } Snapshot
+   *[other] { NUMBER($states) } Snapshots
+} (bis zu { NUMBER($keep) } { $keep ->
+    [one] Snapshot wird
+   *[other] Snapshots werden
+} aufbewahrt)
+scan-history-keep-hint = Ein Snapshot ist das, was ein Scan mit Änderungen gespeichert hat. Ein Scan ohne Änderung bestätigt den letzten Snapshot und legt keinen neuen an; seine Zeile bleibt in der Liste. Aufbewahrt wird nur die eingestellte Zahl von Snapshots, die Liste kann deshalb mehr Scans zeigen.
 scan-history-column-time = Zeitpunkt
 scan-history-column-mode = Art
 scan-history-column-duration = Dauer

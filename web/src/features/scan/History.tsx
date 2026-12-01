@@ -13,6 +13,7 @@ import { ago, count, seconds } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
 import {
   COMMAND_SCANS_LIST,
+  HISTORY_ACTION_PX,
   HISTORY_COLUMNS,
   HISTORY_TABLE_KEY,
   MS_PER_SECOND,
@@ -31,6 +32,7 @@ import styles from "./History.module.css";
 const columns = createTableColumns(
   HISTORY_TABLE_KEY,
   HISTORY_COLUMNS.map((column) => column.id),
+  HISTORY_ACTION_PX,
 );
 
 /** A duration in milliseconds as "2,4 s", or a dash for a scan stored before it was kept. */
@@ -242,6 +244,7 @@ function Table(props: { project: number; scans: readonly ScanEntry[] }) {
             sort={historyOrder()}
             onSort={sortHistoryBy}
             numberClass={styles.number}
+            trailing={<th aria-label={t(I18N_KEYS.SCAN_HISTORY_COMPARE)} />}
           />
         </thead>
         <tbody>
@@ -263,11 +266,18 @@ function Table(props: { project: number; scans: readonly ScanEntry[] }) {
 }
 
 /** The title of the list and how many scans the project keeps. */
-function Title(props: { keep: number }) {
+function Title(props: { keep: number; scans: ScanEntry[] }) {
+  const states = () => new Set(props.scans.map((scan) => scan.snapshot)).size;
   return (
     <div class={styles.title}>
       <h3>{t(I18N_KEYS.SCAN_RECENT_TITLE)}</h3>
-      <span class={styles.keep}>{t(I18N_KEYS.SCAN_HISTORY_KEEP, { count: props.keep })}</span>
+      <span class={styles.keep} title={t(I18N_KEYS.SCAN_HISTORY_KEEP_HINT)}>
+        {t(I18N_KEYS.SCAN_HISTORY_KEEP, {
+          scans: props.scans.length,
+          states: states(),
+          keep: props.keep,
+        })}
+      </span>
     </div>
   );
 }
@@ -296,7 +306,7 @@ export function History(props: { row: ProjectRow }) {
         {(list) => (
           <>
             <Cards answer={list()} />
-            <Title keep={list().keep} />
+            <Title keep={list().keep} scans={list().scans} />
             <Show
               when={list().scans.length > 0}
               fallback={<div class={styles.note}>{t(I18N_KEYS.SCAN_HISTORY_EMPTY)}</div>}
