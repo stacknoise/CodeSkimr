@@ -1,6 +1,6 @@
 # 0144 – A budget for the comparison of two scans
 
-Status: proposed (issue #1042; the product owner decides on a card, see "Options")
+Status: accepted (issue #1042; the product owner accepted the recommended option 2 on 2026-12-01)
 
 ## Context
 
@@ -16,7 +16,7 @@ Measured on 2026-12-01 (release build, 4 cores, noisy; `docs/benchmarks.md`): th
 2. **One budget for the comparison with usages.** `budgets.scan_compare_ms = 250` for `scan_compare/impact_20k`, the more expensive of the two. The value is about twice the measurement, so noise on a shared runner does not fail the check, and a real regression (a read per symbol that costs milliseconds) does. The plain comparison is covered by it, because it is a part of the same call. **Recommended.**
 3. **Two budgets.** `scan_compare_plain_ms = 150` and `scan_compare_impact_ms = 250`. A finer limit, but two keys for one question that the user asks once.
 
-## Decision (proposed)
+## Decision
 
 Option 2:
 
@@ -29,4 +29,4 @@ Option 2:
 
 - One more budget that every pull request is measured against; the bench job already runs `scan_compare`, so CI time does not change.
 - A user configuration can override the key like the other budgets.
-- If the product owner chooses option 1 or 3, this ADR is changed and then accepted; no code depends on it before that.
+- The code for the key and the budget line follows in a work package of its own (issue #1042).
