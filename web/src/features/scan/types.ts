@@ -124,6 +124,8 @@ export interface ScanHistoryAnswer {
   scans: ScanEntry[];
   /** How many scans the project keeps. */
   keep: number;
+  /** How many of the newest scans the log keeps (ADR 0155). */
+  recent: number;
   /** Average duration in milliseconds of the scans that have one. */
   average_ms: number | null;
 }
@@ -179,6 +181,14 @@ export interface RetentionAnswer {
   max: number;
   /** The scans the project holds now. */
   kept: number;
+  /** The number of last scans the log keeps (ADR 0155). */
+  recent: number;
+  /** Whether the project chose the number of last scans, not the default. */
+  recent_own: boolean;
+  /** `scans.recent_count`. */
+  recent_default: number;
+  /** The most a project may be set to list as last scans. */
+  recent_max: number;
 }
 
 /** The share of one language in a snapshot (`snapshots.list`). */

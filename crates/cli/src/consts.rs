@@ -727,6 +727,12 @@ pub mod key {
     pub const KEPT: &str = "kept";
     /// The largest number of kept scans a project may be set to.
     pub const MAX: &str = "max";
+    /// The number of last scans the log keeps (ADR 0155).
+    pub const RECENT: &str = "recent";
+    /// Whether the number of last scans is the project's own.
+    pub const RECENT_OWN: &str = "recent_own";
+    /// The largest number of last scans a project may be set to.
+    pub const RECENT_MAX: &str = "recent_max";
     /// Whether `retention` saved the number.
     pub const SAVED: &str = "saved";
     /// The scans the next scan deletes after the number.
@@ -836,6 +842,10 @@ pub const COMMAND_RETENTION: &str = "retention";
 pub const ARG_RETENTION_SET: &str = "set";
 /// Flag of `retention`: go back to the default number.
 pub const ARG_RETENTION_DEFAULT: &str = "default";
+/// Option of `retention`: the number of last scans to list (ADR 0155).
+pub const ARG_RETENTION_RECENT: &str = "recent";
+/// Flag of `retention`: go back to the default number of last scans.
+pub const ARG_RETENTION_RECENT_DEFAULT: &str = "recent-default";
 /// Sub-command group of the layers; its only command is `suggest`.
 pub const COMMAND_LAYERS: &str = "layers";
 /// Sub-command of `layers` that proposes layers from the dependencies.

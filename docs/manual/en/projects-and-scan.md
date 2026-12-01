@@ -111,6 +111,8 @@ The tab **Scan** has two lists. "Recent scans" shows the newest runs (how many i
 
 Every full scan writes a whole copy of the facts into the file of the project, so the file grows with the number of snapshots it keeps (a large project takes several gigabytes per copy). A project keeps `snapshots.retention_count` snapshots (5 by default) unless it has a number of its own. You set it in the tab **Scan**, card **Kept snapshots**, or with `codeskimr retention` (ADR 0133). A number that is lower than the snapshots the project holds is saved at once and the card says how many snapshots the next scan deletes; nothing is deleted when it is saved, the next scan deletes the older ones. Deleted snapshots leave free room inside the file, which the next scans use again, but the file itself does not get smaller. **Shrink file** in the storage usage of the database (project page, card **Database**), or `codeskimr compact`, writes the file anew without the free room; it needs free disk space of about twice the used room plus 1 GiB and cannot run while a scan of the project runs.
 
+The list of **Last scans** keeps the newest scans of the project, `scans.recent_count` of them (5 by default), and always the scan that created each kept snapshot. You set the number in the same card (**Keep this many last scans in the list**) or with `codeskimr retention --recent N`; it saves at once and the next scan shortens the list.
+
 After every scan CodeSkimr also cuts the write log next to the file (the `-wal` file), so that it does not stay large.
 
 ## Files with syntax errors

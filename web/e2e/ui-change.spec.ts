@@ -184,8 +184,9 @@ test("a project keeps the number of scans it was set to, at once, and the next s
   const rows = snapshotRows(page);
   await expect(rows).toHaveCount(2);
   const card = page.getByRole("region", { name: "Kept snapshots" });
-  await card.getByRole("spinbutton").fill("1");
-  await card.getByRole("button", { name: "Save", exact: true }).click();
+  const kept = card.getByRole("group", { name: "Keep this many snapshots" });
+  await kept.getByRole("spinbutton").fill("1");
+  await kept.getByRole("button", { name: "Save", exact: true }).click();
   await expect(card.getByText("1 older snapshot is deleted by the next scan.")).toBeVisible();
   await expect(rows).toHaveCount(2);
   await expect(card.getByText(/Number of this project/)).toBeVisible();

@@ -99,9 +99,10 @@ impl Command for ScansList {
         let project = ProjectId::new(request.input.project);
         self.ports.projects.project(project)?;
         let history = self.ports.index.scan_history(project)?;
+        let retention = &self.ports.retention;
         Ok(ScanListAnswer::new(
             &history,
-            self.ports.retention.keep_of(project)?,
+            (retention.keep_of(project)?, retention.recent_of(project)?),
         ))
     }
 }

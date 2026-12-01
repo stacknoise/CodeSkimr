@@ -244,6 +244,8 @@ impl RetentionStore for SqliteStore {
     forward! { RetentionStore via of_project:
         fn project_retention(&self, project: ProjectId) -> Result<Option<u32>, CodedError>;
         fn store_retention(&self, project: ProjectId, count: Option<u32>) -> Result<(), CodedError>;
+        fn project_recent_scans(&self, project: ProjectId) -> Result<Option<u32>, CodedError>;
+        fn store_recent_scans(&self, project: ProjectId, count: Option<u32>) -> Result<(), CodedError>;
     }
 }
 
