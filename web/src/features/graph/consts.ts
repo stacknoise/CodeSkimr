@@ -59,12 +59,24 @@ export const EDGE_STYLE = {
   weak: { color: "var(--faint)", width: 1, dash: "", opacity: 0.35, marker: "graph-arrow-weak" },
 } as const;
 
+/** The look of a dependency that only probable references show: dashed and in the warning colour, so that it never
+ * reads as a certain one (mock 68 A). */
+export const PROBABLE_STYLE = {
+  color: "var(--warn)",
+  width: 2,
+  dash: "7 5",
+  marker: "graph-arrow-probable",
+} as const;
+/** The sign before the number of places on a probable edge: the count is an approximation. */
+export const PROBABLE_SIGN = "≈ ";
+
 /** Ids of the arrow heads in the drawing. */
 export const MARKER_IDS = [
   "graph-arrow-out",
   "graph-arrow-in",
   "graph-arrow-violation",
   "graph-arrow-weak",
+  "graph-arrow-probable",
 ] as const;
 /** Fill of the arrow head of each marker, as colour variables. */
 export const MARKER_FILL: Record<(typeof MARKER_IDS)[number], string> = {
@@ -72,11 +84,14 @@ export const MARKER_FILL: Record<(typeof MARKER_IDS)[number], string> = {
   "graph-arrow-in": "var(--accent)",
   "graph-arrow-violation": "var(--bad)",
   "graph-arrow-weak": "var(--faint)",
+  "graph-arrow-probable": "var(--warn)",
 };
 /** Wraps an id into the reference an SVG attribute needs. */
 export const URL_OPEN = "url(#";
 export const URL_CLOSE = ")";
 
+/** Where on the loop of two boxes in one row a label sits, as a share of the loop height. */
+export const LOOP_LABEL = 0.75;
 /** Height of the loop a dependency between two boxes of one row draws above them. */
 export const LOOP_HEIGHT = 34;
 /** Space around the picture when it is fitted to the view. */

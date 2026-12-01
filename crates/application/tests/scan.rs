@@ -25,10 +25,10 @@ use codeskimr_application::ports::{
     FileAnalyzer, FileDiscovery, FileFacts, ImportRequest, Imported, IndexArtifact, IndexJob,
     IndexRunner, IndexerSpec, IndexerStatus, LeftOut, Level2Replacement, MemoryGauge, MemoryLimit,
     MetricsCalculator, PathsReport, PendingReference, PreviousIndex, PreviousState,
-    ProjectRepository, ProjectScanner, Receiver, ReferenceImporter, ReferenceResolver, ReportWrite,
-    Resolution, ScanReport, ScanReportStore, ScanWarning, SkippedFile, SnapshotData, SnapshotStore,
-    SourceProvider, StartingFolders, StoredNames, StoredReferences, SymbolFingerprints, ToolSpec,
-    ToolVersion,
+    ProjectRepository, ProjectScanner, Reach, Receiver, ReferenceImporter, ReferenceResolver,
+    ReportWrite, Resolution, ScanReport, ScanReportStore, ScanWarning, SkippedFile, SnapshotData,
+    SnapshotStore, SourceProvider, StartingFolders, StoredNames, StoredReferences,
+    SymbolFingerprints, ToolSpec, ToolVersion,
 };
 use codeskimr_application::stage::StageKind;
 use codeskimr_codes::{Coded, ErrorCode};
@@ -296,7 +296,7 @@ impl ReferenceResolver for World {
         &self,
         symbols: &[Symbol],
         pending: &[PendingReference],
-        _test_files: &HashSet<FileId>,
+        _reach: &Reach,
         (ids, cancel): (&IdSequence, &CancelToken),
     ) -> Result<Resolution, CodedError> {
         self.gate(StageKind::Resolve)?;
@@ -1021,6 +1021,8 @@ fn old_file(id: u64, path: &str) -> Result<SourceFile, CodedError> {
 fn stem_symbol(request: &AnalyzeRequest<'_>, file: &SourceFile) -> Result<Symbol, CodedError> {
     let stem = request.file.path.as_str().trim_end_matches(".rs");
     Ok(Symbol {
+        is_test: false,
+        is_entry: false,
         id: request.ids.symbol(),
         file: file.id,
         kind: SymbolKind::Function,
@@ -1038,6 +1040,8 @@ fn stem_symbol(request: &AnalyzeRequest<'_>, file: &SourceFile) -> Result<Symbol
 
 fn old_symbol(id: u64, file: u64, name: &str) -> Result<Symbol, CodedError> {
     Ok(Symbol {
+        is_test: false,
+        is_entry: false,
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind: SymbolKind::Function,

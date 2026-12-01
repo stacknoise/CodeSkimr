@@ -18,7 +18,9 @@ import { pendingFocus } from "../../shared/navigation/navigation";
 import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { ConventionsScreen } from "./ConventionsScreen";
 import { resetConventions } from "./conventions";
+import { TAB } from "./consts";
 import { resetRuleSettings } from "./ruleSettings";
+import { showTab } from "./tab";
 import type { ConventionsOut, Finding } from "./types";
 
 useServerSession();
@@ -51,6 +53,8 @@ function finding(over: Partial<Finding>): Finding {
 const ANSWER: ConventionsOut = {
   files_checked: 212,
   total: 3,
+  known: 0,
+  baseline_entries: 0,
   findings: [
     finding({}),
     finding({
@@ -209,6 +213,37 @@ describe("the screen Conventions", () => {
     expect(screen.getByText(/Not checked by this check.*CHK-101/)).toBeInTheDocument();
   });
 
+  it("hides the known findings behind a switch and says how many there are", async () => {
+    const known = finding({ symbol: "old::fn", known: true });
+    serveCheck({
+      ...ANSWER,
+      total: 4,
+      known: 1,
+      baseline_entries: 2,
+      findings: [...ANSWER.findings, known],
+    });
+    render(() => <ConventionsScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Check now" }));
+    expect(await screen.findByText(/1 known/)).toBeInTheDocument();
+    expect(findingsTable().queryByText("fn")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(findingsTable().getByText("fn")).toBeInTheDocument();
+  });
+
+  it("asks before it writes the baseline and checks again afterwards", async () => {
+    serveCheck({ ...ANSWER, known: 0, baseline_entries: 0 });
+    render(() => <ConventionsScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Check now" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Update baseline/ }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByRole("button", { name: /Write baseline/ }));
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([path]) => String(path).endsWith("conventions.baseline")),
+      ).toBe(true),
+    );
+  });
+
   it("opens the file at the line of a finding in the editor of the settings", async () => {
     serveCheck();
     render(() => <ConventionsScreen />);
@@ -343,6 +378,27 @@ describe("the screen Conventions", () => {
     fireEvent.input(screen.getByRole("searchbox"), { target: { value: "zzz" } });
     expect(screen.getByText("No finding matches the filter.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
+  });
+
+  it("shows the rules in their own tab, apart from the result of the check", async () => {
+    serveCheck();
+    showTab(TAB.check);
+    render(() => <ConventionsScreen />);
+    const rules = () => screen.queryByRole("table", { name: "Rules of the convention check" });
+    expect(screen.getByRole("tab", { name: "Check" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Check now" })).toBeInTheDocument();
+    expect(rules()).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Rules and limits" }));
+    await waitFor(() => expect(rules()).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: "Check now" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Check" }));
+    expect(rules()).toBeNull();
+    expect(screen.getByRole("button", { name: "Check now" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Rules and limits" }));
+    openProject(8);
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "Check" })).toHaveAttribute("aria-selected", "true"),
+    );
   });
 
   it("asks for a project first", () => {

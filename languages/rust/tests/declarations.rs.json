@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 86,
+      "loc": 87,
       "operands": null,
       "operators": null,
       "symbol": "declarations"
@@ -290,15 +290,28 @@
         0
       ],
       "symbol": "declarations::without_documentation"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "declarations::main"
     }
   ],
-  "loc": 86,
+  "loc": 87,
   "references": [
     {
       "at": "2:9",
       "from": "declarations",
       "kind": "import",
-      "receiver": "named std",
+      "receiver": "root std",
       "target": "fmt"
     },
     {
@@ -477,6 +490,13 @@
       "target": "Point"
     },
     {
+      "at": "72:13",
+      "from": "declarations::shapes::Point::Unit",
+      "kind": "override",
+      "receiver": null,
+      "target": "Unit"
+    },
+    {
       "at": "74:11",
       "from": "declarations::shapes::Point::area",
       "kind": "override",
@@ -524,6 +544,13 @@
       "kind": "call",
       "receiver": "free",
       "target": "twice"
+    },
+    {
+      "at": "124:19",
+      "from": "declarations::tests::doubles",
+      "kind": "call",
+      "receiver": "free",
+      "target": "double"
     }
   ],
   "symbols": [
@@ -533,7 +560,7 @@
       "name": "declarations",
       "parent": null,
       "signature": null,
-      "span": "0:0-137:0",
+      "span": "0:0-140:0",
       "static": false,
       "visibility": null
     },
@@ -815,7 +842,7 @@
       "signature": null,
       "span": "72:8-72:23",
       "static": false,
-      "visibility": "private"
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -945,6 +972,7 @@
       "signature": null,
       "span": "119:0-126:1",
       "static": false,
+      "test": true,
       "visibility": "private"
     },
     {
@@ -955,6 +983,7 @@
       "signature": "fn doubles()",
       "span": "123:4-125:5",
       "static": false,
+      "test": true,
       "visibility": "private"
     },
     {
@@ -984,6 +1013,16 @@
       "parent": "declarations",
       "signature": "pub fn without_documentation()",
       "span": "136:0-136:33",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "declarations::main",
+      "parent": "declarations",
+      "signature": "fn main()",
+      "span": "139:0-139:12",
       "static": false,
       "visibility": "public"
     }

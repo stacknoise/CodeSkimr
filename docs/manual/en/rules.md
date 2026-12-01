@@ -11,7 +11,11 @@ The screen **Rules** (left bar) checks the architecture rules of your project fi
 | Ban | module A must not use module B | `[[rules.forbid]]` with `from`, `to`, optional `reason` |
 | Public interface | the inside of a module may be used from inside only | `[[rules.public_api]]` with `module`, `internal` |
 
-A violation is a symbol that reaches a symbol it must not reach, with every place. Both names are buttons that show the symbol in the explorer; a ring has the button **Show in the explorer**. A name that the last scan does not know is off, with the hint to scan again. **Hold state** records all current violations as old burdens; the CI (`codeskimr rules`) then fails only for new ones.
+A violation is a symbol that reaches a symbol it must not reach, with every place. Both names are buttons that show the symbol in the explorer; a ring has the button **Show in the explorer**. A name that the last scan does not know is off, with the hint to scan again. The arrow at the left of a violation opens an explanation below it: why it is a violation (for a layer rule, which layer each side belongs to and what the layer may use) and every place of the reference. In the console, `codeskimr rules --explain` lists every place. **Hold state** records all current violations as old burdens; the CI (`codeskimr rules`) then fails only for new ones.
+
+## What the rules did not check
+
+The rules judge certain references only. A reference whose target the resolver is not sure about is left out, so "0 violations" can also mean "not checked there". `codeskimr rules` and the tool `check_rules` therefore say how much they looked at: *Checked N references. M more were left out because the resolver is not sure about their target. Pairs of symbols among them that would break a rule: K.* Those K pairs are listed below the rules as **Possible violations**. They are only a hint where to look: they are not counted, not held and do not change the exit code. Level 2 for the language makes such references sure. The screen Rules does not show this line yet.
 
 ## Creating and changing rules in the UI
 
@@ -39,10 +43,10 @@ A project from a Git address has no folder on this machine, so the button is off
 
 ### Rules and limits
 
-Below the findings the table "Rules and limits" lists the rules of the check, `CHK-101` to `CHK-106`, with what each one checks. The switch in front of a rule turns it on or off; a rule that is off reports nothing. The pen opens a dialog for the limit of the rule (how many lines, how complex, how many parameters, how similar): it explains the rule, shows the default and says how many findings the files would give with the limit you type, for example "with 12 the check finds 9 instead of 2 (7 more)". "Back to the default" takes your value out of the file. A limit that is not the default is marked in the table.
+In the tab "Rules and limits" (next to "Check") the table lists the rules of the check, `CHK-101` to `CHK-106`, with what each one checks. The switch in front of a rule turns it on or off; a rule that is off reports nothing. The pen opens a dialog for the limit of the rule (how many lines, how complex, how many parameters, how similar): it explains the rule, shows the default and says how many findings the files would give with the limit you type, for example "with 12 the check finds 9 instead of 2 (7 more)". "Back to the default" takes your value out of the file. A limit that is not the default is marked in the table.
 
 Both are saved in the file `.codeskimr.toml` of the project, so everyone who gets the project from Git has the same rules (ADR 0134). The rule `CHK-103` follows the layers and the rules of the project; change it on the screen "Layers". Your own rules, such as "this folder may not use that one", are the architecture rules on the screen "Rules". On the console the same is done in the file or with `--set conventions.max_parameters=4`.
 
 ## Bridge rules
 
-A project can declare that symbols of two languages share a contract, such as a route that a C# service offers and a TypeScript client calls. The rules are written in `.codeskimr.toml` as `[[bridges.rule]]`; the format and the checks are in `docs/bridges.md`. For now CodeSkimr reads and checks them; the references that follow from them are added in later versions.
+A project can declare that symbols of two languages share a contract, such as a route that a C# service offers and a TypeScript client calls. The rules are written in `.codeskimr.toml` as `[[bridges.rule]]`; the format and the checks are in `docs/bridges.md`. The screen [Bridges](bridges.md) shows, adds, changes and deletes them; the screen "Usages", the view "Change" and `find_usages` show the links it makes, marked "via bridge". The checks of this page (rules, layers, conventions) do not read bridges.

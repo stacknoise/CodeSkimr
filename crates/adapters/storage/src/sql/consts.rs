@@ -74,7 +74,7 @@ pub const SNAPSHOT_SCAN_SET: &str =
 /// The retained scans of a project, newest first, each with the totals of its snapshot: project
 /// id (ADR 0097, ADR 0093).
 pub const SCAN_HISTORY: &str = "SELECT l.id, l.snapshot_id, l.commit_hash, l.created, l.mode, \
-    s.files, s.symbols, s.refs, l.duration_ms, l.files_changed FROM scan_log l \
+    s.files, s.symbols, s.refs, l.duration_ms, l.files_changed, l.program_version FROM scan_log l \
     JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 AND NOT EXISTS \
     (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY l.id DESC";
 /// The times of the steps of the scans of a project: project id.
@@ -86,9 +86,10 @@ pub const SCAN_STEP_INSERT: &str =
     "INSERT OR REPLACE INTO scan_steps (scan_id, step, duration_ms) VALUES (?1, ?2, ?3)";
 /// The scan that wrote a snapshot (its oldest row): snapshot id.
 pub const SCAN_LOG_WRITER: &str = "SELECT MIN(id) FROM scan_log WHERE snapshot_id = ?1";
-/// Records a scan: snapshot id, time, commit, mode, duration in milliseconds, changed files.
+/// Records a scan: snapshot id, time, commit, mode, duration in milliseconds, changed files,
+/// version of the program.
 pub const SCAN_LOG_INSERT: &str = "INSERT INTO scan_log (snapshot_id, created, commit_hash, mode, \
-    duration_ms, files_changed) VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+    duration_ms, files_changed, program_version) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
 /// Deletes the rows of a snapshot but the one of the scan that wrote it (the oldest, with the real
 /// duration and changed files) and its newest ones: snapshot id, number of newest rows to keep.
 pub const SCAN_LOG_TRIM: &str = "DELETE FROM scan_log WHERE snapshot_id = ?1 \
@@ -254,11 +255,12 @@ pub const FILE_INSERT: &str = "INSERT INTO files \
     (snapshot_id, id, path, language, content_hash, loc, syntax_errors) \
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
 /// Adds a symbol: id, file, kind, name, qualified name, parent, visibility, static,
-/// start line and column, end line and column, signature, doc, origin, content hash.
+/// start line and column, end line and column, signature, doc, origin, content hash, test mark,
+/// entry point mark.
 pub const SYMBOL_INSERT: &str = "INSERT INTO symbol_rows (id, file_id, kind, name, \
     qualified_name, parent_id, visibility, is_static, start_line, start_column, end_line, \
-    end_column, signature, doc, origin, content_hash) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)";
+    end_column, signature, doc, origin, content_hash, is_test, is_entry) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)";
 /// Adds a reference: id, snapshot that writes it, from, to, file, start line and column, end line
 /// and column, kind, confidence, verified.
 pub const REFERENCE_INSERT: &str = "INSERT INTO symbol_references (id, first_snapshot, \
@@ -327,13 +329,24 @@ pub const FINGERPRINT_INSERT: &str =
 pub const FINGERPRINTS_OF: &str = "SELECT position, hash FROM fingerprints \
     WHERE symbol_id = ?2 \
     AND EXISTS (SELECT 1 FROM symbols WHERE snapshot_id = ?1 AND id = ?2) ORDER BY position";
-/// Per symbol, how many distinct hashes of a JSON list it holds: snapshot, list.
-pub const FINGERPRINTS_SHARED: &str = "SELECT symbol_id, COUNT(DISTINCT hash) FROM fingerprints \
-    WHERE hash IN (SELECT value FROM json_each(?2)) \
-    AND symbol_id IN (SELECT id FROM symbols WHERE snapshot_id = ?1) GROUP BY symbol_id";
-/// Per symbol of a JSON list, how many distinct hashes it holds: snapshot, list.
+/// How often each hash of a JSON list is stored, counted up to a cap (enough to tell rare hashes
+/// from common ones): list, cap.
+pub const FINGERPRINT_FREQUENCIES: &str = "SELECT j.value, (SELECT COUNT(*) FROM \
+    (SELECT 1 FROM fingerprints WHERE hash = j.value LIMIT ?2)) FROM json_each(?1) j";
+/// Per symbol, how many distinct hashes of a JSON list it holds, for the symbols that hold at
+/// least the given number and share one of the hashes of the prefix list (a function that shares
+/// none of them cannot share that many): snapshot, prefix list, list, smallest number.
+pub const FINGERPRINTS_SHARED: &str = "SELECT p.symbol_id, COUNT(DISTINCT p.hash) FROM fingerprints p \
+    WHERE p.symbol_id IN (SELECT DISTINCT q.symbol_id FROM json_each(?2) j \
+    JOIN fingerprints q ON q.hash = j.value \
+    JOIN symbols s ON s.id = q.symbol_id AND s.snapshot_id = ?1) \
+    AND p.hash IN (SELECT value FROM json_each(?3)) \
+    GROUP BY p.symbol_id HAVING COUNT(DISTINCT p.hash) >= ?4";
+/// Per symbol of a JSON list, how many distinct hashes it holds, at least the given number:
+/// snapshot (unused), list, smallest number.
 pub const FINGERPRINTS_SIZES: &str = "SELECT symbol_id, COUNT(DISTINCT hash) FROM fingerprints \
-    WHERE symbol_id IN (SELECT value FROM json_each(?2)) GROUP BY symbol_id";
+    WHERE symbol_id IN (SELECT value FROM json_each(?2)) \
+    GROUP BY symbol_id HAVING COUNT(DISTINCT hash) >= ?3";
 /// The label of the symbols of a JSON list: snapshot, list.
 pub const SIMILAR_LABELS: &str = "SELECT s.id, s.qualified_name, s.kind, f.path, s.start_line, \
     s.start_column, s.end_line, s.end_column FROM symbols s \
@@ -378,6 +391,9 @@ pub const SEARCH_REBUILD: &str = "INSERT INTO search_index \
     WHERE f.snapshot_id = ?1 AND s.kind <> ?2 ORDER BY s.id";
 /// The ids of the files of a snapshot: snapshot.
 pub const FILE_IDS: &str = "SELECT id FROM files WHERE snapshot_id = ?1";
+/// The ids of the symbols of a snapshot that the pack marked as tests (ADR 0141): snapshot.
+pub const TEST_SYMBOL_IDS: &str = "SELECT s.id FROM symbol_rows s \
+    JOIN files f ON f.id = s.file_id AND f.snapshot_id = ?1 WHERE s.is_test <> 0";
 /// The ids of the symbols of a snapshot: snapshot.
 pub const SYMBOL_IDS: &str = "SELECT s.id FROM symbol_rows s \
     JOIN files f ON f.id = s.file_id AND f.snapshot_id = ?1";
@@ -409,6 +425,12 @@ pub const SYMBOL_NAMES: &str = "SELECT id, qualified_name FROM symbols WHERE sna
 /// matches several symbols are no layer edges (issue #464).
 pub const REFERENCE_ENDS: &str = "SELECT from_symbol, to_symbol FROM snapshot_references \
     WHERE snapshot_id = ?1 AND kind <> ?2 AND confidence = ?3";
+/// The ends of the references of a snapshot with a given confidence, one place after the other
+/// (the candidates of one place are adjacent): snapshot, excluded kind, confidence.
+pub const PROBABLE_ENDS: &str = "SELECT file_id, start_line, start_column, end_line, end_column, \
+    from_symbol, to_symbol FROM snapshot_references \
+    WHERE snapshot_id = ?1 AND kind <> ?2 AND confidence = ?3 \
+    ORDER BY file_id, start_line, start_column, end_line, end_column, from_symbol, id";
 /// The certain references of a snapshot that start in one file, with both ends named:
 /// snapshot, excluded kind (`test`), confidence (`certain`), path.
 pub const REFERENCE_SITES: &str = "SELECT f.path, a.qualified_name, a.start_line, a.start_column, \
@@ -419,7 +441,7 @@ pub const REFERENCE_SITES: &str = "SELECT f.path, a.qualified_name, a.start_line
     WHERE r.snapshot_id = ?1 AND r.kind <> ?2 AND r.confidence = ?3 \
     AND f.path = ?4 \
     ORDER BY a.start_line, a.start_column, r.id";
-/// Every certain reference of a snapshot that is not of kind `test`, with the place of the
+/// Every reference of the given confidence of a snapshot that is not of kind `test`, with the place of the
 /// reference itself (ADR 0104): snapshot, kind to leave out, confidence.
 pub const REFERENCE_PLACES: &str = "SELECT f.path, r.start_line, r.start_column, \
     r.end_line, r.end_column, a.qualified_name, b.qualified_name FROM snapshot_references r \
@@ -427,7 +449,7 @@ pub const REFERENCE_PLACES: &str = "SELECT f.path, r.start_line, r.start_column,
     JOIN files f ON f.snapshot_id = r.snapshot_id AND f.id = r.file_id \
     JOIN symbols b ON b.snapshot_id = r.snapshot_id AND b.id = r.to_symbol \
     WHERE r.snapshot_id = ?1 AND r.kind <> ?2 AND r.confidence = ?3 \
-    ORDER BY f.path, r.start_line, r.start_column, r.id";
+    ORDER BY f.path, r.start_line, r.start_column, r.end_line, r.end_column, r.from_symbol, r.id";
 /// Adds a layer graph edge: snapshot, from, to, count, violates, in cycle.
 pub const EDGE_INSERT: &str = "INSERT INTO layer_graph \
     (snapshot_id, from_layer, to_layer, edge_count, violates_layering, in_cycle) \
@@ -495,7 +517,7 @@ pub const TYPE_SUMMARY: &str = "SELECT member_count, loc, max_complexity, mainta
 /// `SYMBOL_BY_ID` or `SYMBOL_BY_NAME` follows.
 pub const SYMBOL_SELECT: &str = "SELECT s.id, s.file_id, s.kind, s.name, s.qualified_name, \
     s.parent_id, s.visibility, s.is_static, s.start_line, s.start_column, s.end_line, \
-    s.end_column, s.signature, s.doc, s.origin, f.path FROM symbols s \
+    s.end_column, s.signature, s.doc, s.origin, s.is_test, s.is_entry, f.path FROM symbols s \
     JOIN files f ON f.snapshot_id = s.snapshot_id AND f.id = s.file_id \
     WHERE s.snapshot_id = ?1 AND ";
 /// Condition of `SYMBOL_SELECT`: symbol id.
@@ -944,7 +966,7 @@ pub const LEVEL2_LANGUAGES_BY_PROJECT: &str = "SELECT language, outcome, files, 
 
 /// Every symbol of a snapshot with its file, for the statistics: snapshot.
 pub const STATISTICS_SYMBOLS: &str = "SELECT s.id, s.name, s.qualified_name, s.kind, s.parent_id, \
-    s.visibility, s.file_id, f.path, f.language \
+    s.visibility, s.file_id, f.path, f.language, s.is_test, s.is_entry \
     FROM symbols s JOIN files f ON f.snapshot_id = s.snapshot_id AND f.id = s.file_id \
     WHERE s.snapshot_id = ?1 ORDER BY s.id";
 /// Every measured value of a snapshot: snapshot.
@@ -1124,3 +1146,15 @@ pub const IN_FILES_OF_SNAPSHOT: &str =
 /// The number of files of a snapshot and of distinct files in the database: snapshot.
 pub const FILE_SHARE: &str = "SELECT (SELECT COUNT(*) FROM files WHERE snapshot_id = ?1), \
     (SELECT COUNT(DISTINCT id) FROM files)";
+
+/// Forgets the roots of the packages of a snapshot: snapshot.
+pub const CRATE_ROOTS_DELETE: &str = "DELETE FROM crate_roots WHERE snapshot_id = ?1";
+/// Records the root module of a package: snapshot, name, module symbol.
+pub const CRATE_ROOT_INSERT: &str =
+    "INSERT INTO crate_roots (snapshot_id, name, module_id) VALUES (?1, ?2, ?3)";
+/// The imports that point to the root module of a package, per package with that module: snapshot,
+/// kind `import`.
+pub const CRATE_USES: &str = "SELECT c.name, s.qualified_name, COUNT(*) FROM crate_roots c \
+    JOIN symbols s ON s.snapshot_id = c.snapshot_id AND s.id = c.module_id \
+    JOIN snapshot_references r ON r.snapshot_id = c.snapshot_id AND r.to_symbol = c.module_id \
+    WHERE c.snapshot_id = ?1 AND r.kind = ?2 GROUP BY c.name ORDER BY c.name";

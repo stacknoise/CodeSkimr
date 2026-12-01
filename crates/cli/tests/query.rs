@@ -1,10 +1,10 @@
 //! The query commands: their arguments, and the JSON and text they print.
 
 use codeskimr_cli::{
-    Action, ChangeFilterArgs, CompareQuery, ContextQuery, ImpactQuery, MetricsSide, ModulesQuery,
-    Parsed, QueryAction, QueryKind, QueryTarget, RenameQuery, ScansQuery, SymbolsQuery,
-    UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, parse, query_code_report,
-    query_error_json, query_json, query_text,
+    Action, ChangeFilterArgs, CompareQuery, ContextQuery, ImpactQuery, LayersSuggestQuery,
+    MetricsSide, ModulesQuery, Parsed, QueryAction, QueryKind, QueryTarget, RenameQuery,
+    ScansQuery, SymbolsQuery, UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, parse,
+    query_code_report, query_error_json, query_json, query_text,
 };
 use codeskimr_i18n::Messages;
 use serde_json::{Value, json};
@@ -391,6 +391,47 @@ fn a_name_cannot_break_out_of_the_code_span_of_the_markdown() {
     assert_eq!(markdown.lines().next(), Some("<!-- codeskimr-change -->"));
 }
 
+/// An answer with one sure and one probable open place, as `scans.impact` has it.
+fn answer_with_a_probable_open_place() -> serde_json::Value {
+    let usage = |line: u32, confidence: &str| {
+        json!({"from": {"qualified_name": "B.run"}, "path": "b.cs", "line": line,
+               "kind": "call", "confidence": confidence, "status": "not_touched"})
+    };
+    json!({
+        "base": {"snapshot": 1}, "target": {"snapshot": 2},
+        "summary": {"changed_symbols": 1, "public_symbols": 0, "usages_certain": 1,
+                    "usages_probable": 1, "usages_not_touched": 2,
+                    "usages_not_touched_probable": 1},
+        "impact": {"items": [{
+            "symbol": {"qualified_name": "A.run"}, "cause": "removed",
+            "usages": {"items": [usage(3, "certain"), usage(9, "probable")]}
+        }]},
+    })
+}
+
+#[test]
+fn the_markdown_counts_sure_and_probable_open_places_apart() {
+    let messages = Messages::load().unwrap();
+    let answer = answer_with_a_probable_open_place();
+    let markdown = change_markdown(&messages, "en", &answer).unwrap();
+    assert!(
+        markdown.contains("- Not touched: 1 sure, 1 probable"),
+        "{markdown}"
+    );
+    let items: Vec<&str> = markdown
+        .lines()
+        .filter(|line| line.starts_with("- [ ] "))
+        .collect();
+    assert_eq!(items.len(), 2);
+    assert!(!items[0].contains("probable"), "{}", items[0]);
+    assert!(items[1].contains("probable"), "{}", items[1]);
+    let german = change_markdown(&messages, "de", &answer).unwrap();
+    assert!(
+        german.contains("- Nicht angefasst: 1 sicher, 1 wahrscheinlich"),
+        "{german}"
+    );
+}
+
 #[test]
 fn modules_reads_the_depth_the_limit_and_the_output() {
     assert_eq!(
@@ -707,4 +748,61 @@ fn an_unknown_cause_is_refused_by_the_parser() {
     let messages = Messages::load().unwrap();
     let arguments = ["codeskimr", "change", "--cause", "vanished"];
     assert!(parse(arguments.iter().copied(), &messages, "en").is_err());
+}
+
+#[test]
+fn the_text_of_usages_lists_the_bridge_uses_under_the_usages() {
+    let messages = Messages::load().unwrap();
+    let via_bridge = json!({"total": 3, "usages": [{
+        "origin": "bridge", "certainty": "declared", "rule": "orders-route", "kind": "route",
+        "contract": "GET /orders/{id}", "path": "web/orders.ts",
+        "other": {"id": 9, "qualified_name": "client.getOrder", "kind": "function"}
+    }], "notices": []});
+    let only_bridge = json!({"usages": [], "via_bridge": via_bridge});
+    let text = query_text(&messages, "en", QueryKind::Usages, (&only_bridge, None)).unwrap();
+    assert!(text.contains("(1 of 3)"), "{text}");
+    assert!(
+        text.contains("web/orders.ts  function client.getOrder  rule orders-route"),
+        "{text}"
+    );
+    assert!(!text.contains("Nothing found."), "{text}");
+    let none = json!({"usages": [], "via_bridge": {"total": 0, "usages": [], "notices": []}});
+    let text = query_text(&messages, "en", QueryKind::Usages, (&none, None)).unwrap();
+    assert_eq!(text, "Nothing found.");
+}
+
+#[test]
+fn layers_suggest_reads_the_limit_the_writing_and_the_confirmation() {
+    assert_eq!(
+        action(&[
+            "codeskimr",
+            "layers",
+            "suggest",
+            "--max-layers",
+            "4",
+            "--write",
+            "--yes",
+            "--json"
+        ]),
+        QueryAction::LayersSuggest(LayersSuggestQuery {
+            max_layers: Some(4),
+            write: true,
+            confirmed: true,
+            target: QueryTarget {
+                project: None,
+                json: true
+            },
+        })
+    );
+}
+
+#[test]
+fn layers_suggest_wants_the_writing_for_the_confirmation_and_a_command() {
+    let messages = Messages::load().unwrap();
+    for arguments in [
+        vec!["codeskimr", "layers", "suggest", "--yes"],
+        vec!["codeskimr", "layers"],
+    ] {
+        assert!(parse(arguments, &messages, "en").is_err());
+    }
 }

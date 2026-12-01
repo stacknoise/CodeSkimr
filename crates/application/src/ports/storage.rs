@@ -73,6 +73,16 @@ pub struct SnapshotData {
     pub skipped: Vec<SkippedFile>,
 }
 
+/// A package of the workspace and the module symbol of its root file, which the imports of other
+/// packages that name no symbol point to (ADR 0136).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CrateRoot {
+    /// The name by which code writes the package.
+    pub name: String,
+    /// The module symbol of its root file.
+    pub module: SymbolId,
+}
+
 /// A warning of a scan: how often something happened, not one message per occurrence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScanWarning {
@@ -329,6 +339,21 @@ pub trait SnapshotStore: Send + Sync {
     /// # Errors
     /// A coded failure such as `STO-302` or `STO-501`; nothing is written then.
     fn persist(&self, data: SnapshotData) -> Result<Snapshot, CodedError>;
+
+    /// Records which module symbols are the roots of the packages of the workspace in `snapshot`
+    /// (ADR 0136), replacing what was recorded for it. Queries count the imports that point to
+    /// them as uses of the package that no symbol could be found for. The default records nothing.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn save_crate_roots(
+        &self,
+        snapshot: SnapshotId,
+        roots: &[CrateRoot],
+    ) -> Result<(), CodedError> {
+        let _ = (snapshot, roots);
+        Ok(())
+    }
 
     /// Like [`Self::persist`], and calls `step` with each step of the write as it begins, so that
     /// a screen can tell which one a long write is in. A store that does not report steps writes

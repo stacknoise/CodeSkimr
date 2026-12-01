@@ -55,6 +55,7 @@ function cancelCalls(): string[] {
 }
 
 const STATUS = {
+  version: "1.1.0",
   startup_ms: 180,
   memory_mb: 88,
   workers: 8,
@@ -98,6 +99,7 @@ const HISTORY = {
       symbols: 9,
       duration_ms: 2400,
       files_changed: 37,
+      program_version: "1.1.0",
       steps: [
         { step: "references", duration_ms: 400 },
         { step: "reference_indexes", duration_ms: 1500 },
@@ -114,6 +116,7 @@ const HISTORY = {
       symbols: 9,
       duration_ms: 600,
       files_changed: 4,
+      program_version: "1.1.0",
       steps: [],
     },
     {
@@ -126,6 +129,7 @@ const HISTORY = {
       symbols: 9,
       duration_ms: null,
       files_changed: null,
+      program_version: "1.0.0",
       steps: [],
     },
   ],
@@ -177,6 +181,14 @@ async function cancelsOnlyOnSecondEsc(): Promise<void> {
 }
 
 /** The screen with a server that also answers `projects.cancel`. */
+/** The tab with its list of the last scans, once the compare buttons are there. */
+async function shownHistory() {
+  const stop = await shown();
+  const history = within(await screen.findByRole("region", { name: "Recent scans" }));
+  await history.findAllByRole("button", { name: "Compare with current" });
+  return { stop, history };
+}
+
 async function shownWithCancel() {
   setLanguage("en");
   serve({
@@ -200,9 +212,10 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("shows how long each step of saving took for the newest scan that kept the times", async () => {
+  it("shows how long each step of saving took for a scan that kept the times, once it is opened", async () => {
     const stop = await shown();
     const history = within(await screen.findByRole("region", { name: "Recent scans" }));
+    fireEvent.click(await history.findByRole("button", { name: "Show the steps of saving" }));
     expect(await history.findByText("Time per step of saving")).toBeInTheDocument();
     expect(history.getByText("Build reference indexes")).toBeInTheDocument();
     expect(history.getByText("1.5 s")).toBeInTheDocument();
@@ -224,9 +237,7 @@ describe("the tab Scan", () => {
   });
 
   it("sorts the list of the last scans by the head that is pressed and keeps the current mark", async () => {
-    const stop = await shown();
-    const history = within(await screen.findByRole("region", { name: "Recent scans" }));
-    await history.findAllByRole("button", { name: "Compare with current" });
+    const { stop, history } = await shownHistory();
     const firstColumn = () =>
       history
         .getAllByRole("row")
@@ -240,22 +251,33 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("shows the steps of saving inside the scan, open for the newest, and greys out a scan without them", async () => {
+  it("marks a scan of another version than the running program (mock 62 a)", async () => {
     setLanguage("en");
-    const stop = await shown();
-    const history = within(await screen.findByRole("region", { name: "Recent scans" }));
-    await history.findAllByRole("button", { name: "Compare with current" });
-    expect(history.getByText("Time per step of saving")).toBeInTheDocument();
-    expect(history.getByText("together")).toBeInTheDocument();
-    const shut = history.getAllByRole("button", {
-      name: "No steps are stored for this scan; it comes from an older version.",
-    });
-    expect(shut).toHaveLength(2);
-    expect(shut[0]).toBeDisabled();
-    fireEvent.click(history.getByRole("button", { name: "Hide the steps of saving" }));
+    const { stop, history } = await shownHistory();
+    expect(history.getAllByText("1.1.0")).toHaveLength(2);
+    const older = history.getByText("1.0.0");
+    expect(older).toHaveAttribute(
+      "title",
+      "Made by another version than the running program (1.1.0); its results can differ.",
+    );
+    expect(history.getAllByTitle(/^Made by another version/)).toHaveLength(1);
+    stop();
+  });
+
+  it("shows the steps of saving inside the scan, shut at first, and gives a scan without them no arrow", async () => {
+    setLanguage("en");
+    const { stop, history } = await shownHistory();
     expect(history.queryByText("Time per step of saving")).toBeNull();
+    const none =
+      "No steps are stored for this scan (for example an incremental scan, or a scan from an older version).";
+    // No button: the place keeps its width and says why in its tooltip.
+    expect(history.getAllByTitle(none)).toHaveLength(2);
+    expect(history.queryByRole("button", { name: none })).toBeNull();
     fireEvent.click(history.getByRole("button", { name: "Show the steps of saving" }));
     expect(history.getByText("Time per step of saving")).toBeInTheDocument();
+    expect(history.getByText("together")).toBeInTheDocument();
+    fireEvent.click(history.getByRole("button", { name: "Hide the steps of saving" }));
+    expect(history.queryByText("Time per step of saving")).toBeNull();
     stop();
   });
 

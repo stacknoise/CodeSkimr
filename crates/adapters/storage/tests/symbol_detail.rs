@@ -111,3 +111,20 @@ fn the_card_of_a_symbol_has_the_same_symbol_path_and_metrics_but_no_members_and_
             .is_none()
     );
 }
+
+#[test]
+fn the_mark_of_a_test_symbol_is_stored_and_read_back() {
+    let mut marked = symbol(24, 11, SymbolKind::Method, "App.Order.Checks", Some(21));
+    marked.is_test = true;
+    let symbols = vec![symbol(21, 11, SymbolKind::Class, "App.Order", None), marked];
+    let store = scanned(&[], symbols, vec![], vec![]);
+    let is_test = |id: u64| {
+        store
+            .symbol(SNAPSHOT, &SymbolKey::Id(SymbolId::new(id)))
+            .unwrap()
+            .unwrap()
+            .symbol
+            .is_test
+    };
+    assert_eq!((is_test(21), is_test(24)), (false, true));
+}

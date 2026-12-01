@@ -78,6 +78,11 @@
     cursor: pointer;
 }
 
+.link:disabled {
+    color: var(--muted);
+    cursor: default;
+}
+
 .table {
     width: 100%;
     margin-top: var(--space-8);
@@ -103,6 +108,6 @@
 }
 
 .table .number {
-    text-align: right;
+    text-align: left;
     font-variant-numeric: tabular-nums;
 }

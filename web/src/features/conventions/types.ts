@@ -26,6 +26,8 @@ export interface Finding extends Place {
   /** The symbol of the newest scan with this qualified name, `null` if the scan has none (a file
    * written after it). */
   symbol_ref: SymbolRef | null;
+  /** The baseline of the project lists the finding (ADR 0142); only set for the known ones. */
+  known?: boolean;
 }
 
 /** A file that could not be analysed, with the code of the reason. */
@@ -37,11 +39,24 @@ export interface Skipped {
 /** What `conventions.check` answers. */
 export interface ConventionsOut {
   files_checked: number;
+  /** All findings, the known ones of the baseline included (the screen asks for them). */
   total: number;
+  /** How many of the findings the baseline of the project knows. */
+  known: number;
+  /** How many entries the baseline file lists, whether a finding matches them or not. */
+  baseline_entries: number;
   findings: Finding[];
   unchecked: Skipped[];
   unmatched: string[];
   not_checked: string[];
+}
+
+/** What `conventions.baseline` answers: how many findings the baseline lists now, how many of them
+ * were new and how many entries dropped out. */
+export interface BaselineWritten {
+  written: number;
+  added: number;
+  dropped: number;
 }
 
 /** One rule of the table (`conventions.rules`). */

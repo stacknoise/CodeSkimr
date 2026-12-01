@@ -127,7 +127,7 @@ tbody tr {
     font-size: 12px;
 }
 .number {
-    text-align: right;
+    text-align: left;
     font: 12px var(--font-mono);
 }
 th.number {

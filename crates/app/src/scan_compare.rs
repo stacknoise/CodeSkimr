@@ -2,9 +2,12 @@
 
 use std::sync::Arc;
 
+use codeskimr_application::bridge_uses::ProjectBridges;
 use codeskimr_application::compare::{CompareLimits, ComparePorts, MetricRules, ScanComparer};
 use codeskimr_application::config::Config;
 use codeskimr_storage::SqliteStore;
+
+use crate::bridge_links::StoredBridges;
 
 /// The use case over `store`, with the limits of `compare.*` of the configuration.
 pub(crate) fn comparer(store: &Arc<SqliteStore>, config: &Config) -> ScanComparer {
@@ -14,6 +17,10 @@ pub(crate) fn comparer(store: &Arc<SqliteStore>, config: &Config) -> ScanCompare
             source: store.clone(),
             usages: store.clone(),
             annotations: store.clone(),
+            bridges: Arc::new(ProjectBridges::new(
+                store.clone(),
+                Arc::new(StoredBridges::new(store.clone())),
+            )),
         },
         CompareLimits::from(&config.compare),
         MetricRules::from_config(config),

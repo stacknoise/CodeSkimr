@@ -384,6 +384,13 @@ pub const PREFERENCES_FILE_MODE: u32 = 0o600;
 /// Separator in the name of that file.
 pub const TEMP_SEPARATOR: &str = ".";
 
+/// Id of the command that proposes layers from the measured dependencies (ADR 0145).
+pub const LAYERS_SUGGEST: &str = "layers.suggest";
+/// Title key of `layers.suggest`.
+pub const LAYERS_SUGGEST_TITLE: &str = i18n::COMMAND_LAYERS_SUGGEST_TITLE;
+/// Description key of `layers.suggest`.
+pub const LAYERS_SUGGEST_DESCRIPTION: &str = i18n::COMMAND_LAYERS_SUGGEST_DESCRIPTION;
+
 /// Id of the command that shows the layers of a project and the namespaces to build them from.
 pub const LAYERS_GET: &str = "layers.get";
 /// Title key of `layers.get`.
@@ -806,6 +813,12 @@ pub const CONVENTIONS_RULES: &str = "conventions.rules";
 pub const CONVENTIONS_RULES_TITLE: &str = i18n::COMMAND_CONVENTIONS_RULES_TITLE;
 /// Description key of `conventions.rules`.
 pub const CONVENTIONS_RULES_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_RULES_DESCRIPTION;
+/// Id of the command that writes the baseline of known convention findings (ADR 0142).
+pub const CONVENTIONS_BASELINE: &str = "conventions.baseline";
+/// Title key of `conventions.baseline`.
+pub const CONVENTIONS_BASELINE_TITLE: &str = i18n::COMMAND_CONVENTIONS_BASELINE_TITLE;
+/// Description key of `conventions.baseline`.
+pub const CONVENTIONS_BASELINE_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_BASELINE_DESCRIPTION;
 /// Id of the command that switches convention rules and changes their limits.
 pub const CONVENTIONS_SET: &str = "conventions.set";
 /// Title key of `conventions.set`.

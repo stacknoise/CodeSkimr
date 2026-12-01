@@ -238,7 +238,7 @@ fn write_rows(log: &dyn McpLog, receiver: &Receiver<McpCall>) {
         if pruned.is_none_or(|at| at.elapsed() >= MCP_LOG_PRUNE_INTERVAL) {
             pruned = Some(Instant::now());
             // Forgetting rows is a courtesy; a lock that stays is tried again next time.
-            let _ = log.prune(now_ms(), &McpLogLimits::STANDARD);
+            let _ = log.prune(now_ms(), &McpLogLimits::STANDARD, MCP_LOG_BUSY_MS);
         }
     }
 }

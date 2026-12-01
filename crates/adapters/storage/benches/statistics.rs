@@ -88,6 +88,7 @@ fn store() -> Option<ProjectDb> {
         all.push(made);
     }
     common::store(
+        1,
         all,
         (1..=REFERENCES * factor)
             .filter_map(|id| reference(id, symbols))

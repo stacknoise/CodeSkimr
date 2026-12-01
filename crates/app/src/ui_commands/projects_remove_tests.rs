@@ -7,15 +7,13 @@ use std::sync::Arc;
 use codeskimr_application::ports::{ProjectRepository, ProjectToolCheck};
 use codeskimr_application::registry::CommandExt;
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{
-    BranchName, FolderPath, GitUrl, Project, ProjectId, ProjectName, ProjectSource,
-};
+use codeskimr_domain::{BranchName, GitUrl, Project, ProjectId, ProjectName, ProjectSource};
 use codeskimr_source::GitCache;
 use codeskimr_storage::SqliteStore;
 use serde_json::{Value, json};
 
 use super::projects_remove::{RemoveInput, RemoveProject};
-use super::projects_tests::{BrokenFirst, context};
+use super::projects_tests::{BrokenFirst, context, demo_project};
 use super::tests::Fixture;
 use crate::principal;
 use crate::running::RunningScans;
@@ -82,12 +80,7 @@ fn removing_a_git_project_deletes_its_clone_in_the_data_folder() {
 fn demo(running: &RunningScans) -> (Arc<SqliteStore>, Project, RemoveProject, RemoveInput) {
     let store = Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap());
     running.read_register_on_start(store.clone());
-    let project = store
-        .register_project(
-            ProjectName::new("demo").unwrap(),
-            ProjectSource::Folder(FolderPath::new("/work/demo").unwrap()),
-        )
-        .unwrap();
+    let project = demo_project(&store);
     let tools: Arc<dyn ProjectToolCheck> = Arc::new(BrokenFirst);
     let command = RemoveProject {
         projects: store.clone(),
@@ -130,13 +123,14 @@ fn a_caller_without_the_right_to_register_cannot_remove() {
 #[test]
 fn a_project_that_another_process_scans_is_not_removed_even_when_nobody_watches() {
     use codeskimr_application::ports::{JobLimits, JobRegister, JobStart};
-    use codeskimr_domain::{ScanMode, ScanOrigin};
+    use codeskimr_domain::{JobKind, ScanMode, ScanOrigin};
 
     use crate::job_mirror::now_ms;
 
     let running = RunningScans::default();
     let (store, project, command, input) = demo(&running);
     let start = JobStart {
+        kind: JobKind::Scan,
         project: project.id,
         origin: ScanOrigin::Terminal,
         mode: ScanMode::Full,

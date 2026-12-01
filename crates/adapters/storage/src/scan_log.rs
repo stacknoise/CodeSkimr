@@ -13,7 +13,7 @@ use rusqlite::{Connection, params};
 use std::time::Instant;
 
 use crate::codec::{Cols, column_int, id_from, label_from, small_from};
-use crate::consts::UNCHANGED_FILES;
+use crate::consts::{PROGRAM_VERSION, UNCHANGED_FILES};
 use crate::error::StorageResult;
 use crate::sql;
 
@@ -41,6 +41,7 @@ fn insert(conn: &Connection, scan: &Logged<'_>) -> StorageResult<i64> {
         scan.mode.label(),
         scan.began.map(elapsed_ms),
         scan.files_changed.map(i64::from),
+        PROGRAM_VERSION,
     ])?;
     Ok(conn.last_insert_rowid())
 }
@@ -138,6 +139,7 @@ pub(crate) fn history(conn: &Connection, project: ProjectId) -> StorageResult<Ve
             mode: cols.take()?,
             totals: (cols.take()?, cols.take()?, cols.take()?),
             timing: (cols.take()?, cols.take()?),
+            version: cols.take()?,
         })
     })?;
     let stored = rows.collect::<Result<Vec<_>, _>>()?;
@@ -208,6 +210,8 @@ struct Stored {
     totals: (i64, i64, i64),
     /// Duration in milliseconds and changed files.
     timing: (Option<i64>, Option<i64>),
+    /// The version of the program that made the scan; `None` for a scan stored before it was kept.
+    version: Option<String>,
 }
 
 fn entry(row: Stored, steps: Vec<StepTime>) -> StorageResult<ScanEntry> {
@@ -221,6 +225,7 @@ fn entry(row: Stored, steps: Vec<StepTime>) -> StorageResult<ScanEntry> {
         symbols: small_from(row.totals.1)?,
         duration_ms: row.timing.0.map(id_from).transpose()?,
         files_changed: row.timing.1.map(small_from).transpose()?,
+        program_version: row.version,
         steps,
     })
 }

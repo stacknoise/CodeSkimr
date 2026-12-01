@@ -327,6 +327,8 @@ fn build(
                 Parent::Syntax(symbol) => symbol.id,
             };
             Some(Symbol {
+                is_test: false,
+                is_entry: false,
                 id: *ids.get(at)?,
                 file: candidate.file,
                 kind: candidate.kind,

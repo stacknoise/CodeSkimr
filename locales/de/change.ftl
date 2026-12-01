@@ -17,7 +17,7 @@ change-view-base = Basis (vorher)
 change-view-target = Ziel (nachher)
 change-view-run = Vergleichen
 change-view-scan-option = Scan vom { $time }
-change-view-scan-current = Aktueller Scan
+change-view-scan-current = Aktueller Scan ({ $time })
 
 change-view-copy = Als Markdown kopieren
 change-view-copy-done = Kopiert
@@ -28,6 +28,8 @@ change-view-tile-public = davon öffentlich
 change-view-tile-usages = betroffene Verwendungen
 change-view-tile-usages-certain = { $count } sicher
 change-view-tile-open = nicht angepasste Stellen
+change-view-tile-open-probable = + { $count } wahrscheinlich
+change-view-tile-open-hint = Gezählt werden die sicheren Stellen. Wahrscheinliche Treffer (oft nur gleiche Namen) stehen daneben und gelten nicht als sicher offen.
 change-view-tile-files = betroffene Dateien
 
 change-view-col-symbol = Symbol
@@ -53,6 +55,9 @@ change-view-visibility-internal = intern
 change-view-visibility-private = privat
 
 change-view-state-open = { $count } offen
+change-view-state-open-split = { $certain } sicher, { $probable } wahrscheinlich offen
+change-view-state-open-probable = { $count } wahrscheinlich offen
+change-view-state-cut-hint = Die Liste der Verwendungen ist abgeschnitten: Es können mehr Stellen offen sein, als hier gezählt.
 change-view-state-adapted = angepasst
 change-view-state-none = keine Prüfliste
 
@@ -188,3 +193,9 @@ change-view-state-none-hint = Keine Prüfliste, weil die Verwendungen durch dies
 change-view-usages-none-hint = Keine Zahl: Das Symbol ist neu, oder die Zahl wird nur für die ersten aufgelisteten Symbole gelesen.
 change-view-usages-info-hint = Direkte Verwendungen im älteren Scan. Nur zur Information: Weil nur der Inhalt geändert wurde, können sie nicht brechen, darum gibt es keine Prüfliste.
 change-view-detail-content-hint = Gespeichert ist nur ein Hash des Inhalts, nicht der alte Code. Darum ist erkennbar, dass sich der Rumpf geändert hat, aber nicht was.
+change-view-tile-open-bridged = + { $count } über Brücke
+change-view-state-open-bridged = { $count } über Brücke offen
+change-view-bridge-count = Über Brücke: { $count }
+change-view-bridge-open = { $count } offen
+change-view-bridge-pill = über Brücke
+change-view-bridge-hint = Diese Stellen legt eine Brücken-Regel der Projektdatei fest. Kein Scan hat sie im Code gefunden; sie werden getrennt von den sicheren und wahrscheinlichen Verwendungen gezählt.

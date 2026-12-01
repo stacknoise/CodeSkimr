@@ -4,7 +4,7 @@
 use codeskimr_application::config::{Config, ConfigLayer, LayerSource, Rules};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ReferencePlace, ReferencePlaces};
-use codeskimr_application::rules::{Baseline, RuleKind, evaluate};
+use codeskimr_application::rules::{Baseline, RuleKind, evaluate, evaluate_covered};
 use codeskimr_domain::Position;
 use codeskimr_domain::{
     Layer, LayerName, NamespaceEdge, NamespaceGraph, NamespaceNode, QualifiedName, RelativePath,
@@ -13,14 +13,24 @@ use codeskimr_domain::{
 
 const SNAPSHOT: SnapshotId = SnapshotId::new(1);
 
-struct Fake(Vec<ReferencePlace>, NamespaceGraph);
+/// The certain references, the namespaces and the references the resolver was not sure about.
+struct Fake(Vec<ReferencePlace>, NamespaceGraph, Vec<ReferencePlace>);
 
 /// A fake store with the references and no namespaces.
 fn fake(places: Vec<ReferencePlace>) -> Fake {
-    Fake(places, NamespaceGraph::default())
+    Fake(places, NamespaceGraph::default(), Vec::new())
 }
 
 impl ReferencePlaces for Fake {
+    fn for_each_uncertain_reference(
+        &self,
+        _snapshot: SnapshotId,
+        visit: &mut dyn FnMut(ReferencePlace),
+    ) -> Result<(), CodedError> {
+        self.2.iter().cloned().for_each(visit);
+        Ok(())
+    }
+
     fn namespaces(&self, _snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
         Ok(self.1.clone())
     }
@@ -285,6 +295,7 @@ fn ring_store() -> Fake {
             &["Shop.Api", "Shop.Cart", "Shop.Data"],
             &[(0, 2, 2), (1, 0, 1), (2, 0, 1)],
         ),
+        Vec::new(),
     )
 }
 
@@ -322,7 +333,11 @@ fn the_cycle_rule_is_silent_when_it_is_off_and_kept_without_a_ring() {
             .len(),
         0
     );
-    let acyclic = Fake(Vec::new(), namespaces(&["A", "B"], &[(0, 1, 3)]));
+    let acyclic = Fake(
+        Vec::new(),
+        namespaces(&["A", "B"], &[(0, 1, 3)]),
+        Vec::new(),
+    );
     let outcomes = evaluate(&rules(CYCLES), &[], &acyclic, SNAPSHOT).unwrap();
     assert_eq!(outcomes.len(), 1);
     assert_eq!(outcomes[0].violations.len(), 0);
@@ -356,6 +371,7 @@ fn the_identity_of_a_ring_is_sorted_by_name_whatever_the_order_of_the_graph() {
             &["Shop.Data", "Shop.Cart", "Shop.Api"],
             &[(0, 2, 2), (2, 0, 1)],
         ),
+        Vec::new(),
     );
     let held = evaluate(&rules(CYCLES), &[], &store, SNAPSHOT).unwrap();
     let baseline = Baseline::holding("2026-11-26", &held);
@@ -367,6 +383,7 @@ fn a_ring_of_three_modules_has_a_chain_that_closes_after_every_module() {
     let store = Fake(
         Vec::new(),
         namespaces(&["A", "B", "C"], &[(0, 1, 3), (1, 2, 2), (2, 0, 1)]),
+        Vec::new(),
     );
     let outcomes = evaluate(&rules(CYCLES), &[], &store, SNAPSHOT).unwrap();
     let ring = outcomes[0].violations[0].ring.as_ref().unwrap();
@@ -387,6 +404,14 @@ impl ReferencePlaces for Counting {
         self.0.for_each_reference(snapshot, visit)
     }
 
+    fn for_each_uncertain_reference(
+        &self,
+        snapshot: SnapshotId,
+        visit: &mut dyn FnMut(ReferencePlace),
+    ) -> Result<(), CodedError> {
+        self.0.for_each_uncertain_reference(snapshot, visit)
+    }
+
     fn namespaces(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
         self.0.namespaces(snapshot)
     }
@@ -400,6 +425,14 @@ fn the_references_are_walked_once_for_the_cycle_rule_and_the_others_together() {
     assert_eq!(store.1.load(std::sync::atomic::Ordering::Relaxed), 1);
     assert_eq!(outcomes.len(), 3);
     assert_eq!(outcomes[0].violations[0].places.len(), 1);
+}
+
+#[test]
+fn the_references_are_not_walked_when_there_is_no_rule_to_judge() {
+    let store = Counting(ring_store(), std::sync::atomic::AtomicUsize::new(0));
+    let outcomes = evaluate(&rules(""), &[], &store, SNAPSHOT).unwrap();
+    assert_eq!(store.1.load(std::sync::atomic::Ordering::Relaxed), 0);
+    assert_eq!(outcomes, Vec::new());
 }
 
 #[test]
@@ -419,5 +452,114 @@ fn the_layers_come_before_the_cycles_and_the_rules_of_the_project_file() {
             "forbid:Shop.Reports>Shop.Checkout",
             "public_api:Shop.Data"
         ]
+    );
+}
+
+#[test]
+fn uncertain_references_are_counted_and_the_ones_that_would_break_a_rule_are_listed_apart() {
+    let mut store = references();
+    store.2 = vec![
+        place(
+            "Reports/D.cs",
+            2,
+            "Shop.Reports.D.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+        place("Reports/D.cs", 8, "Shop.Reports.D.Run", "Shop.Other.Thing"),
+    ];
+    let covered = evaluate_covered(&rules(PROJECT), &[], &store, SNAPSHOT).unwrap();
+    assert_eq!(covered.coverage.checked, 6);
+    assert_eq!(covered.coverage.uncertain, 2);
+    assert_eq!(covered.coverage.possible, 1);
+    // The certain result is what `evaluate` gives; the possible one never joins it.
+    let certain = evaluate(&rules(PROJECT), &[], &store, SNAPSHOT).unwrap();
+    assert_eq!(covered.outcomes, certain);
+    assert_eq!(covered.possible.len(), 1);
+    assert_eq!(covered.possible[0].kind, RuleKind::Forbid);
+    let found = &covered.possible[0].violations[0];
+    assert_eq!(found.from.as_str(), "Shop.Reports.D.Run");
+    assert_eq!(found.places.len(), 1);
+}
+
+#[test]
+fn without_uncertain_references_the_coverage_has_nothing_left_out() {
+    let covered = evaluate_covered(&rules(PROJECT), &[], &references(), SNAPSHOT).unwrap();
+    assert_eq!(covered.coverage.uncertain, 0);
+    assert_eq!(covered.possible.len(), 0);
+}
+
+#[test]
+fn a_name_with_an_allowed_candidate_is_narrowed_and_not_a_possible_violation() {
+    let mut store = references();
+    // One occurrence, two candidates: one breaks the rule, one does not (a name that also fits
+    // a type of the own module).
+    store.2 = vec![
+        place(
+            "Reports/E.cs",
+            4,
+            "Shop.Reports.E.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+        place(
+            "Reports/E.cs",
+            4,
+            "Shop.Reports.E.Run",
+            "Shop.Reports.Own.Total",
+        ),
+        // Another occurrence where every candidate breaks the rule.
+        place(
+            "Reports/E.cs",
+            9,
+            "Shop.Reports.E.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+        place(
+            "Reports/E.cs",
+            9,
+            "Shop.Reports.E.Run",
+            "Shop.Checkout.Order.Total",
+        ),
+    ];
+    let covered = evaluate_covered(&rules(PROJECT), &[], &store, SNAPSHOT).unwrap();
+    assert_eq!(covered.coverage.uncertain, 4);
+    assert_eq!(covered.coverage.narrowed, 1);
+    assert_eq!(covered.coverage.possible, 2);
+    let places: usize = covered.possible[0]
+        .violations
+        .iter()
+        .map(|found| found.places.len())
+        .sum();
+    assert_eq!(places, 2);
+}
+
+#[test]
+fn two_places_at_the_same_range_with_different_callers_are_judged_apart() {
+    let mut store = references();
+    store.2 = vec![
+        place(
+            "Reports/F.cs",
+            4,
+            "Shop.Reports.F.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+        place(
+            "Reports/F.cs",
+            4,
+            "Shop.Reports.F.Run",
+            "Shop.Reports.Own.Total",
+        ),
+        place(
+            "Reports/F.cs",
+            4,
+            "Shop.Reports.G.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+    ];
+    let covered = evaluate_covered(&rules(PROJECT), &[], &store, SNAPSHOT).unwrap();
+    assert_eq!(covered.coverage.narrowed, 1);
+    assert_eq!(covered.coverage.possible, 1);
+    assert_eq!(
+        covered.possible[0].violations[0].from.as_str(),
+        "Shop.Reports.G.Run"
     );
 }

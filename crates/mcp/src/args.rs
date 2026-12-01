@@ -200,6 +200,13 @@ pub struct DiffArgs {
     pub public_only: Option<bool>,
     /// Only symbols with places that no change touches (the checklist); `false` if left out.
     pub only_open: Option<bool>,
+    /// Number of symbols listed per list (added, removed, changed, moved and the symbols whose
+    /// usages a change can break) and of usages listed per symbol; the configured default if left
+    /// out, never more than the configured maximum.
+    pub limit: Option<u32>,
+    /// How many symbols of each list are skipped, to read the next page: the `next_offset` of the
+    /// answer; 0 if left out. The usages of a symbol are not paged.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `check_rules`.
@@ -234,6 +241,9 @@ pub struct UnusedArgs {
     /// Number of results; the configured default if left out, never more than the configured
     /// maximum.
     pub limit: Option<u32>,
+    /// How many symbols without a usage are skipped, to read the next page: the `next_offset` of
+    /// the answer; 0 if left out.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `find_syntax_errors`.
@@ -276,6 +286,12 @@ pub struct ConventionsArgs {
     pub project: Option<u64>,
     /// Number of findings; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
+    /// How many findings are skipped, to read the next page: the `next_offset` of the answer; 0 if
+    /// left out.
+    pub offset: Option<u32>,
+    /// Also list the findings that the baseline of the project (`.codeskimr-conventions-baseline.toml`) knows,
+    /// each marked `known`; false if left out. They are counted in `known` either way.
+    pub include_known: Option<bool>,
 }
 
 /// Arguments of `get_dependencies`. Exactly one of `symbol`, `layer` and `level` is given.

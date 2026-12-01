@@ -6,15 +6,15 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use codeskimr_application::conventions::CheckReport;
 use codeskimr_application::error::CodedError;
 use codeskimr_cli::{
-    Action, CliError, CodesArgs, CredentialAction, ExportArgs, Invocation, Level2Action, OpenArgs,
-    Parsed, ScanArgs, ScanSummary, ScopeArgs, StartArgs, check_json, check_text, codes_text,
-    credential_deleted, credential_stored, device_prompt, error_line, export_written,
-    from_ui_notice, from_ui_wait, language_from, level2_confirmed, level2_declined, level2_revoked,
-    open_ready, open_url_warning, parse, scan_finished, scan_json, scan_started, secret_prompt,
-    serve_started, start_keep_open, start_tray, tray_labels, watch_started, watch_updated,
+    Action, CheckArgs, CliError, CodesArgs, CredentialAction, ExportArgs, Invocation, Level2Action,
+    OpenArgs, Parsed, ScanArgs, ScanSummary, ScopeArgs, StartArgs, baseline_written_text,
+    check_json, check_text, codes_text, credential_deleted, credential_stored, device_prompt,
+    error_line, export_written, from_ui_notice, from_ui_wait, language_from, level2_confirmed,
+    level2_declined, level2_revoked, open_ready, open_url_warning, parse, scan_finished, scan_json,
+    scan_started, secret_prompt, serve_started, start_keep_open, start_tray, tray_labels,
+    watch_started, watch_updated,
 };
 use codeskimr_codes::i18n::{CLI_CREDENTIAL_UNUSABLE_HINT, CLI_CREDENTIALS_HINT};
 use codeskimr_codes::{Coded, ErrorCode};
@@ -22,6 +22,7 @@ use codeskimr_i18n::Messages;
 use codeskimr_secrets::CoreDumps;
 use codeskimr_secrets::Prompt;
 
+use crate::check::Checked;
 use crate::consts::{
     ENV_LANGUAGE_TAGS, EXIT_FAILURE, EXIT_USAGE, LINE_BREAK, PLAIN_ERROR_SEPARATOR,
 };
@@ -205,8 +206,8 @@ fn run_invocation(
         Action::Scope(args) => run_scope(args, invocation, &locations, (messages, language)),
         Action::Codes(args) => print_codes(args, messages, language),
         Action::Check(args) => {
-            let report = check::run(args, &invocation.global, &locations, &current_dir)?;
-            print_check(args.json, &report, messages, language)
+            let checked = check::run(args, &invocation.global, &locations, &current_dir)?;
+            print_check(args, &checked, messages, language)
         }
     }
 }
@@ -556,17 +557,22 @@ fn run_scan(
 
 /// Prints the report of `check` and tells whether it found anything.
 fn print_check(
-    json: bool,
-    report: &CheckReport,
+    args: &CheckArgs,
+    checked: &Checked,
     messages: &Messages,
     language: &str,
 ) -> Result<Outcome, Failure> {
-    let text = if json {
-        check_json(report).map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError))?
+    let report = &checked.report;
+    let text = if args.json {
+        check_json(report, args.include_known)
+            .map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError))?
     } else {
-        check_text(messages, language, report).map_err(CliError::from)?
+        check_text(messages, language, (report, args.include_known)).map_err(CliError::from)?
     };
     write_out(&text);
+    if let Some(count) = checked.written {
+        write_out(&baseline_written_text(messages, language, count).map_err(CliError::from)?);
+    }
     Ok(
         if report.findings.is_empty() && report.unmatched.is_empty() {
             Outcome::Done

@@ -41,6 +41,8 @@ cli-watch-started = Änderungen werden beobachtet. Mit Strg+C beenden.
 cli-watch-updated = { $changed } geänderte Dateien in { $millis } ms erneut gescannt.
 cli-cmd-check = Dateien gegen die Code-Regeln prüfen (Länge, Duplikate, kognitive Komplexität, Parameter, Literale) und bei Funden mit 1 beenden
 cli-arg-paths = Dateien oder Ordner, relativ zum aktuellen Ordner (Standard: alles)
+cli-arg-update-baseline = Alle Funde als neue Baseline bekannter Funde (.codeskimr-conventions-baseline.toml) schreiben, statt sie zu melden; prüft das ganze Projekt
+cli-arg-include-known = Auch die Funde auflisten, die die Baseline des Projekts kennt
 cli-check-finding = { $path }:{ $line }: { $code } { $message }
 cli-check-too-complex = { $name } hat die kognitive Komplexität { $value }, erlaubt sind höchstens { $limit }.
 cli-check-too-many-parameters = { $name } hat { $value } Parameter, erlaubt sind höchstens { $limit }.
@@ -63,6 +65,15 @@ cli-check-summary = { $files ->
     [one] 1 Fund
    *[other] { $findings } Funde
 }.
+cli-check-known = { $count ->
+    [one] 1 bekannter Fund wird von der Baseline ausgeblendet.
+   *[other] { $count } bekannte Funde werden von der Baseline ausgeblendet.
+}
+cli-check-known-heading = Bekannte Funde (Baseline):
+cli-check-baseline-written = Baseline geschrieben: { $count ->
+    [one] 1 Fund
+   *[other] { $count } Funde
+} in .codeskimr-conventions-baseline.toml.
 cli-check-not-checked = Noch nicht geprüft: { $codes }.
 cli-check-unmatched = Keine Datei passt zu { $path }. Prüfe den Pfad.
 cli-cmd-open = CodeSkimr im Browser öffnen (der lokale Server muss laufen)
@@ -232,6 +243,11 @@ cli-query-rules-held = { $entries ->
     [one] Stand festgehalten am { $date }: 1 Verstoß gilt jetzt als Altlast. Die Datei .codeskimr-baseline.toml gehört ins Repository.
    *[other] Stand festgehalten am { $date }: { $entries } Verstöße gelten jetzt als Altlast. Die Datei .codeskimr-baseline.toml gehört ins Repository.
 }
+cli-query-rules-coverage = { $checked } Verweise geprüft. { $uncertain } weitere blieben außen vor, weil der Auflöser sich beim Ziel nicht sicher ist. Symbolpaare darunter, die eine Regel verletzen würden: { $possible }. { $narrowed } Stellen nennen mehrere Kandidaten, von denen einer erlaubt ist; sie sind nicht mitgezählt.
+cli-query-rules-possible-head = Mögliche Verstöße (nicht gezählt und nicht festgehalten; sie zeigen nur, wo man hinsehen sollte, Stufe 2 macht sie sicher):
+cli-query-rules-possible-rule = { $rule }:
+cli-query-rules-possible-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }
+cli-query-rules-place = { $path }:{ $line }:{ $column }
 cli-query-rules-none = Die Projektdatei legt keine Architekturregeln fest.
 cli-query-rules-rule = { $rule }: { $new } neu von { $total }
 cli-query-rules-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }  ({ $held ->
@@ -241,6 +257,7 @@ cli-query-rules-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }  ({
         [one] 1 Stelle
        *[other] { $places } Stellen
     })
+cli-arg-explain = Jede Fundstelle jedes Verstoßes auflisten, nicht nur die erste
 cli-arg-hold = Den Stand festhalten statt prüfen: alle jetzigen Verstöße gelten als Altlast; schreibt .codeskimr-baseline.toml neben die Projektdatei (nur Ordnerprojekte)
 cli-query-rules-cycle-line = { $chain }  ({ $modules } Module, schwächste Kante { $weakest ->
         [one] 1 Verweis
@@ -286,6 +303,8 @@ cli-query-none = Nichts gefunden.
 cli-query-symbol-line = { $kind } { $name }  { $path }  (Id { $id })
 cli-query-usage-line = { $path }:{ $line }:{ $column }  { $kind }, { $confidence }, in { $name }
 cli-query-impact-line = Schritt { $depth }  { $kind } { $name }  { $path }
+cli-query-bridge-head = Über Brücken-Regeln, vom Projekt deklariert und nicht geprüft ({ $shown } von { $total }):
+cli-query-bridge-line = { $path }  { $kind } { $name }  Regel { $rule }: { $contract }
 cli-query-similar-line = { $percent } %  { $kind } { $name }  { $path }:{ $line }-{ $end }
 cli-query-constant-line = { $name }  { $path }  { $signature }
 cli-query-constant-bare-line = { $name }  { $path }
@@ -408,3 +427,20 @@ cli-retention-default = Standard snapshots.retention_count
 cli-retention-saved = Gespeichert. { $deleted } ältere Scans werden beim nächsten Scan gelöscht.
 cli-retention-saved-none = Gespeichert. Der nächste Scan löscht nichts.
 cli-retention-confirm = Nicht gespeichert: { $deleted } ältere Scans würden beim nächsten Scan gelöscht. Den Befehl mit --yes wiederholen, um zu bestätigen.
+
+# Der Befehl layers suggest (ADR 0145).
+cli-cmd-layers = Mit den Schichten eines Projekts arbeiten
+cli-cmd-layers-suggest = Schichten aus den gemessenen Abhängigkeiten des neuesten Scans vorschlagen (die Antwort des Befehls layers.suggest); ohne --write wird nichts geschrieben
+cli-arg-layers-max = Höchstens so viele Schichten vorschlagen (Standard ist graph.suggest_max_layers)
+cli-arg-layers-write = Den Vorschlag in die Schichten der .codeskimr.toml schreiben
+cli-arg-layers-yes = Schichten ersetzen, die die Datei schon hat
+cli-layers-head = Vorgeschlagene Schichten: { $count } aus { $references } Verweisen, die unterste zuerst
+cli-layers-line = { $name }: { $namespaces }
+cli-layers-line-uses = { $name } (darf { $layers } nutzen): { $namespaces }
+cli-layers-back-head = Abhängigkeiten gegen die Schichtung: { $count }
+cli-layers-back = { $from } ({ $from_layer }) nutzt { $to } ({ $to_layer }), { $count } Verweise
+cli-layers-unplaced = Keine Abhängigkeit berührt sie, darum keine Schicht: { $names }
+cli-layers-none = Der neueste Scan hat keine Abhängigkeiten zwischen Namensräumen, darum gibt es nichts vorzuschlagen.
+cli-layers-written = In die Schichten der .codeskimr.toml geschrieben.
+cli-layers-exist = Nicht geschrieben: die Datei hat schon Schichten. Den Befehl mit --write --yes noch einmal starten, um sie zu ersetzen.
+cli-layers-hint = Es wurde nichts geschrieben. Mit --write kommt der Vorschlag in die .codeskimr.toml.

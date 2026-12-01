@@ -2,7 +2,7 @@ import { render, screen } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it } from "vitest";
 import { t } from "../shared/i18n/i18n";
 import { openProject } from "../shared/project/active";
-import { FOOTER_ROUTES, MAIN_ROUTES } from "./consts";
+import { FOOTER_ROUTES, MAIN_ROUTES, MCP_LOG_ROUTE, SETTINGS_ROUTE } from "./consts";
 import { RailLink } from "./Frame";
 
 afterEach(() => {
@@ -18,5 +18,10 @@ describe("the buttons of the rail", () => {
       expect(link.getAttribute("title")).toBe(t(route.label));
       unmount();
     }
+  });
+
+  it("put the MCP log directly above the settings in the lower part", () => {
+    expect(FOOTER_ROUTES).toEqual([MCP_LOG_ROUTE, SETTINGS_ROUTE]);
+    expect(MAIN_ROUTES).not.toContain(MCP_LOG_ROUTE);
   });
 });

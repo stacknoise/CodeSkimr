@@ -9,7 +9,19 @@ mod support;
 
 #[cfg(test)]
 mod tests {
-    use super::support::{body, by_name, facts, highlights_compile};
+    use super::support::{body, by_name, facts, facts_with_calls, highlights_compile};
+
+    #[test]
+    fn the_first_string_of_a_listed_call_is_not_counted() {
+        let literals = |calls: &[&str]| {
+            let found = by_name(&facts_with_calls("python", "literals.py", calls));
+            body(&found, "translated").literals
+        };
+        // without a list all four strings count
+        assert_eq!(literals(&[]), Some(4));
+        // `self.text` is named by its last name; `ensure*` is a prefix; `other` is not listed
+        assert_eq!(literals(&["text", "ensure*"]), Some(2));
+    }
 
     #[test]
     fn decision_points_follow_the_counting_rules() {
@@ -63,9 +75,56 @@ mod tests {
         // every part of a concatenation counts; so does a string inside an interpolation
         assert_eq!(literals("joined"), Some(2));
         assert_eq!(literals("interpolated"), Some(2));
+        assert_eq!(literals("substituted"), Some(0));
+        assert_eq!(literals("substituted_with_text"), Some(1));
         assert_eq!(literals("flags"), Some(0));
         // 1, 2 and 3: the 1 is an exception, a class field outside a function counts for nobody
         assert_eq!(literals("method"), Some(2));
+        // the string keys of a dict and the type name of `cast` describe; only the 2 counts (ADR 0149)
+        assert_eq!(literals("describing_keys"), Some(1));
+        assert_eq!(literals("cast_type_name"), Some(0));
+    }
+
+    #[test]
+    fn texts_that_only_describe_are_not_counted() {
+        let found = by_name(&facts("python", "literals.py"));
+        let literals = |name: &str| body(&found, name).literals;
+        // the message of the raised exception, the docstring
+        assert_eq!(literals("raising"), Some(0));
+        // an interpolated message is still a message: the text is not the value
+        assert_eq!(literals("raising_interpolated"), Some(0));
+        // a message put together with an operator still counts: "bad "
+        assert_eq!(literals("raising_computed"), Some(1));
+        // the log call and the empty string
+        assert_eq!(literals("describing"), Some(0));
+        assert_eq!(literals("returning"), Some(1));
+        // the floats 0.0 and 1.0 are exceptions, 2.5 is not
+        assert_eq!(literals("weights"), Some(1));
+        // the text for the parent constructor
+        assert_eq!(
+            body(
+                &by_name(&facts("python", "literals.py")),
+                "literals.Failure.__init__"
+            )
+            .literals,
+            Some(0)
+        );
+    }
+
+    #[test]
+    fn a_constructor_that_only_stores_its_parameters_is_plain() {
+        let found = by_name(&facts("python", "literals.py"));
+        let plain = |name: &str| body(&found, name).plain_body;
+        assert_eq!(plain("literals.Service.__init__"), Some(true));
+        assert_eq!(plain("literals.Failure.__init__"), Some(true));
+        // a call that works, and a branch, are not plain
+        assert_eq!(plain("literals.Working.__init__"), Some(false));
+        // a default built with `or` is wiring, too
+        assert_eq!(plain("literals.Defaulted.__init__"), Some(true));
+        assert_eq!(plain("literals.Branching.__init__"), Some(false));
+        // fixed start values (literals, empty containers) are plain; a filled container is not
+        assert_eq!(plain("literals.Seeded.__init__"), Some(true));
+        assert_eq!(plain("literals.SeededFilled.__init__"), Some(false));
     }
 
     #[test]

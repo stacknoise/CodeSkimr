@@ -72,17 +72,18 @@ impl ReferenceSites for ProjectDb {
     }
 }
 
-/// Hands every certain reference of the snapshot to `visit`, one row at a time.
+/// Hands every reference of the snapshot with the given confidence to `visit`, one row at a time.
 fn places(
     conn: &Connection,
     snapshot: SnapshotId,
+    confidence: Confidence,
     visit: &mut dyn FnMut(ReferencePlace),
 ) -> StorageResult<()> {
     let mut statement = conn.prepare_cached(sql::REFERENCE_PLACES)?;
     let bind = params![
         column_int(snapshot.get())?,
         ReferenceKind::Test.label(),
-        Confidence::Certain.label()
+        confidence.label()
     ];
     let mut rows = statement.query(bind)?;
     while let Some(row) = rows.next()? {
@@ -106,7 +107,16 @@ impl ReferencePlaces for ProjectDb {
         snapshot: SnapshotId,
         visit: &mut dyn FnMut(ReferencePlace),
     ) -> Result<(), CodedError> {
-        self.read(|conn| places(conn, snapshot, visit))
+        self.read(|conn| places(conn, snapshot, Confidence::Certain, visit))
+            .map_err(CodedError::from)
+    }
+
+    fn for_each_uncertain_reference(
+        &self,
+        snapshot: SnapshotId,
+        visit: &mut dyn FnMut(ReferencePlace),
+    ) -> Result<(), CodedError> {
+        self.read(|conn| places(conn, snapshot, Confidence::Probable, visit))
             .map_err(CodedError::from)
     }
 

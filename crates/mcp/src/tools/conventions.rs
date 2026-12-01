@@ -1,6 +1,5 @@
 //! `check_conventions`.
 
-use codeskimr_application::access;
 use codeskimr_application::conventions::{
     CheckReport, CheckRequest, Finding, Location, StoredProject, Unchecked,
 };
@@ -8,10 +7,11 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FolderPath, Principal, Project, ProjectSource};
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::BTreeMap;
 
-use super::{Tools, to_json, truncation_notice};
+use super::{PageWindow, Tools, to_json, truncation_notice};
 use crate::args::ConventionsArgs;
-use crate::consts::{LINE_OFFSET, READ_TOOL_PERMISSION};
+use crate::consts::LINE_OFFSET;
 use crate::error::{CodeReport, McpError};
 use codeskimr_application::error::CodedError;
 
@@ -68,6 +68,8 @@ struct Violation {
     /// `CHK-101` and `CHK-103`: the one-based lines of the single literals or references.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     site_lines: Vec<u32>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    known: bool,
     #[serde(flatten)]
     layering: Option<LayerUse>,
     /// `CHK-102`: the earlier function this one copies.
@@ -77,7 +79,7 @@ struct Violation {
 }
 
 // codeskimr: allow CHK-102 maps a finding of the check into the violation of the answer
-fn violation(finding: &Finding) -> Violation {
+fn violation(finding: &Finding, known: bool) -> Violation {
     let measure = finding.detail.measure();
     Violation {
         code: finding.code.id(),
@@ -89,6 +91,7 @@ fn violation(finding: &Finding) -> Violation {
         max_value: measure.value.and(measure.limit),
         literals: measure.literals,
         site_lines: measure.site_lines(),
+        known,
         layering: measure.layering.map(layer_use),
         duplicate_of: measure.duplicate_of.map(place),
         similarity_percent: measure.similarity_percent,
@@ -113,6 +116,16 @@ struct Answer {
     files_checked: u32,
     /// Number of findings, also those that are not listed.
     total: usize,
+    /// Findings per rule, for all findings of the check and not only the listed ones.
+    by_rule: Vec<RuleCount>,
+    /// How many findings the baseline of the project knows (ADR 0142); they are not in `total`
+    /// unless `include_known` was given.
+    known: usize,
+    /// How many entries the baseline file lists; the entries that no finding matches any more are
+    /// the difference to `known`.
+    baseline_entries: usize,
+    /// The `offset` of the next page; nothing if the last finding is listed.
+    next_offset: Option<usize>,
     findings: Vec<Violation>,
     /// Selected files that could not be analysed.
     unchecked: Vec<Skipped>,
@@ -133,28 +146,75 @@ fn root_of(project: &Project) -> Result<&FolderPath, McpError> {
     }
 }
 
-fn answer(report: CheckReport, limit: u32, clamped: bool) -> Answer {
-    let total = report.findings.len();
-    let wanted = usize::try_from(limit).unwrap_or(usize::MAX);
+#[derive(Serialize)]
+struct RuleCount {
+    code: &'static str,
+    count: usize,
+}
+
+/// How many findings every rule has, the rules in the order of their codes.
+fn by_rule(findings: &[Finding]) -> Vec<RuleCount> {
+    let mut counts: BTreeMap<&'static str, usize> = BTreeMap::new();
+    for finding in findings {
+        *counts.entry(finding.code.id()).or_default() += 1;
+    }
+    counts
+        .into_iter()
+        .map(|(code, count)| RuleCount { code, count })
+        .collect()
+}
+
+fn answer(report: CheckReport, window: PageWindow, include_known: bool) -> Answer {
+    let known = report.known.len();
+    let known_rows = report.known.iter().filter(|_| include_known);
+    let rows: Vec<(&Finding, bool)> = report
+        .findings
+        .iter()
+        .map(|finding| (finding, false))
+        .chain(known_rows.map(|finding| (finding, true)))
+        .collect();
+    let total = rows.len();
+    let limit = u32::try_from(window.limit).unwrap_or(u32::MAX);
     Answer {
         files_checked: report.files_checked,
         total,
-        findings: report.findings.iter().take(wanted).map(violation).collect(),
+        by_rule: by_rule(&report.findings),
+        known,
+        baseline_entries: report.baseline_entries,
+        next_offset: window.next_offset(total),
+        findings: window
+            .take(&rows)
+            .map(|(finding, is_known)| violation(finding, *is_known))
+            .collect(),
         unchecked: report.unchecked.iter().map(skipped).collect(),
         unmatched: report.unmatched,
         not_checked: report.not_checked.iter().map(|code| code.id()).collect(),
-        notice: (clamped || total > wanted).then(|| truncation_notice(limit, Some(total))),
+        notice: (window.clamped || window.next_offset(total).is_some())
+            .then(|| truncation_notice(limit, Some(total))),
     }
 }
 
 /// The answer of `check_conventions` for a finished check, holding the list to `limit` findings
 /// (`total` and the notice say when more were found). The command of the UI that runs the same
-/// check shows its answer in this form.
+/// check shows its answer in this form; `include_known` lists the known findings of the baseline
+/// after the new ones, each marked `known` (ADR 0142).
 ///
 /// # Errors
 /// The internal error code if the answer cannot be written as JSON.
-pub fn conventions_answer(report: CheckReport, limit: u32) -> Result<Value, McpError> {
-    to_json(&answer(report, limit, false))
+pub fn conventions_answer(
+    report: CheckReport,
+    limit: u32,
+    include_known: bool,
+) -> Result<Value, McpError> {
+    to_json(&answer(
+        report,
+        PageWindow {
+            offset: 0,
+            limit: usize::try_from(limit).unwrap_or(usize::MAX),
+            clamped: false,
+        },
+        include_known,
+    ))
 }
 
 impl Tools {
@@ -169,9 +229,8 @@ impl Tools {
         principal: &Principal,
         args: &ConventionsArgs,
     ) -> Result<Value, McpError> {
-        access::require(principal, READ_TOOL_PERMISSION)?;
-        let project = self.project(args.project)?;
-        let limit = self.apply_limit(args.limit);
+        let (project, window) =
+            self.paged_project(*principal, (args.project, args.offset, args.limit))?;
         let paths = args.paths.clone().unwrap_or_default();
         // Without a snapshot the check compares the selected files with each other only.
         let snapshot = self.index().latest_snapshot(project.id)?;
@@ -186,6 +245,6 @@ impl Tools {
                 snapshot: snapshot.id,
             }),
         })?;
-        to_json(&answer(report, limit.value, limit.clamped))
+        to_json(&answer(report, window, args.include_known.unwrap_or(false)))
     }
 }

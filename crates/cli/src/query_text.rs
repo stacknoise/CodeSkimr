@@ -9,23 +9,26 @@ use codeskimr_codes::i18n::{
     CLI_CONTEXT_CALLERS, CLI_CONTEXT_DEPENDENCIES, CLI_CONTEXT_DEPENDENCY_LINE, CLI_CONTEXT_FILE,
     CLI_CONTEXT_FILES, CLI_CONTEXT_HEAD, CLI_CONTEXT_LAYER, CLI_CONTEXT_NOTE_LINE,
     CLI_CONTEXT_NOTES, CLI_CONTEXT_SIGNATURE, CLI_QUERY_CUT, CLI_QUERY_IMPACT_LINE, CLI_QUERY_NONE,
-    CLI_QUERY_PRELIMINARY, CLI_QUERY_RULES_CYCLE_LINE, CLI_QUERY_RULES_HEAD, CLI_QUERY_RULES_HELD,
-    CLI_QUERY_RULES_LINE, CLI_QUERY_RULES_NONE, CLI_QUERY_RULES_RULE, CLI_QUERY_STALE,
-    CLI_QUERY_SYMBOL_LINE, CLI_QUERY_UNUSED_LEFT_OUT, CLI_QUERY_UNUSED_LEFT_OUT_LINE,
-    CLI_QUERY_UNUSED_LINE, CLI_RENAME_CONFLICT_LINE, CLI_RENAME_CONFLICTS,
-    CLI_RENAME_DECLARATION_LINE, CLI_RENAME_DISCLAIMER, CLI_RENAME_HEAD, CLI_RENAME_NOT_SEARCHED,
-    CLI_RENAME_PUBLIC, CLI_RENAME_SITES, CLI_RENAME_TEXT_LINE, CLI_RENAME_TEXTS,
-    CLI_SYNTAX_ERRORS_HEAD, CLI_SYNTAX_ERRORS_LINE, CLI_SYNTAX_ERRORS_NONE,
-    CLI_SYNTAX_ERRORS_PROBLEM_MISSING, CLI_SYNTAX_ERRORS_PROBLEM_UNEXPECTED,
+    CLI_QUERY_PRELIMINARY, CLI_QUERY_RULES_COVERAGE, CLI_QUERY_RULES_CYCLE_LINE,
+    CLI_QUERY_RULES_HEAD, CLI_QUERY_RULES_HELD, CLI_QUERY_RULES_LINE, CLI_QUERY_RULES_NONE,
+    CLI_QUERY_RULES_PLACE, CLI_QUERY_RULES_POSSIBLE_HEAD, CLI_QUERY_RULES_POSSIBLE_LINE,
+    CLI_QUERY_RULES_POSSIBLE_RULE, CLI_QUERY_RULES_RULE, CLI_QUERY_STALE, CLI_QUERY_SYMBOL_LINE,
+    CLI_QUERY_UNUSED_LEFT_OUT, CLI_QUERY_UNUSED_LEFT_OUT_LINE, CLI_QUERY_UNUSED_LINE,
+    CLI_RENAME_CONFLICT_LINE, CLI_RENAME_CONFLICTS, CLI_RENAME_DECLARATION_LINE,
+    CLI_RENAME_DISCLAIMER, CLI_RENAME_HEAD, CLI_RENAME_NOT_SEARCHED, CLI_RENAME_PUBLIC,
+    CLI_RENAME_SITES, CLI_RENAME_TEXT_LINE, CLI_RENAME_TEXTS, CLI_SYNTAX_ERRORS_HEAD,
+    CLI_SYNTAX_ERRORS_LINE, CLI_SYNTAX_ERRORS_NONE, CLI_SYNTAX_ERRORS_PROBLEM_MISSING,
+    CLI_SYNTAX_ERRORS_PROBLEM_UNEXPECTED,
 };
 use codeskimr_i18n::{FluentValue, I18nError, Messages};
 use serde_json::{Map, Value};
 
+use crate::bridge_use_text;
 use crate::bridges_text::bridges_lines;
 use crate::change_text::{change_lines, compare_lines, scans_lines};
 use crate::consts::{
-    CHAIN_JOIN, JSON_NULL_TEXT, KIND_DECLARATION, LINE_BREAK, LIST_INDENT, QUERY_SCHEMA_VERSION,
-    TITLE_SEPARATOR, arg, key,
+    CHAIN_JOIN, JSON_NULL_TEXT, KIND_DECLARATION, LINE_BREAK, LIST_INDENT, PLACE_ARGS,
+    QUERY_SCHEMA_VERSION, TITLE_SEPARATOR, arg, key,
 };
 use crate::db_sizes_text::{compact_lines, db_sizes_lines};
 use crate::find_text::{constants_lines, similar_lines};
@@ -49,12 +52,19 @@ pub enum QueryKind {
     Unused,
     /// `rules`.
     Rules,
+    /// `rules --explain`.
+    RulesExplain,
     /// `rules --hold`.
     RulesHeld,
     /// `preview-rename`.
     Rename,
     /// `modules`.
     Modules,
+    /// `layers suggest`; whether `--write` was asked.
+    LayersSuggest {
+        /// Whether the writing was asked for.
+        write: bool,
+    },
     /// `constants`.
     Constants,
     /// `similar`.
@@ -350,16 +360,13 @@ fn rule_line(speak: &Speaker<'_>, found: &Value) -> Result<String, I18nError> {
     if let Some(ring) = found.get(key::RING).filter(|ring| ring.is_object()) {
         return cycle_line(speak, found, ring);
     }
-    let place = entries(found, key::PLACES)
-        .first()
-        .cloned()
-        .unwrap_or_default();
+    let [from, to, path, line, column] = first_place_args(found);
     let numbers = [
-        (arg::FROM, text(field(found, key::FROM))),
-        (arg::TO, text(field(found, key::TO))),
-        (arg::PATH, text(field(&place, key::PATH))),
-        (arg::LINE, count(&place, key::LINE)),
-        (arg::COLUMN, count(&place, key::COLUMN)),
+        from,
+        to,
+        path,
+        line,
+        column,
         (
             arg::HELD,
             text(
@@ -379,7 +386,13 @@ fn rule_line(speak: &Speaker<'_>, found: &Value) -> Result<String, I18nError> {
 }
 
 /// The rules with their violations, the held ones marked, under a line that counts them.
-fn rules_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nError> {
+///
+/// With `explain`, every place of every violation is listed under it.
+fn rules_lines(
+    speak: &Speaker<'_>,
+    answer: &Value,
+    explain: bool,
+) -> Result<Vec<String>, I18nError> {
     let rules = entries(answer, key::RULES);
     if rules.is_empty() {
         return Ok(vec![speak.say(CLI_QUERY_RULES_NONE, &[])?]);
@@ -390,6 +403,7 @@ fn rules_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nE
         (arg::RESOLVED, count(answer, key::RESOLVED)),
     ];
     let mut lines = vec![speak.say(CLI_QUERY_RULES_HEAD, &head)?];
+    lines.push(coverage_line(speak, answer)?);
     for rule in rules {
         let numbers = [
             (arg::RULE, text(field(rule, key::ID))),
@@ -399,9 +413,77 @@ fn rules_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nE
         lines.push(speak.say(CLI_QUERY_RULES_RULE, &numbers)?);
         for found in entries(rule, key::VIOLATIONS) {
             lines.push([LIST_INDENT, rule_line(speak, found)?.as_str()].concat());
+            if explain {
+                lines.extend(place_lines(speak, found)?);
+            }
+        }
+    }
+    lines.extend(possible_lines(speak, answer)?);
+    Ok(lines)
+}
+
+/// Every place of a violation, one line each, under the line of the violation.
+fn place_lines(speak: &Speaker<'_>, found: &Value) -> Result<Vec<String>, I18nError> {
+    entries(found, key::PLACES)
+        .iter()
+        .map(|place| {
+            let numbers = [
+                (arg::PATH, text(field(place, key::PATH))),
+                (arg::LINE, count(place, key::LINE)),
+                (arg::COLUMN, count(place, key::COLUMN)),
+            ];
+            let line = speak.say(CLI_QUERY_RULES_PLACE, &numbers)?;
+            Ok([LIST_INDENT, LIST_INDENT, line.as_str()].concat())
+        })
+        .collect()
+}
+
+/// The line that says how much the rules looked at and what they left out (ADR 0140).
+fn coverage_line(speak: &Speaker<'_>, answer: &Value) -> Result<String, I18nError> {
+    let coverage = child(answer, key::COVERAGE);
+    let numbers = [
+        (arg::CHECKED, count(&coverage, key::CHECKED)),
+        (arg::UNCERTAIN, count(&coverage, key::UNCERTAIN)),
+        (arg::POSSIBLE, count(&coverage, key::POSSIBLE)),
+        (arg::NARROWED, count(&coverage, key::NARROWED)),
+    ];
+    speak.say(CLI_QUERY_RULES_COVERAGE, &numbers)
+}
+
+/// The violations the rules would find if the uncertain references were certain: listed apart, they
+/// are neither new nor held.
+fn possible_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nError> {
+    let mut lines = Vec::new();
+    for rule in entries(answer, key::POSSIBLE) {
+        if lines.is_empty() {
+            lines.push(speak.say(CLI_QUERY_RULES_POSSIBLE_HEAD, &[])?);
+        }
+        let numbers = [(arg::RULE, text(field(rule, key::ID)))];
+        lines.push(speak.say(CLI_QUERY_RULES_POSSIBLE_RULE, &numbers)?);
+        for found in entries(rule, key::VIOLATIONS) {
+            lines.push([LIST_INDENT, possible_line(speak, found)?.as_str()].concat());
         }
     }
     Ok(lines)
+}
+
+fn possible_line(speak: &Speaker<'_>, found: &Value) -> Result<String, I18nError> {
+    speak.say(CLI_QUERY_RULES_POSSIBLE_LINE, &first_place_args(found))
+}
+
+/// The two symbols of a violation and the first place of its reference, as arguments of a line.
+fn first_place_args(found: &Value) -> [(&'static str, FluentValue<'static>); PLACE_ARGS] {
+    let place = entries(found, key::PLACES)
+        .first()
+        .cloned()
+        .unwrap_or_default();
+    [
+        (arg::FROM, text(field(found, key::FROM))),
+        (arg::TO, text(field(found, key::TO))),
+        (arg::PATH, text(field(&place, key::PATH))),
+        (arg::LINE, count(&place, key::LINE)),
+        (arg::COLUMN, count(&place, key::COLUMN)),
+    ]
 }
 
 /// The one line that says the state was held.
@@ -454,17 +536,40 @@ fn rename_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18n
     Ok(lines)
 }
 
+/// A list of `usages` or `impact` and the bridge uses under it. The note that nothing was found
+/// is left out if the bridge uses are there.
+fn with_bridge_uses(
+    speak: &Speaker<'_>,
+    answer: &Value,
+    (list, line): (&str, Line),
+) -> Result<Vec<String>, I18nError> {
+    if !bridge_use_text::has_uses(answer) {
+        return list_lines(speak, (answer, list), line);
+    }
+    let mut lines = if entries(answer, list).is_empty() {
+        Vec::new()
+    } else {
+        list_lines(speak, (answer, list), line)?
+    };
+    lines.extend(bridge_use_text::use_lines(speak, answer)?);
+    Ok(lines)
+}
+
 fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<String>, I18nError> {
     match kind {
         QueryKind::Symbols => list_lines(speak, (answer, key::HITS), symbol_line),
-        QueryKind::Usages => list_lines(speak, (answer, key::USAGES), usage_line),
-        QueryKind::Impact => list_lines(speak, (answer, key::SYMBOLS), impact_line),
+        QueryKind::Usages => with_bridge_uses(speak, answer, (key::USAGES, usage_line)),
+        QueryKind::Impact => with_bridge_uses(speak, answer, (key::SYMBOLS, impact_line)),
         QueryKind::Context => context_lines(speak, answer),
         QueryKind::Unused => unused_lines(speak, answer),
-        QueryKind::Rules => rules_lines(speak, answer),
+        QueryKind::Rules => rules_lines(speak, answer, false),
+        QueryKind::RulesExplain => rules_lines(speak, answer, true),
         QueryKind::RulesHeld => held_lines(speak, answer),
         QueryKind::Rename => rename_lines(speak, answer),
         QueryKind::Modules => modules_lines(speak, answer),
+        QueryKind::LayersSuggest { write } => {
+            crate::layers_suggest::layers_lines(speak, answer, write)
+        }
         QueryKind::Constants => constants_lines(speak, answer),
         QueryKind::Similar => similar_lines(speak, answer),
         QueryKind::Scans => scans_lines(speak, answer),

@@ -9,6 +9,7 @@ use codeskimr_domain::{
     Reference, RelativePath, SnapshotId, SymbolFact, SymbolId, SymbolKind,
 };
 
+use crate::bridge_uses::BridgeNeighbour;
 use crate::error::CodedError;
 use crate::ports::{ScanEntry, SymbolLabel};
 
@@ -30,11 +31,34 @@ impl<T> Listed<T> {
         Self { total, items }
     }
 
+    /// The entries from `offset` on, at most `limit` of them, with the total of all.
+    #[must_use]
+    pub fn window(items: Vec<T>, offset: usize, limit: usize) -> Self {
+        let total = items.len();
+        Self {
+            total,
+            items: items.into_iter().skip(offset).take(limit).collect(),
+        }
+    }
+
     /// Whether entries were left out.
     #[must_use]
     pub fn is_cut(&self) -> bool {
         self.total > self.items.len()
     }
+}
+
+/// Which part of the lists of a comparison is listed: every list of symbols from `offset` on, at
+/// most `limit` entries, and at most `usages` usages per symbol whose usages a change can break.
+/// A request without a window lists the first `compare.max_symbols` and `compare.max_usages`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ListWindow {
+    /// How many entries of each list are skipped.
+    pub offset: usize,
+    /// Most entries of one list.
+    pub limit: usize,
+    /// Most usages per symbol.
+    pub usages: u32,
 }
 
 /// Which two scans of a project to compare. A snapshot left out is chosen: the target is the
@@ -53,6 +77,8 @@ pub struct ComparisonRequest {
     /// Which symbols of the difference to list; it is applied before the lists are cut to
     /// `compare.max_symbols` (#826).
     pub filter: ChangeFilter,
+    /// Which part of the lists to list; `None` lists the first ones, as `compare.*` says.
+    pub window: Option<ListWindow>,
 }
 
 /// The filter as a surface names it, in labels and text: `codeskimr change --match TEXT --cause ...`,
@@ -114,6 +140,17 @@ pub struct ImpactUsage {
     pub status: UsageStatus,
 }
 
+/// A symbol of another language that uses a symbol of the base scan over a bridge rule (ADR 0126).
+/// The project declared the link, no scan found it, so it has no confidence and is counted apart
+/// from the sure and the probable usages.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BridgedUsage {
+    /// The consumer, the rule that links it and its file.
+    pub consumer: BridgeNeighbour,
+    /// Adapted or not touched, by the symbol of the consumer itself.
+    pub status: UsageStatus,
+}
+
 /// The direct usages of one symbol that a change can break, in the base scan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SymbolImpact {
@@ -121,6 +158,8 @@ pub struct SymbolImpact {
     pub subject: ImpactSubject,
     /// Its direct usages, cut to `compare.max_usages`.
     pub usages: Listed<ImpactUsage>,
+    /// The symbols that use it over a bridge rule, cut to `compare.max_usages`.
+    pub bridged: Listed<BridgedUsage>,
 }
 
 impl SymbolImpact {
@@ -128,6 +167,28 @@ impl SymbolImpact {
     #[must_use]
     pub fn not_touched(&self) -> usize {
         self.usages
+            .items
+            .iter()
+            .filter(|usage| usage.status == UsageStatus::NotTouched)
+            .count()
+    }
+
+    /// How many of the not touched usages are only probable: often a hit by name alone.
+    #[must_use]
+    pub fn not_touched_probable(&self) -> usize {
+        self.usages
+            .items
+            .iter()
+            .filter(|usage| {
+                usage.status == UsageStatus::NotTouched && usage.reference.confidence.is_probable()
+            })
+            .count()
+    }
+
+    /// How many of the listed bridge uses are not touched: places the scan cannot see.
+    #[must_use]
+    pub fn not_touched_bridged(&self) -> usize {
+        self.bridged
             .items
             .iter()
             .filter(|usage| usage.status == UsageStatus::NotTouched)

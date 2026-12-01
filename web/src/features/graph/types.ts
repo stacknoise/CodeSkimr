@@ -49,6 +49,22 @@ export interface FocusInfo {
   used_more: number;
 }
 
+/** The imports of a package of the workspace that name no symbol of it (`UnresolvedOut`). */
+export interface UnresolvedUses {
+  package: string;
+  /** The layer that holds the package; `null` if none does. */
+  layer: string | null;
+  places: number;
+}
+
+/** A dependency between two layers that only probable references show (`ProbableOut`, mock 68 A). */
+export interface ProbableLink {
+  from: string;
+  to: string;
+  /** How many places refer into the layer. */
+  places: number;
+}
+
 /** The answer of `graph.layers`. */
 export interface GraphData {
   snapshot: number | null;
@@ -59,6 +75,10 @@ export interface GraphData {
   links: LayerLink[];
   /** The type in the middle; `null` on the other levels. */
   focus: FocusInfo | null;
+  /** The packages whose imports name no symbol, on the layer level; empty elsewhere. */
+  unresolved: UnresolvedUses[];
+  /** The dependencies that only probable references show, on the layer level; missing in answers of an older server. */
+  probable?: ProbableLink[];
 }
 
 /** Zoom and shift of the picture: a point of the layout appears at `x + scale * point`. */

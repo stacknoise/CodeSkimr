@@ -45,6 +45,7 @@ fn switch_to(store: &ProjectDb, id: u64) -> Option<()> {
 
 fn switches(c: &mut Criterion) -> Option<()> {
     let store = common::store(
+        1,
         (1..=SYMBOLS).filter_map(member_of_group).collect(),
         Vec::new(),
         Vec::new(),

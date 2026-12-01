@@ -12,6 +12,8 @@
 # signatures, index and call signatures, class static blocks, `export { x }` lists, anonymous
 # default exports. Names that are strings, numbers or computed are skipped.
 id = "tsx"
+# TypeScript, TSX and JavaScript use each other's symbols (resolver, `family`).
+family = "ecmascript"
 grammar = "tsx"
 tier = "full"
 extensions = ["tsx"]
@@ -109,3 +111,10 @@ version_args = ["--version"]
 min_version = "18.0.0"
 # The version the project asks for (checked besides min_version; the newer one counts).
 requirement = { file = ".nvmrc", format = "text" }
+
+# The file an import names (ADR 0146): `./x`, `../x` and the aliases of the nearest tsconfig.json
+# (`paths`, `baseUrl`, `extends`); the extension may be left out, and a folder stands for its index file.
+[module_paths]
+config = "tsconfig.json"
+extensions = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "d.ts"]
+index = "index"

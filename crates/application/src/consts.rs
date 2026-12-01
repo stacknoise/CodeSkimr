@@ -46,6 +46,10 @@ pub const STAGE_LABELS: [&str; 6] = [
 
 /// Separator of the parts of a project-relative path.
 pub const PATH_SEPARATOR: char = '/';
+/// The folder of a file that lies directly in the project root, as the pipeline writes it.
+pub const PROJECT_ROOT_FOLDER: &str = "";
+/// The text of a project file that has no content yet: the layers of a suggestion are written into it.
+pub const EMPTY_PROJECT_FILE: &str = "";
 /// The separator Windows users type; it is turned into [`PATH_SEPARATOR`].
 pub const WINDOWS_SEPARATOR: char = '\\';
 /// Name of the current folder; it selects the whole project.
@@ -65,6 +69,9 @@ pub const CHECK_SNAPSHOT_ID: u64 = 0;
 /// The words in a comment directly above a pure mapping function that exempt it from `CHK-102`
 /// (ADR 0070). A reason must follow.
 pub const CHECK_ALLOW_MARKER: &str = "codeskimr: allow CHK-102";
+/// The words in a comment directly above a function of pure wiring that exempt it from `CHK-106`
+/// (ADR 0150). A reason must follow.
+pub const CHECK_ALLOW_PARAMETERS_MARKER: &str = "codeskimr: allow CHK-106";
 /// How many lines above its declaration a function is searched for the marker, attributes and
 /// doc comments included.
 pub const CHECK_MARKER_LOOKBACK: u32 = 12;
@@ -106,6 +113,16 @@ pub const TOOL_KEY_PREFIX: &str = "tool-";
 pub const TOOL_PURPOSE_SUFFIX: &str = "-purpose";
 /// After the name of a tool: the message key of how to install it.
 pub const TOOL_INSTALL_SUFFIX: &str = "-install";
+/// The message key that tells what to do with a tool that is found but does not start: the
+/// install hint of the tool does not help there, the tool is installed already.
+pub const TOOL_NOT_RUNNABLE_INSTALL_KEY: &str = "tool-not-runnable-install";
+/// The tool whose crash on Windows has a known cause and a known repair (see below).
+pub const TOOL_SCIP_PYTHON: &str = "scip-python";
+/// What `scip-python` 0.6.x says when it crashes on Windows: it builds a regular expression from
+/// the path separator (`\`) without escaping it (upstream issue sourcegraph/scip-python#210).
+pub const TOOL_SCIP_PYTHON_REGEX_MARKER: &str = "Invalid regular expression";
+/// The message key with the repair of that crash, used instead of the general key above.
+pub const TOOL_SCIP_PYTHON_REGEX_INSTALL_KEY: &str = "tool-scip-python-regex-install";
 /// Separators of a date such as `2024-05-01` or `2024/05/01`.
 pub const DATE_SEPARATORS: &[char] = &['-', '/'];
 /// A number of this many digits or more is a date or an id (`20240501`), not a version.
@@ -422,3 +439,12 @@ pub const MCP_LOG_KEEP_MS: i64 = 604_800_000;
 pub const MCP_LOG_KEEP_COUNT: u32 = 10_000;
 /// At most this many bytes of text stay in the MCP log: 64 MB.
 pub const MCP_LOG_KEEP_BYTES: u64 = 67_108_864;
+
+/// Name of the file in the project folder that lists the known convention findings (ADR 0142).
+pub const BASELINE_FILE: &str = ".codeskimr-conventions-baseline.toml";
+/// Most lines of the baseline file that are read.
+pub const BASELINE_MAX_LINES: u32 = 1_000_000;
+/// Largest baseline file that is read, in bytes.
+pub const BASELINE_MAX_BYTES: u64 = 33_554_432;
+/// Line break of the written baseline file.
+pub const BASELINE_LINE_BREAK: &str = "\n";

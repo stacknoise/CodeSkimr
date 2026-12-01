@@ -2,6 +2,7 @@
 // console for the project folder, with a finding for a function that is too long.
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/conventions-check/ (`ui-*.png`).
 import path from "node:path";
+import type { Page } from "@playwright/test";
 import { openConventions, THEMES } from "./conventions-page";
 import { expect, shot, test, type Harness } from "./fixtures";
 
@@ -30,6 +31,17 @@ const SOURCE = [
   "",
 ].join("\n");
 
+/** The column "Measured" loads as wide as its longest text: narrower than the path, and the
+ * table needs no horizontal scrollbar. */
+async function expectMeasureNarrow(page: Page): Promise<void> {
+  const widthOf = (name: string) =>
+    page
+      .getByRole("table", FINDINGS)
+      .getByRole("columnheader", { name })
+      .evaluate((el) => el.getBoundingClientRect().width);
+  expect(await widthOf("Measured")).toBeLessThan(await widthOf("Path"));
+}
+
 for (const theme of THEMES) {
   test(`checks the folder and lists the function that is too long (${theme})`, async ({
     page,
@@ -47,6 +59,7 @@ for (const theme of THEMES) {
     expect(await box.evaluate((el) => el.clientWidth >= el.getBoundingClientRect().width - 2)).toBe(
       true,
     );
+    await expectMeasureNarrow(page);
     await page.getByRole("link", { name: "Explorer", exact: true }).click();
     await page.getByRole("link", { name: "Conventions", exact: true }).click();
     await expect(
@@ -54,7 +67,6 @@ for (const theme of THEMES) {
     ).toBeVisible();
     await page.getByRole("table", FINDINGS).getByText("CHK-101", { exact: true }).first().waitFor();
     const label = page.getByRole("table", FINDINGS).getByRole("row", { name: /Label/ });
-    // The table of rules below the findings makes the page taller; a plain click lands on its scroll box.
     await label.locator("summary").evaluate((el) => (el as HTMLElement).click());
     await expect(
       label.getByRole("button", { name: String(LITERAL_LINES[0]), exact: true }),

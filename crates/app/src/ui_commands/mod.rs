@@ -18,6 +18,7 @@ mod bridges_suggest_tests;
 mod bridges_tests;
 mod consts;
 mod conventions;
+mod conventions_baseline;
 mod conventions_rules;
 #[cfg(test)]
 mod conventions_rules_tests;
@@ -49,6 +50,7 @@ mod highlight;
 mod indexers;
 mod jobs;
 mod layers;
+mod layers_suggest;
 #[cfg(test)]
 mod layers_tests;
 mod level2;
@@ -169,11 +171,13 @@ pub(crate) use bridges::bridges_answer;
 use bridges_edit::{BridgesPreview, BridgesSet};
 use bridges_suggest::BridgesSuggest;
 use codeskimr_application::activity::Activity;
+use codeskimr_application::bridge_uses::ProjectBridges;
 use codeskimr_storage::SqliteStore;
 use consts::LOCAL_AUTHOR;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
 use conventions::{ConventionsCheck, ConventionsPorts, Runs};
+use conventions_baseline::ConventionsBaseline;
 use conventions_rules::{ConventionsPreview, ConventionsRules, ConventionsSet};
 use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
@@ -188,6 +192,8 @@ use highlight::CodeHighlight;
 use indexers::ListIndexers;
 use jobs::{JobsCancel, JobsClear, JobsList};
 use layers::{LayersGet, LayersSet};
+use layers_suggest::LayersSuggest;
+pub(crate) use layers_suggest::{ConsoleSuggest, suggest_in_console};
 use level2::Level2StatusCommand;
 pub(crate) use level2::{Window, confirmation_desk};
 use level2_revoke::Level2Revoke;
@@ -199,7 +205,7 @@ use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
 use projects::{AddProject, CancelScan, CheckTools, ListProjects, RescanProject};
 use projects_compact::ProjectsCompact;
-pub(crate) use projects_compact::compact_answer;
+pub(crate) use projects_compact::compact_in_console;
 use projects_pick::{FolderDialogInfo, PickFolder};
 use projects_remove::RemoveProject;
 use projects_rename::{RenameProject, SuggestName};
@@ -473,7 +479,7 @@ fn register_views(
         registry,
         catalog,
         (config.metrics.clone(), config.scan.excluded_folders.clone()),
-        locations,
+        (locations, activity),
     )?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
@@ -514,6 +520,12 @@ fn register_conventions(
     add(
         registry,
         ConventionsSet {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        ConventionsBaseline {
             ports: Arc::clone(&ports),
         },
     )?;
@@ -780,12 +792,14 @@ fn add<C: Command>(registry: &mut Registry, command: C) -> Result<(), CodedError
 fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<LayersGet>()?;
     api.expose::<LayersSet>()?;
+    api.expose::<LayersSuggest>()?;
     api.expose::<RulesShow>()?;
     api.expose::<RulesHold>()?;
     api.expose::<RulesSet>()?;
     api.expose::<ConventionsCheck>()?;
     api.expose::<ConventionsRules>()?;
     api.expose::<ConventionsSet>()?;
+    api.expose::<ConventionsBaseline>()?;
     api.expose::<ConventionsPreview>()?;
     api.expose::<RulesPreview>()?;
     api.expose::<ProjectFileOpen>()?;
@@ -1221,6 +1235,7 @@ fn register_bridges_edit(
 fn register_project_file(
     registry: &mut Registry,
     ports: &Arc<ExplorerPorts>,
+    activity: &Activity,
 ) -> Result<(), CodedError> {
     add(
         registry,
@@ -1238,6 +1253,7 @@ fn register_project_file(
         registry,
         RulesShow {
             ports: Arc::clone(ports),
+            activity: Some(activity.clone()),
         },
     )?;
     add(
@@ -1294,6 +1310,12 @@ fn register_graph(
             ports: Arc::clone(&ports),
         },
     )?;
+    add(
+        registry,
+        LayersSuggest {
+            ports: Arc::clone(&ports),
+        },
+    )?;
     add(registry, GraphModulePlaces { ports })
 }
 
@@ -1301,7 +1323,7 @@ fn register_explorer(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
     settings: (MetricThresholds, Vec<String>),
-    locations: &Locations,
+    (locations, activity): (&Locations, &Activity),
 ) -> Result<(), CodedError> {
     let ports = explorer_ports(store, settings, locations);
     add(
@@ -1310,7 +1332,7 @@ fn register_explorer(
             ports: Arc::clone(&ports),
         },
     )?;
-    register_project_file(registry, &ports)?;
+    register_project_file(registry, &ports, activity)?;
     register_rules_edit(registry, &ports)?;
     add(
         registry,
@@ -1364,6 +1386,10 @@ fn usages_ports(store: &Arc<SqliteStore>, max_depth: u32) -> Arc<UsagesPorts> {
         usages: store.clone(),
         text: Arc::new(FolderText),
         reports: store.clone(),
+        bridges: Arc::new(ProjectBridges::new(
+            store.clone(),
+            Arc::new(StoredBridges::new(store.clone())),
+        )),
         max_depth,
     })
 }

@@ -17,7 +17,7 @@ change-view-base = Base (before)
 change-view-target = Target (after)
 change-view-run = Compare
 change-view-scan-option = Scan of { $time }
-change-view-scan-current = Current scan
+change-view-scan-current = Current scan ({ $time })
 
 change-view-copy = Copy as Markdown
 change-view-copy-done = Copied
@@ -28,6 +28,8 @@ change-view-tile-public = of them public
 change-view-tile-usages = affected usages
 change-view-tile-usages-certain = { $count } sure
 change-view-tile-open = places not adapted
+change-view-tile-open-probable = + { $count } probable
+change-view-tile-open-hint = The sure places are counted. Probable hits (often only the same name) stand next to it and do not count as open for sure.
 change-view-tile-files = affected files
 
 change-view-col-symbol = Symbol
@@ -53,6 +55,9 @@ change-view-visibility-internal = internal
 change-view-visibility-private = private
 
 change-view-state-open = { $count } open
+change-view-state-open-split = { $certain } sure, { $probable } probable open
+change-view-state-open-probable = { $count } probable open
+change-view-state-cut-hint = The list of usages is cut: more places than counted here can be open.
 change-view-state-adapted = adapted
 change-view-state-none = no checklist
 
@@ -188,3 +193,9 @@ change-view-state-none-hint = No checklist, because the usages cannot break by t
 change-view-usages-none-hint = No number: the symbol is new, or the number is read only for the first listed symbols.
 change-view-usages-info-hint = Direct usages in the older scan. For information only: as only the content changed they cannot break, so there is no checklist.
 change-view-detail-content-hint = Only a hash of the content is stored, not the old code. So it is known that the body changed, but not what changed.
+change-view-tile-open-bridged = + { $count } via bridge
+change-view-state-open-bridged = { $count } open via bridge
+change-view-bridge-count = Via bridge: { $count }
+change-view-bridge-open = { $count } open
+change-view-bridge-pill = via bridge
+change-view-bridge-hint = These places are declared by a bridge rule of the project file. No scan found them in the code and they are counted apart from the sure and the probable usages.

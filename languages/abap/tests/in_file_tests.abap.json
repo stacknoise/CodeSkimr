@@ -1,0 +1,133 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 22,
+      "operands": null,
+      "operators": null,
+      "symbol": "in_file_tests.abap"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "zcl_order"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "zcl_order=>total"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "ltc_order"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "ltc_order=>checks_total"
+    },
+    {
+      "decisions": null,
+      "loc": 2,
+      "operands": null,
+      "operators": null,
+      "symbol": "ltc_order=>build_order"
+    }
+  ],
+  "loc": 22,
+  "references": [
+    {
+      "at": "21:4",
+      "from": "ltc_order=>checks_total",
+      "kind": "call",
+      "receiver": null,
+      "target": "build_order"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "in_file_tests.abap",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-27:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "zcl_order",
+      "parent": "in_file_tests.abap",
+      "signature": null,
+      "span": "2:0-5:9",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "zcl_order=>total",
+      "parent": "zcl_order",
+      "signature": "METHOD total.",
+      "span": "8:2-10:12",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "ltc_order",
+      "parent": "in_file_tests.abap",
+      "signature": null,
+      "span": "13:0-17:9",
+      "static": false,
+      "test": true,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "ltc_order=>checks_total",
+      "parent": "ltc_order",
+      "signature": "METHOD checks_total.",
+      "span": "20:2-22:12",
+      "static": false,
+      "test": true,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "ltc_order=>build_order",
+      "parent": "ltc_order",
+      "signature": "METHOD build_order. ENDMETHOD.",
+      "span": "24:2-25:12",
+      "static": false,
+      "test": true,
+      "visibility": null
+    }
+  ]
+}

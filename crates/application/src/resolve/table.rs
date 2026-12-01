@@ -35,6 +35,11 @@ impl<'a> SymbolTable<'a> {
         table
     }
 
+    /// Every symbol of the run.
+    pub fn symbols(&self) -> impl Iterator<Item = &'a Symbol> + '_ {
+        self.ids.values().copied()
+    }
+
     /// The symbol with this id.
     pub fn get(&self, id: SymbolId) -> Option<&'a Symbol> {
         self.ids.get(&id).copied()

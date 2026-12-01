@@ -175,6 +175,10 @@ pub const RULE_PUBLIC_API: &str = "public_api";
 
 /// Key under which `impact_of_diff` adds the metric changes when it is asked for them (ADR 0114).
 pub const METRICS_KEY: &str = "metrics";
+/// Key under which `impact_of_diff` names the `offset` of the next page, if there is one.
+pub const NEXT_OFFSET_KEY: &str = "next_offset";
+/// Key under which `impact_of_diff` adds the notice `MCP-501` when its lists are cut.
+pub const NOTICE_KEY: &str = "notice";
 
 /// A text longer than this many characters is logged as its length (ADR 0131).
 pub const LOG_TEXT_MAX: usize = 80;
@@ -198,3 +202,6 @@ pub const ANSWER_CODE: &str = "code";
 pub const PROBLEM_MISSING: &str = "missing";
 /// The `kind` of a syntax problem in which text is unexpected.
 pub const PROBLEM_UNEXPECTED: &str = "unexpected";
+
+/// How many namespaces without a layer `get_architecture` names; its `total` says how many there are.
+pub const WITHOUT_LAYER_LIMIT: usize = 100;

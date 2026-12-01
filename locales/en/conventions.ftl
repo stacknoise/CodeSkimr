@@ -62,6 +62,9 @@ conventions-filter-none = No finding matches the filter.
 
 # The table of rules and limits under the findings (ADR 0134).
 conventions-rules-title = Rules and limits
+conventions-tabs-label = Parts of the screen
+conventions-tab-check = Check
+conventions-tab-rules = Rules and limits
 conventions-rules-saved-in = Saved in the `.codeskimr.toml` of the project, so everyone who gets the project from Git has the same rules.
 conventions-rules-table-label = Rules of the convention check
 conventions-rules-col-on = On
@@ -101,3 +104,35 @@ conventions-dialog-promise = Only the table `[conventions]` of the file is writt
 conventions-dialog-cancel = Cancel
 conventions-dialog-save = Save
 conventions-dialog-saving = Saving …
+
+conventions-figure-known = Known (baseline)
+conventions-baseline-known = { $count ->
+    [one] 1 known finding is hidden by the baseline.
+   *[other] { $count } known findings are hidden by the baseline.
+} New is only what the change adds.
+conventions-baseline-none = The project has no baseline yet. Updating it remembers today's findings as known, so the check reports only what a change adds.
+conventions-baseline-show-known = Show known
+conventions-baseline-update = Update baseline …
+conventions-baseline-update-hint = Writes the findings of a check of the whole project into .codeskimr-conventions-baseline.toml.
+conventions-baseline-update-git = This project comes from a Git address, so there is no folder for the baseline.
+conventions-baseline-chip = known
+conventions-baseline-title = Update baseline
+conventions-baseline-explain = The file .codeskimr-conventions-baseline.toml is written anew from a check of the whole project, the way `codeskimr check --update-baseline` does it.
+conventions-baseline-added = { $count ->
+    [one] + 1 new finding comes in
+   *[other] + { $count } new findings come in
+}
+conventions-baseline-dropped = { $count ->
+    [one] − 1 entry drops out (fixed)
+   *[other] − { $count } entries drop out (fixed)
+}
+conventions-baseline-stays = { $count ->
+    [one] 1 entry stays
+   *[other] { $count } entries stay
+}
+conventions-baseline-warn = The new findings count as known afterwards. Look at them first if they are not part of your change.
+conventions-baseline-cancel = Cancel
+conventions-baseline-look = Look at the new findings
+conventions-baseline-write = Write baseline
+conventions-baseline-writing = Writing …
+conventions-baseline-failed = The baseline could not be written.

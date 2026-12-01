@@ -10,19 +10,25 @@ use codeskimr_application::config::Similarity;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     AnalyzeRequest, FileAnalyzer, FileFacts, SnippetFingerprinter, SymbolFingerprints,
+    WorkspaceCrate,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    FileId, Fingerprints, LanguageId, Loc, RelativePath, SourceFile, SyntaxProblem, lines_of_code,
+    FileId, Fingerprints, FolderPath, LanguageId, LineKind, Loc, RelativePath, SourceFile,
+    SyntaxProblem, lines_of_code,
 };
 use tree_sitter::{ParseOptions, ParseState, Parser, Point, Tree};
 
 use crate::content_hash;
 use crate::encoding::decode;
 use crate::error::ParsingError;
+use crate::exempt_calls::ExemptCalls;
 use crate::fingerprints::{self, FingerprintSettings};
+use crate::function_type_annotation;
 use crate::lines::classify;
 use crate::metrics;
+use crate::metrics::Counted;
+use crate::modules::ModuleResolver;
 use crate::null_conditional;
 use crate::pack::LanguagePack;
 use crate::package::package_of;
@@ -30,6 +36,7 @@ use crate::packs::{LanguagePacks, PackSummary};
 use crate::references;
 use crate::symbols::{self, SymbolContext, SymbolTable};
 use crate::syntax_problems::problems_of;
+use crate::workspace;
 
 /// Tree-sitter implementation of the analyze stage (ADR 0013). The syntax tree never leaves it.
 pub struct TreeSitterAnalyzer {
@@ -37,19 +44,31 @@ pub struct TreeSitterAnalyzer {
     parse_timeout: Duration,
     fingerprinting: Option<FingerprintSettings>,
     signature_limit: usize,
+    exempt_calls: ExemptCalls,
+    modules: ModuleResolver,
 }
 
 impl TreeSitterAnalyzer {
     /// Creates an analyzer over the installed packs; a file that takes longer than `parse_timeout`
     /// to parse fails with `PRS-501`.
     #[must_use]
-    pub const fn new(packs: LanguagePacks, parse_timeout: Duration) -> Self {
+    pub fn new(packs: LanguagePacks, parse_timeout: Duration) -> Self {
         Self {
             packs,
             parse_timeout,
             fingerprinting: None,
             signature_limit: usize::MAX,
+            exempt_calls: ExemptCalls::default(),
+            modules: ModuleResolver::default(),
         }
+    }
+
+    /// Names the calls whose first string argument is no literal (`conventions.exempt_calls`,
+    /// ADR 0149). Only a language pack that marks first arguments (`@literal_first_arg`) uses it.
+    #[must_use]
+    pub fn with_exempt_calls(mut self, entries: &[String]) -> Self {
+        self.exempt_calls = ExemptCalls::new(entries);
+        self
     }
 
     /// Limits the signature of a symbol to `chars` characters (`scan.max_signature_chars`); a
@@ -85,11 +104,23 @@ impl TreeSitterAnalyzer {
         })
     }
 
+    /// The counts behind the metrics of the file's callables.
+    fn counted(
+        &self,
+        pack: &LanguagePack,
+        (root, original): (tree_sitter::Node<'_>, &str),
+        table: &SymbolTable,
+        lines: &[LineKind],
+    ) -> Counted {
+        let query = (pack.metrics.as_ref(), &self.exempt_calls);
+        metrics::counts_of(query, root, original, table, lines)
+    }
+
     fn run(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, ParsingError> {
         let pack = self.packs.get(&request.file.language)?;
         let location = Path::new(request.root.as_str()).join(request.file.path.as_str());
-        let source = decode(&fs::read(location).map_err(ParsingError::FileUnreadable)?)?;
-        let source = prepared(pack, &source);
+        let original = decode(&fs::read(location).map_err(ParsingError::FileUnreadable)?)?;
+        let source = prepared(pack, &original);
         let tree = parse(pack, &source, self.parse_timeout)?;
         let root = tree.root_node();
         let file = request.ids.file();
@@ -97,24 +128,27 @@ impl TreeSitterAnalyzer {
         let ctx = SymbolContext {
             pack,
             source: &source,
+            original: &original,
             file,
             path: &request.file.path,
             ids: request.ids,
             signature_limit: self.signature_limit,
             package: package.as_deref(),
+            root: Path::new(request.root.as_str()),
+            modules: &self.modules,
         };
         let table = symbols::extract(&ctx, root)?;
         let pending = references::extract(&ctx, root, &table)?;
         let lines = classify(root, &pack.comment_nodes);
-        let counted = metrics::counts_of(pack.metrics.as_ref(), root, &source, &table, &lines);
+        let counted = self.counted(pack, (root, &original), &table, &lines);
         let fingerprints = self.fingerprints_of(pack, root, &table);
-        let hashes = content_hash::of_symbols(pack, root, &source, &table)?;
+        let hashes = content_hash::of_symbols(pack, root, &original, &table)?;
         Ok(FileFacts {
             file: stored_file(
                 request,
                 file,
                 lines_of_code(lines),
-                problems_of(root, &source),
+                problems_of(root, &original),
             ),
             symbols: table.symbols,
             pending,
@@ -157,6 +191,12 @@ impl FileAnalyzer for TreeSitterAnalyzer {
         self.packs.iter().any(PackSummary::namespace_from_folder)
     }
 
+    fn resolves_imports_by_file(&self, language: &LanguageId) -> bool {
+        self.packs
+            .iter()
+            .any(|pack| pack.id() == language && pack.resolves_imports_by_file())
+    }
+
     fn pack_load_time(&self) -> Duration {
         self.packs.load_time()
     }
@@ -165,6 +205,21 @@ impl FileAnalyzer for TreeSitterAnalyzer {
         self.packs
             .get(language)
             .is_ok_and(|pack| pack.is_test_file(path.as_str()))
+    }
+
+    fn language_family(&self, language: &LanguageId) -> String {
+        self.packs.get(language).map_or_else(
+            |_| language.as_str().to_owned(),
+            |pack| pack.family().to_owned(),
+        )
+    }
+
+    fn workspace_crates(&self, root: &FolderPath, files: &[RelativePath]) -> Vec<WorkspaceCrate> {
+        self.packs
+            .iter()
+            .filter_map(PackSummary::workspace)
+            .flat_map(|rules| workspace::crates_of(rules, Path::new(root.as_str()), files))
+            .collect()
     }
 }
 
@@ -182,11 +237,17 @@ impl SnippetFingerprinter for TreeSitterAnalyzer {
 
 /// The source as the grammar of the pack can parse it, in the same width (ADR 0094).
 fn prepared<'s>(pack: &LanguagePack, source: &'s str) -> Cow<'s, str> {
-    if pack.blank_null_conditional_assignment {
+    let first = if pack.blank.null_conditional_assignment {
         null_conditional::prepare(source)
     } else {
         Cow::Borrowed(source)
+    };
+    if pack.blank.function_type_annotation
+        && let Cow::Owned(second) = function_type_annotation::prepare(&first)
+    {
+        return Cow::Owned(second);
     }
+    first
 }
 
 fn parse(pack: &LanguagePack, source: &str, timeout: Duration) -> Result<Tree, ParsingError> {

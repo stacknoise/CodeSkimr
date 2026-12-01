@@ -20,6 +20,9 @@ pub const NAME_SEPARATOR: char = '.';
 /// Separator of qualified names in language packs that use paths of modules (Rust).
 pub const MODULE_NAME_SEPARATOR: &str = "::";
 
+/// Start of the neutral names that a suggestion gives to layers (ADR 0145): `layer-1`, `layer-2` ...
+pub const LAYER_NAME_PREFIX: &str = "layer-";
+
 /// Label of `SymbolKind::Module`.
 pub const KIND_MODULE: &str = "module";
 /// Label of `SymbolKind::Namespace`.
@@ -478,6 +481,10 @@ pub const JOB_KIND_LEVEL2: &str = "level2";
 pub const JOB_KIND_STATS: &str = "stats";
 /// Label of `JobKind::Export`.
 pub const JOB_KIND_EXPORT: &str = "export";
+/// Label of `JobKind::Rules`.
+pub const JOB_KIND_RULES: &str = "rules";
+/// Label of `JobKind::Compact`.
+pub const JOB_KIND_COMPACT: &str = "compact";
 /// The prefix of the id of a job of the job register (ADR 0123).
 pub const JOB_REF_REGISTER: char = 'r';
 /// The prefix of the id of a job of the server process (ADR 0123).

@@ -12,6 +12,7 @@ import {
 } from "./consts";
 import type { RowFacts } from "./filter";
 import type {
+  BridgedUsageOut,
   ChangeAnswer,
   ImpactRow,
   MatchedOut,
@@ -94,9 +95,44 @@ export function impactRows(answer: ChangeAnswer): ImpactRow[] {
   ];
 }
 
-/** How many usages of the row are not touched: the places that are still to check. */
+/** The places that are not touched, split by how sure the index is that they use the symbol. */
+export interface OpenCounts {
+  certain: number;
+  probable: number;
+}
+
+/** Splits the not touched places `open` into the sure ones and the `probable` ones. A probable
+ * one is often only a hit by name, so it is not counted as open for sure (issue #978). The numbers
+ * come from the server, which counts the usages the answer lists. */
+export function splitOpen(open: number, probable: number): OpenCounts {
+  return { certain: Math.max(open - probable, 0), probable };
+}
+
+/** The open places of one symbol, sure and probable apart. */
+export function openOf(impact: SymbolImpactOut): OpenCounts {
+  return splitOpen(impact.not_touched, impact.not_touched_probable ?? 0);
+}
+
+/** The open places over a bridge rule in the whole answer (apart from the figure of the others). */
+export function openBridgedOfAnswer(answer: ChangeAnswer): number {
+  return answer.summary.usages_not_touched_bridged ?? 0;
+}
+
+/** The open places of the whole answer (the figure over the table). */
+export function openOfAnswer(answer: ChangeAnswer): OpenCounts {
+  const { usages_not_touched: open, usages_not_touched_probable: probable } = answer.summary;
+  return splitOpen(open ?? 0, probable ?? 0);
+}
+
+/** The places that are open over a bridge rule, apart from the sure and the probable ones. */
+export function openBridged(impact: SymbolImpactOut): number {
+  return impact.not_touched_bridged ?? 0;
+}
+
+/** How many usages of the row are not touched: the places that are still to check, those found by
+ * the scan and those a bridge rule declares. */
 export function openCount(row: ImpactRow): number {
-  return row.impact?.not_touched ?? 0;
+  return row.impact === null ? 0 : row.impact.not_touched + openBridged(row.impact);
 }
 
 /** What the filter looks at in a row of the impact. */
@@ -191,6 +227,12 @@ export function diffLines(row: ImpactRow): DiffLine[] {
     });
   }
   return lines;
+}
+
+/** The bridged uses the panel lists; `onlyOpen` leaves out the ones that were adapted. */
+export function bridgedUses(impact: SymbolImpactOut, onlyOpen: boolean): BridgedUsageOut[] {
+  const all = impact.bridged?.items ?? [];
+  return onlyOpen ? all.filter((use) => use.status === STATUS.notTouched) : all;
 }
 
 /** Usages of one file, in the order the answer has them. */

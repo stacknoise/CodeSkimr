@@ -135,7 +135,7 @@ impl McpLog for SlowState {
     fn insert(&self, _: &[McpCall], _: u64) -> Result<(), CodedError> {
         Ok(())
     }
-    fn prune(&self, _: i64, _: &McpLogLimits) -> Result<(), CodedError> {
+    fn prune(&self, _: i64, _: &McpLogLimits, _: u64) -> Result<(), CodedError> {
         Ok(())
     }
     fn list(&self, _: &McpLogFilter) -> Result<Vec<McpCallRow>, CodedError> {

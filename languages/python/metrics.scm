@@ -142,3 +142,58 @@
 ((integer) @literal_exempt (#any-of? @literal_exempt "0" "1"))
 (expression_statement (string) @literal_exempt)
 (type (string) @literal_exempt)
+
+; Exceptions of the rule of no literals for texts that only describe (ADR 0135): the empty string,
+; a string given straight to the exception that is raised (`raise ValueError("...")`), to the
+; parent constructor (`super().__init__("...")`) or to a logging or warning call (`log.info("...")`).
+; A string that is computed, compared or returned still counts. The floats 0.0 and 1.0 are
+; exceptions like the integers 0 and 1.
+((float) @literal_exempt (#any-of? @literal_exempt "0.0" "1.0"))
+((string) @literal_exempt (#any-of? @literal_exempt "\"\"" "''"))
+; An f-string of substitutions alone (f"{a}{b}") holds no text: it only joins the values (ADR 0135).
+((string) @literal_exempt (#match? @literal_exempt "^([rR]?[fF]|[fF][rR])(\"|')(\\{[^{}\"']*\\})+(\"|')$"))
+; A string key of a dict literal names the entry; the value is what counts (ADR 0149).
+(dictionary (pair key: (string) @literal_exempt))
+; The first string argument of a call is no literal when the project lists the call in
+; `conventions.exempt_calls` (ADR 0149); the callee is the last name of the call.
+(call
+  function: [(identifier) @literal_callee (attribute attribute: (identifier) @literal_callee)]
+  arguments: (argument_list . (string) @literal_first_arg))
+; The type name given to `cast` is a type, not a value (ADR 0149).
+(call
+  function: [(identifier) @_cast (attribute attribute: (identifier) @_cast)]
+  arguments: (argument_list . (string) @literal_exempt)
+  (#eq? @_cast "cast"))
+(raise_statement (call arguments: (argument_list (string) @literal_exempt)))
+(call
+  function: (attribute object: (call function: (identifier) @_super) attribute: (identifier) @_init)
+  arguments: (argument_list (string) @literal_exempt)
+  (#eq? @_super "super") (#eq? @_init "__init__"))
+(call
+  function: (attribute attribute: (identifier) @_log)
+  arguments: (argument_list . (string) @literal_exempt)
+  (#any-of? @_log "debug" "info" "warning" "warn" "error" "exception" "critical" "log"))
+
+; Plain statements of a constructor (ADR 0135): a body that holds nothing else only hands its
+; parameters on, so a long list of them is dependency injection and the constructors of several
+; classes look alike. Plain are `self.x = y` (also `= a.b`, `= y or Default()` and a fixed start value: a literal or an empty list, dict or tuple), a docstring, `pass`, and the call of the
+; parent constructor.
+(function_definition name: (identifier) @_ctor body: (block (_) @step)
+  (#eq? @_ctor "__init__") (#not-match? @step "^#"))
+(function_definition name: (identifier) @_ctor
+  body: (block (expression_statement
+    (assignment left: (attribute object: (identifier) @_self)
+      right: [(identifier) (attribute)
+              (integer) (float) (string) (true) (false) (none)
+              (list "[" . "]") (dictionary "{" . "}") (tuple "(" . ")")
+              (boolean_operator left: (identifier) operator: "or" right: (call))])) @step_plain)
+  (#eq? @_ctor "__init__") (#eq? @_self "self"))
+(function_definition name: (identifier) @_ctor
+  body: (block (expression_statement (string)) @step_plain)
+  (#eq? @_ctor "__init__"))
+(function_definition name: (identifier) @_ctor body: (block (pass_statement) @step_plain)
+  (#eq? @_ctor "__init__"))
+(function_definition name: (identifier) @_ctor
+  body: (block (expression_statement
+    (call function: (attribute object: (call function: (identifier) @_super) attribute: (identifier) @_init))) @step_plain)
+  (#eq? @_ctor "__init__") (#eq? @_super "super") (#eq? @_init "__init__"))

@@ -28,11 +28,11 @@ use codeskimr_domain::{
     AcceptedLoss, Alert, Annotation, AnnotationId, BodyCounts, Confidence, ContentHash, Direction,
     FileId, Fingerprint, Fingerprints, FolderPath, LanguageId, Layer, LayerEdge, LayerName, Loc,
     Metric, MetricKind, MetricValue, NamespaceEdge, NamespaceGraph, NamespaceNode, Position,
-    Principal, Project, ProjectId, ProjectName, ProjectSource, QualifiedName, Reference,
-    ReferenceId, ReferenceKind, RelativePath, RiskLimits, ScanLevel, ScanMode, ScanOrigin,
-    SkipReason, Snapshot, SnapshotId, SnapshotStats, SourceFile, Span, Symbol, SymbolBaseline,
-    SymbolCounts, SymbolId, SymbolKind, SymbolLines, SymbolName, Timestamp, ToolFinding,
-    ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
+    Principal, ProbableEdge, Project, ProjectId, ProjectName, ProjectSource, QualifiedName,
+    Reference, ReferenceId, ReferenceKind, RelativePath, RiskLimits, ScanLevel, ScanMode,
+    ScanOrigin, SkipReason, Snapshot, SnapshotId, SnapshotStats, SourceFile, Span, Symbol,
+    SymbolBaseline, SymbolCounts, SymbolId, SymbolKind, SymbolLines, SymbolName, Timestamp,
+    ToolFinding, ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
 };
 use codeskimr_domain::{Assessment, RankingQuery, SyntaxProblem, SyntaxProblemKind, UnusedReason};
 use codeskimr_i18n::Messages;
@@ -71,6 +71,8 @@ pub fn symbol_named(id: u64, kind: SymbolKind, qualified: &str) -> Symbol {
     let start = Position { line: 4, column: 0 };
     let end = Position { line: 9, column: 1 };
     Symbol {
+        is_test: false,
+        is_entry: false,
         id: SymbolId::new(id),
         file: FileId::new(1),
         kind,
@@ -198,6 +200,23 @@ impl CodeIndex for FakeIndex {
         Ok(Vec::new())
     }
 
+    fn probable_layer_edges(
+        &self,
+        _snapshot: SnapshotId,
+        _layers: &[Layer],
+    ) -> Result<Vec<ProbableEdge>, CodedError> {
+        let edge = |from: &str, to: &str, places: u32| ProbableEdge {
+            from: LayerName::new(from).unwrap(),
+            to: LayerName::new(to).unwrap(),
+            places,
+        };
+        Ok(vec![
+            edge("Application", "Infrastructure", 4),
+            // The certain edge Application -> Domain exists: this one is left out.
+            edge("Application", "Domain", 3),
+        ])
+    }
+
     fn layer_edges(&self, _snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError> {
         let edge = |from: &str, to: &str, count: u32, bad: bool| LayerEdge {
             from: LayerName::new(from).unwrap(),
@@ -260,6 +279,14 @@ impl ReferencePlaces for FakePlaces {
                 to: QualifiedName::new(to).unwrap(),
             });
         }
+        Ok(())
+    }
+
+    fn for_each_uncertain_reference(
+        &self,
+        _snapshot: SnapshotId,
+        _visit: &mut dyn FnMut(ReferencePlace),
+    ) -> Result<(), CodedError> {
         Ok(())
     }
 
@@ -740,6 +767,8 @@ pub fn checker() -> Arc<ConventionChecker> {
             duplicate_min_lines: 5,
             duplicate_max_owners: 50,
             test_folders: vec!["tests".to_owned()],
+            test_patterns: Vec::new(),
+            exempt_calls: Vec::new(),
             disabled_rules: Vec::new(),
         },
     ))
@@ -1208,6 +1237,24 @@ impl codeskimr_application::ports::ReferencePlaces for Refs {
         Ok(())
     }
 
+    fn for_each_uncertain_reference(
+        &self,
+        _: SnapshotId,
+        visit: &mut dyn FnMut(codeskimr_application::ports::ReferencePlace),
+    ) -> Result<(), CodedError> {
+        let at = codeskimr_domain::Position {
+            line: 14,
+            column: 4,
+        };
+        visit(codeskimr_application::ports::ReferencePlace {
+            path: RelativePath::new("Reports/B.cs").unwrap(),
+            span: codeskimr_domain::Span::new(at, at).unwrap(),
+            from: codeskimr_domain::QualifiedName::new("Shop.Reports.B.Maybe").unwrap(),
+            to: codeskimr_domain::QualifiedName::new("Shop.Checkout.Cart.Total").unwrap(),
+        });
+        Ok(())
+    }
+
     fn namespaces(&self, _: SnapshotId) -> Result<NamespaceGraph, CodedError> {
         Ok(NamespaceGraph::default())
     }
@@ -1222,7 +1269,7 @@ impl codeskimr_application::rules::RulesChecks for FakeRules {
         let layer = ConfigLayer::parse(LayerSource::Project, RULES).unwrap();
         let rules = Config::resolve(&[layer]).unwrap().rules;
         let held = codeskimr_application::rules::Baseline::parse(HELD)?;
-        codeskimr_application::rules::report(&rules, &[], Some(&held), &Refs, snapshot)
+        codeskimr_application::rules::report_covered(&rules, &[], Some(&held), &Refs, snapshot)
     }
 }
 
@@ -1449,6 +1496,7 @@ fn scan_entry(id: u64) -> codeskimr_application::ports::ScanEntry {
         symbols: 9,
         duration_ms: Some(120),
         files_changed: Some(1),
+        program_version: None,
         steps: Vec::new(),
     }
 }
@@ -1508,6 +1556,7 @@ fn sample_impact(
             cause: ImpactCause::Removed,
         },
         usages: Listed::cut(usages, 1),
+        bridged: Listed::cut(Vec::new(), 1),
     }
 }
 

@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { graphLevel, wantedLayer } from "../graph/graph";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { openProject } from "../../shared/project/active";
 import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { pendingFocus } from "../../shared/navigation/navigation";
+import { SLOW_LOAD_DELAY_MS } from "../../shared/ui/consts";
 import { resetRules } from "./rules";
 import { RulesScreen } from "./RulesScreen";
 import type { RuleOut, RulesOut, SymbolRef, ViolationOut } from "./types";
@@ -21,6 +22,8 @@ function violation(index: number, old: boolean): ViolationOut {
   return {
     from: `Shop.Reports.Job${index}.Run`,
     to: "Shop.Checkout.Cart.Total",
+    from_layer: null,
+    to_layer: null,
     old,
     places: [
       { path: `Reports/Job${index}.cs`, line: 18, column: 5 },
@@ -47,6 +50,8 @@ function cycleRule(symbol: SymbolRef | null): RuleOut {
     violations: [
       {
         from: "Shop.Data",
+        from_layer: null,
+        to_layer: null,
         to: "Shop.Api",
         old: false,
         places: [{ path: "Data/R.cs", line: 6, column: 5 }],
@@ -136,6 +141,20 @@ describe("RulesScreen", () => {
     expect(screen.getByText("Shop.Data.Internal.* only within Shop.Data")).toBeInTheDocument();
   });
 
+  it("opens an explanation with all places under a violation and closes it again", async () => {
+    serve();
+    render(() => <RulesScreen />);
+    await screen.findByText("Shop.Reports.Job1.Run");
+    const toggle = screen.getAllByRole("button", { name: "Explain this violation" })[0]!;
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Why is this a violation?")).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(screen.getByText("Why is this a violation?")).toBeInTheDocument();
+    expect(screen.getByText("Reports/Job1.cs:40:9")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hide the explanation" }));
+    expect(screen.queryByText("Why is this a violation?")).not.toBeInTheDocument();
+  });
+
   it("opens the referring symbol in the explorer and switches off a name the scan does not know", async () => {
     serve();
     render(() => <RulesScreen />);
@@ -169,6 +188,20 @@ describe("RulesScreen", () => {
     expect(await screen.findByText("Api → Domain; Data → nothing")).toBeInTheDocument();
     expect(screen.getByText("Api → Domain; Data → nothing")).toBeInTheDocument();
     expect(screen.getAllByText("new rule kind")).toHaveLength(2);
+  });
+
+  it("explains a layer violation with the layers of both ends", async () => {
+    const [layers, ...others] = ANSWER.rules;
+    const broken = { ...violation(9, false), from_layer: "Data", to_layer: "Api" };
+    serve({ rules: [{ ...layers!, new: 1, violations: [broken] }, ...others] });
+    render(() => <RulesScreen />);
+    await screen.findByText("Shop.Reports.Job9.Run");
+    fireEvent.click(screen.getAllByRole("button", { name: "Explain this violation" })[0]!);
+    expect(
+      screen.getByText(
+        "The layer Data may use nothing. Shop.Checkout.Cart.Total sits in the layer Api.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("holds the state with the button, shows what was written and reads the rules again", async () => {
@@ -232,6 +265,47 @@ describe("RulesScreen", () => {
   it("shows the failure of opening", async () => {
     await clickOpen(answer({ code: "APP-605" }, 500));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+
+  it("says why the buttons are off while the rules are still being read", () => {
+    serve({});
+    render(() => <RulesScreen />);
+    for (const name of ["Add rule", "Open .codeskimr.toml", "Hold state"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toBeDisabled();
+      expect(button.getAttribute("title")).toMatch(/still being read/);
+    }
+  });
+
+  it("says that it is still loading when the rules take long", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockImplementation(() => new Promise<Response>(() => undefined));
+      render(() => <RulesScreen />);
+      expect(screen.queryByText(/Still loading/)).not.toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(SLOW_LOAD_DELAY_MS + 1);
+      expect(screen.getByText(/Still loading/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says that reading failed instead of that it is still going on", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(answer({ code: "CFG-102" }, 500)));
+    render(() => <RulesScreen />);
+    await screen.findByRole("alert");
+    const button = screen.getByRole("button", { name: "Add rule" });
+    expect(button).toBeDisabled();
+    expect(button.getAttribute("title")).toMatch(/could not be read/);
+  });
+
+  it("gives the hold button the reason of a project without a scan", async () => {
+    serve({ scanned: false, rules: [] });
+    render(() => <RulesScreen />);
+    await screen.findByText(/has not been scanned yet/);
+    expect(screen.getByRole("button", { name: "Hold state" }).getAttribute("title")).toMatch(
+      /not been scanned/,
+    );
   });
 
   it("switches the open button off for a Git project", async () => {

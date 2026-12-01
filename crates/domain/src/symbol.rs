@@ -163,4 +163,12 @@ pub struct Symbol {
     pub doc: Option<String>,
     /// Who created the symbol; level 2 never changes a symbol of origin `Syntax`.
     pub origin: SymbolOrigin,
+    /// Whether the pack found the symbol to be test code by what is written at it or around it
+    /// (`#[test]`, `#[cfg(test)]`, ADR 0141), although its file is no test file. A symbol inside
+    /// such a symbol has the mark too.
+    pub is_test: bool,
+    /// Whether the pack found the symbol to be an entry point that the runtime or a framework
+    /// calls by name (`__post_init__`, `async_setup_entry`; ADR 0151), so that no usage in the
+    /// code says nothing about it.
+    pub is_entry: bool,
 }

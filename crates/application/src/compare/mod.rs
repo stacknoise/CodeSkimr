@@ -20,6 +20,7 @@ use std::sync::Arc;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{AnnotationKind, Comparison, ProjectId, SnapshotId, compare_symbols};
 
+use crate::bridge_uses::BridgeSource;
 use crate::config::Compare;
 pub use crate::consts::CROSSING_INTO_POOR;
 use crate::error::CodedError;
@@ -29,12 +30,13 @@ use crate::ports::{
 pub use metrics::{MetricComparison, MetricRules, MetricsRequest};
 pub use metrics_wire::{MetricChangeOut, MetricsAnswer, MetricsWanted, MoveOut, metrics_request};
 pub use report::{
-    ComparisonRequest, CriticalChange, CriticalOutcome, FilterWanted, Impact, ImpactUsage,
-    LayerChange, LayerChanges, Listed, ScanComparison, SymbolImpact, UsageStatus, change_filter,
+    BridgedUsage, ComparisonRequest, CriticalChange, CriticalOutcome, FilterWanted, Impact,
+    ImpactUsage, LayerChange, LayerChanges, ListWindow, Listed, ScanComparison, SymbolImpact,
+    UsageStatus, change_filter,
 };
 pub use wire::{
-    ComparisonAnswer, CriticalOut, HolderOut, LayerEdgeOut, LayersOut, ListedOut, MatchedOut,
-    ScanListAnswer, ScanOut, StepOut, SummaryOut, SymbolImpactOut, SymbolOut, UsageOut,
+    BridgedUsageOut, ComparisonAnswer, CriticalOut, HolderOut, LayerEdgeOut, LayersOut, ListedOut,
+    MatchedOut, ScanListAnswer, ScanOut, StepOut, SummaryOut, SymbolImpactOut, SymbolOut, UsageOut,
 };
 
 /// The limits of the lists of a comparison (`compare.*`).
@@ -44,6 +46,18 @@ pub struct CompareLimits {
     pub max_symbols: usize,
     /// Most usages listed per symbol.
     pub max_usages: u32,
+}
+
+impl CompareLimits {
+    /// The first entries of every list, as many as the limits say.
+    #[must_use]
+    pub const fn first_window(&self) -> ListWindow {
+        ListWindow {
+            offset: 0,
+            limit: self.max_symbols,
+            usages: self.max_usages,
+        }
+    }
 }
 
 impl From<&Compare> for CompareLimits {
@@ -66,6 +80,8 @@ pub struct ComparePorts {
     pub usages: Arc<dyn UsageIndex>,
     /// The critical marks of the project.
     pub annotations: Arc<dyn AnnotationStore>,
+    /// The bridges of the project: who uses a changed symbol over a bridge rule (ADR 0126).
+    pub bridges: Arc<dyn BridgeSource>,
 }
 
 /// What the surfaces ask: the comparison of two scans. [`ScanComparer`] answers it; a surface
@@ -129,24 +145,26 @@ impl ScanComparer {
             &self.ports.source.comparison_facts(target.snapshot)?,
         );
         let kept = comparison.filtered(&request.filter);
+        let window = request.window.unwrap_or_else(|| self.limits.first_window());
         let impact = request
             .with_impact
             .then(|| {
+                let view = self.ports.bridges.view_of(request.project, base.snapshot)?;
                 impact::read(
-                    &*self.ports.usages,
+                    (&*self.ports.usages, &*self.ports.index, &view),
                     base.snapshot,
                     (&comparison, &kept),
-                    (&self.limits, request.filter.only_open),
+                    (&window, request.filter.only_open),
                 )
             })
             .transpose()?;
         let layers = self.layer_changes(base.snapshot, target.snapshot)?;
         let critical = self.critical(request.project, &comparison)?;
         self.still_retained(request.project, (base.snapshot, target.snapshot))?;
-        Ok(self.answer(
+        Ok(answer(
             request.project,
             (base, target),
-            kept,
+            (kept, &window),
             (layers, critical, impact),
         ))
     }
@@ -197,27 +215,26 @@ impl ScanComparer {
             Err(CodedError::new(ErrorCode::SnapshotNotFound))
         }
     }
+}
 
-    /// The answer over the symbols the filter kept, with every list cut to `compare.max_symbols`.
-    fn answer(
-        &self,
-        project: ProjectId,
-        (base, target): (ScanEntry, ScanEntry),
-        comparison: Comparison,
-        (layers, critical, impact): (LayerChanges, Vec<CriticalChange>, Option<Impact>),
-    ) -> ScanComparison {
-        let limit = self.limits.max_symbols;
-        ScanComparison {
-            project,
-            base,
-            target,
-            added: Listed::cut(comparison.added, limit),
-            removed: Listed::cut(comparison.removed, limit),
-            changed: Listed::cut(comparison.changed, limit),
-            moved: Listed::cut(comparison.moved, limit),
-            critical,
-            layers,
-            impact,
-        }
+/// The answer over the symbols the filter kept, with every list cut to the window.
+fn answer(
+    project: ProjectId,
+    (base, target): (ScanEntry, ScanEntry),
+    (comparison, window): (Comparison, &ListWindow),
+    (layers, critical, impact): (LayerChanges, Vec<CriticalChange>, Option<Impact>),
+) -> ScanComparison {
+    let ListWindow { offset, limit, .. } = *window;
+    ScanComparison {
+        project,
+        base,
+        target,
+        added: Listed::window(comparison.added, offset, limit),
+        removed: Listed::window(comparison.removed, offset, limit),
+        changed: Listed::window(comparison.changed, offset, limit),
+        moved: Listed::window(comparison.moved, offset, limit),
+        critical,
+        layers,
+        impact,
     }
 }

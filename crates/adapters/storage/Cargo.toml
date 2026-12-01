@@ -49,3 +49,7 @@ harness = false
 [[bench]]
 name = "mcp_log"
 harness = false
+
+[[bench]]
+name = "scan_compare"
+harness = false

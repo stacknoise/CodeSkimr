@@ -45,6 +45,17 @@ export interface UsageOut {
   status: string;
 }
 
+/** A symbol of another language that uses a symbol over a bridge rule (ADR 0126): declared by the
+ * project, so it has no line and no confidence. */
+export interface BridgedUsageOut {
+  from: HolderOut;
+  path: string;
+  rule: string;
+  kind: string;
+  contract: string;
+  status: string;
+}
+
 /** A symbol whose usages the change can break, with those usages. */
 export interface SymbolImpactOut {
   symbol: SymbolOut;
@@ -53,6 +64,12 @@ export interface SymbolImpactOut {
   narrowed: boolean;
   usages: Listed<UsageOut>;
   not_touched: number;
+  /** Of those, the probable ones; absent in an answer of an older version. */
+  not_touched_probable?: number;
+  /** The uses over a bridge rule, apart from `usages`; absent in an answer of an older version. */
+  bridged?: Listed<BridgedUsageOut>;
+  /** Of those, the ones not touched; absent in an answer of an older version. */
+  not_touched_bridged?: number;
 }
 
 /** A critical symbol the change touches. */
@@ -83,6 +100,10 @@ export interface SummaryOut {
   usages_certain: number | null;
   usages_probable: number | null;
   usages_not_touched: number | null;
+  usages_not_touched_probable?: number | null;
+  /** Uses over a bridge rule, listed apart; `null` without the impact, absent in an older answer. */
+  usages_bridged?: number | null;
+  usages_not_touched_bridged?: number | null;
 }
 
 /** The answer of `scans.compare` and `scans.impact` (docs/compare.md, `"schema": 1`). */

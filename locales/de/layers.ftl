@@ -46,3 +46,42 @@ layers-add-selection-off = Wähle zuerst Typen im Explorer oder in der Liste aus
 layers-create-off = Wähle zuerst Typen aus und gib der Schicht einen Namen.
 layers-save-off-unchanged = Es wurde nichts geändert.
 layers-reset-off = Es wurde nichts geändert, daher gibt es nichts zu verwerfen.
+layers-suggest-open = Vorschlag aus Abhängigkeiten …
+layers-suggest-open-title = Schlägt Schichten aus den Abhängigkeiten vor, die der letzte Scan gemessen hat. Gespeichert wird erst nach deiner Bestätigung.
+layers-suggest-title = Schichten vorschlagen
+layers-suggest-loading = Abhängigkeiten werden gemessen …
+layers-suggest-failed = Der Vorschlag konnte nicht erstellt werden.
+layers-suggest-intro = Aus { $count ->
+    [one] { NUMBER($count) } geprüftem Verweis.
+   *[other] { NUMBER($count) } geprüften Verweisen.
+} Niedrige Schichten werden von möglichst vielen Schichten genutzt und nutzen selbst möglichst wenig.
+layers-suggest-empty = Der letzte Scan hat keine Abhängigkeiten zwischen Namensräumen gefunden, also gibt es nichts vorzuschlagen.
+layers-suggest-col-layer = Schicht
+layers-suggest-col-namespaces = Namensräume
+layers-suggest-col-may-use = Darf nutzen
+layers-suggest-col-certainty = Sicherheit
+layers-suggest-uses-none = keine
+layers-suggest-clear = klar
+layers-suggest-back = { $count ->
+    [one] { NUMBER($count) } Rückverweis
+   *[other] { NUMBER($count) } Rückverweise
+}
+layers-suggest-preview = Der Text für die Projektdatei
+layers-suggest-warning-title = Nur ein Vorschlag.
+layers-suggest-warning-names = Die Schichten heißen layer-1, layer-2 und so weiter; benenne sie im Editor um.
+layers-suggest-warning-back = { $count ->
+    [one] { NUMBER($count) } Verweis geht
+   *[other] { NUMBER($count) } Verweise gehen
+} von einer niedrigeren in eine höhere Schicht und würden danach als Verstöße gegen die Schichten gemeldet. Prüfe die markierten Zeilen.
+layers-suggest-followed = Liegt in der Schicht des Namensraums darüber: { $names }.
+layers-suggest-unplaced = Keine Abhängigkeit, daher keine Schicht: { $names }.
+layers-suggest-replaces = Das Schreiben ersetzt { $count ->
+    [one] { NUMBER($count) } Schicht
+   *[other] { NUMBER($count) } Schichten
+}, die das Projekt jetzt hat.
+layers-suggest-cancel = Abbrechen
+layers-suggest-take = In den Editor übernehmen
+layers-suggest-take-title = Die Schichten erscheinen im Editor. Es wird noch nichts gespeichert.
+layers-suggest-write = In .codeskimr.toml schreiben
+layers-suggest-write-off-git = Ein Git-Projekt hat keine Projektdatei, in die geschrieben werden kann. Übernimm die Schichten in den Editor oder kopiere den Text.
+layers-suggest-writing = Speichern und neu scannen …

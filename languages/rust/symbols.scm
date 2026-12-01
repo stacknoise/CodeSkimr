@@ -52,10 +52,16 @@
  (mod_item body: (declaration_list (function_item (visibility_modifier ["pub" "in" (crate) (super) (self)] @modifier)* name: (identifier) @name ) @symbol.function))
  (block (function_item (visibility_modifier ["pub" "in" (crate) (super) (self)] @modifier)* name: (identifier) @name ) @symbol.function)]
 
+; The entry point of a program (`fn main` at the top of a file) is called by the runtime: the word `main` makes it public
+(source_file (function_item name: (identifier) @name @modifier (#eq? @name "main")) @symbol.function)
+
 ; Methods of an impl block; a `for` in its head is a trait implementation
 (impl_item "for"? @modifier body: (declaration_list (function_item name: (identifier) @name ) @symbol.method))
 (impl_item  body: (declaration_list (function_item (visibility_modifier ["pub" "in" (crate) (super) (self)] @modifier)* name: (identifier) @name ) @symbol.method))
 (impl_item  body: (declaration_list (function_item name: (identifier) @name parameters: [(parameters . (parameter)) (parameters . "(" . ")")] @static) @symbol.method))
+
+; The associated type of a trait implementation (`type Output = u32;`) is public like its methods: the trait asks for it
+(impl_item "for" @modifier body: (declaration_list (type_item name: (type_identifier) @name) @symbol.type_alias))
 
 ; Methods of a trait: with a default body or only a signature
 (trait_item body: (declaration_list [(function_item name: (identifier) @name ) @symbol.method (function_signature_item name: (identifier) @name ) @symbol.method]))

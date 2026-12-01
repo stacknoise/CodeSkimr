@@ -19,10 +19,17 @@ pub fn languages() -> PathBuf {
 
 /// Analyzes `languages/<language>/tests/<file>`.
 pub fn facts(language: &str, file: &str) -> FileFacts {
+    facts_with_calls(language, file, &[])
+}
+
+/// Like [`facts`], for a project whose `conventions.exempt_calls` is `calls` (ADR 0149).
+pub fn facts_with_calls(language: &str, file: &str, calls: &[&str]) -> FileFacts {
+    let calls: Vec<String> = calls.iter().map(|call| (*call).to_owned()).collect();
     let analyzer = TreeSitterAnalyzer::new(
         LanguagePacks::load(&languages()).expect("packs load"),
         Duration::from_secs(10),
-    );
+    )
+    .with_exempt_calls(&calls);
     let tests = languages().join(language).join("tests");
     let root = FolderPath::new(tests.to_string_lossy()).expect("root");
     analyze_file(
@@ -34,18 +41,21 @@ pub fn facts(language: &str, file: &str) -> FileFacts {
     )
 }
 
-/// Counts by the simple name of the symbol.
+/// Counts by the simple name of the symbol, and also by its qualified name (`file.Class.member`)
+/// for the names that repeat, such as constructors.
 pub fn by_name(facts: &FileFacts) -> HashMap<String, SymbolCounts> {
     let names: HashMap<_, _> = facts
         .symbols
         .iter()
-        .map(|s| (s.id, s.name.to_string()))
+        .map(|s| (s.id, (s.name.to_string(), s.qualified_name.to_string())))
         .collect();
-    facts
-        .counts
-        .iter()
-        .map(|c| (names[&c.symbol].clone(), *c))
-        .collect()
+    let mut found = HashMap::new();
+    for count in &facts.counts {
+        let (simple, qualified) = names[&count.symbol].clone();
+        found.insert(simple, *count);
+        found.insert(qualified, *count);
+    }
+    found
 }
 
 /// The body counts of the callable `name`.

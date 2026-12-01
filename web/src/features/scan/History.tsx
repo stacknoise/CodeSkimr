@@ -3,6 +3,8 @@ import { runCommand } from "../../shared/api/commands";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
+import { Pill } from "../../shared/ui/Pill";
+import { TONE } from "../../shared/ui/consts";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { SortHeads } from "../../shared/table/SortHeads";
 import { sortedBy } from "../../shared/table/sort";
@@ -18,8 +20,10 @@ import {
   SECONDS_UNIT,
 } from "./consts";
 import { projectsReadCount } from "../projects/projects";
+import { statusInfo } from "../status/status";
 import { moment } from "./moment";
 import { historyOrder, modeText, historyValue, sortHistoryBy } from "./order";
+import { DisclosureButton } from "../../shared/ui/DisclosureButton";
 import { StepList } from "./StepTimes";
 import type { ScanEntry, ScanHistoryAnswer } from "./types";
 import styles from "./History.module.css";
@@ -82,29 +86,25 @@ function Cards(props: { answer: ScanHistoryAnswer }) {
   );
 }
 
-/** The button in front of a scan that folds its steps of saving open and shut; it is greyed out
- * with the reason for a scan that was stored before the steps were kept. */
+/** The button in front of a scan that folds its steps of saving open and shut. A scan stored
+ * without steps (an incremental one, or one from an older version) has nothing to open: it gets
+ * an empty place of the same width, so the times stay in line, and the reason as its tooltip. */
 function Toggle(props: { scan: ScanEntry; open: boolean; onToggle: () => void }) {
   const none = () => props.scan.steps.length === 0;
   const title = () =>
-    t(
-      none()
-        ? I18N_KEYS.SCAN_HISTORY_STEPS_NONE
-        : props.open
-          ? I18N_KEYS.SCAN_HISTORY_STEPS_HIDE
-          : I18N_KEYS.SCAN_HISTORY_STEPS_SHOW,
-    );
+    t(props.open ? I18N_KEYS.SCAN_HISTORY_STEPS_HIDE : I18N_KEYS.SCAN_HISTORY_STEPS_SHOW);
   return (
-    <button
-      type="button"
-      class={styles.toggle}
-      classList={{ [styles.open ?? ""]: props.open }}
-      disabled={none()}
-      aria-expanded={props.open}
-      aria-label={title()}
-      title={title()}
-      onClick={props.onToggle}
-    />
+    <Show
+      when={!none()}
+      fallback={<span class={styles.toggle} title={t(I18N_KEYS.SCAN_HISTORY_STEPS_NONE)} />}
+    >
+      <DisclosureButton
+        open={props.open}
+        title={title()}
+        classes={{ button: styles.toggle ?? "", open: styles.open ?? "" }}
+        onToggle={props.onToggle}
+      />
+    </Show>
   );
 }
 
@@ -127,6 +127,29 @@ function Compare(props: { project: number; scan: ScanEntry; newest: boolean }) {
   );
 }
 
+/** The version of the program that made a scan; one of another version than the running program
+ * is marked as older or newer, since its results can differ (mock 62 a). A scan stored before the
+ * version was kept shows a dash. */
+function Version(props: { version: string | null }) {
+  const running = () => statusInfo()?.version;
+  const other = () =>
+    props.version !== null && running() !== undefined && props.version !== running();
+  return (
+    <Show when={props.version} fallback={t(I18N_KEYS.SCAN_UNAVAILABLE)}>
+      {(version) => (
+        <Show when={other()} fallback={version()}>
+          <Pill
+            tone={TONE.warn}
+            title={t(I18N_KEYS.SCAN_HISTORY_VERSION_OTHER, { version: running() ?? "" })}
+          >
+            {version()}
+          </Pill>
+        </Show>
+      )}
+    </Show>
+  );
+}
+
 /** The cells of one scan; the newest scan carries the mark "current". */
 function Cells(props: {
   project: number;
@@ -146,6 +169,9 @@ function Cells(props: {
         </Show>
       </td>
       <td>{modeText(props.scan.mode)}</td>
+      <td>
+        <Version version={props.scan.program_version} />
+      </td>
       <td class={styles.number}>{took(props.scan.duration_ms)}</td>
       <td class={styles.number}>{count(props.scan.files, lang())}</td>
       <td class={styles.number}>
@@ -185,13 +211,10 @@ function Row(props: {
   );
 }
 
-/** The scans whose steps are open: at first the newest scan that has steps; they stay open while
- * the list is sorted or read again. */
-function createOpened(scans: readonly ScanEntry[]) {
-  const first = scans.find((scan) => scan.steps.length > 0)?.scan;
-  const [opened, setOpened] = createSignal<ReadonlySet<number>>(
-    new Set(first === undefined ? [] : [first]),
-  );
+/** The scans whose steps are open: none at first; they stay open while the list is sorted or
+ * read again. */
+function createOpened() {
+  const [opened, setOpened] = createSignal<ReadonlySet<number>>(new Set());
   const toggle = (scan: number) =>
     setOpened((now) => {
       const next = new Set(now);
@@ -201,44 +224,41 @@ function createOpened(scans: readonly ScanEntry[]) {
   return { opened, toggle };
 }
 
-/** The table of the scans and the note under it. */
+/** The table of the scans. */
 function Table(props: { project: number; scans: readonly ScanEntry[] }) {
   const sorted = createMemo(() =>
     sortedBy(props.scans, historyOrder(), historyValue, currentLanguage()),
   );
   const newest = () => props.scans[0]?.scan;
-  const { opened, toggle } = createOpened(props.scans);
+  const { opened, toggle } = createOpened();
   return (
-    <>
-      <div class={styles.wrap}>
-        <table class={styles.table} style={columns.style()}>
-          <ColumnWidths columns={columns} />
-          <thead>
-            <SortHeads
-              columns={columns}
-              heads={HISTORY_COLUMNS}
-              sort={historyOrder()}
-              onSort={sortHistoryBy}
-              numberClass={styles.number}
-            />
-          </thead>
-          <tbody>
-            <For each={sorted()}>
-              {(scan) => (
-                <Row
-                  project={props.project}
-                  scan={scan}
-                  newest={scan.scan === newest()}
-                  open={opened().has(scan.scan)}
-                  onToggle={() => toggle(scan.scan)}
-                />
-              )}
-            </For>
-          </tbody>
-        </table>
-      </div>
-      <div class={styles.note}>{t(I18N_KEYS.SCAN_HISTORY_NOTE)}</div>
-    </>
+    <div class={styles.wrap}>
+      <table class={styles.table} style={columns.style()}>
+        <ColumnWidths columns={columns} />
+        <thead>
+          <SortHeads
+            columns={columns}
+            heads={HISTORY_COLUMNS}
+            sort={historyOrder()}
+            onSort={sortHistoryBy}
+            numberClass={styles.number}
+          />
+        </thead>
+        <tbody>
+          <For each={sorted()}>
+            {(scan) => (
+              <Row
+                project={props.project}
+                scan={scan}
+                newest={scan.scan === newest()}
+                open={opened().has(scan.scan)}
+                onToggle={() => toggle(scan.scan)}
+              />
+            )}
+          </For>
+        </tbody>
+      </table>
+    </div>
   );
 }
 

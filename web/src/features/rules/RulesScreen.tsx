@@ -3,7 +3,8 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
-import { ErrorDetails } from "../../shared/ui/ErrorDetails";
+import { LoadFailure } from "../../shared/ui/LoadFailure";
+import { SlowLoad } from "../../shared/ui/SlowLoad";
 import {
   heldNow,
   holdFailed,
@@ -11,6 +12,7 @@ import {
   loadRules,
   openedNow,
   openFailed,
+  offReason,
   openProjectFile,
   resetRules,
   rulesData,
@@ -100,24 +102,6 @@ function Answer(props: { data: RulesOut; project: number | null }) {
   );
 }
 
-/** The failure of the read, with the code and its details. */
-function Failure() {
-  return (
-    <Show when={rulesFailure()}>
-      {(failure) => (
-        <div class={styles.alert} role="alert">
-          {failure().code === null
-            ? t(I18N_KEYS.RULES_LOAD_FAILED)
-            : errorText(failure().code as ErrorCode)}
-          <Show when={failure().code}>
-            {(code) => <ErrorDetails code={code()} message={errorText(code())} />}
-          </Show>
-        </div>
-      )}
-    </Show>
-  );
-}
-
 /** The button that holds the state, with what it did. A Git project has no project file to put
  * the file next to, so the button is off there. */
 function HoldButton(props: { project: number; answer: RulesOut | null }) {
@@ -133,9 +117,8 @@ function HoldButton(props: { project: number; answer: RulesOut | null }) {
       class={styles.hold}
       disabled={busy() || props.answer?.holdable !== true || props.answer.scanned !== true}
       title={
-        props.answer?.holdable === false
-          ? t(I18N_KEYS.RULES_HOLD_GIT)
-          : t(I18N_KEYS.RULES_HOLD_HINT)
+        offReason(props.answer, I18N_KEYS.RULES_HOLD_GIT) ??
+        t(props.answer?.scanned === false ? I18N_KEYS.RULES_NOT_SCANNED : I18N_KEYS.RULES_HOLD_HINT)
       }
       onClick={hold}
     >
@@ -158,11 +141,7 @@ function OpenButton(props: { project: number; answer: RulesOut | null }) {
       type="button"
       class={styles.hold}
       disabled={busy() || props.answer?.holdable !== true}
-      title={
-        props.answer?.holdable === false
-          ? t(I18N_KEYS.RULES_OPEN_GIT)
-          : t(I18N_KEYS.RULES_OPEN_HINT)
-      }
+      title={offReason(props.answer, I18N_KEYS.RULES_OPEN_GIT) ?? t(I18N_KEYS.RULES_OPEN_HINT)}
       onClick={open}
     >
       {t(I18N_KEYS.RULES_OPEN)}
@@ -249,6 +228,9 @@ function Header() {
   );
 }
 
+/** Whether the rules are still being read: neither an answer nor a failure is there. */
+const reading = (): boolean => rulesData() === null && rulesFailure() === null;
+
 /** The head, the messages and the rules with their dialogs. */
 function RulesBody() {
   return (
@@ -258,7 +240,10 @@ function RulesBody() {
         when={activeProject()}
         fallback={<p class={styles.note}>{t(I18N_KEYS.RULES_NO_PROJECT)}</p>}
       >
-        <Failure />
+        <LoadFailure failure={rulesFailure()} fallback={I18N_KEYS.RULES_LOAD_FAILED} />
+        <Show when={reading()}>
+          <SlowLoad waiting={reading} />
+        </Show>
         <HoldResult />
         <OpenResult />
         <Show when={rulesData()}>

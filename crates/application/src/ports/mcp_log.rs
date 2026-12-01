@@ -212,11 +212,12 @@ pub trait McpLog: Send + Sync {
     /// `STO-601` and the other `STO` codes of the catalog, also when the catalog stays locked.
     fn insert(&self, calls: &[McpCall], busy_ms: u64) -> Result<(), CodedError>;
 
-    /// Forgets the rows beyond `limits`; the oldest go first.
+    /// Forgets the rows beyond `limits`; the oldest go first. A lock is waited for at most
+    /// `busy_ms`.
     ///
     /// # Errors
     /// `STO-601` and the other `STO` codes of the catalog.
-    fn prune(&self, now_ms: i64, limits: &McpLogLimits) -> Result<(), CodedError>;
+    fn prune(&self, now_ms: i64, limits: &McpLogLimits, busy_ms: u64) -> Result<(), CodedError>;
 
     /// The newest rows that match `filter`, newest first.
     ///

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SORT_DIRECTION } from "./consts";
-import { compareValues, pressSort, sortedBy } from "./sort";
+import { compareValues, pressSort, sortedBy, sortedWithTies } from "./sort";
 
 describe("pressSort", () => {
   it("starts a text column from A and a number column with the largest", () => {
@@ -44,5 +44,32 @@ describe("sortedBy", () => {
     const sort = { column: "name", direction: SORT_DIRECTION.descending };
     expect(sortedBy(rows, sort, valueOf, "en").map((row) => row.name)).toEqual(["c", "b", "a"]);
     expect(rows[0]?.name).toBe("b");
+  });
+});
+
+describe("sortedWithTies", () => {
+  const rows = [
+    { name: "b", size: 2 },
+    { name: "a", size: 2 },
+    { name: "c", size: 1 },
+  ];
+  const by = {
+    valueOf: (row: (typeof rows)[number]) => row.size,
+    tie: (row: (typeof rows)[number]) => row.name,
+  };
+  const names = (list: typeof rows) => list.map((row) => row.name);
+
+  it("sorts by the column and breaks a tie by the text", () => {
+    const sort = { column: "size", direction: SORT_DIRECTION.descending };
+    expect(names(sortedWithTies(rows, sort, by, "en"))).toEqual(["a", "b", "c"]);
+  });
+
+  it("goes by the text without a sort, or keeps the order when asked to", () => {
+    expect(names(sortedWithTies(rows, null, by, "en"))).toEqual(["a", "b", "c"]);
+    expect(names(sortedWithTies(rows, null, { ...by, keepOrder: true }, "en"))).toEqual([
+      "b",
+      "a",
+      "c",
+    ]);
   });
 });

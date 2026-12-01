@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 80,
+      "loc": 95,
       "operands": null,
       "operators": null,
       "symbol": "references"
@@ -99,29 +99,62 @@
         1
       ],
       "symbol": "references::variants"
+    },
+    {
+      "decisions": 0,
+      "loc": 6,
+      "operands": [
+        8,
+        8
+      ],
+      "operators": [
+        2,
+        6
+      ],
+      "symbol": "references::in_macros"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        2,
+        4
+      ],
+      "operators": [
+        3,
+        3
+      ],
+      "symbol": "references::shadowing"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "references::Config"
     }
   ],
-  "loc": 80,
+  "loc": 95,
   "references": [
     {
       "at": "2:23",
       "from": "references",
       "kind": "import",
-      "receiver": null,
+      "receiver": "root std",
       "target": "BTreeMap"
     },
     {
       "at": "2:43",
       "from": "references",
       "kind": "import",
-      "receiver": "named hash_map",
+      "receiver": "root std",
       "target": "Entry"
     },
     {
       "at": "3:9",
       "from": "references",
       "kind": "import",
-      "receiver": "named std",
+      "receiver": "root std",
       "target": "fmt"
     },
     {
@@ -669,6 +702,104 @@
       "kind": "read",
       "receiver": "typed Outer",
       "target": "shape"
+    },
+    {
+      "at": "93:21",
+      "from": "references::in_macros",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Holder"
+    },
+    {
+      "at": "94:19",
+      "from": "references::in_macros",
+      "kind": "call",
+      "receiver": "free",
+      "target": "plain_in_macro"
+    },
+    {
+      "at": "95:20",
+      "from": "references::in_macros",
+      "kind": "call",
+      "receiver": "free",
+      "target": "in_vec"
+    },
+    {
+      "at": "95:37",
+      "from": "references::in_macros",
+      "kind": "call",
+      "receiver": "typed Holder",
+      "target": "method_in_vec"
+    },
+    {
+      "at": "95:55",
+      "from": "references::in_macros",
+      "kind": "read",
+      "receiver": "free",
+      "target": "Util"
+    },
+    {
+      "at": "95:61",
+      "from": "references::in_macros",
+      "kind": "call",
+      "receiver": "named Util",
+      "target": "assoc_in_vec"
+    },
+    {
+      "at": "95:78",
+      "from": "references::in_macros",
+      "kind": "read",
+      "receiver": "free",
+      "target": "Style"
+    },
+    {
+      "at": "95:85",
+      "from": "references::in_macros",
+      "kind": "read",
+      "receiver": "named Style",
+      "target": "Plain"
+    },
+    {
+      "at": "96:36",
+      "from": "references::in_macros",
+      "kind": "call",
+      "receiver": "free",
+      "target": "nested_helper"
+    },
+    {
+      "at": "96:50",
+      "from": "references::in_macros",
+      "kind": "call",
+      "receiver": "free",
+      "target": "inner_call"
+    },
+    {
+      "at": "97:14",
+      "from": "references::in_macros",
+      "kind": "call",
+      "receiver": "own",
+      "target": "own_in_macro"
+    },
+    {
+      "at": "101:19",
+      "from": "references::shadowing",
+      "kind": "call",
+      "receiver": "free",
+      "target": "shadowed"
+    },
+    {
+      "at": "107:23",
+      "from": "references::Config",
+      "kind": "call",
+      "receiver": null,
+      "target": "fallback_name"
+    },
+    {
+      "at": "108:10",
+      "from": "references::Config::name",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
     }
   ],
   "symbols": [
@@ -678,7 +809,7 @@
       "name": "references",
       "parent": null,
       "signature": null,
-      "span": "0:0-92:0",
+      "span": "0:0-110:0",
       "static": false,
       "visibility": null
     },
@@ -829,6 +960,46 @@
       "parent": "references",
       "signature": "fn variants(id: u32) -> Outer",
       "span": "88:0-91:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "references::in_macros",
+      "parent": "references",
+      "signature": "fn in_macros(holder: Holder)",
+      "span": "93:0-98:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "references::shadowing",
+      "parent": "references",
+      "signature": "fn shadowing() -> u32",
+      "span": "100:0-103:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "references::Config",
+      "parent": "references",
+      "signature": null,
+      "span": "106:0-109:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "references::Config::name",
+      "parent": "references::Config",
+      "signature": null,
+      "span": "108:4-108:16",
       "static": false,
       "visibility": "private"
     }

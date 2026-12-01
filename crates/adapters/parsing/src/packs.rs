@@ -13,12 +13,15 @@ use codeskimr_application::ports::IndexerSpec;
 use codeskimr_domain::LanguageId;
 
 use crate::consts::{
-    ID_MISMATCH, LOAD_PANICKED, MANIFEST_FILE, MIN_LOAD_THREADS, NAMING_FILE_IN_NAMES,
-    NAMING_NAMESPACED, NAMING_PATTERN_SEPARATOR, NAMING_REVISION, NAMING_RULE_SEPARATOR,
-    NAMING_RULES_SEPARATOR, NAMING_TESTS,
+    ID_MISMATCH, LOAD_PANICKED, MANIFEST_FILE, MIN_LOAD_THREADS, NAMING_ENTRY_POINTS,
+    NAMING_FILE_IN_NAMES, NAMING_MODULE_PATHS, NAMING_NAMESPACED, NAMING_PATTERN_SEPARATOR,
+    NAMING_REVISION, NAMING_RULE_SEPARATOR, NAMING_RULES_SEPARATOR, NAMING_TEST_CODE, NAMING_TESTS,
 };
 use crate::error::ParsingError;
-use crate::manifest::{NamespaceSource, PackManifest, Tier};
+use crate::manifest::{
+    EntryPointRules, NamespaceSource, PackManifest, TestCodeRules, Tier, WorkspaceRules,
+};
+use crate::modules::ModulePaths;
 use crate::pack::LanguagePack;
 
 /// Runs `work` for every index below `count` on at most one thread per core, so that the number of
@@ -132,6 +135,10 @@ pub struct PackSummary {
     namespace_from_folder: bool,
     test_patterns: Vec<String>,
     indexer: Option<IndexerSpec>,
+    workspace: Option<WorkspaceRules>,
+    test_code: Option<TestCodeRules>,
+    module_paths: Option<ModulePaths>,
+    entry_points: Option<EntryPointRules>,
 }
 
 impl PackSummary {
@@ -169,6 +176,32 @@ impl PackSummary {
     #[must_use]
     pub const fn namespace_from_folder(&self) -> bool {
         self.namespace_from_folder
+    }
+
+    /// How the packages of a workspace are found, if the language has them (ADR 0136).
+    #[must_use]
+    pub const fn workspace(&self) -> Option<&WorkspaceRules> {
+        self.workspace.as_ref()
+    }
+
+    /// Which declarations are test code by what is written at them, if the language has such a
+    /// convention (ADR 0141).
+    #[must_use]
+    pub const fn test_code(&self) -> Option<&TestCodeRules> {
+        self.test_code.as_ref()
+    }
+
+    /// Whether the pack resolves the module of an import to a file of the project (ADR 0146).
+    #[must_use]
+    pub const fn resolves_imports_by_file(&self) -> bool {
+        self.module_paths.is_some()
+    }
+
+    /// Which functions and methods the runtime or a framework calls by name, if the language has
+    /// any (ADR 0151).
+    #[must_use]
+    pub const fn entry_points(&self) -> Option<&EntryPointRules> {
+        self.entry_points.as_ref()
     }
 
     /// File extensions the pack claims, without the dot.
@@ -212,6 +245,10 @@ impl Slot {
             namespace_from_folder: manifest.namespace == NamespaceSource::Folder,
             test_patterns: manifest.test_patterns,
             indexer,
+            workspace: manifest.workspace,
+            test_code: manifest.test_code,
+            module_paths: manifest.module_paths,
+            entry_points: manifest.entry_points,
         };
         Ok(Self {
             summary,
@@ -324,6 +361,12 @@ impl LanguagePacks {
                     },
                     NAMING_TESTS,
                     pack.test_patterns().join(NAMING_PATTERN_SEPARATOR).as_str(),
+                    NAMING_TEST_CODE,
+                    format!("{:?}", pack.test_code).as_str(),
+                    NAMING_MODULE_PATHS,
+                    format!("{:?}", pack.module_paths).as_str(),
+                    NAMING_ENTRY_POINTS,
+                    format!("{:?}", pack.entry_points).as_str(),
                 ]
                 .concat()
             })

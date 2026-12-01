@@ -1351,6 +1351,18 @@ fn random_changes_of_projects_in_other_languages_give_the_references_of_a_full_s
     }
 }
 
+const TYPESCRIPT_LATE_IMPORT: &[(&str, &str)] = &[(
+    "main.ts",
+    "import { helper } from \"./util\";\nexport function run() { return helper(); }\n",
+)];
+
+#[test]
+fn a_file_that_an_import_names_comes_later_and_the_import_names_it_in_both_ways_of_scanning() {
+    let new_file: Change = ("util.ts", Some("export function helper() { return 1; }\n"));
+    let (full, incremental) = both_ways(TYPESCRIPT_LATE_IMPORT, &[&[new_file]]);
+    assert_eq!(incremental, full);
+}
+
 /// A file of tests next to the code it tests: its uses are `test` references (issue #406).
 const TEST_FILE: Change = (
     "test_target.py",

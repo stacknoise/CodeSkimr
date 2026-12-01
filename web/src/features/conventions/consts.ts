@@ -6,6 +6,7 @@ export const COMMAND = {
   rules: "conventions.rules",
   set: "conventions.set",
   preview: "conventions.preview",
+  baseline: "conventions.baseline",
 } as const;
 
 /** The key under which the column widths of the table of findings are kept. */
@@ -33,6 +34,14 @@ export const COLUMNS: readonly Column[] = [
 export const NUMBER_COLUMNS: readonly Column[] = [COLUMN.measure];
 /** The table keeps the order of the server (by file, then by place) until a column is pressed. */
 export const DEFAULT_SORT: SortState | null = null;
+
+/** The two tabs of the screen: the result of the check and the rules with their limits. */
+export const TAB = { check: "check", rules: "rules" } as const;
+/** One tab of the screen. */
+export type Tab = (typeof TAB)[keyof typeof TAB];
+
+/** Id prefix of the tab buttons. */
+export const TAB_ID_PREFIX = "conventions-tab-";
 
 /** The value of the choice "all rules" in the filter. */
 export const RULE_ALL = "";
@@ -90,6 +99,8 @@ export const LIMIT_STEP = 1;
 export const LIMIT_DIALOG_TITLE_ID = "conventions-limit-title";
 /** The key that closes the dialog. */
 export const CLOSE_KEY = "Escape";
+/** Id of the title of the dialog "Update baseline", which names it for screen readers. */
+export const BASELINE_DIALOG_TITLE_ID = "conventions-baseline-title";
 /** The pattern of a whole number in the field of the limit. */
 export const WHOLE_NUMBER = /^\d+$/;
 /** The code of the rule that follows the layers. */

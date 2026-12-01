@@ -9,6 +9,7 @@ use serde::Deserialize;
 use crate::consts::{MANIFEST_FILE, TIER_BASIC, TIER_FULL};
 use crate::error::ParsingError;
 use crate::indexer::IndexerManifest;
+use crate::modules::ModulePaths;
 
 /// How the names of a language are compared (ADR 0113).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -77,6 +78,98 @@ pub struct QueriesFrom {
     pub files: Vec<String>,
 }
 
+/// How the packages of a workspace are found (ADR 0136): a package is a folder whose source folder
+/// holds a root file and whose manifest names it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkspaceRules {
+    /// File name of the manifest of a package, such as `Cargo.toml`.
+    pub manifest: String,
+    /// Name of the folder inside the package that holds its source files, such as `src`.
+    pub source_folder: String,
+    /// File names of the root of a package inside the source folder, most wanted first (`lib.rs`
+    /// before `main.rs`): its module is what code of other packages imports from.
+    pub root_files: Vec<String>,
+    /// Path of the key in the manifest that holds the name of the package.
+    pub name_key: Vec<String>,
+    /// Tables of the manifest whose keys name the packages the package depends on.
+    pub dependency_tables: Vec<String>,
+    /// Text of a package name that code writes differently (`-`) ...
+    pub name_from: String,
+    /// ... and how it writes it (`_`).
+    pub name_to: String,
+}
+
+/// Which declarations are test code by what is written at them or in their name (ADR 0141).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TestCodeRules {
+    /// Node kinds that decorate a declaration: the siblings directly above it (Rust
+    /// `attribute_item`) and its children and grandchildren (Java `marker_annotation`, C#
+    /// `attribute_list`); the body of the declaration is not searched.
+    #[serde(default)]
+    pub decoration_kinds: Vec<String>,
+    /// Words that make a decoration mark test code, as whole words of its text (`test` in
+    /// `#[tokio::test]` and `#[cfg(all(test, unix))]`). Text in double quotes is not read.
+    #[serde(default)]
+    pub words: Vec<String>,
+    /// Words that take the mark back (`not` in `#[cfg(not(test))]`).
+    #[serde(default)]
+    pub except_words: Vec<String>,
+    /// Prefixes of the names of functions and methods that are tests (`test_`).
+    #[serde(default)]
+    pub callable_prefixes: Vec<String>,
+    /// Whole names of functions and methods that are tests (the macros of `GoogleTest`, `TEST_F`),
+    /// compared as written. Unlike a prefix, `TEST_F` does not match `TEST_FLAG`.
+    #[serde(default)]
+    pub callable_names: Vec<String>,
+    /// Prefixes of the names of classes that are tests (`Test`).
+    #[serde(default)]
+    pub type_prefixes: Vec<String>,
+    /// Suffixes of the names of classes that are tests (`Test` in `Minitest` and `PHPUnit`, where
+    /// `OrderTest` holds the tests and their helpers). Compared as written, so `Test` does not
+    /// match `Contest`.
+    #[serde(default)]
+    pub type_suffixes: Vec<String>,
+    /// Whether words, prefixes and suffixes are compared without regard to case.
+    #[serde(default)]
+    pub ignore_case: bool,
+    /// Whether only the words outside parentheses count: the name of an annotation, not its
+    /// arguments (`@Test(timeout = 1)` is a test, `@Import(Test.class)` is not).
+    #[serde(default)]
+    pub ignore_arguments: bool,
+}
+
+/// Which functions and methods the runtime or a framework calls by their name (ADR 0151): nothing in
+/// the code uses them, so "no usage found" says nothing about them.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EntryPointRules {
+    /// A name that starts and ends with this is called by the runtime (`__` for `__post_init__`
+    /// and `__str__`); empty for none.
+    #[serde(default)]
+    pub fence: String,
+    /// Whole names of entry points of a framework (`async_setup_entry` of Home Assistant).
+    #[serde(default)]
+    pub names: Vec<String>,
+    /// Beginnings of names of entry points of a framework (`async_step_` of Home Assistant).
+    #[serde(default)]
+    pub prefixes: Vec<String>,
+}
+
+/// The source preparations of a pack (`blank = { ... }` in `language.toml`): each one replaces a
+/// part the grammar cannot read by spaces of the same width.
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Blanking {
+    /// The question mark of a null-conditional assignment (`a?.B = x`, C# 14, ADR 0094).
+    #[serde(default)]
+    pub null_conditional_assignment: bool,
+    /// The annotation name of a function type, `@Name () -> T` (Kotlin, ADR 0137).
+    #[serde(default)]
+    pub function_type_annotation: bool,
+}
+
 /// Visibility rules of a language.
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -132,6 +225,11 @@ pub struct DocBlock {
 pub struct PackManifest {
     /// Id of the language, equal to the folder name.
     pub id: String,
+    /// Language family: packs of one family may use each other's symbols (TypeScript, TSX and
+    /// JavaScript call each other), packs of different families do not (a Rust struct is never
+    /// the target of a JSX tag). Without it the pack is a family of its own.
+    #[serde(default)]
+    pub family: Option<String>,
     /// Name of the built-in grammar.
     pub grammar: String,
     /// Tier of the pack.
@@ -169,10 +267,9 @@ pub struct PackManifest {
     /// (`@file_bound` occurrences, ADR 0129).
     #[serde(default)]
     pub file_bound_kinds: Vec<String>,
-    /// Whether the grammar cannot parse a null-conditional assignment (`a?.B = x`, C# 14) and the
-    /// question mark in front of the assigned member is blanked out before parsing (ADR 0094).
+    /// What is blanked out of the source before parsing, for a grammar that cannot read it.
     #[serde(default)]
-    pub blank_null_conditional_assignment: bool,
+    pub blank: Blanking,
     /// Syntax node kinds that are comments.
     pub comment_nodes: Vec<String>,
     /// Syntax node kinds that are blocks without a token at their start and end (the indentation
@@ -231,6 +328,22 @@ pub struct PackManifest {
     /// Query files taken over from another pack (ADR 0056); without it every file is the pack's own.
     #[serde(default)]
     pub queries: Option<QueriesFrom>,
+    /// How the packages of a workspace are found (ADR 0136); without it the language has no
+    /// notion of packages that other code names.
+    #[serde(default)]
+    pub workspace: Option<WorkspaceRules>,
+    /// Which declarations are test code although their file is none (ADR 0141); without it the
+    /// language has no such convention.
+    #[serde(default)]
+    pub test_code: Option<TestCodeRules>,
+    /// How the module of an import names a file (ADR 0146); without it imports are read by the
+    /// names they import only.
+    #[serde(default)]
+    pub module_paths: Option<ModulePaths>,
+    /// Which functions and methods the runtime or a framework calls by name (ADR 0151); without it
+    /// the language has none.
+    #[serde(default)]
+    pub entry_points: Option<EntryPointRules>,
 }
 
 impl PackManifest {

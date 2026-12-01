@@ -18,9 +18,9 @@ Owner: `codeskimr`
 | APP-602 | `language_packs_unavailable` | error | yes | 0.1.0 | The language packs built into the program could not be written to the data directory. |
 | APP-603 | `tray_start_failed` | error | yes | 0.1.0 | The program could not start itself in the background or show its tray icon. |
 | APP-604 | `confirm_window_failed` | error | yes | 0.9.0 | The console window for the level 2 confirmation could not be started; the screen shows the command instead. |
-| APP-605 | `project_file_open_failed` | error | yes | 1.2.0 | The system did not start a program for the project file. |
-| APP-606 | `log_folder_open_failed` | error | yes | 1.2.0 | The system did not open the folder of the log files. |
-| APP-607 | `log_file_unavailable` | error | yes | 1.2.0 | The log file does not exist, cannot be read or cannot be emptied. |
+| APP-605 | `project_file_open_failed` | error | yes | 1.1.0 | The system did not start a program for the project file. |
+| APP-606 | `log_folder_open_failed` | error | yes | 1.1.0 | The system did not open the folder of the log files. |
+| APP-607 | `log_file_unavailable` | error | yes | 1.1.0 | The log file does not exist, cannot be read or cannot be emptied. |
 
 ## CFG – Configuration
 
@@ -34,7 +34,8 @@ Owner: `codeskimr_application`
 | CFG-104 | `project_file_not_writable` | error | no | 0.9.0 | The project file `.codeskimr.toml` could not be written. |
 | CFG-105 | `level2_switch_off` | error | no | 0.9.0 | Level 2 is not enabled in the user configuration; the program does not enable it itself. |
 | CFG-106 | `project_file_changed` | error | no | 1.1.0 | The project file `.codeskimr.toml` changed after the screen read it, so saving would overwrite that change. |
-| CFG-107 | `bridge_rule_too_wide` | warning | no | 1.2.0 | A bridge rule of the project would link more places than `bridges.max_links` allows, so it links none; narrow its patterns (ADR 0126). |
+| CFG-107 | `bridge_rule_too_wide` | warning | no | 1.1.0 | A bridge rule of the project would link more places than `bridges.max_links` allows, so it links none; narrow its patterns (ADR 0126). |
+| CFG-108 | `baseline_not_writable` | error | no | 1.1.0 | The baseline file `.codeskimr-conventions-baseline.toml` of the project could not be written (ADR 0142). |
 
 ## PRJ – Projects and snapshots
 
@@ -45,16 +46,16 @@ Owner: `codeskimr_application`
 | PRJ-101 | `project_source_invalid` | error | no | 0.1.0 | The given source is neither an existing folder nor a valid Git URL. |
 | PRJ-102 | `project_name_invalid` | error | no | 1.0.0 | The display name of a project is empty, has control or invisible characters or is too long. |
 | PRJ-103 | `project_scope_invalid` | error | no | 1.1.0 | The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows. |
-| PRJ-104 | `project_retention_invalid` | error | no | 1.2.0 | The number of scans a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count). |
+| PRJ-104 | `project_retention_invalid` | error | no | 1.1.0 | The number of scans a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count). |
 | PRJ-201 | `project_not_found` | error | no | 0.1.0 | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | error | no | 0.1.0 | A project with the same source is already registered. |
 | PRJ-302 | `snapshot_in_progress` | error | no | 0.1.0 | A scan for this project is already running. |
 | PRJ-303 | `scan_cancelled` | info | yes | 0.1.0 | The scan was cancelled by the user; no snapshot was written. |
-| PRJ-304 | `check_in_progress` | error | yes | 1.2.0 | A convention check for this project is already running. |
+| PRJ-304 | `check_in_progress` | error | yes | 1.1.0 | A convention check for this project is already running. |
 | PRJ-501 | `too_many_scans` | error | yes | 0.1.0 | As many scans run at the same time as the server allows; try again when one has ended. |
 | PRJ-502 | `scan_report_not_stored` | warning | no | 0.9.0 | The report of the scan (its level and what level 2 did per language) could not be stored; the scan and its snapshot are stored. |
 | PRJ-503 | `scan_memory_limit` | error | no | 1.0.0 | The scan added more memory than scan.max_memory_mb allows, or the program passed 70 % of the installed memory, and the scan was stopped before the machine ran out of memory; no snapshot was written (ADR 0087). |
-| PRJ-504 | `level2_no_language` | error | no | 1.2.0 | Level 2 cannot be switched on for this project: none of its languages has a level 2 (ADR 0128). |
+| PRJ-504 | `level2_no_language` | error | no | 1.1.0 | Level 2 cannot be switched on for this project: none of its languages has a level 2 (ADR 0128). |
 
 ## SRC – Sources: file system, Git, watcher
 
@@ -117,7 +118,7 @@ Owner: `codeskimr_storage`
 | STO-301 | `schema_migration_failed` | error | no | 0.1.0 | Applying a database migration failed. |
 | STO-302 | `transaction_conflict` | error | yes | 0.1.0 | A concurrent write conflicted; the operation can be retried. |
 | STO-501 | `disk_full` | error | no | 0.1.0 | Not enough disk space to persist the snapshot. |
-| STO-502 | `not_enough_space_to_compact` | error | no | 1.2.0 | Not enough free disk space to shrink the project file; the file is unchanged. |
+| STO-502 | `not_enough_space_to_compact` | error | no | 1.1.0 | Not enough free disk space to shrink the project file; the file is unchanged. |
 | STO-601 | `database_failed` | error | no | 0.1.0 | The database reported an error that is not covered by a more specific code. |
 | STO-901 | `stored_data_invalid` | error | no | 0.1.0 | Data read from the database violates the domain model; this is a bug or a damaged database. |
 
@@ -183,7 +184,7 @@ Owner: `codeskimr_mcp`
 | MCP-201 | `project_not_registered` | error | no | 0.1.0 | The requested path is not inside a registered project. |
 | MCP-202 | `symbol_not_found` | error | no | 0.1.0 | No symbol with this id or qualified name exists in the newest snapshot. |
 | MCP-203 | `project_not_scanned` | error | yes | 0.1.0 | The project has no snapshot yet; scan it first. |
-| MCP-204 | `mcp_switched_off` | error | no | 1.2.0 | MCP is switched off in the settings; no tool runs until it is switched on again. |
+| MCP-204 | `mcp_switched_off` | error | no | 1.1.0 | MCP is switched off in the settings; no tool runs until it is switched on again. |
 | MCP-501 | `response_limit_exceeded` | info | no | 0.1.0 | The result was truncated to the configured limit: its size, or for usages the requested depth (parameter depth). |
 
 ## CLI – Command line
@@ -261,7 +262,7 @@ Owner: `codeskimr_application`
 | CHK-104 | `function_too_long` | error | no | 0.1.0 | A function exceeds the configured length. |
 | CHK-105 | `complexity_too_high` | error | no | 0.1.0 | A function exceeds the configured cognitive complexity. |
 | CHK-106 | `too_many_parameters` | error | no | 0.9.0 | A function has more parameters than the configured maximum. |
-| CHK-107 | `rule_violation` | error | no | 1.2.0 | Code breaks an architecture rule of the project. |
+| CHK-107 | `rule_violation` | error | no | 1.1.0 | Code breaks an architecture rule of the project. |
 
 ## JOB – Job register: scans of other processes (ADR 0120)
 
@@ -269,5 +270,5 @@ Owner: `codeskimr_application, codeskimr_storage`
 
 | Code | Name | Severity | Retryable | Since | Description |
 |---|---|---|---|---|---|
-| JOB-101 | `job_not_cancellable` | error | no | 1.2.0 | There is no such job, it has ended already or its program cannot be stopped from here. |
-| JOB-102 | `job_cancelled` | info | yes | 1.2.0 | A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123). |
+| JOB-101 | `job_not_cancellable` | error | no | 1.1.0 | There is no such job, it has ended already or its program cannot be stopped from here. |
+| JOB-102 | `job_cancelled` | info | yes | 1.1.0 | A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123). |

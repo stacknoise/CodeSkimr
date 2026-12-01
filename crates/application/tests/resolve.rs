@@ -2,11 +2,13 @@
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
+    use std::collections::{HashMap, HashSet};
 
     use codeskimr_application::cancel::CancelToken;
     use codeskimr_application::ids::IdSequence;
-    use codeskimr_application::ports::{PendingReference, Receiver, ReferenceResolver, Resolution};
+    use codeskimr_application::ports::{
+        PendingReference, Reach, Receiver, ReferenceResolver, Resolution,
+    };
     use codeskimr_application::resolve::ScopedResolver;
     use codeskimr_domain::{
         Confidence, FileId, Position, QualifiedName, Reference, ReferenceKind, Span, Symbol,
@@ -50,6 +52,8 @@ mod tests {
             let name = qualified.rsplit('.').next().expect("name");
             let position = Position { line: 0, column: 0 };
             self.symbols.push(Symbol {
+                is_test: false,
+                is_entry: false,
                 id,
                 file: FileId::new(file),
                 kind,
@@ -112,7 +116,10 @@ mod tests {
             .resolve(
                 &table.symbols,
                 pending,
-                test_files,
+                &Reach {
+                    test_files: test_files.clone(),
+                    ..Reach::default()
+                },
                 (&IdSequence::starting_at(1000), &CancelToken::new()),
             )
             .expect("resolves")
@@ -236,6 +243,32 @@ mod tests {
             let found = resolve_with_tests(&shop.table, &from_test, &tests);
             assert_eq!(targets(&found), [tool]);
         }
+    }
+
+    /// Marks a symbol of the table as a test of its file (ADR 0141).
+    fn mark_test(table: &mut Table, symbol: SymbolId) {
+        let index = usize::try_from(symbol.get() - 1).expect("small");
+        table.symbols[index].is_test = true;
+    }
+
+    #[test]
+    fn a_use_from_a_symbol_marked_as_test_is_a_test_reference() {
+        let mut shop = shop();
+        let (_, tool) = shop.table.add_tool("Elsewhere", 3);
+        mark_test(&mut shop.table, shop.save);
+        let from_marked = [occurrence(shop.save, 7, ReferenceKind::TypeUse, "Tool")];
+        let found = resolve(&shop.table, &from_marked);
+        let kinds: Vec<_> = found.iter().map(|r| (r.to, r.kind)).collect();
+        assert_eq!(kinds, [(tool, ReferenceKind::Test)]);
+    }
+
+    #[test]
+    fn a_symbol_marked_as_test_is_no_target_of_production_code() {
+        let mut shop = shop();
+        let (_, tool) = shop.table.add_tool("Elsewhere", 3);
+        mark_test(&mut shop.table, tool);
+        let from_production = [occurrence(shop.save, 2, ReferenceKind::TypeUse, "Tool")];
+        assert_eq!(targets(&resolve(&shop.table, &from_production)), []);
     }
 
     #[test]
@@ -395,6 +428,140 @@ mod tests {
         assert_eq!(resolve(&shop.table, &pending).len(), 1);
     }
 
+    /// The targets of one occurrence when the files belong to these language families.
+    fn targets_in_families(
+        table: &Table,
+        occurrence: &PendingReference,
+        families: &[(u64, &str)],
+    ) -> Vec<SymbolId> {
+        let families: HashMap<FileId, String> = families
+            .iter()
+            .map(|(file, family)| (FileId::new(*file), (*family).to_owned()))
+            .collect();
+        ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                std::slice::from_ref(occurrence),
+                &Reach {
+                    families,
+                    ..Reach::default()
+                },
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves")
+            .references
+            .iter()
+            .map(|reference| reference.to)
+            .collect()
+    }
+
+    /// The targets of one occurrence, all files of one family.
+    fn targets_of(table: &Table, occurrence: &PendingReference) -> Vec<SymbolId> {
+        resolve(table, std::slice::from_ref(occurrence))
+            .iter()
+            .map(|reference| reference.to)
+            .collect()
+    }
+
+    #[test]
+    fn a_name_reaches_only_symbols_of_its_own_language_family() {
+        let mut table = Table::default();
+        // The Rust struct `Panel` (file 1) comes first in every kind group, the component
+        // `Panel` of the `.tsx` file (file 2) is the function the JSX tag means.
+        table.add(SymbolKind::Struct, "model.Panel", None, 1);
+        let component = table.add(SymbolKind::Function, "view.Panel", None, 2);
+        let screen = table.add(SymbolKind::Function, "view.Screen", None, 2);
+        let tag = occurrence(screen, 2, ReferenceKind::Read, "Panel");
+        let targets = targets_in_families(&table, &tag, &[(1, "rust"), (2, "tsx")]);
+        assert_eq!(targets, [component]);
+    }
+
+    /// The targets of one occurrence when file 1 is in package 0, file 2 in package 1 and file 3 in
+    /// package 2, and package 0 uses package 1 only.
+    fn targets_in_packages(table: &Table, occurrence: &PendingReference) -> Vec<SymbolId> {
+        let reach = Reach {
+            package_of: HashMap::from([
+                (FileId::new(1), 0),
+                (FileId::new(2), 1),
+                (FileId::new(3), 2),
+            ]),
+            units: vec![
+                HashSet::from([0, 1]),
+                HashSet::from([1]),
+                HashSet::from([2]),
+            ],
+            ..Reach::default()
+        };
+        ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                std::slice::from_ref(occurrence),
+                &reach,
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves")
+            .references
+            .iter()
+            .map(|reference| reference.to)
+            .collect()
+    }
+
+    #[test]
+    fn a_method_name_reaches_only_packages_that_the_calling_package_may_use() {
+        let mut table = Table::default();
+        let caller = table.add(SymbolKind::Function, "app.run", None, 1);
+        let used = table.add(SymbolKind::Function, "core.finish", None, 2);
+        table.add(SymbolKind::Function, "other.finish", None, 3);
+        let call = occurrence(caller, 1, ReferenceKind::Call, "finish");
+        assert_eq!(targets_in_packages(&table, &call), [used]);
+    }
+
+    #[test]
+    fn a_file_of_no_package_and_a_name_of_no_package_reach_each_other() {
+        let mut table = Table::default();
+        let caller = table.add(SymbolKind::Function, "tool.run", None, 9);
+        let found = table.add(SymbolKind::Function, "core.finish", None, 2);
+        let call = occurrence(caller, 9, ReferenceKind::Call, "finish");
+        assert_eq!(targets_in_packages(&table, &call), [found]);
+    }
+
+    #[test]
+    fn a_name_that_the_own_file_declares_wins_over_a_preferred_kind_elsewhere() {
+        let mut table = Table::default();
+        table.add(SymbolKind::Struct, "other.Panel", None, 1);
+        let view = table.add(SymbolKind::Module, "view", None, 2);
+        let component = table.add(SymbolKind::Function, "view.Panel", Some(view), 2);
+        let screen = table.add(SymbolKind::Function, "view.Screen", Some(view), 2);
+        let tag = occurrence(screen, 2, ReferenceKind::Read, "Panel");
+        let targets = targets_of(&table, &tag);
+        assert_eq!(targets, [component]);
+    }
+
+    #[test]
+    fn a_method_of_an_impl_block_in_another_module_belongs_to_the_type() {
+        let mut table = Table::default();
+        let store = table.add(SymbolKind::Struct, "store.Store", None, 1);
+        let go = table.add(SymbolKind::Method, "store.Store.go", Some(store), 1);
+        let jobs = table.add(SymbolKind::Module, "jobs", None, 2);
+        let forget = table.add(SymbolKind::Method, "jobs.Store.job_forget", Some(jobs), 2);
+        let mut call = occurrence(go, 1, ReferenceKind::Call, "job_forget");
+        call.receiver = Some(Receiver::Own);
+        let targets = targets_of(&table, &call);
+        assert_eq!(targets, [forget]);
+    }
+
+    #[test]
+    fn an_import_reaches_only_a_namespace_of_its_own_language_family() {
+        let mut table = Table::default();
+        let own = table.add(SymbolKind::Namespace, "Shared", None, 1);
+        table.add(SymbolKind::Namespace, "Shared", None, 2);
+        let caller = table.add(SymbolKind::Function, "App.run", None, 3);
+        let import = occurrence(caller, 3, ReferenceKind::Import, "Shared");
+        let families = [(1, "ecmascript"), (2, "rust"), (3, "ecmascript")];
+        let targets = targets_in_families(&table, &import, &families);
+        assert_eq!(targets, [own]);
+    }
+
     fn unknown(mut pending: PendingReference) -> PendingReference {
         pending.receiver = Some(Receiver::Unknown);
         pending
@@ -447,7 +614,7 @@ mod tests {
             .resolve(
                 &table.symbols,
                 std::slice::from_ref(call),
-                &HashSet::new(),
+                &Reach::default(),
                 (&IdSequence::starting_at(1000), &CancelToken::new()),
             )
             .expect("resolves")
@@ -504,7 +671,7 @@ mod tests {
             .resolve(
                 &table.symbols,
                 &pending,
-                &HashSet::new(),
+                &Reach::default(),
                 (&IdSequence::starting_at(1000), &CancelToken::new()),
             )
             .expect("resolves");
@@ -652,6 +819,43 @@ mod tests {
         let found = resolve(&table, &[call]);
         assert_eq!(targets(&found), [helper]);
         assert_eq!(found[0].confidence, Confidence::Certain);
+    }
+
+    /// Two modules of one package: a class `pkg.entry.Entry`, and a function `pkg.log.write` in
+    /// another file that names the class in a type annotation.
+    fn two_modules() -> (Table, SymbolId, SymbolId) {
+        let mut table = Table::default();
+        let entry = table.add(SymbolKind::Module, "pkg.entry", None, 1);
+        let class = table.add(SymbolKind::Class, "pkg.entry.Entry", Some(entry), 1);
+        let log = table.add(SymbolKind::Module, "pkg.log", None, 2);
+        let write = table.add(SymbolKind::Function, "pkg.log.write", Some(log), 2);
+        (table, class, write)
+    }
+
+    #[test]
+    fn a_type_of_an_imported_module_is_certain() {
+        let (table, class, write) = two_modules();
+        let import = occurrence(write, 2, ReferenceKind::Import, "pkg.entry");
+        let type_use = occurrence(write, 2, ReferenceKind::TypeUse, "Entry");
+        let found = resolve(&table, &[import, type_use]);
+        let uses: Vec<&Reference> = found
+            .iter()
+            .filter(|reference| reference.kind == ReferenceKind::TypeUse)
+            .collect();
+        assert_eq!(uses.len(), 1);
+        assert_eq!(
+            (uses[0].to, uses[0].confidence),
+            (class, Confidence::Certain)
+        );
+    }
+
+    #[test]
+    fn a_type_of_a_module_that_is_not_imported_stays_probable() {
+        let (table, class, write) = two_modules();
+        let type_use = occurrence(write, 2, ReferenceKind::TypeUse, "Entry");
+        let found = resolve(&table, &[type_use]);
+        assert_eq!(targets(&found), [class]);
+        assert_eq!(found[0].confidence, Confidence::Probable);
     }
 
     /// A class `Demo.Box` with a field `count` and a method `run`, and a free read of `count`.

@@ -1,0 +1,267 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 29,
+      "operands": null,
+      "operators": null,
+      "symbol": "in_file_tests"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::production"
+    },
+    {
+      "decisions": null,
+      "loc": 8,
+      "operands": null,
+      "operators": null,
+      "symbol": "in_file_tests::OrderTest"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::OrderTest::setup"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::OrderTest::test_total"
+    },
+    {
+      "decisions": null,
+      "loc": 8,
+      "operands": null,
+      "operators": null,
+      "symbol": "in_file_tests::Order"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::Order::total"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::Order::test_connection"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "in_file_tests::Contest"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::Contest::run"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "in_file_tests::Checks"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::Checks::build"
+    }
+  ],
+  "loc": 29,
+  "references": [
+    {
+      "at": "10:4",
+      "from": "in_file_tests::OrderTest::test_total",
+      "kind": "call",
+      "receiver": null,
+      "target": "assert_equal"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "in_file_tests",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-35:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "in_file_tests::production",
+      "parent": "in_file_tests",
+      "signature": "def production",
+      "span": "0:0-2:3",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "in_file_tests::OrderTest",
+      "parent": "in_file_tests",
+      "signature": null,
+      "span": "4:0-12:3",
+      "static": false,
+      "test": true,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "in_file_tests::OrderTest::setup",
+      "parent": "in_file_tests::OrderTest",
+      "signature": "def setup",
+      "span": "5:2-7:5",
+      "static": false,
+      "test": true,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "in_file_tests::OrderTest::test_total",
+      "parent": "in_file_tests::OrderTest",
+      "signature": "def test_total",
+      "span": "9:2-11:5",
+      "static": false,
+      "test": true,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "in_file_tests::Order",
+      "parent": "in_file_tests",
+      "signature": null,
+      "span": "14:0-22:3",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "in_file_tests::Order::total",
+      "parent": "in_file_tests::Order",
+      "signature": "def total",
+      "span": "15:2-17:5",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "in_file_tests::Order::test_connection",
+      "parent": "in_file_tests::Order",
+      "signature": "def test_connection",
+      "span": "19:2-21:5",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "in_file_tests::Contest",
+      "parent": "in_file_tests",
+      "signature": null,
+      "span": "24:0-28:3",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "in_file_tests::Contest::run",
+      "parent": "in_file_tests::Contest",
+      "signature": "def run",
+      "span": "25:2-27:5",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "in_file_tests::Checks",
+      "parent": "in_file_tests",
+      "signature": null,
+      "span": "30:0-34:3",
+      "static": false,
+      "test": true,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "in_file_tests::Checks::build",
+      "parent": "in_file_tests::Checks",
+      "signature": "def build",
+      "span": "31:2-33:5",
+      "static": false,
+      "test": true,
+      "visibility": null
+    }
+  ]
+}

@@ -54,6 +54,17 @@ pub const PARAMETER_CAPTURE: &str = "parameter";
 pub const LITERAL_CAPTURE: &str = "literal";
 /// Capture name of a node whose literal is an exception of the rule (a docstring, a type string).
 pub const LITERAL_EXEMPT_CAPTURE: &str = "literal_exempt";
+/// Capture of the name of the function or method that a call names (the last part of a qualified
+/// call); it pairs with `@literal_first_arg` in one pattern (ADR 0149).
+pub const LITERAL_CALLEE_CAPTURE: &str = "literal_callee";
+/// Capture of the first positional string argument of a call; the literal is no literal when the
+/// project lists the callee as describing (ADR 0149).
+pub const LITERAL_FIRST_ARG_CAPTURE: &str = "literal_first_arg";
+/// Capture of one statement of a constructor body (ADR 0135).
+pub const STEP_CAPTURE: &str = "step";
+/// Capture of a statement of a constructor body that only stores a parameter in a field, calls the
+/// parent constructor or documents (ADR 0135); it is captured together with `@step`.
+pub const STEP_PLAIN_CAPTURE: &str = "step_plain";
 /// Field name that holds the body of a callable declaration in the grammar; a callable without it
 /// (abstract, interface member, extern) is not measured.
 pub const BODY_FIELD: &str = "body";
@@ -104,6 +115,9 @@ pub const GROUP_OPEN_CAPTURE: &str = "group.open";
 pub const GROUP_CLOSE_CAPTURE: &str = "group.close";
 /// Marker of an occurrence that counts only where the name is declared in the same file (ADR 0129).
 pub const FILE_BOUND_CAPTURE: &str = "file_bound";
+/// Marker of a name that is no occurrence although another pattern reports it, as the name of a
+/// macro (`name!(..)`) among the tokens of a macro call; the query cannot exclude it itself.
+pub const NOT_REFERENCE_CAPTURE: &str = "not_reference";
 /// Capture of a receiver that is a name: a variable, a field or a type.
 pub const RECEIVER_CAPTURE: &str = "receiver";
 /// Capture of the type name of a receiver that is a creation expression.
@@ -114,6 +128,8 @@ pub const RECEIVER_OWN_CAPTURE: &str = "receiver.own";
 pub const RECEIVER_MEMBER_CAPTURE: &str = "receiver.member";
 /// Capture of a receiver that is the base of the enclosing object.
 pub const RECEIVER_BASE_CAPTURE: &str = "receiver.base";
+/// Capture of the first segment of the path of an import (ADR 0136).
+pub const RECEIVER_ROOT_CAPTURE: &str = "receiver.root";
 /// Capture of any other receiver; the syntax says nothing more about it.
 pub const RECEIVER_OTHER_CAPTURE: &str = "receiver.other";
 /// Capture of the name of a local variable or parameter that hides members of the same name.
@@ -276,6 +292,12 @@ pub const NAMING_NAMESPACED: &str = "namespace";
 pub const NAMING_TESTS: &str = "+tests:";
 /// Between two test patterns in the text of the naming rules.
 pub const NAMING_PATTERN_SEPARATOR: &str = ",";
+/// Marks the rules of a pack for test code inside source files in the naming rules (ADR 0141).
+pub const NAMING_TEST_CODE: &str = "+test_code:";
+/// Marks the module path rules (ADR 0146) of a pack in the naming rules.
+pub const NAMING_MODULE_PATHS: &str = "+module_paths:";
+/// Marks the entry point rules of a pack in the naming rules (ADR 0151).
+pub const NAMING_ENTRY_POINTS: &str = "+entry_points:";
 
 /// Open frames a lifted declaration (`@lift`) needs: the module, the type it joins and the symbol it
 /// is written in.
@@ -285,8 +307,10 @@ pub const LIFT_MIN_FRAMES: usize = 3;
 /// changes when names change for reasons other than a pack key (2: members of an `impl` carry
 /// their type, ADR 0039; 3: methods of Go and C++ carry their owner, ADR 0042; 4: types and members
 /// carry the hash of their tokens, ADR 0068, which an earlier snapshot lacks; 5: a parameter
-/// property of a TypeScript constructor is a field of the class, ADR 0083).
-pub const NAMING_REVISION: &str = "revision=5";
+/// property of a TypeScript constructor is a field of the class, ADR 0083; 6: a symbol carries the mark
+/// of test code inside a source file, ADR 0141; 7: a symbol carries the mark of an entry point,
+/// ADR 0151; 8: the module paths of a pack, ADR 0146).
+pub const NAMING_REVISION: &str = "revision=8";
 
 /// Ends a signature that was cut at `scan.max_signature_chars`.
 pub const SIGNATURE_CUT: &str = "…";
@@ -340,6 +364,14 @@ pub const COALESCE_ASSIGN: &str = "??=";
 pub const ASSIGN_COMPOUND_SIGNS: &str = "+-*/%&|^";
 /// What may not follow the `=`: `==` is a comparison and `=>` a lambda arrow.
 pub const NON_ASSIGN_FOLLOWERS: &str = "=>";
+/// The mark of an annotation (ADR 0137).
+pub const ANNOTATION_MARK: char = '@';
+/// The parenthesis that opens the parameter list of a function type.
+pub const PAREN_OPEN: char = '(';
+/// The parenthesis that closes it.
+pub const PAREN_CLOSE: char = ')';
+/// The arrow between the parameter list and the result of a function type.
+pub const FUNCTION_ARROW: &str = "->";
 /// The character that may be part of a member name besides letters and digits.
 pub const NAME_JOINER: char = '_';
 /// The end of a statement, where the search for the closing bracket of `?[` stops.
@@ -350,3 +382,62 @@ pub const STATEMENT_END: char = ';';
 pub const MAX_SYNTAX_PROBLEMS: usize = 20;
 /// How many characters of a line or of unexpected text are kept for a syntax problem.
 pub const MAX_PROBLEM_TEXT_CHARS: usize = 200;
+
+/// The key of a dependency that names the package it really is.
+pub const PACKAGE_KEY: &str = "package";
+/// The folder of a package that sits directly in the project root.
+pub const WORKSPACE_ROOT_FOLDER: &str = "";
+
+/// How many levels below a declaration its decorations are searched (a Java annotation sits in the
+/// `modifiers` of the declaration).
+pub const DECORATION_DEPTH: usize = 2;
+/// The quote that ends and starts text the test words are not read from.
+pub const STRING_QUOTE: char = '"';
+/// The character besides letters and digits that a word of a decoration may hold.
+pub const WORD_JOINER: char = '_';
+
+/// Length of the marks `//`, `/*` and `*/` that start and end a comment.
+pub const COMMENT_MARK_LEN: usize = 2;
+/// What the `*` of an alias pattern without star stands for.
+pub const NO_STAR_TEXT: &str = "";
+/// How deep a configuration file may extend others when the aliases of imports are read (ADR 0146).
+pub const EXTENDS_DEPTH: usize = 5;
+/// The largest configuration file (`tsconfig.json`) that is read: 1 MiB; a larger one is treated as
+/// unreadable (a repository of unknown origin must not make a scan use unbounded memory).
+pub const MODULE_CONFIG_MAX_BYTES: u64 = 1 << 20;
+/// The object of the compiler options in a `tsconfig.json`.
+pub const MODULE_OPTIONS_KEY: &str = "compilerOptions";
+/// The key of the aliases of imports in the compiler options.
+pub const MODULE_PATHS_KEY: &str = "paths";
+/// The key of the folder that bare imports and aliases count from.
+pub const MODULE_BASE_URL_KEY: &str = "baseUrl";
+/// The key of the file a configuration extends.
+pub const MODULE_EXTENDS_KEY: &str = "extends";
+/// The character of an alias that stands for any text.
+pub const MODULE_WILDCARD: char = '*';
+/// Capture of the module an import comes from: its text without the quotes (ADR 0146).
+pub const MODULE_CAPTURE: &str = "module";
+/// The folder of the importing file and the one above it, as an import writes them.
+pub const MODULE_DOT: &str = ".";
+/// The folder above, as an import writes it.
+pub const MODULE_PARENT: &str = "..";
+/// What a relative import starts with.
+pub const MODULE_RELATIVE_PREFIXES: [&str; 2] = ["./", "../"];
+/// The extension of the file a configuration extends when its name leaves it out.
+pub const MODULE_JSON_EXTENSION: &str = "json";
+/// The separator of the parts of a path as text.
+pub const PATH_SEPARATOR_TEXT: &str = "/";
+/// A quote of a JSON text.
+pub const JSON_QUOTE: char = '"';
+/// The escape character of a JSON text.
+pub const JSON_BACKSLASH: char = '\\';
+/// The slash that starts a comment in a configuration file.
+pub const JSON_SLASH: char = '/';
+/// The star of a block comment in a configuration file.
+pub const JSON_STAR: char = '*';
+/// The end of a line comment.
+pub const JSON_NEWLINE: char = '\n';
+/// The comma between the entries of a JSON text.
+pub const JSON_COMMA: char = ',';
+/// The characters that close an object or a list.
+pub const JSON_CLOSERS: [char; 2] = ['}', ']'];

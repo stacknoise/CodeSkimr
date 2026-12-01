@@ -5,8 +5,10 @@ use std::sync::Arc;
 
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{FolderPath, Permission, RelativePath, SnapshotId};
+use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 
 use super::allowed::is_allowed;
+use super::baseline::Baseline;
 use super::duplicates::{Fingerprinted, duplicates};
 use super::layering::{can_be_checked, layering};
 use super::length::{
@@ -17,7 +19,10 @@ use super::stored::{Rules, against_stored};
 use crate::access;
 use crate::cancel::CancelToken;
 use crate::config::Conventions;
-use crate::consts::{CHECK_FIRST_ID, CHECK_SNAPSHOT_ID, PATH_SEPARATOR, TOOLS_FOLDER};
+use crate::consts::{
+    CHECK_ALLOW_MARKER, CHECK_ALLOW_PARAMETERS_MARKER, CHECK_FIRST_ID, CHECK_SNAPSHOT_ID,
+    PATH_SEPARATOR, TOOLS_FOLDER,
+};
 use crate::error::CodedError;
 use crate::ids::IdSequence;
 use crate::ports::{
@@ -38,6 +43,9 @@ pub struct ConventionChecker {
     analyzer: Arc<dyn FileAnalyzer>,
     text: Arc<dyn SourceText>,
     limits: Conventions,
+    /// `conventions.test_patterns` compiled once; a pattern that does not compile was refused when
+    /// the settings were read, so none is lost here.
+    test_patterns: GlobSet,
 }
 
 impl ConventionChecker {
@@ -51,11 +59,13 @@ impl ConventionChecker {
         text: Arc<dyn SourceText>,
         limits: Conventions,
     ) -> Self {
+        let test_patterns = test_pattern_set(&limits.test_patterns);
         Self {
             discovery,
             analyzer,
             text,
             limits,
+            test_patterns,
         }
     }
 
@@ -85,6 +95,7 @@ impl ConventionChecker {
         let wanted = |file: &&DiscoveredFile| {
             selection.contains(&file.path)
                 && !in_test_folder(&file.path, &self.limits.test_folders)
+                && !self.test_patterns.is_match(file.path.as_str())
                 && !self.analyzer.is_test_file(&file.language, &file.path)
         };
         for file in files.iter().filter(wanted) {
@@ -103,6 +114,10 @@ impl ConventionChecker {
             (unchecked, unmatched),
         )
         .map(|report| self.without_disabled(report))
+        .and_then(|mut report| {
+            Baseline::load(self.text.as_ref(), request.root)?.apply(&mut report);
+            Ok(report)
+        })
     }
 
     /// `report` without the findings of the rules that are switched off (ADR 0134). Those rules
@@ -184,20 +199,30 @@ impl ConventionChecker {
         Ok(CheckReport {
             files_checked: u32::try_from(analysed.len()).unwrap_or(u32::MAX),
             findings,
+            known: Vec::new(),
+            baseline_entries: 0,
             unchecked,
             not_checked: not_checked(analysed, stored),
             unmatched,
         })
     }
 
-    /// Whether `finding` is a copy that its function excuses with the marker (ADR 0070).
+    /// Whether `finding` is a copy that its function excuses with the marker (ADR 0070), or a
+    /// constructor that only hands its parameters on (ADR 0135).
     fn allowed(&self, analysed: &[Analysed], root: &FolderPath, finding: &Finding) -> bool {
-        finding.code == ErrorCode::DuplicateBlock
-            && analysed
-                .iter()
-                .flat_map(|done| &done.callables)
-                .find(|callable| callable.location == finding.location)
-                .is_some_and(|callable| is_allowed(self.text.as_ref(), root, callable))
+        let marker = match finding.code {
+            ErrorCode::DuplicateBlock => CHECK_ALLOW_MARKER,
+            ErrorCode::TooManyParameters => CHECK_ALLOW_PARAMETERS_MARKER,
+            _ => return false,
+        };
+        analysed
+            .iter()
+            .flat_map(|done| &done.callables)
+            .find(|callable| callable.location == finding.location)
+            .is_some_and(|callable| {
+                (callable.plain_constructor && finding.code == ErrorCode::DuplicateBlock)
+                    || is_allowed(self.text.as_ref(), root, callable, marker)
+            })
     }
 
     /// The findings about length, cognitive complexity and parameters.
@@ -258,6 +283,17 @@ fn not_checked(analysed: &[Analysed], stored: Option<&StoredProject<'_>>) -> Vec
         rules.push(ErrorCode::LiteralFound);
     }
     rules
+}
+
+/// The globs of `conventions.test_patterns` as one set; a pattern that does not compile is left out.
+pub(crate) fn test_pattern_set(patterns: &[String]) -> GlobSet {
+    let mut builder = GlobSetBuilder::new();
+    for pattern in patterns {
+        if let Ok(glob) = GlobBuilder::new(pattern).literal_separator(true).build() {
+            builder.add(glob);
+        }
+    }
+    builder.build().unwrap_or_else(|_| GlobSet::empty())
 }
 
 /// Whether a folder on the way to `path` is one of the test folders.

@@ -151,6 +151,13 @@ for (const theme of THEMES) {
       await page.getByRole("tab", { name: "MCP", exact: true }).click();
       const master = page.getByLabel("MCP is on");
       await expect(master).toBeChecked();
+      // The levels sit in the flow of the card: the group holds all four options and ends above
+      // the button that opens the log.
+      const levels = await page.getByRole("group", { name: "What the log keeps" }).boundingBox();
+      const full = await page.getByLabel(/Full parameters/).boundingBox();
+      const open = await page.getByRole("button", { name: "Open the MCP log" }).boundingBox();
+      expect(full && levels && full.y + full.height <= levels.y + levels.height).toBe(true);
+      expect(levels && open && levels.y + levels.height <= open.y).toBe(true);
       await master.click();
       await expect(page.getByRole("alert")).toContainText("Switch MCP off?");
       await expect(master).toBeChecked();

@@ -27,6 +27,7 @@ export function historyValue(scan: ScanEntry, column: string): string | number |
   const values: Record<string, string | number | null> = {
     [HISTORY_COLUMN_ID.time]: scan.created,
     [HISTORY_COLUMN_ID.mode]: modeText(scan.mode),
+    [HISTORY_COLUMN_ID.version]: scan.program_version,
     [HISTORY_COLUMN_ID.duration]: scan.duration_ms,
     [HISTORY_COLUMN_ID.files]: scan.files,
     [HISTORY_COLUMN_ID.changed]: scan.files_changed,

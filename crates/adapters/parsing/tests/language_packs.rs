@@ -35,6 +35,7 @@ mod tests {
             Receiver::Own => "own".to_owned(),
             Receiver::Base => "base".to_owned(),
             Receiver::Unknown => "unknown".to_owned(),
+            Receiver::Root(name) => format!("root {name}"),
             Receiver::Free => "free".to_owned(),
         }
     }
@@ -61,7 +62,7 @@ mod tests {
             .symbols
             .iter()
             .map(|s| {
-                json!({
+                let mut symbol = json!({
                     "kind": s.kind.label(),
                     "name": s.qualified_name.to_string(),
                     "parent": s.parent.and_then(|p| names.get(&p)),
@@ -70,7 +71,12 @@ mod tests {
                     "span": format!("{}-{}", at(s.span.start()), at(s.span.end())),
                     "signature": s.signature,
                     "doc": s.doc,
-                })
+                });
+                // Only a mark that is set is written, so the goldens of the other files stay as they are.
+                if s.is_test {
+                    symbol["test"] = json!(true);
+                }
+                symbol
             })
             .collect()
     }

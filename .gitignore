@@ -1,4 +1,6 @@
 /target
+# The tools under tools/ that are workspaces of their own (import_scip, the lints) build here.
+/tools/**/target/
 
 # Frontend
 /web/node_modules

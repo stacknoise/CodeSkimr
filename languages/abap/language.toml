@@ -29,3 +29,12 @@ test_patterns = ["**/*.testclasses.abap", "**/*.clas.testclasses.abap"]
 # Syntax fingerprints: all names alike, literals by kind only.
 identifier_nodes = ["identifier", "field_symbol", "macro_parameter"]
 literal_nodes = ["string", "backtick_string", "number", "string_template", "text_symbol_key"]
+
+[test_code]
+# Test code inside source files (ADR 0141): a local class `CLASS … DEFINITION … FOR TESTING`. The
+# grammar has no node for the clause, so the words of the definition (its identifiers) are read;
+# the methods in its implementation belong to the class and are test code too. ABAP does not tell
+# cases apart.
+decoration_kinds = ["identifier"]
+words = ["testing"]
+ignore_case = true

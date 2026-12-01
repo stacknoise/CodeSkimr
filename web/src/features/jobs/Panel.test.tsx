@@ -284,6 +284,24 @@ describe("Retry", () => {
     expect(jobsShown()).toBe(false);
   });
 
+  it("names a failed shrinking of the file and offers no retry that would start a scan", async () => {
+    await renderPanel([{ ...FAILED, kind: "compact" }]);
+    navigate("/");
+    showJobs();
+    expect(await screen.findByText("Shrink file")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("opens the page of the rules for a failed rules job and names its kind", async () => {
+    await renderPanel([{ ...FAILED, kind: "rules" }]);
+    navigate("/");
+    showJobs();
+    expect(await screen.findByText("Check rules")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    expect(currentPath()).toBe("/rules");
+    expect(jobsShown()).toBe(false);
+  });
+
   it("checks only the language of a failed stage 2 run again", async () => {
     const job = { ...FAILED, kind: "level2", language: "rust", mode: null, code: null };
     fireEvent.click(await renderRescan(job, () => answer({})));

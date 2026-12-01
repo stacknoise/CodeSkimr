@@ -146,13 +146,19 @@ fn type_summary_has_members_and_metrics_for_types_only() {
     );
 }
 
+/// Three layers: Api, Core and Data, each with the namespace of its name below `App`.
 #[cfg(test)]
-fn layered() -> codeskimr_storage::ProjectDb {
-    let layers = [
+fn demo_layers() -> [(&'static str, &'static [&'static str]); 3] {
+    [
         ("Api", &["App.Api"][..]),
         ("Core", &["App.Core"]),
         ("Data", &["App.Data"]),
-    ];
+    ]
+}
+
+#[cfg(test)]
+fn layered() -> codeskimr_storage::ProjectDb {
+    let layers = demo_layers();
     let symbols = vec![
         symbol(21, 11, SymbolKind::Class, "App.Api.Controller", None),
         symbol(22, 11, SymbolKind::Class, "App.Core.Service", None),
@@ -308,4 +314,77 @@ fn every_certain_reference_of_the_snapshot_comes_with_its_own_place() {
         6,
         "test and probable references are left out"
     );
+}
+
+#[test]
+fn the_candidates_of_one_place_come_next_to_each_other() {
+    // Two referring symbols at the same range, two candidates each, ids interleaved: the rules
+    // judge the candidates of one place together and rely on this order (ADR 0148).
+    let symbols = vec![
+        symbol(41, 11, SymbolKind::Namespace, "App.Api", None),
+        symbol(44, 11, SymbolKind::Class, "App.Api.Controller", None),
+        symbol(47, 11, SymbolKind::Class, "App.Api.Other", None),
+        symbol(45, 11, SymbolKind::Class, "App.Core.Service", None),
+        symbol(46, 11, SymbolKind::Class, "App.Data.Repo", None),
+    ];
+    let references = vec![
+        probable(reference(61, 11, 44, 45)),
+        probable(reference(62, 11, 47, 45)),
+        probable(reference(63, 11, 44, 46)),
+        probable(reference(64, 11, 47, 46)),
+    ];
+    let mut found = Vec::new();
+    scanned(&[], symbols, references, vec![])
+        .for_each_uncertain_reference(SNAPSHOT, &mut |place| found.push(place))
+        .unwrap();
+    let froms: Vec<&str> = found.iter().map(|place| place.from.as_str()).collect();
+    assert_eq!(
+        froms,
+        [
+            "App.Api.Controller",
+            "App.Api.Controller",
+            "App.Api.Other",
+            "App.Api.Other"
+        ]
+    );
+}
+
+#[test]
+fn probable_references_between_layers_are_counted_per_place_and_apart_from_the_certain_ones() {
+    let layers = demo_layers();
+    let symbols = vec![
+        symbol(27, 11, SymbolKind::Class, "App.Free.Util", None),
+        symbol(24, 11, SymbolKind::Class, "App.Api.Own", None),
+        symbol(21, 11, SymbolKind::Class, "App.Api.Controller", None),
+        symbol(22, 11, SymbolKind::Class, "App.Core.Service", None),
+        symbol(26, 11, SymbolKind::Class, "App.Core.Other", None),
+        symbol(23, 11, SymbolKind::Class, "App.Data.Repo", None),
+    ];
+    let at = |mut found: Reference, line: u32| {
+        found.span = common::span(line);
+        found
+    };
+    let references = vec![
+        // One place with two candidates in the same layer: one dependency, not two.
+        at(probable(reference(31, 11, 21, 22)), 3),
+        at(probable(reference(32, 11, 21, 26)), 3),
+        // A place with a candidate in the layer of the caller may be no dependency at all.
+        at(probable(reference(33, 11, 21, 23)), 5),
+        at(probable(reference(34, 11, 21, 24)), 5),
+        // A certain reference is no probable one.
+        at(reference(35, 11, 21, 23), 7),
+        // A place with a candidate that no layer owns may be no dependency either.
+        at(probable(reference(37, 11, 21, 22)), 11),
+        at(probable(reference(38, 11, 21, 27)), 11),
+        // A second place into the same layer.
+        at(probable(reference(36, 11, 21, 22)), 9),
+    ];
+    let store = scanned(&layers, symbols, references, vec![]);
+    let layers = common::project(1, "/work/app", &layers).layers;
+    let found = store.probable_layer_edges(SNAPSHOT, &layers).unwrap();
+    let shown: Vec<_> = found
+        .iter()
+        .map(|edge| (edge.from.as_str(), edge.to.as_str(), edge.places))
+        .collect();
+    assert_eq!(shown, [("Api", "Core", 2)]);
 }

@@ -10,6 +10,7 @@ use codeskimr_domain::{
 use tree_sitter::{Node, QueryCursor, StreamingIterator};
 
 use crate::captures::{MetricRole as Role, MetricsQuery};
+use crate::exempt_calls::ExemptCalls;
 use crate::location::text_of;
 use crate::symbols::SymbolTable;
 
@@ -29,6 +30,9 @@ struct Tally<'t> {
     /// The literals, by node id with the zero-based row they start in; an exempt one is taken off
     /// when the body is totalled.
     literals: HashMap<usize, u32>,
+    /// The statements of a constructor body and those of them that are plain (ADR 0135).
+    steps: u32,
+    plain_steps: u32,
 }
 
 /// What the pack of the file counts besides decisions and Halstead (ADR 0048).
@@ -52,6 +56,7 @@ impl Tally<'_> {
             cognitive: support.cognitive.then_some(cognitive),
             parameters: support.parameters.then_some(self.parameters),
             literals: support.literals.then_some(literals),
+            plain_body: None,
         }
     }
 }
@@ -78,12 +83,19 @@ struct Found<'t> {
 /// Runs the query once and assigns every capture to the innermost callable that contains it. A
 /// lambda is no symbol, so its captures count for the enclosing callable; a named local function
 /// is its own symbol. Captures outside any callable (field initialisers) count for nobody.
-fn tally<'t>(query: &MetricsQuery, root: Node<'t>, source: &str, table: &SymbolTable) -> Found<'t> {
+fn tally<'t>(
+    query: &MetricsQuery,
+    root: Node<'t>,
+    source: &str,
+    table: &SymbolTable,
+    calls: &ExemptCalls,
+) -> Found<'t> {
     let mut found = Found::default();
     let mut seen: HashSet<(Role, usize)> = HashSet::new();
     let mut cursor = QueryCursor::new();
     let mut matches = cursor.matches(&query.query, root, source.as_bytes());
     while let Some(matched) = matches.next() {
+        exempt_first_arg(&mut found, (query, source, calls), matched.captures());
         for capture in matched.captures() {
             let role = usize::try_from(capture.index)
                 .ok()
@@ -110,22 +122,46 @@ fn tally<'t>(query: &MetricsQuery, root: Node<'t>, source: &str, table: &SymbolT
     found
 }
 
+/// Takes the first string argument of a call off the literals when the project lists the callee as
+/// describing (ADR 0149). The callee and the argument come from one pattern.
+fn exempt_first_arg(
+    found: &mut Found<'_>,
+    (query, source, calls): (&MetricsQuery, &str, &ExemptCalls),
+    captures: &[tree_sitter::QueryCapture<'_>],
+) {
+    if calls.is_empty() {
+        return;
+    }
+    let node_of = |wanted: Role| {
+        captures
+            .iter()
+            .find(|capture| {
+                usize::try_from(capture.index)
+                    .ok()
+                    .and_then(|index| query.roles.get(index))
+                    == Some(&wanted)
+            })
+            .map(|capture| capture.node)
+    };
+    if let (Some(callee), Some(argument)) =
+        (node_of(Role::LiteralCallee), node_of(Role::LiteralFirstArg))
+        && calls.names(text_of(callee, source))
+    {
+        found.exempt.insert(argument.id());
+    }
+}
+
+/// Counts one more use of the text of `node`.
+fn count_text(counts: &mut HashMap<String, u32>, node: Node<'_>, source: &str) {
+    *counts.entry(text_of(node, source).to_owned()).or_default() += 1;
+}
+
 fn record<'t>(found: &mut Found<'t>, owner: SymbolId, role: Role, node: Node<'t>, source: &str) {
     let entry = found.tallies.entry(owner).or_default();
     match role {
         Role::Decision => entry.decisions += 1,
-        Role::Operator => {
-            *entry
-                .operators
-                .entry(text_of(node, source).to_owned())
-                .or_default() += 1;
-        }
-        Role::Operand => {
-            *entry
-                .operands
-                .entry(text_of(node, source).to_owned())
-                .or_default() += 1;
-        }
+        Role::Operator => count_text(&mut entry.operators, node, source),
+        Role::Operand => count_text(&mut entry.operands, node, source),
         Role::Cognitive => entry.structures.push(node),
         Role::CognitiveFlat => entry.flat += 1,
         Role::CognitiveSequence => {
@@ -137,13 +173,20 @@ fn record<'t>(found: &mut Found<'t>, owner: SymbolId, role: Role, node: Node<'t>
             }
         }
         Role::Parameter => entry.parameters += 1,
+        Role::Step => entry.steps += 1,
+        Role::StepPlain => entry.plain_steps += 1,
         Role::Literal => drop(
             entry
                 .literals
                 .insert(node.id(), size(node.start_position().row)),
         ),
-        Role::Comment | Role::Nesting | Role::Continuation | Role::LiteralExempt | Role::Helper => {
-        }
+        Role::Comment
+        | Role::Nesting
+        | Role::Continuation
+        | Role::LiteralExempt
+        | Role::LiteralCallee
+        | Role::LiteralFirstArg
+        | Role::Helper => {}
     }
 }
 
@@ -234,13 +277,13 @@ fn code_lines(
 /// A pack without `metrics.scm` delivers lines only.
 #[must_use]
 pub fn counts_of(
-    query: Option<&MetricsQuery>,
+    (query, calls): (Option<&MetricsQuery>, &ExemptCalls),
     root: Node<'_>,
     source: &str,
     table: &SymbolTable,
     lines: &[LineKind],
 ) -> Counted {
-    let measured = query.map(|query| Measured::new(query, root, source, table));
+    let measured = query.map(|query| Measured::new(query, root, source, table, calls));
     let local = locals(&table.symbols);
     let counts = table
         .symbols
@@ -278,18 +321,27 @@ pub struct Counted {
 struct Measured<'t> {
     found: Found<'t>,
     support: Support,
+    /// Whether the pack tells plain constructor bodies (ADR 0135).
+    steps: bool,
     ranges: HashMap<SymbolId, Range<usize>>,
 }
 
 impl<'t> Measured<'t> {
-    fn new(query: &MetricsQuery, root: Node<'t>, source: &str, table: &SymbolTable) -> Self {
+    fn new(
+        query: &MetricsQuery,
+        root: Node<'t>,
+        source: &str,
+        table: &SymbolTable,
+        calls: &ExemptCalls,
+    ) -> Self {
         Self {
-            found: tally(query, root, source, table),
+            found: tally(query, root, source, table, calls),
             support: Support {
                 cognitive: query.counts_cognitive(),
                 parameters: query.counts_parameters(),
                 literals: query.counts_literals(),
             },
+            steps: query.counts_steps(),
             ranges: table
                 .callables()
                 .map(|(symbol, range)| (symbol.id, range.clone()))
@@ -322,7 +374,11 @@ impl<'t> Measured<'t> {
         let empty = Tally::default();
         let tally = self.found.tallies.get(&id).unwrap_or(&empty);
         let literals = self.literal_rows(tally).len();
-        tally.counts(self.support, self.cognitive(id, tally), size(literals))
+        let counts = tally.counts(self.support, self.cognitive(id, tally), size(literals));
+        BodyCounts {
+            plain_body: self.steps.then_some(tally.steps == tally.plain_steps),
+            ..counts
+        }
     }
 
     /// The zero-based rows of the literals of a callable that count, in row order. A row repeats
