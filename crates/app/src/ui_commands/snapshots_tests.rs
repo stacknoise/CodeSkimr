@@ -1,9 +1,8 @@
 //! The list of the kept snapshots (ADR 0155), through the path the server takes.
 
-use std::fs;
-
 use serde_json::{Value, json};
 
+use super::scans_tests::{rescan_twice, rescan_with_new_file};
 use super::tests::Fixture;
 
 fn snapshots(fixture: &Fixture, project: u64) -> Vec<Value> {
@@ -35,11 +34,7 @@ fn a_scanned_project_lists_its_snapshot_with_its_languages_and_steps() {
 fn scans_that_find_nothing_confirm_the_snapshot_and_do_not_add_one() {
     let fixture = Fixture::installed(None);
     let id = fixture.scanned();
-    for _ in 0..2 {
-        fixture
-            .call("projects.rescan", json!({ "project": id }))
-            .unwrap();
-    }
+    rescan_twice(&fixture, id);
     let rows = snapshots(&fixture, id);
     assert_eq!(rows.len(), 1, "no new snapshot");
     assert_eq!(rows[0]["confirmed"], 2);
@@ -51,14 +46,7 @@ fn scans_that_find_nothing_confirm_the_snapshot_and_do_not_add_one() {
 fn a_changed_file_adds_a_snapshot_that_counts_it_newest_first() {
     let fixture = Fixture::installed(None);
     let id = fixture.scanned();
-    fs::write(
-        fixture.root.path().join("app").join("Extra.cs"),
-        "namespace Demo;\n\npublic class Extra { }\n",
-    )
-    .unwrap();
-    fixture
-        .call("projects.rescan", json!({ "project": id }))
-        .unwrap();
+    rescan_with_new_file(&fixture, id);
     let rows = snapshots(&fixture, id);
     assert_eq!(rows.len(), 2);
     assert!(rows[0]["snapshot"].as_u64() > rows[1]["snapshot"].as_u64());
