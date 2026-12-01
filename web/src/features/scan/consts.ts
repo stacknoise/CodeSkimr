@@ -263,6 +263,10 @@ export const HISTORY_COLUMN_ID = {
   changed: "changed",
   version: "version",
 } as const;
+/** Width of the column with the button "compare with the current scan" after the resizable
+ * columns of the list of scans (the button and the padding of its cell). */
+export const HISTORY_ACTION_PX = 220;
+
 export const HISTORY_COLUMNS = [
   { id: HISTORY_COLUMN_ID.time, label: I18N_KEYS.SCAN_HISTORY_COLUMN_TIME, number: false },
   { id: HISTORY_COLUMN_ID.mode, label: I18N_KEYS.SCAN_HISTORY_COLUMN_MODE, number: false },

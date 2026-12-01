@@ -62,9 +62,23 @@ function measured(from: Element): Widths {
   );
 }
 
+/** The width of the column of buttons after the resizable ones: `true` is the width of an icon
+ * button, a number is the width of a column with a text button, `false` means there is none. */
+function actionWidth(actionColumn: boolean | number): number {
+  if (typeof actionColumn === "number") {
+    return actionColumn;
+  }
+  return actionColumn ? ACTION_COLUMN_PX : 0;
+}
+
 /** The column widths of one table. A table sizes itself until the user changes a column; then the
  * widths of all columns are fixed (taken from what is on the screen) and kept in the browser. */
-export function createTableColumns(name: string, ids: readonly string[], actionColumn = false) {
+export function createTableColumns(
+  name: string,
+  ids: readonly string[],
+  actionColumn: boolean | number = false,
+) {
+  const actionPx = actionWidth(actionColumn);
   const key = TABLE_STORAGE_PREFIX + name;
   const [widths, setWidths] = createSignal<Widths>(parseWidths(readSetting(key), ids));
   const keep = (next: Widths) => {
@@ -72,13 +86,14 @@ export function createTableColumns(name: string, ids: readonly string[], actionC
     writeSetting(key, Object.keys(next).length === 0 ? null : JSON.stringify(next));
   };
   const fixed = () => ids.every((id) => widths()[id] !== undefined);
-  const total = () =>
-    ids.reduce((sum, id) => sum + (widths()[id] ?? 0), actionColumn ? ACTION_COLUMN_PX : 0);
+  const total = () => ids.reduce((sum, id) => sum + (widths()[id] ?? 0), actionPx);
   const bounds = { initial: COLUMN_MIN_PX, ...COLUMN_BOUNDS };
   return {
     ids,
     /** Whether a narrow column after the resizable ones holds buttons only. */
-    actionColumn,
+    actionColumn: actionColumn !== false,
+    /** The width of the column after the resizable ones, `0` when there is none. */
+    actionPx,
     fixed,
     width: (id: string) => widths()[id],
     total,
