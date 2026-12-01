@@ -49,6 +49,7 @@ mod highlight;
 mod indexers;
 mod jobs;
 mod layers;
+mod layers_suggest;
 #[cfg(test)]
 mod layers_tests;
 mod level2;
@@ -189,6 +190,7 @@ use highlight::CodeHighlight;
 use indexers::ListIndexers;
 use jobs::{JobsCancel, JobsClear, JobsList};
 use layers::{LayersGet, LayersSet};
+use layers_suggest::LayersSuggest;
 use level2::Level2StatusCommand;
 pub(crate) use level2::{Window, confirmation_desk};
 use level2_revoke::Level2Revoke;
@@ -781,6 +783,7 @@ fn add<C: Command>(registry: &mut Registry, command: C) -> Result<(), CodedError
 fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<LayersGet>()?;
     api.expose::<LayersSet>()?;
+    api.expose::<LayersSuggest>()?;
     api.expose::<RulesShow>()?;
     api.expose::<RulesHold>()?;
     api.expose::<RulesSet>()?;
@@ -1294,6 +1297,12 @@ fn register_graph(
     add(
         registry,
         GraphModules {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        LayersSuggest {
             ports: Arc::clone(&ports),
         },
     )?;

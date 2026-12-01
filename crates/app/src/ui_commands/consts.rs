@@ -384,6 +384,13 @@ pub const PREFERENCES_FILE_MODE: u32 = 0o600;
 /// Separator in the name of that file.
 pub const TEMP_SEPARATOR: &str = ".";
 
+/// Id of the command that proposes layers from the measured dependencies (ADR 0145).
+pub const LAYERS_SUGGEST: &str = "layers.suggest";
+/// Title key of `layers.suggest`.
+pub const LAYERS_SUGGEST_TITLE: &str = i18n::COMMAND_LAYERS_SUGGEST_TITLE;
+/// Description key of `layers.suggest`.
+pub const LAYERS_SUGGEST_DESCRIPTION: &str = i18n::COMMAND_LAYERS_SUGGEST_DESCRIPTION;
+
 /// Id of the command that shows the layers of a project and the namespaces to build them from.
 pub const LAYERS_GET: &str = "layers.get";
 /// Title key of `layers.get`.

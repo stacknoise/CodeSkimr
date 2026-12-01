@@ -818,6 +818,8 @@ export const I18N_KEYS = {
   COMMAND_UNUSED_LIFT_DESCRIPTION: "command-unused-lift-description",
   COMMAND_LAYERS_GET_TITLE: "command-layers-get-title",
   COMMAND_LAYERS_GET_DESCRIPTION: "command-layers-get-description",
+  COMMAND_LAYERS_SUGGEST_TITLE: "command-layers-suggest-title",
+  COMMAND_LAYERS_SUGGEST_DESCRIPTION: "command-layers-suggest-description",
   COMMAND_LAYERS_SET_TITLE: "command-layers-set-title",
   COMMAND_LAYERS_SET_DESCRIPTION: "command-layers-set-description",
   COMMAND_ANNOTATIONS_LIST_TITLE: "command-annotations-list-title",
