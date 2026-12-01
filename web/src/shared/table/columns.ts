@@ -71,6 +71,14 @@ function actionWidth(actionColumn: boolean | number): number {
   return actionColumn ? ACTION_COLUMN_PX : 0;
 }
 
+/** The `style` of a table: nothing while it sizes itself, then fixed layout, the width of its box
+ * and the widths of its columns as the least it may get (a wider table scrolls). */
+function tableStyle(fixed: boolean, total: number): JSX.CSSProperties {
+  return fixed
+    ? { "table-layout": FIXED_LAYOUT, width: FULL_WIDTH, "min-width": `${total}${PIXEL_UNIT}` }
+    : {};
+}
+
 /** The column widths of one table. A table sizes itself until the user changes a column; then the
  * widths of all columns are fixed (taken from what is on the screen) and kept in the browser. */
 export function createTableColumns(
@@ -112,14 +120,7 @@ export function createTableColumns(
       reset: () => keep({}),
     }),
     /** The `style` of the table: fixed layout and a width that fills the box but fits all columns once they are fixed. */
-    style: (): JSX.CSSProperties =>
-      fixed()
-        ? {
-            "table-layout": FIXED_LAYOUT,
-            width: FULL_WIDTH,
-            "min-width": `${total()}${PIXEL_UNIT}`,
-          }
-        : {},
+    style: () => tableStyle(fixed(), total()),
   };
 }
 
