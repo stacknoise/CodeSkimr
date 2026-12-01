@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 90,
+      "loc": 105,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -308,9 +308,49 @@
         1
       ],
       "symbol": "literals.joinedWithText"
+    },
+    {
+      "decisions": null,
+      "loc": 9,
+      "operands": null,
+      "operators": null,
+      "symbol": "literals.Seeded"
+    },
+    {
+      "decisions": 0,
+      "loc": 7,
+      "operands": [
+        7,
+        8
+      ],
+      "operators": [
+        2,
+        10
+      ],
+      "symbol": "literals.Seeded.constructor"
+    },
+    {
+      "decisions": null,
+      "loc": 6,
+      "operands": null,
+      "operators": null,
+      "symbol": "literals.SeededFilled"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        2,
+        4
+      ],
+      "operators": [
+        2,
+        4
+      ],
+      "symbol": "literals.SeededFilled.constructor"
     }
   ],
-  "loc": 90,
+  "loc": 105,
   "references": [
     {
       "at": "8:28",
@@ -507,6 +547,69 @@
       "kind": "type_use",
       "receiver": null,
       "target": "Error"
+    },
+    {
+      "at": "116:21",
+      "from": "literals.Seeded.constructor",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Store"
+    },
+    {
+      "at": "117:9",
+      "from": "literals.Seeded.constructor",
+      "kind": "write",
+      "receiver": "own",
+      "target": "store"
+    },
+    {
+      "at": "118:9",
+      "from": "literals.Seeded.constructor",
+      "kind": "write",
+      "receiver": "own",
+      "target": "label"
+    },
+    {
+      "at": "119:9",
+      "from": "literals.Seeded.constructor",
+      "kind": "write",
+      "receiver": "own",
+      "target": "options"
+    },
+    {
+      "at": "120:9",
+      "from": "literals.Seeded.constructor",
+      "kind": "write",
+      "receiver": "own",
+      "target": "cache"
+    },
+    {
+      "at": "121:9",
+      "from": "literals.Seeded.constructor",
+      "kind": "write",
+      "receiver": "own",
+      "target": "limit"
+    },
+    {
+      "at": "126:21",
+      "from": "literals.SeededFilled.constructor",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Store"
+    },
+    {
+      "at": "127:9",
+      "from": "literals.SeededFilled.constructor",
+      "kind": "write",
+      "receiver": "own",
+      "target": "store"
+    },
+    {
+      "at": "128:9",
+      "from": "literals.SeededFilled.constructor",
+      "kind": "write",
+      "receiver": "own",
+      "target": "options"
     }
   ],
   "symbols": [
@@ -516,7 +619,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-114:0",
+      "span": "0:0-131:0",
       "static": false,
       "visibility": null
     },
@@ -817,6 +920,46 @@
       "parent": "literals",
       "signature": "function joinedWithText(a: string): string",
       "span": "111:7-113:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "literals.Seeded",
+      "parent": "literals",
+      "signature": null,
+      "span": "115:7-123:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "literals.Seeded.constructor",
+      "parent": "literals.Seeded",
+      "signature": "constructor(store: Store)",
+      "span": "116:2-122:3",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "literals.SeededFilled",
+      "parent": "literals",
+      "signature": null,
+      "span": "125:7-130:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "literals.SeededFilled.constructor",
+      "parent": "literals.SeededFilled",
+      "signature": "constructor(store: Store)",
+      "span": "126:2-129:3",
       "static": false,
       "visibility": "public"
     }

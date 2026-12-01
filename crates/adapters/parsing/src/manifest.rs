@@ -139,6 +139,23 @@ pub struct TestCodeRules {
     pub ignore_arguments: bool,
 }
 
+/// Which functions and methods the runtime or a framework calls by their name (ADR 0151): nothing in
+/// the code uses them, so "no usage found" says nothing about them.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EntryPointRules {
+    /// A name that starts and ends with this is called by the runtime (`__` for `__post_init__`
+    /// and `__str__`); empty for none.
+    #[serde(default)]
+    pub fence: String,
+    /// Whole names of entry points of a framework (`async_setup_entry` of Home Assistant).
+    #[serde(default)]
+    pub names: Vec<String>,
+    /// Beginnings of names of entry points of a framework (`async_step_` of Home Assistant).
+    #[serde(default)]
+    pub prefixes: Vec<String>,
+}
+
 /// The source preparations of a pack (`blank = { ... }` in `language.toml`): each one replaces a
 /// part the grammar cannot read by spaces of the same width.
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
@@ -318,6 +335,10 @@ pub struct PackManifest {
     /// language has no such convention.
     #[serde(default)]
     pub test_code: Option<TestCodeRules>,
+    /// Which functions and methods the runtime or a framework calls by name (ADR 0151); without it
+    /// the language has none.
+    #[serde(default)]
+    pub entry_points: Option<EntryPointRules>,
 }
 
 impl PackManifest {

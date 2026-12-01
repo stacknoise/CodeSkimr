@@ -17,7 +17,7 @@ change-view-base = Basis (vorher)
 change-view-target = Ziel (nachher)
 change-view-run = Vergleichen
 change-view-scan-option = Scan vom { $time }
-change-view-scan-current = Aktueller Scan
+change-view-scan-current = Aktueller Scan ({ $time })
 
 change-view-copy = Als Markdown kopieren
 change-view-copy-done = Kopiert

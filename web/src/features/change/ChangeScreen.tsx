@@ -42,6 +42,7 @@ import { changeFilter } from "./filter";
 import { ImpactTab } from "./ImpactTab";
 import { MetricsTab } from "./MetricsTab";
 import { chipText } from "./scans";
+import { Selectors } from "./Selectors";
 import type { ChangeAnswer } from "./types";
 import styles from "./ChangeScreen.module.css";
 
@@ -126,7 +127,7 @@ function Views(props: { project: number }) {
           <Show when={changeAnswer()}>{(answer) => <ImpactTab answer={answer()} />}</Show>
         </Match>
         <Match when={changeTab() === TAB.compare}>
-          <CompareTab project={props.project} answer={changeAnswer()} />
+          <CompareTab answer={changeAnswer()} />
         </Match>
         <Match when={changeTab() === TAB.metrics}>
           <MetricsTab project={props.project} answer={changeAnswer()} />
@@ -153,6 +154,7 @@ function Content(props: { project: number }) {
         fallback={<p class={styles.status}>{t(I18N_KEYS.CHANGE_VIEW_TOO_FEW)}</p>}
       >
         <Show when={changeScans() !== null}>
+          <Selectors project={props.project} />
           <Tabs />
           <Views project={props.project} />
         </Show>

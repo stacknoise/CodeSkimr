@@ -167,4 +167,8 @@ pub struct Symbol {
     /// (`#[test]`, `#[cfg(test)]`, ADR 0141), although its file is no test file. A symbol inside
     /// such a symbol has the mark too.
     pub is_test: bool,
+    /// Whether the pack found the symbol to be an entry point that the runtime or a framework
+    /// calls by name (`__post_init__`, `async_setup_entry`; ADR 0151), so that no usage in the
+    /// code says nothing about it.
+    pub is_entry: bool,
 }

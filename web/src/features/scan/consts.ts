@@ -261,10 +261,12 @@ export const HISTORY_COLUMN_ID = {
   duration: "duration",
   files: "files",
   changed: "changed",
+  version: "version",
 } as const;
 export const HISTORY_COLUMNS = [
   { id: HISTORY_COLUMN_ID.time, label: I18N_KEYS.SCAN_HISTORY_COLUMN_TIME, number: false },
   { id: HISTORY_COLUMN_ID.mode, label: I18N_KEYS.SCAN_HISTORY_COLUMN_MODE, number: false },
+  { id: HISTORY_COLUMN_ID.version, label: I18N_KEYS.SCAN_HISTORY_COLUMN_VERSION, number: false },
   { id: HISTORY_COLUMN_ID.duration, label: I18N_KEYS.SCAN_HISTORY_COLUMN_DURATION, number: true },
   { id: HISTORY_COLUMN_ID.files, label: I18N_KEYS.SCAN_HISTORY_COLUMN_FILES, number: true },
   { id: HISTORY_COLUMN_ID.changed, label: I18N_KEYS.SCAN_HISTORY_COLUMN_CHANGED, number: true },

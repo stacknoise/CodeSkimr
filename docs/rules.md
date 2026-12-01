@@ -30,6 +30,8 @@ Only certain references count. A reference whose target the resolver is not sure
 - `uncertain`: the references left out because they are `probable` (not those of kind `test`);
 - `possible`: how many pairs of symbols among them would break a layer, `forbid` or `public_api` rule if they were certain.
 
+- `narrowed` (ADR 0148): how many places name several candidate targets of which at least one is allowed by the rule. A name that fits a type of the own layer as well (a method of a protocol or interface that the caller declares) is most likely fine, so it is counted here and not as possible. This can hide a real violation whose call goes to the forbidden class while the name also fits an allowed one; the number makes that visible. Only a place whose every candidate breaks the rule is a possible violation.
+
 The rules that have such pairs are listed again apart (`possible`, with the places), never counted as violations, never held and never part of the exit code. They are a hint where to look: level 2 (`docs/level2-import.md`) makes the references sure. The cycle rule has no possible list. `codeskimr rules` prints the counts in one line under the heading.
 
 ## The cycle rule
