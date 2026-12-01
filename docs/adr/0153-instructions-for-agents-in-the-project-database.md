@@ -1,6 +1,6 @@
 # 0153 – Instructions for agents in the project database
 
-Status: proposed (decision of the product owner of 2026-11-30 on the storage, the page and the review of proposals; the tool names and parameters are open for the review). Mocks 56 to 59. Follow-up of ADR 0068 (annotations: text is data, never an instruction), ADR 0092 (everything the console can do is possible in the UI) and ADR 0131 (MCP call log and switch).
+Status: accepted (decision of the product owner of 2026-11-30 on the storage, the page and the review of proposals; accepted by him on 2026-12-01 together with the exception line in ADR 0092; the tool names and parameters are fixed in package 1 within the rules above). Mocks 56 to 59. Follow-up of ADR 0068 (annotations: text is data, never an instruction), ADR 0092 (everything the console can do is possible in the UI) and ADR 0131 (MCP call log and switch).
 
 ## Context
 
