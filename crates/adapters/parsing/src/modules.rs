@@ -15,9 +15,9 @@ use serde_json::Value;
 
 use crate::consts::{
     EXTENDS_DEPTH, JSON_BACKSLASH, JSON_CLOSERS, JSON_COMMA, JSON_NEWLINE, JSON_QUOTE, JSON_SLASH,
-    JSON_STAR, MODULE_BASE_URL_KEY, MODULE_DOT, MODULE_EXTENDS_KEY, MODULE_JSON_EXTENSION,
-    MODULE_OPTIONS_KEY, MODULE_PARENT, MODULE_PATHS_KEY, MODULE_RELATIVE_PREFIXES, MODULE_WILDCARD,
-    NO_EXTENSION, PATH_SEPARATOR_TEXT,
+    JSON_STAR, MODULE_BASE_URL_KEY, MODULE_CONFIG_MAX_BYTES, MODULE_DOT, MODULE_EXTENDS_KEY,
+    MODULE_JSON_EXTENSION, MODULE_OPTIONS_KEY, MODULE_PARENT, MODULE_PATHS_KEY,
+    MODULE_RELATIVE_PREFIXES, MODULE_WILDCARD, NO_EXTENSION, PATH_SEPARATOR_TEXT,
 };
 
 /// How a pack names the files of its imports (`[module_paths]` of `language.toml`).
@@ -66,6 +66,8 @@ struct Cached {
 pub struct ModuleResolver {
     /// What was read per project folder and configuration file (relative path).
     read: Mutex<HashMap<(PathBuf, PathBuf), Cached>>,
+    /// The real place of every project folder that was asked about, so that it is looked up once.
+    roots: Mutex<HashMap<PathBuf, PathBuf>>,
 }
 
 impl ModuleResolver {
@@ -80,7 +82,7 @@ impl ModuleResolver {
     ) -> Option<String> {
         let project = Project {
             root,
-            real: fs::canonicalize(root).ok()?,
+            real: self.real_root(root)?,
         };
         let inside = Path::new(from).parent().map(Path::to_path_buf)?;
         let candidates = if is_relative(specifier) {
@@ -92,6 +94,17 @@ impl ModuleResolver {
             .into_iter()
             .find_map(|candidate| project.existing(rules, &candidate))
             .map(|file| without_extension(&file))
+    }
+
+    /// The real place of the project folder `root`; looked up once per folder.
+    fn real_root(&self, root: &Path) -> Option<PathBuf> {
+        let mut roots = self.roots.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(real) = roots.get(root) {
+            return Some(real.clone());
+        }
+        let real = fs::canonicalize(root).ok()?;
+        roots.insert(root.to_path_buf(), real.clone());
+        Some(real)
     }
 
     /// The places an alias or `baseUrl` lets `specifier` stand for, in the order they are tried.
@@ -139,17 +152,18 @@ impl ModuleResolver {
         None
     }
 
-    /// The aliases of `file`, from the memory if nothing it was read from has changed since.
+    /// The aliases of `file`, from the memory if nothing it was read from has changed since. The
+    /// memory is not locked while files are read.
     fn aliases_of(&self, project: &Project<'_>, file: &Path) -> Option<Aliases> {
         let key = (project.real.clone(), file.to_path_buf());
-        let mut read = self.read.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(known) = read.get(&key)
+        let known = self.remembered(&key);
+        if let Some(known) = known
             && known
                 .files
                 .iter()
                 .all(|(path, stamp)| project.stamp(path) == *stamp)
         {
-            return known.aliases.clone();
+            return known.aliases;
         }
         let mut files = Vec::new();
         let aliases = project.read_aliases(file, EXTENDS_DEPTH, &mut files);
@@ -160,14 +174,23 @@ impl ModuleResolver {
                 (path, stamp)
             })
             .collect();
-        read.insert(
-            key,
-            Cached {
-                files,
-                aliases: aliases.clone(),
-            },
-        );
+        let entry = Cached {
+            files,
+            aliases: aliases.clone(),
+        };
+        self.read
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(key, entry);
         aliases
+    }
+
+    fn remembered(&self, key: &(PathBuf, PathBuf)) -> Option<Cached> {
+        self.read
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(key)
+            .cloned()
     }
 }
 
@@ -178,12 +201,12 @@ impl Project<'_> {
         place.is_file() && fs::canonicalize(&place).is_ok_and(|real| real.starts_with(&self.real))
     }
 
-    /// The size and change time of `file` (relative); `None` if it is not an openable file.
+    /// The size and change time of `file` (relative); `None` if there is no such file. Only used
+    /// to tell whether a file that was read before has changed: whether it may be read at all is
+    /// decided by [`Self::is_file`] each time it is.
     fn stamp(&self, file: &Path) -> Option<Stamp> {
-        if !self.is_file(file) {
-            return None;
-        }
         let meta = fs::metadata(self.root.join(file)).ok()?;
+        meta.is_file().then_some(())?;
         Some((meta.len(), meta.modified().ok()?))
     }
 
@@ -214,7 +237,11 @@ impl Project<'_> {
         if !self.is_file(file) {
             return None;
         }
-        let text = fs::read_to_string(self.root.join(file)).ok()?;
+        let place = self.root.join(file);
+        if fs::metadata(&place).ok()?.len() > MODULE_CONFIG_MAX_BYTES {
+            return None;
+        }
+        let text = fs::read_to_string(place).ok()?;
         let json: Value = serde_json::from_str(&without_comments(&text)).ok()?;
         let folder = file.parent().map(Path::to_path_buf).unwrap_or_default();
         let inherited = match (depth, json.get(MODULE_EXTENDS_KEY).and_then(Value::as_str)) {

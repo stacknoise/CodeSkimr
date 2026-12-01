@@ -389,6 +389,9 @@ pub const WORD_JOINER: char = '_';
 
 /// How deep a configuration file may extend others when the aliases of imports are read (ADR 0146).
 pub const EXTENDS_DEPTH: usize = 5;
+/// The largest configuration file (`tsconfig.json`) that is read: 1 MiB; a larger one is treated as
+/// unreadable (a repository of unknown origin must not make a scan use unbounded memory).
+pub const MODULE_CONFIG_MAX_BYTES: u64 = 1 << 20;
 /// The object of the compiler options in a `tsconfig.json`.
 pub const MODULE_OPTIONS_KEY: &str = "compilerOptions";
 /// The key of the aliases of imports in the compiler options.

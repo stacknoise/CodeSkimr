@@ -25,7 +25,7 @@ The same gap exists for relative imports (`../data/site`): the path is not read 
 
 ## Implementation status
 
-The first implementation (#1076) covers named imports (`import { x } from "…"`), relative paths and the aliases of the tsconfig, with a fixed `extends` depth of 5. Three parts of this ADR follow in issue #1077: default and namespace imports by path, the `left_out` entry `tsconfig_unreadable`, and the setting `scan.max_tsconfig_depth`. Until then an unreadable tsconfig gives no aliases and the imports stay plain names.
+The first implementation (#1076) covers named imports (`import { x } from "…"`), relative paths and the aliases of the tsconfig, with a fixed `extends` depth of 5. Parts of this ADR follow in issue #1077: default and namespace imports by path, the `left_out` entry `tsconfig_unreadable`, the setting `scan.max_tsconfig_depth`, and the full scan after a change of a tsconfig or of a file it extends (the `manifest_files` of a pack only decide the project roots today; no scan mode follows from them). A tsconfig larger than 1 MiB counts as unreadable. Until then an unreadable tsconfig gives no aliases and the imports stay plain names.
 
 ## Consequences
 

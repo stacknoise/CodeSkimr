@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use crate::consts::EXTENDS_DEPTH;
+use crate::consts::{EXTENDS_DEPTH, MODULE_CONFIG_MAX_BYTES};
 use crate::modules::{ModulePaths, ModuleResolver};
 
 fn rules() -> ModulePaths {
@@ -155,5 +155,22 @@ fn an_extended_configuration_that_is_a_link_to_the_outside_is_not_read() {
     assert_eq!(
         resolve(&resolver, project.path(), "src/main.ts", "#/x"),
         None
+    );
+}
+
+#[test]
+fn a_configuration_over_the_size_limit_is_not_read() {
+    let folder = tempfile::tempdir().expect("folder");
+    let root = folder.path();
+    write(root, "lib/x.ts", "");
+    write(root, "src/main.ts", "");
+    let padding = " ".repeat(usize::try_from(MODULE_CONFIG_MAX_BYTES).expect("size"));
+    write(root, "tsconfig.json", &format!("{ALIAS}{padding}"));
+    let resolver = ModuleResolver::default();
+    assert_eq!(resolve(&resolver, root, "src/main.ts", "#/x"), None);
+    write(root, "tsconfig.json", ALIAS);
+    assert_eq!(
+        resolve(&resolver, root, "src/main.ts", "#/x").as_deref(),
+        Some("lib/x")
     );
 }
