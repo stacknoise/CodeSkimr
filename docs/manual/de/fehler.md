@@ -17,7 +17,7 @@ Jeder Fehler, den CodeSkimr meldet, hat einen Code der Form `PRÄFIX-CNN`, zum B
 ![Details eines Fehlers mit dem Knopf zum Kopieren](../../screenshots/errors/details-kopieren-petrol.png)
 
 - **Kommandozeile:** `error[SRC-401]: Text` auf der Standardfehlerausgabe, in Ihrer Sprache. Exit-Code 1 (2 bei ungültigen Argumenten).
-- **Browser:** die Meldung des Bildschirms, mit dem Code in kleiner Schrift und einem Knopf „Details kopieren“, der Code und Meldung in die Zwischenablage legt, bereit für eine Fehlermeldung an uns.
+- **Browser:** die Meldung des Bildschirms, mit dem Code in kleiner Schrift und einem Knopf „Details kopieren“, der Code und Meldung in die Zwischenablage legt, bereit für eine Fehlermeldung an uns. Meldungen, die nur erklären, was zu tun ist (etwa CMP-301 in „Änderung“), zeigen den Code ohne diesen Knopf; bei CMP-301 startet „Voll-Scan starten“ den Scan, der hilft.
 - **REST:** `{ "code": "API-401", "description": "…" }` mit dem passenden HTTP-Status.
 - **MCP:** ein Werkzeugergebnis mit `isError: true` und `code`, `description` (Englisch) und `params`.
 

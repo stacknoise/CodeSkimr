@@ -848,6 +848,28 @@ describe("ChangeScreen, without an answer", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("CMP-301");
   });
 
+  it("offers a full scan, and no copy button, when the naming rules differ", async () => {
+    serveChange({
+      "scans.impact": () => answer({ code: "CMP-301" }, 409),
+      "projects.rescan": () => answer({}),
+    });
+    render(() => <ChangeScreen />);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("CMP-301");
+    expect(within(alert).queryByRole("button", { name: "Copy details" })).toBeNull();
+    fireEvent.click(within(alert).getByRole("button", { name: "Start full scan" }));
+    await vi.waitFor(() => expect(bodiesOf("projects.rescan")).toHaveLength(1));
+    expect(bodiesOf("projects.rescan")[0]).toMatchObject({ project: 1, full: true });
+  });
+
+  it("keeps the copy button for a technical failure", async () => {
+    serveChange({ "scans.impact": () => answer({ code: "CMP-201" }, 409) });
+    render(() => <ChangeScreen />);
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByRole("button", { name: "Copy details" })).toBeInTheDocument();
+    expect(within(alert).queryByRole("button", { name: "Start full scan" })).toBeNull();
+  });
+
   it("asks for a project first", () => {
     openProject(0);
     fetchMock.mockReset();

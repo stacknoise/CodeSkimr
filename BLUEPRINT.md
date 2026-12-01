@@ -663,7 +663,7 @@ impl Coded for SourceError {
 | REST | `{ "code": "SRC-201", "description": "<English description of the code>" }` with the matching HTTP status (ADR 0024, decision 9); the UI looks the localised text up by the code |
 | MCP | tool error with `code`, English `description` and `params` |
 | CLI | `error[SRC-201]: <localised message>`; `codeskimr codes SRC-201` explains it |
-| UI | localised message, the code in small monospace, button "Copy details" |
+| UI | localised message, the code in small monospace, button "Copy details" (not for an error that only explains, such as `CMP-301`; ADR 0155) |
 
 ### 11.6 Rules
 
