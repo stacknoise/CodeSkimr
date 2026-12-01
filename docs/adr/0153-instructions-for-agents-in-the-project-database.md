@@ -60,7 +60,7 @@ Label `security-sensitive` for the implementation: the order of the guards (swit
 
 ## Work packages
 
-1. Storage (`instruction`, `instruction_proposal`), the setting, the commands, the error group `INS`, the blueprint changes and the MCP tools with the conflict check and the handing out (no UI).
+1. Storage (`instruction`, `instruction_proposal`), the setting, the commands (the UI-only commands lie in the registry, while `level2/confirm-window` lies outside it: the registry marks such a command with a flag `ui_proof`, checks the order of the UI proof before the right, and a test shows that REST without the proof, the console and MCP are refused for each of them), the error group `INS`, the blueprint changes and the MCP tools with the conflict check and the handing out (no UI).
 2. The page: list, reading, editing, origin, conflict dialog.
 3. Proposals: the review view with raw text, the approval bound to the revision, reject, outdated proposals, limits, the status bar chip for `direct`.
 4. Import and export of files, with the path checks and the entry in blueprint 12.
