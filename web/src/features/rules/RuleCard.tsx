@@ -120,18 +120,76 @@ function CycleRow(props: { violation: ViolationOut; ring: RingOut }) {
 }
 
 /** One violation: who reaches whom, how often, where, and whether it is an old burden. */
-function ViolationRow(props: { violation: ViolationOut }) {
+function ViolationRow(props: { rule: RuleOut; violation: ViolationOut }) {
   return (
-    <Show when={props.violation.ring} fallback={<ReferenceRow violation={props.violation} />}>
+    <Show
+      when={props.violation.ring}
+      fallback={<ReferenceRow rule={props.rule} violation={props.violation} />}
+    >
       {(ring) => <CycleRow violation={props.violation} ring={ring()} />}
     </Show>
   );
 }
 
+/** What the layer rule says about one violation: the layer of the referring symbol, what it may
+ * use and the layer the other one sits in. Without the layers of both ends the line of the rule
+ * itself says it. */
+function whyText(rule: RuleOut, violation: ViolationOut): string {
+  const allowed = rule.allowed.find((entry) => entry.layer === violation.from_layer);
+  if (rule.kind !== KIND.layers || !allowed || !violation.to_layer) {
+    return titleAndSpec(rule).spec;
+  }
+  return t(I18N_KEYS.RULES_WHY_LAYERS, {
+    from: allowed.layer,
+    uses:
+      allowed.may_use.length > 0
+        ? allowed.may_use.join(USES_JOIN)
+        : t(I18N_KEYS.RULES_LAYERS_NOTHING),
+    to: violation.to,
+    to_layer: violation.to_layer,
+  });
+}
+
+/** The arrow in front of a violation that folds its explanation open and shut (mock 63 b). */
+function ExplainToggle(props: { open: boolean; onToggle: () => void }) {
+  const title = () => t(props.open ? I18N_KEYS.RULES_EXPLAIN_HIDE : I18N_KEYS.RULES_EXPLAIN_SHOW);
+  return (
+    <button
+      type="button"
+      class={styles.toggle}
+      classList={{ [styles.open ?? ""]: props.open }}
+      aria-expanded={props.open}
+      aria-label={title()}
+      title={title()}
+      onClick={props.onToggle}
+    />
+  );
+}
+
+/** The explanation under an open violation: why the rule forbids it and every place of it. */
+function Explanation(props: { rule: RuleOut; violation: ViolationOut }) {
+  return (
+    <div class={styles.explain}>
+      <div class={styles.explainTitle}>{t(I18N_KEYS.RULES_WHY_TITLE)}</div>
+      <p class={styles.explainText}>{whyText(props.rule, props.violation)}</p>
+      <div class={styles.explainTitle}>{t(I18N_KEYS.RULES_WHY_PLACES)}</div>
+      <ul class={styles.explainPlaces}>
+        <For each={props.violation.places}>
+          {(place) => (
+            <li>{`${place.path}${PLACE_SEPARATOR}${place.line}${PLACE_SEPARATOR}${place.column}`}</li>
+          )}
+        </For>
+      </ul>
+    </div>
+  );
+}
+
 /** A reference that a rule forbids, from the symbol that refers to the one it reaches. */
-function ReferenceRow(props: { violation: ViolationOut }) {
+function ReferenceRow(props: { rule: RuleOut; violation: ViolationOut }) {
+  const [open, setOpen] = createSignal(false);
   return (
     <li class={styles.violation}>
+      <ExplainToggle open={open()} onToggle={() => setOpen(!open())} />
       <SymbolLink name={props.violation.from} symbol={props.violation.from_symbol} />
       <span class={styles.arrow} aria-hidden="true">
         {ARROW}
@@ -142,6 +200,9 @@ function ReferenceRow(props: { violation: ViolationOut }) {
       </span>
       <span class={styles.places}>{placesText(props.violation)}</span>
       <Age old={props.violation.old} />
+      <Show when={open()}>
+        <Explanation rule={props.rule} violation={props.violation} />
+      </Show>
     </li>
   );
 }
@@ -228,7 +289,9 @@ function Violations(props: { rule: RuleOut }) {
   return (
     <>
       <ul class={styles.violations}>
-        <For each={shown()}>{(violation) => <ViolationRow violation={violation} />}</For>
+        <For each={shown()}>
+          {(violation) => <ViolationRow rule={props.rule} violation={violation} />}
+        </For>
       </ul>
       <Show when={hidden() > 0}>
         <button type="button" class={styles.more} onClick={() => setAll(!all())}>

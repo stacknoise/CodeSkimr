@@ -24,6 +24,9 @@ export interface ViolationOut {
   /** The symbol `from` names in the newest scan, `null` if the scan has none of that name. */
   from_symbol: SymbolRef | null;
   to_symbol: SymbolRef | null;
+  /** The layer that holds `from` and `to`; only for a violation of the layer rule. */
+  from_layer: string | null;
+  to_layer: string | null;
 }
 
 /** A symbol of the newest scan, as the explorer opens it. */
