@@ -8,7 +8,7 @@ use codeskimr_application::ports::{
     McpTransport,
 };
 use codeskimr_codes::ErrorCode;
-use rusqlite::{Row, params};
+use rusqlite::{Connection, Row, params};
 
 use super::SqliteStore;
 use super::consts::{
@@ -31,20 +31,36 @@ impl Registry {
     /// Writes the calls in one transaction. A lock held by another process is waited for at most
     /// `busy_ms`; the usual timeout is restored afterwards.
     pub(crate) fn mcp_insert(&self, calls: &[McpCall], busy_ms: u64) -> StorageResult<()> {
-        let conn = self.conn();
-        conn.busy_timeout(Duration::from_millis(busy_ms))?;
-        let written = write_calls(&conn, calls);
-        conn.busy_timeout(Duration::from_millis(BUSY_TIMEOUT_MS))?;
-        written
+        self.with_busy_limit(busy_ms, |conn| write_calls(conn, calls))
     }
 
-    /// Forgets the calls beyond the limits.
-    pub(crate) fn mcp_prune(&self, now_ms: i64, limits: &McpLogLimits) -> StorageResult<()> {
+    /// Forgets the calls beyond the limits. A lock held by another process is waited for at most
+    /// `busy_ms`, like in [`Registry::mcp_insert`], so the writer thread never stalls on it.
+    pub(crate) fn mcp_prune(
+        &self,
+        now_ms: i64,
+        limits: &McpLogLimits,
+        busy_ms: u64,
+    ) -> StorageResult<()> {
+        self.with_busy_limit(busy_ms, |conn| {
+            conn.execute(MCP_PRUNE_AGE, params![now_ms, limits.keep_ms])?;
+            conn.execute(MCP_PRUNE_COUNT, params![i64::from(limits.keep_count)])?;
+            conn.execute(MCP_PRUNE_BYTES, params![column_int(limits.keep_bytes)?])?;
+            Ok(())
+        })
+    }
+
+    /// Runs `work` with the lock wait limited to `busy_ms`; the usual timeout is restored after.
+    fn with_busy_limit<T>(
+        &self,
+        busy_ms: u64,
+        work: impl FnOnce(&Connection) -> StorageResult<T>,
+    ) -> StorageResult<T> {
         let conn = self.conn();
-        conn.execute(MCP_PRUNE_AGE, params![now_ms, limits.keep_ms])?;
-        conn.execute(MCP_PRUNE_COUNT, params![i64::from(limits.keep_count)])?;
-        conn.execute(MCP_PRUNE_BYTES, params![column_int(limits.keep_bytes)?])?;
-        Ok(())
+        conn.busy_timeout(Duration::from_millis(busy_ms))?;
+        let done = work(&conn);
+        conn.busy_timeout(Duration::from_millis(BUSY_TIMEOUT_MS))?;
+        done
     }
 
     /// The newest calls that match the filter.
@@ -120,7 +136,7 @@ impl Registry {
     }
 }
 
-fn write_calls(conn: &rusqlite::Connection, calls: &[McpCall]) -> StorageResult<()> {
+fn write_calls(conn: &Connection, calls: &[McpCall]) -> StorageResult<()> {
     let transaction = conn.unchecked_transaction()?;
     {
         let mut statement = transaction.prepare_cached(MCP_INSERT)?;
@@ -205,9 +221,9 @@ impl McpLog for SqliteStore {
             .map_err(CodedError::from)
     }
 
-    fn prune(&self, now_ms: i64, limits: &McpLogLimits) -> Result<(), CodedError> {
+    fn prune(&self, now_ms: i64, limits: &McpLogLimits, busy_ms: u64) -> Result<(), CodedError> {
         self.registry
-            .mcp_prune(now_ms, limits)
+            .mcp_prune(now_ms, limits, busy_ms)
             .map_err(CodedError::from)
     }
 
