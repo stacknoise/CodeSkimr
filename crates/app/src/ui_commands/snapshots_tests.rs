@@ -27,12 +27,8 @@ fn a_scanned_project_lists_its_snapshot_with_its_languages_and_steps() {
     assert_eq!(rows[0]["scans"], json!([rows[0]["scan"]]));
     assert!(rows[0]["files"].as_u64().unwrap() > 0, "{}", rows[0]);
     assert!(rows[0]["symbols"].as_u64().unwrap() > 0, "{}", rows[0]);
-    assert!(
-        !rows[0]["languages"].as_array().unwrap().is_empty(),
-        "{}",
-        rows[0]
-    );
-    assert!(!rows[0]["steps"].as_array().unwrap().is_empty());
+    assert_ne!(rows[0]["languages"].as_array().unwrap().len(), 0);
+    assert_ne!(rows[0]["steps"].as_array().unwrap().len(), 0);
 }
 
 #[test]

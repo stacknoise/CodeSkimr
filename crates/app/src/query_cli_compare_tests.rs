@@ -85,7 +85,7 @@ fn the_snapshots_are_listed_newest_first_in_json_and_text() {
     let snapshots = answer["snapshots"].as_array().unwrap();
     assert_eq!(snapshots.len(), 2, "{answer}");
     assert!(snapshots[0]["snapshot"].as_u64() > snapshots[1]["snapshot"].as_u64());
-    assert!(!snapshots[0]["languages"].as_array().unwrap().is_empty());
+    assert_ne!(snapshots[0]["languages"].as_array().unwrap().len(), 0);
     let text = world.text(&QueryAction::Snapshots(SnapshotsQuery {
         target: target(false),
     }));
