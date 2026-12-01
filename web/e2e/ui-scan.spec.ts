@@ -21,6 +21,7 @@ test.describe("the tab Scan and the performance targets", () => {
       "aria-valuenow",
       "100",
     );
+    await page.getByText("Performance", { exact: true }).click();
     await expect(page.getByText("Pipeline")).toBeVisible();
     await expect(page.getByText("Parse", { exact: true })).toBeVisible();
     await expect(page.getByRole("cell", { name: "C#" })).toBeVisible();
