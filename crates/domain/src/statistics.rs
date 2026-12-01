@@ -9,11 +9,10 @@ use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 
 use crate::consts::{
-    ASSESSMENT_APPROXIMATE, ASSESSMENT_LIKELY, ASSESSMENT_PUBLIC, EXTENSION_SEPARATOR,
-    FRAMEWORK_ENTRY_NAMES, FRAMEWORK_ENTRY_PREFIXES, GROUP_ALL, GROUP_FUNCTIONS, GROUP_TYPES,
-    ORDER_ALL, ORDER_CERTAIN, PATH_SEPARATOR, RANKING_COMPLEXITY, RANKING_COUPLING,
-    RANKING_MOST_USED, RANKING_SIZE, RANKING_UNUSED, REASON_APPROXIMATE, REASON_INTERNAL,
-    REASON_PRIVATE, REASON_PUBLIC, RUNTIME_NAME_FENCE, TEST_NAME_JOINT,
+    ASSESSMENT_APPROXIMATE, ASSESSMENT_LIKELY, ASSESSMENT_PUBLIC, EXTENSION_SEPARATOR, GROUP_ALL,
+    GROUP_FUNCTIONS, GROUP_TYPES, ORDER_ALL, ORDER_CERTAIN, PATH_SEPARATOR, RANKING_COMPLEXITY,
+    RANKING_COUPLING, RANKING_MOST_USED, RANKING_SIZE, RANKING_UNUSED, REASON_APPROXIMATE,
+    REASON_INTERNAL, REASON_PRIVATE, REASON_PUBLIC, TEST_NAME_JOINT,
 };
 use crate::file::{LanguageId, RelativePath};
 use crate::qualified_name::QualifiedName;
@@ -147,31 +146,11 @@ impl SymbolFacts {
     }
 
     /// Whether the symbol is used without a direct reference to it: a constructor runs when its
-    /// type is built, an overriding member when the overridden one is called, a member with a
-    /// name the runtime calls (`__post_init__`) or an entry point of a framework when the runtime
-    /// or the framework wants it. Only direct usages are counted, so "no usage found" would be
-    /// wrong for all of them.
+    /// type is built, an overriding member when the overridden one is called. Only direct usages
+    /// are counted, so "no usage found" would be wrong for both.
     #[must_use]
-    pub fn is_indirect(&self) -> bool {
-        self.overrides
-            || matches!(self.kind, SymbolKind::Constructor)
-            || self.is_called_from_outside()
-    }
-
-    /// Whether the name of a callable is one that the runtime or a framework calls itself.
-    fn is_called_from_outside(&self) -> bool {
-        if !matches!(self.kind, SymbolKind::Function | SymbolKind::Method) {
-            return false;
-        }
-        let name = self.name.as_str();
-        let fence = RUNTIME_NAME_FENCE;
-        let runtime =
-            name.len() > 2 * fence.len() && name.starts_with(fence) && name.ends_with(fence);
-        runtime
-            || FRAMEWORK_ENTRY_NAMES.contains(&name)
-            || FRAMEWORK_ENTRY_PREFIXES
-                .iter()
-                .any(|prefix| name.starts_with(prefix))
+    pub const fn is_indirect(&self) -> bool {
+        self.overrides || matches!(self.kind, SymbolKind::Constructor)
     }
 }
 

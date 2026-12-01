@@ -29,10 +29,9 @@ mod tests {
             LanguagePacks::load(&languages).expect("packs"),
             Duration::from_secs(10),
         );
-        let dir = std::env::temp_dir().join(format!("codeskimr_private_{language}"));
-        std::fs::create_dir_all(&dir).expect("dir");
-        std::fs::write(dir.join(file), SOURCE).expect("source");
-        let root = FolderPath::new(dir.to_string_lossy()).expect("root");
+        let dir = tempfile::tempdir().expect("dir");
+        std::fs::write(dir.path().join(file), SOURCE).expect("source");
+        let root = FolderPath::new(dir.path().to_string_lossy()).expect("root");
         let ids = IdSequence::starting_at(1);
         let facts = analyze_file(&analyzer, &ids, &root, file, language);
         let found = ScopedResolver::default()
@@ -51,13 +50,16 @@ mod tests {
             .collect();
         names.sort();
         names.dedup();
-        let _ = std::fs::remove_dir_all(&dir);
         names
     }
 
     #[test]
     fn private_members_used_inside_their_class_are_used() {
-        for (language, file) in [("typescript", "client.ts"), ("javascript", "client.js")] {
+        for (language, file) in [
+            ("typescript", "client.ts"),
+            ("tsx", "client.tsx"),
+            ("javascript", "client.js"),
+        ] {
             let names = used_names(language, file);
             assert!(names.contains(&"#call".to_owned()), "{language}: {names:?}");
             assert!(
