@@ -167,6 +167,12 @@ impl FileAnalyzer for TreeSitterAnalyzer {
         self.packs.iter().any(PackSummary::namespace_from_folder)
     }
 
+    fn resolves_imports_by_file(&self, language: &LanguageId) -> bool {
+        self.packs
+            .iter()
+            .any(|pack| pack.id() == language && pack.resolves_imports_by_file())
+    }
+
     fn pack_load_time(&self) -> Duration {
         self.packs.load_time()
     }

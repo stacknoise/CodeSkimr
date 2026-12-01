@@ -188,6 +188,12 @@ impl PackSummary {
         self.test_code.as_ref()
     }
 
+    /// Whether the pack resolves the module of an import to a file of the project (ADR 0146).
+    #[must_use]
+    pub const fn resolves_imports_by_file(&self) -> bool {
+        self.module_paths.is_some()
+    }
+
     /// File extensions the pack claims, without the dot.
     #[must_use]
     pub fn extensions(&self) -> &[String] {
