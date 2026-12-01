@@ -301,7 +301,8 @@ impl DiscoverStage {
         }
     }
 
-    /// Whether a file came or went in a language whose imports name files (ADR 0146); the scan then analyses all files of the language again.
+    /// Whether a file came or went in a language whose imports name files (ADR 0146); the scan
+    /// then analyses all files of the language again.
     fn import_targets_moved(&self, files: &[DiscoveredFile], previous: &PreviousState) -> bool {
         let now: HashMap<&RelativePath, &LanguageId> = files
             .iter()
