@@ -112,6 +112,20 @@ describe("the level Modules", () => {
     );
   });
 
+  it("switches from the modules to the layers without a crash", async () => {
+    const { modules: _m, modules_more: _more, ...layers } = MODULES as Record<string, unknown>;
+    serve({
+      "projects.list": () => answer([ROW]),
+      "graph.modules": () => answer(MODULES),
+      "graph.layers": () => answer({ ...layers, focus: null, unresolved: [] }),
+    });
+    render(() => <GraphScreen />);
+    await screen.findByRole("complementary", { name: "Modules" });
+    setGraphLevel(LEVEL.layers);
+    expect(await screen.findByText("2 nodes · 2 edges")).toBeInTheDocument();
+    expect(screen.queryByText(/UI-901/)).toBeNull();
+  });
+
   it("explains in, out and stability as tooltips of the column heads", async () => {
     serve({ "projects.list": () => answer([ROW]), "graph.modules": () => answer(MODULES) });
     render(() => <GraphScreen />);
