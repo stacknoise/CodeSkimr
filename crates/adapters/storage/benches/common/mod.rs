@@ -105,9 +105,10 @@ pub fn data(snapshot: u64, first_file: u64, content: Content) -> SnapshotData {
     }
 }
 
-/// A store that holds one snapshot with `symbols`, their content `hashes`, `references` and
-/// measured values in `FILES` files.
+/// A store that keeps `retention` snapshots and holds one snapshot with `symbols`, their content
+/// `hashes`, `references` and measured values in `FILES` files.
 pub fn store(
+    retention: u32,
     symbols: Vec<Symbol>,
     references: Vec<Reference>,
     hashes: Vec<SymbolHash>,
@@ -119,7 +120,7 @@ pub fn store(
         hashes,
         pending: Vec::new(),
     };
-    let store = ProjectDb::open_in_memory(NonZeroU32::MIN).ok()?;
+    let store = ProjectDb::open_in_memory(NonZeroU32::new(retention)?).ok()?;
     store.save_project(&project()?).ok()?;
     let mut scan = data(SNAPSHOT, 1, content);
     scan.metrics = metrics;

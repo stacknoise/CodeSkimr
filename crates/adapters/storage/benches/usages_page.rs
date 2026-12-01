@@ -52,6 +52,7 @@ fn reference(id: u64) -> Option<Reference> {
 
 fn store() -> Option<ProjectDb> {
     common::store(
+        1,
         (1..=SYMBOLS)
             .filter_map(|id| common::symbol(id, &format!("item{id}")))
             .collect(),
