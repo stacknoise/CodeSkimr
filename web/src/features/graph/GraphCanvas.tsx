@@ -55,6 +55,13 @@ function ArrowHeads() {
   );
 }
 
+/** The boxes at both ends of a link, looked up on demand so that they follow the props. */
+function endsOf(props: { data: GraphData; link: { from: string; to: string } }) {
+  const find = (end: "from" | "to") => () =>
+    props.data.boxes.find((box) => box.name === props.link[end]);
+  return [find("from"), find("to")] as const;
+}
+
 function Edge(props: {
   link: LayerLink;
   data: GraphData;
@@ -62,8 +69,7 @@ function Edge(props: {
   violationsOnly: boolean;
   weak: boolean;
 }) {
-  const from = () => props.data.boxes.find((box) => box.name === props.link.from);
-  const to = () => props.data.boxes.find((box) => box.name === props.link.to);
+  const [from, to] = endsOf(props);
   const kind = () => edgeKind(props.link, props.selected);
   const look = () => styleOf(kind());
   const opacity = () => (kind() === EDGE.weak && !props.weak ? 1 : look().opacity);
@@ -94,8 +100,7 @@ function ProbableEdge(props: {
   selected: string | null;
   weak: boolean;
 }) {
-  const from = () => props.data.boxes.find((box) => box.name === props.link.from);
-  const to = () => props.data.boxes.find((box) => box.name === props.link.to);
+  const [from, to] = endsOf(props);
   const opacity = () => probableOpacity(props.link, props.selected, props.weak);
   return (
     <Show when={from() && to()}>
