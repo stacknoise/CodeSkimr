@@ -68,6 +68,8 @@ pub mod keys {
     pub const PACK_LOAD_MS: &str = "budgets.pack_load_ms";
     /// `budgets.statistics_overview_ms`
     pub const STATISTICS_OVERVIEW_MS: &str = "budgets.statistics_overview_ms";
+    /// `budgets.scan_compare_ms`
+    pub const SCAN_COMPARE_MS: &str = "budgets.scan_compare_ms";
     /// `budgets.idle_cpu_percent`
     pub const IDLE_CPU_PERCENT: &str = "budgets.idle_cpu_percent";
     /// `budgets.memory_1m_loc_mb`
