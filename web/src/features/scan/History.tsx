@@ -13,6 +13,7 @@ import { ago, count, seconds } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
 import {
   COMMAND_SCANS_LIST,
+  HISTORY_ACTION_PX,
   HISTORY_COLUMNS,
   HISTORY_TABLE_KEY,
   MS_PER_SECOND,
@@ -31,6 +32,7 @@ import styles from "./History.module.css";
 const columns = createTableColumns(
   HISTORY_TABLE_KEY,
   HISTORY_COLUMNS.map((column) => column.id),
+  HISTORY_ACTION_PX,
 );
 
 /** A duration in milliseconds as "2,4 s", or a dash for a scan stored before it was kept. */
