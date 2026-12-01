@@ -365,6 +365,10 @@ pub struct Conventions {
     pub duplicate_max_owners: u32,
     /// Folder names whose files are tests; no convention check looks at them.
     pub test_folders: Vec<String>,
+    /// Globs on the path relative to the project whose files are tests; no convention check looks
+    /// at them (ADR 0150). `*` stays inside one folder, `**` crosses folders, so
+    /// `**/*.testing.ts` is a test file at any depth.
+    pub test_patterns: Vec<String>,
     /// Codes of the convention rules that are switched off (ADR 0134); their findings are left out.
     pub disabled_rules: Vec<String>,
 }

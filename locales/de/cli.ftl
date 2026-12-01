@@ -243,7 +243,7 @@ cli-query-rules-held = { $entries ->
     [one] Stand festgehalten am { $date }: 1 Verstoß gilt jetzt als Altlast. Die Datei .codeskimr-baseline.toml gehört ins Repository.
    *[other] Stand festgehalten am { $date }: { $entries } Verstöße gelten jetzt als Altlast. Die Datei .codeskimr-baseline.toml gehört ins Repository.
 }
-cli-query-rules-coverage = { $checked } Verweise geprüft. { $uncertain } weitere blieben außen vor, weil der Auflöser sich beim Ziel nicht sicher ist. Symbolpaare darunter, die eine Regel verletzen würden: { $possible }.
+cli-query-rules-coverage = { $checked } Verweise geprüft. { $uncertain } weitere blieben außen vor, weil der Auflöser sich beim Ziel nicht sicher ist. Symbolpaare darunter, die eine Regel verletzen würden: { $possible }. { $narrowed } Stellen nennen mehrere Kandidaten, von denen einer erlaubt ist; sie sind nicht mitgezählt.
 cli-query-rules-possible-head = Mögliche Verstöße (nicht gezählt und nicht festgehalten; sie zeigen nur, wo man hinsehen sollte, Stufe 2 macht sie sicher):
 cli-query-rules-possible-rule = { $rule }:
 cli-query-rules-possible-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }

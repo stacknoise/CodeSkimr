@@ -99,7 +99,19 @@ fn check_conventions(conventions: &Conventions) -> Result<(), ConfigError> {
         keys::DUPLICATE_SIMILARITY_PERCENT,
         conventions.duplicate_similarity_percent,
     )?;
+    check_test_patterns(&conventions.test_patterns)?;
     check_disabled_rules(&conventions.disabled_rules)
+}
+
+/// Every entry of `conventions.test_patterns` must compile as a glob.
+fn check_test_patterns(patterns: &[String]) -> Result<(), ConfigError> {
+    if patterns
+        .iter()
+        .all(|pattern| globset::Glob::new(pattern).is_ok())
+    {
+        return Ok(());
+    }
+    fail(keys::TEST_PATTERNS, Violation::MustBeGlob)
 }
 
 /// Only the codes in [`SWITCHABLE_CHECKS`] can be switched off.

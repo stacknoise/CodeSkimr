@@ -203,6 +203,7 @@ const COMMAND_IDS: [&str; 99] = [
     "bridges.show",
     "bridges.suggest",
     "code.highlight",
+    "conventions.baseline",
     "conventions.check",
     "conventions.preview",
     "conventions.rules",

@@ -121,6 +121,9 @@ struct Answer {
     /// How many findings the baseline of the project knows (ADR 0142); they are not in `total`
     /// unless `include_known` was given.
     known: usize,
+    /// How many entries the baseline file lists; the entries that no finding matches any more are
+    /// the difference to `known`.
+    baseline_entries: usize,
     /// The `offset` of the next page; nothing if the last finding is listed.
     next_offset: Option<usize>,
     findings: Vec<Violation>,
@@ -177,6 +180,7 @@ fn answer(report: CheckReport, window: PageWindow, include_known: bool) -> Answe
         total,
         by_rule: by_rule(&report.findings),
         known,
+        baseline_entries: report.baseline_entries,
         next_offset: window.next_offset(total),
         findings: window
             .take(&rows)
@@ -192,11 +196,16 @@ fn answer(report: CheckReport, window: PageWindow, include_known: bool) -> Answe
 
 /// The answer of `check_conventions` for a finished check, holding the list to `limit` findings
 /// (`total` and the notice say when more were found). The command of the UI that runs the same
-/// check shows its answer in this form.
+/// check shows its answer in this form; `include_known` lists the known findings of the baseline
+/// after the new ones, each marked `known` (ADR 0142).
 ///
 /// # Errors
 /// The internal error code if the answer cannot be written as JSON.
-pub fn conventions_answer(report: CheckReport, limit: u32) -> Result<Value, McpError> {
+pub fn conventions_answer(
+    report: CheckReport,
+    limit: u32,
+    include_known: bool,
+) -> Result<Value, McpError> {
     to_json(&answer(
         report,
         PageWindow {
@@ -204,7 +213,7 @@ pub fn conventions_answer(report: CheckReport, limit: u32) -> Result<Value, McpE
             limit: usize::try_from(limit).unwrap_or(usize::MAX),
             clamped: false,
         },
-        false,
+        include_known,
     ))
 }
 

@@ -112,3 +112,20 @@ export function joined(a: string, b: string): string {
 export function joinedWithText(a: string): string {
   return `${a}-x`;
 }
+
+export class Seeded {
+  constructor(store: Store) {
+    this.store = store;
+    this.label = '';
+    this.options = [];
+    this.cache = {};
+    this.limit = 3;
+  }
+}
+
+export class SeededFilled {
+  constructor(store: Store) {
+    this.store = store;
+    this.options = [store];
+  }
+}
