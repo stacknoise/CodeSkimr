@@ -2,8 +2,6 @@
 //! findings of a check of the whole project as the baseline of known findings, the way
 //! `codeskimr check --update-baseline` does (ADR 0142).
 
-use std::sync::Arc;
-
 use codeskimr_application::{
     access,
     error::CodedError,
@@ -39,7 +37,7 @@ pub struct Rewritten {
 
 /// Writes the baseline of known convention findings of a folder project.
 pub struct ConventionsBaseline {
-    pub(super) ports: Arc<ConventionsPorts>,
+    pub(super) ports: std::sync::Arc<ConventionsPorts>,
 }
 
 impl Command for ConventionsBaseline {
