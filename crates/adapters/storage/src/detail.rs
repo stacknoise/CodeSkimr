@@ -31,6 +31,7 @@ pub(crate) struct SymbolRow {
     doc: Option<String>,
     origin: String,
     is_test: bool,
+    is_entry: bool,
     path: String,
 }
 
@@ -49,6 +50,7 @@ pub(crate) fn read_row(cols: &Cols<'_>) -> rusqlite::Result<SymbolRow> {
         doc: cols.take()?,
         origin: cols.take()?,
         is_test: cols.take()?,
+        is_entry: cols.take()?,
         path: cols.take()?,
     })
 }
@@ -56,6 +58,7 @@ pub(crate) fn read_row(cols: &Cols<'_>) -> rusqlite::Result<SymbolRow> {
 pub(crate) fn decode(row: SymbolRow) -> StorageResult<(Symbol, RelativePath)> {
     let symbol = Symbol {
         is_test: row.is_test,
+        is_entry: row.is_entry,
         id: SymbolId::new(id_from(row.id)?),
         file: FileId::new(id_from(row.file)?),
         kind: label_from(&row.kind)?,

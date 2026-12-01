@@ -73,12 +73,15 @@ export async function loadEffectiveSettings(): Promise<void> {
   }
 }
 
-/** Saves a number or a switch of one setting, or forgets the saved value with `null`, and reads
+/** Saves a number, a switch or a list of texts of one setting, or forgets the saved value with `null`, and reads
  * the settings again.
  *
  * @throws ApiError if the server refuses the value or cannot write it.
  */
-export async function saveSettingValue(key: string, value: number | boolean | null): Promise<void> {
+export async function saveSettingValue(
+  key: string,
+  value: number | boolean | string[] | null,
+): Promise<void> {
   await runCommand(SET_VALUE_COMMAND, { key, value });
   await loadEffectiveSettings();
 }

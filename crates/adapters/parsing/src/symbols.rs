@@ -645,10 +645,13 @@ impl Builder<'_, '_> {
         let id = self.ctx.ids.symbol();
         let index = self.symbols.len();
         let is_test = new.is_test || self.stack.last().is_some_and(|frame| frame.is_test);
+        let is_entry =
+            (self.ctx.pack.entry_points.as_ref()).is_some_and(|r| r.marks(new.kind, &new.name));
         self.parents
             .push(self.stack.last().map(|frame| frame.index));
         self.symbols.push(Symbol {
             is_test,
+            is_entry,
             id,
             file: self.ctx.file,
             kind: new.kind,

@@ -54,6 +54,16 @@
     font: 13px var(--font-mono);
 }
 
+.lines {
+    padding: var(--space-6) var(--space-10);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    color: var(--ink);
+    font: 13px/1.6 var(--font-mono);
+    resize: vertical;
+}
+
 .hint {
     color: var(--muted);
     font-size: 12px;

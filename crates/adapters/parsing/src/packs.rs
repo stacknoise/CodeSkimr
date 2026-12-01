@@ -13,12 +13,14 @@ use codeskimr_application::ports::IndexerSpec;
 use codeskimr_domain::LanguageId;
 
 use crate::consts::{
-    ID_MISMATCH, LOAD_PANICKED, MANIFEST_FILE, MIN_LOAD_THREADS, NAMING_FILE_IN_NAMES,
-    NAMING_MODULE_PATHS, NAMING_NAMESPACED, NAMING_PATTERN_SEPARATOR, NAMING_REVISION,
-    NAMING_RULE_SEPARATOR, NAMING_RULES_SEPARATOR, NAMING_TEST_CODE, NAMING_TESTS,
+    ID_MISMATCH, LOAD_PANICKED, MANIFEST_FILE, MIN_LOAD_THREADS, NAMING_ENTRY_POINTS,
+    NAMING_FILE_IN_NAMES, NAMING_MODULE_PATHS, NAMING_NAMESPACED, NAMING_PATTERN_SEPARATOR,
+    NAMING_REVISION, NAMING_RULE_SEPARATOR, NAMING_RULES_SEPARATOR, NAMING_TEST_CODE, NAMING_TESTS,
 };
 use crate::error::ParsingError;
-use crate::manifest::{NamespaceSource, PackManifest, TestCodeRules, Tier, WorkspaceRules};
+use crate::manifest::{
+    EntryPointRules, NamespaceSource, PackManifest, TestCodeRules, Tier, WorkspaceRules,
+};
 use crate::modules::ModulePaths;
 use crate::pack::LanguagePack;
 
@@ -136,6 +138,7 @@ pub struct PackSummary {
     workspace: Option<WorkspaceRules>,
     test_code: Option<TestCodeRules>,
     module_paths: Option<ModulePaths>,
+    entry_points: Option<EntryPointRules>,
 }
 
 impl PackSummary {
@@ -194,6 +197,13 @@ impl PackSummary {
         self.module_paths.is_some()
     }
 
+    /// Which functions and methods the runtime or a framework calls by name, if the language has
+    /// any (ADR 0151).
+    #[must_use]
+    pub const fn entry_points(&self) -> Option<&EntryPointRules> {
+        self.entry_points.as_ref()
+    }
+
     /// File extensions the pack claims, without the dot.
     #[must_use]
     pub fn extensions(&self) -> &[String] {
@@ -238,6 +248,7 @@ impl Slot {
             workspace: manifest.workspace,
             test_code: manifest.test_code,
             module_paths: manifest.module_paths,
+            entry_points: manifest.entry_points,
         };
         Ok(Self {
             summary,
@@ -354,6 +365,8 @@ impl LanguagePacks {
                     format!("{:?}", pack.test_code).as_str(),
                     NAMING_MODULE_PATHS,
                     format!("{:?}", pack.module_paths).as_str(),
+                    NAMING_ENTRY_POINTS,
+                    format!("{:?}", pack.entry_points).as_str(),
                 ]
                 .concat()
             })
