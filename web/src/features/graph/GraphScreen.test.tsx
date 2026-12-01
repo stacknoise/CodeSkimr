@@ -115,6 +115,14 @@ describe("GraphScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it("draws the map when the answer has no field unresolved (older server)", async () => {
+    const { unresolved: _left, ...older } = GRAPH;
+    served(older as typeof GRAPH);
+    render(() => <GraphScreen />);
+    expect(await screen.findByRole("button", { name: "Domain" })).toBeInTheDocument();
+    expect(screen.queryByText(/imports name packages/)).toBeNull();
+  });
+
   it("has no such note when every import names a symbol", async () => {
     served(GRAPH);
     render(() => <GraphScreen />);

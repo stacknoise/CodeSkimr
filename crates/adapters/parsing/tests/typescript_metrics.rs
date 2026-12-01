@@ -102,6 +102,9 @@ mod tests {
         assert_eq!(plain("literals.Failure.constructor"), Some(true));
         assert_eq!(plain("literals.Working.constructor"), Some(false));
         assert_eq!(plain("literals.Defaulted.constructor"), Some(true));
+        // fixed start values (literals, empty containers) are plain; a filled container is not
+        assert_eq!(plain("literals.Seeded.constructor"), Some(true));
+        assert_eq!(plain("literals.SeededFilled.constructor"), Some(false));
     }
 
     #[test]

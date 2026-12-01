@@ -22,6 +22,7 @@ mod tests {
             language: LanguageId::new("csharp").unwrap(),
             test: false,
             overrides: false,
+            entry: false,
             usage: UsageTally::default(),
             test_usage: UsageTally::default(),
             measures: Measures::default(),
