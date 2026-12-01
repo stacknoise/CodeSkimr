@@ -71,6 +71,23 @@ mod tests {
     }
 
     #[test]
+    fn markup_templates_count_only_text_and_sizes() {
+        let found = by_name(&facts("typescript", "literals.ts"));
+        let literals = |name: &str| body(&found, name).literals;
+        // templates of markup alone describe; a sentence, a title and a size count (ADR 0149)
+        assert_eq!(literals("markupOnly"), Some(0));
+        assert_eq!(literals("markupWithSentence"), Some(1));
+        assert_eq!(literals("markupWithTitle"), Some(1));
+        assert_eq!(literals("markupWithSize"), Some(1));
+        assert_eq!(literals("markupWithSmallNumbers"), Some(0));
+        assert_eq!(literals("otherTag"), Some(1));
+        // a letter of any script is text; a literal in a substitution counts for itself
+        assert_eq!(literals("markupWithForeignText"), Some(1));
+        assert_eq!(literals("markupWithJapaneseText"), Some(1));
+        assert_eq!(literals("markupWithLiteralInSubstitution"), Some(1));
+    }
+
+    #[test]
     fn texts_that_only_describe_are_not_counted() {
         let found = by_name(&facts("typescript", "literals.ts"));
         let literals = |name: &str| body(&found, name).literals;

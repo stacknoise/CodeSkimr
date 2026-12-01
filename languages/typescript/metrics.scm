@@ -190,6 +190,16 @@
 ((template_string) @literal_exempt (#match? @literal_exempt "^`(\\$\\{[^}`]*\\})+`$"))
 ; A string key of an object literal names the property; the value is what counts (ADR 0149).
 (object (pair key: (string) @literal_exempt))
+; A tagged `html` or `svg` template is exempt when it holds only markup and no text of its own (ADR 0149):
+; tags with names and with the attributes class, id, role, aria-*, data-*, viewBox and d (numbers
+; other than 0 and 1 in a value still count), substitutions, and text without a letter (of any script) or a
+; digit other than 0 (punctuation, symbols, spaces). A template with a sentence, a title or a
+; size stays a literal.
+(call_expression
+  function: (identifier) @_tag
+  arguments: (template_string) @literal_exempt
+  (#any-of? @_tag "html" "svg")
+  (#match? @literal_exempt "^`(?:</?[A-Za-z][A-Za-z0-9-]*(?:\\s+(?:[@.?]?[A-Za-z][A-Za-z0-9:_-]*(?:=\\$\\{[^}`]*\\})?|(?:class|id|role|aria-[a-z]+|data-[a-z-]+|viewBox|d)=\"(?:[^\"0-9$]|\\$\\{[^}`]*\\}|[01][^\"0-9$])*[01]?\"))*\\s*/?>|\\$\\{[^}`]*\\}|[^<>`$\\p{L}1-9])*`$"))
 ; The text a `typeof` is compared with names a type (ADR 0149).
 (binary_expression
   left: (unary_expression operator: "typeof")
