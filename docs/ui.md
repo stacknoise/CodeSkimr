@@ -223,6 +223,8 @@ The dialog has the button "Shrink file" (console: `codeskimr compact`, ADR 0133)
 
 The tab "Scan" of the project page has the card "Kept scans" above the list of the recent scans (console: `codeskimr retention`, ADR 0133). It says how many scans the project keeps and whether the number is its own or the default `snapshots.retention_count`, how many scans the project holds now and an estimate of the room one scan takes in the file (the size of the file divided by the scans it holds). The field takes a number from 1 to the limit; "Use the default" removes the number of the project. The first click on "Save" saves the number at once; while the project holds more scans than the number, the card says "N older scans are deleted by the next scan". Nothing is deleted when the number is saved, the next scan deletes the older ones (also a scan that finds nothing changed). The card says that the file gets smaller only through "Shrink file" in the breakdown of the database.
 
+The table of the recent scans has the column "Version" after "Kind" (mock 62, variant A): the program version that made the scan (`scans.list`, field `program_version`; sortable and with a handle for the width like every column). A scan of another version than the running program (`status.info`) shows the version as a yellow tag with a tooltip, because its results can differ; a scan stored before schema 35 shows a dash.
+
 ## Visual and keyboard checks (WP-43)
 
 Two Playwright files check the screens against blueprint 15.4 and 17.1; both run in the `e2e` job.
