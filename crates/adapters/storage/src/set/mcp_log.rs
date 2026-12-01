@@ -50,7 +50,7 @@ impl Registry {
         })
     }
 
-    /// Runs `work` with the lock wait limited to `busy_ms`; the usual timeout is restored after.
+    /// Runs `work` with a lock wait of at most `busy_ms`; the usual timeout is restored after.
     fn with_busy_limit<T>(
         &self,
         busy_ms: u64,
