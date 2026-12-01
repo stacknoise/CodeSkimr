@@ -8,7 +8,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     AgentWrite, Instruction, InstructionContent, InstructionId, InstructionOrigin,
-    InstructionStatus, InstructionVisibility, ProjectId, Proposal, ProposalId,
+    InstructionStatus, InstructionVisibility, NewInstruction, ProjectId, Proposal, ProposalId,
 };
 
 use crate::error::CodedError;
@@ -84,6 +84,21 @@ impl State {
             .ok_or_else(|| failure(ErrorCode::InstructionNotFound))
     }
 
+    fn agent_documents_full(&self, new: &NewInstruction, limits: &StoreLimits) -> bool {
+        if new.origin != InstructionOrigin::Agent {
+            return false;
+        }
+        let by_agents = |found: &&Instruction| found.origin == InstructionOrigin::Agent;
+        let all = self.documents.iter().filter(by_agents).count();
+        let own = self
+            .documents
+            .iter()
+            .filter(by_agents)
+            .filter(|found| found.author_name == new.author_name)
+            .count();
+        all >= limits.agent_documents as usize || own >= limits.agent_documents_per_author as usize
+    }
+
     fn proposed_by(&self, author: Option<&str>) -> usize {
         let named = |name: &str| author.is_none_or(|author| author == name);
         self.documents
@@ -125,7 +140,9 @@ impl InstructionStore for MemoryInstructions {
     ) -> Result<Instruction, CodedError> {
         let mut state = self.state();
         let new = &creation.new;
-        if state.documents.len() >= creation.limits.documents as usize {
+        if state.documents.len() >= creation.limits.documents as usize
+            || state.agent_documents_full(new, &creation.limits)
+        {
             return Err(failure(ErrorCode::InstructionTooMany));
         }
         if new.status == InstructionStatus::Proposed {

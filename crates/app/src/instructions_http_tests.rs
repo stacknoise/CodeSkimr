@@ -62,6 +62,24 @@ fn refused_without_proof(url: &str, token: &str) -> Vec<String> {
     answers
 }
 
+/// The reads of the instructions need the token like the commands that serve source text.
+fn reads_need_the_token(url: &str, token: &str) {
+    let calls = [
+        ("instructions.list", json!({ "project": 1 })),
+        ("instructions.get", json!({ "project": 1, "id": 1 })),
+        ("instructions.settings_get", json!({ "project": 1 })),
+    ];
+    for (id, body) in &calls {
+        for headers in [Vec::new(), vec![bearer("csk_wrong")]] {
+            let answer = command_request(url, id, &headers, body);
+            assert_eq!(status(&answer), 401, "{id}: {answer}");
+            assert!(answer.contains("API-401"), "{id}");
+        }
+        let answer = command_request(url, id, &[bearer(token)], body);
+        assert_ne!(status(&answer), 401, "{id}: {answer}");
+    }
+}
+
 /// A call of an agent over MCP with the canary in its text, with the log at `params_full`.
 fn agent_over_mcp(url: &str, token: &str) -> Vec<String> {
     let level = json!({ "level": "params_full" });
@@ -74,7 +92,7 @@ fn agent_over_mcp(url: &str, token: &str) -> Vec<String> {
             "title": format!("key {CREDENTIAL_CANARY}"),
             "body": format!("token {CREDENTIAL_CANARY}"),
             "reason": CREDENTIAL_CANARY,
-            "scope": { "kind": "project" },
+            "scope": { "kind": "folder", "name": CREDENTIAL_CANARY },
             "visibility": "own"
         }
     });
@@ -101,6 +119,7 @@ fn traffic(source: String) -> impl FnOnce(&str, &str) -> Vec<String> + Send + 's
             &json!({ "source": source }),
         )];
         answers.extend(refused_without_proof(url, token));
+        reads_need_the_token(url, token);
         let set = json!({ "project": 1, "agent_write": "proposal" });
         let allowed = command_request(url, "instructions.settings_set", &proof(url, token), &set);
         assert_eq!(status(&allowed), 200, "{allowed}");

@@ -24,6 +24,8 @@ const PROJECT: ProjectId = ProjectId::new(1);
 const ESCAPE: &str = "\u{1b}[31m";
 const LIMITS: StoreLimits = StoreLimits {
     documents: 10,
+    agent_documents: 100,
+    agent_documents_per_author: 100,
     proposals_per_author: 10,
     proposals_per_project: 10,
 };

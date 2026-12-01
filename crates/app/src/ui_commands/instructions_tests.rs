@@ -74,6 +74,8 @@ fn approved_by_person(fixture: &Fixture, project: u64, body: &str) {
     };
     let limits = StoreLimits {
         documents: 10,
+        agent_documents: 10,
+        agent_documents_per_author: 10,
         proposals_per_author: 10,
         proposals_per_project: 10,
     };

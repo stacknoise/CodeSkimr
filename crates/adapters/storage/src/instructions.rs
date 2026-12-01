@@ -159,8 +159,17 @@ fn count(
 }
 
 /// The project may take one more document.
-fn ensure_documents(conn: &Connection, limits: &StoreLimits) -> StorageResult<()> {
-    if count(conn, sql::INSTRUCTION_COUNT, &[])? >= limits.documents {
+fn ensure_documents(conn: &Connection, creation: &InstructionCreation) -> StorageResult<()> {
+    let (limits, new) = (&creation.limits, &creation.new);
+    let agent = InstructionOrigin::Agent.label();
+    let mut full = count(conn, sql::INSTRUCTION_COUNT, &[])? >= limits.documents;
+    if new.origin == InstructionOrigin::Agent {
+        let all = count(conn, sql::INSTRUCTION_COUNT_OF_ORIGIN, &[&agent])?;
+        let args: [&dyn rusqlite::ToSql; 2] = [&agent, &new.author_name];
+        let own = count(conn, sql::INSTRUCTION_COUNT_OF_ORIGIN_AND_AUTHOR, &args)?;
+        full = full || all >= limits.agent_documents || own >= limits.agent_documents_per_author;
+    }
+    if full {
         return Err(StorageError::InstructionLimit);
     }
     Ok(())
@@ -179,7 +188,7 @@ fn ensure_proposals(conn: &Connection, limits: &StoreLimits, author: &str) -> St
 
 fn insert(conn: &Connection, creation: &InstructionCreation) -> StorageResult<Instruction> {
     let new = &creation.new;
-    ensure_documents(conn, &creation.limits)?;
+    ensure_documents(conn, creation)?;
     if new.status == InstructionStatus::Proposed {
         ensure_proposals(conn, &creation.limits, &new.author_name)?;
     }

@@ -171,6 +171,9 @@ pub trait Command: Sized + Send + Sync + 'static {
 
     /// Whether the command needs the proof of the UI (ADR 0153). Most commands do not.
     const UI_PROOF: UiProof = UiProof::Never;
+    /// Whether the REST route asks for the installation token even though the command only reads
+    /// (ADR 0153: text of agents is not served to any program on this machine).
+    const TOKEN_REQUIRED: bool = false;
 
     /// Runs the command. The registry has already checked `DESCRIPTOR.permission`; a command that
     /// needs more (a permission on one project) checks that itself with `request.principal`.

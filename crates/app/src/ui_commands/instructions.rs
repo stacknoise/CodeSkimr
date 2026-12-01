@@ -110,6 +110,7 @@ impl Command for InstructionsList {
         (INSTRUCTIONS_LIST_TITLE, INSTRUCTIONS_LIST_DESCRIPTION),
         Permission::Read,
     );
+    const TOKEN_REQUIRED: bool = true;
 
     fn execute(&self, request: Request<'_, Self>) -> Result<ListOut, CodedError> {
         let (ports, input) = (&self.ports, &request.input);
@@ -167,6 +168,7 @@ impl Command for InstructionsGet {
         (INSTRUCTIONS_GET_TITLE, INSTRUCTIONS_GET_DESCRIPTION),
         Permission::Read,
     );
+    const TOKEN_REQUIRED: bool = true;
 
     fn execute(&self, request: Request<'_, Self>) -> Result<GetOut, CodedError> {
         let (ports, input) = (&self.ports, request.input);
@@ -462,6 +464,7 @@ impl Command for InstructionsSettingsGet {
         ),
         Permission::Read,
     );
+    const TOKEN_REQUIRED: bool = true;
 
     fn execute(&self, request: Request<'_, Self>) -> Result<SettingsOut, CodedError> {
         let project = self.ports.project(request.input.project)?;

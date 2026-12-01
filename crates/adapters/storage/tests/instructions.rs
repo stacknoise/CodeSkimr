@@ -20,6 +20,8 @@ use common::{PROJECT, code_of, project, registered_store};
 
 const LIMITS: StoreLimits = StoreLimits {
     documents: 3,
+    agent_documents: 100,
+    agent_documents_per_author: 100,
     proposals_per_author: 2,
     proposals_per_project: 3,
 };

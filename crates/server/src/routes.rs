@@ -75,7 +75,7 @@ pub async fn run(
         .api
         .descriptor(&id)
         .filter(|descriptor| access::require(&app.principal, descriptor.permission).is_ok());
-    if descriptor.is_none_or(needs_token) {
+    if descriptor.is_none_or(needs_token) || app.api.token_required(&id) {
         app.guard.check_token(&headers)?;
     }
     descriptor.ok_or_else(|| Failure::code(ErrorCode::CommandNotFound))?;

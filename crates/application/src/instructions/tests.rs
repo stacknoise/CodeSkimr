@@ -199,7 +199,7 @@ fn an_agent_never_changes_what_is_handed_out_as_approved_even_under_direct() {
 }
 
 #[test]
-fn direct_makes_new_agent_text_approved_and_lets_agents_replace_it() {
+fn direct_makes_only_new_agent_text_approved_and_never_lets_agents_replace_it() {
     let fixture = fixture(AgentWrite::Direct);
     let first = fixture
         .service
@@ -216,8 +216,28 @@ fn direct_makes_new_agent_text_approved_and_lets_agents_replace_it() {
         .service
         .write(PROJECT, &agent("b"), change(&stored, "two"))
         .unwrap();
-    assert_eq!(document(&second).content.body, "two");
-    assert_eq!(document(&second).origin, InstructionOrigin::Agent);
+    assert!(matches!(second.saved, Saved::Proposal { .. }));
+    assert_eq!(document(&second).content.body, "one");
+    assert_eq!(approved_text(&fixture, "c"), ["one"]);
+}
+
+#[test]
+fn a_secret_in_the_scope_name_is_masked() {
+    let fixture = fixture(AgentWrite::Proposal);
+    let request = WriteRequest {
+        scope: Some(InstructionScope::new(codeskimr_domain::ScopeKind::Folder, SECRET).unwrap()),
+        ..new_document("x", InstructionVisibility::Own)
+    };
+    fixture
+        .service
+        .write(PROJECT, &agent("a"), request)
+        .unwrap();
+    assert!(!fixture.store.everything_stored().contains(SECRET));
+    let listed = fixture
+        .service
+        .list(PROJECT, Viewer::Person, ListFilter::default())
+        .unwrap();
+    assert!(!listed[0].scope.name.contains(SECRET));
 }
 
 #[test]
@@ -645,4 +665,48 @@ fn the_most_specific_scope_comes_first_in_a_handout() {
     assert_eq!(bodies, ["app.run", "src"]);
     assert!(handed.approved_cut);
     assert_eq!(handed.approved_total, 3);
+}
+
+#[test]
+fn a_scope_name_with_a_line_break_is_refused() {
+    let fixture = fixture(AgentWrite::Proposal);
+    let request = WriteRequest {
+        scope: Some(
+            InstructionScope::new(codeskimr_domain::ScopeKind::Folder, "src\nrules").unwrap(),
+        ),
+        ..new_document("x", InstructionVisibility::Own)
+    };
+    let result = fixture.service.write(PROJECT, &agent("a"), request);
+    assert_eq!(code(result), ErrorCode::InstructionScopeUnknown);
+}
+
+#[test]
+fn an_agent_cannot_fill_the_project_with_notes() {
+    let limits = InstructionLimits {
+        agent_documents_per_author: 2,
+        agent_documents: 3,
+        ..InstructionLimits::STANDARD
+    };
+    let fixture = fixture_with(limits, AgentWrite::Proposal);
+    let note = |name: &str| {
+        fixture.service.write(
+            PROJECT,
+            &agent(name),
+            new_document("n", InstructionVisibility::Own),
+        )
+    };
+    assert!(note("a").is_ok() && note("a").is_ok());
+    assert_eq!(code(note("a")), ErrorCode::InstructionTooMany);
+    assert!(note("b").is_ok());
+    assert_eq!(code(note("c")), ErrorCode::InstructionTooMany);
+    assert!(
+        fixture
+            .service
+            .write(
+                PROJECT,
+                &person(),
+                new_document("p", InstructionVisibility::Project)
+            )
+            .is_ok()
+    );
 }

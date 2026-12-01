@@ -18,6 +18,10 @@ use crate::error::CodedError;
 pub struct StoreLimits {
     /// Most documents of a project.
     pub documents: u32,
+    /// Most documents that agents wrote, all names together: agents cannot fill the project.
+    pub agent_documents: u32,
+    /// Most documents that one agent name wrote.
+    pub agent_documents_per_author: u32,
     /// Most open proposals of one author name in a project, a proposal for a new document counted.
     pub proposals_per_author: u32,
     /// Most open proposals of all authors together in a project.

@@ -464,6 +464,11 @@ pub const INSTRUCTION_SCOPE_NAME_MAX: usize = 500;
 pub const INSTRUCTION_AUTHOR_UNKNOWN: &str = "unknown";
 /// Most documents of a project.
 pub const INSTRUCTION_COUNT_MAX: u32 = 500;
+/// Most documents of all agents together: half of the project, so people keep room. Notes of
+/// `own` text cost nothing to write, so without this limit an agent could fill all places.
+pub const INSTRUCTION_AGENT_DOCUMENTS: u32 = 250;
+/// Most documents of one agent name: ten names fill the share of all agents.
+pub const INSTRUCTION_AGENT_DOCUMENTS_PER_AUTHOR: u32 = 25;
 /// Most open proposals of one author name in a project.
 pub const INSTRUCTION_PROPOSALS_PER_AUTHOR: u32 = 5;
 /// Most open proposals of all authors together in a project: ten authors that use their full

@@ -1185,6 +1185,11 @@ pub const INSTRUCTION_APPROVE: &str = "UPDATE instruction SET status = ?2, updat
 pub const INSTRUCTION_DELETE: &str = "DELETE FROM instruction WHERE id = ?1";
 /// The number of instructions.
 pub const INSTRUCTION_COUNT: &str = "SELECT COUNT(*) FROM instruction";
+/// The number of instructions of one origin.
+pub const INSTRUCTION_COUNT_OF_ORIGIN: &str = "SELECT COUNT(*) FROM instruction WHERE origin = ?1";
+/// The number of instructions of one origin and author name.
+pub const INSTRUCTION_COUNT_OF_ORIGIN_AND_AUTHOR: &str =
+    "SELECT COUNT(*) FROM instruction WHERE origin = ?1 AND author_name = ?2";
 /// The open proposals of all authors, a proposed document counted: status `proposed`.
 pub const PROPOSAL_COUNT: &str = "SELECT (SELECT COUNT(*) FROM instruction WHERE status = ?1) \
     + (SELECT COUNT(*) FROM instruction_proposal)";

@@ -21,6 +21,7 @@ type Call = dyn Fn(&Principal, Option<UiProven>, Value) -> Result<Value, CodedEr
 struct Route {
     descriptor: CommandDescriptor,
     ui_proof: UiProof,
+    token_required: bool,
     call: Arc<Call>,
 }
 
@@ -85,6 +86,7 @@ impl CommandApi {
             Route {
                 descriptor,
                 ui_proof: C::UI_PROOF,
+                token_required: C::TOKEN_REQUIRED,
                 call: Arc::new(call),
             },
         );
@@ -112,6 +114,14 @@ impl CommandApi {
     #[must_use]
     pub fn descriptor(&self, id: &str) -> Option<&CommandDescriptor> {
         self.routes.get(id).map(|route| &route.descriptor)
+    }
+
+    /// Whether the exposed command `id` asks for the installation token although it only reads.
+    #[must_use]
+    pub fn token_required(&self, id: &str) -> bool {
+        self.routes
+            .get(id)
+            .is_some_and(|route| route.token_required)
     }
 
     /// Whether the exposed command `id` needs, or can use, the proof of the UI.

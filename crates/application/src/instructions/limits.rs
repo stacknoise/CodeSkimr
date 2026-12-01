@@ -2,11 +2,12 @@
 //! tests build smaller ones with struct update syntax.
 
 use crate::consts::{
-    INSTRUCTION_AUTHOR_MAX, INSTRUCTION_BODY_MAX, INSTRUCTION_BUDGET_LONG,
-    INSTRUCTION_BUDGET_MEDIUM, INSTRUCTION_BUDGET_SHORT, INSTRUCTION_COUNT_MAX,
-    INSTRUCTION_PROPOSALS_PER_AUTHOR, INSTRUCTION_PROPOSALS_PER_PROJECT, INSTRUCTION_REASON_MAX,
-    INSTRUCTION_SCOPE_NAME_MAX, INSTRUCTION_TITLE_MAX, INSTRUCTION_UNREVIEWED_MAX,
-    INSTRUCTION_WRITES_PER_MINUTE, INSTRUCTION_WRITES_PER_MINUTE_ALL,
+    INSTRUCTION_AGENT_DOCUMENTS, INSTRUCTION_AGENT_DOCUMENTS_PER_AUTHOR, INSTRUCTION_AUTHOR_MAX,
+    INSTRUCTION_BODY_MAX, INSTRUCTION_BUDGET_LONG, INSTRUCTION_BUDGET_MEDIUM,
+    INSTRUCTION_BUDGET_SHORT, INSTRUCTION_COUNT_MAX, INSTRUCTION_PROPOSALS_PER_AUTHOR,
+    INSTRUCTION_PROPOSALS_PER_PROJECT, INSTRUCTION_REASON_MAX, INSTRUCTION_SCOPE_NAME_MAX,
+    INSTRUCTION_TITLE_MAX, INSTRUCTION_UNREVIEWED_MAX, INSTRUCTION_WRITES_PER_MINUTE,
+    INSTRUCTION_WRITES_PER_MINUTE_ALL,
 };
 use crate::ports::StoreLimits;
 
@@ -25,6 +26,10 @@ pub struct InstructionLimits {
     pub scope_name: usize,
     /// Most documents of a project.
     pub documents: u32,
+    /// Most documents of all agents together.
+    pub agent_documents: u32,
+    /// Most documents of one agent name.
+    pub agent_documents_per_author: u32,
     /// Most open proposals of one author name.
     pub proposals_per_author: u32,
     /// Most open proposals of all authors together.
@@ -46,6 +51,8 @@ impl InstructionLimits {
         author: INSTRUCTION_AUTHOR_MAX,
         scope_name: INSTRUCTION_SCOPE_NAME_MAX,
         documents: INSTRUCTION_COUNT_MAX,
+        agent_documents: INSTRUCTION_AGENT_DOCUMENTS,
+        agent_documents_per_author: INSTRUCTION_AGENT_DOCUMENTS_PER_AUTHOR,
         proposals_per_author: INSTRUCTION_PROPOSALS_PER_AUTHOR,
         proposals_per_project: INSTRUCTION_PROPOSALS_PER_PROJECT,
         writes_per_minute: INSTRUCTION_WRITES_PER_MINUTE,
@@ -58,6 +65,8 @@ impl InstructionLimits {
     pub const fn store(&self) -> StoreLimits {
         StoreLimits {
             documents: self.documents,
+            agent_documents: self.agent_documents,
+            agent_documents_per_author: self.agent_documents_per_author,
             proposals_per_author: self.proposals_per_author,
             proposals_per_project: self.proposals_per_project,
         }

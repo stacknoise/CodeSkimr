@@ -103,7 +103,7 @@ impl InstructionService {
         &self,
         project: ProjectId,
         writer: &Writer,
-        request: WriteRequest,
+        mut request: WriteRequest,
     ) -> Result<Written, CodedError> {
         let mode = self.mode(project, writer)?;
         self.check(&request)?;
@@ -112,7 +112,11 @@ impl InstructionService {
             self.rate.admit((self.clock.now(), &author), &self.limits)?;
         }
         let (content, redacted) = self.redacted(&request.content);
-        let request = WriteRequest { content, ..request };
+        let request = WriteRequest {
+            content,
+            scope: self.redacted_scope(request.scope.take()),
+            ..request
+        };
         let written = match request.id {
             None => self.create(project, mode, (&author, request))?,
             Some(id) => self.change(project, (mode, writer, &author), id, request)?,
@@ -160,10 +164,10 @@ impl InstructionService {
         let too_large = content.body.len() > self.limits.body
             || content.title.chars().count() > self.limits.title
             || reason.chars().count() > self.limits.reason;
-        let name_too_long = request
-            .scope
-            .as_ref()
-            .is_some_and(|scope| scope.name.chars().count() > self.limits.scope_name);
+        let name_too_long = request.scope.as_ref().is_some_and(|scope| {
+            scope.name.chars().count() > self.limits.scope_name
+                || scope.name.chars().any(char::is_control)
+        });
         if too_large {
             return Err(CodedError::new(ErrorCode::InstructionTextTooLarge));
         }
@@ -171,6 +175,14 @@ impl InstructionService {
             return Err(CodedError::new(ErrorCode::InstructionScopeUnknown));
         }
         Ok(())
+    }
+
+    /// The scope with its name masked like the texts (blueprint S-01).
+    fn redacted_scope(&self, scope: Option<InstructionScope>) -> Option<InstructionScope> {
+        scope.map(|found| InstructionScope {
+            name: self.redactor.redact(&found.name),
+            ..found
+        })
     }
 
     /// The texts after the redaction of blueprint S-01, and whether it changed any of them.
@@ -248,7 +260,7 @@ impl InstructionService {
             );
         }
         keeps_scope(&stored, &request)?;
-        match agent_effect(mode, &stored, request.visibility)? {
+        match agent_effect(&stored, request.visibility)? {
             Effect::Replace(origin) => self.replace(project, &stored, (origin, author), request),
             Effect::Propose => self.propose(project, stored, (author, request)),
         }
@@ -330,13 +342,9 @@ enum Effect {
     Propose,
 }
 
-/// An agent never replaces approved text: only its own text, its own proposal for a new document
-/// and, under `direct`, text that an agent wrote before are replaced at once.
-fn agent_effect(
-    mode: Mode,
-    stored: &Instruction,
-    wanted: InstructionVisibility,
-) -> Result<Effect, CodedError> {
+/// An agent never replaces approved text: only its own text and its own proposal for a new
+/// document are replaced at once. Even under `direct` only a new document counts as approved.
+fn agent_effect(stored: &Instruction, wanted: InstructionVisibility) -> Result<Effect, CodedError> {
     let invalid = || CodedError::new(ErrorCode::InstructionInvalid);
     match (stored.status, stored.visibility, wanted) {
         (InstructionStatus::Proposed, _, InstructionVisibility::Project)
@@ -344,9 +352,6 @@ fn agent_effect(
             Ok(Effect::Replace(InstructionOrigin::Agent))
         }
         (_, InstructionVisibility::Project, InstructionVisibility::Own) => Err(invalid()),
-        _ if mode == Mode::Direct && stored.origin == InstructionOrigin::Agent => {
-            Ok(Effect::Replace(InstructionOrigin::Agent))
-        }
         _ => Ok(Effect::Propose),
     }
 }
