@@ -448,6 +448,7 @@ export const I18N_KEYS = {
   CLI_CHECK_KNOWN_HEADING: "cli-check-known-heading",
   CLI_CHECK_BASELINE_WRITTEN: "cli-check-baseline-written",
   CLI_CHECK_NOT_CHECKED: "cli-check-not-checked",
+  CLI_CHECK_LAYERS_HINT: "cli-check-layers-hint",
   CLI_CHECK_UNMATCHED: "cli-check-unmatched",
   CLI_CMD_OPEN: "cli-cmd-open",
   CLI_ARG_NO_BROWSER: "cli-arg-no-browser",
