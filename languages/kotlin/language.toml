@@ -23,6 +23,8 @@ tier = "full"
 extensions = ["kt", "kts"]
 separator = "."
 file_in_names = false
+# The grammar reads `@Slot () -> Unit` as an annotation with arguments: the annotation name of a function type is blanked out before parsing (ADR 0137).
+blank = { function_type_annotation = true }
 comment_nodes = ["line_comment", "multiline_comment"]
 manifest_files = [
     "build.gradle.kts",
@@ -112,3 +114,10 @@ min_version = "0.10.0"
 program = "java"
 version_args = ["-version"]
 min_version = "1.8.0"
+
+[test_code]
+# Test code inside source files (ADR 0141): a declaration with a JUnit or kotlin.test annotation.
+decoration_kinds = ["annotation"]
+words = ["Test", "ParameterizedTest", "RepeatedTest", "TestFactory", "TestTemplate"]
+# Only the name of an annotation counts, not its arguments (`@Import(Test.class)` is no test).
+ignore_arguments = true

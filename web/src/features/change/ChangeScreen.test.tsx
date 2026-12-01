@@ -328,6 +328,80 @@ describe("ChangeScreen, open places counted apart (issue #978)", () => {
   });
 });
 
+describe("ChangeScreen, places over a bridge rule", () => {
+  const bridged = {
+    symbol: ROUND,
+    cause: "changed",
+    reasons: ["signature"],
+    narrowed: false,
+    not_touched: 0,
+    not_touched_probable: 0,
+    not_touched_bridged: 1,
+    usages: { total: 0, is_cut: false, items: [] },
+    bridged: {
+      total: 2,
+      is_cut: false,
+      items: [
+        {
+          from: { id: 90, kind: "function", qualified_name: "web.api.loadOrders" },
+          path: "web/api.ts",
+          rule: "orders",
+          kind: "route",
+          contract: "GET /api/orders",
+          status: "not_touched",
+        },
+        {
+          from: { id: 91, kind: "function", qualified_name: "web.api.saveOrder" },
+          path: "web/api.ts",
+          rule: "orders",
+          kind: "route",
+          contract: "POST /api/orders",
+          status: "adapted",
+        },
+      ],
+    },
+  };
+
+  function serveBridged() {
+    serveChange({
+      "scans.impact": () =>
+        answer({
+          ...ANSWER,
+          summary: {
+            ...ANSWER.summary,
+            usages_not_touched: 0,
+            usages_not_touched_probable: 0,
+            usages_bridged: 2,
+            usages_not_touched_bridged: 1,
+          },
+          impact: { total: 1, is_cut: false, items: [bridged] },
+        }),
+    });
+  }
+
+  it("names the open places over a bridge apart in the figure and the table", async () => {
+    serveBridged();
+    render(() => <ChangeScreen />);
+    const table = within(await screen.findByRole("grid", { name: "Symbols the change touches" }));
+    expect(table.getByText("1 open via bridge")).toBeInTheDocument();
+    const figure = screen.getByText("places not adapted").parentElement as HTMLElement;
+    expect(within(figure).getByText("0")).toBeInTheDocument();
+    expect(within(figure).getByText("+ 1 via bridge")).toBeInTheDocument();
+  });
+
+  it("lists the bridge uses in the panel, marked as via bridge, and leaves out the adapted ones in 'only open'", async () => {
+    serveBridged();
+    render(() => <ChangeScreen />);
+    await screen.findByRole("grid", { name: "Symbols the change touches" });
+    expect(await screen.findByText("Via bridge: 2")).toBeInTheDocument();
+    expect(screen.getByText("loadOrders")).toBeInTheDocument();
+    expect(screen.getByText("saveOrder")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Only open/ }));
+    expect(screen.queryByText("saveOrder")).not.toBeInTheDocument();
+    expect(screen.getByText("loadOrders")).toBeInTheDocument();
+  });
+});
+
 describe("ChangeScreen, explanations of a row", () => {
   const CONTENT_HINT = /Only a hash of the content is stored/;
 

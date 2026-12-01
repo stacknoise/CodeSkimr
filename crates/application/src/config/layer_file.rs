@@ -6,7 +6,8 @@ use std::collections::HashSet;
 use serde::Serialize;
 
 use super::consts::{
-    BLOCK_SEPARATOR, LAYER_TABLE_HEADER, LINE_END, TABLE_HEADER_START, WINDOWS_LINE_END,
+    BLOCK_SEPARATOR, LAYER_TABLE_HEADER, LINE_END, TABLE_HEADER_START, TABLE_NAME_END,
+    WINDOWS_LINE_END,
 };
 use super::error::{ConfigError, LayerSource, Violation};
 use super::model::LayerRule;
@@ -40,6 +41,16 @@ pub(super) fn without_tables_where(text: &str, starts: impl Fn(&str) -> bool) ->
         }
     }
     kept.join(&LINE_END.to_string())
+}
+
+/// Whether a header line opens one of the tables that start with `headers` (such as `[rules` and
+/// `[[rules`): the name must end there, so a table that only starts with the same letters, such as
+/// `[rules_notes]`, is not meant.
+pub(super) fn opens_table(head: &str, headers: &[&str]) -> bool {
+    headers.iter().any(|start| {
+        head.strip_prefix(start)
+            .is_some_and(|rest| rest.starts_with(TABLE_NAME_END))
+    })
 }
 
 /// The layers of `text` as rules; none if the file has none.
@@ -86,6 +97,18 @@ fn with_known_limits(
 ///   twice, or a layer has no namespace.
 pub fn with_layers(text: &str, wanted: Vec<LayerRule>) -> Result<String, ConfigError> {
     write_layers(text, &with_known_limits(text, wanted)?)
+}
+
+/// The text of a project file with `wanted` as its layers, in that order, each with exactly the
+/// `may_use` it carries (a suggestion from the dependencies, ADR 0145): nothing is taken over
+/// from the layers the file has now.
+///
+/// # Errors
+/// - `CFG-102` if `text` is not valid TOML (the file is then left alone).
+/// - `CFG-101` if the layers are not valid: a name or namespace is not valid, a name is used
+///   twice, a layer has no namespace or `may_use` names a layer that does not exist.
+pub fn with_exact_layers(text: &str, wanted: &[LayerRule]) -> Result<String, ConfigError> {
+    write_layers(text, wanted)
 }
 
 /// What one layer may use as the editor of the rules sets it: `None` is no limit.

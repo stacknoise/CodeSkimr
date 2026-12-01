@@ -210,6 +210,10 @@ settings-setting-new-value = Neuer Wert
 settings-setting-default-hint = Standard: { $value }
 settings-setting-kind-switch = an oder aus
 settings-setting-kind-int = ganze Zahl
+settings-setting-kind-list = Liste von Einträgen
+settings-setting-list-hint = Ein Eintrag pro Zeile. Leere Zeilen werden ignoriert.
+settings-setting-list-invalid = Ein Wert wurde abgelehnt: Mindestens ein Eintrag ist ungültig (zum Beispiel ein Glob, der nicht übersetzt werden kann). Prüfe die Einträge.
+settings-setting-list-count = { $count } Einträge
 settings-setting-kind-float = Zahl
 settings-setting-applies-scan = Gilt ab dem nächsten Scan
 settings-setting-applies-scan-note = Ein laufender Scan behält seinen Wert.
@@ -223,3 +227,14 @@ settings-setting-failed = Der Wert konnte nicht gespeichert werden. Prüfe, ob d
 settings-setting-nothing-saved = Für diesen Wert ist in der App nichts gespeichert.
 settings-log-folder-off = Der Ordner der Logdateien lässt sich auf diesem Rechner nicht öffnen.
 settings-tab-mcp = MCP
+settings-preview-title = Treffer im neuesten Scan
+settings-preview-files = { $count ->
+    [one] { $count } Datei
+   *[other] { $count } Dateien
+ }
+settings-preview-more = … { $count } weitere
+settings-preview-none = keine Datei passt
+settings-preview-invalid = kein gültiges Glob
+settings-preview-no-project = Die Vorschau braucht ein geöffnetes Projekt: Öffne eines, dann zeigt sie, welche Dateien die Einträge treffen.
+settings-preview-no-scan = Das Projekt hat noch keinen Scan: Nach dem ersten Scan zeigt die Vorschau die Treffer.
+settings-preview-failed = Die Vorschau konnte nicht geladen werden.

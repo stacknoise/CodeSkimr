@@ -204,6 +204,20 @@
     text-align: left;
 }
 
+/* The column of the measure is only as wide as its longest text when the table loads: the rest of
+ * the width goes to the other columns. The folded lines wrap inside that width and never widen it. */
+.measureHead,
+.measureCell {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.measureCell .sites {
+    width: 0;
+    min-width: 100%;
+    white-space: normal;
+}
+
 .sites {
     margin-top: var(--space-4);
     color: var(--muted);
@@ -293,4 +307,9 @@
 .actionCell {
     width: 1%;
     white-space: nowrap;
+}
+
+/* A finding that the baseline knows: quieter than the new ones. */
+.knownRow td {
+    color: var(--muted);
 }

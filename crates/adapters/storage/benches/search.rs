@@ -37,6 +37,7 @@ fn name(id: u64) -> String {
 
 fn store() -> Option<ProjectDb> {
     common::store(
+        1,
         (1..=SYMBOLS)
             .filter_map(|id| symbol(id, &name(id)))
             .collect(),

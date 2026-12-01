@@ -12,7 +12,7 @@ mod kinds;
 mod lookup;
 mod table;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FileId, Reference, ReferenceKind, Span, Symbol, SymbolId};
@@ -20,7 +20,7 @@ use codeskimr_domain::{FileId, Reference, ReferenceKind, Span, Symbol, SymbolId}
 use crate::cancel::CancelToken;
 use crate::error::CodedError;
 use crate::ids::IdSequence;
-use crate::ports::{PendingReference, ReferenceResolver, Resolution};
+use crate::ports::{PendingReference, Reach, ReferenceResolver, Resolution};
 pub use ambiguity::ambiguous_occurrences;
 use context::Context;
 use lookup::Hit;
@@ -80,10 +80,10 @@ impl ReferenceResolver for ScopedResolver {
         &self,
         symbols: &[Symbol],
         pending: &[PendingReference],
-        (test_files, families): (&HashSet<FileId>, &HashMap<FileId, String>),
+        reach: &Reach,
         (ids, cancel): (&IdSequence, &CancelToken),
     ) -> Result<Resolution, CodedError> {
-        let mut context = Context::new(SymbolTable::new(symbols), self.max_candidates, families);
+        let mut context = Context::new(SymbolTable::new(symbols), self.max_candidates, reach);
         let mut seen: HashSet<Edge> = HashSet::new();
         let mut references = Vec::new();
         let mut given_up = 0;
@@ -103,7 +103,7 @@ impl ReferenceResolver for ScopedResolver {
                 let hits = hits.hits;
                 context.learn(occurrence, &hits);
                 for hit in hits {
-                    let Some(hit) = context.placed(occurrence, hit, test_files) else {
+                    let Some(hit) = context.placed(occurrence, hit, &reach.test_files) else {
                         continue;
                     };
                     if seen.insert(edge_of(occurrence, &hit)) {
@@ -120,10 +120,11 @@ impl ReferenceResolver for ScopedResolver {
 }
 
 impl Context<'_> {
-    /// The hit as it is stored: `None` if it points from production code into a test file (test
+    /// The hit as it is stored: `None` if it points from production code into test code (test
     /// helpers are no target of code that ships, however unique their name is, so a library call
-    /// of the same name is not taken for the helper; a test file may use them), and a test
-    /// reference if the occurrence is in a test file. The hits are dropped after `learn`, which
+    /// of the same name is not taken for the helper; test code may use them), and a test
+    /// reference if the occurrence is in test code: in a test file, or in a symbol that the pack
+    /// marked as a test (ADR 0141). The hits are dropped after `learn`, which
     /// sees all of them: what a file imports or a type inherits does not depend on the target
     /// being kept.
     fn placed(
@@ -132,15 +133,20 @@ impl Context<'_> {
         mut hit: Hit,
         test_files: &HashSet<FileId>,
     ) -> Option<Hit> {
-        if test_files.contains(&occurrence.file) {
+        let from_test = test_files.contains(&occurrence.file)
+            || self
+                .table
+                .get(occurrence.from)
+                .is_some_and(|source| source.is_test);
+        if from_test {
             hit.kind = kinds::in_test(hit.kind);
             return Some(hit);
         }
-        let into_test_file = self
+        let into_test = self
             .table
             .get(hit.to)
-            .is_some_and(|target| test_files.contains(&target.file));
-        (!into_test_file).then_some(hit)
+            .is_some_and(|target| target.is_test || test_files.contains(&target.file));
+        (!into_test).then_some(hit)
     }
 }
 

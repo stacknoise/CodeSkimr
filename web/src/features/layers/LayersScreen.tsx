@@ -28,8 +28,10 @@ import {
   setLayersDraft,
 } from "./layers";
 import { NamespacePicker } from "./NamespacePicker";
+import { openSuggest, suggestOpen } from "./suggest";
+import { SuggestDialog } from "./SuggestDialog";
 import type { LayersData } from "./types";
-import { ErrorDetails } from "../../shared/ui/ErrorDetails";
+import { LoadFailure } from "../../shared/ui/LoadFailure";
 import styles from "./LayersScreen.module.css";
 
 /** The choice, the name of a new layer, and what they do together. */
@@ -119,6 +121,19 @@ function Editor(props: { data: LayersData; project: number }) {
   const choice = useChoice();
   return (
     <>
+      <div class={styles.toolbar}>
+        <button
+          type="button"
+          class={styles.primary}
+          title={t(I18N_KEYS.LAYERS_SUGGEST_OPEN_TITLE)}
+          onClick={openSuggest}
+        >
+          {t(I18N_KEYS.LAYERS_SUGGEST_OPEN)}
+        </button>
+      </div>
+      <Show when={suggestOpen()}>
+        <SuggestDialog project={props.project} />
+      </Show>
       <div class={styles.columns}>
         <PickerPanel data={props.data} choice={choice} />
         <section class={styles.panel}>
@@ -184,18 +199,7 @@ function blocked(data: LayersData): string | null {
 function ProjectView(props: { project: number }) {
   return (
     <>
-      <Show when={layersFailure()}>
-        {(failure) => (
-          <div class={styles.alert} role="alert">
-            {failure().code === null
-              ? t(I18N_KEYS.LAYERS_LOAD_FAILED)
-              : errorText(failure().code as ErrorCode)}
-            <Show when={failure().code}>
-              {(code) => <ErrorDetails code={code()} message={errorText(code())} />}
-            </Show>
-          </div>
-        )}
-      </Show>
+      <LoadFailure failure={layersFailure()} fallback={I18N_KEYS.LAYERS_LOAD_FAILED} />
       <Show when={layersData()}>
         {(data) => (
           <Show when={blocked(data())} fallback={<Editor data={data()} project={props.project} />}>

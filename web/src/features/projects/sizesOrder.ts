@@ -1,5 +1,4 @@
-import { SORT_DIRECTION } from "../../shared/table/consts";
-import { compareValues, type SortState } from "../../shared/table/sort";
+import { sortedWithTies, type SortState } from "../../shared/table/sort";
 import { DB_SIZES_COLUMN } from "./consts";
 import type { DatabaseSpace } from "./types";
 
@@ -28,14 +27,10 @@ export function sortSpaces(
   language: string,
   sort: SortState | null,
 ): DatabaseSpace[] {
-  const byName = (a: DatabaseSpace, b: DatabaseSpace) =>
-    compareValues(a.name, b.name, SORT_DIRECTION.ascending, language);
-  if (sort === null) {
-    return [...spaces];
-  }
-  return [...spaces].sort(
-    (a, b) =>
-      compareValues(valueOf(a, sort.column), valueOf(b, sort.column), sort.direction, language) ||
-      byName(a, b),
+  return sortedWithTies(
+    spaces,
+    sort,
+    { valueOf, tie: (space) => space.name, keepOrder: true },
+    language,
   );
 }

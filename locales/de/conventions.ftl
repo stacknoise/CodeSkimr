@@ -104,3 +104,35 @@ conventions-dialog-promise = Geschrieben wird nur die Tabelle `[conventions]` de
 conventions-dialog-cancel = Abbrechen
 conventions-dialog-save = Speichern
 conventions-dialog-saving = Wird gespeichert …
+
+conventions-figure-known = Bekannt (Baseline)
+conventions-baseline-known = { $count ->
+    [one] 1 bekannter Fund wird von der Baseline ausgeblendet.
+   *[other] { $count } bekannte Funde werden von der Baseline ausgeblendet.
+} Neu ist nur, was die Änderung hinzufügt.
+conventions-baseline-none = Das Projekt hat noch keine Baseline. Beim Aktualisieren merkt es sich die heutigen Funde als bekannt, damit die Prüfung nur noch meldet, was eine Änderung hinzufügt.
+conventions-baseline-show-known = Bekannte zeigen
+conventions-baseline-update = Baseline aktualisieren …
+conventions-baseline-update-hint = Schreibt die Funde einer Prüfung des ganzen Projekts in .codeskimr-conventions-baseline.toml.
+conventions-baseline-update-git = Dieses Projekt stammt von einer Git-Adresse, deshalb gibt es keinen Ordner für die Baseline.
+conventions-baseline-chip = bekannt
+conventions-baseline-title = Baseline aktualisieren
+conventions-baseline-explain = Die Datei .codeskimr-conventions-baseline.toml wird aus einer Prüfung des ganzen Projekts neu geschrieben, so wie es `codeskimr check --update-baseline` tut.
+conventions-baseline-added = { $count ->
+    [one] + 1 neuer Fund kommt dazu
+   *[other] + { $count } neue Funde kommen dazu
+}
+conventions-baseline-dropped = { $count ->
+    [one] − 1 Eintrag fällt weg (behoben)
+   *[other] − { $count } Einträge fallen weg (behoben)
+}
+conventions-baseline-stays = { $count ->
+    [one] 1 Eintrag bleibt
+   *[other] { $count } Einträge bleiben
+}
+conventions-baseline-warn = Die neuen Funde gelten danach als bekannt. Sieh sie dir vorher an, wenn sie nicht zur Änderung gehören.
+conventions-baseline-cancel = Abbrechen
+conventions-baseline-look = Neue Funde ansehen
+conventions-baseline-write = Baseline schreiben
+conventions-baseline-writing = Schreibe …
+conventions-baseline-failed = Die Baseline konnte nicht geschrieben werden.

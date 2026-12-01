@@ -474,4 +474,32 @@ describe("the graph of the usages", () => {
     expect(screen.queryByText("Approximation")).toBeNull();
     expect(screen.queryByText(/is an approximation/)).toBeNull();
   });
+
+  it("lists the places over a bridge rule apart from the hits and counts them apart", async () => {
+    const link = {
+      rule: "orders",
+      kind: "route",
+      contract: "GET /api/orders",
+      path: "web/api.ts",
+      other: { id: 90, qualified_name: "web.api.loadOrders", kind: "function", layer: null },
+    };
+    shown({
+      ...ANSWER,
+      bridge_incoming: { total: 1, hits: [link] },
+      summary: { ...ANSWER.summary, bridged: 1 },
+    });
+    await screen.findByText("Hits 3");
+    expect(screen.getByText("Via bridge 1")).toBeTruthy();
+    expect(screen.getByText("loadOrders")).toBeTruthy();
+    expect(screen.getByText("orders · GET /api/orders")).toBeTruthy();
+    expect(screen.getByText("declared")).toBeTruthy();
+    expect(screen.getByText(/1 places use the symbol over a bridge rule/)).toBeTruthy();
+  });
+
+  it("shows no bridge section for an answer without bridge links", async () => {
+    shown();
+    await screen.findByText("Hits 3");
+    expect(screen.queryByText(/Via bridge/)).toBeNull();
+    expect(screen.queryByText("declared")).toBeNull();
+  });
 });

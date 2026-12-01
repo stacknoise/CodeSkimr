@@ -20,6 +20,12 @@ tool-cargo-purpose = Cargo and the Rust toolchain load the dependencies of the p
 tool-cargo-install = Install the Rust toolchain with rustup (rustup.rs), in the version rust-toolchain.toml names.
 
 tool-scip-java-purpose = scip-java reads the exact usages of Java and Kotlin code from the compiler (level 2). Without it, usages are shown as unchecked.
-tool-scip-java-install = See the installation guide of scip-java at github.com/sourcegraph/scip-java.
+tool-scip-java-install = Install with Coursier: "cs install scip-java" (Coursier itself: "winget install Coursier.Coursier" or get-coursier.io). The Coursier folder must be on the search path, on Windows usually %LOCALAPPDATA%\Coursier\data\bin.
 tool-java-purpose = A JDK builds the Java or Kotlin project, which the indexer needs.
 tool-java-install = Install a JDK, for example from adoptium.net, and make sure "java" is on the search path.
+
+# A tool that is found but crashes on start: what to do instead of installing it again.
+tool-not-runnable-install = It crashes on start, usually because its version and the runtime do not fit (scip-python and scip-typescript need a Node.js version they support; for rust-analyzer run rustup component add rust-analyzer). Use another version of the runtime or update the tool; the error line that was found names the cause.
+
+# scip-python 0.6.x crashes on start on Windows (upstream bug, sourcegraph/scip-python#210); all versions up to 0.6.8 are affected.
+tool-scip-python-regex-install = scip-python crashes on start on Windows because it uses the path separator unescaped in a regular expression (upstream bug #210, also in 0.6.8). A newer version does not help yet. Repair in PowerShell (needed again after every npm install): $f = Join-Path (npm root -g) '@sourcegraph\scip-python\dist\scip-python.js'; $t = [IO.File]::ReadAllText($f); $t = $t.Replace('new RegExp(o.sep,"g")', 'new RegExp(o.sep.replace(/\\/g,"\\\\"),"g")'); [IO.File]::WriteAllText($f, $t, (New-Object Text.UTF8Encoding $false)); then "scip-python --version" checks the result. Or use WSL.

@@ -31,9 +31,13 @@ The report always lists the rules it did not check (`not_checked`), so a clean r
 
 ## Fewer false alarms (ADR 0135)
 
-For Python, TypeScript, TSX and JavaScript, these are no `CHK-101` literals: the empty string; a string given directly to the exception that is raised (`raise E("...")`, `throw new E("...")`), to the parent constructor (`super().__init__("...")`, `super("...")`) or, as the first argument, to a logging call (Python `debug`, `info`, `warning`, `warn`, `error`, `exception`, `critical`, `log`; `console.debug|info|log|warn|error|trace`). A message may be interpolated (`f"bad {value}"`, `` `bad ${value}` ``); a text put together with an operator (`"bad " + name`), a returned or compared text, a string inside an interpolation and every number still count.
+For Python, TypeScript, TSX and JavaScript, these are no `CHK-101` literals: the empty string; a string given directly to the exception that is raised (`raise E("...")`, `throw new E("...")`), to the parent constructor (`super().__init__("...")`, `super("...")`) or, as the first argument, to a logging call (Python `debug`, `info`, `warning`, `warn`, `error`, `exception`, `critical`, `log`; `console.debug|info|log|warn|error|trace`). A TypeScript, TSX or JavaScript template string of substitutions alone (`` `${a}${b}` ``) and a Python f-string of substitutions alone (`f"{a}{b}"`) are no literals either; with any text in it (`` `id-${a}` ``) it still counts. Also no literals (ADR 0149): a string key of a dict literal (Python) or object literal (TypeScript, TSX, JavaScript), the text a `typeof` is compared with (`typeof x === "string"`), and the type name given to `cast` in Python (`cast("Item", x)`); the value of a dict entry still counts. A tagged `html` or `svg` template (TypeScript, TSX, JavaScript) is no literal when it holds only markup and no text of its own: tags, the attributes `class`, `id`, `role`, `aria-*`, `data-*`, `viewBox` and `d` (a number other than 0 and 1 in such a value still counts), substitutions, and text without a letter (punctuation, symbols). A template with a sentence, with another attribute that carries a text (`title`, `alt`) or with a size (`d="M0 0h24"`) still counts. A message may be interpolated (`f"bad {value}"`, `` `bad ${value}` ``); a text put together with an operator (`"bad " + name`), a returned or compared text, a string inside an interpolation and every number still count.
 
-A *plain constructor* (every statement only stores a parameter in a field, calls the parent constructor or documents; a TypeScript constructor with parameter properties has an empty body) is not reported for `CHK-102` (no marker needed) and not for `CHK-106`. A branch or any other call makes it a normal function again. The other languages are unchanged. There is no setting; a project that wants a rule off uses `conventions.disabled_rules`.
+A *plain constructor* (every statement only stores a parameter in a field, gives a field a fixed start value (a literal or an empty list, dict, tuple, array or object; ADR 0147), calls the parent constructor or documents; a TypeScript constructor with parameter properties has an empty body) is not reported for `CHK-102` (no marker needed) and not for `CHK-106`. A branch or any other call makes it a normal function again. The other languages are unchanged. There is no setting; a project that wants a rule off uses `conventions.disabled_rules`.
+
+## Baseline of known findings (ADR 0142)
+
+A project can keep the findings it knows and lives with for now in `.codeskimr-conventions-baseline.toml` next to its `.codeskimr.toml`. Each entry is a table `[[known]]` with `rule`, `path` and `symbol`; lines are not part of it, so moving code does not make a known finding new. The check (console, MCP, UI) leaves the known findings out of `findings` and counts them in `known`. `baseline_entries` is the number of entries in the file; the difference to `known` is the entries that no finding matches any more (paid debts), which the next `--update-baseline` drops. An entry hides one rule at one symbol and nothing else. A known finding that gets worse stays known: the baseline records the debt, not its size. `codeskimr check --update-baseline` writes the file from a check of the whole project; `--include-known` and the MCP parameter `include_known` list the known findings. The file is plain text and belongs into the repository, so shrinking it is a change like any other.
 
 ## Reasoned exception for mapping functions (ADR 0070)
 
@@ -45,7 +49,29 @@ A pure mapping function (it copies the fields of one shape into another, no bran
 fn from(budgets: &Budgets) -> Self { ... }
 ```
 
-The marker `codeskimr: allow CHK-102` needs a reason of at least 8 letters or digits after it. It counts only in the comment block right above the declaration (up to 12 lines, attributes and doc comments included, ended by a blank line), only for a function whose cognitive complexity is 0, and only if the language pack counts that (Rust, Python and Java so far). It removes the `CHK-102` finding of that function and nothing else; `CHK-104`, `CHK-105` and `CHK-106` still apply. List all exceptions with `rg "codeskimr: allow CHK-102"`.
+The marker `codeskimr: allow CHK-102` needs a reason of at least 8 letters or digits after it. It counts only in the comment block right above the declaration (up to 12 lines, attributes and doc comments included, ended by a blank line), only for a function whose cognitive complexity is 0, and only if the language pack counts that (Rust, Python, Java, C#, TypeScript and TSX so far; the marker is written in the comment style of the language, `//` or `#`). It removes the `CHK-102` finding of that function and nothing else; `CHK-104`, `CHK-105` and `CHK-106` still apply. List all exceptions with `rg "codeskimr: allow CHK-102"`.
+
+## Reasoned exception for wiring (ADR 0150)
+
+A function that only wires parts together (a composition root: it builds the services and hands them on, no branch, no loop) can be excused from `CHK-106` the same way, with a comment directly above its declaration:
+
+```python
+# codeskimr: allow CHK-106 composition root: builds and wires the services of the program
+def build_services(config, store, clock, events, mailer, log): ...
+```
+
+The rules of the marker are those of `CHK-102` above (reason of at least 8 letters or digits, comment block of up to 12 lines right above the declaration, cognitive complexity 0, a pack that counts it); it removes the `CHK-106` finding of that function and nothing else. The marker of one code does not excuse the other. List all exceptions with `rg "codeskimr: allow CHK-106"`.
+
+## Reasoned exception for wiring (ADR 0150)
+
+A function that only wires parts together (a composition root: it builds the services and hands them on, no branch, no loop) can be excused from `CHK-106` the same way, with a comment directly above its declaration:
+
+```python
+# codeskimr: allow CHK-106 composition root: builds and wires the services of the program
+def build_services(config, store, clock, events, mailer, log): ...
+```
+
+The rules of the marker are those of `CHK-102` above (reason of at least 8 letters or digits, comment block of up to 12 lines right above the declaration, cognitive complexity 0, a pack that counts it); it removes the `CHK-106` finding of that function and nothing else. The marker of one code does not excuse the other. List all exceptions with `rg "codeskimr: allow CHK-106"`.
 
 ## Configuration
 
@@ -58,9 +84,11 @@ duplicate_similarity_percent = 85
 duplicate_min_lines = 8
 duplicate_max_owners = 50
 test_folders = ["tests", "benches"]
+test_patterns = []
+exempt_calls = ["t", "tr", "translate", "gettext", "ngettext", "_", "ensure*"]
 ```
 
-`max_function_lines`, `max_cognitive_complexity`, `max_parameters` and `duplicate_similarity_percent` must be positive, the similarity also at most 100 (`CFG-101`). `duplicate_min_lines`: a function with fewer code lines is never compared for duplicates (three-line helpers and parallel test functions are alike by nature). Measured on this repository: 5 lines give 21 duplicate findings, 8 give 9, and what stays are mostly real copies. `jscpd` in CI is stricter by tokens, not by lines. `duplicate_max_owners`: a fingerprint that more functions share than this (getters, constructors, boilerplate) does not make two functions candidates; it would cost the square of its owners. The similarity of a candidate pair is still computed from all fingerprints. `test_folders`: files below a folder with one of these names (including the fixtures in `languages/*/tests/`) are skipped by all convention checks and not counted in `files_checked`. So are the test files of a language (`test_patterns` of its pack, for example `test_*.py`). Literals (`CHK-101`) are not reported below the top-level folder `tools/` (developer tooling that does not ship, blueprint R-06); the other rules still apply there. Tests inside `src` (`#[cfg(test)]` modules) are not recognised. The similarity itself is tuned by `[similarity]` (n-gram size, window size, minimum tokens). Functions with fewer than `similarity.min_tokens` tokens have no fingerprints and are never reported as duplicates.
+`max_function_lines`, `max_cognitive_complexity`, `max_parameters` and `duplicate_similarity_percent` must be positive, the similarity also at most 100 (`CFG-101`). `duplicate_min_lines`: a function with fewer code lines is never compared for duplicates (three-line helpers and parallel test functions are alike by nature). Measured on this repository: 5 lines give 21 duplicate findings, 8 give 9, and what stays are mostly real copies. `jscpd` in CI is stricter by tokens, not by lines. `duplicate_max_owners`: a fingerprint that more functions share than this (getters, constructors, boilerplate) does not make two functions candidates; it would cost the square of its owners. The similarity of a candidate pair is still computed from all fingerprints. `exempt_calls` (ADR 0149): the first string argument of a call named here is no `CHK-101` literal (a translation key, a field name). An entry is the last name of the call (`t` matches `t(...)` and `i18n.t(...)`, `self.text(...)` is named `text`), or a prefix that ends in `*` (`ensure*` matches `ensure_name`); it holds letters, digits and `_` only, anything else is refused (`CFG-101`). Keyword arguments and every further argument still count. The list replaces the default, so a project that needs its own names writes the default ones again. It is read for Python, TypeScript, TSX and JavaScript. The dialog "Parameter" edits the list line by line like the other lists. `test_folders`: files below a folder with one of these names (including the fixtures in `languages/*/tests/`) are skipped by all convention checks and not counted in `files_checked`. So are the test files of a language (`test_patterns` of its pack, for example `test_*.py`) and the files that match `conventions.test_patterns` of the project (ADR 0150): globs on the path relative to the project, `*` stays inside one folder, `**` crosses folders, a pattern without a leading `**/` is anchored at the project root, so `**/*.testing.ts` skips such files at any depth; a pattern that is no glob is refused (`CFG-101`). Literals (`CHK-101`) are not reported below the top-level folder `tools/` (developer tooling that does not ship, blueprint R-06); the other rules still apply there. Tests inside `src` (`#[cfg(test)]` modules) are not recognised. The similarity itself is tuned by `[similarity]` (n-gram size, window size, minimum tokens). Functions with fewer than `similarity.min_tokens` tokens have no fingerprints and are never reported as duplicates.
 
 ## The MCP tool
 

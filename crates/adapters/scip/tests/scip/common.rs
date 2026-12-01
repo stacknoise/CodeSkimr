@@ -167,6 +167,8 @@ pub fn symbol(
     (start, end): ((u32, u32), (u32, u32)),
 ) -> Symbol {
     Symbol {
+        is_test: false,
+        is_entry: false,
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind,

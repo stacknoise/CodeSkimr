@@ -128,6 +128,8 @@ scan-history-column-time = Zeitpunkt
 scan-history-column-mode = Art
 scan-history-column-duration = Dauer
 scan-history-column-files = Dateien
+scan-history-column-version = Version
+scan-history-version-other = Mit einer anderen Version gemacht als das laufende Programm ({ $version }); die Ergebnisse können abweichen.
 scan-history-column-changed = Geändert
 scan-history-current = aktuell
 scan-history-empty = Noch kein Scan.
@@ -143,7 +145,7 @@ scan-history-compare-title = Diesen Scan mit dem aktuellen in der Ansicht Änder
 scan-history-compare-current = Das ist der aktuelle Scan; es gibt nichts Neueres zum Vergleichen.
 scan-history-steps-show = Teilschritte beim Speichern anzeigen
 scan-history-steps-hide = Teilschritte beim Speichern ausblenden
-scan-history-steps-none = Zu diesem Scan sind keine Teilschritte gespeichert; er stammt aus einer älteren Version.
+scan-history-steps-none = Zu diesem Scan sind keine Teilschritte gespeichert (z. B. bei einem inkrementellen Scan oder einem Scan aus einer älteren Version).
 scan-history-failed = Die letzten Scans konnten nicht gelesen werden.
 
 # Scans anderer Programme (ADR 0120): ein Scan in einer Konsole, im Beobachtungsmodus oder durch einen Agenten.
@@ -195,13 +197,11 @@ scan-retention-held = Das Projekt hält jetzt { $kept } Scans; bis zu { $max } s
 scan-retention-copy = Ein Scan belegt etwa { $size } in der Datei (Schätzung aus der Dateigröße).
 scan-retention-save = Speichern
 scan-retention-default = Standard verwenden
-scan-retention-cancel = Abbrechen
-scan-retention-confirm-save = Speichern und löschen
 scan-retention-confirm = { $count ->
     [one] { NUMBER($count) } älterer Scan wird beim nächsten Scan gelöscht.
    *[other] { NUMBER($count) } ältere Scans werden beim nächsten Scan gelöscht.
 }
-scan-retention-shrink-hint = Gelöschte Scans machen die Datei nicht von selbst kleiner: der Platz wird von den nächsten Scans wieder belegt. „Datei verkleinern“ in der Aufschlüsselung der Datenbank gibt ihn zurück.
+scan-retention-shrink-hint = Gelöschte Scans machen die Datei nicht von selbst kleiner: der Platz wird von den nächsten Scans wieder belegt. „Datei verkleinern“ in der Speicherbelegung der Datenbank gibt ihn zurück.
 scan-retention-failed = Die Zahl konnte nicht gelesen oder gespeichert werden.
 scan-retention-invalid = Eine Zahl von 1 bis { $max } eingeben.
 scan-retention-saved-already = Diese Zahl ist schon gespeichert.

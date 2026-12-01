@@ -41,6 +41,8 @@ cli-watch-started = Watching for changes. Press Ctrl+C to stop.
 cli-watch-updated = { $changed } changed files scanned again in { $millis } ms.
 cli-cmd-check = Check files against the code rules (length, duplicates, cognitive complexity, parameters, literals) and exit with 1 if there are findings
 cli-arg-paths = Files or folders to check, relative to the current folder (default: everything)
+cli-arg-update-baseline = Write every finding as the new baseline of known findings (.codeskimr-conventions-baseline.toml) instead of reporting them; checks the whole project
+cli-arg-include-known = Also list the findings that the baseline of the project knows
 cli-check-finding = { $path }:{ $line }: { $code } { $message }
 cli-check-too-complex = { $name } has the cognitive complexity { $value }, at most { $limit } is allowed.
 cli-check-too-many-parameters = { $name } has { $value } parameters, at most { $limit } are allowed.
@@ -63,6 +65,15 @@ cli-check-summary = { $files ->
     [one] 1 finding
    *[other] { $findings } findings
 }.
+cli-check-known = { $count ->
+    [one] 1 known finding is hidden by the baseline.
+   *[other] { $count } known findings are hidden by the baseline.
+}
+cli-check-known-heading = Known findings (baseline):
+cli-check-baseline-written = Baseline written: { $count ->
+    [one] 1 finding
+   *[other] { $count } findings
+} in .codeskimr-conventions-baseline.toml.
 cli-check-not-checked = Not checked yet: { $codes }.
 cli-check-layers-hint = The layer rule { $code } is not judged by check; run `codeskimr rules` for it.
 cli-check-unmatched = No file matches { $path }. Check the path.
@@ -233,6 +244,11 @@ cli-query-rules-held = { $entries ->
     [one] State held on { $date }: 1 violation now counts as an old burden. Commit the file .codeskimr-baseline.toml.
    *[other] State held on { $date }: { $entries } violations now count as old burdens. Commit the file .codeskimr-baseline.toml.
 }
+cli-query-rules-coverage = Checked { $checked } references. { $uncertain } more were left out because the resolver is not sure about their target. Pairs of symbols among them that would break a rule: { $possible }. { $narrowed } places name several candidates of which one is allowed; they are not counted.
+cli-query-rules-possible-head = Possible violations (not counted and not held; they only hint where to look, level 2 makes them sure):
+cli-query-rules-possible-rule = { $rule }:
+cli-query-rules-possible-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }
+cli-query-rules-place = { $path }:{ $line }:{ $column }
 cli-query-rules-none = The project file declares no architecture rules.
 cli-query-rules-rule = { $rule }: { $new } new of { $total }
 cli-query-rules-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }  ({ $held ->
@@ -242,6 +258,7 @@ cli-query-rules-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }  ({
         [one] 1 place
        *[other] { $places } places
     })
+cli-arg-explain = List every place of every violation, not only the first
 cli-arg-hold = Hold the state instead of judging: every violation of now counts as an old burden; writes .codeskimr-baseline.toml next to the project file (folder projects only)
 cli-query-rules-cycle-line = { $chain }  ({ $modules } modules, weakest edge { $weakest ->
         [one] 1 reference
@@ -287,6 +304,8 @@ cli-query-none = Nothing found.
 cli-query-symbol-line = { $kind } { $name }  { $path }  (id { $id })
 cli-query-usage-line = { $path }:{ $line }:{ $column }  { $kind }, { $confidence }, in { $name }
 cli-query-impact-line = step { $depth }  { $kind } { $name }  { $path }
+cli-query-bridge-head = Via bridge rules, declared by the project and not checked ({ $shown } of { $total }):
+cli-query-bridge-line = { $path }  { $kind } { $name }  rule { $rule }: { $contract }
 cli-query-similar-line = { $percent } %  { $kind } { $name }  { $path }:{ $line }-{ $end }
 cli-query-constant-line = { $name }  { $path }  { $signature }
 cli-query-constant-bare-line = { $name }  { $path }
@@ -409,3 +428,20 @@ cli-retention-default = default snapshots.retention_count
 cli-retention-saved = Saved. { $deleted } older scans are deleted by the next scan.
 cli-retention-saved-none = Saved. The next scan deletes nothing.
 cli-retention-confirm = Not saved: { $deleted } older scans would be deleted by the next scan. Run the command again with --yes to confirm.
+
+# The command layers suggest (ADR 0145).
+cli-cmd-layers = Work with the layers of a project
+cli-cmd-layers-suggest = Propose layers from the measured dependencies of the newest scan (the answer of the command layers.suggest); nothing is written without --write
+cli-arg-layers-max = Propose at most this many layers (the default is graph.suggest_max_layers)
+cli-arg-layers-write = Write the proposal into the layers of .codeskimr.toml
+cli-arg-layers-yes = Replace layers that the file has already
+cli-layers-head = Proposed layers: { $count } from { $references } references, lowest first
+cli-layers-line = { $name }: { $namespaces }
+cli-layers-line-uses = { $name } (may use { $layers }): { $namespaces }
+cli-layers-back-head = Dependencies against the layering: { $count }
+cli-layers-back = { $from } ({ $from_layer }) uses { $to } ({ $to_layer }), { $count } references
+cli-layers-unplaced = No dependency touches, so no layer: { $names }
+cli-layers-none = The newest scan has no dependencies between namespaces, so there is nothing to propose.
+cli-layers-written = Written into the layers of .codeskimr.toml.
+cli-layers-exist = Not written: the file has layers already. Run the command again with --write --yes to replace them.
+cli-layers-hint = Nothing was written. Add --write to put the proposal into .codeskimr.toml.

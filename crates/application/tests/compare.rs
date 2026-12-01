@@ -9,11 +9,13 @@ mod tests {
     use std::collections::HashMap;
     use std::sync::{Arc, Mutex, PoisonError};
 
+    use codeskimr_application::bridge_uses::{BridgeSource, NoBridges};
+    use codeskimr_application::bridges::{BridgeLink, BridgeView, RuleOutcome};
     use codeskimr_application::compare::{
-        CompareLimits, ComparePorts, ComparisonRequest, CriticalOutcome, MetricRules,
+        CompareLimits, ComparePorts, ComparisonRequest, CriticalOutcome, ListWindow, MetricRules,
         MetricsRequest, ScanComparer, UsageStatus,
     };
-    use codeskimr_application::config::Config;
+    use codeskimr_application::config::{BridgeKind, BridgeRule, BridgeSide, Bridges, Config};
     use codeskimr_application::error::CodedError;
     use codeskimr_application::ports::{
         CodeIndex, CodeSpan, ComparisonSource, FileHit, ScanEntry, SearchHit, SymbolDetail,
@@ -23,8 +25,9 @@ mod tests {
     use codeskimr_domain::{
         ChangeFilter, Confidence, ContentHash, FileId, LayerEdge, LayerName, MetricFact,
         MetricLevel, MetricValues, NamespaceGraph, Position, ProjectId, QualifiedName, Reference,
-        ReferenceId, ReferenceKind, RelativePath, ScanMode, Snapshot, SnapshotId, Span, SymbolFact,
-        SymbolId, SymbolKind, Timestamp, UsageQuery, Visibility,
+        ReferenceId, ReferenceKind, RelativePath, ScanMode, Snapshot, SnapshotId, Span, Symbol,
+        SymbolFact, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Timestamp, UsageQuery,
+        Visibility,
     };
 
     use super::fakes::{MemoryAnnotations, PROJECT};
@@ -44,6 +47,7 @@ mod tests {
             symbols: 1,
             duration_ms: None,
             files_changed: None,
+            program_version: None,
             steps: Vec::new(),
         }
     }
@@ -77,6 +81,8 @@ mod tests {
         /// The history is empty once it was read this many times: retention removed the scans.
         vanish_after: Option<usize>,
         reads: Arc<Mutex<usize>>,
+        /// The symbols that `symbol` finds by id.
+        details: HashMap<u64, SymbolDetail>,
     }
 
     impl CodeIndex for Index {
@@ -97,8 +103,15 @@ mod tests {
             Ok(Vec::new())
         }
 
-        fn symbol(&self, _: SnapshotId, _: &SymbolKey) -> Result<Option<SymbolDetail>, CodedError> {
-            Ok(None)
+        fn symbol(
+            &self,
+            _: SnapshotId,
+            key: &SymbolKey,
+        ) -> Result<Option<SymbolDetail>, CodedError> {
+            Ok(match key {
+                SymbolKey::Id(id) => self.details.get(&id.get()).cloned(),
+                SymbolKey::Qualified(_) => None,
+            })
         }
 
         fn search_files(&self, _: SnapshotId, _: &str, _: u32) -> Result<Vec<FileHit>, CodedError> {
@@ -240,6 +253,7 @@ mod tests {
         source: Source,
         usages: Usages,
         annotations: Arc<MemoryAnnotations>,
+        bridges: Arc<dyn BridgeSource>,
     }
 
     fn index() -> Index {
@@ -301,6 +315,7 @@ mod tests {
             source: source(),
             usages,
             annotations: Arc::new(MemoryAnnotations::default()),
+            bridges: Arc::new(NoBridges),
         }
     }
 
@@ -313,6 +328,7 @@ mod tests {
             source: Arc::new(world.source.clone()),
             usages: Arc::new(world.usages.clone()),
             annotations: world.annotations.clone(),
+            bridges: world.bridges.clone(),
         };
         ScanComparer::new(
             ports,
@@ -337,6 +353,7 @@ mod tests {
             target,
             with_impact: impact,
             filter: ChangeFilter::default(),
+            window: None,
         }
     }
 
@@ -414,6 +431,7 @@ mod tests {
         let again = |scan: u64| ScanEntry {
             scan,
             files_changed: Some(0),
+            program_version: None,
             ..entry(NEW)
         };
         world.index.history = vec![again(103), again(102), entry(NEW), entry(MID), entry(OLD)];
@@ -514,6 +532,117 @@ mod tests {
         assert_eq!(sig.not_touched(), 2);
     }
 
+    /// The rule `orders` links the TypeScript callers 6 and 5 to the provider 2 (`App.Sig`).
+    struct Linked;
+
+    impl BridgeSource for Linked {
+        fn view_of(&self, _: ProjectId, _: SnapshotId) -> Result<BridgeView, CodedError> {
+            let side = BridgeSide::default();
+            let rule = BridgeRule {
+                name: "orders".to_owned(),
+                kind: BridgeKind::Route,
+                contract: "GET /orders".to_owned(),
+                provider: side.clone(),
+                consumer: side,
+                reason: None,
+            };
+            let link = |from| BridgeLink {
+                rule: "orders".to_owned(),
+                from: SymbolId::new(from),
+                to: SymbolId::new(2),
+            };
+            Ok(BridgeView {
+                bridges: Bridges {
+                    max_links: 500,
+                    rule: vec![rule],
+                },
+                outcomes: Arc::new(vec![RuleOutcome::Linked(vec![link(6), link(5)])]),
+            })
+        }
+    }
+
+    fn detail_of(id: u64, name: &str, path: &str) -> SymbolDetail {
+        let at = |line| Position { line, column: 0 };
+        SymbolDetail {
+            symbol: Symbol {
+                is_test: false,
+                is_entry: false,
+                id: SymbolId::new(id),
+                file: FileId::new(1),
+                kind: SymbolKind::Function,
+                name: SymbolName::new(name).unwrap(),
+                qualified_name: QualifiedName::new(name).unwrap(),
+                parent: None,
+                visibility: None,
+                is_static: false,
+                span: Span::new(at(0), at(1)).unwrap(),
+                signature: None,
+                doc: None,
+                origin: SymbolOrigin::Syntax,
+            },
+            path: RelativePath::new(path).unwrap(),
+            language: codeskimr_domain::LanguageId::new("typescript").unwrap(),
+            members: Vec::new(),
+            metrics: Vec::new(),
+            same_name: 0,
+        }
+    }
+
+    #[test]
+    fn consumers_over_a_bridge_are_listed_and_counted_apart() {
+        let mut world = world();
+        world.bridges = Arc::new(Linked);
+        world
+            .index
+            .details
+            .insert(6, detail_of(6, "loadOrders", "web/api.ts"));
+        world
+            .index
+            .details
+            .insert(5, detail_of(5, "App.Adapter", "src/d.cs"));
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, true))
+            .unwrap();
+        let impact = answer.impact.unwrap();
+        let sig = &impact.symbols.items[1];
+        let status: Vec<UsageStatus> = sig.bridged.items.iter().map(|usage| usage.status).collect();
+        assert_eq!(status, vec![UsageStatus::NotTouched, UsageStatus::Adapted]);
+        assert_eq!(sig.not_touched_bridged(), 1);
+        assert_eq!(sig.bridged.items[0].consumer.rule, "orders");
+        assert_eq!(
+            sig.not_touched(),
+            2,
+            "the open places of the scan do not count the bridge"
+        );
+        let gone = &impact.symbols.items[0];
+        assert!(
+            gone.bridged.items.is_empty(),
+            "a rule links only its own symbols"
+        );
+    }
+
+    #[test]
+    fn a_symbol_with_only_an_open_bridge_use_stays_in_only_open() {
+        let mut world = world();
+        world.usages.of.clear();
+        world.bridges = Arc::new(Linked);
+        world
+            .index
+            .details
+            .insert(6, detail_of(6, "loadOrders", "web/api.ts"));
+        let mut request = ask(None, None, true);
+        request.filter.only_open = true;
+        let answer = comparer(&world, LIMITS).compare(&request).unwrap();
+        let impact = answer.impact.unwrap();
+        let names: Vec<&str> = impact
+            .symbols
+            .items
+            .iter()
+            .map(|one| one.subject.symbol.qualified_name.as_str())
+            .collect();
+        assert_eq!(names, vec!["App.Sig"]);
+    }
+
     #[test]
     fn open_places_that_are_only_probable_are_counted_apart() {
         let mut world = world();
@@ -561,6 +690,36 @@ mod tests {
                 .all(|one| !impact.content_usages.contains_key(&one.subject.symbol.id)),
             "a symbol with a checklist has no separate count"
         );
+    }
+
+    #[test]
+    fn a_window_lists_the_next_entries_and_fewer_usages() {
+        let first = comparer(&world(), LIMITS)
+            .compare(&ask(None, None, true))
+            .unwrap();
+        let window = ListWindow {
+            offset: 1,
+            limit: 1,
+            usages: 1,
+        };
+        let second = comparer(&world(), LIMITS)
+            .compare(&ComparisonRequest {
+                window: Some(window),
+                ..ask(None, None, true)
+            })
+            .unwrap();
+        assert_eq!(second.changed.total, first.changed.total);
+        assert_eq!(second.changed.items.len(), 1);
+        assert_eq!(second.changed.items[0], first.changed.items[1]);
+        let impact = second.impact.unwrap();
+        let all = first.impact.unwrap();
+        assert_eq!(impact.symbols.total, all.symbols.total);
+        assert_eq!(impact.symbols.items.len(), 1);
+        assert_eq!(
+            impact.symbols.items[0].subject,
+            all.symbols.items[1].subject
+        );
+        assert_eq!(impact.symbols.items[0].usages.items.len(), 1);
     }
 
     #[test]

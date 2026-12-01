@@ -103,6 +103,10 @@ pub const VALUE_PATH: &str = "PATH";
 pub const ARG_SOURCE: &str = "source";
 /// Argument id and long flag of the Git branch.
 pub const ARG_BRANCH: &str = "branch";
+/// Argument id and long flag that writes the baseline of known convention findings (ADR 0142).
+pub const ARG_UPDATE_BASELINE: &str = "update-baseline";
+/// Argument id and long flag that also lists the known convention findings.
+pub const ARG_INCLUDE_KNOWN: &str = "include-known";
 /// Argument id and long flag of the JSON output switch.
 pub const ARG_JSON: &str = "json";
 /// Argument id and long flag of the watch mode switch.
@@ -273,6 +277,14 @@ pub mod arg {
     pub const RESOLVED: &str = "resolved";
     /// `{ $places }`: how many places a violation has.
     pub const PLACES: &str = "places";
+    /// `{ $checked }`: how many certain references the rules judged.
+    pub const CHECKED: &str = "checked";
+    /// `{ $uncertain }`: how many references the rules left out as uncertain.
+    pub const UNCERTAIN: &str = "uncertain";
+    /// `{ $possible }`: how many pairs of symbols among them would break a rule.
+    pub const POSSIBLE: &str = "possible";
+    /// `{ $narrowed }`: how many places name several candidates of which one is allowed.
+    pub const NARROWED: &str = "narrowed";
     /// `{ $rule }`: the id of a rule.
     pub const RULE: &str = "rule";
     /// `{ $chain }`: the way round a ring of modules.
@@ -435,6 +447,12 @@ pub mod arg {
     pub const INSTALL: &str = "install";
     /// `{ $seconds }` in the launch message is the same name as the scan duration.
     pub const LAUNCH_SECONDS: &str = SECONDS;
+    /// `{ $layers }`: the layers a layer may use.
+    pub const LAYERS: &str = "layers";
+    /// `{ $namespaces }`: the namespaces of a layer.
+    pub const NAMESPACES: &str = "namespaces";
+    /// `{ $names }`: namespaces without a layer.
+    pub const NAMES: &str = "names";
 }
 
 /// Separates the lines of a multi-line message.
@@ -533,6 +551,8 @@ pub const VALUE_MODULE: &str = "MODULE";
 pub const ARG_INCLUDE_TESTS: &str = "include-tests";
 /// Long flag of `rules` that holds the state.
 pub const ARG_HOLD: &str = "hold";
+/// Name of the argument that lists every place of every violation.
+pub const ARG_EXPLAIN: &str = "explain";
 /// Option of `context`: how much room the answer takes.
 pub const ARG_BUDGET: &str = "budget";
 /// Placeholder shown for the budget.
@@ -553,6 +573,10 @@ pub mod key {
     pub const CONTRACT: &str = "contract";
     /// The first links of a bridge rule.
     pub const SAMPLE: &str = "sample";
+    /// The bridge uses of a symbol in the answer of `usages` and `impact`.
+    pub const VIA_BRIDGE: &str = "via_bridge";
+    /// The symbol at the other end of a bridge link.
+    pub const OTHER: &str = "other";
     /// Version of the format; added to every answer.
     pub const SCHEMA: &str = "schema";
     /// Whether files changed since the scan; added to every answer.
@@ -611,6 +635,16 @@ pub mod key {
     pub const ENTRIES: &str = "entries";
     /// The violations of a rule.
     pub const VIOLATIONS: &str = "violations";
+    /// What the rules checked and left out (ADR 0140).
+    pub const COVERAGE: &str = "coverage";
+    /// The rules again over the uncertain references.
+    pub const POSSIBLE: &str = "possible";
+    /// Certain references the rules judged.
+    pub const CHECKED: &str = "checked";
+    /// References the rules left out.
+    pub const UNCERTAIN: &str = "uncertain";
+    /// Places with an allowed candidate among several, not counted as possible (ADR 0148).
+    pub const NARROWED: &str = "narrowed";
     /// The places of a violation.
     pub const PLACES: &str = "places";
     /// The ring of modules behind a cycle violation.
@@ -755,6 +789,22 @@ pub mod key {
     pub const TO_LAYER: &str = "to_layer";
     /// Field of a module: its name.
     pub const NAME: &str = "name";
+    /// Field of the answer of `layers suggest`: the namespaces of a layer.
+    pub const NAMESPACES: &str = "namespaces";
+    /// Field of the answer of `layers suggest`: the layers a layer may use.
+    pub const MAY_USE: &str = "may_use";
+    /// Field of the answer of `layers suggest`: dependencies against the layering.
+    pub const BACK_REFERENCES: &str = "back_references";
+    /// Field of the answer of `layers suggest`: namespaces no dependency touches.
+    pub const UNPLACED: &str = "unplaced";
+    /// Field of the answer of `layers suggest`: the layers the project file has already.
+    pub const LAYERS_EXIST: &str = "layers_exist";
+    /// Field of the answer of `layers suggest`: whether the file was written.
+    pub const WRITTEN: &str = "written";
+    /// Field of the answer of `layers suggest`: the proposed layers.
+    pub const LAYERS: &str = "layers";
+    /// Field of the answer of `layers suggest`: the references the proposal is based on.
+    pub const REFERENCES: &str = "references";
 }
 
 /// The first line of `change --markdown`: a script that updates one comment on a pull request
@@ -784,6 +834,14 @@ pub const COMMAND_RETENTION: &str = "retention";
 pub const ARG_RETENTION_SET: &str = "set";
 /// Flag of `retention`: go back to the default number.
 pub const ARG_RETENTION_DEFAULT: &str = "default";
+/// Sub-command group of the layers; its only command is `suggest`.
+pub const COMMAND_LAYERS: &str = "layers";
+/// Sub-command of `layers` that proposes layers from the dependencies.
+pub const COMMAND_LAYERS_SUGGEST: &str = "suggest";
+/// Option of `layers suggest`: the most layers proposed.
+pub const ARG_MAX_LAYERS: &str = "max-layers";
+/// Flag of `layers suggest`: write the proposal into the project file.
+pub const ARG_WRITE: &str = "write";
 /// Sub-command that shrinks the database file of a project.
 pub const COMMAND_COMPACT: &str = "compact";
 /// Sub-command that lists the bridge rules of a project and what they link.
@@ -887,6 +945,8 @@ pub const METRIC_LIST_DELIMITER: char = ',';
 pub const JSON_NULL_TEXT: &str = "null";
 /// What a control character in a text of the project becomes.
 pub const CONTROL_REPLACEMENT: char = ' ';
+/// Number of arguments that name a violation and the first place of its reference.
+pub const PLACE_ARGS: usize = 5;
 /// Puts the entries of a list below its heading.
 pub const LIST_INDENT: &str = "  ";
 /// The indent of a list whose lines start at the left edge, as in Markdown.
@@ -947,7 +1007,12 @@ pub mod change {
         pub const PUBLIC: &str = "public";
         pub const CERTAIN: &str = "certain";
         pub const PROBABLE: &str = "probable";
-        pub const OPEN: &str = "open";
+        pub const OPEN_CERTAIN: &str = "open_certain";
+        pub const OPEN_PROBABLE: &str = "open_probable";
+        pub const BRIDGED: &str = "bridged";
+        pub const OPEN_BRIDGED: &str = "open_bridged";
+        pub const RULE: &str = "rule";
+        pub const CONTRACT: &str = "contract";
         pub const CAUSE: &str = "cause";
         pub const LINE: &str = "line";
         pub const STATUS: &str = "status";
@@ -989,6 +1054,12 @@ pub mod change {
         pub const USAGES_CERTAIN: &str = "usages_certain";
         pub const USAGES_PROBABLE: &str = "usages_probable";
         pub const USAGES_NOT_TOUCHED: &str = "usages_not_touched";
+        pub const USAGES_NOT_TOUCHED_PROBABLE: &str = "usages_not_touched_probable";
+        pub const USAGES_BRIDGED: &str = "usages_bridged";
+        pub const USAGES_NOT_TOUCHED_BRIDGED: &str = "usages_not_touched_bridged";
+        /// The consumers of a symbol over a bridge rule, apart from its usages.
+        pub const BRIDGED: &str = "bridged";
+        pub const CONFIDENCE: &str = "confidence";
         pub const IMPACT: &str = "impact";
         pub const CAUSE: &str = "cause";
         pub const IS_CUT: &str = "is_cut";
@@ -1006,6 +1077,8 @@ pub mod change {
     pub const REMOVED_CAUSE: &str = "removed";
     /// The `status` of a usage whose holder is untouched, as the answer says it.
     pub const NOT_TOUCHED_STATUS: &str = "not_touched";
+    /// The `confidence` of a usage that is only probable, as the answer says it.
+    pub const PROBABLE_CONFIDENCE: &str = "probable";
     pub const BACKTICK: char = '`';
     pub const APOSTROPHE: &str = "'";
     pub const ERA_DAYS: i64 = 146_097;
@@ -1025,7 +1098,9 @@ pub mod change {
     /// Number of list sections of `compare`.
     pub const LIST_SECTIONS: usize = 4;
     /// Number of arguments of the summary text.
-    pub const SUMMARY_ARGUMENTS: usize = 7;
+    pub const SUMMARY_ARGUMENTS: usize = 8;
+    /// The arguments of the texts about the uses over a bridge: how many, how many not touched.
+    pub const BRIDGE_ARGUMENTS: usize = 2;
     /// Separates year, month and day.
     pub const DATE_SEPARATOR: &str = "-";
     /// Separates the date from the time.

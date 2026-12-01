@@ -295,3 +295,6 @@ export const METRICS_PANE_KEY = "change.metrics";
 export const METRICS_PANE_BOUNDS = { initial: 520, min: 320, max: 1400 } as const;
 /** The custom property that carries a pane width into the style sheet of the view. */
 export const PANE_WIDTH_VAR = "--pane-width";
+
+/** Joins the open places of the scan and the open places over a bridge rule in one pill. */
+export const OPEN_JOIN = " · ";

@@ -9,8 +9,10 @@ import path from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
 import {
   expect,
+  inEachTheme,
   keepLaunchFile,
   listedProject,
+  rescanForCompare,
   SCAN_MS,
   shot,
   showTab,
@@ -21,7 +23,6 @@ import {
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/change");
 const HISTORY_SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/scan-history");
-const THEMES = ["hell", "petrol", "dunkel"];
 const BEFORE = [
   "namespace Shop.Pricing;",
   "public class Price { public decimal Round(decimal value) { return value; } }",
@@ -55,27 +56,7 @@ async function addTwiceScanned(
   const row = await listedProject(page, name);
   writeFileSync(path.join(folder, `${name}.cs`), sources.after);
   await row.click({ position: { x: 4, y: 4 } });
-  await showTab(page, "Scan");
-  await page.getByRole("button", { name: "Scan again" }).click();
-  await expect(
-    page.getByRole("button", { name: "Compare with current", disabled: false }),
-  ).toBeVisible({
-    timeout: SCAN_MS,
-  });
-}
-
-/** Runs a test once in each theme, on a window of 1440 x 900. */
-function inEachTheme(
-  title: string,
-  body: (page: Page, harness: Harness, info: TestInfo, theme: string) => Promise<void>,
-): void {
-  for (const theme of THEMES) {
-    test(`${title} (${theme})`, async ({ page, harness }, info) => {
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await page.addInitScript((name) => localStorage.setItem("codeskimr.theme", name), theme);
-      await body(page, harness, info, theme);
-    });
-  }
+  await rescanForCompare(page);
 }
 
 inEachTheme(
@@ -135,7 +116,7 @@ test("'Compare with current' of the tab Scan opens the view Comparison with that
   await button.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("tab", { name: "Comparison", selected: true })).toBeVisible();
-  await expect(page.getByLabel("Target (after)")).toContainText("Current scan");
+  await expect(page.getByLabel("Target (after)")).toContainText("Current scan (");
 });
 
 /** The rows of the list of recent scans: a scan is a row with the button "Compare with current";
@@ -160,13 +141,21 @@ test("every scan is a row of the history, also a scan without changes, and Chang
   const history = page.getByRole("region", { name: "Recent scans" });
   await expect(history.getByText("Time per step of saving")).toHaveCount(0);
   await expect(history.getByRole("button", { name: "Hide the steps of saving" })).toHaveCount(0);
+  // A scan without steps has no arrow at all, only an empty place with the reason; every other
+  // scan has the button that opens it, so each row holds exactly one of the two.
+  for (const row of await rows.all()) {
+    await expect(
+      row.locator("button[aria-expanded], span[title^='No steps are stored']"),
+    ).toHaveCount(1);
+  }
+  await expect(history.locator("button[aria-expanded][disabled]")).toHaveCount(0);
   // Two scans in a row that find every file as it was: each one is a row of its own, with 0 changed.
   for (const count of [3, 4]) {
     await page.getByRole("button", { name: "Scan again" }).click();
     await expect(rows).toHaveCount(count, { timeout: SCAN_MS });
   }
-  await expect(rows.first().locator("td").nth(4)).toHaveText("0");
-  await expect(rows.nth(1).locator("td").nth(4)).toHaveText("0");
+  await expect(rows.first().locator("td").nth(5)).toHaveText("0");
+  await expect(rows.nth(1).locator("td").nth(5)).toHaveText("0");
   // The newest scan against the one before it: the same state, so the answer is "nothing changed".
   await page.getByRole("link", { name: "Change", exact: true }).click();
   await expect(page.getByText(/Nothing changed: both scans have the same state/)).toBeVisible({
@@ -174,7 +163,7 @@ test("every scan is a row of the history, also a scan without changes, and Chang
   });
 });
 
-test("a project keeps the number of scans it was set to, after a question, and the next scan deletes the rest", async ({
+test("a project keeps the number of scans it was set to, at once, and the next scan deletes the rest", async ({
   page,
   harness,
 }) => {
@@ -187,13 +176,12 @@ test("a project keeps the number of scans it was set to, after a question, and t
   await card.getByRole("button", { name: "Save", exact: true }).click();
   await expect(card.getByText("1 older scan is deleted by the next scan.")).toBeVisible();
   await expect(rows).toHaveCount(2);
-  await card.getByRole("button", { name: "Save and delete" }).click();
   await expect(card.getByText(/Number of this project/)).toBeVisible();
   await page.getByRole("button", { name: "Scan again" }).click();
   // The scan found nothing changed, and it still deleted the first state: what is left is the
   // scan that wrote the newest state (1 file changed) and the scan that confirmed it (0).
-  await expect(rows.first().locator("td").nth(4)).toHaveText("0", { timeout: SCAN_MS });
-  await expect(rows.nth(1).locator("td").nth(4)).toHaveText("1");
+  await expect(rows.first().locator("td").nth(5)).toHaveText("0", { timeout: SCAN_MS });
+  await expect(rows.nth(1).locator("td").nth(5)).toHaveText("1");
   await expect(rows).toHaveCount(2);
 });
 

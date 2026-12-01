@@ -105,6 +105,8 @@ export interface ScanEntry {
   duration_ms: number | null;
   /** Files the scan changed against the one before; `null` for the first scan and for old ones. */
   files_changed: number | null;
+  /** The version of the program that made the scan; `null` for a scan stored before it was kept. */
+  program_version: string | null;
   /** How long each step of writing the snapshot took, in the order of the write; empty for a scan
    * that wrote nothing and for one stored before the times were kept. */
   steps: StepTime[];

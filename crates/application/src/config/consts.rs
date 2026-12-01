@@ -9,6 +9,11 @@ pub const PROJECT_CONFIG_FILE: &str = ".codeskimr.toml";
 /// Separator of dotted key paths such as `metrics.cyclomatic_good_max`.
 pub const KEY_SEPARATOR: char = '.';
 
+/// The mark at the end of an entry of `conventions.exempt_calls` that makes it a prefix.
+pub const PREFIX_MARK: char = '*';
+/// The characters besides letters and digits that a call name may hold.
+pub const CALL_NAME_EXTRA: char = '_';
+
 /// Key under which a raw command-line value is wrapped so that it parses as TOML.
 pub const OVERRIDE_VALUE_KEY: &str = "value";
 
@@ -68,6 +73,8 @@ pub mod keys {
     pub const PACK_LOAD_MS: &str = "budgets.pack_load_ms";
     /// `budgets.statistics_overview_ms`
     pub const STATISTICS_OVERVIEW_MS: &str = "budgets.statistics_overview_ms";
+    /// `budgets.scan_compare_ms`
+    pub const SCAN_COMPARE_MS: &str = "budgets.scan_compare_ms";
     /// `budgets.idle_cpu_percent`
     pub const IDLE_CPU_PERCENT: &str = "budgets.idle_cpu_percent";
     /// `budgets.memory_1m_loc_mb`
@@ -128,6 +135,8 @@ pub mod keys {
     pub const GRAPH_MAX_MODULES: &str = "graph.max_modules";
     /// `graph.max_places`
     pub const GRAPH_MAX_PLACES: &str = "graph.max_places";
+    /// `graph.suggest_max_layers`
+    pub const GRAPH_SUGGEST_MAX_LAYERS: &str = "graph.suggest_max_layers";
     /// `export.max_references`
     pub const EXPORT_MAX_REFERENCES: &str = "export.max_references";
     /// `compare.max_symbols`
@@ -180,6 +189,10 @@ pub mod keys {
     pub const DUPLICATE_SIMILARITY_PERCENT: &str = "conventions.duplicate_similarity_percent";
     /// `conventions`
     pub const CONVENTIONS: &str = "conventions";
+    /// `conventions.exempt_calls`
+    pub const EXEMPT_CALLS: &str = "conventions.exempt_calls";
+    /// `conventions.test_patterns`
+    pub const TEST_PATTERNS: &str = "conventions.test_patterns";
     /// `conventions.disabled_rules`
     pub const DISABLED_RULES: &str = "conventions.disabled_rules";
     /// `conventions.duplicate_min_lines`
@@ -288,7 +301,7 @@ pub const LAYER_TABLE_HEADER: &str = "[[layers]]";
 /// Header of an entry of the exception list of the unused symbols.
 pub const UNUSED_TABLE_HEADER: &str = "[[unused.ignore]]";
 /// What may follow `[rules` or `[[rules` in a header: the end of the name or a sub-table.
-pub const RULES_NAME_END: [char; 2] = [']', '.'];
+pub const TABLE_NAME_END: [char; 2] = [']', '.'];
 /// Start of the header of the table `rules` and of its sub-tables, such as `[rules]`.
 pub const RULES_TABLE_HEADER: &str = "[rules";
 /// Start of the header of an array of tables below `rules`, such as `[[rules.forbid]]`.

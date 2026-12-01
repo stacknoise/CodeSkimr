@@ -11,7 +11,11 @@ Die Seite **Regeln** (linke Leiste) prüft die Architekturregeln Ihrer Projektda
 | Verbot | Modul A darf Modul B nicht nutzen | `[[rules.forbid]]` mit `from`, `to`, optional `reason` |
 | Öffentliche Schnittstelle | das Innere eines Moduls darf nur von innen genutzt werden | `[[rules.public_api]]` mit `module`, `internal` |
 
-Ein Verstoß ist ein Symbol, das ein Symbol erreicht, das es nicht erreichen darf, mit allen Stellen. Beide Namen sind Knöpfe, die das Symbol im Explorer zeigen; ein Zyklus hat den Knopf **Im Explorer zeigen**. Bei einem Namen, den der letzte Scan nicht kennt, ist der Knopf ausgegraut, mit dem Hinweis, neu zu scannen. **Stand festhalten** hält alle jetzigen Verstöße als Altlast fest; die CI (`codeskimr rules`) schlägt dann nur bei neuen fehl.
+Ein Verstoß ist ein Symbol, das ein Symbol erreicht, das es nicht erreichen darf, mit allen Stellen. Beide Namen sind Knöpfe, die das Symbol im Explorer zeigen; ein Zyklus hat den Knopf **Im Explorer zeigen**. Bei einem Namen, den der letzte Scan nicht kennt, ist der Knopf ausgegraut, mit dem Hinweis, neu zu scannen. Der Pfeil links vor einem Verstoß klappt darunter eine Erklärung auf: warum es ein Verstoß ist (bei einer Schichtregel, in welcher Schicht jede Seite liegt und was die Schicht benutzen darf) und jede Stelle des Verweises. In der Konsole listet `codeskimr rules --explain` jede Stelle auf. **Stand festhalten** hält alle jetzigen Verstöße als Altlast fest; die CI (`codeskimr rules`) schlägt dann nur bei neuen fehl.
+
+## Was die Regeln nicht geprüft haben
+
+Die Regeln beurteilen nur sichere Verweise. Ein Verweis, bei dessen Ziel sich der Auflöser nicht sicher ist, bleibt außen vor; „0 Verstöße“ kann deshalb auch „dort nicht geprüft“ heißen. `codeskimr rules` und das Werkzeug `check_rules` sagen darum, wie viel sie angesehen haben: *N Verweise geprüft. M weitere blieben außen vor, weil der Auflöser sich beim Ziel nicht sicher ist. Symbolpaare darunter, die eine Regel verletzen würden: K.* Diese K Paare stehen unter den Regeln als **Mögliche Verstöße**. Sie sind nur ein Hinweis, wo man hinsehen sollte: Sie werden nicht gezählt, nicht festgehalten und ändern den Exit-Code nicht. Stufe 2 der Sprache macht solche Verweise sicher. Die Seite „Regeln“ zeigt diese Zeile noch nicht.
 
 ## Regeln im UI anlegen und ändern
 
@@ -45,4 +49,4 @@ Beides wird in der Datei `.codeskimr.toml` des Projekts gespeichert, damit alle,
 
 ## Brücken-Regeln
 
-Ein Projekt kann festlegen, dass Symbole zweier Sprachen einen Vertrag teilen, zum Beispiel eine Route, die ein C#-Dienst anbietet und ein TypeScript-Client aufruft. Die Regeln stehen in `.codeskimr.toml` als `[[bridges.rule]]`; Format und Prüfungen stehen in `docs/bridges.md`. Die Seite [Brücken](bruecken.md) zeigt, legt an, ändert und löscht sie; `find_usages` zeigt die Verknüpfungen, die sie ergibt.
+Ein Projekt kann festlegen, dass Symbole zweier Sprachen einen Vertrag teilen, zum Beispiel eine Route, die ein C#-Dienst anbietet und ein TypeScript-Client aufruft. Die Regeln stehen in `.codeskimr.toml` als `[[bridges.rule]]`; Format und Prüfungen stehen in `docs/bridges.md`. Die Seite [Brücken](bruecken.md) zeigt, legt an, ändert und löscht sie; die Seite „Verwendungen“, die Ansicht „Änderung“ und `find_usages` zeigen die Verknüpfungen, die sie ergibt, als „über Brücke“. Die Prüfungen dieser Seite (Regeln, Schichten, Konventionen) lesen Brücken nicht.

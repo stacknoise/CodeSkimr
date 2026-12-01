@@ -64,6 +64,10 @@ pub enum Violation {
     /// An entry of `conventions.disabled_rules` must be the code of a convention rule that the
     /// project can switch off.
     MustBeCheckRule,
+    /// An entry of `conventions.test_patterns` must be a valid glob.
+    MustBeGlob,
+    /// An entry of `conventions.exempt_calls` must be a name, optionally with one `*` at its end.
+    MustBeCallName,
     /// `conventions` must be a table.
     MustBeConventionsTable,
 }

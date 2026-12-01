@@ -6,6 +6,7 @@ export const COMMAND = {
   rules: "conventions.rules",
   set: "conventions.set",
   preview: "conventions.preview",
+  baseline: "conventions.baseline",
 } as const;
 
 /** The key under which the column widths of the table of findings are kept. */
@@ -98,6 +99,8 @@ export const LIMIT_STEP = 1;
 export const LIMIT_DIALOG_TITLE_ID = "conventions-limit-title";
 /** The key that closes the dialog. */
 export const CLOSE_KEY = "Escape";
+/** Id of the title of the dialog "Update baseline", which names it for screen readers. */
+export const BASELINE_DIALOG_TITLE_ID = "conventions-baseline-title";
 /** The pattern of a whole number in the field of the limit. */
 export const WHOLE_NUMBER = /^\d+$/;
 /** The code of the rule that follows the layers. */

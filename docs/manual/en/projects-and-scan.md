@@ -21,6 +21,12 @@ A scan that runs in a console (`codeskimr scan`, also its `--watch` re-scans) is
 
 The same source is registered only once. Two scans of the same project cannot run at once (`PRJ-302`).
 
+While a scan of a project runs (in this window, in a console, in watch mode or by an agent), everything that writes into the database of the project is greyed out with the tooltip "Not possible while a scan is running.": adding, changing, deleting and ticking notes and tasks, marking a symbol as critical (also with the keys `K`, `N` and `T`), dismissing alerts, renaming and, for a scan of another program, removing the project. Reading goes on; the buttons work again as soon as the scan ends.
+
+The statistics screen shows the hint "Not possible while a scan is running. The statistics load when it has ended." and loads by itself when the scan is over. The sizes of the tables in the dialog of the project database say "Not possible while a scan runs: the file is being written.", and so does shrinking the file; both work again after the scan.
+
+![The statistics screen while a scan runs](../../screenshots/scan-progress/scan-locked-petrol.png)
+
 A relative folder path is refused (`PRJ-101`), so the folder the server happens to run in never decides what is scanned.
 
 ## The tab "Scan" and the performance targets
@@ -80,8 +86,17 @@ namespaces = ["Shop.Infrastructure", "Shop.Data"]
 
 ![The screen "Layers"](../../screenshots/rules-editor/ui-layers-screen-petrol.png)
 
-You do not have to write the file by hand. On the screen **Layers** (left bar; also through the hint in the explorer and on the empty dependency map) CodeSkimr shows the namespaces of the last scan as a tree. Tick the namespaces that belong together (a tick counts with everything below it), name the layer and create it. Reordering, renaming and taking namespaces out is done in the list on the right. **Save and scan again** writes the `[[layers]]` blocks into the `.codeskimr.toml` of your project folder and scans the project again, after which the layers apply. Only these blocks are replaced; everything else in the file stays, and so does `may_use` for layers of the same name. Comments inside the old `[[layers]]` blocks are lost. CodeSkimr proposes nothing itself: layers only come from your choice. A Git project has no project folder; add the layers in the repository there. What each layer may use (`may_use`) is set on the screen **Rules**, see [Rules](rules.md).
+You do not have to write the file by hand. On the screen **Layers** (left bar; also through the hint in the explorer and on the empty dependency map) CodeSkimr shows the namespaces of the last scan as a tree. Tick the namespaces that belong together (a tick counts with everything below it), name the layer and create it. Reordering, renaming and taking namespaces out is done in the list on the right. **Save and scan again** writes the `[[layers]]` blocks into the `.codeskimr.toml` of your project folder and scans the project again, after which the layers apply. Only these blocks are replaced; everything else in the file stays, and so does `may_use` for layers of the same name. Comments inside the old `[[layers]]` blocks are lost. A Git project has no project folder; add the layers in the repository there. What each layer may use (`may_use`) is set on the screen **Rules**, see [Rules](rules.md).
 
+
+
+### Letting CodeSkimr suggest layers
+
+![The window "Suggest layers"](../../screenshots/layers-suggest/layers-suggest-petrol.png)
+
+If you do not know where to start, press **Suggest from dependencies …** on the screen **Layers**. CodeSkimr looks at which namespaces use which, and proposes layers from that: a namespace that uses nothing is in the lowest layer, a namespace that uses only that layer is in the next one, and so on. Dependencies that go in a circle are set aside first, and if there are too many layers, the ones with the fewest references between them are merged (at most six, setting `graph.suggest_max_layers`). The layers are named `layer-1` (the lowest, used by most), `layer-2` and so on; CodeSkimr cannot know what they mean, so rename them.
+
+The window shows the layers with what each may use and the text that would go into the file. The rows with a warning are layers that have a reference to a *higher* layer: after saving, the dependency map would report these as violations, so check them (the circle that was set aside is usually the cause). Namespaces that nothing touches get no layer. **Nothing is saved by looking.** **Take over into the editor** puts the layers into the editor of the screen, where you rename and correct them before **Save and scan again**; **Write into .codeskimr.toml** replaces the layers of the file at once (with `may_use`) and scans again. The console does the same: `codeskimr layers suggest` prints the proposal, `--write` writes it (`codeskimr layers suggest --help` lists the options).
 
 ## Scope of a project
 
@@ -89,9 +104,11 @@ A project can leave out languages and folders (ADR 0102). With no entries everyt
 
 In the browser you set the scope in the tab **Scope**: languages as chips, folders as a tree, with file counts. A folder with a project file (`package.json`, `Cargo.toml`, `.sln`) carries the note "Level 2"; it uses the exact check in the same project, so a project of its own is not needed for that. As soon as you change something, a box shows what disappears with the next scan; "Save & rescan" saves and starts the scan. If you enter a folder in the window "New project" that already lies inside a project, a hint says so: you can cover it in that project (the default) or still add it as a project of its own.
 
+The table "Recent scans" in the tab **Scan** has the column **Version**: the version of the program that made the scan. A scan made by another version than the running program shows it as a yellow tag, because its results can differ from a new scan; a scan stored before the version was kept shows a dash.
+
 ## Kept scans and the size of the file
 
-Every full scan writes a whole copy of the facts into the file of the project, so the file grows with the number of scans it keeps (a large project takes several gigabytes per copy). A project keeps `snapshots.retention_count` scans (5 by default) unless it has a number of its own. You set it in the tab **Scan**, card **Kept scans**, or with `codeskimr retention` (ADR 0133). A number that is lower than the scans the project holds asks first; nothing is deleted when it is saved, the next scan deletes the older ones. Deleted scans leave free room inside the file, which the next scans use again, but the file itself does not get smaller. **Shrink file** in the breakdown of the database (project page, card **Database**), or `codeskimr compact`, writes the file anew without the free room; it needs free disk space of about twice the used room plus 1 GiB and cannot run while a scan of the project runs.
+Every full scan writes a whole copy of the facts into the file of the project, so the file grows with the number of scans it keeps (a large project takes several gigabytes per copy). A project keeps `snapshots.retention_count` scans (5 by default) unless it has a number of its own. You set it in the tab **Scan**, card **Kept scans**, or with `codeskimr retention` (ADR 0133). A number that is lower than the scans the project holds is saved at once and the card says how many scans the next scan deletes; nothing is deleted when it is saved, the next scan deletes the older ones. Deleted scans leave free room inside the file, which the next scans use again, but the file itself does not get smaller. **Shrink file** in the storage usage of the database (project page, card **Database**), or `codeskimr compact`, writes the file anew without the free room; it needs free disk space of about twice the used room plus 1 GiB and cannot run while a scan of the project runs.
 
 After every scan CodeSkimr also cuts the write log next to the file (the `-wal` file), so that it does not stay large.
 

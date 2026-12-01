@@ -2,9 +2,9 @@
 //! (adapter: `codeskimr_storage`).
 
 use codeskimr_domain::{
-    CommitHash, LanguageId, LayerEdge, Metric, NamespaceGraph, ProjectId, QualifiedName,
-    RelativePath, ScanMode, Snapshot, SnapshotId, Span, Symbol, SymbolId, SymbolKind, SymbolName,
-    Timestamp,
+    CommitHash, CrateUses, LanguageId, Layer, LayerEdge, Metric, NamespaceGraph, ProbableEdge,
+    ProjectId, QualifiedName, RelativePath, ScanMode, Snapshot, SnapshotId, Span, Symbol, SymbolId,
+    SymbolKind, SymbolName, Timestamp,
 };
 
 use crate::error::CodedError;
@@ -110,6 +110,8 @@ pub struct ScanEntry {
     /// Files the scan changed against the previous snapshot, `0` for a scan that found nothing
     /// changed; `None` for the first scan and for a scan stored before it was kept.
     pub files_changed: Option<u32>,
+    /// The version of the program that made the scan; `None` for a scan stored before it was kept.
+    pub program_version: Option<String>,
     /// How long each step of writing the snapshot took, in the order of the write; empty for a
     /// scan that wrote nothing and for a scan stored before the times were kept.
     pub steps: Vec<StepTime>,
@@ -206,6 +208,30 @@ pub trait CodeIndex: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn layer_edges(&self, snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError>;
+
+    /// The imports of a snapshot that name a package of the workspace and no symbol of it, per
+    /// package (ADR 0136). The default knows no package.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError> {
+        let _ = snapshot;
+        Ok(Vec::new())
+    }
+
+    /// The dependencies between `layers` that only `probable` references show, apart from the
+    /// certain ones of `layer_edges` (issue #1061). The default knows none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn probable_layer_edges(
+        &self,
+        snapshot: SnapshotId,
+        layers: &[Layer],
+    ) -> Result<Vec<ProbableEdge>, CodedError> {
+        let _ = (snapshot, layers);
+        Ok(Vec::new())
+    }
 
     /// The namespaces of a snapshot with their type counts, and the references between them.
     ///

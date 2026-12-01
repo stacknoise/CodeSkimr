@@ -79,6 +79,17 @@ trait = "public"
 enum = "public"
 enum_member = "public"
 
+# The packages of a cargo workspace (ADR 0136): a folder with `src/lib.rs` (or `src/main.rs`) and a
+# `Cargo.toml` that names it. Other packages import from it by that name, `-` written as `_`.
+[workspace]
+manifest = "Cargo.toml"
+source_folder = "src"
+root_files = ["lib.rs", "main.rs"]
+name_key = ["package", "name"]
+dependency_tables = ["dependencies", "dev-dependencies", "build-dependencies"]
+name_from = "-"
+name_to = "_"
+
 # Level 2 (ADR 0033): `rust-analyzer scip` indexes the cargo workspace in the project folder.
 # Only runs when the user enabled and confirmed level 2 for the project. CodeSkimr never downloads or
 # installs anything: the user installs the indexer and its toolchain.
@@ -119,3 +130,11 @@ version_args = ["--version"]
 min_version = "1.78.0"
 # The version the project asks for (checked besides min_version; the newer one counts).
 requirement = { file = "rust-toolchain.toml", format = "toml", path = ["toolchain", "channel"] }
+
+[test_code]
+# Test code inside source files (ADR 0141): a declaration with an attribute that holds the word `test`
+# (`#[test]`, `#[tokio::test]`, `#[cfg(test)]`, `#[cfg(all(test, unix))]`) and everything inside it. A
+# `not` (`#[cfg(not(test))]`) or `cfg_attr` (`#[cfg_attr(test, derive(Debug))]`) takes the mark back.
+decoration_kinds = ["attribute_item"]
+words = ["test", "test_case", "rstest", "bench"]
+except_words = ["not", "cfg_attr"]

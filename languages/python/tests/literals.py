@@ -30,6 +30,14 @@ def interpolated(data):
     return f"{data['k']}"
 
 
+def substituted(first, second):
+    return f"{first}{second}"
+
+
+def substituted_with_text(first):
+    return f"{first}-x"
+
+
 def flags():
     return True or False or None
 
@@ -102,3 +110,30 @@ def weights():
 
 def raising_interpolated(value):
     raise ValueError(f"bad {value}")
+
+
+class Seeded:
+    def __init__(self, store):
+        self.store = store
+        self.rounds: dict[str, int] = {}
+        self.items = []
+        self.label = ""
+        self.limit = 3
+
+
+class SeededFilled:
+    def __init__(self, store):
+        self.store = store
+        self.items = [store]
+
+
+def describing_keys(value):
+    return {"first": value, "second": value + 2}
+
+
+def cast_type_name(value):
+    return cast("Item", value)
+
+
+def translated(self):
+    return self.text("save-button") + other("raw-text") + self.ensure_name("field", "kept")

@@ -7,7 +7,8 @@ mod tests {
     use codeskimr_application::cancel::CancelToken;
     use codeskimr_application::config::Conventions;
     use codeskimr_application::conventions::{
-        CheckReport, CheckRequest, ConventionChecker, Detail, StoredProject,
+        BASELINE_FILE, Baseline, CheckReport, CheckRequest, ConventionChecker, Detail,
+        StoredProject,
     };
     use codeskimr_application::error::CodedError;
     use codeskimr_application::ports::{
@@ -83,6 +84,8 @@ mod tests {
         };
         let path = request.file.path.as_str();
         Ok(Symbol {
+            is_test: false,
+            is_entry: false,
             id: request.ids.symbol(),
             file: file.id,
             kind: if constructor {
@@ -207,6 +210,8 @@ mod tests {
             duplicate_min_lines: 5,
             duplicate_max_owners: 50,
             test_folders: vec!["spec".to_owned()],
+            test_patterns: Vec::new(),
+            exempt_calls: Vec::new(),
             disabled_rules: Vec::new(),
         }
     }
@@ -229,16 +234,29 @@ mod tests {
     struct Notes {
         note: Option<&'static str>,
         blank_between: bool,
+        /// The text of the baseline file of the project; there is none if left out.
+        baseline: Option<String>,
     }
 
     impl SourceText for Notes {
         fn excerpt(
             &self,
             _: &FolderPath,
-            _: &RelativePath,
+            path: &RelativePath,
             (first, last): (u32, u32),
             _: (u32, u64),
         ) -> Result<Excerpt, CodedError> {
+            if path.as_str() == BASELINE_FILE {
+                return self.baseline.as_deref().map_or_else(
+                    || Err(CodedError::new(ErrorCode::SourcePathNotFound)),
+                    |text| {
+                        Ok(Excerpt {
+                            lines: text.lines().map(str::to_owned).collect(),
+                            truncated: false,
+                        })
+                    },
+                );
+            }
             let lines = (first..=last)
                 .map(|line| match (last - line, self.note) {
                     (1, Some(note)) if !self.blank_between => note.to_owned(),
@@ -282,6 +300,7 @@ mod tests {
         let notes = Notes {
             note: Some(REASON),
             blank_between: false,
+            ..Notes::default()
         };
         assert_eq!(copies_with(0, &notes), 0);
     }
@@ -292,6 +311,7 @@ mod tests {
         let notes = |note| Notes {
             note,
             blank_between: false,
+            ..Notes::default()
         };
         assert_eq!(copies_with(0, &notes(None)), 1);
         assert_eq!(copies_with(0, &notes(Some(bare))), 1);
@@ -302,6 +322,7 @@ mod tests {
         let notes = Notes {
             note: Some(REASON),
             blank_between: true,
+            ..Notes::default()
         };
         assert_eq!(copies_with(0, &notes), 1);
     }
@@ -311,8 +332,51 @@ mod tests {
         let notes = Notes {
             note: Some(REASON),
             blank_between: false,
+            ..Notes::default()
         };
         assert_eq!(copies_with(1, &notes), 1);
+    }
+
+    const WIRING: &str = "// codeskimr: allow CHK-106 wires the services of the program";
+
+    /// One file whose only function takes nine parameters and has cognitive complexity `cognitive`.
+    fn wide(cognitive: u32) -> Disk {
+        let body = Body {
+            loc: 9,
+            seed: 0,
+            inner: false,
+            constructor: None,
+            counted: Some((cognitive, 9, 0)),
+        };
+        Disk {
+            files: vec![("a.rs", body)],
+            broken: None,
+        }
+    }
+
+    fn wide_codes(cognitive: u32, note: Option<&'static str>) -> Vec<ErrorCode> {
+        let notes = Notes {
+            note,
+            blank_between: false,
+            ..Notes::default()
+        };
+        let report = run(
+            &checker_noted(wide(cognitive), limits(), &notes),
+            Principal::local_owner(),
+            &[],
+        )
+        .expect("checked");
+        report.findings.iter().map(|f| f.code).collect()
+    }
+
+    #[test]
+    fn a_wiring_function_with_a_reasoned_marker_may_take_many_parameters() {
+        assert_eq!(wide_codes(0, None), [ErrorCode::TooManyParameters]);
+        assert_eq!(wide_codes(0, Some(WIRING)), []);
+        // the other marker excuses a copy, not a parameter list
+        assert_eq!(wide_codes(0, Some(REASON)), [ErrorCode::TooManyParameters]);
+        // a function with a branch is no wiring
+        assert_eq!(wide_codes(1, Some(WIRING)), [ErrorCode::TooManyParameters]);
     }
 
     fn root() -> FolderPath {
@@ -403,6 +467,80 @@ mod tests {
         };
         assert_eq!(of.path.as_str(), "src/a.rs");
         assert_eq!(*similarity_percent, 100);
+    }
+
+    /// The sample files, checked with the baseline `text`.
+    fn with_baseline(text: Option<String>) -> Result<CheckReport, CodedError> {
+        let notes = Notes {
+            baseline: text,
+            ..Notes::default()
+        };
+        run(
+            &checker_noted(sample(), limits(), &notes),
+            Principal::local_owner(),
+            &[],
+        )
+    }
+
+    #[test]
+    fn the_findings_of_the_baseline_are_known_and_new_ones_are_not() {
+        let all = with_baseline(None).expect("checked");
+        assert_eq!(all.findings.len(), 2);
+        let long = all
+            .findings
+            .iter()
+            .filter(|finding| finding.code == ErrorCode::FunctionTooLong)
+            .cloned()
+            .collect::<Vec<_>>();
+        let text = Baseline::of(&long).render().expect("written");
+        let report = with_baseline(Some(text)).expect("checked");
+        assert_eq!(report.known, long);
+        let new: Vec<ErrorCode> = report.findings.iter().map(|finding| finding.code).collect();
+        assert_eq!(new, [ErrorCode::DuplicateBlock]);
+    }
+
+    #[test]
+    fn a_baseline_that_holds_every_finding_leaves_a_clean_report() {
+        let all = with_baseline(None).expect("checked");
+        let text = Baseline::of(&all.findings).render().expect("written");
+        let report = with_baseline(Some(text)).expect("checked");
+        assert_eq!(report.findings, Vec::new());
+        assert_eq!(report.known.len(), 2);
+    }
+
+    #[test]
+    fn a_baseline_entry_hides_one_rule_at_one_symbol_only() {
+        let all = with_baseline(None).expect("checked");
+        let copy = all
+            .findings
+            .iter()
+            .find(|finding| finding.code == ErrorCode::DuplicateBlock)
+            .expect("a copy");
+        let text = Baseline::of(std::slice::from_ref(copy))
+            .render()
+            .expect("written");
+        let report = with_baseline(Some(text)).expect("checked");
+        assert_eq!(report.known.len(), 1);
+        assert_eq!(report.findings.len(), 1);
+        assert_eq!(report.findings[0].code, ErrorCode::FunctionTooLong);
+    }
+
+    #[test]
+    fn a_baseline_that_is_not_valid_fails_the_check() {
+        for text in ["[[known]\nrule = ", "[[known]]\nrule = \"CHK-104\"\n"] {
+            let error = with_baseline(Some(text.to_owned())).expect_err("refused");
+            assert_eq!(error.code(), ErrorCode::ConfigParseFailed);
+        }
+    }
+
+    #[test]
+    fn the_baseline_is_rendered_sorted_and_reads_back() {
+        let all = with_baseline(None).expect("checked");
+        let baseline = Baseline::of(&all.findings);
+        let again = Baseline::parse(&baseline.render().expect("written")).expect("read");
+        assert_eq!(again, baseline);
+        assert_eq!(baseline.len(), 2);
+        assert_eq!(BASELINE_FILE, ".codeskimr-conventions-baseline.toml");
     }
 
     /// The codes of the findings for the sample files under `limits`.
@@ -599,6 +737,8 @@ mod tests {
     fn files_in_test_folders_are_not_checked() {
         let limits = Conventions {
             test_folders: vec!["src".to_owned()],
+            test_patterns: Vec::new(),
+            exempt_calls: Vec::new(),
             disabled_rules: Vec::new(),
             ..limits()
         };
@@ -610,6 +750,29 @@ mod tests {
         .expect("checked");
         assert_eq!(report.files_checked, 1);
         assert_eq!(report.findings.len(), 0);
+    }
+
+    #[test]
+    fn files_matching_a_test_pattern_are_not_checked() {
+        let limits = |pattern: &str| Conventions {
+            test_patterns: vec![pattern.to_owned()],
+            exempt_calls: Vec::new(),
+            ..limits()
+        };
+        let checked = |pattern: &str| {
+            run(
+                &checker_with(sample(), limits(pattern)),
+                Principal::local_owner(),
+                &[],
+            )
+            .expect("checked")
+            .files_checked
+        };
+        assert_eq!(checked("**/*.rs"), 0);
+        assert_eq!(checked("**/*.testing.ts"), 3);
+        // a pattern without `**/` is anchored at the project root
+        assert_eq!(checked("*.rs"), 3);
+        assert_eq!(checked("src/*.rs"), 1);
     }
 
     #[test]
@@ -834,6 +997,7 @@ mod tests {
         let marked = Notes {
             note: Some(REASON),
             blank_between: false,
+            ..Notes::default()
         };
         assert_eq!(stored_copies_with(&Notes::default()), 1);
         assert_eq!(stored_copies_with(&marked), 0);

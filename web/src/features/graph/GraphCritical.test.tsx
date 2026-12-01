@@ -30,6 +30,7 @@ const link = (from: string, to: string) => ({
 const TYPES = {
   snapshot: 5,
   focus: { symbol: 1, name: "Shop.Domain.Order", users_more: 0, used_more: 0 },
+  unresolved: [],
   width: 700,
   height: 120,
   boxes: [

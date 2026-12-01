@@ -21,6 +21,12 @@ Ein Scan, der in einer Konsole läuft (`codeskimr scan`, auch die Neuscans mit `
 
 Dieselbe Quelle wird nur einmal eingetragen. Zwei Scans desselben Projekts können nicht gleichzeitig laufen (`PRJ-302`).
 
+Solange ein Scan eines Projekts läuft (in diesem Fenster, in einer Konsole, im Watch-Modus oder durch einen Agenten), ist alles ausgegraut, was in die Datenbank des Projekts schreibt, mit dem Tooltip „Während des Scans nicht möglich.“: Notizen und Aufgaben anlegen, ändern, löschen und abhaken, ein Symbol als kritisch markieren (auch mit den Tasten `K`, `N` und `T`), Hinweise verwerfen, umbenennen und, bei einem Scan eines anderen Programms, das Projekt entfernen. Lesen geht weiter; die Knöpfe gehen wieder, sobald der Scan endet.
+
+Die Statistik zeigt den Hinweis „Während des Scans nicht möglich. Die Statistik wird geladen, sobald er beendet ist.“ und lädt von selbst, wenn der Scan zu Ende ist. Die Größen der Tabellen im Dialog der Projektdatenbank sagen „Während ein Scan läuft nicht möglich: Die Datei wird gerade geschrieben.“, ebenso das Verkleinern der Datei; beides geht nach dem Scan wieder.
+
+![Die Statistik, solange ein Scan läuft](../../screenshots/scan-progress/scan-locked-petrol.png)
+
 Ein relativer Ordnerpfad wird abgelehnt (`PRJ-101`); der Ordner, in dem der Server zufällig läuft, entscheidet also nie, was gescannt wird.
 
 ## Der Reiter „Scan“ und die Leistungsziele
@@ -80,8 +86,17 @@ namespaces = ["Shop.Infrastructure", "Shop.Data"]
 
 ![Die Seite „Schichten“](../../screenshots/rules-editor/ui-layers-screen-petrol.png)
 
-Sie müssen die Datei nicht von Hand schreiben. Auf der Seite **Schichten** (linke Leiste; auch über den Hinweis im Explorer und auf der leeren Abhängigkeitskarte) zeigt CodeSkimr die Namensräume des letzten Scans als Baum. Haken Sie die Namensräume an, die zusammengehören (ein Haken gilt samt allem darunter), geben Sie der Schicht einen Namen und legen Sie sie an. Reihenfolge ändern, umbenennen und Namensräume herausnehmen geht in der Liste rechts. **Speichern und neu scannen** schreibt die `[[layers]]`-Blöcke in die `.codeskimr.toml` Ihres Projektordners und scannt das Projekt neu, danach gelten die Schichten. Nur diese Blöcke werden ersetzt; alles andere in der Datei bleibt, ebenso `may_use` bei gleichnamigen Schichten. Kommentare innerhalb der alten `[[layers]]`-Blöcke gehen verloren. CodeSkimr schlägt dabei nichts selbst vor: Schichten entstehen nur aus Ihrer Auswahl. Ein Git-Projekt hat keinen Projektordner; dort tragen Sie die Schichten im Repository ein. Was jede Schicht nutzen darf (`may_use`), stellen Sie auf der Seite **Regeln** ein, siehe [Regeln](regeln.md).
+Sie müssen die Datei nicht von Hand schreiben. Auf der Seite **Schichten** (linke Leiste; auch über den Hinweis im Explorer und auf der leeren Abhängigkeitskarte) zeigt CodeSkimr die Namensräume des letzten Scans als Baum. Haken Sie die Namensräume an, die zusammengehören (ein Haken gilt samt allem darunter), geben Sie der Schicht einen Namen und legen Sie sie an. Reihenfolge ändern, umbenennen und Namensräume herausnehmen geht in der Liste rechts. **Speichern und neu scannen** schreibt die `[[layers]]`-Blöcke in die `.codeskimr.toml` Ihres Projektordners und scannt das Projekt neu, danach gelten die Schichten. Nur diese Blöcke werden ersetzt; alles andere in der Datei bleibt, ebenso `may_use` bei gleichnamigen Schichten. Kommentare innerhalb der alten `[[layers]]`-Blöcke gehen verloren. Ein Git-Projekt hat keinen Projektordner; dort tragen Sie die Schichten im Repository ein. Was jede Schicht nutzen darf (`may_use`), stellen Sie auf der Seite **Regeln** ein, siehe [Regeln](regeln.md).
 
+
+
+### Schichten von CodeSkimr vorschlagen lassen
+
+![Das Fenster „Schichten vorschlagen“](../../screenshots/layers-suggest/layers-suggest-petrol.png)
+
+Wenn Sie nicht wissen, wo Sie anfangen sollen, drücken Sie auf der Seite **Schichten** auf **Vorschlag aus Abhängigkeiten …**. CodeSkimr schaut, welche Namensräume welche nutzen, und bildet daraus Schichten: Ein Namensraum, der nichts nutzt, kommt in die unterste Schicht, einer, der nur diese nutzt, in die nächste, und so weiter. Abhängigkeiten, die im Kreis laufen, werden zuerst beiseitegelegt, und gibt es zu viele Schichten, werden die mit den wenigsten Verweisen dazwischen zusammengelegt (höchstens sechs, Einstellung `graph.suggest_max_layers`). Die Schichten heißen `layer-1` (die unterste, von den meisten genutzt), `layer-2` und so weiter; was sie bedeuten, kann CodeSkimr nicht wissen, benennen Sie sie also um.
+
+Das Fenster zeigt die Schichten mit dem, was jede nutzen darf, und den Text, der in die Datei käme. Zeilen mit einer Warnung sind Schichten, die auf eine *höhere* Schicht verweisen: Nach dem Speichern würde die Abhängigkeitskarte das als Verstoß melden, prüfen Sie sie also (meist ist der beiseitegelegte Kreis die Ursache). Namensräume, die nichts berührt, bekommen keine Schicht. **Zum Ansehen wird nichts gespeichert.** **In den Editor übernehmen** legt die Schichten in den Editor der Seite, wo Sie sie umbenennen und korrigieren, bevor Sie **Speichern und neu scannen**; **In .codeskimr.toml schreiben** ersetzt die Schichten der Datei sofort (mit `may_use`) und scannt neu. Die Konsole kann dasselbe: `codeskimr layers suggest` gibt den Vorschlag aus, `--write` schreibt ihn (`codeskimr layers suggest --help` listet die Optionen).
 
 ## Umfang eines Projekts
 
@@ -89,9 +104,11 @@ Ein Projekt kann Sprachen und Ordner auslassen (ADR 0102). Ohne Einträge gilt a
 
 Im Browser stellen Sie den Umfang im Reiter **Umfang** ein: Sprachen als Chips, Ordner als Baum, mit Dateizahlen. Ein Ordner mit einer Projektdatei (`package.json`, `Cargo.toml`, `.sln`) trägt den Hinweis „Stufe 2“; er nutzt die genaue Prüfung im selben Projekt, ein eigenes Projekt ist dafür nicht nötig. Sobald Sie etwas ändern, zeigt ein Kasten, was beim nächsten Scan verschwindet; „Speichern & neu scannen“ speichert und startet den Scan. Geben Sie im Fenster „Neues Projekt“ einen Ordner ein, der schon in einem Projekt liegt, weist ein Hinweis darauf hin: Sie können ihn im Projekt erfassen (Standard) oder trotzdem als eigenes Projekt anlegen.
 
+Die Tabelle „Letzte Scans“ im Reiter **Scan** hat die Spalte **Version**: die Version des Programms, das den Scan gemacht hat. Ein Scan einer anderen Version als der des laufenden Programms zeigt sie als gelbes Etikett, weil seine Ergebnisse von einem neuen Scan abweichen können; ein Scan von vor dieser Funktion zeigt einen Strich.
+
 ## Behaltene Scans und die Größe der Datei
 
-Jeder volle Scan schreibt eine ganze Kopie der Fakten in die Datei des Projekts, die Datei wächst also mit der Zahl der behaltenen Scans (bei einem großen Projekt mehrere Gigabyte je Kopie). Ein Projekt behält `snapshots.retention_count` Scans (standardmäßig 5), wenn es keine eigene Zahl hat. Die Zahl stellen Sie im Reiter **Scan** in der Karte **Behaltene Scans** ein, oder mit `codeskimr retention` (ADR 0133). Eine Zahl unter der Zahl der gehaltenen Scans fragt vorher nach; beim Speichern wird nichts gelöscht, der nächste Scan löscht die älteren. Gelöschte Scans lassen freien Platz in der Datei, den die nächsten Scans wieder nutzen, aber die Datei selbst wird nicht kleiner. **Datei verkleinern** in der Aufschlüsselung der Datenbank (Projektseite, Karte **Datenbank**) oder `codeskimr compact` schreibt die Datei ohne den freien Platz neu; es braucht freien Plattenplatz von etwa dem Doppelten des belegten Platzes plus 1 GiB und geht nicht, solange ein Scan des Projekts läuft.
+Jeder volle Scan schreibt eine ganze Kopie der Fakten in die Datei des Projekts, die Datei wächst also mit der Zahl der behaltenen Scans (bei einem großen Projekt mehrere Gigabyte je Kopie). Ein Projekt behält `snapshots.retention_count` Scans (standardmäßig 5), wenn es keine eigene Zahl hat. Die Zahl stellen Sie im Reiter **Scan** in der Karte **Behaltene Scans** ein, oder mit `codeskimr retention` (ADR 0133). Eine Zahl unter der Zahl der gehaltenen Scans wird sofort gespeichert, und die Karte nennt, wie viele ältere Scans der nächste Scan löscht; beim Speichern wird nichts gelöscht, der nächste Scan löscht die älteren. Gelöschte Scans lassen freien Platz in der Datei, den die nächsten Scans wieder nutzen, aber die Datei selbst wird nicht kleiner. **Datei verkleinern** in der Speicherbelegung der Datenbank (Projektseite, Karte **Datenbank**) oder `codeskimr compact` schreibt die Datei ohne den freien Platz neu; es braucht freien Plattenplatz von etwa dem Doppelten des belegten Platzes plus 1 GiB und geht nicht, solange ein Scan des Projekts läuft.
 
 Nach jedem Scan schneidet CodeSkimr außerdem das Schreibprotokoll neben der Datei (die `-wal`-Datei) ab, damit es nicht groß bleibt.
 

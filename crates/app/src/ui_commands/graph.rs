@@ -11,7 +11,7 @@ use codeskimr_application::ports::{CodeIndex, ProjectRepository, ReferencePlaces
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::{
     Layer, LayerEdge, LayerMap, NodePlacement, NodeSize, Permission, Project, ProjectId, Snapshot,
-    SnapshotId, layer_map,
+    SnapshotId, layer_map, only_probable,
 };
 use serde::{Deserialize, Serialize};
 
@@ -154,6 +154,34 @@ pub struct GraphOut {
     pub links: Vec<LinkOut>,
     /// On the level `types`: the type in the middle and what the picture leaves out.
     pub focus: Option<FocusOut>,
+    /// On the level `layers`: the packages of the workspace whose imports name no symbol (ADR 0136).
+    pub unresolved: Vec<UnresolvedOut>,
+    /// On the level `layers`: the dependencies that only probable references show, apart from
+    /// the certain `links` (issue #1061, mock 68 A).
+    pub probable: Vec<ProbableOut>,
+}
+
+/// A dependency between two layers that only probable references show: a name that fits several
+/// symbols, none of them in the layer of the caller. No rule judges it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ProbableOut {
+    /// The depending layer.
+    pub from: String,
+    /// The layer it may depend on.
+    pub to: String,
+    /// How many places refer into the layer.
+    pub places: u32,
+}
+
+/// The imports that name a package of the workspace and no symbol of it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct UnresolvedOut {
+    /// The package as code writes it.
+    pub package: String,
+    /// The layer that holds the package, if one does.
+    pub layer: Option<String>,
+    /// How many imports point to the package as a whole.
+    pub places: u32,
 }
 
 /// The type in the middle of a map on the level `types`.
@@ -299,6 +327,27 @@ fn layers_out(
     snapshot: SnapshotId,
 ) -> Result<GraphOut, CodedError> {
     let edges = ports.index.layer_edges(snapshot)?;
+    let unresolved = ports
+        .index
+        .crate_uses(snapshot)?
+        .into_iter()
+        .map(|used| UnresolvedOut {
+            layer: layers
+                .iter()
+                .find(|layer| layer.owns(&used.module))
+                .map(|layer| layer.name.as_str().to_owned()),
+            package: used.name,
+            places: used.places,
+        })
+        .collect();
+    let probable = only_probable(&edges, ports.index.probable_layer_edges(snapshot, layers)?)
+        .into_iter()
+        .map(|edge| ProbableOut {
+            from: edge.from.as_str().to_owned(),
+            to: edge.to.as_str().to_owned(),
+            places: edge.places,
+        })
+        .collect();
     let look = &ports.look;
     let map = layer_map(layers, &edges, look.node_size(), &look.layout_params())
         .map_err(CodedError::caused_by)?;
@@ -307,6 +356,8 @@ fn layers_out(
         height: map.layout.height,
         boxes: boxes_out(&map, look),
         links: edges.iter().map(link_out).collect(),
+        unresolved,
+        probable,
         ..GraphOut::default()
     })
 }

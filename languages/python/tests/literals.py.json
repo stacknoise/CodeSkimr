@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 64,
+      "loc": 85,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -84,6 +84,32 @@
         2
       ],
       "symbol": "literals.interpolated"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.substituted"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.substituted_with_text"
     },
     {
       "decisions": 2,
@@ -308,9 +334,88 @@
         2
       ],
       "symbol": "literals.raising_interpolated"
+    },
+    {
+      "decisions": null,
+      "loc": 7,
+      "operands": null,
+      "operators": null,
+      "symbol": "literals.Seeded"
+    },
+    {
+      "decisions": 0,
+      "loc": 6,
+      "operands": [
+        8,
+        13
+      ],
+      "operators": [
+        2,
+        10
+      ],
+      "symbol": "literals.Seeded.__init__"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "literals.SeededFilled"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        6
+      ],
+      "operators": [
+        2,
+        4
+      ],
+      "symbol": "literals.SeededFilled.__init__"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        4,
+        5
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "literals.describing_keys"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "literals.cast_type_name"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        8,
+        9
+      ],
+      "operators": [
+        4,
+        8
+      ],
+      "symbol": "literals.translated"
     }
   ],
-  "loc": 64,
+  "loc": 85,
   "references": [
     {
       "at": "20:38",
@@ -320,144 +425,242 @@
       "target": "int"
     },
     {
-      "at": "37:4",
+      "at": "45:4",
       "from": "literals.Holder.FIELD",
       "kind": "write",
       "receiver": null,
       "target": "FIELD"
     },
     {
-      "at": "47:14",
+      "at": "55:14",
       "from": "literals.raising",
       "kind": "call",
       "receiver": "free",
       "target": "ValueError"
     },
     {
-      "at": "52:10",
+      "at": "60:10",
       "from": "literals.raising_computed",
       "kind": "call",
       "receiver": "free",
       "target": "ValueError"
     },
     {
-      "at": "56:8",
+      "at": "64:8",
       "from": "literals.describing",
       "kind": "call",
       "receiver": "unknown",
       "target": "info"
     },
     {
-      "at": "64:14",
+      "at": "72:14",
       "from": "literals.Failure",
       "kind": "inherit",
       "receiver": null,
       "target": "Exception"
     },
     {
-      "at": "66:8",
+      "at": "74:8",
       "from": "literals.Failure.__init__",
       "kind": "call",
       "receiver": "free",
       "target": "super"
     },
     {
-      "at": "66:16",
+      "at": "74:16",
       "from": "literals.Failure.__init__",
       "kind": "call",
       "receiver": "base",
       "target": "__init__"
     },
     {
-      "at": "67:13",
+      "at": "75:13",
       "from": "literals.Failure.__init__",
       "kind": "write",
       "receiver": "own",
       "target": "name"
     },
     {
-      "at": "73:13",
+      "at": "81:13",
       "from": "literals.Service.__init__",
       "kind": "write",
       "receiver": "own",
       "target": "store"
     },
     {
-      "at": "74:13",
+      "at": "82:13",
       "from": "literals.Service.__init__",
       "kind": "write",
       "receiver": "own",
       "target": "clock"
     },
     {
-      "at": "75:13",
+      "at": "83:13",
       "from": "literals.Service.__init__",
       "kind": "write",
       "receiver": "own",
       "target": "queue"
     },
     {
-      "at": "75:27",
+      "at": "83:27",
       "from": "literals.Service.__init__",
       "kind": "read",
       "receiver": "unknown",
       "target": "items"
     },
     {
-      "at": "78:13",
+      "at": "86:13",
       "from": "literals.Service.other",
       "kind": "write",
       "receiver": "own",
       "target": "store"
     },
     {
-      "at": "83:13",
+      "at": "91:13",
       "from": "literals.Working.__init__",
       "kind": "write",
       "receiver": "own",
       "target": "store"
     },
     {
-      "at": "84:13",
+      "at": "92:13",
       "from": "literals.Working.__init__",
       "kind": "write",
       "receiver": "own",
       "target": "count"
     },
     {
-      "at": "84:21",
+      "at": "92:21",
       "from": "literals.Working.__init__",
       "kind": "call",
       "receiver": "free",
       "target": "len"
     },
     {
-      "at": "90:17",
+      "at": "98:17",
       "from": "literals.Branching.__init__",
       "kind": "write",
       "receiver": "own",
       "target": "store"
     },
     {
-      "at": "95:13",
+      "at": "103:13",
       "from": "literals.Defaulted.__init__",
       "kind": "write",
       "receiver": "own",
       "target": "events"
     },
     {
-      "at": "95:32",
+      "at": "103:32",
       "from": "literals.Defaulted.__init__",
       "kind": "call",
       "receiver": "free",
       "target": "NoEvents"
     },
     {
-      "at": "103:10",
+      "at": "111:10",
       "from": "literals.raising_interpolated",
       "kind": "call",
       "receiver": "free",
       "target": "ValueError"
+    },
+    {
+      "at": "116:13",
+      "from": "literals.Seeded.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "store"
+    },
+    {
+      "at": "117:13",
+      "from": "literals.Seeded.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "rounds"
+    },
+    {
+      "at": "117:21",
+      "from": "literals.Seeded.__init__",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "dict"
+    },
+    {
+      "at": "117:26",
+      "from": "literals.Seeded.__init__",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "str"
+    },
+    {
+      "at": "117:31",
+      "from": "literals.Seeded.__init__",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "118:13",
+      "from": "literals.Seeded.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "items"
+    },
+    {
+      "at": "119:13",
+      "from": "literals.Seeded.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "label"
+    },
+    {
+      "at": "120:13",
+      "from": "literals.Seeded.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "limit"
+    },
+    {
+      "at": "125:13",
+      "from": "literals.SeededFilled.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "store"
+    },
+    {
+      "at": "126:13",
+      "from": "literals.SeededFilled.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "items"
+    },
+    {
+      "at": "134:11",
+      "from": "literals.cast_type_name",
+      "kind": "call",
+      "receiver": "free",
+      "target": "cast"
+    },
+    {
+      "at": "138:16",
+      "from": "literals.translated",
+      "kind": "call",
+      "receiver": "own",
+      "target": "text"
+    },
+    {
+      "at": "138:38",
+      "from": "literals.translated",
+      "kind": "call",
+      "receiver": "free",
+      "target": "other"
+    },
+    {
+      "at": "138:63",
+      "from": "literals.translated",
+      "kind": "call",
+      "receiver": "own",
+      "target": "ensure_name"
     }
   ],
   "symbols": [
@@ -467,7 +670,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-104:0",
+      "span": "0:0-139:0",
       "static": false,
       "visibility": null
     },
@@ -534,10 +737,30 @@
     {
       "doc": null,
       "kind": "function",
+      "name": "literals.substituted",
+      "parent": "literals",
+      "signature": "def substituted(first, second):",
+      "span": "32:0-33:29",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.substituted_with_text",
+      "parent": "literals",
+      "signature": "def substituted_with_text(first):",
+      "span": "36:0-37:23",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
       "name": "literals.flags",
       "parent": "literals",
       "signature": "def flags():",
-      "span": "32:0-33:32",
+      "span": "40:0-41:32",
       "static": false,
       "visibility": "public"
     },
@@ -547,7 +770,7 @@
       "name": "literals.Holder",
       "parent": "literals",
       "signature": null,
-      "span": "36:0-41:24",
+      "span": "44:0-49:24",
       "static": false,
       "visibility": "public"
     },
@@ -557,7 +780,7 @@
       "name": "literals.Holder.FIELD",
       "parent": "literals.Holder",
       "signature": null,
-      "span": "37:4-37:14",
+      "span": "45:4-45:14",
       "static": false,
       "visibility": "public"
     },
@@ -567,7 +790,7 @@
       "name": "literals.Holder.method",
       "parent": "literals.Holder",
       "signature": "def method(self):",
-      "span": "39:4-41:24",
+      "span": "47:4-49:24",
       "static": false,
       "visibility": "public"
     },
@@ -577,7 +800,7 @@
       "name": "literals.raising",
       "parent": "literals",
       "signature": "def raising(value):",
-      "span": "44:0-48:16",
+      "span": "52:0-56:16",
       "static": false,
       "visibility": "public"
     },
@@ -587,7 +810,7 @@
       "name": "literals.raising_computed",
       "parent": "literals",
       "signature": "def raising_computed(value):",
-      "span": "51:0-52:36",
+      "span": "59:0-60:36",
       "static": false,
       "visibility": "public"
     },
@@ -597,7 +820,7 @@
       "name": "literals.describing",
       "parent": "literals",
       "signature": "def describing(log, value):",
-      "span": "55:0-57:22",
+      "span": "63:0-65:22",
       "static": false,
       "visibility": "public"
     },
@@ -607,7 +830,7 @@
       "name": "literals.returning",
       "parent": "literals",
       "signature": "def returning():",
-      "span": "60:0-61:17",
+      "span": "68:0-69:17",
       "static": false,
       "visibility": "public"
     },
@@ -617,7 +840,7 @@
       "name": "literals.Failure",
       "parent": "literals",
       "signature": null,
-      "span": "64:0-67:24",
+      "span": "72:0-75:24",
       "static": false,
       "visibility": "public"
     },
@@ -627,7 +850,7 @@
       "name": "literals.Failure.__init__",
       "parent": "literals.Failure",
       "signature": "def __init__(self, name):",
-      "span": "65:4-67:24",
+      "span": "73:4-75:24",
       "static": false,
       "visibility": "public"
     },
@@ -637,7 +860,7 @@
       "name": "literals.Service",
       "parent": "literals",
       "signature": null,
-      "span": "70:0-78:26",
+      "span": "78:0-86:26",
       "static": false,
       "visibility": "public"
     },
@@ -647,7 +870,7 @@
       "name": "literals.Service.__init__",
       "parent": "literals.Service",
       "signature": "def __init__(self, store, clock, queue):",
-      "span": "71:4-75:32",
+      "span": "79:4-83:32",
       "static": false,
       "visibility": "public"
     },
@@ -657,7 +880,7 @@
       "name": "literals.Service.other",
       "parent": "literals.Service",
       "signature": "def other(self, store, clock):",
-      "span": "77:4-78:26",
+      "span": "85:4-86:26",
       "static": false,
       "visibility": "public"
     },
@@ -667,7 +890,7 @@
       "name": "literals.Working",
       "parent": "literals",
       "signature": null,
-      "span": "81:0-84:31",
+      "span": "89:0-92:31",
       "static": false,
       "visibility": "public"
     },
@@ -677,7 +900,7 @@
       "name": "literals.Working.__init__",
       "parent": "literals.Working",
       "signature": "def __init__(self, store):",
-      "span": "82:4-84:31",
+      "span": "90:4-92:31",
       "static": false,
       "visibility": "public"
     },
@@ -687,7 +910,7 @@
       "name": "literals.Branching",
       "parent": "literals",
       "signature": null,
-      "span": "87:0-90:30",
+      "span": "95:0-98:30",
       "static": false,
       "visibility": "public"
     },
@@ -697,7 +920,7 @@
       "name": "literals.Branching.__init__",
       "parent": "literals.Branching",
       "signature": "def __init__(self, store):",
-      "span": "88:4-90:30",
+      "span": "96:4-98:30",
       "static": false,
       "visibility": "public"
     },
@@ -707,7 +930,7 @@
       "name": "literals.Defaulted",
       "parent": "literals",
       "signature": null,
-      "span": "93:0-95:42",
+      "span": "101:0-103:42",
       "static": false,
       "visibility": "public"
     },
@@ -717,7 +940,7 @@
       "name": "literals.Defaulted.__init__",
       "parent": "literals.Defaulted",
       "signature": "def __init__(self, events=None):",
-      "span": "94:4-95:42",
+      "span": "102:4-103:42",
       "static": false,
       "visibility": "public"
     },
@@ -727,7 +950,7 @@
       "name": "literals.weights",
       "parent": "literals",
       "signature": "def weights():",
-      "span": "98:0-99:26",
+      "span": "106:0-107:26",
       "static": false,
       "visibility": "public"
     },
@@ -737,7 +960,77 @@
       "name": "literals.raising_interpolated",
       "parent": "literals",
       "signature": "def raising_interpolated(value):",
-      "span": "102:0-103:36",
+      "span": "110:0-111:36",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "literals.Seeded",
+      "parent": "literals",
+      "signature": null,
+      "span": "114:0-120:22",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "literals.Seeded.__init__",
+      "parent": "literals.Seeded",
+      "signature": "def __init__(self, store):",
+      "span": "115:4-120:22",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "literals.SeededFilled",
+      "parent": "literals",
+      "signature": null,
+      "span": "123:0-126:28",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "literals.SeededFilled.__init__",
+      "parent": "literals.SeededFilled",
+      "signature": "def __init__(self, store):",
+      "span": "124:4-126:28",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.describing_keys",
+      "parent": "literals",
+      "signature": "def describing_keys(value):",
+      "span": "129:0-130:48",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.cast_type_name",
+      "parent": "literals",
+      "signature": "def cast_type_name(value):",
+      "span": "133:0-134:30",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.translated",
+      "parent": "literals",
+      "signature": "def translated(self):",
+      "span": "137:0-138:91",
       "static": false,
       "visibility": "public"
     }

@@ -61,6 +61,8 @@ struct Answer {
     /// How many symbols without a usage the question holds, before the limit cut the list.
     total: usize,
     counts: Counts,
+    /// The `offset` of the next page of `unused`; nothing if the last symbol is listed.
+    next_offset: Option<usize>,
     unused: Vec<Row>,
     left_out: Vec<LeftOut>,
     notice: Option<CodeReport>,
@@ -157,7 +159,7 @@ impl Tools {
         access::require(principal, READ_TOOL_PERMISSION)?;
         let (query, wanted) = question(args)?;
         let scope = self.scope(args.project)?;
-        let limit = self.apply_limit(args.limit);
+        let window = self.list_window(args.offset, args.limit);
         let found = self
             .unused_symbols()
             .unused(&scope.project, scope.snapshot.id, &query)?;
@@ -166,23 +168,31 @@ impl Tools {
             .iter()
             .filter(|finding| wanted.matches(finding))
             .collect();
-        let max = usize::try_from(limit.value).unwrap_or(usize::MAX);
-        let cut = rows.len() > max || found.left_out.len() > max;
+        let cut = window.next_offset(rows.len()).is_some()
+            || window.offset > 0
+            || found.left_out.len() > window.limit
+            || window.clamped;
         to_json(&Answer {
             snapshot: scope.info,
             total: rows.len(),
             counts: counts(&found),
-            unused: rows.iter().take(max).map(|finding| row(finding)).collect(),
+            next_offset: window.next_offset(rows.len()),
+            unused: window.take(&rows).map(|finding| row(finding)).collect(),
             left_out: found
                 .left_out
                 .iter()
-                .take(max)
+                .take(window.limit)
                 .map(|(finding, entry)| LeftOut {
                     row: row(finding),
                     rule: rule(entry),
                 })
                 .collect(),
-            notice: cut.then(|| truncation_notice(limit.value, Some(rows.len()))),
+            notice: cut.then(|| {
+                truncation_notice(
+                    u32::try_from(window.limit).unwrap_or(u32::MAX),
+                    Some(rows.len()),
+                )
+            }),
         })
     }
 }

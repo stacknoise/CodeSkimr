@@ -1,7 +1,10 @@
 //! The dates of the text: the day of the epoch, a leap day, a date before 1970 and the turn of a
-//! century.
+//! century; and the split of the open places by confidence.
 
-use super::time_text;
+use codeskimr_i18n::Messages;
+use serde_json::json;
+
+use super::{Speaker, change_lines, time_text};
 
 #[test]
 fn the_epoch_is_the_first_of_january_1970() {
@@ -28,4 +31,106 @@ fn a_year_divisible_by_100_but_not_by_400_has_no_leap_day() {
 fn the_last_day_of_a_year_and_a_current_date() {
     assert_eq!(time_text(1_798_761_600 - 60), "2026-12-31 23:59");
     assert_eq!(time_text(1_795_000_000), "2026-11-18 11:06");
+}
+
+#[test]
+fn the_text_names_the_probable_usage_and_the_split_of_the_open_places() {
+    let place = |line: u32, how_sure: &str| {
+        json!({"from": {"qualified_name": "Caller.go"}, "path": "caller.rs", "line": line,
+               "kind": "reference", "confidence": how_sure, "status": "not_touched"})
+    };
+    let answer = json!({
+        "base": {"snapshot": 4}, "target": {"snapshot": 5},
+        "summary": {"changed_symbols": 1, "public_symbols": 1, "usages_certain": 2,
+                    "usages_probable": 2, "usages_not_touched": 3,
+                    "usages_not_touched_probable": 2},
+        "impact": {"items": [{
+            "symbol": {"qualified_name": "Target.go"}, "cause": "changed",
+            "usages": {"items": [place(5, "certain"), place(11, "probable")]}
+        }]},
+    });
+    let messages = Messages::load().unwrap();
+    let speak = Speaker {
+        messages: &messages,
+        language: "en",
+    };
+    let text = change_lines(&speak, &answer).unwrap().join("\n");
+    assert!(text.contains("not touched: 1 sure, 2 probable"), "{text}");
+    assert!(text.contains("(not touched, probable)"), "{text}");
+}
+
+fn bridged_answer() -> serde_json::Value {
+    let consumer = |status: &str| {
+        json!({"from": {"qualified_name": "client.getOrder"}, "path": "web/orders.ts",
+               "rule": "orders-route", "kind": "route", "contract": "GET /orders/{id}",
+               "status": status})
+    };
+    json!({
+        "base": {"snapshot": 4}, "target": {"snapshot": 5},
+        "summary": {"changed_symbols": 1, "public_symbols": 1, "usages_certain": 1,
+                    "usages_probable": 0, "usages_not_touched": 0,
+                    "usages_not_touched_probable": 0, "usages_bridged": 2,
+                    "usages_not_touched_bridged": 1},
+        "impact": {"items": [{
+            "symbol": {"qualified_name": "Orders.Get"}, "cause": "removed",
+            "usages": {"items": []},
+            "bridged": {"items": [consumer("not_touched"), consumer("adapted")]}
+        }]},
+    })
+}
+
+#[test]
+fn the_text_lists_the_uses_over_a_bridge_apart_and_counts_them() {
+    let messages = Messages::load().unwrap();
+    for (language, count_line, rule_line) in [
+        (
+            "en",
+            "2 places, 1 of them not touched",
+            "bridge rule orders-route",
+        ),
+        (
+            "de",
+            "2 Stellen, davon 1 nicht angefasst",
+            "Brücken-Regel orders-route",
+        ),
+    ] {
+        let speak = Speaker {
+            messages: &messages,
+            language,
+        };
+        let text = change_lines(&speak, &bridged_answer()).unwrap().join("\n");
+        assert!(text.contains(count_line), "{text}");
+        assert!(text.contains(rule_line), "{text}");
+        assert!(text.contains("GET /orders/{id}"), "{text}");
+    }
+}
+
+#[test]
+fn an_answer_without_bridge_uses_has_no_bridge_line() {
+    let messages = Messages::load().unwrap();
+    let speak = Speaker {
+        messages: &messages,
+        language: "en",
+    };
+    let mut answer = bridged_answer();
+    answer["summary"]["usages_bridged"] = json!(0);
+    answer["impact"]["items"][0]["bridged"] = json!({"items": []});
+    let text = change_lines(&speak, &answer).unwrap().join("\n");
+    assert!(!text.contains("bridge"), "{text}");
+}
+
+#[test]
+fn the_markdown_puts_only_the_untouched_bridge_uses_on_the_checklist() {
+    let messages = Messages::load().unwrap();
+    let markdown = super::change_markdown(&messages, "en", &bridged_answer()).unwrap();
+    assert!(
+        markdown.contains("Via bridge (declared, not checked): 2, not touched: 1"),
+        "{markdown}"
+    );
+    let items = markdown.matches("via bridge rule `orders-route`").count();
+    assert_eq!(items, 1, "{markdown}");
+    assert!(
+        !markdown.contains("Every usage that the change can break"),
+        "{markdown}"
+    );
 }

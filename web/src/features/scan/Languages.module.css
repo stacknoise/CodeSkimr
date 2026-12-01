@@ -41,11 +41,11 @@
 }
 
 .number {
-    text-align: right;
+    text-align: left;
     font: 12px var(--font-mono);
 }
 
 .table th.number {
     font: 500 12px var(--font-sans);
-    text-align: right;
+    text-align: left;
 }

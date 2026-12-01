@@ -21,6 +21,12 @@ tool-cargo-purpose = Cargo und die Rust-Toolchain laden die Abhängigkeiten des 
 tool-cargo-install = Die Rust-Toolchain mit rustup (rustup.rs) installieren, in der Version, die rust-toolchain.toml nennt.
 
 tool-scip-java-purpose = scip-java liest die genauen Verwendungen von Java- und Kotlin-Code aus dem Compiler (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
-tool-scip-java-install = Siehe die Installationsanleitung von scip-java unter github.com/sourcegraph/scip-java.
+tool-scip-java-install = Installation mit Coursier: "cs install scip-java" (Coursier selbst: "winget install Coursier.Coursier" oder get-coursier.io). Der Ordner von Coursier muss im Suchpfad liegen, unter Windows meist %LOCALAPPDATA%\Coursier\data\bin.
 tool-java-purpose = Ein JDK baut das Java- oder Kotlin-Projekt, was der Indexer braucht.
 tool-java-install = Ein JDK installieren, zum Beispiel von adoptium.net, und dafür sorgen, dass "java" im Suchpfad liegt.
+
+# Ein Werkzeug, das gefunden wird, aber beim Start abstürzt: was man statt einer Neuinstallation tut.
+tool-not-runnable-install = Es stürzt beim Start ab, meist weil seine Version und die Laufzeit nicht zusammenpassen (scip-python und scip-typescript brauchen eine Node.js-Version, die sie unterstützen; bei rust-analyzer hilft rustup component add rust-analyzer). Eine andere Version der Laufzeit verwenden oder das Werkzeug aktualisieren; die gefundene Fehlzeile nennt die Ursache.
+
+# scip-python 0.6.x stürzt unter Windows beim Start ab (Upstream-Fehler, sourcegraph/scip-python#210); alle Versionen bis 0.6.8 sind betroffen.
+tool-scip-python-regex-install = scip-python stürzt unter Windows beim Start ab, weil es den Pfadtrenner ohne Maskierung als regulären Ausdruck nutzt (Upstream-Fehler #210, auch in 0.6.8). Eine neuere Version hilft derzeit nicht. Abhilfe in PowerShell (nach jedem npm install erneut nötig): $f = Join-Path (npm root -g) '@sourcegraph\scip-python\dist\scip-python.js'; $t = [IO.File]::ReadAllText($f); $t = $t.Replace('new RegExp(o.sep,"g")', 'new RegExp(o.sep.replace(/\\/g,"\\\\"),"g")'); [IO.File]::WriteAllText($f, $t, (New-Object Text.UTF8Encoding $false)); danach prüft "scip-python --version" das Ergebnis. Alternativ WSL verwenden.

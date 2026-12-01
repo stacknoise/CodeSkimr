@@ -6,6 +6,7 @@ import {
   LAYER_VAR,
   HALF,
   LOOP_HEIGHT,
+  LOOP_LABEL,
   NO_INSET,
   PATH_CURVE,
   PATH_MOVE,
@@ -16,13 +17,13 @@ import type { LayerBox, LayerLink } from "./types";
 /** How an edge is drawn, from the selection and the switches of the toolbar. */
 export type EdgeKind = (typeof EDGE)[keyof typeof EDGE];
 
-/** The look of `link`: a break of the layering or an edge in a cycle is always red; the edges of the selection are
- * coloured by direction; all others are weak. */
+/** The look of `link`: a break of the layering is always red; an edge in a cycle is red while nothing is selected or
+ * the edge touches the selection; the edges of the selection are coloured by direction; all others are weak. */
 export function edgeKind(link: LayerLink, selected: string | null): EdgeKind {
   if (link.violates_layering) {
     return EDGE.violation;
   }
-  if (link.in_cycle) {
+  if (link.in_cycle && (selected === null || link.from === selected || link.to === selected)) {
     return EDGE.cycle;
   }
   if (link.from === selected) {
@@ -106,6 +107,18 @@ export function edgePath(from: LayerBox, to: LayerBox, inset: number = NO_INSET)
     { x: ax, y: middle },
     { x: bx, y: middle },
   );
+}
+
+/** Where the number of an edge is written: on the middle of the curve `edgePath` draws between the two boxes. */
+export function edgeLabelAt(from: LayerBox, to: LayerBox): { x: number; y: number } {
+  const x = (middleX(from) + middleX(to)) * HALF;
+  if (from.y === to.y) {
+    return { x, y: from.y - LOOP_HEIGHT * LOOP_LABEL };
+  }
+  const down = from.y < to.y;
+  const startY = down ? from.y + from.height : from.y;
+  const endY = down ? to.y : to.y + to.height;
+  return { x, y: (startY + endY) * HALF };
 }
 
 /** How far an edge of this stroke width stops short of its target: the length of its arrow head. */

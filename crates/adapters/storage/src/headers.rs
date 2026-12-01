@@ -172,6 +172,8 @@ pub(crate) fn insert_symbol(
         symbol.doc,
         symbol.origin.label(),
         content_hash,
+        symbol.is_test,
+        symbol.is_entry,
     ])?;
     Ok(())
 }

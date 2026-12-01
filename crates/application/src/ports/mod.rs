@@ -40,9 +40,9 @@ mod usages;
 mod version;
 
 pub use analysis::{
-    AnalyzeRequest, FileAnalyzer, FileFacts, MetricsCalculator, PendingReference, Receiver,
+    AnalyzeRequest, FileAnalyzer, FileFacts, MetricsCalculator, PendingReference, Reach, Receiver,
     ReferenceResolver, Resolution, SnippetFingerprinter, StartingFolders, SymbolFingerprints,
-    SymbolHash,
+    SymbolHash, WorkspaceCrate,
 };
 pub use annotations::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
@@ -95,8 +95,9 @@ pub use statistics::{
     CodeStatistics, RankedRows, RankingRequest, StatisticsSetup, StatisticsSummary, UnusedCounts,
 };
 pub use storage::{
-    Confirmation, Confirmed, Level2Replacement, PreviousIndex, PreviousState, ProjectRemoval,
-    ProjectRepository, ScanWarning, SnapshotData, SnapshotStore, StoredNames, StoredReferences,
+    Confirmation, Confirmed, CrateRoot, Level2Replacement, PreviousIndex, PreviousState,
+    ProjectRemoval, ProjectRepository, ScanWarning, SnapshotData, SnapshotStore, StoredNames,
+    StoredReferences,
 };
 pub use tools::{
     ProjectToolCheck, RequirementReader, RequirementValue, ToolCatalog, ToolPlan, ToolReportStore,

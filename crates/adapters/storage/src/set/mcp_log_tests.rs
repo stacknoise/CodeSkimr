@@ -100,20 +100,20 @@ fn prune_forgets_old_rows_then_the_oldest_beyond_count_and_bytes() {
         keep_count: 10,
         keep_bytes: u64::MAX >> 1,
     };
-    store.prune(5_000, &limits).unwrap();
+    store.prune(5_000, &limits, 50).unwrap();
     assert_eq!(store.stats().unwrap().rows, 3);
     let count = McpLogLimits {
         keep_count: 2,
         ..limits
     };
-    store.prune(5_000, &count).unwrap();
+    store.prune(5_000, &count, 50).unwrap();
     assert_eq!(store.stats().unwrap().rows, 2);
     let one_row = store.stats().unwrap().bytes / 2;
     let bytes = McpLogLimits {
         keep_bytes: one_row,
         ..limits
     };
-    store.prune(5_000, &bytes).unwrap();
+    store.prune(5_000, &bytes, 50).unwrap();
     let rows = store.list(&newest(10)).unwrap();
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].call.at_ms, 4_000);

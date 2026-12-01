@@ -123,6 +123,11 @@ pub struct CheckArgs {
     pub paths: Vec<PathBuf>,
     /// Print the report as JSON.
     pub json: bool,
+    /// Write every finding as the new baseline of known findings instead of reporting them
+    /// (ADR 0142); needs the whole project, so it does not go with `paths`.
+    pub update_baseline: bool,
+    /// List the known findings of the baseline after the new ones.
+    pub include_known: bool,
 }
 
 /// Arguments of `codeskimr open`.
@@ -483,6 +488,8 @@ pub struct RulesQuery {
     pub limit: Option<u32>,
     /// Holds the state instead of judging: every violation of now becomes an old burden.
     pub hold: bool,
+    /// Lists every place of every violation, not only the first.
+    pub explain: bool,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -498,6 +505,19 @@ pub struct ModulesQuery {
     pub from: Option<String>,
     /// With `from`: the module that is depended on.
     pub to: Option<String>,
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
+/// Arguments of `codeskimr layers suggest`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LayersSuggestQuery {
+    /// The most layers proposed; the configured `graph.suggest_max_layers` if left out.
+    pub max_layers: Option<u32>,
+    /// Writes the proposal into the project file.
+    pub write: bool,
+    /// Writes over layers the project file has already.
+    pub confirmed: bool,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -655,6 +675,8 @@ pub enum QueryAction {
     Rename(RenameQuery),
     /// Shows the modules with cycles, coupling and stability.
     Modules(ModulesQuery),
+    /// Proposes layers from the dependencies; writes them only with `--write`.
+    LayersSuggest(LayersSuggestQuery),
     /// Finds constants and keys by name.
     Constants(ConstantsQuery),
     /// Finds functions that resemble a function or a piece of code.
@@ -690,6 +712,7 @@ impl QueryAction {
             | Self::Rules(RulesQuery { target, .. })
             | Self::Rename(RenameQuery { target, .. })
             | Self::Modules(ModulesQuery { target, .. })
+            | Self::LayersSuggest(LayersSuggestQuery { target, .. })
             | Self::Constants(ConstantsQuery { target, .. })
             | Self::Similar(SimilarQuery { target, .. })
             | Self::Scans(ScansQuery { target })

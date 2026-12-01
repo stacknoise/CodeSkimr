@@ -34,12 +34,21 @@ export const BADGE_FAILED = "!";
 export const ENDED_KEPT = 20;
 
 /** The kinds of a job (`JobKind` in the domain crate). */
-export const KIND = { scan: "scan", level2: "level2", stats: "stats", export: "export" } as const;
+export const KIND = {
+  scan: "scan",
+  level2: "level2",
+  stats: "stats",
+  export: "export",
+  rules: "rules",
+  compact: "compact",
+} as const;
 export const KIND_TEXT: Record<string, MessageKey> = {
   scan: I18N_KEYS.JOBS_KIND_SCAN,
   level2: I18N_KEYS.JOBS_KIND_LEVEL2,
   stats: I18N_KEYS.JOBS_KIND_STATS,
   export: I18N_KEYS.JOBS_KIND_EXPORT,
+  rules: I18N_KEYS.JOBS_KIND_RULES,
+  compact: I18N_KEYS.JOBS_KIND_COMPACT,
 };
 
 /** The icon of a state of a job. */

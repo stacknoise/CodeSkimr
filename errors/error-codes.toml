@@ -160,7 +160,7 @@ name = "project_file_open_failed"
 severity = "error"
 retryable = true
 description = "The system did not start a program for the project file."
-since = "1.2.0"
+since = "1.1.0"
 
 [[codes]]
 id = "APP-606"
@@ -168,7 +168,7 @@ name = "log_folder_open_failed"
 severity = "error"
 retryable = true
 description = "The system did not open the folder of the log files."
-since = "1.2.0"
+since = "1.1.0"
 
 [[codes]]
 id = "APP-607"
@@ -176,7 +176,7 @@ name = "log_file_unavailable"
 severity = "error"
 retryable = true
 description = "The log file does not exist, cannot be read or cannot be emptied."
-since = "1.2.0"
+since = "1.1.0"
 
 [[codes]]
 id = "CFG-101"
@@ -232,7 +232,15 @@ name = "bridge_rule_too_wide"
 severity = "warning"
 retryable = false
 description = "A bridge rule of the project would link more places than `bridges.max_links` allows, so it links none; narrow its patterns (ADR 0126)."
-since = "1.2.0"
+since = "1.1.0"
+
+[[codes]]
+id = "CFG-108"
+name = "baseline_not_writable"
+severity = "error"
+retryable = false
+description = "The baseline file `.codeskimr-conventions-baseline.toml` of the project could not be written (ADR 0142)."
+since = "1.1.0"
 
 [[codes]]
 id = "PRJ-101"
@@ -264,7 +272,7 @@ name = "project_retention_invalid"
 severity = "error"
 retryable = false
 description = "The number of scans a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count)."
-since = "1.2.0"
+since = "1.1.0"
 
 [[codes]]
 id = "PRJ-201"
@@ -304,7 +312,7 @@ name = "check_in_progress"
 severity = "error"
 retryable = true
 description = "A convention check for this project is already running."
-since = "1.2.0"
+since = "1.1.0"
 
 [[codes]]
 id = "PRJ-501"
@@ -336,7 +344,7 @@ name = "level2_no_language"
 severity = "error"
 retryable = false
 description = "Level 2 cannot be switched on for this project: none of its languages has a level 2 (ADR 0128)."
-since = "1.2.0"
+since = "1.1.0"
 
 [[codes]]
 id = "SRC-201"
@@ -561,7 +569,7 @@ name = "not_enough_space_to_compact"
 severity = "error"
 retryable = false
 description = "Not enough free disk space to shrink the project file; the file is unchanged."
-since = "1.2.0"
+since = "1.1.0"
 
 [[codes]]
 id = "STO-601"
@@ -811,7 +819,7 @@ name = "mcp_switched_off"
 severity = "error"
 retryable = false
 description = "MCP is switched off in the settings; no tool runs until it is switched on again."
-since = "1.2.0"
+since = "1.1.0"
 
 [[codes]]
 id = "MCP-501"
@@ -1043,7 +1051,7 @@ name = "rule_violation"
 severity = "error"
 retryable = false
 description = "Code breaks an architecture rule of the project."
-since = "1.2.0"
+since = "1.1.0"
 
 [[codes]]
 id = "JOB-101"
@@ -1051,7 +1059,7 @@ name = "job_not_cancellable"
 severity = "error"
 retryable = false
 description = "There is no such job, it has ended already or its program cannot be stopped from here."
-since = "1.2.0"
+since = "1.1.0"
 
 [[codes]]
 id = "JOB-102"
@@ -1059,4 +1067,4 @@ name = "job_cancelled"
 severity = "info"
 retryable = true
 description = "A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123)."
-since = "1.2.0"
+since = "1.1.0"

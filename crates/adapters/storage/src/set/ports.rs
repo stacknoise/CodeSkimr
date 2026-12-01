@@ -9,8 +9,8 @@ use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
     AnnotationStore, AnnotationUpdate, BridgeSymbols, CodeIndex, CodeOutline, CodeSpan,
     CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed, ConsentGrant,
-    ConsentRecord, ConsentStore, DatabaseSizes, DependencyPage, DependencyQuery, FileHit,
-    FreeSpace, ImpactPage, LanguageShare, Level2Replacement, MemberRow, OutlineNode,
+    ConsentRecord, ConsentStore, CrateRoot, DatabaseSizes, DependencyPage, DependencyQuery,
+    FileHit, FreeSpace, ImpactPage, LanguageShare, Level2Replacement, MemberRow, OutlineNode,
     PendingReference, PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview,
     ProjectRepository, RankedRows, RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite,
     ReferenceSites, ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore,
@@ -21,10 +21,11 @@ use codeskimr_application::ports::{
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
-    AcceptedLoss, Alert, AlertId, Annotation, AnnotationId, ContentHash, FileId, Fingerprints,
-    LayerEdge, MetricFact, NamespaceGraph, Project, ProjectId, QualifiedName, RankingQuery,
-    Reference, RelativePath, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolBaseline,
-    SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport, UsageQuery,
+    AcceptedLoss, Alert, AlertId, Annotation, AnnotationId, ContentHash, CrateUses, FileId,
+    Fingerprints, Layer, LayerEdge, MetricFact, NamespaceGraph, ProbableEdge, Project, ProjectId,
+    QualifiedName, RankingQuery, Reference, RelativePath, Scope, Snapshot, SnapshotId, SourceFile,
+    Symbol, SymbolBaseline, SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport,
+    UsageQuery,
 };
 
 use super::SqliteStore;
@@ -118,6 +119,15 @@ impl SnapshotStore for SqliteStore {
     fn next_free_ids(&self, project: ProjectId) -> Result<(u64, u64), CodedError> {
         SnapshotStore::next_free_ids(&*self.of_project(project)?, project)
     }
+
+    fn save_crate_roots(
+        &self,
+        snapshot: SnapshotId,
+        roots: &[CrateRoot],
+    ) -> Result<(), CodedError> {
+        self.of_snapshot(snapshot)?
+            .save_crate_roots(snapshot, roots)
+    }
 }
 
 impl CodeIndex for SqliteStore {
@@ -133,6 +143,8 @@ impl CodeIndex for SqliteStore {
         fn search_files(&self, snapshot: SnapshotId, query: &str, limit: u32) -> Result<Vec<FileHit>, CodedError>;
         fn code_spans(&self, snapshot: SnapshotId, path: &RelativePath, lines: (u32, u32)) -> Result<Vec<CodeSpan>, CodedError>;
         fn layer_edges(&self, snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError>;
+        fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError>;
+        fn probable_layer_edges(&self, snapshot: SnapshotId, layers: &[Layer]) -> Result<Vec<ProbableEdge>, CodedError>;
         fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
         fn type_focus(&self, snapshot: SnapshotId, symbol: SymbolId) -> Result<Option<TypeFocus>, CodedError>;
     }
@@ -175,6 +187,7 @@ impl ReferenceSites for SqliteStore {
 impl ReferencePlaces for SqliteStore {
     forward! { ReferencePlaces via of_snapshot:
         fn for_each_reference(&self, snapshot: SnapshotId, visit: &mut dyn FnMut(ReferencePlace)) -> Result<(), CodedError>;
+        fn for_each_uncertain_reference(&self, snapshot: SnapshotId, visit: &mut dyn FnMut(ReferencePlace)) -> Result<(), CodedError>;
         fn namespaces(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
     }
 }

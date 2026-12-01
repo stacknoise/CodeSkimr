@@ -23,3 +23,13 @@ Option 3, in two steps: option 1 first (no new port, no change of what a referen
 - Step 1 adds a field `unresolved` (per crate: `name`, `places`) to the answers and a line on the layer screen; texts in `locales/` (de, en), no new error code.
 - Step 2 adds the port `WorkspaceCrates`, a rule in `languages/rust/language.toml` (which manifest key names the package) and a `probable` import reference; the benchmarks of the resolver must stay within budget (one hash lookup per import).
 - Verified references of level 2 are unaffected.
+
+## Realisation (both steps in one package)
+
+The product owner preferred one pull request for both steps. What the code does, where it differs from the text above:
+
+- **Packages.** The pack names how to find them in `[workspace]` of its `language.toml` (manifest file, source folder, root files, the key of the name, the tables of dependencies). `FileAnalyzer::workspace_crates` reads the manifests next to the root files of the scanned paths; the port is this method with an empty default, not a trait of its own, because the adapter that knows the packs is the analyzer.
+- **The edge is certain, not probable.** The layer graph, the rules and the module graph count certain references only (issue #464). That a file imports from a package is certain; only the symbol is unknown. The reference is an `import` from the importing symbol to the module symbol of the root file, which Rust files have anyway. Names of a package such as `use codeskimr_codes::ErrorCode` never resolved to a symbol before (an import names the last segment, the qualified names of Rust are path-based), so an import that resolves to a symbol gets no second edge.
+- **The package of an import** is the capture `@receiver.root` (the first segment of the path, `Receiver::Root`); the resolver ignores it.
+- **Which names a name reaches.** A file of a package reaches the symbols of its own package, of the packages it lists as dependencies and of theirs; a file or symbol outside every package reaches everything. This takes the same-name hits of crates that do not know each other away (the case of `finish`, #980).
+- **The hint.** The scan stores the root module of each package (`crate_roots`, migration 33). The imports that point to such a module are counted per package: `unresolved_uses` of `get_architecture` and `check_rules` (with the layer that holds the package) and a note under the layer map. Other languages have no `[workspace]`, so they give no hint yet (TypeScript path aliases, C# project references).

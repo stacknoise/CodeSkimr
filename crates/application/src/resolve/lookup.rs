@@ -172,12 +172,12 @@ impl<'a> Context<'a> {
 
     /// The symbols of that name and one of the kinds that a name written in `from` can reach.
     fn named_of(&self, from: FileId, name: &str, kinds: &[SymbolKind]) -> Vec<&'a Symbol> {
-        let own = self.family_of(from);
+        let viewpoint = self.viewpoint(from);
         self.table
             .named(name)
             .iter()
             .copied()
-            .filter(|symbol| kinds.contains(&symbol.kind) && self.is_in_family(own, symbol.file))
+            .filter(|symbol| kinds.contains(&symbol.kind) && self.sees(viewpoint, symbol.file))
             .collect()
     }
 
@@ -212,7 +212,7 @@ impl<'a> Context<'a> {
             (Some(Receiver::Named(name)), _) => {
                 self.named_receiver_types(occurrence, name.as_str())
             }
-            (Some(Receiver::Unknown | Receiver::Free) | None, _) => None,
+            (Some(Receiver::Unknown | Receiver::Free | Receiver::Root(_)) | None, _) => None,
         }
     }
 

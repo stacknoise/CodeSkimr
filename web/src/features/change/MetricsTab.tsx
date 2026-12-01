@@ -14,7 +14,6 @@ import {
   chooseMetricsLevel,
   showMetricsMetric,
 } from "./change";
-import { Selectors } from "./Selectors";
 import { Side } from "./MetricsTable";
 import {
   METRIC_CHOICES,
@@ -177,12 +176,11 @@ function Lists(props: { answer: MetricsAnswer }) {
   );
 }
 
-/** The view "Metrics" (mock 43 a): the two scans, the figures, the choice of metric and level and
+/** The view "Metrics" (mock 43 a): the figures, the choice of metric and level and
  * the two lists of what got worse and what got better. */
 export function MetricsTab(props: { project: number; answer: ChangeAnswer | null }) {
   return (
     <>
-      <Selectors project={props.project} />
       <Show when={changeMetricsFailure()}>
         {(failure) => (
           <NoticeBox

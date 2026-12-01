@@ -31,3 +31,18 @@ literal_nodes = [
     "null",
     "nullptr",
 ]
+
+[test_code]
+# Test code inside source files (ADR 0141): the macros of GoogleTest (`TEST(Suite, Name) { … }`,
+# `TEST_F`, `TEST_P`, `TYPED_TEST`, `TYPED_TEST_P`) and Boost.Test, which the grammar reads as
+# functions named like the macro. Whole names, not prefixes: a function `TEST_ENABLED` is no test. Catch2 `TEST_CASE("…")` has a string argument that makes it no function, so it is no
+# symbol and cannot be marked.
+callable_names = [
+    "TEST",
+    "TEST_F",
+    "TEST_P",
+    "TYPED_TEST",
+    "TYPED_TEST_P",
+    "BOOST_AUTO_TEST_CASE",
+    "BOOST_FIXTURE_TEST_CASE",
+]

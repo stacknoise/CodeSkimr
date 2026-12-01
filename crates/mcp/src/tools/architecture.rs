@@ -1,13 +1,15 @@
 //! `get_architecture`.
 
 use codeskimr_application::access;
-use codeskimr_domain::{Layer, LayerEdge, Principal};
+use codeskimr_domain::{
+    CrateUses, Layer, LayerEdge, NamespaceGraph, Principal, ProbableEdge, Project, only_probable,
+};
 use serde::Serialize;
 use serde_json::Value;
 
 use super::{SnapshotInfo, Tools, to_json};
 use crate::args::ArchitectureArgs;
-use crate::consts::READ_TOOL_PERMISSION;
+use crate::consts::{READ_TOOL_PERMISSION, WITHOUT_LAYER_LIMIT};
 use crate::error::McpError;
 
 #[derive(Serialize)]
@@ -36,12 +38,94 @@ struct Dependency {
     in_cycle: bool,
 }
 
+/// A dependency between two layers that only probable references show (issue #1061): the resolver
+/// found a name that fits several symbols, none of them in the layer of the caller. Never counted
+/// in `dependencies`, never judged by a rule.
+#[derive(Serialize)]
+struct ProbableDependency {
+    from: String,
+    to: String,
+    /// How many places refer into the layer.
+    places: u32,
+}
+
+fn probable(edge: &ProbableEdge) -> ProbableDependency {
+    ProbableDependency {
+        from: edge.from.as_str().to_owned(),
+        to: edge.to.as_str().to_owned(),
+        places: edge.places,
+    }
+}
+
+/// Imports of a package of the workspace that name no symbol of it (ADR 0136). Layers count them as
+/// dependencies on the package, but what is used of it stays unknown.
+#[derive(Serialize)]
+pub(super) struct UnresolvedUses {
+    /// The package as code writes it.
+    package: String,
+    /// The layer that holds the package, if one does.
+    layer: Option<String>,
+    /// How many imports point to the package as a whole.
+    places: u32,
+}
+
+/// The imports without a symbol per package, for the answers of `get_architecture` and
+/// `check_rules`.
+pub(super) fn unresolved(project: &Project, uses: Vec<CrateUses>) -> Vec<UnresolvedUses> {
+    uses.into_iter()
+        .map(|used| UnresolvedUses {
+            layer: project.layer_name_of(&used.module),
+            package: used.name,
+            places: used.places,
+        })
+        .collect()
+}
+
+/// The namespaces that no layer holds: the layer rules do not look at them, so a rule that finds
+/// nothing says nothing about them.
+#[derive(Serialize)]
+struct WithoutLayer {
+    /// How many namespaces no layer holds.
+    total: usize,
+    /// The first of them, by name, at most [`WITHOUT_LAYER_LIMIT`].
+    namespaces: Vec<String>,
+}
+
+/// The namespaces of the snapshot that no layer holds; `None` if the project has no layers or every
+/// namespace sits in one.
+fn without_layer(project: &Project, graph: &NamespaceGraph) -> Option<WithoutLayer> {
+    if project.layers.is_empty() {
+        return None;
+    }
+    let names: Vec<String> = graph
+        .namespaces
+        .iter()
+        .map(|node| node.name.as_str())
+        .filter(|name| project.layer_name_of(name).is_none())
+        .map(str::to_owned)
+        .collect();
+    (!names.is_empty()).then(|| WithoutLayer {
+        total: names.len(),
+        namespaces: names.into_iter().take(WITHOUT_LAYER_LIMIT).collect(),
+    })
+}
+
 #[derive(Serialize)]
 struct Answer {
     snapshot: SnapshotInfo,
     project: String,
     layers: Vec<LayerInfo>,
     dependencies: Vec<Dependency>,
+    /// The dependencies between layers that only probable references show; absent when there are
+    /// none. An empty `dependencies` is "none" only if this is absent as well.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    probable_dependencies: Vec<ProbableDependency>,
+    /// The packages of the workspace whose imports name no symbol; absent when there are none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    unresolved_uses: Vec<UnresolvedUses>,
+    /// The namespaces that no layer holds; absent when there are none or the project has no layers.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    without_layer: Option<WithoutLayer>,
     conventions: ConventionInfo,
 }
 
@@ -100,7 +184,77 @@ impl Tools {
             project: scope.project.name.as_str().to_owned(),
             layers: scope.project.layers.iter().map(layer).collect(),
             dependencies: edges.iter().map(dependency).collect(),
+            probable_dependencies: only_probable(
+                &edges,
+                self.index()
+                    .probable_layer_edges(scope.snapshot.id, &scope.project.layers)?,
+            )
+            .iter()
+            .map(probable)
+            .collect(),
+            unresolved_uses: unresolved(
+                &scope.project,
+                self.index().crate_uses(scope.snapshot.id)?,
+            ),
+            without_layer: without_layer(
+                &scope.project,
+                &self.index().namespace_graph(scope.snapshot.id)?,
+            ),
             conventions: self.conventions(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use codeskimr_domain::{
+        FolderPath, LayerName, NamespaceNode, ProjectId, ProjectName, ProjectSource, QualifiedName,
+    };
+
+    use super::*;
+
+    fn project(layers: Vec<Layer>) -> Project {
+        Project {
+            id: ProjectId::new(1),
+            name: ProjectName::new("Demo").unwrap(),
+            source: ProjectSource::Folder(FolderPath::new("/work/demo").unwrap()),
+            layers,
+        }
+    }
+
+    fn core_layer() -> Layer {
+        Layer {
+            may_use: None,
+            name: LayerName::new("Core").unwrap(),
+            namespaces: vec![QualifiedName::new("app.core").unwrap()],
+        }
+    }
+
+    fn graph(names: &[&str]) -> NamespaceGraph {
+        NamespaceGraph {
+            namespaces: names
+                .iter()
+                .map(|name| NamespaceNode {
+                    name: QualifiedName::new(*name).unwrap(),
+                    types: 1,
+                })
+                .collect(),
+            edges: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn namespaces_below_no_layer_are_named_with_their_total() {
+        let names = ["app.core", "app.core.io", "app.coreish", "tests"];
+        let found = without_layer(&project(vec![core_layer()]), &graph(&names)).unwrap();
+        assert_eq!(found.total, 2);
+        assert_eq!(found.namespaces, ["app.coreish", "tests"]);
+    }
+
+    #[test]
+    fn nothing_is_named_when_every_namespace_has_a_layer_or_the_project_has_none() {
+        let held = graph(&["app.core", "app.core.io"]);
+        assert!(without_layer(&project(vec![core_layer()]), &held).is_none());
+        assert!(without_layer(&project(Vec::new()), &graph(&["tests"])).is_none());
     }
 }

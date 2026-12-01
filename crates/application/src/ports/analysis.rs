@@ -48,6 +48,10 @@ pub enum Receiver {
     /// type (`var x = make()`), a call result or a chain. The member name alone may then belong
     /// to any type, so the resolver must not pick a scope member of the enclosing type for it.
     Unknown,
+    /// The name of an import is written behind this first segment of its path (`codeskimr_codes`
+    /// in `use codeskimr_codes::ErrorCode`): which package of the workspace it comes from. Name
+    /// resolution does not look at it (ADR 0136).
+    Root(QualifiedName),
     /// A name without receiver inside a function of a language in which a member always needs its
     /// receiver (`self.x` in Python): the name is a local or belongs to a scope outside every type,
     /// never to a member of the enclosing type (ADR 0053).
@@ -139,6 +143,14 @@ pub trait FileAnalyzer: Send + Sync {
         false
     }
 
+    /// Whether the analysis of a file of `language` depends on which other files exist, because
+    /// the pack resolves the module of an import to a file (ADR 0146). A file that comes or goes
+    /// then changes what the files that import it name, so an incremental scan that sees one analyses
+    /// all files of the language again. The default knows no such language.
+    fn resolves_imports_by_file(&self, _language: &LanguageId) -> bool {
+        false
+    }
+
     /// Whether `path` is a test file of `language` (`test_patterns` of its pack). The resolver
     /// reports a use from a test file with the kind `test`. The default knows no test file.
     fn is_test_file(&self, _language: &LanguageId, _path: &RelativePath) -> bool {
@@ -150,6 +162,42 @@ pub trait FileAnalyzer: Send + Sync {
     fn language_family(&self, language: &LanguageId) -> String {
         language.as_str().to_owned()
     }
+
+    /// The packages of the workspace below `root` that the packs of the files name (`[workspace]`
+    /// of a `language.toml`, ADR 0136), found from the paths of the scanned `files`. The default
+    /// knows no package.
+    fn workspace_crates(&self, _root: &FolderPath, _files: &[RelativePath]) -> Vec<WorkspaceCrate> {
+        Vec::new()
+    }
+}
+
+/// A package of the workspace, a unit that is built on its own and that other units use by its
+/// name (a cargo package, ADR 0136).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkspaceCrate {
+    /// The name by which code of other packages writes it (`-` read as `_`).
+    pub name: String,
+    /// The folder of the package, relative to the project; empty for the project folder itself.
+    pub folder: String,
+    /// The root file of the package (`lib.rs`, else `main.rs`), relative to the project.
+    pub root_file: RelativePath,
+    /// The names of the packages of the workspace that this package lists as dependencies.
+    pub uses: Vec<String>,
+}
+
+/// Which files a name written in one file may reach (blueprint 9.2, step 5).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Reach {
+    /// Files that are test files of their language: a use from one is reported as a test use.
+    pub test_files: HashSet<FileId>,
+    /// The language family of each file: names of one family may refer to each other (`family` of
+    /// the pack); a file without an entry belongs to no family and reaches everything.
+    pub families: HashMap<FileId, String>,
+    /// The package (workspace crate) of each file, by index into `units`.
+    pub package_of: HashMap<FileId, usize>,
+    /// For each package the packages whose symbols its files may use: itself, its dependencies and
+    /// theirs. A file of no package reaches everything.
+    pub units: Vec<HashSet<usize>>,
 }
 
 /// Fingerprints a piece of code that is not part of a scanned file, for `find_similar_code`
@@ -179,10 +227,11 @@ pub struct Resolution {
 pub trait ReferenceResolver: Send + Sync {
     /// Resolves `pending` against the global symbol table `symbols`. Names that match nothing are
     /// dropped; ambiguous ones become `Confidence::Probable`. A call, read, write or type use in
-    /// one of the test files (first of `files`) is reported with the kind `test`.
+    /// one of the test files of `reach` is reported with the kind `test`.
     ///
-    /// An occurrence reaches only symbols of files in its own language family (second of `files`, by
-    /// file); a file without an entry belongs to no family and reaches everything.
+    /// An occurrence reaches only symbols of files in its own language family and, in a workspace,
+    /// only symbols of its own package and of the packages it depends on (`reach`); a file without
+    /// an entry belongs to no family or package and reaches everything.
     ///
     /// A run that sees `cancel` raised stops with `PRJ-303`.
     ///
@@ -192,7 +241,7 @@ pub trait ReferenceResolver: Send + Sync {
         &self,
         symbols: &[Symbol],
         pending: &[PendingReference],
-        files: (&HashSet<FileId>, &HashMap<FileId, String>),
+        reach: &Reach,
         run: (&IdSequence, &CancelToken),
     ) -> Result<Resolution, CodedError>;
 }
