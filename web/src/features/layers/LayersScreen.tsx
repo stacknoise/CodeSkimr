@@ -28,6 +28,8 @@ import {
   setLayersDraft,
 } from "./layers";
 import { NamespacePicker } from "./NamespacePicker";
+import { openSuggest, suggestOpen } from "./suggest";
+import { SuggestDialog } from "./SuggestDialog";
 import type { LayersData } from "./types";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import styles from "./LayersScreen.module.css";
@@ -119,6 +121,19 @@ function Editor(props: { data: LayersData; project: number }) {
   const choice = useChoice();
   return (
     <>
+      <div class={styles.toolbar}>
+        <button
+          type="button"
+          class={styles.primary}
+          title={t(I18N_KEYS.LAYERS_SUGGEST_OPEN_TITLE)}
+          onClick={openSuggest}
+        >
+          {t(I18N_KEYS.LAYERS_SUGGEST_OPEN)}
+        </button>
+      </div>
+      <Show when={suggestOpen()}>
+        <SuggestDialog project={props.project} />
+      </Show>
       <div class={styles.columns}>
         <PickerPanel data={props.data} choice={choice} />
         <section class={styles.panel}>

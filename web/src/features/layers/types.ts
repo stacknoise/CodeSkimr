@@ -2,6 +2,32 @@
 export interface LayerEntry {
   name: string;
   namespaces: string[];
+  /** Only a suggestion fills this: the layers this one may use (ADR 0145). `layers.get` never
+   * sends it; `layers.set` takes it as given. */
+  may_use?: string[];
+}
+
+/** A layer of the answer of `layers.suggest` (crates/application/src/layer_suggest.rs). */
+export interface SuggestedLayer {
+  name: string;
+  namespaces: string[];
+  may_use: string[];
+  /** References that start in this layer and point to a higher one. */
+  back_references: number;
+}
+
+/** The answer of `layers.suggest`. */
+export interface Suggestion {
+  snapshot: number | null;
+  editable: boolean;
+  layers: SuggestedLayer[];
+  references: number;
+  /** Namespaces that no dependency touches; they get no layer. */
+  unplaced: string[];
+  /** Namespaces that went into the layer of the namespace above them. */
+  followed_parent: string[];
+  /** The proposed layers as the text of the `[[layers]]` tables. */
+  toml: string;
 }
 
 /** A namespace of the newest scan and the layer that owns it now. */
