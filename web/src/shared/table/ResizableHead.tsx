@@ -2,7 +2,7 @@ import { For, Show, type JSX } from "solid-js";
 import { t, type MessageKey } from "../i18n/i18n";
 import { ColumnGrip } from "./ColumnGrip";
 import type { TableColumns } from "./columns";
-import { ACTION_COLUMN_PX, COLUMN_ATTRIBUTE, PIXEL_UNIT } from "./consts";
+import { COLUMN_ATTRIBUTE, PIXEL_UNIT } from "./consts";
 import styles from "./ResizableHead.module.css";
 
 /** A head cell with the handle on its right edge. */
@@ -33,7 +33,10 @@ export function ResizableTh(props: {
 }
 
 /** The `colgroup` of a table with fixed widths: a width for every column but the last, which takes
- * what is left of the table, so the table never ends in an empty column. Widening the last column
+ * what is left of the table, so the table never ends in an empty column. A table with a column of
+ * buttons after the resizable ones gives every resizable column its width, so the handle of the
+ * last of them moves its column too; the column of buttons takes what is left (at least its own
+ * width, see `createTableColumns`). Widening the last column
  * widens the table (`min-width`), so it can still be resized. */
 export function ColumnWidths(props: { columns: TableColumns }) {
   return (
@@ -43,7 +46,7 @@ export function ColumnWidths(props: { columns: TableColumns }) {
           {(id, index) => (
             <col
               style={
-                index() === props.columns.ids.length - 1
+                index() === props.columns.ids.length - 1 && !props.columns.actionColumn
                   ? {}
                   : { width: `${props.columns.width(id)}${PIXEL_UNIT}` }
               }
@@ -51,7 +54,7 @@ export function ColumnWidths(props: { columns: TableColumns }) {
           )}
         </For>
         <Show when={props.columns.actionColumn}>
-          <col style={{ width: `${ACTION_COLUMN_PX}${PIXEL_UNIT}` }} />
+          <col />
         </Show>
       </colgroup>
     </Show>

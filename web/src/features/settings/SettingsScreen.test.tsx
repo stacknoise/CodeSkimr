@@ -89,7 +89,7 @@ describe("the tabs of the settings screen", () => {
   it("shows the parameters when the search is used on another tab", () => {
     serve({ "settings.effective": () => answer({ user_file: null, overrides: [], settings: [] }) });
     render(() => <SettingsScreen />);
-    fireEvent.input(screen.getByLabelText("Search a setting …"), { target: { value: "port" } });
+    fireEvent.input(screen.getByLabelText("Search parameters …"), { target: { value: "port" } });
     expect(settingsTab()).toBe(SETTINGS_TAB.effective);
     expect(screen.getByRole("tab", { name: "Parameters" })).toHaveAttribute(
       "aria-selected",
@@ -100,9 +100,9 @@ describe("the tabs of the settings screen", () => {
   it("clears the search text when another tab is chosen", () => {
     serve({ "settings.effective": () => answer({ user_file: null, overrides: [], settings: [] }) });
     render(() => <SettingsScreen />);
-    fireEvent.input(screen.getByLabelText("Search a setting …"), { target: { value: "port" } });
+    fireEvent.input(screen.getByLabelText("Search parameters …"), { target: { value: "port" } });
     fireEvent.click(screen.getByRole("tab", { name: "Appearance" }));
-    expect(screen.getByLabelText("Search a setting …")).toHaveValue("");
+    expect(screen.getByLabelText("Search parameters …")).toHaveValue("");
   });
 
   it("keeps the configuration file and the error codes on the tab Info", async () => {
