@@ -83,8 +83,8 @@ class FakeSocket {
   }
 }
 
-/** The badge over the list of `HISTORY`: three scans, each in a state of its own. */
-const BADGE_THREE = "3 scans in 3 states (up to 5 states are kept)";
+/** The badge over the list of `HISTORY`: three scans, each in a snapshot of its own. */
+const BADGE_THREE = "3 scans in 3 snapshots (up to 5 snapshots are kept)";
 
 /** The list of the last scans (ADR 0097): the newest took 2.4 s and changed 37 files, the oldest
  * was stored before the duration was kept. */
@@ -227,7 +227,7 @@ describe("the tab Scan", () => {
     const stop = await shown();
     const history = within(await screen.findByRole("region", { name: "Recent scans" }));
     expect(
-      await history.findByText("5 scans in 3 states (up to 5 states are kept)"),
+      await history.findByText("5 scans in 3 snapshots (up to 5 snapshots are kept)"),
     ).toBeInTheDocument();
     stop();
   });
@@ -241,7 +241,7 @@ describe("the tab Scan", () => {
     const stop = await shown();
     const history = within(await screen.findByRole("region", { name: "Recent scans" }));
     expect(
-      await history.findByText("1 scan in 1 state (up to 1 state is kept)"),
+      await history.findByText("1 scan in 1 snapshot (up to 1 snapshot is kept)"),
     ).toBeInTheDocument();
     stop();
   });

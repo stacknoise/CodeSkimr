@@ -124,13 +124,13 @@ scan-history-keep = { $scans ->
     [one] { NUMBER($scans) } Scan
    *[other] { NUMBER($scans) } Scans
 } in { $states ->
-    [one] { NUMBER($states) } Stand
-   *[other] { NUMBER($states) } Ständen
+    [one] { NUMBER($states) } Snapshot
+   *[other] { NUMBER($states) } Snapshots
 } (bis zu { NUMBER($keep) } { $keep ->
-    [one] Stand wird
-   *[other] Stände werden
+    [one] Snapshot wird
+   *[other] Snapshots werden
 } aufbewahrt)
-scan-history-keep-hint = Ein Stand ist das, was ein Scan mit Änderungen gespeichert hat. Ein Scan ohne Änderung bestätigt den letzten Stand und gibt keinen neuen Stand ab; seine Zeile bleibt in der Liste. Aufbewahrt werden nur die eingestellte Zahl von Ständen, die Liste kann deshalb mehr Scans zeigen.
+scan-history-keep-hint = Ein Snapshot ist das, was ein Scan mit Änderungen gespeichert hat. Ein Scan ohne Änderung bestätigt den letzten Snapshot und legt keinen neuen an; seine Zeile bleibt in der Liste. Aufbewahrt wird nur die eingestellte Zahl von Snapshots, die Liste kann deshalb mehr Scans zeigen.
 scan-history-column-time = Zeitpunkt
 scan-history-column-mode = Art
 scan-history-column-duration = Dauer
