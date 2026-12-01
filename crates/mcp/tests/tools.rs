@@ -208,6 +208,7 @@ fn get_architecture_names_probable_dependencies_apart_from_the_certain_ones() {
     assert_eq!(probable["from"], "Application");
     assert_eq!(probable["to"], "Infrastructure");
     assert_eq!(probable["places"], 4);
+    // The pair that has a certain edge already is not named again.
     assert_eq!(count(&answer, "dependencies"), 2);
 }
 

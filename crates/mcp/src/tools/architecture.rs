@@ -57,6 +57,19 @@ fn probable(edge: &ProbableEdge) -> ProbableDependency {
     }
 }
 
+/// The probable pairs that no certain edge has: a pair that is certain already needs no hint.
+fn only_probable(certain: &[LayerEdge], found: Vec<ProbableEdge>) -> Vec<ProbableDependency> {
+    found
+        .iter()
+        .filter(|edge| {
+            !certain
+                .iter()
+                .any(|known| known.from == edge.from && known.to == edge.to)
+        })
+        .map(probable)
+        .collect()
+}
+
 /// Imports of a package of the workspace that name no symbol of it (ADR 0136). Layers count them as
 /// dependencies on the package, but what is used of it stays unknown.
 #[derive(Serialize)]
@@ -184,12 +197,11 @@ impl Tools {
             project: scope.project.name.as_str().to_owned(),
             layers: scope.project.layers.iter().map(layer).collect(),
             dependencies: edges.iter().map(dependency).collect(),
-            probable_dependencies: self
-                .index()
-                .probable_layer_edges(scope.snapshot.id, &scope.project.layers)?
-                .iter()
-                .map(probable)
-                .collect(),
+            probable_dependencies: only_probable(
+                &edges,
+                self.index()
+                    .probable_layer_edges(scope.snapshot.id, &scope.project.layers)?,
+            ),
             unresolved_uses: unresolved(
                 &scope.project,
                 self.index().crate_uses(scope.snapshot.id)?,

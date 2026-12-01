@@ -204,11 +204,16 @@ impl CodeIndex for FakeIndex {
         _snapshot: SnapshotId,
         _layers: &[Layer],
     ) -> Result<Vec<ProbableEdge>, CodedError> {
-        Ok(vec![ProbableEdge {
-            from: LayerName::new("Application").unwrap(),
-            to: LayerName::new("Infrastructure").unwrap(),
-            places: 4,
-        }])
+        let edge = |from: &str, to: &str, places: u32| ProbableEdge {
+            from: LayerName::new(from).unwrap(),
+            to: LayerName::new(to).unwrap(),
+            places,
+        };
+        Ok(vec![
+            edge("Application", "Infrastructure", 4),
+            // The certain edge Application -> Domain exists: this one is left out.
+            edge("Application", "Domain", 3),
+        ])
     }
 
     fn layer_edges(&self, _snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError> {
