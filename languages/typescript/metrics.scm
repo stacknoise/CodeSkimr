@@ -197,13 +197,14 @@
 
 ; Plain statements of a constructor (ADR 0135): a body that holds nothing else only hands its
 ; parameters on, so a list of them is dependency injection and the constructors of several classes
-; look alike. Plain are `this.x = y` (also `= a.b`) and the call of the parent constructor; a body
+; look alike. Plain are `this.x = y` (also `= a.b` and a fixed start value: a literal or an empty array or object) and the call of the parent constructor; a body
 ; without statements (parameter properties) has none to name.
 (method_definition name: (property_identifier) @_ctor body: (statement_block (_) @step)
   (#eq? @_ctor "constructor") (#not-match? @step "^(//|/\\*)"))
 (method_definition name: (property_identifier) @_ctor
   body: (statement_block (expression_statement
     (assignment_expression left: (member_expression object: (this)) right: [(identifier) (member_expression)
+            (number) (string) (true) (false) (null) (array "[" . "]") (object "{" . "}")
             (binary_expression left: (identifier) operator: ["??" "||"] right: (new_expression))])) @step_plain)
   (#eq? @_ctor "constructor"))
 (method_definition name: (property_identifier) @_ctor

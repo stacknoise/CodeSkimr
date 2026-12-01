@@ -33,7 +33,7 @@ The report always lists the rules it did not check (`not_checked`), so a clean r
 
 For Python, TypeScript, TSX and JavaScript, these are no `CHK-101` literals: the empty string; a string given directly to the exception that is raised (`raise E("...")`, `throw new E("...")`), to the parent constructor (`super().__init__("...")`, `super("...")`) or, as the first argument, to a logging call (Python `debug`, `info`, `warning`, `warn`, `error`, `exception`, `critical`, `log`; `console.debug|info|log|warn|error|trace`). A TypeScript, TSX or JavaScript template string of substitutions alone (`` `${a}${b}` ``) and a Python f-string of substitutions alone (`f"{a}{b}"`) are no literals either; with any text in it (`` `id-${a}` ``) it still counts. A message may be interpolated (`f"bad {value}"`, `` `bad ${value}` ``); a text put together with an operator (`"bad " + name`), a returned or compared text, a string inside an interpolation and every number still count.
 
-A *plain constructor* (every statement only stores a parameter in a field, calls the parent constructor or documents; a TypeScript constructor with parameter properties has an empty body) is not reported for `CHK-102` (no marker needed) and not for `CHK-106`. A branch or any other call makes it a normal function again. The other languages are unchanged. There is no setting; a project that wants a rule off uses `conventions.disabled_rules`.
+A *plain constructor* (every statement only stores a parameter in a field, gives a field a fixed start value (a literal or an empty list, dict, tuple, array or object; ADR 0147), calls the parent constructor or documents; a TypeScript constructor with parameter properties has an empty body) is not reported for `CHK-102` (no marker needed) and not for `CHK-106`. A branch or any other call makes it a normal function again. The other languages are unchanged. There is no setting; a project that wants a rule off uses `conventions.disabled_rules`.
 
 ## Baseline of known findings (ADR 0142)
 
@@ -49,7 +49,7 @@ A pure mapping function (it copies the fields of one shape into another, no bran
 fn from(budgets: &Budgets) -> Self { ... }
 ```
 
-The marker `codeskimr: allow CHK-102` needs a reason of at least 8 letters or digits after it. It counts only in the comment block right above the declaration (up to 12 lines, attributes and doc comments included, ended by a blank line), only for a function whose cognitive complexity is 0, and only if the language pack counts that (Rust, Python and Java so far). It removes the `CHK-102` finding of that function and nothing else; `CHK-104`, `CHK-105` and `CHK-106` still apply. List all exceptions with `rg "codeskimr: allow CHK-102"`.
+The marker `codeskimr: allow CHK-102` needs a reason of at least 8 letters or digits after it. It counts only in the comment block right above the declaration (up to 12 lines, attributes and doc comments included, ended by a blank line), only for a function whose cognitive complexity is 0, and only if the language pack counts that (Rust, Python, Java, C#, TypeScript and TSX so far; the marker is written in the comment style of the language, `//` or `#`). It removes the `CHK-102` finding of that function and nothing else; `CHK-104`, `CHK-105` and `CHK-106` still apply. List all exceptions with `rg "codeskimr: allow CHK-102"`.
 
 ## Configuration
 
