@@ -481,6 +481,7 @@ codeskimr codes [<code>]          list error codes / explain one code
 codeskimr scans <project>         list the retained scans with duration (ADR 0097, from 1.1)
 codeskimr compare <project>       compare two scans: added, removed, changed, moved; --match/--cause/--kind/--public filter before the cut (ADR 0097, ADR 0117, from 1.1)
 codeskimr change <project>        usages that a change between two scans hits, with the ones not touched; same filter and --only-open (ADR 0097, ADR 0117, from 1.1)
+codeskimr compare-symbols <a> <b>  compare two symbols or places (path:first-last) side by side with the differences marked; --ignore-whitespace, --json (ADR 0154)
 ```
 
 Everything the command line can do has a counterpart in the UI; the exceptions (the consent to level 2, the start options, `--json`) and the gaps still open are listed in ADR 0092.

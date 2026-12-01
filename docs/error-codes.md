@@ -231,7 +231,7 @@ Owner: `codeskimr_application, codeskimr_storage`
 | ANN-202 | `alert_not_found` | error | no | 0.1.0 | No alert with this id exists. |
 | ANN-301 | `critical_already_marked` | error | no | 0.1.0 | The symbol already has a critical mark; a symbol has at most one. |
 
-## CMP – Scan comparison and impact (ADR 0097)
+## CMP – Comparison of scans and of symbols (ADR 0097, ADR 0154)
 
 Owner: `codeskimr_application, codeskimr_storage`
 
