@@ -1,6 +1,6 @@
 # 0150 – Test patterns per project and a reasoned marker for wiring
 
-Status: proposed. Labelled `blueprint-change` (a new setting and a second exception marker) and `new-dependency` (`globset`, already used by the language packs, is now also used by the use case `codeskimr_application`). Follow-up of ADR 0070, ADR 0135 ("Not done": test patterns in the project file, an exception for composition roots).
+Status: accepted (product owner, 2026-12-01, decision card "Alle drei annehmen"). Labelled `blueprint-change` (a new setting and a second exception marker) and `new-dependency` (`globset`, already used by the language packs, is now also used by the use case `codeskimr_application`). Follow-up of ADR 0070, ADR 0135 ("Not done": test patterns in the project file, an exception for composition roots).
 
 ## Context
 
