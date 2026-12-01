@@ -323,6 +323,16 @@ pub const HIGHLIGHT_TIMEOUT: std::time::Duration = std::time::Duration::from_mil
 pub const CAPTURE_PART_SEPARATOR: char = '.';
 /// Joins lines into the text that is parsed.
 pub const LINE_BREAK: &str = "\n";
+
+/// Frames a piece of code is put into when it is no valid code on its own (a method signature
+/// without its type): the text before and after it. The first frame the grammar accepts wins, a
+/// frame of a language that does not fit simply fails to parse.
+pub const FRAGMENT_FRAMES: [(&str, &str); 4] = [
+    ("class _ {\n", "\n}"),
+    ("interface _ {\n", "\n}"),
+    ("trait _ {\n", "\n}"),
+    ("<?php\nclass _ {\n", "\n}"),
+];
 /// Capture of a comment in `highlights.scm`.
 pub const HIGHLIGHT_COMMENT: &str = "comment";
 /// Capture of a string or character literal, and its escapes.

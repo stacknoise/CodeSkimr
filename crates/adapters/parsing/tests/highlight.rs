@@ -243,3 +243,18 @@ fn ruby_constants_in_capitals_are_not_coloured_as_types() {
     );
     assert_eq!(texts(&code, &spans, TokenClass::Type), ["Box", "Box"]);
 }
+
+#[test]
+fn a_method_signature_without_its_type_is_coloured_like_inside_it() {
+    let code = ["JsonThing Convert(JsonThing file);"];
+    let spans = run("src/Mapper.cs", &code);
+    assert_eq!(texts(&code, &spans, TokenClass::Function), ["Convert"]);
+}
+
+#[test]
+fn a_java_and_a_typescript_member_signature_are_coloured_too() {
+    let java = ["public int count(String name);"];
+    assert!(!run("A.java", &java).is_empty());
+    let ts = ["public load(name: string): number {}"];
+    assert!(!run("a.ts", &ts).is_empty());
+}
