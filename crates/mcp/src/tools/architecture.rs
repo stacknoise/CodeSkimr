@@ -1,7 +1,9 @@
 //! `get_architecture`.
 
 use codeskimr_application::access;
-use codeskimr_domain::{CrateUses, Layer, LayerEdge, NamespaceGraph, Principal, Project};
+use codeskimr_domain::{
+    CrateUses, Layer, LayerEdge, NamespaceGraph, Principal, ProbableEdge, Project,
+};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -34,6 +36,38 @@ struct Dependency {
     count: u32,
     violates_layering: bool,
     in_cycle: bool,
+}
+
+/// A dependency between two layers that only probable references show (issue #1061): the resolver
+/// found a name that fits several symbols, none of them in the layer of the caller. Never counted
+/// in `dependencies`, never judged by a rule.
+#[derive(Serialize)]
+struct ProbableDependency {
+    from: String,
+    to: String,
+    /// How many places refer into the layer.
+    places: u32,
+}
+
+fn probable(edge: &ProbableEdge) -> ProbableDependency {
+    ProbableDependency {
+        from: edge.from.as_str().to_owned(),
+        to: edge.to.as_str().to_owned(),
+        places: edge.places,
+    }
+}
+
+/// The probable pairs that no certain edge has: a pair that is certain already needs no hint.
+fn only_probable(certain: &[LayerEdge], found: &[ProbableEdge]) -> Vec<ProbableDependency> {
+    found
+        .iter()
+        .filter(|edge| {
+            !certain
+                .iter()
+                .any(|known| known.from == edge.from && known.to == edge.to)
+        })
+        .map(probable)
+        .collect()
 }
 
 /// Imports of a package of the workspace that name no symbol of it (ADR 0136). Layers count them as
@@ -95,6 +129,10 @@ struct Answer {
     project: String,
     layers: Vec<LayerInfo>,
     dependencies: Vec<Dependency>,
+    /// The dependencies between layers that only probable references show; absent when there are
+    /// none. An empty `dependencies` is "none" only if this is absent as well.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    probable_dependencies: Vec<ProbableDependency>,
     /// The packages of the workspace whose imports name no symbol; absent when there are none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     unresolved_uses: Vec<UnresolvedUses>,
@@ -159,6 +197,12 @@ impl Tools {
             project: scope.project.name.as_str().to_owned(),
             layers: scope.project.layers.iter().map(layer).collect(),
             dependencies: edges.iter().map(dependency).collect(),
+            probable_dependencies: only_probable(
+                &edges,
+                &self
+                    .index()
+                    .probable_layer_edges(scope.snapshot.id, &scope.project.layers)?,
+            ),
             unresolved_uses: unresolved(
                 &scope.project,
                 self.index().crate_uses(scope.snapshot.id)?,
