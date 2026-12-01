@@ -487,3 +487,47 @@ fn without_uncertain_references_the_coverage_has_nothing_left_out() {
     assert_eq!(covered.coverage.uncertain, 0);
     assert_eq!(covered.possible.len(), 0);
 }
+
+#[test]
+fn a_name_with_an_allowed_candidate_is_narrowed_and_not_a_possible_violation() {
+    let mut store = references();
+    // One occurrence, two candidates: one breaks the rule, one does not (a name that also fits
+    // a type of the own module).
+    store.2 = vec![
+        place(
+            "Reports/E.cs",
+            4,
+            "Shop.Reports.E.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+        place(
+            "Reports/E.cs",
+            4,
+            "Shop.Reports.E.Run",
+            "Shop.Reports.Own.Total",
+        ),
+        // Another occurrence where every candidate breaks the rule.
+        place(
+            "Reports/E.cs",
+            9,
+            "Shop.Reports.E.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+        place(
+            "Reports/E.cs",
+            9,
+            "Shop.Reports.E.Run",
+            "Shop.Checkout.Order.Total",
+        ),
+    ];
+    let covered = evaluate_covered(&rules(PROJECT), &[], &store, SNAPSHOT).unwrap();
+    assert_eq!(covered.coverage.uncertain, 4);
+    assert_eq!(covered.coverage.narrowed, 1);
+    assert_eq!(covered.coverage.possible, 2);
+    let places: usize = covered.possible[0]
+        .violations
+        .iter()
+        .map(|found| found.places.len())
+        .sum();
+    assert_eq!(places, 2);
+}

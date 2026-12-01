@@ -105,12 +105,7 @@ fn evaluate_counted(
     };
     let mut rings = graph.as_ref().map(Rings::new);
     let rules = rules_of(rules, layers);
-    let walked = walk(
-        &rules,
-        rings.as_mut(),
-        references,
-        (snapshot, Sure::Certain),
-    )?;
+    let walked = walk(&rules, rings.as_mut(), references, snapshot)?;
     let mut judged = outcomes_of(&rules, walked.found);
     let cycles = rings.map(Rings::into_outcome);
     let layered = judged
@@ -151,6 +146,9 @@ pub struct Coverage {
     pub uncertain: u64,
     /// Pairs of symbols among those that would break a rule if they were certain.
     pub possible: usize,
+    /// Places where the name matches several symbols and at least one of them is allowed by a
+    /// rule that the others break: they are not counted as possible (ADR 0146).
+    pub narrowed: u64,
 }
 
 /// The answer of the rules with what they did not check.
@@ -177,7 +175,7 @@ pub fn evaluate_covered(
 ) -> Result<Evaluated, CodedError> {
     let (outcomes, checked) = evaluate_counted(rules, layers, references, snapshot)?;
     let reading = rules_of(rules, layers);
-    let walked = walk(&reading, None, references, (snapshot, Sure::Probable))?;
+    let walked = walk_uncertain(&reading, references, snapshot)?;
     let possible: Vec<Outcome> = outcomes_of(&reading, walked.found)
         .into_iter()
         .filter(|outcome| !outcome.violations.is_empty())
@@ -193,24 +191,16 @@ pub fn evaluate_covered(
             checked,
             uncertain: walked.looked_at,
             possible: pairs,
+            narrowed: walked.narrowed,
         },
     })
-}
-
-/// Which references a walk looks at.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Sure {
-    /// The certain ones: the rules judge them.
-    Certain,
-    /// The ones the resolver is not sure about: only counted and held against the rules for the
-    /// answer "possible" (ADR 0140).
-    Probable,
 }
 
 /// What a walk found: the pairs that break each rule and how many references it looked at.
 struct Walked {
     found: Vec<Found>,
     looked_at: u64,
+    narrowed: u64,
 }
 
 /// Looks at every certain reference once: the rings note the places of their weakest edges and
@@ -219,13 +209,17 @@ fn walk(
     rules: &[Rule<'_>],
     mut rings: Option<&mut Rings<'_>>,
     references: &dyn ReferencePlaces,
-    (snapshot, sure): (SnapshotId, Sure),
+    snapshot: SnapshotId,
 ) -> Result<Walked, CodedError> {
     let mut found: Vec<Found> = rules.iter().map(|_| Found::new()).collect();
     let mut looked_at = 0;
     if rules.is_empty() && rings.is_none() {
         // Nothing to look for: the walk over millions of references would only cost time.
-        return Ok(Walked { found, looked_at });
+        return Ok(Walked {
+            found,
+            looked_at,
+            narrowed: 0,
+        });
     }
     let mut visit = |reference: ReferencePlace| {
         looked_at += 1;
@@ -245,9 +239,97 @@ fn walk(
             }
         }
     };
-    match sure {
-        Sure::Certain => references.for_each_reference(snapshot, &mut visit)?,
-        Sure::Probable => references.for_each_uncertain_reference(snapshot, &mut visit)?,
+    references.for_each_reference(snapshot, &mut visit)?;
+    Ok(Walked {
+        found,
+        looked_at,
+        narrowed: 0,
+    })
+}
+
+/// The rows of one occurrence: same file, range and referring symbol, one row per candidate
+/// target (the rows come in this order from the store).
+fn same_occurrence(first: &ReferencePlace, next: &ReferencePlace) -> bool {
+    first.path == next.path && first.span == next.span && first.from == next.from
+}
+
+/// Collects the candidates of one occurrence and judges them together (ADR 0146).
+struct Occurrences<'a, 'r> {
+    rules: &'a [Rule<'r>],
+    found: Vec<Found>,
+    narrowed: u64,
+    looked_at: u64,
+    candidates: Vec<ReferencePlace>,
+}
+
+impl Occurrences<'_, '_> {
+    fn push(&mut self, reference: ReferencePlace) {
+        self.looked_at += 1;
+        if self
+            .candidates
+            .first()
+            .is_some_and(|first| !same_occurrence(first, &reference))
+        {
+            self.settle();
+        }
+        self.candidates.push(reference);
     }
-    Ok(Walked { found, looked_at })
+
+    /// An occurrence is a possible violation of a rule only if every candidate breaks it. If one
+    /// candidate is allowed, the occurrence may well be fine: it is only counted as narrowed.
+    fn settle(&mut self) {
+        for (rule, hits) in self.rules.iter().zip(&mut self.found) {
+            let breaking: Vec<&ReferencePlace> = self
+                .candidates
+                .iter()
+                .filter(|c| c.from != c.to && rule.breaks(c.from.as_str(), c.to.as_str()))
+                .collect();
+            if breaking.is_empty() {
+                continue;
+            }
+            if breaking.len() < self.candidates.len() {
+                self.narrowed += 1;
+                continue;
+            }
+            for candidate in breaking {
+                hits.entry((candidate.from.clone(), candidate.to.clone()))
+                    .or_default()
+                    .push(Place {
+                        path: candidate.path.clone(),
+                        span: candidate.span,
+                    });
+            }
+        }
+        self.candidates.clear();
+    }
+}
+
+/// The walk over the uncertain references: like `walk`, but the candidates of one occurrence are
+/// judged together, so that a name with an allowed candidate is not a possible violation.
+fn walk_uncertain(
+    rules: &[Rule<'_>],
+    references: &dyn ReferencePlaces,
+    snapshot: SnapshotId,
+) -> Result<Walked, CodedError> {
+    let mut seen = Occurrences {
+        rules,
+        found: rules.iter().map(|_| Found::new()).collect(),
+        narrowed: 0,
+        looked_at: 0,
+        candidates: Vec::new(),
+    };
+    if rules.is_empty() {
+        return Ok(Walked {
+            found: seen.found,
+            looked_at: 0,
+            narrowed: 0,
+        });
+    }
+    references.for_each_uncertain_reference(snapshot, &mut |reference| seen.push(reference))?;
+    seen.settle();
+    Ok(Walked {
+        found: seen.found,
+        looked_at: seen.looked_at,
+        narrowed: seen.narrowed,
+    })
 }

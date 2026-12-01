@@ -283,6 +283,8 @@ pub mod arg {
     pub const UNCERTAIN: &str = "uncertain";
     /// `{ $possible }`: how many pairs of symbols among them would break a rule.
     pub const POSSIBLE: &str = "possible";
+    /// `{ $narrowed }`: how many places name several candidates of which one is allowed.
+    pub const NARROWED: &str = "narrowed";
     /// `{ $rule }`: the id of a rule.
     pub const RULE: &str = "rule";
     /// `{ $chain }`: the way round a ring of modules.
@@ -633,6 +635,8 @@ pub mod key {
     pub const CHECKED: &str = "checked";
     /// References the rules left out.
     pub const UNCERTAIN: &str = "uncertain";
+    /// Places with an allowed candidate among several, not counted as possible (ADR 0146).
+    pub const NARROWED: &str = "narrowed";
     /// The places of a violation.
     pub const PLACES: &str = "places";
     /// The ring of modules behind a cycle violation.
