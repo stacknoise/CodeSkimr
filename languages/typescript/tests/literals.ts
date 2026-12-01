@@ -161,3 +161,15 @@ export function markupWithSmallNumbers() {
 export function otherTag(name: string) {
   return css`<b>${name}</b>`;
 }
+
+export function markupWithForeignText() {
+  return html`<p class="note">Größe</p>`;
+}
+
+export function markupWithJapaneseText() {
+  return html`<p>保存</p>`;
+}
+
+export function markupWithLiteralInSubstitution(items: string[]) {
+  return html`<ul class="list">${items.join(", ")}</ul>`;
+}

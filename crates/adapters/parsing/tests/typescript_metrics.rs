@@ -75,6 +75,10 @@ mod tests {
         assert_eq!(literals("markupWithSize"), Some(1));
         assert_eq!(literals("markupWithSmallNumbers"), Some(0));
         assert_eq!(literals("otherTag"), Some(1));
+        // a letter of any script is text; a literal in a substitution counts for itself
+        assert_eq!(literals("markupWithForeignText"), Some(1));
+        assert_eq!(literals("markupWithJapaneseText"), Some(1));
+        assert_eq!(literals("markupWithLiteralInSubstitution"), Some(1));
     }
 
     #[test]
