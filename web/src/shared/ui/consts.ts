@@ -122,3 +122,6 @@ export const COPY = { copied: "copied", failed: "failed" } as const;
 export const TAB_KEY = "Tab";
 export const FOCUSABLE =
   "button:not(:disabled):not([tabindex='-1']), input:not(:disabled):not([tabindex='-1']), select:not(:disabled):not([tabindex='-1'])";
+
+/** Where a search text breaks into its words. */
+export const SEARCH_WORD_BREAK = /\s+/u;
