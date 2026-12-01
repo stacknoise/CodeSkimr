@@ -412,6 +412,7 @@ fn coverage_line(speak: &Speaker<'_>, answer: &Value) -> Result<String, I18nErro
         (arg::CHECKED, count(&coverage, key::CHECKED)),
         (arg::UNCERTAIN, count(&coverage, key::UNCERTAIN)),
         (arg::POSSIBLE, count(&coverage, key::POSSIBLE)),
+        (arg::NARROWED, count(&coverage, key::NARROWED)),
     ];
     speak.say(CLI_QUERY_RULES_COVERAGE, &numbers)
 }

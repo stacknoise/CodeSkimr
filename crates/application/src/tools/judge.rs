@@ -4,6 +4,7 @@ use codeskimr_domain::{Ceiling, LanguageId, ToolFinding, ToolRole, ToolState};
 
 use crate::consts::{
     TOOL_INSTALL_SUFFIX, TOOL_KEY_PREFIX, TOOL_NOT_RUNNABLE_INSTALL_KEY, TOOL_PURPOSE_SUFFIX,
+    TOOL_SCIP_PYTHON, TOOL_SCIP_PYTHON_REGEX_INSTALL_KEY, TOOL_SCIP_PYTHON_REGEX_MARKER,
 };
 use crate::ports::{
     IndexRunner, IndexerSpec, IndexerStatus, ToolIssue, ToolProblem, ToolSpec, ToolVersion,
@@ -87,6 +88,18 @@ fn outcome_of_problem(tool: &ToolSpec, problem: &ToolProblem) -> Outcome {
     }
 }
 
+/// The hint for a tool that does not start: the repair of the known scip-python crash if the
+/// line it said is that crash, the general hint otherwise.
+fn not_runnable_key(tool: &ToolSpec, said: Option<&str>) -> &'static str {
+    let known = tool.program == TOOL_SCIP_PYTHON
+        && said.is_some_and(|line| line.contains(TOOL_SCIP_PYTHON_REGEX_MARKER));
+    if known {
+        TOOL_SCIP_PYTHON_REGEX_INSTALL_KEY
+    } else {
+        TOOL_NOT_RUNNABLE_INSTALL_KEY
+    }
+}
+
 fn finding(
     language: &LanguageId,
     role: ToolRole,
@@ -97,7 +110,7 @@ fn finding(
     let outcome = outcome(tool, status, limits);
     let key = |suffix: &str| [TOOL_KEY_PREFIX, tool.program.as_str(), suffix].concat();
     let install_key = if outcome.state == ToolState::NotRunnable {
-        TOOL_NOT_RUNNABLE_INSTALL_KEY.to_owned()
+        not_runnable_key(tool, outcome.found.as_deref()).to_owned()
     } else {
         key(TOOL_INSTALL_SUFFIX)
     };
@@ -147,4 +160,41 @@ pub(super) fn status_once(
     let status = runner.check(spec);
     asked.push((spec.clone(), status.clone()));
     status
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn spec(program: &str) -> ToolSpec {
+        ToolSpec {
+            program: program.to_owned(),
+            version_args: Vec::new(),
+            min_version: ToolVersion::find_in("0.6.0").unwrap(),
+        }
+    }
+
+    const CRASH_LINE: &str = "SyntaxError: Invalid regular expression: /\\/g: \\ at end of pattern";
+
+    #[test]
+    fn the_known_scip_python_crash_gets_its_own_repair_hint() {
+        assert_eq!(
+            not_runnable_key(&spec("scip-python"), Some(CRASH_LINE)),
+            TOOL_SCIP_PYTHON_REGEX_INSTALL_KEY
+        );
+    }
+
+    #[test]
+    fn every_other_crash_keeps_the_general_hint() {
+        for (program, said) in [
+            ("scip-python", Some("SyntaxError: boom")),
+            ("scip-python", None),
+            ("scip-typescript", Some(CRASH_LINE)),
+        ] {
+            assert_eq!(
+                not_runnable_key(&spec(program), said),
+                TOOL_NOT_RUNNABLE_INSTALL_KEY
+            );
+        }
+    }
 }
