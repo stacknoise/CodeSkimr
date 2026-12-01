@@ -51,6 +51,15 @@
     font-weight: 600;
 }
 
+.total > span {
+    font-size: 14px;
+}
+
+.total > .time {
+    font-size: 14px;
+    color: var(--ink);
+}
+
 @media (max-width: 720px) {
     .list {
         grid-template-columns: minmax(0, 1fr) 72px;
