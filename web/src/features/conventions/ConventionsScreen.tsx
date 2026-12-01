@@ -36,8 +36,12 @@ import {
   conventionsCheckedAt,
   conventionsFailure,
   conventionsRunning,
+  newFindings,
+  newTotal,
   runConventionsCheck,
+  showKnown,
 } from "./conventions";
+import { BaselineStrip } from "./BaselineStrip";
 import { markdownOf } from "./copy";
 import { shownTab, showTab } from "./tab";
 import { createCopier } from "../../shared/ui/copier";
@@ -177,8 +181,13 @@ function Sites(props: { project: number; finding: Finding }) {
 
 function Row(props: { project: number; finding: Finding }) {
   return (
-    <tr>
+    <tr class={props.finding.known === true ? styles.knownRow : undefined}>
       <td>
+        <Show when={props.finding.known === true}>
+          <Pill tone={TONE.neutral} compact>
+            {t(I18N_KEYS.CONVENTIONS_BASELINE_CHIP)}
+          </Pill>{" "}
+        </Show>
         <Pill tone={TONE.bad} compact title={errorText(props.finding.code as ErrorCode)}>
           {props.finding.code}
         </Pill>
@@ -206,10 +215,11 @@ function Row(props: { project: number; finding: Finding }) {
 
 /** The findings, as a table that can be sorted and whose columns can be widened. */
 function Findings(props: { project: number; answer: ConventionsOut }) {
-  const passing = () => filterFindings(props.answer.findings, findingFilter());
+  const listed = () => (showKnown() ? props.answer.findings : newFindings(props.answer));
+  const passing = () => filterFindings(listed(), findingFilter());
   return (
     <>
-      <FindingsFilter findings={props.answer.findings} shown={passing().length} />
+      <FindingsFilter findings={listed()} shown={passing().length} />
       <Show
         when={passing().length > 0}
         fallback={<p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_FILTER_NONE)}</p>}
@@ -278,14 +288,18 @@ function Result(props: { project: number; answer: ConventionsOut }) {
     <>
       <div class={styles.summary}>
         <Figure value={props.answer.files_checked} label={I18N_KEYS.CONVENTIONS_FIGURE_FILES} />
-        <Figure value={props.answer.total} label={I18N_KEYS.CONVENTIONS_FIGURE_FINDINGS} bad />
+        <Figure value={newTotal(props.answer)} label={I18N_KEYS.CONVENTIONS_FIGURE_FINDINGS} bad />
+        <Show when={props.answer.known > 0}>
+          <Figure value={props.answer.known} label={I18N_KEYS.CONVENTIONS_FIGURE_KNOWN} />
+        </Show>
         <Figure
           value={props.answer.unchecked.length}
           label={I18N_KEYS.CONVENTIONS_FIGURE_UNCHECKED}
         />
       </div>
+      <BaselineStrip project={props.project} answer={props.answer} blocked={blockedReason()} />
       <Show
-        when={props.answer.total > 0}
+        when={newTotal(props.answer) > 0 || (showKnown() && props.answer.known > 0)}
         fallback={
           <p class={styles.note} role="status">
             {t(I18N_KEYS.CONVENTIONS_CLEAN, { count: props.answer.files_checked })}

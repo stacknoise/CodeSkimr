@@ -806,6 +806,12 @@ pub const CONVENTIONS_RULES: &str = "conventions.rules";
 pub const CONVENTIONS_RULES_TITLE: &str = i18n::COMMAND_CONVENTIONS_RULES_TITLE;
 /// Description key of `conventions.rules`.
 pub const CONVENTIONS_RULES_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_RULES_DESCRIPTION;
+/// Id of the command that writes the baseline of known convention findings (ADR 0142).
+pub const CONVENTIONS_BASELINE: &str = "conventions.baseline";
+/// Title key of `conventions.baseline`.
+pub const CONVENTIONS_BASELINE_TITLE: &str = i18n::COMMAND_CONVENTIONS_BASELINE_TITLE;
+/// Description key of `conventions.baseline`.
+pub const CONVENTIONS_BASELINE_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_BASELINE_DESCRIPTION;
 /// Id of the command that switches convention rules and changes their limits.
 pub const CONVENTIONS_SET: &str = "conventions.set";
 /// Title key of `conventions.set`.
