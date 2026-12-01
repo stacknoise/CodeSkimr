@@ -10,6 +10,8 @@ import {
   MARKER_FILL,
   MARKER_IDS,
   NO_FILL,
+  PROBABLE_SIGN,
+  PROBABLE_STYLE,
   PX,
   URL_CLOSE,
   URL_OPEN,
@@ -17,6 +19,7 @@ import {
 import {
   arrowInset,
   edgeKind,
+  edgeLabelAt,
   edgePath,
   rankColor,
   isDimmed,
@@ -24,7 +27,7 @@ import {
   shown,
   styleOf,
 } from "./geometry";
-import type { GraphData, LayerBox, LayerLink, Size, View } from "./types";
+import type { GraphData, LayerBox, LayerLink, ProbableLink, Size, View } from "./types";
 import { useNavigation } from "./useNavigation";
 import { transformOf } from "./viewport";
 import styles from "./GraphCanvas.module.css";
@@ -82,6 +85,28 @@ function Edge(props: {
   );
 }
 
+/** A dependency that only probable references show (mock 68 A): dashed and in the warning colour, with the number
+ * of places. It is no dependency of the rules, and it follows no selection. */
+function ProbableEdge(props: { link: ProbableLink; data: GraphData }) {
+  const from = () => props.data.boxes.find((box) => box.name === props.link.from);
+  const to = () => props.data.boxes.find((box) => box.name === props.link.to);
+  return (
+    <Show when={from() && to()}>
+      <path
+        d={edgePath(from()!, to()!, arrowInset(PROBABLE_STYLE.width))}
+        fill={NO_FILL}
+        stroke={PROBABLE_STYLE.color}
+        stroke-width={PROBABLE_STYLE.width}
+        stroke-dasharray={PROBABLE_STYLE.dash}
+        marker-end={URL_OPEN + PROBABLE_STYLE.marker + URL_CLOSE}
+      />
+      <text class={styles.probableLabel} {...edgeLabelAt(from()!, to()!)}>
+        {PROBABLE_SIGN + props.link.places}
+      </text>
+    </Show>
+  );
+}
+
 /** The bands behind the boxes, one per rank. */
 function Bands(props: { data: GraphData }) {
   return (
@@ -124,6 +149,11 @@ function Edges(props: {
           />
         )}
       </For>
+      <Show when={!props.violationsOnly}>
+        <For each={props.data.probable ?? []}>
+          {(link) => <ProbableEdge link={link} data={props.data} />}
+        </For>
+      </Show>
     </svg>
   );
 }

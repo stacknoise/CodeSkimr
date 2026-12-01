@@ -6,6 +6,7 @@ import {
   LAYER_VAR,
   HALF,
   LOOP_HEIGHT,
+  LOOP_LABEL,
   NO_INSET,
   PATH_CURVE,
   PATH_MOVE,
@@ -106,6 +107,18 @@ export function edgePath(from: LayerBox, to: LayerBox, inset: number = NO_INSET)
     { x: ax, y: middle },
     { x: bx, y: middle },
   );
+}
+
+/** Where the number of an edge is written: on the middle of the curve `edgePath` draws between the two boxes. */
+export function edgeLabelAt(from: LayerBox, to: LayerBox): { x: number; y: number } {
+  const x = (middleX(from) + middleX(to)) * HALF;
+  if (from.y === to.y) {
+    return { x, y: from.y - LOOP_HEIGHT * LOOP_LABEL };
+  }
+  const down = from.y < to.y;
+  const startY = down ? from.y + from.height : from.y;
+  const endY = down ? to.y : to.y + to.height;
+  return { x, y: (startY + endY) * HALF };
 }
 
 /** How far an edge of this stroke width stops short of its target: the length of its arrow head. */
