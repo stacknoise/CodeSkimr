@@ -604,6 +604,18 @@ pub const SETTINGS_EFFECTIVE: &str = "settings.effective";
 pub const SETTINGS_EFFECTIVE_TITLE: &str = i18n::COMMAND_SETTINGS_EFFECTIVE_TITLE;
 /// Description key of `settings.effective`.
 pub const SETTINGS_EFFECTIVE_DESCRIPTION: &str = i18n::COMMAND_SETTINGS_EFFECTIVE_DESCRIPTION;
+/// Id of the command that shows which files the entries of a list setting match.
+pub const SETTINGS_LIST_PREVIEW: &str = "settings.list_preview";
+/// Title key of `settings.list_preview`.
+pub const SETTINGS_LIST_PREVIEW_TITLE: &str = i18n::COMMAND_SETTINGS_LIST_PREVIEW_TITLE;
+/// Description key of `settings.list_preview`.
+pub const SETTINGS_LIST_PREVIEW_DESCRIPTION: &str = i18n::COMMAND_SETTINGS_LIST_PREVIEW_DESCRIPTION;
+/// Key of the list setting of folder names that the preview understands.
+pub const PREVIEW_KEY_FOLDERS: &str = "conventions.test_folders";
+/// Key of the list setting of globs that the preview understands.
+pub const PREVIEW_KEY_PATTERNS: &str = "conventions.test_patterns";
+/// How many example files the preview names per entry.
+pub const PREVIEW_SAMPLES: usize = 5;
 /// Origin name of a value from `config/default.toml`.
 pub const ORIGIN_DEFAULT: &str = "default";
 /// Origin name of a value from the user configuration file.

@@ -15,6 +15,7 @@ import {
   PARAMETER_TEXTS,
   HINT_SEPARATOR,
   LIST_FIELD_ROWS,
+  PREVIEW_KEYS,
   ORIGIN,
   SETTING_CANCEL_KEY,
   SETTING_DIALOG_FIELD_ID,
@@ -26,6 +27,8 @@ import {
   VALUE_REFUSED_CODE,
 } from "./consts";
 import { displayValue, saveSettingValue, type EffectiveSetting } from "./effective";
+import { createListPreview } from "./listPreview";
+import { ListPreviewPanel } from "./ListPreviewPanel";
 import { KIND_TEXTS, kindOf, linesToList, listToLines, parseEntry } from "./settingEdit";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./SettingDialog.module.css";
@@ -163,6 +166,18 @@ function dialogState(setting: () => EffectiveSetting, onClose: () => void) {
   return { kind, kindText, text, setText, failure, run, save };
 }
 
+/** Whether the entries of the list match files of a scan, so that the dialog can preview them. */
+function previewable(key: string): boolean {
+  return PREVIEW_KEYS.includes(key);
+}
+
+/** The preview of the draft; it exists only for the lists that match files, so that no other
+ * dialog asks the server for matches. */
+function PreviewColumn(props: { settingKey: string; text: () => string }) {
+  const view = createListPreview(() => props.settingKey, props.text);
+  return <ListPreviewPanel view={view()} />;
+}
+
 /** The field with its label and the hint: the kind of value and the default. */
 function FieldRow(props: {
   setting: EffectiveSetting;
@@ -170,19 +185,27 @@ function FieldRow(props: {
   field: (element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => void;
 }) {
   const state = () => props.state;
+  const field = () => (
+    <Field
+      switchKind={state().kind() === VALUE_KIND.switch}
+      listKind={state().kind() === VALUE_KIND.list}
+      text={state().text()}
+      onText={state().setText}
+      onSubmit={state().save}
+      ref={props.field}
+    />
+  );
   return (
     <div class={styles.row}>
       <label class={styles.label} for={SETTING_DIALOG_FIELD_ID}>
         {t(I18N_KEYS.SETTINGS_SETTING_NEW_VALUE)}
       </label>
-      <Field
-        switchKind={state().kind() === VALUE_KIND.switch}
-        listKind={state().kind() === VALUE_KIND.list}
-        text={state().text()}
-        onText={state().setText}
-        onSubmit={state().save}
-        ref={props.field}
-      />
+      <Show when={previewable(props.setting.key)} fallback={field()}>
+        <div class={styles.listBody}>
+          {field()}
+          <PreviewColumn settingKey={props.setting.key} text={state().text} />
+        </div>
+      </Show>
       <span class={styles.hint}>
         {state().kind() === VALUE_KIND.list
           ? t(I18N_KEYS.SETTINGS_SETTING_LIST_HINT)
@@ -242,7 +265,7 @@ export function SettingDialog(props: { setting: EffectiveSetting; onClose: () =>
       <div class={styles.scrim} onClick={props.onClose} />
       <div
         ref={dialog}
-        class={styles.dialog}
+        class={previewable(props.setting.key) ? `${styles.dialog} ${styles.wide}` : styles.dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby={SETTING_DIALOG_TITLE_ID}

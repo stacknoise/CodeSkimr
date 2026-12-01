@@ -102,6 +102,9 @@ mod scope;
 mod scope_tests;
 mod search;
 mod settings;
+mod settings_preview;
+#[cfg(test)]
+mod settings_preview_tests;
 #[cfg(test)]
 mod settings_tests;
 mod source;
@@ -225,6 +228,7 @@ pub(crate) use scope::{
 };
 use search::{SearchPorts, SearchQuery};
 use settings::EffectiveSettings;
+use settings_preview::SettingsListPreview;
 use source::ExplorerSource;
 use stats::{StatsOverview, StatsPorts, StatsRanking};
 use status::{BudgetTargets, StatusInfo};
@@ -868,6 +872,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<RenameProject>()?;
     api.expose::<SuggestName>()?;
     api.expose::<ScopeGet>()?;
+    api.expose::<SettingsListPreview>()?;
     api.expose::<ScopeInspect>()?;
     api.expose::<ScopeSet>()?;
     api.expose::<FolderDialogInfo>()?;
@@ -1026,6 +1031,12 @@ pub(crate) fn register_scope(
     catalog: &Arc<SqliteStore>,
     (config, locations): (&Config, &Locations),
 ) -> Result<(), CodedError> {
+    add(
+        registry,
+        SettingsListPreview {
+            projects: catalog.clone(),
+        },
+    )?;
     add(
         registry,
         ScopeGet {
