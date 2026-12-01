@@ -6,6 +6,17 @@ import { Shield } from "../annotations/Marks";
 import { Show } from "solid-js";
 import styles from "./Legend.module.css";
 
+/** The line of the legend for dashed lines: only if some dependency is probable only (mock 68 A). */
+function ProbableKey(props: { count: number | undefined }) {
+  return (
+    <Show when={(props.count ?? 0) > 0}>
+      <span>
+        <i class={cx(styles.swatch, styles.probable)} /> {t(I18N_KEYS.GRAPH_LEGEND_PROBABLE)}
+      </span>
+    </Show>
+  );
+}
+
 /** The legend and the totals below the map (mock 3). */
 export function Legend(props: {
   layers: number;
@@ -13,6 +24,8 @@ export function Legend(props: {
   violations: number;
   /** Whether the map is the level "Modules", where an edge in a cycle is red as well. */
   cycles?: boolean;
+  /** How many dependencies only probable references show; 0 hides the line of the legend. */
+  probable?: number | undefined;
   /** Whether critical boxes are marked, so that the mark is explained. */
   critical: boolean;
 }) {
@@ -28,6 +41,7 @@ export function Legend(props: {
         <i class={cx(styles.swatch, styles.violation)} />{" "}
         {t(I18N_KEYS.GRAPH_LEGEND_VIOLATION, { count: props.violations })}
       </span>
+      <ProbableKey count={props.probable} />
       <Show when={props.cycles}>
         <span title={t(I18N_KEYS.GRAPH_MODULES_BADGE_CYCLE_HINT)}>
           <i class={cx(styles.swatch, styles.cycle)} /> {t(I18N_KEYS.GRAPH_MODULES_LEGEND_CYCLE)}

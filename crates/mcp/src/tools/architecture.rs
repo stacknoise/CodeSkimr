@@ -2,7 +2,7 @@
 
 use codeskimr_application::access;
 use codeskimr_domain::{
-    CrateUses, Layer, LayerEdge, NamespaceGraph, Principal, ProbableEdge, Project,
+    CrateUses, Layer, LayerEdge, NamespaceGraph, Principal, ProbableEdge, Project, only_probable,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -55,19 +55,6 @@ fn probable(edge: &ProbableEdge) -> ProbableDependency {
         to: edge.to.as_str().to_owned(),
         places: edge.places,
     }
-}
-
-/// The probable pairs that no certain edge has: a pair that is certain already needs no hint.
-fn only_probable(certain: &[LayerEdge], found: &[ProbableEdge]) -> Vec<ProbableDependency> {
-    found
-        .iter()
-        .filter(|edge| {
-            !certain
-                .iter()
-                .any(|known| known.from == edge.from && known.to == edge.to)
-        })
-        .map(probable)
-        .collect()
 }
 
 /// Imports of a package of the workspace that name no symbol of it (ADR 0136). Layers count them as
@@ -199,10 +186,12 @@ impl Tools {
             dependencies: edges.iter().map(dependency).collect(),
             probable_dependencies: only_probable(
                 &edges,
-                &self
-                    .index()
+                self.index()
                     .probable_layer_edges(scope.snapshot.id, &scope.project.layers)?,
-            ),
+            )
+            .iter()
+            .map(probable)
+            .collect(),
             unresolved_uses: unresolved(
                 &scope.project,
                 self.index().crate_uses(scope.snapshot.id)?,

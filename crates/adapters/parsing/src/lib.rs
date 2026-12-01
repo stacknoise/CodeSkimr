@@ -38,6 +38,9 @@ mod lines;
 mod location;
 mod manifest;
 mod metrics;
+mod modules;
+#[cfg(test)]
+mod modules_tests;
 mod null_conditional;
 mod pack;
 mod package;

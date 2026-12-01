@@ -9,6 +9,7 @@ use serde::Deserialize;
 use crate::consts::{MANIFEST_FILE, TIER_BASIC, TIER_FULL};
 use crate::error::ParsingError;
 use crate::indexer::IndexerManifest;
+use crate::modules::ModulePaths;
 
 /// How the names of a language are compared (ADR 0113).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -335,6 +336,10 @@ pub struct PackManifest {
     /// language has no such convention.
     #[serde(default)]
     pub test_code: Option<TestCodeRules>,
+    /// How the module of an import names a file (ADR 0146); without it imports are read by the
+    /// names they import only.
+    #[serde(default)]
+    pub module_paths: Option<ModulePaths>,
     /// Which functions and methods the runtime or a framework calls by name (ADR 0151); without it
     /// the language has none.
     #[serde(default)]

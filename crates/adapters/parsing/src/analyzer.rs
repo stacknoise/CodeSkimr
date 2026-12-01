@@ -28,6 +28,7 @@ use crate::function_type_annotation;
 use crate::lines::classify;
 use crate::metrics;
 use crate::metrics::Counted;
+use crate::modules::ModuleResolver;
 use crate::null_conditional;
 use crate::pack::LanguagePack;
 use crate::package::package_of;
@@ -44,6 +45,7 @@ pub struct TreeSitterAnalyzer {
     fingerprinting: Option<FingerprintSettings>,
     signature_limit: usize,
     exempt_calls: ExemptCalls,
+    modules: ModuleResolver,
 }
 
 impl TreeSitterAnalyzer {
@@ -57,6 +59,7 @@ impl TreeSitterAnalyzer {
             fingerprinting: None,
             signature_limit: usize::MAX,
             exempt_calls: ExemptCalls::default(),
+            modules: ModuleResolver::default(),
         }
     }
 
@@ -131,6 +134,8 @@ impl TreeSitterAnalyzer {
             ids: request.ids,
             signature_limit: self.signature_limit,
             package: package.as_deref(),
+            root: Path::new(request.root.as_str()),
+            modules: &self.modules,
         };
         let table = symbols::extract(&ctx, root)?;
         let pending = references::extract(&ctx, root, &table)?;
@@ -184,6 +189,12 @@ impl FileAnalyzer for TreeSitterAnalyzer {
 
     fn names_by_folder(&self) -> bool {
         self.packs.iter().any(PackSummary::namespace_from_folder)
+    }
+
+    fn resolves_imports_by_file(&self, language: &LanguageId) -> bool {
+        self.packs
+            .iter()
+            .any(|pack| pack.id() == language && pack.resolves_imports_by_file())
     }
 
     fn pack_load_time(&self) -> Duration {

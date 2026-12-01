@@ -286,6 +286,43 @@ impl DiscoverStage {
     }
 }
 
+impl DiscoverStage {
+    /// What an import names depends on the files that exist: if one came or went in such a
+    /// language, all files of it are analysed again, because they may name something else now.
+    fn analyse_again_if_imports_move(
+        &self,
+        files: &mut [DiscoveredFile],
+        previous: &PreviousState,
+    ) {
+        if self.import_targets_moved(files, previous) {
+            for file in files {
+                file.changed |= self.analyzer.resolves_imports_by_file(&file.language);
+            }
+        }
+    }
+
+    /// Whether a file came or went in a language whose imports name files (ADR 0146); the scan
+    /// then analyses all files of the language again.
+    fn import_targets_moved(&self, files: &[DiscoveredFile], previous: &PreviousState) -> bool {
+        let now: HashMap<&RelativePath, &LanguageId> = files
+            .iter()
+            .map(|file| (&file.path, &file.language))
+            .collect();
+        let before: HashMap<&RelativePath, &LanguageId> = previous
+            .files
+            .iter()
+            .map(|file| (&file.path, &file.language))
+            .collect();
+        let moved = |from: &HashMap<&RelativePath, &LanguageId>,
+                     other: &HashMap<&RelativePath, &LanguageId>| {
+            from.iter().any(|(path, language)| {
+                !other.contains_key(path) && self.analyzer.resolves_imports_by_file(language)
+            })
+        };
+        moved(&now, &before) || moved(&before, &now)
+    }
+}
+
 impl Stage for DiscoverStage {
     type Input = ScanRun;
     type Output = Discovered;
@@ -306,6 +343,9 @@ impl Stage for DiscoverStage {
         let mut files =
             self.discovery
                 .discover_scoped(&run.root, &state.files, &scope, ctx.cancel_token())?;
+        if run.mode == ScanMode::Incremental {
+            self.analyse_again_if_imports_move(&mut files, &state);
+        }
         run.paths_report = report_paths(run.mode, &files, &state.files, &run.paths);
         run.files_changed = changed_files(&files, &state, &scope, run.mode, &run.paths);
         if run.mode == ScanMode::Incremental {

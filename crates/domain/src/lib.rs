@@ -69,7 +69,7 @@ pub use graph_layout::{
     Layout, LayoutEdge, LayoutGraph, LayoutNode, LayoutParams, NodeIndex, NodePlacement, NodeSize,
 };
 pub use job::{JobId, JobKind, JobRef, JobStatus};
-pub use layer::{CrateUses, LayerEdge, ProbableEdge};
+pub use layer::{CrateUses, LayerEdge, ProbableEdge, only_probable};
 pub use layer_map::{LayerMap, layer_map};
 pub use layer_suggest::{BackReference, LayerSuggestion, SuggestedLayer, suggest_layers};
 pub use measure::{BodyCounts, SymbolCounts, SymbolLines, measure};

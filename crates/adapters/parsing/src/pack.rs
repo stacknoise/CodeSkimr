@@ -24,6 +24,7 @@ use crate::manifest::{
     Blanking, DocBlock, DocSummary, EntryPointRules, NameCase, NamespaceSource, PackManifest,
     QueriesFrom, TestCodeRules, Tier,
 };
+use crate::modules::ModulePaths;
 use crate::visibility::Visibilities;
 
 /// Everything the analyzer needs to understand one language.
@@ -51,6 +52,8 @@ pub struct LanguagePack {
     pub(crate) blank: Blanking,
     /// Which declarations are test code by what is written at them (ADR 0141).
     pub(crate) test_code: Option<TestCodeRules>,
+    /// How the module of an import names a file (ADR 0146).
+    pub(crate) module_paths: Option<ModulePaths>,
     /// Which functions and methods the runtime or a framework calls by name (ADR 0151).
     pub(crate) entry_points: Option<EntryPointRules>,
     /// Joins group and member names, and the parts of a qualified name in the code (ADR 0129).
@@ -138,9 +141,8 @@ impl LanguagePack {
         let invalid = |reason: String| ParsingError::invalid(folder, reason);
         let visibility = Visibilities::resolve(manifest.visibility).map_err(invalid)?;
         let modifier_kinds = modifier_kinds(manifest.modifier_kinds).map_err(invalid)?;
-        let kinds_by_parent = parent_kinds(manifest.kinds_by_parent).map_err(invalid)?;
         Ok(Self {
-            kinds_by_parent,
+            kinds_by_parent: parent_kinds(manifest.kinds_by_parent).map_err(invalid)?,
             family: manifest.family.unwrap_or_else(|| manifest.id.clone()),
             id: pack_id(&manifest.id, folder)?,
             tier: manifest.tier,
@@ -156,6 +158,7 @@ impl LanguagePack {
             bare_names_reach_members: manifest.bare_names_reach_members,
             blank: manifest.blank,
             test_code: manifest.test_code,
+            module_paths: manifest.module_paths,
             entry_points: manifest.entry_points,
             group_separator: manifest.group_separator,
             file_bound_kinds: file_bound_kinds(&manifest.file_bound_kinds).map_err(invalid)?,
