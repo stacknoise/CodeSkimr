@@ -288,6 +288,8 @@ pub const NAMING_TESTS: &str = "+tests:";
 pub const NAMING_PATTERN_SEPARATOR: &str = ",";
 /// Marks the rules of a pack for test code inside source files in the naming rules (ADR 0141).
 pub const NAMING_TEST_CODE: &str = "+test_code:";
+/// Marks the module path rules (ADR 0146) of a pack in the naming rules.
+pub const NAMING_MODULE_PATHS: &str = "+module_paths:";
 
 /// Open frames a lifted declaration (`@lift`) needs: the module, the type it joins and the symbol it
 /// is written in.
@@ -299,7 +301,7 @@ pub const LIFT_MIN_FRAMES: usize = 3;
 /// carry the hash of their tokens, ADR 0068, which an earlier snapshot lacks; 5: a parameter
 /// property of a TypeScript constructor is a field of the class, ADR 0083; 6: a symbol carries the mark
 /// of test code inside a source file, ADR 0141).
-pub const NAMING_REVISION: &str = "revision=6";
+pub const NAMING_REVISION: &str = "revision=7";
 
 /// Ends a signature that was cut at `scan.max_signature_chars`.
 pub const SIGNATURE_CUT: &str = "…";

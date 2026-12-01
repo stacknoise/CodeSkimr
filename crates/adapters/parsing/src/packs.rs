@@ -14,11 +14,12 @@ use codeskimr_domain::LanguageId;
 
 use crate::consts::{
     ID_MISMATCH, LOAD_PANICKED, MANIFEST_FILE, MIN_LOAD_THREADS, NAMING_FILE_IN_NAMES,
-    NAMING_NAMESPACED, NAMING_PATTERN_SEPARATOR, NAMING_REVISION, NAMING_RULE_SEPARATOR,
-    NAMING_RULES_SEPARATOR, NAMING_TEST_CODE, NAMING_TESTS,
+    NAMING_MODULE_PATHS, NAMING_NAMESPACED, NAMING_PATTERN_SEPARATOR, NAMING_REVISION,
+    NAMING_RULE_SEPARATOR, NAMING_RULES_SEPARATOR, NAMING_TEST_CODE, NAMING_TESTS,
 };
 use crate::error::ParsingError;
 use crate::manifest::{NamespaceSource, PackManifest, TestCodeRules, Tier, WorkspaceRules};
+use crate::modules::ModulePaths;
 use crate::pack::LanguagePack;
 
 /// Runs `work` for every index below `count` on at most one thread per core, so that the number of
@@ -134,6 +135,7 @@ pub struct PackSummary {
     indexer: Option<IndexerSpec>,
     workspace: Option<WorkspaceRules>,
     test_code: Option<TestCodeRules>,
+    module_paths: Option<ModulePaths>,
 }
 
 impl PackSummary {
@@ -229,6 +231,7 @@ impl Slot {
             indexer,
             workspace: manifest.workspace,
             test_code: manifest.test_code,
+            module_paths: manifest.module_paths,
         };
         Ok(Self {
             summary,
@@ -343,6 +346,8 @@ impl LanguagePacks {
                     pack.test_patterns().join(NAMING_PATTERN_SEPARATOR).as_str(),
                     NAMING_TEST_CODE,
                     format!("{:?}", pack.test_code).as_str(),
+                    NAMING_MODULE_PATHS,
+                    format!("{:?}", pack.module_paths).as_str(),
                 ]
                 .concat()
             })

@@ -13,6 +13,7 @@ mod tests {
 
     use super::resolving::resolve_files;
     use codeskimr_domain::{Confidence, ReferenceKind};
+    use codeskimr_parsing::LanguagePacks;
 
     fn write(root: &Path, file: &str, text: &str) {
         let path = root.join(file);
@@ -164,5 +165,25 @@ mod tests {
                 ),
             ]
         );
+    }
+
+    /// The naming rules of a folder with only the TypeScript manifest, whose `index` is `index`.
+    fn naming_rules_with(index: &str) -> String {
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages/typescript");
+        let manifest = fs::read_to_string(source.join("language.toml")).expect("manifest");
+        let folder = tempfile::tempdir().expect("folder");
+        write(
+            folder.path(),
+            "typescript/language.toml",
+            &manifest.replace("index = \"index\"", &format!("index = \"{index}\"")),
+        );
+        LanguagePacks::load(folder.path())
+            .expect("packs")
+            .naming_rules()
+    }
+
+    #[test]
+    fn a_change_of_the_module_rules_makes_the_next_scan_a_full_one() {
+        assert_ne!(naming_rules_with("index"), naming_rules_with("main"));
     }
 }

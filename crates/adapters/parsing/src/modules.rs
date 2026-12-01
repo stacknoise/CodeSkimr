@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
+use std::time::SystemTime;
 
 use serde_json::Value;
 
@@ -42,11 +43,29 @@ struct Aliases {
     base_url: Option<PathBuf>,
 }
 
+/// A project folder whose files may be opened: nothing outside of it is read (S-05).
+struct Project<'a> {
+    root: &'a Path,
+    /// The real place of the folder; a file counts only if its real place is below it.
+    real: PathBuf,
+}
+
+/// What identifies one state of a file: its size and the time it was changed.
+type Stamp = (u64, SystemTime);
+
+/// The aliases of one configuration file with the files they were read from and what those were
+/// like then; the entry is valid as long as every one of them still is.
+#[derive(Debug, Clone)]
+struct Cached {
+    files: Vec<(PathBuf, Option<Stamp>)>,
+    aliases: Option<Aliases>,
+}
+
 /// Resolves the module of an import to a file of the project.
 #[derive(Debug, Default)]
 pub struct ModuleResolver {
-    /// What was read per configuration file (relative path), `None` for one that is unusable.
-    read: Mutex<HashMap<PathBuf, Option<Aliases>>>,
+    /// What was read per project folder and configuration file (relative path).
+    read: Mutex<HashMap<(PathBuf, PathBuf), Cached>>,
 }
 
 impl ModuleResolver {
@@ -59,15 +78,19 @@ impl ModuleResolver {
         root: &Path,
         (from, specifier): (&str, &str),
     ) -> Option<String> {
+        let project = Project {
+            root,
+            real: fs::canonicalize(root).ok()?,
+        };
         let inside = Path::new(from).parent().map(Path::to_path_buf)?;
         let candidates = if is_relative(specifier) {
             vec![join(&inside, specifier)?]
         } else {
-            self.aliased(rules, root, &inside, specifier)
+            self.aliased(rules, &project, &inside, specifier)
         };
         candidates
             .into_iter()
-            .find_map(|candidate| existing(rules, root, &candidate))
+            .find_map(|candidate| project.existing(rules, &candidate))
             .map(|file| without_extension(&file))
     }
 
@@ -75,11 +98,11 @@ impl ModuleResolver {
     fn aliased(
         &self,
         rules: &ModulePaths,
-        root: &Path,
+        project: &Project<'_>,
         inside: &Path,
         specifier: &str,
     ) -> Vec<PathBuf> {
-        let Some(aliases) = self.nearest(rules, root, inside) else {
+        let Some(aliases) = self.nearest(rules, project, inside) else {
             return Vec::new();
         };
         let mut found = Vec::new();
@@ -99,27 +122,149 @@ impl ModuleResolver {
     }
 
     /// The aliases of the nearest configuration above `inside`.
-    fn nearest(&self, rules: &ModulePaths, root: &Path, inside: &Path) -> Option<Aliases> {
+    fn nearest(
+        &self,
+        rules: &ModulePaths,
+        project: &Project<'_>,
+        inside: &Path,
+    ) -> Option<Aliases> {
         let mut folder = Some(inside);
         while let Some(current) = folder {
             let file = current.join(&rules.config);
-            if root.join(&file).is_file() {
-                return self.aliases_of(root, &file);
+            if project.is_file(&file) {
+                return self.aliases_of(project, &file);
             }
             folder = current.parent();
         }
         None
     }
 
-    fn aliases_of(&self, root: &Path, file: &Path) -> Option<Aliases> {
+    /// The aliases of `file`, from the memory if nothing it was read from has changed since.
+    fn aliases_of(&self, project: &Project<'_>, file: &Path) -> Option<Aliases> {
+        let key = (project.real.clone(), file.to_path_buf());
         let mut read = self.read.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(known) = read.get(file) {
-            return known.clone();
+        if let Some(known) = read.get(&key)
+            && known
+                .files
+                .iter()
+                .all(|(path, stamp)| project.stamp(path) == *stamp)
+        {
+            return known.aliases.clone();
         }
-        let aliases = read_aliases(root, file, EXTENDS_DEPTH);
-        read.insert(file.to_path_buf(), aliases.clone());
+        let mut files = Vec::new();
+        let aliases = project.read_aliases(file, EXTENDS_DEPTH, &mut files);
+        let files = files
+            .into_iter()
+            .map(|path| {
+                let stamp = project.stamp(&path);
+                (path, stamp)
+            })
+            .collect();
+        read.insert(
+            key,
+            Cached {
+                files,
+                aliases: aliases.clone(),
+            },
+        );
         aliases
     }
+}
+
+impl Project<'_> {
+    /// Whether `file` (relative) is a file whose real place is inside the project folder.
+    fn is_file(&self, file: &Path) -> bool {
+        let place = self.root.join(file);
+        place.is_file() && fs::canonicalize(&place).is_ok_and(|real| real.starts_with(&self.real))
+    }
+
+    /// The size and change time of `file` (relative); `None` if it is not an openable file.
+    fn stamp(&self, file: &Path) -> Option<Stamp> {
+        if !self.is_file(file) {
+            return None;
+        }
+        let meta = fs::metadata(self.root.join(file)).ok()?;
+        Some((meta.len(), meta.modified().ok()?))
+    }
+
+    /// The file `candidate` stands for: itself, with an extension the pack lets an import leave
+    /// out, or the index file of a folder. Never a file whose real place is outside the project.
+    fn existing(&self, rules: &ModulePaths, candidate: &Path) -> Option<PathBuf> {
+        let name = candidate.to_string_lossy().into_owned();
+        let mut tries = vec![candidate.to_path_buf()];
+        for extension in &rules.extensions {
+            tries.push(PathBuf::from(with_dot(&name, extension)));
+        }
+        // A specifier may name the file by the extension its output gets (`./x.js` for `x.ts`).
+        if candidate.extension().is_some() {
+            for extension in &rules.extensions {
+                tries.push(candidate.with_extension(extension));
+            }
+        }
+        for extension in &rules.extensions {
+            tries.push(candidate.join(with_dot(&rules.index, extension)));
+        }
+        tries.into_iter().find(|file| self.is_file(file))
+    }
+
+    /// The aliases of the configuration `file` and of the ones it extends, at most `depth` deep;
+    /// every file that was looked at is added to `seen`.
+    fn read_aliases(&self, file: &Path, depth: usize, seen: &mut Vec<PathBuf>) -> Option<Aliases> {
+        seen.push(file.to_path_buf());
+        if !self.is_file(file) {
+            return None;
+        }
+        let text = fs::read_to_string(self.root.join(file)).ok()?;
+        let json: Value = serde_json::from_str(&without_comments(&text)).ok()?;
+        let folder = file.parent().map(Path::to_path_buf).unwrap_or_default();
+        let inherited = match (depth, json.get(MODULE_EXTENDS_KEY).and_then(Value::as_str)) {
+            (1.., Some(parent)) if is_relative(parent) => {
+                let parent = with_json(&join(&folder, parent)?);
+                self.read_aliases(&parent, depth - 1, seen)
+                    .unwrap_or_default()
+            }
+            _ => Aliases::default(),
+        };
+        Some(own_aliases(&json, &folder, inherited))
+    }
+}
+
+/// `inherited` with the `baseUrl` and `paths` that `json`, a configuration in `folder`, sets.
+fn own_aliases(json: &Value, folder: &Path, mut aliases: Aliases) -> Aliases {
+    let options = json.get(MODULE_OPTIONS_KEY);
+    if let Some(url) = options
+        .and_then(|o| o.get(MODULE_BASE_URL_KEY))
+        .and_then(Value::as_str)
+    {
+        aliases.base_url = join(folder, url);
+        aliases.base = aliases.base_url.clone().unwrap_or_default();
+    }
+    if let Some(paths) = options
+        .and_then(|o| o.get(MODULE_PATHS_KEY))
+        .and_then(Value::as_object)
+    {
+        if aliases.base_url.is_none() {
+            aliases.base = folder.to_path_buf();
+        }
+        aliases.paths = paths
+            .iter()
+            .map(|(pattern, targets)| (pattern.clone(), strings(targets)))
+            .collect();
+    }
+    aliases
+}
+
+/// The texts of a JSON array; none for anything else.
+fn strings(value: &Value) -> Vec<String> {
+    value
+        .as_array()
+        .map(|list| {
+            list.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// Whether the specifier names a file next to the importing one.
@@ -159,41 +304,9 @@ fn join(folder: &Path, relative: &str) -> Option<PathBuf> {
     Some(parts.iter().collect())
 }
 
-/// The file `candidate` stands for: itself, with an extension the pack lets an import leave out,
-/// or the index file of a folder. Never a file whose real place is outside the project.
-fn existing(rules: &ModulePaths, root: &Path, candidate: &Path) -> Option<PathBuf> {
-    let name = candidate.to_string_lossy().into_owned();
-    let mut tries = vec![candidate.to_path_buf()];
-    for extension in &rules.extensions {
-        tries.push(PathBuf::from(with_dot(&name, extension)));
-    }
-    // A specifier may name the file by the extension its output gets (`./x.js` for `x.ts`).
-    if candidate.extension().is_some() {
-        for extension in &rules.extensions {
-            tries.push(candidate.with_extension(extension));
-        }
-    }
-    for extension in &rules.extensions {
-        tries.push(candidate.join(with_dot(&rules.index, extension)));
-    }
-    tries.into_iter().find(|file| is_project_file(root, file))
-}
-
 /// `stem`, the dot and `extension`.
 fn with_dot(stem: &str, extension: &str) -> String {
     [stem, MODULE_DOT, extension].concat()
-}
-
-/// Whether `file` (relative) is a file whose real place is inside the project folder.
-fn is_project_file(root: &Path, file: &Path) -> bool {
-    let place = root.join(file);
-    if !place.is_file() {
-        return false;
-    }
-    match (fs::canonicalize(&place), fs::canonicalize(root)) {
-        (Ok(real), Ok(base)) => real.starts_with(base),
-        _ => false,
-    }
 }
 
 /// The path of `file` with `/` and without its extension: the start of the qualified names in it.
@@ -204,49 +317,6 @@ fn without_extension(file: &Path) -> String {
         .map(|part| part.as_os_str().to_string_lossy().into_owned())
         .collect();
     parts.join(PATH_SEPARATOR_TEXT)
-}
-
-/// The aliases of the configuration `file` and of the ones it extends, at most `depth` deep.
-fn read_aliases(root: &Path, file: &Path, depth: usize) -> Option<Aliases> {
-    let text = fs::read_to_string(root.join(file)).ok()?;
-    let json: Value = serde_json::from_str(&without_comments(&text)).ok()?;
-    let folder = file.parent().map(Path::to_path_buf).unwrap_or_default();
-    let mut aliases = match (depth, json.get(MODULE_EXTENDS_KEY).and_then(Value::as_str)) {
-        (1.., Some(parent)) if is_relative(parent) => {
-            let parent = join(&folder, parent)?;
-            let parent = with_json(&parent);
-            read_aliases(root, &parent, depth - 1).unwrap_or_default()
-        }
-        _ => Aliases::default(),
-    };
-    let options = json.get(MODULE_OPTIONS_KEY);
-    if let Some(url) = options
-        .and_then(|o| o.get(MODULE_BASE_URL_KEY))
-        .and_then(Value::as_str)
-    {
-        aliases.base_url = join(&folder, url);
-        aliases.base = aliases.base_url.clone().unwrap_or_default();
-    }
-    if let Some(paths) = options
-        .and_then(|o| o.get(MODULE_PATHS_KEY))
-        .and_then(Value::as_object)
-    {
-        if aliases.base_url.is_none() {
-            aliases.base = folder;
-        }
-        aliases.paths = paths
-            .iter()
-            .map(|(pattern, targets)| {
-                let targets = targets
-                    .as_array()
-                    .map(|list| list.iter().filter_map(Value::as_str).map(str::to_owned))
-                    .map(Iterator::collect)
-                    .unwrap_or_default();
-                (pattern.clone(), targets)
-            })
-            .collect();
-    }
-    Some(aliases)
 }
 
 /// `path` with `.json` appended if it has no extension (`"extends": "./base"`).
@@ -260,69 +330,82 @@ fn with_json(path: &Path) -> PathBuf {
 
 /// The text of a JSON file with comments and trailing commas (tsconfig style) as plain JSON.
 fn without_comments(text: &str) -> String {
+    let uncommented = without(text, comment_end);
+    without(&uncommented, |chars, at| {
+        trailing_comma(chars, at).then_some(at + 1)
+    })
+}
+
+/// `text` without what `skip` takes out: it gets the characters and a place that is not inside a
+/// string, and answers the place after the part to leave out, if one starts there.
+fn without(text: &str, skip: impl Fn(&[char], usize) -> Option<usize>) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len());
     let mut at = 0;
-    let mut in_string = false;
     while let Some(&c) = chars.get(at) {
-        let next = chars.get(at + 1).copied();
-        if in_string {
-            out.push(c);
-            if c == JSON_BACKSLASH {
-                out.extend(next);
-                at += 1;
-            } else if c == JSON_QUOTE {
-                in_string = false;
-            }
-        } else if c == JSON_QUOTE {
-            in_string = true;
-            out.push(c);
-        } else if c == JSON_SLASH && next == Some(JSON_SLASH) {
-            while chars.get(at).is_some_and(|&x| x != JSON_NEWLINE) {
-                at += 1;
-            }
-            continue;
-        } else if c == JSON_SLASH && next == Some(JSON_STAR) {
-            at = block_end(&chars, at + 2);
-            continue;
+        if c == JSON_QUOTE {
+            at = copy_string(&chars, at, &mut out);
+        } else if let Some(end) = skip(&chars, at) {
+            at = end;
         } else {
             out.push(c);
+            at += 1;
         }
-        at += 1;
     }
-    drop_trailing_commas(&out)
+    out
 }
 
-/// The place after the end of a block comment whose text starts at `at`.
-fn block_end(chars: &[char], mut at: usize) -> usize {
-    while chars.get(at).is_some() {
-        if chars.get(at) == Some(&JSON_STAR) && chars.get(at + 1) == Some(&JSON_SLASH) {
-            return at + 2;
-        }
+/// Copies the string that starts at `at` (its quote) to `out`; returns the place after it.
+fn copy_string(chars: &[char], at: usize, out: &mut String) -> usize {
+    out.push(JSON_QUOTE);
+    let mut at = at + 1;
+    while let Some(&c) = chars.get(at) {
+        out.push(c);
         at += 1;
+        if c == JSON_QUOTE {
+            break;
+        }
+        if c == JSON_BACKSLASH {
+            out.extend(chars.get(at));
+            at += 1;
+        }
     }
     at
 }
 
-/// `text` without the commas that stand right before a closing bracket.
-fn drop_trailing_commas(text: &str) -> String {
-    let chars: Vec<char> = text.chars().collect();
-    let mut out = String::with_capacity(text.len());
-    let mut in_string = false;
-    let mut escaped = false;
-    for (at, &c) in chars.iter().enumerate() {
-        if in_string {
-            in_string = escaped || c != JSON_QUOTE;
-            escaped = !escaped && c == JSON_BACKSLASH;
-        } else if c == JSON_QUOTE {
-            in_string = true;
-        } else if c == JSON_COMMA {
-            let after = chars.iter().skip(at + 1).find(|x| !x.is_whitespace());
-            if after.is_some_and(|x| JSON_CLOSERS.contains(x)) {
-                continue;
-            }
-        }
-        out.push(c);
+/// The place after the comment that starts at `at`; `None` if none does.
+fn comment_end(chars: &[char], at: usize) -> Option<usize> {
+    if chars.get(at) != Some(&JSON_SLASH) {
+        return None;
     }
-    out
+    match chars.get(at + 1) {
+        Some(&JSON_SLASH) => Some(
+            chars
+                .iter()
+                .skip(at)
+                .position(|&c| c == JSON_NEWLINE)
+                .map_or(chars.len(), |end| at + end),
+        ),
+        Some(&JSON_STAR) => Some(block_end(chars, at + 2)),
+        _ => None,
+    }
+}
+
+/// The place after the end of a block comment whose text starts at `at`.
+fn block_end(chars: &[char], at: usize) -> usize {
+    (at..chars.len())
+        .find(|&place| {
+            chars.get(place) == Some(&JSON_STAR) && chars.get(place + 1) == Some(&JSON_SLASH)
+        })
+        .map_or(chars.len(), |place| place + 2)
+}
+
+/// Whether the comma at `at` stands right before a closing bracket.
+fn trailing_comma(chars: &[char], at: usize) -> bool {
+    chars.get(at) == Some(&JSON_COMMA)
+        && chars
+            .iter()
+            .skip(at + 1)
+            .find(|x| !x.is_whitespace())
+            .is_some_and(|x| JSON_CLOSERS.contains(x))
 }
