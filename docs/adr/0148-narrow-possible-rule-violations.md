@@ -1,6 +1,6 @@
 # 0148 – Narrow the possible rule violations
 
-Status: proposed. Follow-up of ADR 0140. The probable layer edges of #1057 are a separate matter (#1061, ADR 0146).
+Status: accepted (by the product owner, 2026-12-01). Follow-up of ADR 0140. The probable layer edges of #1057 are a separate matter (#1061, ADR 0146).
 
 ## Context
 
