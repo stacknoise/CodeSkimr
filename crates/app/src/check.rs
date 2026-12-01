@@ -1,7 +1,7 @@
 //! `codeskimr check`: runs the convention checks over the current folder.
 
 use std::fs;
-use std::io;
+use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -158,7 +158,18 @@ fn write_whole(target: &Path, text: &str) -> io::Result<()> {
     let mut neighbour = target.as_os_str().to_owned();
     neighbour.push(BASELINE_NEIGHBOUR_SUFFIX);
     let neighbour = PathBuf::from(neighbour);
-    fs::write(&neighbour, text)?;
+    // A stale or planted neighbour (a link, too) is removed, never followed: the file is created
+    // new, so the text cannot land in a file that a link points at.
+    match fs::remove_file(&neighbour) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+        _ => {}
+    }
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&neighbour)?;
+    file.write_all(text.as_bytes())?;
+    drop(file);
     fs::rename(&neighbour, target).inspect_err(|_| {
         let _ = fs::remove_file(&neighbour);
     })

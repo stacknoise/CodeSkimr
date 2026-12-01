@@ -7,15 +7,14 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Permission, ProjectId, ProjectSource};
+use codeskimr_domain::Permission;
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
     CONVENTIONS_BASELINE, CONVENTIONS_BASELINE_DESCRIPTION, CONVENTIONS_BASELINE_TITLE,
 };
 use super::conventions::ConventionsPorts;
-use crate::check::{check_folder, write_baseline};
+use crate::check::write_baseline;
 
 /// The input of `conventions.baseline`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -62,22 +61,11 @@ impl Command for ConventionsBaseline {
     ///   coded failures of the check.
     fn execute(&self, request: Request<'_, Self>) -> Result<Rewritten, CodedError> {
         access::require(request.principal, Permission::Manage)?;
-        let project = self
+        let run = self
             .ports
-            .projects
-            .project(ProjectId::new(request.input.project))?;
-        let ProjectSource::Folder(root) = &project.source else {
-            return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-        };
-        let _run = self.ports.running.begin(request.input.project)?;
-        let report = check_folder(
-            root,
-            &[],
-            *request.principal,
-            (&self.ports.global, &self.ports.locations),
-        )?
-        .report;
-        let written = write_baseline(root, &report)?;
+            .check_project(*request.principal, request.input.project)?;
+        let report = run.checked.report;
+        let written = write_baseline(&run.root, &report)?;
         Ok(Rewritten {
             written,
             added: report.findings.len(),

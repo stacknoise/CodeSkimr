@@ -1,11 +1,11 @@
 import { createSignal, Show } from "solid-js";
-import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { useKeydown } from "../../shared/keys/keydown";
-import { useLayer } from "../../shared/keys/layers";
 import { Modal } from "../../shared/ui/Modal";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { useKeydown } from "../../shared/keys/keydown";
+import { useLayer } from "../../shared/keys/layers";
 import { BASELINE_DIALOG_TITLE_ID, CLOSE_KEY } from "./consts";
 import {
   baselineWriteFailure,

@@ -31,6 +31,26 @@ fn long_finding(answer: &Value) -> &Value {
         .unwrap_or_else(|| panic!("a finding for the long method: {answer}"))
 }
 
+/// A scanned project whose folder holds a method over the limit, and that folder.
+fn with_long_method() -> (Fixture, u64, std::path::PathBuf) {
+    let fixture = Fixture::new();
+    let project = fixture.scanned();
+    let app = fixture.root.path().join("app");
+    fs::write(app.join("Long.cs"), long_method(60)).unwrap();
+    (fixture, project, app)
+}
+
+/// Asks `command` for the project as the principals that may not use it.
+fn refused_for(fixture: &Fixture, project: u64, command: &str) {
+    let input = json!({ "project": project });
+    for who in [principal::reader(), principal::nobody()] {
+        assert_eq!(
+            run_as(fixture, who, command, input.clone()),
+            Err("AUTH-401")
+        );
+    }
+}
+
 fn check(fixture: &Fixture, project: u64) -> Value {
     fixture
         .call("conventions.check", json!({ "project": project }))
@@ -39,10 +59,7 @@ fn check(fixture: &Fixture, project: u64) -> Value {
 
 #[test]
 fn a_function_over_the_limit_is_found_in_a_file_no_scan_has_seen() {
-    let fixture = Fixture::new();
-    let project = fixture.scanned();
-    let app = fixture.root.path().join("app");
-    fs::write(app.join("Long.cs"), long_method(60)).unwrap();
+    let (fixture, project, _) = with_long_method();
     let answer = check(&fixture, project);
     let found = long_finding(&answer);
     assert!(
@@ -72,13 +89,7 @@ fn a_clean_folder_has_no_finding_and_still_lists_what_was_not_checked() {
 fn reading_the_code_needs_the_right_to_read_source() {
     let fixture = Fixture::new();
     let project = fixture.scanned();
-    let input = json!({ "project": project });
-    for who in [principal::reader(), principal::nobody()] {
-        assert_eq!(
-            run_as(&fixture, who, "conventions.check", input.clone()),
-            Err("AUTH-401")
-        );
-    }
+    refused_for(&fixture, project, "conventions.check");
 }
 
 #[test]
@@ -133,10 +144,7 @@ fn without_a_scan_every_finding_has_no_symbol_but_the_check_still_runs() {
 
 #[test]
 fn the_baseline_written_from_the_screen_hides_the_findings_it_lists() {
-    let fixture = Fixture::new();
-    let project = fixture.scanned();
-    let app = fixture.root.path().join("app");
-    fs::write(app.join("Long.cs"), long_method(60)).unwrap();
+    let (fixture, project, app) = with_long_method();
     let before = check(&fixture, project);
     let found = before["total"].as_u64().unwrap();
     assert!(found >= 1, "{before}");
@@ -170,11 +178,5 @@ fn the_baseline_written_from_the_screen_hides_the_findings_it_lists() {
 fn writing_the_baseline_needs_the_right_to_manage() {
     let fixture = Fixture::new();
     let project = fixture.scanned();
-    let input = json!({ "project": project });
-    for who in [principal::reader(), principal::nobody()] {
-        assert_eq!(
-            run_as(&fixture, who, "conventions.baseline", input.clone()),
-            Err("AUTH-401")
-        );
-    }
+    refused_for(&fixture, project, "conventions.baseline");
 }
