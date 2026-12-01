@@ -4,10 +4,10 @@ Status: proposed. Labelled `blueprint-change` (a new setting and a second except
 
 ## Context
 
-The first run of rc.9 on a foreign project showed two gaps that ADR 0135 had left open on purpose:
+The first run of rc.9 on a foreign TypeScript and Python project showed two gaps that ADR 0135 had left open on purpose:
 
-- **Test files with an own name.** The project keeps helpers for tests in files such as `fixtures.testing.ts`. The packs know `*.test.ts` and `*.spec.ts`, not this name, and `conventions.test_folders` only knows folders. So `CHK-106` was reported in a helper that is test code.
-- **Wiring.** A function such as `compose(...)` in the composition root builds all services and takes each as a parameter. A parameter object would only move the list. `CHK-102` has a reasoned marker (ADR 0070), `CHK-106` has none.
+- **Test files with an own name.** The project keeps helpers for tests in files such as `helpers.testing.ts`. The packs know `*.test.ts` and `*.spec.ts`, not this name, and `conventions.test_folders` only knows folders. So `CHK-106` was reported in a helper that is test code.
+- **Wiring.** A function such as `build_services(...)` in the composition root builds all services and takes each as a parameter. A parameter object would only move the list. `CHK-102` has a reasoned marker (ADR 0070), `CHK-106` has none.
 
 ## Decision
 
