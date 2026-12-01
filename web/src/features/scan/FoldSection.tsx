@@ -19,7 +19,12 @@ export function FoldSection(props: {
       class={styles.section}
       aria-label={props.title}
       open={open()}
-      onToggle={(event) => setChosen(event.currentTarget.open)}
+      onToggle={(event) => {
+        // The toggle that `wanted` caused is no choice of the user.
+        if (event.currentTarget.open !== open()) {
+          setChosen(event.currentTarget.open);
+        }
+      }}
     >
       <summary class={styles.head}>
         <b>{props.title}</b>
