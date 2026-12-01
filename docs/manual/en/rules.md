@@ -1,6 +1,6 @@
 # Rules
 
-The screen **Rules** (left bar) checks the architecture rules of your project file `.codeskimr.toml` against the last scan and lists their violations. The layers have a screen of their own, **Layers**, in the left bar (the editor of the layers, see [Projects and scan](projects-and-scan.md)).
+The screen **Rules** (left bar) checks the architecture rules of your project file `.codeskimr.toml` against the last snapshot and lists their violations. The layers have a screen of their own, **Layers**, in the left bar (the editor of the layers, see [Projects and scan](projects-and-scan.md)).
 
 ## What a rule is
 
@@ -11,7 +11,7 @@ The screen **Rules** (left bar) checks the architecture rules of your project fi
 | Ban | module A must not use module B | `[[rules.forbid]]` with `from`, `to`, optional `reason` |
 | Public interface | the inside of a module may be used from inside only | `[[rules.public_api]]` with `module`, `internal` |
 
-A violation is a symbol that reaches a symbol it must not reach, with every place. Both names are buttons that show the symbol in the explorer; a ring has the button **Show in the explorer**. A name that the last scan does not know is off, with the hint to scan again. The arrow at the left of a violation opens an explanation below it: why it is a violation (for a layer rule, which layer each side belongs to and what the layer may use) and every place of the reference. In the console, `codeskimr rules --explain` lists every place. **Hold state** records all current violations as old burdens; the CI (`codeskimr rules`) then fails only for new ones.
+A violation is a symbol that reaches a symbol it must not reach, with every place. Both names are buttons that show the symbol in the explorer; a ring has the button **Show in the explorer**. A name that the last snapshot does not know is off, with the hint to scan again. The arrow at the left of a violation opens an explanation below it: why it is a violation (for a layer rule, which layer each side belongs to and what the layer may use) and every place of the reference. In the console, `codeskimr rules --explain` lists every place. **Hold state** records all current violations as old burdens; the CI (`codeskimr rules`) then fails only for new ones.
 
 ## What the rules did not check
 
@@ -23,7 +23,7 @@ The rules judge certain references only. A reference whose target the resolver i
 
 You do not have to write the file by hand (ADR 0112). **Add rule** opens a menu:
 
-- **Ban** and **Only through the public interface** open a dialog. The module fields offer the namespaces of the last scan; you can also type a prefix of your own. Under the form the dialog shows how many violations the last scan would find with the rule as typed (and how many of them are already held), and the text that is written into the file. **Save** writes the rule at once.
+- **Ban** and **Only through the public interface** open a dialog. The module fields offer the namespaces of the last snapshot; you can also type a prefix of your own. Under the form the dialog shows how many violations the last snapshot would find with the rule as typed (and how many of them are already held), and the text that is written into the file. **Save** writes the rule at once.
 - **Forbid cycles** is a switch; it is off in the menu once it is on.
 - **Layers** opens a table "who may use whom": a row uses the columns. Without the tick "Limit" a layer may use anything; with it, only the ticked layers. Names and namespaces of the layers stay in the tab **Layers**.
 
@@ -37,7 +37,7 @@ A Git project has no project folder, so **Add rule**, the pen and the bin are of
 
 The screen "Conventions" (its own item in the left bar, next to "Rules") checks the code of the project folder against the code rules, as the console command `codeskimr check` does (ADR 0116): a function that is too long, too complex or has too many parameters, literals in the code, and two functions that are copies of each other (`docs/conventions.md`). It reads the files as they are now, so it also sees edits that no scan has seen. Nothing is stored.
 
-**Check now** starts it for the whole folder of the project. A large project takes about as long as the analysis of a scan. The strip shows how many files were checked, how many findings there are and how many files could not be analysed. The findings are in a table that you can sort by every column and whose columns you can widen; **Open** opens the file at the line in the editor of the settings; **Explorer** shows the function in the explorer as the last scan has it (off, with a hint, for a function that scan does not know, such as one in a file written after it). **Copy as Markdown** puts the result into the clipboard, for an issue or a comment. Below the table the tab names the rules this check does not cover (a clean result says nothing about them) and the files it could not read.
+**Check now** starts it for the whole folder of the project. A large project takes about as long as the analysis of a scan. The strip shows how many files were checked, how many findings there are and how many files could not be analysed. The findings are in a table that you can sort by every column and whose columns you can widen; **Open** opens the file at the line in the editor of the settings; **Explorer** shows the function in the explorer as the last snapshot has it (off, with a hint, for a function that scan does not know, such as one in a file written after it). **Copy as Markdown** puts the result into the clipboard, for an issue or a comment. Below the table the tab names the rules this check does not cover (a clean result says nothing about them) and the files it could not read.
 
 A project from a Git address has no folder on this machine, so the button is off there.
 

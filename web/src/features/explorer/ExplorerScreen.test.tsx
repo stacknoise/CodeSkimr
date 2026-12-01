@@ -140,7 +140,7 @@ describe("ExplorerScreen", () => {
     openProject(4);
     serve({ "explorer.outline": () => answer({ ...OUTLINE, layers: [] }) });
     render(() => <ExplorerScreen />);
-    expect(await screen.findByText("The newest scan found no types.")).toBeTruthy();
+    expect(await screen.findByText("The newest snapshot found no types.")).toBeTruthy();
   });
 
   it("says that the structure is being read until the answer is there", async () => {

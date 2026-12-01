@@ -41,9 +41,9 @@ Die vollständige Liste der Codes mit Name, Schweregrad, ob ein Wiederholen hilf
 | `APP-602` | die im Programm enthaltenen Sprachpakete konnten nicht in den Datenordner geschrieben werden | Platz schaffen und Rechte des Datenordners prüfen; ein Ordner `languages/` neben dem Programm (mit mindestens einem `<Sprache>/language.toml`) wird stattdessen genutzt ([Installation](installation.md#bauen)) |
 | `PRJ-102` | der Anzeigename eines Projekts ist leer, enthält Steuer- oder unsichtbare Zeichen oder ist länger als 80 Zeichen | kürzeren Namen ohne Zeilenumbruch eingeben |
 | `PRJ-103` | der Umfang eines Projekts nennt einen Ordner, der nicht im Projekt liegt (leer, absolut, mit Laufwerk oder mit `..`), eine Sprache mit ungültigem Namen oder mehr Einträge als `scan.max_scope_entries` | Ordner relativ zum Projektordner angeben, zum Beispiel `docs` oder `web/alt` |
-| `PRJ-104` | die Zahl der behaltenen Scans eines Projekts ist 0 oder über der Grenze (der größere Wert aus `snapshots.retention_max` und `snapshots.retention_count`) | eine Zahl von 1 bis zur Grenze wählen |
-| `PRJ-105` | die Zahl der angezeigten letzten Scans ist 0 oder über der Grenze (der größere Wert aus `scans.recent_max` und `scans.recent_count`) | eine Zahl von 1 bis zur Grenze wählen |
+| `PRJ-104` | die Zahl der behaltenen Snapshots eines Projekts ist 0 oder über der Grenze (der größere Wert aus `snapshots.retention_max` und `snapshots.retention_count`) | eine Zahl von 1 bis zur Grenze wählen |
 | `PRJ-101` | die Quelle ist weder ein vorhandener Ordner noch eine gültige Git-Adresse, oder die Adresse enthält Geheimnisse oder Leerzeichen oder beginnt mit einem Bindestrich, oder der Branchname ist ungültig, oder der Ordner ist relativ | absoluten Pfad angeben; Geheimnisse aus der Adresse nehmen ([Quellen und Zugangsdaten](quellen-und-zugangsdaten.md)) |
+| `PRJ-105` | die Zahl der angezeigten letzten Scans ist 0 oder über der Grenze (der größere Wert aus `scans.recent_max` und `scans.recent_count`) | eine Zahl von 1 bis zur Grenze wählen |
 | `PRJ-201` | kein solches Projekt | zuerst eintragen und scannen |
 | `JOB-101` | der Scan eines anderen Programms, den du abbrechen wolltest, läuft nicht mehr, oder ein Agent führt ihn aus | nichts zu tun, oder im Programm selbst beenden |
 | `PRJ-302` | ein Scan dieses Projekts läuft schon (auch beim Entfernen des Projekts) | abwarten oder abbrechen |
@@ -61,7 +61,7 @@ Die vollständige Liste der Codes mit Name, Schweregrad, ob ein Wiederholen hilf
 | `PRS-501` | eine Datei brauchte zu lange zum Parsen und wurde ausgelassen; der Scan läuft weiter | `scan.parse_timeout_ms` erhöhen, wenn die Datei in Ordnung ist |
 | `PRS-101` | eine Datei ist kein gültiges UTF-8 oder UTF-16 und fehlt im Ergebnis; der Scan läuft weiter. Gilt das für alle Dateien, scheitert der Scan mit diesem Code | die genannte Datei als UTF-8 speichern |
 | `PRS-102` | eine Datei war während des Scans weg oder gesperrt und wurde ausgelassen; der Scan läuft weiter | erneut scannen, wenn die Datei wieder lesbar ist |
-| `PRJ-503` | der Scan belegte mehr Arbeitsspeicher als `scan.max_memory_mb` (höchstens 70 % des eingebauten Speichers) und wurde angehalten; es wurde kein Stand gespeichert | Ordner ausschließen (`scan.excluded_folders`), `scan.max_candidates` senken oder die Grenze in der eigenen Konfigurationsdatei erhöhen |
+| `PRJ-503` | der Scan belegte mehr Arbeitsspeicher als `scan.max_memory_mb` (höchstens 70 % des eingebauten Speichers) und wurde angehalten; es wurde kein Snapshot gespeichert | Ordner ausschließen (`scan.excluded_folders`), `scan.max_candidates` senken oder die Grenze in der eigenen Konfigurationsdatei erhöhen |
 | `PRJ-504` | keine Sprache des Projekts hat eine Stufe 2 | nichts tun: Die Verweise bleiben Näherungen aus Stufe 1; Stufe 2 lässt sich erst einschalten, wenn eine Sprache dazukommt, die sie kann |
 | `RES-304` | ein Name trifft mehr Symbole als `scan.max_candidates` und nichts grenzt ihn ein; die Stelle wurde nicht zugeordnet (nur Warnung) | Stufe 2 aktivieren oder `scan.max_candidates` erhöhen (eigene Konfigurationsdatei) |
 | `CFG-101`, `CFG-102`, `CFG-103` | ungültiger Wert, nicht lesbare Datei, unbekannter Schlüssel in der Konfiguration | die in der Meldung genannte Einstellung korrigieren |
@@ -72,9 +72,9 @@ Die vollständige Liste der Codes mit Name, Schweregrad, ob ein Wiederholen hilf
 | `RES-*` | Ebene 2 (Indexer): Werkzeug fehlt oder zu alt (`RES-201`), Index zu groß, Zeitlimit, Ausgabe- oder Speichergrenze (`RES-501` bis `RES-504`), Indexer fehlgeschlagen (`RES-601`), Index beschädigt (`RES-101`), zu wenige Vorkommen zuordenbar (`RES-302`); Ebene 1 bleibt in jedem Fall | siehe [Sprach-Indexer](indexer.md#fehler) |
 | `SEC-301`, `SEC-403` | Ebene 2 ist nicht eingeschaltet und bestätigt, oder der Aufrufer darf sie nicht bestätigen | einschalten und `codeskimr level2 confirm <Projekt>` in einem Terminal ausführen |
 | `PRJ-303` | kein Fehler: Sie haben den Scan abgebrochen | erneut starten |
-| `CMP-101` | die Basis eines Vergleichs ist kein älterer Scan als das Ziel | beide tauschen oder die Auswahl weglassen, dann wird der vorherige Scan mit dem neuesten verglichen |
-| `CMP-201` | ein Scan des Vergleichs gibt es nicht oder die Aufbewahrung hat ihn entfernt, oder das Projekt hat nur einen Scan | die Scans mit `codeskimr scans` auflisten und zwei wählen, die noch aufbewahrt sind |
-| `CMP-301` | die beiden Scans haben andere Namensregeln benutzt, ihre Symbole lassen sich nicht zuordnen | einen vollständigen Scan des Projekts ausführen und den Vergleich wiederholen |
+| `CMP-101` | die Basis eines Vergleichs ist kein älterer Snapshot als das Ziel | beide tauschen oder die Auswahl weglassen, dann wird der vorherige Snapshot mit dem neuesten verglichen |
+| `CMP-201` | ein Snapshot des Vergleichs gibt es nicht oder die Aufbewahrung hat ihn entfernt, oder das Projekt hat nur einen Snapshot | die Snapshots mit `codeskimr scans` auflisten und zwei wählen, die noch aufbewahrt sind |
+| `CMP-301` | die beiden Snapshots haben andere Namensregeln benutzt, ihre Symbole lassen sich nicht zuordnen | einen vollständigen Scan des Projekts ausführen und den Vergleich wiederholen |
 | `API-301` | der Port ist belegt | `--set server.port=…` |
 | `API-401` | das Installations-Token fehlt oder ist falsch | für den Browser `codeskimr open` nutzen |
 | `API-402` | `Host` oder `Origin` gehört nicht zu diesem Server | die Oberfläche unter `http://127.0.0.1:<Port>` oder `localhost` öffnen |

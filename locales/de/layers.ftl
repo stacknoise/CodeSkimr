@@ -9,7 +9,7 @@ layers-not-editable = Ein Git-Projekt hat keinen Projektordner, in den die Schic
 layers-load-failed = Die Schichten des Projekts konnten nicht gelesen werden.
 layers-namespaces-title = Erkannte Namensräume
 layers-namespaces-note = Ein Haken wählt den Namensraum samt allem darunter aus.
-layers-namespaces-empty = Der letzte Scan hat keine Namensräume gefunden.
+layers-namespaces-empty = Der letzte Snapshot hat keine Namensräume gefunden.
 layers-types = { $count ->
     [one] { NUMBER($count) } Typ
    *[other] { NUMBER($count) } Typen
@@ -47,7 +47,7 @@ layers-create-off = Wähle zuerst Typen aus und gib der Schicht einen Namen.
 layers-save-off-unchanged = Es wurde nichts geändert.
 layers-reset-off = Es wurde nichts geändert, daher gibt es nichts zu verwerfen.
 layers-suggest-open = Vorschlag aus Abhängigkeiten …
-layers-suggest-open-title = Schlägt Schichten aus den Abhängigkeiten vor, die der letzte Scan gemessen hat. Gespeichert wird erst nach deiner Bestätigung.
+layers-suggest-open-title = Schlägt Schichten aus den Abhängigkeiten vor, die der letzte Snapshot gemessen hat. Gespeichert wird erst nach deiner Bestätigung.
 layers-suggest-title = Schichten vorschlagen
 layers-suggest-loading = Abhängigkeiten werden gemessen …
 layers-suggest-failed = Der Vorschlag konnte nicht erstellt werden.
@@ -55,7 +55,7 @@ layers-suggest-intro = Aus { $count ->
     [one] { NUMBER($count) } geprüftem Verweis.
    *[other] { NUMBER($count) } geprüften Verweisen.
 } Niedrige Schichten werden von möglichst vielen Schichten genutzt und nutzen selbst möglichst wenig.
-layers-suggest-empty = Der letzte Scan hat keine Abhängigkeiten zwischen Namensräumen gefunden, also gibt es nichts vorzuschlagen.
+layers-suggest-empty = Der letzte Snapshot hat keine Abhängigkeiten zwischen Namensräumen gefunden, also gibt es nichts vorzuschlagen.
 layers-suggest-col-layer = Schicht
 layers-suggest-col-namespaces = Namensräume
 layers-suggest-col-may-use = Darf nutzen

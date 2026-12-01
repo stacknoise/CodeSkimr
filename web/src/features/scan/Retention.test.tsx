@@ -25,7 +25,7 @@ const STATE: RetentionAnswer = {
 };
 
 /** The field of the number of kept snapshots and its buttons. */
-const kept = () => within(screen.getByRole("group", { name: "Keep this many scans" }));
+const kept = () => within(screen.getByRole("group", { name: "Keep this many snapshots" }));
 /** The field of the number of last scans and its buttons. */
 const recentScans = () =>
   within(screen.getByRole("group", { name: "Keep this many last scans in the list" }));
@@ -40,7 +40,7 @@ async function shown(state: RetentionAnswer = STATE, set?: () => Response) {
     "projects.list": () => answer([]),
   });
   render(() => <Retention row={ROW} />);
-  await screen.findByText(/holds \d+ scans now/);
+  await screen.findByText(/holds \d+ snapshots now/);
   return kept().getByRole("spinbutton") as HTMLInputElement;
 }
 
@@ -48,11 +48,11 @@ const sets = () =>
   fetchMock.mock.calls.filter(([path]) => String(path).endsWith("retention.set")).length;
 
 describe("the kept scans of a project", () => {
-  it("shows where the number comes from and an estimate of one scan", async () => {
+  it("shows where the number comes from and an estimate of one snapshot", async () => {
     const field = await shown();
     expect(field.value).toBe("5");
     expect(screen.getByText(/Default of the configuration \(5\)/)).toBeTruthy();
-    expect(screen.getByText(/One scan takes about/)).toBeTruthy();
+    expect(screen.getByText(/One snapshot takes about/)).toBeTruthy();
     const save = kept().getByRole("button", { name: "Save" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
   });
@@ -64,7 +64,7 @@ describe("the kept scans of a project", () => {
       "projects.list": () => answer([]),
     });
     render(() => <Retention row={ROW} />);
-    await screen.findByText(/holds \d+ scans now/);
+    await screen.findByText(/holds \d+ snapshots now/);
     expect(screen.getByText(/Default of the configuration \(5\)/)).toBeTruthy();
     const field = recentScans().getByRole("spinbutton") as HTMLInputElement;
     expect(field.value).toBe("5");
@@ -77,8 +77,7 @@ describe("the kept scans of a project", () => {
 
   it("refuses a number of last scans above the limit without a call", async () => {
     await shown();
-    const field = recentScans().getByRole("spinbutton");
-    fireEvent.input(field, { target: { value: "51" } });
+    fireEvent.input(recentScans().getByRole("spinbutton"), { target: { value: "51" } });
     const save = recentScans().getByRole("button", { name: "Save" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
   });
@@ -96,7 +95,7 @@ describe("the kept scans of a project", () => {
     const field = await shown();
     fireEvent.input(field, { target: { value: "2" } });
     fireEvent.click(kept().getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("3 older scans are deleted by the next scan.")).toBeTruthy();
+    expect(await screen.findByText("3 older snapshots are deleted by the next scan.")).toBeTruthy();
     expect(sets()).toBe(1);
     expect(bodyOf("retention.set")).toEqual({ project: 1, count: 2 });
     expect(screen.queryByRole("button", { name: "Save and delete" })).toBeNull();
@@ -123,7 +122,7 @@ describe("the kept scans of a project", () => {
     serve({ "retention.get": () => answer(STATE), "projects.list": () => answer([]) });
     const [row, setRow] = createSignal(ROW);
     render(() => <Retention row={row()} />);
-    await screen.findByText(/holds \d+ scans now/);
+    await screen.findByText(/holds \d+ snapshots now/);
     const field = kept().getByRole("spinbutton") as HTMLInputElement;
     fireEvent.input(field, { target: { value: "2" } });
     setRow({ ...ROW, running: true } as unknown as ProjectRow);

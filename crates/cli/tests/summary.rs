@@ -252,7 +252,7 @@ mod cases {
         for part in [
             "PRS-101: one file could not be analysed",
             "  src/alt.cs (PRS-101): missing in the result",
-            "  src/gross.cs (PRS-501): shown as the previous scan saw it",
+            "  src/gross.cs (PRS-501): shown as the previous snapshot saw it",
             "  and 3 more files",
         ] {
             assert!(en.contains(part), "{part}: {en}");
@@ -261,7 +261,7 @@ mod cases {
         for part in [
             "PRS-101: Eine Datei konnte nicht analysiert",
             "  src/alt.cs (PRS-101): fehlt im Ergebnis",
-            "  src/gross.cs (PRS-501): Stand des vorigen Scans bleibt",
+            "  src/gross.cs (PRS-501): Eintrag aus dem vorigen Snapshot bleibt",
             "  und 3 weitere Dateien",
         ] {
             assert!(de.contains(part), "{part}: {de}");

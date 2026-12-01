@@ -4,9 +4,9 @@ use codeskimr_application::conventions::{CheckReport, Detail, Finding, Location}
 use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     CLI_CHECK_BASELINE_WRITTEN, CLI_CHECK_DUPLICATE, CLI_CHECK_FINDING, CLI_CHECK_KNOWN,
-    CLI_CHECK_KNOWN_HEADING, CLI_CHECK_LAYER, CLI_CHECK_LITERALS, CLI_CHECK_NOT_CHECKED,
-    CLI_CHECK_SITES, CLI_CHECK_SUMMARY, CLI_CHECK_TOO_COMPLEX, CLI_CHECK_TOO_LONG,
-    CLI_CHECK_TOO_MANY_PARAMETERS, CLI_CHECK_UNCHECKED, CLI_CHECK_UNMATCHED,
+    CLI_CHECK_KNOWN_HEADING, CLI_CHECK_LAYER, CLI_CHECK_LAYERS_HINT, CLI_CHECK_LITERALS,
+    CLI_CHECK_NOT_CHECKED, CLI_CHECK_SITES, CLI_CHECK_SUMMARY, CLI_CHECK_TOO_COMPLEX,
+    CLI_CHECK_TOO_LONG, CLI_CHECK_TOO_MANY_PARAMETERS, CLI_CHECK_UNCHECKED, CLI_CHECK_UNMATCHED,
 };
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use serde::Serialize;
@@ -54,6 +54,11 @@ pub fn check_text(
     let mut open = FluentArgs::new();
     open.set(arg::CODES, codes.join(CODE_LIST_SEPARATOR));
     lines.push(messages.format(language, CLI_CHECK_NOT_CHECKED, Some(&open))?);
+    if report.not_checked.contains(&ErrorCode::LayerViolation) {
+        let mut hint = FluentArgs::new();
+        hint.set(arg::CODE, ErrorCode::LayerViolation.id());
+        lines.push(messages.format(language, CLI_CHECK_LAYERS_HINT, Some(&hint))?);
+    }
     Ok(lines.join(LINE_BREAK))
 }
 
