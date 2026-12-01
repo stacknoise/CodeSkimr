@@ -324,15 +324,10 @@ pub const CAPTURE_PART_SEPARATOR: char = '.';
 /// Joins lines into the text that is parsed.
 pub const LINE_BREAK: &str = "\n";
 
-/// Frames a piece of code is put into when it is no valid code on its own (a method signature
-/// without its type): the text before and after it. The first frame the grammar accepts wins, a
-/// frame of a language that does not fit simply fails to parse.
-pub const FRAGMENT_FRAMES: [(&str, &str); 4] = [
-    ("class _ {\n", "\n}"),
-    ("interface _ {\n", "\n}"),
-    ("trait _ {\n", "\n}"),
-    ("<?php\nclass _ {\n", "\n}"),
-];
+/// The most lines of a piece that counts as a fragment: only a fragment is tried inside the frames
+/// of its pack (`fragment_frames`), a whole file is coloured as it is, so it costs one parse.
+pub const FRAGMENT_MAX_LINES: usize = 12;
+
 /// Capture of a comment in `highlights.scm`.
 pub const HIGHLIGHT_COMMENT: &str = "comment";
 /// Capture of a string or character literal, and its escapes.
