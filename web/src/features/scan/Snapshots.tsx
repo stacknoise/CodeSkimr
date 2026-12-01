@@ -1,18 +1,16 @@
-import { createMemo, createResource, createSignal, For, Show } from "solid-js";
-import { runCommand } from "../../shared/api/commands";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths } from "../../shared/table/ResizableHead";
-import { SortHeads } from "../../shared/table/SortHeads";
-import { sortedBy } from "../../shared/table/sort";
 import { DisclosureButton } from "../../shared/ui/DisclosureButton";
 import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
 import { compareScans, compareWithCurrent } from "../change/change";
 import { count, languageName } from "../projects/format";
+import { createTableColumns } from "../../shared/table/columns";
+import { ColumnWidths } from "../../shared/table/ResizableHead";
+import { SortHeads } from "../../shared/table/SortHeads";
+import { sortedBy } from "../../shared/table/sort";
 import { busyReason } from "../projects/busy";
-import { projectsReadCount } from "../projects/projects";
 import type { ProjectRow } from "../projects/types";
 import { statusInfo } from "../status/status";
 import {
@@ -25,6 +23,8 @@ import {
   SNAPSHOT_SPAN,
   SNAPSHOT_TABLE_KEY,
 } from "./consts";
+import { ListSection, type ListTexts } from "./ListSection";
+import { createProjectList } from "./listSource";
 import { moment, snapshotNumber } from "./moment";
 import { snapshotOrder, snapshotValue, sortSnapshotsBy } from "./order";
 import { StepList } from "./StepTimes";
@@ -346,45 +346,21 @@ function Table(props: { row: ProjectRow; snapshots: readonly SnapshotEntry[] }) 
   );
 }
 
+const SNAPSHOT_TEXTS: ListTexts = {
+  title: I18N_KEYS.SCAN_SNAPSHOTS_TITLE,
+  count: I18N_KEYS.SCAN_SNAPSHOTS_COUNT,
+  failed: I18N_KEYS.SCAN_SNAPSHOTS_FAILED,
+  empty: I18N_KEYS.SCAN_SNAPSHOTS_EMPTY,
+};
+
 /** The stored snapshots of the project, newest first (ADR 0155, mock 70 a3): a row folds open to
  * the languages and the steps of writing, two ticks select the snapshots to compare. The list is
  * read again when the newest scan changes, as the list of the last scans is. */
 export function Snapshots(props: { row: ProjectRow }) {
-  const source = createMemo(() => ({
-    project: props.row.id,
-    snapshot: props.row.scan?.snapshot ?? null,
-    created: props.row.scan?.created ?? null,
-    running: props.row.running,
-    reads: projectsReadCount(),
-  }));
-  const [answer] = createResource(source, (input) =>
-    runCommand<SnapshotListAnswer>(COMMAND_SNAPSHOTS_LIST, { project: input.project }),
-  );
+  const answer = createProjectList<SnapshotListAnswer>(() => props.row, COMMAND_SNAPSHOTS_LIST);
   return (
-    <section class={styles.history} aria-label={t(I18N_KEYS.SCAN_SNAPSHOTS_TITLE)}>
-      <Show when={answer.error}>
-        <div class={styles.note} role="status">
-          {t(I18N_KEYS.SCAN_SNAPSHOTS_FAILED)}
-        </div>
-      </Show>
-      <Show when={answer.error ? undefined : answer.latest}>
-        {(list) => (
-          <>
-            <div class={styles.title}>
-              <h3>{t(I18N_KEYS.SCAN_SNAPSHOTS_TITLE)}</h3>
-              <span class={styles.keep}>
-                {t(I18N_KEYS.SCAN_SNAPSHOTS_COUNT, { count: list().snapshots.length })}
-              </span>
-            </div>
-            <Show
-              when={list().snapshots.length > 0}
-              fallback={<div class={styles.note}>{t(I18N_KEYS.SCAN_SNAPSHOTS_EMPTY)}</div>}
-            >
-              <Table row={props.row} snapshots={list().snapshots} />
-            </Show>
-          </>
-        )}
-      </Show>
-    </section>
+    <ListSection answer={answer} texts={SNAPSHOT_TEXTS} entries={(list) => list.snapshots.length}>
+      {(list) => <Table row={props.row} snapshots={list.snapshots} />}
+    </ListSection>
   );
 }

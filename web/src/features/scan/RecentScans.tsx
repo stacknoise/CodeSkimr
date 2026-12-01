@@ -1,5 +1,4 @@
-import { createMemo, createResource, For, Show } from "solid-js";
-import { runCommand } from "../../shared/api/commands";
+import { createMemo, For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
@@ -7,7 +6,6 @@ import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { SortHeads } from "../../shared/table/SortHeads";
 import { sortedBy } from "../../shared/table/sort";
 import { count, seconds } from "../projects/format";
-import { projectsReadCount } from "../projects/projects";
 import type { ProjectRow } from "../projects/types";
 import {
   COMMAND_SCANS_LIST,
@@ -16,6 +14,8 @@ import {
   RECENT_TABLE_KEY,
   SECONDS_UNIT,
 } from "./consts";
+import { ListSection, type ListTexts } from "./ListSection";
+import { createProjectList } from "./listSource";
 import { moment, snapshotNumber } from "./moment";
 import { modeText, recentOrder, recentValue, sortRecentBy } from "./order";
 import type { ScanEntry, ScanHistoryAnswer } from "./types";
@@ -97,46 +97,22 @@ function Table(props: { scans: readonly ScanEntry[] }) {
   );
 }
 
+const RECENT_TEXTS: ListTexts = {
+  title: I18N_KEYS.SCAN_RECENT_TITLE,
+  count: I18N_KEYS.SCAN_RECENT_COUNT,
+  failed: I18N_KEYS.SCAN_HISTORY_FAILED,
+  empty: I18N_KEYS.SCAN_HISTORY_EMPTY,
+};
+
 /** The last scans of the project, newest first: when, what kind, how long, how many files they
  * changed and what they did to the snapshots (ADR 0155, mock 70 a3). The list is read again when
  * the newest scan changes and whenever the list of projects was read, since a scan without
  * changes alters no value of the row. */
 export function RecentScans(props: { row: ProjectRow }) {
-  const source = createMemo(() => ({
-    project: props.row.id,
-    snapshot: props.row.scan?.snapshot ?? null,
-    created: props.row.scan?.created ?? null,
-    running: props.row.running,
-    reads: projectsReadCount(),
-  }));
-  const [answer] = createResource(source, (input) =>
-    runCommand<ScanHistoryAnswer>(COMMAND_SCANS_LIST, { project: input.project }),
-  );
+  const answer = createProjectList<ScanHistoryAnswer>(() => props.row, COMMAND_SCANS_LIST);
   return (
-    <section class={styles.history} aria-label={t(I18N_KEYS.SCAN_RECENT_TITLE)}>
-      <Show when={answer.error}>
-        <div class={styles.note} role="status">
-          {t(I18N_KEYS.SCAN_HISTORY_FAILED)}
-        </div>
-      </Show>
-      <Show when={answer.error ? undefined : answer.latest}>
-        {(list) => (
-          <>
-            <div class={styles.title}>
-              <h3>{t(I18N_KEYS.SCAN_RECENT_TITLE)}</h3>
-              <span class={styles.keep}>
-                {t(I18N_KEYS.SCAN_RECENT_COUNT, { count: list().scans.length })}
-              </span>
-            </div>
-            <Show
-              when={list().scans.length > 0}
-              fallback={<div class={styles.note}>{t(I18N_KEYS.SCAN_HISTORY_EMPTY)}</div>}
-            >
-              <Table scans={list().scans} />
-            </Show>
-          </>
-        )}
-      </Show>
-    </section>
+    <ListSection answer={answer} texts={RECENT_TEXTS} entries={(list) => list.scans.length}>
+      {(list) => <Table scans={list.scans} />}
+    </ListSection>
   );
 }
