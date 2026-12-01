@@ -1,0 +1,105 @@
+<!doctype html><meta charset=utf-8><title>Mock 67: lists in the dialog Parameter</title><style>.hell{--bg:#F6F7F9;--surface:#FFFFFF;--line:#E3E6EB;--soft:#EEF0F3;--ink:#14171C;--ink2:#3A414C;--muted:#5B6370;--accent:#2457D6;--accentbg:#EAF0FD;--fg:#fff;--good:#15803D;--goodbg:#EAF7EF;--warn:#B45309;--warnbg:#FFF4E5;--bad:#B91C1C;--badbg:#FDF2F2;--k1:#2457D6;--k2:#7C3AED;--k3:#0F766E;--k5:#BE185D;--shade:rgba(20,23,28,.22)}
+.petrol{--bg:#F4F6F8;--surface:#FFFFFF;--line:#DDE3EA;--soft:#E8EDF2;--ink:#1B2430;--ink2:#3A4656;--muted:#5D6B7C;--accent:#0C727B;--accentbg:#DFF1F2;--fg:#fff;--good:#1F7A45;--goodbg:#DDF3E5;--warn:#8A5A00;--warnbg:#FBECCB;--bad:#A82D2D;--badbg:#F9DCDC;--k1:#2457D6;--k2:#7C3AED;--k3:#0F766E;--k5:#BE185D;--shade:rgba(27,36,48,.22)}
+.dunkel{--bg:#12171D;--surface:#1A212A;--line:#2C3643;--soft:#232C37;--ink:#E6EBF1;--ink2:#C5CED9;--muted:#97A4B4;--accent:#3BB6C1;--accentbg:#16363B;--fg:#06222A;--good:#5FD18B;--goodbg:#173826;--warn:#F0BD5A;--warnbg:#3A2D10;--bad:#FF8C8C;--badbg:#401B1B;--k1:#6E9BFF;--k2:#A78BFA;--k3:#2DD4BF;--k5:#F472B6;--shade:rgba(0,0,0,.4)}
+*{box-sizing:border-box}html,body{margin:0}
+.board{position:relative;width:1440px;height:1000px;overflow:hidden;background:var(--bg);color:var(--ink);font:13px Inter,system-ui,sans-serif;display:flex;flex-direction:column}
+.mono,code{font-family:'JetBrains Mono','DejaVu Sans Mono',monospace;font-size:12px}
+header{height:48px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.logo{width:24px;height:24px;border-radius:6px;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-weight:700}
+.sp{flex:1}.main{display:flex;flex:1;min-height:0}
+.rail{width:56px;flex:none;background:var(--surface);border-right:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.rail i{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:var(--muted);font-style:normal}.rail i.on{background:var(--accentbg);color:var(--accent)}
+svg.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.content{flex:1;padding:16px 24px;display:flex;flex-direction:column;gap:12px;min-width:0;overflow:hidden}
+h1{margin:0;font:600 22px Inter}.sub{color:var(--muted);margin-top:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.k{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.status{height:28px;flex:none;border-top:1px solid var(--line);background:var(--surface);display:flex;align-items:center;gap:18px;padding:0 16px;font:12px 'JetBrains Mono','DejaVu Sans Mono',monospace;color:var(--muted)}
+.btn{font:12px Inter,sans-serif;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:5px 10px;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.btn.pri{background:var(--accent);color:var(--fg);border-color:var(--accent)}
+.btn.off{opacity:.45;border-style:dashed}
+.pill{display:inline-block;font-size:11px;font-weight:700;border-radius:9px;padding:2px 9px;white-space:nowrap}
+.pill.good{background:var(--goodbg);color:var(--good)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.n{background:var(--soft);color:var(--ink2)}.pill.acc{background:var(--accentbg);color:var(--accent)}
+.sw{width:38px;height:22px;border-radius:11px;background:var(--accent);position:relative;flex:none}.sw::after{content:'';position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+.sw.off{background:var(--line)}.sw.off::after{right:auto;left:3px}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sel{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 10px;display:flex;gap:6px;align-items:center;color:var(--ink2)}.sel b{font-weight:600;color:var(--ink)}.sel::after{content:'▾';color:var(--muted)}
+.search2{border:1px solid var(--line);border-radius:8px;padding:6px 12px;color:var(--muted);background:var(--surface);width:230px}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th{position:relative;text-align:left;font:600 11px Inter;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:9px 10px;border-bottom:1px solid var(--line);background:var(--surface);white-space:nowrap;overflow:hidden}
+th.s{color:var(--accent)}th .rz{position:absolute;right:0;top:7px;bottom:7px;width:5px;border-right:2px solid var(--line)}
+td{padding:7px 10px;border-bottom:1px solid var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr.cur td{background:var(--accentbg)}tr.err td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+td.num,th.num{text-align:right}
+.lnk{color:var(--accent);font-weight:600;border-bottom:1px dotted var(--accent);cursor:pointer}
+.dim{color:var(--muted)}
+.tk{color:var(--k1)}.ts{color:var(--k3)}.tn{color:var(--k5)}.tb{color:var(--k2)}
+pre.json{margin:0;padding:10px 12px;word-break:break-all;border:1px solid var(--line);border-radius:8px;background:var(--bg);line-height:1.55;font:12px 'JetBrains Mono','DejaVu Sans Mono',monospace;white-space:pre-wrap}
+.drawer{position:absolute;top:48px;right:0;bottom:28px;width:400px;background:var(--surface);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.12);display:flex;flex-direction:column;overflow:hidden}
+.dh{padding:14px 16px 10px;border-bottom:1px solid var(--line)}.dh h2{margin:0;font:600 16px 'JetBrains Mono',monospace}
+.sec{padding:12px 16px 0}.sec .k{display:block;margin-bottom:6px}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:5px 10px;font-size:12.5px}.kv span:nth-child(odd){color:var(--muted)}
+.tip{position:absolute;background:var(--ink);color:var(--surface);font-size:12px;border-radius:6px;padding:6px 10px;max-width:300px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.note{position:absolute;left:80px;bottom:42px;max-width:760px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 14px;color:var(--ink2);font-size:12px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.kpi .card{padding:12px 14px}.kpi .v{font:600 24px Inter;margin-top:2px}.kpi .d{color:var(--muted);font-size:12px}
+.bars .r{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;padding:4px 0}.bars .b{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.bars .b i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.sess{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);display:flex;flex-direction:column;gap:3px}.sess.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accentbg)}
+.sess b{font-size:13px}.sess .m{color:var(--muted);font-size:12px}
+.tl{position:relative;padding-left:22px}.tl::before{content:'';position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.ev{position:relative;padding:8px 0}.ev::before{content:'';position:absolute;left:-19px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--surface)}.ev.bad::before{background:var(--bad)}
+.ev .h{display:flex;gap:10px;align-items:center}.dur{height:6px;border-radius:3px;background:var(--accent);display:inline-block;vertical-align:middle}
+.form{padding:16px 18px}.form h2{margin:0 0 4px;font:600 16px Inter}.form p{margin:0 0 10px;color:var(--ink2);line-height:1.5}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg span{padding:7px 14px;border-right:1px solid var(--line);color:var(--ink2)}.seg span:last-child{border:0}.seg span.on{background:var(--accent);color:var(--fg);font-weight:600}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}.tab{padding:9px 14px;color:var(--ink2);border-bottom:2px solid transparent}.tab.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.row2{display:flex;gap:14px;align-items:center}.hint{color:var(--muted);font-size:12px}
+
+.dlg{position:absolute;left:50%;top:96px;transform:translateX(-50%);width:640px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px var(--shade);padding:18px 20px}
+.dlg h2{margin:0 0 4px;font:600 17px Inter}.dlg p{color:var(--ink2);line-height:1.5;margin:6px 0}
+.scrim{position:absolute;inset:48px 0 28px 0;background:var(--shade)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:3px 6px 3px 10px;font:12px 'JetBrains Mono','DejaVu Sans Mono',monospace}
+.chip.bad{border-color:var(--bad);background:var(--badbg);color:var(--bad)}.chip.new{border-color:var(--accent);background:var(--accentbg);color:var(--accent)}
+.chip i{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;color:var(--muted);font-style:normal}
+.inp{border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--surface);font:12px 'JetBrains Mono','DejaVu Sans Mono',monospace;color:var(--ink)}
+.inp.focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accentbg)}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.ok{color:var(--good)}.er{color:var(--bad)}
+.lines{border:1px solid var(--line);border-radius:8px;background:var(--bg);font:12px/1.9 'JetBrains Mono','DejaVu Sans Mono',monospace}
+.lines div{display:flex;gap:10px;padding:0 10px;border-bottom:1px solid var(--soft)}.lines div:last-child{border:0}.lines .n{color:var(--muted);width:16px;text-align:right}
+.lines .e{background:var(--badbg)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pv{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.7 'JetBrains Mono','DejaVu Sans Mono',monospace}
+.pv .h{font:600 11px Inter;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
+.pv .m{color:var(--accent)}
+.exp{background:var(--accentbg);box-shadow:inset 3px 0 0 var(--accent)}
+.exp td{white-space:normal;vertical-align:top}
+.tag{font:600 11px Inter;border-radius:9px;padding:2px 9px;background:var(--soft);color:var(--ink2);white-space:nowrap}
+.tag.acc{background:var(--accentbg);color:var(--accent)}
+.bn{position:absolute;left:80px;bottom:42px;right:60px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 14px;color:var(--ink2);font-size:12px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+</style><body class="petrol"><script>{const t=new URLSearchParams(location.search).get("t");if(["hell","petrol","dunkel"].includes(t))document.body.className=t}</script><div class="board">
+<header><div class="logo">C</div><b>CodeSkimr</b><span class="dim">/ settingspetrol</span><div class="sp"></div><span class="search2">Type, member or command …</span></header>
+<div class="main"><div class="rail"><i>▢</i><i>≡</i><i>⑂</i><i>▥</i><i class="on">⚙</i></div><div class="content" style="position:relative">
+<div><h1>Settings</h1><div class="sub">CodeSkimr version 1.1.0</div></div><div class="tabs"><div class="tab ">Appearance</div><div class="tab ">Analysis</div><div class="tab ">Access</div><div class="tab on">Parameters</div><div class="tab ">Info</div><div class="tab ">Diagnosis</div></div>
+<div class="card pad" style="padding:12px 16px"><b>Parameters</b><div class="hint" style="margin-top:4px">Numbers, switches and, new, lists of texts that are not security relevant can be changed here with "Change".</div></div>
+<div class="card" style="overflow:hidden"><table><colgroup><col style="width:34%"><col style="width:36%"><col style="width:14%"><col></colgroup>
+<thead><tr><th>Setting<i class="rz"></i></th><th>Value<i class="rz"></i></th><th>Origin<i class="rz"></i></th><th>Actions</th></tr></thead><tbody>
+<tr><td colspan="4" style="background:var(--soft);font-weight:600">Conventions</td></tr>
+<tr><td class="mono">conventions.max_function_lines</td><td class="mono">40 lines</td><td><span class="tag ">Default</span></td><td><span class="btn ">Change</span></td></tr>
+<tr><td class="mono">conventions.max_parameters</td><td class="mono">5</td><td><span class="tag ">Default</span></td><td><span class="btn ">Change</span></td></tr>
+<tr><td class="mono">conventions.test_folders</td><td class="mono">tests, benches</td><td><span class="tag ">Default</span></td><td><span class="btn ">Change</span></td></tr>
+<tr><td class="mono">conventions.test_patterns</td><td class="mono">**/*.testing.ts</td><td><span class="tag acc">Saved in the app</span></td><td><span class="btn ">Change</span></td></tr>
+<tr><td class="mono">conventions.exempt_calls</td><td class="mono">t, translate, ensure*</td><td><span class="tag ">Default</span></td><td><span class="btn ">Change</span></td></tr>
+<tr><td class="mono">conventions.disabled_rules</td><td class="mono">(none)</td><td><span class="tag ">Default</span></td><td><span class="btn ">Change</span></td></tr>
+<tr><td colspan="4" style="background:var(--soft);font-weight:600">Scan</td></tr>
+<tr><td class="mono">scan.max_workers</td><td class="mono">0</td><td><span class="tag ">Default</span></td><td><span class="btn ">Change</span></td></tr><tr><td class="mono">scan.parse_timeout_ms</td><td class="mono">5000 ms</td><td><span class="tag ">Default</span></td><td><span class="btn ">Change</span></td></tr>
+</tbody></table></div>
+</div></div><div class="status"><span>● Connected</span><span>2 projects</span></div>
+<div class="scrim"></div><div class="dlg" style="width:880px;top:84px"><h2>Change value</h2><div class="mono dim">conventions.test_patterns</div>
+<p>One glob per line, as in the file. Empty lines are ignored.</p>
+<div class="two" style="margin-top:8px"><div><div class="k" style="margin-bottom:6px">Value</div><div class="lines">
+<div><span class="n">1</span><span>**/*.testing.ts</span></div><div><span class="n">2</span><span>**/fixtures/**</span></div><div><span class="n">3</span><span>src/*_helpers.py</span></div><div class="e"><span class="n">4</span><span>[unclosed<span class="er">  ← no valid glob</span></span></div><div><span class="n">5</span><span style="border-left:2px solid var(--accent)">&nbsp;</span></div></div></div>
+<div><div class="k" style="margin-bottom:6px">Matches in the newest scan</div><div class="pv"><div class="h">**/*.testing.ts · 12 files</div>app/src/<span class="m">sample.testing.ts</span><br>app/src/<span class="m">store.testing.ts</span><br><span class="dim">… 10 more</span>
+<div class="h" style="margin-top:6px">**/fixtures/** · 4 files</div>tests/<span class="m">fixtures/</span>sample.ts<br><span class="dim">… 3 more</span>
+<div class="h" style="margin-top:6px">src/*_helpers.py · 0 files</div><span class="dim">no file matches</span></div></div></div>
+<div class="hint" style="margin-top:8px">Applies to the next convention check. Saved in the app; the file .codeskimr.toml of a project still wins.</div>
+<div class="acts"><span class="btn ">Cancel</span><span class="btn ">Back to default</span><span class="btn off">Save</span></div></div><div class="bn"><b>Mock 67 (variant B, chosen) · B: One entry per line, like the file, with a live preview of the files each glob matches in the newest scan. Wider dialog; best for writing globs, a lot for a list of folder names.</b></div></div>
