@@ -44,6 +44,7 @@ mod embedded_ui;
 mod export;
 mod file_opener;
 mod folder_dialog;
+mod fresh_layers;
 mod fresh_limits;
 #[cfg(test)]
 mod incremental_tests;
