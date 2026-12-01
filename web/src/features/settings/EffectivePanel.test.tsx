@@ -199,11 +199,23 @@ describe("EffectivePanel", () => {
     });
   });
 
-  it("greys the preview of a list out and says why while no project is open", async () => {
-    serveList(null);
+  /** Opens the dialog of the list with `preview` as the answer of the server; with `null` no
+   * project is open. */
+  async function openListDialog(preview: unknown): Promise<void> {
+    if (preview !== null) {
+      openProject(1);
+    }
+    serve({
+      "settings.effective": () => answer({ ...LISTING, settings: [LIST_ROW] }),
+      "settings.list_preview": () => answer(preview),
+    });
     render(() => <EffectivePanel />);
     await screen.findByText("conventions.test_patterns");
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
+  }
+
+  it("greys the preview of a list out and says why while no project is open", async () => {
+    await openListDialog(null);
     const reason = screen.getByText(/preview needs an open project/);
     expect(reason).toHaveAttribute("title", reason.textContent ?? "");
     expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("list_preview"))).toBe(
@@ -212,22 +224,14 @@ describe("EffectivePanel", () => {
   });
 
   it("shows the files each entry of the draft matches in the newest scan", async () => {
-    openProject(1);
-    serve({
-      "settings.effective": () => answer({ ...LISTING, settings: [LIST_ROW] }),
-      "settings.list_preview": () =>
-        answer({
-          files: 40,
-          entries: [
-            { entry: "**/*.testing.ts", valid: true, count: 3, samples: ["a/x.testing.ts"] },
-            { entry: "[bad", valid: false, count: 0, samples: [] },
-            { entry: "none/*", valid: true, count: 0, samples: [] },
-          ],
-        }),
+    await openListDialog({
+      files: 40,
+      entries: [
+        { entry: "**/*.testing.ts", valid: true, count: 3, samples: ["a/x.testing.ts"] },
+        { entry: "[bad", valid: false, count: 0, samples: [] },
+        { entry: "none/*", valid: true, count: 0, samples: [] },
+      ],
     });
-    render(() => <EffectivePanel />);
-    await screen.findByText("conventions.test_patterns");
-    fireEvent.click(screen.getByRole("button", { name: "Change" }));
     expect(await screen.findByText("a/x.testing.ts")).toBeInTheDocument();
     expect(screen.getByText("… 2 more")).toBeInTheDocument();
     expect(screen.getByText("no valid glob")).toBeInTheDocument();
@@ -242,14 +246,7 @@ describe("EffectivePanel", () => {
   });
 
   it("says that a project without a scan has nothing to preview", async () => {
-    openProject(1);
-    serve({
-      "settings.effective": () => answer({ ...LISTING, settings: [LIST_ROW] }),
-      "settings.list_preview": () => answer({ files: 0, entries: [] }),
-    });
-    render(() => <EffectivePanel />);
-    await screen.findByText("conventions.test_patterns");
-    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    await openListDialog({ files: 0, entries: [] });
     expect(await screen.findByText(/no scan yet/)).toBeInTheDocument();
     closeProject(1);
   });
