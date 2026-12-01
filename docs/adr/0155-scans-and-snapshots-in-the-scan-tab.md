@@ -2,7 +2,7 @@
 
 Amends: ADR 0093 (addendum 2026-11-27, the bound of the rows of `scan_log`, replaced by item 3), ADR 0133 (the words "state" and "Stand" and the card "Kept scans", changed by items 1 and 3; its decisions on the retention itself stand).
 
-Status: proposed (layout and term chosen by the product owner on 2026-12-01 in the thread "Scans-Ansicht neu gestalten": mock 70, board 70a3, term "snapshot"; the rest of this text is not yet approved)
+Status: accepted (approved by the product owner on 2026-12-01 in the thread "Scans-Ansicht neu gestalten": "Passt für mich"; layout mock 70, board 70a3, term "snapshot")
 
 ## Context
 
