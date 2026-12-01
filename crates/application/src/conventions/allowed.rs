@@ -1,5 +1,5 @@
 //! The reasoned exceptions for pure functions: `CHK-102` for mapping functions (ADR 0070) and
-//! `CHK-106` for wiring (ADR 0148).
+//! `CHK-106` for wiring (ADR 0150).
 
 use codeskimr_domain::FolderPath;
 

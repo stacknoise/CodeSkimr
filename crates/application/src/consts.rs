@@ -68,7 +68,7 @@ pub const CHECK_SNAPSHOT_ID: u64 = 0;
 /// (ADR 0070). A reason must follow.
 pub const CHECK_ALLOW_MARKER: &str = "codeskimr: allow CHK-102";
 /// The words in a comment directly above a function of pure wiring that exempt it from `CHK-106`
-/// (ADR 0148). A reason must follow.
+/// (ADR 0150). A reason must follow.
 pub const CHECK_ALLOW_PARAMETERS_MARKER: &str = "codeskimr: allow CHK-106";
 /// How many lines above its declaration a function is searched for the marker, attributes and
 /// doc comments included.
