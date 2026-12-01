@@ -243,10 +243,11 @@ cli-query-rules-held = { $entries ->
     [one] State held on { $date }: 1 violation now counts as an old burden. Commit the file .codeskimr-baseline.toml.
    *[other] State held on { $date }: { $entries } violations now count as old burdens. Commit the file .codeskimr-baseline.toml.
 }
-cli-query-rules-coverage = Checked { $checked } references. { $uncertain } more were left out because the resolver is not sure about their target. Pairs of symbols among them that would break a rule: { $possible }.
+cli-query-rules-coverage = Checked { $checked } references. { $uncertain } more were left out because the resolver is not sure about their target. Pairs of symbols among them that would break a rule: { $possible }. { $narrowed } places name several candidates of which one is allowed; they are not counted.
 cli-query-rules-possible-head = Possible violations (not counted and not held; they only hint where to look, level 2 makes them sure):
 cli-query-rules-possible-rule = { $rule }:
 cli-query-rules-possible-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }
+cli-query-rules-place = { $path }:{ $line }:{ $column }
 cli-query-rules-none = The project file declares no architecture rules.
 cli-query-rules-rule = { $rule }: { $new } new of { $total }
 cli-query-rules-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }  ({ $held ->
@@ -256,6 +257,7 @@ cli-query-rules-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }  ({
         [one] 1 place
        *[other] { $places } places
     })
+cli-arg-explain = List every place of every violation, not only the first
 cli-arg-hold = Hold the state instead of judging: every violation of now counts as an old burden; writes .codeskimr-baseline.toml next to the project file (folder projects only)
 cli-query-rules-cycle-line = { $chain }  ({ $modules } modules, weakest edge { $weakest ->
         [one] 1 reference

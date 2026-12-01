@@ -161,6 +161,13 @@ fn the_layers_are_the_first_rule_and_can_be_held() {
         json!([{ "layer": "shop", "may_use": [] }])
     );
     assert!(answer["new"].as_u64().unwrap() > 0, "{answer}");
+    let violations = first["violations"].as_array().unwrap();
+    assert!(
+        violations
+            .iter()
+            .all(|violation| violation["from_layer"] == "shop" && violation["to_layer"] == "calc"),
+        "{first}"
+    );
     hold(&fixture, id).unwrap();
     assert_eq!(show(&fixture, id)["new"], 0);
 }

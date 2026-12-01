@@ -107,6 +107,9 @@ mod tests {
         // a default built with `or` is wiring, too
         assert_eq!(plain("literals.Defaulted.__init__"), Some(true));
         assert_eq!(plain("literals.Branching.__init__"), Some(false));
+        // fixed start values (literals, empty containers) are plain; a filled container is not
+        assert_eq!(plain("literals.Seeded.__init__"), Some(true));
+        assert_eq!(plain("literals.SeededFilled.__init__"), Some(false));
     }
 
     #[test]

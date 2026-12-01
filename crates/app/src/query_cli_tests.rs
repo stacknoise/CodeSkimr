@@ -426,6 +426,7 @@ fn rules(json: bool) -> QueryAction {
     QueryAction::Rules(RulesQuery {
         limit: None,
         hold: false,
+        explain: false,
         target: target(json),
     })
 }
@@ -434,6 +435,7 @@ fn hold_rules(json: bool) -> QueryAction {
     QueryAction::Rules(RulesQuery {
         limit: None,
         hold: true,
+        explain: false,
         target: target(json),
     })
 }

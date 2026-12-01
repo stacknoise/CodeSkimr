@@ -615,6 +615,13 @@ pub const UI_KEY_SEPARATOR: char = '.';
 /// The tables of the configuration whose numbers and switches the UI may save, and that every
 /// scan, check and export reads again (ADR 0118): they count from the next one.
 pub const UI_EDIT_SCAN_TABLES: [&str; 4] = ["scan", "conventions", "similarity", "export"];
+/// The settings that hold a list of texts and that the UI may save (mock 67, issue 1071). Only
+/// lists that are no security matter and that no other screen edits.
+pub const UI_EDIT_LIST_KEYS: [&str; 2] = ["conventions.test_folders", "conventions.test_patterns"];
+/// Most entries of a list the UI saves.
+pub const UI_LIST_MAX_ENTRIES: usize = 200;
+/// Longest entry of a list the UI saves, in characters.
+pub const UI_LIST_MAX_ENTRY_CHARS: usize = 200;
 /// The tables the UI may save that the running program reads when it starts.
 pub const UI_EDIT_START_TABLES: [&str; 8] = [
     "metrics",

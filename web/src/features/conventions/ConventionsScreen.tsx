@@ -200,7 +200,7 @@ function Row(props: { project: number; finding: Finding }) {
         {props.finding.path}
       </td>
       <td class={styles.mono}>{props.finding.line}</td>
-      <td>
+      <td class={styles.measureCell}>
         {measureText(props.finding, PLACE_SEPARATOR)}
         <Sites project={props.project} finding={props.finding} />
       </td>

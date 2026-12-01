@@ -164,7 +164,7 @@
 
 ; Plain statements of a constructor (ADR 0135): a body that holds nothing else only hands its
 ; parameters on, so a long list of them is dependency injection and the constructors of several
-; classes look alike. Plain are `self.x = y` (also `= a.b` and `= y or Default()`), a docstring, `pass`, and the call of the
+; classes look alike. Plain are `self.x = y` (also `= a.b`, `= y or Default()` and a fixed start value: a literal or an empty list, dict or tuple), a docstring, `pass`, and the call of the
 ; parent constructor.
 (function_definition name: (identifier) @_ctor body: (block (_) @step)
   (#eq? @_ctor "__init__") (#not-match? @step "^#"))
@@ -172,6 +172,8 @@
   body: (block (expression_statement
     (assignment left: (attribute object: (identifier) @_self)
       right: [(identifier) (attribute)
+              (integer) (float) (string) (true) (false) (none)
+              (list "[" . "]") (dictionary "{" . "}") (tuple "(" . ")")
               (boolean_operator left: (identifier) operator: "or" right: (call))])) @step_plain)
   (#eq? @_ctor "__init__") (#eq? @_self "self"))
 (function_definition name: (identifier) @_ctor
