@@ -44,7 +44,7 @@
     cursor: pointer;
 }
 
-.pick:hover span {
+.pick:hover .pickName {
     color: var(--accent-hover);
     text-decoration: underline;
 }

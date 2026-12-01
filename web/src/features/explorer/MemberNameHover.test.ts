@@ -11,6 +11,6 @@ function rule(sheet: string, selector: string): string {
 describe("the name of a member in the explorer table", () => {
   it("is underlined while the mouse is on it, like every name in the other lists", () => {
     const sheet = readFileSync("src/features/explorer/MemberTable.module.css", "utf8");
-    expect(rule(sheet, ".pick:hover span")).toContain("text-decoration: underline");
+    expect(rule(sheet, ".pick:hover .pickName")).toContain("text-decoration: underline");
   });
 });
