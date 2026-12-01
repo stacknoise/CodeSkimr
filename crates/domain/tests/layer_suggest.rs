@@ -105,7 +105,7 @@ fn too_many_levels_merge_where_the_fewest_references_lie_between() -> Result<(),
         .map(|layer| layer.namespaces.iter().map(String::as_str).collect())
         .collect();
     assert_eq!(names, vec![vec!["a", "b"], vec!["c"], vec!["d"]]);
-    assert!(suggestion.back_references.is_empty());
+    assert_eq!(suggestion.back_references, Vec::new());
     Ok(())
 }
 
@@ -131,7 +131,7 @@ fn a_namespace_below_another_one_follows_its_layer() -> Result<(), ModelError> {
 #[test]
 fn a_graph_without_edges_proposes_nothing() -> Result<(), ModelError> {
     let suggestion = suggest_layers(&graph(&["a", "b"], &[])?, 6);
-    assert!(suggestion.layers.is_empty());
+    assert_eq!(suggestion.layers, Vec::new());
     assert_eq!(suggestion.unplaced, vec!["a", "b"]);
     Ok(())
 }
