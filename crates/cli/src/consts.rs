@@ -820,6 +820,8 @@ pub const MARKDOWN_MARKER: &str = "<!-- codeskimr-change -->";
 pub const METRICS_MARKDOWN_MARKER: &str = "<!-- codeskimr-metrics -->";
 /// Sub-command that lists the retained scans of a project.
 pub const COMMAND_SCANS: &str = "scans";
+/// Name of the command that lists the snapshots (ADR 0155).
+pub const COMMAND_SNAPSHOTS: &str = "snapshots";
 /// Sub-command that lists the files of the newest scan that were read with syntax errors.
 pub const COMMAND_SYNTAX_ERRORS: &str = "syntax-errors";
 /// Sub-command that finds functions that resemble a function or a piece of code.
@@ -997,6 +999,11 @@ pub mod change {
         pub const CHANGED: &str = "changed";
         pub const DURATION: &str = "duration";
         pub const COMMIT: &str = "commit";
+        pub const SYMBOLS: &str = "symbols";
+        pub const CONFIRMED: &str = "confirmed";
+        pub const LANGUAGES: &str = "languages";
+        pub const LANGUAGE: &str = "language";
+        pub const LOC: &str = "loc";
         pub const MS: &str = "ms";
         pub const STEP: &str = "step";
         pub const STEPS: &str = "steps";
@@ -1033,6 +1040,12 @@ pub mod change {
     /// The fields of the answer that only this module reads.
     pub mod field_name {
         pub const SCANS: &str = "scans";
+        pub const SNAPSHOTS: &str = "snapshots";
+        pub const SYMBOLS: &str = "symbols";
+        pub const CONFIRMED: &str = "confirmed";
+        pub const LANGUAGES: &str = "languages";
+        pub const LANGUAGE: &str = "language";
+        pub const LOC: &str = "loc";
         pub const KEEP: &str = "keep";
         pub const AVERAGE: &str = "average_ms";
         pub const SNAPSHOT: &str = "snapshot";

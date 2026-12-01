@@ -6,7 +6,7 @@ use std::fs;
 use codeskimr_cli::{
     BridgesQuery, ChangeFilterArgs, CompactQuery, CompareQuery, DbSizesQuery, MetricsOptions,
     MetricsSide, QueryAction, QueryTarget, RetentionChange, RetentionQuery, ScansQuery,
-    SyntaxErrorsQuery,
+    SnapshotsQuery, SyntaxErrorsQuery,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::ScanMode;
@@ -73,6 +73,24 @@ fn the_scans_are_listed_newest_first_in_json_and_text() {
     }));
     assert!(text.contains("2 kept"), "{text}");
     assert!(text.contains("incremental"), "{text}");
+}
+
+#[test]
+fn the_snapshots_are_listed_newest_first_in_json_and_text() {
+    let world = two_scans();
+    let answer = world.json(&QueryAction::Snapshots(SnapshotsQuery {
+        target: target(true),
+    }));
+    assert_eq!(answer["schema"], 1);
+    let snapshots = answer["snapshots"].as_array().unwrap();
+    assert_eq!(snapshots.len(), 2, "{answer}");
+    assert!(snapshots[0]["snapshot"].as_u64() > snapshots[1]["snapshot"].as_u64());
+    assert_ne!(snapshots[0]["languages"].as_array().unwrap().len(), 0);
+    let text = world.text(&QueryAction::Snapshots(SnapshotsQuery {
+        target: target(false),
+    }));
+    assert!(text.contains("2 kept"), "{text}");
+    assert!(text.contains("Languages: "), "{text}");
 }
 
 const BROKEN: &str = "namespace Demo;\n\npublic class Broken\n{\n    public void Run( {\n}\n";

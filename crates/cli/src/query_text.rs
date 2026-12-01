@@ -71,6 +71,8 @@ pub enum QueryKind {
     Similar,
     /// `scans`.
     Scans,
+    /// `snapshots`.
+    Snapshots,
     /// `syntax-errors`.
     SyntaxErrors,
     /// `db-sizes`.
@@ -573,6 +575,7 @@ fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<Stri
         QueryKind::Constants => constants_lines(speak, answer),
         QueryKind::Similar => similar_lines(speak, answer),
         QueryKind::Scans => scans_lines(speak, answer),
+        QueryKind::Snapshots => crate::snapshots_text::snapshots_lines(speak, answer),
         QueryKind::SyntaxErrors => syntax_error_lines(speak, answer),
         QueryKind::DbSizes => db_sizes_lines(speak, answer),
         QueryKind::Compact => compact_lines(speak, answer),

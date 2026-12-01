@@ -25,6 +25,8 @@ pub const TOOL_FIND_USAGES: &str = "find_usages";
 pub const TOOL_IMPACT_OF_CHANGE: &str = "impact_of_change";
 /// Name of the tool that shows what the difference between two scans hits.
 pub const TOOL_IMPACT_OF_DIFF: &str = "impact_of_diff";
+/// Name of the tool that lists the kept snapshots of a project (ADR 0155).
+pub const TOOL_LIST_SNAPSHOTS: &str = "list_snapshots";
 /// Name of the tool that looks for functions that resemble a piece of code.
 pub const TOOL_FIND_SIMILAR_CODE: &str = "find_similar_code";
 /// Name of the tool that looks for existing constants.

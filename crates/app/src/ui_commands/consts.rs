@@ -501,6 +501,12 @@ pub const SCANS_LIST: &str = "scans.list";
 pub const SCANS_LIST_TITLE: &str = i18n::COMMAND_SCANS_LIST_TITLE;
 /// Description key of `scans.list`.
 pub const SCANS_LIST_DESCRIPTION: &str = i18n::COMMAND_SCANS_LIST_DESCRIPTION;
+/// Id of the command that lists the kept snapshots of a project (ADR 0155).
+pub const SNAPSHOTS_LIST: &str = "snapshots.list";
+/// Title key of `snapshots.list`.
+pub const SNAPSHOTS_LIST_TITLE: &str = i18n::COMMAND_SNAPSHOTS_LIST_TITLE;
+/// Description key of `snapshots.list`.
+pub const SNAPSHOTS_LIST_DESCRIPTION: &str = i18n::COMMAND_SNAPSHOTS_LIST_DESCRIPTION;
 /// Id of the command that finds constants and keys by name (issue #892).
 pub const LOOKUP_CONSTANTS: &str = "search.constants";
 /// Title key of `search.constants`.

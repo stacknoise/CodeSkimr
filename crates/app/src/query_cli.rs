@@ -12,7 +12,7 @@ use codeskimr_application::access;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::compare::{
     ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsWanted,
-    ScanListAnswer, change_filter, metrics_request,
+    ScanListAnswer, change_filter, metrics_request, snapshot_list,
 };
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, CodeIndex, FileDiscovery, ProjectRepository};
@@ -133,6 +133,7 @@ fn ask_scans(
                 (ports.keep_of(project)?, ports.recent_of(project)?),
             ))
         }
+        QueryAction::Snapshots(_) => as_json(&snapshot_list(session.store.as_ref(), project)?),
         QueryAction::SyntaxErrors(_) => as_json(&syntax_errors_answer(
             session.store.as_ref(),
             project,
@@ -266,6 +267,7 @@ fn as_json<T: serde::Serialize>(answer: &T) -> Result<Value, QueryFailure> {
 fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Value, McpError> {
     match action {
         QueryAction::Scans(_)
+        | QueryAction::Snapshots(_)
         | QueryAction::SyntaxErrors(_)
         | QueryAction::DbSizes(_)
         | QueryAction::Compact(_)
@@ -443,6 +445,7 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Constants(_) => QueryKind::Constants,
         QueryAction::Similar(_) => QueryKind::Similar,
         QueryAction::Scans(_) => QueryKind::Scans,
+        QueryAction::Snapshots(_) => QueryKind::Snapshots,
         QueryAction::SyntaxErrors(_) => QueryKind::SyntaxErrors,
         QueryAction::DbSizes(_) => QueryKind::DbSizes,
         QueryAction::Compact(_) => QueryKind::Compact,
@@ -504,6 +507,7 @@ const fn is_history(action: &QueryAction) -> bool {
             | QueryAction::LayersSuggest(_)
             | QueryAction::Retention(_)
             | QueryAction::Scans(_)
+            | QueryAction::Snapshots(_)
             | QueryAction::SyntaxErrors(_)
             | QueryAction::DbSizes(_)
             | QueryAction::Bridges(_)

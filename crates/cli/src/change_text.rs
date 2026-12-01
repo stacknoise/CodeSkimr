@@ -37,7 +37,11 @@ use crate::speech::{
 };
 
 /// What a value of the answer is, as a number; the text for "not known" if it is `null`.
-fn number_or_unknown(speak: &Speaker<'_>, value: &Value, name: &str) -> Result<String, I18nError> {
+pub(crate) fn number_or_unknown(
+    speak: &Speaker<'_>,
+    value: &Value,
+    name: &str,
+) -> Result<String, I18nError> {
     match value.get(name).and_then(Value::as_u64) {
         Some(number) => Ok(number.to_string()),
         None => speak.say(COMPARE_UNKNOWN, &[]),
@@ -160,7 +164,7 @@ pub(crate) fn scans_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<Str
 }
 
 /// The times of the steps of writing the snapshot of `scan`; `None` for a scan without them.
-fn steps_line(speak: &Speaker<'_>, scan: &Value) -> Result<Option<String>, I18nError> {
+pub(crate) fn steps_line(speak: &Speaker<'_>, scan: &Value) -> Result<Option<String>, I18nError> {
     let times = entries(scan, field_name::STEPS);
     if times.is_empty() {
         return Ok(None);

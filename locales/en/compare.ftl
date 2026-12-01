@@ -7,6 +7,11 @@ compare-scans-none = The project has no scan yet.
 compare-scans-line = { $snapshot }  { $created }  { $mode }  { $files } files, { $changed } changed, { $duration }  { $commit }
 compare-scans-steps = Saving took: { $steps }
 compare-scans-step = { $step } { $ms } ms
+compare-snapshots-head = Snapshots of the project: { $count } kept.
+compare-snapshots-none = The project has no snapshot yet.
+compare-snapshots-line = { $snapshot }  { $created }  { $mode }  { $files } files, { $symbols } symbols, { $changed } changed, confirmed by { $confirmed } scans  { $commit }
+compare-snapshots-languages = Languages: { $languages }
+compare-snapshots-language = { $language } { $files } files, { $loc } lines
 compare-duration = { $ms } ms
 compare-unknown = -
 

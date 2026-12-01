@@ -13,7 +13,8 @@ use codeskimr_codes::i18n::{
     MCP_TOOL_FIND_UNUSED, MCP_TOOL_FIND_USAGES, MCP_TOOL_GET_ALERTS, MCP_TOOL_GET_ARCHITECTURE,
     MCP_TOOL_GET_BRIDGES, MCP_TOOL_GET_CONTEXT, MCP_TOOL_GET_DEPENDENCIES, MCP_TOOL_GET_PROJECT,
     MCP_TOOL_GET_SYMBOL, MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF,
-    MCP_TOOL_LIST_ANNOTATIONS, MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN, MCP_TOOL_SEARCH_SYMBOLS,
+    MCP_TOOL_LIST_ANNOTATIONS, MCP_TOOL_LIST_SNAPSHOTS, MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN,
+    MCP_TOOL_SEARCH_SYMBOLS,
 };
 use codeskimr_domain::{Permission, Principal};
 use codeskimr_i18n::Messages;
@@ -40,7 +41,8 @@ use crate::consts::{
     TOOL_FIND_SYNTAX_ERRORS, TOOL_FIND_UNUSED, TOOL_FIND_USAGES, TOOL_GET_ALERTS,
     TOOL_GET_ARCHITECTURE, TOOL_GET_BRIDGES, TOOL_GET_CONTEXT, TOOL_GET_DEPENDENCIES,
     TOOL_GET_PROJECT, TOOL_GET_SYMBOL, TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF,
-    TOOL_LIST_ANNOTATIONS, TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS,
+    TOOL_LIST_ANNOTATIONS, TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN,
+    TOOL_SEARCH_SYMBOLS,
 };
 use crate::error::McpError;
 use crate::observe::{Observed, Outcome, Pending, code_of};
@@ -114,6 +116,7 @@ fn definitions(messages: &Messages) -> Result<Vec<Tool>, CodedError> {
         definition::<UsagesArgs>(messages, TOOL_FIND_USAGES, MCP_TOOL_FIND_USAGES)?,
         definition::<ImpactArgs>(messages, TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_CHANGE)?,
         definition::<DiffArgs>(messages, TOOL_IMPACT_OF_DIFF, MCP_TOOL_IMPACT_OF_DIFF)?,
+        definition::<ProjectArgs>(messages, TOOL_LIST_SNAPSHOTS, MCP_TOOL_LIST_SNAPSHOTS)?,
         definition::<ContextArgs>(messages, TOOL_GET_CONTEXT, MCP_TOOL_GET_CONTEXT)?,
         definition::<DependenciesArgs>(messages, TOOL_GET_DEPENDENCIES, MCP_TOOL_GET_DEPENDENCIES)?,
         definition::<SimilarArgs>(messages, TOOL_FIND_SIMILAR_CODE, MCP_TOOL_FIND_SIMILAR_CODE)?,
@@ -234,6 +237,7 @@ impl McpServer {
                 call(arguments, |args| tools.impact_of_change(&principal, &args))
             }
             TOOL_IMPACT_OF_DIFF => call(arguments, |args| tools.impact_of_diff(&principal, &args)),
+            TOOL_LIST_SNAPSHOTS => call(arguments, |args| tools.list_snapshots(&principal, &args)),
             TOOL_GET_CONTEXT => call(arguments, |args| tools.get_context(&principal, &args)),
             TOOL_GET_DEPENDENCIES => {
                 call(arguments, |args| tools.get_dependencies(&principal, &args))

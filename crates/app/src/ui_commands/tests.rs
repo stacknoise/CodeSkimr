@@ -278,6 +278,7 @@ const COMMAND_IDS: [&str; 102] = [
     "search.similar",
     "settings.effective",
     "settings.list_preview",
+    "snapshots.list",
     "stats.overview",
     "stats.ranking",
     "status.info",

@@ -17,7 +17,7 @@ use codeskimr_application::ports::{
     KeyEntry, KeyKind, KeySearch, LanguageLine, LanguageOutcome, LanguageShare, LastScan,
     Level2Report, MemberRef, PathsReport, PreviousIndex, ProjectCatalog, ProjectKeys,
     ProjectOverview, ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlace,
-    ReferencePlaces, ReferenceSite, ReferenceSites, ReportWrite, Rescanned, ScanReport,
+    ReferencePlaces, ReferenceSite, ReferenceSites, ReportWrite, Rescanned, ScanEntry, ScanReport,
     ScanReportStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnippetFingerprinter,
     SourceText, SymbolDetail, SymbolKey, SymbolLabel, SyntaxErrorFile, SyntaxErrorSymbol,
     TypeFocus, UsageEntry, UsageIndex, UsagePage,
@@ -115,7 +115,44 @@ impl FakeIndex {
     }
 }
 
+/// One row of the scan log of the fake: the scan `scan` wrote or confirmed `snapshot`.
+fn logged(scan: u64, snapshot: u64, files_changed: Option<u32>) -> ScanEntry {
+    ScanEntry {
+        scan,
+        snapshot: SnapshotId::new(snapshot),
+        created: Timestamp(SCANNED_AT + i64::try_from(scan).unwrap_or_default()),
+        commit: None,
+        mode: ScanMode::Full,
+        files: 3,
+        symbols: 9,
+        duration_ms: Some(40),
+        files_changed,
+        program_version: None,
+        steps: Vec::new(),
+    }
+}
+
 impl CodeIndex for FakeIndex {
+    /// Three scans: scan 1 wrote snapshot 1, scan 2 wrote snapshot 2 and scan 3 confirmed it.
+    fn scan_history(&self, _project: ProjectId) -> Result<Vec<ScanEntry>, CodedError> {
+        self.failing()?;
+        Ok(vec![
+            logged(3, 2, Some(0)),
+            logged(2, 2, Some(1)),
+            logged(1, 1, None),
+        ])
+    }
+
+    fn snapshot_languages(&self, _snapshot: SnapshotId) -> Result<Vec<LanguageShare>, CodedError> {
+        Ok(vec![LanguageShare {
+            language: LanguageId::new("rust").unwrap(),
+            files: 3,
+            loc: 120,
+            symbols: 9,
+            parse_micros: None,
+        }])
+    }
+
     fn latest_snapshot(&self, project: ProjectId) -> Result<Option<Snapshot>, CodedError> {
         self.failing()?;
         Ok(self.scanned.then(|| Snapshot {
