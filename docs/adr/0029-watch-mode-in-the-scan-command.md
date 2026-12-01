@@ -1,6 +1,6 @@
 # 0029 – Watch mode is `codeskimr scan --watch`
 
-Status: proposed
+Status: accepted (built as option 2, `codeskimr scan --watch`; ADR 0092 builds on it)
 
 ## Context
 
