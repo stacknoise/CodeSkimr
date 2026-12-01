@@ -65,6 +65,9 @@ mod tests {
         assert_eq!(literals("method"), Some(2));
         // 99 is an exempt initialiser; 2 and 50 and the template in the array count
         assert_eq!(literals("localConst"), Some(3));
+        // the string keys and the texts of a typeof test describe; only the 2 counts (ADR 0149)
+        assert_eq!(literals("describingKeys"), Some(1));
+        assert_eq!(literals("typeTests"), Some(0));
     }
 
     #[test]

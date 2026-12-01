@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 105,
+      "loc": 111,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -348,9 +348,35 @@
         4
       ],
       "symbol": "literals.SeededFilled.constructor"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        4,
+        5
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "literals.describingKeys"
+    },
+    {
+      "decisions": 1,
+      "loc": 3,
+      "operands": [
+        3,
+        4
+      ],
+      "operators": [
+        5,
+        6
+      ],
+      "symbol": "literals.typeTests"
     }
   ],
-  "loc": 105,
+  "loc": 111,
   "references": [
     {
       "at": "8:28",
@@ -619,7 +645,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-131:0",
+      "span": "0:0-139:0",
       "static": false,
       "visibility": null
     },
@@ -960,6 +986,26 @@
       "parent": "literals.SeededFilled",
       "signature": "constructor(store: Store)",
       "span": "126:2-129:3",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.describingKeys",
+      "parent": "literals",
+      "signature": "function describingKeys(value: number)",
+      "span": "132:7-134:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.typeTests",
+      "parent": "literals",
+      "signature": "function typeTests(value: unknown): boolean",
+      "span": "136:7-138:1",
       "static": false,
       "visibility": "public"
     }
