@@ -23,6 +23,8 @@ The same source is registered only once. Two scans of the same project cannot ru
 
 While a scan of a project runs (in this window, in a console, in watch mode or by an agent), everything that writes into the database of the project is greyed out with the tooltip "Not possible while a scan is running.": adding, changing, deleting and ticking notes and tasks, marking a symbol as critical (also with the keys `K`, `N` and `T`), dismissing alerts, renaming and, for a scan of another program, removing the project. Reading goes on; the buttons work again as soon as the scan ends.
 
+In the navigation bar at the left, "Statistics" is greyed out while a scan of the open project runs, and the screens that show scan data (explorer, dependencies, change, layers, rules, bridges, syntax errors, "Exists already?") are greyed out during the first scan of a project, when there is nothing to show yet; the tooltip says why. Projects, notes, conventions, the MCP log and the settings stay open, and so do the screens that read the older scan while a new one runs.
+
 The statistics screen shows the hint "Not possible while a scan is running. The statistics load when it has ended." and loads by itself when the scan is over. The sizes of the tables in the dialog of the project database say "Not possible while a scan runs: the file is being written.", and so does shrinking the file; both work again after the scan.
 
 ![The statistics screen while a scan runs](../../screenshots/scan-progress/scan-locked-petrol.png)

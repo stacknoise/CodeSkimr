@@ -2658,6 +2658,8 @@ export const I18N_KEYS = {
   SETTINGS_PREVIEW_NO_PROJECT: "settings-preview-no-project",
   SETTINGS_PREVIEW_NO_SCAN: "settings-preview-no-scan",
   SETTINGS_PREVIEW_FAILED: "settings-preview-failed",
+  NAV_SCAN_LOCKED_ANY: "nav-scan-locked-any",
+  NAV_SCAN_LOCKED_FIRST: "nav-scan-locked-first",
   NAV_STATS: "nav-stats",
   STATS_TITLE: "stats-title",
   STATS_TABS_LABEL: "stats-tabs-label",
