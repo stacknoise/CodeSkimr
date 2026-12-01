@@ -62,6 +62,17 @@ def build_services(config, store, clock, events, mailer, log): ...
 
 The rules of the marker are those of `CHK-102` above (reason of at least 8 letters or digits, comment block of up to 12 lines right above the declaration, cognitive complexity 0, a pack that counts it); it removes the `CHK-106` finding of that function and nothing else. The marker of one code does not excuse the other. List all exceptions with `rg "codeskimr: allow CHK-106"`.
 
+## Reasoned exception for wiring (ADR 0150)
+
+A function that only wires parts together (a composition root: it builds the services and hands them on, no branch, no loop) can be excused from `CHK-106` the same way, with a comment directly above its declaration:
+
+```python
+# codeskimr: allow CHK-106 composition root: builds and wires the services of the program
+def build_services(config, store, clock, events, mailer, log): ...
+```
+
+The rules of the marker are those of `CHK-102` above (reason of at least 8 letters or digits, comment block of up to 12 lines right above the declaration, cognitive complexity 0, a pack that counts it); it removes the `CHK-106` finding of that function and nothing else. The marker of one code does not excuse the other. List all exceptions with `rg "codeskimr: allow CHK-106"`.
+
 ## Configuration
 
 ```toml

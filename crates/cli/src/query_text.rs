@@ -11,13 +11,14 @@ use codeskimr_codes::i18n::{
     CLI_CONTEXT_NOTES, CLI_CONTEXT_SIGNATURE, CLI_QUERY_CUT, CLI_QUERY_IMPACT_LINE, CLI_QUERY_NONE,
     CLI_QUERY_PRELIMINARY, CLI_QUERY_RULES_COVERAGE, CLI_QUERY_RULES_CYCLE_LINE,
     CLI_QUERY_RULES_HEAD, CLI_QUERY_RULES_HELD, CLI_QUERY_RULES_LINE, CLI_QUERY_RULES_NONE,
-    CLI_QUERY_RULES_POSSIBLE_HEAD, CLI_QUERY_RULES_POSSIBLE_LINE, CLI_QUERY_RULES_POSSIBLE_RULE,
-    CLI_QUERY_RULES_RULE, CLI_QUERY_STALE, CLI_QUERY_SYMBOL_LINE, CLI_QUERY_UNUSED_LEFT_OUT,
-    CLI_QUERY_UNUSED_LEFT_OUT_LINE, CLI_QUERY_UNUSED_LINE, CLI_RENAME_CONFLICT_LINE,
-    CLI_RENAME_CONFLICTS, CLI_RENAME_DECLARATION_LINE, CLI_RENAME_DISCLAIMER, CLI_RENAME_HEAD,
-    CLI_RENAME_NOT_SEARCHED, CLI_RENAME_PUBLIC, CLI_RENAME_SITES, CLI_RENAME_TEXT_LINE,
-    CLI_RENAME_TEXTS, CLI_SYNTAX_ERRORS_HEAD, CLI_SYNTAX_ERRORS_LINE, CLI_SYNTAX_ERRORS_NONE,
-    CLI_SYNTAX_ERRORS_PROBLEM_MISSING, CLI_SYNTAX_ERRORS_PROBLEM_UNEXPECTED,
+    CLI_QUERY_RULES_PLACE, CLI_QUERY_RULES_POSSIBLE_HEAD, CLI_QUERY_RULES_POSSIBLE_LINE,
+    CLI_QUERY_RULES_POSSIBLE_RULE, CLI_QUERY_RULES_RULE, CLI_QUERY_STALE, CLI_QUERY_SYMBOL_LINE,
+    CLI_QUERY_UNUSED_LEFT_OUT, CLI_QUERY_UNUSED_LEFT_OUT_LINE, CLI_QUERY_UNUSED_LINE,
+    CLI_RENAME_CONFLICT_LINE, CLI_RENAME_CONFLICTS, CLI_RENAME_DECLARATION_LINE,
+    CLI_RENAME_DISCLAIMER, CLI_RENAME_HEAD, CLI_RENAME_NOT_SEARCHED, CLI_RENAME_PUBLIC,
+    CLI_RENAME_SITES, CLI_RENAME_TEXT_LINE, CLI_RENAME_TEXTS, CLI_SYNTAX_ERRORS_HEAD,
+    CLI_SYNTAX_ERRORS_LINE, CLI_SYNTAX_ERRORS_NONE, CLI_SYNTAX_ERRORS_PROBLEM_MISSING,
+    CLI_SYNTAX_ERRORS_PROBLEM_UNEXPECTED,
 };
 use codeskimr_i18n::{FluentValue, I18nError, Messages};
 use serde_json::{Map, Value};
@@ -51,6 +52,8 @@ pub enum QueryKind {
     Unused,
     /// `rules`.
     Rules,
+    /// `rules --explain`.
+    RulesExplain,
     /// `rules --hold`.
     RulesHeld,
     /// `preview-rename`.
@@ -383,7 +386,13 @@ fn rule_line(speak: &Speaker<'_>, found: &Value) -> Result<String, I18nError> {
 }
 
 /// The rules with their violations, the held ones marked, under a line that counts them.
-fn rules_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nError> {
+///
+/// With `explain`, every place of every violation is listed under it.
+fn rules_lines(
+    speak: &Speaker<'_>,
+    answer: &Value,
+    explain: bool,
+) -> Result<Vec<String>, I18nError> {
     let rules = entries(answer, key::RULES);
     if rules.is_empty() {
         return Ok(vec![speak.say(CLI_QUERY_RULES_NONE, &[])?]);
@@ -404,10 +413,29 @@ fn rules_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nE
         lines.push(speak.say(CLI_QUERY_RULES_RULE, &numbers)?);
         for found in entries(rule, key::VIOLATIONS) {
             lines.push([LIST_INDENT, rule_line(speak, found)?.as_str()].concat());
+            if explain {
+                lines.extend(place_lines(speak, found)?);
+            }
         }
     }
     lines.extend(possible_lines(speak, answer)?);
     Ok(lines)
+}
+
+/// Every place of a violation, one line each, under the line of the violation.
+fn place_lines(speak: &Speaker<'_>, found: &Value) -> Result<Vec<String>, I18nError> {
+    entries(found, key::PLACES)
+        .iter()
+        .map(|place| {
+            let numbers = [
+                (arg::PATH, text(field(place, key::PATH))),
+                (arg::LINE, count(place, key::LINE)),
+                (arg::COLUMN, count(place, key::COLUMN)),
+            ];
+            let line = speak.say(CLI_QUERY_RULES_PLACE, &numbers)?;
+            Ok([LIST_INDENT, LIST_INDENT, line.as_str()].concat())
+        })
+        .collect()
 }
 
 /// The line that says how much the rules looked at and what they left out (ADR 0140).
@@ -534,7 +562,8 @@ fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<Stri
         QueryKind::Impact => with_bridge_uses(speak, answer, (key::SYMBOLS, impact_line)),
         QueryKind::Context => context_lines(speak, answer),
         QueryKind::Unused => unused_lines(speak, answer),
-        QueryKind::Rules => rules_lines(speak, answer),
+        QueryKind::Rules => rules_lines(speak, answer, false),
+        QueryKind::RulesExplain => rules_lines(speak, answer, true),
         QueryKind::RulesHeld => held_lines(speak, answer),
         QueryKind::Rename => rename_lines(speak, answer),
         QueryKind::Modules => modules_lines(speak, answer),

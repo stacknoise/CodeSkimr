@@ -22,6 +22,8 @@ function violation(index: number, old: boolean): ViolationOut {
   return {
     from: `Shop.Reports.Job${index}.Run`,
     to: "Shop.Checkout.Cart.Total",
+    from_layer: null,
+    to_layer: null,
     old,
     places: [
       { path: `Reports/Job${index}.cs`, line: 18, column: 5 },
@@ -48,6 +50,8 @@ function cycleRule(symbol: SymbolRef | null): RuleOut {
     violations: [
       {
         from: "Shop.Data",
+        from_layer: null,
+        to_layer: null,
         to: "Shop.Api",
         old: false,
         places: [{ path: "Data/R.cs", line: 6, column: 5 }],
@@ -137,6 +141,20 @@ describe("RulesScreen", () => {
     expect(screen.getByText("Shop.Data.Internal.* only within Shop.Data")).toBeInTheDocument();
   });
 
+  it("opens an explanation with all places under a violation and closes it again", async () => {
+    serve();
+    render(() => <RulesScreen />);
+    await screen.findByText("Shop.Reports.Job1.Run");
+    const toggle = screen.getAllByRole("button", { name: "Explain this violation" })[0]!;
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Why is this a violation?")).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(screen.getByText("Why is this a violation?")).toBeInTheDocument();
+    expect(screen.getByText("Reports/Job1.cs:40:9")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hide the explanation" }));
+    expect(screen.queryByText("Why is this a violation?")).not.toBeInTheDocument();
+  });
+
   it("opens the referring symbol in the explorer and switches off a name the scan does not know", async () => {
     serve();
     render(() => <RulesScreen />);
@@ -170,6 +188,20 @@ describe("RulesScreen", () => {
     expect(await screen.findByText("Api → Domain; Data → nothing")).toBeInTheDocument();
     expect(screen.getByText("Api → Domain; Data → nothing")).toBeInTheDocument();
     expect(screen.getAllByText("new rule kind")).toHaveLength(2);
+  });
+
+  it("explains a layer violation with the layers of both ends", async () => {
+    const [layers, ...others] = ANSWER.rules;
+    const broken = { ...violation(9, false), from_layer: "Data", to_layer: "Api" };
+    serve({ rules: [{ ...layers!, new: 1, violations: [broken] }, ...others] });
+    render(() => <RulesScreen />);
+    await screen.findByText("Shop.Reports.Job9.Run");
+    fireEvent.click(screen.getAllByRole("button", { name: "Explain this violation" })[0]!);
+    expect(
+      screen.getByText(
+        "The layer Data may use nothing. Shop.Checkout.Cart.Total sits in the layer Api.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("holds the state with the button, shows what was written and reads the rules again", async () => {

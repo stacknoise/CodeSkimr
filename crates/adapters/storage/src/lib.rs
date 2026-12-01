@@ -27,6 +27,7 @@ mod migrate;
 mod outline;
 mod pending;
 mod previous;
+mod probable_edges;
 mod projects;
 mod queries;
 mod ranking_rows;

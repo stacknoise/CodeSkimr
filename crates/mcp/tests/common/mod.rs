@@ -28,11 +28,11 @@ use codeskimr_domain::{
     AcceptedLoss, Alert, Annotation, AnnotationId, BodyCounts, Confidence, ContentHash, Direction,
     FileId, Fingerprint, Fingerprints, FolderPath, LanguageId, Layer, LayerEdge, LayerName, Loc,
     Metric, MetricKind, MetricValue, NamespaceEdge, NamespaceGraph, NamespaceNode, Position,
-    Principal, Project, ProjectId, ProjectName, ProjectSource, QualifiedName, Reference,
-    ReferenceId, ReferenceKind, RelativePath, RiskLimits, ScanLevel, ScanMode, ScanOrigin,
-    SkipReason, Snapshot, SnapshotId, SnapshotStats, SourceFile, Span, Symbol, SymbolBaseline,
-    SymbolCounts, SymbolId, SymbolKind, SymbolLines, SymbolName, Timestamp, ToolFinding,
-    ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
+    Principal, ProbableEdge, Project, ProjectId, ProjectName, ProjectSource, QualifiedName,
+    Reference, ReferenceId, ReferenceKind, RelativePath, RiskLimits, ScanLevel, ScanMode,
+    ScanOrigin, SkipReason, Snapshot, SnapshotId, SnapshotStats, SourceFile, Span, Symbol,
+    SymbolBaseline, SymbolCounts, SymbolId, SymbolKind, SymbolLines, SymbolName, Timestamp,
+    ToolFinding, ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
 };
 use codeskimr_domain::{Assessment, RankingQuery, SyntaxProblem, SyntaxProblemKind, UnusedReason};
 use codeskimr_i18n::Messages;
@@ -72,6 +72,7 @@ pub fn symbol_named(id: u64, kind: SymbolKind, qualified: &str) -> Symbol {
     let end = Position { line: 9, column: 1 };
     Symbol {
         is_test: false,
+        is_entry: false,
         id: SymbolId::new(id),
         file: FileId::new(1),
         kind,
@@ -197,6 +198,23 @@ impl CodeIndex for FakeIndex {
         _lines: (u32, u32),
     ) -> Result<Vec<CodeSpan>, CodedError> {
         Ok(Vec::new())
+    }
+
+    fn probable_layer_edges(
+        &self,
+        _snapshot: SnapshotId,
+        _layers: &[Layer],
+    ) -> Result<Vec<ProbableEdge>, CodedError> {
+        let edge = |from: &str, to: &str, places: u32| ProbableEdge {
+            from: LayerName::new(from).unwrap(),
+            to: LayerName::new(to).unwrap(),
+            places,
+        };
+        Ok(vec![
+            edge("Application", "Infrastructure", 4),
+            // The certain edge Application -> Domain exists: this one is left out.
+            edge("Application", "Domain", 3),
+        ])
     }
 
     fn layer_edges(&self, _snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError> {

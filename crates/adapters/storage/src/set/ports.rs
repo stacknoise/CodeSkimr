@@ -22,9 +22,9 @@ use codeskimr_application::ports::{
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
     AcceptedLoss, Alert, AlertId, Annotation, AnnotationId, ContentHash, CrateUses, FileId,
-    Fingerprints, LayerEdge, MetricFact, NamespaceGraph, Project, ProjectId, QualifiedName,
-    RankingQuery, Reference, RelativePath, Scope, Snapshot, SnapshotId, SourceFile, Symbol,
-    SymbolBaseline, SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport,
+    Fingerprints, Layer, LayerEdge, MetricFact, NamespaceGraph, ProbableEdge, Project, ProjectId,
+    QualifiedName, RankingQuery, Reference, RelativePath, Scope, Snapshot, SnapshotId, SourceFile,
+    Symbol, SymbolBaseline, SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport,
     UsageQuery,
 };
 
@@ -144,6 +144,7 @@ impl CodeIndex for SqliteStore {
         fn code_spans(&self, snapshot: SnapshotId, path: &RelativePath, lines: (u32, u32)) -> Result<Vec<CodeSpan>, CodedError>;
         fn layer_edges(&self, snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError>;
         fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError>;
+        fn probable_layer_edges(&self, snapshot: SnapshotId, layers: &[Layer]) -> Result<Vec<ProbableEdge>, CodedError>;
         fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
         fn type_focus(&self, snapshot: SnapshotId, symbol: SymbolId) -> Result<Option<TypeFocus>, CodedError>;
     }

@@ -551,6 +551,8 @@ pub const VALUE_MODULE: &str = "MODULE";
 pub const ARG_INCLUDE_TESTS: &str = "include-tests";
 /// Long flag of `rules` that holds the state.
 pub const ARG_HOLD: &str = "hold";
+/// Name of the argument that lists every place of every violation.
+pub const ARG_EXPLAIN: &str = "explain";
 /// Option of `context`: how much room the answer takes.
 pub const ARG_BUDGET: &str = "budget";
 /// Placeholder shown for the budget.

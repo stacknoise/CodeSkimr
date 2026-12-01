@@ -488,6 +488,8 @@ pub struct RulesQuery {
     pub limit: Option<u32>,
     /// Holds the state instead of judging: every violation of now becomes an old burden.
     pub hold: bool,
+    /// Lists every place of every violation, not only the first.
+    pub explain: bool,
     /// Project and output.
     pub target: QueryTarget,
 }

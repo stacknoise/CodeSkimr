@@ -6,8 +6,9 @@ use codeskimr_application::ports::{
     TypeFocus,
 };
 use codeskimr_domain::{
-    CrateUses, FileId, LanguageId, LayerEdge, Metric, MetricValue, NamespaceGraph, ProjectId,
-    QualifiedName, RelativePath, Snapshot, SnapshotId, Symbol, SymbolId, SymbolName,
+    CrateUses, FileId, LanguageId, Layer, LayerEdge, Metric, MetricValue, NamespaceGraph,
+    ProbableEdge, ProjectId, QualifiedName, RelativePath, Snapshot, SnapshotId, Symbol, SymbolId,
+    SymbolName,
 };
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -31,6 +32,7 @@ pub(crate) struct SymbolRow {
     doc: Option<String>,
     origin: String,
     is_test: bool,
+    is_entry: bool,
     path: String,
 }
 
@@ -49,6 +51,7 @@ pub(crate) fn read_row(cols: &Cols<'_>) -> rusqlite::Result<SymbolRow> {
         doc: cols.take()?,
         origin: cols.take()?,
         is_test: cols.take()?,
+        is_entry: cols.take()?,
         path: cols.take()?,
     })
 }
@@ -56,6 +59,7 @@ pub(crate) fn read_row(cols: &Cols<'_>) -> rusqlite::Result<SymbolRow> {
 pub(crate) fn decode(row: SymbolRow) -> StorageResult<(Symbol, RelativePath)> {
     let symbol = Symbol {
         is_test: row.is_test,
+        is_entry: row.is_entry,
         id: SymbolId::new(id_from(row.id)?),
         file: FileId::new(id_from(row.file)?),
         kind: label_from(&row.kind)?,
@@ -290,6 +294,14 @@ impl CodeIndex for ProjectDb {
 
     fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError> {
         Self::crate_uses(self, snapshot)
+    }
+
+    fn probable_layer_edges(
+        &self,
+        snapshot: SnapshotId,
+        layers: &[Layer],
+    ) -> Result<Vec<ProbableEdge>, CodedError> {
+        Self::probable_layer_edges(self, snapshot, layers)
     }
 
     fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {

@@ -2,9 +2,9 @@
 //! (adapter: `codeskimr_storage`).
 
 use codeskimr_domain::{
-    CommitHash, CrateUses, LanguageId, LayerEdge, Metric, NamespaceGraph, ProjectId, QualifiedName,
-    RelativePath, ScanMode, Snapshot, SnapshotId, Span, Symbol, SymbolId, SymbolKind, SymbolName,
-    Timestamp,
+    CommitHash, CrateUses, LanguageId, Layer, LayerEdge, Metric, NamespaceGraph, ProbableEdge,
+    ProjectId, QualifiedName, RelativePath, ScanMode, Snapshot, SnapshotId, Span, Symbol, SymbolId,
+    SymbolKind, SymbolName, Timestamp,
 };
 
 use crate::error::CodedError;
@@ -216,6 +216,20 @@ pub trait CodeIndex: Send + Sync {
     /// A coded failure of the `STO` group.
     fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError> {
         let _ = snapshot;
+        Ok(Vec::new())
+    }
+
+    /// The dependencies between `layers` that only `probable` references show, apart from the
+    /// certain ones of `layer_edges` (issue #1061). The default knows none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn probable_layer_edges(
+        &self,
+        snapshot: SnapshotId,
+        layers: &[Layer],
+    ) -> Result<Vec<ProbableEdge>, CodedError> {
+        let _ = (snapshot, layers);
         Ok(Vec::new())
     }
 

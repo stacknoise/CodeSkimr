@@ -160,6 +160,63 @@ describe("EffectivePanel", () => {
     });
   });
 
+  const LIST_ROW = {
+    key: "conventions.test_patterns",
+    value: '["**/*.testing.ts", "**/fixtures/**"]',
+    origin: "default" as const,
+    hidden: false,
+    default: "[]",
+    edit: "scan" as const,
+    pending: null,
+  };
+
+  function serveList(refuse: string | null) {
+    serve({
+      "settings.effective": () => answer({ ...LISTING, settings: [LIST_ROW] }),
+      "ui_settings.set_value": () =>
+        refuse === null ? answer({ indexer_memory_mb: {} }) : answer({ code: refuse }, 400),
+    });
+  }
+
+  it("edits a list with one entry per line and saves it without empty lines and repeats", async () => {
+    serveList(null);
+    render(() => <EffectivePanel />);
+    await screen.findByText("conventions.test_patterns");
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    const field = screen.getByLabelText("New value");
+    expect(field).toHaveValue("**/*.testing.ts\n**/fixtures/**");
+    expect(screen.getByText(/One entry per line/)).toBeInTheDocument();
+    fireEvent.input(field, {
+      target: { value: "**/*.testing.ts\n\n  src/*_helpers.py \n**/*.testing.ts" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const call = fetchMock.mock.calls.find(([path]) => String(path).endsWith("set_value"))!;
+    expect(JSON.parse((call[1] as RequestInit).body as string)).toEqual({
+      key: "conventions.test_patterns",
+      value: ["**/*.testing.ts", "src/*_helpers.py"],
+    });
+  });
+
+  /** Opens the dialog of the list, saves it unchanged and returns the alert the refusal shows. */
+  async function refusedWith(code: string): Promise<HTMLElement> {
+    serveList(code);
+    render(() => <EffectivePanel />);
+    await screen.findByText("conventions.test_patterns");
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    return screen.findByRole("alert");
+  }
+
+  it("names the registered text when the configuration refuses a list, and keeps the dialog open", async () => {
+    expect(await refusedWith("CFG-101")).toHaveTextContent("CFG-101");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("says that an entry of a list was refused when the request itself is invalid", async () => {
+    expect(await refusedWith("API-101")).toHaveTextContent(/at least one entry is not valid/);
+  });
+
   it("explains in the dialog what the parameter does", async () => {
     await shown();
     fireEvent.click(screen.getAllByRole("button", { name: "Change" })[0]!);
