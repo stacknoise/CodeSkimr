@@ -146,13 +146,19 @@ fn type_summary_has_members_and_metrics_for_types_only() {
     );
 }
 
+/// Three layers: Api, Core and Data, each with the namespace of its name below `App`.
 #[cfg(test)]
-fn layered() -> codeskimr_storage::ProjectDb {
-    let layers = [
+fn demo_layers() -> [(&'static str, &'static [&'static str]); 3] {
+    [
         ("Api", &["App.Api"][..]),
         ("Core", &["App.Core"]),
         ("Data", &["App.Data"]),
-    ];
+    ]
+}
+
+#[cfg(test)]
+fn layered() -> codeskimr_storage::ProjectDb {
+    let layers = demo_layers();
     let symbols = vec![
         symbol(21, 11, SymbolKind::Class, "App.Api.Controller", None),
         symbol(22, 11, SymbolKind::Class, "App.Core.Service", None),
@@ -345,18 +351,14 @@ fn the_candidates_of_one_place_come_next_to_each_other() {
 
 #[test]
 fn probable_references_between_layers_are_counted_per_place_and_apart_from_the_certain_ones() {
-    let layers = [
-        ("Api", &["App.Api"][..]),
-        ("Core", &["App.Core"]),
-        ("Data", &["App.Data"]),
-    ];
+    let layers = demo_layers();
     let symbols = vec![
+        symbol(27, 11, SymbolKind::Class, "App.Free.Util", None),
+        symbol(24, 11, SymbolKind::Class, "App.Api.Own", None),
         symbol(21, 11, SymbolKind::Class, "App.Api.Controller", None),
         symbol(22, 11, SymbolKind::Class, "App.Core.Service", None),
-        symbol(23, 11, SymbolKind::Class, "App.Data.Repo", None),
-        symbol(24, 11, SymbolKind::Class, "App.Api.Own", None),
         symbol(26, 11, SymbolKind::Class, "App.Core.Other", None),
-        symbol(27, 11, SymbolKind::Class, "App.Free.Util", None),
+        symbol(23, 11, SymbolKind::Class, "App.Data.Repo", None),
     ];
     let at = |mut found: Reference, line: u32| {
         found.span = common::span(line);
