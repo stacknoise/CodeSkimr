@@ -277,64 +277,6 @@ function Report(props: { row: ProjectRow }) {
   );
 }
 
-/** One scan button; while a scan runs it stays and is disabled, so the focus is not lost. */
-function ScanButton(props: {
-  label: string;
-  hint?: string | undefined;
-  disabled: boolean;
-  scan: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      class={styles.button}
-      title={props.hint}
-      disabled={props.disabled}
-      onClick={props.scan}
-    >
-      {props.label}
-    </button>
-  );
-}
-
-/** The scan buttons: a scan of the changes that runs stage 2 where it is allowed, a quick one
- * without, and a full one that reads every file again. */
-export function ScanButtons(props: { row: ProjectRow }) {
-  const busy = () => props.row.running || projectsScanning().has(props.row.id);
-  const id = () => props.row.id;
-  // A scan of another program names itself as the reason (a function that is not available is
-  // shown, greyed out, with the reason).
-  const why = (usual?: string) => {
-    const origin = props.row.running_in;
-    return runsElsewhere(origin) ? elsewhereText(I18N_KEYS.SCAN_EXTERNAL_REASON, origin) : usual;
-  };
-  return (
-    <>
-      <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_BUILD_NOTE)}</p>
-      <div class={styles.buttons}>
-        <ScanButton
-          label={t(I18N_KEYS.PROJECTS_LEVEL2_RESCAN)}
-          hint={why()}
-          disabled={busy()}
-          scan={() => void rescanProject(id())}
-        />
-        <ScanButton
-          label={t(I18N_KEYS.PROJECTS_LEVEL2_STAGE1_ONLY)}
-          hint={why(t(I18N_KEYS.PROJECTS_LEVEL2_STAGE1_ONLY_HINT))}
-          disabled={busy()}
-          scan={() => void rescanProject(id(), false)}
-        />
-        <ScanButton
-          label={t(I18N_KEYS.PROJECTS_LEVEL2_FULL_RESCAN)}
-          hint={why(t(I18N_KEYS.PROJECTS_LEVEL2_FULL_RESCAN_HINT))}
-          disabled={busy()}
-          scan={() => void rescanProject(id(), true, true)}
-        />
-      </div>
-    </>
-  );
-}
-
 /** The scan section of the tab "Exact check": progress and cancel of stage 2, why it did not
  * start and the report of the last run (ADR 0072, decision 10). */
 export function ScanPanel(props: { row: ProjectRow }) {

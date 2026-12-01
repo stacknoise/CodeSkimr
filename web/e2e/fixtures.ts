@@ -353,10 +353,17 @@ export function inEachTheme(
   }
 }
 
+/** Starts a scan of the open project from the menu of the button "New scan" (ADR 0155). `kind`
+ * names the entry: the incremental scan, "Stage 1 only" or "Full scan". */
+export async function startScan(page: Page, kind: RegExp = /^Incremental/): Promise<void> {
+  await page.getByRole("button", { name: "New scan" }).click();
+  await page.getByRole("menuitem", { name: kind }).click();
+}
+
 /** Scans the open project again on its tab "Scan" and waits until it can be compared. */
 export async function rescanForCompare(page: Page): Promise<void> {
   await showTab(page, "Scan");
-  await page.getByRole("button", { name: "Scan again" }).click();
+  await startScan(page);
   await expect(
     page.getByRole("button", { name: "Compare with current", disabled: false }),
   ).toBeVisible({ timeout: SCAN_MS });

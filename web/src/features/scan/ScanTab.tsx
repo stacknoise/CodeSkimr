@@ -4,7 +4,7 @@ import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { LEVEL2_STAGE, SCAN_MODE } from "../projects/consts";
 import { languageName, seconds } from "../projects/format";
-import { ScanButtons, ScanMessages } from "../projects/ScanPanel";
+import { ScanMessages } from "../projects/ScanPanel";
 import { level2RunOf } from "../projects/level2run";
 import { projectAdding, projectsScanning, scanRequestedAt } from "../projects/projects";
 import { inStage2 } from "../projects/state";
@@ -22,8 +22,10 @@ import {
 } from "./consts";
 import { scanRuns } from "./events";
 import { ExternalJobs } from "./ExternalJobs";
-import { History } from "./History";
+import { NewScanMenu } from "./NewScanMenu";
+import { RecentScans } from "./RecentScans";
 import { Retention } from "./Retention";
+import { Snapshots } from "./Snapshots";
 import { refreshJobs, runsElsewhere } from "./jobs";
 import { originText } from "./jobsView";
 import { LeftOut } from "./LeftOut";
@@ -207,7 +209,7 @@ export function ScanTab(props: { row: ProjectRow }) {
   return (
     <div class={styles.main}>
       <Head row={props.row} run={shown()} starting={starting()} />
-      <ScanButtons row={props.row} />
+      <NewScanMenu row={props.row} />
       <ScanMessages row={props.row} />
       <Show when={shown()} fallback={<Idle hasProjects={true} starting={starting()} />}>
         {(current) => (
@@ -223,7 +225,8 @@ export function ScanTab(props: { row: ProjectRow }) {
       <LeftOut row={props.row} />
       <SyntaxNotice row={props.row} />
       <Retention row={props.row} />
-      <History row={props.row} />
+      <RecentScans row={props.row} />
+      <Snapshots row={props.row} />
       <ScanPerformance row={props.row} run={shown()} running={running()} />
     </div>
   );
