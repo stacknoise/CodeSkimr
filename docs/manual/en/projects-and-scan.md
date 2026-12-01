@@ -86,8 +86,17 @@ namespaces = ["Shop.Infrastructure", "Shop.Data"]
 
 ![The screen "Layers"](../../screenshots/rules-editor/ui-layers-screen-petrol.png)
 
-You do not have to write the file by hand. On the screen **Layers** (left bar; also through the hint in the explorer and on the empty dependency map) CodeSkimr shows the namespaces of the last scan as a tree. Tick the namespaces that belong together (a tick counts with everything below it), name the layer and create it. Reordering, renaming and taking namespaces out is done in the list on the right. **Save and scan again** writes the `[[layers]]` blocks into the `.codeskimr.toml` of your project folder and scans the project again, after which the layers apply. Only these blocks are replaced; everything else in the file stays, and so does `may_use` for layers of the same name. Comments inside the old `[[layers]]` blocks are lost. CodeSkimr proposes nothing itself: layers only come from your choice. A Git project has no project folder; add the layers in the repository there. What each layer may use (`may_use`) is set on the screen **Rules**, see [Rules](rules.md).
+You do not have to write the file by hand. On the screen **Layers** (left bar; also through the hint in the explorer and on the empty dependency map) CodeSkimr shows the namespaces of the last scan as a tree. Tick the namespaces that belong together (a tick counts with everything below it), name the layer and create it. Reordering, renaming and taking namespaces out is done in the list on the right. **Save and scan again** writes the `[[layers]]` blocks into the `.codeskimr.toml` of your project folder and scans the project again, after which the layers apply. Only these blocks are replaced; everything else in the file stays, and so does `may_use` for layers of the same name. Comments inside the old `[[layers]]` blocks are lost. A Git project has no project folder; add the layers in the repository there. What each layer may use (`may_use`) is set on the screen **Rules**, see [Rules](rules.md).
 
+
+
+### Letting CodeSkimr suggest layers
+
+![The window "Suggest layers"](../../screenshots/layers-suggest/layers-suggest-petrol.png)
+
+If you do not know where to start, press **Suggest from dependencies …** on the screen **Layers**. CodeSkimr looks at which namespaces use which, and proposes layers from that: a namespace that uses nothing is in the lowest layer, a namespace that uses only that layer is in the next one, and so on. Dependencies that go in a circle are set aside first, and if there are too many layers, the ones with the fewest references between them are merged (at most six, setting `graph.suggest_max_layers`). The layers are named `layer-1` (the lowest, used by most), `layer-2` and so on; CodeSkimr cannot know what they mean, so rename them.
+
+The window shows the layers with what each may use and the text that would go into the file. The rows with a warning are layers that have a reference to a *higher* layer: after saving, the dependency map would report these as violations, so check them (the circle that was set aside is usually the cause). Namespaces that nothing touches get no layer. **Nothing is saved by looking.** **Take over into the editor** puts the layers into the editor of the screen, where you rename and correct them before **Save and scan again**; **Write into .codeskimr.toml** replaces the layers of the file at once (with `may_use`) and scans again. The console does the same: `codeskimr layers suggest` prints the proposal, `--write` writes it (`codeskimr layers suggest --help` lists the options).
 
 ## Scope of a project
 
