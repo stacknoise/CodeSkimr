@@ -205,7 +205,7 @@ Later changes: the table sits in a box that scrolls sideways, so it never leaves
 
 ### Explaining a violation (mock 63, variant B)
 
-A violation row on the screen Rules has an arrow at the left (`ExplainToggle` in `web/src/features/rules/RuleCard.tsx`, `aria-expanded`, tooltip "Explain this violation"). It opens the explanation below the row: a sentence why it is a violation (for a layer rule from `from_layer` and `to_layer` of `rules.show`: "The layer X may use Y. Z sits in the layer W."), then every place `path:line:column`. The row itself keeps the first places only. Console: `codeskimr rules --explain`.
+A violation row on the screen Rules has an arrow at the left (`ExplainToggle` in `web/src/features/rules/RuleCard.tsx`, `aria-expanded`, tooltip "Explain this violation"). It opens the explanation below the row: a sentence why it is a violation (for a layer rule from `from_layer` and `to_layer` of `rules.show`: "The layer X may use Y. Z sits in the layer W."), then every place `path:line:column`. The row itself keeps the first places only. A ring of modules (rule `cycles`) has no arrow: its card already shows the way round, the weakest edge and where to cut. Console: `codeskimr rules --explain`.
 
 ### Rules and limits (ADR 0134, mock 55, variant A)
 

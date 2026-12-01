@@ -190,6 +190,20 @@ describe("RulesScreen", () => {
     expect(screen.getAllByText("new rule kind")).toHaveLength(2);
   });
 
+  it("explains a layer violation with the layers of both ends", async () => {
+    const [layers, ...others] = ANSWER.rules;
+    const broken = { ...violation(9, false), from_layer: "Data", to_layer: "Api" };
+    serve({ rules: [{ ...layers!, new: 1, violations: [broken] }, ...others] });
+    render(() => <RulesScreen />);
+    await screen.findByText("Shop.Reports.Job9.Run");
+    fireEvent.click(screen.getAllByRole("button", { name: "Explain this violation" })[0]!);
+    expect(
+      screen.getByText(
+        "The layer Data may use nothing. Shop.Checkout.Cart.Total sits in the layer Api.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("holds the state with the button, shows what was written and reads the rules again", async () => {
     let held = false;
     fetchMock.mockImplementation((path: string) => {
