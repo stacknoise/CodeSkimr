@@ -20,7 +20,7 @@ mod validate;
 
 pub use bridges::{BridgeKind, BridgeRule, BridgeSide, Bridges};
 pub use bridges_file::with_bridges;
-pub use consts::{MAX_INDEXER_MEMORY_MB, PROJECT_CONFIG_FILE, SWITCHABLE_CHECKS};
+pub use consts::{MAX_INDEXER_MEMORY_MB, PREFIX_MARK, PROJECT_CONFIG_FILE, SWITCHABLE_CHECKS};
 pub use conventions_file::{ConventionChange, ConventionValue, with_conventions};
 pub use effective::EffectiveSetting;
 pub use error::{ConfigError, LayerSource, Violation};

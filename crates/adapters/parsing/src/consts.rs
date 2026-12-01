@@ -60,8 +60,6 @@ pub const LITERAL_CALLEE_CAPTURE: &str = "literal_callee";
 /// Capture of the first positional string argument of a call; the literal is no literal when the
 /// project lists the callee as describing (ADR 0149).
 pub const LITERAL_FIRST_ARG_CAPTURE: &str = "literal_first_arg";
-/// The mark at the end of an entry of `conventions.exempt_calls` that makes it a prefix.
-pub const PREFIX_MARK: char = '*';
 /// Capture of one statement of a constructor body (ADR 0135).
 pub const STEP_CAPTURE: &str = "step";
 /// Capture of a statement of a constructor body that only stores a parameter in a field, calls the

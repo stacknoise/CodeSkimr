@@ -69,3 +69,4 @@ parameter-keys-max-file-kb = Largest file, in kilobytes, that the constants sear
 parameter-keys-max-depth = How many folder levels below a configured folder the constants search looks into.
 parameter-conventions-test-folders = Names of folders whose files are tests. The convention check skips them. Every folder with such a name counts, at any depth.
 parameter-conventions-test-patterns = Globs on the path relative to the project; files that match are tests and the convention check skips them. A star stays inside one folder, two stars cross folders, a pattern without a leading two stars and slash starts at the project root.
+parameter-conventions-exempt-calls = Calls whose first text argument only describes (a translation key, a field name) and is no literal for the convention check. An entry is the last name of the call (t matches t(...) and i18n.t(...)); a star at the end stands for a beginning (ensure*). Named and further arguments still count.

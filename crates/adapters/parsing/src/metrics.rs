@@ -151,22 +151,17 @@ fn exempt_first_arg(
     }
 }
 
+/// Counts one more use of the text of `node`.
+fn count_text(counts: &mut HashMap<String, u32>, node: Node<'_>, source: &str) {
+    *counts.entry(text_of(node, source).to_owned()).or_default() += 1;
+}
+
 fn record<'t>(found: &mut Found<'t>, owner: SymbolId, role: Role, node: Node<'t>, source: &str) {
     let entry = found.tallies.entry(owner).or_default();
     match role {
         Role::Decision => entry.decisions += 1,
-        Role::Operator => {
-            *entry
-                .operators
-                .entry(text_of(node, source).to_owned())
-                .or_default() += 1;
-        }
-        Role::Operand => {
-            *entry
-                .operands
-                .entry(text_of(node, source).to_owned())
-                .or_default() += 1;
-        }
+        Role::Operator => count_text(&mut entry.operators, node, source),
+        Role::Operand => count_text(&mut entry.operands, node, source),
         Role::Cognitive => entry.structures.push(node),
         Role::CognitiveFlat => entry.flat += 1,
         Role::CognitiveSequence => {
@@ -185,8 +180,13 @@ fn record<'t>(found: &mut Found<'t>, owner: SymbolId, role: Role, node: Node<'t>
                 .literals
                 .insert(node.id(), size(node.start_position().row)),
         ),
-        // Roles that are read while matching (nesting, exceptions, callees) add nothing here.
-        _ => {}
+        Role::Comment
+        | Role::Nesting
+        | Role::Continuation
+        | Role::LiteralExempt
+        | Role::LiteralCallee
+        | Role::LiteralFirstArg
+        | Role::Helper => {}
     }
 }
 

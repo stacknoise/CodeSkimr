@@ -261,6 +261,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "conventions.max_function_lines": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_FUNCTION_LINES,
   "conventions.test_folders": I18N_KEYS.PARAMETER_CONVENTIONS_TEST_FOLDERS,
   "conventions.test_patterns": I18N_KEYS.PARAMETER_CONVENTIONS_TEST_PATTERNS,
+  "conventions.exempt_calls": I18N_KEYS.PARAMETER_CONVENTIONS_EXEMPT_CALLS,
   "conventions.max_cognitive_complexity": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_COGNITIVE_COMPLEXITY,
   "conventions.max_parameters": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_PARAMETERS,
   "conventions.duplicate_similarity_percent":

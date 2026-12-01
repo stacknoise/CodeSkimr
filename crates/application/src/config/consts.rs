@@ -7,12 +7,12 @@ pub const DEFAULT_CONFIG: &str = include_str!("../../../../config/default.toml")
 pub const PROJECT_CONFIG_FILE: &str = ".codeskimr.toml";
 
 /// Separator of dotted key paths such as `metrics.cyclomatic_good_max`.
+pub const KEY_SEPARATOR: char = '.';
+
 /// The mark at the end of an entry of `conventions.exempt_calls` that makes it a prefix.
 pub const PREFIX_MARK: char = '*';
 /// The characters besides letters and digits that a call name may hold.
 pub const CALL_NAME_EXTRA: char = '_';
-
-pub const KEY_SEPARATOR: char = '.';
 
 /// Key under which a raw command-line value is wrapped so that it parses as TOML.
 pub const OVERRIDE_VALUE_KEY: &str = "value";

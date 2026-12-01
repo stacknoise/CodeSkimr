@@ -1,6 +1,6 @@
 //! The calls whose first string argument only describes (ADR 0149).
 
-use crate::consts::PREFIX_MARK;
+use codeskimr_application::config::PREFIX_MARK;
 
 /// The entries of `conventions.exempt_calls`: the last name of a call, or a prefix ending in `*`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
