@@ -227,3 +227,14 @@ settings-setting-failed = The value could not be saved. Check that the data fold
 settings-setting-nothing-saved = Nothing is saved in the app for this value.
 settings-log-folder-off = The folder of the log files cannot be opened on this computer.
 settings-tab-mcp = MCP
+settings-preview-title = Matches in the newest scan
+settings-preview-files = { $count ->
+    [one] { $count } file
+   *[other] { $count } files
+ }
+settings-preview-more = … { $count } more
+settings-preview-none = no file matches
+settings-preview-invalid = no valid glob
+settings-preview-no-project = The preview needs an open project: open one and it shows which files the entries match.
+settings-preview-no-scan = The project has no scan yet: after the first scan the preview shows the matches.
+settings-preview-failed = The preview could not be loaded.

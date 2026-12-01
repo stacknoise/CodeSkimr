@@ -59,15 +59,24 @@ for (const theme of THEMES) {
     const dialog = page.getByRole("dialog", { name: "Change value" });
     const field = dialog.getByLabel("New value");
     await expect(dialog.getByText("One entry per line")).toBeVisible();
-    await field.fill("**/*.testing.ts\n\n**/fixtures/**\n**/*.testing.ts");
+    const draft = "**/*.cs\n\n**/fixtures/**\n**/*.cs";
+    const preview = dialog.getByTestId("list-preview");
+    // the preview reads the newest scan; typing again asks again if the scan was a moment late
+    await expect(async () => {
+      await field.fill(`${draft} `);
+      await field.fill(draft);
+      await expect(preview.getByText(`settings${theme}.cs`)).toBeVisible({ timeout: 1500 });
+    }).toPass();
+    await expect(preview.getByText("no file matches")).toBeVisible();
     await shot(page, SHOTS, `ui-list-dialog-${theme}`, info);
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog).toBeHidden();
     await expect(row.getByText("Saved in the app")).toBeVisible();
-    await expect(row.getByText("**/*.testing.ts, **/fixtures/**")).toBeVisible();
+    await expect(row.getByText("**/*.cs, **/fixtures/**")).toBeVisible();
     await shot(page, SHOTS, `ui-list-table-${theme}`, info);
     await row.getByRole("button", { name: "Change" }).click();
     await dialog.getByLabel("New value").fill("[unclosed");
+    await expect(dialog.getByTestId("list-preview").getByText("no valid glob")).toBeVisible();
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog.getByRole("alert")).toBeVisible();
     await dialog.getByRole("button", { name: "Cancel" }).click();

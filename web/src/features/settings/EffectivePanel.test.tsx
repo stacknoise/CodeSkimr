@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it } from "vitest";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { ConfigSourcesPanel, EffectivePanel } from "./EffectivePanel";
+import { closeProject, openProject } from "../../shared/project/active";
 import { setEffectiveSearch } from "./effective";
 import type { EffectiveSettings } from "./effective";
 
@@ -196,6 +197,61 @@ describe("EffectivePanel", () => {
       key: "conventions.test_patterns",
       value: ["**/*.testing.ts", "src/*_helpers.py"],
     });
+  });
+
+  it("greys the preview of a list out and says why while no project is open", async () => {
+    serveList(null);
+    render(() => <EffectivePanel />);
+    await screen.findByText("conventions.test_patterns");
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    const reason = screen.getByText(/preview needs an open project/);
+    expect(reason).toHaveAttribute("title", reason.textContent ?? "");
+    expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("list_preview"))).toBe(
+      false,
+    );
+  });
+
+  it("shows the files each entry of the draft matches in the newest scan", async () => {
+    openProject(1);
+    serve({
+      "settings.effective": () => answer({ ...LISTING, settings: [LIST_ROW] }),
+      "settings.list_preview": () =>
+        answer({
+          files: 40,
+          entries: [
+            { entry: "**/*.testing.ts", valid: true, count: 3, samples: ["a/x.testing.ts"] },
+            { entry: "[bad", valid: false, count: 0, samples: [] },
+            { entry: "none/*", valid: true, count: 0, samples: [] },
+          ],
+        }),
+    });
+    render(() => <EffectivePanel />);
+    await screen.findByText("conventions.test_patterns");
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(await screen.findByText("a/x.testing.ts")).toBeInTheDocument();
+    expect(screen.getByText("… 2 more")).toBeInTheDocument();
+    expect(screen.getByText("no valid glob")).toBeInTheDocument();
+    expect(screen.getByText("no file matches")).toBeInTheDocument();
+    const call = fetchMock.mock.calls.find(([path]) => String(path).endsWith("list_preview"))!;
+    expect(JSON.parse((call[1] as RequestInit).body as string)).toMatchObject({
+      project: 1,
+      key: "conventions.test_patterns",
+      entries: ["**/*.testing.ts", "**/fixtures/**"],
+    });
+    closeProject(1);
+  });
+
+  it("says that a project without a scan has nothing to preview", async () => {
+    openProject(1);
+    serve({
+      "settings.effective": () => answer({ ...LISTING, settings: [LIST_ROW] }),
+      "settings.list_preview": () => answer({ files: 0, entries: [] }),
+    });
+    render(() => <EffectivePanel />);
+    await screen.findByText("conventions.test_patterns");
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(await screen.findByText(/no scan yet/)).toBeInTheDocument();
+    closeProject(1);
   });
 
   /** Opens the dialog of the list, saves it unchanged and returns the alert the refusal shows. */

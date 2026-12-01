@@ -119,6 +119,19 @@ export const LIST_FIELD_ROWS = 8;
 export const LIST_OPEN = "[";
 /** The entries of a list in the field: one per line. */
 export const LIST_LINE_BREAK = "\n";
+/** The command that says which files the entries of a list match (mock 67). */
+export const LIST_PREVIEW_COMMAND = "settings.list_preview";
+/** The lists the dialog can preview: their entries match files of a scan. */
+export const PREVIEW_KEYS: readonly string[] = [
+  "conventions.test_folders",
+  "conventions.test_patterns",
+];
+/** How long the field must rest before the preview asks the server, in milliseconds. */
+export const PREVIEW_DELAY_MS = 300;
+/** Between the entry and its number of files in the preview. */
+export const PREVIEW_SEPARATOR = " · ";
+/** Test id of the preview next to the field of a list. */
+export const PREVIEW_TEST_ID = "list-preview";
 /** The words of a switch value in the answer. */
 export const SWITCH_ON = "true";
 export const SWITCH_OFF = "false";
