@@ -37,11 +37,12 @@ pub use args::{
     Action, AddAnnotation, AlertsAction, AnnotationFields, AnnotationsAction, BridgesQuery, ById,
     ChangeFilterArgs, CheckArgs, Clears, CodesArgs, CompactQuery, CompareQuery, ConstantsQuery,
     ContextQuery, CredentialAction, DbSizesQuery, DismissAlerts, ExportArgs, GlobalOptions,
-    ImpactQuery, Invocation, LayersSuggestQuery, Level2Action, ListAlerts, ListAnnotations,
-    McpArgs, MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs, Parsed, ProviderChoice,
-    QueryAction, QueryTarget, RenameQuery, RetentionChange, RetentionQuery, RulesQuery, ScanArgs,
-    ScansQuery, ScopeArgs, ServeArgs, SimilarQuery, StartArgs, SymbolArg, SymbolsQuery,
-    SyntaxErrorsQuery, UnusedQuery, UpdateAnnotation, UsagesQuery,
+    ImpactQuery, InstructionsAction, Invocation, LayersSuggestQuery, Level2Action, ListAlerts,
+    ListAnnotations, ListInstructions, McpArgs, MetricsOptions, MetricsSide, ModulesQuery,
+    OpenArgs, PageArgs, Parsed, ProviderChoice, QueryAction, QueryTarget, RenameQuery,
+    RetentionChange, RetentionQuery, RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs,
+    SimilarQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery, UnusedQuery,
+    UpdateAnnotation, UsagesQuery,
 };
 pub use change_text::change_markdown;
 pub use check::{baseline_written_text, check_json, check_text};

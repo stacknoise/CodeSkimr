@@ -333,6 +333,25 @@ pub enum AnnotationsAction {
     Remove(ById),
 }
 
+/// Arguments of `codeskimr instructions list`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListInstructions {
+    /// The project.
+    pub project: String,
+    /// Print JSON.
+    pub json: bool,
+}
+
+/// What `codeskimr instructions` is asked to do. The console only reads; writing and approving
+/// need the UI (ADR 0153).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InstructionsAction {
+    /// Lists the instructions of a project.
+    List(ListInstructions),
+    /// Shows one instruction with its proposals.
+    Get(ById),
+}
+
 /// Arguments of `codeskimr alerts list`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ListAlerts {
@@ -736,6 +755,8 @@ pub enum Action {
     Annotations(Box<AnnotationsAction>),
     /// `codeskimr alerts`.
     Alerts(Box<AlertsAction>),
+    /// `codeskimr instructions`.
+    Instructions(Box<InstructionsAction>),
     /// `codeskimr credential`.
     Credential(CredentialAction),
     /// `codeskimr level2`.

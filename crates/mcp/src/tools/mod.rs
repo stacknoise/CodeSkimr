@@ -10,6 +10,7 @@ mod context;
 mod conventions;
 mod dependencies;
 mod diff;
+mod instructions;
 mod modules;
 mod project;
 mod rename;
@@ -31,6 +32,7 @@ use codeskimr_application::compare::ScanDiffs;
 use codeskimr_application::config::{KeySources, McpLimits};
 use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::ports::{
     AnnotationStore, Clock, CodeIndex, NameMentions, ProjectCatalog, ProjectKeys,
     ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlaces, ReferenceSites,
@@ -118,6 +120,8 @@ pub struct Ports {
     pub annotations: Arc<dyn AnnotationStore>,
     /// What the newest scan says about itself, for `get_project` (ADR 0072).
     pub reports: Arc<dyn ScanReportStore>,
+    /// The instructions for agents and the rules for writing them (ADR 0153).
+    pub instructions: Arc<InstructionService>,
     /// The symbols without a usage under the exception list of a project, for `find_unused`.
     pub unused: Arc<dyn UnusedSymbols>,
     /// The architecture rules of a project with their violations, for `check_rules`.
@@ -150,6 +154,7 @@ pub struct Tools {
     keys: Arc<dyn ProjectKeys>,
     key_sources: KeySources,
     annotations: Arc<dyn AnnotationStore>,
+    instructions: Arc<InstructionService>,
     reports: Arc<dyn ScanReportStore>,
     unused: Arc<dyn UnusedSymbols>,
     rules: Arc<dyn RulesChecks>,
@@ -204,6 +209,7 @@ impl Tools {
             keys: ports.keys,
             key_sources: ports.key_sources,
             annotations: ports.annotations,
+            instructions: ports.instructions,
             reports: ports.reports,
             unused: ports.unused,
             rules: ports.rules,
@@ -392,6 +398,10 @@ impl Tools {
 
     pub(crate) fn annotation_store(&self) -> &dyn AnnotationStore {
         self.annotations.as_ref()
+    }
+
+    pub(crate) fn instructions(&self) -> &InstructionService {
+        self.instructions.as_ref()
     }
 
     pub(crate) fn snippets(&self) -> &dyn SnippetFingerprinter {

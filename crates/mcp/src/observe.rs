@@ -130,7 +130,7 @@ pub(crate) fn code_of(answer: &CallToolResult) -> Option<ErrorCode> {
 
 /// The name and version the client announced (stdio), or the `User-Agent` (HTTP, where the
 /// handshake of a session is missing).
-fn client_name(context: &RequestContext<RoleServer>) -> String {
+pub(crate) fn client_name(context: &RequestContext<RoleServer>) -> String {
     if let Some(info) = context.peer.peer_info() {
         let client = &info.client_info;
         return [client.name.as_str(), client.version.as_str()].join(&CLIENT_SEPARATOR.to_string());

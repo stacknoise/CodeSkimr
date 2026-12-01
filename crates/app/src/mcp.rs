@@ -23,6 +23,7 @@ use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
 use crate::config_files;
 use crate::fresh_layers::FreshLayers;
+use crate::instruction_service::instruction_service;
 use crate::job_mirror::RegisteredScans;
 use crate::locations::Locations;
 use crate::mcp_recorder::McpRecorder;
@@ -323,6 +324,7 @@ fn build_ports(
         keys: Arc::new(FolderKeys),
         key_sources: config.keys.clone(),
         annotations: store.clone(),
+        instructions: instruction_service(&store),
         reports: store.clone(),
         unused: Arc::new(JudgedUnused::new(store.clone(), config)),
         rules: Arc::new(StoredRules::new(store.clone())),

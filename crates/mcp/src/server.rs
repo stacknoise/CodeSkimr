@@ -11,9 +11,11 @@ use codeskimr_codes::i18n::{
     MCP_SERVER_INSTRUCTIONS, MCP_TOOL_CHECK_CONVENTIONS, MCP_TOOL_CHECK_RULES,
     MCP_TOOL_FIND_CONSTANTS, MCP_TOOL_FIND_SIMILAR_CODE, MCP_TOOL_FIND_SYNTAX_ERRORS,
     MCP_TOOL_FIND_UNUSED, MCP_TOOL_FIND_USAGES, MCP_TOOL_GET_ALERTS, MCP_TOOL_GET_ARCHITECTURE,
-    MCP_TOOL_GET_BRIDGES, MCP_TOOL_GET_CONTEXT, MCP_TOOL_GET_DEPENDENCIES, MCP_TOOL_GET_PROJECT,
-    MCP_TOOL_GET_SYMBOL, MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF,
-    MCP_TOOL_LIST_ANNOTATIONS, MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN, MCP_TOOL_SEARCH_SYMBOLS,
+    MCP_TOOL_GET_BRIDGES, MCP_TOOL_GET_CONTEXT, MCP_TOOL_GET_DEPENDENCIES,
+    MCP_TOOL_GET_INSTRUCTION, MCP_TOOL_GET_INSTRUCTIONS, MCP_TOOL_GET_PROJECT, MCP_TOOL_GET_SYMBOL,
+    MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF, MCP_TOOL_LIST_ANNOTATIONS,
+    MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN, MCP_TOOL_SEARCH_SYMBOLS,
+    MCP_TOOL_WRITE_INSTRUCTION,
 };
 use codeskimr_domain::{Permission, Principal};
 use codeskimr_i18n::Messages;
@@ -31,19 +33,22 @@ use serde_json::Value;
 
 use crate::args::{
     AlertsArgs, AnnotationsArgs, ArchitectureArgs, ConstantsArgs, ContextArgs, ConventionsArgs,
-    DependenciesArgs, DiffArgs, ImpactArgs, ProjectArgs, RenameArgs, RescanArgs, RulesArgs,
-    SearchArgs, SimilarArgs, SymbolArgs, SyntaxErrorsArgs, UnusedArgs, UsagesArgs,
+    DependenciesArgs, DiffArgs, ImpactArgs, InstructionArgs, InstructionListArgs, InstructionsArgs,
+    ProjectArgs, RenameArgs, RescanArgs, RulesArgs, SearchArgs, SimilarArgs, SymbolArgs,
+    SyntaxErrorsArgs, UnusedArgs, UsagesArgs, WriteInstructionArgs,
 };
 use crate::consts::{
     READ_TOOL_PERMISSION, SCAN_TOOL_PERMISSION, SERVER_NAME, SERVER_VERSION, TEXT_LANGUAGE,
     TOOL_CHECK_CONVENTIONS, TOOL_CHECK_RULES, TOOL_FIND_CONSTANTS, TOOL_FIND_SIMILAR_CODE,
     TOOL_FIND_SYNTAX_ERRORS, TOOL_FIND_UNUSED, TOOL_FIND_USAGES, TOOL_GET_ALERTS,
     TOOL_GET_ARCHITECTURE, TOOL_GET_BRIDGES, TOOL_GET_CONTEXT, TOOL_GET_DEPENDENCIES,
-    TOOL_GET_PROJECT, TOOL_GET_SYMBOL, TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF,
-    TOOL_LIST_ANNOTATIONS, TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS,
+    TOOL_GET_INSTRUCTION, TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT, TOOL_GET_SYMBOL,
+    TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS, TOOL_LIST_INSTRUCTIONS,
+    TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS, TOOL_WRITE_INSTRUCTION,
+    WRITE_INSTRUCTION_PERMISSION,
 };
 use crate::error::McpError;
-use crate::observe::{Observed, Outcome, Pending, code_of};
+use crate::observe::{Observed, Outcome, Pending, client_name, code_of};
 use crate::tools::Tools;
 
 /// The MCP server: the tools plus the texts it announces to clients. Cloning is cheap: the tools
@@ -105,7 +110,7 @@ fn failure(error: &McpError) -> CallToolResult {
 
 /// The tools the server announces, in the order of the list.
 fn definitions(messages: &Messages) -> Result<Vec<Tool>, CodedError> {
-    Ok(vec![
+    let mut tools = vec![
         definition::<SearchArgs>(messages, TOOL_SEARCH_SYMBOLS, MCP_TOOL_SEARCH_SYMBOLS)?,
         definition::<SymbolArgs>(messages, TOOL_GET_SYMBOL, MCP_TOOL_GET_SYMBOL)?,
         definition::<ProjectArgs>(messages, TOOL_GET_PROJECT, MCP_TOOL_GET_PROJECT)?,
@@ -134,16 +139,37 @@ fn definitions(messages: &Messages) -> Result<Vec<Tool>, CodedError> {
         definition::<AnnotationsArgs>(messages, TOOL_LIST_ANNOTATIONS, MCP_TOOL_LIST_ANNOTATIONS)?,
         definition::<AlertsArgs>(messages, TOOL_GET_ALERTS, MCP_TOOL_GET_ALERTS)?,
         definition_with::<RescanArgs>(messages, TOOL_RESCAN, MCP_TOOL_RESCAN, false)?,
+    ];
+    tools.extend(instruction_definitions(messages)?);
+    Ok(tools)
+}
+
+/// The tools of the instructions for agents (ADR 0153).
+fn instruction_definitions(messages: &Messages) -> Result<Vec<Tool>, CodedError> {
+    Ok(vec![
+        definition::<InstructionsArgs>(messages, TOOL_GET_INSTRUCTIONS, MCP_TOOL_GET_INSTRUCTIONS)?,
+        definition::<InstructionListArgs>(
+            messages,
+            TOOL_LIST_INSTRUCTIONS,
+            MCP_TOOL_LIST_INSTRUCTIONS,
+        )?,
+        definition::<InstructionArgs>(messages, TOOL_GET_INSTRUCTION, MCP_TOOL_GET_INSTRUCTION)?,
+        definition_with::<WriteInstructionArgs>(
+            messages,
+            TOOL_WRITE_INSTRUCTION,
+            MCP_TOOL_WRITE_INSTRUCTION,
+            false,
+        )?,
     ])
 }
 
 /// The permission a call of the tool needs. An unknown name needs `read`, like most tools, so a
 /// caller who may read learns nothing from the permission check alone.
 fn required_permission(name: &str) -> Permission {
-    if name == TOOL_RESCAN {
-        SCAN_TOOL_PERMISSION
-    } else {
-        READ_TOOL_PERMISSION
+    match name {
+        TOOL_RESCAN => SCAN_TOOL_PERMISSION,
+        TOOL_WRITE_INSTRUCTION => WRITE_INSTRUCTION_PERMISSION,
+        _ => READ_TOOL_PERMISSION,
     }
 }
 
@@ -201,7 +227,7 @@ impl McpServer {
     /// Runs one tool. A failing tool is an answer with `is_error`, not a protocol error.
     fn run(
         tools: &Tools,
-        principal: Principal,
+        (principal, client): (Principal, &str),
         name: &str,
         arguments: Option<JsonObject>,
     ) -> CallToolResult {
@@ -211,14 +237,14 @@ impl McpServer {
         if access::require(&principal, required_permission(name)).is_err() {
             return failure(&unknown_tool());
         }
-        let outcome = Self::invoke(tools, principal, name, arguments);
+        let outcome = Self::invoke(tools, (principal, client), name, arguments);
         outcome.map_or_else(|error| failure(&error), CallToolResult::structured)
     }
 
     /// Runs the tool `name` for the first group of tools; the others are in [`Self::invoke_more`].
     fn invoke(
         tools: &Tools,
-        principal: Principal,
+        (principal, client): (Principal, &str),
         name: &str,
         arguments: Option<JsonObject>,
     ) -> Result<Value, McpError> {
@@ -241,14 +267,14 @@ impl McpServer {
             TOOL_LIST_ANNOTATIONS => {
                 call(arguments, |args| tools.list_annotations(&principal, &args))
             }
-            _ => Self::invoke_more(tools, principal, name, arguments),
+            _ => Self::invoke_more(tools, (principal, client), name, arguments),
         }
     }
 
     /// Runs the tool `name` for the second group of tools.
     fn invoke_more(
         tools: &Tools,
-        principal: Principal,
+        (principal, client): (Principal, &str),
         name: &str,
         arguments: Option<JsonObject>,
     ) -> Result<Value, McpError> {
@@ -269,6 +295,31 @@ impl McpServer {
             TOOL_CHECK_CONVENTIONS => {
                 call(arguments, |args| tools.check_conventions(&principal, &args))
             }
+            _ => Self::invoke_instructions(tools, (principal, client), name, arguments),
+        }
+    }
+
+    /// Runs the tool `name` of the instructions for agents (ADR 0153), which need the name the
+    /// client announced: it is the author of what the tool writes and who may read it again.
+    fn invoke_instructions(
+        tools: &Tools,
+        (principal, client): (Principal, &str),
+        name: &str,
+        arguments: Option<JsonObject>,
+    ) -> Result<Value, McpError> {
+        match name {
+            TOOL_GET_INSTRUCTIONS => call(arguments, |args| {
+                tools.get_instructions(&principal, &args, client)
+            }),
+            TOOL_LIST_INSTRUCTIONS => call(arguments, |args| {
+                tools.list_instructions(&principal, &args, client)
+            }),
+            TOOL_GET_INSTRUCTION => call(arguments, |args| {
+                tools.get_instruction(&principal, &args, client)
+            }),
+            TOOL_WRITE_INSTRUCTION => call(arguments, |args| {
+                tools.write_instruction(&principal, &args, client)
+            }),
             _ => Err(unknown_tool()),
         }
     }
@@ -276,11 +327,20 @@ impl McpServer {
 
 impl McpServer {
     /// Runs the call on a blocking thread, so a slow query never stalls the protocol loop.
-    async fn run_blocking(&self, request: CallToolRequestParams) -> Result<Outcome, ErrorData> {
+    async fn run_blocking(
+        &self,
+        request: CallToolRequestParams,
+        client: String,
+    ) -> Result<Outcome, ErrorData> {
         let tools = Arc::clone(&self.tools);
         let principal = self.principal;
         let result = tokio::task::spawn_blocking(move || {
-            Self::run(&tools, principal, &request.name, request.arguments)
+            Self::run(
+                &tools,
+                (principal, &client),
+                &request.name,
+                request.arguments,
+            )
         })
         .await
         .map_err(|_| {
@@ -345,7 +405,7 @@ impl ServerHandler for McpServer {
             Pending::begin(observed, level, &context, (&request.name, arguments))
         });
         let outcome = if self.switched_on() {
-            self.run_blocking(request).await?
+            self.run_blocking(request, client_name(&context)).await?
         } else {
             Outcome {
                 result: failure(&McpError::SwitchedOff),

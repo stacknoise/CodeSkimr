@@ -124,6 +124,14 @@ export type ErrorCode =
   | "CHK-107"
   | "JOB-101"
   | "JOB-102"
+  | "INS-101"
+  | "INS-102"
+  | "INS-103"
+  | "INS-201"
+  | "INS-301"
+  | "INS-401"
+  | "INS-501"
+  | "INS-502"
 ;
 
 /** Static data of one error code. */
@@ -264,4 +272,12 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "CHK-107": { id: "CHK-107", name: "rule_violation", group: "CHK", class: "invalid_input", severity: "error", retryable: false, description: "Code breaks an architecture rule of the project.", since: "1.1.0", deprecated: false, messageKey: "error-CHK-107" },
   "JOB-101": { id: "JOB-101", name: "job_not_cancellable", group: "JOB", class: "invalid_input", severity: "error", retryable: false, description: "There is no such job, it has ended already or its program cannot be stopped from here.", since: "1.1.0", deprecated: false, messageKey: "error-JOB-101" },
   "JOB-102": { id: "JOB-102", name: "job_cancelled", group: "JOB", class: "invalid_input", severity: "info", retryable: true, description: "A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123).", since: "1.1.0", deprecated: false, messageKey: "error-JOB-102" },
+  "INS-101": { id: "INS-101", name: "instruction_scope_unknown", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The scope of an instruction is unknown: its kind is not project, folder, module or symbol, or its name does not fit the kind.", since: "1.1.0", deprecated: false, messageKey: "error-INS-101" },
+  "INS-102": { id: "INS-102", name: "instruction_text_too_large", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The title, the text or the reason of an instruction is longer than the limit.", since: "1.1.0", deprecated: false, messageKey: "error-INS-102" },
+  "INS-103": { id: "INS-103", name: "instruction_invalid", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The title or the text of an instruction is empty, or a field does not fit the document.", since: "1.1.0", deprecated: false, messageKey: "error-INS-103" },
+  "INS-201": { id: "INS-201", name: "instruction_not_found", group: "INS", class: "not_found", severity: "error", retryable: false, description: "No instruction with this id exists, or the caller may not see it.", since: "1.1.0", deprecated: false, messageKey: "error-INS-201" },
+  "INS-301": { id: "INS-301", name: "instruction_conflict", group: "INS", class: "conflict", severity: "error", retryable: false, description: "The revision does not match: the text was changed since it was read, or since the proposal was reviewed. Nothing was saved.", since: "1.1.0", deprecated: false, messageKey: "error-INS-301" },
+  "INS-401": { id: "INS-401", name: "instruction_not_allowed", group: "INS", class: "permission", severity: "error", retryable: false, description: "Agents may not write instructions: the setting instructions.agent_write is off.", since: "1.1.0", deprecated: false, messageKey: "error-INS-401" },
+  "INS-501": { id: "INS-501", name: "instruction_too_many", group: "INS", class: "limit", severity: "error", retryable: false, description: "The project holds the most instructions or open proposals that are allowed.", since: "1.1.0", deprecated: false, messageKey: "error-INS-501" },
+  "INS-502": { id: "INS-502", name: "instruction_too_many_writes", group: "INS", class: "limit", severity: "error", retryable: true, description: "Too many instruction writes in the last minute; try again later.", since: "1.1.0", deprecated: false, messageKey: "error-INS-502" },
 };

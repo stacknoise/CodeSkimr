@@ -99,6 +99,10 @@ The commands are in `docs/server.md` ("Annotations and alerts"). For the screens
 - **Board "Annotations" (`/annotations`):** one column for each status, the filters "Mine", "Only critical" and "Due". A task changes its column with the status list of its card (no drag and drop). The server has no command that names the caller, so "Mine" uses the author the server gave to the last annotation made in this browser and stays off until there is one.
 - **Known limits:** overloads share one target because the member rows carry no parameter types (`parameters` is left out); the legend and the short view of the mock are not built.
 
+## Exception to ADR 0092: instructions have no console writes (ADR 0153)
+
+Every UI action has a console counterpart (ADR 0092). The instructions for agents are the one exception, in the other direction: the UI can approve, reject, delete and set `instructions.agent_write`, and the console cannot. The console has `codeskimr instructions list|get` and nothing that changes, because these commands need the proof of the UI (`docs/server.md`, "Instructions"), and a command line cannot give it. The screens for instructions follow in later packages of ADR 0153.
+
 ## Quick search (screen 4, WP-46)
 
 `Ctrl+K` (`Cmd+K` on a Mac) or the search field of the top bar opens the overlay (blueprint B.4, mock `Palette.dc.html`). It searches the newest scan of the active project with the command `search.query` (read right, no source text; see `docs/server.md`). Screenshots: `docs/screenshots/search-hell.png`, `search-petrol.png`, `search-dunkel.png`.

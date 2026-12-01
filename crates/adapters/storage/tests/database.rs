@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 36));
+    assert_eq!((mode.as_str(), version), ("wal", 37));
 }
 
 #[test]
@@ -608,9 +608,8 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
          DROP TABLE level2_languages;
          DROP TABLE level2_reports;
          DROP TABLE scan_reports;
-         DROP TABLE alert;
-         DROP TABLE annotation_baseline;
-         DROP TABLE annotation;
+         DROP TABLE instruction_proposal; DROP TABLE instruction; DROP TABLE alert;
+         DROP TABLE annotation_baseline; DROP TABLE annotation;
          DROP TABLE snapshot_warnings;
          DROP TABLE layer_uses;
          ALTER TABLE layers DROP COLUMN restricted;

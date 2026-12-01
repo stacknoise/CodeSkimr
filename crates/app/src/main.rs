@@ -49,6 +49,12 @@ mod fresh_limits;
 #[cfg(test)]
 mod incremental_tests;
 mod installation_token;
+mod instruction_service;
+mod instructions_cli;
+#[cfg(test)]
+mod instructions_cli_tests;
+#[cfg(test)]
+mod instructions_http_tests;
 mod job_mirror;
 #[cfg(test)]
 mod job_scan_tests;

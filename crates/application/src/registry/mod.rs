@@ -11,7 +11,9 @@
 mod command;
 mod error;
 
-pub use command::{Command, CommandDescriptor, CommandExt, CommandId, Request};
+pub use command::{
+    Command, CommandDescriptor, CommandExt, CommandId, Request, UiProof, UiProven, require_proof,
+};
 pub use error::RegistryError;
 
 use std::any::Any;
@@ -26,6 +28,7 @@ use crate::error::CodedError;
 
 struct Entry {
     descriptor: CommandDescriptor,
+    ui_proof: UiProof,
     handler: Arc<dyn Any + Send + Sync>,
 }
 
@@ -64,6 +67,7 @@ impl Registry {
             descriptor.id,
             Entry {
                 descriptor,
+                ui_proof: C::UI_PROOF,
                 handler,
             },
         );
@@ -81,24 +85,48 @@ impl Registry {
         self.entries.get(&id).map(|entry| &entry.descriptor)
     }
 
-    /// Runs command `C` for `principal`, after checking the permission it declares.
+    /// Whether the command registered under `id` needs the proof of the UI.
+    #[must_use]
+    pub fn ui_proof(&self, id: CommandId) -> Option<UiProof> {
+        self.entries.get(&id).map(|entry| entry.ui_proof)
+    }
+
+    /// Runs command `C` for `principal`, after checking the permission it declares. The call has
+    /// no proof of the UI: a command that requires it is refused. The console and the MCP server
+    /// run commands only this way.
     ///
     /// # Errors
-    /// `AUTH-401` if the principal lacks the permission, `APP-901` if `C` is not registered
-    /// (a wiring bug), otherwise the code of the command's own failure.
+    /// `API-402` for a command that requires the proof of the UI, `AUTH-401` if the principal
+    /// lacks the permission, `APP-901` if `C` is not registered (a wiring bug), otherwise the code
+    /// of the command's own failure.
     pub fn execute<C: Command>(
         &self,
         principal: &Principal,
         input: C::Input,
     ) -> Result<C::Output, CodedError> {
-        // The permission comes first, so that a caller without it cannot tell a registered command
-        // from an unregistered one.
+        self.execute_proven::<C>(principal, None, input)
+    }
+
+    /// Like [`Registry::execute`], for the caller that has the proof of the UI (ADR 0153): only the
+    /// REST route of the server. The proof is checked before the permission.
+    ///
+    /// # Errors
+    /// As [`Registry::execute`].
+    pub fn execute_proven<C: Command>(
+        &self,
+        principal: &Principal,
+        proof: Option<UiProven>,
+        input: C::Input,
+    ) -> Result<C::Output, CodedError> {
+        // The proof comes first, then the permission, so that a caller without them cannot tell a
+        // registered command from an unregistered one.
+        require_proof(C::UI_PROOF, proof)?;
         access::require(principal, C::DESCRIPTOR.permission)?;
         let command = self
             .entries
             .get(&C::DESCRIPTOR.id)
             .and_then(|entry| entry.handler.downcast_ref::<C>())
             .ok_or_else(|| CodedError::new(ErrorCode::UnexpectedInternalError))?;
-        command.execute(Request::new(principal, input))
+        command.execute(Request::new(principal, proof, input))
     }
 }

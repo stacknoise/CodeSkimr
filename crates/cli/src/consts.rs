@@ -152,6 +152,10 @@ pub const SECONDS_BASE: f64 = 10.0;
 pub const COMMAND_ANNOTATIONS: &str = "annotations";
 /// Name of the command that handles alerts.
 pub const COMMAND_ALERTS: &str = "alerts";
+/// The command that shows the instructions for agents.
+pub const COMMAND_INSTRUCTIONS: &str = "instructions";
+/// The sub-command that shows one instruction.
+pub const COMMAND_GET: &str = "get";
 /// Sub-command of `annotations` and `alerts`: list.
 pub const COMMAND_LIST: &str = "list";
 /// Sub-command of `annotations`: add one.
@@ -172,6 +176,8 @@ pub const VALUE_NOTE_PROJECT: &str = "PROJECT";
 pub const ARG_ANNOTATION: &str = "annotation";
 /// Argument: the id of an alert.
 pub const ARG_ALERT: &str = "alert";
+/// Name of the argument with the id of an instruction.
+pub const ARG_INSTRUCTION: &str = "instruction";
 /// Value name of an id.
 pub const VALUE_NUMBER: &str = "ID";
 /// Option: the qualified name of a symbol.

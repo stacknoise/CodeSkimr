@@ -89,6 +89,10 @@ crate = "codeskimr_application"
 title = "Job register: scans of other processes (ADR 0120)"
 crate = "codeskimr_application, codeskimr_storage"
 
+[groups.INS]
+title = "Instructions for agents (ADR 0153)"
+crate = "codeskimr_application, codeskimr_storage, codeskimr_mcp"
+
 [[codes]]
 id = "APP-201"
 name = "data_dir_unavailable"
@@ -1067,4 +1071,69 @@ name = "job_cancelled"
 severity = "info"
 retryable = true
 description = "A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123)."
+since = "1.1.0"
+
+[[codes]]
+id = "INS-101"
+name = "instruction_scope_unknown"
+severity = "error"
+retryable = false
+description = "The scope of an instruction is unknown: its kind is not project, folder, module or symbol, or its name does not fit the kind."
+since = "1.1.0"
+
+[[codes]]
+id = "INS-102"
+name = "instruction_text_too_large"
+severity = "error"
+retryable = false
+description = "The title, the text or the reason of an instruction is longer than the limit."
+since = "1.1.0"
+
+[[codes]]
+id = "INS-103"
+name = "instruction_invalid"
+severity = "error"
+retryable = false
+description = "The title or the text of an instruction is empty, or a field does not fit the document."
+since = "1.1.0"
+
+
+[[codes]]
+id = "INS-201"
+name = "instruction_not_found"
+severity = "error"
+retryable = false
+description = "No instruction with this id exists, or the caller may not see it."
+since = "1.1.0"
+
+[[codes]]
+id = "INS-301"
+name = "instruction_conflict"
+severity = "error"
+retryable = false
+description = "The revision does not match: the text was changed since it was read, or since the proposal was reviewed. Nothing was saved."
+since = "1.1.0"
+
+[[codes]]
+id = "INS-401"
+name = "instruction_not_allowed"
+severity = "error"
+retryable = false
+description = "Agents may not write instructions: the setting instructions.agent_write is off."
+since = "1.1.0"
+
+[[codes]]
+id = "INS-501"
+name = "instruction_too_many"
+severity = "error"
+retryable = false
+description = "The project holds the most instructions or open proposals that are allowed."
+since = "1.1.0"
+
+[[codes]]
+id = "INS-502"
+name = "instruction_too_many_writes"
+severity = "error"
+retryable = true
+description = "Too many instruction writes in the last minute; try again later."
 since = "1.1.0"

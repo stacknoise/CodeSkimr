@@ -37,19 +37,43 @@ fn rust_files(folder: &Path, found: &mut Vec<PathBuf>) {
     }
 }
 
-#[test]
-fn only_the_definition_and_the_test_of_the_route_use_the_peer_seam() {
+/// The files of the repository that contain `name`, relative to the workspace root, sorted.
+fn users_of(name: &str) -> Vec<String> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut files = Vec::new();
     rust_files(&root, &mut files);
     assert!(files.len() > ALLOWED.len(), "the scan found no sources");
-    let name = seam();
     let mut users: Vec<String> = files
         .iter()
-        .filter(|path| fs::read_to_string(path).is_ok_and(|text| text.contains(&name)))
+        .filter(|path| fs::read_to_string(path).is_ok_and(|text| text.contains(name)))
         .filter_map(|path| path.strip_prefix(&root).ok())
         .map(|path| path.to_string_lossy().replace('\\', "/"))
         .collect();
     users.sort();
+    users
+}
+
+#[test]
+fn only_the_definition_and_the_test_of_the_route_use_the_peer_seam() {
+    let users = users_of(&seam());
     assert_eq!(users, ALLOWED, "{users:?}");
+}
+
+/// The proof of the UI (ADR 0153) is made by one function. Only the guard of the server may call
+/// it, after it checked the headers, the token and the peer; a second caller would let a command
+/// that requires the proof run without it.
+const PROOF_ALLOWED: [&str; 2] = [
+    "crates/application/src/registry/command.rs",
+    "crates/server/src/guard.rs",
+];
+
+/// The name of the function that makes the proof, built so that this file does not contain it.
+fn proof_maker() -> String {
+    ["att", "ested"].concat()
+}
+
+#[test]
+fn only_the_guard_of_the_server_makes_the_proof_of_the_ui() {
+    let users = users_of(&proof_maker());
+    assert_eq!(users, PROOF_ALLOWED, "{users:?}");
 }
