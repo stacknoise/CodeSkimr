@@ -17,7 +17,8 @@ export function chipText(scan: ScanEntry): string {
 }
 
 /** The scan as the choice of a selector names it: "Scan of <time> · full · commit"; the newest
- * scan is "Current scan" with its time. */
+ * scan is "Current scan (<time>)": the current scan is always the newest one, so it is not
+ * offered a second time with a date. */
 export function optionText(scan: ScanEntry, newest: boolean): string {
   const mode = t(
     scan.mode === SCAN_MODE.incremental
@@ -26,7 +27,7 @@ export function optionText(scan: ScanEntry, newest: boolean): string {
   );
   const commit = shortCommit(scan);
   const first = newest
-    ? t(I18N_KEYS.CHANGE_VIEW_SCAN_CURRENT)
+    ? t(I18N_KEYS.CHANGE_VIEW_SCAN_CURRENT, { time: moment(scan.created) })
     : t(I18N_KEYS.CHANGE_VIEW_SCAN_OPTION, { time: moment(scan.created) });
   return [first, mode, ...(commit === null ? [] : [commit])].join(PART_SEPARATOR);
 }

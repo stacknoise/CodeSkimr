@@ -116,7 +116,7 @@ test("'Compare with current' of the tab Scan opens the view Comparison with that
   await button.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("tab", { name: "Comparison", selected: true })).toBeVisible();
-  await expect(page.getByLabel("Target (after)")).toContainText("Current scan");
+  await expect(page.getByLabel("Target (after)")).toContainText("Current scan (");
 });
 
 /** The rows of the list of recent scans: a scan is a row with the button "Compare with current";

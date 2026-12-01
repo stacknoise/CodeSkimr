@@ -13,7 +13,6 @@ import { changeKinds } from "./change";
 import { changeFilter, isFiltering, passes } from "./filter";
 import { Figure } from "./Figure";
 import { Notes } from "./Notes";
-import { Selectors } from "./Selectors";
 import { compareOrder, compareValue, sortCompareBy } from "./order";
 import { sortedBy } from "../../shared/table/sort";
 import { SortHeads } from "../../shared/table/SortHeads";
@@ -147,12 +146,11 @@ function SymbolList(props: { answer: ChangeAnswer }) {
   );
 }
 
-/** The view "Comparison" (mock 29): the two scans, the figures and the list of the symbols. The
+/** The view "Comparison" (mock 29): the figures and the list of the symbols. The
  * list scrolls in its own box, so the page keeps its height. */
-export function CompareTab(props: { project: number; answer: ChangeAnswer | null }) {
+export function CompareTab(props: { answer: ChangeAnswer | null }) {
   return (
     <>
-      <Selectors project={props.project} />
       <Show when={props.answer}>
         {(answer) => (
           <>
