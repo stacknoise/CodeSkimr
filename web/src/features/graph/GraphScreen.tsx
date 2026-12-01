@@ -92,13 +92,14 @@ function noEdgesText(current: GraphData) {
 /** The note about imports that name a package of the workspace and no symbol of it: the layer map
  * counts them as dependencies on the package (ADR 0136), so the reader knows what they stand for. */
 function UnresolvedNote(props: { current: GraphData }) {
-  const places = () => props.current.unresolved.reduce((sum, used) => sum + used.places, 0);
+  // The list is missing on the map of the modules and in answers of an older server; read it safely.
+  const places = () => (props.current.unresolved ?? []).reduce((sum, used) => sum + used.places, 0);
   return (
     <Show when={graphLevel() === LEVEL.layers && places() > 0}>
       <p class={styles.note}>
         {t(I18N_KEYS.GRAPH_UNRESOLVED_USES, {
           count: places(),
-          packages: props.current.unresolved.map((used) => used.package).join(", "),
+          packages: (props.current.unresolved ?? []).map((used) => used.package).join(", "),
         })}
       </p>
     </Show>

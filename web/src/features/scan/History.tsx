@@ -3,6 +3,8 @@ import { runCommand } from "../../shared/api/commands";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
+import { Pill } from "../../shared/ui/Pill";
+import { TONE } from "../../shared/ui/consts";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { SortHeads } from "../../shared/table/SortHeads";
 import { sortedBy } from "../../shared/table/sort";
@@ -18,6 +20,7 @@ import {
   SECONDS_UNIT,
 } from "./consts";
 import { projectsReadCount } from "../projects/projects";
+import { statusInfo } from "../status/status";
 import { moment } from "./moment";
 import { historyOrder, modeText, historyValue, sortHistoryBy } from "./order";
 import { StepList } from "./StepTimes";
@@ -126,6 +129,29 @@ function Compare(props: { project: number; scan: ScanEntry; newest: boolean }) {
   );
 }
 
+/** The version of the program that made a scan; one of another version than the running program
+ * is marked as older or newer, since its results can differ (mock 62 a). A scan stored before the
+ * version was kept shows a dash. */
+function Version(props: { version: string | null }) {
+  const running = () => statusInfo()?.version;
+  const other = () =>
+    props.version !== null && running() !== undefined && props.version !== running();
+  return (
+    <Show when={props.version} fallback={t(I18N_KEYS.SCAN_UNAVAILABLE)}>
+      {(version) => (
+        <Show when={other()} fallback={version()}>
+          <Pill
+            tone={TONE.warn}
+            title={t(I18N_KEYS.SCAN_HISTORY_VERSION_OTHER, { version: running() ?? "" })}
+          >
+            {version()}
+          </Pill>
+        </Show>
+      )}
+    </Show>
+  );
+}
+
 /** The cells of one scan; the newest scan carries the mark "current". */
 function Cells(props: {
   project: number;
@@ -145,6 +171,9 @@ function Cells(props: {
         </Show>
       </td>
       <td>{modeText(props.scan.mode)}</td>
+      <td>
+        <Version version={props.scan.program_version} />
+      </td>
       <td class={styles.number}>{took(props.scan.duration_ms)}</td>
       <td class={styles.number}>{count(props.scan.files, lang())}</td>
       <td class={styles.number}>
