@@ -19,6 +19,7 @@ import {
   VISIBLE_PLACES,
   VISIBLE_VIOLATIONS,
 } from "./consts";
+import { DisclosureButton } from "../../shared/ui/DisclosureButton";
 import type { PlaceOut, RingOut, RuleOut, SymbolRef, ViolationOut } from "./types";
 import styles from "./RulesScreen.module.css";
 
@@ -154,14 +155,11 @@ function whyText(rule: RuleOut, violation: ViolationOut): string {
 function ExplainToggle(props: { open: boolean; onToggle: () => void }) {
   const title = () => t(props.open ? I18N_KEYS.RULES_EXPLAIN_HIDE : I18N_KEYS.RULES_EXPLAIN_SHOW);
   return (
-    <button
-      type="button"
-      class={styles.toggle}
-      classList={{ [styles.open ?? ""]: props.open }}
-      aria-expanded={props.open}
-      aria-label={title()}
+    <DisclosureButton
+      open={props.open}
       title={title()}
-      onClick={props.onToggle}
+      classes={{ button: styles.toggle ?? "", open: styles.open ?? "" }}
+      onToggle={props.onToggle}
     />
   );
 }

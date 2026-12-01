@@ -23,6 +23,7 @@ import { projectsReadCount } from "../projects/projects";
 import { statusInfo } from "../status/status";
 import { moment } from "./moment";
 import { historyOrder, modeText, historyValue, sortHistoryBy } from "./order";
+import { DisclosureButton } from "../../shared/ui/DisclosureButton";
 import { StepList } from "./StepTimes";
 import type { ScanEntry, ScanHistoryAnswer } from "./types";
 import styles from "./History.module.css";
@@ -97,14 +98,11 @@ function Toggle(props: { scan: ScanEntry; open: boolean; onToggle: () => void })
       when={!none()}
       fallback={<span class={styles.toggle} title={t(I18N_KEYS.SCAN_HISTORY_STEPS_NONE)} />}
     >
-      <button
-        type="button"
-        class={styles.toggle}
-        classList={{ [styles.open ?? ""]: props.open }}
-        aria-expanded={props.open}
-        aria-label={title()}
+      <DisclosureButton
+        open={props.open}
         title={title()}
-        onClick={props.onToggle}
+        classes={{ button: styles.toggle ?? "", open: styles.open ?? "" }}
+        onToggle={props.onToggle}
       />
     </Show>
   );
