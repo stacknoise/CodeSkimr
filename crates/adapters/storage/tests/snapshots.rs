@@ -568,16 +568,23 @@ fn confirmed_at(snapshot: u64, at: i64) -> Confirmation {
     }
 }
 
-/// The history of a project that lists `recent` last scans, after the scan of snapshot 10 and
-/// one confirming scan at each of `times`.
+/// A store with project 1 that lists `recent` last scans, after the scan of snapshot 10.
 #[cfg(test)]
-fn history_after_confirming(recent: u32, times: &[i64]) -> Vec<ScanEntry> {
+fn store_listing(recent: u32) -> codeskimr_storage::ProjectDb {
     use codeskimr_application::ports::RetentionStore;
 
     let store = common::store(5);
     store.save_project(&project(1, "/work/app", &[])).unwrap();
     store.store_recent_scans(PROJECT, Some(recent)).unwrap();
     store.persist(first_scan(10)).unwrap();
+    store
+}
+
+/// The history of a project that lists `recent` last scans, after the scan of snapshot 10 and
+/// one confirming scan at each of `times`.
+#[cfg(test)]
+fn history_after_confirming(recent: u32, times: &[i64]) -> Vec<ScanEntry> {
+    let store = store_listing(recent);
     for at in times {
         store.confirm(&confirmed_at(10, *at)).unwrap().unwrap();
     }
@@ -612,12 +619,7 @@ fn the_log_keeps_the_newest_scans_and_the_row_of_the_scan_that_wrote_the_snapsho
 
 #[test]
 fn the_log_keeps_the_row_of_every_kept_snapshot_beyond_the_newest_scans() {
-    use codeskimr_application::ports::RetentionStore;
-
-    let store = common::store(5);
-    store.save_project(&project(1, "/work/app", &[])).unwrap();
-    store.store_recent_scans(PROJECT, Some(1)).unwrap();
-    store.persist(first_scan(10)).unwrap();
+    let store = store_listing(1);
     store.confirm(&confirmed_at(10, 2_000)).unwrap().unwrap();
     store.persist(b_rewritten("App.B", vec![])).unwrap();
     store.confirm(&confirmed_at(40, 5_000)).unwrap().unwrap();

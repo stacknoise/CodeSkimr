@@ -7,13 +7,18 @@ use super::stats_tests::project;
 use super::tests::Fixture;
 use crate::principal;
 
+/// The answer of `retention.get` for project `id`.
+fn got(fixture: &Fixture, id: u64) -> serde_json::Value {
+    fixture
+        .call("retention.get", json!({ "project": id }))
+        .unwrap()
+}
+
 #[test]
 fn a_project_keeps_the_default_until_it_chooses_a_number_and_goes_back_to_it() {
     let fixture = Fixture::installed(None);
     let id = project(&fixture);
-    let first = fixture
-        .call("retention.get", json!({ "project": id }))
-        .unwrap();
+    let first = got(&fixture, id);
     assert_eq!(first["own"], json!(false), "{first}");
     assert_eq!(first["count"], first["default"], "{first}");
     assert!(first["kept"].as_u64().unwrap() >= 1, "{first}");
@@ -66,9 +71,7 @@ fn only_a_caller_who_may_manage_sets_the_number() {
 fn a_project_lists_the_default_of_last_scans_until_it_chooses_a_number() {
     let fixture = Fixture::installed(None);
     let id = project(&fixture);
-    let first = fixture
-        .call("retention.get", json!({ "project": id }))
-        .unwrap();
+    let first = got(&fixture, id);
     assert_eq!(first["recent_own"], json!(false), "{first}");
     assert_eq!(first["recent"], first["recent_default"], "{first}");
     let chosen = fixture
