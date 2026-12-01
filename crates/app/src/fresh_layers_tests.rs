@@ -59,7 +59,7 @@ fn layer_names(answer: &Value) -> Vec<&str> {
 fn a_rescan_over_mcp_reads_the_layers_of_the_project_file_and_builds_their_dependencies() {
     let done = scanned(&[("Target.cs", TARGET), ("Caller.cs", CALLER)]);
     let tools = tools_over(&done);
-    assert!(layer_names(&architecture(&tools)).is_empty());
+    assert_eq!(layer_names(&architecture(&tools)), Vec::<&str>::new());
     fs::write(done.folder.join(PROJECT_CONFIG_FILE), LAYERS).unwrap();
     rescan(&tools);
     let answer = architecture(&tools);
@@ -81,5 +81,5 @@ fn a_layer_removed_from_the_project_file_is_gone_after_a_rescan() {
     assert_eq!(layer_names(&architecture(&tools)).len(), 2);
     fs::write(done.folder.join(PROJECT_CONFIG_FILE), "").unwrap();
     rescan(&tools);
-    assert!(layer_names(&architecture(&tools)).is_empty());
+    assert_eq!(layer_names(&architecture(&tools)), Vec::<&str>::new());
 }
