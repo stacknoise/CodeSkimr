@@ -126,7 +126,10 @@ scan-history-keep = { $scans ->
 } in { $states ->
     [one] { NUMBER($states) } state
    *[other] { NUMBER($states) } states
-} (up to { NUMBER($keep) } states are kept)
+} (up to { NUMBER($keep) } { $keep ->
+    [one] state is
+   *[other] states are
+} kept)
 scan-history-keep-hint = A state is what a scan with changes stored. A scan without a change confirms the latest state and adds no new one; its row stays in the list. Only the set number of states is kept, so the list can show more scans.
 scan-history-column-time = Time
 scan-history-column-mode = Kind

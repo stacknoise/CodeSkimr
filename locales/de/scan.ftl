@@ -126,7 +126,10 @@ scan-history-keep = { $scans ->
 } in { $states ->
     [one] { NUMBER($states) } Stand
    *[other] { NUMBER($states) } Ständen
-} (bis zu { NUMBER($keep) } Stände werden aufbewahrt)
+} (bis zu { NUMBER($keep) } { $keep ->
+    [one] Stand wird
+   *[other] Stände werden
+} aufbewahrt)
 scan-history-keep-hint = Ein Stand ist das, was ein Scan mit Änderungen gespeichert hat. Ein Scan ohne Änderung bestätigt den letzten Stand und gibt keinen neuen Stand ab; seine Zeile bleibt in der Liste. Aufbewahrt werden nur die eingestellte Zahl von Ständen, die Liste kann deshalb mehr Scans zeigen.
 scan-history-column-time = Zeitpunkt
 scan-history-column-mode = Art

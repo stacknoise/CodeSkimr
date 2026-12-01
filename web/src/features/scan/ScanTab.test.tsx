@@ -83,6 +83,9 @@ class FakeSocket {
   }
 }
 
+/** The badge over the list of `HISTORY`: three scans, each in a state of its own. */
+const BADGE_THREE = "3 scans in 3 states (up to 5 states are kept)";
+
 /** The list of the last scans (ADR 0097): the newest took 2.4 s and changed 37 files, the oldest
  * was stored before the duration was kept. */
 const HISTORY = {
@@ -203,12 +206,43 @@ describe("the tab Scan", () => {
   it("lists the last scans with the duration of each and a dash where it was not stored", async () => {
     const stop = await shown();
     const history = within(await screen.findByRole("region", { name: "Recent scans" }));
-    expect(await history.findByText("3 scans in 3 states (up to 5 states are kept)")).toBeInTheDocument();
+    expect(await history.findByText(BADGE_THREE)).toBeInTheDocument();
     expect(history.getAllByText("2.4 s").length).toBeGreaterThan(0);
     expect(history.getByText("0.6 s")).toBeInTheDocument();
     expect(history.getByText("current")).toBeInTheDocument();
     expect(history.getAllByText("37").length).toBeGreaterThan(0);
     expect(history.getAllByText("—").length).toBeGreaterThan(0);
+    stop();
+  });
+
+  it("counts scans and states apart when scans without a change share a state", async () => {
+    const [newest, middle, oldest] = HISTORY.scans;
+    const confirmed = { ...middle, scan: 6, snapshot: 5 };
+    const scans = [confirmed, { ...confirmed, scan: 7 }, newest, middle, oldest];
+    serve({
+      "projects.list": () => answer([ROW]),
+      "status.info": () => answer(STATUS),
+      "scans.list": () => answer({ ...HISTORY, scans }),
+    });
+    const stop = await shown();
+    const history = within(await screen.findByRole("region", { name: "Recent scans" }));
+    expect(
+      await history.findByText("5 scans in 3 states (up to 5 states are kept)"),
+    ).toBeInTheDocument();
+    stop();
+  });
+
+  it("uses the singular for one scan in one state", async () => {
+    serve({
+      "projects.list": () => answer([ROW]),
+      "status.info": () => answer(STATUS),
+      "scans.list": () => answer({ ...HISTORY, keep: 1, scans: [HISTORY.scans[0]] }),
+    });
+    const stop = await shown();
+    const history = within(await screen.findByRole("region", { name: "Recent scans" }));
+    expect(
+      await history.findByText("1 scan in 1 state (up to 1 state is kept)"),
+    ).toBeInTheDocument();
     stop();
   });
 
