@@ -68,6 +68,13 @@ mod tests {
         // the string keys and the texts of a typeof test describe; only the 2 counts (ADR 0149)
         assert_eq!(literals("describingKeys"), Some(1));
         assert_eq!(literals("typeTests"), Some(0));
+        // templates of markup alone describe; a sentence, a title and a size count (ADR 0149)
+        assert_eq!(literals("markupOnly"), Some(0));
+        assert_eq!(literals("markupWithSentence"), Some(1));
+        assert_eq!(literals("markupWithTitle"), Some(1));
+        assert_eq!(literals("markupWithSize"), Some(1));
+        assert_eq!(literals("markupWithSmallNumbers"), Some(0));
+        assert_eq!(literals("otherTag"), Some(1));
     }
 
     #[test]

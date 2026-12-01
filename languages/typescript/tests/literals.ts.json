@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 111,
+      "loc": 129,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -374,9 +374,87 @@
         6
       ],
       "symbol": "literals.typeTests"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.markupOnly"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.markupWithSentence"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.markupWithTitle"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.markupWithSize"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.markupWithSmallNumbers"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.otherTag"
     }
   ],
-  "loc": 111,
+  "loc": 129,
   "references": [
     {
       "at": "8:28",
@@ -636,6 +714,48 @@
       "kind": "write",
       "receiver": "own",
       "target": "options"
+    },
+    {
+      "at": "141:9",
+      "from": "literals.markupOnly",
+      "kind": "call",
+      "receiver": null,
+      "target": "html"
+    },
+    {
+      "at": "145:9",
+      "from": "literals.markupWithSentence",
+      "kind": "call",
+      "receiver": null,
+      "target": "html"
+    },
+    {
+      "at": "149:9",
+      "from": "literals.markupWithTitle",
+      "kind": "call",
+      "receiver": null,
+      "target": "html"
+    },
+    {
+      "at": "153:9",
+      "from": "literals.markupWithSize",
+      "kind": "call",
+      "receiver": null,
+      "target": "svg"
+    },
+    {
+      "at": "157:9",
+      "from": "literals.markupWithSmallNumbers",
+      "kind": "call",
+      "receiver": null,
+      "target": "svg"
+    },
+    {
+      "at": "161:9",
+      "from": "literals.otherTag",
+      "kind": "call",
+      "receiver": null,
+      "target": "css"
     }
   ],
   "symbols": [
@@ -645,7 +765,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-139:0",
+      "span": "0:0-163:0",
       "static": false,
       "visibility": null
     },
@@ -1006,6 +1126,66 @@
       "parent": "literals",
       "signature": "function typeTests(value: unknown): boolean",
       "span": "136:7-138:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.markupOnly",
+      "parent": "literals",
+      "signature": "function markupOnly(items: string[])",
+      "span": "140:7-142:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.markupWithSentence",
+      "parent": "literals",
+      "signature": "function markupWithSentence(name: string)",
+      "span": "144:7-146:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.markupWithTitle",
+      "parent": "literals",
+      "signature": "function markupWithTitle()",
+      "span": "148:7-150:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.markupWithSize",
+      "parent": "literals",
+      "signature": "function markupWithSize()",
+      "span": "152:7-154:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.markupWithSmallNumbers",
+      "parent": "literals",
+      "signature": "function markupWithSmallNumbers()",
+      "span": "156:7-158:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.otherTag",
+      "parent": "literals",
+      "signature": "function otherTag(name: string)",
+      "span": "160:7-162:1",
       "static": false,
       "visibility": "public"
     }
