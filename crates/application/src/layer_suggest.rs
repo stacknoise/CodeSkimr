@@ -6,6 +6,7 @@ use codeskimr_domain::{LayerSuggestion, NamespaceGraph, SuggestedLayer, suggest_
 use serde::Serialize;
 
 use crate::config::{ConfigError, LayerRule, with_exact_layers};
+use crate::consts::EMPTY_PROJECT_FILE;
 
 /// One proposed layer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -106,6 +107,6 @@ impl SuggestionOut {
     /// # Errors
     /// `CFG-101` if the layers are not valid, which would be a bug of the suggestion.
     pub fn toml(&self) -> Result<String, ConfigError> {
-        with_exact_layers("", &self.rules())
+        with_exact_layers(EMPTY_PROJECT_FILE, &self.rules())
     }
 }

@@ -48,6 +48,8 @@ pub const STAGE_LABELS: [&str; 6] = [
 pub const PATH_SEPARATOR: char = '/';
 /// The folder of a file that lies directly in the project root, as the pipeline writes it.
 pub const PROJECT_ROOT_FOLDER: &str = "";
+/// The text of a project file that has no content yet: the layers of a suggestion are written into it.
+pub const EMPTY_PROJECT_FILE: &str = "";
 /// The separator Windows users type; it is turned into [`PATH_SEPARATOR`].
 pub const WINDOWS_SEPARATOR: char = '\\';
 /// Name of the current folder; it selects the whole project.
