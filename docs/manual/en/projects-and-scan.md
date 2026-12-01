@@ -21,7 +21,7 @@ A scan that runs in a console (`codeskimr scan`, also its `--watch` re-scans) is
 
 The same source is registered only once. Two scans of the same project cannot run at once (`PRJ-302`).
 
-While a scan of a project runs (in this window, in a console, in watch mode or by an agent), everything that writes into the database of the project is greyed out with the tooltip "Not possible during the scan.": adding, changing, deleting and ticking notes and tasks, marking a symbol as critical (also with the keys `K`, `N` and `T`), dismissing alerts, renaming and, for a scan of another program, removing the project. Reading goes on; the buttons work again as soon as the scan ends.
+While a scan of a project runs (in this window, in a console, in watch mode or by an agent), everything that writes into the database of the project is greyed out with the tooltip "Not possible while a scan is running.": adding, changing, deleting and ticking notes and tasks, marking a symbol as critical (also with the keys `K`, `N` and `T`), dismissing alerts, renaming and, for a scan of another program, removing the project. Reading goes on; the buttons work again as soon as the scan ends.
 
 A relative folder path is refused (`PRJ-101`), so the folder the server happens to run in never decides what is scanned.
 
