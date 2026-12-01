@@ -66,3 +66,5 @@ parameter-compare-metric-loc-growth = Ein Objekt wird nur markiert, wenn seine Z
 parameter-keys-max-files = Höchstzahl der Dateien, die ein Aufruf der Konstantensuche liest.
 parameter-keys-max-file-kb = Größte Datei in Kilobyte, die die Konstantensuche liest.
 parameter-keys-max-depth = Wie viele Ordnerebenen unter einem eingestellten Ordner die Konstantensuche durchsucht.
+parameter-conventions-test-folders = Namen von Ordnern, deren Dateien Tests sind. Die Konventionsprüfung überspringt sie. Jeder Ordner mit so einem Namen zählt, in jeder Tiefe.
+parameter-conventions-test-patterns = Globs auf den Pfad relativ zum Projekt; passende Dateien sind Tests, die Konventionsprüfung überspringt sie. Ein Stern bleibt in einem Ordner, zwei Sterne gehen über Ordner, ein Muster ohne führendes „zwei Sterne und Schrägstrich“ beginnt an der Projektwurzel.

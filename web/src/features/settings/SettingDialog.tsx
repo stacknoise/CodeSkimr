@@ -14,6 +14,7 @@ import {
   EDIT,
   PARAMETER_TEXTS,
   HINT_SEPARATOR,
+  LIST_FIELD_ROWS,
   ORIGIN,
   SETTING_CANCEL_KEY,
   SETTING_DIALOG_FIELD_ID,
@@ -25,16 +26,19 @@ import {
   VALUE_REFUSED_CODE,
 } from "./consts";
 import { displayValue, saveSettingValue, type EffectiveSetting } from "./effective";
-import { KIND_TEXTS, kindOf, parseEntry } from "./settingEdit";
+import { KIND_TEXTS, kindOf, linesToList, listToLines, parseEntry } from "./settingEdit";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./SettingDialog.module.css";
 
 /** What the dialog says after a failed save: a registered code if the server named one. */
-function failureText(error: unknown, kindText: string): string {
+function failureText(error: unknown, kindText: string, list: boolean): string {
   if (error instanceof ApiError && error.code !== null) {
-    return error.code === VALUE_REFUSED_CODE
-      ? t(I18N_KEYS.SETTINGS_SETTING_INVALID, { kind: kindText })
-      : errorText(error.code);
+    if (error.code !== VALUE_REFUSED_CODE) {
+      return errorText(error.code);
+    }
+    return list
+      ? t(I18N_KEYS.SETTINGS_SETTING_LIST_INVALID)
+      : t(I18N_KEYS.SETTINGS_SETTING_INVALID, { kind: kindText });
   }
   return t(I18N_KEYS.SETTINGS_SETTING_FAILED);
 }
@@ -69,14 +73,38 @@ const SWITCH_CHOICES = [
   { value: SWITCH_OFF, label: I18N_KEYS.SETTINGS_EFFECTIVE_OFF },
 ] as const;
 
-/** The field of the new value: a choice for a switch, a text field for a number. */
+/** The field of a list: one entry per line. */
+function ListField(props: {
+  text: string;
+  onText: (text: string) => void;
+  ref: (element: HTMLTextAreaElement) => void;
+}) {
+  return (
+    <textarea
+      id={SETTING_DIALOG_FIELD_ID}
+      ref={props.ref}
+      class={styles.lines}
+      rows={LIST_FIELD_ROWS}
+      spellcheck={false}
+      value={props.text}
+      onInput={(event) => props.onText(event.currentTarget.value)}
+    />
+  );
+}
+
+/** The field of the new value: a choice for a switch, a text field for a number, one line per
+ * entry for a list. */
 function Field(props: {
   switchKind: boolean;
+  listKind: boolean;
   text: string;
   onText: (text: string) => void;
   onSubmit: () => void;
-  ref: (element: HTMLInputElement | HTMLSelectElement) => void;
+  ref: (element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => void;
 }) {
+  if (props.listKind) {
+    return <ListField text={props.text} onText={props.onText} ref={props.ref} />;
+  }
   return props.switchKind ? (
     <select
       id={SETTING_DIALOG_FIELD_ID}
@@ -108,17 +136,22 @@ function Field(props: {
 function dialogState(setting: () => EffectiveSetting, onClose: () => void) {
   const kind = () => kindOf(setting().default);
   const kindText = () => t(KIND_TEXTS[kind()]);
-  const [text, setText] = createSignal(setting().pending ?? setting().value);
+  const list = () => kind() === VALUE_KIND.list;
+  const shown = () => setting().pending ?? setting().value;
+  const [text, setText] = createSignal(list() ? listToLines(shown()) : shown());
   const [failure, setFailure] = createSignal<{ text: string; code: ErrorCode | null } | null>(null);
-  const run = async (value: number | boolean | null) => {
+  const run = async (value: number | boolean | string[] | null) => {
     try {
       await saveSettingValue(setting().key, value);
       onClose();
     } catch (error) {
-      setFailure({ text: failureText(error, kindText()), code: errorCodeOf(error) });
+      setFailure({ text: failureText(error, kindText(), list()), code: errorCodeOf(error) });
     }
   };
   const save = () => {
+    if (list()) {
+      return void run(linesToList(text()));
+    }
     const value = parseEntry(kind(), text());
     return value === null
       ? setFailure({
@@ -134,7 +167,7 @@ function dialogState(setting: () => EffectiveSetting, onClose: () => void) {
 function FieldRow(props: {
   setting: EffectiveSetting;
   state: ReturnType<typeof dialogState>;
-  field: (element: HTMLInputElement | HTMLSelectElement) => void;
+  field: (element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => void;
 }) {
   const state = () => props.state;
   return (
@@ -144,13 +177,16 @@ function FieldRow(props: {
       </label>
       <Field
         switchKind={state().kind() === VALUE_KIND.switch}
+        listKind={state().kind() === VALUE_KIND.list}
         text={state().text()}
         onText={state().setText}
         onSubmit={state().save}
         ref={props.field}
       />
       <span class={styles.hint}>
-        {state().kindText()}
+        {state().kind() === VALUE_KIND.list
+          ? t(I18N_KEYS.SETTINGS_SETTING_LIST_HINT)
+          : state().kindText()}
         {HINT_SEPARATOR}
         {t(I18N_KEYS.SETTINGS_SETTING_DEFAULT_HINT, {
           value: displayValue({ ...props.setting, value: props.setting.default }),
@@ -193,7 +229,7 @@ function Actions(props: {
  * field saves, Esc closes the dialog. */
 export function SettingDialog(props: { setting: EffectiveSetting; onClose: () => void }) {
   let dialog: HTMLDivElement | undefined;
-  let field: HTMLInputElement | HTMLSelectElement | undefined;
+  let field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | undefined;
   const state = dialogState(() => props.setting, props.onClose);
   useLayer(() => true);
   useKeydown((event) => event.key === SETTING_CANCEL_KEY && props.onClose());

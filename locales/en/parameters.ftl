@@ -66,3 +66,5 @@ parameter-compare-metric-loc-growth = An object is only marked when its lines gr
 parameter-keys-max-files = Most files read per call of the constants search.
 parameter-keys-max-file-kb = Largest file, in kilobytes, that the constants search reads.
 parameter-keys-max-depth = How many folder levels below a configured folder the constants search looks into.
+parameter-conventions-test-folders = Names of folders whose files are tests. The convention check skips them. Every folder with such a name counts, at any depth.
+parameter-conventions-test-patterns = Globs on the path relative to the project; files that match are tests and the convention check skips them. A star stays inside one folder, two stars cross folders, a pattern without a leading two stars and slash starts at the project root.

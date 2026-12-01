@@ -16,13 +16,13 @@ use codeskimr_application::config::{Config, ConfigLayer, LayerSource, MAX_INDEXE
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    UI_EDIT_LOCKED_KEYS, UI_EDIT_SCAN_TABLES, UI_EDIT_START_TABLES, UI_KEY_SEPARATOR,
-    UI_LAYER_ASSIGN, UI_LAYER_HEADER, UI_LAYER_NEWLINE, UI_LAYER_TABLE, UI_SETTINGS_FILE,
-    UI_SETTINGS_MAX_BYTES,
+    UI_EDIT_LIST_KEYS, UI_EDIT_LOCKED_KEYS, UI_EDIT_SCAN_TABLES, UI_EDIT_START_TABLES,
+    UI_KEY_SEPARATOR, UI_LAYER_ASSIGN, UI_LAYER_HEADER, UI_LAYER_NEWLINE, UI_LAYER_TABLE,
+    UI_LIST_MAX_ENTRIES, UI_LIST_MAX_ENTRY_CHARS, UI_SETTINGS_FILE, UI_SETTINGS_MAX_BYTES,
 };
 
-/// A value the UI saves for a setting: a switch or a number.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+/// A value the UI saves for a setting: a switch, a number or a list of texts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum UiValue {
     /// A switch.
@@ -31,6 +31,8 @@ pub enum UiValue {
     Int(i64),
     /// A number with a fraction.
     Float(f64),
+    /// A list of texts.
+    List(Vec<String>),
 }
 
 /// The kind of value a setting holds, from its default.
@@ -39,6 +41,7 @@ enum Kind {
     Bool,
     Int,
     Float,
+    List,
 }
 
 /// When a saved value counts.
@@ -68,22 +71,42 @@ impl Kind {
     /// The value in the form this kind keeps, or `None` if it does not fit.
     fn fit(self, value: UiValue) -> Option<UiValue> {
         match (self, value) {
-            (Self::Bool, UiValue::Bool(_)) | (Self::Int, UiValue::Int(_)) => Some(value),
-            (Self::Float, UiValue::Float(number)) => number.is_finite().then_some(value),
+            (Self::Bool, value @ UiValue::Bool(_)) | (Self::Int, value @ UiValue::Int(_)) => {
+                Some(value)
+            }
+            (Self::Float, value @ UiValue::Float(number)) => number.is_finite().then_some(value),
             #[allow(clippy::cast_precision_loss)]
             (Self::Float, UiValue::Int(number)) => Some(UiValue::Float(number as f64)),
+            (Self::List, UiValue::List(entries)) => fit_list(entries),
             _ => None,
         }
     }
 }
 
+/// The list without empty entries and repeats, `None` if it is too long or an entry is.
+fn fit_list(entries: Vec<String>) -> Option<UiValue> {
+    let mut kept: Vec<String> = Vec::new();
+    for entry in entries {
+        let text = entry.trim().to_owned();
+        if text.chars().count() > UI_LIST_MAX_ENTRY_CHARS {
+            return None;
+        }
+        if !text.is_empty() && !kept.contains(&text) {
+            kept.push(text);
+        }
+    }
+    (kept.len() <= UI_LIST_MAX_ENTRIES).then_some(UiValue::List(kept))
+}
+
 impl UiValue {
     /// The value as TOML text.
-    fn toml_text(self) -> String {
+    fn toml_text(&self) -> String {
         match self {
             Self::Bool(flag) => flag.to_string(),
             Self::Int(number) => number.to_string(),
             Self::Float(number) => format!("{number:?}"),
+            // A JSON array of strings is also a TOML array of basic strings.
+            Self::List(entries) => serde_json::to_string(entries).unwrap_or_default(),
         }
     }
 }
@@ -97,7 +120,7 @@ pub struct Editable {
 }
 
 /// Whether the UI may save a value for `key`, and how. Only numbers and switches of the tables the
-/// constants name; everything else (the switch of level 2, the port, the editor link, folders and
+/// constants name, and the lists of `UI_EDIT_LIST_KEYS`; everything else (the switch of level 2, the port, the editor link, folders and
 /// texts) stays with the configuration file.
 #[must_use]
 pub fn editable(key: &str) -> Option<Editable> {
@@ -116,10 +139,12 @@ pub fn editable(key: &str) -> Option<Editable> {
         .ok()?
         .into_iter()
         .find(|setting| setting.key == key)?;
-    Some(Editable {
-        kind: Kind::of(&default.value)?,
-        applies,
-    })
+    let kind = if UI_EDIT_LIST_KEYS.contains(&key) {
+        Kind::List
+    } else {
+        Kind::of(&default.value)?
+    };
+    Some(Editable { kind, applies })
 }
 
 impl Editable {
@@ -328,7 +353,7 @@ mod tests {
         UiSettings {
             values: entries
                 .iter()
-                .map(|(key, value)| ((*key).to_owned(), *value))
+                .map(|(key, value)| ((*key).to_owned(), value.clone()))
                 .collect(),
             ..UiSettings::default()
         }
