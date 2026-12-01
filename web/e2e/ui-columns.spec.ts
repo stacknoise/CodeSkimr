@@ -26,25 +26,35 @@ const SOURCE = [
 const grip = (page: Page, name: string) => columnGrip(page, name);
 const drag = (page: Page, name: string, dx: number) => dragColumn(page, grip(page, name), dx);
 
+/** Opens the member table of the class Calculator in the explorer of a new project. */
+async function openMembers(page: Page, harness: Harness, name: string): Promise<void> {
+  const row = await addScannedProject(page, harness, name, SOURCE);
+  await row.click();
+  await openInExplorer(page);
+  await page.getByText("Demo", { exact: true }).click();
+  await page.getByText("Calculator", { exact: true }).click();
+  await expect(page.getByText("Members 1")).toBeVisible();
+}
+
+/** Goes from the member table to the hit list of the member Add. */
+async function openHits(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /Add/ }).first().click();
+  await page.keyboard.press("u");
+  await expect(page.getByText("Hits 1")).toBeVisible();
+}
+
 for (const theme of THEMES) {
   test(`widens columns by dragging in all tables (${theme})`, async ({ page, harness }, info) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript((name) => localStorage.setItem("codeskimr.theme", name), theme);
-    const row = await addScannedProject(page, harness as Harness, `columns${theme}`, SOURCE);
 
     // The member table of the explorer.
-    await row.click();
-    await openInExplorer(page);
-    await page.getByText("Demo", { exact: true }).click();
-    await page.getByText("Calculator", { exact: true }).click();
-    await expect(page.getByText("Members 1")).toBeVisible();
+    await openMembers(page, harness as Harness, `columns${theme}`);
     expect(await drag(page, "Type / signature", 40)).toBeGreaterThan(30);
     await shot(page, SHOTS, `explorer-${theme}`, info);
-    await page.getByRole("button", { name: /Add/ }).first().click();
 
     // The hit list: the place and the certainty column have a handle as well.
-    await page.keyboard.press("u");
-    await expect(page.getByText("Hits 1")).toBeVisible();
+    await openHits(page);
     for (const name of ["Kind", "Used in", "Code", "Place", "Certainty"]) {
       await expect(grip(page, name)).toBeVisible();
     }
@@ -85,16 +95,9 @@ test("a handle moves only the column left of it, to the right and to the left", 
   harness,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const row = await addScannedProject(page, harness as Harness, "columnsonly", SOURCE);
-  await row.click();
-  await openInExplorer(page);
-  await page.getByText("Demo", { exact: true }).click();
-  await page.getByText("Calculator", { exact: true }).click();
-  await expect(page.getByText("Members 1")).toBeVisible();
+  await openMembers(page, harness as Harness, "columnsonly");
   await onlyOwnColumnMoves(page, "Type / signature");
-  await page.getByRole("button", { name: /Add/ }).first().click();
-  await page.keyboard.press("u");
-  await expect(page.getByText("Hits 1")).toBeVisible();
+  await openHits(page);
   await onlyOwnColumnMoves(page, "Place");
   await onlyOwnColumnMoves(page, "Certainty");
 });
