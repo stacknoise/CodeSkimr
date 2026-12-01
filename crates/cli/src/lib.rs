@@ -30,6 +30,7 @@ mod query_text;
 mod render;
 mod retention;
 mod scope;
+mod snapshots_text;
 mod speech;
 mod warning;
 
@@ -40,8 +41,8 @@ pub use args::{
     ImpactQuery, Invocation, LayersSuggestQuery, Level2Action, ListAlerts, ListAnnotations,
     McpArgs, MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs, Parsed, ProviderChoice,
     QueryAction, QueryTarget, RenameQuery, RetentionChange, RetentionQuery, RulesQuery, ScanArgs,
-    ScansQuery, ScopeArgs, ServeArgs, SimilarQuery, StartArgs, SymbolArg, SymbolsQuery,
-    SyntaxErrorsQuery, UnusedQuery, UpdateAnnotation, UsagesQuery,
+    ScansQuery, ScopeArgs, ServeArgs, SimilarQuery, SnapshotsQuery, StartArgs, SymbolArg,
+    SymbolsQuery, SyntaxErrorsQuery, UnusedQuery, UpdateAnnotation, UsagesQuery,
 };
 pub use change_text::change_markdown;
 pub use check::{baseline_written_text, check_json, check_text};

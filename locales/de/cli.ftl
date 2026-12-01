@@ -330,6 +330,7 @@ cli-context-notes = Anmerkungen ({ $shown } von { $total }):
 cli-context-note-line = { $kind }: { $text }
 # Die Befehle scans, compare und change (ADR 0097).
 cli-cmd-scans = Die aufbewahrten Scans eines Projekts auflisten, mit Zeit, Art, Dauer und geänderten Dateien (die Antwort des Befehls scans.list)
+cli-cmd-snapshots = Die aufbewahrten Snapshots eines Projekts auflisten, mit Zeit, Commit, Dateien, Symbolen, den Scans, die jeden bestätigt haben, der Zeit je Speicherschritt und den Sprachen (die Antwort des Befehls snapshots.list)
 cli-cmd-compare = Zwei Snapshots eines Projekts vergleichen: die hinzugekommenen, entfernten, geänderten und verschobenen Symbole, die neuen Schichtverstöße und Zyklen und die kritischen Symbole, die der Unterschied berührt
 cli-cmd-change = Zeigen, was der Unterschied zwischen zwei Scans trifft: zu jedem entfernten Symbol und jedem Symbol mit geänderter Signatur oder Sichtbarkeit seine direkten Verwendungen, darunter die nicht angefassten (die Antwort des MCP-Werkzeugs impact_of_diff)
 cli-arg-compare-project = Id des Projekts oder der Ordner oder die Git-URL, aus der es gescannt wurde (Standard: der aktuelle Ordner)

@@ -107,6 +107,9 @@ mod settings_preview;
 mod settings_preview_tests;
 #[cfg(test)]
 mod settings_tests;
+mod snapshots;
+#[cfg(test)]
+mod snapshots_tests;
 mod source;
 mod stats;
 #[cfg(test)]
@@ -229,6 +232,7 @@ pub(crate) use scope::{
 use search::{SearchPorts, SearchQuery};
 use settings::EffectiveSettings;
 use settings_preview::SettingsListPreview;
+use snapshots::{SnapshotListPorts, SnapshotsList};
 use source::ExplorerSource;
 use stats::{StatsOverview, StatsPorts, StatsRanking};
 use status::{BudgetTargets, StatusInfo};
@@ -444,6 +448,15 @@ fn register_retention(
                 projects: catalog.clone(),
                 index: catalog.clone(),
                 retention: retention.clone(),
+            }),
+        },
+    )?;
+    add(
+        registry,
+        SnapshotsList {
+            ports: Arc::new(SnapshotListPorts {
+                projects: catalog.clone(),
+                index: catalog.clone(),
             }),
         },
     )?;
@@ -903,6 +916,7 @@ fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<ScansList>()?;
+    api.expose::<SnapshotsList>()?;
     api.expose::<ScansCompare>()?;
     api.expose::<ScansMetrics>()?;
     api.expose::<ScansImpact>()?;
