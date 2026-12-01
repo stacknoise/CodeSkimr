@@ -73,6 +73,20 @@ fn names_count_by_prefix_for_the_kinds_the_pack_names() {
 }
 
 #[test]
+fn a_callable_is_a_test_by_its_whole_name() {
+    let rules = TestCodeRules {
+        callable_names: vec!["TEST".to_owned(), "TEST_F".to_owned()],
+        ..TestCodeRules::default()
+    };
+    assert!(rules.marks("", SymbolKind::Function, "TEST"));
+    assert!(rules.marks("", SymbolKind::Method, "TEST_F"));
+    assert!(!rules.marks("", SymbolKind::Function, "TEST_FLAG"));
+    assert!(!rules.marks("", SymbolKind::Function, "TESTING"));
+    assert!(!rules.marks("", SymbolKind::Function, "test"));
+    assert!(!rules.marks("", SymbolKind::Class, "TEST"));
+}
+
+#[test]
 fn a_class_is_a_test_by_the_end_of_its_name_as_written() {
     let rules = TestCodeRules {
         type_suffixes: vec!["Test".to_owned(), "TestCase".to_owned()],

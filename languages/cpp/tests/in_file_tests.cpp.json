@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 11,
+      "loc": 16,
       "operands": null,
       "operators": null,
       "symbol": "in_file_tests"
@@ -71,9 +71,48 @@
         0
       ],
       "symbol": "in_file_tests::testimony"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::TEST_P"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::TEST_ENABLED"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "in_file_tests::TESTED_VALUE"
     }
   ],
-  "loc": 11,
+  "loc": 16,
   "references": [
     {
       "at": "3:10",
@@ -90,7 +129,7 @@
       "name": "in_file_tests",
       "parent": null,
       "signature": null,
-      "span": "0:0-15:0",
+      "span": "0:0-23:0",
       "static": false,
       "visibility": null
     },
@@ -144,6 +183,37 @@
       "parent": "in_file_tests",
       "signature": "void testimony()",
       "span": "14:0-14:19",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "in_file_tests::TEST_P",
+      "parent": "in_file_tests",
+      "signature": "TEST_P(Param, Runs)",
+      "span": "16:0-18:1",
+      "static": false,
+      "test": true,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "in_file_tests::TEST_ENABLED",
+      "parent": "in_file_tests",
+      "signature": "int TEST_ENABLED()",
+      "span": "20:0-20:32",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "in_file_tests::TESTED_VALUE",
+      "parent": "in_file_tests",
+      "signature": "int TESTED_VALUE()",
+      "span": "22:0-22:32",
       "static": false,
       "visibility": null
     }

@@ -13,3 +13,11 @@ BOOST_AUTO_TEST_CASE(boost_case) {
 }
 
 void testimony() {}
+
+TEST_P(Param, Runs) {
+  int d = 4;
+}
+
+int TEST_ENABLED() { return 5; }
+
+int TESTED_VALUE() { return 6; }
