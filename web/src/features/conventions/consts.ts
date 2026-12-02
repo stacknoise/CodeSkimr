@@ -60,6 +60,7 @@ export const CODE = {
   lines: "CHK-104",
   complexity: "CHK-105",
   parameters: "CHK-106",
+  constructor: "CHK-106.constructor",
 } as const;
 
 /** Separates the file from the line in a place. */

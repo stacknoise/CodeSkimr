@@ -1185,6 +1185,7 @@ export const I18N_KEYS = {
   CONVENTIONS_RULE_CHK_104: "conventions-rule-chk-104",
   CONVENTIONS_RULE_CHK_105: "conventions-rule-chk-105",
   CONVENTIONS_RULE_CHK_106: "conventions-rule-chk-106",
+  CONVENTIONS_RULE_CHK_106_CONSTRUCTOR: "conventions-rule-chk-106-constructor",
   CONVENTIONS_DIALOG_TITLE: "conventions-dialog-title",
   CONVENTIONS_DIALOG_LIMIT: "conventions-dialog-limit",
   CONVENTIONS_DIALOG_RANGE: "conventions-dialog-range",

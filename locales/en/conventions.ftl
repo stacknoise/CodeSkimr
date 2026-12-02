@@ -92,6 +92,7 @@ conventions-rule-chk-103 = A symbol must not use a layer that its own layer may 
 conventions-rule-chk-104 = A function may have at most this many code lines (rule R-02).
 conventions-rule-chk-105 = The cognitive complexity of a function, which counts branches, loops and nesting, may be at most this high (rule R-02).
 conventions-rule-chk-106 = A function may have at most this many parameters, the receiver not counted (rule R-02).
+conventions-rule-chk-106-constructor = A constructor may have at most this many parameters, the receiver not counted. Without an own limit it follows the limit for functions (ADR 0159).
 conventions-dialog-title = { $rule }: limit
 conventions-dialog-limit = Limit
 conventions-dialog-range = The limit must be a whole number from 1 to { $max }.

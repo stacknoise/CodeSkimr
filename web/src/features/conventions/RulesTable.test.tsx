@@ -14,6 +14,7 @@ useServerSession();
 
 const rule = (id: string, over: object) => ({
   id,
+  code: id.split(".")[0],
   enabled: true,
   unit: "none",
   value: null,
@@ -31,6 +32,7 @@ const RULES = {
     rule("CHK-104", { unit: "lines", value: 40, default: 40, max: 1000 }),
     rule("CHK-105", { unit: "count", value: 12, default: 15, max: 200 }),
     rule("CHK-106", { unit: "count", value: 5, default: 5, max: 50, enabled: false }),
+    rule("CHK-106.constructor", { unit: "count", value: 6, default: 5, max: 50, enabled: false }),
   ],
 };
 
@@ -42,7 +44,8 @@ function serveRules(extra: Record<string, () => Response> = {}) {
   });
 }
 
-const rowOf = (code: string) => screen.getByRole("row", { name: new RegExp(code) });
+const rowOf = (code: string) =>
+  screen.getByRole("row", { name: new RegExp(`${code}(?!.*constructor)`) });
 
 beforeEach(() => {
   resetRuleSettings();
@@ -52,6 +55,14 @@ beforeEach(() => {
 });
 
 describe("the table of convention rules", () => {
+  it("changes the limit of constructors in a row of their own", async () => {
+    serveRules();
+    render(() => <RulesTable project={7} />);
+    const buttons = await screen.findAllByRole("button", { name: "Change the limit of CHK-106" });
+    fireEvent.click(buttons[1] as HTMLElement);
+    expect((await screen.findAllByText(/A constructor may have at most/)).length).toBe(2);
+  });
+
   it("lists every rule with what it checks and its limit, and marks a changed limit", async () => {
     serveRules();
     render(() => <RulesTable project={7} />);

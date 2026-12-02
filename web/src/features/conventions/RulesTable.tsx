@@ -124,7 +124,7 @@ function SwitchCell(props: { project: number; rule: RuleSetting; locked: Message
       checked={props.rule.enabled}
       disabled={props.locked !== null}
       title={props.locked === null ? undefined : t(props.locked)}
-      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_SWITCH, { code: props.rule.id })}
+      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_SWITCH, { code: props.rule.code })}
       onChange={() =>
         void saveRuleChanges(props.project, [{ id: props.rule.id, enabled: !props.rule.enabled }])
       }
@@ -142,8 +142,8 @@ function EditButton(props: { rule: RuleSetting; locked: MessageKey | null; onEdi
       type="button"
       class={styles.iconButton}
       disabled={reason() !== null}
-      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: props.rule.id })}
-      title={t(reason() ?? I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: props.rule.id })}
+      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: props.rule.code })}
+      title={t(reason() ?? I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: props.rule.code })}
       onClick={props.onEdit}
     >
       <Icon name={OPEN_ICON} />
@@ -164,10 +164,10 @@ function Row(props: {
         <SwitchCell project={props.project} rule={props.rule} locked={locked()} />
       </td>
       <td>
-        <Pill tone={TONE.neutral} compact title={errorText(props.rule.id as ErrorCode)}>
-          {props.rule.id}
+        <Pill tone={TONE.neutral} compact title={errorText(props.rule.code as ErrorCode)}>
+          {props.rule.code}
         </Pill>
-        <div class={styles.detail}>{errorText(props.rule.id as ErrorCode)}</div>
+        <div class={styles.detail}>{errorText(props.rule.code as ErrorCode)}</div>
       </td>
       <td>{meaningOf(props.rule.id)}</td>
       <td>

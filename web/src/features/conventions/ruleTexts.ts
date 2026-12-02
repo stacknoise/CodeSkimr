@@ -11,6 +11,7 @@ const MEANING: Readonly<Record<string, MessageKey>> = {
   [CODE.lines]: I18N_KEYS.CONVENTIONS_RULE_CHK_104,
   [CODE.complexity]: I18N_KEYS.CONVENTIONS_RULE_CHK_105,
   [CODE.parameters]: I18N_KEYS.CONVENTIONS_RULE_CHK_106,
+  [CODE.constructor]: I18N_KEYS.CONVENTIONS_RULE_CHK_106_CONSTRUCTOR,
 };
 
 /** The unit of a limit, as the words around its number. */

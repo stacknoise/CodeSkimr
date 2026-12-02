@@ -204,7 +204,7 @@ function Foot(props: {
 function Title(props: { rule: RuleSetting }) {
   return (
     <h2 id={LIMIT_DIALOG_TITLE_ID} class={styles.title}>
-      {t(I18N_KEYS.CONVENTIONS_DIALOG_TITLE, { rule: props.rule.id })}
+      {t(I18N_KEYS.CONVENTIONS_DIALOG_TITLE, { rule: props.rule.code })}
     </h2>
   );
 }
