@@ -125,6 +125,13 @@ export const LOOKUP_ROUTE: Route = {
   needsProject: true,
   scanLock: "first",
 };
+/** The lessons that explain the common design patterns step by step (ADR 0152). It needs no
+ * project. */
+export const PATTERNS_ROUTE: Route = {
+  path: "/patterns",
+  label: I18N_KEYS.NAV_PATTERNS,
+  icon: "patterns",
+};
 export const SETTINGS_ROUTE: Route = {
   path: "/settings",
   label: I18N_KEYS.NAV_SETTINGS,
@@ -166,6 +173,7 @@ export const MAIN_ROUTES: Route[] = [
   SYNTAX_ROUTE,
   LOOKUP_ROUTE,
   ANNOTATIONS_ROUTE,
+  PATTERNS_ROUTE,
 ];
 /** Screens in the lower part of the rail: the MCP log sits directly above the settings. */
 export const FOOTER_ROUTES: Route[] = [MCP_LOG_ROUTE, SETTINGS_ROUTE];

@@ -10,6 +10,9 @@ export default defineConfig({
   fullyParallel: false,
   retries: 0,
   timeout: 60_000,
+  // The runners of the CI are slow when the server reads a project for the first time (rules,
+  // search index); the 5 s of the default failed a test now and then without a fault in the UI.
+  expect: { timeout: 15_000 },
   reporter: "list",
   use: {
     browserName: "chromium",
