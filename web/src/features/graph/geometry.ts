@@ -56,6 +56,17 @@ export function isDimmed(related: Set<string> | null, name: string): boolean {
   return related !== null && !related.has(name);
 }
 
+/** The opacity of a probable edge: like any other edge it steps back while something is selected, it does not touch
+ * the selection and "all connections weak" is on. */
+export function probableOpacity(
+  link: { from: string; to: string },
+  selected: string | null,
+  weak: boolean,
+): number {
+  const apart = selected !== null && link.from !== selected && link.to !== selected;
+  return apart && weak ? EDGE_STYLE.weak.opacity : 1;
+}
+
 /** Whether an edge is drawn: with "violations only" every other edge is hidden. */
 export function shown(link: LayerLink, violationsOnly: boolean): boolean {
   return link.from !== link.to && (!violationsOnly || link.violates_layering);

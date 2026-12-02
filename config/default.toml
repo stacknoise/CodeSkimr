@@ -315,6 +315,9 @@ max_references = 600000
 max_symbols = 200
 # Most usages listed per symbol whose usages a change can break; the total of its usages is still counted.
 max_usages = 50
+# Most lines one side of the comparison of two symbols (ADR 0154) may have for the lines to be compared one by one; a longer
+# side is shown without the marked differences.
+max_lines = 2000
 # From which size a move of a metric counts as worse or better in the list of metric changes (ADR 0114); a smaller
 # move is noise and is not listed. Complexity and efferent coupling are counted in units, the maintainability index in
 # points, instability in thousandths, and lines are only marked when an object grew by at least this many.

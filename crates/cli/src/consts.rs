@@ -1073,6 +1073,7 @@ pub mod change {
         pub const PUBLIC: &str = "public";
         pub const CERTAIN: &str = "certain";
         pub const PROBABLE: &str = "probable";
+        pub const TIMES: &str = "times";
         pub const OPEN_CERTAIN: &str = "open_certain";
         pub const OPEN_PROBABLE: &str = "open_probable";
         pub const BRIDGED: &str = "bridged";

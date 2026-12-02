@@ -44,6 +44,7 @@ fn counts(id: u64, loc: u32, decisions: Option<u32>) -> SymbolCounts {
             parameters: None,
             literals: None,
             plain_body: None,
+            steps: 0,
         }),
     }
 }

@@ -30,6 +30,9 @@ pub struct BodyCounts {
     /// in a field, passes it to the parent constructor or documents (ADR 0135). `None` if the
     /// pack does not tell; only meaningful for a constructor.
     pub plain_body: Option<bool>,
+    /// How many statements of the body the pack counts as steps (`@step`, ADR 0135). A function
+    /// that is no constructor is a plain mapping (ADR 0160) only if it has at least one.
+    pub steps: u32,
 }
 
 /// The counts of one measurable symbol.

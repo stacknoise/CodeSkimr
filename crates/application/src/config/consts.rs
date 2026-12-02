@@ -149,6 +149,8 @@ pub mod keys {
     pub const COMPARE_MAX_SYMBOLS: &str = "compare.max_symbols";
     /// `compare.max_usages`
     pub const COMPARE_MAX_USAGES: &str = "compare.max_usages";
+    /// `compare.max_lines`
+    pub const COMPARE_MAX_LINES: &str = "compare.max_lines";
     /// `compare.metric_min_cc`
     pub const COMPARE_METRIC_MIN_CC: &str = "compare.metric_min_cc";
     /// `compare.metric_min_mi`
