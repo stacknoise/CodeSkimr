@@ -1,0 +1,247 @@
+import { createMemo, createSignal, For, type Resource, Show } from "solid-js";
+import { currentLanguage, t } from "../../shared/i18n/i18n";
+import { I18N_KEYS } from "../../shared/i18n/keys";
+import { createTableColumns } from "../../shared/table/columns";
+import { ColumnWidths } from "../../shared/table/ResizableHead";
+import { SortHead } from "../../shared/table/SortHead";
+import type { SortState } from "../../shared/table/sort";
+import { cx } from "../../shared/ui/cx";
+import { NoticeBox } from "../../shared/ui/NoticeBox";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { showSymbolInExplorer } from "../change/jump";
+import { splitName } from "../change/names";
+import { failed } from "../explorer/failure";
+import { count } from "../projects/format";
+import type { ProjectRow } from "../projects/types";
+import {
+  ALL_PATTERNS,
+  CERTAINTY,
+  CERTAINTY_LABEL,
+  LANGUAGE_JOIN,
+  PLACE_COLUMN,
+  PLACE_COLUMNS,
+  PLACES_TABLE_KEY,
+  ROLE_LABEL,
+} from "./consts";
+import { LESSONS } from "./lessons.generated";
+import { filterPlaces, patternFilter, pickedGroup, pickGroup } from "./patterns";
+import { sortPlaces } from "./placesOrder";
+import type { PatternPlace, PatternsAnswer } from "./types";
+import styles from "./PatternsScreen.module.css";
+
+const columns = createTableColumns(
+  PLACES_TABLE_KEY,
+  PLACE_COLUMNS.map((column) => column.id),
+);
+
+/** The name of a pattern as the lesson calls it; a pattern without a lesson keeps its id. */
+export function patternName(id: string): string {
+  const found = LESSONS.find((l) => l.id === id);
+  return found === undefined ? id : t(found.title);
+}
+
+function roleName(role: string): string {
+  const key = ROLE_LABEL[role];
+  return key === undefined ? role : t(key);
+}
+
+function certaintyName(certainty: string): string {
+  const key = CERTAINTY_LABEL[certainty];
+  return key === undefined ? certainty : t(key);
+}
+
+/** The symbol of a place as the one link to the explorer; it is off while a scan runs, because the
+ * list belongs to the scan before. */
+function SymbolCell(props: { project: number; place: PatternPlace; running: boolean }) {
+  return (
+    <td title={props.place.qualified_name}>
+      <button
+        type="button"
+        class={styles.link}
+        disabled={props.running}
+        title={t(
+          props.running ? I18N_KEYS.PATTERNS_PLACES_RUNNING : I18N_KEYS.PATTERNS_PLACES_OPEN,
+          { name: props.place.qualified_name },
+        )}
+        onClick={() =>
+          void showSymbolInExplorer(props.project, {
+            id: props.place.symbol,
+            name: props.place.qualified_name,
+            kind: props.place.kind,
+          })
+        }
+      >
+        {splitName(props.place.qualified_name).short}
+      </button>
+    </td>
+  );
+}
+
+/** The row of one place. The symbol is the only link to the explorer; a press on the pattern picks
+ * the place and shows its roles in the panel. */
+function Row(props: { project: number; place: PatternPlace; running: boolean }) {
+  const picked = () => pickedGroup() === props.place.group;
+  return (
+    <tr class={cx(picked() && styles.picked)}>
+      <td>
+        <button
+          type="button"
+          class={styles.link}
+          aria-pressed={picked()}
+          title={t(I18N_KEYS.PATTERNS_PLACES_PICK)}
+          onClick={() => pickGroup(props.place.group)}
+        >
+          {patternName(props.place.pattern)}
+        </button>
+      </td>
+      <SymbolCell project={props.project} place={props.place} running={props.running} />
+      <td class={styles.path} title={props.place.path}>
+        {props.place.path}
+      </td>
+      <td>{roleName(props.place.role)}</td>
+      <td>
+        <span
+          class={cx(styles.chip, props.place.certainty === CERTAINTY.certain && styles.certain)}
+        >
+          {certaintyName(props.place.certainty)}
+        </span>
+      </td>
+    </tr>
+  );
+}
+
+function Table(props: { project: number; places: readonly PatternPlace[]; running: boolean }) {
+  const [sort, setSort] = createSignal<SortState | null>(null);
+  const sorted = createMemo(() => sortPlaces(props.places, currentLanguage(), sort(), patternName));
+  return (
+    <div class={styles.wrap}>
+      <table class={styles.table} style={columns.style()}>
+        <ColumnWidths columns={columns} />
+        <thead>
+          <tr>
+            <For each={PLACE_COLUMNS}>
+              {(column) => (
+                <SortHead
+                  columns={columns}
+                  id={column.id}
+                  label={t(column.label)}
+                  sort={sort()}
+                  numeric={column.number}
+                  numberClass=""
+                  onSort={setSort}
+                />
+              )}
+            </For>
+          </tr>
+        </thead>
+        <tbody>
+          <For each={sorted()}>
+            {(place) => <Row project={props.project} place={place} running={props.running} />}
+          </For>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The roles of the picked place: every symbol that takes part, with its role. */
+function Panel(props: { places: readonly PatternPlace[] }) {
+  const group = () => props.places.filter((place) => place.group === pickedGroup());
+  return (
+    <aside class={styles.card} aria-label={t(I18N_KEYS.PATTERNS_PANEL_TITLE)}>
+      <h3>{t(I18N_KEYS.PATTERNS_PANEL_TITLE)}</h3>
+      <Show
+        when={group().length > 0}
+        fallback={<p class={styles.note}>{t(I18N_KEYS.PATTERNS_PANEL_NONE)}</p>}
+      >
+        <ul class={styles.panelList}>
+          <For each={group()}>
+            {(place) => (
+              <li>
+                <span class={styles.panelRole}>{roleName(place.role)}</span>
+                <div title={place.qualified_name}>{splitName(place.qualified_name).short}</div>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
+    </aside>
+  );
+}
+
+/** The filter on one pattern, the patterns in the alphabetical order of their names. */
+function Filter(props: { places: readonly PatternPlace[] }) {
+  const ids = () => sortedOptions([...new Set(props.places.map((p) => p.pattern))], patternName);
+  return (
+    <label class={styles.filter}>
+      {t(I18N_KEYS.PATTERNS_PLACES_FILTER)}
+      <select value={patternFilter()} onChange={(event) => filterPlaces(event.currentTarget.value)}>
+        <option value={ALL_PATTERNS}>{t(I18N_KEYS.PATTERNS_PLACES_FILTER_ALL)}</option>
+        <For each={ids()}>{(id) => <option value={id}>{patternName(id)}</option>}</For>
+      </select>
+    </label>
+  );
+}
+
+/** What the search could not do: the languages it does not judge and the places it left out. */
+function Notes(props: { notJudged: readonly string[]; leftOut: number }) {
+  return (
+    <>
+      <Show when={props.notJudged.length > 0}>
+        <p class={styles.note}>
+          {t(I18N_KEYS.PATTERNS_PLACES_NOT_JUDGED, {
+            languages: props.notJudged.join(LANGUAGE_JOIN),
+          })}
+        </p>
+      </Show>
+      <Show when={props.leftOut > 0}>
+        <p class={styles.note}>
+          {t(I18N_KEYS.PATTERNS_PLACES_TRUNCATED, {
+            count: count(props.leftOut, currentLanguage()),
+          })}
+        </p>
+      </Show>
+    </>
+  );
+}
+
+/** The tab "Patterns in the project" (ADR 0152, mock 69 D): the places that the newest scan
+ * shows, a table that sorts by every column, and the roles of the picked place beside it. */
+export function PlacesTab(props: {
+  row: ProjectRow;
+  answer: Resource<PatternsAnswer | undefined>;
+}) {
+  const answer = props.answer;
+  const all = () => (answer.error ? [] : (answer.latest?.places ?? []));
+  const shown = () =>
+    all().filter((p) => patternFilter() === ALL_PATTERNS || p.pattern === patternFilter());
+  return (
+    <div class={styles.places}>
+      <div class={styles.placesMain}>
+        <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_HINT)}</p>
+        <Show when={answer.error}>
+          {(error) => (
+            <NoticeBox
+              alert
+              text={t(I18N_KEYS.PATTERNS_PLACES_FAILED)}
+              code={failed(error()).code}
+            />
+          )}
+        </Show>
+        <Show when={answer.loading && answer.latest === undefined}>
+          <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_LOADING)}</p>
+        </Show>
+        <Show when={!answer.loading && !answer.error && all().length === 0}>
+          <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_NONE)}</p>
+        </Show>
+        <Show when={all().length > 0}>
+          <Filter places={all()} />
+          <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_COUNT, { count: shown().length })}</p>
+          <Table project={props.row.id} places={shown()} running={props.row.running} />
+        </Show>
+        <Notes notJudged={answer.latest?.not_judged ?? []} leftOut={answer.latest?.left_out ?? 0} />
+      </div>
+      <Panel places={all()} />
+    </div>
+  );
+}

@@ -61,3 +61,25 @@ export interface Lesson {
   code: Record<LessonLanguage, LessonCode>;
   tryout: { event: string; parts: LessonPart[] };
 }
+
+/** One symbol in the role it plays in a pattern (`patterns.find`, ADR 0152). */
+export interface PatternPlace {
+  pattern: string;
+  role: string;
+  symbol: number;
+  qualified_name: string;
+  kind: string;
+  path: string;
+  certainty: string;
+  /** The symbol that the places of one find have in common. */
+  group: number;
+}
+
+/** The answer of `patterns.find`. */
+export interface PatternsAnswer {
+  snapshot: number | null;
+  places: PatternPlace[];
+  truncated: boolean;
+  left_out: number;
+  not_judged: string[];
+}

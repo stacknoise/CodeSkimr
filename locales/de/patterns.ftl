@@ -129,3 +129,42 @@ patterns-decorator-step-4-title = Der Umhüller
 patterns-decorator-step-4-text = Die Protokoll-Klasse hat dieselbe Schnittstelle und hält einen anderen Sender. Sie schreibt ihre Zeile und gibt die Nachricht an den weiter, den sie umhüllt.
 patterns-decorator-step-5-title = Folgen
 patterns-decorator-step-5-text = Umhüller lassen sich in beliebiger Reihenfolge stapeln, und die umhüllte Klasse bleibt, wie sie ist. Der Preis: eine Kette kleiner Objekte, die im Debugger schwerer zu lesen ist als eine Funktion.
+
+# The tab "Patterns in the project" (ADR 0152, mock 69 D).
+patterns-tabs-label = Ansichten der Seite
+patterns-tab-catalogue = Katalog
+patterns-tab-project = Muster im Projekt
+patterns-tab-no-project = Wähle auf der Seite Projekte ein Projekt, um zu sehen, wo sein Code Muster verwendet.
+patterns-tab-no-scan = Scanne das Projekt zuerst: Die Fundstellen kommen aus dem neuesten Snapshot.
+patterns-places-title = Muster im Projekt
+patterns-places-hint = Eine Erkennung aus der Struktur des neuesten Snapshots: eine Näherung und ein Hinweis, kein Gütesiegel. Nur direkte Beziehungen zählen; „sicher“ heißt, dass Struktur und Name übereinstimmen.
+patterns-places-none = In diesem Snapshot wurde kein Entwurfsmuster gefunden.
+patterns-places-failed = Die Fundstellen der Muster konnten nicht gelesen werden.
+patterns-places-loading = Suche nach Mustern ...
+patterns-places-count = { $count ->
+    [one] Eine Fundstelle
+   *[other] { $count } Fundstellen
+}
+patterns-places-column-pattern = Muster
+patterns-places-column-symbol = Symbol
+patterns-places-column-path = Pfad
+patterns-places-column-role = Rolle
+patterns-places-column-certainty = Sicherheit
+patterns-places-filter = Muster
+patterns-places-filter-all = Alle Muster
+patterns-places-pick = Die Rollen dieser Fundstelle zeigen
+patterns-places-open = { $name } im Explorer zeigen
+patterns-places-running = Ein Scan läuft: Die Liste gehört zum Scan davor.
+patterns-places-not-judged = Für diese Sprachen nicht beurteilt: { $languages }.
+patterns-places-truncated = Die Suche hat an ihrer Grenze aufgehört: { $count } weitere Fundstellen werden nicht gezeigt.
+patterns-panel-title = Rollen in dieser Fundstelle
+patterns-panel-none = Wähle eine Zeile, um die Rollen ihrer Fundstelle zu sehen.
+patterns-role-base = Basis
+patterns-role-variant = Variante
+patterns-role-holder = Halter
+patterns-role-wrapper = Hülle
+patterns-role-instance = Instanz
+patterns-role-creator = Ersteller
+patterns-certainty-certain = sicher
+patterns-certainty-probable = wahrscheinlich
+patterns-catalogue-places = { $count } Fundstellen im Projekt
