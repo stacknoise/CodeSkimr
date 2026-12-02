@@ -38,13 +38,18 @@ public class OrderModel
 }
 "#;
 
-#[test]
-fn a_handler_and_a_bound_member_named_in_markup_are_not_unused() {
-    let fixture = Fixture::installed(None);
+/// Puts the page and the code behind it into the project folder and scans it.
+fn scan_page(fixture: &Fixture) -> u64 {
     let app = fixture.root.path().join("app");
     fs::write(app.join("OrderPage.xaml"), PAGE).unwrap();
     fs::write(app.join("OrderPage.xaml.cs"), BEHIND).unwrap();
-    let project = fixture.scanned();
+    fixture.scanned()
+}
+
+#[test]
+fn a_handler_and_a_bound_member_named_in_markup_are_not_unused() {
+    let fixture = Fixture::installed(None);
+    let project = scan_page(&fixture);
     let answer = ranking(
         &fixture,
         project,
@@ -76,10 +81,7 @@ fn used_names(fixture: &Fixture, project: u64) -> Vec<String> {
 #[test]
 fn the_names_of_a_binding_path_are_used_and_a_member_nobody_names_is_not() {
     let fixture = Fixture::installed(Some(EXPORT_PAGE));
-    let app = fixture.root.path().join("app");
-    fs::write(app.join("OrderPage.xaml"), PAGE).unwrap();
-    fs::write(app.join("OrderPage.xaml.cs"), BEHIND).unwrap();
-    let project = fixture.scanned();
+    let project = scan_page(&fixture);
     let used = used_names(&fixture, project);
     for name in [
         "Demo.OrderPage.Model",
