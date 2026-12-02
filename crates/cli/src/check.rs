@@ -24,23 +24,16 @@ pub fn check_text(
     (report, show_known): (&CheckReport, bool),
 ) -> Result<String, I18nError> {
     let mut lines = Vec::new();
-    lines.extend(finding_lines(messages, language, &report.findings)?);
+    lines.extend(finding_lines(
+        messages,
+        language,
+        (&report.findings, report),
+    )?);
     if show_known && !report.known.is_empty() {
         lines.push(messages.format(language, CLI_CHECK_KNOWN_HEADING, None)?);
-        lines.extend(finding_lines(messages, language, &report.known)?);
+        lines.extend(finding_lines(messages, language, (&report.known, report))?);
     }
-    for skipped in &report.unchecked {
-        let mut args = FluentArgs::new();
-        args.set(arg::PATH, skipped.path.to_string());
-        args.set(arg::CODE, skipped.code.id());
-        args.set(arg::MESSAGE, say(messages, language, skipped.code)?);
-        lines.push(messages.format(language, CLI_CHECK_UNCHECKED, Some(&args))?);
-    }
-    for path in &report.unmatched {
-        let mut args = FluentArgs::new();
-        args.set(arg::PATH, path.clone());
-        lines.push(messages.format(language, CLI_CHECK_UNMATCHED, Some(&args))?);
-    }
+    lines.extend(skipped_lines(messages, language, report)?);
     let mut summary = FluentArgs::new();
     summary.set(arg::FILES, FluentValue::from(report.files_checked));
     summary.set(arg::FINDINGS, FluentValue::from(report.findings.len()));
@@ -62,15 +55,37 @@ pub fn check_text(
     Ok(lines.join(LINE_BREAK))
 }
 
+/// The lines for the files that were skipped and the paths that matched no file.
+fn skipped_lines(
+    messages: &Messages,
+    language: &str,
+    report: &CheckReport,
+) -> Result<Vec<String>, I18nError> {
+    let mut lines = Vec::new();
+    for skipped in &report.unchecked {
+        let mut args = FluentArgs::new();
+        args.set(arg::PATH, skipped.path.to_string());
+        args.set(arg::CODE, skipped.code.id());
+        args.set(arg::MESSAGE, say(messages, language, skipped.code)?);
+        lines.push(messages.format(language, CLI_CHECK_UNCHECKED, Some(&args))?);
+    }
+    for path in &report.unmatched {
+        let mut args = FluentArgs::new();
+        args.set(arg::PATH, path.clone());
+        lines.push(messages.format(language, CLI_CHECK_UNMATCHED, Some(&args))?);
+    }
+    Ok(lines)
+}
+
 /// The lines of `findings`: where, what and the lines of the places.
 fn finding_lines(
     messages: &Messages,
     language: &str,
-    findings: &[Finding],
+    (findings, report): (&[Finding], &CheckReport),
 ) -> Result<Vec<String>, I18nError> {
     let mut lines = Vec::new();
     for finding in findings {
-        lines.push(finding_line(messages, language, finding)?);
+        lines.push(finding_line(messages, language, (finding, report))?);
         lines.push(detail_line(messages, language, finding)?);
         lines.extend(sites_line(messages, language, finding)?);
     }
@@ -102,9 +117,10 @@ fn one_based(location: &Location) -> u32 {
 fn finding_line(
     messages: &Messages,
     language: &str,
-    finding: &Finding,
+    (finding, report): (&Finding, &CheckReport),
 ) -> Result<String, I18nError> {
     let mut args = FluentArgs::new();
+    args.set(arg::SEVERITY, report.severities.of(finding.code).label());
     args.set(arg::PATH, finding.location.path.to_string());
     args.set(arg::LINE, FluentValue::from(one_based(&finding.location)));
     args.set(arg::CODE, finding.code.id());
@@ -203,6 +219,7 @@ struct JsonPlace {
 #[derive(Serialize)]
 struct JsonFinding {
     code: &'static str,
+    severity: &'static str,
     #[serde(flatten)]
     at: JsonPlace,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -253,10 +270,11 @@ fn place(location: &Location) -> JsonPlace {
     }
 }
 
-fn json_finding(finding: &Finding) -> JsonFinding {
+fn json_finding(finding: &Finding, report: &CheckReport) -> JsonFinding {
     let measure = finding.detail.measure();
     JsonFinding {
         code: finding.code.id(),
+        severity: report.severities.of(finding.code).label(),
         at: place(&finding.location),
         lines: measure.lines,
         value: measure.value,
@@ -278,10 +296,18 @@ fn json_finding(finding: &Finding) -> JsonFinding {
 pub fn check_json(report: &CheckReport, show_known: bool) -> Result<String, serde_json::Error> {
     serde_json::to_string(&JsonReport {
         files_checked: report.files_checked,
-        findings: report.findings.iter().map(json_finding).collect(),
+        findings: report
+            .findings
+            .iter()
+            .map(|finding| json_finding(finding, report))
+            .collect(),
         known: report.known.len(),
         known_findings: if show_known {
-            report.known.iter().map(json_finding).collect()
+            report
+                .known
+                .iter()
+                .map(|finding| json_finding(finding, report))
+                .collect()
         } else {
             Vec::new()
         },

@@ -16,7 +16,7 @@ mod tests {
         ReferenceSite, ReferenceSites, SimilarHit, SimilarQuery, SimilarityIndex, SourceText,
         SymbolFingerprints,
     };
-    use codeskimr_codes::{Coded, ErrorCode};
+    use codeskimr_codes::{Coded, ErrorCode, Severity};
     use codeskimr_domain::{
         BodyCounts, ContentHash, FingerprintParams, FolderPath, LanguageId, Layer, LayerName, Loc,
         Permission, PermissionSet, Position, Principal, QualifiedName, RelativePath, SnapshotId,
@@ -218,6 +218,8 @@ mod tests {
             test_patterns: Vec::new(),
             exempt_calls: Vec::new(),
             disabled_rules: Vec::new(),
+            warning_rules: Vec::new(),
+            info_rules: Vec::new(),
         }
     }
 
@@ -722,6 +724,24 @@ mod tests {
     }
 
     #[test]
+    fn the_report_carries_the_severity_of_each_rule() {
+        let mut gentle = limits();
+        gentle.warning_rules = vec!["CHK-106".to_owned()];
+        gentle.info_rules = vec!["CHK-101".to_owned()];
+        let report = run(
+            &checker_with(counted(16, 6, 3), gentle),
+            Principal::local_owner(),
+            &[],
+        )
+        .expect("checked");
+        let severity = |code| report.severities.of(code);
+        assert_eq!(severity(ErrorCode::TooManyParameters), Severity::Warning);
+        assert_eq!(severity(ErrorCode::LiteralFound), Severity::Info);
+        assert_eq!(severity(ErrorCode::ComplexityTooHigh), Severity::Error);
+        assert!(report.fails(false), "the complexity finding is an error");
+    }
+
+    #[test]
     fn a_rule_that_is_switched_off_reports_nothing() {
         let mut off = limits();
         off.disabled_rules = vec!["CHK-105".to_owned(), "CHK-103".to_owned()];
@@ -829,6 +849,8 @@ mod tests {
             test_patterns: Vec::new(),
             exempt_calls: Vec::new(),
             disabled_rules: Vec::new(),
+            warning_rules: Vec::new(),
+            info_rules: Vec::new(),
             ..limits()
         };
         let report = run(
