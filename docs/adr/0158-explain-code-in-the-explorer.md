@@ -1,6 +1,6 @@
 # 0158 – Explain code in the Explorer (flow diagram, AI explanation, pseudocode)
 
-Status: proposed. Labelled `blueprint-change` (a new screen tab, a new command, a new query file per language pack and, in the AI step, an outgoing network connection). The product owner asked for the idea on 2026-11-29 (concept `codeskimr/entscheidungen/code-erklaeren.md` and the mock images in `codeskimr/code-erklaeren/`, both kept with the project files, not in the repository; the mock file is `docs/mocks/CodeExplain.html`), chose "local first, AI afterwards" on a decision card the same day, said on 2026-11-29 that the pseudocode comes only after everything else is done, and asked on 2026-12-02 to start.
+Status: accepted (the product owner accepted it on 2026-12-02 on a decision card, with the flow diagram as the default view until the pseudocode exists). Labelled `blueprint-change` (a new screen tab, a new command, a new query file per language pack and, in the AI step, an outgoing network connection). The product owner asked for the idea on 2026-11-29 (concept `codeskimr/entscheidungen/code-erklaeren.md` and the mock images in `codeskimr/code-erklaeren/`, both kept with the project files, not in the repository; the mock file is `docs/mocks/CodeExplain.html`), chose "local first, AI afterwards" on a decision card the same day, said on 2026-11-29 that the pseudocode comes only after everything else is done, and asked on 2026-12-02 to start.
 
 ## Context
 
