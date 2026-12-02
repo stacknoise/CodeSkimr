@@ -24,6 +24,8 @@ pub(super) struct Callable {
     /// A constructor that only hands its parameters on (ADR 0135): no copy of logic, and a list
     /// of dependencies is no reason for a parameter object.
     pub plain_constructor: bool,
+    /// The symbol is a constructor (plain or not): it has its own parameter limit (ADR 0159).
+    pub is_constructor: bool,
     /// A function that only builds a value from names and fields (ADR 0160): no branch, no loop,
     /// and every step is a plain one. It is no copy of logic.
     pub plain_mapping: bool,
@@ -68,6 +70,7 @@ pub(super) fn callables(path: &RelativePath, facts: &FileFacts) -> Vec<Callable>
                 cognitive: body.cognitive,
                 parameters: body.parameters,
                 literals: body.literals,
+                is_constructor: symbol.kind == SymbolKind::Constructor,
                 plain_constructor: symbol.kind == SymbolKind::Constructor
                     && body.plain_body == Some(true),
                 plain_mapping: is_plain_mapping(symbol.kind, &body),
@@ -103,11 +106,28 @@ pub(super) fn too_complex(callables: &[Callable], limit: u32) -> Vec<Finding> {
 }
 
 /// One finding for every callable with more than `limit` parameters.
-/// A plain constructor is left out (ADR 0135).
-pub(super) fn too_many_parameters(callables: &[Callable], limit: u32) -> Vec<Finding> {
-    over(callables, ErrorCode::TooManyParameters, limit, |callable| {
-        callable.parameters.filter(|_| !callable.plain_constructor)
-    })
+/// A plain constructor is left out (ADR 0135); a constructor has its own limit (ADR 0159).
+pub(super) fn too_many_parameters(
+    callables: &[Callable],
+    limit: u32,
+    constructor_limit: u32,
+) -> Vec<Finding> {
+    let mut findings = over(callables, ErrorCode::TooManyParameters, limit, |callable| {
+        callable
+            .parameters
+            .filter(|_| !callable.plain_constructor && !callable.is_constructor)
+    });
+    findings.extend(over(
+        callables,
+        ErrorCode::TooManyParameters,
+        constructor_limit,
+        |callable| {
+            callable
+                .parameters
+                .filter(|_| !callable.plain_constructor && callable.is_constructor)
+        },
+    ));
+    findings
 }
 
 /// One finding for every callable that contains literals (R-06).

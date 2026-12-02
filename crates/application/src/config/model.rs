@@ -366,6 +366,9 @@ pub struct Conventions {
     pub max_cognitive_complexity: u32,
     /// Most parameters a function may have (ADR 0048).
     pub max_parameters: u32,
+    /// Most parameters a constructor may have (ADR 0159); `0` means the same limit as
+    /// `max_parameters`.
+    pub max_constructor_parameters: u32,
     /// Fingerprint similarity in percent from which two functions count as duplicates.
     pub duplicate_similarity_percent: u32,
     /// Fewest code lines a function needs to be compared for duplicates; shorter ones are too
@@ -387,6 +390,19 @@ pub struct Conventions {
     pub exempt_calls: Vec<String>,
     /// Codes of the convention rules that are switched off (ADR 0134); their findings are left out.
     pub disabled_rules: Vec<String>,
+}
+
+impl Conventions {
+    /// The most parameters a constructor may have: `max_constructor_parameters`, or
+    /// `max_parameters` when that is `0` (ADR 0159).
+    #[must_use]
+    pub fn constructor_parameter_limit(&self) -> u32 {
+        if self.max_constructor_parameters == 0 {
+            self.max_parameters
+        } else {
+            self.max_constructor_parameters
+        }
+    }
 }
 
 /// Scan behaviour.

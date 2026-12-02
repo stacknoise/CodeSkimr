@@ -92,6 +92,7 @@ fn check_conventions(conventions: &Conventions) -> Result<(), ConfigError> {
         conventions.max_cognitive_complexity,
     )?;
     positive(keys::MAX_PARAMETERS, conventions.max_parameters)?;
+    // `max_constructor_parameters` may be 0 (the same limit as `max_parameters`); it is unsigned.
     positive(
         keys::DUPLICATE_SIMILARITY_PERCENT,
         conventions.duplicate_similarity_percent,

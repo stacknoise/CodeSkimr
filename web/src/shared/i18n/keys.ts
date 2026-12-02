@@ -1812,6 +1812,7 @@ export const I18N_KEYS = {
   PARAMETER_CONVENTIONS_MAX_FUNCTION_LINES: "parameter-conventions-max-function-lines",
   PARAMETER_CONVENTIONS_MAX_COGNITIVE_COMPLEXITY: "parameter-conventions-max-cognitive-complexity",
   PARAMETER_CONVENTIONS_MAX_PARAMETERS: "parameter-conventions-max-parameters",
+  PARAMETER_CONVENTIONS_MAX_CONSTRUCTOR_PARAMETERS: "parameter-conventions-max-constructor-parameters",
   PARAMETER_CONVENTIONS_DUPLICATE_SIMILARITY_PERCENT: "parameter-conventions-duplicate-similarity-percent",
   PARAMETER_CONVENTIONS_DUPLICATE_MIN_LINES: "parameter-conventions-duplicate-min-lines",
   PARAMETER_CONVENTIONS_DUPLICATE_MAX_OWNERS: "parameter-conventions-duplicate-max-owners",
