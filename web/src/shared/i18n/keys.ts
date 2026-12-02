@@ -292,6 +292,7 @@ export const I18N_KEYS = {
   CHANGE_VIEW_FILTER_ALL: "change-view-filter-all",
   CHANGE_VIEW_FILTER_LABEL: "change-view-filter-label",
   CHANGE_VIEW_GROUP_OPEN: "change-view-group-open",
+  CHANGE_VIEW_TIMES_TITLE: "change-view-times-title",
   CHANGE_VIEW_GROUP_ADAPTED: "change-view-group-adapted",
   CHANGE_VIEW_STATUS_NOT_TOUCHED: "change-view-status-not-touched",
   CHANGE_VIEW_STATUS_ADAPTED: "change-view-status-adapted",

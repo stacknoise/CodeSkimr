@@ -35,7 +35,10 @@ compare-cut = Die Listen wurden auf die eingestellte Grenze gekürzt; --json nen
 change-head = Änderung von Snapshot { $base } zu Snapshot { $target }: { $changed } Symbole geändert oder entfernt, davon { $public } öffentlich.
 change-usages = Verwendungen: { $certain } sicher, { $probable } wahrscheinlich; nicht angefasst: { $open_certain } sicher, { $open_probable } wahrscheinlich.
 change-symbol = { $kind } { $name }  { $path }  ({ $cause })
-change-usage-line = { $line }  ({ $status })
+change-usage-line = { $line }{ $times ->
+    [1] { "" }
+   *[other] { " " }×{ $times }
+}  ({ $status })
 change-cause-removed = entfernt
 change-cause-changed = geändert: { $reasons }
 change-status-adapted = angepasst
@@ -51,8 +54,14 @@ change-md-usages = - Verwendungen: { $certain } sicher, { $probable } wahrschein
 change-md-open = - Nicht angefasst: { $open_certain } sicher, { $open_probable } wahrscheinlich
 change-md-bridged = - Über Brücke (deklariert, nicht geprüft): { $bridged }, nicht angefasst: { $open_bridged }
 change-md-checklist = ### Nicht angefasst: diese Stellen prüfen
-change-md-item = - [ ] `{ $path }:{ $line }` { $kind } von `{ $symbol }` ({ $cause }), in `{ $holder }`
-change-md-item-probable = - [ ] `{ $path }:{ $line }` { $kind } von `{ $symbol }` ({ $cause }), in `{ $holder }` (wahrscheinlich, oft nur gleicher Name)
+change-md-item = - [ ] `{ $path }:{ $line }`{ $times ->
+    [1] { "" }
+   *[other] { " " }×{ $times }
+} { $kind } von `{ $symbol }` ({ $cause }), in `{ $holder }`
+change-md-item-probable = - [ ] `{ $path }:{ $line }`{ $times ->
+    [1] { "" }
+   *[other] { " " }×{ $times }
+} { $kind } von `{ $symbol }` ({ $cause }), in `{ $holder }` (wahrscheinlich, oft nur gleicher Name)
 change-md-item-bridge = - [ ] `{ $path }` von `{ $symbol }` ({ $cause }), in `{ $holder }` (über Brücken-Regel `{ $rule }`, deklariert, nicht geprüft)
 change-md-none = Jede Verwendung, die die Änderung brechen kann, ist in derselben Änderung angepasst.
 change-md-violations = ### Neue Schichtverstöße
