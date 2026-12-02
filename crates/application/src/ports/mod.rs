@@ -104,7 +104,7 @@ pub use statistics::{
 pub use storage::{
     Confirmation, Confirmed, CrateRoot, Level2Replacement, PreviousIndex, PreviousState,
     ProjectRemoval, ProjectRepository, ScanWarning, SnapshotData, SnapshotStore, StoredNames,
-    StoredReferences,
+    StoredReferences, WarningDetail,
 };
 pub use tools::{
     ProjectToolCheck, RequirementReader, RequirementValue, ToolCatalog, ToolPlan, ToolReportStore,

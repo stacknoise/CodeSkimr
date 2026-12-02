@@ -506,6 +506,7 @@ export const I18N_KEYS = {
   CLI_LEVEL2_CONFIRMED: "cli-level2-confirmed",
   CLI_LEVEL2_DECLINED: "cli-level2-declined",
   CLI_LEVEL2_REVOKED: "cli-level2-revoked",
+  CLI_SCAN_WARNING_AMBIGUOUS_DETAIL: "cli-scan-warning-ambiguous-detail",
   CLI_SCAN_WARNING_AMBIGUOUS_REFERENCE: "cli-scan-warning-ambiguous-reference",
   CLI_SCAN_WARNING_OTHER: "cli-scan-warning-other",
   CLI_SCAN_WARNING_FILES_LEFT_OUT: "cli-scan-warning-files-left-out",

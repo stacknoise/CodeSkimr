@@ -144,6 +144,10 @@ pub const LOG_SCAN_WARNING: &str = "scan_warning";
 pub const LOG_FILE_SKIPPED: &str = "scan_file_skipped";
 /// One more file left out under a code.
 pub const LEFT_OUT_STEP: u64 = 1;
+/// How many of the most ambiguous names the warning `RES-301` lists (ADR 0163).
+pub const AMBIGUOUS_NAMES_LISTED: usize = 5;
+/// The share of ambiguous places is counted in tenths of a percent.
+pub const PER_MILLE_BASE: u64 = 1000;
 
 /// Log event: references that level 2 had verified were discarded because their target is gone.
 pub const LOG_VERIFIED_DISCARDED: &str = "verified_references_discarded";

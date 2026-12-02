@@ -201,10 +201,14 @@ mod cases {
             WarningLine {
                 code: "RES-301".to_owned(),
                 count: 12,
+                share_per_mille: None,
+                names: Vec::new(),
             },
             WarningLine {
                 code: "PRS-101".to_owned(),
                 count: 3,
+                share_per_mille: None,
+                names: Vec::new(),
             },
         ];
         let en = scan_finished(&messages, "en", &with).unwrap();
@@ -222,6 +226,33 @@ mod cases {
         assert!(scan_json(&with).unwrap().contains("\"RES-301\""));
     }
 
+    #[test]
+    fn the_ambiguity_warning_names_the_share_and_the_most_ambiguous_names() {
+        let messages = Messages::load().unwrap();
+        let mut with = summary(Vec::new());
+        with.warnings = vec![WarningLine {
+            code: "RES-301".to_owned(),
+            count: 12,
+            share_per_mille: Some(37),
+            names: vec!["Get".to_owned(), "Name".to_owned()],
+        }];
+        let en = scan_finished(&messages, "en", &with).unwrap();
+        assert!(en.contains("3.7 % of all places"), "{en}");
+        assert!(en.contains("Most often: Get, Name."), "{en}");
+        let de = scan_finished(&messages, "de", &with).unwrap();
+        assert!(
+            de.contains("3,7 % aller Stellen") || de.contains("3.7 % aller Stellen"),
+            "{de}"
+        );
+        assert!(de.contains("Am häufigsten: Get, Name."), "{de}");
+        let json: serde_json::Value = serde_json::from_str(&scan_json(&with).unwrap()).unwrap();
+        assert_eq!(json["warnings"][0]["share_per_mille"], 37);
+        assert_eq!(
+            json["warnings"][0]["names"],
+            serde_json::json!(["Get", "Name"])
+        );
+    }
+
     /// A summary with one file missing, one kept as the previous scan saw it, and three more.
     fn with_files_left_out() -> ScanSummary {
         let line = |path: &str, code: &str, kept| LeftOutLine {
@@ -233,6 +264,8 @@ mod cases {
         with.warnings = vec![WarningLine {
             code: "PRS-101".to_owned(),
             count: 1,
+            share_per_mille: None,
+            names: Vec::new(),
         }];
         with.left_out = LeftOutView {
             files: vec![

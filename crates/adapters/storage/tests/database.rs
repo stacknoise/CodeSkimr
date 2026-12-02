@@ -100,6 +100,7 @@ fn add_notes_of_the_scan(scan: &mut SnapshotData, base: u64) {
     scan.warnings = vec![codeskimr_application::ports::ScanWarning {
         code: codeskimr_codes::ErrorCode::AmbiguousReference,
         count: base,
+        detail: None,
     }];
     scan.left_out = vec![codeskimr_application::ports::LeftOut {
         path: RelativePath::new("old.txt").unwrap(),

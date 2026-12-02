@@ -31,7 +31,7 @@ use crate::ports::{
     DiscoveredFile, PendingReference, PreviousState, ProjectRepository, StoredNames,
     StoredReferences,
 };
-use crate::resolve::ambiguous_occurrences;
+use crate::resolve::{AmbiguityProfile, ambiguity_profile, ambiguous_occurrences};
 
 /// The kept part of the previous snapshot. Empty in a full scan.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -259,6 +259,18 @@ impl Carried {
     pub fn ambiguous_places(&self, written: &[Reference]) -> u64 {
         let here = ambiguous_occurrences(written.iter().chain(&self.references));
         self.elsewhere.saturating_add(here)
+    }
+
+    /// What the ambiguous places of the references `written` by this scan and of the kept ones look
+    /// like (`RES-301`): their share of all places and the names most of them are about.
+    #[must_use]
+    pub fn ambiguity(
+        &self,
+        written: &[Reference],
+        name_of: impl Fn(SymbolId) -> Option<String>,
+        top: usize,
+    ) -> AmbiguityProfile {
+        ambiguity_profile(written.iter().chain(&self.references), name_of, top)
     }
 
     /// The names to resolve again besides the new ones `fresh`, written in the files `symbols`

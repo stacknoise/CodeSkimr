@@ -357,6 +357,8 @@ pub mod arg {
     pub const GROUP: &str = "group";
     /// `{ $description }`: the English developer description of an error code.
     pub const DESCRIPTION: &str = "description";
+    /// `{ $tenth }`: the first decimal of the share of ambiguous places, in percent.
+    pub const TENTH: &str = "tenth";
     /// `{ $severity }`: `error`, `warning` or `info`.
     pub const SEVERITY: &str = "severity";
     /// `{ $retryable }`: `yes` or `no`.
@@ -1395,3 +1397,8 @@ pub(crate) const NIBBLE_MASK: u8 = 0x0F;
 /// function and the text of the rule in a message.
 pub(crate) const SARIF_SCHEMA_KEY: &str = "$schema";
 pub(crate) const SARIF_MESSAGE_SEPARATOR: &str = ": ";
+
+/// Joins the names of a list in a line of text.
+pub const NAME_LIST_SEPARATOR: &str = ", ";
+/// The tenths of a percent in one percent.
+pub const TENTHS_PER_PERCENT: u32 = 10;

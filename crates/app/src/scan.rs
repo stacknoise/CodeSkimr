@@ -534,6 +534,12 @@ fn warning_line(warning: &ScanWarning) -> WarningLine {
     WarningLine {
         code: warning.code.id().to_owned(),
         count: warning.count,
+        share_per_mille: warning.detail.as_ref().map(|detail| detail.share_per_mille),
+        names: warning
+            .detail
+            .as_ref()
+            .map(|detail| detail.names.clone())
+            .unwrap_or_default(),
     }
 }
 
