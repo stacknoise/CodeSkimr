@@ -67,6 +67,7 @@ mod lookup;
 #[cfg(test)]
 mod lookup_tests;
 mod mcp_log;
+mod patterns;
 mod preferences;
 mod project_file_open;
 #[cfg(test)]
@@ -220,6 +221,7 @@ use locate::ExplorerLocate;
 use log::{LogClear, LogOpenFolder, LogPorts, LogSetLevel, LogStatusCommand, LogTail};
 use lookup::{LookupTools, SearchConstants, SearchSimilar};
 use mcp_log::{McpLogClear, McpLogExport, McpLogList, McpLogSettings, McpLogSettingsSet};
+use patterns::PatternsFind;
 use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
 use projects::{AddProject, CancelScan, CheckTools, ListProjects, RescanProject};
@@ -925,6 +927,7 @@ fn expose_database(api: &mut CommandApi) -> Result<(), CodedError> {
 fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ListProjects>()?;
     api.expose::<ScansSyntaxErrors>()?;
+    api.expose::<PatternsFind>()?;
     api.expose::<ProjectsDatabaseSizes>()?;
     expose_database(api)?;
     expose_bridges(api)?;
@@ -1078,6 +1081,12 @@ fn register_projects(
         ScansSyntaxErrors {
             catalog: catalog.clone(),
             test_names: config.conventions.test_folders.clone(),
+        },
+    )?;
+    add(
+        registry,
+        PatternsFind {
+            projects: catalog.clone(),
         },
     )?;
     register_database(registry, catalog, context)?;

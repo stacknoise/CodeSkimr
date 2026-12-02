@@ -556,6 +556,12 @@ pub const SYNTAX_ERRORS: &str = "scans.syntax_errors";
 pub const SYNTAX_ERRORS_TITLE: &str = i18n::COMMAND_SCANS_SYNTAX_ERRORS_TITLE;
 /// Description key of `scans.syntax_errors`.
 pub const SYNTAX_ERRORS_DESCRIPTION: &str = i18n::COMMAND_SCANS_SYNTAX_ERRORS_DESCRIPTION;
+/// Id of the command that finds design patterns in the newest scan (ADR 0152).
+pub const PATTERNS_FIND: &str = "patterns.find";
+/// Title key of `patterns.find`.
+pub const PATTERNS_FIND_TITLE: &str = i18n::COMMAND_PATTERNS_FIND_TITLE;
+/// Description key of `patterns.find`.
+pub const PATTERNS_FIND_DESCRIPTION: &str = i18n::COMMAND_PATTERNS_FIND_DESCRIPTION;
 /// Id of the command that compares two scans of a project (ADR 0097).
 pub const SCANS_COMPARE: &str = "scans.compare";
 /// Title key of `scans.compare`.
