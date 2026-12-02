@@ -1,19 +1,21 @@
 # Entwurfsmuster
 
-Die Seite **Entwurfsmuster** (der letzte Punkt im oberen Teil der linken Leiste) erklärt die gängigen Entwurfsmuster, eine Lektion je Muster (ADR 0152). Sie braucht kein Projekt und keinen Scan, und die Lektionen funktionieren ohne Verbindung zum Server: Diagramme, Schritte und Ausprobieren sind Teil des Programms. Nur die Farben des Codes kommen vom Server; ohne sie wird der Code ungefärbt gezeigt.
+Die Seite **Entwurfsmuster** (linke Leiste, unter den Notizen) erklärt die gängigen Entwurfsmuster, eine Lektion je Muster. Sie braucht weder ein Projekt noch einen Scan; Lektionen, Diagramme und das Ausprobieren funktionieren auch ohne Verbindung zum Server, nur die Farben des Codes brauchen ihn (ohne ihn steht der Code ungefärbt da).
 
-![Die Seite „Entwurfsmuster“ mit einer Lektion](../../screenshots/patterns/ui-patterns-petrol.png)
+## Eine Lektion
 
-## Die Lektionen
+Wähle ein Muster in der Liste. Jede Lektion hat fünf Schritte: Ausgangslage, Schnittstelle, Verdrahtung, Aufruf und Folgen. Die Schrittleiste oben führt durch sie; ebenso die Knöpfe **Zurück** und **Weiter** und die Pfeiltasten, wenn ein Schritt den Fokus hat.
 
-Die Liste links ordnet die Muster nach Kategorie: **Erzeugung**, **Struktur** und **Verhalten**. Heute gibt es fünf Lektionen: Observer, Strategy, Factory Method, Singleton und Decorator. Weitere folgen.
+Jeder Schritt zeigt drei Dinge:
 
-Eine Lektion erklärt ein Muster in fünf Schritten: Ausgangslage, Schnittstelle, Verdrahtung (die Varianten, der Zugang oder das echte Objekt, je nach Muster), der Aufruf und die Folgen. Unter dem Titel sagt die Lektion, **wann es passt** und **wann nicht**.
+- den Text des Schritts, darunter das Diagramm, in dem die Kästchen und Pfeile des Schritts in der Akzentfarbe gezeichnet sind;
+- den Code des Beispiels in Rust, TypeScript oder Python, mit den Zeilen des Schritts markiert und mit der Syntax der Sprache eingefärbt;
+- den Schalter **Ohne Muster / Mit Muster**, der das Beispiel vor und nach dem Muster zeigt. In der Ansicht, um die es im Schritt nicht geht, ist nichts markiert.
 
-- **Schritte.** Die Knöpfe **Zurück** und **Weiter** oder die Pfeiltasten gehen die Schritte entlang. Jeder Schritt markiert im Diagramm die Kästen und Pfeile, um die es geht, und im Code die betreffenden Zeilen.
-- **Code.** Das Beispiel wird in Rust, TypeScript oder Python gezeigt; die Sprache wählen Sie über dem Code. Der Schalter **Ohne Muster / Mit Muster** zeigt den Code davor und danach: Der erste zeigt das Problem, der zweite die Lösung, und nur der zweite markiert Zeilen. Die Beispiele sind erfunden und kurz; sie sind zum Lesen da, nicht zum Kopieren in ein Projekt.
-- **Ausprobieren.** Der Teil „Ausprobieren“ listet die Teile des Beispiels als Schalter. Schalten Sie Teile an und aus und drücken Sie **Beispiel ausführen**: Die Lektion sagt, was das Beispiel tun würde, etwa dass ein ausgeschalteter Teil kein Ereignis bekommt. Es wird nichts ausgeführt. Ändert man einen Schalter, verschwindet das frühere Ergebnis, und **Zurücksetzen** beginnt von vorn.
+## Ausprobieren
 
-Lektion, Schritt, Sprache und Schalter bleiben erhalten, solange das Programm läuft; Sie können die Seite also verlassen und zurückkommen. Gespeichert werden sie nicht.
+Unter den Schritten listet der Teil **Ausprobieren** die Teile des Beispiels als Schalter auf. Schalte Teile an und aus und drücke **Beispiel ausführen**. Es wird nichts ausgeführt: Die Lektion zeigt nur Zeile für Zeile, was das Beispiel täte, und nennt einen Teil, der aus ist, als übersprungen. Ein Schalter löscht das letzte Ergebnis.
 
-Die Seite sieht Ihren Code noch nicht an. Die Muster in einem Projekt zu finden ist geplant und wird in dieses Kapitel aufgenommen, sobald es das gibt.
+## Was die Lektionen nicht sind
+
+Ein Muster ist ein Weg, ein wiederkehrendes Problem zu lösen, kein Gütesiegel; die Lektionen sagen, wann ein Muster passt und wann nicht. Die Beispiele sind klein und erfunden und stammen nicht aus deinem Projekt. Die Stellen in deinem eigenen Code, an denen ein Muster vorkommt, werden noch nicht gezeigt.

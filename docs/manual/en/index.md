@@ -17,7 +17,7 @@ Everything runs on your machine. The server only listens on `127.0.0.1`; your co
 | Rules | architecture rules in the project file (layers, bans, cycles, public interface), their violations, creating them in the UI, and the check of the code rules | [Rules](rules.md) |
 | Change | compare two snapshots and see which usages a difference hits, with a checklist of the places not touched | [Change](change.md) |
 | Notes, tasks, critical marks | mark symbols as critical, write notes, track tasks, get alerts when a critical symbol changes | [Notes, tasks and critical marks](annotations.md) |
-| Design patterns | learn the common patterns step by step, with diagram, code and a try-out | [Design patterns](design-patterns.md) |
+| Design patterns | learn the common patterns step by step, with diagram, code and a try-out | [Design patterns](patterns.md) |
 | Language indexers (level 2) | make usages exact by letting the language's own tool check them; off by default | [Language indexers](indexers.md) |
 | MCP server | give code agents the same knowledge | [MCP setup](mcp.md) |
 | Pull request comment | the impact of a change in every pull request | [PR comment](pr-comment.md) |
