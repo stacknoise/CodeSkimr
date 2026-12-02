@@ -97,6 +97,7 @@ All rules in this section are **MUST** and are enforced in CI (section 17.3).
 | Error codes and descriptions | `errors/error-codes.toml` → generated enum (section 11) |
 | Language knowledge (queries, keywords, comment syntax) | `languages/<lang>/` (section 8) |
 | Design tokens (colours, sizes, fonts) | `web/src/shared/theme/tokens.ts`, generated from `design/tokens.toml` (section 15.3) |
+| Lessons of the page "Design patterns" (steps, diagrams, example code, rules of the detection) | `patterns/<id>.toml` → generated `web/src/features/patterns/lessons.generated.ts` (ADR 0152); the words are in `locales/` |
 
 - **Enforcement:**
   - Rust: a custom Dylint lint `no_literals`, in `tools/lints/`.
@@ -190,6 +191,7 @@ codeskimr/
 ├─ errors/error-codes.toml     central error code registry (section 11)
 ├─ config/default.toml         tunable values (section 14)
 ├─ design/tokens.toml          design tokens (section 15.3)
+├─ patterns/                   lessons of the page "Design patterns" (ADR 0152)
 ├─ corpus/                     test repositories and expected results (section 17.2)
 ├─ tools/{lints/,codegen/,bench/}
 └─ docs/{adr/, mocks/, architecture.md}

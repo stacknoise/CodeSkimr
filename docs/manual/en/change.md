@@ -52,6 +52,8 @@ The button "Copy as Markdown" copies the lists as text for a comment on a pull r
 
 ## Names, path and the jump to the explorer
 
+If the two snapshots used different naming rules, the page reports CMP-301. The button "Start full scan" at the message reads the whole project again; then repeat the comparison. While a scan of the project runs, the button is greyed out and says why.
+
 Every list shows only the name of the symbol; what holds it (the namespace or type in front) is in the column "Path" of its own. Both columns can be sorted and resized; the full name is the tooltip. A click on the name opens the symbol in the explorer, also in the usages on the right. Removed symbols are not in the last snapshot any more: their name is greyed out and says why. A separator between the table and the panel ("Impact") and between the two lists ("Metrics") changes the width; the width is remembered.
 
 ## Names, path and the jump to the explorer

@@ -112,7 +112,7 @@ export function RecentScans(props: { row: ProjectRow }) {
   const answer = createProjectList<ScanHistoryAnswer>(() => props.row, COMMAND_SCANS_LIST);
   return (
     <ListSection answer={answer} texts={RECENT_TEXTS} entries={(list) => list.scans.length}>
-      {(list) => <Table scans={list.scans} />}
+      {(list) => <Table scans={list().scans} />}
     </ListSection>
   );
 }

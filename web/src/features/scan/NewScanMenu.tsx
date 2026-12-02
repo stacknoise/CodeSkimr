@@ -3,12 +3,10 @@ import { type MessageKey, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { useKeydown } from "../../shared/keys/keydown";
 import { useLayer } from "../../shared/keys/layers";
-import { busyReason } from "../projects/busy";
+import { busyReason, scanOffReason } from "../projects/busy";
 import { rescanProject } from "../projects/projects";
 import type { ProjectRow } from "../projects/types";
 import { NEW_SCAN_CLOSE_KEY } from "./consts";
-import { runsElsewhere } from "./jobs";
-import { elsewhereText } from "./jobsView";
 import styles from "./NewScanMenu.module.css";
 
 /** One kind of scan in the menu: its name, the sentence under it and the request it makes. */
@@ -41,11 +39,7 @@ const KINDS: readonly Kind[] = [
 /** Why the button is off: a scan of another program names itself, a scan here says that it runs;
  * `undefined` when a scan can start. */
 function offReason(row: ProjectRow): string | undefined {
-  const origin = row.running_in;
-  if (runsElsewhere(origin)) {
-    return elsewhereText(I18N_KEYS.SCAN_EXTERNAL_REASON, origin);
-  }
-  return busyReason(row.id);
+  return scanOffReason(row.running_in, busyReason(row.id));
 }
 
 /** The entries of the open menu. */
