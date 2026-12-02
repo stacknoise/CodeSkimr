@@ -5,8 +5,8 @@
 
 use crate::consts::{
     CERTAINTY_CERTAIN, CERTAINTY_PROBABLE, ROLE_BASE, ROLE_CREATOR, ROLE_HOLDER, ROLE_INSTANCE,
-    ROLE_VARIANT, ROLE_WRAPPER, SHAPE_FAMILY, SHAPE_OVERRIDE_FAMILY, SHAPE_SINGLE_INSTANCE,
-    SHAPE_WRAPPER,
+    ROLE_VARIANT, ROLE_WRAPPER, SHAPE_DELEGATOR, SHAPE_FAMILY, SHAPE_HUB, SHAPE_NAMED_TYPE,
+    SHAPE_OVERRIDE_FAMILY, SHAPE_SINGLE_INSTANCE, SHAPE_WRAPPER,
 };
 use crate::symbol::SymbolKind;
 use crate::vocabulary::labeled_enum;
@@ -22,6 +22,13 @@ labeled_enum!(
         SingleInstance => SHAPE_SINGLE_INSTANCE,
         /// A base with a member that several direct variants override.
         OverrideFamily => SHAPE_OVERRIDE_FAMILY,
+        /// A variant of a base that keeps a type outside its own base as a member; only a type with a
+        /// name hint counts.
+        Delegator => SHAPE_DELEGATOR,
+        /// A type that keeps several other types as members; only a type with a name hint counts.
+        Hub => SHAPE_HUB,
+        /// A type whose name matches a hint and that has a member the member hints ask for.
+        NamedType => SHAPE_NAMED_TYPE,
     }
 );
 
@@ -72,4 +79,7 @@ pub struct PatternRule {
     /// Whether the precision of the level `certain` was measured on the corpus (ADR 0152). A rule
     /// that is not measured only delivers `probable` places and marks them experimental.
     pub measured: bool,
+    /// Whether only places whose type name matches a type hint count. Rules that share a structure
+    /// with others (a proxy and a decorator) ask for it, so that the structure alone claims nothing.
+    pub hint_required: bool,
 }
