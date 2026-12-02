@@ -34,6 +34,7 @@ export const ICON_PATHS = {
     "M8.4 6.4l7.2 1.2M7 8.3l2.2 7.4M16.6 10.2l-5 6",
   ],
   scan: ["M13 3L5 14h6l-1 7 8-11h-6z"],
+  patterns: ["M4 4h7v7H4zM13 13h7v7h-7z", "M13 7.5h7M7.5 13v7"],
   pen: ["M4 20l4-1 11-11-3-3L5 16z"],
   bin: ["M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"],
   conventions: [

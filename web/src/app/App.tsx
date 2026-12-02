@@ -6,6 +6,7 @@ import { JobsPanel } from "../features/jobs/JobsPanel";
 import { hideJobs, jobsShown } from "../features/jobs/store";
 import { CodesScreen } from "../features/codes/CodesScreen";
 import { BoardScreen } from "../features/annotations/BoardScreen";
+import { PatternsScreen } from "../features/patterns/PatternsScreen";
 import { ConnectionScreen } from "../features/session/ConnectionScreen";
 import { GraphScreen } from "../features/graph/GraphScreen";
 import { ExplorerScreen } from "../features/explorer/ExplorerScreen";
@@ -52,6 +53,7 @@ import {
   LAYERS_ROUTE,
   CONVENTIONS_ROUTE,
   MCP_LOG_ROUTE,
+  PATTERNS_ROUTE,
   SYNTAX_ROUTE,
   LOOKUP_ROUTE,
   BRIDGES_ROUTE,
@@ -83,6 +85,7 @@ const SCREENS: ScreenTable = [
   [EXPLORER_ROUTE.path, ExplorerScreen],
   [ANNOTATIONS_ROUTE.path, BoardScreen],
   [INSTRUCTIONS_ROUTE.path, InstructionsScreen],
+  [PATTERNS_ROUTE.path, PatternsScreen],
   [USAGES_ROUTE.path, UsagesScreen],
 ];
 

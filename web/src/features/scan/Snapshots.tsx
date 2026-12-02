@@ -360,7 +360,7 @@ export function Snapshots(props: { row: ProjectRow }) {
   const answer = createProjectList<SnapshotListAnswer>(() => props.row, COMMAND_SNAPSHOTS_LIST);
   return (
     <ListSection answer={answer} texts={SNAPSHOT_TEXTS} entries={(list) => list.snapshots.length}>
-      {(list) => <Table row={props.row} snapshots={list.snapshots} />}
+      {(list) => <Table row={props.row} snapshots={list().snapshots} />}
     </ListSection>
   );
 }
