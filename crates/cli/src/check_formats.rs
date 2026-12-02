@@ -15,8 +15,8 @@ use serde_json::{Value, json};
 
 use crate::consts::{
     CODE_LIST_SEPARATOR, LINE_BREAK, MARKDOWN_BULLET, MARKDOWN_CODE, MARKDOWN_JOIN,
-    NAME_SEPARATORS, PLACE_SEPARATOR, SARIF_LEVEL, SARIF_SCHEMA, SARIF_SRCROOT, SARIF_TOOL,
-    SARIF_VERSION, arg,
+    NAME_SEPARATORS, PLACE_SEPARATOR, SARIF_EXTERNAL, SARIF_KIND, SARIF_LEVEL, SARIF_SCHEMA,
+    SARIF_SRCROOT, SARIF_SUPPRESSIONS, SARIF_TOOL, SARIF_VERSION, arg,
 };
 
 /// The report as Markdown for an issue or a comment: a head line and one line per new finding.
@@ -88,49 +88,41 @@ fn short_name(qualified: &str) -> &str {
     cut.map_or(qualified, |at| &qualified[at..])
 }
 
-/// What a finding measured and what its rule allows, in words; a rule without a measure has none.
-fn measure_text(
-    messages: &Messages,
-    language: &str,
-    finding: &Finding,
-) -> Result<Option<String>, I18nError> {
-    let measure = finding.detail.measure();
+/// The value a finding measured and the most its rule allows, as arguments of a message.
+fn limit_args(value: Option<u32>, limit: Option<u32>) -> FluentArgs<'static> {
     let mut args = FluentArgs::new();
-    let key = match finding.code {
-        ErrorCode::FunctionTooLong => {
-            args.set(
-                arg::VALUE,
-                FluentValue::from(measure.lines.unwrap_or_default()),
-            );
-            args.set(
-                arg::MAX,
-                FluentValue::from(measure.limit.unwrap_or_default()),
-            );
-            CONVENTIONS_MEASURE_LINES
-        }
-        ErrorCode::ComplexityTooHigh | ErrorCode::TooManyParameters => {
-            args.set(
-                arg::VALUE,
-                FluentValue::from(measure.value.unwrap_or_default()),
-            );
-            args.set(
-                arg::MAX,
-                FluentValue::from(measure.limit.unwrap_or_default()),
-            );
-            if finding.code == ErrorCode::ComplexityTooHigh {
-                CONVENTIONS_MEASURE_COMPLEXITY
-            } else {
-                CONVENTIONS_MEASURE_PARAMETERS
-            }
-        }
+    args.set(arg::VALUE, FluentValue::from(value.unwrap_or_default()));
+    args.set(arg::MAX, FluentValue::from(limit.unwrap_or_default()));
+    args
+}
+
+/// The message key and the arguments that say what a finding measured; none for a rule without a
+/// measure.
+fn measure_parts(finding: &Finding) -> Option<(&'static str, FluentArgs<'static>)> {
+    let measure = finding.detail.measure();
+    match finding.code {
+        ErrorCode::FunctionTooLong => Some((
+            CONVENTIONS_MEASURE_LINES,
+            limit_args(measure.lines, measure.limit),
+        )),
+        ErrorCode::ComplexityTooHigh => Some((
+            CONVENTIONS_MEASURE_COMPLEXITY,
+            limit_args(measure.value, measure.limit),
+        )),
+        ErrorCode::TooManyParameters => Some((
+            CONVENTIONS_MEASURE_PARAMETERS,
+            limit_args(measure.value, measure.limit),
+        )),
         ErrorCode::LiteralFound => {
+            let mut args = FluentArgs::new();
             args.set(
                 arg::VALUE,
                 FluentValue::from(measure.literals.unwrap_or_default()),
             );
-            CONVENTIONS_MEASURE_LITERALS
+            Some((CONVENTIONS_MEASURE_LITERALS, args))
         }
         ErrorCode::DuplicateBlock => {
+            let mut args = FluentArgs::new();
             args.set(
                 arg::PERCENT,
                 FluentValue::from(measure.similarity_percent.unwrap_or_default()),
@@ -139,11 +131,21 @@ fn measure_text(
                 arg::PLACE,
                 measure.duplicate_of.map(place_text).unwrap_or_default(),
             );
-            CONVENTIONS_MEASURE_DUPLICATE
+            Some((CONVENTIONS_MEASURE_DUPLICATE, args))
         }
-        _ => return Ok(None),
-    };
-    messages.format(language, key, Some(&args)).map(Some)
+        _ => None,
+    }
+}
+
+/// What a finding measured and what its rule allows, in words; a rule without a measure has none.
+fn measure_text(
+    messages: &Messages,
+    language: &str,
+    finding: &Finding,
+) -> Result<Option<String>, I18nError> {
+    measure_parts(finding)
+        .map(|(key, args)| messages.format(language, key, Some(&args)))
+        .transpose()
 }
 
 /// The report as SARIF 2.1.0 for code scanning (ADR 0159): one run, the findings in the order of
@@ -213,8 +215,11 @@ fn result(
             }
         }],
     });
-    if known {
-        value["suppressions"] = json!([{ "kind": "external" }]);
+    if let (true, Some(fields)) = (known, value.as_object_mut()) {
+        fields.insert(
+            SARIF_SUPPRESSIONS.to_owned(),
+            json!([{ SARIF_KIND: SARIF_EXTERNAL }]),
+        );
     }
     Ok(value)
 }

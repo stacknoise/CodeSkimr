@@ -157,17 +157,14 @@ fn scan_command(messages: &Messages, language: &str) -> Result<Command, CliError
         ))
 }
 
-fn check_command(messages: &Messages, language: &str) -> Result<Command, CliError> {
+/// The three ways to ask for a format of `check`: `--format`, `--json` and `--markdown`.
+fn check_format_args(
+    command: Command,
+    messages: &Messages,
+    language: &str,
+) -> Result<Command, CliError> {
     let say = |key: &str| text(messages, language, key);
-    Ok(Command::new(COMMAND_CHECK)
-        .about(say(CLI_CMD_CHECK)?)
-        .arg(
-            Arg::new(ARG_PATHS)
-                .value_name(VALUE_PATH)
-                .value_parser(clap::value_parser!(PathBuf))
-                .num_args(0..)
-                .help(say(CLI_ARG_PATHS)?),
-        )
+    Ok(command
         .arg(
             Arg::new(ARG_JSON)
                 .long(ARG_JSON)
@@ -188,20 +185,35 @@ fn check_command(messages: &Messages, language: &str) -> Result<Command, CliErro
                 .value_name(VALUE_FORMAT)
                 .value_parser(clap::builder::PossibleValuesParser::new(CHECK_FORMATS))
                 .help(say(CLI_ARG_CHECK_FORMAT)?),
-        )
-        .arg(
-            Arg::new(ARG_UPDATE_BASELINE)
-                .long(ARG_UPDATE_BASELINE)
-                .action(ArgAction::SetTrue)
-                .conflicts_with_all([ARG_PATHS, ARG_INCLUDE_KNOWN])
-                .help(say(CLI_ARG_UPDATE_BASELINE)?),
-        )
-        .arg(
-            Arg::new(ARG_INCLUDE_KNOWN)
-                .long(ARG_INCLUDE_KNOWN)
-                .action(ArgAction::SetTrue)
-                .help(say(CLI_ARG_INCLUDE_KNOWN)?),
         ))
+}
+
+fn check_command(messages: &Messages, language: &str) -> Result<Command, CliError> {
+    let say = |key: &str| text(messages, language, key);
+    Ok(
+        check_format_args(Command::new(COMMAND_CHECK), messages, language)?
+            .about(say(CLI_CMD_CHECK)?)
+            .arg(
+                Arg::new(ARG_PATHS)
+                    .value_name(VALUE_PATH)
+                    .value_parser(clap::value_parser!(PathBuf))
+                    .num_args(0..)
+                    .help(say(CLI_ARG_PATHS)?),
+            )
+            .arg(
+                Arg::new(ARG_UPDATE_BASELINE)
+                    .long(ARG_UPDATE_BASELINE)
+                    .action(ArgAction::SetTrue)
+                    .conflicts_with_all([ARG_PATHS, ARG_INCLUDE_KNOWN])
+                    .help(say(CLI_ARG_UPDATE_BASELINE)?),
+            )
+            .arg(
+                Arg::new(ARG_INCLUDE_KNOWN)
+                    .long(ARG_INCLUDE_KNOWN)
+                    .action(ArgAction::SetTrue)
+                    .help(say(CLI_ARG_INCLUDE_KNOWN)?),
+            ),
+    )
 }
 
 fn export_command(messages: &Messages, language: &str) -> Result<Command, CliError> {

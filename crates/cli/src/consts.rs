@@ -1253,3 +1253,8 @@ pub const SARIF_TOOL: &str = "codeskimr";
 pub const SARIF_LEVEL: &str = "error";
 /// The base of the file addresses in SARIF: the folder of the project.
 pub const SARIF_SRCROOT: &str = "%SRCROOT%";
+
+/// SARIF: the member that marks a result as suppressed, the kind of the suppression and its value.
+pub(crate) const SARIF_SUPPRESSIONS: &str = "suppressions";
+pub(crate) const SARIF_KIND: &str = "kind";
+pub(crate) const SARIF_EXTERNAL: &str = "external";
