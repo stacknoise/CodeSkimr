@@ -967,3 +967,24 @@ fn a_side_that_is_no_id_and_no_place_is_a_qualified_name() {
         SideArg::Name("Shop.Cart:total".to_owned())
     );
 }
+
+#[test]
+fn explain_reads_a_symbol_and_a_view() {
+    use codeskimr_cli::ExplainQuery;
+    let expected = ExplainQuery {
+        target: scans_target(Some("shop"), true),
+        symbol: "Shop.Cart.total".to_owned(),
+        mode: "flow".to_owned(),
+    };
+    assert_eq!(
+        action(&[
+            "codeskimr",
+            "explain",
+            "Shop.Cart.total",
+            "--project",
+            "shop",
+            "--json"
+        ]),
+        QueryAction::Explain(expected)
+    );
+}

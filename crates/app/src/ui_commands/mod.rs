@@ -266,6 +266,7 @@ use status::{BudgetTargets, StatusInfo};
 use symbol::ExplorerSymbol;
 pub(crate) use symbol_compare::{CompareSymbolsInput, SideInput};
 use symbol_compare::{SymbolCompare, SymbolComparePorts};
+pub(crate) use symbol_explain::{ExplainInput, ExplainMode};
 use symbol_explain::{SymbolExplain, SymbolExplainPorts};
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
@@ -1542,6 +1543,39 @@ fn register_symbol_compare(
     )
 }
 
+/// What the explanation of a symbol reads (ADR 0158); the command and the console share it.
+fn symbol_explain_ports(
+    store: &Arc<SqliteStore>,
+    config: &Config,
+    locations: &Locations,
+) -> Arc<SymbolExplainPorts> {
+    Arc::new(SymbolExplainPorts {
+        explorer: explorer_ports(
+            store,
+            (config.metrics.clone(), config.scan.excluded_folders.clone()),
+            locations,
+        ),
+        flow: Arc::new(TreeSitterFlowReader::new(&locations.languages_dir)),
+        max_nodes: config.explain.flow.max_nodes,
+    })
+}
+
+/// The answer of `codeskimr explain`: the command of the registry, asked without a request
+/// (ADR 0158, console = UI).
+///
+/// # Errors
+/// The codes of `symbols.explain`.
+pub(crate) fn explain_in_console(
+    (store, config, locations): (&Arc<SqliteStore>, &Config, &Locations),
+    principal: Principal,
+    input: &ExplainInput,
+) -> Result<symbol_explain::ExplainOut, CodedError> {
+    SymbolExplain {
+        ports: symbol_explain_ports(store, config, locations),
+    }
+    .answer(principal, input)
+}
+
 /// The command that shows the flow diagram of a function (ADR 0158).
 fn register_symbol_explain(
     registry: &mut Registry,
@@ -1552,15 +1586,7 @@ fn register_symbol_explain(
     add(
         registry,
         SymbolExplain {
-            ports: Arc::new(SymbolExplainPorts {
-                explorer: explorer_ports(
-                    store,
-                    (config.metrics.clone(), config.scan.excluded_folders.clone()),
-                    locations,
-                ),
-                flow: Arc::new(TreeSitterFlowReader::new(&locations.languages_dir)),
-                max_nodes: config.explain.flow.max_nodes,
-            }),
+            ports: symbol_explain_ports(store, config, locations),
         },
     )
 }

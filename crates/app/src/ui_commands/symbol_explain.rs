@@ -37,6 +37,11 @@ pub enum ExplainMode {
 }
 
 impl ExplainMode {
+    /// The mode with this label, `None` for one that does not exist (yet).
+    pub(crate) fn from_label(label: &str) -> Option<Self> {
+        [Self::Flow].into_iter().find(|mode| mode.label() == label)
+    }
+
     /// The word the answer names the mode by.
     const fn label(self) -> &'static str {
         match self {
