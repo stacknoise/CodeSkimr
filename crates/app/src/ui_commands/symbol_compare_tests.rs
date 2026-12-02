@@ -25,7 +25,7 @@ fn two_symbols_are_shown_side_by_side_with_the_rows_of_their_difference() {
     assert_eq!(shown["left"]["lines"][0], "public class Calculator");
     assert_eq!(shown["rows_skipped"], false);
     let rows = shown["rows"].as_array().unwrap();
-    assert!(!rows.is_empty());
+    assert_ne!(rows.len(), 0);
     let kinds = ["equal", "removed", "added", "changed"];
     assert!(
         rows.iter()
@@ -186,7 +186,7 @@ fn a_side_longer_than_the_limit_is_shown_without_rows() {
         .unwrap();
     assert_eq!(shown["rows_skipped"], true);
     assert_eq!(shown["rows"], json!([]));
-    assert!(!shown["left"]["lines"].as_array().unwrap().is_empty());
+    assert_ne!(shown["left"]["lines"].as_array().unwrap().len(), 0);
 }
 
 #[test]
