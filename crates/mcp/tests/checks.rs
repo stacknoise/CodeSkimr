@@ -388,8 +388,9 @@ fn a_principal_without_read_permission_gets_no_answer_from_the_new_tools() {
     common::assert_all_denied(errors);
 }
 
-#[test]
-fn every_finding_names_the_severity_of_its_rule() {
+/// A report with a warning (CHK-106) and an error (CHK-105) in it.
+#[cfg(test)]
+fn report_of_both_severities() -> codeskimr_application::conventions::CheckReport {
     use codeskimr_application::conventions::{
         CheckReport, Detail, Finding, Location, RuleSeverities,
     };
@@ -404,7 +405,7 @@ fn every_finding_names_the_severity_of_its_rule() {
         },
         detail: Detail::Over { value: 9, limit: 5 },
     };
-    let report = CheckReport {
+    CheckReport {
         files_checked: 1,
         findings: vec![
             finding(ErrorCode::TooManyParameters),
@@ -416,8 +417,12 @@ fn every_finding_names_the_severity_of_its_rule() {
         unmatched: Vec::new(),
         not_checked: Vec::new(),
         severities: RuleSeverities::new(&["CHK-106".to_owned()], &[]),
-    };
-    let answer = codeskimr_mcp::conventions_answer(report, 10, false).unwrap();
+    }
+}
+
+#[test]
+fn every_finding_names_the_severity_of_its_rule() {
+    let answer = codeskimr_mcp::conventions_answer(report_of_both_severities(), 10, false).unwrap();
     let severities: Vec<&serde_json::Value> = answer["findings"]
         .as_array()
         .unwrap()
@@ -427,5 +432,15 @@ fn every_finding_names_the_severity_of_its_rule() {
     assert_eq!(
         severities,
         [&serde_json::json!("warning"), &serde_json::json!("error")]
+    );
+}
+
+#[test]
+fn the_severity_counts_cover_the_findings_that_a_short_list_leaves_out() {
+    let answer = codeskimr_mcp::conventions_answer(report_of_both_severities(), 1, false).unwrap();
+    assert_eq!(answer["findings"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        answer["by_severity"],
+        serde_json::json!({ "error": 1, "warning": 1 })
     );
 }

@@ -138,14 +138,15 @@ function SwitchCell(props: { project: number; rule: RuleSetting; locked: Message
 }
 
 /** The severity of a rule as a choice (mock 71, variant A); it writes at once, and the rows of one
- * code share it. It is off for a rule that follows the layers. */
-function SeverityCell(props: { project: number; rule: RuleSetting; locked: MessageKey | null }) {
+ * code share it. The rule that follows the layers has one too (ADR 0161); only a project from Git
+ * has none to change. */
+function SeverityCell(props: { project: number; rule: RuleSetting; git: boolean }) {
   const choices = () => sortedOptions([...SEVERITIES], (severity) => t(SEVERITY_LABEL[severity]));
   return (
     <select
       class={styles.severity}
-      disabled={props.locked !== null}
-      title={props.locked === null ? undefined : t(props.locked)}
+      disabled={props.git}
+      title={props.git ? t(I18N_KEYS.CONVENTIONS_RULES_GIT) : undefined}
       aria-label={t(I18N_KEYS.CONVENTIONS_RULES_SEVERITY, { code: nameOf(props.rule) })}
       onChange={(event) =>
         void saveRuleChanges(props.project, [
@@ -210,7 +211,7 @@ function Row(props: {
         <Limit rule={props.rule} />
       </td>
       <td>
-        <SeverityCell project={props.project} rule={props.rule} locked={locked()} />
+        <SeverityCell project={props.project} rule={props.rule} git={props.git} />
       </td>
       <td>
         <EditButton rule={props.rule} locked={locked()} onEdit={() => props.onEdit(props.rule)} />

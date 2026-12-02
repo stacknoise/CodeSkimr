@@ -20,11 +20,10 @@ export const SEVERITY_TONE: Readonly<Record<Severity, (typeof TONE)[keyof typeof
   info: TONE.neutral,
 };
 
-/** How many of `findings` have each severity. */
+/** How many new findings have each severity: the counts of the server, which cover the findings
+ * that a short list leaves out. */
 export function severityCounts(
-  findings: readonly { severity: Severity }[],
+  counts: Partial<Record<Severity, number>>,
 ): Record<Severity, number> {
-  const counts: Record<Severity, number> = { error: 0, warning: 0, info: 0 };
-  for (const finding of findings) counts[finding.severity] += 1;
-  return counts;
+  return { error: counts.error ?? 0, warning: counts.warning ?? 0, info: counts.info ?? 0 };
 }

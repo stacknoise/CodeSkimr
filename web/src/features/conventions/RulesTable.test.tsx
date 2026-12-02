@@ -97,7 +97,7 @@ describe("the table of convention rules", () => {
     expect(off).not.toBeChecked();
   });
 
-  it("shows the severity of a rule and writes a new one at once, locked for the layer rule", async () => {
+  it("shows the severity of a rule and writes a new one at once, also for the layer rule", async () => {
     serveRules();
     render(() => <RulesTable project={7} />);
     const choice = await screen.findByRole("combobox", { name: "Severity of rule CHK-105" });
@@ -115,7 +115,8 @@ describe("the table of convention rules", () => {
       file_version: "7",
       changes: [{ id: "CHK-105", enabled: true, severity: "warning" }],
     });
-    expect(screen.getByRole("combobox", { name: "Severity of rule CHK-103" })).toBeDisabled();
+    // The layer rule has a severity like the others; only its switch follows the layers.
+    expect(screen.getByRole("combobox", { name: "Severity of rule CHK-103" })).toBeEnabled();
   });
 
   it("writes a switch at once and keeps the limit as it is", async () => {

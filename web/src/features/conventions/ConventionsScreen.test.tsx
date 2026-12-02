@@ -56,6 +56,7 @@ const ANSWER: ConventionsOut = {
   total: 3,
   known: 0,
   baseline_entries: 0,
+  by_severity: { error: 3 },
   findings: [
     finding({}),
     finding({
@@ -204,6 +205,7 @@ describe("the screen Conventions", () => {
   it("marks each finding with its severity and counts errors, warnings and notes apart", async () => {
     const mixed: ConventionsOut = {
       ...ANSWER,
+      by_severity: { error: 1, warning: 1, info: 1 },
       findings: [
         finding({}),
         finding({
@@ -235,6 +237,16 @@ describe("the screen Conventions", () => {
     expect(table.getByText("Error")).toBeInTheDocument();
     expect(table.getByText("Warning")).toBeInTheDocument();
     expect(table.getByText("Note")).toBeInTheDocument();
+  });
+
+  it("counts the severities of the server, also those of findings a short list leaves out", async () => {
+    serveCheck({ ...ANSWER, total: 12, by_severity: { error: 4, warning: 8 } });
+    render(() => <ConventionsScreen />);
+    await check();
+    const figures = (label: string) => screen.getByText(label).previousElementSibling;
+    expect(figures("Errors")).toHaveTextContent("4");
+    expect(figures("Warnings")).toHaveTextContent("8");
+    expect(figures("Notes")).toHaveTextContent("0");
   });
 
   it("sorts by a column, turns the order around and takes the sort away with the next presses", async () => {

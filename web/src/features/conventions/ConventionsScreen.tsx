@@ -275,7 +275,7 @@ function Figure(props: {
 /** The new findings of the strip, counted by severity (mock 71, variant A): errors in red,
  * warnings in orange, notes plain. */
 function SeverityFigures(props: { answer: ConventionsOut }) {
-  const counts = () => severityCounts(newFindings(props.answer));
+  const counts = () => severityCounts(props.answer.by_severity);
   return (
     <>
       <Figure value={counts().error} label={I18N_KEYS.CONVENTIONS_FIGURE_ERRORS} tone={TONE.bad} />

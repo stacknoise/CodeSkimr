@@ -35,7 +35,7 @@ use crate::project_file::{read_project_file, require_version, version_of};
 fn spec(id: &str) -> Result<&'static Spec, CodedError> {
     SPECS
         .iter()
-        .find(|spec| spec.row == id && spec.code != ErrorCode::LayerViolation)
+        .find(|spec| spec.row == id)
         .ok_or_else(|| CodedError::new(ErrorCode::ConfigInvalidValue))
 }
 
@@ -247,6 +247,13 @@ fn table_changes(
     let mut severity_asked = false;
     for change in &input.changes {
         let spec = spec(&change.id)?;
+        if spec.code == ErrorCode::LayerViolation {
+            // The rule follows the layers: only its severity can be set (ADR 0161).
+            let severity = layer_severity(change)?;
+            lists.set_severity(spec.code.id(), severity);
+            severity_asked = true;
+            continue;
+        }
         lists.disabled.retain(|id| id != spec.code.id());
         if !change.enabled {
             lists.disabled.push(spec.code.id().to_owned());
@@ -263,6 +270,17 @@ fn table_changes(
         changes.push(RuleLists::change(CONVENTIONS_INFO_KEY, lists.notes));
     }
     Ok(changes)
+}
+
+/// The severity that `change` sets for the layer rule, which has no switch and no limit here.
+///
+/// # Errors
+/// `CFG-101` for a change that names no severity, switches the rule off or names a limit.
+fn layer_severity(change: &ChangeInput) -> Result<Severity, CodedError> {
+    match severity_of(change)? {
+        Some(severity) if change.enabled && change.value.is_none() && !change.reset => Ok(severity),
+        _ => Err(CodedError::new(ErrorCode::ConfigInvalidValue)),
+    }
 }
 
 /// The change of the limit that `change` asks for, if it asks for one.

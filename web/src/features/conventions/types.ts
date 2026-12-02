@@ -50,6 +50,9 @@ export interface ConventionsOut {
   known: number;
   /** How many entries the baseline file lists, whether a finding matches them or not. */
   baseline_entries: number;
+  /** The new findings per severity word, all of them and not only the listed ones; a word that
+   * does not occur is missing. */
+  by_severity: Partial<Record<Severity, number>>;
   findings: Finding[];
   unchecked: Skipped[];
   unmatched: string[];
