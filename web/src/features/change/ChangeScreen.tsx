@@ -4,7 +4,6 @@ import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { moveAlongTabs } from "../../shared/keys/tabs";
 import { activeProject } from "../../shared/project/active";
-import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { cx } from "../../shared/ui/cx";
 import {
   changeAnswer,
@@ -21,6 +20,7 @@ import {
   resetChange,
   showChangeTab,
 } from "./change";
+import { ChangeNotice } from "./ChangeNotice";
 import { clearJump } from "./jump";
 import { JumpMissing } from "./JumpMissing";
 import { CompareTab } from "./CompareTab";
@@ -93,14 +93,13 @@ function Tabs() {
   );
 }
 
-/** The failure of the read, with its code and the button that copies the details. */
+/** The failure of the read, with its code; for `CMP-301` the button of the full scan. */
 function Failure() {
   return (
     <Show when={changeFailure()}>
       {(failure) => (
-        <NoticeBox
+        <ChangeNotice
           class={styles.alert}
-          alert
           text={
             failure().code === null
               ? t(I18N_KEYS.CHANGE_VIEW_LOAD_FAILED)

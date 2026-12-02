@@ -275,6 +275,16 @@ symbol = "web.src.features.mcplog.McpPanel.Question"
 
 [[known]]
 rule = "CHK-101"
+path = "web/src/features/patterns/DiagramView.tsx"
+symbol = "web.src.features.patterns.DiagramView.EdgeView"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/patterns/Tryout.tsx"
+symbol = "web.src.features.patterns.Tryout.Log"
+
+[[known]]
+rule = "CHK-101"
 path = "web/src/features/projects/CredentialForm.tsx"
 symbol = "web.src.features.projects.CredentialForm.Field"
 
@@ -1172,6 +1182,11 @@ symbol = "crates::mcp::src::tools::rules::Tools::check_rules"
 rule = "CHK-104"
 path = "crates/mcp/src/tools/usages.rs"
 symbol = "crates::mcp::src::tools::usages::Tools::find_usages"
+
+[[known]]
+rule = "CHK-104"
+path = "tools/codegen/src/lessons.rs"
+symbol = "tools::codegen::src::lessons::render_lesson"
 
 [[known]]
 rule = "CHK-105"

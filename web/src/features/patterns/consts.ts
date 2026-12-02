@@ -1,0 +1,65 @@
+import { I18N_KEYS } from "../../shared/i18n/keys";
+import type { MessageKey } from "../../shared/i18n/i18n";
+
+/** The languages of the examples, in the order of the switch. */
+export const LANGUAGE = { rust: "rust", typescript: "typescript", python: "python" } as const;
+export type LessonLanguage = (typeof LANGUAGE)[keyof typeof LANGUAGE];
+export const LANGUAGES: readonly LessonLanguage[] = [
+  LANGUAGE.rust,
+  LANGUAGE.typescript,
+  LANGUAGE.python,
+];
+/** The language that is shown first. */
+export const DEFAULT_LANGUAGE: LessonLanguage = LANGUAGE.rust;
+/** A file name per language; its extension chooses the colours of the code. */
+export const LANGUAGE_PATH: Record<LessonLanguage, string> = {
+  rust: "lesson.rs",
+  typescript: "lesson.ts",
+  python: "lesson.py",
+};
+export const LANGUAGE_LABEL: Record<LessonLanguage, MessageKey> = {
+  rust: I18N_KEYS.PATTERNS_LANGUAGE_RUST,
+  typescript: I18N_KEYS.PATTERNS_LANGUAGE_TYPESCRIPT,
+  python: I18N_KEYS.PATTERNS_LANGUAGE_PYTHON,
+};
+
+/** The categories of the list, in order, with the text of their heading. */
+export const CATEGORIES: readonly { id: string; label: MessageKey }[] = [
+  { id: "creation", label: I18N_KEYS.PATTERNS_CATEGORY_CREATION },
+  { id: "structure", label: I18N_KEYS.PATTERNS_CATEGORY_STRUCTURE },
+  { id: "behavior", label: I18N_KEYS.PATTERNS_CATEGORY_BEHAVIOR },
+];
+
+/** The two views of the code of a step. */
+export const VIEW = { without: "without", with: "with" } as const;
+export type CodeView = (typeof VIEW)[keyof typeof VIEW];
+
+/** The first step, and the move of the arrow keys along the steps. */
+export const FIRST_STEP = 0;
+export const STEP_MOVE = { ArrowLeft: -1, ArrowRight: 1 } as const;
+
+/** The size of the diagram: the same viewBox for every lesson. */
+export const DIAGRAM_VIEW_BOX = "0 0 560 240";
+export const ARROW_ID = "patterns-arrow";
+export const ARROW_VIEW_BOX = "0 0 10 10";
+export const ARROW_SIZE = 7;
+export const ARROW_REF = { x: 9, y: 5 } as const;
+export const ARROW_SHAPE = "M0 0L10 5L0 10z";
+export const BOX_HEIGHT = 52;
+export const BOX_RADIUS = 8;
+export const TITLE_OFFSET = 22;
+export const SUB_OFFSET = 40;
+export const TEXT_MIDDLE = "middle";
+
+/** The first lesson of the list, and the id of the page when there is none. */
+export const FIRST_LESSON = 0;
+export const NO_LESSON = "";
+/** What a line of the result of the example says: the part did its work, or it was off. */
+export const KIND = { ran: "ran", skipped: "skipped" } as const;
+export type LineKind = (typeof KIND)[keyof typeof KIND];
+/** Id of the region of the lesson, and the prefix of the ids of the steps. */
+export const LESSON_REGION_ID = "patterns-lesson";
+export const STEP_ID_PREFIX = "patterns-step-";
+/** The text of a skipped part: it does nothing. */
+export const NO_TEXT = "";
+export const HALF = 2;
