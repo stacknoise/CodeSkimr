@@ -536,7 +536,7 @@ impl SnapshotStore for World {
                 project: scan.project,
                 commit: scan.commit.clone(),
                 created: scan.at,
-                mode: ScanMode::Incremental,
+                mode: scan.mode,
                 stats: SnapshotStats {
                     files: 3,
                     symbols: 3,
