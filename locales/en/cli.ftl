@@ -42,6 +42,8 @@ cli-watch-updated = { $changed } changed files scanned again in { $millis } ms.
 cli-cmd-check = Check files against the code rules (length, duplicates, cognitive complexity, parameters, literals) and exit with 1 if there are findings
 cli-arg-paths = Files or folders to check, relative to the current folder (default: everything)
 cli-arg-update-baseline = Write every finding as the new baseline of known findings (.codeskimr-conventions-baseline.toml) instead of reporting them; checks the whole project
+cli-arg-check-format = Print the report as text, json, markdown or sarif
+cli-arg-check-markdown = Print the report as Markdown for a comment; the same as --format markdown
 cli-arg-include-known = Also list the findings that the baseline of the project knows
 cli-check-finding = { $path }:{ $line }: { $code } { $message }
 cli-check-too-complex = { $name } has the cognitive complexity { $value }, at most { $limit } is allowed.
@@ -395,6 +397,19 @@ cli-syntax-errors-none = No file with syntax errors.
 cli-syntax-errors-line = { $path }  ({ $language }, { $lines } lines)
 cli-syntax-errors-problem-missing = { $line }:{ $column }  expected `{ $detail }`
 cli-syntax-errors-problem-unexpected = { $line }:{ $column }  unexpected `{ $detail }`
+
+# The command patterns (ADR 0152).
+cli-cmd-patterns = List the design patterns that the structure of the newest snapshot shows (the answer of the command patterns.find); an approximation and a hint, not a quality mark
+cli-arg-pattern = Only the places of this pattern (the id of its lesson, for example observer)
+cli-arg-certainty = Only the places of this certainty
+cli-patterns-none = No design pattern found.
+cli-patterns-head = { $count ->
+    [one] One place of a design pattern (an approximation, not a quality mark):
+   *[other] { $count } places of design patterns (an approximation, not a quality mark):
+}
+cli-patterns-line = { $pattern }  { $role }  { $name }  { $path }  ({ $certainty })
+cli-patterns-truncated = The search stopped at its limit: { $count } more places are not listed.
+cli-patterns-not-judged = Not judged for these languages: { $languages }.
 
 # The command db-sizes (ADR 0125).
 cli-cmd-db-sizes = Show how much room every table and index of the database file of a project takes (the answer of the command projects.database_sizes); it takes minutes for a file of many gigabytes and should not run next to a scan (the log file grows meanwhile)

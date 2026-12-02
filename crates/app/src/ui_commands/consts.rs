@@ -610,6 +610,12 @@ pub const SYNTAX_ERRORS: &str = "scans.syntax_errors";
 pub const SYNTAX_ERRORS_TITLE: &str = i18n::COMMAND_SCANS_SYNTAX_ERRORS_TITLE;
 /// Description key of `scans.syntax_errors`.
 pub const SYNTAX_ERRORS_DESCRIPTION: &str = i18n::COMMAND_SCANS_SYNTAX_ERRORS_DESCRIPTION;
+/// Id of the command that finds design patterns in the newest scan (ADR 0152).
+pub const PATTERNS_FIND: &str = "patterns.find";
+/// Title key of `patterns.find`.
+pub const PATTERNS_FIND_TITLE: &str = i18n::COMMAND_PATTERNS_FIND_TITLE;
+/// Description key of `patterns.find`.
+pub const PATTERNS_FIND_DESCRIPTION: &str = i18n::COMMAND_PATTERNS_FIND_DESCRIPTION;
 /// Id of the command that compares two scans of a project (ADR 0097).
 pub const SCANS_COMPARE: &str = "scans.compare";
 /// Title key of `scans.compare`.
@@ -775,6 +781,18 @@ pub const CONVENTIONS_CHECK: &str = "conventions.check";
 pub const CONVENTIONS_CHECK_TITLE: &str = i18n::COMMAND_CONVENTIONS_CHECK_TITLE;
 /// Description key of `conventions.check`.
 pub const CONVENTIONS_CHECK_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_CHECK_DESCRIPTION;
+/// Id of the command that gives the convention check as Markdown (ADR 0159).
+pub const CONVENTIONS_MARKDOWN: &str = "conventions.markdown";
+/// Title key of `conventions.markdown`.
+pub const CONVENTIONS_MARKDOWN_TITLE: &str = i18n::COMMAND_CONVENTIONS_MARKDOWN_TITLE;
+/// Description key of `conventions.markdown`.
+pub const CONVENTIONS_MARKDOWN_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_MARKDOWN_DESCRIPTION;
+/// Id of the command that gives the convention check as SARIF (ADR 0159).
+pub const CONVENTIONS_SARIF: &str = "conventions.sarif";
+/// Title key of `conventions.sarif`.
+pub const CONVENTIONS_SARIF_TITLE: &str = i18n::COMMAND_CONVENTIONS_SARIF_TITLE;
+/// Description key of `conventions.sarif`.
+pub const CONVENTIONS_SARIF_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_SARIF_DESCRIPTION;
 /// Member of the answer of `conventions.check` that holds the findings.
 pub const CONVENTIONS_FINDINGS: &str = "findings";
 /// Member of a finding that holds the qualified name of its function.
