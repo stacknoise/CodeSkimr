@@ -2,7 +2,7 @@
 // Runs after the other screens on purpose: the worker shares one server (see projects.spec.ts).
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/explain/.
 import path from "node:path";
-import { expect, inEachTheme, openInExplorer, shot, addScannedProject } from "./fixtures";
+import { expect, inEachTheme, selectMember, shot, addScannedProject } from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/explain");
 const SOURCE = [
@@ -23,11 +23,7 @@ const SOURCE = [
 
 inEachTheme("explains a method with a flow diagram", async (page, harness, info, theme) => {
   const row = await addScannedProject(page, harness, `explain${theme}`, SOURCE);
-  await row.click({ position: { x: 4, y: 4 } });
-  await openInExplorer(page);
-  await page.getByText("Shop", { exact: true }).click();
-  await page.getByText("Basket", { exact: true }).click();
-  await page.getByRole("button", { name: /Total/ }).first().click();
+  await selectMember(page, row, { namespace: "Shop", type: "Basket", member: /Total/ });
 
   await page.getByRole("tab", { name: "Explanation" }).click();
   const diagram = page.getByRole("group", { name: /Total/ });
