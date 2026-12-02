@@ -2,32 +2,19 @@
 //! callable and what kind each one is, read through the port that the explanation uses.
 
 #[cfg(test)]
+#[path = "common/flow.rs"]
+mod support;
+
+#[cfg(test)]
 mod tests {
     use std::path::Path;
 
-    use codeskimr_application::ports::FlowReader;
-    use codeskimr_domain::{FlowCase, FlowItem, LineRange, RelativePath};
-    use codeskimr_parsing::TreeSitterFlowReader;
+    use codeskimr_domain::{FlowCase, FlowItem};
 
-    fn reader() -> TreeSitterFlowReader {
-        TreeSitterFlowReader::new(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages"))
-    }
-
-    fn read_as(file: &str, text: &str, first: u32, last: u32) -> Option<Vec<FlowItem>> {
-        let path = RelativePath::new(file).expect("path");
-        reader().read(&path, text, first..=last)
-    }
+    use super::support::{at, read_as, run_items, step, total_items};
 
     fn read(text: &str, first: u32, last: u32) -> Option<Vec<FlowItem>> {
         read_as("order.ts", text, first, last)
-    }
-
-    fn at(first: u32, last: u32) -> LineRange {
-        LineRange::new(first, last)
-    }
-
-    fn step(line: u32) -> FlowItem {
-        FlowItem::Step(at(line, line))
     }
 
     const TOTAL: &str = "class C {
@@ -43,73 +30,31 @@ mod tests {
     }
 }";
 
-    const RUN: &str = "function run(x: number): void {
-    while (x > 0) {
-        switch (x) {
-            case 1:
-                x--;
-                continue;
-            case 2:
-                break;
-            default:
-                return;
+    const RUN: &str = "class C {
+    run(x: number): void {
+        while (x > 0) {
+            switch (x) {
+                case 1:
+                    x--;
+                    continue;
+                case 2:
+                    break;
+                default:
+                    return;
+            }
         }
+        try { go(); } catch (e) { fix(); } finally { done(); }
+        throw new Error('end');
     }
-    try { go(); } catch (e) { fix(); } finally { done(); }
-    throw new Error('end');
 }";
 
-    fn total_items() -> Vec<FlowItem> {
-        vec![
-            step(2),
-            FlowItem::Loop {
-                head: at(3, 3),
-                body: vec![step(4)],
-            },
-            FlowItem::Branch {
-                condition: at(5, 5),
-                then: vec![step(7)],
-                otherwise: Vec::new(),
-            },
-            FlowItem::Return(at(9, 9)),
-        ]
-    }
-
     #[test]
-    fn a_method_reads_as_steps_a_loop_and_a_branch() {
-        assert_eq!(read(TOTAL, 1, 10), Some(total_items()));
-    }
-
-    #[test]
-    fn switch_try_and_the_exits_are_told_apart() {
-        let switch = FlowItem::Switch {
-            head: at(2, 2),
-            cases: vec![
-                FlowCase {
-                    items: vec![step(4), FlowItem::Continue],
-                },
-                FlowCase {
-                    items: vec![FlowItem::Break],
-                },
-                FlowCase {
-                    items: vec![FlowItem::Return(at(9, 9))],
-                },
-            ],
-            has_default: true,
-        };
-        let wanted = vec![
-            FlowItem::Loop {
-                head: at(1, 1),
-                body: vec![switch],
-            },
-            FlowItem::Try {
-                body: vec![step(12)],
-                handlers: vec![vec![step(12)]],
-                finally: vec![step(12)],
-            },
-            FlowItem::Throw(at(13, 13)),
-        ];
-        assert_eq!(read(RUN, 0, 14), Some(wanted));
+    fn methods_read_as_the_pack_describes_them() {
+        for (text, first, last, wanted) in
+            [(TOTAL, 1, 10, total_items()), (RUN, 1, 15, run_items())]
+        {
+            assert_eq!(read(text, first, last), Some(wanted));
+        }
     }
 
     #[test]
@@ -170,18 +115,21 @@ mod tests {
     #[test]
     fn tsx_and_javascript_read_the_same_way() {
         let js = "class C {
-    total(d) {
-        let sum = 0;
-        for (const l of lines)
-            sum += l.price;
-        if (d !== null && sum > d.min)
-        {
-            sum -= d.amount;
-        }
-        return Math.max(sum, 0);
+    sign(d) {
+        if (d < 0) { return -1; }
+        return 1;
     }
 }";
-        assert_eq!(read_as("order.js", js, 1, 10), Some(total_items()));
+        let wanted = vec![
+            FlowItem::Branch {
+                condition: at(2, 2),
+                then: vec![FlowItem::Return(at(2, 2))],
+                otherwise: Vec::new(),
+            },
+            FlowItem::Return(at(3, 3)),
+        ];
+        assert_eq!(read_as("order.js", js, 1, 4), Some(wanted.clone()));
+        assert_eq!(read_as("order.jsx", js, 1, 4), Some(wanted));
         assert_eq!(read_as("order.tsx", TOTAL, 1, 10), Some(total_items()));
     }
 
