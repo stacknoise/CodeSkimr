@@ -89,7 +89,7 @@ fn a_measured_rule_is_certain_with_the_name_hint_and_probable_without() {
         found_of(&[base, wrapper])
     };
     let certain = hinted("CoffeeWrapper");
-    assert!(!roles(&certain, "decorator").is_empty());
+    assert_ne!(roles(&certain, "decorator"), Vec::new());
     assert!(
         certain
             .places
@@ -110,7 +110,7 @@ fn a_holder_without_a_subscribe_member_is_no_observer_but_a_strategy() {
     let mut types = observer_types("Sink");
     types[3].members = vec![member(10, "run", SymbolKind::Method)];
     let found = found_of(&types);
-    assert!(roles(&found, "observer").is_empty());
+    assert_eq!(roles(&found, "observer"), Vec::new());
     assert_eq!(roles(&found, "strategy").len(), 4);
 }
 
@@ -118,7 +118,7 @@ fn a_holder_without_a_subscribe_member_is_no_observer_but_a_strategy() {
 fn a_base_with_one_variant_is_no_family() {
     let mut types = observer_types("Sink");
     types.remove(2);
-    assert!(found_of(&types).places.is_empty());
+    assert_eq!(found_of(&types).places, Vec::new());
 }
 
 #[test]
@@ -160,7 +160,7 @@ fn a_singleton_needs_the_hidden_constructor_and_the_static_accessor() {
         )]
     );
     config.members = vec![constructor];
-    assert!(found_of(&[config]).places.is_empty());
+    assert_eq!(found_of(&[config]).places, Vec::new());
 }
 
 #[test]

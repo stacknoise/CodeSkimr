@@ -102,7 +102,7 @@ mod cases {
                 .iter()
                 .any(|p| p.role == "holder" && p.qualified_name == "Bus")
         );
-        assert!(out.not_judged.is_empty());
+        assert_eq!(out.not_judged, Vec::<String>::new());
         assert!(!out.truncated);
     }
 
@@ -114,14 +114,14 @@ mod cases {
             &[file(1, "src/bus.ts", "typescript")],
             &references,
         );
-        assert!(out.places.is_empty());
+        assert_eq!(out.places, Vec::new());
     }
 
     #[test]
     fn a_language_without_the_facts_is_named_and_not_judged() {
         let (symbols, references) = observer_facts(Confidence::Certain);
         let out = patterns_of(&symbols, &[file(1, "src/bus.abap", "abap")], &references);
-        assert!(out.places.is_empty());
+        assert_eq!(out.places, Vec::new());
         assert_eq!(out.not_judged, vec!["abap".to_string()]);
     }
 }
