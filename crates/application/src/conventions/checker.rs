@@ -208,7 +208,7 @@ impl ConventionChecker {
     }
 
     /// Whether `finding` is a copy that its function excuses with the marker (ADR 0070), or a
-    /// constructor that only hands its parameters on (ADR 0135).
+    /// constructor that only hands its parameters on (ADR 0135) or a plain mapping (ADR 0160).
     fn allowed(&self, analysed: &[Analysed], root: &FolderPath, finding: &Finding) -> bool {
         let marker = match finding.code {
             ErrorCode::DuplicateBlock => CHECK_ALLOW_MARKER,
@@ -220,7 +220,8 @@ impl ConventionChecker {
             .flat_map(|done| &done.callables)
             .find(|callable| callable.location == finding.location)
             .is_some_and(|callable| {
-                (callable.plain_constructor && finding.code == ErrorCode::DuplicateBlock)
+                ((callable.plain_constructor || callable.plain_mapping)
+                    && finding.code == ErrorCode::DuplicateBlock)
                     || is_allowed(self.text.as_ref(), root, callable, marker)
             })
     }
@@ -229,7 +230,11 @@ impl ConventionChecker {
     fn measured(&self, callables: &[Callable]) -> Vec<Finding> {
         let mut findings = too_long(callables, self.limits.max_function_lines);
         findings.extend(too_complex(callables, self.limits.max_cognitive_complexity));
-        findings.extend(too_many_parameters(callables, self.limits.max_parameters));
+        findings.extend(too_many_parameters(
+            callables,
+            self.limits.max_parameters,
+            self.limits.constructor_parameter_limit(),
+        ));
         findings.extend(with_literals(callables));
         findings
     }

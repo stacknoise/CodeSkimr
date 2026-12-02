@@ -307,3 +307,25 @@ export const PANE_WIDTH_VAR = "--pane-width";
 
 /** Joins the open places of the scan and the open places over a bridge rule in one pill. */
 export const OPEN_JOIN = " · ";
+
+/** The parts of the query of the address of the screen (ADR 0157); a part that has its default
+ * value is left out. */
+export const ADDRESS = {
+  tab: "tab",
+  query: "q",
+  cause: "cause",
+  kind: "kind",
+  onlyPublic: "public",
+  onlyOpen: "open",
+  base: "base",
+  target: "target",
+  impactSort: "isort",
+  compareSort: "csort",
+} as const;
+
+/** The text of a switch that is on in the address. */
+export const ADDRESS_ON = "1";
+/** The name under which the screen keeps its view state in the entry of the history. */
+export const VIEW_NAME = "change";
+/** The keys of the boxes that scroll; the position of each is kept. */
+export const SCROLL_KEY = { symbols: "symbols", compare: "compare" } as const;

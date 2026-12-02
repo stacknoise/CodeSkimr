@@ -43,9 +43,44 @@ Ein Projekt von einer Git-Adresse hat keinen Ordner auf diesem Rechner; der Knop
 
 ### Regeln und Grenzwerte
 
-Im Reiter „Regeln und Grenzwerte“ (neben „Prüfung“) listet die Tabelle die Regeln der Prüfung, `CHK-101` bis `CHK-106`, und was jede prüft. Der Schalter vor einer Regel schaltet sie ein oder aus; eine ausgeschaltete Regel meldet nichts. Der Stift öffnet einen Dialog für den Grenzwert der Regel (wie viele Zeilen, wie komplex, wie viele Parameter, wie ähnlich): Er erklärt die Regel, zeigt den Standard und sagt, wie viele Funde die Dateien mit dem getippten Grenzwert ergäben, etwa „Mit 12 findet die Prüfung 9 statt 2 (7 mehr)“. „Zurück zum Standard“ nimmt deinen Wert wieder aus der Datei. Ein Grenzwert, der nicht der Standard ist, ist in der Tabelle markiert.
+Im Reiter „Regeln und Grenzwerte“ (neben „Prüfung“) listet die Tabelle die Regeln der Prüfung, `CHK-101` bis `CHK-106`, und was jede prüft. `CHK-106` hat zwei Zeilen: die Grenze für Funktionen und darunter die für Konstruktoren („CHK-106 (Konstruktoren)“). Ohne eigenen Wert folgt die Konstruktorzeile der Funktionsgrenze; der Schalter beider Zeilen gehört zur selben Regel und schaltet sie gemeinsam. Der Schalter vor einer Regel schaltet sie ein oder aus; eine ausgeschaltete Regel meldet nichts. Der Stift öffnet einen Dialog für den Grenzwert der Regel (wie viele Zeilen, wie komplex, wie viele Parameter, wie ähnlich): Er erklärt die Regel, zeigt den Standard und sagt, wie viele Funde die Dateien mit dem getippten Grenzwert ergäben, etwa „Mit 12 findet die Prüfung 9 statt 2 (7 mehr)“. „Zurück zum Standard“ nimmt deinen Wert wieder aus der Datei. Ein Grenzwert, der nicht der Standard ist, ist in der Tabelle markiert.
 
 Beides wird in der Datei `.codeskimr.toml` des Projekts gespeichert, damit alle, die das Projekt aus Git holen, dieselben Regeln haben (ADR 0134). Die Regel `CHK-103` folgt den Schichten und den Regeln des Projekts; ändere sie auf der Seite „Schichten“. Eigene Regeln, etwa „dieser Ordner darf jenen nicht nutzen“, sind die Architekturregeln auf der Seite „Regeln“. In der Konsole geht dasselbe in der Datei oder mit `--set conventions.max_parameters=4`.
+
+### Baseline der bekannten Funde
+
+![Die Seite „Konventionen“ mit Baseline: bekannte Funde ausgeblendet](../../screenshots/conventions-baseline/ui-baseline-petrol.png)
+
+Ein Projekt, das die Prüfung neu einsetzt, hat meist Funde, die es kennt und vorerst hinnimmt. Die **Baseline** merkt sie sich, damit die Prüfung nur noch meldet, was eine Änderung hinzufügt (ADR 0142). Das gilt für die Konsole (`codeskimr check`), die Seite und das MCP-Werkzeug `check_conventions` gleichermaßen, denn alle drei benutzen dieselbe Prüfung.
+
+**Was sie ist.** Ein Projektordner kann neben `.codeskimr.toml` eine Datei `.codeskimr-conventions-baseline.toml` haben. Sie enthält je bekanntem Fund einen Eintrag `[[known]]` mit Regel, Pfad und Symbol, zum Beispiel `rule = "CHK-104"`, `path = "src/Shop/Order.cs"`, `symbol = "Shop.Order.Total"`. Zeilen gehören nicht zum Eintrag; verschobener Code macht einen bekannten Fund also nicht zu einem neuen. Die Datei ist Klartext. Sie gehört mit ins Projekt (einchecken): Wer das Projekt aus Git holt, hat dieselbe Baseline, und sie zu verkleinern ist eine Änderung, die wie jede andere geprüft wird. (Der gehaltene Stand der Architektur-Regeln, `.codeskimr-baseline.toml`, ist eine andere Datei; beide lesen und schreiben einander nicht.)
+
+**Was sie ausblendet.** Ein Eintrag blendet die Funde einer Regel an einem Symbol aus, nichts sonst:
+
+- Bekommt ein Symbol einen zweiten Fund einer anderen Regel, erscheint dieser als neu.
+- Ein bekannter Fund, der schlimmer wird (etwa eine längere Funktion), bleibt bekannt: Die Baseline hält die Schuld fest, nicht ihre Größe.
+- Ein Fund ohne Eintrag ist neu.
+- Die Schichtregel `CHK-103` und die Architektur-Regeln gehören nicht dazu; sie haben eigene Schalter und Ausnahmen.
+
+**Neue und bekannte Funde auf der Seite.** Zwischen den Kennzahlen und der Tabelle sagt ein Streifen, wie viele Funde bekannt sind („12 bekannte Funde werden von der Baseline ausgeblendet“) oder dass das Projekt noch keine Baseline hat. Die Kennzahlen zählen die neuen Funde und haben zusätzlich die Zahl **Bekannt (Baseline)**. Die Tabelle listet nur die neuen Funde. Der Schalter **Bekannte zeigen** fügt die bekannten hinzu: Sie sind abgeblendet und tragen die Marke „bekannt“. Solange kein Fund bekannt ist, ist der Schalter aus. **Als Markdown kopieren** nennt nur die neuen Funde.
+
+**Anlegen und Aktualisieren im UI.** Der Knopf **Baseline aktualisieren …** im Streifen öffnet einen Dialog. Er prüft den ganzen Projektordner und schreibt jeden Fund, bekannt oder neu, als neue Baseline, und sagt dazu, was das bewirkt: wie viele neue Funde hinzukommen, wie viele Einträge wegfallen, weil ihr Fund behoben ist, und wie viele bleiben. Gibt es neue Funde, warnt der Dialog, dass sie danach als bekannt gelten. Sieh sie dir vorher mit **Neue Funde ansehen** an, wenn sie nicht zu deiner Änderung gehören; **Baseline schreiben** schreibt die Datei und prüft danach neu. Du brauchst das Recht zum Verwalten. Der Knopf ist mit dem Grund als Tooltip aus bei einem Projekt von einer Git-Adresse (es hat keinen Ordner für die Datei) und solange eine Prüfung läuft.
+
+![Der Dialog „Baseline aktualisieren“](../../screenshots/conventions-baseline/ui-baseline-dialog-petrol.png)
+
+![Bekannte Funde mit dem Schalter „Bekannte zeigen“](../../screenshots/conventions-baseline/ui-baseline-known-petrol.png)
+
+**Anlegen und Aktualisieren auf der Konsole.** Was die Seite tut, kann auch die Konsole:
+
+```
+codeskimr check --update-baseline     # Baseline aus einer Prüfung des ganzen Projekts schreiben
+codeskimr check                       # nur neue Funde melden; sagt, wie viele es ausgeblendet hat
+codeskimr check --include-known       # die bekannten Funde nach den neuen auflisten
+```
+
+`--update-baseline` lässt sich nicht mit Pfaden verbinden (`CLI-101`), weil ein Teillauf die Einträge der nicht angesehenen Dateien löschen würde. Eine Baseline, die sich nicht schreiben lässt, gibt `CFG-108`; eine ungültige Datei `CFG-102`. Das MCP-Werkzeug `check_conventions` wendet die Baseline an, nennt die Zahl der bekannten Funde (`known`) und listet sie mit `include_known: true`. Kein MCP-Werkzeug schreibt die Baseline: Ein Agent kann seine eigenen Funde nicht verschwinden lassen.
+
+**Zurücksetzen.** Lösche die Datei (und checke das ein): Das Projekt hat dann keine Baseline und die Prüfung meldet alles. Willst du vom heutigen Stand aus neu beginnen, aktualisiere die Baseline erneut; die Einträge behobener Funde fallen von selbst weg, die Datei schrumpft also, wenn du die Schuld abbaust.
 
 ## Brücken-Regeln
 

@@ -19,6 +19,7 @@ mod bridges_tests;
 mod consts;
 mod conventions;
 mod conventions_baseline;
+mod conventions_export;
 mod conventions_rules;
 #[cfg(test)]
 mod conventions_rules_tests;
@@ -49,8 +50,12 @@ mod graph_wrap;
 mod highlight;
 mod indexers;
 mod instructions;
+mod instructions_files;
+#[cfg(test)]
+mod instructions_files_tests;
 #[cfg(test)]
 mod instructions_tests;
+mod instructions_transfer;
 mod instructions_wire;
 mod jobs;
 mod layers;
@@ -67,6 +72,9 @@ mod lookup;
 #[cfg(test)]
 mod lookup_tests;
 mod mcp_log;
+mod patterns;
+#[cfg(test)]
+mod patterns_tests;
 mod preferences;
 mod project_file_open;
 #[cfg(test)]
@@ -123,6 +131,9 @@ mod symbol;
 mod symbol_compare;
 #[cfg(test)]
 mod symbol_compare_tests;
+mod symbol_explain;
+#[cfg(test)]
+mod symbol_explain_tests;
 mod syntax_errors;
 #[cfg(test)]
 mod syntax_errors_tests;
@@ -136,6 +147,8 @@ mod unused_keep;
 mod unused_keep_tests;
 mod usages;
 mod usages_code;
+#[cfg(test)]
+mod xaml_tests;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
@@ -148,9 +161,9 @@ use codeskimr_application::level2::ConfirmationDesk;
 use codeskimr_application::ports::{IndexRunner, ProjectToolCheck};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_cli::GlobalOptions;
-use codeskimr_domain::{Author, LanguageId};
+use codeskimr_domain::{Author, LanguageId, Principal};
 use codeskimr_i18n::Messages;
-use codeskimr_parsing::{Blake3Digest, LanguagePacks, TreeSitterHighlighter};
+use codeskimr_parsing::{Blake3Digest, LanguagePacks, TreeSitterFlowReader, TreeSitterHighlighter};
 use codeskimr_server::CommandApi;
 use codeskimr_source::{FolderMentions, FolderText};
 
@@ -191,6 +204,7 @@ use consts::LOCAL_AUTHOR;
 pub(crate) use consts::PREFERENCES_FILE;
 use conventions::{ConventionsCheck, ConventionsPorts, Runs};
 use conventions_baseline::ConventionsBaseline;
+use conventions_export::{ConventionsMarkdown, ConventionsSarif, ExportPorts};
 use conventions_rules::{ConventionsPreview, ConventionsRules, ConventionsSet};
 use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
@@ -211,6 +225,7 @@ use instructions::{
     InstructionsApprove, InstructionsDelete, InstructionsReject, InstructionsSettingsGet,
     InstructionsSettingsSet, InstructionsWrite,
 };
+use instructions_transfer::{InstructionsExport, InstructionsFiles, InstructionsImport};
 pub(crate) use instructions_wire::InstructionOut;
 use jobs::{JobsCancel, JobsClear, JobsList};
 use layers::{LayersGet, LayersSet};
@@ -223,6 +238,7 @@ use locate::ExplorerLocate;
 use log::{LogClear, LogOpenFolder, LogPorts, LogSetLevel, LogStatusCommand, LogTail};
 use lookup::{LookupTools, SearchConstants, SearchSimilar};
 use mcp_log::{McpLogClear, McpLogExport, McpLogList, McpLogSettings, McpLogSettingsSet};
+use patterns::PatternsFind;
 use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
 use projects::{AddProject, CancelScan, CheckTools, ListProjects, RescanProject};
@@ -253,7 +269,10 @@ use source::ExplorerSource;
 use stats::{StatsOverview, StatsPorts, StatsRanking};
 use status::{BudgetTargets, StatusInfo};
 use symbol::ExplorerSymbol;
+pub(crate) use symbol_compare::{CompareSymbolsInput, SideInput};
 use symbol_compare::{SymbolCompare, SymbolComparePorts};
+pub(crate) use symbol_explain::{ExplainInput, ExplainMode};
+use symbol_explain::{SymbolExplain, SymbolExplainPorts};
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
 use ui_settings::{GetUiSettings, SetIndexerMemory, SetSettingValue};
@@ -516,6 +535,7 @@ fn register_views(
         (locations, activity),
     )?;
     register_symbol_compare(registry, catalog, config, locations)?;
+    register_symbol_explain(registry, catalog, config, locations)?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
     register_log(registry, locations)?;
@@ -525,6 +545,26 @@ fn register_views(
         registry,
         export_command(catalog, config, locations).shown_in(activity.clone()),
     )
+}
+
+/// Registers the two commands that give the result of the check as Markdown and as SARIF.
+fn register_exports(
+    registry: &mut Registry,
+    checks: &Arc<ConventionsPorts>,
+    locations: &Locations,
+) -> Result<(), CodedError> {
+    let export = Arc::new(ExportPorts {
+        checks: Arc::clone(checks),
+        messages: Messages::load().map_err(CodedError::caused_by)?,
+        preferences: PreferencesFile::in_dir(&locations.data_dir),
+    });
+    add(
+        registry,
+        ConventionsMarkdown {
+            ports: Arc::clone(&export),
+        },
+    )?;
+    add(registry, ConventionsSarif { ports: export })
 }
 
 /// Registers the check of the conventions of a project.
@@ -546,6 +586,7 @@ fn register_conventions(
             ports: Arc::clone(&ports),
         },
     )?;
+    register_exports(registry, &ports, locations)?;
     add(
         registry,
         ConventionsRules {
@@ -779,7 +820,10 @@ pub(crate) fn register_instructions(
     add(registry, InstructionsReject { ports: shared() })?;
     add(registry, InstructionsDelete { ports: shared() })?;
     add(registry, InstructionsSettingsGet { ports: shared() })?;
-    add(registry, InstructionsSettingsSet { ports: shared() })
+    add(registry, InstructionsSettingsSet { ports: shared() })?;
+    add(registry, InstructionsFiles { ports: shared() })?;
+    add(registry, InstructionsImport { ports: shared() })?;
+    add(registry, InstructionsExport { ports: shared() })
 }
 
 /// The command behind the status bar, with the budgets and the worker limit of `config`.
@@ -867,6 +911,8 @@ fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<RulesHold>()?;
     api.expose::<RulesSet>()?;
     api.expose::<ConventionsCheck>()?;
+    api.expose::<ConventionsMarkdown>()?;
+    api.expose::<ConventionsSarif>()?;
     api.expose::<ConventionsRules>()?;
     api.expose::<ConventionsSet>()?;
     api.expose::<ConventionsBaseline>()?;
@@ -930,6 +976,7 @@ fn expose_database(api: &mut CommandApi) -> Result<(), CodedError> {
 fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ListProjects>()?;
     api.expose::<ScansSyntaxErrors>()?;
+    api.expose::<PatternsFind>()?;
     api.expose::<ProjectsDatabaseSizes>()?;
     expose_database(api)?;
     expose_bridges(api)?;
@@ -1003,6 +1050,7 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ExplorerLocate>()?;
     api.expose::<ExplorerSource>()?;
     api.expose::<SymbolCompare>()?;
+    api.expose::<SymbolExplain>()?;
     api.expose::<CodeHighlight>()?;
     api.expose::<SearchQuery>()?;
     api.expose::<SearchConstants>()?;
@@ -1023,6 +1071,9 @@ fn expose_instructions(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<InstructionsDelete>()?;
     api.expose::<InstructionsSettingsGet>()?;
     api.expose::<InstructionsSettingsSet>()?;
+    api.expose::<InstructionsFiles>()?;
+    api.expose::<InstructionsImport>()?;
+    api.expose::<InstructionsExport>()?;
     Ok(())
 }
 
@@ -1107,13 +1158,19 @@ fn register_projects(
     register_scans(registry, catalog, context)
 }
 
-/// The commands of the scope of a project (ADR 0102) and the one that inspects a folder before
-/// it is a project (ADR 0113).
+/// The commands of the scope of a project (ADR 0102), the one that inspects a folder before it is
+/// a project (ADR 0113) and the one that finds the design patterns of a project (ADR 0152).
 pub(crate) fn register_scope(
     registry: &mut Registry,
     catalog: &Arc<SqliteStore>,
     (config, locations): (&Config, &Locations),
 ) -> Result<(), CodedError> {
+    add(
+        registry,
+        PatternsFind {
+            projects: catalog.clone(),
+        },
+    )?;
     add(
         registry,
         SettingsListPreview {
@@ -1466,6 +1523,22 @@ fn symbol_compare_ports(
     })
 }
 
+/// The answer of `codeskimr compare-symbols`: the command of the registry, asked without a
+/// request (ADR 0154, console = UI).
+///
+/// # Errors
+/// The codes of `symbols.compare`.
+pub(crate) fn compare_in_console(
+    (store, config, locations): (&Arc<SqliteStore>, &Config, &Locations),
+    principal: Principal,
+    input: &CompareSymbolsInput,
+) -> Result<symbol_compare::CompareSymbolsOut, CodedError> {
+    SymbolCompare {
+        ports: symbol_compare_ports(store, config, locations),
+    }
+    .answer(principal, input)
+}
+
 /// The command that compares two symbols or places side by side (ADR 0154).
 fn register_symbol_compare(
     registry: &mut Registry,
@@ -1477,6 +1550,54 @@ fn register_symbol_compare(
         registry,
         SymbolCompare {
             ports: symbol_compare_ports(store, config, locations),
+        },
+    )
+}
+
+/// What the explanation of a symbol reads (ADR 0158); the command and the console share it.
+fn symbol_explain_ports(
+    store: &Arc<SqliteStore>,
+    config: &Config,
+    locations: &Locations,
+) -> Arc<SymbolExplainPorts> {
+    Arc::new(SymbolExplainPorts {
+        explorer: explorer_ports(
+            store,
+            (config.metrics.clone(), config.scan.excluded_folders.clone()),
+            locations,
+        ),
+        flow: Arc::new(TreeSitterFlowReader::new(&locations.languages_dir)),
+        max_nodes: config.explain.flow.max_nodes,
+    })
+}
+
+/// The answer of `codeskimr explain`: the command of the registry, asked without a request
+/// (ADR 0158, console = UI).
+///
+/// # Errors
+/// The codes of `symbols.explain`.
+pub(crate) fn explain_in_console(
+    (store, config, locations): (&Arc<SqliteStore>, &Config, &Locations),
+    principal: Principal,
+    input: &ExplainInput,
+) -> Result<symbol_explain::ExplainOut, CodedError> {
+    SymbolExplain {
+        ports: symbol_explain_ports(store, config, locations),
+    }
+    .answer(principal, input)
+}
+
+/// The command that shows the flow diagram of a function (ADR 0158).
+fn register_symbol_explain(
+    registry: &mut Registry,
+    store: &Arc<SqliteStore>,
+    config: &Config,
+    locations: &Locations,
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        SymbolExplain {
+            ports: symbol_explain_ports(store, config, locations),
         },
     )
 }

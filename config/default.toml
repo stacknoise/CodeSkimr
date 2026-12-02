@@ -61,6 +61,8 @@ statistics_overview_ms = 20
 # Comparing two scans with the usages of the changed symbols, on 20,000 symbols and 100,000
 # references (ADR 0144).
 scan_compare_ms = 250
+# Finding the design patterns in a project of 100,000 lines (ADR 0152).
+patterns_find_ms = 1000
 idle_cpu_percent = 0
 memory_1m_loc_mb = 500
 binary_size_mb = 60
@@ -91,8 +93,8 @@ retention_count = 5
 # The most scans one project may be set to keep (ADR 0133); a global retention_count above it raises the limit.
 retention_max = 20
 
-# The scan log (ADR 0155): the newest N scans of a project are kept in the list "Last scans", besides the scan that
-# created each kept snapshot. A project can set its own number (card "Kept scans").
+# The list "Last scans" (ADR 0155, amended): it shows the newest N scans of a project and never more, whether or not a
+# scan changed something. The kept snapshots are independent of it. A project can set its own number (card "Kept scans").
 [scans]
 recent_count = 5
 # The most scans one project may be set to show in the list; a global recent_count above it raises the limit.
@@ -153,6 +155,8 @@ max_function_lines = 40
 max_cognitive_complexity = 15
 # Most parameters of a function (R-02); more are reported as CHK-106.
 max_parameters = 5
+# Most parameters of a constructor (CHK-106, ADR 0159); 0 means the same limit as max_parameters. A class that gets its collaborators from a dependency injection container may need a looser limit than other functions.
+max_constructor_parameters = 0
 # Two functions whose syntax fingerprints are at least this similar, in percent, are reported as CHK-102.
 duplicate_similarity_percent = 85
 # Functions with fewer code lines than this are not compared for duplicates (CHK-102); measured on this repository: 5 gives 21 findings, 8 gives 9, mostly real.
@@ -305,6 +309,12 @@ suggest_max_layers = 6
 # about 250 bytes per reference, so 600000 give a file of about 150 MB, which a browser still opens.
 # Raise it on your own responsibility.
 max_references = 600000
+
+# The explanation of code in the Explorer (ADR 0158).
+[explain.flow]
+# Most nodes the flow diagram of a symbol shows unfolded; a symbol with more nodes is shown with its inner branches
+# folded, and a click unfolds one.
+max_nodes = 60
 
 # The comparison of two scans and the change view (ADR 0097). The answers say when they are cut.
 [compare]

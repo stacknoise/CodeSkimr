@@ -109,6 +109,20 @@ pub const ARG_UPDATE_BASELINE: &str = "update-baseline";
 pub const ARG_INCLUDE_KNOWN: &str = "include-known";
 /// Argument id and long flag of the JSON output switch.
 pub const ARG_JSON: &str = "json";
+/// Argument id and long flag of the output format of `check` (ADR 0159).
+pub const ARG_FORMAT: &str = "format";
+/// Placeholder shown for the format of `check`.
+pub const VALUE_FORMAT: &str = "FORMAT";
+/// The formats `check` knows, as written after `--format`.
+pub const CHECK_FORMATS: [&str; 4] = [FORMAT_TEXT, FORMAT_JSON, FORMAT_MARKDOWN, FORMAT_SARIF];
+/// `--format text`.
+pub const FORMAT_TEXT: &str = "text";
+/// `--format json`.
+pub const FORMAT_JSON: &str = "json";
+/// `--format markdown`.
+pub const FORMAT_MARKDOWN: &str = "markdown";
+/// `--format sarif`.
+pub const FORMAT_SARIF: &str = "sarif";
 /// Argument id and long flag of the watch mode switch.
 pub const ARG_WATCH: &str = "watch";
 /// Argument id and long flag of the project folder of `mcp`.
@@ -826,6 +840,130 @@ pub const MARKDOWN_MARKER: &str = "<!-- codeskimr-change -->";
 pub const METRICS_MARKDOWN_MARKER: &str = "<!-- codeskimr-metrics -->";
 /// Sub-command that lists the retained scans of a project.
 pub const COMMAND_SCANS: &str = "scans";
+/// Name of the command that lists the design patterns (ADR 0152).
+pub const COMMAND_PATTERNS: &str = "patterns";
+/// Option of `patterns`: only the places of this pattern.
+pub const ARG_PATTERN: &str = "pattern";
+/// Placeholder shown for the pattern.
+pub const VALUE_PATTERN: &str = "PATTERN";
+/// Option of `patterns`: only the places of this certainty.
+pub const ARG_CERTAINTY: &str = "certainty";
+/// Placeholder shown for the certainty.
+pub const VALUE_CERTAINTY: &str = "CERTAINTY";
+/// The certainties the command line accepts.
+pub const CERTAINTIES: [&str; 2] = ["certain", "probable"];
+/// Names in the answer of `patterns` and in its messages.
+pub mod patterns {
+    /// The list of places.
+    pub const PLACES: &str = "places";
+    /// The id of the pattern of a place.
+    pub const PATTERN: &str = "pattern";
+    /// The role of the symbol in a place.
+    pub const ROLE: &str = "role";
+    /// The certainty of a place.
+    pub const CERTAINTY: &str = "certainty";
+    /// Whether the search was cut at its limit.
+    pub const LEFT_OUT: &str = "left_out";
+    /// The languages that are not judged.
+    pub const NOT_JUDGED: &str = "not_judged";
+    /// `{ $languages }` of the message of the languages.
+    pub const LANGUAGES: &str = "languages";
+    /// `{ $count }` of the messages.
+    pub const COUNT: &str = "count";
+    /// `{ $pattern }` of the line of a place.
+    pub const ARG_PATTERN: &str = "pattern";
+    /// `{ $role }` of the line of a place.
+    pub const ARG_ROLE: &str = "role";
+    /// `{ $name }` of the line of a place.
+    pub const ARG_NAME: &str = "name";
+    /// `{ $path }` of the line of a place.
+    pub const ARG_PATH: &str = "path";
+    /// `{ $certainty }` of the line of a place.
+    pub const ARG_CERTAINTY: &str = "certainty";
+    /// How the languages are joined.
+    pub const JOIN: &str = ", ";
+}
+/// Name of the command that explains the code of a symbol (ADR 0158).
+pub const COMMAND_EXPLAIN: &str = "explain";
+/// Option of `explain`: the view.
+pub const ARG_EXPLAIN_MODE: &str = "mode";
+/// Placeholder shown for the view.
+pub const VALUE_EXPLAIN_MODE: &str = "MODE";
+/// The views `explain` accepts so far.
+pub const EXPLAIN_MODES: [&str; 1] = ["flow"];
+/// The view `explain` shows without `--mode`.
+pub const EXPLAIN_MODE_DEFAULT: &str = "flow";
+/// What `explain` reads from the answer of `symbols.explain` and passes to its messages.
+pub mod symbols_explain {
+    /// Fields of the answer.
+    pub mod field {
+        /// Qualified name.
+        pub const NAME: &str = "name";
+        /// Kind label.
+        pub const KIND: &str = "kind";
+        /// Language of the symbol.
+        pub const LANGUAGE: &str = "language";
+        /// Whether the file changed since the scan.
+        pub const STALE: &str = "stale";
+        /// First line of the symbol, or of a node.
+        pub const FIRST_LINE: &str = "first_line";
+        /// Last line of the symbol, or of a node.
+        pub const LAST_LINE: &str = "last_line";
+        /// The flow graph.
+        pub const FLOW: &str = "flow";
+        /// Nodes of the graph.
+        pub const NODES: &str = "nodes";
+        /// Edges of the graph.
+        pub const EDGES: &str = "edges";
+        /// Start of an edge.
+        pub const FROM: &str = "from";
+        /// End of an edge.
+        pub const TO: &str = "to";
+    }
+    /// Names of the arguments of the messages.
+    pub mod name {
+        /// `{ $name }`.
+        pub const NAME: &str = "name";
+        /// `{ $kind }`.
+        pub const KIND: &str = "kind";
+        /// `{ $language }`.
+        pub const LANGUAGE: &str = "language";
+        /// `{ $first }`.
+        pub const FIRST: &str = "first";
+        /// `{ $last }`.
+        pub const LAST: &str = "last";
+        /// `{ $index }`.
+        pub const INDEX: &str = "index";
+        /// `{ $ways }`.
+        pub const WAYS: &str = "ways";
+        /// `{ $to }`.
+        pub const TO: &str = "to";
+    }
+    /// Joins the first and the last line of a node.
+    pub const RANGE_JOIN: &str = "-";
+    /// Joins the parts of the line of a node.
+    pub const PART_SEPARATOR: &str = " ";
+    /// Joins the ways out of a node.
+    pub const WAY_SEPARATOR: &str = ", ";
+    /// Message ids of the words for the kinds of nodes and edges: the kind from the answer,
+    /// then the id.
+    pub const KIND_WORDS: [(&str, &str); 14] = [
+        ("start", "cli-explain-kind-start"),
+        ("step", "cli-explain-kind-step"),
+        ("decision", "cli-explain-kind-decision"),
+        ("loop", "cli-explain-kind-loop"),
+        ("guard", "cli-explain-kind-guard"),
+        ("return", "cli-explain-kind-return"),
+        ("throw", "cli-explain-kind-throw"),
+        ("end", "cli-explain-kind-end"),
+        ("next", "cli-explain-way-next"),
+        ("yes", "cli-explain-way-yes"),
+        ("no", "cli-explain-way-no"),
+        ("case", "cli-explain-way-case"),
+        ("handler", "cli-explain-way-handler"),
+        ("back", "cli-explain-way-back"),
+    ];
+}
 /// Name of the command that lists the snapshots (ADR 0155).
 pub const COMMAND_SNAPSHOTS: &str = "snapshots";
 /// Sub-command that lists the files of the newest scan that were read with syntax errors.
@@ -842,6 +980,80 @@ pub const ARG_MIN_SIMILARITY: &str = "min-similarity";
 pub const VALUE_PERCENT: &str = "PERCENT";
 /// Sub-command that lists the room the tables and indexes of the file of a project take.
 pub const COMMAND_DB_SIZES: &str = "db-sizes";
+/// Sub-command that shows the code of two symbols side by side (ADR 0154).
+pub const COMMAND_COMPARE_SYMBOLS: &str = "compare-symbols";
+/// Argument id of the left side of `compare-symbols`.
+pub const ARG_SIDE_LEFT: &str = "side-left";
+/// Argument id of the right side of `compare-symbols`.
+pub const ARG_SIDE_RIGHT: &str = "side-right";
+/// Placeholder shown for the left side.
+pub const VALUE_SIDE_LEFT: &str = "A";
+/// Placeholder shown for the right side.
+pub const VALUE_SIDE_RIGHT: &str = "B";
+/// Flag of `compare-symbols`: lines that differ only in white space count as equal.
+pub const ARG_IGNORE_WHITESPACE: &str = "ignore-whitespace";
+
+/// What `compare-symbols` reads from a side and prints of the answer (ADR 0154).
+pub mod symbols_compare {
+    /// Separates the path from the lines of a place.
+    pub const PLACE_SEPARATOR: char = ':';
+    /// Separates the first from the last line of a place.
+    pub const RANGE_SEPARATOR: char = '-';
+    /// Between the figures of a side.
+    pub const FIGURE_SEPARATOR: &str = ", ";
+    /// Between a figure and its name.
+    pub const FIGURE_NAME_SEPARATOR: &str = " ";
+    /// Between the two columns of the rows.
+    pub const COLUMN_SEPARATOR: &str = " | ";
+    /// Between the mark of a row and its left column.
+    pub const MARK_GAP: &str = " ";
+    /// Mark of a row whose lines are equal.
+    pub const MARK_EQUAL: &str = " ";
+    /// Mark of a row that has a line on the left only.
+    pub const MARK_REMOVED: &str = "-";
+    /// Mark of a row that has a line on the right only.
+    pub const MARK_ADDED: &str = "+";
+    /// Mark of a row whose lines differ.
+    pub const MARK_CHANGED: &str = "~";
+    /// The arguments of the texts.
+    pub mod name {
+        pub const LEFT: &str = "left";
+        pub const RIGHT: &str = "right";
+        pub const REMOVED: &str = "removed";
+        pub const ADDED: &str = "added";
+        pub const CHANGED: &str = "changed";
+        pub const PERCENT: &str = "percent";
+        pub const SIDE: &str = "side";
+        pub const NAME: &str = "name";
+        pub const PLACE: &str = "place";
+        pub const FIGURES: &str = "figures";
+    }
+    /// The fields of the answer this module reads.
+    pub mod field {
+        pub const LEFT: &str = "left";
+        pub const RIGHT: &str = "right";
+        pub const NAME: &str = "name";
+        pub const PATH: &str = "path";
+        pub const FIRST_LINE: &str = "first_line";
+        pub const LAST_LINE: &str = "last_line";
+        pub const LINES: &str = "lines";
+        pub const METRICS: &str = "metrics";
+        pub const KIND: &str = "kind";
+        pub const VALUE: &str = "value";
+        pub const SIMILARITY: &str = "similarity_percent";
+        pub const ROWS: &str = "rows";
+        pub const ROWS_SKIPPED: &str = "rows_skipped";
+        pub const REMOVED: &str = "removed";
+        pub const ADDED: &str = "added";
+        pub const CHANGED: &str = "changed";
+        /// The `kind` of a row with a line on the left only.
+        pub const ROW_REMOVED: &str = "removed";
+        /// The `kind` of a row with a line on the right only.
+        pub const ROW_ADDED: &str = "added";
+        /// The `kind` of a row whose lines differ.
+        pub const ROW_CHANGED: &str = "changed";
+    }
+}
 /// Sub-command that shows or sets how many scans a project keeps.
 pub const COMMAND_RETENTION: &str = "retention";
 /// Option of `retention`: the number of scans to keep.
@@ -1144,3 +1356,42 @@ pub mod change {
     /// Fills a number up to its width.
     pub const ZERO_DIGIT: &str = "0";
 }
+
+/// What starts a finding in a Markdown list (ADR 0159).
+pub const MARKDOWN_BULLET: &str = "- ";
+/// What joins the parts of a finding in a Markdown list.
+pub const MARKDOWN_JOIN: &str = " · ";
+/// What puts a code or a place in a code span of Markdown.
+pub const MARKDOWN_CODE: &str = "`";
+/// Separates the file from the line in a place.
+pub const PLACE_SEPARATOR: &str = ":";
+/// The separators of a qualified name, `::` before `.`.
+pub const NAME_SEPARATORS: [&str; 2] = ["::", "."];
+/// The schema of the SARIF of `check`.
+pub const SARIF_SCHEMA: &str = "https://json.schemastore.org/sarif-2.1.0.json";
+/// The version of the SARIF format.
+pub const SARIF_VERSION: &str = "2.1.0";
+/// The name of the tool in the SARIF of `check`.
+pub const SARIF_TOOL: &str = "codeskimr";
+/// The level of every finding in SARIF until a rule has its own severity (ADR 0159).
+pub const SARIF_LEVEL: &str = "error";
+/// The base of the file addresses in SARIF: the folder of the project.
+pub const SARIF_SRCROOT: &str = "%SRCROOT%";
+
+/// SARIF: the kind of the suppression of a known finding.
+pub(crate) const SARIF_EXTERNAL: &str = "external";
+
+/// The bytes besides letters and digits that a path keeps in a SARIF URI: the unreserved marks of
+/// RFC 3986 and the folder separator.
+pub(crate) const URI_KEPT: [u8; 5] = *b"-._~/";
+
+/// The escape mark of a percent-encoded byte, the radix of its digits and the size of a nibble.
+pub(crate) const URI_ESCAPE: char = '%';
+pub(crate) const HEX_RADIX: u32 = 16;
+pub(crate) const NIBBLE_BITS: u32 = 4;
+pub(crate) const NIBBLE_MASK: u8 = 0x0F;
+
+/// The member of a SARIF document that names its schema, and the separator between the name of a
+/// function and the text of the rule in a message.
+pub(crate) const SARIF_SCHEMA_KEY: &str = "$schema";
+pub(crate) const SARIF_MESSAGE_SEPARATOR: &str = ": ";

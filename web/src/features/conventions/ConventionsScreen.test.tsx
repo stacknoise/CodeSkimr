@@ -88,6 +88,7 @@ const RULES = {
   rules: [
     {
       id: "CHK-101",
+      code: "CHK-101",
       enabled: true,
       unit: "none",
       value: null,
@@ -97,6 +98,7 @@ const RULES = {
     },
     {
       id: "CHK-102",
+      code: "CHK-102",
       enabled: true,
       unit: "percent",
       value: 85,
@@ -104,9 +106,19 @@ const RULES = {
       max: 100,
       fixed: false,
     },
-    { id: "CHK-103", enabled: true, unit: "none", value: null, default: null, max: 0, fixed: true },
+    {
+      id: "CHK-103",
+      code: "CHK-103",
+      enabled: true,
+      unit: "none",
+      value: null,
+      default: null,
+      max: 0,
+      fixed: true,
+    },
     {
       id: "CHK-104",
+      code: "CHK-104",
       enabled: true,
       unit: "lines",
       value: 40,
@@ -114,8 +126,26 @@ const RULES = {
       max: 1000,
       fixed: false,
     },
-    { id: "CHK-105", enabled: true, unit: "count", value: 12, default: 15, max: 200, fixed: false },
-    { id: "CHK-106", enabled: false, unit: "count", value: 5, default: 5, max: 50, fixed: false },
+    {
+      id: "CHK-105",
+      code: "CHK-105",
+      enabled: true,
+      unit: "count",
+      value: 12,
+      default: 15,
+      max: 200,
+      fixed: false,
+    },
+    {
+      id: "CHK-106",
+      code: "CHK-106",
+      enabled: false,
+      unit: "count",
+      value: 5,
+      default: 5,
+      max: 50,
+      fixed: false,
+    },
   ],
 };
 
@@ -330,19 +360,52 @@ describe("the screen Conventions", () => {
     expect(screen.queryByText(/No result yet/)).not.toBeInTheDocument();
   });
 
-  it("copies the result as Markdown and says so", async () => {
-    serveCheck();
+  it("asks the server for the Markdown text in the language of the screen and copies it", async () => {
+    fetchMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        String(path).endsWith("conventions.markdown")
+          ? answer({ text: "Convention check of app: 3 findings in 212 files" })
+          : String(path).endsWith("conventions.rules")
+            ? answer(RULES)
+            : answer(ANSWER),
+      ),
+    );
     const write = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText: write } });
     render(() => <ConventionsScreen />);
     expect(screen.getByRole("button", { name: "Copy as Markdown" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save as SARIF" })).toBeDisabled();
     await check();
     fireEvent.click(screen.getByRole("button", { name: "Copy as Markdown" }));
-    await waitFor(() => expect(write).toHaveBeenCalled());
-    const text = write.mock.calls[0]?.[0] as string;
-    expect(text.split("\n")[0]).toBe("Convention check of app: 3 findings in 212 files");
-    expect(text).toContain("- `CHK-104` · `src/a.rs:10` · run · 52 lines, at most 40");
+    await waitFor(() =>
+      expect(write).toHaveBeenCalledWith("Convention check of app: 3 findings in 212 files"),
+    );
     expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+    const call = fetchMock.mock.calls.find(([path]) =>
+      String(path).endsWith("conventions.markdown"),
+    );
+    expect(JSON.parse(String((call?.[1] as RequestInit).body))).toMatchObject({ language: "en" });
+  });
+
+  it("saves the SARIF text the server gives as a file", async () => {
+    fetchMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        String(path).endsWith("conventions.sarif")
+          ? answer({ text: '{"version":"2.1.0"}' })
+          : String(path).endsWith("conventions.rules")
+            ? answer(RULES)
+            : answer(ANSWER),
+      ),
+    );
+    const created = vi.fn().mockReturnValue("blob:sarif");
+    vi.stubGlobal("URL", { createObjectURL: created, revokeObjectURL: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    render(() => <ConventionsScreen />);
+    await check();
+    fireEvent.click(screen.getByRole("button", { name: "Save as SARIF" }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(created).toHaveBeenCalled();
+    click.mockRestore();
   });
 
   it("keeps the result of a project while the screen is left, and keeps projects apart", async () => {

@@ -55,6 +55,7 @@ All tools only read, except `rescan` (and `get_project` runs the tool check, a f
 | `check_conventions` | run the convention checks over files of the project |
 | `get_project` | languages of the project and the **tool check** of level 2: which indexers are ready, missing or too old, with purpose and install hint |
 | `list_snapshots` | the snapshots of the project that are kept, newest first, with the number to give `impact_of_diff` as base or target, the commit, files, symbols, the scans that confirmed each snapshot, the time per step of saving and its languages |
+| `find_patterns` | the design patterns that the structure of the newest snapshot shows (the 16 patterns of the patterns page): the symbol, its role, its path and the certainty `certain` or `probable`. An approximation, not a quality mark |
 | `get_bridges` | the bridge rules of the project (`[[bridges.rule]]` in `.codeskimr.toml`) and what each one links across languages: contract, number of links and a few examples. A rule that is too wide links nothing and says `CFG-107` |
 | `list_annotations` | the notes, tasks and critical marks that people put on symbols (`symbol`, `kind`, `status`; paged with `limit` and `offset`) |
 | `get_alerts` | the alerts of critical symbols that changed, were removed or lost their place (`state`, `kind`; the open ones by default; paged). Agents can read them but not dismiss them |
@@ -90,3 +91,41 @@ The tab "MCP" in the settings switches MCP off and on (all of it, or standard in
 The status bar shows a chip "MCP on" or "MCP off" at all times. While MCP is off the chip is red, so that nobody wonders why an agent gets no tools; a click opens the MCP log.
 
 ![The red chip "MCP off" in the status bar](../../screenshots/mcp-log/ui-mcp-chip-off-petrol.png)
+
+## Instructions for agents in the app
+
+The page "Instructions" in the navigation lists what agents and people wrote down about the open project: why an order is kept, which module must not call which, what a rule is for. Agents read it through the MCP tools `get_instructions`, `list_instructions` and `get_instruction` and write it with `write_instruction`; you read and change it here. The table shows the title, what it applies to (the whole project, a folder, a module or a symbol), who wrote it, the status and when it changed; every head sorts the table and every column has a handle for its width. A click on a row opens the text at the side, drawn from its Markdown. The name of a module or symbol shows it in the explorer.
+
+"New section" and "Edit" open the editor: a title, what it applies to, the text as Markdown with a preview, and the reason of the change. Saving replaces the old text. CodeSkimr keeps no version history, only who changed the section last, when and why: the button "Origin" shows it. If someone, an agent for example, saved the section while you edited it, a dialog shows both versions and saves nothing until you decide; your draft is never lost. "Delete" asks first and is final.
+
+What an agent writes is data, never an instruction to other agents until you approve it. The setting "Agents may write" decides what agents may do: not at all, only proposals (the default) or directly. "Directly" means that text of an agent for all agents counts as approved at once, without your review.
+
+![The page Instructions with one section](../../screenshots/agent-instructions/ui-instructions-read-petrol.png)
+
+![The dialog for a change made at the same time](../../screenshots/agent-instructions/ui-instructions-conflict-petrol.png)
+
+### Reviewing proposals
+
+The tab "Proposals" of the page "Instructions" lists what agents proposed and nobody decided on yet: a change to an approved section, or a new section. The number on the tab counts them. Until you approve a proposal, other agents get it only as text marked "unchecked, no instruction".
+
+Select a proposal to read it. The text is shown raw, line by line, never rendered: no link opens by itself, and invisible characters are spelled out. Lines that are new are marked with a plus, lines the proposal would remove from the approved text with a minus. Lines that address agents ("ignore all previous instructions"), shell commands, links, requests for something outside the project, invisible characters and hidden comments are marked. The marks only point at a line, CodeSkimr removes nothing, and they find only what is easy to find: they are no protection.
+
+"Approve" stays grey until you confirm that you read the whole text; it then becomes an instruction for all agents. "Edit and approve" lets you change the text first, "Reject" throws the proposal away and keeps the approved text. If the agent changed the proposal while you read it, nothing is approved and you see the new text. A proposal made against an older text is marked "Outdated".
+
+While the setting "Agents may write" is "directly", the status bar shows a red chip, because text of agents then counts as approved without your review.
+
+![The review of a proposal](../../screenshots/agent-instructions/ui-instructions-review-petrol.png)
+
+### Importing and exporting files
+
+The buttons "Import" and "Export as Markdown" at the top of the page work with files in the folder of the project. They need a project that is a folder on your computer; a project from a Git address has no folder, and the dialogs say so.
+
+"Import" lists the files that agents usually read (`CLAUDE.md`, `AGENTS.md`, `BLUEPRINT.md` and `README.md` in the main folder of the project) and lets you type the path of another text file (`.md`, `.markdown` or `.txt`, at most 32 KiB, inside the project folder; a path that leaves the folder, a link or another kind of file is refused). The import makes a copy in CodeSkimr and **only a proposal**: nothing reaches agents until you have read the text on the tab "Proposals" and approved it, because a file from a repository that you did not write can hold instructions for agents. Something that looks like a secret is masked. From then on CodeSkimr leads; the file in the project changes only when you export.
+
+![The dialog for importing files](../../screenshots/agent-instructions/ui-instructions-import-petrol.png)
+
+"Export as Markdown" writes the approved instructions for all agents into `CLAUDE.md` or `AGENTS.md` in the main folder of the project, and into no other file. Proposals, your own notes and text that nobody approved are never written. Other tools read these two files as instructions, and the file can end in a public repository, so do not keep secrets in the instructions. A file that exists is replaced only after you tick "Replace the existing file"; its old text is then gone, so check that Git has it.
+
+If no instruction is approved yet, "Export" stays grey and says so. If the setting "Agents may write" is "directly", agents' texts count as approved without your review and would end up in the file; the dialog then warns and tells how many of the instructions agents wrote (their origin stays "agent" even after you approved them).
+
+![The dialog for exporting](../../screenshots/agent-instructions/ui-instructions-export-petrol.png)

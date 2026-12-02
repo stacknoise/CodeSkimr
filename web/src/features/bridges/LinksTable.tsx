@@ -9,7 +9,7 @@ import { SortHeads } from "../../shared/table/SortHeads";
 import { splitName } from "../change/names";
 import { languageName } from "../projects/format";
 import { openInExplorer } from "../usages/usages";
-import { LINK_COLUMNS, LINKS_TABLE_KEY } from "./consts";
+import { LINK_COLUMNS, LINKS_TABLE_KEY, SORT_KEY } from "./consts";
 import type { LinkedSymbol, RuleOut } from "./types";
 import styles from "./BridgesScreen.module.css";
 
@@ -121,7 +121,7 @@ function LinkRow(props: { row: Row; running: boolean }) {
 /** The links of all rules as a table: sortable, with handles for the widths of the columns. */
 export function LinksTable(props: { rules: readonly RuleOut[]; running: boolean }) {
   const rows = () => rowsOf(props.rules);
-  const sorting = createSorting(rows, valueOf);
+  const sorting = createSorting(rows, valueOf, SORT_KEY);
   const total = () => props.rules.reduce((sum, rule) => sum + rule.links, 0);
   return (
     <div class={styles.card}>

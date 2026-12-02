@@ -97,3 +97,57 @@
 
 ; Parameters of a function, without `self`
 (function_item parameters: (parameters (parameter) @parameter))
+
+; Plain mapping (ADR 0160, ADR 0135): a function whose body is one struct expression, alone or
+; wrapped in `Ok(...)` or `Some(...)`, every field of which only copies a name, a field or the result
+; of a method or an associated function with names as arguments (`row.get(0)?`, `Self::new(a, b.c)`,
+; `Some(x)`), builds a value and decides nothing. Every statement of a function body is a step; the
+; struct expression and each of its fields count as plain if the field is. A function with a `let`,
+; a call outside the struct or a field that works is not plain. The checks leave a plain mapping out
+; of `CHK-102` (never out of the other rules). A `let` whose value is an associated function with
+; names as arguments (`let cols = Cols::new(row);`) is a plain step too.
+(function_item body: (block (_) @step (#not-match? @step "^/[/*]")))
+(function_item body: (block (struct_expression) @step_plain))
+(function_item body: (block (call_expression function: (identifier) @_wrap arguments: (arguments (struct_expression))) @step_plain)
+  (#match? @_wrap "^(Ok|Some)$"))
+(function_item body: (block (struct_expression body: (field_initializer_list (field_initializer) @step))))
+(function_item body: (block (struct_expression body: (field_initializer_list (shorthand_field_initializer) @step @step_plain))))
+(function_item body: (block (struct_expression body: (field_initializer_list (field_initializer value: [(identifier) (self) (scoped_identifier) (integer_literal) (float_literal) (boolean_literal)]) @step_plain))))
+(function_item body: (block (struct_expression body: (field_initializer_list (field_initializer value: [(identifier) (self) (field_expression value: [(identifier) (self) (field_expression value: [(identifier) (self)])])]) @step_plain))))
+(function_item body: (block (struct_expression body: (field_initializer_list (field_initializer value: (call_expression function: (field_expression value: [(identifier) (self) (field_expression value: [(identifier) (self) (field_expression value: [(identifier) (self)])])] field: (field_identifier)) arguments: (arguments) @_args)) @step_plain)))
+  (#match? @_args "^\\([\\w.&*, ]*\\)$"))
+(function_item body: (block (struct_expression body: (field_initializer_list (field_initializer value: (try_expression (call_expression function: (field_expression value: [(identifier) (self) (field_expression value: [(identifier) (self) (field_expression value: [(identifier) (self)])])] field: (field_identifier)) arguments: (arguments) @_args))) @step_plain)))
+  (#match? @_args "^\\([\\w.&*, ]*\\)$"))
+(function_item body: (block (struct_expression body: (field_initializer_list (field_initializer value: (call_expression function: (scoped_identifier) arguments: (arguments) @_args)) @step_plain)))
+  (#match? @_args "^\\([\\w.&*, ]*\\)$"))
+(function_item body: (block (struct_expression body: (field_initializer_list (field_initializer value: (try_expression (call_expression function: (scoped_identifier) arguments: (arguments) @_args))) @step_plain)))
+  (#match? @_args "^\\([\\w.&*, ]*\\)$"))
+(function_item body: (block (struct_expression body: (field_initializer_list (field_initializer value: (call_expression function: (identifier) @_name arguments: (arguments) @_args)) @step_plain)))
+  (#match? @_name "^[A-Z]")
+  (#match? @_args "^\\([\\w.&*, ]*\\)$"))
+(function_item body: (block (call_expression function: (identifier) @_wrap arguments: (arguments (struct_expression body: (field_initializer_list (field_initializer) @step)))))
+  (#match? @_wrap "^(Ok|Some)$"))
+(function_item body: (block (call_expression function: (identifier) @_wrap arguments: (arguments (struct_expression body: (field_initializer_list (shorthand_field_initializer) @step @step_plain)))))
+  (#match? @_wrap "^(Ok|Some)$"))
+(function_item body: (block (call_expression function: (identifier) @_wrap arguments: (arguments (struct_expression body: (field_initializer_list (field_initializer value: [(identifier) (self) (scoped_identifier) (integer_literal) (float_literal) (boolean_literal)]) @step_plain)))))
+  (#match? @_wrap "^(Ok|Some)$"))
+(function_item body: (block (call_expression function: (identifier) @_wrap arguments: (arguments (struct_expression body: (field_initializer_list (field_initializer value: [(identifier) (self) (field_expression value: [(identifier) (self) (field_expression value: [(identifier) (self)])])]) @step_plain)))))
+  (#match? @_wrap "^(Ok|Some)$"))
+(function_item body: (block (call_expression function: (identifier) @_wrap arguments: (arguments (struct_expression body: (field_initializer_list (field_initializer value: (call_expression function: (field_expression value: [(identifier) (self) (field_expression value: [(identifier) (self) (field_expression value: [(identifier) (self)])])] field: (field_identifier)) arguments: (arguments) @_args)) @step_plain)))))
+  (#match? @_args "^\\([\\w.&*, ]*\\)$")
+  (#match? @_wrap "^(Ok|Some)$"))
+(function_item body: (block (call_expression function: (identifier) @_wrap arguments: (arguments (struct_expression body: (field_initializer_list (field_initializer value: (try_expression (call_expression function: (field_expression value: [(identifier) (self) (field_expression value: [(identifier) (self) (field_expression value: [(identifier) (self)])])] field: (field_identifier)) arguments: (arguments) @_args))) @step_plain)))))
+  (#match? @_args "^\\([\\w.&*, ]*\\)$")
+  (#match? @_wrap "^(Ok|Some)$"))
+(function_item body: (block (call_expression function: (identifier) @_wrap arguments: (arguments (struct_expression body: (field_initializer_list (field_initializer value: (call_expression function: (scoped_identifier) arguments: (arguments) @_args)) @step_plain)))))
+  (#match? @_args "^\\([\\w.&*, ]*\\)$")
+  (#match? @_wrap "^(Ok|Some)$"))
+(function_item body: (block (call_expression function: (identifier) @_wrap arguments: (arguments (struct_expression body: (field_initializer_list (field_initializer value: (try_expression (call_expression function: (scoped_identifier) arguments: (arguments) @_args))) @step_plain)))))
+  (#match? @_args "^\\([\\w.&*, ]*\\)$")
+  (#match? @_wrap "^(Ok|Some)$"))
+(function_item body: (block (call_expression function: (identifier) @_wrap arguments: (arguments (struct_expression body: (field_initializer_list (field_initializer value: (call_expression function: (identifier) @_name arguments: (arguments) @_args)) @step_plain)))))
+  (#match? @_name "^[A-Z]")
+  (#match? @_args "^\\([\\w.&*, ]*\\)$")
+  (#match? @_wrap "^(Ok|Some)$"))
+(function_item body: (block (let_declaration value: (call_expression function: (scoped_identifier) arguments: (arguments) @_args)) @step_plain)
+  (#match? @_args "^\\([\\w.&*, ]*\\)$"))

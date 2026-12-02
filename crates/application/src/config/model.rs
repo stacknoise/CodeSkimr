@@ -57,6 +57,8 @@ pub struct Config {
     pub export: Export,
     /// Limits of the comparison of two scans (ADR 0097).
     pub compare: Compare,
+    /// The explanation of code in the Explorer (ADR 0158).
+    pub explain: Explain,
     /// Limits of annotations and alerts (ADR 0068).
     pub annotations: Annotations,
     /// Where `find_constants` looks for configuration and translation keys.
@@ -290,6 +292,8 @@ pub struct Budgets {
     /// Comparing two scans with the usages of the changed symbols on a project of 20,000 symbols
     /// and 100,000 references, in milliseconds.
     pub scan_compare_ms: u32,
+    /// Finding the design patterns of a project of 100,000 lines, in milliseconds (ADR 0152).
+    pub patterns_find_ms: u32,
     /// Idle CPU load in percent.
     pub idle_cpu_percent: u32,
     /// Memory for 1M lines of code, in megabytes.
@@ -366,6 +370,9 @@ pub struct Conventions {
     pub max_cognitive_complexity: u32,
     /// Most parameters a function may have (ADR 0048).
     pub max_parameters: u32,
+    /// Most parameters a constructor may have (ADR 0159); `0` means the same limit as
+    /// `max_parameters`.
+    pub max_constructor_parameters: u32,
     /// Fingerprint similarity in percent from which two functions count as duplicates.
     pub duplicate_similarity_percent: u32,
     /// Fewest code lines a function needs to be compared for duplicates; shorter ones are too
@@ -387,6 +394,19 @@ pub struct Conventions {
     pub exempt_calls: Vec<String>,
     /// Codes of the convention rules that are switched off (ADR 0134); their findings are left out.
     pub disabled_rules: Vec<String>,
+}
+
+impl Conventions {
+    /// The most parameters a constructor may have: `max_constructor_parameters`, or
+    /// `max_parameters` when that is `0` (ADR 0159).
+    #[must_use]
+    pub fn constructor_parameter_limit(&self) -> u32 {
+        if self.max_constructor_parameters == 0 {
+            self.max_parameters
+        } else {
+            self.max_constructor_parameters
+        }
+    }
 }
 
 /// Scan behaviour.
@@ -562,6 +582,23 @@ pub struct Export {
     /// more per direction, so a larger project gives a file of hundreds of megabytes that no
     /// browser opens; the export is refused with `EXP-502` instead.
     pub max_references: u32,
+}
+
+/// The explanation of code in the Explorer (ADR 0158).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Explain {
+    /// The flow diagram.
+    pub flow: ExplainFlow,
+}
+
+/// The flow diagram of a symbol (ADR 0158).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExplainFlow {
+    /// Most nodes a diagram shows unfolded; a symbol with more is shown with the inner branches
+    /// folded.
+    pub max_nodes: u32,
 }
 
 /// The comparison of two scans and the change view (ADR 0097).

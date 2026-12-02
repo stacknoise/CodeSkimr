@@ -14,9 +14,11 @@ import { showInGraph } from "../graph/show";
 import { showUsages } from "../../shared/navigation/navigation";
 import { openInEditor } from "./editor";
 import { explorerPlace, memberFromTable, selectType, shownHasLayer, shownMember } from "./explorer";
+import { CodeParts } from "../explain/ExplainView";
 import { MemberTable } from "./MemberTable";
 import { MetricStrip } from "./MetricStrip";
 import { openRename } from "../rename/rename";
+import { pickSecond } from "../compare/compare";
 import type { MemberRow, SymbolInfo, Thresholds } from "./types";
 import styles from "./DetailPane.module.css";
 
@@ -84,8 +86,21 @@ function RenameAction(props: { symbol: number; name: string; qualified: string; 
   );
 }
 
-/** The four buttons of the header: usages, the layer on the dependency map, the editor, and the
- * check of a rename (which changes nothing). */
+/** The button "Compare…": it opens the search to pick the second symbol (ADR 0154). */
+function CompareAction(props: { symbol: number; qualified: string }) {
+  return (
+    <button
+      type="button"
+      title={t(I18N_KEYS.SYMBOLCOMPARE_ACTION_TIP)}
+      onClick={() => pickSecond({ id: props.symbol, name: props.qualified })}
+    >
+      {t(I18N_KEYS.SYMBOLCOMPARE_ACTION)}
+    </button>
+  );
+}
+
+/** The five buttons of the header: usages, the layer on the dependency map, the editor, the
+ * comparison with another symbol and the check of a rename (which changes nothing). */
 function Actions(props: { symbol: number; name: string; qualified: string; kind: string }) {
   return (
     <div class={styles.actions}>
@@ -116,6 +131,7 @@ function Actions(props: { symbol: number; name: string; qualified: string; kind:
           }
         }}
       />
+      <CompareAction symbol={props.symbol} qualified={props.qualified} />
       <RenameAction
         symbol={props.symbol}
         name={props.name}
@@ -178,7 +194,16 @@ export function DetailPane(props: {
     >
       <Breadcrumb info={props.info} member={member()} />
       <Title info={props.info} member={member()} />
-      <Show when={member() === null} fallback={props.source}>
+      <Show
+        when={member() === null}
+        fallback={
+          <CodeParts
+            symbol={member()?.id ?? props.info.id}
+            kind={member()?.kind ?? props.info.kind}
+            source={props.source}
+          />
+        }
+      >
         <Show when={props.info.doc}>{(doc) => <p class={styles.doc}>{doc()}</p>}</Show>
         <MetricStrip info={props.info} thresholds={props.thresholds} />
         <MemberTable info={props.info} thresholds={props.thresholds} onPick={props.onPickMember} />

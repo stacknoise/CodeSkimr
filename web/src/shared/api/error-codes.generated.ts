@@ -130,11 +130,17 @@ export type ErrorCode =
   | "INS-101"
   | "INS-102"
   | "INS-103"
+  | "INS-104"
+  | "INS-105"
   | "INS-201"
   | "INS-301"
   | "INS-401"
   | "INS-501"
   | "INS-502"
+  | "XPL-201"
+  | "XPL-202"
+  | "XPL-501"
+  | "XPL-301"
 ;
 
 /** Static data of one error code. */
@@ -281,9 +287,15 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "INS-101": { id: "INS-101", name: "instruction_scope_unknown", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The scope of an instruction is unknown: its kind is not project, folder, module or symbol, or its name does not fit the kind.", since: "1.1.0", deprecated: false, messageKey: "error-INS-101" },
   "INS-102": { id: "INS-102", name: "instruction_text_too_large", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The title, the text or the reason of an instruction is longer than the limit.", since: "1.1.0", deprecated: false, messageKey: "error-INS-102" },
   "INS-103": { id: "INS-103", name: "instruction_invalid", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The title or the text of an instruction is empty, or a field does not fit the document.", since: "1.1.0", deprecated: false, messageKey: "error-INS-103" },
+  "INS-104": { id: "INS-104", name: "instruction_path_not_allowed", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "A file of an import or an export is not allowed: it is outside the project folder, a link, not a regular text file, not one of the names that may be written, the project has no folder on this machine, or the file could not be read or written.", since: "1.1.0", deprecated: false, messageKey: "error-INS-104" },
+  "INS-105": { id: "INS-105", name: "instruction_export_empty", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The export holds no approved instruction for all agents, so no file is written; an existing file is kept.", since: "1.1.0", deprecated: false, messageKey: "error-INS-105" },
   "INS-201": { id: "INS-201", name: "instruction_not_found", group: "INS", class: "not_found", severity: "error", retryable: false, description: "No instruction with this id exists, or the caller may not see it.", since: "1.1.0", deprecated: false, messageKey: "error-INS-201" },
   "INS-301": { id: "INS-301", name: "instruction_conflict", group: "INS", class: "conflict", severity: "error", retryable: false, description: "The revision does not match: the text was changed since it was read, or since the proposal was reviewed. Nothing was saved.", since: "1.1.0", deprecated: false, messageKey: "error-INS-301" },
   "INS-401": { id: "INS-401", name: "instruction_not_allowed", group: "INS", class: "permission", severity: "error", retryable: false, description: "Agents may not write instructions: the setting instructions.agent_write is off.", since: "1.1.0", deprecated: false, messageKey: "error-INS-401" },
   "INS-501": { id: "INS-501", name: "instruction_too_many", group: "INS", class: "limit", severity: "error", retryable: false, description: "The project holds the most instructions or open proposals that are allowed.", since: "1.1.0", deprecated: false, messageKey: "error-INS-501" },
   "INS-502": { id: "INS-502", name: "instruction_too_many_writes", group: "INS", class: "limit", severity: "error", retryable: true, description: "Too many instruction writes in the last minute; try again later.", since: "1.1.0", deprecated: false, messageKey: "error-INS-502" },
+  "XPL-201": { id: "XPL-201", name: "symbol_has_no_body", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-201" },
+  "XPL-202": { id: "XPL-202", name: "language_not_covered", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-202" },
+  "XPL-501": { id: "XPL-501", name: "file_too_long_to_explain", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-501" },
+  "XPL-301": { id: "XPL-301", name: "file_changed_since_scan", group: "XPL", class: "conflict", severity: "error", retryable: true, description: "The file of the symbol changed since the newest scan and its lines no longer fit the symbol, so no flow diagram can be drawn; a new scan makes the symbol match the file again (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-301" },
 };

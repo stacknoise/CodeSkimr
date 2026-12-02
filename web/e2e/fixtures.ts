@@ -160,6 +160,19 @@ export async function openInExplorer(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Open in explorer" }).click();
 }
 
+/** Opens the explorer of a scanned project's row and selects a member of a type in a namespace. */
+export async function selectMember(
+  page: Page,
+  row: Locator,
+  place: { namespace: string; type: string; member: RegExp },
+): Promise<void> {
+  await row.click({ position: { x: 4, y: 4 } });
+  await openInExplorer(page);
+  await page.getByText(place.namespace, { exact: true }).click();
+  await page.getByText(place.type, { exact: true }).click();
+  await page.getByRole("button", { name: place.member }).first().click();
+}
+
 /** Shows a tab of the project page. */
 export async function showTab(page: Page, name: string | RegExp): Promise<void> {
   await page.getByRole("tab", { name }).click();

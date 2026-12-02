@@ -277,6 +277,8 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "conventions.exempt_calls": I18N_KEYS.PARAMETER_CONVENTIONS_EXEMPT_CALLS,
   "conventions.max_cognitive_complexity": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_COGNITIVE_COMPLEXITY,
   "conventions.max_parameters": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_PARAMETERS,
+  "conventions.max_constructor_parameters":
+    I18N_KEYS.PARAMETER_CONVENTIONS_MAX_CONSTRUCTOR_PARAMETERS,
   "conventions.duplicate_similarity_percent":
     I18N_KEYS.PARAMETER_CONVENTIONS_DUPLICATE_SIMILARITY_PERCENT,
   "conventions.duplicate_min_lines": I18N_KEYS.PARAMETER_CONVENTIONS_DUPLICATE_MIN_LINES,
@@ -327,6 +329,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "graph.max_places": I18N_KEYS.PARAMETER_GRAPH_MAX_PLACES,
   "compare.max_symbols": I18N_KEYS.PARAMETER_COMPARE_MAX_SYMBOLS,
   "compare.max_lines": I18N_KEYS.PARAMETER_COMPARE_MAX_LINES,
+  "explain.flow.max_nodes": I18N_KEYS.PARAMETER_EXPLAIN_FLOW_MAX_NODES,
   "compare.max_usages": I18N_KEYS.PARAMETER_COMPARE_MAX_USAGES,
   "compare.metric_min_cc": I18N_KEYS.PARAMETER_COMPARE_METRIC_MIN_CC,
   "compare.metric_min_mi": I18N_KEYS.PARAMETER_COMPARE_METRIC_MIN_MI,
@@ -367,3 +370,6 @@ export const LOGIN_HOST_FIELD_ID = "login-host";
 export const MS_PER_SECOND = 1000;
 /** The width of the seconds in the countdown of a code. */
 export const COUNTDOWN_PAD = 2;
+
+/** The parts of the address that hold the sort of the two tables, each its own (ADR 0157). */
+export const SORT_KEY = { parameters: "sort-parameters", indexers: "sort-indexers" } as const;

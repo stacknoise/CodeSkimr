@@ -42,6 +42,8 @@ cli-watch-updated = { $changed } changed files scanned again in { $millis } ms.
 cli-cmd-check = Check files against the code rules (length, duplicates, cognitive complexity, parameters, literals) and exit with 1 if there are findings
 cli-arg-paths = Files or folders to check, relative to the current folder (default: everything)
 cli-arg-update-baseline = Write every finding as the new baseline of known findings (.codeskimr-conventions-baseline.toml) instead of reporting them; checks the whole project
+cli-arg-check-format = Print the report as text, json, markdown or sarif
+cli-arg-check-markdown = Print the report as Markdown for a comment; the same as --format markdown
 cli-arg-include-known = Also list the findings that the baseline of the project knows
 cli-check-finding = { $path }:{ $line }: { $code } { $message }
 cli-check-too-complex = { $name } has the cognitive complexity { $value }, at most { $limit } is allowed.
@@ -396,6 +398,19 @@ cli-syntax-errors-line = { $path }  ({ $language }, { $lines } lines)
 cli-syntax-errors-problem-missing = { $line }:{ $column }  expected `{ $detail }`
 cli-syntax-errors-problem-unexpected = { $line }:{ $column }  unexpected `{ $detail }`
 
+# The command patterns (ADR 0152).
+cli-cmd-patterns = List the design patterns that the structure of the newest snapshot shows (the answer of the command patterns.find); an approximation and a hint, not a quality mark
+cli-arg-pattern = Only the places of this pattern (the id of its lesson, for example observer)
+cli-arg-certainty = Only the places of this certainty
+cli-patterns-none = No design pattern found.
+cli-patterns-head = { $count ->
+    [one] One place of a design pattern (an approximation, not a quality mark):
+   *[other] { $count } places of design patterns (an approximation, not a quality mark):
+}
+cli-patterns-line = { $pattern }  { $role }  { $name }  { $path }  ({ $certainty })
+cli-patterns-truncated = The search stopped at its limit: { $count } more places are not listed.
+cli-patterns-not-judged = Not judged for these languages: { $languages }.
+
 # The command db-sizes (ADR 0125).
 cli-cmd-db-sizes = Show how much room every table and index of the database file of a project takes (the answer of the command projects.database_sizes); it takes minutes for a file of many gigabytes and should not run next to a scan (the log file grows meanwhile)
 cli-db-sizes-head = Database file: { $used } used, { $free } free (page { $page })
@@ -458,3 +473,35 @@ cli-arg-instruction = Id of the instruction
 cli-instruction-line = #{ $id } [{ $status }/{ $origin }/{ $visibility }] { $title } ({ $scope })
 cli-instruction-none = No instructions.
 cli-instruction-proposal = Proposal #{ $id } by { $author } (claimed name, not checked): { $title }
+cli-cmd-compare-symbols = Show the code of two symbols, or of two places in files, side by side with the lines that differ (the answer of the command symbols.compare). A side is the id of a symbol, a qualified name or path:first-last
+cli-arg-compare-left = The first side: id or qualified name of a symbol, or path:first-last
+cli-arg-compare-right = The second side: id or qualified name of a symbol, or path:first-last
+cli-arg-compare-ignore-whitespace = Lines that differ only in white space count as equal
+cli-compare-symbols-head = Compared { $left } with { $right }: { $removed } lines only on the left, { $added } only on the right, { $changed } changed
+cli-compare-symbols-left = Left
+cli-compare-symbols-right = Right
+cli-compare-symbols-side = { $side }: { $name } ({ $place }) { $figures }
+cli-compare-symbols-similarity = Similarity: { $percent } %
+cli-compare-symbols-skipped = A side is longer than compare.max_lines, so its lines are not compared one by one.
+cli-compare-symbols-same = The lines of both sides are equal.
+cli-cmd-explain = Show how the code of a function, method or constructor runs, as an outline of its flow diagram (the answer of the command symbols.explain): the steps, decisions and loops with their lines and the ways out of each
+cli-arg-explain-mode = The view to show; only the flow diagram exists so far
+cli-explain-head = { $name } ({ $kind }, { $language }), lines { $first }-{ $last }
+cli-explain-stale = The file of the symbol changed since the last scan; the lines may not fit the symbol any more.
+cli-explain-node = { $index }: { $kind }
+cli-explain-ways = -> { $ways }
+cli-explain-way = { $kind } { $to }
+cli-explain-kind-start = start
+cli-explain-kind-step = step
+cli-explain-kind-decision = decision
+cli-explain-kind-loop = loop
+cli-explain-kind-guard = try
+cli-explain-kind-return = return
+cli-explain-kind-throw = throw
+cli-explain-kind-end = end
+cli-explain-way-next = next
+cli-explain-way-yes = yes
+cli-explain-way-no = no
+cli-explain-way-case = case
+cli-explain-way-handler = handler
+cli-explain-way-back = back

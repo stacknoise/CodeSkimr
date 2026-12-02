@@ -55,6 +55,7 @@ Alle Werkzeuge lesen nur, außer `rescan` (und `get_project` führt die Werkzeug
 | `check_conventions` | die Konventionsprüfungen über Dateien des Projekts ausführen |
 | `get_project` | Sprachen des Projekts und die **Werkzeugprüfung** der Ebene 2: welche Indexer bereit, fehlend oder zu alt sind, mit Zweck und Installationshinweis |
 | `list_snapshots` | die aufbewahrten Snapshots des Projekts, neueste zuerst, mit der Nummer, die `impact_of_diff` als Basis oder Ziel nimmt, dem Commit, den Dateien, Symbolen, den Scans, die jeden Snapshot bestätigt haben, der Zeit je Speicherschritt und den Sprachen |
+| `find_patterns` | die Entwurfsmuster, die die Struktur des neuesten Snapshots zeigt (Beobachter, Strategie, Fabrikmethode, Singleton, Dekorierer): das Symbol, seine Rolle, sein Pfad und die Sicherheit `certain` oder `probable`. Eine Näherung, kein Gütesiegel |
 | `get_bridges` | die Brücken-Regeln des Projekts (`[[bridges.rule]]` in `.codeskimr.toml`) und was jede über Sprachgrenzen verknüpft: Vertrag, Zahl der Verknüpfungen und einige Beispiele. Eine zu breite Regel verknüpft nichts und meldet `CFG-107` |
 | `list_annotations` | die Notizen, Aufgaben und kritischen Markierungen, die Menschen an Symbole geheftet haben (`symbol`, `kind`, `status`; seitenweise mit `limit` und `offset`) |
 | `get_alerts` | die Warnungen zu kritischen Symbolen, die sich geändert haben, entfernt wurden oder ihren Platz verloren haben (`state`, `kind`; standardmäßig die offenen; seitenweise). Agenten können sie lesen, aber nicht ausblenden |
@@ -90,3 +91,41 @@ Der Reiter „MCP“ in den Einstellungen schaltet MCP an und aus (ganz, oder St
 Die Statuszeile zeigt immer einen Chip „MCP an“ oder „MCP aus“. Solange MCP aus ist, ist der Chip rot, damit niemand rätselt, warum ein Agent keine Werkzeuge bekommt; ein Klick öffnet das MCP-Log.
 
 ![Der rote Chip „MCP aus“ in der Statuszeile](../../screenshots/mcp-log/ui-mcp-chip-off-petrol.png)
+
+## Anweisungen für Agenten in der App
+
+Die Seite „Anweisungen“ in der Navigation listet, was Agenten und Menschen über das geöffnete Projekt festgehalten haben: warum eine Reihenfolge gilt, welches Modul welches nicht aufrufen darf, wozu eine Regel da ist. Agenten lesen es über die MCP-Werkzeuge `get_instructions`, `list_instructions` und `get_instruction` und schreiben es mit `write_instruction`; du liest und änderst es hier. Die Tabelle zeigt Titel, wofür es gilt (das ganze Projekt, ein Ordner, ein Modul oder ein Symbol), wer es geschrieben hat, den Status und wann es geändert wurde; jeder Kopf sortiert die Tabelle und jede Spalte hat einen Griff für die Breite. Ein Klick auf eine Zeile öffnet den Text daneben, gezeichnet aus seinem Markdown. Der Name eines Moduls oder Symbols zeigt es im Explorer.
+
+„Neuer Abschnitt“ und „Bearbeiten“ öffnen den Editor: ein Titel, wofür es gilt, der Text als Markdown mit Vorschau und der Grund der Änderung. Speichern ersetzt den alten Text. CodeSkimr führt keinen Versionsverlauf, nur wer den Abschnitt zuletzt geändert hat, wann und warum: Der Knopf „Herkunft“ zeigt es. Hat jemand, etwa ein Agent, den Abschnitt gespeichert, während du ihn bearbeitet hast, zeigt ein Dialog beide Fassungen und speichert nichts, bis du entscheidest; dein Entwurf geht nie verloren. „Löschen“ fragt vorher nach und ist endgültig.
+
+Was ein Agent schreibt, sind Daten und keine Anweisung an andere Agenten, bis du es freigibst. Die Einstellung „Agenten dürfen schreiben“ legt fest, was Agenten tun dürfen: gar nichts, nur Vorschläge (Standard) oder direkt. „Direkt“ heißt: Text eines Agenten für alle Agenten gilt sofort als freigegeben, ohne deine Prüfung.
+
+![Die Seite Anweisungen mit einem Abschnitt](../../screenshots/agent-instructions/ui-instructions-read-petrol.png)
+
+![Der Dialog für eine gleichzeitige Änderung](../../screenshots/agent-instructions/ui-instructions-conflict-petrol.png)
+
+### Vorschläge prüfen
+
+Der Reiter „Vorschläge“ der Seite „Anweisungen“ listet, was Agenten vorgeschlagen haben und worüber noch niemand entschieden hat: eine Änderung an einem freigegebenen Abschnitt oder einen neuen Abschnitt. Die Zahl am Reiter zählt sie. Bis du einen Vorschlag freigibst, bekommen andere Agenten ihn nur als Text mit dem Hinweis „ungeprüft, keine Anweisung“.
+
+Wähle einen Vorschlag, um ihn zu lesen. Der Text wird roh gezeigt, Zeile für Zeile, nie gerendert: Kein Link öffnet sich von selbst, und unsichtbare Zeichen werden ausgeschrieben. Neue Zeilen sind mit einem Plus markiert, Zeilen, die der Vorschlag aus dem freigegebenen Text entfernen würde, mit einem Minus. Markiert werden außerdem Zeilen, die sich an Agenten richten („ignoriere alle früheren Anweisungen“), Shell-Befehle, Links, Wünsche nach etwas außerhalb des Projekts, unsichtbare Zeichen und versteckte Kommentare. Die Markierungen zeigen nur auf eine Zeile, CodeSkimr entfernt nichts, und sie finden nur, was leicht zu finden ist: Sie sind kein Schutz.
+
+„Freigeben“ bleibt grau, bis du bestätigst, dass du den ganzen Text gelesen hast; er wird dann eine Anweisung für alle Agenten. Mit „Bearbeiten und freigeben“ änderst du den Text vorher, „Ablehnen“ wirft den Vorschlag weg und behält den freigegebenen Text. Hat der Agent den Vorschlag geändert, während du gelesen hast, wird nichts freigegeben und du siehst den neuen Text. Ein Vorschlag, der gegen einen älteren Text gemacht wurde, ist als „Veraltet“ markiert.
+
+Solange die Einstellung „Agenten dürfen schreiben“ auf „direkt“ steht, zeigt die Statuszeile einen roten Chip, denn Text von Agenten gilt dann ohne deine Prüfung als freigegeben.
+
+![Die Prüfung eines Vorschlags](../../screenshots/agent-instructions/ui-instructions-review-petrol.png)
+
+### Dateien importieren und exportieren
+
+Die Knöpfe „Importieren“ und „Als Markdown exportieren“ oben auf der Seite arbeiten mit Dateien im Ordner des Projekts. Das Projekt muss ein Ordner auf deinem Rechner sein; ein Projekt von einer Git-Adresse hat keinen Ordner, und die Fenster sagen das.
+
+„Importieren“ listet die Dateien, die Agenten üblicherweise lesen (`CLAUDE.md`, `AGENTS.md`, `BLUEPRINT.md` und `README.md` im Hauptordner des Projekts), und lässt dich den Pfad einer anderen Textdatei eintippen (`.md`, `.markdown` oder `.txt`, höchstens 32 KiB, im Projektordner; ein Pfad aus dem Ordner heraus, ein Link oder eine andere Dateiart wird abgelehnt). Der Import legt eine Kopie in CodeSkimr an, und zwar **nur als Vorschlag**: Agenten bekommen nichts, bevor du den Text im Reiter „Vorschläge“ gelesen und freigegeben hast, denn eine Datei aus einem Repository, das du nicht geschrieben hast, kann Anweisungen für Agenten enthalten. Was wie ein Geheimnis aussieht, wird maskiert. Ab dann führt CodeSkimr; die Datei im Projekt ändert sich nur, wenn du exportierst.
+
+![Das Fenster zum Importieren von Dateien](../../screenshots/agent-instructions/ui-instructions-import-petrol.png)
+
+„Als Markdown exportieren“ schreibt die freigegebenen Anweisungen für alle Agenten in `CLAUDE.md` oder `AGENTS.md` im Hauptordner des Projekts und in keine andere Datei. Vorschläge, eigene Notizen und ungeprüfter Text werden nie geschrieben. Andere Werkzeuge lesen diese beiden Dateien als Anweisungen, und die Datei kann in einem öffentlichen Repository landen, also gehören keine Geheimnisse in die Anweisungen. Eine vorhandene Datei wird nur ersetzt, nachdem du „Vorhandene Datei ersetzen“ angekreuzt hast; ihr alter Text ist dann weg, prüfe also, dass Git ihn hat.
+
+Ist noch keine Anweisung freigegeben, bleibt „Exportieren“ grau und sagt es. Steht „Agenten dürfen schreiben“ auf „direkt“, gelten Texte von Agenten ohne deine Prüfung als freigegeben und kämen in die Datei; das Fenster warnt dann und nennt, wie viele der Anweisungen Agenten geschrieben haben (ihre Herkunft bleibt „Agent“, auch nachdem eine Person sie freigegeben hat).
+
+![Das Fenster zum Exportieren](../../screenshots/agent-instructions/ui-instructions-export-petrol.png)

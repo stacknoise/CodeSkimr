@@ -71,6 +71,46 @@ pub const ROW_REMOVED: &str = "removed";
 pub const ROW_ADDED: &str = "added";
 /// Label of a row with different lines on both sides.
 pub const ROW_CHANGED: &str = "changed";
+/// Id of the command that explains the code of a symbol (ADR 0158).
+pub const SYMBOLS_EXPLAIN: &str = "symbols.explain";
+/// Title key of `symbols.explain`.
+pub const SYMBOLS_EXPLAIN_TITLE: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_TITLE;
+/// Description key of `symbols.explain`.
+pub const SYMBOLS_EXPLAIN_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_DESCRIPTION;
+/// Most lines of a file that the explanation reads; a longer file is not covered.
+pub const EXPLAIN_FILE_MAX_LINES: u32 = 100_000;
+/// The word the answer names the flow view by.
+pub const MODE_FLOW: &str = "flow";
+/// What joins the lines of a file into its text.
+pub const LINE_JOIN: &str = "\n";
+/// Label of the entry node of a flow graph.
+pub const NODE_START: &str = "start";
+/// Label of a node with statements that run one after the other.
+pub const NODE_STEP: &str = "step";
+/// Label of a node with a condition or a `switch`.
+pub const NODE_DECISION: &str = "decision";
+/// Label of the head of a loop.
+pub const NODE_LOOP: &str = "loop";
+/// Label of the `try` of a `try` statement.
+pub const NODE_GUARD: &str = "guard";
+/// Label of a `return`.
+pub const NODE_RETURN: &str = "return";
+/// Label of a `throw`.
+pub const NODE_THROW: &str = "throw";
+/// Label of the exit node of a flow graph.
+pub const NODE_END: &str = "end";
+/// Label of an edge that goes on with what follows.
+pub const EDGE_NEXT: &str = "next";
+/// Label of an edge for a condition that holds or a loop that runs again.
+pub const EDGE_YES: &str = "yes";
+/// Label of an edge for a condition that does not hold or a loop that is over.
+pub const EDGE_NO: &str = "no";
+/// Label of an edge to a case of a `switch`.
+pub const EDGE_CASE: &str = "case";
+/// Label of an edge to the handler of an exception.
+pub const EDGE_HANDLER: &str = "handler";
+/// Label of an edge back to the head of a loop.
+pub const EDGE_BACK: &str = "back";
 /// Id of the command that returns one symbol of the explorer.
 pub const EXPLORER_SYMBOL: &str = "explorer.symbol";
 
@@ -570,6 +610,12 @@ pub const SYNTAX_ERRORS: &str = "scans.syntax_errors";
 pub const SYNTAX_ERRORS_TITLE: &str = i18n::COMMAND_SCANS_SYNTAX_ERRORS_TITLE;
 /// Description key of `scans.syntax_errors`.
 pub const SYNTAX_ERRORS_DESCRIPTION: &str = i18n::COMMAND_SCANS_SYNTAX_ERRORS_DESCRIPTION;
+/// Id of the command that finds design patterns in the newest scan (ADR 0152).
+pub const PATTERNS_FIND: &str = "patterns.find";
+/// Title key of `patterns.find`.
+pub const PATTERNS_FIND_TITLE: &str = i18n::COMMAND_PATTERNS_FIND_TITLE;
+/// Description key of `patterns.find`.
+pub const PATTERNS_FIND_DESCRIPTION: &str = i18n::COMMAND_PATTERNS_FIND_DESCRIPTION;
 /// Id of the command that compares two scans of a project (ADR 0097).
 pub const SCANS_COMPARE: &str = "scans.compare";
 /// Title key of `scans.compare`.
@@ -735,6 +781,18 @@ pub const CONVENTIONS_CHECK: &str = "conventions.check";
 pub const CONVENTIONS_CHECK_TITLE: &str = i18n::COMMAND_CONVENTIONS_CHECK_TITLE;
 /// Description key of `conventions.check`.
 pub const CONVENTIONS_CHECK_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_CHECK_DESCRIPTION;
+/// Id of the command that gives the convention check as Markdown (ADR 0159).
+pub const CONVENTIONS_MARKDOWN: &str = "conventions.markdown";
+/// Title key of `conventions.markdown`.
+pub const CONVENTIONS_MARKDOWN_TITLE: &str = i18n::COMMAND_CONVENTIONS_MARKDOWN_TITLE;
+/// Description key of `conventions.markdown`.
+pub const CONVENTIONS_MARKDOWN_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_MARKDOWN_DESCRIPTION;
+/// Id of the command that gives the convention check as SARIF (ADR 0159).
+pub const CONVENTIONS_SARIF: &str = "conventions.sarif";
+/// Title key of `conventions.sarif`.
+pub const CONVENTIONS_SARIF_TITLE: &str = i18n::COMMAND_CONVENTIONS_SARIF_TITLE;
+/// Description key of `conventions.sarif`.
+pub const CONVENTIONS_SARIF_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_SARIF_DESCRIPTION;
 /// Member of the answer of `conventions.check` that holds the findings.
 pub const CONVENTIONS_FINDINGS: &str = "findings";
 /// Member of a finding that holds the qualified name of its function.
@@ -890,6 +948,10 @@ pub const CONVENTIONS_KEY_LINES: &str = "max_function_lines";
 pub const CONVENTIONS_KEY_COMPLEXITY: &str = "max_cognitive_complexity";
 /// Key of the limit of parameters.
 pub const CONVENTIONS_KEY_PARAMETERS: &str = "max_parameters";
+/// Key of the limit of parameters of a constructor (ADR 0159).
+pub const CONVENTIONS_KEY_CONSTRUCTOR: &str = "max_constructor_parameters";
+/// Id of the row of the constructor limit in the table; its rule is `CHK-106`.
+pub const CONVENTIONS_ROW_CONSTRUCTOR: &str = "CHK-106.constructor";
 /// Largest similarity the screen offers, in percent.
 pub const CONVENTIONS_MAX_SIMILARITY: u32 = 100;
 /// Largest limit of code lines the screen offers.
@@ -960,3 +1022,39 @@ pub const INSTRUCTIONS_SETTINGS_SET_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_SET
 /// Description key of `instructions.settings_set`.
 pub const INSTRUCTIONS_SETTINGS_SET_DESCRIPTION: &str =
     i18n::COMMAND_INSTRUCTIONS_SETTINGS_SET_DESCRIPTION;
+
+/// Id of the command `instructions.files`.
+pub const INSTRUCTIONS_FILES: &str = "instructions.files";
+/// Title key of `instructions.files`.
+pub const INSTRUCTIONS_FILES_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_FILES_TITLE;
+/// Description key of `instructions.files`.
+pub const INSTRUCTIONS_FILES_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_FILES_DESCRIPTION;
+/// Id of the command `instructions.import`.
+pub const INSTRUCTIONS_IMPORT: &str = "instructions.import";
+/// Title key of `instructions.import`.
+pub const INSTRUCTIONS_IMPORT_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_IMPORT_TITLE;
+/// Description key of `instructions.import`.
+pub const INSTRUCTIONS_IMPORT_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_IMPORT_DESCRIPTION;
+/// Id of the command `instructions.export`.
+pub const INSTRUCTIONS_EXPORT: &str = "instructions.export";
+/// Title key of `instructions.export`.
+pub const INSTRUCTIONS_EXPORT_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_EXPORT_TITLE;
+/// Description key of `instructions.export`.
+pub const INSTRUCTIONS_EXPORT_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_EXPORT_DESCRIPTION;
+/// The files at the root of the project folder that the dialog of the import offers (ADR 0153).
+pub const INSTRUCTION_IMPORT_CANDIDATES: [&str; 4] =
+    ["CLAUDE.md", "AGENTS.md", "BLUEPRINT.md", "README.md"];
+/// The extensions (lower case) of a file that can be imported: text that people write as Markdown.
+pub const INSTRUCTION_IMPORT_EXTENSIONS: [&str; 3] = ["md", "markdown", "txt"];
+/// The only files that an export writes, at the root of the project folder. Other tools read
+/// them as instructions, so no other name is ever written (blueprint 12, S-07).
+pub const INSTRUCTION_EXPORT_FILES: [&str; 2] = ["CLAUDE.md", "AGENTS.md"];
+/// Most characters of the path of a file to import.
+pub const INSTRUCTION_IMPORT_PATH_MAX: usize = 260;
+/// Most folders between the project folder and a file to import.
+pub const INSTRUCTION_IMPORT_DEPTH_MAX: usize = 8;
+/// The mode of a file that is created by an export on Unix: readable by all, written by its owner.
+#[cfg(unix)]
+pub const INSTRUCTION_EXPORT_MODE: u32 = 0o644;
+/// What stands between the parts of the path of an imported file.
+pub const INSTRUCTION_PATH_JOIN: &str = "/";

@@ -489,7 +489,60 @@ pub const INSTRUCTION_BUDGET_MEDIUM: usize = 16_384;
 /// Bytes of approved text that an answer with the budget `long` may hold.
 pub const INSTRUCTION_BUDGET_LONG: usize = 65_536;
 
+/// Most bytes of a file that an import reads (ADR 0153): the file must fit into one document, so
+/// it is the size of a text.
+pub const INSTRUCTION_IMPORT_MAX: usize = INSTRUCTION_BODY_MAX;
+/// The author name of the proposals that an import makes; they are no agent's text, but they are
+/// text of a file that nobody has read yet.
+pub const INSTRUCTION_IMPORT_AUTHOR: &str = "import";
+/// The first line of an exported file: it says where the text comes from and what it holds.
+pub const INSTRUCTION_EXPORT_HEADER: &str =
+    "<!-- Exported by CodeSkimr: only approved instructions for all agents. -->";
+/// The line break of an exported file.
+pub const INSTRUCTION_EXPORT_BREAK: &str = "\n";
+/// A blank line between the parts of a section of an exported file.
+pub const INSTRUCTION_EXPORT_BLANK: &str = "\n\n";
+/// The mark of a heading in an exported file.
+pub const INSTRUCTION_EXPORT_HEADING: &str = "## ";
+/// The label before the scope of a document in an exported file.
+pub const INSTRUCTION_EXPORT_SCOPE_LABEL: &str = "Scope: ";
+/// What stands between the kind and the name of a scope in an exported file.
+pub const INSTRUCTION_EXPORT_SCOPE_JOIN: &str = " ";
+/// What takes the place of a control character in the title of an exported section, so that a title
+/// cannot break the heading line or hide text in it.
+pub const INSTRUCTION_EXPORT_CONTROL_REPLACEMENT: char = ' ';
+
 /// Rank of a folder scope: how far from the place an instruction applies (ADR 0153).
 pub const SCOPE_RANK_FOLDER: u8 = 2;
 /// Rank of a project scope: the widest place an instruction applies to (ADR 0153).
 pub const SCOPE_RANK_PROJECT: u8 = 3;
+
+/// The languages whose packs give the facts that the pattern rules ask for (ADR 0152). A project
+/// in another language is not judged; the answer names it.
+pub const PATTERN_LANGUAGES: [&str; 7] = [
+    "rust",
+    "typescript",
+    "tsx",
+    "java",
+    "csharp",
+    "kotlin",
+    "python",
+];
+
+/// The kinds of symbol that are types for the rules.
+pub const TYPE_KINDS: [codeskimr_domain::SymbolKind; 5] = [
+    codeskimr_domain::SymbolKind::Class,
+    codeskimr_domain::SymbolKind::Interface,
+    codeskimr_domain::SymbolKind::Trait,
+    codeskimr_domain::SymbolKind::Struct,
+    codeskimr_domain::SymbolKind::Record,
+];
+
+/// The kinds of symbol that are members of a type for the rules.
+pub const MEMBER_KINDS: [codeskimr_domain::SymbolKind; 5] = [
+    codeskimr_domain::SymbolKind::Method,
+    codeskimr_domain::SymbolKind::Constructor,
+    codeskimr_domain::SymbolKind::Property,
+    codeskimr_domain::SymbolKind::Field,
+    codeskimr_domain::SymbolKind::Function,
+];

@@ -43,9 +43,44 @@ A project from a Git address has no folder on this machine, so the button is off
 
 ### Rules and limits
 
-In the tab "Rules and limits" (next to "Check") the table lists the rules of the check, `CHK-101` to `CHK-106`, with what each one checks. The switch in front of a rule turns it on or off; a rule that is off reports nothing. The pen opens a dialog for the limit of the rule (how many lines, how complex, how many parameters, how similar): it explains the rule, shows the default and says how many findings the files would give with the limit you type, for example "with 12 the check finds 9 instead of 2 (7 more)". "Back to the default" takes your value out of the file. A limit that is not the default is marked in the table.
+In the tab "Rules and limits" (next to "Check") the table lists the rules of the check, `CHK-101` to `CHK-106`, with what each one checks. `CHK-106` has two rows: the limit for functions and below it the one for constructors ("CHK-106 (constructors)"). Without a value of its own the constructor row follows the limit for functions; the switch of both rows belongs to the same rule and turns it on or off for both. The switch in front of a rule turns it on or off; a rule that is off reports nothing. The pen opens a dialog for the limit of the rule (how many lines, how complex, how many parameters, how similar): it explains the rule, shows the default and says how many findings the files would give with the limit you type, for example "with 12 the check finds 9 instead of 2 (7 more)". "Back to the default" takes your value out of the file. A limit that is not the default is marked in the table.
 
 Both are saved in the file `.codeskimr.toml` of the project, so everyone who gets the project from Git has the same rules (ADR 0134). The rule `CHK-103` follows the layers and the rules of the project; change it on the screen "Layers". Your own rules, such as "this folder may not use that one", are the architecture rules on the screen "Rules". On the console the same is done in the file or with `--set conventions.max_parameters=4`.
+
+### Baseline of known findings
+
+![The screen "Conventions" with a baseline: known findings hidden](../../screenshots/conventions-baseline/ui-baseline-petrol.png)
+
+A project that starts to use the check usually has findings that it knows and lives with for now. The **baseline** remembers them, so that the check reports only what a change adds (ADR 0142). The same holds for the console (`codeskimr check`), the screen and the MCP tool `check_conventions`, because all three use the same check.
+
+**What it is.** A project folder may have a file `.codeskimr-conventions-baseline.toml` next to `.codeskimr.toml`. It has one entry `[[known]]` per known finding, with the rule, the path and the symbol, for example `rule = "CHK-104"`, `path = "src/Shop/Order.cs"`, `symbol = "Shop.Order.Total"`. Lines are not part of an entry, so moving code does not turn a known finding into a new one. The file is plain text. Commit it with the project, so everyone who gets the project from Git has the same baseline, and shrinking it is a change that is reviewed like any other. (The held state of the architecture rules, `.codeskimr-baseline.toml`, is another file; the two do not read or write each other.)
+
+**What it hides.** An entry hides the findings of one rule at one symbol and nothing else:
+
+- A symbol that gets a second finding of another rule shows that finding as new.
+- A known finding that gets worse, for example a longer function, stays known: the baseline records the debt, not its size.
+- A finding without an entry is new.
+- The layer rule `CHK-103` and the architecture rules are not part of the baseline; they have their own switches and exceptions.
+
+**New and known findings on the screen.** Between the figures and the table a strip says how many findings are known (*"12 known findings are hidden by the baseline"*), or that the project has no baseline yet. The figures count the new findings and add a figure **Known (baseline)**. The table lists the new findings only. The switch **Show known** adds the known ones: they are muted and carry the pill "known". The switch is off while no finding is known. **Copy as Markdown** lists the new findings only.
+
+**Creating and updating it in the UI.** The button **Update baseline …** in the strip opens a dialog. It checks the whole project folder and writes every finding it finds, known and new, as the new baseline, and it says what that does: how many new findings come in, how many entries drop out because their finding is fixed, and how many stay. If new findings exist, a warning reminds you that they count as known afterwards. Look at them first with **Look at the new findings** if they are not part of your change; **Write baseline** writes the file and checks again. You need the right to manage. The button is off, with the reason as tooltip, for a project from a Git address (it has no folder for the file) and while a check runs.
+
+![The dialog "Update baseline"](../../screenshots/conventions-baseline/ui-baseline-dialog-petrol.png)
+
+![Known findings listed with the switch "Show known"](../../screenshots/conventions-baseline/ui-baseline-known-petrol.png)
+
+**Creating and updating it on the console.** What the screen does, the console does too:
+
+```
+codeskimr check --update-baseline     # write the baseline from a check of the whole project
+codeskimr check                       # report new findings only; says how many it hid
+codeskimr check --include-known       # list the known findings after the new ones
+```
+
+`--update-baseline` cannot be combined with paths (`CLI-101`), because a partial run would delete the entries of the files it did not look at. A baseline that cannot be written gives `CFG-108`; a file that is not valid gives `CFG-102`. The MCP tool `check_conventions` applies the baseline, answers how many findings are `known` and lists them with `include_known: true`. No MCP tool writes the baseline: an agent cannot make its own findings go away.
+
+**Resetting it.** Delete the file (and commit that): the project has no baseline then and the check reports everything. To start over from today's state, update the baseline again; the entries of fixed findings drop out on their own, so the file shrinks as you pay off the debt.
 
 ## Bridge rules
 

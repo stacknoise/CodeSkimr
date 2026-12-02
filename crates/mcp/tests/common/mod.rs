@@ -24,6 +24,7 @@ use codeskimr_application::ports::{
     SourceText, SymbolDetail, SymbolKey, SymbolLabel, SyntaxErrorFile, SyntaxErrorSymbol,
     TypeFocus, UsageEntry, UsageIndex, UsagePage,
 };
+use codeskimr_application::ports::{PreviousState, StoredReferences};
 use codeskimr_application::unused::{Finding, Findings, UnusedSymbols};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
@@ -131,6 +132,7 @@ fn logged(scan: u64, snapshot: u64, files_changed: Option<u32>) -> ScanEntry {
         files_changed,
         program_version: None,
         steps: Vec::new(),
+        wrote: true,
     }
 }
 
@@ -420,6 +422,91 @@ impl ProjectRepository for FakeProjects {
     fn latest_index(&self, _id: ProjectId) -> Result<PreviousIndex, CodedError> {
         Ok(PreviousIndex::default())
     }
+
+    fn latest_state(&self, _id: ProjectId) -> Result<PreviousState, CodedError> {
+        Ok(PreviousState {
+            files: vec![pattern_file()],
+            symbols: pattern_symbols(),
+            snapshot: Some(SNAPSHOT),
+            ..PreviousState::default()
+        })
+    }
+
+    fn stored_references(
+        &self,
+        _snapshot: SnapshotId,
+        _which: StoredReferences<'_>,
+    ) -> Result<Vec<Reference>, CodedError> {
+        Ok(pattern_references())
+    }
+}
+
+/// The file of the types that the pattern tool finds.
+fn pattern_file() -> SourceFile {
+    SourceFile {
+        id: FileId::new(1),
+        snapshot: SNAPSHOT,
+        path: RelativePath::new("src/bus.ts").unwrap(),
+        language: LanguageId::new("typescript").unwrap(),
+        content_hash: ContentHash::new("h").unwrap(),
+        loc: Loc(10),
+        syntax_problems: Vec::new(),
+    }
+}
+
+/// `OrderObserver` (an interface) with two implementers and an `EventBus` whose method
+/// `subscribe` takes an observer.
+fn pattern_symbols() -> Vec<Symbol> {
+    let make = |id: u64, name: &str, kind: SymbolKind, parent: Option<u64>| Symbol {
+        id: SymbolId::new(id),
+        file: FileId::new(1),
+        kind,
+        name: SymbolName::new(name).unwrap(),
+        qualified_name: QualifiedName::new(name).unwrap(),
+        parent: parent.map(SymbolId::new),
+        visibility: None,
+        is_static: false,
+        span: Span::new(
+            Position { line: 0, column: 0 },
+            Position { line: 1, column: 0 },
+        )
+        .unwrap(),
+        signature: None,
+        doc: None,
+        origin: codeskimr_domain::SymbolOrigin::Syntax,
+        is_test: false,
+        is_entry: false,
+    };
+    vec![
+        make(1, "OrderObserver", SymbolKind::Interface, None),
+        make(2, "MailObserver", SymbolKind::Class, None),
+        make(3, "AuditObserver", SymbolKind::Class, None),
+        make(4, "EventBus", SymbolKind::Class, None),
+        make(5, "subscribe", SymbolKind::Method, Some(4)),
+        make(6, "observer", SymbolKind::Parameter, Some(5)),
+    ]
+}
+
+fn pattern_references() -> Vec<Reference> {
+    let make = |id: u64, from: u64, to: u64, kind: ReferenceKind| Reference {
+        id: ReferenceId::new(id),
+        from: SymbolId::new(from),
+        to: SymbolId::new(to),
+        file: FileId::new(1),
+        span: Span::new(
+            Position { line: 0, column: 0 },
+            Position { line: 0, column: 1 },
+        )
+        .unwrap(),
+        kind,
+        confidence: Confidence::Certain,
+        verified: false,
+    };
+    vec![
+        make(1, 2, 1, ReferenceKind::Implement),
+        make(2, 3, 1, ReferenceKind::Implement),
+        make(3, 6, 1, ReferenceKind::TypeUse),
+    ]
 }
 
 pub struct FixedClock;
@@ -802,6 +889,7 @@ pub fn checker() -> Arc<ConventionChecker> {
             max_function_lines: 40,
             max_cognitive_complexity: 15,
             max_parameters: 5,
+            max_constructor_parameters: 0,
             duplicate_similarity_percent: 85,
             duplicate_min_lines: 5,
             duplicate_max_owners: 50,
@@ -1556,6 +1644,7 @@ fn scan_entry(id: u64) -> codeskimr_application::ports::ScanEntry {
         files_changed: Some(1),
         program_version: None,
         steps: Vec::new(),
+        wrote: true,
     }
 }
 
