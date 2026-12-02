@@ -136,7 +136,7 @@ mod cases {
         let german = reason_in("de", &skipped);
         assert_eq!(english["code"], "not_confirmed");
         assert_eq!(english["params"], serde_json::json!({}));
-        assert!(!english["text"].as_str().unwrap().is_empty());
+        assert_ne!(english["text"].as_str().unwrap(), "");
         assert!(
             skipped
                 .render(&messages, "en")
