@@ -102,3 +102,23 @@ describe("the dialog of the views", () => {
     await waitFor(() => expect(screen.queryAllByRole("radio").length).toBe(0));
   });
 });
+
+describe("the keyboard in the diagram", () => {
+  it("marks a box with Enter and Space and keeps the part when the symbol changes", async () => {
+    shown("method");
+    fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
+    await screen.findAllByText("return sum;");
+    const boxes = screen.getAllByRole("button", { pressed: false });
+    const box = boxes.find((entry) => entry.getAttribute("data-node") === "2") as Element;
+    expect(box.getAttribute("tabindex")).toBe("0");
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(box.getAttribute("aria-pressed")).toBe("true"));
+    const other = boxes.find((entry) => entry.getAttribute("data-node") === "1") as Element;
+    fireEvent.keyDown(other, { key: " " });
+    await waitFor(() => expect(other.getAttribute("aria-pressed")).toBe("true"));
+    expect(box.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("tab", { name: "Explanation" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
+  });
+});
