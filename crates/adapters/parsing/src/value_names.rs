@@ -5,6 +5,9 @@
 
 use crate::manifest::{ValueForm, ValueNames};
 
+/// The character besides letters and digits that a name may hold.
+const NAME_JOINER: char = '_';
+
 /// The names that `text` (the value token with its quotes) holds, in the order written. A value
 /// that fits no form holds none.
 #[must_use]
@@ -58,8 +61,8 @@ fn is_name(text: &str) -> bool {
     let mut chars = text.chars();
     chars
         .next()
-        .is_some_and(|first| first.is_alphabetic() || first == '_')
-        && chars.all(|c| c.is_alphanumeric() || c == '_')
+        .is_some_and(|first| first.is_alphabetic() || first == NAME_JOINER)
+        && chars.all(|c| c.is_alphanumeric() || c == NAME_JOINER)
 }
 
 #[cfg(test)]
