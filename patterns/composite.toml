@@ -123,5 +123,5 @@ base_kinds = ["interface", "trait", "class"]
 min_variants = 1
 type_hints = ["*Composite", "*Group", "*Folder", "*Directory"]
 member_hints = []
-measured = false
+measured = true
 hint_required = true

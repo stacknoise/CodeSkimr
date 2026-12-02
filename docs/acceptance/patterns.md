@@ -17,7 +17,19 @@ Every `certain` place the command lists was checked by hand against the code.
 | TypeScript (detailed-energy-card) | none | none to judge |
 | Java (gson) | 32 places of 2 patterns | 100 % (the factory method and decorator places are the `TypeAdapterFactory` and `InstanceCreator` families and the wrapper `TypeAdapterRuntimeTypeWrapper`) |
 
-The decorator and factory method rules were measured (all `certain` places on gson, one project of one language, are right) and deliver `certain` places (`measured = true` in their `[detect]` table). The observer, strategy and singleton rules found no `certain` place in these four projects, and the rules of the eleven later lessons (abstract factory, builder, prototype, adapter, facade, proxy, composite, command, state, iterator, template method) were not run on them at all, so their precision is not measured: as ADR 0152 asks, they deliver `probable` places only and mark them "experimental" (`measured = false`, field `experimental` in the answer, a chip in the table and a mark at the count in the catalogue) until issue #1131 brings the measurement. A rule changes to `measured = true` together with its measurement.
+The decorator, factory method and composite rules were measured and deliver `certain` places (`measured = true` in their `[detect]` table). Decorator and factory method: all `certain` places on gson are right. Composite: the four `certain` places of the 2026-12-02 run of the eleven later lessons (click: `Command` and `Group` as the component and the composite, `CommandCollection` as a composite of groups) are all right; this is a small sample of one project of one language, so the rule is to be watched when more projects are measured.
+
+The eleven later lessons were run on the same four projects on 2026-12-02 with their rules set to `measured = true` for the run only; every `certain` place was checked against the code:
+
+| Pattern | `certain` places | Judged right | Cause of the wrong places |
+|---|---|---|---|
+| Adapter | 27 (gson) | about 15 % | In gson `Adapter` is the name of its own concept (`TypeAdapter`, type adapter factories); only `TreeTypeAdapter` and `ProtoTypeAdapter` adapt one interface to another, `InterceptorAdapter` is a decorator |
+| Builder | 2 (gson) | 50 % | `ProtoTypeAdapter.Builder` is a builder; `JsonReader.JsonStringBuilder` collects characters and is none |
+| Command | 4 (click) | about 50 % | In click a `Command` is the command line command of the library; `Command` and the invoking `Context` fit the pattern, the subclasses and the name fit by chance |
+| Composite | 4 (click) | 100 % | none |
+| Abstract factory, prototype, facade, proxy, state, iterator, template method | none | none to judge | no place has the structure together with a name hint in these four projects |
+
+A rule needs at least 90 % on its `certain` places; below that, or without any `certain` place, it delivers `probable` places only and marks them "experimental" (`measured = false`, field `experimental` in the answer, a chip in the table and a mark at the count in the catalogue). That holds for observer, strategy, singleton, adapter, builder, command, abstract factory, prototype, facade, proxy, state, iterator and template method. A rule changes to `measured = true` together with its measurement; the seven patterns without a place need a project that has one (a set of known places, see recall) before they can be measured.
 
 ## What the level `probable` shows
 

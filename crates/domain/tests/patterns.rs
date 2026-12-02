@@ -321,3 +321,16 @@ fn the_same_structures_with_the_name_are_found() {
     let template = named_family("SalesReport", "Other", "body");
     assert!(has(&found_of(&template), "template-method"));
 }
+
+#[test]
+fn a_measured_composite_with_its_name_is_certain() {
+    let found = found_of(&named_family("Widget", "PanelGroup", "draw"));
+    assert!(
+        found
+            .places
+            .iter()
+            .filter(|place| place.pattern == "composite")
+            .all(|place| place.certainty == PatternCertainty::Certain && !place.experimental)
+    );
+    assert!(has(&found, "composite"));
+}
