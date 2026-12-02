@@ -300,6 +300,8 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "mcp.context_items_short": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_SHORT,
   "mcp.context_items_medium": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_MEDIUM,
   "mcp.context_items_long": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_LONG,
+  "scans.recent_count": I18N_KEYS.PARAMETER_SCANS_RECENT_COUNT,
+  "scans.recent_max": I18N_KEYS.PARAMETER_SCANS_RECENT_MAX,
   "watcher.debounce_ms": I18N_KEYS.PARAMETER_WATCHER_DEBOUNCE_MS,
   "watcher.max_wait_ms": I18N_KEYS.PARAMETER_WATCHER_MAX_WAIT_MS,
   "annotations.max_text_chars": I18N_KEYS.PARAMETER_ANNOTATIONS_MAX_TEXT_CHARS,

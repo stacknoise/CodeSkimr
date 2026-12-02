@@ -4,7 +4,15 @@
 // the screens to docs/screenshots/scan-progress/.
 import path from "node:path";
 import type { Page, WebSocketRoute } from "@playwright/test";
-import { expect, selectScannedProject, shot, showTab, test, watchEventStream } from "./fixtures";
+import {
+  expect,
+  selectScannedProject,
+  shot,
+  showTab,
+  startScan,
+  test,
+  watchEventStream,
+} from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/scan-progress");
 const VIEWPORT = { width: 1440, height: 900 };
@@ -76,7 +84,7 @@ for (const theme of THEMES) {
       await expect(
         page.getByRole("heading", { name: /^(Scan finished|No scan running)$/ }),
       ).toBeVisible();
-      await page.getByRole("button", { name: "Scan again" }).first().click();
+      await startScan(page);
       await expect(page.getByRole("tab", { name: "Scan" })).toHaveAttribute(
         "aria-selected",
         "true",

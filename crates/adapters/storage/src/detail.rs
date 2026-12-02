@@ -2,8 +2,8 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    CodeIndex, CodeSpan, FileHit, MemberRef, ScanEntry, SearchHit, SymbolDetail, SymbolKey,
-    TypeFocus,
+    CodeIndex, CodeSpan, FileHit, LanguageShare, MemberRef, ScanEntry, SearchHit, SymbolDetail,
+    SymbolKey, TypeFocus,
 };
 use codeskimr_domain::{
     CrateUses, FileId, LanguageId, Layer, LayerEdge, Metric, MetricValue, NamespaceGraph,
@@ -259,6 +259,10 @@ impl CodeIndex for ProjectDb {
 
     fn scan_history(&self, project: ProjectId) -> Result<Vec<ScanEntry>, CodedError> {
         Self::scan_history(self, project)
+    }
+
+    fn snapshot_languages(&self, snapshot: SnapshotId) -> Result<Vec<LanguageShare>, CodedError> {
+        Self::snapshot_languages(self, snapshot)
     }
 
     // codeskimr: allow CHK-102 hands the port call to the search of the store

@@ -1,14 +1,14 @@
 # Änderung
 
-Die Ansicht „Änderung“ vergleicht zwei Scans des geöffneten Projekts und zeigt, was der Unterschied trifft. Sie beantwortet die Frage „Was bricht, wenn ich das übernehme?“. Der Eintrag in der Navigationsleiste ist verfügbar, sobald ein Projekt geöffnet ist.
+Die Ansicht „Änderung“ vergleicht zwei Snapshots des geöffneten Projekts und zeigt, was der Unterschied trifft. Sie beantwortet die Frage „Was bricht, wenn ich das übernehme?“. Der Eintrag in der Navigationsleiste ist verfügbar, sobald ein Projekt geöffnet ist.
 
 ![Was eine Änderung trifft](../../screenshots/change/impact-petrol.png)
 
-## Welche Scans verglichen werden
+## Welche Snapshots verglichen werden
 
-CodeSkimr bewahrt die letzten Snapshots eines Projekts auf (standardmäßig fünf); ein Snapshot ist das, was ein Scan mit Änderungen gespeichert hat. Jeder Scan ist ein eigener Eintrag der Liste; ein Scan ohne Änderung steht mit „0 geändert“ da und bestätigt den letzten Snapshot, ohne einen neuen anzulegen. Die Liste kann deshalb mehr Scans zeigen, als Snapshots aufbewahrt werden. Die Ansicht vergleicht den neuesten Scan mit dem davor; hat sich dazwischen nichts geändert, sagt sie das. Im Reiter „Vergleich“ lassen sich zwei beliebige aufbewahrte Scans wählen: Die Basis ist der ältere, das Ziel der neuere. Das Projekt braucht mindestens zwei Scans.
+CodeSkimr bewahrt die letzten Snapshots eines Projekts auf (standardmäßig fünf); ein Snapshot ist das, was ein Scan mit Änderungen gespeichert hat. Jeder Scan ist ein eigener Eintrag der Liste; ein Scan ohne Änderung steht mit „0 geändert“ da und bestätigt den letzten Snapshot, ohne einen neuen anzulegen. Die Liste kann deshalb mehr Scans zeigen, als Snapshots aufbewahrt werden. Die Ansicht vergleicht den neuesten Snapshot mit dem davor; hat sich dazwischen nichts geändert, sagt sie das. Im Reiter „Vergleich“ lassen sich zwei beliebige aufbewahrte Snapshots wählen: Die Basis ist der ältere, das Ziel der neuere. Das Projekt braucht mindestens zwei Snapshots.
 
-Der Reiter „Scan“ der Projektseite listet die Scans der aufbewahrten Snapshots. Der Knopf „Mit aktuellem vergleichen“ in einer Zeile öffnet diese Ansicht mit diesem Scan als Basis und dem neuesten als Ziel.
+Der Reiter „Scan“ der Projektseite listet die Scans und die aufbewahrten Snapshots. Der Knopf „Mit aktuellem vergleichen“ in einer Zeile öffnet diese Ansicht mit diesem Snapshot als Basis und dem neuesten als Ziel.
 
 ## Auswirkung
 
@@ -40,7 +40,7 @@ Die Liste hat dieselbe Filterzeile, mit ausgegrautem „Nur mit offenen Stellen�
 
 ![Was sich verschlechtert und was sich verbessert hat](../../screenshots/change/metrics-petrol.png)
 
-Der Reiter „Kennzahlen“ beantwortet mit denselben zwei Scans eine zweite Frage: Welche Objekte sind bei ihren Kennzahlen schlechter geworden und welche besser? Verglichen werden Objekte, die in beiden Scans vorkommen (derselbe Schlüssel wie im Vergleich); neue und entfernte Objekte bleiben im Reiter „Vergleich“. Die vier Zahlen zählen die verschlechterten, die verbesserten, die unveränderten und die nicht vergleichbaren (neu und entfernt) Objekte.
+Der Reiter „Kennzahlen“ beantwortet mit denselben zwei Snapshots eine zweite Frage: Welche Objekte sind bei ihren Kennzahlen schlechter geworden und welche besser? Verglichen werden Objekte, die in beiden Snapshots vorkommen (derselbe Schlüssel wie im Vergleich); neue und entfernte Objekte bleiben im Reiter „Vergleich“. Die vier Zahlen zählen die verschlechterten, die verbesserten, die unveränderten und die nicht vergleichbaren (neu und entfernt) Objekte.
 
 Eine Kennzahl zählt erst ab einem Schwellwert als bewegt, damit die Änderung einer Zeile keine Verschlechterung ist: Komplexität ab 2, Wartbarkeitsindex ab 5 Punkten, ausgehende Kopplung ab 2, Stabilität ab 100 Promille und Zeilen nur, wenn das Objekt um 20 oder mehr gewachsen ist (Einstellungen `compare.metric_*`). Eine Bewegung über die Grenze der Bewertung (etwa Komplexität von „ok“ auf „schlecht“) ist mit „Grenze überschritten“ oder „wieder unter der Grenze“ markiert und steht vorn. Ein Objekt kann auf beiden Seiten stehen, wenn sich eine Kennzahl verschlechtert und eine andere verbessert hat.
 
@@ -52,7 +52,7 @@ Der Knopf „Als Markdown kopieren“ kopiert die Listen als Text für einen Kom
 
 ## Namen, Pfad und Sprung in den Explorer
 
-Jede Liste zeigt nur den Namen des Symbols; was es enthält (Namensraum oder Typ davor), steht in der eigenen Spalte „Pfad“. Beide Spalten lassen sich sortieren und in der Breite ziehen; der volle Name steht im Tooltip. Ein Klick auf den Namen öffnet das Symbol im Explorer, auch in den Verwendungen rechts. Entfernte Symbole gibt es im letzten Scan nicht mehr: ihr Name ist ausgegraut und sagt warum. Zwischen Tabelle und Panel („Auswirkung“) und zwischen den beiden Listen („Kennzahlen“) liegt ein Trenner, mit dem Sie die Breite ändern; die Breite wird gemerkt.
+Jede Liste zeigt nur den Namen des Symbols; was es enthält (Namensraum oder Typ davor), steht in der eigenen Spalte „Pfad“. Beide Spalten lassen sich sortieren und in der Breite ziehen; der volle Name steht im Tooltip. Ein Klick auf den Namen öffnet das Symbol im Explorer, auch in den Verwendungen rechts. Entfernte Symbole gibt es im letzten Snapshot nicht mehr: ihr Name ist ausgegraut und sagt warum. Zwischen Tabelle und Panel („Auswirkung“) und zwischen den beiden Listen („Kennzahlen“) liegt ein Trenner, mit dem Sie die Breite ändern; die Breite wird gemerkt.
 
 ## Auf der Kommandozeile
 

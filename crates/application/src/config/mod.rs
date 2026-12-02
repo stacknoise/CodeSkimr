@@ -29,7 +29,7 @@ pub use layer_file::{LayerLimit, with_exact_layers, with_layer_limits, with_laye
 pub use model::{
     Annotations, Budgets, Compare, Config, Conventions, CycleRule, Editor, Export, ForbidRule,
     Graph, KeySources, LayerRule, Level2, McpLimits, MetricThresholds, PublicApiRule, Rules, Scan,
-    Similarity, SnapshotRetention, Ui, Unused, UnusedIgnore, Watcher,
+    ScanLog, Similarity, SnapshotRetention, Ui, Unused, UnusedIgnore, Watcher,
 };
 pub use rules_file::with_rules;
 pub use unused_file::{unused_ignore_in, with_unused_ignore};
