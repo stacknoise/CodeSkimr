@@ -36,7 +36,9 @@ pub struct StoredProject<'a> {
     pub snapshot: SnapshotId,
 }
 
-/// The severity of each convention rule (ADR 0161): a rule that no list names is an error.
+/// The severity of each convention rule as the configuration sets it (ADR 0161): a rule that no
+/// list names is an error. This is not the severity of the error code in the catalogue
+/// (`ErrorCode::severity`), which says how serious the code is as a failure of the program.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RuleSeverities {
     warnings: Vec<String>,
