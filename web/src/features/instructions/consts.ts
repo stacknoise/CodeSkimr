@@ -199,6 +199,7 @@ export const REVIEW_COLUMN = {
   title: "title",
   author: "author",
   scope: "scope",
+  received: "received",
   change: "change",
   hints: "hints",
 } as const;
@@ -207,6 +208,7 @@ export const REVIEW_HEADS = [
   { id: REVIEW_COLUMN.title, label: I18N_KEYS.INSTR_REVIEW_COL_TITLE, number: false },
   { id: REVIEW_COLUMN.author, label: I18N_KEYS.INSTR_COL_AUTHOR, number: false },
   { id: REVIEW_COLUMN.scope, label: I18N_KEYS.INSTR_COL_SCOPE, number: false },
+  { id: REVIEW_COLUMN.received, label: I18N_KEYS.INSTR_REVIEW_COL_RECEIVED, number: false },
   { id: REVIEW_COLUMN.change, label: I18N_KEYS.INSTR_REVIEW_COL_CHANGE, number: true },
   { id: REVIEW_COLUMN.hints, label: I18N_KEYS.INSTR_REVIEW_COL_HINTS, number: true },
 ] as const;
@@ -215,6 +217,7 @@ export const REVIEW_COLUMNS: readonly string[] = [
   REVIEW_COLUMN.title,
   REVIEW_COLUMN.author,
   REVIEW_COLUMN.scope,
+  REVIEW_COLUMN.received,
   REVIEW_COLUMN.change,
   REVIEW_COLUMN.hints,
 ];
@@ -222,7 +225,7 @@ export const REVIEW_COLUMNS: readonly string[] = [
 export const REVIEW_TABLE_KEY = "instructions-review";
 /** The proposals that came in last are read first. */
 export const REVIEW_SORT: SortState | null = {
-  column: REVIEW_COLUMN.change,
+  column: REVIEW_COLUMN.received,
   direction: SORT_DIRECTION.descending,
 };
 

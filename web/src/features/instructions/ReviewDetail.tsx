@@ -19,7 +19,7 @@ import styles from "./Instructions.module.css";
  * characters spelled out, and the marks on it. The text is a text node, never markup. */
 function Line(props: { line: MarkedLine }) {
   return (
-    <div
+    <span
       class={cx(props.line.hints.length > 0 && styles.flagged, props.line.added && styles.added)}
     >
       <span class={styles.lineNumber}>{props.line.number}</span>
@@ -32,7 +32,7 @@ function Line(props: { line: MarkedLine }) {
           </For>
         </span>
       </Show>
-    </div>
+    </span>
   );
 }
 
@@ -47,11 +47,11 @@ function RawText(props: { review: Review }) {
       </For>
       <For each={dropped()}>
         {(line) => (
-          <div class={styles.removed}>
+          <span class={styles.removed}>
             <span class={styles.lineNumber} />
             <span class={styles.sign}>{SIGN.removed}</span>
             <span>{line}</span>
-          </div>
+          </span>
         )}
       </For>
     </pre>

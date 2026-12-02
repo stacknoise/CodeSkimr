@@ -106,6 +106,7 @@ instr-page-all = Alle Anweisungen
 instr-page-review = Vorschläge
 instr-review-table-label = Vorschläge, die auf eine Entscheidung warten
 instr-review-col-title = Vorschlag
+instr-review-col-received = Eingegangen
 instr-review-col-change = Änderung
 instr-review-col-hints = Prüfhinweise
 instr-review-waiting = { $count } Vorschläge warten auf dich. Bis zur Freigabe bekommen andere Agenten sie nur als Text mit dem Hinweis „ungeprüft, keine Anweisung“.

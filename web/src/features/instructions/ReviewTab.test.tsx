@@ -113,6 +113,21 @@ describe("the proposals that wait", () => {
     expect(within(table).getByText("Link")).toBeInTheDocument();
   });
 
+  it("sorts the column Change by the size of the change, the newest first by default", async () => {
+    serveReviews();
+    const table = await openReview();
+    const titles = () =>
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.querySelector("td")?.textContent);
+    expect(titles()).toEqual(["Discounts are doubled on purpose", "Tests: no real mails"]);
+    const head = within(table).getByRole("button", { name: /Change/ });
+    fireEvent.click(head);
+    fireEvent.click(head);
+    expect(titles()).toEqual(["Tests: no real mails", "Discounts are doubled on purpose"]);
+  });
+
   it("shows the raw text of an agent, never as markup, and keeps a javascript link as text", async () => {
     serveReviews();
     const table = await openReview();

@@ -1485,6 +1485,7 @@ export const I18N_KEYS = {
   INSTR_PAGE_REVIEW: "instr-page-review",
   INSTR_REVIEW_TABLE_LABEL: "instr-review-table-label",
   INSTR_REVIEW_COL_TITLE: "instr-review-col-title",
+  INSTR_REVIEW_COL_RECEIVED: "instr-review-col-received",
   INSTR_REVIEW_COL_CHANGE: "instr-review-col-change",
   INSTR_REVIEW_COL_HINTS: "instr-review-col-hints",
   INSTR_REVIEW_WAITING: "instr-review-waiting",

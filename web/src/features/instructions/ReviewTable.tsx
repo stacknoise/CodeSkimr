@@ -15,6 +15,7 @@ import {
   SIGN,
 } from "./consts";
 import { changeOf, hintKinds } from "./hints";
+import { whenLong } from "./format";
 import { AuthorMark } from "./Marks";
 import { chooseOnKey } from "./rowKeys";
 import { ListTable } from "./ListTable";
@@ -30,6 +31,12 @@ export function resetReviewSort(): void {
   setSort(REVIEW_SORT);
 }
 
+/** The size of a change: the lines it adds plus the lines it drops. */
+export function sizeOfChange(review: Review): number {
+  const change = changeOf(review.text, review.approved);
+  return change.added + change.removed;
+}
+
 /** The value of a proposal in a column. */
 function valueOf(review: Review, column: string): string | number | null {
   switch (column) {
@@ -39,8 +46,10 @@ function valueOf(review: Review, column: string): string | number | null {
       return review.author;
     case REVIEW_COLUMN.scope:
       return `${review.instruction.scope.kind} ${review.instruction.scope.name}`;
-    case REVIEW_COLUMN.change:
+    case REVIEW_COLUMN.received:
       return review.created;
+    case REVIEW_COLUMN.change:
+      return sizeOfChange(review);
     default:
       return hintKinds(review.text).length;
   }
@@ -96,6 +105,7 @@ function Row(props: { review: Review; chosen: boolean; onChoose: (key: string) =
       <td>
         <ScopeLink scope={props.review.instruction.scope} />
       </td>
+      <td>{whenLong(props.review.created, currentLanguage())}</td>
       <td>
         <Change review={props.review} />
       </td>

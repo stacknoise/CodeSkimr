@@ -393,7 +393,7 @@
     font: 12px var(--font-mono);
 }
 
-.raw > div {
+.raw > span {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-8);

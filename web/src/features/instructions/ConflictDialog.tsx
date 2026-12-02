@@ -20,7 +20,7 @@ function Version(props: { label: string; text: string; other: string }) {
       <h3>{props.label}</h3>
       <pre class={styles.lines}>
         <For each={markLines(props.text, props.other)}>
-          {(line) => <div class={cx(line.changed && styles.changed)}>{line.text}</div>}
+          {(line) => <span class={cx(line.changed && styles.changed)}>{line.text}</span>}
         </For>
       </pre>
     </section>

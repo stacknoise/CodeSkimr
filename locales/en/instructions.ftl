@@ -106,6 +106,7 @@ instr-page-all = All instructions
 instr-page-review = Proposals
 instr-review-table-label = Proposals that wait for a decision
 instr-review-col-title = Proposal
+instr-review-col-received = Received
 instr-review-col-change = Change
 instr-review-col-hints = Marks
 instr-review-waiting = { $count } proposals wait for you. Until you approve them, other agents get them only as text marked "unchecked, no instruction".
