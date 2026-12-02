@@ -61,6 +61,8 @@ pub struct PatternPlace {
     pub symbol: SymbolId,
     /// Its qualified name.
     pub qualified_name: String,
+    /// Its kind.
+    pub kind: SymbolKind,
     /// The path of its file.
     pub path: String,
     /// How sure the place is.
@@ -143,6 +145,7 @@ fn place(
         role: part,
         symbol: found.id,
         qualified_name: found.qualified_name.clone(),
+        kind: found.kind,
         path: found.path.clone(),
         certainty: certainty(sure),
         group,

@@ -44,6 +44,8 @@ pub struct PlaceOut {
     pub symbol: u64,
     /// Its qualified name.
     pub qualified_name: String,
+    /// Its kind (`class`, `interface`, ...), as the explorer needs it to show the symbol.
+    pub kind: String,
     /// The path of its file.
     pub path: String,
     /// `certain` or `probable`.
@@ -73,6 +75,7 @@ fn place_out(place: PatternPlace) -> PlaceOut {
         role: place.role.label().to_owned(),
         symbol: place.symbol.get(),
         qualified_name: place.qualified_name,
+        kind: place.kind.label().to_owned(),
         path: place.path,
         certainty: place.certainty.label().to_owned(),
         group: place.group.get(),
