@@ -73,6 +73,15 @@ async function open() {
   await screen.findByRole("table");
 }
 
+/** Opens the screen, reads the first instruction, opens the editor and types a new text. */
+async function editWith(text: string) {
+  await open();
+  fireEvent.click(screen.getByText("Order: reserve first"));
+  await screen.findByText("before");
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  fireEvent.input(screen.getByLabelText("Text (Markdown)"), { target: { value: text } });
+}
+
 describe("the list of instructions", () => {
   it("shows every instruction with its scope, author and status, sorted by title", async () => {
     serveAll();
@@ -125,13 +134,7 @@ describe("reading and editing", () => {
           outdated: 0,
         }),
     });
-    await open();
-    fireEvent.click(screen.getByText("Order: reserve first"));
-    await screen.findByText("before");
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    fireEvent.input(screen.getByLabelText("Text (Markdown)"), {
-      target: { value: "New text" },
-    });
+    await editWith("New text");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("New text")).toBeInTheDocument();
     expect(bodyOf("instructions.write")).toMatchObject({
@@ -205,13 +208,7 @@ describe("a change while editing", () => {
     fetchMock.mockImplementationOnce(() =>
       Promise.resolve(answer({ schema: 1, instructions: ROWS })),
     );
-    await open();
-    fireEvent.click(screen.getByText("Order: reserve first"));
-    await screen.findByText("before");
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    fireEvent.input(screen.getByLabelText("Text (Markdown)"), {
-      target: { value: "Mine" },
-    });
+    await editWith("Mine");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Your version")).toBeInTheDocument();
@@ -225,13 +222,7 @@ describe("a change while editing", () => {
 
   it("goes back to the editor with the draft when the person cancels", async () => {
     serveAll({ "instructions.write": () => answer({ code: "INS-301" }, 409) });
-    await open();
-    fireEvent.click(screen.getByText("Order: reserve first"));
-    await screen.findByText("before");
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    fireEvent.input(screen.getByLabelText("Text (Markdown)"), {
-      target: { value: "Mine" },
-    });
+    await editWith("Mine");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));

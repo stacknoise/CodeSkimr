@@ -30,7 +30,7 @@ import {
   NO_FILTER,
 } from "./store";
 import { InstructionTable } from "./Table";
-import type { InstructionFilter } from "./types";
+import type { Instruction, InstructionFilter } from "./types";
 import styles from "./Instructions.module.css";
 
 const [filter, setFilter] = createSignal<InstructionFilter>(NO_FILTER);
@@ -60,6 +60,37 @@ function HeadActions() {
   );
 }
 
+/** The note that the newest scan does not know the name of the last jump. */
+function GoneNote() {
+  return (
+    <Show when={jumpMissing()}>
+      <button type="button" class={styles.gone} onClick={clearJump}>
+        {t(I18N_KEYS.INSTR_SYMBOL_GONE)}
+      </button>
+    </Show>
+  );
+}
+
+/** The table and the chosen instruction side by side. */
+function Split(props: { project: number; rows: readonly Instruction[] }) {
+  return (
+    <div class={styles.split}>
+      <Show
+        when={props.rows.length > 0}
+        fallback={<p class={styles.note}>{t(I18N_KEYS.INSTR_NONE_MATCH)}</p>}
+      >
+        <InstructionTable
+          rows={props.rows}
+          chosen={selectedId()}
+          onChoose={(id) => void chooseInstruction(props.project, id)}
+        />
+      </Show>
+      <Show when={detailOf()}>{(row) => <Detail project={props.project} row={row()} />}</Show>
+      <Show when={detailError()}>{(failed) => <Problem failure={failed()} />}</Show>
+    </div>
+  );
+}
+
 /** The list on the left and the chosen instruction on the right (mock 56 a). */
 function ListAndDetail(props: { project: number }) {
   const shown = () => instructions().filter((row) => passes(row, filter()));
@@ -69,25 +100,8 @@ function ListAndDetail(props: { project: number }) {
       <p class={styles.note}>
         {t(I18N_KEYS.INSTR_SHOWN, { shown: shown().length, total: instructions().length })}
       </p>
-      <Show when={jumpMissing()}>
-        <p class={styles.note} role="status" onClick={clearJump}>
-          {t(I18N_KEYS.INSTR_SYMBOL_GONE)}
-        </p>
-      </Show>
-      <div class={styles.split}>
-        <Show
-          when={shown().length > 0}
-          fallback={<p class={styles.note}>{t(I18N_KEYS.INSTR_NONE_MATCH)}</p>}
-        >
-          <InstructionTable
-            rows={shown()}
-            chosen={selectedId()}
-            onChoose={(id) => void chooseInstruction(props.project, id)}
-          />
-        </Show>
-        <Show when={detailOf()}>{(row) => <Detail project={props.project} row={row()} />}</Show>
-        <Show when={detailError()}>{(failed) => <Problem failure={failed()} />}</Show>
-      </div>
+      <GoneNote />
+      <Split project={props.project} rows={shown()} />
     </>
   );
 }

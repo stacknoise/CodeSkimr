@@ -1,4 +1,4 @@
-import { compareValues, type SortState } from "../../shared/table/sort";
+import { sortedBy, type SortState } from "../../shared/table/sort";
 import { ALL, COLUMN } from "./consts";
 import type { Instruction, InstructionFilter } from "./types";
 
@@ -40,10 +40,5 @@ export function sortInstructions(
   language: string,
   sort: SortState | null,
 ): Instruction[] {
-  if (sort === null) {
-    return [...rows];
-  }
-  return [...rows].sort((a, b) =>
-    compareValues(valueOf(a, sort.column), valueOf(b, sort.column), sort.direction, language),
-  );
+  return sortedBy(rows, sort, valueOf, language);
 }
