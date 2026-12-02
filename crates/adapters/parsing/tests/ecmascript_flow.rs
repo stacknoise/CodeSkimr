@@ -186,6 +186,117 @@ mod tests {
     }
 
     #[test]
+    fn function_expressions_generators_and_object_methods_have_a_body() {
+        let text = "const f = function (x: number) {
+    if (x) return;
+};
+function* g() {
+    yield 1;
+}
+const o = {
+    get n() {
+        return 1;
+    },
+};";
+        let branch = FlowItem::Branch {
+            condition: at(1, 1),
+            then: vec![FlowItem::Return(at(1, 1))],
+            otherwise: Vec::new(),
+        };
+        assert_eq!(read(text, 0, 2), Some(vec![branch]));
+        assert_eq!(read(text, 3, 5), Some(vec![step(4)]));
+        assert_eq!(read(text, 8, 8), None);
+        assert_eq!(read(text, 7, 9), Some(vec![FlowItem::Return(at(8, 8))]));
+    }
+
+    #[test]
+    fn do_while_for_of_and_for_in_are_loops() {
+        let text = "function f(xs: number[]) {
+    do {
+        tick();
+    } while (more());
+    for (const x of xs) use(x);
+    for (const k in xs) use(k);
+}";
+        let wanted = vec![
+            FlowItem::Loop {
+                head: at(3, 3),
+                body: vec![step(2)],
+            },
+            FlowItem::Loop {
+                head: at(4, 4),
+                body: vec![step(4)],
+            },
+            FlowItem::Loop {
+                head: at(5, 5),
+                body: vec![step(5)],
+            },
+        ];
+        assert_eq!(read(text, 0, 6), Some(wanted));
+    }
+
+    #[test]
+    fn a_switch_without_default_and_the_parts_of_a_try_are_told_apart() {
+        let text = "function f(x: number) {
+    switch (x) {
+        case 1:
+            one();
+    }
+    try { a(); } finally { b(); }
+    try { c(); } catch (e) { d(); }
+}";
+        let wanted = vec![
+            FlowItem::Switch {
+                head: at(1, 1),
+                cases: vec![FlowCase {
+                    items: vec![step(3)],
+                }],
+                has_default: false,
+            },
+            FlowItem::Try {
+                body: vec![step(5)],
+                handlers: Vec::new(),
+                finally: vec![step(5)],
+            },
+            FlowItem::Try {
+                body: vec![step(6)],
+                handlers: vec![vec![step(6)]],
+                finally: Vec::new(),
+            },
+        ];
+        assert_eq!(read(text, 0, 7), Some(wanted));
+    }
+
+    #[test]
+    fn a_tsx_component_returning_jsx_is_read() {
+        let text = "export function Card({ ok }: { ok: boolean }) {
+    if (!ok) return null;
+    return (<div className=\"card\">hi</div>);
+}";
+        let wanted = vec![
+            FlowItem::Branch {
+                condition: at(1, 1),
+                then: vec![FlowItem::Return(at(1, 1))],
+                otherwise: Vec::new(),
+            },
+            FlowItem::Return(at(2, 2)),
+        ];
+        assert_eq!(read_as("card.tsx", text, 0, 3), Some(wanted));
+    }
+
+    #[test]
+    fn the_three_packs_share_one_flow_description() {
+        let languages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
+        let typescript =
+            std::fs::read_to_string(languages.join("typescript/flow.scm")).expect("ts");
+        for other in ["tsx", "javascript"] {
+            let text =
+                std::fs::read_to_string(languages.join(other).join("flow.scm")).expect("flow.scm");
+            assert_eq!(text, typescript, "{other} differs from typescript");
+        }
+    }
+
+    #[test]
     fn no_body_inside_the_lines_gives_nothing() {
         assert_eq!(read(TOTAL, 11, 11), None);
     }

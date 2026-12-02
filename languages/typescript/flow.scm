@@ -1,6 +1,6 @@
-; TypeScript flow captures (ADR 0158): which statements are branches, loops, switches, handlers and
-; exits. The reader (crates/adapters/parsing/src/flow.rs) turns them into the tree of statements
-; that the flow diagram is drawn from. Golden test: crates/adapters/parsing/tests/ecmascript_flow.rs.
+; TypeScript, TSX and JavaScript flow captures (ADR 0158): which statements are branches, loops,
+; switches, handlers and exits. The reader (crates/adapters/parsing/src/flow.rs) turns them into the
+; tree of statements that the flow diagram is drawn from. Golden test: crates/adapters/parsing/tests/ecmascript_flow.rs.
 ; The same file serves the packs typescript, tsx and javascript (they share these node names).
 ; Known simplifications: a `do` loop is drawn with its head in front of the body; labels and `with`
 ; are plain steps; `for await` is a `for ... of` loop; a function, an arrow function or a class
