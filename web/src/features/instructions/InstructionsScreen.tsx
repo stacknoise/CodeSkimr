@@ -64,9 +64,16 @@ function HeadActions() {
 function GoneNote() {
   return (
     <Show when={jumpMissing()}>
-      <button type="button" class={styles.gone} onClick={clearJump}>
-        {t(I18N_KEYS.INSTR_SYMBOL_GONE)}
-      </button>
+      <p class={styles.goneNote} role="status">
+        <button
+          type="button"
+          class={styles.gone}
+          title={t(I18N_KEYS.INSTR_SYMBOL_GONE_HIDE)}
+          onClick={clearJump}
+        >
+          {t(I18N_KEYS.INSTR_SYMBOL_GONE)}
+        </button>
+      </p>
     </Show>
   );
 }

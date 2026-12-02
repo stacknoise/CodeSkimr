@@ -312,3 +312,23 @@ describe("keys and unsafe links", () => {
     ]);
   });
 });
+
+describe("the note that a name is gone", () => {
+  it("is a status with a tooltip and goes away when pressed", async () => {
+    serveAll({
+      "instructions.list": () =>
+        answer({
+          schema: 1,
+          instructions: [row({ scope: { kind: "symbol", name: "Shop.Orders.Place" } })],
+        }),
+      "explorer.locate": () => answer({ symbol: null }),
+    });
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Shop.Orders.Place" }));
+    const note = await screen.findByRole("status");
+    const hide = within(note).getByRole("button");
+    expect(hide).toHaveAttribute("title", "Hide this note");
+    fireEvent.click(hide);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});

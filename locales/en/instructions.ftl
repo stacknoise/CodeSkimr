@@ -100,3 +100,4 @@ instr-conflict-keep = Save my version
 instr-conflict-merge = Merge ...
 instr-conflict-merge-hint = Not available yet: merging line by line comes in a later step. Copy what you need into your version.
 instr-error-title = The change was not saved
+instr-symbol-gone-hide = Hide this note

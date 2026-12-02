@@ -347,9 +347,13 @@
     background: var(--surface);
 }
 
+.goneNote {
+    margin: 0 0 var(--space-12);
+}
+
 .gone {
     display: block;
-    margin: 0 0 var(--space-12);
+    margin: 0;
     padding: 0;
     border: 0;
     background: none;

@@ -1463,6 +1463,7 @@ export const I18N_KEYS = {
   INSTR_CONFLICT_MERGE: "instr-conflict-merge",
   INSTR_CONFLICT_MERGE_HINT: "instr-conflict-merge-hint",
   INSTR_ERROR_TITLE: "instr-error-title",
+  INSTR_SYMBOL_GONE_HIDE: "instr-symbol-gone-hide",
   JOBS_BUTTON_NONE: "jobs-button-none",
   JOBS_BUTTON_LABEL: "jobs-button-label",
   JOBS_BUTTON_FAILED: "jobs-button-failed",

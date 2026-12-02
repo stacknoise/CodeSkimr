@@ -100,3 +100,4 @@ instr-conflict-keep = Meine Fassung speichern
 instr-conflict-merge = Zusammenführen ...
 instr-conflict-merge-hint = Noch nicht verfügbar: Das Zusammenführen Zeile für Zeile kommt in einem späteren Schritt. Kopiere, was du brauchst, in deine Fassung.
 instr-error-title = Die Änderung wurde nicht gespeichert
+instr-symbol-gone-hide = Hinweis ausblenden
