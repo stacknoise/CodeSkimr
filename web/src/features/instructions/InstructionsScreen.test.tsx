@@ -285,3 +285,39 @@ describe("the setting of what agents may write", () => {
     expect(await screen.findByText(/without your review/)).toBeInTheDocument();
   });
 });
+
+describe("keys and unsafe links", () => {
+  it("chooses a row with Enter or Space and marks it selected", async () => {
+    serveAll();
+    await open();
+    const target = screen.getByText("Order: reserve first").closest("tr") as HTMLElement;
+    expect(target).toHaveAttribute("tabindex", "0");
+    fireEvent.keyDown(target, { key: "Enter" });
+    expect(await screen.findByText("before")).toBeInTheDocument();
+    expect(target).toHaveAttribute("aria-selected", "true");
+    const other = screen.getByText("Tests: no real mails").closest("tr") as HTMLElement;
+    fireEvent.keyDown(other, { key: " " });
+    await waitFor(() => expect(other).toHaveAttribute("aria-selected", "true"));
+  });
+
+  it("keeps a javascript: link of an agent as text", async () => {
+    serveAll({
+      "instructions.get": () =>
+        answer({
+          schema: 1,
+          instruction: {
+            ...ROWS[0],
+            text: "[click](javascript:alert(1)) and [ok](https://example.org)",
+          },
+          proposals: [],
+        }),
+    });
+    await open();
+    fireEvent.click(screen.getByText("Order: reserve first"));
+    await screen.findByText(/javascript:alert/);
+    const links = document.querySelectorAll("aside a");
+    expect(Array.from(links).map((link) => link.getAttribute("href"))).toEqual([
+      "https://example.org",
+    ]);
+  });
+});

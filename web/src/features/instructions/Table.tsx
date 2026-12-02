@@ -5,7 +5,14 @@ import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import type { SortState } from "../../shared/table/sort";
 import { SortHeads } from "../../shared/table/SortHeads";
-import { COLUMN_HEADS, COLUMNS, DEFAULT_SORT, INSTRUCTIONS_TABLE_KEY } from "./consts";
+import {
+  CHOOSE_KEYS,
+  TAB_STOP,
+  COLUMN_HEADS,
+  COLUMNS,
+  DEFAULT_SORT,
+  INSTRUCTIONS_TABLE_KEY,
+} from "./consts";
 import { sortInstructions } from "./filter";
 import { Author, Changed, StatusPill } from "./Marks";
 import { ScopeLink } from "./Scope";
@@ -25,8 +32,15 @@ function Row(props: { row: Instruction; chosen: boolean; onChoose: (id: number) 
   return (
     <tr
       class={props.chosen ? styles.selected : undefined}
+      tabindex={TAB_STOP}
       aria-selected={props.chosen}
       onClick={() => props.onChoose(props.row.id)}
+      onKeyDown={(event) => {
+        if (event.target === event.currentTarget && CHOOSE_KEYS.includes(event.key)) {
+          event.preventDefault();
+          props.onChoose(props.row.id);
+        }
+      }}
     >
       <td title={props.row.title}>{props.row.title}</td>
       <td>

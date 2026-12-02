@@ -176,3 +176,8 @@ export const CONFLICT_TITLE_ID = "instructions-conflict-title";
 
 /** The ways a save can end. */
 export const SAVE = { saved: "saved", conflict: "conflict", failed: "failed" } as const;
+
+/** The keys that choose the row that has the focus. */
+export const CHOOSE_KEYS: readonly string[] = ["Enter", " "];
+/** `tabindex` of a row of the table: every row is reached with the `Tab` key. */
+export const TAB_STOP = 0;
