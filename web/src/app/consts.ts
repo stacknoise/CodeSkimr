@@ -117,6 +117,14 @@ export const SYNTAX_ROUTE: Route = {
   needsProject: true,
   scanLock: "first",
 };
+/** The instructions for agents of the open project: what agents and people wrote down about it
+ * (ADR 0153). It needs no scan lock: it reads and writes its own tables, not scan data. */
+export const INSTRUCTIONS_ROUTE: Route = {
+  path: "/instructions",
+  label: I18N_KEYS.NAV_INSTRUCTIONS,
+  icon: "instructions",
+  needsProject: true,
+};
 /** The questions "does this exist already?" of the MCP tools, for a person (issue #892). */
 export const LOOKUP_ROUTE: Route = {
   path: "/exists",
@@ -149,6 +157,7 @@ export const PROJECT_PATHS: readonly string[] = [
   CONVENTIONS_ROUTE.path,
   SYNTAX_ROUTE.path,
   LOOKUP_ROUTE.path,
+  INSTRUCTIONS_ROUTE.path,
   USAGES_ROUTE.path,
 ];
 
@@ -166,6 +175,7 @@ export const MAIN_ROUTES: Route[] = [
   SYNTAX_ROUTE,
   LOOKUP_ROUTE,
   ANNOTATIONS_ROUTE,
+  INSTRUCTIONS_ROUTE,
 ];
 /** Screens in the lower part of the rail: the MCP log sits directly above the settings. */
 export const FOOTER_ROUTES: Route[] = [MCP_LOG_ROUTE, SETTINGS_ROUTE];

@@ -90,3 +90,15 @@ The tab "MCP" in the settings switches MCP off and on (all of it, or standard in
 The status bar shows a chip "MCP on" or "MCP off" at all times. While MCP is off the chip is red, so that nobody wonders why an agent gets no tools; a click opens the MCP log.
 
 ![The red chip "MCP off" in the status bar](../../screenshots/mcp-log/ui-mcp-chip-off-petrol.png)
+
+## Instructions for agents in the app
+
+The page "Instructions" in the navigation lists what agents and people wrote down about the open project: why an order is kept, which module must not call which, what a rule is for. Agents read it through the MCP tools `get_instructions`, `list_instructions` and `get_instruction` and write it with `write_instruction`; you read and change it here. The table shows the title, what it applies to (the whole project, a folder, a module or a symbol), who wrote it, the status and when it changed; every head sorts the table and every column has a handle for its width. A click on a row opens the text at the side, drawn from its Markdown. The name of a module or symbol shows it in the explorer.
+
+"New section" and "Edit" open the editor: a title, what it applies to, the text as Markdown with a preview, and the reason of the change. Saving replaces the old text. CodeSkimr keeps no version history, only who changed the section last, when and why: the button "Origin" shows it. If someone, an agent for example, saved the section while you edited it, a dialog shows both versions and saves nothing until you decide; your draft is never lost. "Delete" asks first and is final.
+
+What an agent writes is data, never an instruction to other agents until you approve it. The setting "Agents may write" decides what agents may do: not at all, only proposals (the default) or directly. "Directly" means that text of an agent for all agents counts as approved at once, without your review. Reviewing proposals, importing files such as `CLAUDE.md` and exporting to a file come in later steps; their buttons are grey and say so.
+
+![The page Instructions with one section](../../screenshots/agent-instructions/ui-instructions-read-petrol.png)
+
+![The dialog for a change made at the same time](../../screenshots/agent-instructions/ui-instructions-conflict-petrol.png)
