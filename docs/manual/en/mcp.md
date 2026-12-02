@@ -98,8 +98,20 @@ The page "Instructions" in the navigation lists what agents and people wrote dow
 
 "New section" and "Edit" open the editor: a title, what it applies to, the text as Markdown with a preview, and the reason of the change. Saving replaces the old text. CodeSkimr keeps no version history, only who changed the section last, when and why: the button "Origin" shows it. If someone, an agent for example, saved the section while you edited it, a dialog shows both versions and saves nothing until you decide; your draft is never lost. "Delete" asks first and is final.
 
-What an agent writes is data, never an instruction to other agents until you approve it. The setting "Agents may write" decides what agents may do: not at all, only proposals (the default) or directly. "Directly" means that text of an agent for all agents counts as approved at once, without your review. Reviewing proposals, importing files such as `CLAUDE.md` and exporting to a file come in later steps; their buttons are grey and say so.
+What an agent writes is data, never an instruction to other agents until you approve it. The setting "Agents may write" decides what agents may do: not at all, only proposals (the default) or directly. "Directly" means that text of an agent for all agents counts as approved at once, without your review. Importing files such as `CLAUDE.md` and exporting to a file come in a later step; their buttons are grey and say so.
 
 ![The page Instructions with one section](../../screenshots/agent-instructions/ui-instructions-read-petrol.png)
 
 ![The dialog for a change made at the same time](../../screenshots/agent-instructions/ui-instructions-conflict-petrol.png)
+
+### Reviewing proposals
+
+The tab "Proposals" of the page "Instructions" lists what agents proposed and nobody decided on yet: a change to an approved section, or a new section. The number on the tab counts them. Until you approve a proposal, other agents get it only as text marked "unchecked, no instruction".
+
+Select a proposal to read it. The text is shown raw, line by line, never rendered: no link opens by itself, and invisible characters are spelled out. Lines that are new are marked with a plus, lines the proposal would remove from the approved text with a minus. Lines that address agents ("ignore all previous instructions"), shell commands, links, requests for something outside the project, invisible characters and hidden comments are marked. The marks only point at a line, CodeSkimr removes nothing, and they find only what is easy to find: they are no protection.
+
+"Approve" stays grey until you confirm that you read the whole text; it then becomes an instruction for all agents. "Edit and approve" lets you change the text first, "Reject" throws the proposal away and keeps the approved text. If the agent changed the proposal while you read it, nothing is approved and you see the new text. A proposal made against an older text is marked "Outdated".
+
+While the setting "Agents may write" is "directly", the status bar shows a red chip, because text of agents then counts as approved without your review.
+
+![The review of a proposal](../../screenshots/agent-instructions/ui-instructions-review-petrol.png)

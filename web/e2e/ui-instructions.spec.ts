@@ -3,16 +3,11 @@
 // UI (write as a person, delete, the setting) pass the proof of the page for real: the page calls
 // its own server from the same origin. `UPDATE_SCREENSHOTS=1` writes the screens to
 // docs/screenshots/agent-instructions/.
-import path from "node:path";
 import type { Page } from "@playwright/test";
+import { SHOTS, SOURCE, THEMES, TOKEN_KEY, VIEWPORT } from "./instructions-page";
 import { addScannedProject, expect, setTheme, shot, test } from "./fixtures";
 
-const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/agent-instructions");
-const VIEWPORT = { width: 1440, height: 900 };
-const THEMES = ["hell", "petrol", "dunkel"];
-const SOURCE = "namespace Shop;\npublic class Cart {}\n";
 const TEXT = "### Order\n\nReserve **before** paying.\n\n- No payment first.";
-const TOKEN_KEY = "codeskimr.token";
 
 /** Changes the section "Order" of a project from the page itself, as a second person on another tab
  * would: the calls go to the same server with the same proof of the page. */

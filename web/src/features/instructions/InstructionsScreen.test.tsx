@@ -120,7 +120,12 @@ describe("reading and editing", () => {
     fireEvent.click(screen.getByText("Order: reserve first"));
     expect(await screen.findByText("before")).toBeInTheDocument();
     expect(screen.getByText("No payment first.")).toBeInTheDocument();
-    expect(bodyOf("instructions.get")).toEqual({ project: 7, id: 1 });
+    expect(
+      fetchMock.mock.calls.some(
+        ([path, init]) =>
+          String(path).endsWith("instructions.get") && init.body === '{"project":7,"id":1}',
+      ),
+    ).toBe(true);
   });
 
   it("saves a change against the revision it read and shows the saved text", async () => {

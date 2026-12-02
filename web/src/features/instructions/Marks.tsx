@@ -10,17 +10,21 @@ import styles from "./Instructions.module.css";
 
 /** The round mark with the first letter of a name and the name; a person's mark is blue, the mark
  * of an agent violet. The name of an agent is what its client says, so it carries that note. */
-export function Author(props: { row: Instruction }) {
-  const letter = () => props.row.author_name.slice(0, MARK_LENGTH).toUpperCase();
-  const agent = () => props.row.origin !== ORIGIN.person;
+export function AuthorMark(props: { name: string; agent: boolean }) {
+  const letter = () => props.name.slice(0, MARK_LENGTH).toUpperCase();
   return (
-    <span class={styles.author} title={agent() ? t(I18N_KEYS.INSTR_CLAIMED) : undefined}>
-      <span class={agent() ? styles.markAgent : styles.markPerson} aria-hidden="true">
+    <span class={styles.author} title={props.agent ? t(I18N_KEYS.INSTR_CLAIMED) : undefined}>
+      <span class={props.agent ? styles.markAgent : styles.markPerson} aria-hidden="true">
         {letter()}
       </span>
-      {props.row.author_name}
+      {props.name}
     </span>
   );
+}
+
+/** The author of the last change of an instruction. */
+export function Author(props: { row: Instruction }) {
+  return <AuthorMark name={props.row.author_name} agent={props.row.origin !== ORIGIN.person} />;
 }
 
 /** The state of an instruction as a pill: approved is green, a proposal amber. */
