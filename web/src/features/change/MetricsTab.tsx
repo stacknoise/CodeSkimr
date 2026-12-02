@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { NoticeBox } from "../../shared/ui/NoticeBox";
+import { ChangeNotice } from "./ChangeNotice";
 import { TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
@@ -183,8 +183,7 @@ export function MetricsTab(props: { project: number; answer: ChangeAnswer | null
     <>
       <Show when={changeMetricsFailure()}>
         {(failure) => (
-          <NoticeBox
-            alert
+          <ChangeNotice
             text={
               failure().code === null
                 ? t(I18N_KEYS.CHANGE_METRICS_LOAD_FAILED)

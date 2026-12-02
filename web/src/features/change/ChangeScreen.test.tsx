@@ -8,6 +8,8 @@ import { pendingFocus } from "../../shared/navigation/navigation";
 import { compareWithCurrent, resetChange, showChangeTab } from "./change";
 import { ChangeScreen } from "./ChangeScreen";
 import { TAB } from "./consts";
+import { projectRow } from "../../tests/projectRow";
+import { refreshProjects } from "../projects/projects";
 import type { ChangeAnswer, MetricsAnswer, SymbolOut, UsageOut } from "./types";
 
 useServerSession();
@@ -849,6 +851,54 @@ describe("ChangeScreen, without an answer", () => {
     serveChange({ "scans.impact": () => answer({ code: "CMP-301" }, 409) });
     render(() => <ChangeScreen />);
     expect(await screen.findByRole("alert")).toHaveTextContent("CMP-301");
+  });
+
+  it("offers a full scan, next to the copy button, when the naming rules differ", async () => {
+    serveChange({
+      "scans.impact": () => answer({ code: "CMP-301" }, 409),
+      "projects.rescan": () => answer({}),
+    });
+    render(() => <ChangeScreen />);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("CMP-301");
+    expect(within(alert).getByRole("button", { name: "Copy details" })).toBeInTheDocument();
+    fireEvent.click(within(alert).getByRole("button", { name: "Start full scan" }));
+    await vi.waitFor(() => expect(bodiesOf("projects.rescan")).toHaveLength(1));
+    expect(bodiesOf("projects.rescan")[0]).toMatchObject({ project: 1, full: true });
+  });
+
+  it("greys out the full scan with the reason while a scan runs", async () => {
+    serveChange({
+      "scans.impact": () => answer({ code: "CMP-301" }, 409),
+      "projects.list": () => answer([projectRow({ id: 1, running: true })]),
+    });
+    await refreshProjects();
+    render(() => <ChangeScreen />);
+    const button = await screen.findByRole("button", { name: "Start full scan" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", "Not possible while a scan is running.");
+  });
+
+  it("names the other program in the reason and starts nothing on a click", async () => {
+    serveChange({
+      "scans.impact": () => answer({ code: "CMP-301" }, 409),
+      "projects.list": () => answer([projectRow({ id: 1, running: true, running_in: "terminal" })]),
+    });
+    await refreshProjects();
+    render(() => <ChangeScreen />);
+    const button = await screen.findByRole("button", { name: "Start full scan" });
+    expect(button).toBeDisabled();
+    expect(button.getAttribute("title")).toMatch(/runs/);
+    fireEvent.click(button);
+    expect(bodiesOf("projects.rescan")).toHaveLength(0);
+  });
+
+  it("keeps the copy button for a technical failure", async () => {
+    serveChange({ "scans.impact": () => answer({ code: "CMP-201" }, 409) });
+    render(() => <ChangeScreen />);
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByRole("button", { name: "Copy details" })).toBeInTheDocument();
+    expect(within(alert).queryByRole("button", { name: "Start full scan" })).toBeNull();
   });
 
   it("asks for a project first", () => {

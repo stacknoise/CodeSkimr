@@ -5,6 +5,8 @@ change-view-title = Änderung
 change-view-subtitle = Was trifft diese Änderung?
 change-view-no-project = Zuerst ein Projekt wählen, dessen Snapshots verglichen werden sollen.
 change-view-load-failed = Der Vergleich konnte nicht gelesen werden.
+change-view-full-scan = Voll-Scan starten
+change-view-full-scan-hint = Liest alle Dateien mit den aktuellen Namensregeln neu ein. Danach den Vergleich wiederholen.
 change-view-reading = Die Snapshots werden verglichen …
 change-view-too-few = Das Projekt hat weniger als zwei Snapshots, also gibt es noch nichts zu vergleichen.
 change-view-tabs-label = Ansichten der Änderung
@@ -85,13 +87,17 @@ change-view-usages-all-adapted = Keine Stelle ist mehr offen: Jede Verwendung wu
 change-view-filter-open = Nur offene · { $count }
 change-view-filter-all = Alle · { $count }
 change-view-filter-label = Welche Verwendungen aufgelistet werden
-change-view-group-open = { $count } offen
+change-view-group-open = { $count ->
+    [one] { NUMBER($count) } Stelle offen
+   *[other] { NUMBER($count) } Stellen offen
+}
+change-view-times-title = { $count }-mal in dieser Zeile verwendet, in den Spalten { $columns }
 change-view-group-adapted = angepasst
 change-view-status-not-touched = nicht angefasst
 change-view-status-adapted = in der Änderung angepasst
 change-view-confidence-certain = sicher
 change-view-confidence-probable = wahrscheinlich
-change-view-checklist-note = „Nicht angefasst“ ist die Prüfliste: Stellen, die das geänderte Symbol verwenden, aber in diesem Unterschied nicht geändert wurden.
+change-view-checklist-note = „Nicht angefasst“ ist die Prüfliste: Stellen, die das geänderte Symbol verwenden, aber in diesem Unterschied nicht geändert wurden. Eine Zeile, die das Symbol mehrmals verwendet, steht einmal da, mit „×n“; gezählt werden die Stellen.
 
 change-view-violations = { $count ->
     [one] { NUMBER($count) } neuer Schichtverstoß
