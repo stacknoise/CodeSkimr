@@ -44,6 +44,15 @@ fn person_only(project: u64) -> Vec<(&'static str, Value)> {
             "instructions.settings_set",
             json!({ "project": project, "agent_write": "direct" }),
         ),
+        ("instructions.files", json!({ "project": project })),
+        (
+            "instructions.import",
+            json!({ "project": project, "path": "CLAUDE.md" }),
+        ),
+        (
+            "instructions.export",
+            json!({ "project": project, "file": "CLAUDE.md", "replace": true }),
+        ),
     ]
 }
 
