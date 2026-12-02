@@ -35,12 +35,9 @@ function took(ms: number | null): string {
 
 /** What a scan did: it made a new snapshot or confirmed the one it found. */
 function resultText(scan: ScanEntry): string {
-  return t(
-    scan.wrote
-      ? I18N_KEYS.SCAN_RECENT_RESULT_NEW
-      : I18N_KEYS.SCAN_RECENT_RESULT_CONFIRMED,
-    { snapshot: snapshotNumber(scan.snapshot) },
-  );
+  return t(scan.wrote ? I18N_KEYS.SCAN_RECENT_RESULT_NEW : I18N_KEYS.SCAN_RECENT_RESULT_CONFIRMED, {
+    snapshot: snapshotNumber(scan.snapshot),
+  });
 }
 
 /** The cells of one scan. */
