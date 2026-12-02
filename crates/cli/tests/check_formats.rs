@@ -2,7 +2,9 @@
 
 #[cfg(test)]
 mod cases {
-    use codeskimr_application::conventions::{CheckReport, Detail, Finding, Location};
+    use codeskimr_application::conventions::{
+        CheckReport, Detail, Finding, Location, RuleSeverities,
+    };
     use codeskimr_cli::{check_markdown, check_sarif};
     use codeskimr_codes::ErrorCode;
     use codeskimr_domain::{Position, QualifiedName, RelativePath, Span};
@@ -27,6 +29,7 @@ mod cases {
             unchecked: Vec::new(),
             unmatched: Vec::new(),
             not_checked: Vec::new(),
+            severities: RuleSeverities::default(),
         }
     }
 
@@ -50,6 +53,45 @@ mod cases {
                 lines: vec![1, 1, 4],
             },
         }
+    }
+
+    fn with_warnings(mut report: CheckReport) -> CheckReport {
+        report.severities = RuleSeverities::new(&["CHK-101".to_owned()], &["CHK-104".to_owned()]);
+        report
+    }
+
+    #[test]
+    fn a_severity_sets_the_sarif_level_and_marks_the_markdown_and_orders_it() {
+        let messages = Messages::load().unwrap();
+        let shown = with_warnings(report(vec![literals(), too_long()], Vec::new()));
+        let sarif = check_sarif(&messages, "en", (&shown, "1.0.0")).unwrap();
+        assert!(
+            sarif.contains(r#""ruleId":"CHK-101","level":"warning""#),
+            "{sarif}"
+        );
+        assert!(
+            sarif.contains(r#""ruleId":"CHK-104","level":"note""#),
+            "{sarif}"
+        );
+        let plain = check_sarif(
+            &messages,
+            "en",
+            (&report(vec![too_long()], Vec::new()), "1.0.0"),
+        );
+        assert!(plain.unwrap().contains(r#""level":"error""#));
+        let markdown = check_markdown(&messages, "en", (&shown, "demo")).unwrap();
+        assert!(markdown.contains("- **warning** · `CHK-101`"), "{markdown}");
+        assert!(markdown.contains("- **note** · `CHK-104`"), "{markdown}");
+    }
+
+    #[test]
+    fn only_errors_fail_a_check_and_strict_counts_warnings() {
+        let shown = with_warnings(report(vec![literals(), too_long()], Vec::new()));
+        assert!(!shown.fails(false));
+        assert!(shown.fails(true));
+        let only_note = with_warnings(report(vec![too_long()], Vec::new()));
+        assert!(!only_note.fails(true));
+        assert!(report(vec![too_long()], Vec::new()).fails(false));
     }
 
     #[test]

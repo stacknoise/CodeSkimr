@@ -205,6 +205,10 @@ pub mod keys {
     pub const TEST_PATTERNS: &str = "conventions.test_patterns";
     /// `conventions.disabled_rules`
     pub const DISABLED_RULES: &str = "conventions.disabled_rules";
+    /// `conventions.warning_rules`
+    pub const WARNING_RULES: &str = "conventions.warning_rules";
+    /// `conventions.info_rules`
+    pub const INFO_RULES: &str = "conventions.info_rules";
     /// `conventions.duplicate_min_lines`
     pub const DUPLICATE_MIN_LINES: &str = "conventions.duplicate_min_lines";
     /// `conventions.duplicate_max_owners`
@@ -326,6 +330,11 @@ pub const CONVENTIONS_TABLE_HEADER: &str = "[conventions";
 /// is not among them: the layer rule is set by the layers (ADR 0054), and `CHK-107` belongs to
 /// the architecture rules.
 pub const SWITCHABLE_CHECKS: [&str; 5] = ["CHK-101", "CHK-102", "CHK-104", "CHK-105", "CHK-106"];
+/// The codes of the convention rules that can be given a severity (ADR 0161): the switchable ones
+/// and the layer rule `CHK-103`.
+pub const SEVERITY_CHECKS: [&str; 6] = [
+    "CHK-101", "CHK-102", "CHK-103", "CHK-104", "CHK-105", "CHK-106",
+];
 /// First character of every table header line.
 pub const TABLE_HEADER_START: char = '[';
 /// Separates the kept part of the project file from the written layers.

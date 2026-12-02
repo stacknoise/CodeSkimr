@@ -125,3 +125,41 @@ export interface MarkedLine {
   added: boolean;
   hints: readonly HintKind[];
 }
+
+/** A file of the project folder that can be imported. */
+export interface ImportableFile {
+  path: string;
+  bytes: number;
+  imported: boolean;
+}
+
+/** A file that an export may write. */
+export interface ExportableFile {
+  file: string;
+  exists: boolean;
+  /** A link or something that is not a plain file has this name: the export refuses it. */
+  blocked: boolean;
+}
+
+/** The answer of `instructions.files`. */
+export interface FilesOut {
+  folder: boolean;
+  import: readonly ImportableFile[];
+  export: readonly ExportableFile[];
+  import_max: number;
+  /** How many approved instructions for all agents an export writes. */
+  documents: number;
+  /** How many of them an agent wrote. */
+  agent_documents: number;
+  /** The setting "agents may write" of the project. */
+  agent_write: string;
+}
+
+/** The answer of `instructions.export`. */
+export interface ExportOut {
+  file: string;
+  written: boolean;
+  exists: boolean;
+  documents: number;
+  bytes: number;
+}

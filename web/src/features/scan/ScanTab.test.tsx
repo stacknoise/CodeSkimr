@@ -377,7 +377,7 @@ describe("the tab Scan", () => {
     const older = list.getByText("1.0.0");
     expect(older).toHaveAttribute(
       "title",
-      "Made by another version than the running program (1.1.0); its results can differ.",
+      "1.0.0: Made by another version than the running program (1.1.0); its results can differ.",
     );
     stop();
   });

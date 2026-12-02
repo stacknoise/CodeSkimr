@@ -196,7 +196,7 @@ export function SymbolTable(props: { rows: readonly ImpactRow[] }) {
     <div class={cx(parts.wrap, styles.scroll)} {...{ [SCROLL_KEY_ATTRIBUTE]: SCROLL_KEY.symbols }}>
       <table
         class={cx(parts.table, styles.table)}
-        style={columns.style()}
+        {...columns.attrs()}
         role={ROLE.grid}
         tabindex={0}
         aria-label={t(I18N_KEYS.CHANGE_VIEW_TABLE_LABEL)}

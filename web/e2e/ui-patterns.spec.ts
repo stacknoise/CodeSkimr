@@ -12,13 +12,27 @@ inEachTheme("walks a lesson and tries the example", async (page, harness, info, 
   // The window "New project" may open on its own and cover the rail, so the page is opened by its
   // address once the login has finished.
   await expect(page.getByRole("navigation", { name: "Views" })).toBeVisible();
-  // The start page may still replace the address after the first load (the login); the page is
-  // opened again until it stays, so that a slow runner does not end on the start page.
+  // The rail is shown on the page "Open CodeSkimr again" as well, and the launch code can be used
+  // once: a reload before the token is kept ends on that page for good. So the test waits for the
+  // token of the tab first.
+  await page.waitForFunction(() => sessionStorage.getItem("codeskimr.token") !== null);
+  // The page is opened again if a slow runner has not shown it yet.
   const heading = page.getByRole("heading", { name: "Design patterns", level: 1 });
-  await expect(async () => {
-    await page.goto(new URL("/patterns", harness.url).href);
-    await expect(heading).toBeVisible({ timeout: 5_000 });
-  }).toPass({ timeout: 45_000 });
+  try {
+    await expect(async () => {
+      await page.goto(new URL("/patterns", harness.url).href);
+      await expect(heading).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 45_000 });
+  } catch (error) {
+    // The test failed now and then on the CI with the page never showing the heading, and the
+    // cause could not be seen. The message says where the page stands, so that the next failure
+    // names the cause (window, login or start page).
+    const text = await page
+      .locator("body")
+      .innerText({ timeout: 2_000 })
+      .catch(() => "(the text of the page could not be read)");
+    throw new Error(`${String(error)}\nAddress: ${page.url()}\nPage: ${text.slice(0, 1500)}`);
+  }
   await page.getByRole("button", { name: "Observer", exact: true }).click();
   await page.getByRole("tab", { name: /Subscribing/ }).click();
   await expect(page.getByText("Step 3 of 5")).toBeVisible();

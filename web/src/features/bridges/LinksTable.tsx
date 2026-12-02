@@ -126,7 +126,7 @@ export function LinksTable(props: { rules: readonly RuleOut[]; running: boolean 
   return (
     <div class={styles.card}>
       <div class={styles.wrap}>
-        <table class={styles.table} style={columns.style()}>
+        <table class={styles.table} {...columns.attrs()}>
           <ColumnWidths columns={columns} />
           <thead>
             <SortHeads
