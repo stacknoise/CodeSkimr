@@ -43,6 +43,10 @@ fn roles(found: &PatternsFound, pattern: &str) -> Vec<(String, PatternRole, Patt
         .collect()
 }
 
+fn has(found: &PatternsFound, pattern: &str) -> bool {
+    found.places.iter().any(|place| place.pattern == pattern)
+}
+
 /// An interface with two implementers and a bus that keeps it and has `subscribe`.
 fn observer_types(interface_name: &str) -> Vec<TypeFacts> {
     let mut mail = kind_type(2, "MailSink", SymbolKind::Class);
@@ -253,7 +257,7 @@ fn a_rule_with_a_required_hint_ignores_a_family_without_the_name() {
     types[3].members = vec![member(10, "execute", SymbolKind::Method)];
     assert_eq!(roles(&found_of(&types), "command"), Vec::new());
     types[0].name = "SaveCommand".to_string();
-    assert!(!roles(&found_of(&types), "command").is_empty());
+    assert!(has(&found_of(&types), "command"));
 }
 
 /// A base with one overriding member, a variant and a wrapper that holds the base.
@@ -280,10 +284,10 @@ fn a_proxy_holds_a_foreign_type_and_a_proxy_over_its_own_interface_is_a_decorato
     ];
     types[2].bases = vec![SymbolId::new(1)];
     types[2].held = vec![SymbolId::new(2)];
-    assert!(!roles(&found_of(&types), "proxy").is_empty());
+    assert!(has(&found_of(&types), "proxy"));
     types[2].held = vec![SymbolId::new(1)];
     assert_eq!(roles(&found_of(&types), "proxy"), Vec::new());
-    assert!(!roles(&found_of(&types), "decorator").is_empty());
+    assert!(has(&found_of(&types), "decorator"));
 }
 
 /// A base with two variants and a holder with the member `press` that keeps the base.
@@ -309,26 +313,11 @@ fn the_patterns_with_a_required_hint_find_nothing_without_the_name() {
 
 #[test]
 fn the_same_structures_with_the_name_are_found() {
-    assert!(!roles(&found_of(&state_types("OpenState")), "state").is_empty());
-    assert!(
-        !roles(
-            &found_of(&named_family("ListIterator", "Other", "next")),
-            "iterator"
-        )
-        .is_empty()
-    );
-    assert!(
-        !roles(
-            &found_of(&named_family("Widget", "PanelGroup", "draw")),
-            "composite"
-        )
-        .is_empty()
-    );
-    assert!(
-        !roles(
-            &found_of(&named_family("SalesReport", "Other", "body")),
-            "template-method"
-        )
-        .is_empty()
-    );
+    assert!(has(&found_of(&state_types("OpenState")), "state"));
+    let iterator = named_family("ListIterator", "Other", "next");
+    assert!(has(&found_of(&iterator), "iterator"));
+    let composite = named_family("Widget", "PanelGroup", "draw");
+    assert!(has(&found_of(&composite), "composite"));
+    let template = named_family("SalesReport", "Other", "body");
+    assert!(has(&found_of(&template), "template-method"));
 }
