@@ -21,7 +21,7 @@ import {
   type RuleColumn,
 } from "./consts";
 import { RuleLimitDialog } from "./RuleLimitDialog";
-import { limitText, meaningOf } from "./ruleTexts";
+import { limitText, meaningOf, nameOf } from "./ruleTexts";
 import {
   clearRuleSaveFailure,
   loadRuleSettings,
@@ -124,7 +124,7 @@ function SwitchCell(props: { project: number; rule: RuleSetting; locked: Message
       checked={props.rule.enabled}
       disabled={props.locked !== null}
       title={props.locked === null ? undefined : t(props.locked)}
-      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_SWITCH, { code: props.rule.code })}
+      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_SWITCH, { code: nameOf(props.rule) })}
       onChange={() =>
         void saveRuleChanges(props.project, [{ id: props.rule.id, enabled: !props.rule.enabled }])
       }
@@ -142,8 +142,8 @@ function EditButton(props: { rule: RuleSetting; locked: MessageKey | null; onEdi
       type="button"
       class={styles.iconButton}
       disabled={reason() !== null}
-      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: props.rule.code })}
-      title={t(reason() ?? I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: props.rule.code })}
+      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: nameOf(props.rule) })}
+      title={t(reason() ?? I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: nameOf(props.rule) })}
       onClick={props.onEdit}
     >
       <Icon name={OPEN_ICON} />

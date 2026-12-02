@@ -93,6 +93,7 @@ conventions-rule-chk-104 = Eine Funktion darf höchstens so viele Code-Zeilen ha
 conventions-rule-chk-105 = Die kognitive Komplexität einer Funktion, die Verzweigungen, Schleifen und Verschachtelung zählt, darf höchstens so hoch sein (Regel R-02).
 conventions-rule-chk-106 = Eine Funktion darf höchstens so viele Parameter haben, der Empfänger nicht mitgezählt (Regel R-02).
 conventions-rule-chk-106-constructor = Ein Konstruktor darf höchstens so viele Parameter haben, der Empfänger nicht mitgezählt. Ohne eigene Grenze gilt die Grenze für Funktionen (ADR 0159).
+conventions-rule-name-constructor = { $code } (Konstruktoren)
 conventions-dialog-title = { $rule }: Grenzwert
 conventions-dialog-limit = Grenzwert
 conventions-dialog-range = Der Grenzwert muss eine ganze Zahl von 1 bis { $max } sein.

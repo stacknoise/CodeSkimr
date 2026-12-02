@@ -55,12 +55,33 @@ beforeEach(() => {
 });
 
 describe("the table of convention rules", () => {
-  it("changes the limit of constructors in a row of their own", async () => {
+  it("changes the limit of constructors in a row of its own, with its own name", async () => {
     serveRules();
     render(() => <RulesTable project={7} />);
-    const buttons = await screen.findAllByRole("button", { name: "Change the limit of CHK-106" });
-    fireEvent.click(buttons[1] as HTMLElement);
-    expect((await screen.findAllByText(/A constructor may have at most/)).length).toBe(2);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Change the limit of CHK-106 (constructors)" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "CHK-106 (constructors): limit" });
+    expect(within(dialog).getByText(/A constructor may have at most/)).toBeInTheDocument();
+    fireEvent.input(within(dialog).getByRole("textbox"), { target: { value: "8" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(bodyOf("conventions.set")).toBeTruthy());
+    expect(bodyOf("conventions.set")).toMatchObject({
+      changes: [{ id: "CHK-106.constructor", enabled: false, value: 8 }],
+    });
+  });
+
+  it("sends the id of the constructor row when its switch is pressed", async () => {
+    serveRules();
+    render(() => <RulesTable project={7} />);
+    fireEvent.click(
+      await screen.findByRole("switch", { name: "Rule CHK-106 (constructors) on or off" }),
+    );
+    await waitFor(() => expect(bodyOf("conventions.set")).toBeTruthy());
+    expect(bodyOf("conventions.set")).toMatchObject({
+      changes: [{ id: "CHK-106.constructor", enabled: true }],
+    });
+    expect(screen.getByRole("switch", { name: "Rule CHK-106 on or off" })).not.toBeChecked();
   });
 
   it("lists every rule with what it checks and its limit, and marks a changed limit", async () => {
