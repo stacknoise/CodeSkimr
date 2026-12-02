@@ -1085,12 +1085,6 @@ fn register_projects(
             test_names: config.conventions.test_folders.clone(),
         },
     )?;
-    add(
-        registry,
-        PatternsFind {
-            projects: catalog.clone(),
-        },
-    )?;
     register_database(registry, catalog, context)?;
     add(
         registry,
@@ -1112,13 +1106,19 @@ fn register_projects(
     register_scans(registry, catalog, context)
 }
 
-/// The commands of the scope of a project (ADR 0102) and the one that inspects a folder before
-/// it is a project (ADR 0113).
+/// The commands of the scope of a project (ADR 0102), the one that inspects a folder before it is
+/// a project (ADR 0113) and the one that finds the design patterns of a project (ADR 0152).
 pub(crate) fn register_scope(
     registry: &mut Registry,
     catalog: &Arc<SqliteStore>,
     (config, locations): (&Config, &Locations),
 ) -> Result<(), CodedError> {
+    add(
+        registry,
+        PatternsFind {
+            projects: catalog.clone(),
+        },
+    )?;
     add(
         registry,
         SettingsListPreview {

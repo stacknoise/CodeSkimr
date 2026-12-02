@@ -572,6 +572,15 @@ fn rules_action(matches: &ArgMatches) -> QueryAction {
     })
 }
 
+fn patterns_action(matches: &ArgMatches) -> QueryAction {
+    QueryAction::Patterns(PatternsQuery {
+        pattern: matches.get_one::<String>(ARG_PATTERN).cloned(),
+        certainty: matches.get_one::<String>(ARG_CERTAINTY).cloned(),
+        limit: matches.get_one::<u32>(ARG_ROWS).copied(),
+        target: target(matches),
+    })
+}
+
 /// The request of the query command `name`; `name` is one for which [`is_query`] is true.
 pub fn action(name: &str, matches: &ArgMatches) -> QueryAction {
     let limit = || matches.get_one::<u32>(ARG_ROWS).copied();
@@ -592,12 +601,7 @@ pub fn action(name: &str, matches: &ArgMatches) -> QueryAction {
         }),
         COMMAND_IMPACT => impact_action(matches),
         COMMAND_UNUSED => unused_action(matches),
-        COMMAND_PATTERNS => QueryAction::Patterns(PatternsQuery {
-            pattern: matches.get_one::<String>(ARG_PATTERN).cloned(),
-            certainty: matches.get_one::<String>(ARG_CERTAINTY).cloned(),
-            limit: matches.get_one::<u32>(ARG_ROWS).copied(),
-            target: target(matches),
-        }),
+        COMMAND_PATTERNS => patterns_action(matches),
         COMMAND_RULES => rules_action(matches),
         COMMAND_PREVIEW_RENAME => rename_action(matches),
         COMMAND_MODULES => modules_action(matches),
