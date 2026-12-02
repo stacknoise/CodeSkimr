@@ -215,7 +215,8 @@ impl Registry {
     pub(crate) fn delete(&self, project: ProjectId) -> StorageResult<()> {
         self.conn()
             .execute(PROJECT_DELETE, params![column_int(project.get())?])?;
-        self.job_forget(project)
+        self.job_forget(project)?;
+        self.instruction_forget(project)
     }
 
     /// The highest project number ever handed out; the counter survives the removal of rows.

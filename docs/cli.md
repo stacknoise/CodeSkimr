@@ -213,6 +213,15 @@ codeskimr alerts dismiss-all <project> [--kind K]... --yes [--json]
 
 Notes, tasks and critical marks on symbols and the alerts of critical symbols that changed (ADR 0068). `<project>` is a project id or the folder or Git URL it was scanned from. The commands run the registered commands `annotations.*` and `alerts.*` as the local owner, so they answer the same as the REST routes (`docs/server.md`); `--json` prints that answer, otherwise one line per row in the language of the system. `--symbol` is a qualified name and `--symbol-kind` its kind label (`class`, `method`, ...); `--param` repeats for the parameter types of an overload. `dismiss-all` does nothing without `--yes` and ends with `API-101`. Lists are paged; the text says how to continue (`--offset`). Exit code 0, or 1 with the code on standard error. The parser is written by hand with the other commands; it is not generated from the registry.
 
+## `codeskimr instructions list|get`
+
+```
+codeskimr instructions list <project> [--json]
+codeskimr instructions get <project> <id> [--json]
+```
+
+The instructions for agents (ADR 0153). They run the commands `instructions.list` and `instructions.get` as the local owner, so the owner sees every document and every proposal, including `own` text of agents. The console has **nothing that changes**: writing, approving, rejecting, deleting and the setting need the proof of the UI, which the console cannot give. This is the reverse of the principle of ADR 0092 (the UI can do what the console cannot) and an exception listed there and in `docs/ui.md`. Text of agents is printed without control characters.
+
 ## Global options
 
 | Option | Environment | Default |

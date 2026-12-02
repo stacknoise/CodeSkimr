@@ -43,6 +43,12 @@ pub(crate) enum StorageError {
     CriticalExists,
     /// The disk has not the room that shrinking the file needs.
     NotEnoughSpaceToCompact,
+    /// The instruction or the proposal does not exist (ADR 0153).
+    InstructionNotFound,
+    /// The revision of an instruction or a proposal is not the one the caller read (ADR 0153).
+    InstructionConflict,
+    /// The project holds the most instructions or proposals that are allowed (ADR 0153).
+    InstructionLimit,
 }
 
 impl StorageError {
@@ -89,6 +95,9 @@ impl Coded for StorageError {
             Self::AlertNotFound => ErrorCode::AlertNotFound,
             Self::CriticalExists => ErrorCode::CriticalAlreadyMarked,
             Self::NotEnoughSpaceToCompact => ErrorCode::NotEnoughSpaceToCompact,
+            Self::InstructionNotFound => ErrorCode::InstructionNotFound,
+            Self::InstructionConflict => ErrorCode::InstructionConflict,
+            Self::InstructionLimit => ErrorCode::InstructionTooMany,
         }
     }
 }
@@ -115,7 +124,10 @@ impl Error for StorageError {
             | Self::AnnotationNotFound
             | Self::AlertNotFound
             | Self::CriticalExists
-            | Self::NotEnoughSpaceToCompact => None,
+            | Self::NotEnoughSpaceToCompact
+            | Self::InstructionNotFound
+            | Self::InstructionConflict
+            | Self::InstructionLimit => None,
         }
     }
 }

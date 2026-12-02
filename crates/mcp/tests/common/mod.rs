@@ -9,6 +9,8 @@ use codeskimr_application::config::{
 };
 use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::instructions::InstructionService;
+use codeskimr_application::instructions::memory::{MemoryInstructions, NoRedaction};
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnalyzeRequest, AnnotationCreation,
     AnnotationFilter, AnnotationStore, AnnotationUpdate, Clock, CodeIndex, CodeSpan, Compaction,
@@ -903,6 +905,7 @@ fn assemble_with(
             keys: Arc::new(FakeKeys),
             key_sources: key_sources(),
             annotations: Arc::new(FakeAnnotations::default()),
+            instructions: instruction_service(&Arc::new(MemoryInstructions::default())),
             reports: Arc::new(FakeReports),
             unused: Arc::new(FakeUnused),
             rules: Arc::new(FakeRules),
@@ -1431,6 +1434,23 @@ impl AnnotationStore for FakeAnnotations {
 
 /// Tools over the same fakes, with these annotations and alerts.
 pub fn tools_annotated(annotations: FakeAnnotations) -> Tools {
+    tools_over(
+        annotations,
+        instruction_service(&Arc::new(MemoryInstructions::default())),
+    )
+}
+
+/// The service of the instructions over `store`, with the fixed clock and no redaction.
+pub fn instruction_service(store: &Arc<MemoryInstructions>) -> Arc<InstructionService> {
+    Arc::new(InstructionService::new(
+        (store.clone(), store.clone()),
+        Arc::new(NoRedaction),
+        Arc::new(FixedClock),
+    ))
+}
+
+/// Tools over the same fakes, with these annotations and this service of the instructions.
+pub fn tools_over(annotations: FakeAnnotations, instructions: Arc<InstructionService>) -> Tools {
     Tools::new(
         Ports {
             projects: Arc::new(FakeProjects),
@@ -1452,6 +1472,7 @@ pub fn tools_annotated(annotations: FakeAnnotations) -> Tools {
             keys: Arc::new(FakeKeys),
             key_sources: key_sources(),
             annotations: Arc::new(annotations),
+            instructions,
             reports: Arc::new(FakeReports),
             unused: Arc::new(FakeUnused),
             rules: Arc::new(FakeRules),

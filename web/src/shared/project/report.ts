@@ -125,3 +125,26 @@ export const FAILED_TODO: Record<string, MessageKey> = {
   "RES-504": I18N_KEYS.PROJECTS_REPORT_TODO_RES_504,
   "RES-601": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601,
 };
+
+/** What to do about a failed language where the advice depends on the language of the indexer
+ * (the toolchain it needs): the key is the code and the language, `FAILED_TODO` is the fallback. */
+export const FAILED_TODO_BY_LANGUAGE: Record<string, MessageKey> = {
+  "RES-601:rust": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_RUST,
+  "RES-601:csharp": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_CSHARP,
+  "RES-601:java": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_JAVA,
+  "RES-601:kotlin": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_JAVA,
+  "RES-601:javascript": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_NODE,
+  "RES-601:typescript": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_NODE,
+  "RES-601:tsx": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_NODE,
+  "RES-601:python": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_PYTHON,
+};
+
+/** The advice for a failed language: the one of its language if there is one, else the one of the
+ * code, else "check again". */
+export function failedTodo(code: string, language: string): MessageKey {
+  return (
+    FAILED_TODO_BY_LANGUAGE[`${code}:${language}`] ??
+    FAILED_TODO[code] ??
+    I18N_KEYS.PROJECTS_REPORT_TODO_RETRY
+  );
+}
