@@ -36,3 +36,5 @@ Status: accepted (decision of Anton of 2026-12-02: constructor limit and formats
 - One Markdown builder in `codeskimr_cli` (the web copy of it is removed) and one SARIF builder, both with golden tests (neutral findings), a schema check of the SARIF sample, a short note in `docs/cli.md` and `docs/conventions.md`.
 - `--json` stays; scripts do not break.
 - The product owner decided both open questions: a separate key for constructors, and SARIF in the UI as well.
+
+**Addendum (table row).** The table "Rules and limits" keys its rows by the code of the rule, so the constructor limit is a row of its own: `conventions.rules` answers a row id (`CHK-106.constructor`) next to the new field `code` (`CHK-106`); the switch of both rows is the same rule. The try of the limit (`conventions.preview`) leaves the limit for functions at its maximum so that only constructors are counted. Issue #1140.

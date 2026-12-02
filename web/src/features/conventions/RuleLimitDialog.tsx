@@ -14,7 +14,7 @@ import {
   PREVIEW_DELAY_MS,
   WHOLE_NUMBER,
 } from "./consts";
-import { meaningOf, limitText } from "./ruleTexts";
+import { meaningOf, limitText, nameOf } from "./ruleTexts";
 import {
   clearRuleSaveFailure,
   previewLimit,
@@ -204,7 +204,7 @@ function Foot(props: {
 function Title(props: { rule: RuleSetting }) {
   return (
     <h2 id={LIMIT_DIALOG_TITLE_ID} class={styles.title}>
-      {t(I18N_KEYS.CONVENTIONS_DIALOG_TITLE, { rule: props.rule.id })}
+      {t(I18N_KEYS.CONVENTIONS_DIALOG_TITLE, { rule: nameOf(props.rule) })}
     </h2>
   );
 }
