@@ -39,6 +39,8 @@ let latest = 0;
 /** The scan a button of the history asked to compare with the current one; the screen takes it
  * when it opens. */
 let requestedBase: number | null = null;
+/** The scan the history asked to compare against; `null` is the current one. */
+let requestedTarget: number | null = null;
 
 /** The view that is shown. */
 export const changeTab = tab;
@@ -239,7 +241,15 @@ export function reloadForFilter(project: number): void {
 /** Asks the screen "Change" to compare a scan of the list (`base` is its `scan` id) with the
  * current one: the view "Comparison" opens with that scan as the base. */
 export function compareWithCurrent(project: number, base: number): void {
+  compareScans(project, base, null);
+}
+
+/** Asks the screen "Change" to compare two scans (their `scan` ids; a snapshot is named by the
+ * scan that wrote it): the view "Comparison" opens with them as base and target. `target` `null`
+ * is the current snapshot. */
+export function compareScans(project: number, base: number, target: number | null): void {
   requestedBase = base;
+  requestedTarget = target;
   setTab(TAB.compare);
   openProject(project);
   navigate(CHANGE_ROUTE.path);
@@ -258,8 +268,9 @@ export function enterChange(): Selection {
   forgetMetrics();
   setMetricsMetric(METRIC_ALL);
   resetFilter();
-  const wanted: Selection = { base: requestedBase, target: null };
+  const wanted: Selection = { base: requestedBase, target: requestedTarget };
   requestedBase = null;
+  requestedTarget = null;
   setPicked(wanted);
   return wanted;
 }

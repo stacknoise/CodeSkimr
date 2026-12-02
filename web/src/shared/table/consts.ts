@@ -15,7 +15,7 @@ export const NO_DELTA = 0;
 /** The unit of a width, and the CSS that a table with fixed column widths needs. */
 export const PIXEL_UNIT = "px";
 export const FIXED_LAYOUT = "fixed" as const;
-/** The width of a table with fixed columns: the box it is in (the last column takes what is left). */
+/** The width of a table with fixed columns: the box it is in (an empty column behind the last one takes what is left). */
 export const FULL_WIDTH = "100%";
 /** What marks a head cell, so that the widths can be read from the rendered table. */
 export const COLUMN_ATTRIBUTE = "data-column";

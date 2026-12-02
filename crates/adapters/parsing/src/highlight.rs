@@ -16,13 +16,13 @@ use codeskimr_domain::RelativePath;
 use tree_sitter::{ParseOptions, ParseState, Parser, Query, QueryCursor, StreamingIterator};
 
 use crate::consts::{
-    CAPTURE_PART_SEPARATOR, HIGHLIGHT_ATTRIBUTE, HIGHLIGHT_COMMENT, HIGHLIGHT_CONSTANT,
-    HIGHLIGHT_FUNCTION, HIGHLIGHT_KEYWORD, HIGHLIGHT_LABEL, HIGHLIGHT_NUMBER, HIGHLIGHT_QUERY_FILE,
-    HIGHLIGHT_STRING, HIGHLIGHT_TAG, HIGHLIGHT_TIMEOUT, HIGHLIGHT_TYPE, HIGHLIGHT_VARIABLE_BUILTIN,
-    LINE_BREAK, PATH_DOT,
+    CAPTURE_PART_SEPARATOR, FRAGMENT_MAX_LINES, HIGHLIGHT_ATTRIBUTE, HIGHLIGHT_COMMENT,
+    HIGHLIGHT_CONSTANT, HIGHLIGHT_FUNCTION, HIGHLIGHT_KEYWORD, HIGHLIGHT_LABEL, HIGHLIGHT_NUMBER,
+    HIGHLIGHT_QUERY_FILE, HIGHLIGHT_STRING, HIGHLIGHT_TAG, HIGHLIGHT_TIMEOUT, HIGHLIGHT_TYPE,
+    HIGHLIGHT_VARIABLE_BUILTIN, LINE_BREAK, PATH_DOT,
 };
 use crate::grammar;
-use crate::manifest::PackManifest;
+use crate::manifest::{FragmentFrame, PackManifest};
 use crate::packs::pack_dirs;
 
 /// The class a capture of `highlights.scm` stands for; `None` for a capture the UI does not colour.
@@ -73,7 +73,7 @@ impl Colours {
 
     /// The class of every byte of `text`; where captures overlap, the later one (the more
     /// specific, as it lies inside the earlier) wins.
-    fn paint(&self, text: &str) -> Option<Vec<Option<TokenClass>>> {
+    fn paint(&self, text: &str) -> Option<Painted> {
         let mut parser = Parser::new();
         parser.set_language(&self.language).ok()?;
         let started = Instant::now();
@@ -88,6 +88,7 @@ impl Colours {
             |at: usize, _: tree_sitter::Point| text.as_bytes().get(at..).unwrap_or_default();
         let options = ParseOptions::new().progress_callback(&mut late);
         let tree = parser.parse_with_options(&mut input, None, Some(options))?;
+        let clean = !tree.root_node().has_error();
         let mut bytes = vec![None; text.len()];
         let mut cursor = QueryCursor::new();
         let mut captures = cursor.captures(&self.query, tree.root_node(), text.as_bytes());
@@ -100,14 +101,47 @@ impl Colours {
                 slice.fill(class);
             }
         }
-        Some(bytes)
+        Some(Painted { bytes, clean })
     }
+
+    /// The class of every byte of `lines`. A short piece (a fragment) is tried first inside the
+    /// frames of its pack, because the signature of an interface method is no method for the
+    /// grammar alone: C# reads `Type Name(Type arg);` as a local function and colours no method.
+    /// The first frame that parses without a syntax error wins and is cut away again; without
+    /// one, or for a whole file, the piece is coloured as it is, with one parse.
+    fn paint_lines(
+        &self,
+        lines: &[String],
+        frames: &[FragmentFrame],
+    ) -> Option<Vec<Option<TokenClass>>> {
+        let piece = lines.join(LINE_BREAK);
+        let tried = if lines.len() <= FRAGMENT_MAX_LINES {
+            frames
+        } else {
+            &[]
+        };
+        for frame in tried {
+            let text = format!("{}{piece}{}", frame.before, frame.after);
+            if let Some(found) = self.paint(&text).filter(|found| found.clean) {
+                let from = frame.before.len();
+                return found.bytes.get(from..from + piece.len()).map(<[_]>::to_vec);
+            }
+        }
+        self.paint(&piece).map(|alone| alone.bytes)
+    }
+}
+
+/// The class of every byte of a text, and whether the grammar parsed it without a syntax error.
+struct Painted {
+    bytes: Vec<Option<TokenClass>>,
+    clean: bool,
 }
 
 /// One installed language: what the highlighter needs to find and prepare its colours.
 struct Language {
     grammar: String,
     dir: PathBuf,
+    frames: Vec<FragmentFrame>,
     colours: OnceLock<Option<Colours>>,
 }
 
@@ -140,6 +174,7 @@ impl TreeSitterHighlighter {
                 Language {
                     grammar: manifest.grammar,
                     dir,
+                    frames: manifest.fragment_frames,
                     colours: OnceLock::new(),
                 },
             );
@@ -150,25 +185,25 @@ impl TreeSitterHighlighter {
         }
     }
 
-    fn colours_of(&self, path: &RelativePath) -> Option<&Colours> {
+    fn colours_of(&self, path: &RelativePath) -> Option<(&Colours, &[FragmentFrame])> {
         let (_, extension) = path.as_str().rsplit_once(PATH_DOT)?;
         let id = self.by_extension.get(&extension.to_lowercase())?;
         let language = self.languages.get(id)?;
-        language
+        let colours = language
             .colours
             .get_or_init(|| Colours::load(&language.grammar, &language.dir))
-            .as_ref()
+            .as_ref()?;
+        Some((colours, &language.frames))
     }
 }
 
 impl SyntaxHighlighter for TreeSitterHighlighter {
     fn highlight(&self, path: &RelativePath, lines: &[String]) -> Vec<TokenSpan> {
-        let Some(colours) = self.colours_of(path) else {
+        let Some((colours, frames)) = self.colours_of(path) else {
             return Vec::new();
         };
-        let text = lines.join(LINE_BREAK);
         colours
-            .paint(&text)
+            .paint_lines(lines, frames)
             .map(|bytes| runs(lines, &bytes))
             .unwrap_or_default()
     }

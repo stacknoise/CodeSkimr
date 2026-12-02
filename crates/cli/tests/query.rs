@@ -3,8 +3,8 @@
 use codeskimr_cli::{
     Action, ChangeFilterArgs, CompareQuery, ContextQuery, ImpactQuery, LayersSuggestQuery,
     MetricsSide, ModulesQuery, Parsed, QueryAction, QueryKind, QueryTarget, RenameQuery,
-    ScansQuery, SymbolsQuery, UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, parse,
-    query_code_report, query_error_json, query_json, query_text,
+    ScansQuery, SnapshotsQuery, SymbolsQuery, UnusedQuery, UsagesQuery, change_markdown,
+    metrics_markdown, parse, query_code_report, query_error_json, query_json, query_text,
 };
 use codeskimr_i18n::Messages;
 use serde_json::{Value, json};
@@ -287,6 +287,22 @@ fn scans_takes_the_project_as_its_first_argument() {
     assert_eq!(
         action(&["codeskimr", "scans"]),
         QueryAction::Scans(ScansQuery {
+            target: scans_target(None, false),
+        })
+    );
+}
+
+#[test]
+fn snapshots_takes_the_project_as_its_first_argument() {
+    assert_eq!(
+        action(&["codeskimr", "snapshots", "shop", "--json"]),
+        QueryAction::Snapshots(SnapshotsQuery {
+            target: scans_target(Some("shop"), true),
+        })
+    );
+    assert_eq!(
+        action(&["codeskimr", "snapshots"]),
+        QueryAction::Snapshots(SnapshotsQuery {
             target: scans_target(None, false),
         })
     );
@@ -609,6 +625,41 @@ fn the_scan_list_names_how_long_each_step_of_saving_took() {
         "{text}"
     );
     assert_eq!(text.matches("Saving took").count(), 1, "{text}");
+}
+
+#[test]
+fn the_snapshot_list_names_the_confirming_scans_the_languages_and_the_steps() {
+    let answer = json!({
+        "snapshots": [{
+            "snapshot": 3, "scan": 7, "created": 1_700_000_000, "mode": "full", "files": 4,
+            "symbols": 12, "files_changed": null, "confirmed": 2, "commit": "abc",
+            "steps": [{"step": "references", "duration_ms": 120}],
+            "languages": [
+                {"language": "rust", "files": 3, "loc": 200, "symbols": 10},
+                {"language": "toml", "files": 1, "loc": 8, "symbols": 2}
+            ]
+        }],
+    });
+    let messages = Messages::load().unwrap();
+    let text = query_text(&messages, "en", QueryKind::Snapshots, (&answer, None)).unwrap();
+    assert!(text.contains("1 kept"), "{text}");
+    assert!(text.contains("12 symbols"), "{text}");
+    assert!(text.contains("confirmed by 2 scans"), "{text}");
+    assert!(
+        text.contains("Languages: rust 3 files, 200 lines, toml 1 files, 8 lines"),
+        "{text}"
+    );
+    assert!(text.contains("Saving took: references 120 ms"), "{text}");
+    let german = query_text(&messages, "de", QueryKind::Snapshots, (&answer, None)).unwrap();
+    assert!(german.contains("von 2 Scans bestätigt"), "{german}");
+    let none = query_text(
+        &messages,
+        "en",
+        QueryKind::Snapshots,
+        (&json!({"snapshots": []}), None),
+    )
+    .unwrap();
+    assert_eq!(none, "The project has no snapshot yet.");
 }
 
 #[test]

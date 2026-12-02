@@ -13,7 +13,7 @@ settings-tab-analysis = Analysis
 settings-tab-access = Access
 settings-tab-effective = Parameters
 settings-tab-info = Info
-settings-search = Search a setting …
+settings-search = Search parameters …
 settings-sources-title = Configuration
 settings-theme-title = Theme
 settings-theme-note = The preview shows the theme before you apply it.
@@ -227,7 +227,7 @@ settings-setting-failed = The value could not be saved. Check that the data fold
 settings-setting-nothing-saved = Nothing is saved in the app for this value.
 settings-log-folder-off = The folder of the log files cannot be opened on this computer.
 settings-tab-mcp = MCP
-settings-preview-title = Matches in the newest scan
+settings-preview-title = Matches in the newest snapshot
 settings-preview-files = { $count ->
     [one] { $count } file
    *[other] { $count } files

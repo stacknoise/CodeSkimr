@@ -55,6 +55,8 @@ impl SnapshotStore for ProjectDb {
             .write(|tx| {
                 let keep = crate::retention::kept(tx, self.retention().get())?;
                 let stored = write_snapshot(tx, &data, keep, &clock)?;
+                let recent = crate::retention::recent(tx, self.recent_scans().get())?;
+                crate::scan_log::trim(tx, data.snapshot.project, recent)?;
                 self.forget_builds();
                 inside = started.elapsed();
                 clock.begin(PersistStep::Commit);
@@ -96,7 +98,8 @@ impl SnapshotStore for ProjectDb {
     fn confirm(&self, scan: &Confirmation) -> Result<Option<Confirmed>, CodedError> {
         self.write(|tx| {
             let keep = crate::retention::kept(tx, self.retention().get())?;
-            confirm(tx, scan, keep)
+            let recent = crate::retention::recent(tx, self.recent_scans().get())?;
+            confirm(tx, scan, (keep, recent))
         })
         .map_err(CodedError::from)
     }
@@ -116,7 +119,11 @@ impl SnapshotStore for ProjectDb {
 
 /// Marks the snapshot of `scan` as the result of a scan that found nothing changed, if it still
 /// is the newest of its project, and logs the scan (ADR 0093).
-fn confirm(conn: &Connection, scan: &Confirmation, keep: u32) -> StorageResult<Option<Confirmed>> {
+fn confirm(
+    conn: &Connection,
+    scan: &Confirmation,
+    (keep, recent): (u32, u32),
+) -> StorageResult<Option<Confirmed>> {
     let Some(latest) = latest_snapshot(conn, scan.project)?.filter(|it| it.id == scan.snapshot)
     else {
         return Ok(None);
@@ -130,10 +137,11 @@ fn confirm(conn: &Connection, scan: &Confirmation, keep: u32) -> StorageResult<O
             column_int(latest.id.get())?,
         ],
     )?;
-    crate::scan_log::record_confirmed(conn, scan, keep)?;
+    crate::scan_log::record_confirmed(conn, scan)?;
     // A lower number of kept scans (ADR 0133) also takes effect when the scan found nothing to
     // write: the snapshots beyond it go now, not only with the next scan that changes something.
     prune(conn, column_int(scan.project.get())?, keep)?;
+    crate::scan_log::trim(conn, scan.project, recent)?;
     Ok(Some(Confirmed {
         warnings: warnings(conn, latest.id)?,
         left_out: left_out(conn, latest.id)?,

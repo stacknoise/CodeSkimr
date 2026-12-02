@@ -30,7 +30,10 @@ fn project_ids(conn: &Connection) -> StorageResult<Vec<ProjectId>> {
     Ok(ids)
 }
 
-fn languages(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Vec<LanguageShare>> {
+pub(crate) fn languages(
+    conn: &Connection,
+    snapshot: SnapshotId,
+) -> StorageResult<Vec<LanguageShare>> {
     // The symbols are counted in one pass over the symbols of the snapshot, not once per language.
     let symbols: HashMap<String, i64> =
         rows_of_snapshot(conn, sql::LANGUAGE_SYMBOLS, snapshot, |cols| {

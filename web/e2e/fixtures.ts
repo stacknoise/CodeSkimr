@@ -353,11 +353,40 @@ export function inEachTheme(
   }
 }
 
+/** Starts a scan of the open project from the menu of the button "New scan" (ADR 0155). `kind`
+ * names the entry: the incremental scan, "Stage 1 only" or "Full scan". */
+export async function startScan(page: Page, kind: RegExp = /^Incremental/): Promise<void> {
+  await page.getByRole("button", { name: "New scan" }).click();
+  await page.getByRole("menuitem", { name: kind }).click();
+}
+
 /** Scans the open project again on its tab "Scan" and waits until it can be compared. */
 export async function rescanForCompare(page: Page): Promise<void> {
   await showTab(page, "Scan");
-  await page.getByRole("button", { name: "Scan again" }).click();
+  await startScan(page);
   await expect(
     page.getByRole("button", { name: "Compare with current", disabled: false }),
   ).toBeVisible({ timeout: SCAN_MS });
+}
+
+/** The handle of the column `name` in a scope (the first one when a screen has two tables). */
+export const columnGrip = (scope: Page | Locator, name: string): Locator =>
+  scope
+    .getByRole("separator", { name: `Change width of column ${name} (drag, or arrow keys)` })
+    .first();
+
+/** Drags a column handle by `dx` pixels and returns how much its column grew. */
+export async function dragColumn(page: Page, handle: Locator, dx: number): Promise<number> {
+  await handle.scrollIntoViewIfNeeded();
+  const cell = handle.locator("xpath=..");
+  const before = (await cell.boundingBox())?.width ?? 0;
+  const box = await handle.boundingBox();
+  const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+  const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx / 2, y, { steps: 4 });
+  await page.mouse.move(x + dx, y, { steps: 4 });
+  await page.mouse.up();
+  return ((await cell.boundingBox())?.width ?? 0) - before;
 }

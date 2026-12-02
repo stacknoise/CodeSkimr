@@ -8,7 +8,7 @@ use codeskimr_domain::{
 };
 
 use crate::error::CodedError;
-use crate::ports::SymbolLabel;
+use crate::ports::{LanguageShare, SymbolLabel};
 use crate::stage::PersistStep;
 
 /// One result of a name search.
@@ -134,6 +134,15 @@ pub trait CodeIndex: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn scan_history(&self, _project: ProjectId) -> Result<Vec<ScanEntry>, CodedError> {
+        Ok(Vec::new())
+    }
+
+    /// The languages of the files of one snapshot, the one with most lines first. The default
+    /// knows none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn snapshot_languages(&self, _snapshot: SnapshotId) -> Result<Vec<LanguageShare>, CodedError> {
         Ok(Vec::new())
     }
 

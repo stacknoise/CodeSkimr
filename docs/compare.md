@@ -1,29 +1,29 @@
-# Comparison of two scans and impact (ADR 0097, work package 3)
+# Comparison of two snapshots and impact (ADR 0097, work package 3)
 
-One use case, `codeskimr_application::compare::ScanComparer`, compares two retained scans of a project and, if asked, lists the usages that the difference hits. The registry commands, the command line, the MCP tool `impact_of_diff` and the screen "Change" (work packages 4 and 5) only call it; they add no logic of their own.
+One use case, `codeskimr_application::compare::ScanComparer`, compares two retained snapshots of a project and, if asked, lists the usages that the difference hits. The registry commands, the command line, the MCP tool `impact_of_diff` and the screen "Change" (work packages 4 and 5) only call it; they add no logic of their own.
 
 ## Where it lives
 
 - `codeskimr_domain::compare_symbols` is the pure comparison. It takes the facts of the symbols of both snapshots (`SymbolFact`: id, kind, qualified name, signature, visibility, file, content hash) and returns a `Comparison` with the lists `added`, `removed`, `changed` and `moved`. It knows no database and no snapshot id.
 - `codeskimr_application::ports::ComparisonSource` reads the facts and the naming rules of one retained snapshot (adapter: `codeskimr_storage`, see [storage](storage.md)).
-- `codeskimr_application::compare::ScanComparer` chooses the two scans, checks that they can be compared, reads the facts, and adds the impact, the layer changes and the critical symbols. Its limits are `compare.max_symbols` and `compare.max_usages` of `config/default.toml`. `ScanComparer::compare_metrics` (ADR 0114) answers a second question with the same two scans: which objects got worse and which got better by their metrics. `codeskimr_domain::compare_metrics` pairs the objects by the key of the comparison and judges each metric against the thresholds of `MetricRules` (`compare.metric_*`, the rating bounds of `metrics.*`, `graph.risk_min_incoming` and the test folders of `conventions.test_folders`); the use case reads the facts through `ComparisonSource::metric_facts`, leaves out what the request does not ask for and sorts and cuts the two lists.
+- `codeskimr_application::compare::ScanComparer` chooses the two snapshots, checks that they can be compared, reads the facts, and adds the impact, the layer changes and the critical symbols. Its limits are `compare.max_symbols` and `compare.max_usages` of `config/default.toml`. `ScanComparer::compare_metrics` (ADR 0114) answers a second question with the same two snapshots: which objects got worse and which got better by their metrics. `codeskimr_domain::compare_metrics` pairs the objects by the key of the comparison and judges each metric against the thresholds of `MetricRules` (`compare.metric_*`, the rating bounds of `metrics.*`, `graph.risk_min_incoming` and the test folders of `conventions.test_folders`); the use case reads the facts through `ComparisonSource::metric_facts`, leaves out what the request does not ask for and sorts and cuts the two lists.
 
 ## Rules
 
 - **Identity.** Two symbols are the same symbol when kind, qualified name and parameter types are equal (`signature_parameters`, ADR 0068). Only types, callables, properties, fields, constants, events and enum members take part; namespaces, modules, parameters and type aliases do not. Only symbols of origin level 1 (syntax) are compared; symbols that only level 2 delivers are not, so a scan with level 2 against one without reports no false change.
 - **Classes.** A symbol only the target has is *added*, one only the base has is *removed*. A symbol in both is *changed* when the signature text differs (`signature`), the visibility differs (`visibility`, with the flag `narrowed`) or, if neither differs, the content hash differs (`content`). A symbol without a content hash can change by signature or visibility only.
 - **Moved.** The same key in another file is *moved*, and it also carries its reasons if it changed on the way. A renamed symbol has another key, so it is *removed* and *added* (the content hash contains the name, so it cannot tie the two together); its usages come into the impact through *removed*. If one key occurs several times in one snapshot, the symbols are paired by file first; a single leftover on each side is a move, anything else stays removed and added.
-- **Order.** Every list is ordered by file, qualified name and id, so the same two scans always give the same answer.
+- **Order.** Every list is ordered by file, qualified name and id, so the same two snapshots always give the same answer.
 
 ## Choosing the scans
 
-`ComparisonRequest { project, base, target, with_impact }`. Without `target` the newest scan is the target, without `base` the scan before the target is the base. Every scan is an entry of the history, also one that found nothing changed (ADR 0093, addendum of 2026-11-27); such entries share the snapshot they confirmed, so the two newest entries can name the same snapshot, and the comparison is then empty ("nothing changed"). A named snapshot stands for its newest entry; a base equal to the target stands for its oldest entry. The base snapshot must not be newer than the target snapshot.
+`ComparisonRequest { project, base, target, with_impact }`. Without `target` the newest snapshot is the target, without `base` the scan before the target is the base. Every scan is an entry of the history, also one that found nothing changed (ADR 0093, addendum of 2026-11-27); such entries share the snapshot they confirmed, so the two newest entries can name the same snapshot, and the comparison is then empty ("nothing changed"). A named snapshot stands for its newest entry; a base equal to the target stands for its oldest entry. The base snapshot must not be newer than the target snapshot.
 
 | Code | When |
 | --- | --- |
-| `CMP-201` | a named scan is not retained, the project has fewer than two scans, or retention removed a scan while the comparison read it |
+| `CMP-201` | a named scan is not retained, the project has fewer than two snapshots, or retention removed a scan while the comparison read it |
 | `CMP-101` | the base snapshot is newer than the target snapshot |
-| `CMP-301` | the two scans used other naming rules (retryable: a full scan makes them comparable); a scan without a record (written before ADR 0036) only matches another one without |
+| `CMP-301` | the two snapshots used other naming rules (retryable: a full scan makes them comparable); a scan without a record (written before ADR 0036) only matches another one without |
 
 A comparison that was cut (see below) is not an error: the answer says it.
 
@@ -52,7 +52,7 @@ All four call `ScanComparer` and print the same answer (`codeskimr_application::
 | Command line | `codeskimr scans`, `compare`, `change` (`docs/cli.md`) | `change` with; `change --markdown` for a comment on a pull request |
 | MCP | `impact_of_diff` (`docs/mcp.md`) | with |
 
-The answer says what it does not see (`direct_usages_only`, `note_key` and `note`: "Only direct usages are known; reflection, strings and other repositories are not seen by the comparison") and says when it was cut (`total` and `is_cut` per list, `is_cut` for the whole). `base` and `target` name both scans. The `change --markdown` text is made from the same answer as `--json`: first line `<!-- codeskimr-change -->`, the numbers, the checklist of the usages that were not touched, new layer violations and cycles, critical symbols, a line if cut, and the note.
+The answer says what it does not see (`direct_usages_only`, `note_key` and `note`: "Only direct usages are known; reflection, strings and other repositories are not seen by the comparison") and says when it was cut (`total` and `is_cut` per list, `is_cut` for the whole). `base` and `target` name both snapshots. The `change --markdown` text is made from the same answer as `--json`: first line `<!-- codeskimr-change -->`, the numbers, the checklist of the usages that were not touched, new layer violations and cycles, critical symbols, a line if cut, and the note.
 
 ## Reading and locks
 

@@ -57,7 +57,7 @@ scan-stage-persist = Save
 scan-stage-persist-detail = SQLite, search index
 scan-step-line = { $step } · { $number } / { $of } · { $time } so far
 scan-steps-title = Time per step of saving
-scan-steps-total = together
+scan-steps-total = Total
 scan-steps-unit = { $seconds } s
 scan-step-header = Create the scan
 scan-step-prune-before-load = Remove old scans first
@@ -92,7 +92,7 @@ scan-tier-basic = basic
 scan-left-out-title = Files left out
 scan-left-out-hint = These files could not be analysed. The rest of the project was scanned.
 scan-left-out-missing = missing in the result
-scan-left-out-kept = shown as the previous scan saw it
+scan-left-out-kept = shown as the previous snapshot saw it
 scan-left-out-more = { $count ->
     [one] and one more file
    *[other] and { $count } more files
@@ -120,33 +120,54 @@ scan-syntax-no-symbol = The parser found no symbol in this file, so the explorer
 scan-syntax-failed = The list of files with syntax errors could not be read.
 scan-files-unchanged = No file changed · { $checked } checked
 
-scan-history-keep = { $count ->
-    [one] { NUMBER($count) } state is kept
-   *[other] { NUMBER($count) } states are kept
-}
 scan-history-column-time = Time
 scan-history-column-mode = Kind
 scan-history-column-duration = Duration
 scan-history-column-files = Files
 scan-history-column-version = Version
 scan-history-version-other = Made by another version than the running program ({ $version }); its results can differ.
-scan-history-column-changed = Changed
+scan-history-column-changed = Files changed
 scan-history-current = current
 scan-history-empty = No scan yet.
-scan-history-last = Last scan
-scan-history-files-changed = { $count ->
-    [one] { NUMBER($count) } file changed since the one before
-   *[other] { NUMBER($count) } files changed since the one before
-}
-scan-history-average = Average
-scan-history-average-hint = last { $count } scans
 scan-history-compare = Compare with current
-scan-history-compare-title = Compare this scan with the current one in the view Change
-scan-history-compare-current = This is the current scan; there is nothing newer to compare it with.
+scan-history-compare-title = Compare this snapshot with the current one in the view Change
+scan-history-compare-current = This is the current snapshot; there is nothing newer to compare it with.
 scan-history-steps-show = Show the steps of saving
 scan-history-steps-hide = Hide the steps of saving
 scan-history-steps-none = No steps are stored for this scan (for example an incremental scan, or a scan from an older version).
 scan-history-failed = The last scans could not be read.
+scan-new = New scan
+scan-new-incremental = Incremental
+scan-new-incremental-hint = Reads only the changed files. Stage 2 runs where it is allowed.
+scan-recent-count = { $count ->
+    [one] { NUMBER($count) } scan
+   *[other] { NUMBER($count) } scans
+}
+scan-recent-column-result = Result
+scan-recent-result-new = New snapshot { $snapshot }
+scan-recent-result-confirmed = Confirmed snapshot { $snapshot }
+scan-snapshots-title = Stored snapshots
+scan-snapshots-count = { $count ->
+    [one] { NUMBER($count) } snapshot
+   *[other] { NUMBER($count) } snapshots
+}
+scan-snapshots-empty = No snapshot yet.
+scan-snapshots-failed = The stored snapshots could not be read.
+scan-snapshots-column-commit = Commit
+scan-snapshots-column-scans = Scans
+scan-snapshots-column-lines = Lines
+scan-snapshots-pick = Select snapshot { $snapshot } for the comparison
+scan-snapshots-compare-selected = Compare the two selected
+scan-snapshots-compare-selected-hint = Compare the two selected snapshots in the view Change.
+scan-snapshots-compare-pick-two = Tick two snapshots to compare them.
+scan-snapshots-created-by = Created by the scan of { $when }
+scan-snapshots-confirmed = { $count ->
+    [one] Confirmed by { NUMBER($count) } scan, the last one on { $when }
+   *[other] Confirmed by { NUMBER($count) } scans, the last one on { $when }
+}
+scan-snapshots-not-confirmed = No scan has confirmed it since.
+scan-snapshots-languages = Languages of the snapshot
+scan-snapshots-version = Made by version
 
 # Scans of other programs (ADR 0120): a scan in a console, in watch mode or by an agent.
 scan-state-running-in = Scan running · { $origin }
@@ -157,6 +178,9 @@ scan-external-reason = A scan of this project runs { $origin }. Start another on
 scan-external-cancel-hint = This scan runs { $origin } and cannot be stopped from here. End it there.
 scan-external-unmeasured = measured in the other program
 scan-jobs-title = Scans of other programs
+scan-jobs-hint = Console, watch mode or agent in the last 24 hours
+scan-performance-title = Performance
+scan-performance-hint = Pipeline, languages and parse times
 scan-jobs-note = Scans that ran lately in a console or through an agent, kept for 24 hours. A scan without a sign of life for 10 seconds counts as ended.
 scan-jobs-table-label = Scans of other programs
 scan-jobs-empty = No scan of another program lately.
@@ -175,7 +199,7 @@ scan-jobs-status-lost = ended without a sign of life
 scan-jobs-progress = { $stage }: { $done } of { $total }
 scan-jobs-progress-unknown = { $stage }
 scan-syntax-running = A scan is running. The list belongs to the scan before and can be opened when the scan is done.
-scan-syntax-none = The newest scan read no file with syntax errors.
+scan-syntax-none = The newest snapshot read no file with syntax errors.
 scan-syntax-editor = Open
 scan-syntax-editor-hint = Opens the file in the editor of the settings, at the line of the first problem.
 scan-syntax-editor-unavailable = Needs the editor of the settings and a project from a folder on this machine.
@@ -189,19 +213,23 @@ scan-syntax-hide-tests-hint = Files in folders such as tests are often broken on
 scan-syntax-only-tests = All files with syntax errors lie in test folders and are hidden.
 scan-busy-reason = Not possible while a scan is running.
 scan-busy-stats = Not possible while a scan is running. The statistics load when it has ended.
-scan-retention-title = Kept scans
-scan-retention-label = Keep this many scans
+scan-retention-title = Kept snapshots
+scan-retention-label = Keep this many snapshots
 scan-retention-source-own = Number of this project
 scan-retention-source-default = Default of the configuration ({ $count })
-scan-retention-held = The project holds { $kept } scans now; up to { $max } can be set.
-scan-retention-copy = One scan takes about { $size } in the file (an estimate from the size of the file).
+scan-retention-held = The project holds { $kept } snapshots now; up to { $max } can be set.
+scan-retention-copy = One snapshot takes about { $size } in the file (an estimate from the size of the file).
 scan-retention-save = Save
 scan-retention-default = Use the default
 scan-retention-confirm = { $count ->
-    [one] { NUMBER($count) } older scan is deleted by the next scan.
-   *[other] { NUMBER($count) } older scans are deleted by the next scan.
+    [one] { NUMBER($count) } older snapshot is deleted by the next scan.
+   *[other] { NUMBER($count) } older snapshots are deleted by the next scan.
 }
-scan-retention-shrink-hint = Deleting scans does not make the file smaller by itself: the room is used again by the next scans. "Shrink file" in the storage usage of the database gives it back.
+scan-retention-shrink-hint = Deleting snapshots does not make the file smaller by itself: the room is used again by the next scans. "Shrink file" in the storage usage of the database gives it back.
+scan-recent-label = Keep this many last scans in the list
+scan-recent-source-own = Last scans: number of this project
+scan-recent-source-default = Last scans: default of the configuration ({ $count })
+scan-recent-hint = The scan that created a kept snapshot always stays in the list; up to { $max } can be set.
 scan-retention-failed = The number could not be read or saved.
 scan-retention-invalid = Enter a number from 1 to { $max }.
 scan-retention-saved-already = This number is already saved.
