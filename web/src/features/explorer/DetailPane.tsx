@@ -14,6 +14,7 @@ import { showInGraph } from "../graph/show";
 import { showUsages } from "../../shared/navigation/navigation";
 import { openInEditor } from "./editor";
 import { explorerPlace, memberFromTable, selectType, shownHasLayer, shownMember } from "./explorer";
+import { CodeParts } from "../explain/ExplainView";
 import { MemberTable } from "./MemberTable";
 import { MetricStrip } from "./MetricStrip";
 import { openRename } from "../rename/rename";
@@ -193,7 +194,16 @@ export function DetailPane(props: {
     >
       <Breadcrumb info={props.info} member={member()} />
       <Title info={props.info} member={member()} />
-      <Show when={member() === null} fallback={props.source}>
+      <Show
+        when={member() === null}
+        fallback={
+          <CodeParts
+            symbol={member()?.id ?? props.info.id}
+            kind={member()?.kind ?? props.info.kind}
+            source={props.source}
+          />
+        }
+      >
         <Show when={props.info.doc}>{(doc) => <p class={styles.doc}>{doc()}</p>}</Show>
         <MetricStrip info={props.info} thresholds={props.thresholds} />
         <MemberTable info={props.info} thresholds={props.thresholds} onPick={props.onPickMember} />
