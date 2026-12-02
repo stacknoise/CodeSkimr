@@ -3,6 +3,7 @@
 //! them without the proof before it looks at the right, so the console, MCP and a REST call from
 //! another program never reach them. The checks of the paths are in `instructions_files`.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
@@ -10,7 +11,8 @@ use codeskimr_application::instructions::{
     FileImport, INSTRUCTION_IMPORT_MAX, ListFilter, Saved, Viewer,
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request, UiProof};
-use codeskimr_domain::{Permission, ProjectId};
+use codeskimr_codes::ErrorCode;
+use codeskimr_domain::{Instruction, Permission, ProjectId};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
@@ -21,7 +23,7 @@ use super::consts::{
 };
 use super::instructions::{InstructionPorts, ProjectInput};
 use super::instructions_files::{
-    Wrote, candidates, export_exists, folder_of, read_import, write_export,
+    Target, Wrote, candidates, export_target, folder_of, read_import, write_export,
 };
 use super::instructions_wire::InstructionOut;
 
@@ -58,6 +60,9 @@ pub struct ExportableOut {
     pub file: &'static str,
     /// Whether the file exists, so that writing it replaces it.
     pub exists: bool,
+    /// Whether the name is taken by a link or something that is not a plain file: the export
+    /// refuses to write it, whatever the request says.
+    pub blocked: bool,
 }
 
 /// The answer of `instructions.files`.
@@ -73,6 +78,12 @@ pub struct FilesOut {
     pub export: Vec<ExportableOut>,
     /// The most bytes of a file that is imported.
     pub import_max: usize,
+    /// How many approved instructions for all agents an export would write; with none it refuses.
+    pub documents: u32,
+    /// How many of them an agent wrote; with the setting `direct` no person need have read them.
+    pub agent_documents: u32,
+    /// The setting `instructions.agent_write` of the project.
+    pub agent_write: &'static str,
 }
 
 /// Shows the files of the project folder that the import and the export deal with.
@@ -92,44 +103,61 @@ impl Command for InstructionsFiles {
 
     fn execute(&self, request: Request<'_, Self>) -> Result<FilesOut, CodedError> {
         let project = self.ports.project(request.input.project)?;
+        let agent_write = self.ports.service.agent_write(project)?.label();
+        let mut out = FilesOut {
+            schema: INSTRUCTIONS_SCHEMA,
+            folder: false,
+            import: Vec::new(),
+            export: Vec::new(),
+            import_max: INSTRUCTION_IMPORT_MAX,
+            documents: 0,
+            agent_documents: 0,
+            agent_write,
+        };
         let Ok(root) = folder_of(&self.ports.project_source(project)?) else {
-            return Ok(FilesOut {
-                schema: INSTRUCTIONS_SCHEMA,
-                folder: false,
-                import: Vec::new(),
-                export: Vec::new(),
-                import_max: INSTRUCTION_IMPORT_MAX,
-            });
+            return Ok(out);
         };
         let known = self
             .ports
             .service
             .list(project, Viewer::Person, ListFilter::default())?;
-        let import = candidates(&root)
-            .into_iter()
-            .map(|(path, bytes)| ImportableOut {
-                imported: known
-                    .iter()
-                    .any(|one| one.source_path.as_deref() == Some(path.as_str())),
-                path,
-                bytes,
-            })
-            .collect();
-        let export = INSTRUCTION_EXPORT_FILES
-            .iter()
-            .map(|file| ExportableOut {
-                file,
-                exists: export_exists(&root, file).unwrap_or(true),
-            })
-            .collect();
-        Ok(FilesOut {
-            schema: INSTRUCTIONS_SCHEMA,
-            folder: true,
-            import,
-            export,
-            import_max: INSTRUCTION_IMPORT_MAX,
-        })
+        out.folder = true;
+        out.import = importable(&root, &known);
+        out.export = exportable(&root);
+        let exported = self.ports.service.export(project)?;
+        out.documents = exported.documents;
+        out.agent_documents = exported.agent_documents;
+        Ok(out)
     }
+}
+
+/// The files of the import that exist, each marked if a document came from its path.
+fn importable(root: &Path, known: &[Instruction]) -> Vec<ImportableOut> {
+    candidates(root)
+        .into_iter()
+        .map(|(path, bytes)| ImportableOut {
+            imported: known
+                .iter()
+                .any(|one| one.source_path.as_deref() == Some(path.as_str())),
+            path,
+            bytes,
+        })
+        .collect()
+}
+
+/// The names of the export with what is found under them.
+fn exportable(root: &Path) -> Vec<ExportableOut> {
+    INSTRUCTION_EXPORT_FILES
+        .iter()
+        .map(|file| {
+            let target = export_target(root, file);
+            ExportableOut {
+                file,
+                exists: target == Target::File,
+                blocked: target == Target::Blocked,
+            }
+        })
+        .collect()
 }
 
 /// The input of `instructions.import`.
@@ -247,6 +275,9 @@ impl Command for InstructionsExport {
         let name = super::instructions_files::export_name(&input.file)?;
         let root = folder_of(&self.ports.project_source(project)?)?;
         let exported = self.ports.service.export(project)?;
+        if exported.documents == 0 {
+            return Err(CodedError::new(ErrorCode::InstructionExportEmpty));
+        }
         let wrote = write_export(&root, name, (&exported.text, input.replace))?;
         Ok(ExportOut {
             schema: INSTRUCTIONS_SCHEMA,

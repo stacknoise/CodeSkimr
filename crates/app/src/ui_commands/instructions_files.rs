@@ -101,7 +101,7 @@ fn has_text_extension(name: &Path) -> bool {
 /// regular file, none of them a link. Returns the path and the size of the file.
 fn walk(root: &Path, parts: &[&std::ffi::OsStr]) -> Result<(PathBuf, u64), CodedError> {
     let mut current = root.to_path_buf();
-    let mut size = u64::MIN;
+    let mut size = None;
     for (index, part) in parts.iter().enumerate() {
         current.push(part);
         let meta = fs::symlink_metadata(&current).map_err(|_| refused())?;
@@ -110,12 +110,15 @@ fn walk(root: &Path, parts: &[&std::ffi::OsStr]) -> Result<(PathBuf, u64), Coded
         if !fits {
             return Err(refused());
         }
-        size = meta.len();
+        size = Some(meta.len());
     }
-    Ok((current, size))
+    Ok((current, size.unwrap_or_default()))
 }
 
-/// Opens `path` for reading without following a link (on Unix; the parts were looked at before).
+/// Opens `path` for reading without following a link on Unix (`O_NOFOLLOW`). Windows has no such
+/// flag here: the parts were looked at before and the real path is checked against the folder, so
+/// a link that is swapped in between the look and the open is a race that remains there (blueprint
+/// S-07). A hard link to a file outside the folder cannot be told from the file and also remains.
 fn open_plain(path: &Path) -> std::io::Result<File> {
     let mut options = OpenOptions::new();
     options.read(true);
@@ -208,15 +211,58 @@ pub(super) fn export_exists(root: &Path, name: &str) -> Result<bool, CodedError>
     }
 }
 
-/// Creates the file exclusively, so a link that appeared meanwhile is never followed.
-fn create_new(path: &Path, text: &str) -> std::io::Result<()> {
+/// What `export_target` finds under the name of an export file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Target {
+    /// Nothing is there, the file would be new.
+    Free,
+    /// A plain file is there, the export would replace it.
+    File,
+    /// A link, a folder or something else is there: the export refuses to touch it.
+    Blocked,
+}
+
+/// Looks at the name of an export file without following a link.
+pub(super) fn export_target(root: &Path, name: &str) -> Target {
+    match fs::symlink_metadata(root.join(name)) {
+        Ok(meta) if meta.is_file() => Target::File,
+        Err(error) if error.kind() == ErrorKind::NotFound => Target::Free,
+        Ok(_) | Err(_) => Target::Blocked,
+    }
+}
+
+/// Creates the file exclusively, so a link that appeared meanwhile is never followed, and fills it
+/// with `write`. If the write fails, the file that was just made (and only that one) is removed again,
+/// so no half file stays.
+fn create_new<F>(path: &Path, write: F) -> std::io::Result<()>
+where
+    F: FnOnce(&mut File) -> std::io::Result<()>,
+{
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, super::consts::INSTRUCTION_EXPORT_MODE);
     let mut file = options.open(path)?;
-    file.write_all(text.as_bytes())?;
-    file.sync_all()
+    let filled = write(&mut file).and_then(|()| file.sync_all());
+    if filled.is_err() {
+        drop(file);
+        let _ = fs::remove_file(path);
+    }
+    filled
+}
+
+/// Writes the text into the new file `path`; see `create_new`.
+fn create_with_text(path: &Path, text: &str) -> std::io::Result<()> {
+    create_new(path, |file| file.write_all(text.as_bytes()))
+}
+
+/// Creates a file with a fill that fails, to test that nothing stays behind.
+#[cfg(test)]
+pub(super) fn create_failing(path: &Path) -> std::io::Result<()> {
+    create_new(path, |file| {
+        file.write_all(b"half")?;
+        Err(std::io::Error::other("disk full"))
+    })
 }
 
 /// Writes the export. A file that exists is replaced only with `replace`.
@@ -231,7 +277,7 @@ pub(super) fn write_export(
     let name = export_name(name)?;
     let path = root.join(name);
     if !export_exists(root, name)? {
-        return match create_new(&path, text) {
+        return match create_with_text(&path, text) {
             Ok(()) => Ok(Wrote::Written),
             Err(error) if error.kind() == ErrorKind::AlreadyExists => Ok(Wrote::Exists),
             Err(_) => Err(refused()),

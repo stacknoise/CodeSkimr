@@ -137,6 +137,8 @@ export interface ImportableFile {
 export interface ExportableFile {
   file: string;
   exists: boolean;
+  /** A link or something that is not a plain file has this name: the export refuses it. */
+  blocked: boolean;
 }
 
 /** The answer of `instructions.files`. */
@@ -145,6 +147,12 @@ export interface FilesOut {
   import: readonly ImportableFile[];
   export: readonly ExportableFile[];
   import_max: number;
+  /** How many approved instructions for all agents an export writes. */
+  documents: number;
+  /** How many of them an agent wrote. */
+  agent_documents: number;
+  /** The setting "agents may write" of the project. */
+  agent_write: string;
 }
 
 /** The answer of `instructions.export`. */

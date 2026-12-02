@@ -791,6 +791,7 @@ fn an_export_holds_only_approved_text_for_all_agents() {
         .unwrap();
     let exported = fixture.service.export(PROJECT).unwrap();
     assert_eq!(exported.documents, 1);
+    assert_eq!(exported.agent_documents, 0);
     assert!(exported.text.contains("Reserve before paying."));
     for never in [
         "Private note",
@@ -808,4 +809,18 @@ fn an_export_masks_a_secret_that_reached_the_store() {
     stored_by_person(&fixture, &format!("key {SECRET}"));
     let exported = fixture.service.export(PROJECT).unwrap();
     assert!(!exported.text.contains(SECRET));
+}
+
+#[test]
+fn an_export_counts_the_documents_that_agents_wrote_under_direct() {
+    let fixture = fixture(AgentWrite::Direct);
+    stored_by_person(&fixture, "Reserve before paying.");
+    write_new(
+        &fixture,
+        &agent("a"),
+        "Direct text.",
+        InstructionVisibility::Project,
+    );
+    let exported = fixture.service.export(PROJECT).unwrap();
+    assert_eq!((exported.documents, exported.agent_documents), (2, 1));
 }

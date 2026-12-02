@@ -168,3 +168,11 @@ instr-export-done =
        *[other] { $file } mit { $count } Anweisungen geschrieben ({ $bytes } Bytes).
     }
 instr-export-kept = { $file } existiert und blieb unverändert. Es wurde nichts geschrieben.
+instr-export-blocked = Link oder Ordner, nicht beschreibbar
+instr-export-blocked-hint = Dieser Name ist von einem Link oder einem Ordner belegt. Der Export schreibt nie durch einen Link und nie über einen Ordner.
+instr-export-empty-hint = Nichts zu exportieren: Noch keine Anweisung für alle Agenten ist freigegeben.
+instr-export-direct =
+    { $count ->
+        [one] Die Einstellung „Agenten dürfen schreiben“ steht auf „direkt“. 1 der Anweisungen hat ein Agent geschrieben, und keine Person muss sie gelesen haben: Sie kommt in die Datei, als hättest du sie freigegeben. Prüfe die Anweisungen vor dem Export.
+       *[other] Die Einstellung „Agenten dürfen schreiben“ steht auf „direkt“. { $count } der Anweisungen haben Agenten geschrieben, und keine Person muss sie gelesen haben: Sie kommen in die Datei, als hättest du sie freigegeben. Prüfe die Anweisungen vor dem Export.
+    }

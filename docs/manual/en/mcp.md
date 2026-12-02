@@ -126,4 +126,6 @@ The buttons "Import" and "Export as Markdown" at the top of the page work with f
 
 "Export as Markdown" writes the approved instructions for all agents into `CLAUDE.md` or `AGENTS.md` in the main folder of the project, and into no other file. Proposals, your own notes and text that nobody approved are never written. Other tools read these two files as instructions, and the file can end in a public repository, so do not keep secrets in the instructions. A file that exists is replaced only after you tick "Replace the existing file"; its old text is then gone, so check that Git has it.
 
+If no instruction is approved yet, "Export" stays grey and says so. If the setting "Agents may write" is "directly", agents' texts count as approved without your review and would end up in the file; the dialog then warns and tells how many of the instructions agents wrote.
+
 ![The dialog for exporting](../../screenshots/agent-instructions/ui-instructions-export-petrol.png)

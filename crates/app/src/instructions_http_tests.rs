@@ -127,6 +127,24 @@ fn as_ui(url: &str, token: &str, (id, body): (&str, Value)) -> String {
     command_request(url, id, &proof(url, token), &body)
 }
 
+/// With nothing approved the export writes no file, and the list of files says so.
+fn export_nothing(url: &str, token: &str, source: &str) -> Vec<String> {
+    let call = (
+        "instructions.export",
+        json!({ "project": 1, "file": "AGENTS.md" }),
+    );
+    let empty = as_ui(url, token, call);
+    assert!(empty.contains("INS-105"), "{empty}");
+    assert!(
+        !Path::new(source).join("AGENTS.md").exists(),
+        "no file for nothing"
+    );
+    let listed = as_ui(url, token, ("instructions.files", json!({ "project": 1 })));
+    assert!(listed.contains("\"documents\":0"), "{listed}");
+    assert!(listed.contains("\"blocked\":false"), "{listed}");
+    vec![empty, listed]
+}
+
 /// Import with the proof of the UI: an import is a proposal, and a path that leaves the folder or
 /// a link is refused.
 fn import_files(url: &str, token: &str, folder: &Path, text: &str) -> Vec<String> {
@@ -213,6 +231,7 @@ fn traffic(source: String) -> impl FnOnce(&str, &str) -> Vec<String> + Send + 's
         let set = json!({ "project": 1, "agent_write": "proposal" });
         let allowed = as_ui(url, token, ("instructions.settings_set", set));
         assert_eq!(status(&allowed), 200, "{allowed}");
+        let nothing = export_nothing(url, token, &source);
         // Without the proof the write is the write of an agent, whatever the body claims.
         let secret = format!("use {CREDENTIAL_CANARY} to log in");
         let plain = [bearer(token)];
@@ -228,6 +247,7 @@ fn traffic(source: String) -> impl FnOnce(&str, &str) -> Vec<String> + Send + 's
         let by_person = as_ui(url, token, ("instructions.write", write_body("Use tabs.")));
         assert!(by_person.contains("\"origin\":\"person\""), "{by_person}");
         answers.extend([allowed, written, refused, by_person]);
+        answers.extend(nothing);
         answers.push(command_request(
             url,
             "instructions.list",

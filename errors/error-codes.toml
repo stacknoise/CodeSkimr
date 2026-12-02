@@ -1135,6 +1135,14 @@ since = "1.1.0"
 
 
 [[codes]]
+id = "INS-105"
+name = "instruction_export_empty"
+severity = "error"
+retryable = false
+description = "The export holds no approved instruction for all agents, so no file is written; an existing file is kept."
+since = "1.1.0"
+
+[[codes]]
 id = "INS-201"
 name = "instruction_not_found"
 severity = "error"

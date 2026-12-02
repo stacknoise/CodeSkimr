@@ -32,10 +32,13 @@ const FILES = {
     { path: "AGENTS.md", bytes: 300, imported: true },
   ],
   export: [
-    { file: "CLAUDE.md", exists: true },
-    { file: "AGENTS.md", exists: false },
+    { file: "CLAUDE.md", exists: true, blocked: false },
+    { file: "AGENTS.md", exists: false, blocked: false },
   ],
   import_max: 32768,
+  documents: 1,
+  agent_documents: 0,
+  agent_write: "proposal",
 };
 
 function serveFiles(files: unknown = FILES, extra: Record<string, () => Response> = {}) {
@@ -162,5 +165,44 @@ describe("the export into a file", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Export" }));
     expect(await within(dialog).findByText("INS-104")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalled();
+  });
+});
+
+describe("the export in the cases that must not write", () => {
+  it("is off with the reason when no instruction is approved", async () => {
+    serveFiles({ ...FILES, documents: 0 });
+    const dialog = await openDialog("Export as Markdown");
+    await within(dialog).findByRole("radio", { name: /AGENTS.md/ });
+    fireEvent.click(within(dialog).getByRole("radio", { name: /AGENTS.md/ }));
+    const submit = within(dialog).getByRole("button", { name: "Export" });
+    expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute("title", expect.stringContaining("Nothing to export"));
+  });
+
+  it("shows a link as the target greyed out and chooses the other file", async () => {
+    const blocked = FILES.export.map((one) =>
+      one.file === "CLAUDE.md" ? { ...one, exists: false, blocked: true } : one,
+    );
+    serveFiles({ ...FILES, export: blocked });
+    const dialog = await openDialog("Export as Markdown");
+    const link = await within(dialog).findByRole("radio", { name: /CLAUDE.md/ });
+    expect(link).toBeDisabled();
+    expect(within(dialog).getByText(/a link or folder/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("radio", { name: /AGENTS.md/ })).toBeChecked();
+  });
+
+  it("warns under direct writing and names how many texts agents wrote", async () => {
+    serveFiles({ ...FILES, agent_write: "direct", agent_documents: 3 });
+    const dialog = await openDialog("Export as Markdown");
+    const warning = await within(dialog).findByRole("alert");
+    expect(warning).toHaveTextContent(/"directly"/);
+    expect(warning).toHaveTextContent(/3 of the instructions were written by agents/);
+  });
+
+  it("does not show the warning for direct writing otherwise", async () => {
+    serveFiles(FILES);
+    const dialog = await openDialog("Export as Markdown");
+    await within(dialog).findByText(/Only approved text is written/);
+    expect(within(dialog).queryByRole("alert")).toBeNull();
   });
 });

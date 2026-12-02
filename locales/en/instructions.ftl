@@ -168,3 +168,11 @@ instr-export-done =
        *[other] { $file } written with { $count } instructions ({ $bytes } bytes).
     }
 instr-export-kept = { $file } exists and was left as it is. Nothing was written.
+instr-export-blocked = a link or folder, not writable
+instr-export-blocked-hint = This name is taken by a link or a folder. The export never writes through a link or over a folder.
+instr-export-empty-hint = Nothing to export: no instruction for all agents is approved yet.
+instr-export-direct =
+    { $count ->
+        [one] The setting "Agents may write" is "directly". 1 of the instructions was written by an agent, and no person need have read it: it goes into the file as if you had approved it. Check the instructions before you export.
+       *[other] The setting "Agents may write" is "directly". { $count } of the instructions were written by agents, and no person need have read them: they go into the file as if you had approved them. Check the instructions before you export.
+    }

@@ -43,6 +43,10 @@ pub struct Exported {
     pub text: String,
     /// How many approved documents it holds.
     pub documents: u32,
+    /// How many of them an agent wrote. A document that counts as approved because the setting
+    /// `direct` let it pass was never read by a person, and the data cannot tell it from one that
+    /// a person approved (follow-up of ADR 0153), so this is the number to warn with.
+    pub agent_documents: u32,
 }
 
 impl InstructionService {
@@ -110,9 +114,15 @@ impl InstructionService {
             text.push_str(INSTRUCTION_EXPORT_BREAK);
             text.push_str(&section(one));
         }
+        let count = |list: &[&Instruction]| u32::try_from(list.len()).unwrap_or(u32::MAX);
+        let by_agents: Vec<&Instruction> = found
+            .iter()
+            .filter(|one| one.origin == InstructionOrigin::Agent)
+            .collect();
         Ok(Exported {
             text: self.redactor.redact(&text),
             documents: u32::try_from(found.len()).unwrap_or(u32::MAX),
+            agent_documents: count(&by_agents),
         })
     }
 }

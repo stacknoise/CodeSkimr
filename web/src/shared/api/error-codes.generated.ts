@@ -131,6 +131,7 @@ export type ErrorCode =
   | "INS-102"
   | "INS-103"
   | "INS-104"
+  | "INS-105"
   | "INS-201"
   | "INS-301"
   | "INS-401"
@@ -287,6 +288,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "INS-102": { id: "INS-102", name: "instruction_text_too_large", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The title, the text or the reason of an instruction is longer than the limit.", since: "1.1.0", deprecated: false, messageKey: "error-INS-102" },
   "INS-103": { id: "INS-103", name: "instruction_invalid", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The title or the text of an instruction is empty, or a field does not fit the document.", since: "1.1.0", deprecated: false, messageKey: "error-INS-103" },
   "INS-104": { id: "INS-104", name: "instruction_path_not_allowed", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "A file of an import or an export is not allowed: it is outside the project folder, a link, not a regular text file, not one of the names that may be written, the project has no folder on this machine, or the file could not be read or written.", since: "1.1.0", deprecated: false, messageKey: "error-INS-104" },
+  "INS-105": { id: "INS-105", name: "instruction_export_empty", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The export holds no approved instruction for all agents, so no file is written; an existing file is kept.", since: "1.1.0", deprecated: false, messageKey: "error-INS-105" },
   "INS-201": { id: "INS-201", name: "instruction_not_found", group: "INS", class: "not_found", severity: "error", retryable: false, description: "No instruction with this id exists, or the caller may not see it.", since: "1.1.0", deprecated: false, messageKey: "error-INS-201" },
   "INS-301": { id: "INS-301", name: "instruction_conflict", group: "INS", class: "conflict", severity: "error", retryable: false, description: "The revision does not match: the text was changed since it was read, or since the proposal was reviewed. Nothing was saved.", since: "1.1.0", deprecated: false, messageKey: "error-INS-301" },
   "INS-401": { id: "INS-401", name: "instruction_not_allowed", group: "INS", class: "permission", severity: "error", retryable: false, description: "Agents may not write instructions: the setting instructions.agent_write is off.", since: "1.1.0", deprecated: false, messageKey: "error-INS-401" },

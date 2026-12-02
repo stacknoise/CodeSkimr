@@ -2,20 +2,13 @@ import { createResource, createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { failed, type Failure } from "../explorer/failure";
-import { STATUS, VISIBILITY } from "./consts";
+import { AGENT_WRITE } from "./consts";
 import { Problem } from "./Problem";
-import { exportFile, instructions, readFiles } from "./store";
+import { exportFile, readFiles } from "./store";
 import { CloseButton, NoFolder, TransferDialog } from "./TransferDialog";
-import type { ExportableFile, ExportOut } from "./types";
+import type { ExportableFile, ExportOut, FilesOut } from "./types";
 import shell from "./Conflict.module.css";
 import styles from "./Transfer.module.css";
-
-/** How many documents an export would write: the approved ones for all agents. */
-function exportable(): number {
-  return instructions().filter(
-    (row) => row.status === STATUS.approved && row.visibility === VISIBILITY.project,
-  ).length;
-}
 
 /** The choice of the file; a file that exists says so, because the export replaces it. */
 function Choice(props: {
@@ -31,15 +24,19 @@ function Choice(props: {
         <For each={props.files}>
           {(one, index) => (
             <li>
-              <label>
+              <label title={one.blocked ? t(I18N_KEYS.INSTR_EXPORT_BLOCKED_HINT) : undefined}>
                 <input
                   type="radio"
+                  disabled={one.blocked}
                   name="instructions-export-file"
                   ref={(el) => index() === 0 && props.first(el)}
                   checked={props.chosen === one.file}
                   onChange={() => props.onChoose(one.file)}
                 />
                 <span class={styles.name}>{one.file}</span>
+                <Show when={one.blocked}>
+                  <span class={styles.size}>{t(I18N_KEYS.INSTR_EXPORT_BLOCKED)}</span>
+                </Show>
                 <Show when={one.exists}>
                   <span class={styles.size}>{t(I18N_KEYS.INSTR_EXPORT_EXISTS)}</span>
                 </Show>
@@ -52,12 +49,20 @@ function Choice(props: {
   );
 }
 
-/** What the person must know before text goes into a file that other tools read as instructions. */
-function Warnings(props: { count: number }) {
+/** What the person must know before text goes into a file that other tools read as instructions.
+ * Under the setting "directly" text of agents counts as approved without a person having read
+ * it, and the export cannot tell it from text a person approved, so the dialog says how many
+ * documents an agent wrote. */
+function Warnings(props: { files: FilesOut }) {
   return (
     <>
-      <p class={styles.lead}>{t(I18N_KEYS.INSTR_EXPORT_INTRO, { count: props.count })}</p>
+      <p class={styles.lead}>{t(I18N_KEYS.INSTR_EXPORT_INTRO, { count: props.files.documents })}</p>
       <p class={shell.note}>{t(I18N_KEYS.INSTR_EXPORT_WARNING)}</p>
+      <Show when={props.files.agent_write === AGENT_WRITE.direct}>
+        <p class={shell.note} role="alert">
+          {t(I18N_KEYS.INSTR_EXPORT_DIRECT, { count: props.files.agent_documents })}
+        </p>
+      </Show>
     </>
   );
 }
@@ -83,9 +88,10 @@ function useExport(project: number) {
   const [busy, setBusy] = createSignal(false);
   const [problem, setProblem] = createSignal<Failure | null>(null);
   const [result, setResult] = createSignal<ExportOut | null>(null);
-  const file = () => chosen() ?? files()?.export[0]?.file ?? "";
+  const file = () => chosen() ?? files()?.export.find((one) => !one.blocked)?.file ?? "";
   const exists = () => files()?.export.find((one) => one.file === file())?.exists ?? false;
-  const ready = () => !busy() && file() !== "" && (!exists() || replace());
+  const empty = () => (files()?.documents ?? 0) === 0;
+  const ready = () => !busy() && file() !== "" && !empty() && (!exists() || replace());
   const choose = (next: string) => {
     setChosen(next);
     setReplace(false);
@@ -100,7 +106,7 @@ function useExport(project: number) {
     }
     setBusy(false);
   };
-  return { files, file, exists, ready, replace, setReplace, choose, run, problem, result };
+  return { files, file, exists, empty, ready, replace, setReplace, choose, run, problem, result };
 }
 
 /** The choice of the file and the confirmation that a file that exists is replaced. */
@@ -149,6 +155,9 @@ export function ExportDialog(props: { project: number; onClose: () => void }) {
             type="button"
             class={shell.primary}
             disabled={!state.ready()}
+            title={
+              state.empty() && state.files() ? t(I18N_KEYS.INSTR_EXPORT_EMPTY_HINT) : undefined
+            }
             onClick={() => void state.run()}
           >
             {t(I18N_KEYS.INSTR_EXPORT_SUBMIT)}
@@ -156,7 +165,7 @@ export function ExportDialog(props: { project: number; onClose: () => void }) {
         </>
       }
     >
-      <Warnings count={exportable()} />
+      <Show when={state.files()}>{(found) => <Warnings files={found()} />}</Show>
       <Target state={state} first={(el) => (first = el)} />
       <Show when={state.files.error}>
         <Problem failure={failed(state.files.error)} />

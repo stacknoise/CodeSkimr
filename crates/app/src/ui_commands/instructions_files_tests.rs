@@ -8,8 +8,15 @@ use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{FolderPath, ProjectSource};
 
 use super::instructions_files::{
-    Wrote, candidates, export_name, folder_of, read_import, write_export,
+    Target, Wrote, candidates, create_failing, export_name, export_target, folder_of, read_import,
+    write_export,
 };
+
+// The tests with links are `cfg(unix)`: on Windows a link needs a privilege (or developer mode)
+// that the CI runner does not give, and a junction has no function in the standard library. They
+// are left out there on purpose; the checks they cover (`symlink_metadata` for every part, the
+// real path against the folder) are the same code on every platform, and the race that Windows
+// keeps is named in blueprint S-07.
 
 const MAX: usize = 64;
 const NOT_ALLOWED: ErrorCode = ErrorCode::InstructionPathNotAllowed;
@@ -189,4 +196,37 @@ fn an_export_never_writes_through_a_link_or_over_a_folder() {
         fs::read_to_string(outside.path().join("target.txt")).unwrap(),
         "keep"
     );
+}
+
+#[test]
+fn a_file_that_cannot_be_filled_is_removed_again() {
+    let root = project();
+    let path = root.path().join("CLAUDE.md");
+    assert!(create_failing(&path).is_err());
+    assert!(!path.exists(), "no half file stays");
+    fs::write(&path, "mine").unwrap();
+    assert!(create_failing(&path).is_err());
+    assert_eq!(
+        fs::read_to_string(&path).unwrap(),
+        "mine",
+        "a file of someone else stays"
+    );
+}
+
+#[test]
+fn the_target_of_an_export_is_free_a_file_or_blocked() {
+    let root = project();
+    assert_eq!(export_target(root.path(), "CLAUDE.md"), Target::Free);
+    fs::write(root.path().join("CLAUDE.md"), "x").unwrap();
+    assert_eq!(export_target(root.path(), "CLAUDE.md"), Target::File);
+    fs::create_dir(root.path().join("AGENTS.md")).unwrap();
+    assert_eq!(export_target(root.path(), "AGENTS.md"), Target::Blocked);
+    #[cfg(unix)]
+    {
+        fs::remove_file(root.path().join("CLAUDE.md")).unwrap();
+        fs::write(root.path().join("real.md"), "x").unwrap();
+        std::os::unix::fs::symlink(root.path().join("real.md"), root.path().join("CLAUDE.md"))
+            .unwrap();
+        assert_eq!(export_target(root.path(), "CLAUDE.md"), Target::Blocked);
+    }
 }
