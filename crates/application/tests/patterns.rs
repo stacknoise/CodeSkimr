@@ -12,13 +12,13 @@ mod cases {
 
     fn file(id: u64, path: &str, language: &str) -> SourceFile {
         SourceFile {
-            id: FileId::new(id),
-            snapshot: SnapshotId::new(1),
-            path: RelativePath::new(path).unwrap(),
-            language: LanguageId::new(language).unwrap(),
-            content_hash: ContentHash::new("h").unwrap(),
             loc: Loc(10),
             syntax_problems: Vec::new(),
+            language: LanguageId::new(language).unwrap(),
+            path: RelativePath::new(path).unwrap(),
+            snapshot: SnapshotId::new(1),
+            content_hash: ContentHash::new("h").unwrap(),
+            id: FileId::new(id),
         }
     }
 

@@ -30,45 +30,35 @@ const HOLDER_AT: u64 = 2;
 const SUBSCRIBE_AT: u64 = 3;
 const PROJECT: u64 = 1;
 
-fn call(id: u64) -> Option<Reference> {
+/// A reference of `kind` between two symbols, placed by the id.
+fn link(kind: ReferenceKind, id: u64, ends: (u64, u64)) -> Option<Reference> {
     Some(Reference {
-        id: ReferenceId::new(id),
-        from: SymbolId::new((id * SPREAD_FROM) % SYMBOLS + 1),
-        to: SymbolId::new((id * SPREAD_TO) % ((id * SPREAD_FROM) % SYMBOLS + 1) + 1),
-        file: FileId::new(id % FILES + 1),
-        span: span(u32::try_from(id).ok()? % LINES)?,
-        kind: ReferenceKind::Call,
+        kind,
         confidence: Confidence::Certain,
         verified: false,
+        from: SymbolId::new(ends.0),
+        to: SymbolId::new(ends.1),
+        id: ReferenceId::new(id),
+        span: span(u32::try_from(id).ok()? % LINES)?,
+        file: FileId::new(ends.0 % FILES + 1),
     })
+}
+
+fn call(id: u64) -> Option<Reference> {
+    let from = (id * SPREAD_FROM) % SYMBOLS + 1;
+    link(ReferenceKind::Call, id, (from, (id * SPREAD_TO) % from + 1))
 }
 
 /// The class `class` inherits from the interface at the start of its block.
 fn inherit(id: u64, class: u64) -> Option<Reference> {
-    Some(Reference {
-        id: ReferenceId::new(id),
-        from: SymbolId::new(class),
-        to: SymbolId::new((class - 1) / INTERFACE_EVERY * INTERFACE_EVERY + 1),
-        file: FileId::new(class % FILES + 1),
-        span: span(1)?,
-        kind: ReferenceKind::Inherit,
-        confidence: Confidence::Certain,
-        verified: false,
-    })
+    let interface = (class - 1) / INTERFACE_EVERY * INTERFACE_EVERY + 1;
+    link(ReferenceKind::Inherit, id, (class, interface))
 }
 
-/// The method `subscribe` of the holder at `id - 1` takes the interface of its block.
+/// The method `subscribe` of the holder at `method - 1` takes the interface of its block.
 fn takes(id: u64, method: u64) -> Option<Reference> {
-    Some(Reference {
-        id: ReferenceId::new(id),
-        from: SymbolId::new(method),
-        to: SymbolId::new((method - 1) / INTERFACE_EVERY * INTERFACE_EVERY + 1),
-        file: FileId::new(method % FILES + 1),
-        span: span(1)?,
-        kind: ReferenceKind::TypeUse,
-        confidence: Confidence::Certain,
-        verified: false,
-    })
+    let interface = (method - 1) / INTERFACE_EVERY * INTERFACE_EVERY + 1;
+    link(ReferenceKind::TypeUse, id, (method, interface))
 }
 
 fn store() -> Option<ProjectDb> {
