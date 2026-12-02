@@ -180,3 +180,5 @@ instr-approved-by = freigegeben von { $name }
 instr-approved-by-none = von keiner Person freigegeben
 instr-origin-approved-by = Freigegeben von
 instr-origin-approved-by-none = Niemand. Eine Person hat diesen Text nicht freigegeben: Ein Agent hat ihn geschrieben, als die Einstellung auf „direkt“ stand, oder er wurde gespeichert, bevor CodeSkimr festhielt, wer freigibt.
+instr-approved-by-unknown = Freigabe unbekannt (vor dieser Version gespeichert)
+instr-origin-approved-by-unknown = Nicht bekannt. Dieser Text wurde gespeichert, bevor CodeSkimr festhielt, wer freigibt; deshalb weiß niemand, ob eine Person ihn freigegeben hat. Lies ihn noch einmal, bevor du ihm traust.

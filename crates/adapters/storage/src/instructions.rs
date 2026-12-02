@@ -36,6 +36,7 @@ struct InstructionRow {
     updated: i64,
     revision: i64,
     approved_by: Option<String>,
+    approval_recorded: bool,
 }
 
 impl InstructionRow {
@@ -58,6 +59,7 @@ impl InstructionRow {
             updated: cols.take()?,
             revision: cols.take()?,
             approved_by: cols.take()?,
+            approval_recorded: cols.take()?,
         })
     }
 
@@ -78,6 +80,7 @@ impl InstructionRow {
             source_path: self.source_path,
             source_hash: self.source_hash,
             approved_by: self.approved_by,
+            approval_recorded: self.approval_recorded,
             created: Timestamp(self.created),
             updated: Timestamp(self.updated),
             revision: id_from(self.revision)?,

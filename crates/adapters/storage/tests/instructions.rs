@@ -11,7 +11,7 @@ use codeskimr_application::ports::{
     StoreLimits,
 };
 use codeskimr_domain::{
-    AgentWrite, Instruction, InstructionContent, InstructionId, InstructionOrigin,
+    AgentWrite, Approval, Instruction, InstructionContent, InstructionId, InstructionOrigin,
     InstructionScope, InstructionStatus, InstructionVisibility, NewInstruction, NewProposal,
     ProjectId, Proposal, ProposalId, ScopeKind, Timestamp,
 };
@@ -343,6 +343,11 @@ fn approving_stores_the_person_and_a_new_agent_text_has_none() {
     let store = registered_store();
     let stored = approved(&store, "direct text");
     assert_eq!(stored.approved_by, None, "an agent text has no approver");
+    assert_eq!(
+        stored.approval(),
+        Approval::NoPerson,
+        "and it is recorded as such"
+    );
     let proposal = propose(&store, &stored, "a", "change");
     let changed = store
         .approve(&decision(&stored, Some(&proposal), proposal.revision))

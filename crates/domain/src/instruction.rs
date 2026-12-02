@@ -6,10 +6,11 @@
 //! server sets, and the [`Trust`] it is handed out with.
 
 use crate::consts::{
-    AGENT_WRITE_DIRECT, AGENT_WRITE_OFF, AGENT_WRITE_PROPOSAL, INSTRUCTION_APPROVED,
-    INSTRUCTION_OWN, INSTRUCTION_PROJECT, INSTRUCTION_PROPOSED, NAME_SEPARATOR, ORIGIN_AGENT,
-    ORIGIN_IMPORTED, ORIGIN_PERSON, PATH_SEPARATOR, SCOPE_FOLDER, SCOPE_MODULE, SCOPE_PROJECT,
-    SCOPE_SYMBOL, TRUST_APPROVED, TRUST_UNREVIEWED_OWN, TRUST_UNREVIEWED_PROPOSAL,
+    AGENT_WRITE_DIRECT, AGENT_WRITE_OFF, AGENT_WRITE_PROPOSAL, APPROVAL_NO_PERSON, APPROVAL_PERSON,
+    APPROVAL_UNKNOWN, INSTRUCTION_APPROVED, INSTRUCTION_OWN, INSTRUCTION_PROJECT,
+    INSTRUCTION_PROPOSED, NAME_SEPARATOR, ORIGIN_AGENT, ORIGIN_IMPORTED, ORIGIN_PERSON,
+    PATH_SEPARATOR, SCOPE_FOLDER, SCOPE_MODULE, SCOPE_PROJECT, SCOPE_SYMBOL, TRUST_APPROVED,
+    TRUST_UNREVIEWED_OWN, TRUST_UNREVIEWED_PROPOSAL,
 };
 use crate::error::ModelError;
 use crate::project::ProjectId;
@@ -82,6 +83,20 @@ labeled_enum!(
         /// Text of an agent for `project` counts as approved at once. Only a deliberate setting of
         /// the UI.
         Direct => AGENT_WRITE_DIRECT,
+    }
+);
+
+labeled_enum!(
+    /// What is known about who approved a text (ADR 0153, package 6).
+    Approval {
+        /// A person approved it, and `approved_by` names the person.
+        Person => APPROVAL_PERSON,
+        /// The version that stored it recorded that no person approved it: an agent text that the
+        /// setting `direct` let pass.
+        NoPerson => APPROVAL_NO_PERSON,
+        /// The text was stored before the approval was recorded: it is not known whether a person
+        /// approved it. Never to be read as "a person approved it".
+        Unknown => APPROVAL_UNKNOWN,
     }
 );
 
@@ -228,6 +243,9 @@ pub struct Instruction {
     /// It is set only by the server, from the proof of the UI; the origin stays `agent` for an agent
     /// text that a person approved.
     pub approved_by: Option<String>,
+    /// Whether the approval of the text was recorded when it was stored. `false` for a document
+    /// stored before the field existed: then `approved_by` is empty because nothing is known.
+    pub approval_recorded: bool,
     /// Creation time.
     pub created: Timestamp,
     /// Time of the last change.
@@ -238,6 +256,16 @@ pub struct Instruction {
 }
 
 impl Instruction {
+    /// What is known about who approved the text.
+    #[must_use]
+    pub const fn approval(&self) -> Approval {
+        match (&self.approved_by, self.approval_recorded) {
+            (Some(_), _) => Approval::Person,
+            (None, true) => Approval::NoPerson,
+            (None, false) => Approval::Unknown,
+        }
+    }
+
     /// Whether a person approved the text that agents are handed (a person wrote it, or approved
     /// it in the UI). An agent text under `direct` and any text stored before the field existed
     /// are not.

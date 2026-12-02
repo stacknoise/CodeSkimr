@@ -180,3 +180,5 @@ instr-approved-by = approved by { $name }
 instr-approved-by-none = no person approved it
 instr-origin-approved-by = Approved by
 instr-origin-approved-by-none = Nobody. A person did not approve this text: an agent wrote it while the setting was "directly", or it was stored before CodeSkimr recorded who approved.
+instr-approved-by-unknown = approval not known (stored before this version)
+instr-origin-approved-by-unknown = Not known. This text was stored before CodeSkimr recorded who approves, so nobody can tell whether a person approved it. Read it again before you trust it.

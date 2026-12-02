@@ -79,7 +79,7 @@ pub use graph_layout::{
     Layout, LayoutEdge, LayoutGraph, LayoutNode, LayoutParams, NodeIndex, NodePlacement, NodeSize,
 };
 pub use instruction::{
-    AgentWrite, Instruction, InstructionContent, InstructionId, InstructionOrigin,
+    AgentWrite, Approval, Instruction, InstructionContent, InstructionId, InstructionOrigin,
     InstructionScope, InstructionStatus, InstructionVisibility, NewInstruction, NewProposal, Place,
     Proposal, ProposalId, ScopeKind, Trust,
 };

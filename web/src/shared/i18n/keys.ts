@@ -1625,6 +1625,8 @@ export const I18N_KEYS = {
   INSTR_APPROVED_BY_NONE: "instr-approved-by-none",
   INSTR_ORIGIN_APPROVED_BY: "instr-origin-approved-by",
   INSTR_ORIGIN_APPROVED_BY_NONE: "instr-origin-approved-by-none",
+  INSTR_APPROVED_BY_UNKNOWN: "instr-approved-by-unknown",
+  INSTR_ORIGIN_APPROVED_BY_UNKNOWN: "instr-origin-approved-by-unknown",
   JOBS_BUTTON_NONE: "jobs-button-none",
   JOBS_BUTTON_LABEL: "jobs-button-label",
   JOBS_BUTTON_FAILED: "jobs-button-failed",

@@ -95,6 +95,9 @@ export const ORIGIN_LABELS: Record<string, MessageKey> = {
 
 /** Who may see an instruction. A person's text is for all agents. */
 export const VISIBILITY = { own: "own", project: "project" } as const;
+/** What is known about who approved a text. */
+export const APPROVAL = { person: "person", none: "no_person", unknown: "unknown" } as const;
+
 /** The values of the setting `instructions.agent_write`, with their words. */
 export const AGENT_WRITE = { off: "off", proposal: "proposal", direct: "direct" } as const;
 export const AGENT_WRITE_LABELS: Record<string, MessageKey> = {

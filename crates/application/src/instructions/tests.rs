@@ -844,6 +844,7 @@ fn only_the_server_sets_who_approved_a_text() {
         .find(|one| one.origin == InstructionOrigin::Agent)
         .unwrap();
     assert_eq!(direct.approved_by, None, "direct writing approves no one");
+    assert_eq!(direct.approval(), codeskimr_domain::Approval::NoPerson);
     // An agent change to the text of a person is a proposal and leaves the approver as it was.
     fixture
         .service

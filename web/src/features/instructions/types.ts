@@ -21,6 +21,8 @@ export interface Instruction {
   author_name: string;
   /** The person who approved the text; missing if no person did or it is not known. */
   approved_by?: string;
+  /** What is known about the approval: a person, no person, or not known (stored before). */
+  approval: "person" | "no_person" | "unknown";
   reason?: string;
   source_path?: string;
   proposals: number;

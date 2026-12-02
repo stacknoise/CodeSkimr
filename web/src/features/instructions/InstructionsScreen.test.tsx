@@ -12,6 +12,7 @@ const BODY = "### Order\n\nReserve **before** paying.\n\n- No payment first.";
 
 function row(over: Partial<Instruction>): Instruction {
   return {
+    approval: "no_person",
     id: 1,
     title: "Order: reserve first",
     text_bytes: 60,
@@ -45,6 +46,7 @@ const ROWS = [
     origin: "person",
     author_name: "Anton",
     approved_by: "local",
+    approval: "person",
   }),
 ];
 
@@ -239,6 +241,19 @@ describe("who approved a text", () => {
     await open();
     expect(screen.getByText("approved by local")).toBeInTheDocument();
     expect(screen.getAllByText("no person approved it")).toHaveLength(1);
+  });
+
+  it("says a text stored before the approval was recorded is not known, not unapproved", async () => {
+    serveAll({
+      "instructions.list": () =>
+        answer({
+          schema: 1,
+          instructions: [row({ id: 9, title: "Old text", approval: "unknown" })],
+        }),
+    });
+    await open();
+    expect(screen.getByText("approval not known (stored before this version)")).toBeInTheDocument();
+    expect(screen.queryByText("no person approved it")).toBeNull();
   });
 
   it("tells on the origin page that nobody approved a text of an agent", async () => {

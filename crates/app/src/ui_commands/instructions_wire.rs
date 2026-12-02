@@ -75,6 +75,9 @@ pub struct InstructionOut {
     /// or a document stored before the field existed). Only the server sets it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub approved_by: Option<String>,
+    /// What is known about the approval: `person` (see `approved_by`), `no_person` (an agent text
+    /// that `direct` let pass) or `unknown` (stored before the approval was recorded).
+    pub approval: &'static str,
     /// Why it was written.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
@@ -110,6 +113,7 @@ impl InstructionOut {
             reason: content.reason.clone(),
             author_name: instruction.author_name.clone(),
             approved_by: instruction.approved_by.clone(),
+            approval: instruction.approval().label(),
             created: instruction.created.0,
             updated: instruction.updated.0,
             revision: instruction.revision,

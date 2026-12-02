@@ -59,6 +59,8 @@ struct Doc {
     /// The person who approved the text, if one did: a display name, never a secret.
     #[serde(skip_serializing_if = "Option::is_none")]
     approved_by: Option<String>,
+    /// `person`, `no_person` or `unknown` (stored before the approval was recorded).
+    approval: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     reason: Option<String>,
     revision: u64,
@@ -79,6 +81,7 @@ impl Doc {
             trust: trust.label(),
             author_name: instruction.author_name.clone(),
             approved_by: instruction.approved_by.clone(),
+            approval: instruction.approval().label(),
             reason: reason.map(str::to_owned),
             revision: instruction.revision,
             updated: instruction.updated.0,
@@ -154,6 +157,7 @@ struct ListItem {
     author_name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     approved_by: Option<String>,
+    approval: &'static str,
     revision: u64,
     updated: i64,
 }
@@ -389,6 +393,7 @@ fn list_item(instruction: &Instruction) -> ListItem {
         trust: instruction.trust().label(),
         author_name: instruction.author_name.clone(),
         approved_by: instruction.approved_by.clone(),
+        approval: instruction.approval().label(),
         revision: instruction.revision,
         updated: instruction.updated.0,
     }

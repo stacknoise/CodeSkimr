@@ -1011,10 +1011,12 @@ fn the_approver_column_is_added_and_a_stored_instruction_has_none() {
         "../migrations/0038_instruction_approved_by.sql"
     ))
     .unwrap();
-    let (body, approver): (String, Option<String>) = conn
-        .query_row("SELECT body, approved_by FROM instruction", [], |row| {
-            Ok((row.get(0)?, row.get(1)?))
-        })
+    let (body, approver, recorded): (String, Option<String>, i64) = conn
+        .query_row(
+            "SELECT body, approved_by, approval_recorded FROM instruction",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
         .unwrap();
-    assert_eq!((body.as_str(), approver), ("b", None));
+    assert_eq!((body.as_str(), approver, recorded), ("b", None, 0));
 }

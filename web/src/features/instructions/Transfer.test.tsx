@@ -18,6 +18,8 @@ const APPROVED: Instruction = {
   origin: "person",
   trust: "approved",
   author_name: "Anton",
+  approved_by: "local",
+  approval: "person",
   proposals: 0,
   revision: 5,
   created: 1_700_000_000,
