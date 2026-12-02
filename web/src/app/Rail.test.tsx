@@ -8,6 +8,7 @@ import {
   MAIN_ROUTES,
   PROJECTS_ROUTE,
   MCP_LOG_ROUTE,
+  PATTERNS_ROUTE,
   SETTINGS_ROUTE,
 } from "./consts";
 import { RailLink } from "./Frame";
@@ -17,9 +18,14 @@ afterEach(() => {
 });
 
 describe("RailLink", () => {
-  it("shuts every screen of the rail while no project is open, but not projects, the MCP log and settings", () => {
+  it("shuts every screen of the rail while no project is open, but not projects, the patterns, the MCP log and settings", () => {
     setLanguage("en");
-    const open = [PROJECTS_ROUTE.path, SETTINGS_ROUTE.path, MCP_LOG_ROUTE.path];
+    const open = [
+      PROJECTS_ROUTE.path,
+      SETTINGS_ROUTE.path,
+      MCP_LOG_ROUTE.path,
+      PATTERNS_ROUTE.path,
+    ];
     for (const route of [...MAIN_ROUTES, ...FOOTER_ROUTES]) {
       const { unmount } = render(() => <RailLink route={route} />);
       const link = screen.getByRole("link", { name: new RegExp(`^${t(route.label)}`) });
