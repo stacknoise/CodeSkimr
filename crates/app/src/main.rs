@@ -95,6 +95,8 @@ mod query_cli_compare_tests;
 #[cfg(test)]
 mod query_cli_find_tests;
 #[cfg(test)]
+mod query_cli_symbols_tests;
+#[cfg(test)]
 mod query_cli_tests;
 mod redact;
 mod refresh;

@@ -589,6 +589,37 @@ pub struct CompactQuery {
     pub target: QueryTarget,
 }
 
+/// One side of `codeskimr compare-symbols` (ADR 0154).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SideArg {
+    /// The id of a symbol.
+    Symbol(u64),
+    /// The qualified name of a symbol.
+    Name(String),
+    /// The lines of a file, `path:first-last`.
+    Place {
+        /// Path of the file, relative to the project folder.
+        path: String,
+        /// First line.
+        first_line: u32,
+        /// Last line.
+        last_line: u32,
+    },
+}
+
+/// Arguments of `codeskimr compare-symbols`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompareSymbolsQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+    /// The left side.
+    pub left: SideArg,
+    /// The right side.
+    pub right: SideArg,
+    /// Lines that differ only in white space count as equal.
+    pub ignore_whitespace: bool,
+}
+
 /// What `codeskimr retention` changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RetentionChange {
@@ -727,6 +758,8 @@ pub enum QueryAction {
     Compare(CompareQuery),
     /// Shows what the difference between two retained scans hits.
     Change(CompareQuery),
+    /// Shows the code of two symbols or places side by side (ADR 0154).
+    CompareSymbols(CompareSymbolsQuery),
 }
 
 impl QueryAction {
@@ -753,7 +786,8 @@ impl QueryAction {
             | Self::Retention(RetentionQuery { target, .. })
             | Self::Bridges(BridgesQuery { target })
             | Self::Compare(CompareQuery { target, .. })
-            | Self::Change(CompareQuery { target, .. }) => target,
+            | Self::Change(CompareQuery { target, .. })
+            | Self::CompareSymbols(CompareSymbolsQuery { target, .. }) => target,
         }
     }
 }
