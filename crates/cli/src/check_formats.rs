@@ -11,13 +11,12 @@ use codeskimr_codes::i18n::{
     CONVENTIONS_MEASURE_LITERALS, CONVENTIONS_MEASURE_PARAMETERS,
 };
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
-use serde_json::{Value, json};
+use serde::Serialize;
 
 use crate::consts::{
     CODE_LIST_SEPARATOR, HEX_RADIX, LINE_BREAK, MARKDOWN_BULLET, MARKDOWN_CODE, MARKDOWN_JOIN,
-    NAME_SEPARATORS, NIBBLE_BITS, NIBBLE_MASK, PLACE_SEPARATOR, SARIF_EXTERNAL, SARIF_KIND,
-    SARIF_LEVEL, SARIF_SCHEMA, SARIF_SRCROOT, SARIF_SUPPRESSIONS, SARIF_TOOL, SARIF_VERSION,
-    URI_ESCAPE, URI_KEPT, arg,
+    NAME_SEPARATORS, NIBBLE_BITS, NIBBLE_MASK, PLACE_SEPARATOR, SARIF_EXTERNAL, SARIF_LEVEL,
+    SARIF_SCHEMA, SARIF_SRCROOT, SARIF_TOOL, SARIF_VERSION, URI_ESCAPE, URI_KEPT, arg,
 };
 
 /// The report as Markdown for an issue or a comment: a head line and one line per new finding.
@@ -174,11 +173,91 @@ fn uri_of(path: &str) -> String {
     uri
 }
 
-/// The report as SARIF 2.1.0 for code scanning (ADR 0159): one run, the findings in the order of
-/// the report, the findings of the baseline as suppressed results.
+#[derive(Serialize)]
+struct Text {
+    text: String,
+}
+
+#[derive(Serialize)]
+struct SarifRule {
+    id: &'static str,
+    #[serde(rename = "shortDescription")]
+    short_description: Text,
+}
+
+#[derive(Serialize)]
+struct Driver<'a> {
+    name: &'static str,
+    version: &'a str,
+    rules: Vec<SarifRule>,
+}
+
+#[derive(Serialize)]
+struct Tool<'a> {
+    driver: Driver<'a>,
+}
+
+#[derive(Serialize)]
+struct Artifact {
+    uri: String,
+    #[serde(rename = "uriBaseId")]
+    uri_base_id: &'static str,
+}
+
+#[derive(Serialize)]
+struct Region {
+    #[serde(rename = "startLine")]
+    start_line: u32,
+}
+
+#[derive(Serialize)]
+struct Physical {
+    #[serde(rename = "artifactLocation")]
+    artifact_location: Artifact,
+    region: Region,
+}
+
+#[derive(Serialize)]
+struct SarifLocation {
+    #[serde(rename = "physicalLocation")]
+    physical_location: Physical,
+}
+
+#[derive(Serialize)]
+struct Suppression {
+    kind: &'static str,
+}
+
+#[derive(Serialize)]
+struct SarifResult {
+    #[serde(rename = "ruleId")]
+    rule_id: &'static str,
+    level: &'static str,
+    message: Text,
+    locations: Vec<SarifLocation>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    suppressions: Vec<Suppression>,
+}
+
+#[derive(Serialize)]
+struct Run<'a> {
+    tool: Tool<'a>,
+    results: Vec<SarifResult>,
+}
+
+#[derive(Serialize)]
+struct Document<'a> {
+    #[serde(rename = "$schema")]
+    schema: &'static str,
+    version: &'static str,
+    runs: Vec<Run<'a>>,
+}
+
+/// The report as SARIF 2.1.0 for code scanning (ADR 0159): one run, the new findings and then the
+/// findings of the baseline as suppressed results.
 ///
 /// # Errors
-/// `I18N-201` if a message is missing; the serializer's error never happens for plain values.
+/// `I18N-201` if a message is missing.
 pub fn check_sarif(
     messages: &Messages,
     language: &str,
@@ -203,20 +282,30 @@ pub fn check_sarif(
     for code in codes {
         rules.push(rule(messages, language, code)?);
     }
-    let document = json!({
-        "$schema": SARIF_SCHEMA,
-        "version": SARIF_VERSION,
-        "runs": [{
-            "tool": { "driver": { "name": SARIF_TOOL, "version": version, "rules": rules } },
-            "results": results,
+    let document = Document {
+        schema: SARIF_SCHEMA,
+        version: SARIF_VERSION,
+        runs: vec![Run {
+            tool: Tool {
+                driver: Driver {
+                    name: SARIF_TOOL,
+                    version,
+                    rules,
+                },
+            },
+            results,
         }],
-    });
-    Ok(document.to_string())
+    };
+    // Plain strings and numbers never fail to serialize.
+    Ok(serde_json::to_string(&document).unwrap_or_default())
 }
 
-fn rule(messages: &Messages, language: &str, code: ErrorCode) -> Result<Value, I18nError> {
+fn rule(messages: &Messages, language: &str, code: ErrorCode) -> Result<SarifRule, I18nError> {
     let text = messages.format(language, code.message_key(), None)?;
-    Ok(json!({ "id": code.id(), "shortDescription": { "text": text } }))
+    Ok(SarifRule {
+        id: code.id(),
+        short_description: Text { text },
+    })
 }
 
 fn result(
@@ -224,28 +313,32 @@ fn result(
     language: &str,
     finding: &Finding,
     known: bool,
-) -> Result<Value, I18nError> {
+) -> Result<SarifResult, I18nError> {
     let text = messages.format(language, finding.code.message_key(), None)?;
     let start = finding.location.span.start();
-    let mut value = json!({
-        "ruleId": finding.code.id(),
-        "level": SARIF_LEVEL,
-        "message": { "text": format!("{}: {text}", finding.location.symbol) },
-        "locations": [{
-            "physicalLocation": {
-                "artifactLocation": {
-                    "uri": uri_of(&finding.location.path.to_string()),
-                    "uriBaseId": SARIF_SRCROOT,
+    Ok(SarifResult {
+        rule_id: finding.code.id(),
+        level: SARIF_LEVEL,
+        message: Text {
+            text: format!("{}: {text}", finding.location.symbol),
+        },
+        locations: vec![SarifLocation {
+            physical_location: Physical {
+                artifact_location: Artifact {
+                    uri: uri_of(&finding.location.path.to_string()),
+                    uri_base_id: SARIF_SRCROOT,
                 },
-                "region": { "startLine": start.line.saturating_add(1) },
-            }
+                region: Region {
+                    start_line: start.line.saturating_add(1),
+                },
+            },
         }],
-    });
-    if let (true, Some(fields)) = (known, value.as_object_mut()) {
-        fields.insert(
-            SARIF_SUPPRESSIONS.to_owned(),
-            json!([{ SARIF_KIND: SARIF_EXTERNAL }]),
-        );
-    }
-    Ok(value)
+        suppressions: if known {
+            vec![Suppression {
+                kind: SARIF_EXTERNAL,
+            }]
+        } else {
+            Vec::new()
+        },
+    })
 }
