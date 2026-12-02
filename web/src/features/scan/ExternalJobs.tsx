@@ -3,9 +3,8 @@ import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths } from "../../shared/table/ResizableHead";
 import type { SortState } from "../../shared/table/sort";
-import { SortHeads } from "../../shared/table/SortHeads";
+import { SortedHead } from "../../shared/table/SortedHead";
 import { seconds } from "../projects/format";
 import { useNow } from "../projects/useNow";
 import {
@@ -66,16 +65,12 @@ function Table(props: { jobs: readonly JobInfo[]; now: number }) {
         style={columns.style()}
         aria-label={t(I18N_KEYS.SCAN_JOBS_TABLE_LABEL)}
       >
-        <ColumnWidths columns={columns} />
-        <thead>
-          <SortHeads
-            columns={columns}
-            heads={JOB_COLUMNS}
-            sort={sort()}
-            onSort={setSort}
-            numberClass={styles.number}
-          />
-        </thead>
+        <SortedHead
+          columns={columns}
+          heads={JOB_COLUMNS}
+          order={{ sort, setSort }}
+          numberClass={styles.number}
+        />
         <tbody>
           <For each={props.jobs}>{(job) => <Row job={job} now={props.now} />}</For>
         </tbody>
