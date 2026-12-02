@@ -607,7 +607,7 @@ fn summary_text(
     language: &str,
 ) -> Result<String, Failure> {
     if json {
-        Ok(scan_json(summary).map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError))?)
+        Ok(scan_json(summary, (messages, language)).map_err(CliError::from)?)
     } else {
         Ok(scan_finished(messages, language, summary).map_err(CliError::from)?)
     }
