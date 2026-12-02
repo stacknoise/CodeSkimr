@@ -7,31 +7,13 @@ use std::collections::{BTreeSet, HashMap};
 
 use codeskimr_domain::{
     Confidence, FileId, MemberFacts, PATTERN_RULES, PatternPlace, PatternsFound, ProjectId,
-    Reference, ReferenceKind, SourceFile, Symbol, SymbolId, SymbolKind, TypeFacts, find_patterns,
+    Reference, ReferenceKind, SourceFile, Symbol, SymbolId, TypeFacts, find_patterns,
 };
 use serde::Serialize;
 
-use crate::consts::PATTERN_LANGUAGES;
+use crate::consts::{MEMBER_KINDS, PATTERN_LANGUAGES, TYPE_KINDS};
 use crate::error::CodedError;
 use crate::ports::{ProjectRepository, StoredReferences};
-
-/// The kinds of symbol that are types for the rules.
-const TYPE_KINDS: [SymbolKind; 5] = [
-    SymbolKind::Class,
-    SymbolKind::Interface,
-    SymbolKind::Trait,
-    SymbolKind::Struct,
-    SymbolKind::Record,
-];
-
-/// The kinds of symbol that are members of a type for the rules.
-const MEMBER_KINDS: [SymbolKind; 5] = [
-    SymbolKind::Method,
-    SymbolKind::Constructor,
-    SymbolKind::Property,
-    SymbolKind::Field,
-    SymbolKind::Function,
-];
 
 /// One symbol in its role.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
