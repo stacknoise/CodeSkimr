@@ -51,6 +51,7 @@ import {
   PROJECT_PATHS,
   PROJECTS_ROUTE,
   LEGACY_SCAN_PATH,
+  MAIN_SCROLL_NAME,
   CHANGE_ROUTE,
   LAYERS_ROUTE,
   CONVENTIONS_ROUTE,
@@ -69,6 +70,8 @@ import { RailLink, TopBar } from "./Frame";
 import { UnexpectedError } from "./UnexpectedError";
 import { ProjectCrumb } from "./ProjectCrumb";
 import { currentPath, navigate } from "./router";
+import { keepMainScroll } from "./mainScroll";
+import { SCROLL_KEY_ATTRIBUTE } from "../shared/navigation/consts";
 
 /** The screens of the app by their path; the projects screen answers every other path. */
 const SCREENS: ScreenTable = [
@@ -154,6 +157,28 @@ function oneDrawerAtATime() {
   });
 }
 
+/** The main area with the screen of the path; it keeps its scroll position for the Back button. */
+function MainArea() {
+  let main: HTMLElement | undefined;
+  keepMainScroll(() => main);
+  return (
+    <main
+      ref={main}
+      class={cx(styles.main, FLUSH_PATHS.includes(currentPath()) && styles.flush)}
+      {...{ [SCROLL_KEY_ATTRIBUTE]: MAIN_SCROLL_NAME }}
+    >
+      <Show
+        when={sessionState().kind === KIND.connected}
+        fallback={<ConnectionScreen state={sessionState()} />}
+      >
+        <ErrorBoundary fallback={(error, reset) => <UnexpectedError error={error} reset={reset} />}>
+          <Screen />
+        </ErrorBoundary>
+      </Show>
+    </main>
+  );
+}
+
 /** The frame of every screen: top bar, rail, main area and status bar (blueprint 15.2). */
 export function App() {
   useSearchShortcut(openSearch);
@@ -173,18 +198,7 @@ export function App() {
           <div class={styles.spacer} />
           <For each={FOOTER_ROUTES}>{(route) => <RailLink route={route} />}</For>
         </nav>
-        <main class={cx(styles.main, FLUSH_PATHS.includes(currentPath()) && styles.flush)}>
-          <Show
-            when={sessionState().kind === KIND.connected}
-            fallback={<ConnectionScreen state={sessionState()} />}
-          >
-            <ErrorBoundary
-              fallback={(error, reset) => <UnexpectedError error={error} reset={reset} />}
-            >
-              <Screen />
-            </ErrorBoundary>
-          </Show>
-        </main>
+        <MainArea />
       </div>
       <QuickSearch />
       <AlertsDrawer />

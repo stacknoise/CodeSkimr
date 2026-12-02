@@ -2,7 +2,17 @@ import { createSignal } from "solid-js";
 import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
 import { failed, type Failure } from "../explorer/failure";
-import { ALL, COMMAND, CONFLICT_CODE, NOT_FOUND_CODE, SAVE, SAVED, VISIBILITY } from "./consts";
+import {
+  ALL,
+  COMMAND,
+  CONFLICT_CODE,
+  NOT_FOUND_CODE,
+  REVIEW_COMMAND,
+  SAVE,
+  SAVED,
+  STATUS,
+  VISIBILITY,
+} from "./consts";
 import type {
   AgentWriteOut,
   Conflict,
@@ -11,6 +21,7 @@ import type {
   Instruction,
   InstructionFilter,
   ListOut,
+  Review,
   WriteOut,
 } from "./types";
 
@@ -136,7 +147,7 @@ export async function saveInstruction(
     if (answer.result !== SAVED) {
       return { kind: SAVE.failed, failure: { code: null } };
     }
-    await loadInstructions(project);
+    await Promise.all([loadInstructions(project), loadReviews(project)]);
     return { kind: SAVE.saved, instruction: answer.instruction };
   } catch (error) {
     if (base !== null && error instanceof ApiError && error.code === CONFLICT_CODE) {
@@ -164,4 +175,116 @@ export function resetInstructions(): void {
   setFailure(null);
   setAgentWrite(null);
   setSettingFailure(null);
+  resetReviews();
+}
+
+const [reviews, setReviews] = createSignal<readonly Review[]>([]);
+const [reviewsLoaded, setReviewsLoaded] = createSignal(false);
+const [reviewsFailure, setReviewsFailure] = createSignal<Failure | null>(null);
+
+/** What waits for a person to decide, as of the last read. */
+export const openReviews = reviews;
+/** Whether the proposals were read at least once. */
+export const reviewsAreLoaded = reviewsLoaded;
+/** The failure of the last read of the proposals, `null` if it worked. */
+export const reviewsError = reviewsFailure;
+
+/** The things to decide on in one document: its proposals, or the document itself if it is one. */
+function reviewsOf(one: Instruction, proposals: GetOut["proposals"]): Review[] {
+  if (one.status === STATUS.proposed) {
+    return [
+      {
+        key: `${one.id}`,
+        instruction: one,
+        proposal: null,
+        title: one.title,
+        text: one.text ?? "",
+        reason: one.reason ?? null,
+        author: one.author_name,
+        created: one.updated,
+        revision: one.revision,
+        approved: "",
+        outdated: false,
+      },
+    ];
+  }
+  return proposals.map((proposal) => ({
+    key: `${one.id}-${proposal.id}`,
+    instruction: one,
+    proposal,
+    title: proposal.title,
+    text: proposal.text,
+    reason: proposal.reason ?? null,
+    author: proposal.author_name,
+    created: proposal.created,
+    revision: proposal.revision,
+    approved: one.text ?? "",
+    outdated: proposal.base_revision !== one.revision,
+  }));
+}
+
+/** Reads every proposal that waits: each document that has one is read with its text. A failed
+ * read keeps what was shown. */
+export async function loadReviews(project: number): Promise<void> {
+  try {
+    const listed = await runCommand<ListOut>(COMMAND.list, { project });
+    const waiting = listed.instructions.filter(
+      (one) => one.proposals > 0 || one.status === STATUS.proposed,
+    );
+    const read = await Promise.all(
+      waiting.map((one) => runCommand<GetOut>(COMMAND.get, { project, id: one.id })),
+    );
+    setReviews(read.flatMap((answer) => reviewsOf(answer.instruction, answer.proposals)));
+    setReviewsFailure(null);
+  } catch (error) {
+    setReviewsFailure(failed(error));
+  } finally {
+    setReviewsLoaded(true);
+  }
+}
+
+/** The command of a decision for a review, with the revision the person saw. */
+function decisionInput(project: number, review: Review): Record<string, unknown> {
+  return {
+    project,
+    id: review.instruction.id,
+    revision: review.revision,
+    ...(review.proposal === null ? {} : { proposal: review.proposal.id }),
+  };
+}
+
+/** The result of a decision: `null` if it was made, otherwise why it was not. */
+async function decide(command: string, project: number, review: Review): Promise<Failure | null> {
+  try {
+    await runCommand(command, decisionInput(project, review));
+    return null;
+  } catch (error) {
+    return failed(error);
+  } finally {
+    await Promise.all([loadReviews(project), loadInstructions(project)]);
+  }
+}
+
+/** Approves a proposal as the person read it. Nothing is approved if the agent changed it since:
+ * the answer is then `INS-301` and the list holds the new text. */
+export function approveReview(project: number, review: Review): Promise<Failure | null> {
+  return decide(REVIEW_COMMAND.approve, project, review);
+}
+
+/** Rejects a proposal; the approved text stays. A new document that is a proposal is deleted. */
+export function rejectReview(project: number, review: Review): Promise<Failure | null> {
+  return decide(REVIEW_COMMAND.reject, project, review);
+}
+
+/** Forgets the setting that was read, for another project (the status bar and the tests). */
+export function resetAgentWrite(): void {
+  setAgentWrite(null);
+  setSettingFailure(null);
+}
+
+/** Forgets the proposals (the tests of the screen). */
+export function resetReviews(): void {
+  setReviews([]);
+  setReviewsLoaded(false);
+  setReviewsFailure(null);
 }

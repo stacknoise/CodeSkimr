@@ -2,19 +2,12 @@ import { createSignal, For } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths } from "../../shared/table/ResizableHead";
 import type { SortState } from "../../shared/table/sort";
-import { SortHeads } from "../../shared/table/SortHeads";
-import {
-  CHOOSE_KEYS,
-  TAB_STOP,
-  COLUMN_HEADS,
-  COLUMNS,
-  DEFAULT_SORT,
-  INSTRUCTIONS_TABLE_KEY,
-} from "./consts";
+import { TAB_STOP, COLUMN_HEADS, COLUMNS, DEFAULT_SORT, INSTRUCTIONS_TABLE_KEY } from "./consts";
 import { sortInstructions } from "./filter";
+import { chooseOnKey } from "./rowKeys";
 import { Author, Changed, StatusPill } from "./Marks";
+import { ListTable } from "./ListTable";
 import { ScopeLink } from "./Scope";
 import type { Instruction } from "./types";
 import styles from "./Instructions.module.css";
@@ -35,12 +28,7 @@ function Row(props: { row: Instruction; chosen: boolean; onChoose: (id: number) 
       tabindex={TAB_STOP}
       aria-selected={props.chosen}
       onClick={() => props.onChoose(props.row.id)}
-      onKeyDown={(event) => {
-        if (event.target === event.currentTarget && CHOOSE_KEYS.includes(event.key)) {
-          event.preventDefault();
-          props.onChoose(props.row.id);
-        }
-      }}
+      onKeyDown={(event) => chooseOnKey(event, () => props.onChoose(props.row.id))}
     >
       <td title={props.row.title}>{props.row.title}</td>
       <td>
@@ -67,18 +55,16 @@ export function InstructionTable(props: {
   onChoose: (id: number) => void;
 }) {
   return (
-    <div class={styles.wrap}>
-      <table class={styles.table} {...columns.attrs()} aria-label={t(I18N_KEYS.INSTR_TABLE_LABEL)}>
-        <ColumnWidths columns={columns} />
-        <thead>
-          <SortHeads columns={columns} heads={COLUMN_HEADS} sort={sort()} onSort={setSort} />
-        </thead>
-        <tbody>
-          <For each={sortInstructions(props.rows, currentLanguage(), sort())}>
-            {(row) => <Row row={row} chosen={props.chosen === row.id} onChoose={props.onChoose} />}
-          </For>
-        </tbody>
-      </table>
-    </div>
+    <ListTable
+      label={t(I18N_KEYS.INSTR_TABLE_LABEL)}
+      columns={columns}
+      heads={COLUMN_HEADS}
+      sort={sort()}
+      onSort={setSort}
+    >
+      <For each={sortInstructions(props.rows, currentLanguage(), sort())}>
+        {(row) => <Row row={row} chosen={props.chosen === row.id} onChoose={props.onChoose} />}
+      </For>
+    </ListTable>
   );
 }

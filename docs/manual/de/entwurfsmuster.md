@@ -4,7 +4,7 @@ Die Seite **Entwurfsmuster** (linke Leiste, unter den Notizen) erklärt die gän
 
 ## Eine Lektion
 
-Wähle ein Muster in der Liste. Jede Lektion hat fünf Schritte: Ausgangslage, Schnittstelle, Verdrahtung, Aufruf und Folgen. Die Schrittleiste oben führt durch sie; ebenso die Knöpfe **Zurück** und **Weiter** und die Pfeiltasten, wenn ein Schritt den Fokus hat.
+Wähle ein Muster in der Liste. Alle 16 Muster haben eine Lektion; jede hat fünf Schritte: Ausgangslage, Schnittstelle, Verdrahtung, Aufruf und Folgen. Die Schrittleiste oben führt durch sie; ebenso die Knöpfe **Zurück** und **Weiter** und die Pfeiltasten, wenn ein Schritt den Fokus hat.
 
 Jeder Schritt zeigt drei Dinge:
 
@@ -24,6 +24,6 @@ Ein Muster ist ein Weg, ein wiederkehrendes Problem zu lösen, kein Gütesiegel;
 
 Der Reiter **Muster im Projekt** braucht ein geöffnetes Projekt mit einem Scan; ohne beides ist er ausgegraut und sagt im Tooltip, warum. Er listet die Stellen im neuesten Snapshot, an denen die Struktur wie ein Muster aussieht: das Muster, das Symbol, seinen Pfad, seine Rolle (zum Beispiel Basis, Variante, Halter, Hülle) und die Sicherheit. Der Musterfilter schränkt die Liste ein, und der Zählknopf neben einem Muster im Katalog öffnet den Reiter für dieses Muster. Ein Klick auf eine Zeile zeigt die Rollen der ganzen Stelle im Feld rechts; ein Klick auf den Namen eines Symbols öffnet es im Explorer.
 
-Ein Muster, dessen Regel noch nicht an öffentlichen Projekten gemessen ist (zunächst Observer, Strategie und Singleton), wird nie als sicher gezeigt: Seine Stellen sind **wahrscheinlich** und tragen die Marke **experimentell**. Die Sicherheit **certain** (sicher) heißt: Struktur und ein Namenshinweis (etwa `Observer` oder `Factory`) passen zusammen; **probable** (wahrscheinlich) heißt: nur die Struktur passt. Das ist eine Näherung aus den direkten Beziehungen des Scans, kein Urteil und kein Gütesiegel: Eine Stelle kann ein anderes Muster sein als das genannte, und ein Muster kann vorhanden sein, ohne gefunden zu werden. Sprachen, deren Muster nicht beurteilt werden, stehen unter der Tabelle.
+Ein Muster, dessen Regel noch nicht an öffentlichen Projekten gemessen ist (zunächst alle außer Decorator und Factory Method), wird nie als sicher gezeigt: Seine Stellen sind **wahrscheinlich** und tragen die Marke **experimentell**. Die Sicherheit **certain** (sicher) heißt: Struktur und ein Namenshinweis (etwa `Observer` oder `Factory`) passen zusammen; **probable** (wahrscheinlich) heißt: nur die Struktur passt. Das ist eine Näherung aus den direkten Beziehungen des Scans, kein Urteil und kein Gütesiegel: Eine Stelle kann ein anderes Muster sein als das genannte, und ein Muster kann vorhanden sein, ohne gefunden zu werden. Sprachen, deren Muster nicht beurteilt werden, stehen unter der Tabelle.
 
 Dieselbe Liste gibt es in der Konsole als `codeskimr patterns` und für Agenten als MCP-Werkzeug `find_patterns`.

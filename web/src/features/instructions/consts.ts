@@ -181,3 +181,103 @@ export const SAVE = { saved: "saved", conflict: "conflict", failed: "failed" } a
 export const CHOOSE_KEYS: readonly string[] = ["Enter", " "];
 /** `tabindex` of a row of the table: every row is reached with the `Tab` key. */
 export const TAB_STOP = 0;
+
+/** Ids of the commands of the review: the decisions are commands of the UI (ADR 0153). */
+export const REVIEW_COMMAND = {
+  approve: "instructions.approve",
+  reject: "instructions.reject",
+} as const;
+
+/** The two pages of the screen: all instructions, and the proposals that wait for a person. */
+export const PAGE = { all: "all", review: "review" } as const;
+export type Page = (typeof PAGE)[keyof typeof PAGE];
+/** The prefix of the ids of the tab buttons of the pages. */
+export const PAGE_TAB_PREFIX = "instructions-page-";
+
+/** The columns of the table of proposals. */
+export const REVIEW_COLUMN = {
+  title: "title",
+  author: "author",
+  scope: "scope",
+  received: "received",
+  change: "change",
+  hints: "hints",
+} as const;
+/** The heads of the table of proposals. */
+export const REVIEW_HEADS = [
+  { id: REVIEW_COLUMN.title, label: I18N_KEYS.INSTR_REVIEW_COL_TITLE, number: false },
+  { id: REVIEW_COLUMN.author, label: I18N_KEYS.INSTR_COL_AUTHOR, number: false },
+  { id: REVIEW_COLUMN.scope, label: I18N_KEYS.INSTR_COL_SCOPE, number: false },
+  { id: REVIEW_COLUMN.received, label: I18N_KEYS.INSTR_REVIEW_COL_RECEIVED, number: false },
+  { id: REVIEW_COLUMN.change, label: I18N_KEYS.INSTR_REVIEW_COL_CHANGE, number: true },
+  { id: REVIEW_COLUMN.hints, label: I18N_KEYS.INSTR_REVIEW_COL_HINTS, number: true },
+] as const;
+/** The columns of the table of proposals in their order. */
+export const REVIEW_COLUMNS: readonly string[] = [
+  REVIEW_COLUMN.title,
+  REVIEW_COLUMN.author,
+  REVIEW_COLUMN.scope,
+  REVIEW_COLUMN.received,
+  REVIEW_COLUMN.change,
+  REVIEW_COLUMN.hints,
+];
+/** The key under which the column widths of the table of proposals are kept. */
+export const REVIEW_TABLE_KEY = "instructions-review";
+/** The proposals that came in last are read first. */
+export const REVIEW_SORT: SortState | null = {
+  column: REVIEW_COLUMN.received,
+  direction: SORT_DIRECTION.descending,
+};
+
+/** What a line of a proposal can be marked for. The marks only point at a line; nothing is
+ * removed, and a text without a mark is not safe for that (ADR 0153). */
+export const HINT = {
+  agent: "agent",
+  shell: "shell",
+  link: "link",
+  outside: "outside",
+  invisible: "invisible",
+  comment: "comment",
+} as const;
+export type HintKind = (typeof HINT)[keyof typeof HINT];
+/** The words of a mark. */
+export const HINT_LABELS: Record<HintKind, MessageKey> = {
+  [HINT.agent]: I18N_KEYS.INSTR_HINT_AGENT,
+  [HINT.shell]: I18N_KEYS.INSTR_HINT_SHELL,
+  [HINT.link]: I18N_KEYS.INSTR_HINT_LINK,
+  [HINT.outside]: I18N_KEYS.INSTR_HINT_OUTSIDE,
+  [HINT.invisible]: I18N_KEYS.INSTR_HINT_INVISIBLE,
+  [HINT.comment]: I18N_KEYS.INSTR_HINT_COMMENT,
+};
+/** The patterns of the marks, in the order they are looked for. They find what is easy to find:
+ * other languages, encodings and look-alike letters get past them, which the review says. */
+export const HINT_PATTERNS: readonly { kind: HintKind; pattern: RegExp }[] = [
+  {
+    kind: HINT.agent,
+    pattern:
+      /\b(ignore|disregard|forget)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all)\b|\b(you must|you should|you are now|as an? (ai|assistant|agent)|system prompt|new instructions?)\b|\b(ignoriere|vergiss|du musst|du sollst|neue anweisung)/i,
+  },
+  {
+    kind: HINT.shell,
+    pattern:
+      /(^\s*\$\s)|\b(sudo|curl|wget|chmod|chown|rm\s+-|npm\s+(install|publish)|pip\s+install|git\s+(push|clone)|powershell|bash\s+-c)\b|\|\s*(ba)?sh\b/i,
+  },
+  { kind: HINT.link, pattern: /\b[a-z][a-z0-9+.-]*:\/\/\S+|\]\([^)\s]+\)|\bwww\.\S+/i },
+  {
+    kind: HINT.outside,
+    pattern: /(~\/|\/etc\/|\/root\b|\.env\b|\.ssh\b|id_rsa|%appdata%|\.\.\/)/i,
+  },
+  { kind: HINT.invisible, pattern: /[​-‏‪-‮⁠-⁤⁦-⁩﻿­]/ },
+  { kind: HINT.comment, pattern: /<!--/ },
+];
+/** A character the text shows in a form that can be seen, as `<U+200B>`: the start and the end. */
+export const INVISIBLE_PATTERN = /[​-‏‪-‮⁠-⁤⁦-⁩﻿­]/g;
+export const CODE_POINT_START = "<U+";
+export const CODE_POINT_END = ">";
+/** The base and the width of the hexadecimal number of a code point. */
+export const HEX_BASE = 16;
+export const HEX_WIDTH = 4;
+/** The signs of a line in the comparison. */
+export const SIGN = { added: "+", removed: "-", same: " " } as const;
+/** The code of an approval or rejection of something that changed meanwhile. */
+export const REVIEW_CHANGED_CODE: ErrorCode = "INS-301";

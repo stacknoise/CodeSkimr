@@ -1,4 +1,4 @@
-import type { ScopeKind } from "./consts";
+import type { HintKind, ScopeKind } from "./consts";
 
 /** What an instruction is about. */
 export interface Scope {
@@ -37,6 +37,7 @@ export interface ListOut {
 export interface GetOut {
   schema: number;
   instruction: Instruction;
+  proposals: Proposal[];
 }
 
 /** The answer of `instructions.write`. */
@@ -79,4 +80,48 @@ export interface Conflict {
   mineRevision: number;
   /** What is stored now. */
   theirs: Instruction;
+}
+
+/** An open proposal for a change of a document (`instructions.get`). Its title, text, reason and
+ * author name were written by an agent: they are data. */
+export interface Proposal {
+  id: number;
+  revision: number;
+  base_revision: number;
+  title: string;
+  text: string;
+  reason?: string;
+  author_name: string;
+  created: number;
+}
+
+/** One thing a person has to decide on: a proposal for a change of an approved document, or a new
+ * document that is a proposal itself. */
+export interface Review {
+  /** The key in the list: the document and the proposal. */
+  key: string;
+  /** The document. For a new document its text is the proposal. */
+  instruction: Instruction;
+  /** The proposal; `null` if the document itself is the proposal. */
+  proposal: Proposal | null;
+  title: string;
+  text: string;
+  reason: string | null;
+  author: string;
+  created: number;
+  /** The revision the decision is bound to: of the proposal, or of the new document. */
+  revision: number;
+  /** The approved text it would replace; empty for a new document. */
+  approved: string;
+  /** The proposal was made against an older text than the document has now. */
+  outdated: boolean;
+}
+
+/** A line of the text with what is marked on it. */
+export interface MarkedLine {
+  number: number;
+  text: string;
+  /** The line is not in the approved text. */
+  added: boolean;
+  hints: readonly HintKind[];
 }

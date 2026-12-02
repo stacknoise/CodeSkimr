@@ -70,11 +70,11 @@ Starts the local server (`docs/server.md`) on `127.0.0.1` and the port `server.p
 ## `codeskimr check`
 
 ```
-codeskimr check [PATH ...] [--json] [--include-known]
+codeskimr check [PATH ...] [--format text|json|markdown|sarif] [--json] [--markdown] [--include-known]
 codeskimr check --update-baseline
 ```
 
-Runs the convention checks (`docs/conventions.md`) over the current folder, or over the files and folders named, relative to it. Nothing is stored and no scan is needed. The text output has two lines per finding (`path:line: CHK-104 message`, then the numbers), the files that were skipped, a summary and the rules that are not checked yet; `--json` prints one line with `files_checked`, `findings`, `unchecked` and `not_checked` (lines are one-based). The exit code is `1` if there is at least one finding or a named path matches no file, so CI can fail on it.
+Runs the convention checks (`docs/conventions.md`) over the current folder, or over the files and folders named, relative to it. Nothing is stored and no scan is needed. The text output has two lines per finding (`path:line: CHK-104 message`, then the numbers), the files that were skipped, a summary and the rules that are not checked yet; `--format json` (or `--json`) prints one line with `files_checked`, `findings`, `unchecked` and `not_checked` (lines are one-based). `--format markdown` (or `--markdown`) prints a head line and one bullet per new finding, for an issue or a comment; it is the text of the button "Copy as Markdown" of the screen "Conventions". `--format sarif` prints SARIF 2.1.0 (ADR 0159) for the code scanning of a code host: paths are relative to `%SRCROOT%`, the rules are sorted, and findings of the baseline come with `suppressions` of kind `external`. The options `--format`, `--json` and `--markdown` exclude each other. The exit code is `1` if there is at least one finding or a named path matches no file, so CI can fail on it.
 
 Findings that the project has agreed to live with are listed in `.codeskimr-conventions-baseline.toml` in the project folder (ADR 0142). The check leaves them out and says how many it hid (`known` in the JSON); `--include-known` lists them after the new ones. `--update-baseline` checks the whole project, writes every finding it finds as the new baseline (the entries of fixed findings drop out) and exits with `0`; it cannot be combined with paths (`CLI-101`). A baseline that cannot be written gives `CFG-108`, one that is not valid `CFG-102`.
 
@@ -173,6 +173,14 @@ codeskimr bridges [project] [--json]
 ```
 
 Lists the bridge rules of a project (ADR 0126, `[[bridges.rule]]` in `.codeskimr.toml`) and what each links in the newest snapshot: name, kind, contract and the number of links, then the first links of the rule (consumer, then provider, each with its file). A rule that matches too much links nothing and says so with `CFG-107`. `--json` prints the answer of the REST command `bridges.show` (`scanned`, `max_links` and `rules` with `name`, `kind`, `contract`, `reason`, `provider`, `consumer`, `links`, `code` and `sample`) with `schema` and `stale`; it is the same data as the MCP tool `get_bridges`. Before the first scan the rules are listed with no links (`scanned` is `false`). Before the first scan the text says so and lists the rules without a count. A project without rules prints a hint where they go. `[project]` as for `scans`. The command only reads; links are computed when asked and never stored.
+
+## `codeskimr explain`
+
+```
+codeskimr explain <symbol> [--mode flow] [--project ID|FOLDER] [--json]
+```
+
+Shows how the code of a function, method or constructor runs, as an outline of its flow diagram (ADR 0158). `<symbol>` is the id or the qualified name of a symbol of the newest snapshot. Only the view `flow` exists so far; `pseudo` and `ai` follow with their own packages. The text prints the head (name, kind, language, lines), a warning if the file of the symbol changed since the scan (the check of the one file, as `stale` of `symbols.explain`) and then one line per node: its number, its kind (`start`, `step`, `decision`, `loop`, `try`, `return`, `throw`, `end`), its lines and the ways out of it (`yes 3, no 7`; `back` leads to the head of a loop). The command needs the right to read source, which the console has. A symbol that is no function, method or constructor is `XPL-201`, a language without a flow description is `XPL-202`, a file that changed so that the lines no longer fit is `XPL-301`. `--json` prints the answer of the REST command `symbols.explain` (`docs/explain.md`) with `schema` and `stale`; the field `stale` is the one of the whole project in the console (ADR 0099) and replaces the one of the file, which only the text shows. The counterpart in the UI is the tab "Explanation" (package 4). There is no MCP tool for this command (ADR 0158).
 
 ## `codeskimr compare-symbols`
 

@@ -3,22 +3,27 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { clearJump, jumpMissing } from "../change/jump";
-import { VIEW } from "./consts";
+import { TabBar, type TabItem } from "../../shared/ui/TabBar";
+import { PAGE, PAGE_TAB_PREFIX, STATUS, VIEW, type Page } from "./consts";
 import { Detail } from "./Detail";
 import { Editor } from "./Editor";
 import { Filters } from "./Filters";
 import { passes } from "./filter";
 import { AgentWrite } from "./AgentWrite";
 import { Origin } from "./Origin";
+import { ReviewTab } from "./ReviewTab";
 import { Problem } from "./Problem";
 import {
   chooseInstruction,
   clearChoice,
+  currentPage,
   currentView,
+  editedInstruction,
   detailError,
   detailOf,
   isCreating,
   selectedId,
+  showPage,
   startCreating,
 } from "./state";
 import {
@@ -27,6 +32,7 @@ import {
   instructionsLoaded,
   loadAgentWrite,
   loadInstructions,
+  loadReviews,
   NO_FILTER,
 } from "./store";
 import { InstructionTable } from "./Table";
@@ -113,7 +119,37 @@ function ListAndDetail(props: { project: number }) {
   );
 }
 
-/** The page of reading: header, setting, and the list or the note that there is nothing yet. */
+/** How many things wait for a person: proposals for changes and new documents that are proposals. */
+function waitingCount(): number {
+  return instructions().reduce(
+    (sum, row) => sum + row.proposals + (row.status === STATUS.proposed ? 1 : 0),
+    0,
+  );
+}
+
+/** The two pages of the screen: all instructions, and the proposals that wait with their number.
+ * Choosing a page reads both lists again, because agents write while the screen is open. */
+function Pages(props: { project: number }) {
+  const tabs = (): TabItem<Page>[] => [
+    { id: PAGE.all, label: t(I18N_KEYS.INSTR_PAGE_ALL) },
+    { id: PAGE.review, label: t(I18N_KEYS.INSTR_PAGE_REVIEW), count: waitingCount() },
+  ];
+  return (
+    <TabBar
+      tabs={tabs()}
+      current={currentPage()}
+      idPrefix={PAGE_TAB_PREFIX}
+      label={t(I18N_KEYS.INSTR_PAGES_LABEL)}
+      onSelect={(next) => {
+        showPage(next);
+        void Promise.all([loadInstructions(props.project), loadReviews(props.project)]);
+      }}
+    />
+  );
+}
+
+/** The page of reading: header, setting, the two pages, and the list or the note that there is
+ * nothing yet. */
 function ReadingPage(props: { project: number }) {
   return (
     <>
@@ -126,11 +162,19 @@ function ReadingPage(props: { project: number }) {
       </header>
       <AgentWrite project={props.project} />
       <Show when={instructionsFailure()}>{(failed) => <Problem failure={failed()} />}</Show>
-      <Show
-        when={instructionsLoaded() && instructions().length === 0 && instructionsFailure() === null}
-        fallback={<ListAndDetail project={props.project} />}
-      >
-        <p class={styles.note}>{t(I18N_KEYS.INSTR_EMPTY)}</p>
+      <Pages project={props.project} />
+      <Show when={currentPage() === PAGE.review}>
+        <ReviewTab project={props.project} />
+      </Show>
+      <Show when={currentPage() === PAGE.all}>
+        <Show
+          when={
+            instructionsLoaded() && instructions().length === 0 && instructionsFailure() === null
+          }
+          fallback={<ListAndDetail project={props.project} />}
+        >
+          <p class={styles.note}>{t(I18N_KEYS.INSTR_EMPTY)}</p>
+        </Show>
       </Show>
     </>
   );
@@ -145,6 +189,7 @@ export function InstructionsScreen() {
       clearChoice();
       if (project !== null) {
         void loadInstructions(project);
+        void loadReviews(project);
         void loadAgentWrite(project);
       }
     }),
@@ -157,7 +202,10 @@ export function InstructionsScreen() {
             <ReadingPage project={project()} />
           </Show>
           <Show when={currentView() === VIEW.edit}>
-            <Editor project={project()} base={isCreating() ? null : detailOf()} />
+            <Editor
+              project={project()}
+              base={isCreating() ? null : (editedInstruction() ?? detailOf())}
+            />
           </Show>
           <Show when={currentView() === VIEW.origin ? detailOf() : null}>
             {(row) => <Origin row={row()} />}

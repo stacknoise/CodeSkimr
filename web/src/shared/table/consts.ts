@@ -37,3 +37,6 @@ export const TEXT_COLLATION: Intl.CollatorOptions = { sensitivity: "base", numer
 /** Width of the last column of a table that holds only buttons (an icon button of 26 px and its
  * cell padding): it takes no more room than its button. */
 export const ACTION_COLUMN_PX = 44;
+
+/** Separates the column from the direction in the sort of an address (ADR 0157). */
+export const SORT_ADDRESS_SEPARATOR = ".";

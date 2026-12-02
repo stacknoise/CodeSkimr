@@ -42,7 +42,7 @@ import {
   showKnown,
 } from "./conventions";
 import { BaselineStrip } from "./BaselineStrip";
-import { markdownOf } from "./copy";
+import { CopyMarkdownButton, SaveSarifButton } from "./ExportButtons";
 import { shownTab, showTab } from "./tab";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
@@ -336,32 +336,6 @@ function CheckedAt() {
   );
 }
 
-/** The button that copies the result as Markdown; it is off before the first result. */
-function CopyButton() {
-  const { state, copy } = createCopier();
-  const label = (): MessageKey =>
-    state() === COPY.copied
-      ? I18N_KEYS.CONVENTIONS_COPIED
-      : state() === COPY.failed
-        ? I18N_KEYS.CONVENTIONS_COPY_FAILED
-        : I18N_KEYS.CONVENTIONS_COPY;
-  const copyResult = () => {
-    const answer = conventionsAnswer();
-    if (answer !== null) copy(markdownOf(answer, shownProject()?.name ?? ""));
-  };
-  return (
-    <button
-      type="button"
-      class={styles.secondary}
-      disabled={conventionsAnswer() === null}
-      title={conventionsAnswer() === null ? t(I18N_KEYS.CONVENTIONS_COPY_NONE) : undefined}
-      onClick={copyResult}
-    >
-      {t(label())}
-    </button>
-  );
-}
-
 /** The button that starts the check, the folder it reads and the button that copies the result. */
 function Toolbar(props: { project: number }) {
   const reason = () => blockedReason();
@@ -385,7 +359,8 @@ function Toolbar(props: { project: number }) {
       </Show>
       <span class={styles.spacer} />
       <CheckedAt />
-      <CopyButton />
+      <CopyMarkdownButton project={props.project} />
+      <SaveSarifButton project={props.project} />
     </div>
   );
 }

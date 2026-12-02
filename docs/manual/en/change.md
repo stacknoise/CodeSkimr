@@ -64,6 +64,8 @@ Every list shows only the name of the symbol; what holds it (the namespace or ty
 
 The same answer is available as `codeskimr scans`, `codeskimr compare` (with `--metrics` for the tab "Metrics"), `codeskimr compare --metrics --markdown` and `codeskimr change` (with `--markdown` for a comment on a pull request; the screen has the button "Copy as Markdown" for the same text), and to agents as the MCP tool `impact_of_diff`. The filter of the screen is applied on the server before the lists are cut, so a search finds every hit even if the answer lists only the first symbols of a very large difference; the console has the same filter, for example `codeskimr change --match Price --cause removed --public --only-open` (see the [command line](../../cli.md)). See the [command line](../../cli.md) and [comparison](../../compare.md) references.
 
+The screen remembers what you set: the view, the filter, the search text, the sort and the chosen snapshots are part of the address, and the selected row and the scroll position are kept for the browser's Back button, so a jump into the explorer and back finds the list as you left it. After a new scan the selected row and the scroll position are not restored (the rows may be gone); the filter stays.
+
 ## Keys
 
 | Key | Action |

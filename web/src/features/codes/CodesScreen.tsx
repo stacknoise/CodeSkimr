@@ -20,6 +20,7 @@ import {
   SEVERITY_ALL,
   SEVERITY_KEY,
   SEVERITY_TONE,
+  SORT_KEY,
 } from "./consts";
 import { allCodes, filterCodes, groupsOf } from "./filter";
 import { createTableColumns } from "../../shared/table/columns";
@@ -198,7 +199,7 @@ function valueOf(code: ErrorCodeInfo, column: string): string {
 /** The table of the codes that pass the filter, with the explanation of the opened one. */
 function Table(props: { shown: ErrorCodeInfo[] }) {
   const [opened, setOpened] = createSignal<string | null>(null);
-  const order = createSorting(() => props.shown, valueOf);
+  const order = createSorting(() => props.shown, valueOf, SORT_KEY);
   const openedCode = () => props.shown.find((code) => code.id === opened());
   return (
     <div class={styles.card}>

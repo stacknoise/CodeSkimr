@@ -487,6 +487,7 @@ codeskimr snapshots <project>     list the kept snapshots: time, commit, files, 
 codeskimr compare <project>       compare two snapshots: added, removed, changed, moved; --match/--cause/--kind/--public filter before the cut (ADR 0097, ADR 0117, from 1.1)
 codeskimr change <project>        usages that a change between two snapshots hits, with the ones not touched; same filter and --only-open (ADR 0097, ADR 0117, from 1.1)
 codeskimr compare-symbols <a> <b>  compare two symbols or places (path:first-last) side by side with the differences marked; --ignore-whitespace, --json (ADR 0154)
+codeskimr explain <symbol>         show how the code of a function runs as an outline of its flow diagram; --mode flow, --json (ADR 0158)
 ```
 
 Everything the command line can do has a counterpart in the UI; the exceptions (the consent to level 2, the start options, `--json`) and the gaps still open are listed in ADR 0092.
@@ -789,6 +790,7 @@ fn login_with_retry(store: &impl CredentialStore, client: &impl LoginClient, id:
   - bridge rules (`bridges.*`, ADR 0126): `max_links` (500) and `[[bridges.rule]]` tables of the project file (`name`, `kind`, `contract`, `provider`, `consumer`, optional `reason`); they only declare which symbols of two languages share a contract, so the project file may set them. Today the rules are read and checked; the bridge pass follows in later packages
   - annotations (`annotations.*`, ADR 0068): `dismissed_retention_days` (30), `max_text_chars` (4000), `max_title_chars` (500), `max_assignee_chars` (100), `max_name_chars` (500), `max_parameter_chars` (200), `max_parameters` (32), `default_page_size` (100), `max_page_size` (500)
   - comparison of two snapshots (`compare.*`, ADR 0097): `max_symbols` (200, entries per list of symbols), `max_usages` (50, usages per symbol); `max_lines` (2000, lines per side that the comparison of two symbols compares one by one, ADR 0154)
+  - explanation of code (`explain.flow.*`, ADR 0158): `max_nodes` (60, nodes of a flow diagram that a screen shows unfolded; a symbol with more is shown with its inner branches folded)
 - **Overrides,** applied in this order: user config file → the settings the UI saved in the data folder (ADR 0103; today the memory limit per indexer) → project config (`.codeskimr.toml` in the repository) → CLI flags. The project config may only lower `scan.max_source_mb`, `scan.parse_timeout_ms`, `scan.max_candidates` and `scan.max_memory_mb`, not raise them above the value of the defaults and the user file, so that a scanned repository cannot lift the protection of the scanning machine (ADR 0040).
 - **Typed config:** the config is deserialised into typed structs and validated at start-up. Invalid values produce `CFG-1xx` errors. There is no `config.get("string")` anywhere in the code.
 - **`consts.rs` / `consts.ts`:** technical constants that are not tunable. One file per crate or feature, never a global constants file.
@@ -939,6 +941,7 @@ In Hell, `good-bg` is `#EAF7EF`; the value `#E7F6EC` of the first mock version r
 - **Column header tooltips** explain each metric and its thresholds.
 - **Labels and tabs never wrap.** Tab labels, labels such as "Critical" and counters stay on one line; if space is short, an inactive tab shows only its symbol and counter, except Info, which has no symbol and keeps its name (ADR 0068).
 - **Annotations (ADR 0068):** `K` marks the selection as system critical, `N` adds a note, `T` adds a task. The mark is never shown by colour alone (stripe, label and shield). The member table shows stripe and label, no shield.
+- **Going back restores the screen (ADR 0157).** What defines the question of a screen (tab, filter, search text, sort, chosen scans) lives in the query of the address; the view (selected row, scroll position) lives in `history.state` of the entry. Both are written while the user works, not when the screen closes. The view is kept only when it was written for the same project and the same newest snapshot (its generation): after a scan it is dropped, the question stays; a scan named in the address that no longer exists falls back to the default. A browser that refuses the write is ignored. Opening a screen from the rail starts with the defaults.
 - **Accessibility:** real buttons, links and inputs; visible focus; `aria-label` on icon buttons; text contrast ≥ 4.5:1; colours that must be distinguished also differ in lightness (blue/orange, not red/green alone).
 
 ### 15.5 Performance rules for the UI

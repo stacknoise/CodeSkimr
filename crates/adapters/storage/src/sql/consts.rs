@@ -476,7 +476,9 @@ pub const SEARCH: &str = "SELECT i.symbol_id, i.name, i.qualified_name, i.kind, 
     JOIN search_index i ON i.rowid = h.hit_row \
     JOIN symbols s ON s.snapshot_id = i.snapshot_id AND s.id = i.symbol_id \
     ORDER BY h.rank, length(h.name_lower), h.name_lower, i.symbol_id";
-/// Whether a snapshot holds a file with an exact path.
+/// The content hash of the file of a snapshot with a path: snapshot, path.
+pub const FILE_HASH: &str = "SELECT content_hash FROM files WHERE snapshot_id = ?1 AND path = ?2";
+/// Whether a snapshot holds a file with an exact path: snapshot, path.
 pub const FILE_EXISTS: &str = "SELECT 1 FROM files WHERE snapshot_id = ?1 AND path = ?2";
 /// Fuzzy search over file paths: snapshot, subsequence pattern, substring text, limit. Only files
 /// that declare a type count; the first type is the one with the lowest id.

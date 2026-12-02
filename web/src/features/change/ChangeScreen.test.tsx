@@ -12,6 +12,11 @@ import { projectRow } from "../../tests/projectRow";
 import { refreshProjects } from "../projects/projects";
 import type { ChangeAnswer, MetricsAnswer, SymbolOut, UsageOut } from "./types";
 
+/** Opens the screen on a view the way an address with `?tab=` does (ADR 0157). */
+function openOnTab(tab: string): void {
+  window.history.replaceState(null, "", `/change?tab=${tab}`);
+}
+
 useServerSession();
 
 function symbol(id: number, name: string, signature: string, visibility = "public"): SymbolOut {
@@ -549,7 +554,7 @@ describe("ChangeScreen, filter of the symbols", () => {
   });
 
   it("filters the list of the view Comparison too, with the filter for open places greyed out", async () => {
-    showChangeTab(TAB.compare);
+    openOnTab(TAB.compare);
     serveChange();
     render(() => <ChangeScreen />);
     const search = await screen.findByRole("searchbox", { name: SEARCH });
@@ -601,7 +606,7 @@ describe("ChangeScreen, order of the lists", () => {
   });
 
   it("sorts the list of the comparison by a column head and filters first", async () => {
-    showChangeTab(TAB.compare);
+    openOnTab(TAB.compare);
     serveChange();
     render(() => <ChangeScreen />);
     const list = await screen.findByRole("table", { name: "The symbols of the difference" });
@@ -738,7 +743,7 @@ describe("ChangeScreen, moved and cut", () => {
   });
 
   it("says that the counts of the reasons cover only the listed symbols when the list was cut", async () => {
-    showChangeTab(TAB.compare);
+    openOnTab(TAB.compare);
     serveChange({
       "scans.impact": () =>
         answer({ ...ANSWER, is_cut: true, changed: { ...ANSWER.changed, total: 9, is_cut: true } }),
@@ -753,7 +758,7 @@ describe("ChangeScreen, moved and cut", () => {
 
 describe("ChangeScreen, view Comparison", () => {
   it("shows the four counts, the list of the symbols and the selectors with the scans of the answer", async () => {
-    showChangeTab(TAB.compare);
+    openOnTab(TAB.compare);
     serveChange();
     render(() => <ChangeScreen />);
     expect(await screen.findByText("Signature 1 · Visibility 0 · Content 0")).toBeInTheDocument();
@@ -766,7 +771,7 @@ describe("ChangeScreen, view Comparison", () => {
   });
 
   it("offers only older scans as the base and compares the pick with the button", async () => {
-    showChangeTab(TAB.compare);
+    openOnTab(TAB.compare);
     serveChange();
     render(() => <ChangeScreen />);
     const base = await screen.findByLabelText("Base (before)");
@@ -824,7 +829,7 @@ describe("ChangeScreen, scans without a change", () => {
   });
 
   it("names the scans by their snapshot and keeps the pick of the scan the user made", async () => {
-    showChangeTab(TAB.compare);
+    openOnTab(TAB.compare);
     serveChange({ "scans.list": () => answer(REPEATED), "scans.impact": () => answer(SAME) });
     render(() => <ChangeScreen />);
     const base = await screen.findByLabelText("Base (before)");
@@ -1112,5 +1117,48 @@ describe("ChangeScreen, jump to the explorer", () => {
     const separator = screen.getByRole("separator", { name: /^Change width \(/ });
     fireEvent.keyDown(separator, { key: "ArrowRight" });
     expect(Number(separator.getAttribute("aria-valuenow"))).toBeGreaterThan(700);
+  });
+});
+
+describe("ChangeScreen, state in the address and the history (ADR 0157)", () => {
+  it("takes the search text from the address and writes a change back to it", async () => {
+    window.history.replaceState(null, "", "/change?q=money");
+    serveChange();
+    render(() => <ChangeScreen />);
+    const search = await screen.findByRole("searchbox", { name: SEARCH });
+    expect(search).toHaveValue("money");
+    fireEvent.input(search, { target: { value: "cash" } });
+    await waitFor(() => expect(window.location.search).toContain("q=cash"));
+  });
+
+  it("keeps the selected row in the entry of the history", async () => {
+    serveChange();
+    const first = render(() => <ChangeScreen />);
+    await screen.findByRole("grid", { name: "Symbols the change touches" });
+    const rows = screen.getAllByRole("row").filter((row) => row.id !== "");
+    const second = rows[1];
+    expect(second).toBeDefined();
+    fireEvent.click(second as HTMLElement);
+    const state = window.history.state as { views: { change: { generation: number } } };
+    expect(state.views.change.generation).toBeGreaterThan(0);
+    first.unmount();
+    resetChange();
+    serveChange();
+    render(() => <ChangeScreen />);
+    await screen.findByRole("grid", { name: "Symbols the change touches" });
+    expect(document.getElementById((second as HTMLElement).id)).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("ignores scans in the address that the project does not have", async () => {
+    window.history.replaceState(null, "", "/change?base=9991&target=9992");
+    serveChange();
+    render(() => <ChangeScreen />);
+    await screen.findByRole("grid", { name: "Symbols the change touches" });
+    const base = screen.getByLabelText("Base (before)") as HTMLSelectElement;
+    expect(base.value).not.toBe("9991");
+    await waitFor(() => expect(window.location.search).not.toContain("9991"));
   });
 });

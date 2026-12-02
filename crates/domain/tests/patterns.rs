@@ -43,6 +43,10 @@ fn roles(found: &PatternsFound, pattern: &str) -> Vec<(String, PatternRole, Patt
         .collect()
 }
 
+fn has(found: &PatternsFound, pattern: &str) -> bool {
+    found.places.iter().any(|place| place.pattern == pattern)
+}
+
 /// An interface with two implementers and a bus that keeps it and has `subscribe`.
 fn observer_types(interface_name: &str) -> Vec<TypeFacts> {
     let mut mail = kind_type(2, "MailSink", SymbolKind::Class);
@@ -197,4 +201,123 @@ fn the_places_are_ordered_and_cut_at_the_limit() {
     sorted.sort_unstable();
     assert_eq!(names.first(), sorted.first());
     assert_eq!(found.left_out, 0);
+}
+
+#[test]
+fn an_adapter_is_a_hinted_variant_that_keeps_a_foreign_type() {
+    let log = kind_type(1, "Logger", SymbolKind::Interface);
+    let legacy = kind_type(2, "LegacyPrinter", SymbolKind::Class);
+    let mut adapter = kind_type(3, "PrinterAdapter", SymbolKind::Class);
+    adapter.bases = vec![SymbolId::new(1)];
+    adapter.held = vec![SymbolId::new(2)];
+    let found = found_of(&[log, legacy, adapter.clone()]);
+    let places = roles(&found, "adapter");
+    assert!(
+        places
+            .iter()
+            .any(|(name, role, sure)| name == "demo.PrinterAdapter"
+                && *role == PatternRole::Wrapper
+                && *sure == PatternCertainty::Probable)
+    );
+    adapter.held = vec![SymbolId::new(1)];
+    let plain = found_of(&[kind_type(1, "Logger", SymbolKind::Interface), adapter]);
+    assert_eq!(roles(&plain, "adapter"), Vec::new());
+}
+
+#[test]
+fn a_facade_is_a_hinted_type_that_keeps_several_other_types() {
+    let mut facade = kind_type(1, "OrderFacade", SymbolKind::Class);
+    facade.held = vec![SymbolId::new(2), SymbolId::new(3)];
+    let found = found_of(&[
+        facade.clone(),
+        kind_type(2, "Stock", SymbolKind::Class),
+        kind_type(3, "Billing", SymbolKind::Class),
+    ]);
+    assert_eq!(roles(&found, "facade").len(), 1);
+    facade.held = vec![SymbolId::new(2)];
+    assert_eq!(roles(&found_of(&[facade]), "facade"), Vec::new());
+}
+
+#[test]
+fn a_builder_needs_its_name_and_a_build_member() {
+    let mut builder = kind_type(1, "RequestBuilder", SymbolKind::Class);
+    builder.members = vec![member(10, "build", SymbolKind::Method)];
+    assert_eq!(
+        roles(&found_of(std::slice::from_ref(&builder)), "builder").len(),
+        1
+    );
+    builder.members = vec![member(10, "reset", SymbolKind::Method)];
+    assert_eq!(roles(&found_of(&[builder]), "builder"), Vec::new());
+}
+
+#[test]
+fn a_rule_with_a_required_hint_ignores_a_family_without_the_name() {
+    let mut types = observer_types("Sink");
+    types[0].name = "Shape".to_string();
+    types[3].members = vec![member(10, "execute", SymbolKind::Method)];
+    assert_eq!(roles(&found_of(&types), "command"), Vec::new());
+    types[0].name = "SaveCommand".to_string();
+    assert!(has(&found_of(&types), "command"));
+}
+
+/// A base with one overriding member, a variant and a wrapper that holds the base.
+fn named_family(base_name: &str, wrapper_name: &str, member_name: &str) -> Vec<TypeFacts> {
+    let mut base = kind_type(1, base_name, SymbolKind::Interface);
+    base.members = vec![member(10, member_name, SymbolKind::Method)];
+    let mut variant = kind_type(2, "Plain", SymbolKind::Class);
+    variant.bases = vec![SymbolId::new(1)];
+    let mut over = member(20, member_name, SymbolKind::Method);
+    over.overrides = vec![SymbolId::new(10)];
+    variant.members = vec![over];
+    let mut wrapper = kind_type(3, wrapper_name, SymbolKind::Class);
+    wrapper.bases = vec![SymbolId::new(1)];
+    wrapper.held = vec![SymbolId::new(1)];
+    vec![base, variant, wrapper]
+}
+
+#[test]
+fn a_proxy_holds_a_foreign_type_and_a_proxy_over_its_own_interface_is_a_decorator() {
+    let mut types = vec![
+        kind_type(1, "Image", SymbolKind::Interface),
+        kind_type(2, "DiskImage", SymbolKind::Class),
+        kind_type(3, "ImageProxy", SymbolKind::Class),
+    ];
+    types[2].bases = vec![SymbolId::new(1)];
+    types[2].held = vec![SymbolId::new(2)];
+    assert!(has(&found_of(&types), "proxy"));
+    types[2].held = vec![SymbolId::new(1)];
+    assert_eq!(roles(&found_of(&types), "proxy"), Vec::new());
+    assert!(has(&found_of(&types), "decorator"));
+}
+
+/// A base with two variants and a holder with the member `press` that keeps the base.
+fn state_types(base_name: &str) -> Vec<TypeFacts> {
+    let mut types = observer_types(base_name);
+    if let Some(holder) = types.last_mut() {
+        holder.members = vec![member(10, "press", SymbolKind::Method)];
+    }
+    types
+}
+
+#[test]
+fn the_patterns_with_a_required_hint_find_nothing_without_the_name() {
+    let state = state_types("Mode");
+    assert_eq!(roles(&found_of(&state), "state"), Vec::new());
+    let iterator = named_family("Walker", "Other", "next");
+    assert_eq!(roles(&found_of(&iterator), "iterator"), Vec::new());
+    let composite = named_family("Widget", "Panel", "draw");
+    assert_eq!(roles(&found_of(&composite), "composite"), Vec::new());
+    let template = named_family("Job", "Other", "body");
+    assert_eq!(roles(&found_of(&template), "template-method"), Vec::new());
+}
+
+#[test]
+fn the_same_structures_with_the_name_are_found() {
+    assert!(has(&found_of(&state_types("OpenState")), "state"));
+    let iterator = named_family("ListIterator", "Other", "next");
+    assert!(has(&found_of(&iterator), "iterator"));
+    let composite = named_family("Widget", "PanelGroup", "draw");
+    assert!(has(&found_of(&composite), "composite"));
+    let template = named_family("SalesReport", "Other", "body");
+    assert!(has(&found_of(&template), "template-method"));
 }

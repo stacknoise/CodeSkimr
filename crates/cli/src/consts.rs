@@ -109,6 +109,20 @@ pub const ARG_UPDATE_BASELINE: &str = "update-baseline";
 pub const ARG_INCLUDE_KNOWN: &str = "include-known";
 /// Argument id and long flag of the JSON output switch.
 pub const ARG_JSON: &str = "json";
+/// Argument id and long flag of the output format of `check` (ADR 0159).
+pub const ARG_FORMAT: &str = "format";
+/// Placeholder shown for the format of `check`.
+pub const VALUE_FORMAT: &str = "FORMAT";
+/// The formats `check` knows, as written after `--format`.
+pub const CHECK_FORMATS: [&str; 4] = [FORMAT_TEXT, FORMAT_JSON, FORMAT_MARKDOWN, FORMAT_SARIF];
+/// `--format text`.
+pub const FORMAT_TEXT: &str = "text";
+/// `--format json`.
+pub const FORMAT_JSON: &str = "json";
+/// `--format markdown`.
+pub const FORMAT_MARKDOWN: &str = "markdown";
+/// `--format sarif`.
+pub const FORMAT_SARIF: &str = "sarif";
 /// Argument id and long flag of the watch mode switch.
 pub const ARG_WATCH: &str = "watch";
 /// Argument id and long flag of the project folder of `mcp`.
@@ -869,6 +883,87 @@ pub mod patterns {
     /// How the languages are joined.
     pub const JOIN: &str = ", ";
 }
+/// Name of the command that explains the code of a symbol (ADR 0158).
+pub const COMMAND_EXPLAIN: &str = "explain";
+/// Option of `explain`: the view.
+pub const ARG_EXPLAIN_MODE: &str = "mode";
+/// Placeholder shown for the view.
+pub const VALUE_EXPLAIN_MODE: &str = "MODE";
+/// The views `explain` accepts so far.
+pub const EXPLAIN_MODES: [&str; 1] = ["flow"];
+/// The view `explain` shows without `--mode`.
+pub const EXPLAIN_MODE_DEFAULT: &str = "flow";
+/// What `explain` reads from the answer of `symbols.explain` and passes to its messages.
+pub mod symbols_explain {
+    /// Fields of the answer.
+    pub mod field {
+        /// Qualified name.
+        pub const NAME: &str = "name";
+        /// Kind label.
+        pub const KIND: &str = "kind";
+        /// Language of the symbol.
+        pub const LANGUAGE: &str = "language";
+        /// Whether the file changed since the scan.
+        pub const STALE: &str = "stale";
+        /// First line of the symbol, or of a node.
+        pub const FIRST_LINE: &str = "first_line";
+        /// Last line of the symbol, or of a node.
+        pub const LAST_LINE: &str = "last_line";
+        /// The flow graph.
+        pub const FLOW: &str = "flow";
+        /// Nodes of the graph.
+        pub const NODES: &str = "nodes";
+        /// Edges of the graph.
+        pub const EDGES: &str = "edges";
+        /// Start of an edge.
+        pub const FROM: &str = "from";
+        /// End of an edge.
+        pub const TO: &str = "to";
+    }
+    /// Names of the arguments of the messages.
+    pub mod name {
+        /// `{ $name }`.
+        pub const NAME: &str = "name";
+        /// `{ $kind }`.
+        pub const KIND: &str = "kind";
+        /// `{ $language }`.
+        pub const LANGUAGE: &str = "language";
+        /// `{ $first }`.
+        pub const FIRST: &str = "first";
+        /// `{ $last }`.
+        pub const LAST: &str = "last";
+        /// `{ $index }`.
+        pub const INDEX: &str = "index";
+        /// `{ $ways }`.
+        pub const WAYS: &str = "ways";
+        /// `{ $to }`.
+        pub const TO: &str = "to";
+    }
+    /// Joins the first and the last line of a node.
+    pub const RANGE_JOIN: &str = "-";
+    /// Joins the parts of the line of a node.
+    pub const PART_SEPARATOR: &str = " ";
+    /// Joins the ways out of a node.
+    pub const WAY_SEPARATOR: &str = ", ";
+    /// Message ids of the words for the kinds of nodes and edges: the kind from the answer,
+    /// then the id.
+    pub const KIND_WORDS: [(&str, &str); 14] = [
+        ("start", "cli-explain-kind-start"),
+        ("step", "cli-explain-kind-step"),
+        ("decision", "cli-explain-kind-decision"),
+        ("loop", "cli-explain-kind-loop"),
+        ("guard", "cli-explain-kind-guard"),
+        ("return", "cli-explain-kind-return"),
+        ("throw", "cli-explain-kind-throw"),
+        ("end", "cli-explain-kind-end"),
+        ("next", "cli-explain-way-next"),
+        ("yes", "cli-explain-way-yes"),
+        ("no", "cli-explain-way-no"),
+        ("case", "cli-explain-way-case"),
+        ("handler", "cli-explain-way-handler"),
+        ("back", "cli-explain-way-back"),
+    ];
+}
 /// Name of the command that lists the snapshots (ADR 0155).
 pub const COMMAND_SNAPSHOTS: &str = "snapshots";
 /// Sub-command that lists the files of the newest scan that were read with syntax errors.
@@ -1261,3 +1356,42 @@ pub mod change {
     /// Fills a number up to its width.
     pub const ZERO_DIGIT: &str = "0";
 }
+
+/// What starts a finding in a Markdown list (ADR 0159).
+pub const MARKDOWN_BULLET: &str = "- ";
+/// What joins the parts of a finding in a Markdown list.
+pub const MARKDOWN_JOIN: &str = " · ";
+/// What puts a code or a place in a code span of Markdown.
+pub const MARKDOWN_CODE: &str = "`";
+/// Separates the file from the line in a place.
+pub const PLACE_SEPARATOR: &str = ":";
+/// The separators of a qualified name, `::` before `.`.
+pub const NAME_SEPARATORS: [&str; 2] = ["::", "."];
+/// The schema of the SARIF of `check`.
+pub const SARIF_SCHEMA: &str = "https://json.schemastore.org/sarif-2.1.0.json";
+/// The version of the SARIF format.
+pub const SARIF_VERSION: &str = "2.1.0";
+/// The name of the tool in the SARIF of `check`.
+pub const SARIF_TOOL: &str = "codeskimr";
+/// The level of every finding in SARIF until a rule has its own severity (ADR 0159).
+pub const SARIF_LEVEL: &str = "error";
+/// The base of the file addresses in SARIF: the folder of the project.
+pub const SARIF_SRCROOT: &str = "%SRCROOT%";
+
+/// SARIF: the kind of the suppression of a known finding.
+pub(crate) const SARIF_EXTERNAL: &str = "external";
+
+/// The bytes besides letters and digits that a path keeps in a SARIF URI: the unreserved marks of
+/// RFC 3986 and the folder separator.
+pub(crate) const URI_KEPT: [u8; 5] = *b"-._~/";
+
+/// The escape mark of a percent-encoded byte, the radix of its digits and the size of a nibble.
+pub(crate) const URI_ESCAPE: char = '%';
+pub(crate) const HEX_RADIX: u32 = 16;
+pub(crate) const NIBBLE_BITS: u32 = 4;
+pub(crate) const NIBBLE_MASK: u8 = 0x0F;
+
+/// The member of a SARIF document that names its schema, and the separator between the name of a
+/// function and the text of the rule in a message.
+pub(crate) const SARIF_SCHEMA_KEY: &str = "$schema";
+pub(crate) const SARIF_MESSAGE_SEPARATOR: &str = ": ";

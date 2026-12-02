@@ -116,13 +116,27 @@ pub struct CodesArgs {
     pub code: Option<String>,
 }
 
+/// How `codeskimr check` prints its report (ADR 0159).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum CheckFormat {
+    /// Text for people, in the language of the user.
+    #[default]
+    Text,
+    /// One line of JSON.
+    Json,
+    /// Markdown for an issue or a comment, the same text as the button of the screen.
+    Markdown,
+    /// SARIF 2.1.0 for code scanning.
+    Sarif,
+}
+
 /// Arguments of `codeskimr check`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CheckArgs {
     /// Files or folders to check, relative to the current folder; all of it if empty.
     pub paths: Vec<PathBuf>,
-    /// Print the report as JSON.
-    pub json: bool,
+    /// How the report is printed.
+    pub format: CheckFormat,
     /// Write every finding as the new baseline of known findings instead of reporting them
     /// (ADR 0142); needs the whole project, so it does not go with `paths`.
     pub update_baseline: bool,
@@ -633,6 +647,17 @@ pub struct CompareSymbolsQuery {
     pub ignore_whitespace: bool,
 }
 
+/// Arguments of `codeskimr explain` (ADR 0158).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExplainQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+    /// The symbol: an id or a qualified name.
+    pub symbol: String,
+    /// The view: `flow`.
+    pub mode: String,
+}
+
 /// What `codeskimr retention` changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RetentionChange {
@@ -775,6 +800,8 @@ pub enum QueryAction {
     Change(CompareQuery),
     /// Shows the code of two symbols or places side by side (ADR 0154).
     CompareSymbols(CompareSymbolsQuery),
+    /// Explains the code of a symbol (ADR 0158).
+    Explain(ExplainQuery),
 }
 
 impl QueryAction {
@@ -803,7 +830,8 @@ impl QueryAction {
             | Self::Bridges(BridgesQuery { target })
             | Self::Compare(CompareQuery { target, .. })
             | Self::Change(CompareQuery { target, .. })
-            | Self::CompareSymbols(CompareSymbolsQuery { target, .. }) => target,
+            | Self::CompareSymbols(CompareSymbolsQuery { target, .. })
+            | Self::Explain(ExplainQuery { target, .. }) => target,
         }
     }
 }

@@ -40,6 +40,8 @@ Option 2.
 
 **New place for values.** `patterns/*.toml` and the generated `web/src/features/patterns/lessons.generated.ts` join the places in which values may stand (`CLAUDE.md`, blueprint 3 rule R-06 and the folder overview). After acceptance the blueprint and `CLAUDE.md` are changed in the package that brings the generator, by this ADR.
 
+**Detection shapes of the later lessons (package 3).** The 11 later lessons need three more shapes in the `[detect]` table: `delegator` (a variant with a hinted name that holds a type outside its own bases: adapter, proxy), `hub` (a hinted type that holds at least `min_variants` other types: facade) and `named_type` (a hinted type with a hinted member: builder). The flag `hint_required` keeps only the places whose type name matched a hint; it is used where the structure alone is too common (command, state, iterator, composite, template method). The shapes and the flag only extend the rule table; the thresholds are unchanged, and the new rules are `measured = false` (probable, experimental) until issue #1131.
+
 **Effect on storage and API.** No new storage, no migration, no dependency and no new error code (`New codes: none`; the detection uses the codes of the other read commands, for example for a project without a scan). The catalogue reads nothing from the server. The tab "Patterns in the project" adds one read-only command `patterns.find` (REST, with the same use case as `codeskimr patterns` and `find_patterns`) and reads the newest scan.
 
 ## Not done

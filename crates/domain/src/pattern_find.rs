@@ -69,6 +69,8 @@ pub struct PatternPlace {
     pub certainty: PatternCertainty,
     /// Whether the rule of the pattern is not measured yet (ADR 0152).
     pub experimental: bool,
+    /// Whether a name hint of the rule matched.
+    pub named: bool,
     /// The base (or the type) that the places of one find have in common.
     pub group: SymbolId,
 }
@@ -161,6 +163,7 @@ fn place(
         path: found.path.clone(),
         certainty: certainty(sure && rule.measured),
         experimental: !rule.measured,
+        named: sure,
         group,
     }
 }
@@ -294,12 +297,76 @@ fn override_family(
     places
 }
 
+/// A hinted variant that keeps a type outside its own bases: the wrapper of another interface.
+fn delegator(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<PatternPlace> {
+    let mut places = Vec::new();
+    for found in types.iter().filter(|t| hinted(&t.name, rule.type_hints)) {
+        let adapts = found
+            .held
+            .iter()
+            .any(|held| *held != found.id && !found.bases.contains(held));
+        if !adapts {
+            continue;
+        }
+        for base in found.bases.iter().filter_map(|id| index.by_id.get(id)) {
+            if !rule.base_kinds.contains(&base.kind) {
+                continue;
+            }
+            places.push(place(rule, PatternRole::Wrapper, found, base.id, true));
+            places.push(place(rule, PatternRole::Base, base, base.id, true));
+        }
+    }
+    places
+}
+
+/// A type with a hinted name that has a hinted member, such as a builder with a `build` method.
+fn named_type(rule: &PatternRule, types: &[TypeFacts]) -> Vec<PatternPlace> {
+    types
+        .iter()
+        .filter(|found| rule.base_kinds.contains(&found.kind))
+        .filter(|found| hinted(&found.name, rule.type_hints))
+        .filter(|found| has_hinted_member(rule, &found.members))
+        .map(|found| place(rule, PatternRole::Base, found, found.id, true))
+        .collect()
+}
+
+/// A hinted type that keeps at least `min_variants` other types as members.
+fn hub(rule: &PatternRule, types: &[TypeFacts]) -> Vec<PatternPlace> {
+    types
+        .iter()
+        .filter(|found| hinted(&found.name, rule.type_hints))
+        .filter(|found| {
+            let mut held: Vec<SymbolId> = found
+                .held
+                .iter()
+                .copied()
+                .filter(|h| *h != found.id)
+                .collect();
+            held.sort();
+            held.dedup();
+            held.len() >= rule.min_variants
+        })
+        .map(|found| place(rule, PatternRole::Holder, found, found.id, true))
+        .collect()
+}
+
 fn find_one(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<PatternPlace> {
+    let mut places = find_shape(rule, types, index);
+    if rule.hint_required {
+        places.retain(|place| place.named);
+    }
+    places
+}
+
+fn find_shape(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<PatternPlace> {
     match rule.shape {
         PatternShape::Family => family(rule, types, index),
         PatternShape::Wrapper => wrapper(rule, types, index),
         PatternShape::SingleInstance => single_instance(rule, types),
         PatternShape::OverrideFamily => override_family(rule, types, index),
+        PatternShape::Delegator => delegator(rule, types, index),
+        PatternShape::Hub => hub(rule, types),
+        PatternShape::NamedType => named_type(rule, types),
     }
 }
 

@@ -34,3 +34,13 @@ Option 2, in two steps that are separate work packages.
 - The false "unused" findings for handlers and bound members disappear; some members that only a name in markup mentions stay "used" although the binding may not reach them (accepted, recall first).
 - One new dependency (an XML grammar, MIT) and one new pack; cost in `deps` and in scan time is small (XAML files are few and small).
 - Open questions for the product owner: (a) accept step 1 as proposed, or begin with option 1 as a quick marker only; (b) show markup usages in the usage list of the Explorer with the label "in markup"; (c) whether the same mechanism should later serve other markup (Razor, Blazor `.razor`, Android layouts).
+
+## Addendum 2026-12-02: what step 1 does differently
+
+Step 1 (pack `xaml`, PR for this ADR) departs from the decision in three points, each to keep the data model and the resolver as they are:
+
+- **No own reference kind "markup".** The existing kinds say what the code behind does with the name: `x:Class` is a type use, an event handler a call, a binding path a read. A new kind would have touched storage, the wire formats and every screen that lists kinds.
+- **XAML files are read in every project**, not only in projects with a C# pack. Discovery is by extension like for every pack; a project without C# has no code for the names to reach, so the cost is the parse of a few files.
+- **Names are resolved by the bare name for all three,** not inside the class that `x:Class` names. This is the rule the ADR already gives for `{Binding}` (recall first, bound `scan.max_candidates`, `RES-304`); handlers and `{x:Bind}` follow it for now, so they are `probable`.
+
+The pack states how the names stand in a value in its `language.toml` (`[value_names]`), so the core holds no XAML knowledge and a later markup pack (Razor, Blazor) can use the same table.

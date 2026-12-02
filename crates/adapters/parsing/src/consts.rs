@@ -183,6 +183,8 @@ pub const GRAMMAR_PYTHON: &str = "python";
 pub const GRAMMAR_JAVA: &str = "java";
 /// Grammar name of Kotlin in `language.toml`.
 pub const GRAMMAR_KOTLIN: &str = "kotlin";
+/// Name of the XML grammar (the pack `xaml`, ADR 0156).
+pub const GRAMMAR_XML: &str = "xml";
 
 /// Grammar name of ABAP in `language.toml` (basic tier, ADR 0113).
 #[cfg(feature = "basic-grammars")]
