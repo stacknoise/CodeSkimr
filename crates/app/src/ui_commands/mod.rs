@@ -148,7 +148,7 @@ use codeskimr_application::level2::ConfirmationDesk;
 use codeskimr_application::ports::{IndexRunner, ProjectToolCheck};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_cli::GlobalOptions;
-use codeskimr_domain::{Author, LanguageId};
+use codeskimr_domain::{Author, LanguageId, Principal};
 use codeskimr_i18n::Messages;
 use codeskimr_parsing::{Blake3Digest, LanguagePacks, TreeSitterHighlighter};
 use codeskimr_server::CommandApi;
@@ -253,6 +253,7 @@ use source::ExplorerSource;
 use stats::{StatsOverview, StatsPorts, StatsRanking};
 use status::{BudgetTargets, StatusInfo};
 use symbol::ExplorerSymbol;
+pub(crate) use symbol_compare::{CompareSymbolsInput, SideInput};
 use symbol_compare::{SymbolCompare, SymbolComparePorts};
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
@@ -1464,6 +1465,22 @@ fn symbol_compare_ports(
         similarity: store.clone(),
         max_lines: config.compare.max_lines,
     })
+}
+
+/// The answer of `codeskimr compare-symbols`: the command of the registry, asked without a
+/// request (ADR 0154, console = UI).
+///
+/// # Errors
+/// The codes of `symbols.compare`.
+pub(crate) fn compare_in_console(
+    (store, config, locations): (&Arc<SqliteStore>, &Config, &Locations),
+    principal: Principal,
+    input: &CompareSymbolsInput,
+) -> Result<symbol_compare::CompareSymbolsOut, CodedError> {
+    SymbolCompare {
+        ports: symbol_compare_ports(store, config, locations),
+    }
+    .answer(principal, input)
 }
 
 /// The command that compares two symbols or places side by side (ADR 0154).

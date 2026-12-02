@@ -173,6 +173,16 @@ codeskimr bridges [project] [--json]
 
 Lists the bridge rules of a project (ADR 0126, `[[bridges.rule]]` in `.codeskimr.toml`) and what each links in the newest snapshot: name, kind, contract and the number of links, then the first links of the rule (consumer, then provider, each with its file). A rule that matches too much links nothing and says so with `CFG-107`. `--json` prints the answer of the REST command `bridges.show` (`scanned`, `max_links` and `rules` with `name`, `kind`, `contract`, `reason`, `provider`, `consumer`, `links`, `code` and `sample`) with `schema` and `stale`; it is the same data as the MCP tool `get_bridges`. Before the first scan the rules are listed with no links (`scanned` is `false`). Before the first scan the text says so and lists the rules without a count. A project without rules prints a hint where they go. `[project]` as for `scans`. The command only reads; links are computed when asked and never stored.
 
+## `codeskimr compare-symbols`
+
+```
+codeskimr compare-symbols <a> <b> [--ignore-whitespace] [--project ID|FOLDER] [--json]
+```
+
+Shows the code of two symbols, or of two places in files, side by side with the lines that differ (ADR 0154; `compare` is already the comparison of two snapshots). A side is the id of a symbol, a qualified name (the first symbol with that name if several have it; an unknown name is `MCP-202`) or `path:first-last` (`path:line` for one line): the lines of a file of the newest snapshot, which is what a finding of the convention check names. A place in a file the scan does not read (`.git`, an excluded folder, an ignored file) is refused like a missing file, `SRC-201`. The same side twice is `CMP-401`, lines a file does not have are `CMP-402`. The command needs the right to read source, which the console has.
+
+The text prints the head with the number of lines only on the left, only on the right and changed, one line per side with its measured values, the similarity in percent (the measure of `CHK-102`, only for two symbols with stored fingerprints) and then the rows in two columns, marked with a space (equal), `-` (only left), `+` (only right) or `~` (changed). A side longer than `compare.max_lines` is shown without rows, and the text says so. `--ignore-whitespace` counts lines that differ only in white space as equal. `--json` prints the answer of the REST command `symbols.compare` with `schema` and `stale`. The counterpart in the UI is the button "Compare" at a symbol.
+
 ## `codeskimr scans`, `snapshots`, `compare` and `change`
 
 ```

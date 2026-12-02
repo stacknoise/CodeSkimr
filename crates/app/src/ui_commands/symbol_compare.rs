@@ -11,7 +11,7 @@ use codeskimr_application::ports::{SimilarityIndex, SymbolDetail, SymbolKey};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    DiffRow, FolderPath, Permission, Project, ProjectId, ProjectSource, QualifiedName,
+    DiffRow, FolderPath, Permission, Principal, Project, ProjectId, ProjectSource, QualifiedName,
     RelativePath, RowKind, SymbolId, diff_lines, similarity_percent,
 };
 use serde::{Deserialize, Serialize};
@@ -155,8 +155,18 @@ impl Command for SymbolCompare {
     };
 
     fn execute(&self, request: Request<'_, Self>) -> Result<CompareSymbolsOut, CodedError> {
-        access::require(request.principal, Permission::ReadSource)?;
-        let input = &request.input;
+        self.answer(*request.principal, &request.input)
+    }
+}
+
+impl SymbolCompare {
+    /// The answer of the command; the console asks it without a request of the registry.
+    pub(super) fn answer(
+        &self,
+        principal: Principal,
+        input: &CompareSymbolsInput,
+    ) -> Result<CompareSymbolsOut, CodedError> {
+        access::require(&principal, Permission::ReadSource)?;
         let ports = &self.ports;
         let project = ports
             .explorer
