@@ -8,6 +8,7 @@ import { componentFiles, SRC } from "../../tests/sourceFiles";
 /** What shows a symbol in the explorer: the functions that do it and the shared button. */
 const JUMPS = [
   "showInExplorer",
+  "showSymbolInExplorer",
   "openInExplorer",
   "openPlaceInExplorer",
   "openOriginInExplorer",

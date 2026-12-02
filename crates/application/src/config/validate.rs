@@ -92,6 +92,7 @@ fn check_conventions(conventions: &Conventions) -> Result<(), ConfigError> {
         conventions.max_cognitive_complexity,
     )?;
     positive(keys::MAX_PARAMETERS, conventions.max_parameters)?;
+    // `max_constructor_parameters` may be 0 (the same limit as `max_parameters`); it is unsigned.
     positive(
         keys::DUPLICATE_SIMILARITY_PERCENT,
         conventions.duplicate_similarity_percent,
@@ -323,6 +324,7 @@ fn check_budgets(budgets: &Budgets) -> Result<(), ConfigError> {
         (keys::PACK_LOAD_MS, budgets.pack_load_ms),
         (keys::STATISTICS_OVERVIEW_MS, budgets.statistics_overview_ms),
         (keys::SCAN_COMPARE_MS, budgets.scan_compare_ms),
+        (keys::PATTERNS_FIND_MS, budgets.patterns_find_ms),
         (keys::MEMORY_MB, budgets.memory_1m_loc_mb),
         (keys::BINARY_SIZE_MB, budgets.binary_size_mb),
     ];

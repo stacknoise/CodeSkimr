@@ -533,3 +533,38 @@ pub const TRUST_APPROVED: &str = "approved";
 pub const TRUST_UNREVIEWED_OWN: &str = "unreviewed_own";
 /// Label of `Trust::UnreviewedProposal`.
 pub const TRUST_UNREVIEWED_PROPOSAL: &str = "unreviewed_proposal";
+
+/// Label of `PatternShape::Family`.
+pub const SHAPE_FAMILY: &str = "family";
+/// Label of `PatternShape::Wrapper`.
+pub const SHAPE_WRAPPER: &str = "wrapper";
+/// Label of `PatternShape::SingleInstance`.
+pub const SHAPE_SINGLE_INSTANCE: &str = "single_instance";
+/// Label of `PatternShape::OverrideFamily`.
+pub const SHAPE_OVERRIDE_FAMILY: &str = "override_family";
+/// Label of `PatternShape::Delegator`.
+pub const SHAPE_DELEGATOR: &str = "delegator";
+/// Label of `PatternShape::Hub`.
+pub const SHAPE_HUB: &str = "hub";
+/// Label of `PatternShape::NamedType`.
+pub const SHAPE_NAMED_TYPE: &str = "named_type";
+/// Label of `PatternRole::Base`.
+pub const ROLE_BASE: &str = "base";
+/// Label of `PatternRole::Variant`.
+pub const ROLE_VARIANT: &str = "variant";
+/// Label of `PatternRole::Holder`.
+pub const ROLE_HOLDER: &str = "holder";
+/// Label of `PatternRole::Wrapper`.
+pub const ROLE_WRAPPER: &str = "wrapper";
+/// Label of `PatternRole::Instance`.
+pub const ROLE_INSTANCE: &str = "instance";
+/// Label of `PatternRole::Creator`.
+pub const ROLE_CREATOR: &str = "creator";
+/// Label of `PatternCertainty::Certain`.
+pub const CERTAINTY_CERTAIN: &str = "certain";
+/// Label of `PatternCertainty::Probable`.
+pub const CERTAINTY_PROBABLE: &str = "probable";
+/// The character that a name hint ignores, so that `add_listener` and `addListener` agree.
+pub const HINT_IGNORED: char = '_';
+/// The most places one search for patterns returns (ADR 0152).
+pub const PATTERN_PLACE_LIMIT: usize = 10_000;

@@ -90,3 +90,8 @@ export interface LimitPreview {
   now: number;
   then: number;
 }
+
+/** The answer of `conventions.markdown` and `conventions.sarif`: the text `codeskimr check --format` prints. */
+export interface ExportAnswer {
+  text: string;
+}

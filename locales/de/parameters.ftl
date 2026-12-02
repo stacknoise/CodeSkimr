@@ -12,6 +12,7 @@ parameter-scan-overview-max-folders = Höchstzahl der Ordner, die die Übersicht
 parameter-conventions-max-function-lines = Längste Funktion in Codezeilen. Eine längere meldet die Konventionsprüfung.
 parameter-conventions-max-cognitive-complexity = Höchste kognitive Komplexität einer Funktion. Eine höhere meldet die Konventionsprüfung.
 parameter-conventions-max-parameters = Höchstzahl der Parameter einer Funktion. Eine Funktion mit mehr meldet die Konventionsprüfung.
+parameter-conventions-max-constructor-parameters = Höchstzahl der Parameter eines Konstruktors. 0 heißt: dieselbe Grenze wie bei anderen Funktionen. Ein Konstruktor, der seine Parameter nur ablegt, wird nie gemeldet.
 parameter-conventions-duplicate-similarity-percent = Ab welcher Ähnlichkeit zwei Funktionen als Doppelung gemeldet werden, in Prozent ihrer Syntax-Fingerabdrücke.
 parameter-conventions-duplicate-min-lines = Funktionen mit weniger Codezeilen werden nicht auf Doppelungen verglichen.
 parameter-conventions-duplicate-max-owners = Teilen mehr Funktionen als so viele dasselbe Codemuster (Getter, Konstruktoren), wird das Muster bei der Suche nach Doppelungen ignoriert. Ein niedrigerer Wert macht die Prüfung bei großen Projekten schneller.

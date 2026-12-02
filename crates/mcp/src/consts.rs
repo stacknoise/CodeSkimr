@@ -31,6 +31,8 @@ pub const TOOL_LIST_SNAPSHOTS: &str = "list_snapshots";
 pub const TOOL_FIND_SIMILAR_CODE: &str = "find_similar_code";
 /// Name of the tool that looks for existing constants.
 pub const TOOL_FIND_CONSTANTS: &str = "find_constants";
+/// Name of the tool that finds design patterns.
+pub const TOOL_FIND_PATTERNS: &str = "find_patterns";
 /// Name of the tool that checks code against the rules of blueprint section 3.
 pub const TOOL_CHECK_CONVENTIONS: &str = "check_conventions";
 /// Name of the tool that lists the dependencies of a symbol, namespace or layer.
@@ -234,3 +236,8 @@ pub const SOURCE_PROPOSAL: &str = "proposal";
 pub const RESULT_SAVED: &str = "saved";
 /// `result` of a write that became a proposal; the approved text stayed as it was.
 pub const RESULT_PROPOSED: &str = "proposed";
+
+/// Argument name reported when its value is invalid: the certainty of a place.
+pub const ARG_CERTAINTY: &str = "certainty";
+/// Argument name reported when its value is invalid: the pattern.
+pub const ARG_PATTERN: &str = "pattern";

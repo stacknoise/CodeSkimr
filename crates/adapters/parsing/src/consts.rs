@@ -446,3 +446,51 @@ pub const JSON_NEWLINE: char = '\n';
 pub const JSON_COMMA: char = ',';
 /// The characters that close an object or a list.
 pub const JSON_CLOSERS: [char; 2] = ['}', ']'];
+
+/// Tree-sitter query that tells which statements are branches, loops and exits (ADR 0158);
+/// optional.
+pub const FLOW_QUERY_FILE: &str = "flow.scm";
+/// How deep statements may nest before the flow takes the rest for one step.
+pub const FLOW_MAX_DEPTH: usize = 40;
+/// Capture: the body of a callable.
+pub const FLOW_BODY_CAPTURE: &str = "body";
+/// Capture: a statement; it tells the statements of a block from the other nodes inside it.
+pub const FLOW_STATEMENT_CAPTURE: &str = "statement";
+/// Capture: a node that only holds statements and is no step of its own (a block).
+pub const FLOW_TRANSPARENT_CAPTURE: &str = "transparent";
+/// Capture: a statement with a condition and one or two ways.
+pub const FLOW_BRANCH_CAPTURE: &str = "branch";
+/// Capture: the condition of a branch or a loop.
+pub const FLOW_CONDITION_CAPTURE: &str = "condition";
+/// Capture: the statement run when the condition holds.
+pub const FLOW_THEN_CAPTURE: &str = "then";
+/// Capture: the statement run when it does not.
+pub const FLOW_OTHERWISE_CAPTURE: &str = "otherwise";
+/// Capture: a loop.
+pub const FLOW_LOOP_CAPTURE: &str = "loop";
+/// Capture: the body of a loop.
+pub const FLOW_LOOP_BODY_CAPTURE: &str = "loop_body";
+/// Capture: a statement that switches on a value.
+pub const FLOW_SWITCH_CAPTURE: &str = "switch";
+/// Capture: the value that is switched on.
+pub const FLOW_VALUE_CAPTURE: &str = "value";
+/// Capture: one case of a switch.
+pub const FLOW_SECTION_CAPTURE: &str = "section";
+/// Capture: a case of a switch that takes every other value.
+pub const FLOW_DEFAULT_CAPTURE: &str = "default_section";
+/// Capture: a statement with a guarded body and handlers.
+pub const FLOW_TRY_CAPTURE: &str = "try";
+/// Capture: the guarded body of a `try`.
+pub const FLOW_TRY_BODY_CAPTURE: &str = "try_body";
+/// Capture: the body of one handler of a `try`.
+pub const FLOW_HANDLER_CAPTURE: &str = "handler";
+/// Capture: the statements that run in every case after a `try`.
+pub const FLOW_FINALLY_CAPTURE: &str = "finally";
+/// Capture: a `return`.
+pub const FLOW_RETURN_CAPTURE: &str = "return";
+/// Capture: a `throw`.
+pub const FLOW_THROW_CAPTURE: &str = "throw";
+/// Capture: a `break`.
+pub const FLOW_BREAK_CAPTURE: &str = "break";
+/// Capture: a `continue`.
+pub const FLOW_CONTINUE_CAPTURE: &str = "continue";

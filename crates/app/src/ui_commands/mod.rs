@@ -19,6 +19,7 @@ mod bridges_tests;
 mod consts;
 mod conventions;
 mod conventions_baseline;
+mod conventions_export;
 mod conventions_rules;
 #[cfg(test)]
 mod conventions_rules_tests;
@@ -67,6 +68,9 @@ mod lookup;
 #[cfg(test)]
 mod lookup_tests;
 mod mcp_log;
+mod patterns;
+#[cfg(test)]
+mod patterns_tests;
 mod preferences;
 mod project_file_open;
 #[cfg(test)]
@@ -191,6 +195,7 @@ use consts::LOCAL_AUTHOR;
 pub(crate) use consts::PREFERENCES_FILE;
 use conventions::{ConventionsCheck, ConventionsPorts, Runs};
 use conventions_baseline::ConventionsBaseline;
+use conventions_export::{ConventionsMarkdown, ConventionsSarif, ExportPorts};
 use conventions_rules::{ConventionsPreview, ConventionsRules, ConventionsSet};
 use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
@@ -223,6 +228,7 @@ use locate::ExplorerLocate;
 use log::{LogClear, LogOpenFolder, LogPorts, LogSetLevel, LogStatusCommand, LogTail};
 use lookup::{LookupTools, SearchConstants, SearchSimilar};
 use mcp_log::{McpLogClear, McpLogExport, McpLogList, McpLogSettings, McpLogSettingsSet};
+use patterns::PatternsFind;
 use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
 use projects::{AddProject, CancelScan, CheckTools, ListProjects, RescanProject};
@@ -528,6 +534,26 @@ fn register_views(
     )
 }
 
+/// Registers the two commands that give the result of the check as Markdown and as SARIF.
+fn register_exports(
+    registry: &mut Registry,
+    checks: &Arc<ConventionsPorts>,
+    locations: &Locations,
+) -> Result<(), CodedError> {
+    let export = Arc::new(ExportPorts {
+        checks: Arc::clone(checks),
+        messages: Messages::load().map_err(CodedError::caused_by)?,
+        preferences: PreferencesFile::in_dir(&locations.data_dir),
+    });
+    add(
+        registry,
+        ConventionsMarkdown {
+            ports: Arc::clone(&export),
+        },
+    )?;
+    add(registry, ConventionsSarif { ports: export })
+}
+
 /// Registers the check of the conventions of a project.
 fn register_conventions(
     registry: &mut Registry,
@@ -547,6 +573,7 @@ fn register_conventions(
             ports: Arc::clone(&ports),
         },
     )?;
+    register_exports(registry, &ports, locations)?;
     add(
         registry,
         ConventionsRules {
@@ -868,6 +895,8 @@ fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<RulesHold>()?;
     api.expose::<RulesSet>()?;
     api.expose::<ConventionsCheck>()?;
+    api.expose::<ConventionsMarkdown>()?;
+    api.expose::<ConventionsSarif>()?;
     api.expose::<ConventionsRules>()?;
     api.expose::<ConventionsSet>()?;
     api.expose::<ConventionsBaseline>()?;
@@ -931,6 +960,7 @@ fn expose_database(api: &mut CommandApi) -> Result<(), CodedError> {
 fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ListProjects>()?;
     api.expose::<ScansSyntaxErrors>()?;
+    api.expose::<PatternsFind>()?;
     api.expose::<ProjectsDatabaseSizes>()?;
     expose_database(api)?;
     expose_bridges(api)?;
@@ -1108,13 +1138,19 @@ fn register_projects(
     register_scans(registry, catalog, context)
 }
 
-/// The commands of the scope of a project (ADR 0102) and the one that inspects a folder before
-/// it is a project (ADR 0113).
+/// The commands of the scope of a project (ADR 0102), the one that inspects a folder before it is
+/// a project (ADR 0113) and the one that finds the design patterns of a project (ADR 0152).
 pub(crate) fn register_scope(
     registry: &mut Registry,
     catalog: &Arc<SqliteStore>,
     (config, locations): (&Config, &Locations),
 ) -> Result<(), CodedError> {
+    add(
+        registry,
+        PatternsFind {
+            projects: catalog.clone(),
+        },
+    )?;
     add(
         registry,
         SettingsListPreview {

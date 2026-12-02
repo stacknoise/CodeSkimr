@@ -35,6 +35,12 @@ export const EXPLORER_ROUTE: Route = {
 };
 /** Screen 6; it is reached from the explorer and the graph, so it has no button in the rail. */
 export const USAGES_ROUTE = { path: "/usages", label: I18N_KEYS.USAGES_TITLE } as const;
+/** The code of two symbols side by side (ADR 0154); it is reached from the explorer and from the
+ * convention check, so it has no button in the rail. */
+export const COMPARE_ROUTE = {
+  path: "/compare",
+  label: I18N_KEYS.SYMBOLCOMPARE_TITLE,
+} as const;
 /** The list of the error codes to look up; it is reached from the settings, so it has no button in
  * the rail. */
 export const CODES_ROUTE = { path: "/codes", label: I18N_KEYS.CODES_TITLE } as const;
@@ -148,7 +154,10 @@ export const SETTINGS_ROUTE: Route = {
 
 /** The button of the rail that stays marked on a screen that has no button of its own: the symbol
  * view is the symbol level of the graph. */
-export const RAIL_OWNER: Record<string, string> = { [USAGES_ROUTE.path]: GRAPH_ROUTE.path };
+export const RAIL_OWNER: Record<string, string> = {
+  [USAGES_ROUTE.path]: GRAPH_ROUTE.path,
+  [COMPARE_ROUTE.path]: EXPLORER_ROUTE.path,
+};
 
 /** Paths of the screens that show the data of a project; the usages screen has no button of its
  * own but needs a project as well. */
@@ -166,6 +175,7 @@ export const PROJECT_PATHS: readonly string[] = [
   LOOKUP_ROUTE.path,
   INSTRUCTIONS_ROUTE.path,
   USAGES_ROUTE.path,
+  COMPARE_ROUTE.path,
 ];
 
 /** Screens in the upper part of the rail. */

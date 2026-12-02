@@ -61,6 +61,8 @@ statistics_overview_ms = 20
 # Comparing two scans with the usages of the changed symbols, on 20,000 symbols and 100,000
 # references (ADR 0144).
 scan_compare_ms = 250
+# Finding the design patterns in a project of 100,000 lines (ADR 0152).
+patterns_find_ms = 1000
 idle_cpu_percent = 0
 memory_1m_loc_mb = 500
 binary_size_mb = 60
@@ -153,6 +155,8 @@ max_function_lines = 40
 max_cognitive_complexity = 15
 # Most parameters of a function (R-02); more are reported as CHK-106.
 max_parameters = 5
+# Most parameters of a constructor (CHK-106, ADR 0159); 0 means the same limit as max_parameters. A class that gets its collaborators from a dependency injection container may need a looser limit than other functions.
+max_constructor_parameters = 0
 # Two functions whose syntax fingerprints are at least this similar, in percent, are reported as CHK-102.
 duplicate_similarity_percent = 85
 # Functions with fewer code lines than this are not compared for duplicates (CHK-102); measured on this repository: 5 gives 21 findings, 8 gives 9, mostly real.

@@ -230,7 +230,11 @@ impl ConventionChecker {
     fn measured(&self, callables: &[Callable]) -> Vec<Finding> {
         let mut findings = too_long(callables, self.limits.max_function_lines);
         findings.extend(too_complex(callables, self.limits.max_cognitive_complexity));
-        findings.extend(too_many_parameters(callables, self.limits.max_parameters));
+        findings.extend(too_many_parameters(
+            callables,
+            self.limits.max_parameters,
+            self.limits.constructor_parameter_limit(),
+        ));
         findings.extend(with_literals(callables));
         findings
     }

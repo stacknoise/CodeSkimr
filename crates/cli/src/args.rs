@@ -116,13 +116,27 @@ pub struct CodesArgs {
     pub code: Option<String>,
 }
 
+/// How `codeskimr check` prints its report (ADR 0159).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum CheckFormat {
+    /// Text for people, in the language of the user.
+    #[default]
+    Text,
+    /// One line of JSON.
+    Json,
+    /// Markdown for an issue or a comment, the same text as the button of the screen.
+    Markdown,
+    /// SARIF 2.1.0 for code scanning.
+    Sarif,
+}
+
 /// Arguments of `codeskimr check`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CheckArgs {
     /// Files or folders to check, relative to the current folder; all of it if empty.
     pub paths: Vec<PathBuf>,
-    /// Print the report as JSON.
-    pub json: bool,
+    /// How the report is printed.
+    pub format: CheckFormat,
     /// Write every finding as the new baseline of known findings instead of reporting them
     /// (ADR 0142); needs the whole project, so it does not go with `paths`.
     pub update_baseline: bool,
@@ -568,6 +582,19 @@ pub struct SnapshotsQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr patterns`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PatternsQuery {
+    /// Only the places of this pattern.
+    pub pattern: Option<String>,
+    /// `certain` or `probable`.
+    pub certainty: Option<String>,
+    /// Number of places.
+    pub limit: Option<u32>,
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
 /// Arguments of `codeskimr syntax-errors`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SyntaxErrorsQuery {
@@ -744,6 +771,8 @@ pub enum QueryAction {
     Scans(ScansQuery),
     /// Lists the kept snapshots of the project (ADR 0155).
     Snapshots(SnapshotsQuery),
+    /// Lists the design patterns that the structure of the newest scan shows.
+    Patterns(PatternsQuery),
     /// Lists the files of the newest scan that were read with syntax errors.
     SyntaxErrors(SyntaxErrorsQuery),
     /// Lists the room the tables and indexes of the file of the project take.
@@ -778,6 +807,7 @@ impl QueryAction {
             | Self::LayersSuggest(LayersSuggestQuery { target, .. })
             | Self::Constants(ConstantsQuery { target, .. })
             | Self::Similar(SimilarQuery { target, .. })
+            | Self::Patterns(PatternsQuery { target, .. })
             | Self::Scans(ScansQuery { target })
             | Self::Snapshots(SnapshotsQuery { target })
             | Self::SyntaxErrors(SyntaxErrorsQuery { target })

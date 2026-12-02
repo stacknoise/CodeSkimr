@@ -109,6 +109,20 @@ pub const ARG_UPDATE_BASELINE: &str = "update-baseline";
 pub const ARG_INCLUDE_KNOWN: &str = "include-known";
 /// Argument id and long flag of the JSON output switch.
 pub const ARG_JSON: &str = "json";
+/// Argument id and long flag of the output format of `check` (ADR 0159).
+pub const ARG_FORMAT: &str = "format";
+/// Placeholder shown for the format of `check`.
+pub const VALUE_FORMAT: &str = "FORMAT";
+/// The formats `check` knows, as written after `--format`.
+pub const CHECK_FORMATS: [&str; 4] = [FORMAT_TEXT, FORMAT_JSON, FORMAT_MARKDOWN, FORMAT_SARIF];
+/// `--format text`.
+pub const FORMAT_TEXT: &str = "text";
+/// `--format json`.
+pub const FORMAT_JSON: &str = "json";
+/// `--format markdown`.
+pub const FORMAT_MARKDOWN: &str = "markdown";
+/// `--format sarif`.
+pub const FORMAT_SARIF: &str = "sarif";
 /// Argument id and long flag of the watch mode switch.
 pub const ARG_WATCH: &str = "watch";
 /// Argument id and long flag of the project folder of `mcp`.
@@ -826,6 +840,49 @@ pub const MARKDOWN_MARKER: &str = "<!-- codeskimr-change -->";
 pub const METRICS_MARKDOWN_MARKER: &str = "<!-- codeskimr-metrics -->";
 /// Sub-command that lists the retained scans of a project.
 pub const COMMAND_SCANS: &str = "scans";
+/// Name of the command that lists the design patterns (ADR 0152).
+pub const COMMAND_PATTERNS: &str = "patterns";
+/// Option of `patterns`: only the places of this pattern.
+pub const ARG_PATTERN: &str = "pattern";
+/// Placeholder shown for the pattern.
+pub const VALUE_PATTERN: &str = "PATTERN";
+/// Option of `patterns`: only the places of this certainty.
+pub const ARG_CERTAINTY: &str = "certainty";
+/// Placeholder shown for the certainty.
+pub const VALUE_CERTAINTY: &str = "CERTAINTY";
+/// The certainties the command line accepts.
+pub const CERTAINTIES: [&str; 2] = ["certain", "probable"];
+/// Names in the answer of `patterns` and in its messages.
+pub mod patterns {
+    /// The list of places.
+    pub const PLACES: &str = "places";
+    /// The id of the pattern of a place.
+    pub const PATTERN: &str = "pattern";
+    /// The role of the symbol in a place.
+    pub const ROLE: &str = "role";
+    /// The certainty of a place.
+    pub const CERTAINTY: &str = "certainty";
+    /// Whether the search was cut at its limit.
+    pub const LEFT_OUT: &str = "left_out";
+    /// The languages that are not judged.
+    pub const NOT_JUDGED: &str = "not_judged";
+    /// `{ $languages }` of the message of the languages.
+    pub const LANGUAGES: &str = "languages";
+    /// `{ $count }` of the messages.
+    pub const COUNT: &str = "count";
+    /// `{ $pattern }` of the line of a place.
+    pub const ARG_PATTERN: &str = "pattern";
+    /// `{ $role }` of the line of a place.
+    pub const ARG_ROLE: &str = "role";
+    /// `{ $name }` of the line of a place.
+    pub const ARG_NAME: &str = "name";
+    /// `{ $path }` of the line of a place.
+    pub const ARG_PATH: &str = "path";
+    /// `{ $certainty }` of the line of a place.
+    pub const ARG_CERTAINTY: &str = "certainty";
+    /// How the languages are joined.
+    pub const JOIN: &str = ", ";
+}
 /// Name of the command that lists the snapshots (ADR 0155).
 pub const COMMAND_SNAPSHOTS: &str = "snapshots";
 /// Sub-command that lists the files of the newest scan that were read with syntax errors.
@@ -1218,3 +1275,42 @@ pub mod change {
     /// Fills a number up to its width.
     pub const ZERO_DIGIT: &str = "0";
 }
+
+/// What starts a finding in a Markdown list (ADR 0159).
+pub const MARKDOWN_BULLET: &str = "- ";
+/// What joins the parts of a finding in a Markdown list.
+pub const MARKDOWN_JOIN: &str = " · ";
+/// What puts a code or a place in a code span of Markdown.
+pub const MARKDOWN_CODE: &str = "`";
+/// Separates the file from the line in a place.
+pub const PLACE_SEPARATOR: &str = ":";
+/// The separators of a qualified name, `::` before `.`.
+pub const NAME_SEPARATORS: [&str; 2] = ["::", "."];
+/// The schema of the SARIF of `check`.
+pub const SARIF_SCHEMA: &str = "https://json.schemastore.org/sarif-2.1.0.json";
+/// The version of the SARIF format.
+pub const SARIF_VERSION: &str = "2.1.0";
+/// The name of the tool in the SARIF of `check`.
+pub const SARIF_TOOL: &str = "codeskimr";
+/// The level of every finding in SARIF until a rule has its own severity (ADR 0159).
+pub const SARIF_LEVEL: &str = "error";
+/// The base of the file addresses in SARIF: the folder of the project.
+pub const SARIF_SRCROOT: &str = "%SRCROOT%";
+
+/// SARIF: the kind of the suppression of a known finding.
+pub(crate) const SARIF_EXTERNAL: &str = "external";
+
+/// The bytes besides letters and digits that a path keeps in a SARIF URI: the unreserved marks of
+/// RFC 3986 and the folder separator.
+pub(crate) const URI_KEPT: [u8; 5] = *b"-._~/";
+
+/// The escape mark of a percent-encoded byte, the radix of its digits and the size of a nibble.
+pub(crate) const URI_ESCAPE: char = '%';
+pub(crate) const HEX_RADIX: u32 = 16;
+pub(crate) const NIBBLE_BITS: u32 = 4;
+pub(crate) const NIBBLE_MASK: u8 = 0x0F;
+
+/// The member of a SARIF document that names its schema, and the separator between the name of a
+/// function and the text of the rule in a message.
+pub(crate) const SARIF_SCHEMA_KEY: &str = "$schema";
+pub(crate) const SARIF_MESSAGE_SEPARATOR: &str = ": ";

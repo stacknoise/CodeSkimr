@@ -63,3 +63,44 @@ export const STEP_ID_PREFIX = "patterns-step-";
 /** The text of a skipped part: it does nothing. */
 export const NO_TEXT = "";
 export const HALF = 2;
+
+/** Id of the command that finds the patterns in the newest scan (ADR 0152). */
+export const COMMAND_PATTERNS_FIND = "patterns.find";
+/** The tabs of the page, and the prefix of the ids of their buttons. */
+export const TAB = { catalogue: "catalogue", project: "project" } as const;
+export type PatternsTab = (typeof TAB)[keyof typeof TAB];
+export const TAB_ID_PREFIX = "patterns-tab-";
+export const TAB_PANEL_ID = "patterns-panel";
+/** The roles and certainties of a place, with the text of each. */
+export const ROLE_LABEL: Record<string, MessageKey> = {
+  base: I18N_KEYS.PATTERNS_ROLE_BASE,
+  variant: I18N_KEYS.PATTERNS_ROLE_VARIANT,
+  holder: I18N_KEYS.PATTERNS_ROLE_HOLDER,
+  wrapper: I18N_KEYS.PATTERNS_ROLE_WRAPPER,
+  instance: I18N_KEYS.PATTERNS_ROLE_INSTANCE,
+  creator: I18N_KEYS.PATTERNS_ROLE_CREATOR,
+};
+export const CERTAINTY = { certain: "certain", probable: "probable" } as const;
+export const CERTAINTY_LABEL: Record<string, MessageKey> = {
+  certain: I18N_KEYS.PATTERNS_CERTAINTY_CERTAIN,
+  probable: I18N_KEYS.PATTERNS_CERTAINTY_PROBABLE,
+};
+/** The filter value that shows every pattern, and the name of the table in the browser. */
+export const ALL_PATTERNS = "";
+export const PLACES_TABLE_KEY = "patterns-places";
+export const PLACE_COLUMN = {
+  pattern: "pattern",
+  symbol: "symbol",
+  path: "path",
+  role: "role",
+  certainty: "certainty",
+} as const;
+export const PLACE_COLUMNS = [
+  { id: PLACE_COLUMN.pattern, label: I18N_KEYS.PATTERNS_PLACES_COLUMN_PATTERN, number: false },
+  { id: PLACE_COLUMN.symbol, label: I18N_KEYS.PATTERNS_PLACES_COLUMN_SYMBOL, number: false },
+  { id: PLACE_COLUMN.path, label: I18N_KEYS.PATTERNS_PLACES_COLUMN_PATH, number: false },
+  { id: PLACE_COLUMN.role, label: I18N_KEYS.PATTERNS_PLACES_COLUMN_ROLE, number: false },
+  { id: PLACE_COLUMN.certainty, label: I18N_KEYS.PATTERNS_PLACES_COLUMN_CERTAINTY, number: false },
+] as const;
+/** The separator of a list of languages in the note. */
+export const LANGUAGE_JOIN = ", ";
