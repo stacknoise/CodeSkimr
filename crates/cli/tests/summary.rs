@@ -215,23 +215,27 @@ mod cases {
         assert!(json.contains("\"pack_load_seconds\":0.5"), "{json}");
     }
 
+    fn warning_line(
+        code: &str,
+        count: u64,
+        share_per_mille: Option<u32>,
+        names: &[&str],
+    ) -> WarningLine {
+        WarningLine {
+            code: code.to_owned(),
+            count,
+            share_per_mille,
+            names: names.iter().map(|name| (*name).to_owned()).collect(),
+        }
+    }
+
     #[test]
     fn a_warning_is_one_line_with_its_count_in_both_languages() {
         let messages = Messages::load().unwrap();
         let mut with = summary(Vec::new());
         with.warnings = vec![
-            WarningLine {
-                code: "RES-301".to_owned(),
-                count: 12,
-                share_per_mille: None,
-                names: Vec::new(),
-            },
-            WarningLine {
-                code: "PRS-101".to_owned(),
-                count: 3,
-                share_per_mille: None,
-                names: Vec::new(),
-            },
+            warning_line("RES-301", 12, None, &[]),
+            warning_line("PRS-101", 3, None, &[]),
         ];
         let en = scan_finished(&messages, "en", &with).unwrap();
         assert!(en.contains("RES-301: 12 places"), "{en}");
@@ -252,12 +256,7 @@ mod cases {
     fn the_ambiguity_warning_names_the_share_and_the_most_ambiguous_names() {
         let messages = Messages::load().unwrap();
         let mut with = summary(Vec::new());
-        with.warnings = vec![WarningLine {
-            code: "RES-301".to_owned(),
-            count: 12,
-            share_per_mille: Some(37),
-            names: vec!["Get".to_owned(), "Name".to_owned()],
-        }];
+        with.warnings = vec![warning_line("RES-301", 12, Some(37), &["Get", "Name"])];
         let en = scan_finished(&messages, "en", &with).unwrap();
         assert!(en.contains("3.7 % of all places"), "{en}");
         assert!(en.contains("Most often: Get, Name."), "{en}");
