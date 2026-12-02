@@ -33,20 +33,10 @@ function took(ms: number | null): string {
     : `${seconds(ms / MS_PER_SECOND, currentLanguage())}${SECONDS_UNIT}`;
 }
 
-/** The ids of the scans that wrote a snapshot: of the scans that share a snapshot the oldest one
- * wrote it and the others confirmed it (ADR 0093). The log never drops the writer. */
-export function writers(scans: readonly ScanEntry[]): ReadonlySet<number> {
-  const oldest = new Map<number, number>();
-  for (const entry of scans) {
-    oldest.set(entry.snapshot, Math.min(oldest.get(entry.snapshot) ?? entry.scan, entry.scan));
-  }
-  return new Set(oldest.values());
-}
-
 /** What a scan did: it made a new snapshot or confirmed the one it found. */
-function resultText(scan: ScanEntry, wrote: ReadonlySet<number>): string {
+function resultText(scan: ScanEntry): string {
   return t(
-    wrote.has(scan.scan)
+    scan.wrote
       ? I18N_KEYS.SCAN_RECENT_RESULT_NEW
       : I18N_KEYS.SCAN_RECENT_RESULT_CONFIRMED,
     { snapshot: snapshotNumber(scan.snapshot) },
@@ -54,7 +44,7 @@ function resultText(scan: ScanEntry, wrote: ReadonlySet<number>): string {
 }
 
 /** The cells of one scan. */
-function Row(props: { scan: ScanEntry; wrote: ReadonlySet<number> }) {
+function Row(props: { scan: ScanEntry }) {
   return (
     <tr>
       <td>{moment(props.scan.created)}</td>
@@ -65,7 +55,7 @@ function Row(props: { scan: ScanEntry; wrote: ReadonlySet<number> }) {
           ? t(I18N_KEYS.SCAN_UNAVAILABLE)
           : count(props.scan.files_changed, currentLanguage())}
       </td>
-      <td>{resultText(props.scan, props.wrote)}</td>
+      <td>{resultText(props.scan)}</td>
     </tr>
   );
 }
@@ -75,7 +65,6 @@ function Table(props: { scans: readonly ScanEntry[] }) {
   const sorted = createMemo(() =>
     sortedBy(props.scans, recentOrder(), recentValue, currentLanguage()),
   );
-  const wrote = createMemo(() => writers(props.scans));
   return (
     <div class={styles.wrap}>
       <table class={styles.table} style={columns.style()}>
@@ -90,7 +79,7 @@ function Table(props: { scans: readonly ScanEntry[] }) {
           />
         </thead>
         <tbody>
-          <For each={sorted()}>{(scan) => <Row scan={scan} wrote={wrote()} />}</For>
+          <For each={sorted()}>{(scan) => <Row scan={scan} />}</For>
         </tbody>
       </table>
     </div>

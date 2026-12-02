@@ -91,8 +91,8 @@ retention_count = 5
 # The most scans one project may be set to keep (ADR 0133); a global retention_count above it raises the limit.
 retention_max = 20
 
-# The scan log (ADR 0155): the newest N scans of a project are kept in the list "Last scans", besides the scan that
-# created each kept snapshot. A project can set its own number (card "Kept scans").
+# The list "Last scans" (ADR 0155, amended): it shows the newest N scans of a project and never more, whether or not a
+# scan changed something. The kept snapshots are independent of it. A project can set its own number (card "Kept scans").
 [scans]
 recent_count = 5
 # The most scans one project may be set to show in the list; a global recent_count above it raises the limit.

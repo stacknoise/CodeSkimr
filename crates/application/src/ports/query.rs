@@ -115,6 +115,9 @@ pub struct ScanEntry {
     /// How long each step of writing the snapshot took, in the order of the write; empty for a
     /// scan that wrote nothing and for a scan stored before the times were kept.
     pub steps: Vec<StepTime>,
+    /// Whether the scan wrote its snapshot (the oldest scan of those that name it); the others
+    /// confirmed it. The store knows it also when the older scans are not listed.
+    pub wrote: bool,
 }
 
 /// The time one step of writing a snapshot took.

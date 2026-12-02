@@ -637,6 +637,20 @@ fn the_log_keeps_the_row_of_every_kept_snapshot_beyond_the_newest_scans() {
 }
 
 #[test]
+fn the_history_names_the_scan_that_wrote_each_snapshot() {
+    let history = history_after_confirming(2, &[2_000, 3_000, 4_000]);
+    let wrote: Vec<(i64, bool)> = history
+        .iter()
+        .map(|entry| (entry.created.0, entry.wrote))
+        .collect();
+    assert_eq!(
+        wrote,
+        vec![(4_000, false), (3_000, false), (1_000, true)],
+        "only the oldest scan of a snapshot wrote it"
+    );
+}
+
+#[test]
 fn the_number_of_last_scans_a_project_chose_replaces_the_default() {
     use codeskimr_application::ports::RetentionStore;
 

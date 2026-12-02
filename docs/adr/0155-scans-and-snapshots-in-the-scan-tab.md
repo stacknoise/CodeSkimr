@@ -33,3 +33,12 @@ The product owner wants two lists, "Last scans" and the stored snapshots, with a
 - `snapshots.list` gives the number of files and symbols instead of a size in bytes and no origin of the scan per snapshot (a size in bytes needs a costly measurement per snapshot, and the origin is stored only for the newest scan). The tab therefore shows the column "Size" as files and symbols or leaves it out, and the folded row shows no origin, until issue #1106 is decided.
 - Work packages after approval: (1) texts and term in `locales/` de and en, manual; (2) `recent_count`, its bound on the log and its card; (3) `snapshots.list` with CLI and MCP; (4) the new tab with the two lists and the menu (frontend, mock 70a3); (5) the section "Scans of other programs" and the folded "Performance" section.
 - Not part of this decision: deleting a single snapshot, comparing more than two, renaming the commands.
+
+## Addendum 2026-12-02 (the list never shows more scans than set)
+
+Decision of Anton of 2026-12-02: "Last scans" shows never more scans than the set number, whether or not a scan changed something. This replaces the exception of item 3 ("plus the row of the scan that created each kept snapshot") for the *list*; the snapshots stay as they are, with their own number (`snapshots.retention_count`).
+
+- `scans.list` (UI, `codeskimr scans`, MCP) returns the newest `recent` scans only.
+- The store still keeps the row of the scan that wrote each kept snapshot, because `snapshots.list` reads its duration, changed files, program version and step times from it; the row is not shown in the list of scans when it is older than the newest `recent`. No migration.
+- Since the writer can be outside the list, `ScanOut` gets `wrote` (the scan wrote its snapshot, not confirmed it); the column "Result" no longer guesses it from the rows it sees.
+- Changed texts: `scan-recent-hint`, `parameter-scans-recent-count`, the description of `retention.set_recent`, the manual (de, en), `docs/ui.md`, `docs/cli.md`, `docs/server.md`, `docs/storage.md`.
