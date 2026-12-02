@@ -31,3 +31,10 @@ a:hover {
     outline: 2px solid var(--mark);
     outline-offset: 1px;
 }
+
+/* A table with fixed column widths (see shared/table/columns.ts) cuts the content of a cell at the
+ * edge of its column, so that chips, badges and long values never run into the next column. */
+table[style*="table-layout"] td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
