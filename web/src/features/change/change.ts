@@ -5,7 +5,9 @@ import { navigate } from "../../app/router";
 import { CHANGE_ROUTE } from "../../app/consts";
 import { failed, type Failure } from "../explorer/failure";
 import type { ScanHistoryAnswer } from "../scan/types";
-import { changeFilter, filterInput, kindsOf, resetFilter } from "./filter";
+import type { ChangeAddress } from "./address";
+import { changeFilter, filterInput, kindsOf, patchFilter, resetFilter } from "./filter";
+import { sortCompareBy, sortImpactBy } from "./order";
 import { COMMAND, METRIC_ALL, METRICS_LEVEL, MIN_SCANS, TAB } from "./consts";
 import { factsOf, firstToSelect, impactRows } from "./rows";
 import { metricAvailable } from "./metrics";
@@ -257,7 +259,7 @@ export function compareScans(project: number, base: number, target: number | nul
 
 /** Forgets what was read and takes the request of the history, if there is one; called when the
  * screen opens or the project changes. Returns the choice the first read starts with. */
-export function enterChange(): Selection {
+export function enterChange(restored: ChangeAddress | null = null): Selection {
   latest += 1;
   setScans(null);
   setAnswer(null);
@@ -268,7 +270,16 @@ export function enterChange(): Selection {
   forgetMetrics();
   setMetricsMetric(METRIC_ALL);
   resetFilter();
-  const wanted: Selection = { base: requestedBase, target: requestedTarget };
+  const asked = requestedBase !== null || requestedTarget !== null;
+  const own = restored !== null && !asked ? restored : null;
+  if (own !== null) {
+    patchFilter(own.filter);
+    setTab(own.tab);
+    sortImpactBy(own.impactSort);
+    sortCompareBy(own.compareSort);
+  }
+  const wanted: Selection =
+    own === null ? { base: requestedBase, target: requestedTarget } : own.picked;
   requestedBase = null;
   requestedTarget = null;
   setPicked(wanted);

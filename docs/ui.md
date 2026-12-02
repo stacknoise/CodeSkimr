@@ -34,6 +34,10 @@ Every table sorts by a press on a column head and has a handle for the width of 
 
 In every table and list the column heads and the values are aligned to the left, numbers, durations and progress included (no `text-align: right` for a value). Only a column of buttons (actions) may stay on the right. Line numbers beside code and the key hints of the quick search are no table values. A test (`shared/table/alignment.test.ts`) fails for a style file that aligns text to the right and is not in its short list of exceptions.
 
+## Going back restores the screen (ADR 0157)
+
+A screen keeps its state for the browser's Back and Forward. The question (tab, filter, search, sort, chosen scans) goes into the query of the address (`shared/navigation/screenState.ts`: `readQuery`, `writeQuery`; parts with their default are left out). The view (selected row, scroll) goes into `history.state` (`writeView`, `peekView`, `viewIfCurrent`); the boxes that scroll carry `data-scroll-key`. A write the browser refuses is ignored. A view is only put back for the same project and the same newest snapshot (the generation), so after a scan nothing old is shown. `onBeforeNavigate` (`app/router.ts`) lets a screen write once more before the app moves on. First user: the screen "Change" (`features/change/address.ts`). Other screens follow in later packages.
+
 ## Dropdowns are sorted alphabetically (UI principle of 2026-11-28)
 
 The values of every dropdown (`<select>`) are sorted alphabetically by the text the user reads, in the language of the screen, without regard to case and accents, digits counted as numbers. Use `sortedOptions(items, text)` from `shared/ui/sortedOptions.ts`; a choice such as "All" stays in front of the list. Exceptions need a reason and carry the marker `dropdown-order:` in a comment next to the `<select>`: the scan choices of the view "Change" keep time order (newest first) and the depth choices of the usages are numbers in ascending order. A test (`sortedOptions.test.ts`) fails for a dropdown that neither sorts nor names the marker.

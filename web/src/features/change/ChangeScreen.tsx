@@ -1,8 +1,18 @@
-import { createEffect, For, Match, on, onCleanup, Show, Switch } from "solid-js";
+import { createEffect, For, Match, on, onCleanup, onMount, Show, Switch } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { moveAlongTabs } from "../../shared/keys/tabs";
+import { onBeforeNavigate } from "../../app/router";
+import { SCROLL_EVENT, SCROLL_SAVE_MS } from "../../shared/navigation/consts";
+import {
+  peekView,
+  readScrolls,
+  restoreScrolls,
+  viewIfCurrent,
+  type ViewMemory,
+  writeView,
+} from "../../shared/navigation/screenState";
 import { activeProject } from "../../shared/project/active";
 import { cx } from "../../shared/ui/cx";
 import {
@@ -11,15 +21,21 @@ import {
   changeMetrics,
   changeMetricsFailure,
   changeMetricsMetric,
+  changePicked,
   changeReading,
+  changeRowKey,
   changeScans,
   changeTab,
   enterChange,
   loadChange,
   reloadForFilter,
   resetChange,
+  selectChangeRow,
   showChangeTab,
 } from "./change";
+import { readChangeAddress, writeChangeAddress, type ChangeView } from "./address";
+import { compareOrder, impactOrder } from "./order";
+import { impactRows } from "./rows";
 import { ChangeNotice } from "./ChangeNotice";
 import { clearJump } from "./jump";
 import { JumpMissing } from "./JumpMissing";
@@ -37,6 +53,7 @@ import {
   TAB_ID_PREFIX,
   TAB_STOP,
   TABS,
+  VIEW_NAME,
 } from "./consts";
 import { changeFilter } from "./filter";
 import { ImpactTab } from "./ImpactTab";
@@ -236,12 +253,98 @@ function filterReads(): void {
   onCleanup(() => clearTimeout(timer));
 }
 
+/** Keeps the question (tab, filter, sort, scans) in the address, so that going back finds it
+ * (ADR 0157). */
+function keepAddress(): void {
+  createEffect(() =>
+    writeChangeAddress({
+      tab: changeTab(),
+      filter: changeFilter(),
+      picked: changePicked(),
+      impactSort: impactOrder(),
+      compareSort: compareOrder(),
+    }),
+  );
+}
+
+/** The id of the newest snapshot: a view written for another one is stale (ADR 0157). */
+function newestSnapshot(): number | null {
+  return changeScans()?.scans[0]?.snapshot ?? null;
+}
+
+/** The row and the scrolls the entry of the history holds, if they were written for this project
+ * and the newest snapshot: after a scan the rows they name may be gone. */
+function storedView(stored: ViewMemory<ChangeView> | null): ChangeView | null {
+  const project = activeProject();
+  const generation = newestSnapshot();
+  return project === null || generation === null
+    ? null
+    : viewIfCurrent(stored, project, generation);
+}
+
+/** Writes the view into the entry of the history, with a short pause after the last scroll. */
+function writeWhenIdle(save: () => void, root: () => HTMLElement | undefined): void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const later = () => {
+    clearTimeout(timer);
+    timer = setTimeout(save, SCROLL_SAVE_MS);
+  };
+  onMount(() => {
+    const box = root();
+    box?.addEventListener(SCROLL_EVENT, later, { capture: true });
+    onCleanup(() => box?.removeEventListener(SCROLL_EVENT, later, { capture: true }));
+  });
+  onCleanup(() => clearTimeout(timer));
+}
+
+/** Keeps the view (selected row, scroll) in the entry of the history, and puts it back once the
+ * answer is read, if no scan has written a newer snapshot since (ADR 0157). */
+function keepView(root: () => HTMLElement | undefined): void {
+  const stored = peekView<ChangeView>(VIEW_NAME);
+  let ready = false;
+  let stop = () => {};
+  const save = () => {
+    const project = activeProject();
+    const generation = newestSnapshot();
+    const box = root();
+    if (ready && project !== null && generation !== null && box !== undefined) {
+      const data = { row: changeRowKey(), scrolls: readScrolls(box) };
+      writeView<ChangeView>(VIEW_NAME, { project, generation, data });
+    }
+  };
+  createEffect(() => {
+    changeRowKey();
+    save();
+  });
+  createEffect(() => {
+    const settled = !changeReading() && (changeScans() !== null || changeFailure() !== null);
+    if (ready || !settled || activeProject() === null) {
+      return;
+    }
+    const view = storedView(stored);
+    const answer = changeAnswer();
+    const rows = answer === null ? [] : impactRows(answer);
+    if (view?.row && rows.some((row) => row.key === view.row)) {
+      selectChangeRow(view.row);
+    }
+    const box = root();
+    stop = view !== null && box !== undefined ? restoreScrolls(box, view.scrolls) : stop;
+    ready = true;
+    save();
+  });
+  onCleanup(onBeforeNavigate(save));
+  onCleanup(() => stop());
+  writeWhenIdle(save, root);
+}
+
 /** The screen "Change": what the difference between two scans of the project hits (ADR 0097,
  * mocks 29 and erw-auswirkung). One call, `scans.impact`, serves both views. */
 export function ChangeScreen() {
+  const restored = readChangeAddress();
+  let screen: HTMLElement | undefined;
   createEffect(
-    on(activeProject, (id) => {
-      const wanted = enterChange();
+    on(activeProject, (id, before) => {
+      const wanted = enterChange(before === undefined ? restored : null);
       if (id !== null) {
         void loadChange(id, wanted);
       }
@@ -252,8 +355,10 @@ export function ChangeScreen() {
     clearJump();
   });
   filterReads();
+  keepAddress();
+  keepView(() => screen);
   return (
-    <section class={styles.screen}>
+    <section class={styles.screen} ref={screen}>
       <header class={styles.head}>
         <h1>{t(I18N_KEYS.CHANGE_VIEW_TITLE)}</h1>
         <span class={styles.sub}>{t(I18N_KEYS.CHANGE_VIEW_SUBTITLE)}</span>

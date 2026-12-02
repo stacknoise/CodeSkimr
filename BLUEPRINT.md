@@ -940,6 +940,7 @@ In Hell, `good-bg` is `#EAF7EF`; the value `#E7F6EC` of the first mock version r
 - **Column header tooltips** explain each metric and its thresholds.
 - **Labels and tabs never wrap.** Tab labels, labels such as "Critical" and counters stay on one line; if space is short, an inactive tab shows only its symbol and counter, except Info, which has no symbol and keeps its name (ADR 0068).
 - **Annotations (ADR 0068):** `K` marks the selection as system critical, `N` adds a note, `T` adds a task. The mark is never shown by colour alone (stripe, label and shield). The member table shows stripe and label, no shield.
+- **Going back restores the screen (ADR 0157).** What defines the question of a screen (tab, filter, search text, sort, chosen scans) lives in the query of the address; the view (selected row, scroll position) lives in `history.state` of the entry. Both are written while the user works, not when the screen closes. The view is kept only when it was written for the same project and the same newest snapshot (its generation): after a scan it is dropped, the question stays; a scan named in the address that no longer exists falls back to the default. A browser that refuses the write is ignored. Opening a screen from the rail starts with the defaults.
 - **Accessibility:** real buttons, links and inputs; visible focus; `aria-label` on icon buttons; text contrast ≥ 4.5:1; colours that must be distinguished also differ in lightness (blue/orange, not red/green alone).
 
 ### 15.5 Performance rules for the UI
