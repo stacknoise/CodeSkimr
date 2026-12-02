@@ -886,3 +886,63 @@ pub const CONVENTIONS_MAX_COMPLEXITY: u32 = 200;
 pub const CONVENTIONS_MAX_PARAMETERS: u32 = 50;
 /// Smallest limit a convention rule can be given.
 pub const CONVENTIONS_MIN_LIMIT: u32 = 1;
+
+/// The version of the answers of the commands of the instructions.
+pub const INSTRUCTIONS_SCHEMA: u32 = 1;
+/// The author name of a write that gives no proof of the UI and says no client (REST): an agent
+/// under a fixed name, never one a caller can choose, so it cannot pass for another agent.
+pub const INSTRUCTIONS_REST_AUTHOR: &str = "rest";
+/// What `instructions.write` returns when it stored a document.
+pub const INSTRUCTIONS_SAVED: &str = "saved";
+/// What `instructions.write` returns when the text became a proposal.
+pub const INSTRUCTIONS_PROPOSED: &str = "proposed";
+/// Id of the command `instructions.list`.
+pub const INSTRUCTIONS_LIST: &str = "instructions.list";
+/// Title key of `instructions.list`.
+pub const INSTRUCTIONS_LIST_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_LIST_TITLE;
+/// Description key of `instructions.list`.
+pub const INSTRUCTIONS_LIST_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_LIST_DESCRIPTION;
+/// Id of the command `instructions.get`.
+pub const INSTRUCTIONS_GET: &str = "instructions.get";
+/// Title key of `instructions.get`.
+pub const INSTRUCTIONS_GET_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_GET_TITLE;
+/// Description key of `instructions.get`.
+pub const INSTRUCTIONS_GET_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_GET_DESCRIPTION;
+/// Id of the command `instructions.write`.
+pub const INSTRUCTIONS_WRITE: &str = "instructions.write";
+/// Title key of `instructions.write`.
+pub const INSTRUCTIONS_WRITE_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_WRITE_TITLE;
+/// Description key of `instructions.write`.
+pub const INSTRUCTIONS_WRITE_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_WRITE_DESCRIPTION;
+/// Id of the command `instructions.approve`.
+pub const INSTRUCTIONS_APPROVE: &str = "instructions.approve";
+/// Title key of `instructions.approve`.
+pub const INSTRUCTIONS_APPROVE_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_APPROVE_TITLE;
+/// Description key of `instructions.approve`.
+pub const INSTRUCTIONS_APPROVE_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_APPROVE_DESCRIPTION;
+/// Id of the command `instructions.reject`.
+pub const INSTRUCTIONS_REJECT: &str = "instructions.reject";
+/// Title key of `instructions.reject`.
+pub const INSTRUCTIONS_REJECT_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_REJECT_TITLE;
+/// Description key of `instructions.reject`.
+pub const INSTRUCTIONS_REJECT_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_REJECT_DESCRIPTION;
+/// Id of the command `instructions.delete`.
+pub const INSTRUCTIONS_DELETE: &str = "instructions.delete";
+/// Title key of `instructions.delete`.
+pub const INSTRUCTIONS_DELETE_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_DELETE_TITLE;
+/// Description key of `instructions.delete`.
+pub const INSTRUCTIONS_DELETE_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_DELETE_DESCRIPTION;
+/// Id of the command `instructions.settings_get`.
+pub const INSTRUCTIONS_SETTINGS_GET: &str = "instructions.settings_get";
+/// Title key of `instructions.settings_get`.
+pub const INSTRUCTIONS_SETTINGS_GET_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_SETTINGS_GET_TITLE;
+/// Description key of `instructions.settings_get`.
+pub const INSTRUCTIONS_SETTINGS_GET_DESCRIPTION: &str =
+    i18n::COMMAND_INSTRUCTIONS_SETTINGS_GET_DESCRIPTION;
+/// Id of the command `instructions.settings_set`.
+pub const INSTRUCTIONS_SETTINGS_SET: &str = "instructions.settings_set";
+/// Title key of `instructions.settings_set`.
+pub const INSTRUCTIONS_SETTINGS_SET_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_SETTINGS_SET_TITLE;
+/// Description key of `instructions.settings_set`.
+pub const INSTRUCTIONS_SETTINGS_SET_DESCRIPTION: &str =
+    i18n::COMMAND_INSTRUCTIONS_SETTINGS_SET_DESCRIPTION;
