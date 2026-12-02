@@ -128,3 +128,44 @@ patterns-decorator-step-4-title = The wrapper
 patterns-decorator-step-4-text = The logging class has the same interface and holds another notifier. It writes its line and passes the message on to the one it wraps.
 patterns-decorator-step-5-title = Consequences
 patterns-decorator-step-5-text = Wrappers can be stacked in any order and the wrapped class stays as it is. The price is a chain of small objects that is harder to read in a debugger than one function.
+
+# The tab "Patterns in the project" (ADR 0152, mock 69 D).
+patterns-tabs-label = Views of the page
+patterns-tab-catalogue = Catalogue
+patterns-tab-project = Patterns in the project
+patterns-tab-no-project = Choose a project on the page Projects to see where its code uses patterns.
+patterns-tab-no-scan = Scan the project first: the places come from the newest snapshot.
+patterns-places-title = Patterns in the project
+patterns-places-hint = A detection from the structure of the newest snapshot: an approximation and a hint, not a quality mark. Only direct relations count; "certain" means that the structure and a name agree.
+patterns-places-none = No design pattern found in this snapshot.
+patterns-places-failed = The places of the patterns could not be read.
+patterns-places-loading = Looking for patterns ...
+patterns-places-count = { $count ->
+    [one] One place
+   *[other] { $count } places
+}
+patterns-places-column-pattern = Pattern
+patterns-places-column-symbol = Symbol
+patterns-places-column-path = Path
+patterns-places-column-role = Role
+patterns-places-column-certainty = Certainty
+patterns-places-filter = Pattern
+patterns-places-filter-all = All patterns
+patterns-places-pick = Show the roles of this place
+patterns-places-open = Show { $name } in the explorer
+patterns-places-running = A scan is running: the list belongs to the scan before.
+patterns-places-not-judged = Not judged for these languages: { $languages }.
+patterns-places-truncated = The search stopped at its limit: { $count } more places are not shown.
+patterns-panel-title = Roles in this place
+patterns-panel-none = Choose a row to see the roles of its place.
+patterns-role-base = Base
+patterns-role-variant = Variant
+patterns-role-holder = Holder
+patterns-role-wrapper = Wrapper
+patterns-role-instance = Instance
+patterns-role-creator = Creator
+patterns-certainty-certain = certain
+patterns-certainty-probable = probable
+patterns-catalogue-places = { $count } places in the project
+patterns-experimental = experimental
+patterns-experimental-title = The rule of this pattern has not been measured on public projects yet, so its places are never shown as certain.

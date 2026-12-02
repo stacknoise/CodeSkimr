@@ -186,7 +186,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 114] = [
+const COMMAND_IDS: [&str; 115] = [
     "alerts.dismiss",
     "alerts.dismiss_all",
     "alerts.list",
@@ -250,6 +250,7 @@ const COMMAND_IDS: [&str; 114] = [
     "mcp_log.list",
     "mcp_log.settings",
     "mcp_log.settings_set",
+    "patterns.find",
     "preferences.get",
     "preferences.set",
     "project_file.open",
@@ -639,6 +640,7 @@ fn a_token_without_the_read_right_is_refused() {
         "graph.layers",
         "graph.module_places",
         "graph.modules",
+        "patterns.find",
         "search.constants",
         "search.query",
         "search.similar",

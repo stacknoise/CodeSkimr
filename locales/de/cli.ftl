@@ -398,6 +398,19 @@ cli-syntax-errors-line = { $path }  ({ $language }, { $lines } Zeilen)
 cli-syntax-errors-problem-missing = { $line }:{ $column }  erwartet `{ $detail }`
 cli-syntax-errors-problem-unexpected = { $line }:{ $column }  unerwartet `{ $detail }`
 
+# The command patterns (ADR 0152).
+cli-cmd-patterns = Die Entwurfsmuster auflisten, die die Struktur des neuesten Snapshots zeigt (die Antwort des Befehls patterns.find); eine Näherung und ein Hinweis, kein Gütesiegel
+cli-arg-pattern = Nur die Fundstellen dieses Musters (die Kennung seiner Lektion, zum Beispiel observer)
+cli-arg-certainty = Nur die Fundstellen dieser Sicherheit
+cli-patterns-none = Kein Entwurfsmuster gefunden.
+cli-patterns-head = { $count ->
+    [one] Eine Fundstelle eines Entwurfsmusters (eine Näherung, kein Gütesiegel):
+   *[other] { $count } Fundstellen von Entwurfsmustern (eine Näherung, kein Gütesiegel):
+}
+cli-patterns-line = { $pattern }  { $role }  { $name }  { $path }  ({ $certainty })
+cli-patterns-truncated = Die Suche hat an ihrer Grenze aufgehört: { $count } weitere Fundstellen stehen nicht in der Liste.
+cli-patterns-not-judged = Für diese Sprachen nicht beurteilt: { $languages }.
+
 # The command db-sizes (ADR 0125).
 cli-cmd-db-sizes = Zeigen, wie viel Platz jede Tabelle und jeder Index der Datenbankdatei eines Projekts belegt (die Antwort des Befehls projects.database_sizes); bei einer Datei von vielen Gigabyte dauert das Minuten und sollte nicht neben einem Scan laufen (die Protokolldatei wächst dabei)
 cli-db-sizes-head = Datenbankdatei: { $used } belegt, { $free } frei (Seite { $page })

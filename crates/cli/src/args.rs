@@ -582,6 +582,19 @@ pub struct SnapshotsQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr patterns`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PatternsQuery {
+    /// Only the places of this pattern.
+    pub pattern: Option<String>,
+    /// `certain` or `probable`.
+    pub certainty: Option<String>,
+    /// Number of places.
+    pub limit: Option<u32>,
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
 /// Arguments of `codeskimr syntax-errors`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SyntaxErrorsQuery {
@@ -758,6 +771,8 @@ pub enum QueryAction {
     Scans(ScansQuery),
     /// Lists the kept snapshots of the project (ADR 0155).
     Snapshots(SnapshotsQuery),
+    /// Lists the design patterns that the structure of the newest scan shows.
+    Patterns(PatternsQuery),
     /// Lists the files of the newest scan that were read with syntax errors.
     SyntaxErrors(SyntaxErrorsQuery),
     /// Lists the room the tables and indexes of the file of the project take.
@@ -792,6 +807,7 @@ impl QueryAction {
             | Self::LayersSuggest(LayersSuggestQuery { target, .. })
             | Self::Constants(ConstantsQuery { target, .. })
             | Self::Similar(SimilarQuery { target, .. })
+            | Self::Patterns(PatternsQuery { target, .. })
             | Self::Scans(ScansQuery { target })
             | Self::Snapshots(SnapshotsQuery { target })
             | Self::SyntaxErrors(SyntaxErrorsQuery { target })

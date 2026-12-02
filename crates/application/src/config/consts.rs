@@ -75,6 +75,8 @@ pub mod keys {
     pub const STATISTICS_OVERVIEW_MS: &str = "budgets.statistics_overview_ms";
     /// `budgets.scan_compare_ms`
     pub const SCAN_COMPARE_MS: &str = "budgets.scan_compare_ms";
+    /// `budgets.patterns_find_ms`
+    pub const PATTERNS_FIND_MS: &str = "budgets.patterns_find_ms";
     /// `budgets.idle_cpu_percent`
     pub const IDLE_CPU_PERCENT: &str = "budgets.idle_cpu_percent";
     /// `budgets.memory_1m_loc_mb`

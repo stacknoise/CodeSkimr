@@ -94,3 +94,15 @@ parts = [
   { id = "b", name = "Caller B", on = true, log = "Caller B gets instance 1" },
   { id = "c", name = "Caller C", on = false, log = "Caller C gets instance 1" },
 ]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). The structure is
+# one of the generic shapes; the type hints make a place certain, the member hints are asked of the
+# holder, the creator or the accessor.
+[detect]
+shape = "single_instance"
+base_kinds = ["class", "struct"]
+min_variants = 1
+type_hints = ["*Singleton", "*Registry"]
+member_hints = ["*instance", "shared"]
+# Not measured yet (issue 1131): only probable places, marked experimental (ADR 0152).
+measured = false

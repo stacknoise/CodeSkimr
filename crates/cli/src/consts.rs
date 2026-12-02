@@ -840,6 +840,49 @@ pub const MARKDOWN_MARKER: &str = "<!-- codeskimr-change -->";
 pub const METRICS_MARKDOWN_MARKER: &str = "<!-- codeskimr-metrics -->";
 /// Sub-command that lists the retained scans of a project.
 pub const COMMAND_SCANS: &str = "scans";
+/// Name of the command that lists the design patterns (ADR 0152).
+pub const COMMAND_PATTERNS: &str = "patterns";
+/// Option of `patterns`: only the places of this pattern.
+pub const ARG_PATTERN: &str = "pattern";
+/// Placeholder shown for the pattern.
+pub const VALUE_PATTERN: &str = "PATTERN";
+/// Option of `patterns`: only the places of this certainty.
+pub const ARG_CERTAINTY: &str = "certainty";
+/// Placeholder shown for the certainty.
+pub const VALUE_CERTAINTY: &str = "CERTAINTY";
+/// The certainties the command line accepts.
+pub const CERTAINTIES: [&str; 2] = ["certain", "probable"];
+/// Names in the answer of `patterns` and in its messages.
+pub mod patterns {
+    /// The list of places.
+    pub const PLACES: &str = "places";
+    /// The id of the pattern of a place.
+    pub const PATTERN: &str = "pattern";
+    /// The role of the symbol in a place.
+    pub const ROLE: &str = "role";
+    /// The certainty of a place.
+    pub const CERTAINTY: &str = "certainty";
+    /// Whether the search was cut at its limit.
+    pub const LEFT_OUT: &str = "left_out";
+    /// The languages that are not judged.
+    pub const NOT_JUDGED: &str = "not_judged";
+    /// `{ $languages }` of the message of the languages.
+    pub const LANGUAGES: &str = "languages";
+    /// `{ $count }` of the messages.
+    pub const COUNT: &str = "count";
+    /// `{ $pattern }` of the line of a place.
+    pub const ARG_PATTERN: &str = "pattern";
+    /// `{ $role }` of the line of a place.
+    pub const ARG_ROLE: &str = "role";
+    /// `{ $name }` of the line of a place.
+    pub const ARG_NAME: &str = "name";
+    /// `{ $path }` of the line of a place.
+    pub const ARG_PATH: &str = "path";
+    /// `{ $certainty }` of the line of a place.
+    pub const ARG_CERTAINTY: &str = "certainty";
+    /// How the languages are joined.
+    pub const JOIN: &str = ", ";
+}
 /// Name of the command that lists the snapshots (ADR 0155).
 pub const COMMAND_SNAPSHOTS: &str = "snapshots";
 /// Sub-command that lists the files of the newest scan that were read with syntax errors.
