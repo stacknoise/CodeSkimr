@@ -20,6 +20,7 @@ mod job;
 mod layer;
 mod layer_map;
 mod layer_suggest;
+mod line_diff;
 mod measure;
 mod metric;
 mod metric_change;
@@ -72,6 +73,7 @@ pub use job::{JobId, JobKind, JobRef, JobStatus};
 pub use layer::{CrateUses, LayerEdge, ProbableEdge, only_probable};
 pub use layer_map::{LayerMap, layer_map};
 pub use layer_suggest::{BackReference, LayerSuggestion, SuggestedLayer, suggest_layers};
+pub use line_diff::{DiffRow, LineDiff, RowKind, diff_lines};
 pub use measure::{BodyCounts, SymbolCounts, SymbolLines, measure};
 pub use metric::{Metric, MetricKind, MetricValue};
 pub use metric_change::{
