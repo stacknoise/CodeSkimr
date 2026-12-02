@@ -1,6 +1,6 @@
 # 0154 – Compare two symbols side by side
 
-Status: proposed (product owner's request of 2026-12-01; mock 66 variant C with marked differences and the jump from `CHK-102` approved by him the same day). Labelled `blueprint-change` (a new command and a new screen).
+Status: accepted (the product owner accepted it on 2026-12-02 on a decision card; product owner's request of 2026-12-01; mock 66 variant C with marked differences and the jump from `CHK-102` approved by him the same day). Labelled `blueprint-change` (a new command and a new screen).
 
 ## Context
 
