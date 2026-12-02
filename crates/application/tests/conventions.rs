@@ -628,13 +628,17 @@ mod tests {
     }
 
     fn mappings(cognitive: u32, plain: bool) -> Disk {
+        mappings_taking(cognitive, plain, 0)
+    }
+
+    fn mappings_taking(cognitive: u32, plain: bool, parameters: u32) -> Disk {
         let body = || Body {
             loc: 9,
             seed: 0,
             inner: false,
             constructor: None,
             mapping: plain,
-            counted: Some((cognitive, 0, 0)),
+            counted: Some((cognitive, parameters, 0)),
         };
         Disk {
             files: vec![("src/a.rs", body()), ("src/b.rs", body())],
@@ -645,6 +649,15 @@ mod tests {
     #[test]
     fn a_plain_mapping_is_no_copy_of_logic() {
         assert_eq!(codes_of(mappings(0, true)), []);
+    }
+
+    #[test]
+    fn a_plain_mapping_with_too_many_parameters_is_still_reported() {
+        // unlike a plain constructor (ADR 0135), a mapping only loses CHK-102 (ADR 0160)
+        assert_eq!(
+            codes_of(mappings_taking(0, true, 9)),
+            [ErrorCode::TooManyParameters, ErrorCode::TooManyParameters]
+        );
     }
 
     #[test]
