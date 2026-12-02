@@ -14,8 +14,8 @@ export type Part = (typeof PART)[keyof typeof PART];
 
 /** The size of the boxes and the spaces of the diagram, in layout units. */
 export const GEOMETRY = {
-  boxWidth: 170,
-  decisionWidth: 190,
+  boxWidth: 200,
+  decisionWidth: 230,
   boxHeight: 34,
   endWidth: 130,
   columnGap: 30,
@@ -50,6 +50,18 @@ export const ARROW_ID = "explain-arrow";
 /** The size of the arrow head (view box, anchor and marker, in units). */
 export const ARROW = { box: 10, refX: 9, refY: 5, size: 7 } as const;
 /** The longest text of a box before it is cut (the full line is the tooltip). */
-export const LABEL_CHARS = 26;
+export const LABEL_CHARS = 22;
 /** The outline of the arrow head. */
 export const ARROW_HEAD = "M0 0L10 5L0 10z";
+
+/** The key that closes the dialog. */
+export const CLOSE_KEY = "Escape";
+/** The arrow keys of the options and how far each moves the focus. */
+export const MOVE_KEYS: Record<string, number | undefined> = {
+  ArrowDown: 1,
+  ArrowRight: 1,
+  ArrowUp: -1,
+  ArrowLeft: -1,
+};
+/** The options that can be chosen. */
+export const RADIO_SELECTOR = "[role='radio']:not([aria-disabled='true'])";

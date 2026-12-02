@@ -43,7 +43,7 @@ describe("labelOf", () => {
   });
 
   it("cuts a long line and shows nothing for the start", () => {
-    expect(labelOf(node("loop", 10, 11), lines, 10)).toBe("foreach (var price in pri…");
+    expect(labelOf(node("loop", 10, 11), lines, 10)).toBe("foreach (var price in…");
     expect(labelOf(node("start", null, null), lines, 10)).toBe("");
   });
 });

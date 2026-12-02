@@ -6,6 +6,7 @@ import { activeProject } from "../../shared/project/active";
 import { cx } from "../../shared/ui/cx";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { TabBar, type TabItem } from "../../shared/ui/TabBar";
+import { projectBusy } from "../projects/busy";
 import { languageName } from "../projects/format";
 import type { Segment } from "../explorer/segments";
 import { ChooseView } from "./ChooseView";
@@ -131,6 +132,8 @@ function ViewBar() {
 export function ExplainView(props: { symbol: number }) {
   createEffect(() => {
     const project = activeProject();
+    // Reads again when a scan starts or ends: it may have changed the code and the lines.
+    projectBusy(project);
     if (project !== null) {
       void loadExplanation(project, props.symbol);
     }

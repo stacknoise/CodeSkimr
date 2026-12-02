@@ -87,3 +87,18 @@ describe("the tab Explanation", () => {
     expect(radios.filter((radio) => radio.getAttribute("aria-disabled") === "true").length).toBe(2);
   });
 });
+
+describe("the dialog of the views", () => {
+  it("closes on Esc and keeps the focus on the one option that can be chosen", async () => {
+    shown("method");
+    fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
+    await screen.findAllByText("return sum;");
+    fireEvent.click(screen.getByRole("button", { name: /Choose view/ }));
+    const flow = screen.getAllByRole("radio")[0] as HTMLElement;
+    flow.focus();
+    fireEvent.keyDown(flow, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(flow);
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryAllByRole("radio").length).toBe(0));
+  });
+});
