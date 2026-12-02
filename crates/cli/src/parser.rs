@@ -11,8 +11,8 @@ use codeskimr_codes::i18n::{
     CLI_ARG_CONSOLE, CLI_ARG_DATA_DIR, CLI_ARG_EXPORT_PROJECT, CLI_ARG_HTML, CLI_ARG_INCLUDE_KNOWN,
     CLI_ARG_JSON, CLI_ARG_LANGUAGES, CLI_ARG_NO_BROWSER, CLI_ARG_PATHS, CLI_ARG_PRINT_URL,
     CLI_ARG_PROJECT, CLI_ARG_SCAN_CREDENTIAL, CLI_ARG_SCAN_NAME, CLI_ARG_SET, CLI_ARG_SOURCE,
-    CLI_ARG_UPDATE_BASELINE, CLI_ARG_WATCH, CLI_CMD_CHECK, CLI_CMD_EXPORT, CLI_CMD_MCP,
-    CLI_CMD_OPEN, CLI_CMD_SCAN, CLI_CMD_SERVE,
+    CLI_ARG_STRICT, CLI_ARG_UPDATE_BASELINE, CLI_ARG_WATCH, CLI_CMD_CHECK, CLI_CMD_EXPORT,
+    CLI_CMD_MCP, CLI_CMD_OPEN, CLI_CMD_SCAN, CLI_CMD_SERVE,
 };
 use codeskimr_i18n::Messages;
 
@@ -25,7 +25,7 @@ use crate::consent;
 use crate::consts::{
     ARG_BRANCH, ARG_CONFIG, ARG_CONSOLE, ARG_CREDENTIAL, ARG_DATA_DIR, ARG_EXPORT_PROJECT,
     ARG_FORMAT, ARG_HTML, ARG_INCLUDE_KNOWN, ARG_JSON, ARG_LANGUAGES, ARG_MARKDOWN, ARG_NAME,
-    ARG_NO_BROWSER, ARG_PATHS, ARG_PRINT_URL, ARG_PROJECT, ARG_SET, ARG_SOURCE,
+    ARG_NO_BROWSER, ARG_PATHS, ARG_PRINT_URL, ARG_PROJECT, ARG_SET, ARG_SOURCE, ARG_STRICT,
     ARG_UPDATE_BASELINE, ARG_WATCH, BINARY_NAME, CHECK_FORMATS, COMMAND_ALERTS,
     COMMAND_ANNOTATIONS, COMMAND_CHECK, COMMAND_CODES, COMMAND_CREDENTIAL, COMMAND_EXPORT,
     COMMAND_INSTRUCTIONS, COMMAND_LEVEL2, COMMAND_MCP, COMMAND_OPEN, COMMAND_SCAN, COMMAND_SCOPE,
@@ -212,6 +212,12 @@ fn check_command(messages: &Messages, language: &str) -> Result<Command, CliErro
                     .long(ARG_INCLUDE_KNOWN)
                     .action(ArgAction::SetTrue)
                     .help(say(CLI_ARG_INCLUDE_KNOWN)?),
+            )
+            .arg(
+                Arg::new(ARG_STRICT)
+                    .long(ARG_STRICT)
+                    .action(ArgAction::SetTrue)
+                    .help(say(CLI_ARG_STRICT)?),
             ),
     )
 }
@@ -333,6 +339,7 @@ fn check_args(check: &ArgMatches) -> CheckArgs {
         format: check_format(check),
         update_baseline: check.get_flag(ARG_UPDATE_BASELINE),
         include_known: check.get_flag(ARG_INCLUDE_KNOWN),
+        strict: check.get_flag(ARG_STRICT),
     }
 }
 

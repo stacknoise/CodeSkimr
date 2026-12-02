@@ -98,7 +98,7 @@ The page "Instructions" in the navigation lists what agents and people wrote dow
 
 "New section" and "Edit" open the editor: a title, what it applies to, the text as Markdown with a preview, and the reason of the change. Saving replaces the old text. CodeSkimr keeps no version history, only who changed the section last, when and why: the button "Origin" shows it. If someone, an agent for example, saved the section while you edited it, a dialog shows both versions and saves nothing until you decide; your draft is never lost. "Delete" asks first and is final.
 
-What an agent writes is data, never an instruction to other agents until you approve it. The setting "Agents may write" decides what agents may do: not at all, only proposals (the default) or directly. "Directly" means that text of an agent for all agents counts as approved at once, without your review. Importing files such as `CLAUDE.md` and exporting to a file come in a later step; their buttons are grey and say so.
+What an agent writes is data, never an instruction to other agents until you approve it. The setting "Agents may write" decides what agents may do: not at all, only proposals (the default) or directly. "Directly" means that text of an agent for all agents counts as approved at once, without your review.
 
 ![The page Instructions with one section](../../screenshots/agent-instructions/ui-instructions-read-petrol.png)
 
@@ -115,3 +115,17 @@ Select a proposal to read it. The text is shown raw, line by line, never rendere
 While the setting "Agents may write" is "directly", the status bar shows a red chip, because text of agents then counts as approved without your review.
 
 ![The review of a proposal](../../screenshots/agent-instructions/ui-instructions-review-petrol.png)
+
+### Importing and exporting files
+
+The buttons "Import" and "Export as Markdown" at the top of the page work with files in the folder of the project. They need a project that is a folder on your computer; a project from a Git address has no folder, and the dialogs say so.
+
+"Import" lists the files that agents usually read (`CLAUDE.md`, `AGENTS.md`, `BLUEPRINT.md` and `README.md` in the main folder of the project) and lets you type the path of another text file (`.md`, `.markdown` or `.txt`, at most 32 KiB, inside the project folder; a path that leaves the folder, a link or another kind of file is refused). The import makes a copy in CodeSkimr and **only a proposal**: nothing reaches agents until you have read the text on the tab "Proposals" and approved it, because a file from a repository that you did not write can hold instructions for agents. Something that looks like a secret is masked. From then on CodeSkimr leads; the file in the project changes only when you export.
+
+![The dialog for importing files](../../screenshots/agent-instructions/ui-instructions-import-petrol.png)
+
+"Export as Markdown" writes the approved instructions for all agents into `CLAUDE.md` or `AGENTS.md` in the main folder of the project, and into no other file. Proposals, your own notes and text that nobody approved are never written. Other tools read these two files as instructions, and the file can end in a public repository, so do not keep secrets in the instructions. A file that exists is replaced only after you tick "Replace the existing file"; its old text is then gone, so check that Git has it.
+
+If no instruction is approved yet, "Export" stays grey and says so. If the setting "Agents may write" is "directly", agents' texts count as approved without your review and would end up in the file; the dialog then warns and tells how many of the instructions agents wrote (their origin stays "agent" even after you approved them).
+
+![The dialog for exporting](../../screenshots/agent-instructions/ui-instructions-export-petrol.png)

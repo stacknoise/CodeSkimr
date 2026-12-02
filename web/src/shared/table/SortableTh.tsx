@@ -30,7 +30,7 @@ export function SortableTh(props: {
         class={cx(styles.sort, props.direction !== undefined && styles.sorted)}
         onClick={props.onPress}
       >
-        {props.label}
+        <span class={styles.label}>{props.label}</span>
         <Show when={props.direction}>
           {(direction) => (
             <span class={styles.mark} aria-hidden={true}>

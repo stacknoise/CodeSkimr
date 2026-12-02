@@ -11,12 +11,15 @@ import {
   SAVE,
   SAVED,
   STATUS,
+  TRANSFER_COMMAND,
   VISIBILITY,
 } from "./consts";
 import type {
   AgentWriteOut,
   Conflict,
   Draft,
+  ExportOut,
+  FilesOut,
   GetOut,
   Instruction,
   InstructionFilter,
@@ -287,4 +290,25 @@ export function resetReviews(): void {
   setReviews([]);
   setReviewsLoaded(false);
   setReviewsFailure(null);
+}
+
+/** The files of the project folder that the import and the export deal with. */
+export function readFiles(project: number): Promise<FilesOut> {
+  return runCommand<FilesOut>(TRANSFER_COMMAND.files, { project });
+}
+
+/** Imports one file as a proposal. Nothing is approved by it. */
+export async function importFile(project: number, path: string): Promise<Failure | null> {
+  try {
+    await runCommand(TRANSFER_COMMAND.import, { project, path });
+    return null;
+  } catch (error) {
+    return failed(error);
+  }
+}
+
+/** Writes the approved instructions into a file of the project folder. A file that exists is
+ * replaced only with `replace`; otherwise the answer says it exists. */
+export function exportFile(project: number, file: string, replace: boolean): Promise<ExportOut> {
+  return runCommand<ExportOut>(TRANSFER_COMMAND.export, { project, file, replace });
 }

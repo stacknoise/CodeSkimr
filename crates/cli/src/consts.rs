@@ -107,6 +107,8 @@ pub const ARG_BRANCH: &str = "branch";
 pub const ARG_UPDATE_BASELINE: &str = "update-baseline";
 /// Argument id and long flag that also lists the known convention findings.
 pub const ARG_INCLUDE_KNOWN: &str = "include-known";
+/// Argument id and long flag that makes warnings fail the check too (ADR 0161).
+pub const ARG_STRICT: &str = "strict";
 /// Argument id and long flag of the JSON output switch.
 pub const ARG_JSON: &str = "json";
 /// Argument id and long flag of the output format of `check` (ADR 0159).
@@ -1375,8 +1377,12 @@ pub const SARIF_SCHEMA: &str = "https://json.schemastore.org/sarif-2.1.0.json";
 pub const SARIF_VERSION: &str = "2.1.0";
 /// The name of the tool in the SARIF of `check`.
 pub const SARIF_TOOL: &str = "codeskimr";
-/// The level of every finding in SARIF until a rule has its own severity (ADR 0159).
-pub const SARIF_LEVEL: &str = "error";
+/// The SARIF level of a finding of severity error (ADR 0161).
+pub const SARIF_LEVEL_ERROR: &str = "error";
+/// The SARIF level of a finding of severity warning.
+pub const SARIF_LEVEL_WARNING: &str = "warning";
+/// The SARIF level of a finding of severity info.
+pub const SARIF_LEVEL_NOTE: &str = "note";
 /// The base of the file addresses in SARIF: the folder of the project.
 pub const SARIF_SRCROOT: &str = "%SRCROOT%";
 
