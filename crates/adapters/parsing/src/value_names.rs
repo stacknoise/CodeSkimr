@@ -3,10 +3,8 @@
 //! The grammar of a markup language gives the value as one token, `"{x:Bind Model.Title}"`. The
 //! pack says in `[value_names]` how a value is built; this module reads the names out of it.
 
+use crate::consts::NAME_JOINER;
 use crate::manifest::{ValueForm, ValueNames};
-
-/// The character besides letters and digits that a name may hold.
-const NAME_JOINER: char = '_';
 
 /// The names that `text` (the value token with its quotes) holds, in the order written. A value
 /// that fits no form holds none.
