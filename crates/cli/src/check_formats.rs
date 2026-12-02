@@ -1,0 +1,220 @@
+//! The Markdown and the SARIF of `codeskimr check` and of the screen Conventions (ADR 0159).
+//!
+//! One builder serves both: the console prints what these functions return, and the buttons of
+//! the screen ask the server for the same text.
+
+use codeskimr_application::conventions::{CheckReport, Finding, Location};
+use codeskimr_codes::ErrorCode;
+use codeskimr_codes::i18n::{
+    CONVENTIONS_MARKDOWN_HEAD, CONVENTIONS_MARKDOWN_LINES, CONVENTIONS_MARKDOWN_NONE,
+    CONVENTIONS_MEASURE_COMPLEXITY, CONVENTIONS_MEASURE_DUPLICATE, CONVENTIONS_MEASURE_LINES,
+    CONVENTIONS_MEASURE_LITERALS, CONVENTIONS_MEASURE_PARAMETERS,
+};
+use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
+use serde_json::{Value, json};
+
+use crate::consts::{
+    CODE_LIST_SEPARATOR, LINE_BREAK, MARKDOWN_BULLET, MARKDOWN_CODE, MARKDOWN_JOIN,
+    NAME_SEPARATORS, PLACE_SEPARATOR, SARIF_LEVEL, SARIF_SCHEMA, SARIF_SRCROOT, SARIF_TOOL,
+    SARIF_VERSION, arg,
+};
+
+/// The report as Markdown for an issue or a comment: a head line and one line per new finding.
+///
+/// # Errors
+/// `I18N-201` if a message is missing.
+pub fn check_markdown(
+    messages: &Messages,
+    language: &str,
+    (report, project): (&CheckReport, &str),
+) -> Result<String, I18nError> {
+    let mut head = FluentArgs::new();
+    head.set(arg::PROJECT, project.to_owned());
+    head.set(arg::FINDINGS, FluentValue::from(report.findings.len()));
+    head.set(arg::FILES, FluentValue::from(report.files_checked));
+    let mut lines = vec![messages.format(language, CONVENTIONS_MARKDOWN_HEAD, Some(&head))?];
+    if report.findings.is_empty() {
+        lines.push(messages.format(language, CONVENTIONS_MARKDOWN_NONE, None)?);
+    }
+    for finding in &report.findings {
+        lines.push(bullet(messages, language, finding)?);
+    }
+    Ok(lines.join(LINE_BREAK))
+}
+
+/// One finding as a line of a Markdown list: the code, the place, the plain name of the function,
+/// what it measured and the lines of its single places.
+fn bullet(messages: &Messages, language: &str, finding: &Finding) -> Result<String, I18nError> {
+    let place = place_text(&finding.location);
+    let mut parts = vec![
+        format!("{MARKDOWN_CODE}{}{MARKDOWN_CODE}", finding.code.id()),
+        format!("{MARKDOWN_CODE}{place}{MARKDOWN_CODE}"),
+        short_name(&finding.location.symbol.to_string()).to_owned(),
+    ];
+    parts.extend(measure_text(messages, language, finding)?);
+    let sites = finding.detail.measure().site_lines();
+    if !sites.is_empty() {
+        let mut args = FluentArgs::new();
+        args.set(arg::LINES, joined(&sites));
+        parts.push(messages.format(language, CONVENTIONS_MARKDOWN_LINES, Some(&args))?);
+    }
+    Ok(format!("{MARKDOWN_BULLET}{}", parts.join(MARKDOWN_JOIN)))
+}
+
+fn joined(lines: &[u32]) -> String {
+    let texts: Vec<String> = lines.iter().map(ToString::to_string).collect();
+    texts.join(CODE_LIST_SEPARATOR)
+}
+
+/// `file:line` with the line counted from 1.
+fn place_text(location: &Location) -> String {
+    format!(
+        "{}{PLACE_SEPARATOR}{}",
+        location.path,
+        location.span.start().line.saturating_add(1)
+    )
+}
+
+/// The name of a symbol without its owner: cut at the last `::` or `.`.
+fn short_name(qualified: &str) -> &str {
+    let cut = NAME_SEPARATORS
+        .iter()
+        .filter_map(|separator| {
+            qualified
+                .rfind(separator)
+                .map(|at| at.saturating_add(separator.len()))
+        })
+        .max();
+    cut.map_or(qualified, |at| &qualified[at..])
+}
+
+/// What a finding measured and what its rule allows, in words; a rule without a measure has none.
+fn measure_text(
+    messages: &Messages,
+    language: &str,
+    finding: &Finding,
+) -> Result<Option<String>, I18nError> {
+    let measure = finding.detail.measure();
+    let mut args = FluentArgs::new();
+    let key = match finding.code {
+        ErrorCode::FunctionTooLong => {
+            args.set(
+                arg::VALUE,
+                FluentValue::from(measure.lines.unwrap_or_default()),
+            );
+            args.set(
+                arg::MAX,
+                FluentValue::from(measure.limit.unwrap_or_default()),
+            );
+            CONVENTIONS_MEASURE_LINES
+        }
+        ErrorCode::ComplexityTooHigh | ErrorCode::TooManyParameters => {
+            args.set(
+                arg::VALUE,
+                FluentValue::from(measure.value.unwrap_or_default()),
+            );
+            args.set(
+                arg::MAX,
+                FluentValue::from(measure.limit.unwrap_or_default()),
+            );
+            if finding.code == ErrorCode::ComplexityTooHigh {
+                CONVENTIONS_MEASURE_COMPLEXITY
+            } else {
+                CONVENTIONS_MEASURE_PARAMETERS
+            }
+        }
+        ErrorCode::LiteralFound => {
+            args.set(
+                arg::VALUE,
+                FluentValue::from(measure.literals.unwrap_or_default()),
+            );
+            CONVENTIONS_MEASURE_LITERALS
+        }
+        ErrorCode::DuplicateBlock => {
+            args.set(
+                arg::PERCENT,
+                FluentValue::from(measure.similarity_percent.unwrap_or_default()),
+            );
+            args.set(
+                arg::PLACE,
+                measure.duplicate_of.map(place_text).unwrap_or_default(),
+            );
+            CONVENTIONS_MEASURE_DUPLICATE
+        }
+        _ => return Ok(None),
+    };
+    messages.format(language, key, Some(&args)).map(Some)
+}
+
+/// The report as SARIF 2.1.0 for code scanning (ADR 0159): one run, the findings in the order of
+/// the report, the findings of the baseline as suppressed results.
+///
+/// # Errors
+/// `I18N-201` if a message is missing; the serializer's error never happens for plain values.
+pub fn check_sarif(
+    messages: &Messages,
+    language: &str,
+    (report, version): (&CheckReport, &str),
+) -> Result<String, I18nError> {
+    let mut results = Vec::new();
+    for finding in &report.findings {
+        results.push(result(messages, language, finding, false)?);
+    }
+    for finding in &report.known {
+        results.push(result(messages, language, finding, true)?);
+    }
+    let mut codes: Vec<ErrorCode> = report
+        .findings
+        .iter()
+        .chain(&report.known)
+        .map(|finding| finding.code)
+        .collect();
+    codes.sort_by_key(|code| code.id());
+    codes.dedup();
+    let mut rules = Vec::new();
+    for code in codes {
+        rules.push(rule(messages, language, code)?);
+    }
+    let document = json!({
+        "$schema": SARIF_SCHEMA,
+        "version": SARIF_VERSION,
+        "runs": [{
+            "tool": { "driver": { "name": SARIF_TOOL, "version": version, "rules": rules } },
+            "results": results,
+        }],
+    });
+    Ok(document.to_string())
+}
+
+fn rule(messages: &Messages, language: &str, code: ErrorCode) -> Result<Value, I18nError> {
+    let text = messages.format(language, code.message_key(), None)?;
+    Ok(json!({ "id": code.id(), "shortDescription": { "text": text } }))
+}
+
+fn result(
+    messages: &Messages,
+    language: &str,
+    finding: &Finding,
+    known: bool,
+) -> Result<Value, I18nError> {
+    let text = messages.format(language, finding.code.message_key(), None)?;
+    let start = finding.location.span.start();
+    let mut value = json!({
+        "ruleId": finding.code.id(),
+        "level": SARIF_LEVEL,
+        "message": { "text": format!("{}: {text}", finding.location.symbol) },
+        "locations": [{
+            "physicalLocation": {
+                "artifactLocation": {
+                    "uri": finding.location.path.to_string(),
+                    "uriBaseId": SARIF_SRCROOT,
+                },
+                "region": { "startLine": start.line.saturating_add(1) },
+            }
+        }],
+    });
+    if known {
+        value["suppressions"] = json!([{ "kind": "external" }]);
+    }
+    Ok(value)
+}

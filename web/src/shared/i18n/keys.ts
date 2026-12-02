@@ -436,6 +436,8 @@ export const I18N_KEYS = {
   CLI_CMD_CHECK: "cli-cmd-check",
   CLI_ARG_PATHS: "cli-arg-paths",
   CLI_ARG_UPDATE_BASELINE: "cli-arg-update-baseline",
+  CLI_ARG_CHECK_FORMAT: "cli-arg-check-format",
+  CLI_ARG_CHECK_MARKDOWN: "cli-arg-check-markdown",
   CLI_ARG_INCLUDE_KNOWN: "cli-arg-include-known",
   CLI_CHECK_FINDING: "cli-check-finding",
   CLI_CHECK_TOO_COMPLEX: "cli-check-too-complex",

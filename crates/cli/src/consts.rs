@@ -109,6 +109,20 @@ pub const ARG_UPDATE_BASELINE: &str = "update-baseline";
 pub const ARG_INCLUDE_KNOWN: &str = "include-known";
 /// Argument id and long flag of the JSON output switch.
 pub const ARG_JSON: &str = "json";
+/// Argument id and long flag of the output format of `check` (ADR 0159).
+pub const ARG_FORMAT: &str = "format";
+/// Placeholder shown for the format of `check`.
+pub const VALUE_FORMAT: &str = "FORMAT";
+/// The formats `check` knows, as written after `--format`.
+pub const CHECK_FORMATS: [&str; 4] = [FORMAT_TEXT, FORMAT_JSON, FORMAT_MARKDOWN, FORMAT_SARIF];
+/// `--format text`.
+pub const FORMAT_TEXT: &str = "text";
+/// `--format json`.
+pub const FORMAT_JSON: &str = "json";
+/// `--format markdown`.
+pub const FORMAT_MARKDOWN: &str = "markdown";
+/// `--format sarif`.
+pub const FORMAT_SARIF: &str = "sarif";
 /// Argument id and long flag of the watch mode switch.
 pub const ARG_WATCH: &str = "watch";
 /// Argument id and long flag of the project folder of `mcp`.
@@ -1218,3 +1232,24 @@ pub mod change {
     /// Fills a number up to its width.
     pub const ZERO_DIGIT: &str = "0";
 }
+
+/// What starts a finding in a Markdown list (ADR 0159).
+pub const MARKDOWN_BULLET: &str = "- ";
+/// What joins the parts of a finding in a Markdown list.
+pub const MARKDOWN_JOIN: &str = " · ";
+/// What puts a code or a place in a code span of Markdown.
+pub const MARKDOWN_CODE: &str = "`";
+/// Separates the file from the line in a place.
+pub const PLACE_SEPARATOR: &str = ":";
+/// The separators of a qualified name, `::` before `.`.
+pub const NAME_SEPARATORS: [&str; 2] = ["::", "."];
+/// The schema of the SARIF of `check`.
+pub const SARIF_SCHEMA: &str = "https://json.schemastore.org/sarif-2.1.0.json";
+/// The version of the SARIF format.
+pub const SARIF_VERSION: &str = "2.1.0";
+/// The name of the tool in the SARIF of `check`.
+pub const SARIF_TOOL: &str = "codeskimr";
+/// The level of every finding in SARIF until a rule has its own severity (ADR 0159).
+pub const SARIF_LEVEL: &str = "error";
+/// The base of the file addresses in SARIF: the folder of the project.
+pub const SARIF_SRCROOT: &str = "%SRCROOT%";
