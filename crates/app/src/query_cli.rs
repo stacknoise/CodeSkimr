@@ -18,17 +18,17 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, CodeIndex, FileDiscovery, ProjectRepository};
 use codeskimr_cli::{
     CompareQuery, ConstantsQuery, ContextQuery, ImpactQuery, LayersSuggestQuery, MetricsOptions,
-    ModulesQuery, QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery, SimilarQuery,
-    SymbolsQuery, UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, query_code_report,
-    query_error_json, query_json, query_text,
+    ModulesQuery, PatternsQuery, QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery,
+    SimilarQuery, SymbolsQuery, UnusedQuery, UsagesQuery, change_markdown, metrics_markdown,
+    query_code_report, query_error_json, query_json, query_text,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{Permission, Principal, ProjectId, ProjectSource, SnapshotId};
 use codeskimr_i18n::{I18nError, Messages};
 use codeskimr_mcp::{
-    ConstantsArgs, ContextArgs, DependenciesArgs, ImpactArgs, LEVEL_MODULE, McpError, RenameArgs,
-    RulesArgs, SearchArgs, SimilarArgs, Tools, UnusedArgs, UsagesArgs,
+    ConstantsArgs, ContextArgs, DependenciesArgs, ImpactArgs, LEVEL_MODULE, McpError, PatternsArgs,
+    RenameArgs, RulesArgs, SearchArgs, SimilarArgs, Tools, UnusedArgs, UsagesArgs,
 };
 use codeskimr_storage::SqliteStore;
 use serde_json::Value;
@@ -283,6 +283,7 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
         QueryAction::Impact(query) => tools.impact_of_change(&principal, &impact_args(query)),
         QueryAction::Context(query) => tools.get_context(&principal, &context_args(query)),
         QueryAction::Unused(query) => tools.find_unused(&principal, &unused_args(query)),
+        QueryAction::Patterns(query) => tools.find_patterns(&principal, &patterns_args(query)),
         QueryAction::Rules(query) => tools.check_rules(&principal, &rules_args(query)),
         QueryAction::Rename(query) => tools.preview_rename(&principal, &rename_args(query)),
         QueryAction::Modules(query) => tools.get_dependencies(&principal, &modules_args(query)),
@@ -348,6 +349,15 @@ fn modules_args(query: &ModulesQuery) -> DependenciesArgs {
 fn rules_args(query: &RulesQuery) -> RulesArgs {
     RulesArgs {
         project: None,
+        limit: query.limit,
+    }
+}
+
+fn patterns_args(query: &PatternsQuery) -> PatternsArgs {
+    PatternsArgs {
+        project: None,
+        pattern: query.pattern.clone(),
+        certainty: query.certainty.clone(),
         limit: query.limit,
     }
 }
@@ -435,6 +445,7 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Impact(_) => QueryKind::Impact,
         QueryAction::Context(_) => QueryKind::Context,
         QueryAction::Unused(_) => QueryKind::Unused,
+        QueryAction::Patterns(_) => QueryKind::Patterns,
         QueryAction::Rules(RulesQuery { explain: true, .. }) => QueryKind::RulesExplain,
         QueryAction::Rules(_) => QueryKind::Rules,
         QueryAction::Rename(_) => QueryKind::Rename,

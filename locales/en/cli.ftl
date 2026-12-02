@@ -396,6 +396,19 @@ cli-syntax-errors-line = { $path }  ({ $language }, { $lines } lines)
 cli-syntax-errors-problem-missing = { $line }:{ $column }  expected `{ $detail }`
 cli-syntax-errors-problem-unexpected = { $line }:{ $column }  unexpected `{ $detail }`
 
+# The command patterns (ADR 0152).
+cli-cmd-patterns = List the design patterns that the structure of the newest snapshot shows (the answer of the command patterns.find); an approximation and a hint, not a quality mark
+cli-arg-pattern = Only the places of this pattern (the id of its lesson, for example observer)
+cli-arg-certainty = Only the places of this certainty
+cli-patterns-none = No design pattern found.
+cli-patterns-head = { $count ->
+    [one] One place of a design pattern (an approximation, not a quality mark):
+   *[other] { $count } places of design patterns (an approximation, not a quality mark):
+}
+cli-patterns-line = { $pattern }  { $role }  { $name }  { $path }  ({ $certainty })
+cli-patterns-truncated = The search stopped at its limit: { $count } more places are not listed.
+cli-patterns-not-judged = Not judged for these languages: { $languages }.
+
 # The command db-sizes (ADR 0125).
 cli-cmd-db-sizes = Show how much room every table and index of the database file of a project takes (the answer of the command projects.database_sizes); it takes minutes for a file of many gigabytes and should not run next to a scan (the log file grows meanwhile)
 cli-db-sizes-head = Database file: { $used } used, { $free } free (page { $page })
