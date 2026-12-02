@@ -1,0 +1,36 @@
+# Explanation of code in the explorer (ADR 0158, mock 53).
+
+explain-tab-source = Source
+explain-tab-explain = Explanation
+explain-tabs-label = View of the code
+explain-view-label = View
+explain-view-flow = Flow diagram
+explain-view-pseudo = Pseudocode (local)
+explain-view-ai = AI explanation
+explain-choose = Choose view…
+explain-choose-tip = Choose how the code is explained
+explain-dialog-title = Explain code: choose a view
+explain-dialog-sub = You can change this at any time.
+explain-dialog-close = Close
+explain-option-flow = Control flow as a graph. Offline and instant. Shows branches and loops, not the business meaning.
+explain-option-flow-badge = Default
+explain-option-pseudo-off = The pseudocode is built after the other views, so it is not available yet.
+explain-option-ai-off = Not available yet. It needs its own setting and a provider, and it sends the code of the method away.
+explain-source-heading = Source · { $language }
+explain-flow-heading = Control flow
+explain-flow-badge = local · from the syntax tree · { $count } nodes
+explain-flow-note = Nodes and lines of the code are linked: a click on one marks the other. The diagram shows the structure, not the business meaning.
+explain-flow-label = Flow diagram of { $name }
+explain-too-big = This function has { $count } nodes, more than the limit { $max } of the setting explain.flow.max_nodes. The diagram is shown whole; folding inner branches comes later.
+explain-stale = The file changed since the last scan, so the lines may not fit the diagram. Scan the project again.
+explain-loading = Reading the flow…
+explain-edge-yes = yes
+explain-edge-no = no
+explain-edge-case = case
+explain-edge-handler = error
+explain-node-start = Start
+explain-node-end = End
+explain-node-try = try
+explain-node-empty = …
+explain-truncated = The code is longer than the lines shown.
+explain-failed = The explanation could not be read.

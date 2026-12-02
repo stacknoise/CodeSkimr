@@ -1,0 +1,36 @@
+# Code im Explorer erklären (ADR 0158, Mock 53).
+
+explain-tab-source = Quelltext
+explain-tab-explain = Erklärung
+explain-tabs-label = Ansicht des Codes
+explain-view-label = Darstellung
+explain-view-flow = Ablaufdiagramm
+explain-view-pseudo = Pseudocode (lokal)
+explain-view-ai = KI-Erklärung
+explain-choose = Darstellung wählen…
+explain-choose-tip = Wählen, wie der Code erklärt wird
+explain-dialog-title = Code erklären: Darstellung wählen
+explain-dialog-sub = Sie können jederzeit wechseln.
+explain-dialog-close = Schließen
+explain-option-flow = Kontrollfluss als Grafik. Offline und sofort. Zeigt Verzweigungen und Schleifen, keine Fachlichkeit.
+explain-option-flow-badge = Standard
+explain-option-pseudo-off = Der Pseudocode wird nach den anderen Darstellungen gebaut und ist deshalb noch nicht verfügbar.
+explain-option-ai-off = Noch nicht verfügbar. Sie braucht eine eigene Einstellung und einen Anbieter und sendet den Code der Methode weg.
+explain-source-heading = Quelltext · { $language }
+explain-flow-heading = Kontrollfluss
+explain-flow-badge = lokal · aus dem Syntaxbaum · { $count } Knoten
+explain-flow-note = Knoten und Quelltextzeilen sind verknüpft: Ein Klick auf eines markiert das andere. Gezeigt wird die Struktur, keine Erklärung der Fachlichkeit.
+explain-flow-label = Ablaufdiagramm von { $name }
+explain-too-big = Diese Funktion hat { $count } Knoten, mehr als die Grenze { $max } der Einstellung explain.flow.max_nodes. Das Diagramm wird ganz gezeigt; das Einklappen innerer Zweige kommt später.
+explain-stale = Die Datei hat sich seit dem letzten Scan geändert, die Zeilen passen deshalb vielleicht nicht zum Diagramm. Bitte das Projekt neu scannen.
+explain-loading = Der Ablauf wird gelesen…
+explain-edge-yes = ja
+explain-edge-no = nein
+explain-edge-case = Fall
+explain-edge-handler = Fehler
+explain-node-start = Start
+explain-node-end = Ende
+explain-node-try = try
+explain-node-empty = …
+explain-truncated = Der Code ist länger als die gezeigten Zeilen.
+explain-failed = Die Erklärung konnte nicht gelesen werden.

@@ -1,0 +1,199 @@
+import { createEffect, createMemo, For, type JSX, Show } from "solid-js";
+import syntax from "../../shared/code/Syntax.module.css";
+import { t } from "../../shared/i18n/i18n";
+import { I18N_KEYS } from "../../shared/i18n/keys";
+import { activeProject } from "../../shared/project/active";
+import { cx } from "../../shared/ui/cx";
+import { LoadFailure } from "../../shared/ui/LoadFailure";
+import { TabBar, type TabItem } from "../../shared/ui/TabBar";
+import { projectBusy } from "../projects/busy";
+import { languageName } from "../projects/format";
+import type { Segment } from "../explorer/segments";
+import { ChooseView } from "./ChooseView";
+import { ATTRIBUTE, CALLABLE_KINDS, PART, PART_ID_PREFIX, type Part } from "./consts";
+import {
+  choosingView,
+  explainFailure,
+  explaining,
+  explanation,
+  loadExplanation,
+  markedNode,
+  markNode,
+  setChoosingView,
+  shownPart,
+  showPart,
+} from "./explain";
+import { FlowDiagram } from "./FlowDiagram";
+import { inNode, linePieces, nodeAtLine } from "./link";
+import type { ExplainAnswer } from "./types";
+import styles from "./Explain.module.css";
+
+/** The colour class of a piece; plain code has none. */
+const colourOf = (piece: Segment): string | undefined =>
+  piece.tokenClass === null ? undefined : syntax[piece.tokenClass];
+
+/** The text of one line in the colours of its tokens. */
+function Pieces(props: { line: Segment[] }) {
+  return (
+    <span class={styles.text}>
+      <For each={props.line}>{(piece) => <span class={colourOf(piece)}>{piece.text}</span>}</For>
+    </span>
+  );
+}
+
+/** The code of the symbol, line by line; the lines of the marked node are marked, a click on a line
+ * marks its node. */
+function Code(props: { answer: ExplainAnswer }) {
+  const pieces = createMemo(() => linePieces(props.answer.lines, props.answer.tokens));
+  return (
+    <div class={styles.code}>
+      <For each={pieces()}>
+        {(line, index) => {
+          const number = () => props.answer.first_line + index();
+          return (
+            <div
+              class={cx(
+                styles.line,
+                inNode(props.answer.flow.nodes, markedNode(), number()) && styles.lineOn,
+              )}
+              {...{ [ATTRIBUTE.line]: number() }}
+              onClick={() => markNode(nodeAtLine(props.answer.flow.nodes, number()))}
+            >
+              <span class={styles.number}>{number()}</span>
+              <Pieces line={line} />
+            </div>
+          );
+        }}
+      </For>
+    </div>
+  );
+}
+
+/** The notes under the head: a changed file, a diagram larger than the limit, a cut code. */
+function Notes(props: { answer: ExplainAnswer }) {
+  const count = () => props.answer.flow.nodes.length;
+  return (
+    <>
+      <Show when={props.answer.stale === true}>
+        <div class={styles.warn} role="alert">
+          {t(I18N_KEYS.EXPLAIN_STALE)}
+        </div>
+      </Show>
+      <Show when={count() > props.answer.flow.max_nodes}>
+        <div class={styles.warn}>
+          {t(I18N_KEYS.EXPLAIN_TOO_BIG, { count: count(), max: props.answer.flow.max_nodes })}
+        </div>
+      </Show>
+      <Show when={props.answer.truncated}>
+        <div class={styles.warn}>{t(I18N_KEYS.EXPLAIN_TRUNCATED)}</div>
+      </Show>
+    </>
+  );
+}
+
+function Columns(props: { answer: ExplainAnswer }) {
+  return (
+    <div class={styles.columns}>
+      <section class={styles.column}>
+        <h4>
+          {t(I18N_KEYS.EXPLAIN_SOURCE_HEADING, { language: languageName(props.answer.language) })}
+        </h4>
+        <Code answer={props.answer} />
+      </section>
+      <section class={styles.column}>
+        <h4>
+          {t(I18N_KEYS.EXPLAIN_FLOW_HEADING)}
+          <span class={styles.badge}>
+            {t(I18N_KEYS.EXPLAIN_FLOW_BADGE, { count: props.answer.flow.nodes.length })}
+          </span>
+        </h4>
+        <div class={styles.canvas}>
+          <FlowDiagram answer={props.answer} marked={markedNode()} onPick={markNode} />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** The bar with the shown view and the button that opens the dialog. */
+function ViewBar() {
+  return (
+    <div class={styles.bar}>
+      <span class={styles.dim}>{t(I18N_KEYS.EXPLAIN_VIEW_LABEL)}</span>
+      <span class={styles.current}>{t(I18N_KEYS.EXPLAIN_VIEW_FLOW)}</span>
+      <button
+        type="button"
+        title={t(I18N_KEYS.EXPLAIN_CHOOSE_TIP)}
+        onClick={() => setChoosingView(true)}
+      >
+        {t(I18N_KEYS.EXPLAIN_CHOOSE)}
+      </button>
+    </div>
+  );
+}
+
+/** The tab "Explanation" of a function, method or constructor (ADR 0158, mock 53): the view
+ * chosen in the dialog (the flow diagram so far) next to the code, linked line by line. */
+export function ExplainView(props: { symbol: number }) {
+  createEffect(() => {
+    const project = activeProject();
+    // Reads again when a scan starts or ends: it may have changed the code and the lines.
+    projectBusy(project);
+    if (project !== null) {
+      void loadExplanation(project, props.symbol);
+    }
+  });
+  const shown = () => {
+    const answer = explanation();
+    return answer !== null && answer.symbol === props.symbol ? answer : null;
+  };
+  return (
+    <div class={styles.view}>
+      <ViewBar />
+      <LoadFailure failure={explainFailure()} fallback={I18N_KEYS.EXPLAIN_FAILED} />
+      <Show
+        when={shown()}
+        fallback={
+          <Show when={explaining()}>
+            <p class={styles.dim}>{t(I18N_KEYS.EXPLAIN_LOADING)}</p>
+          </Show>
+        }
+      >
+        {(answer) => (
+          <>
+            <Notes answer={answer()} />
+            <Columns answer={answer()} />
+            <p class={styles.note}>{t(I18N_KEYS.EXPLAIN_FLOW_NOTE)}</p>
+          </>
+        )}
+      </Show>
+      <Show when={choosingView()}>
+        <ChooseView />
+      </Show>
+    </div>
+  );
+}
+
+/** The switch "Source | Explanation" of a selected function, method or constructor: the source
+ * as given or the explanation (ADR 0158). Other symbols show the source alone. */
+export function CodeParts(props: { symbol: number; kind: string; source: JSX.Element }) {
+  const callable = () => CALLABLE_KINDS.includes(props.kind);
+  const tabs = (): TabItem<Part>[] => [
+    { id: PART.source, label: t(I18N_KEYS.EXPLAIN_TAB_SOURCE) },
+    { id: PART.explain, label: t(I18N_KEYS.EXPLAIN_TAB_EXPLAIN) },
+  ];
+  return (
+    <Show when={callable()} fallback={props.source}>
+      <TabBar
+        tabs={tabs()}
+        current={shownPart()}
+        idPrefix={PART_ID_PREFIX}
+        label={t(I18N_KEYS.EXPLAIN_TABS_LABEL)}
+        onSelect={showPart}
+      />
+      <Show when={shownPart() === PART.explain} fallback={props.source}>
+        <ExplainView symbol={props.symbol} />
+      </Show>
+    </Show>
+  );
+}
