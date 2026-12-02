@@ -4,27 +4,29 @@
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use codeskimr_codes::i18n::{
     CLI_ARG_ALERT, CLI_ARG_ALERT_KINDS, CLI_ARG_ALERT_STATE, CLI_ARG_ANNOTATION, CLI_ARG_ASSIGNEE,
-    CLI_ARG_CLEAR_ASSIGNEE, CLI_ARG_CLEAR_DUE, CLI_ARG_CLEAR_TEXT, CLI_ARG_DUE, CLI_ARG_JSON,
-    CLI_ARG_KIND, CLI_ARG_LIMIT, CLI_ARG_NOTE_PROJECT, CLI_ARG_OFFSET, CLI_ARG_PARAM,
-    CLI_ARG_STATUS, CLI_ARG_SYMBOL, CLI_ARG_SYMBOL_KIND, CLI_ARG_TEXT, CLI_ARG_TITLE, CLI_ARG_YES,
-    CLI_CMD_ALERTS, CLI_CMD_ALERTS_DISMISS, CLI_CMD_ALERTS_DISMISS_ALL, CLI_CMD_ALERTS_LIST,
-    CLI_CMD_ANNOTATIONS, CLI_CMD_ANNOTATIONS_ADD, CLI_CMD_ANNOTATIONS_LIST,
-    CLI_CMD_ANNOTATIONS_REMOVE, CLI_CMD_ANNOTATIONS_UPDATE,
+    CLI_ARG_CLEAR_ASSIGNEE, CLI_ARG_CLEAR_DUE, CLI_ARG_CLEAR_TEXT, CLI_ARG_DUE,
+    CLI_ARG_INSTRUCTION, CLI_ARG_JSON, CLI_ARG_KIND, CLI_ARG_LIMIT, CLI_ARG_NOTE_PROJECT,
+    CLI_ARG_OFFSET, CLI_ARG_PARAM, CLI_ARG_STATUS, CLI_ARG_SYMBOL, CLI_ARG_SYMBOL_KIND,
+    CLI_ARG_TEXT, CLI_ARG_TITLE, CLI_ARG_YES, CLI_CMD_ALERTS, CLI_CMD_ALERTS_DISMISS,
+    CLI_CMD_ALERTS_DISMISS_ALL, CLI_CMD_ALERTS_LIST, CLI_CMD_ANNOTATIONS, CLI_CMD_ANNOTATIONS_ADD,
+    CLI_CMD_ANNOTATIONS_LIST, CLI_CMD_ANNOTATIONS_REMOVE, CLI_CMD_ANNOTATIONS_UPDATE,
+    CLI_CMD_INSTRUCTIONS, CLI_CMD_INSTRUCTIONS_GET, CLI_CMD_INSTRUCTIONS_LIST,
 };
 
 use crate::args::{
     AddAnnotation, AlertsAction, AnnotationFields, AnnotationsAction, ById, Clears, DismissAlerts,
-    ListAlerts, ListAnnotations, PageArgs, SymbolArg, UpdateAnnotation,
+    InstructionsAction, ListAlerts, ListAnnotations, ListInstructions, PageArgs, SymbolArg,
+    UpdateAnnotation,
 };
 use crate::consts::{
     ALERT_KINDS, ALERT_STATES, ANNOTATION_KINDS, ARG_ALERT, ARG_ANNOTATION, ARG_ASSIGNEE,
-    ARG_CLEAR_ASSIGNEE, ARG_CLEAR_DUE, ARG_CLEAR_TEXT, ARG_DUE, ARG_JSON, ARG_KIND,
-    ARG_NOTE_PROJECT, ARG_OFFSET, ARG_PARAM, ARG_ROWS, ARG_STATE, ARG_STATUS, ARG_SYMBOL,
+    ARG_CLEAR_ASSIGNEE, ARG_CLEAR_DUE, ARG_CLEAR_TEXT, ARG_DUE, ARG_INSTRUCTION, ARG_JSON,
+    ARG_KIND, ARG_NOTE_PROJECT, ARG_OFFSET, ARG_PARAM, ARG_ROWS, ARG_STATE, ARG_STATUS, ARG_SYMBOL,
     ARG_SYMBOL_KIND, ARG_TEXT, ARG_TITLE, ARG_YES, COMMAND_ADD, COMMAND_ALERTS,
-    COMMAND_ANNOTATIONS, COMMAND_DISMISS, COMMAND_DISMISS_ALL, COMMAND_LIST, COMMAND_REMOVE,
-    COMMAND_UPDATE, TASK_STATUSES, VALUE_ASSIGNEE, VALUE_DUE, VALUE_KIND, VALUE_NOTE_PROJECT,
-    VALUE_NUMBER, VALUE_PARAM, VALUE_ROWS, VALUE_STATE, VALUE_STATUS, VALUE_SYMBOL,
-    VALUE_SYMBOL_KIND, VALUE_TEXT, VALUE_TITLE,
+    COMMAND_ANNOTATIONS, COMMAND_DISMISS, COMMAND_DISMISS_ALL, COMMAND_GET, COMMAND_INSTRUCTIONS,
+    COMMAND_LIST, COMMAND_REMOVE, COMMAND_UPDATE, TASK_STATUSES, VALUE_ASSIGNEE, VALUE_DUE,
+    VALUE_KIND, VALUE_NOTE_PROJECT, VALUE_NUMBER, VALUE_PARAM, VALUE_ROWS, VALUE_STATE,
+    VALUE_STATUS, VALUE_SYMBOL, VALUE_SYMBOL_KIND, VALUE_TEXT, VALUE_TITLE,
 };
 use crate::error::CliError;
 
@@ -323,6 +325,53 @@ pub fn alerts_action(matches: &ArgMatches) -> Result<AlertsAction, CliError> {
             confirm: all.get_flag(ARG_YES),
             json: all.get_flag(ARG_JSON),
         })),
+        _ => Err(CliError::Arguments(String::new())),
+    }
+}
+
+fn instruction_id(say: Say<'_>) -> Result<Arg, CliError> {
+    Ok(Arg::new(ARG_INSTRUCTION)
+        .value_name(VALUE_NUMBER)
+        .help(say(CLI_ARG_INSTRUCTION)?)
+        .value_parser(clap::value_parser!(u64))
+        .required(true))
+}
+
+/// The `instructions` command with its sub-commands; it only reads (ADR 0153).
+///
+/// # Errors
+/// `I18N-201` if a help text is missing.
+pub fn instructions_command(say: Say<'_>) -> Result<Command, CliError> {
+    Ok(Command::new(COMMAND_INSTRUCTIONS)
+        .about(say(CLI_CMD_INSTRUCTIONS)?)
+        .subcommand_required(true)
+        .arg_required_else_help(true)
+        .subcommand(
+            Command::new(COMMAND_LIST)
+                .about(say(CLI_CMD_INSTRUCTIONS_LIST)?)
+                .arg(project_arg(say)?)
+                .arg(json_flag(say)?),
+        )
+        .subcommand(
+            Command::new(COMMAND_GET)
+                .about(say(CLI_CMD_INSTRUCTIONS_GET)?)
+                .arg(project_arg(say)?)
+                .arg(instruction_id(say)?)
+                .arg(json_flag(say)?),
+        ))
+}
+
+/// What the matched sub-command of `instructions` asks for.
+///
+/// # Errors
+/// `CLI-101` for a missing sub-command.
+pub fn instructions_action(matches: &ArgMatches) -> Result<InstructionsAction, CliError> {
+    match matches.subcommand() {
+        Some((COMMAND_LIST, list)) => Ok(InstructionsAction::List(ListInstructions {
+            project: project(list),
+            json: list.get_flag(ARG_JSON),
+        })),
+        Some((COMMAND_GET, get)) => Ok(InstructionsAction::Get(by_id(get, ARG_INSTRUCTION))),
         _ => Err(CliError::Arguments(String::new())),
     }
 }

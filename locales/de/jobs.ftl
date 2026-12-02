@@ -49,3 +49,6 @@ jobs-status-running =
     }
 jobs-status-none = keine Hintergrundprozesse
 jobs-status-open = Panel der Hintergrundprozesse öffnen
+jobs-details = Details
+jobs-details-hide = Details ausblenden
+jobs-details-none = Zu diesem Fehler sind keine Details gespeichert. Die Projektseite zeigt den letzten Stufe-2-Lauf im Reiter „Genaue Prüfung (Stufe 2)“; das Terminal zeigt mehr mit codeskimr scan.

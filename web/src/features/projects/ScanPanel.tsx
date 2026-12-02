@@ -9,7 +9,8 @@ import {
 } from "../../shared/project/report";
 import { cx } from "../../shared/ui/cx";
 import { cancelScan } from "../scan/cancel";
-import { scanOffReason } from "./busy";
+import { runsElsewhere } from "../scan/jobs";
+import { elsewhereText } from "../scan/jobsView";
 import {
   LEVEL2_START,
   PROJECT_TAB,
@@ -273,59 +274,6 @@ function Report(props: { row: ProjectRow }) {
         </div>
       )}
     </Show>
-  );
-}
-
-/** One scan button; while a scan runs it stays and is disabled, so the focus is not lost. */
-function ScanButton(props: {
-  label: string;
-  hint?: string | undefined;
-  disabled: boolean;
-  scan: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      class={styles.button}
-      title={props.hint}
-      disabled={props.disabled}
-      onClick={props.scan}
-    >
-      {props.label}
-    </button>
-  );
-}
-
-/** The scan buttons: a scan of the changes that runs stage 2 where it is allowed, a quick one
- * without, and a full one that reads every file again. */
-export function ScanButtons(props: { row: ProjectRow }) {
-  const busy = () => props.row.running || projectsScanning().has(props.row.id);
-  const id = () => props.row.id;
-  const why = (usual?: string) => scanOffReason(props.row.running_in, usual);
-  return (
-    <>
-      <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_BUILD_NOTE)}</p>
-      <div class={styles.buttons}>
-        <ScanButton
-          label={t(I18N_KEYS.PROJECTS_LEVEL2_RESCAN)}
-          hint={why()}
-          disabled={busy()}
-          scan={() => void rescanProject(id())}
-        />
-        <ScanButton
-          label={t(I18N_KEYS.PROJECTS_LEVEL2_STAGE1_ONLY)}
-          hint={why(t(I18N_KEYS.PROJECTS_LEVEL2_STAGE1_ONLY_HINT))}
-          disabled={busy()}
-          scan={() => void rescanProject(id(), false)}
-        />
-        <ScanButton
-          label={t(I18N_KEYS.PROJECTS_LEVEL2_FULL_RESCAN)}
-          hint={why(t(I18N_KEYS.PROJECTS_LEVEL2_FULL_RESCAN_HINT))}
-          disabled={busy()}
-          scan={() => void rescanProject(id(), true, true)}
-        />
-      </div>
-    </>
   );
 }
 

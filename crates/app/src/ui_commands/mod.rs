@@ -48,6 +48,10 @@ mod graph_types;
 mod graph_wrap;
 mod highlight;
 mod indexers;
+mod instructions;
+#[cfg(test)]
+mod instructions_tests;
+mod instructions_wire;
 mod jobs;
 mod layers;
 mod layers_suggest;
@@ -107,6 +111,9 @@ mod settings_preview;
 mod settings_preview_tests;
 #[cfg(test)]
 mod settings_tests;
+mod snapshots;
+#[cfg(test)]
+mod snapshots_tests;
 mod source;
 mod stats;
 #[cfg(test)]
@@ -193,6 +200,15 @@ use graph_module_places::GraphModulePlaces;
 use graph_modules::GraphModules;
 use highlight::CodeHighlight;
 use indexers::ListIndexers;
+pub(crate) use instructions::{
+    GetInput, GetOut, InstructionPorts, InstructionsGet, InstructionsList,
+    ListInput as InstructionListInput, ListOut as InstructionListOut,
+};
+use instructions::{
+    InstructionsApprove, InstructionsDelete, InstructionsReject, InstructionsSettingsGet,
+    InstructionsSettingsSet, InstructionsWrite,
+};
+pub(crate) use instructions_wire::InstructionOut;
 use jobs::{JobsCancel, JobsClear, JobsList};
 use layers::{LayersGet, LayersSet};
 use layers_suggest::LayersSuggest;
@@ -213,7 +229,7 @@ use projects_pick::{FolderDialogInfo, PickFolder};
 use projects_remove::RemoveProject;
 use projects_rename::{RenameProject, SuggestName};
 use rename_preview::{RenamePreviewCommand, RenamePreviewPorts};
-use retention::{RetentionGet, RetentionSet};
+use retention::{RetentionGet, RetentionSet, RetentionSetRecent};
 pub(crate) use retention::{RetentionLimits, RetentionPorts, console_retention};
 pub(crate) use rules::hold;
 use rules::{RulesHold, RulesShow};
@@ -229,6 +245,7 @@ pub(crate) use scope::{
 use search::{SearchPorts, SearchQuery};
 use settings::EffectiveSettings;
 use settings_preview::SettingsListPreview;
+use snapshots::{SnapshotListPorts, SnapshotsList};
 use source::ExplorerSource;
 use stats::{StatsOverview, StatsPorts, StatsRanking};
 use status::{BudgetTargets, StatusInfo};
@@ -404,10 +421,7 @@ pub fn command_api_over(
         (catalog, config),
         (locations, &context.secrets),
     )?;
-    register_annotations(
-        &mut registry,
-        &annotation_ports(catalog, config, &context.events)?,
-    )?;
+    register_notes(&mut registry, (catalog, config), &context.events)?;
     register_views(
         &mut registry,
         (catalog, &context),
@@ -432,10 +446,7 @@ fn register_retention(
         projects: catalog.clone(),
         store: catalog.clone(),
         index: catalog.clone(),
-        limits: RetentionLimits {
-            default: config.snapshots.retention_count,
-            max: config.snapshots.retention_max,
-        },
+        limits: RetentionLimits::of(config),
     });
     add(
         registry,
@@ -449,11 +460,26 @@ fn register_retention(
     )?;
     add(
         registry,
+        SnapshotsList {
+            ports: Arc::new(SnapshotListPorts {
+                projects: catalog.clone(),
+                index: catalog.clone(),
+            }),
+        },
+    )?;
+    add(
+        registry,
         RetentionGet {
             ports: retention.clone(),
         },
     )?;
-    add(registry, RetentionSet { ports: retention })
+    add(
+        registry,
+        RetentionSet {
+            ports: retention.clone(),
+        },
+    )?;
+    add(registry, RetentionSetRecent { ports: retention })
 }
 
 /// Registers the commands that read the index and the settings: search, usages, graph, status,
@@ -716,6 +742,41 @@ pub(crate) fn register_annotations(
     add(registry, AlertsDismissAll { ports: shared() })
 }
 
+/// The commands of annotations, alerts and instructions.
+fn register_notes(
+    registry: &mut Registry,
+    (catalog, config): (&Arc<SqliteStore>, &Config),
+    events: &EventBus,
+) -> Result<(), CodedError> {
+    register_annotations(registry, &annotation_ports(catalog, config, events)?)?;
+    register_instructions(registry, &instruction_ports(catalog))
+}
+
+/// What the commands of the instructions work through: the service that the MCP tools share, and
+/// the catalog that knows the projects.
+pub(crate) fn instruction_ports(store: &Arc<SqliteStore>) -> Arc<InstructionPorts> {
+    Arc::new(InstructionPorts {
+        service: crate::instruction_service::instruction_service(store),
+        projects: store.clone(),
+    })
+}
+
+/// Registers the commands of the instructions for agents (ADR 0153).
+pub(crate) fn register_instructions(
+    registry: &mut Registry,
+    ports: &Arc<InstructionPorts>,
+) -> Result<(), CodedError> {
+    let shared = || Arc::clone(ports);
+    add(registry, InstructionsList { ports: shared() })?;
+    add(registry, InstructionsGet { ports: shared() })?;
+    add(registry, InstructionsWrite { ports: shared() })?;
+    add(registry, InstructionsApprove { ports: shared() })?;
+    add(registry, InstructionsReject { ports: shared() })?;
+    add(registry, InstructionsDelete { ports: shared() })?;
+    add(registry, InstructionsSettingsGet { ports: shared() })?;
+    add(registry, InstructionsSettingsSet { ports: shared() })
+}
+
 /// The command behind the status bar, with the budgets and the worker limit of `config`.
 fn status_info(config: &Config) -> StatusInfo {
     StatusInfo {
@@ -856,6 +917,7 @@ fn expose_database(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ProjectsCompact>()?;
     api.expose::<RetentionGet>()?;
     api.expose::<RetentionSet>()?;
+    api.expose::<RetentionSetRecent>()?;
     Ok(())
 }
 
@@ -895,6 +957,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     expose_settings(api)?;
     expose_log(api)?;
     api.expose::<HtmlExport>()?;
+    expose_instructions(api)?;
     expose_annotations(api)
 }
 
@@ -903,6 +966,7 @@ fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<ScansList>()?;
+    api.expose::<SnapshotsList>()?;
     api.expose::<ScansCompare>()?;
     api.expose::<ScansMetrics>()?;
     api.expose::<ScansImpact>()?;
@@ -940,6 +1004,19 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<UsagesQuery>()?;
     api.expose::<UsagesCode>()?;
     api.expose::<RenamePreviewCommand>()?;
+    Ok(())
+}
+
+/// Makes the commands of the instructions reachable over REST.
+fn expose_instructions(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<InstructionsList>()?;
+    api.expose::<InstructionsGet>()?;
+    api.expose::<InstructionsWrite>()?;
+    api.expose::<InstructionsApprove>()?;
+    api.expose::<InstructionsReject>()?;
+    api.expose::<InstructionsDelete>()?;
+    api.expose::<InstructionsSettingsGet>()?;
+    api.expose::<InstructionsSettingsSet>()?;
     Ok(())
 }
 

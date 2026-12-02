@@ -38,10 +38,16 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0034_symbol_is_test.sql"),
     include_str!("../migrations/0035_scan_program_version.sql"),
     include_str!("../migrations/0036_symbol_is_entry.sql"),
+    include_str!("../migrations/0037_instructions.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
 pub const SETTING_RETENTION_COUNT: &str = "retention_count";
+
+/// The key of the number of last scans a project lists in `project_settings` (ADR 0155).
+pub const SETTING_RECENT_COUNT: &str = "recent_count";
+/// The number of last scans a store keeps when the caller sets none (`scans.recent_count`).
+pub const RECENT_SCANS_DEFAULT: u32 = 5;
 
 /// Files changed by a scan that found nothing changed (ADR 0093).
 pub const UNCHANGED_FILES: u32 = 0;

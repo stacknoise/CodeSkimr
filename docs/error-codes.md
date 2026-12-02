@@ -46,7 +46,8 @@ Owner: `codeskimr_application`
 | PRJ-101 | `project_source_invalid` | error | no | 0.1.0 | The given source is neither an existing folder nor a valid Git URL. |
 | PRJ-102 | `project_name_invalid` | error | no | 1.0.0 | The display name of a project is empty, has control or invisible characters or is too long. |
 | PRJ-103 | `project_scope_invalid` | error | no | 1.1.0 | The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows. |
-| PRJ-104 | `project_retention_invalid` | error | no | 1.1.0 | The number of scans a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count). |
+| PRJ-104 | `project_retention_invalid` | error | no | 1.1.0 | The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count). |
+| PRJ-105 | `project_recent_scans_invalid` | error | no | 1.1.0 | The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count). |
 | PRJ-201 | `project_not_found` | error | no | 0.1.0 | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | error | no | 0.1.0 | A project with the same source is already registered. |
 | PRJ-302 | `snapshot_in_progress` | error | no | 0.1.0 | A scan for this project is already running. |
@@ -231,14 +232,14 @@ Owner: `codeskimr_application, codeskimr_storage`
 | ANN-202 | `alert_not_found` | error | no | 0.1.0 | No alert with this id exists. |
 | ANN-301 | `critical_already_marked` | error | no | 0.1.0 | The symbol already has a critical mark; a symbol has at most one. |
 
-## CMP – Scan comparison and impact (ADR 0097)
+## CMP – Comparison of scans and of symbols (ADR 0097, ADR 0154)
 
 Owner: `codeskimr_application, codeskimr_storage`
 
 | Code | Name | Severity | Retryable | Since | Description |
 |---|---|---|---|---|---|
-| CMP-101 | `comparison_order_invalid` | error | no | 1.1.0 | The base of a comparison is not an older snapshot than its target; the base is the older scan, the target the newer one (ADR 0097). |
-| CMP-201 | `snapshot_not_found` | error | no | 1.1.0 | A snapshot of the comparison does not exist or retention has removed it; only the retained scans of the project can be compared, and a project with one scan has nothing to compare (ADR 0097). |
+| CMP-101 | `comparison_order_invalid` | error | no | 1.1.0 | The base of a comparison is not an older snapshot than its target; the base is the older snapshot, the target the newer one (ADR 0097). |
+| CMP-201 | `snapshot_not_found` | error | no | 1.1.0 | A snapshot of the comparison does not exist or retention has removed it; only the retained snapshots of the project can be compared, and a project with one snapshot has nothing to compare (ADR 0097). |
 | CMP-301 | `naming_rules_differ` | error | yes | 1.1.0 | The two snapshots were scanned with different naming rules, so their symbols cannot be matched by name; a full scan of the project writes a snapshot with the current rules and the comparison can be repeated (ADR 0097). |
 
 ## UI – Frontend
@@ -272,3 +273,18 @@ Owner: `codeskimr_application, codeskimr_storage`
 |---|---|---|---|---|---|
 | JOB-101 | `job_not_cancellable` | error | no | 1.1.0 | There is no such job, it has ended already or its program cannot be stopped from here. |
 | JOB-102 | `job_cancelled` | info | yes | 1.1.0 | A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123). |
+
+## INS – Instructions for agents (ADR 0153)
+
+Owner: `codeskimr_application, codeskimr_storage, codeskimr_mcp`
+
+| Code | Name | Severity | Retryable | Since | Description |
+|---|---|---|---|---|---|
+| INS-101 | `instruction_scope_unknown` | error | no | 1.1.0 | The scope of an instruction is unknown: its kind is not project, folder, module or symbol, or its name does not fit the kind. |
+| INS-102 | `instruction_text_too_large` | error | no | 1.1.0 | The title, the text or the reason of an instruction is longer than the limit. |
+| INS-103 | `instruction_invalid` | error | no | 1.1.0 | The title or the text of an instruction is empty, or a field does not fit the document. |
+| INS-201 | `instruction_not_found` | error | no | 1.1.0 | No instruction with this id exists, or the caller may not see it. |
+| INS-301 | `instruction_conflict` | error | no | 1.1.0 | The revision does not match: the text was changed since it was read, or since the proposal was reviewed. Nothing was saved. |
+| INS-401 | `instruction_not_allowed` | error | no | 1.1.0 | Agents may not write instructions: the setting instructions.agent_write is off. |
+| INS-501 | `instruction_too_many` | error | no | 1.1.0 | The project holds the most instructions or open proposals that are allowed. |
+| INS-502 | `instruction_too_many_writes` | error | yes | 1.1.0 | Too many instruction writes in the last minute; try again later. |

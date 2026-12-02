@@ -90,11 +90,15 @@ pub const SCAN_LOG_WRITER: &str = "SELECT MIN(id) FROM scan_log WHERE snapshot_i
 /// version of the program.
 pub const SCAN_LOG_INSERT: &str = "INSERT INTO scan_log (snapshot_id, created, commit_hash, mode, \
     duration_ms, files_changed, program_version) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
-/// Deletes the rows of a snapshot but the one of the scan that wrote it (the oldest, with the real
-/// duration and changed files) and its newest ones: snapshot id, number of newest rows to keep.
-pub const SCAN_LOG_TRIM: &str = "DELETE FROM scan_log WHERE snapshot_id = ?1 \
-    AND id <> (SELECT MIN(id) FROM scan_log WHERE snapshot_id = ?1) \
-    AND id NOT IN (SELECT id FROM scan_log WHERE snapshot_id = ?1 ORDER BY id DESC LIMIT ?2)";
+/// Deletes the rows of the log of a project that are neither among its newest ones nor the row of
+/// the scan that wrote a snapshot (the oldest of its snapshot, with the real duration and changed
+/// files, ADR 0155): project id, number of newest rows to keep.
+pub const SCAN_LOG_TRIM: &str = "DELETE FROM scan_log WHERE snapshot_id IN \
+    (SELECT id FROM snapshots WHERE project_id = ?1) \
+    AND id NOT IN (SELECT l.id FROM scan_log l JOIN snapshots s ON s.id = l.snapshot_id \
+        WHERE s.project_id = ?1 ORDER BY l.id DESC LIMIT ?2) \
+    AND id NOT IN (SELECT MIN(l.id) FROM scan_log l JOIN snapshots s ON s.id = l.snapshot_id \
+        WHERE s.project_id = ?1 GROUP BY l.snapshot_id)";
 
 /// Confirms a snapshot after a scan that found nothing changed: creation time, commit, mode (the
 /// label of an incremental scan), snapshot id.
@@ -1158,3 +1162,64 @@ pub const CRATE_USES: &str = "SELECT c.name, s.qualified_name, COUNT(*) FROM cra
     JOIN symbols s ON s.snapshot_id = c.snapshot_id AND s.id = c.module_id \
     JOIN snapshot_references r ON r.snapshot_id = c.snapshot_id AND r.to_symbol = c.module_id \
     WHERE c.snapshot_id = ?1 AND r.kind = ?2 GROUP BY c.name ORDER BY c.name";
+
+/// Every instruction, oldest first.
+pub const INSTRUCTION_LIST: &str = "SELECT id, title, body, scope_kind, scope_name, visibility, \
+    status, origin, author_name, source_path, source_hash, reason, created_at, updated_at, \
+    revision FROM instruction ORDER BY id";
+/// One instruction: id.
+pub const INSTRUCTION_BY_ID: &str = "SELECT id, title, body, scope_kind, scope_name, visibility, \
+    status, origin, author_name, source_path, source_hash, reason, created_at, updated_at, \
+    revision FROM instruction WHERE id = ?1";
+/// Stores an instruction: title, body, scope kind, scope name, visibility, status, origin, author
+/// name, source path, source hash, reason, created, updated, revision.
+pub const INSTRUCTION_INSERT: &str = "INSERT INTO instruction (title, body, scope_kind, \
+    scope_name, visibility, status, origin, author_name, source_path, source_hash, reason, \
+    created_at, updated_at, revision) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12, 1)";
+/// Replaces the text of an instruction and counts its revision up: id, title, body, scope kind,
+/// scope name, visibility, status, origin, author name, reason, updated.
+pub const INSTRUCTION_REPLACE: &str = "UPDATE instruction SET title = ?2, body = ?3, \
+    scope_kind = ?4, scope_name = ?5, visibility = ?6, status = ?7, origin = ?8, \
+    author_name = ?9, reason = ?10, updated_at = ?11, revision = revision + 1 WHERE id = ?1";
+/// Approves the proposed text of a document that has none approved: id, status, updated.
+pub const INSTRUCTION_APPROVE: &str = "UPDATE instruction SET status = ?2, updated_at = ?3, \
+    revision = revision + 1 WHERE id = ?1";
+/// Deletes an instruction (its proposals go with it): id.
+pub const INSTRUCTION_DELETE: &str = "DELETE FROM instruction WHERE id = ?1";
+/// The number of instructions.
+pub const INSTRUCTION_COUNT: &str = "SELECT COUNT(*) FROM instruction";
+/// The number of instructions of one origin.
+pub const INSTRUCTION_COUNT_OF_ORIGIN: &str = "SELECT COUNT(*) FROM instruction WHERE origin = ?1";
+/// The number of instructions of one origin and author name.
+pub const INSTRUCTION_COUNT_OF_ORIGIN_AND_AUTHOR: &str =
+    "SELECT COUNT(*) FROM instruction WHERE origin = ?1 AND author_name = ?2";
+/// The open proposals of all authors, a proposed document counted: status `proposed`.
+pub const PROPOSAL_COUNT: &str = "SELECT (SELECT COUNT(*) FROM instruction WHERE status = ?1) \
+    + (SELECT COUNT(*) FROM instruction_proposal)";
+/// The open proposals of one author name, a proposed document counted: status `proposed`, name.
+pub const PROPOSAL_COUNT_OF_AUTHOR: &str = "SELECT (SELECT COUNT(*) FROM instruction \
+    WHERE status = ?1 AND author_name = ?2) \
+    + (SELECT COUNT(*) FROM instruction_proposal WHERE author_name = ?2)";
+
+/// Every proposal, oldest first.
+pub const PROPOSAL_LIST: &str = "SELECT id, instruction_id, title, body, author_name, reason, \
+    created_at, revision, base_revision FROM instruction_proposal ORDER BY id";
+/// One proposal: id.
+pub const PROPOSAL_BY_ID: &str = "SELECT id, instruction_id, title, body, author_name, reason, \
+    created_at, revision, base_revision FROM instruction_proposal WHERE id = ?1";
+/// The proposal of one author for one document: instruction, author name.
+pub const PROPOSAL_BY_AUTHOR: &str = "SELECT id, instruction_id, title, body, author_name, reason, \
+    created_at, revision, base_revision FROM instruction_proposal \
+    WHERE instruction_id = ?1 AND author_name = ?2";
+/// Stores a proposal: instruction, title, body, author name, reason, created, base revision.
+pub const PROPOSAL_INSERT: &str = "INSERT INTO instruction_proposal (instruction_id, title, body, \
+    author_name, reason, created_at, revision, base_revision) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7)";
+/// Replaces a proposal of the same author and counts its revision up: id, title, body, reason,
+/// base revision.
+pub const PROPOSAL_REPLACE: &str = "UPDATE instruction_proposal SET title = ?2, body = ?3, \
+    reason = ?4, base_revision = ?5, revision = revision + 1 WHERE id = ?1";
+/// Deletes one proposal: id.
+pub const PROPOSAL_DELETE: &str = "DELETE FROM instruction_proposal WHERE id = ?1";
+/// Deletes every proposal of an instruction: instruction.
+pub const PROPOSAL_DELETE_OF: &str = "DELETE FROM instruction_proposal WHERE instruction_id = ?1";

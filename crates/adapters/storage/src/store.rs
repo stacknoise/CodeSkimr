@@ -19,8 +19,8 @@ use crate::consts::{
     PRAGMA_CACHE_SIZE, PRAGMA_FOREIGN_KEYS, PRAGMA_FREELIST_COUNT, PRAGMA_JOURNAL_MODE,
     PRAGMA_JOURNAL_SIZE_LIMIT, PRAGMA_MAX_PAGE_COUNT, PRAGMA_ON, PRAGMA_PAGE_COUNT,
     PRAGMA_PAGE_SIZE, PRAGMA_SYNCHRONOUS, PRAGMA_TEMP_STORE, PRAGMA_WAL_CHECKPOINT,
-    SYNCHRONOUS_NORMAL, TEMP_STORE_MEMORY, VACUUM, WAL_CHECKPOINT_TRUNCATE, WAL_SIZE_LIMIT_BYTES,
-    WAL_SWITCH_ATTEMPTS, WAL_SWITCH_PAUSE_MS, WAL_TRUNCATE_WAIT_MS,
+    RECENT_SCANS_DEFAULT, SYNCHRONOUS_NORMAL, TEMP_STORE_MEMORY, VACUUM, WAL_CHECKPOINT_TRUNCATE,
+    WAL_SIZE_LIMIT_BYTES, WAL_SWITCH_ATTEMPTS, WAL_SWITCH_PAUSE_MS, WAL_TRUNCATE_WAIT_MS,
 };
 use crate::error::{StorageError, StorageResult};
 use crate::sql;
@@ -34,6 +34,9 @@ pub struct StoreOptions {
     pub busy_timeout: Duration,
     /// How many pages the file may grow by after the migrations; `None` means no limit.
     pub growth_limit_pages: Option<NonZeroU32>,
+    /// How many of the newest scans a project keeps in its log unless it chose its own number
+    /// (`scans.recent_count`, ADR 0155).
+    pub recent_scans: NonZeroU32,
 }
 
 impl Default for StoreOptions {
@@ -41,6 +44,7 @@ impl Default for StoreOptions {
         Self {
             busy_timeout: Duration::from_millis(BUSY_TIMEOUT_MS),
             growth_limit_pages: None,
+            recent_scans: NonZeroU32::new(RECENT_SCANS_DEFAULT).unwrap_or(NonZeroU32::MIN),
         }
     }
 }
@@ -68,6 +72,7 @@ pub struct ProjectDb {
     /// How long a connection waits for a lock of the file before it reports "busy".
     busy_timeout: Duration,
     retention: NonZeroU32,
+    recent_scans: NonZeroU32,
     /// The namespace graphs of the snapshots that were asked about last (small).
     pub(crate) graphs: Kept<codeskimr_domain::NamespaceGraph>,
     /// The owning type of every symbol of the snapshots that were asked about last, for the type
@@ -261,6 +266,7 @@ impl ProjectDb {
             file,
             busy_timeout: options.busy_timeout,
             retention,
+            recent_scans: options.recent_scans,
             graphs: Kept::new(),
             owners: Kept::new(),
             builds: Mutex::new(HashMap::new()),
@@ -308,6 +314,11 @@ impl ProjectDb {
     /// The number of snapshots kept per project.
     pub(crate) const fn retention(&self) -> NonZeroU32 {
         self.retention
+    }
+
+    /// The number of last scans a project keeps in its log unless it chose its own.
+    pub(crate) const fn recent_scans(&self) -> NonZeroU32 {
+        self.recent_scans
     }
 
     fn connection(&self) -> MutexGuard<'_, Connection> {

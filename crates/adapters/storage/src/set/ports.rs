@@ -7,14 +7,15 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ids::{project_of_raw, project_of_snapshot};
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
-    AnnotationStore, AnnotationUpdate, BridgeSymbols, CodeIndex, CodeOutline, CodeSpan,
+    AnnotationStore, AnnotationUpdate, BridgeSymbols, Changed, CodeIndex, CodeOutline, CodeSpan,
     CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed, ConsentGrant,
-    ConsentRecord, ConsentStore, CrateRoot, DatabaseSizes, DependencyPage, DependencyQuery,
-    FileHit, FreeSpace, ImpactPage, LanguageShare, Level2Replacement, MemberRow, OutlineNode,
-    PendingReference, PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview,
-    ProjectRepository, RankedRows, RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite,
-    ReferenceSites, ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore,
-    ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
+    ConsentRecord, ConsentStore, CrateRoot, DatabaseSizes, Decision, DependencyPage,
+    DependencyQuery, FileHit, FreeSpace, ImpactPage, InstructionCreation, InstructionStore,
+    LanguageShare, Level2Replacement, MemberRow, OutlineNode, PendingReference, PreviousIndex,
+    PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows,
+    RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, Replacement,
+    ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore, ScopeStore,
+    SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
     StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail,
     SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus,
     UnusedCounts, UsageIndex, UsagePage,
@@ -22,10 +23,10 @@ use codeskimr_application::ports::{
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
     AcceptedLoss, Alert, AlertId, Annotation, AnnotationId, ContentHash, CrateUses, FileId,
-    Fingerprints, Layer, LayerEdge, MetricFact, NamespaceGraph, ProbableEdge, Project, ProjectId,
-    QualifiedName, RankingQuery, Reference, RelativePath, Scope, Snapshot, SnapshotId, SourceFile,
-    Symbol, SymbolBaseline, SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport,
-    UsageQuery,
+    Fingerprints, Instruction, InstructionId, Layer, LayerEdge, MetricFact, NamespaceGraph,
+    ProbableEdge, Project, ProjectId, Proposal, QualifiedName, RankingQuery, Reference,
+    RelativePath, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolBaseline, SymbolFact,
+    SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport, UsageQuery,
 };
 
 use super::SqliteStore;
@@ -145,6 +146,7 @@ impl CodeIndex for SqliteStore {
         fn layer_edges(&self, snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError>;
         fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError>;
         fn probable_layer_edges(&self, snapshot: SnapshotId, layers: &[Layer]) -> Result<Vec<ProbableEdge>, CodedError>;
+        fn snapshot_languages(&self, snapshot: SnapshotId) -> Result<Vec<LanguageShare>, CodedError>;
         fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
         fn type_focus(&self, snapshot: SnapshotId, symbol: SymbolId) -> Result<Option<TypeFocus>, CodedError>;
     }
@@ -243,6 +245,8 @@ impl RetentionStore for SqliteStore {
     forward! { RetentionStore via of_project:
         fn project_retention(&self, project: ProjectId) -> Result<Option<u32>, CodedError>;
         fn store_retention(&self, project: ProjectId, count: Option<u32>) -> Result<(), CodedError>;
+        fn project_recent_scans(&self, project: ProjectId) -> Result<Option<u32>, CodedError>;
+        fn store_recent_scans(&self, project: ProjectId, count: Option<u32>) -> Result<(), CodedError>;
     }
 }
 
@@ -364,5 +368,42 @@ impl AnnotationStore for SqliteStore {
             }
         }
         Ok(deleted)
+    }
+}
+
+impl InstructionStore for SqliteStore {
+    fn create_instruction(
+        &self,
+        creation: &InstructionCreation,
+    ) -> Result<Instruction, CodedError> {
+        InstructionStore::create_instruction(&*self.of_project(creation.new.project)?, creation)
+    }
+
+    fn replace_instruction(&self, replacement: &Replacement) -> Result<Changed, CodedError> {
+        InstructionStore::replace_instruction(&*self.of_project(replacement.project)?, replacement)
+    }
+
+    fn put_proposal(&self, put: &ProposalPut) -> Result<Proposal, CodedError> {
+        InstructionStore::put_proposal(&*self.of_project(put.project)?, put)
+    }
+
+    fn approve(&self, decision: &Decision) -> Result<Changed, CodedError> {
+        InstructionStore::approve(&*self.of_project(decision.project)?, decision)
+    }
+
+    fn reject(&self, decision: &Decision) -> Result<(), CodedError> {
+        InstructionStore::reject(&*self.of_project(decision.project)?, decision)
+    }
+
+    fn delete_instruction(&self, project: ProjectId, id: InstructionId) -> Result<(), CodedError> {
+        InstructionStore::delete_instruction(&*self.of_project(project)?, project, id)
+    }
+
+    fn list_instructions(&self, project: ProjectId) -> Result<Vec<Instruction>, CodedError> {
+        InstructionStore::list_instructions(&*self.of_project(project)?, project)
+    }
+
+    fn list_proposals(&self, project: ProjectId) -> Result<Vec<Proposal>, CodedError> {
+        InstructionStore::list_proposals(&*self.of_project(project)?, project)
     }
 }

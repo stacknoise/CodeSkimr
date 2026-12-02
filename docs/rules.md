@@ -1,6 +1,6 @@
 # Architecture rules (ADR 0104 to 0107)
 
-The project file `.codeskimr.toml` may hold the table `rules` besides the layers. The rules read the certain references of the newest scan (not those of kind `test`, not those that match several symbols), so they see the state of the last scan.
+The project file `.codeskimr.toml` may hold the table `rules` besides the layers. The rules read the certain references of the newest snapshot (not those of kind `test`, not those that match several symbols), so they see the state of the last snapshot.
 
 ```toml
 [rules]
@@ -20,7 +20,7 @@ A prefix equals a name or lies above it up to a separator (`.` or `::`), the sam
 
 A violation is the symbol that refers and the symbol it must not reach, with every place of the reference. Its identity is the rule and the two names, never the line.
 
-On the screen both names are buttons that show the symbol in the explorer (a type or member where the quick search would show it, a namespace as its row of the tree); a ring has a button "Show in the explorer" for the end of its weakest edge. `rules.show` names the symbols (`from_symbol`, `to_symbol`: id and kind) of the newest scan; a name that scan does not know is shown as a button that is off, with the reason.
+On the screen both names are buttons that show the symbol in the explorer (a type or member where the quick search would show it, a namespace as its row of the tree); a ring has a button "Show in the explorer" for the end of its weakest edge. `rules.show` names the symbols (`from_symbol`, `to_symbol`: id and kind) of the newest snapshot; a name that scan does not know is shown as a button that is off, with the reason.
 
 ## What the rules did not check (ADR 0140)
 
@@ -48,7 +48,7 @@ A violation is one ring, not one reference. It shows the way round the ring (`A 
 
 `codeskimr_application::rules::Baseline` is the content of `.codeskimr-baseline.toml` (`held_on` and one entry with `rule`, `from` and `to` per held violation). A violation with an entry is an old burden; one without is new. Entries whose violation is gone are reported as resolved. The file is meant to be committed.
 
-**Holding the state** replaces the whole file with every violation of the newest scan, with today's date (UTC, `YYYY-MM-DD`) in `held_on`: the button "Hold state" of the screen Rules, the command `rules.hold` (right to manage, like `unused.keep`) and `codeskimr rules --hold` do the same, so the console and the UI can do the same. Only a folder project has a place for the file; a Git project is refused with `PRJ-101`, a project without a scan with `MCP-203`. Entries whose violation is gone disappear this way, so the number of old burdens only goes down.
+**Holding the state** replaces the whole file with every violation of the newest snapshot, with today's date (UTC, `YYYY-MM-DD`) in `held_on`: the button "Hold state" of the screen Rules, the command `rules.hold` (right to manage, like `unused.keep`) and `codeskimr rules --hold` do the same, so the console and the UI can do the same. Only a folder project has a place for the file; a Git project is refused with `PRJ-101`, a project without a scan with `MCP-203`. Entries whose violation is gone disappear this way, so the number of old burdens only goes down.
 
 ## The layers
 

@@ -42,6 +42,7 @@ The complete list of codes with name, severity, whether retrying helps, the vers
 | `PRJ-102` | the display name of a project is empty, has control or invisible characters or is longer than 80 characters | type a shorter name without line breaks |
 | `PRJ-103` | the scope of a project names a folder that is not inside the project (empty, absolute, with a drive or with `..`), a language with an invalid name, or more entries than `scan.max_scope_entries` | give folders relative to the project folder, for example `docs` or `web/old` |
 | `PRJ-104` | the number of scans a project keeps is 0 or above the limit (the larger of `snapshots.retention_max` and `snapshots.retention_count`) | choose a number from 1 up to the limit |
+| `PRJ-105` | the number of last scans shown is 0 or above the limit (the larger of `scans.recent_max` and `scans.recent_count`) | choose a number from 1 up to the limit |
 | `PRJ-101` | the source is no existing folder and no valid Git address, or the address contains secrets, blanks or starts with a dash, or the branch name is not valid, or the folder is relative | give an absolute path; take secrets out of the address ([Sources and credentials](sources-and-credentials.md)) |
 | `PRJ-201` | no such project | add and scan it first |
 | `JOB-101` | the scan of another program that you wanted to stop does not run any more, or an agent runs it | nothing to do, or end it in that program |
@@ -71,9 +72,9 @@ The complete list of codes with name, severity, whether retrying helps, the vers
 | `RES-*` | level 2 (indexers): tool missing or too old (`RES-201`), index too large, timeout, output or memory limit (`RES-501` to `RES-504`), indexer failed (`RES-601`), index corrupt (`RES-101`), too few occurrences map (`RES-302`); level 1 stays in every case | see [Language indexers](indexers.md#errors) |
 | `SEC-301`, `SEC-403` | level 2 is not enabled and confirmed, or the caller may not confirm it | enable it and run `codeskimr level2 confirm <project>` in a terminal |
 | `PRJ-303` | not an error: you cancelled the scan | start it again |
-| `CMP-101` | the base of a comparison is not an older scan than its target | swap the two, or leave the choice out to compare the previous scan with the newest |
-| `CMP-201` | a scan of the comparison does not exist or retention has removed it, or the project has only one scan | list the scans with `codeskimr scans` and pick two that are still kept |
-| `CMP-301` | the two scans used different naming rules, so their symbols cannot be matched | run a full scan of the project and repeat the comparison |
+| `CMP-101` | the base of a comparison is not an older snapshot than its target | swap the two, or leave the choice out to compare the previous snapshot with the newest |
+| `CMP-201` | a snapshot of the comparison does not exist or retention has removed it, or the project has only one snapshot | list the snapshots with `codeskimr scans` and pick two that are still kept |
+| `CMP-301` | the two snapshots used different naming rules, so their symbols cannot be matched | run a full scan of the project and repeat the comparison |
 | `API-301` | the port is taken | `--set server.port=…` |
 | `API-401` | the installation token is missing or wrong | use `codeskimr open` for the browser |
 | `API-402` | `Host` or `Origin` is not this server | open the UI at `http://127.0.0.1:<port>` or `localhost` |

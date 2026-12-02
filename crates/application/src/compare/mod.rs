@@ -13,6 +13,7 @@ pub mod metrics;
 mod metrics_wire;
 pub mod report;
 mod select;
+pub mod snapshots;
 mod wire;
 
 use std::sync::Arc;
@@ -34,6 +35,7 @@ pub use report::{
     ImpactUsage, LayerChange, LayerChanges, ListWindow, Listed, ScanComparison, SymbolImpact,
     UsageStatus, change_filter,
 };
+pub use snapshots::{SnapshotLanguageOut, SnapshotListAnswer, SnapshotOut, snapshot_list};
 pub use wire::{
     BridgedUsageOut, ComparisonAnswer, CriticalOut, HolderOut, LayerEdgeOut, LayersOut, ListedOut,
     MatchedOut, ScanListAnswer, ScanOut, StepOut, SummaryOut, SymbolImpactOut, SymbolOut, UsageOut,

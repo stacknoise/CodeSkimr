@@ -26,9 +26,10 @@ use crate::consts::{
     ARG_HTML, ARG_INCLUDE_KNOWN, ARG_JSON, ARG_LANGUAGES, ARG_NAME, ARG_NO_BROWSER, ARG_PATHS,
     ARG_PRINT_URL, ARG_PROJECT, ARG_SET, ARG_SOURCE, ARG_UPDATE_BASELINE, ARG_WATCH, BINARY_NAME,
     COMMAND_ALERTS, COMMAND_ANNOTATIONS, COMMAND_CHECK, COMMAND_CODES, COMMAND_CREDENTIAL,
-    COMMAND_EXPORT, COMMAND_LEVEL2, COMMAND_MCP, COMMAND_OPEN, COMMAND_SCAN, COMMAND_SCOPE,
-    COMMAND_SERVE, OVERRIDE_SEPARATOR, VALUE_BRANCH, VALUE_DIR, VALUE_EXPORT_PROJECT, VALUE_FILE,
-    VALUE_ID, VALUE_NAME, VALUE_OVERRIDE, VALUE_PATH, VALUE_SOURCE, VERSION,
+    COMMAND_EXPORT, COMMAND_INSTRUCTIONS, COMMAND_LEVEL2, COMMAND_MCP, COMMAND_OPEN, COMMAND_SCAN,
+    COMMAND_SCOPE, COMMAND_SERVE, OVERRIDE_SEPARATOR, VALUE_BRANCH, VALUE_DIR,
+    VALUE_EXPORT_PROJECT, VALUE_FILE, VALUE_ID, VALUE_NAME, VALUE_OVERRIDE, VALUE_PATH,
+    VALUE_SOURCE, VERSION,
 };
 use crate::credential;
 use crate::error::CliError;
@@ -82,6 +83,7 @@ fn definition(messages: &Messages, language: &str) -> Result<Command, CliError> 
         .subcommand(consent::command(&say)?)
         .subcommand(notes::annotations_command(&say)?)
         .subcommand(notes::alerts_command(&say)?)
+        .subcommand(notes::instructions_command(&say)?)
         .subcommands(query::commands(&say)?)
         .subcommand(
             Command::new(COMMAND_MCP)
@@ -232,6 +234,9 @@ fn invocation(matches: &ArgMatches) -> Result<Invocation, CliError> {
             Action::Annotations(Box::new(notes::annotations_action(notes)?))
         }
         Some((COMMAND_ALERTS, notes)) => Action::Alerts(Box::new(notes::alerts_action(notes)?)),
+        Some((COMMAND_INSTRUCTIONS, notes)) => {
+            Action::Instructions(Box::new(notes::instructions_action(notes)?))
+        }
         Some((COMMAND_MCP, mcp)) => Action::Mcp(McpArgs {
             project: mcp.get_one::<PathBuf>(ARG_PROJECT).cloned(),
         }),

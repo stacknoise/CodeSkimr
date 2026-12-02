@@ -20,6 +20,7 @@ pub mod conventions;
 pub mod error;
 pub mod events;
 pub mod ids;
+pub mod instructions;
 pub mod jobs;
 pub mod layer_suggest;
 pub mod level2;

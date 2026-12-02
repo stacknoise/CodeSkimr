@@ -152,6 +152,10 @@ pub const SECONDS_BASE: f64 = 10.0;
 pub const COMMAND_ANNOTATIONS: &str = "annotations";
 /// Name of the command that handles alerts.
 pub const COMMAND_ALERTS: &str = "alerts";
+/// The command that shows the instructions for agents.
+pub const COMMAND_INSTRUCTIONS: &str = "instructions";
+/// The sub-command that shows one instruction.
+pub const COMMAND_GET: &str = "get";
 /// Sub-command of `annotations` and `alerts`: list.
 pub const COMMAND_LIST: &str = "list";
 /// Sub-command of `annotations`: add one.
@@ -172,6 +176,8 @@ pub const VALUE_NOTE_PROJECT: &str = "PROJECT";
 pub const ARG_ANNOTATION: &str = "annotation";
 /// Argument: the id of an alert.
 pub const ARG_ALERT: &str = "alert";
+/// Name of the argument with the id of an instruction.
+pub const ARG_INSTRUCTION: &str = "instruction";
 /// Value name of an id.
 pub const VALUE_NUMBER: &str = "ID";
 /// Option: the qualified name of a symbol.
@@ -727,6 +733,12 @@ pub mod key {
     pub const KEPT: &str = "kept";
     /// The largest number of kept scans a project may be set to.
     pub const MAX: &str = "max";
+    /// The number of last scans the log keeps (ADR 0155).
+    pub const RECENT: &str = "recent";
+    /// Whether the number of last scans is the project's own.
+    pub const RECENT_OWN: &str = "recent_own";
+    /// The largest number of last scans a project may be set to.
+    pub const RECENT_MAX: &str = "recent_max";
     /// Whether `retention` saved the number.
     pub const SAVED: &str = "saved";
     /// The scans the next scan deletes after the number.
@@ -814,6 +826,8 @@ pub const MARKDOWN_MARKER: &str = "<!-- codeskimr-change -->";
 pub const METRICS_MARKDOWN_MARKER: &str = "<!-- codeskimr-metrics -->";
 /// Sub-command that lists the retained scans of a project.
 pub const COMMAND_SCANS: &str = "scans";
+/// Name of the command that lists the snapshots (ADR 0155).
+pub const COMMAND_SNAPSHOTS: &str = "snapshots";
 /// Sub-command that lists the files of the newest scan that were read with syntax errors.
 pub const COMMAND_SYNTAX_ERRORS: &str = "syntax-errors";
 /// Sub-command that finds functions that resemble a function or a piece of code.
@@ -834,6 +848,10 @@ pub const COMMAND_RETENTION: &str = "retention";
 pub const ARG_RETENTION_SET: &str = "set";
 /// Flag of `retention`: go back to the default number.
 pub const ARG_RETENTION_DEFAULT: &str = "default";
+/// Option of `retention`: the number of last scans to list (ADR 0155).
+pub const ARG_RETENTION_RECENT: &str = "recent";
+/// Flag of `retention`: go back to the default number of last scans.
+pub const ARG_RETENTION_RECENT_DEFAULT: &str = "recent-default";
 /// Sub-command group of the layers; its only command is `suggest`.
 pub const COMMAND_LAYERS: &str = "layers";
 /// Sub-command of `layers` that proposes layers from the dependencies.
@@ -987,6 +1005,11 @@ pub mod change {
         pub const CHANGED: &str = "changed";
         pub const DURATION: &str = "duration";
         pub const COMMIT: &str = "commit";
+        pub const SYMBOLS: &str = "symbols";
+        pub const CONFIRMED: &str = "confirmed";
+        pub const LANGUAGES: &str = "languages";
+        pub const LANGUAGE: &str = "language";
+        pub const LOC: &str = "loc";
         pub const MS: &str = "ms";
         pub const STEP: &str = "step";
         pub const STEPS: &str = "steps";
@@ -1023,6 +1046,12 @@ pub mod change {
     /// The fields of the answer that only this module reads.
     pub mod field_name {
         pub const SCANS: &str = "scans";
+        pub const SNAPSHOTS: &str = "snapshots";
+        pub const SYMBOLS: &str = "symbols";
+        pub const CONFIRMED: &str = "confirmed";
+        pub const LANGUAGES: &str = "languages";
+        pub const LANGUAGE: &str = "language";
+        pub const LOC: &str = "loc";
         pub const KEEP: &str = "keep";
         pub const AVERAGE: &str = "average_ms";
         pub const SNAPSHOT: &str = "snapshot";

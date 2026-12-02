@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 36));
+    assert_eq!((mode.as_str(), version), ("wal", 37));
 }
 
 #[test]
@@ -608,9 +608,8 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
          DROP TABLE level2_languages;
          DROP TABLE level2_reports;
          DROP TABLE scan_reports;
-         DROP TABLE alert;
-         DROP TABLE annotation_baseline;
-         DROP TABLE annotation;
+         DROP TABLE instruction_proposal; DROP TABLE instruction; DROP TABLE alert;
+         DROP TABLE annotation_baseline; DROP TABLE annotation;
          DROP TABLE snapshot_warnings;
          DROP TABLE layer_uses;
          ALTER TABLE layers DROP COLUMN restricted;
@@ -639,6 +638,7 @@ fn a_write_blocked_by_another_connection_fails_with_a_lock_conflict() {
     let options = StoreOptions {
         busy_timeout: std::time::Duration::from_millis(50),
         growth_limit_pages: None,
+        ..StoreOptions::default()
     };
     let store = ProjectDb::open_with(&db.0, keep(3), options).unwrap();
     let blocker = Connection::open(&db.0).unwrap();
@@ -657,6 +657,7 @@ fn a_database_that_cannot_grow_any_more_fails_like_a_full_disk() {
     let options = StoreOptions {
         busy_timeout: std::time::Duration::from_secs(1),
         growth_limit_pages: NonZeroU32::new(4),
+        ..StoreOptions::default()
     };
     let store = ProjectDb::open_with(&db.0, keep(3), options).unwrap();
     let long_folder = "x".repeat(2000);

@@ -97,7 +97,7 @@ function NameCell(props: { row: MemberRow; critical: boolean; onPick: (row: Memb
         aria-current={currentMember() === row().id ? TRUE : undefined}
         onClick={() => props.onPick(row())}
       >
-        <KindBadge kind={row().kind} /> <span>{row().name}</span>
+        <KindBadge kind={row().kind} /> <span class={styles.pickName}>{row().name}</span>
       </button>
       <Show when={props.critical}>
         <span class={styles.label}>

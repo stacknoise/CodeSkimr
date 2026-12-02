@@ -227,7 +227,7 @@ describe("ChangeScreen, view Impact", () => {
     expect(screen.getByRole("tab", { name: "Comparison", selected: true })).toBeInTheDocument();
     expect(
       await screen.findByText(
-        'Two states of the same project. "Impact" shows the places that are hit.',
+        'Two snapshots of the same project. "Impact" shows the places that are hit.',
       ),
     ).toBeInTheDocument();
   });
@@ -417,7 +417,7 @@ describe("ChangeScreen, explanations of a row", () => {
     );
     expect(table.getByText("new")).toHaveAttribute(
       "title",
-      expect.stringContaining("only in the newer scan"),
+      expect.stringContaining("only in the newer snapshot"),
     );
     const none = table.getAllByText("no checklist")[0];
     expect(none).toHaveAttribute("title", expect.stringContaining("cannot break"));
@@ -697,7 +697,10 @@ describe("ChangeScreen, button Copy as Markdown", () => {
 describe("ChangeScreen, moved and cut", () => {
   it("shows the usage count of a symbol whose content alone changed, with its explanation", async () => {
     const table = await renderContentOnly(7);
-    expect(table.getByText("7")).toHaveAttribute("title", expect.stringContaining("older scan"));
+    expect(table.getByText("7")).toHaveAttribute(
+      "title",
+      expect.stringContaining("older snapshot"),
+    );
   });
 
   it("lists a moved symbol that changed its signature with its checklist", async () => {
@@ -815,7 +818,7 @@ describe("ChangeScreen, scans without a change", () => {
     serveChange({ "scans.list": () => answer(REPEATED), "scans.impact": () => answer(SAME) });
     render(() => <ChangeScreen />);
     expect(
-      await screen.findByText(/Nothing changed: both scans have the same state/),
+      await screen.findByText(/Nothing changed: both snapshots have the same content/),
     ).toBeInTheDocument();
     expect(bodiesOf("scans.impact")[0]).toEqual({ project: 1 });
   });
@@ -840,7 +843,7 @@ describe("ChangeScreen, without an answer", () => {
   it("says that two scans are needed when the project has fewer", async () => {
     serve({ "scans.list": () => answer({ ...SCANS, scans: SCANS.scans.slice(0, 1) }) });
     render(() => <ChangeScreen />);
-    expect(await screen.findByText(/fewer than two scans/)).toBeInTheDocument();
+    expect(await screen.findByText(/fewer than two snapshots/)).toBeInTheDocument();
     expect(bodiesOf("scans.impact")).toHaveLength(0);
   });
 
@@ -1085,10 +1088,12 @@ describe("ChangeScreen, jump to the explorer", () => {
     serveChange({ "explorer.locate": () => answer({ symbol: null }) });
     render(() => <ChangeScreen />);
     const grid = await screen.findByRole("grid", { name: "Symbols the change touches" });
-    const gone = within(grid).getByTitle(/Not in the last scan.*LegacyPricing.Calculate/);
+    const gone = within(grid).getByTitle(/Not in the last snapshot.*LegacyPricing.Calculate/);
     expect(gone).toBeDisabled();
     fireEvent.click(within(grid).getByTitle("Show Price.Round in the explorer"));
-    expect(await screen.findByText(/"Price.Round" is not in the last scan/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/"Price.Round" is not in the last snapshot/),
+    ).toBeInTheDocument();
   });
 
   it("reports a failed lookup as a failure, not as a missing symbol", async () => {
@@ -1097,7 +1102,7 @@ describe("ChangeScreen, jump to the explorer", () => {
     const grid = await screen.findByRole("grid", { name: "Symbols the change touches" });
     fireEvent.click(within(grid).getByTitle("Show Price.Round in the explorer"));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(screen.queryByText(/is not in the last scan/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/is not in the last snapshot/)).not.toBeInTheDocument();
   });
 
   it("lets the width of the table be changed with the separator", async () => {

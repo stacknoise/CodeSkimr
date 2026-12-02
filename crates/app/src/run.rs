@@ -34,8 +34,8 @@ use crate::source_arg::SourceError;
 use crate::watch::{self, Report};
 use crate::wiring::os_secrets;
 use crate::{
-    annotations_cli, check, credential, export, level2_consent, level2_console, mcp, open,
-    query_cli, scan, scope_cli, serve, start, tray, ui_commands,
+    annotations_cli, check, credential, export, instructions_cli, level2_consent, level2_console,
+    mcp, open, query_cli, scan, scope_cli, serve, start, tray, ui_commands,
 };
 
 /// Why a command did not finish: a registered code, plus the parser's text for usage errors.
@@ -166,6 +166,19 @@ fn run_scope(
     print_text(scope_cli::run_scope(args, &around))
 }
 
+/// The commands on annotations, alerts and instructions, which all run commands of the registry.
+fn run_notes(
+    action: &Action,
+    around: &annotations_cli::Surroundings<'_>,
+) -> Result<String, CodedError> {
+    match action {
+        Action::Annotations(action) => annotations_cli::run_annotations(action, around),
+        Action::Instructions(action) => instructions_cli::run_instructions(action, around),
+        Action::Alerts(action) => annotations_cli::run_alerts(action, around),
+        _ => Err(CodedError::new(ErrorCode::UnexpectedInternalError)),
+    }
+}
+
 fn run_invocation(
     invocation: &Invocation,
     env: Lookup<'_>,
@@ -181,13 +194,9 @@ fn run_invocation(
         needs_packs(&invocation.action),
     )?;
     match &invocation.action {
-        Action::Annotations(action) => {
+        Action::Annotations(_) | Action::Instructions(_) | Action::Alerts(_) => {
             let around = surroundings(invocation, &locations, (messages, language));
-            print_text(annotations_cli::run_annotations(action, &around))
-        }
-        Action::Alerts(action) => {
-            let around = surroundings(invocation, &locations, (messages, language));
-            print_text(annotations_cli::run_alerts(action, &around))
+            print_text(run_notes(&invocation.action, &around))
         }
         Action::Query(action) => {
             let around = surroundings(invocation, &locations, (messages, language));

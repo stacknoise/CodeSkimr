@@ -1,14 +1,14 @@
 # Change
 
-The screen "Change" compares two scans of the open project and shows what the difference hits. It is the screen behind the question "what breaks if I merge this?". The entry in the navigation rail is available as soon as a project is open.
+The screen "Change" compares two snapshots of the open project and shows what the difference hits. It is the screen behind the question "what breaks if I merge this?". The entry in the navigation rail is available as soon as a project is open.
 
 ![What a change hits](../../screenshots/change/impact-petrol.png)
 
-## Which scans are compared
+## Which snapshots are compared
 
-CodeSkimr keeps the last scans of a project (five by default). Every scan is an entry of its own; a scan that found nothing changed shows "0 changed". The screen compares the newest scan with the one before it; if nothing changed between them, it says so. In the tab "Comparison" you can pick any two kept scans: the base is the older one, the target the newer one. The project needs at least two scans.
+CodeSkimr keeps the last snapshots of a project (five by default); a snapshot is what a scan with changes stored. Every scan is an entry of its own in the list; a scan that found nothing changed shows "0 changed" and confirms the latest snapshot without adding a new one. The list can therefore show more scans than snapshots are kept. The screen compares the newest snapshot with the one before it; if nothing changed between them, it says so. In the tab "Comparison" you can pick any two kept snapshots: the base is the older one, the target the newer one. The project needs at least two snapshots.
 
-The tab "Scan" of the project page lists the kept scans. The button "Compare with current" in a row opens this screen with that scan as the base and the newest scan as the target.
+The tab "Scan" of the project page lists the scans and the kept snapshots. The button "Compare with current" in a row opens this screen with that snapshot as the base and the newest snapshot as the target.
 
 ## Impact
 
@@ -30,7 +30,7 @@ Only direct usages are known. Calls by reflection, in strings or from other repo
 
 ## Comparison
 
-![The comparison of two scans](../../screenshots/change/compare-petrol.png)
+![The comparison of two snapshots](../../screenshots/change/compare-petrol.png)
 
 The two selectors choose the scans; "Compare" reads the comparison again. The four figures count the new, changed, removed and moved symbols. The list shows each symbol with the reason (signature, visibility or content; a moved symbol shows its old and new file). A symbol is the same symbol when kind, qualified name and parameter types are equal; a renamed symbol therefore shows as removed and new.
 
@@ -40,7 +40,7 @@ The list has the same filter row, with "Only with open places" greyed out and ex
 
 ![What got worse and what got better](../../screenshots/change/metrics-petrol.png)
 
-The tab "Metrics" answers a second question with the same two scans: which objects got worse by their metrics and which got better. It looks at objects that exist in both scans (the same key as in the comparison); new and removed objects stay in the tab "Comparison". The four figures count the objects that got worse, the ones that got better, the ones that did not move and the ones that cannot be compared (new and removed).
+The tab "Metrics" answers a second question with the same two snapshots: which objects got worse by their metrics and which got better. It looks at objects that exist in both snapshots (the same key as in the comparison); new and removed objects stay in the tab "Comparison". The four figures count the objects that got worse, the ones that got better, the ones that did not move and the ones that cannot be compared (new and removed).
 
 A metric counts as moved only from a threshold, so that a change of one line is not a decline: complexity from 2, maintainability index from 5 points, coupling out from 2, stability from 100 per mille, and lines only when the object grew by 20 or more (settings `compare.metric_*`). A move that crosses the bound of the rating (for example complexity from "ok" to "poor") is marked "past the limit" or "back under the limit" and ranks first. An object can be on both sides, when one of its metrics got worse and another got better.
 
@@ -52,13 +52,13 @@ The button "Copy as Markdown" copies the lists as text for a comment on a pull r
 
 ## Names, path and the jump to the explorer
 
-If the two scans used different naming rules, the page reports CMP-301. The button "Start full scan" at the message reads the whole project again; then repeat the comparison. While a scan of the project runs, the button is greyed out and says why.
+If the two snapshots used different naming rules, the page reports CMP-301. The button "Start full scan" at the message reads the whole project again; then repeat the comparison. While a scan of the project runs, the button is greyed out and says why.
 
-Every list shows only the name of the symbol; what holds it (the namespace or type in front) is in the column "Path" of its own. Both columns can be sorted and resized; the full name is the tooltip. A click on the name opens the symbol in the explorer, also in the usages on the right. Removed symbols are not in the last scan any more: their name is greyed out and says why. A separator between the table and the panel ("Impact") and between the two lists ("Metrics") changes the width; the width is remembered.
+Every list shows only the name of the symbol; what holds it (the namespace or type in front) is in the column "Path" of its own. Both columns can be sorted and resized; the full name is the tooltip. A click on the name opens the symbol in the explorer, also in the usages on the right. Removed symbols are not in the last snapshot any more: their name is greyed out and says why. A separator between the table and the panel ("Impact") and between the two lists ("Metrics") changes the width; the width is remembered.
 
 ## Names, path and the jump to the explorer
 
-Every list shows only the name of the symbol; what holds it (the namespace or type in front) is in the column "Path" of its own. Both columns can be sorted and resized; the full name is the tooltip. A click on the name opens the symbol in the explorer, also in the usages on the right. Removed symbols are not in the last scan any more: their name is greyed out and says why. A separator between the table and the panel ("Impact") and between the two lists ("Metrics") changes the width; the width is remembered.
+Every list shows only the name of the symbol; what holds it (the namespace or type in front) is in the column "Path" of its own. Both columns can be sorted and resized; the full name is the tooltip. A click on the name opens the symbol in the explorer, also in the usages on the right. Removed symbols are not in the last snapshot any more: their name is greyed out and says why. A separator between the table and the panel ("Impact") and between the two lists ("Metrics") changes the width; the width is remembered.
 
 ## On the command line
 

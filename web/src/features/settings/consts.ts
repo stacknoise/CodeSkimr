@@ -145,8 +145,8 @@ export const SETTING_DIALOG_FIELD_ID = "setting-dialog-field";
 export const SETTING_SUBMIT_KEY = "Enter";
 export const SETTING_CANCEL_KEY = "Escape";
 
-/** The tables of `config/default.toml` in the order the screen shows them; a table that is not
- * listed here comes after them under its own name. */
+/** The headings of the tables of `config/default.toml`; a table that is not listed here is shown
+ * under its own name. The screen sorts the tables alphabetically by the heading, not in this order. */
 export const GROUP_TEXTS: Record<string, MessageKey> = {
   scan: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_SCAN,
   level2: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_LEVEL2,
@@ -300,6 +300,8 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "mcp.context_items_short": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_SHORT,
   "mcp.context_items_medium": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_MEDIUM,
   "mcp.context_items_long": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_LONG,
+  "scans.recent_count": I18N_KEYS.PARAMETER_SCANS_RECENT_COUNT,
+  "scans.recent_max": I18N_KEYS.PARAMETER_SCANS_RECENT_MAX,
   "watcher.debounce_ms": I18N_KEYS.PARAMETER_WATCHER_DEBOUNCE_MS,
   "watcher.max_wait_ms": I18N_KEYS.PARAMETER_WATCHER_MAX_WAIT_MS,
   "annotations.max_text_chars": I18N_KEYS.PARAMETER_ANNOTATIONS_MAX_TEXT_CHARS,

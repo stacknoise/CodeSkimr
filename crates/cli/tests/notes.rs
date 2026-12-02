@@ -1,7 +1,8 @@
 //! `codeskimr annotations` and `codeskimr alerts` (ADR 0068): what the parser makes of them.
 
 use codeskimr_cli::{
-    Action, AlertsAction, AnnotationsAction, CliError, Invocation, Parsed, SymbolArg, parse,
+    Action, AlertsAction, AnnotationsAction, CliError, InstructionsAction, Invocation, Parsed,
+    SymbolArg, parse,
 };
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_i18n::Messages;
@@ -198,5 +199,44 @@ fn the_help_exists_in_both_languages() {
             };
             assert!(text.contains("list"), "{language}: {text}");
         }
+    }
+}
+
+#[test]
+fn list_takes_a_project_and_get_takes_an_id() {
+    let Action::Instructions(list) = invocation(&["codeskimr", "instructions", "list", "7"]).action
+    else {
+        panic!("instructions expected");
+    };
+    let InstructionsAction::List(list) = *list else {
+        panic!("list expected");
+    };
+    assert_eq!((list.project.as_str(), list.json), ("7", false));
+    let get = invocation(&["codeskimr", "instructions", "get", "7", "3", "--json"]).action;
+    let Action::Instructions(get) = get else {
+        panic!("instructions expected");
+    };
+    let InstructionsAction::Get(get) = *get else {
+        panic!("get expected");
+    };
+    assert_eq!((get.project.as_str(), get.id, get.json), ("7", 3, true));
+}
+
+#[test]
+fn the_console_has_no_command_that_changes_an_instruction() {
+    for word in [
+        "write", "approve", "reject", "delete", "settings", "import", "export",
+    ] {
+        let result = run_in("en", &["codeskimr", "instructions", word, "7"]);
+        let error = result.map(|_| ()).unwrap_err();
+        assert_eq!(error.code(), ErrorCode::CliArgumentsInvalid, "{word}");
+    }
+}
+
+#[test]
+fn the_help_of_instructions_exists_in_both_languages() {
+    for language in ["en", "de"] {
+        let shown = run_in(language, &["codeskimr", "instructions", "--help"]).unwrap();
+        assert!(matches!(shown, Parsed::Display(text) if text.contains("list")));
     }
 }

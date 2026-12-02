@@ -529,7 +529,28 @@ pub const CLI_KEPT_CONTROLS: [char; 2] = ['\t', '\n'];
 /// Separates the parts of the summary of an annotation or of the detail of an alert.
 pub const CLI_LIST_SEPARATOR: &str = ", ";
 
-/// Names of the Fluent arguments of the messages of `annotations` and `alerts`.
+/// Separates the kind and the name of a scope in the output of `instructions`.
+pub const CLI_SCOPE_SEPARATOR: &str = " ";
+
+/// Names of the Fluent arguments of the messages of `instructions`.
+pub mod instruction_arg {
+    /// `{ $id }`: id of an instruction or a proposal.
+    pub const ID: &str = "id";
+    /// `{ $status }`: `approved` or `proposed`.
+    pub const STATUS: &str = "status";
+    /// `{ $origin }`: who wrote the text.
+    pub const ORIGIN: &str = "origin";
+    /// `{ $visibility }`: `own` or `project`.
+    pub const VISIBILITY: &str = "visibility";
+    /// `{ $title }`: the title.
+    pub const TITLE: &str = "title";
+    /// `{ $scope }`: kind and name of the scope.
+    pub const SCOPE: &str = "scope";
+    /// `{ $author }`: the name the client gave.
+    pub const AUTHOR: &str = "author";
+}
+
+/// Names of the arguments in the texts of `codeskimr annotations` and `codeskimr alerts`.
 pub mod note_arg {
     /// `{ $id }`: id of an annotation or an alert.
     pub const ID: &str = "id";
@@ -627,10 +648,11 @@ pub const UI_LIST_MAX_ENTRIES: usize = 200;
 /// Longest entry of a list the UI saves, in characters.
 pub const UI_LIST_MAX_ENTRY_CHARS: usize = 200;
 /// The tables the UI may save that the running program reads when it starts.
-pub const UI_EDIT_START_TABLES: [&str; 8] = [
+pub const UI_EDIT_START_TABLES: [&str; 9] = [
     "metrics",
     "mcp",
     "snapshots",
+    "scans",
     "watcher",
     "annotations",
     "graph",

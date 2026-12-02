@@ -1,25 +1,25 @@
-# Die Ansicht "Änderung": was der Unterschied zwischen zwei Scans trifft (ADR 0097, Mocks 29 und erw-auswirkung).
+# Die Ansicht "Änderung": was der Unterschied zwischen zwei Snapshots trifft (ADR 0097, Mocks 29 und erw-auswirkung).
 
 nav-change = Änderung
 change-view-title = Änderung
 change-view-subtitle = Was trifft diese Änderung?
-change-view-no-project = Zuerst ein Projekt wählen, dessen Scans verglichen werden sollen.
+change-view-no-project = Zuerst ein Projekt wählen, dessen Snapshots verglichen werden sollen.
 change-view-load-failed = Der Vergleich konnte nicht gelesen werden.
 change-view-full-scan = Voll-Scan starten
 change-view-full-scan-hint = Liest alle Dateien mit den aktuellen Namensregeln neu ein. Danach den Vergleich wiederholen.
-change-view-reading = Die Scans werden verglichen …
-change-view-too-few = Das Projekt hat weniger als zwei Scans, also gibt es noch nichts zu vergleichen.
+change-view-reading = Die Snapshots werden verglichen …
+change-view-too-few = Das Projekt hat weniger als zwei Snapshots, also gibt es noch nichts zu vergleichen.
 change-view-tabs-label = Ansichten der Änderung
 change-view-tab-impact = Auswirkung
 change-view-tab-compare = Vergleich
-change-view-panel-label = Der Vergleich zweier Scans
+change-view-panel-label = Der Vergleich zweier Snapshots
 change-view-compared = Vergleich
 
 change-view-base = Basis (vorher)
 change-view-target = Ziel (nachher)
 change-view-run = Vergleichen
-change-view-scan-option = Scan vom { $time }
-change-view-scan-current = Aktueller Scan ({ $time })
+change-view-scan-option = Snapshot vom { $time }
+change-view-scan-current = Aktueller Snapshot ({ $time })
 
 change-view-copy = Als Markdown kopieren
 change-view-copy-done = Kopiert
@@ -64,8 +64,8 @@ change-view-state-adapted = angepasst
 change-view-state-none = keine Prüfliste
 
 change-view-table-label = Symbole, die die Änderung trifft
-change-view-none = Die beiden Scans unterscheiden sich in keinem Symbol.
-change-view-same = Nichts geändert: beide Scans haben denselben Stand, weil zwischen ihnen keine Datei geändert wurde.
+change-view-none = Die beiden Snapshots unterscheiden sich in keinem Symbol.
+change-view-same = Nichts geändert: beide Snapshots haben denselben Inhalt, weil zwischen ihnen keine Datei geändert wurde.
 
 change-view-detail-signature = Geänderte Signatur
 change-view-detail-visibility = Geänderte Sichtbarkeit
@@ -121,7 +121,7 @@ change-view-card-removed-hint = Aufrufer prüfen
 change-view-card-moved = Verschoben
 change-view-card-moved-hint = in eine andere Datei
 change-view-list-label = Die Symbole des Unterschieds
-change-view-compare-note = Zwei Stände desselben Projekts. „Auswirkung“ zeigt die betroffenen Stellen.
+change-view-compare-note = Zwei Snapshots desselben Projekts. „Auswirkung“ zeigt die betroffenen Stellen.
 
 change-view-filter-bar-label = Symbole filtern
 change-view-filter-query-label = Nach qualifiziertem Namen suchen
@@ -179,21 +179,21 @@ change-metrics-list-label = Objekte, deren Kennzahlen sich bewegt haben
 change-metrics-crossing-into = über der Grenze
 change-metrics-crossing-out = unter der Grenze
 change-metrics-none = Kein Objekt hat sich über seine Schwelle hinaus bewegt.
-change-metrics-note = Verglichen werden Typen, Member und Module, die in beiden Scans vorkommen (gleicher Schlüssel wie im Vergleich). Neue und entfernte Objekte stehen in der Ansicht „Vergleich“. Gezählt wird erst ab einer Schwelle (Einstellung compare.metric_*), damit ein Zeilenwechsel nicht als Verschlechterung gilt.
+change-metrics-note = Verglichen werden Typen, Member und Module, die in beiden Snapshots vorkommen (gleicher Schlüssel wie im Vergleich). Neue und entfernte Objekte stehen in der Ansicht „Vergleich“. Gezählt wird erst ab einer Schwelle (Einstellung compare.metric_*), damit ein Zeilenwechsel nicht als Verschlechterung gilt.
 change-jump-open = { $name } im Explorer zeigen
-change-jump-gone = Nicht im letzten Scan, der Explorer kann es nicht zeigen: { $name }
-change-jump-missing = „{ $name }“ gibt es im letzten Scan nicht (mehr), der Explorer kann es nicht zeigen. Neu scannen.
+change-jump-gone = Nicht im letzten Snapshot, der Explorer kann es nicht zeigen: { $name }
+change-jump-missing = „{ $name }“ gibt es im letzten Snapshot nicht (mehr), der Explorer kann es nicht zeigen. Neu scannen.
 change-jump-failed = Das Symbol konnte nicht im Explorer geöffnet werden.
 
-change-view-kind-removed-hint = Das Symbol gibt es im neueren Scan nicht mehr. Eine Umbenennung zählt als entfernt plus neu.
-change-view-kind-added-hint = Das Symbol gibt es erst im neueren Scan.
+change-view-kind-removed-hint = Das Symbol gibt es im neueren Snapshot nicht mehr. Eine Umbenennung zählt als entfernt plus neu.
+change-view-kind-added-hint = Das Symbol gibt es erst im neueren Snapshot.
 change-view-kind-moved-hint = Das Symbol liegt in einer anderen Datei oder einem anderen Ordner als vorher.
 change-view-kind-signature-hint = Die Signatur hat sich geändert: Aufrufer können brechen, darum gibt es eine Prüfliste.
 change-view-kind-visibility-hint = Die Sichtbarkeit hat sich geändert: Aufrufer können brechen, darum gibt es eine Prüfliste.
 change-view-kind-content-hint = Nur der Rumpf hat sich geändert, Name, Signatur und Sichtbarkeit sind gleich. Aufrufer können dadurch nicht brechen.
 change-view-state-none-hint = Keine Prüfliste, weil die Verwendungen durch diese Änderung nicht brechen können (nur der Inhalt geändert oder das Symbol ist neu).
 change-view-usages-none-hint = Keine Zahl: Das Symbol ist neu, oder die Zahl wird nur für die ersten aufgelisteten Symbole gelesen.
-change-view-usages-info-hint = Direkte Verwendungen im älteren Scan. Nur zur Information: Weil nur der Inhalt geändert wurde, können sie nicht brechen, darum gibt es keine Prüfliste.
+change-view-usages-info-hint = Direkte Verwendungen im älteren Snapshot. Nur zur Information: Weil nur der Inhalt geändert wurde, können sie nicht brechen, darum gibt es keine Prüfliste.
 change-view-detail-content-hint = Gespeichert ist nur ein Hash des Inhalts, nicht der alte Code. Darum ist erkennbar, dass sich der Rumpf geändert hat, aber nicht was.
 change-view-tile-open-bridged = + { $count } über Brücke
 change-view-state-open-bridged = { $count } über Brücke offen
