@@ -116,6 +116,9 @@ mod stats;
 mod stats_tests;
 mod status;
 mod symbol;
+mod symbol_compare;
+#[cfg(test)]
+mod symbol_compare_tests;
 mod syntax_errors;
 #[cfg(test)]
 mod syntax_errors_tests;
@@ -237,6 +240,7 @@ use source::ExplorerSource;
 use stats::{StatsOverview, StatsPorts, StatsRanking};
 use status::{BudgetTargets, StatusInfo};
 use symbol::ExplorerSymbol;
+use symbol_compare::{SymbolCompare, SymbolComparePorts};
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
 use ui_settings::{GetUiSettings, SetIndexerMemory, SetSettingValue};
@@ -501,6 +505,7 @@ fn register_views(
         (config.metrics.clone(), config.scan.excluded_folders.clone()),
         (locations, activity),
     )?;
+    register_symbol_compare(registry, catalog, config, locations)?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
     register_log(registry, locations)?;
@@ -951,6 +956,7 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ExplorerSymbol>()?;
     api.expose::<ExplorerLocate>()?;
     api.expose::<ExplorerSource>()?;
+    api.expose::<SymbolCompare>()?;
     api.expose::<CodeHighlight>()?;
     api.expose::<SearchQuery>()?;
     api.expose::<SearchConstants>()?;
@@ -1382,6 +1388,30 @@ fn register_explorer(
         },
     )?;
     add(registry, ExplorerSymbol { ports })
+}
+
+/// The command that compares two symbols or places side by side (ADR 0154).
+fn register_symbol_compare(
+    registry: &mut Registry,
+    store: &Arc<SqliteStore>,
+    config: &Config,
+    locations: &Locations,
+) -> Result<(), CodedError> {
+    let explorer = explorer_ports(
+        store,
+        (config.metrics.clone(), config.scan.excluded_folders.clone()),
+        locations,
+    );
+    add(
+        registry,
+        SymbolCompare {
+            ports: Arc::new(SymbolComparePorts {
+                explorer,
+                similarity: store.clone(),
+                max_lines: config.compare.max_lines,
+            }),
+        },
+    )
 }
 
 fn register_stats(
