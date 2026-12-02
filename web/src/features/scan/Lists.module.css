@@ -213,3 +213,51 @@ button.toggle:hover {
     font-size: 12px;
     font-weight: 600;
 }
+
+.pick {
+    margin: 0 var(--space-8) 0 0;
+    vertical-align: middle;
+    accent-color: var(--accent);
+}
+
+.detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding: var(--space-4) var(--space-8) var(--space-12) var(--space-24);
+}
+
+.facts {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 12.5px;
+}
+
+.detailTables {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-24);
+}
+
+.detailTitle {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: var(--space-4);
+}
+
+.inner {
+    border-collapse: collapse;
+}
+
+.inner th,
+.inner td {
+    padding: var(--space-2) var(--space-16) var(--space-2) 0;
+    text-align: left;
+    font-size: 12.5px;
+}
+
+.inner th {
+    color: var(--muted);
+    font-weight: 500;
+}

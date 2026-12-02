@@ -542,6 +542,13 @@ pub struct ScansQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr snapshots`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SnapshotsQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
 /// Arguments of `codeskimr syntax-errors`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SyntaxErrorsQuery {
@@ -568,7 +575,7 @@ pub struct CompactQuery {
 pub enum RetentionChange {
     /// Keep this many scans.
     Count(u32),
-    /// Go back to `snapshots.retention_count`.
+    /// Go back to the default (`snapshots.retention_count`, `scans.recent_count`).
     Default,
 }
 
@@ -579,6 +586,8 @@ pub struct RetentionQuery {
     pub target: QueryTarget,
     /// The change, `None` to only show the number.
     pub change: Option<RetentionChange>,
+    /// The change of the number of last scans listed (ADR 0155), `None` to leave it.
+    pub recent: Option<RetentionChange>,
     /// `--yes`: a change that deletes scans is saved without asking.
     pub confirmed: bool,
 }
@@ -683,6 +692,8 @@ pub enum QueryAction {
     Similar(SimilarQuery),
     /// Lists the retained scans of the project.
     Scans(ScansQuery),
+    /// Lists the kept snapshots of the project (ADR 0155).
+    Snapshots(SnapshotsQuery),
     /// Lists the files of the newest scan that were read with syntax errors.
     SyntaxErrors(SyntaxErrorsQuery),
     /// Lists the room the tables and indexes of the file of the project take.
@@ -716,6 +727,7 @@ impl QueryAction {
             | Self::Constants(ConstantsQuery { target, .. })
             | Self::Similar(SimilarQuery { target, .. })
             | Self::Scans(ScansQuery { target })
+            | Self::Snapshots(SnapshotsQuery { target })
             | Self::SyntaxErrors(SyntaxErrorsQuery { target })
             | Self::DbSizes(DbSizesQuery { target })
             | Self::Compact(CompactQuery { target })

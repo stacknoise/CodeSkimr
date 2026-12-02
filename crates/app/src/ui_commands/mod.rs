@@ -107,6 +107,9 @@ mod settings_preview;
 mod settings_preview_tests;
 #[cfg(test)]
 mod settings_tests;
+mod snapshots;
+#[cfg(test)]
+mod snapshots_tests;
 mod source;
 mod stats;
 #[cfg(test)]
@@ -213,7 +216,7 @@ use projects_pick::{FolderDialogInfo, PickFolder};
 use projects_remove::RemoveProject;
 use projects_rename::{RenameProject, SuggestName};
 use rename_preview::{RenamePreviewCommand, RenamePreviewPorts};
-use retention::{RetentionGet, RetentionSet};
+use retention::{RetentionGet, RetentionSet, RetentionSetRecent};
 pub(crate) use retention::{RetentionLimits, RetentionPorts, console_retention};
 pub(crate) use rules::hold;
 use rules::{RulesHold, RulesShow};
@@ -229,6 +232,7 @@ pub(crate) use scope::{
 use search::{SearchPorts, SearchQuery};
 use settings::EffectiveSettings;
 use settings_preview::SettingsListPreview;
+use snapshots::{SnapshotListPorts, SnapshotsList};
 use source::ExplorerSource;
 use stats::{StatsOverview, StatsPorts, StatsRanking};
 use status::{BudgetTargets, StatusInfo};
@@ -432,10 +436,7 @@ fn register_retention(
         projects: catalog.clone(),
         store: catalog.clone(),
         index: catalog.clone(),
-        limits: RetentionLimits {
-            default: config.snapshots.retention_count,
-            max: config.snapshots.retention_max,
-        },
+        limits: RetentionLimits::of(config),
     });
     add(
         registry,
@@ -449,11 +450,26 @@ fn register_retention(
     )?;
     add(
         registry,
+        SnapshotsList {
+            ports: Arc::new(SnapshotListPorts {
+                projects: catalog.clone(),
+                index: catalog.clone(),
+            }),
+        },
+    )?;
+    add(
+        registry,
         RetentionGet {
             ports: retention.clone(),
         },
     )?;
-    add(registry, RetentionSet { ports: retention })
+    add(
+        registry,
+        RetentionSet {
+            ports: retention.clone(),
+        },
+    )?;
+    add(registry, RetentionSetRecent { ports: retention })
 }
 
 /// Registers the commands that read the index and the settings: search, usages, graph, status,
@@ -856,6 +872,7 @@ fn expose_database(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ProjectsCompact>()?;
     api.expose::<RetentionGet>()?;
     api.expose::<RetentionSet>()?;
+    api.expose::<RetentionSetRecent>()?;
     Ok(())
 }
 
@@ -903,6 +920,7 @@ fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<ScansList>()?;
+    api.expose::<SnapshotsList>()?;
     api.expose::<ScansCompare>()?;
     api.expose::<ScansMetrics>()?;
     api.expose::<ScansImpact>()?;

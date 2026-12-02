@@ -13,7 +13,7 @@ settings-tab-analysis = Analyse
 settings-tab-access = Zugänge
 settings-tab-effective = Parameter
 settings-tab-info = Info
-settings-search = Einstellung suchen …
+settings-search = Parameter suchen …
 settings-sources-title = Konfiguration
 settings-theme-title = Theme
 settings-theme-note = Die Vorschau zeigt das Theme, bevor du es übernimmst.
@@ -164,7 +164,7 @@ settings-effective-group-conventions = Konventionsprüfung
 settings-effective-group-similarity = Ähnlicher Code
 settings-effective-group-keys = Konstantensuche
 settings-effective-group-mcp = MCP-Grenzen
-settings-effective-group-snapshots = Schnappschüsse
+settings-effective-group-snapshots = Snapshots
 settings-effective-group-watcher = Dateibeobachtung
 settings-effective-group-annotations = Anmerkungen
 settings-effective-group-graph = Abhängigkeitskarte
@@ -227,7 +227,7 @@ settings-setting-failed = Der Wert konnte nicht gespeichert werden. Prüfe, ob d
 settings-setting-nothing-saved = Für diesen Wert ist in der App nichts gespeichert.
 settings-log-folder-off = Der Ordner der Logdateien lässt sich auf diesem Rechner nicht öffnen.
 settings-tab-mcp = MCP
-settings-preview-title = Treffer im neuesten Scan
+settings-preview-title = Treffer im neuesten Snapshot
 settings-preview-files = { $count ->
     [one] { $count } Datei
    *[other] { $count } Dateien

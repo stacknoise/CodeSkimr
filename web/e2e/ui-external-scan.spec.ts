@@ -85,7 +85,7 @@ for (const theme of THEMES) {
         }),
       );
       await showTab(page, "Scan");
-      const scanAgain = page.getByRole("button", { name: "Scan again" }).first();
+      const scanAgain = page.getByRole("button", { name: "New scan" });
       // The watcher of the server tells the progress like that of a scan of the app; the report is
       // repeated, as the server does, until the page shows it.
       await expect(async () => {
@@ -105,7 +105,7 @@ for (const theme of THEMES) {
       await expect(scanAgain).toHaveAttribute("title", /in the console/);
       // A scan of the console can be stopped from here (ADR 0120); only an agent's cannot.
       await expect(page.getByRole("button", { name: /Cancel/ })).toBeEnabled();
-      const list = page.getByRole("region", { name: "Scans of other programs" });
+      const list = page.getByRole("group", { name: "Scans of other programs" });
       await expect(list.getByText("in the console")).toBeVisible();
       await expect(list.getByText(/2,364 of 3,812/)).toBeVisible();
       await shot(page, SHOTS, `external-scan-${theme}`, info);

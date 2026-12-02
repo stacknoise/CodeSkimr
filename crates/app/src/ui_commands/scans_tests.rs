@@ -30,18 +30,32 @@ fn a_scanned_project_lists_its_scan_with_the_duration() {
     assert!(answer["average_ms"].is_u64());
 }
 
-#[test]
-fn a_changed_file_adds_a_scan_that_counts_it() {
-    let fixture = Fixture::installed(None);
-    let id = fixture.scanned();
+/// Scans again twice, with nothing changed in between.
+pub(super) fn rescan_twice(fixture: &Fixture, project: u64) {
+    for _ in 0..2 {
+        fixture
+            .call("projects.rescan", json!({ "project": project }))
+            .unwrap();
+    }
+}
+
+/// Adds a file to the project and scans it again.
+pub(super) fn rescan_with_new_file(fixture: &Fixture, project: u64) {
     fs::write(
         fixture.root.path().join("app").join("Extra.cs"),
         "namespace Demo;\n\npublic class Extra { }\n",
     )
     .unwrap();
     fixture
-        .call("projects.rescan", json!({ "project": id }))
+        .call("projects.rescan", json!({ "project": project }))
         .unwrap();
+}
+
+#[test]
+fn a_changed_file_adds_a_scan_that_counts_it() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    rescan_with_new_file(&fixture, id);
     let rows = scans(&fixture, id)["scans"].as_array().unwrap().clone();
     assert_eq!(rows.len(), 2, "newest first");
     assert_eq!(rows[0]["mode"], "incremental");
@@ -52,11 +66,7 @@ fn a_changed_file_adds_a_scan_that_counts_it() {
 fn a_scan_without_changes_is_a_row_of_its_own_and_compares_as_nothing_changed() {
     let fixture = Fixture::installed(None);
     let id = fixture.scanned();
-    for _ in 0..2 {
-        fixture
-            .call("projects.rescan", json!({ "project": id }))
-            .unwrap();
-    }
+    rescan_twice(&fixture, id);
     let rows = scans(&fixture, id)["scans"].as_array().unwrap().clone();
     assert_eq!(
         rows.len(),

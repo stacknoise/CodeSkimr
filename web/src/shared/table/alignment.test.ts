@@ -6,13 +6,13 @@ import { SRC } from "../../tests/sourceFiles";
 /**
  * The only style files that may align text to the right: line numbers of code (SourcePane), the key
  * hint of the quick search, and the action columns of the parameters (EffectivePanel) and of the
- * scan history (History, its column with the buttons).
+ * lists of the tab Scan (Lists, their column with the buttons).
  */
 const RIGHT_ALLOWED = [
   "features/explorer/SourcePane.module.css",
   "features/search/QuickSearch.module.css",
   "features/settings/EffectivePanel.module.css",
-  "features/scan/History.module.css",
+  "features/scan/Lists.module.css",
 ];
 const RIGHT = /text-align:\s*right/;
 

@@ -35,7 +35,7 @@ use codeskimr_source::{
     DiscoveryConfig, FolderText, GitCache, LanguageMap, ProjectRequirements, SourceFetcher,
     WalkDiscovery, WalkLister,
 };
-use codeskimr_storage::SqliteStore;
+use codeskimr_storage::{SqliteStore, StoreOptions};
 
 use crate::clock::SystemClock;
 use crate::consts::{BYTES_PER_MB, REQUIREMENT_MAX_BYTES, is_reserved_credential};
@@ -91,7 +91,13 @@ pub fn os_secrets() -> Arc<Secrets> {
 pub fn open_store(locations: &Locations, config: &Config) -> Result<Arc<SqliteStore>, CodedError> {
     let retention = NonZeroU32::new(config.snapshots.retention_count)
         .ok_or_else(|| CodedError::new(ErrorCode::UnexpectedInternalError))?;
-    SqliteStore::open(&locations.database(), retention).map(Arc::new)
+    let recent = NonZeroU32::new(config.scans.recent_count)
+        .ok_or_else(|| CodedError::new(ErrorCode::UnexpectedInternalError))?;
+    let options = StoreOptions {
+        recent_scans: recent,
+        ..StoreOptions::default()
+    };
+    SqliteStore::open_with(&locations.database(), retention, options).map(Arc::new)
 }
 
 /// Builds the scanner with every port wired to its adapter, over an [`Analysis`] that was built

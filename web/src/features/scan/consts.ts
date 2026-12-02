@@ -252,25 +252,63 @@ export const LANGUAGE_COLUMNS = [
 /** Id of the command that lists the last scans of a project (ADR 0097). */
 export const COMMAND_SCANS_LIST = "scans.list";
 
+/** Id of the command that lists the kept snapshots of a project (ADR 0155). */
+export const COMMAND_SNAPSHOTS_LIST = "snapshots.list";
+
 /** The columns of the table of the last scans by id, with their head texts, and the key the widths
  * are kept under. */
-export const HISTORY_TABLE_KEY = "scan-history";
-export const HISTORY_COLUMN_ID = {
+export const RECENT_TABLE_KEY = "scan-recent";
+export const RECENT_COLUMN_ID = {
   time: "time",
   mode: "mode",
   duration: "duration",
-  files: "files",
   changed: "changed",
-  version: "version",
+  result: "result",
 } as const;
-export const HISTORY_COLUMNS = [
-  { id: HISTORY_COLUMN_ID.time, label: I18N_KEYS.SCAN_HISTORY_COLUMN_TIME, number: false },
-  { id: HISTORY_COLUMN_ID.mode, label: I18N_KEYS.SCAN_HISTORY_COLUMN_MODE, number: false },
-  { id: HISTORY_COLUMN_ID.version, label: I18N_KEYS.SCAN_HISTORY_COLUMN_VERSION, number: false },
-  { id: HISTORY_COLUMN_ID.duration, label: I18N_KEYS.SCAN_HISTORY_COLUMN_DURATION, number: true },
-  { id: HISTORY_COLUMN_ID.files, label: I18N_KEYS.SCAN_HISTORY_COLUMN_FILES, number: true },
-  { id: HISTORY_COLUMN_ID.changed, label: I18N_KEYS.SCAN_HISTORY_COLUMN_CHANGED, number: true },
+
+export const RECENT_COLUMNS = [
+  { id: RECENT_COLUMN_ID.time, label: I18N_KEYS.SCAN_HISTORY_COLUMN_TIME, number: false },
+  { id: RECENT_COLUMN_ID.mode, label: I18N_KEYS.SCAN_HISTORY_COLUMN_MODE, number: false },
+  { id: RECENT_COLUMN_ID.duration, label: I18N_KEYS.SCAN_HISTORY_COLUMN_DURATION, number: false },
+  { id: RECENT_COLUMN_ID.changed, label: I18N_KEYS.SCAN_HISTORY_COLUMN_CHANGED, number: false },
+  { id: RECENT_COLUMN_ID.result, label: I18N_KEYS.SCAN_RECENT_COLUMN_RESULT, number: false },
 ] as const;
+
+/** The columns of the table of the stored snapshots and the key their widths are kept under. */
+export const SNAPSHOT_TABLE_KEY = "scan-snapshots";
+export const SNAPSHOT_COLUMN_ID = {
+  time: "time",
+  commit: "commit",
+  changed: "changed",
+  files: "files",
+  symbols: "symbols",
+  scans: "scans",
+} as const;
+/** Width of the column with the button "compare with current" after the resizable columns of the
+ * list of snapshots (the button and the padding of its cell). */
+export const SNAPSHOT_ACTION_PX = 220;
+
+export const SNAPSHOT_COLUMNS = [
+  { id: SNAPSHOT_COLUMN_ID.time, label: I18N_KEYS.SCAN_HISTORY_COLUMN_TIME, number: false },
+  { id: SNAPSHOT_COLUMN_ID.commit, label: I18N_KEYS.SCAN_SNAPSHOTS_COLUMN_COMMIT, number: false },
+  { id: SNAPSHOT_COLUMN_ID.changed, label: I18N_KEYS.SCAN_HISTORY_COLUMN_CHANGED, number: false },
+  { id: SNAPSHOT_COLUMN_ID.files, label: I18N_KEYS.SCAN_HISTORY_COLUMN_FILES, number: false },
+  { id: SNAPSHOT_COLUMN_ID.symbols, label: I18N_KEYS.SCAN_COLUMN_SYMBOLS, number: false },
+  { id: SNAPSHOT_COLUMN_ID.scans, label: I18N_KEYS.SCAN_SNAPSHOTS_COLUMN_SCANS, number: false },
+] as const;
+/** The number of columns the open row of a snapshot spans: the columns of the table, the button. */
+export const SNAPSHOT_SPAN = SNAPSHOT_COLUMNS.length + 1;
+/** The number of values the counter of a project takes in a snapshot id: the id carries the project
+ * number above it (ADR 0095), so `id % SNAPSHOT_COUNTER_SPAN` is the number of the snapshot within
+ * its project, the one the screen shows. */
+export const SNAPSHOT_COUNTER_SPAN = 2 ** 33;
+/** Between the facts over the details of a snapshot. */
+export const FACT_SEPARATOR = " · ";
+/** How many snapshots the comparison of two takes. */
+export const COMPARE_PICKS = 2;
+
+/** The id of the menu of the button "New scan" and its closing key. */
+export const NEW_SCAN_CLOSE_KEY = "Escape";
 
 /** How the day and the time of a scan are written in the list of the last scans. */
 export const HISTORY_MOMENT: Intl.DateTimeFormatOptions = {
@@ -323,3 +361,5 @@ export const SYNTAX_WARNING = "PRS-103";
 export const COMMAND_RETENTION_GET = "retention.get";
 /** Id of the command that sets how many scans a project keeps. */
 export const COMMAND_RETENTION_SET = "retention.set";
+/** Id of the command that sets how many last scans a project lists (ADR 0155). */
+export const COMMAND_RETENTION_SET_RECENT = "retention.set_recent";
