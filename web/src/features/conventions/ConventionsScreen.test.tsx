@@ -46,6 +46,7 @@ function finding(over: Partial<Finding>): Finding {
     duplicate_of: null,
     similarity_percent: null,
     symbol_ref: null,
+    severity: "error",
     ...over,
   };
 }
@@ -95,6 +96,7 @@ const RULES = {
       default: null,
       max: 0,
       fixed: false,
+      severity: "error",
     },
     {
       id: "CHK-102",
@@ -105,6 +107,7 @@ const RULES = {
       default: 85,
       max: 100,
       fixed: false,
+      severity: "error",
     },
     {
       id: "CHK-103",
@@ -115,6 +118,7 @@ const RULES = {
       default: null,
       max: 0,
       fixed: true,
+      severity: "error",
     },
     {
       id: "CHK-104",
@@ -125,6 +129,7 @@ const RULES = {
       default: 40,
       max: 1000,
       fixed: false,
+      severity: "error",
     },
     {
       id: "CHK-105",
@@ -135,6 +140,7 @@ const RULES = {
       default: 15,
       max: 200,
       fixed: false,
+      severity: "error",
     },
     {
       id: "CHK-106",
@@ -145,6 +151,7 @@ const RULES = {
       default: 5,
       max: 50,
       fixed: false,
+      severity: "error",
     },
   ],
 };
@@ -192,6 +199,42 @@ describe("the screen Conventions", () => {
     expect(screen.getByText("Cognitive complexity 19, at most 15")).toBeInTheDocument();
     expect(screen.getByText(/Not checked by this check.*CHK-101/)).toBeInTheDocument();
     expect(screen.getByText("docs/old.vb PRS-501")).toBeInTheDocument();
+  });
+
+  it("marks each finding with its severity and counts errors, warnings and notes apart", async () => {
+    const mixed: ConventionsOut = {
+      ...ANSWER,
+      findings: [
+        finding({}),
+        finding({
+          code: "CHK-105",
+          path: "src/b.rs",
+          symbol: "b::run",
+          value: 19,
+          max_value: 15,
+          severity: "warning",
+        }),
+        finding({
+          code: "CHK-106",
+          path: "src/c.rs",
+          symbol: "c::new",
+          value: 9,
+          max_value: 8,
+          severity: "info",
+        }),
+      ],
+    };
+    serveCheck(mixed);
+    render(() => <ConventionsScreen />);
+    await check();
+    const figures = (label: string) => screen.getByText(label).previousElementSibling;
+    expect(figures("Errors")).toHaveTextContent("1");
+    expect(figures("Warnings")).toHaveTextContent("1");
+    expect(figures("Notes")).toHaveTextContent("1");
+    const table = findingsTable();
+    expect(table.getByText("Error")).toBeInTheDocument();
+    expect(table.getByText("Warning")).toBeInTheDocument();
+    expect(table.getByText("Note")).toBeInTheDocument();
   });
 
   it("sorts by a column, turns the order around and takes the sort away with the next presses", async () => {

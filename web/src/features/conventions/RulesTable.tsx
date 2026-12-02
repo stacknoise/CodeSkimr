@@ -7,6 +7,7 @@ import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { compareValues, type SortState } from "../../shared/table/sort";
 import { SortHead } from "../../shared/table/SortHead";
 import { Icon } from "../../shared/ui/Icon";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { SOURCE_KIND } from "../projects/consts";
@@ -30,7 +31,8 @@ import {
   ruleSettingsOf,
   saveRuleChanges,
 } from "./ruleSettings";
-import type { RuleSetting, RuleSettingsOut } from "./types";
+import { SEVERITIES, SEVERITY_LABEL } from "./severity";
+import type { RuleSetting, RuleSettingsOut, Severity } from "./types";
 import styles from "./ConventionsScreen.module.css";
 
 const columns = createTableColumns(RULES_TABLE_KEY, RULE_COLUMNS);
@@ -45,6 +47,8 @@ function valueOf(rule: RuleSetting, column: string): string | number | null {
       return meaningOf(rule.id);
     case RULE_COLUMN.limit:
       return rule.value;
+    case RULE_COLUMN.severity:
+      return SEVERITIES.indexOf(rule.severity);
     default:
       return rule.id;
   }
@@ -63,6 +67,7 @@ const LABELS: Readonly<Record<RuleColumn, MessageKey>> = {
   [RULE_COLUMN.rule]: I18N_KEYS.CONVENTIONS_RULES_COL_RULE,
   [RULE_COLUMN.meaning]: I18N_KEYS.CONVENTIONS_RULES_COL_MEANING,
   [RULE_COLUMN.limit]: I18N_KEYS.CONVENTIONS_RULES_COL_LIMIT,
+  [RULE_COLUMN.severity]: I18N_KEYS.CONVENTIONS_RULES_COL_SEVERITY,
 };
 
 function Heads() {
@@ -132,6 +137,37 @@ function SwitchCell(props: { project: number; rule: RuleSetting; locked: Message
   );
 }
 
+/** The severity of a rule as a choice (mock 71, variant A); it writes at once, and the rows of one
+ * code share it. It is off for a rule that follows the layers. */
+function SeverityCell(props: { project: number; rule: RuleSetting; locked: MessageKey | null }) {
+  const choices = () => sortedOptions([...SEVERITIES], (severity) => t(SEVERITY_LABEL[severity]));
+  return (
+    <select
+      class={styles.severity}
+      disabled={props.locked !== null}
+      title={props.locked === null ? undefined : t(props.locked)}
+      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_SEVERITY, { code: nameOf(props.rule) })}
+      onChange={(event) =>
+        void saveRuleChanges(props.project, [
+          {
+            id: props.rule.id,
+            enabled: props.rule.enabled,
+            severity: event.currentTarget.value as Severity,
+          },
+        ])
+      }
+    >
+      <For each={choices()}>
+        {(severity) => (
+          <option value={severity} selected={severity === props.rule.severity}>
+            {t(SEVERITY_LABEL[severity])}
+          </option>
+        )}
+      </For>
+    </select>
+  );
+}
+
 /** The pen that opens the dialog of the limit; off, with the reason, where there is nothing to change. */
 function EditButton(props: { rule: RuleSetting; locked: MessageKey | null; onEdit: () => void }) {
   const reason = (): MessageKey | null =>
@@ -172,6 +208,9 @@ function Row(props: {
       <td>{meaningOf(props.rule.id)}</td>
       <td>
         <Limit rule={props.rule} />
+      </td>
+      <td>
+        <SeverityCell project={props.project} rule={props.rule} locked={locked()} />
       </td>
       <td>
         <EditButton rule={props.rule} locked={locked()} onEdit={() => props.onEdit(props.rule)} />

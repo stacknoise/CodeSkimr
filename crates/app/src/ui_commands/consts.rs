@@ -940,6 +940,10 @@ pub const LIMIT_UNIT_PERCENT: &str = "percent";
 pub const LIMIT_UNIT_COUNT: &str = "count";
 /// Key of the list of switched-off rules in the table `conventions` of the project file.
 pub const CONVENTIONS_DISABLED_KEY: &str = "disabled_rules";
+/// Key of the list of rules whose findings are warnings, in the table `conventions` (ADR 0161).
+pub const CONVENTIONS_WARNING_KEY: &str = "warning_rules";
+/// Key of the list of rules whose findings are notes, in the table `conventions` (ADR 0161).
+pub const CONVENTIONS_INFO_KEY: &str = "info_rules";
 /// Key of the similarity limit in the table `conventions`.
 pub const CONVENTIONS_KEY_SIMILARITY: &str = "duplicate_similarity_percent";
 /// Key of the limit of code lines of a function.

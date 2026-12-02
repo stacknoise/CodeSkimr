@@ -21,6 +21,7 @@ const rule = (id: string, over: object) => ({
   default: null,
   max: 0,
   fixed: false,
+  severity: "error",
   ...over,
 });
 
@@ -94,6 +95,27 @@ describe("the table of convention rules", () => {
     expect(screen.getByText(/Literals are not allowed in code/)).toBeInTheDocument();
     const off = within(rowOf("CHK-106")).getByRole("switch");
     expect(off).not.toBeChecked();
+  });
+
+  it("shows the severity of a rule and writes a new one at once, locked for the layer rule", async () => {
+    serveRules();
+    render(() => <RulesTable project={7} />);
+    const choice = await screen.findByRole("combobox", { name: "Severity of rule CHK-105" });
+    expect(choice).toHaveValue("error");
+    // The choices are in alphabetical order, like every dropdown.
+    expect(
+      within(choice)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Error", "Note", "Warning"]);
+    fireEvent.change(choice, { target: { value: "warning" } });
+    await waitFor(() => expect(bodyOf("conventions.set")).toBeTruthy());
+    expect(bodyOf("conventions.set")).toEqual({
+      project: 7,
+      file_version: "7",
+      changes: [{ id: "CHK-105", enabled: true, severity: "warning" }],
+    });
+    expect(screen.getByRole("combobox", { name: "Severity of rule CHK-103" })).toBeDisabled();
   });
 
   it("writes a switch at once and keeps the limit as it is", async () => {
