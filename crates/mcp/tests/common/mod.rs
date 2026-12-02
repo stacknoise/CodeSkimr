@@ -26,7 +26,7 @@ use codeskimr_application::ports::{
 };
 use codeskimr_application::ports::{PreviousState, StoredReferences};
 use codeskimr_application::unused::{Finding, Findings, UnusedSymbols};
-use codeskimr_codes::ErrorCode;
+use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
     AcceptedLoss, Alert, Annotation, AnnotationId, BodyCounts, Confidence, ContentHash, Direction,
     FileId, Fingerprint, Fingerprints, FolderPath, LanguageId, Layer, LayerEdge, LayerName, Loc,
@@ -39,7 +39,18 @@ use codeskimr_domain::{
 };
 use codeskimr_domain::{Assessment, RankingQuery, SyntaxProblem, SyntaxProblemKind, UnusedReason};
 use codeskimr_i18n::Messages;
-use codeskimr_mcp::{Ports, Tools};
+use codeskimr_mcp::{McpError, Ports, Tools};
+
+/// Asserts that every result is a denial that names nothing in its parameters.
+pub fn assert_all_denied<T: std::fmt::Debug>(
+    results: impl IntoIterator<Item = Result<T, McpError>>,
+) {
+    for result in results {
+        let error = result.unwrap_err();
+        assert_eq!(error.code(), ErrorCode::PermissionDenied);
+        assert!(error.report().params.is_empty());
+    }
+}
 
 /// When a module stands out: from 5 places that use it, and a gap of 0.1 in stability.
 pub fn risks() -> RiskLimits {

@@ -385,11 +385,7 @@ fn a_principal_without_read_permission_gets_no_answer_from_the_new_tools() {
         tools.find_constants(&nobody, &constants),
         tools.check_conventions(&nobody, &conventions(&[])),
     ];
-    for result in errors {
-        let error = result.unwrap_err();
-        assert_eq!(error.code(), ErrorCode::PermissionDenied);
-        assert!(error.report().params.is_empty());
-    }
+    common::assert_all_denied(errors);
 }
 
 #[test]
