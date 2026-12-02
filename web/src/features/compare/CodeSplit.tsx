@@ -5,7 +5,7 @@ import { cx } from "../../shared/ui/cx";
 import syntax from "../../shared/code/Syntax.module.css";
 import type { Segment } from "../explorer/segments";
 import {
-  IMAGE_ROLE,
+  GROUP_ROLE,
   KEY,
   PERCENT,
   ROW,
@@ -112,13 +112,17 @@ function Divider(props: { split: number; onMove: (percent: number) => void; onSt
 /** The overview at the right: a mark for every run of differing rows, coloured like the rows. */
 function Minimap(props: { rows: readonly CompareRow[]; onJump: (group: number) => void }) {
   const total = () => Math.max(props.rows.length, 1);
+  const groups = createMemo(() => groupsOf(props.rows));
   return (
-    <div class={styles.minimap} role={IMAGE_ROLE} aria-label={t(I18N_KEYS.SYMBOLCOMPARE_MINIMAP)}>
-      <For each={groupsOf(props.rows)}>
+    <div class={styles.minimap} role={GROUP_ROLE} aria-label={t(I18N_KEYS.SYMBOLCOMPARE_MINIMAP)}>
+      <For each={groups()}>
         {(group, index) => (
           <button
             type="button"
-            tabIndex={-1}
+            aria-label={t(I18N_KEYS.SYMBOLCOMPARE_MINIMAP_MARK, {
+              number: index() + 1,
+              total: groups().length,
+            })}
             class={cx(styles.mark, styles[group.kind])}
             style={{
               top: `${(group.start / total()) * PERCENT}%`,

@@ -74,6 +74,7 @@ export function Summary(props: {
   onStep: (back: boolean) => void;
 }) {
   const none = () => props.answer.removed + props.answer.added + props.answer.changed === 0;
+  const stepTip = () => (none() ? t(I18N_KEYS.SYMBOLCOMPARE_STEP_NONE) : undefined);
   return (
     <div class={cx(styles.card, styles.summary)}>
       <ViewSwitch marks={props.marks} onMarks={props.onMarks} />
@@ -87,10 +88,10 @@ export function Summary(props: {
         />
         {t(I18N_KEYS.SYMBOLCOMPARE_IGNORE_WHITE_SPACE)}
       </label>
-      <button type="button" disabled={none()} onClick={() => props.onStep(true)}>
+      <button type="button" disabled={none()} title={stepTip()} onClick={() => props.onStep(true)}>
         {t(I18N_KEYS.SYMBOLCOMPARE_PREVIOUS)}
       </button>
-      <button type="button" disabled={none()} onClick={() => props.onStep(false)}>
+      <button type="button" disabled={none()} title={stepTip()} onClick={() => props.onStep(false)}>
         {t(I18N_KEYS.SYMBOLCOMPARE_NEXT)}
       </button>
     </div>

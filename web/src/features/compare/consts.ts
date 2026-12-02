@@ -67,7 +67,7 @@ export const KEY = { left: "ArrowLeft", right: "ArrowRight" } as const;
 /** The role of the divider and the orientation it has. */
 export const SEPARATOR = { role: "separator", orientation: "vertical" } as const;
 /** The role of the overview of the differences. */
-export const IMAGE_ROLE = "img";
+export const GROUP_ROLE = "group";
 /** The CSS variable that holds the width of the left side. */
 export const SPLIT_VARIABLE = "--split";
 /** Between the names of the two sides in the title. */

@@ -3033,6 +3033,8 @@ export const I18N_KEYS = {
   SYMBOLCOMPARE_LINES: "symbolcompare-lines",
   SYMBOLCOMPARE_DIVIDER: "symbolcompare-divider",
   SYMBOLCOMPARE_MINIMAP: "symbolcompare-minimap",
+  SYMBOLCOMPARE_MINIMAP_MARK: "symbolcompare-minimap-mark",
+  SYMBOLCOMPARE_STEP_NONE: "symbolcompare-step-none",
   SYMBOLCOMPARE_LOADING: "symbolcompare-loading",
   SYMBOLCOMPARE_FAILED: "symbolcompare-failed",
   SYMBOLCOMPARE_EMPTY: "symbolcompare-empty",
