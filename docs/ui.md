@@ -325,3 +325,14 @@ The screen `/patterns` (`web/src/features/patterns/`, button `patterns` last in 
 - The state (lesson, step, language, switches) is kept while the app runs, not stored.
 - The examples are invented and ASCII only; the build refuses a step that marks lines outside its code (`tools/codegen`, `tests/lessons.rs`), and `crates/adapters/parsing/tests/lessons_syntax.rs` parses every example with the shipped language packs. That the examples compile is checked by hand when a lesson is written.
 - Not built yet: the tab "Patterns in the project", the places in the code, `codeskimr patterns` and the MCP tool `find_patterns` (package 2), and the eleven further lessons (package 3).
+
+## Compare symbols (ADR 0154, mock 66 variant C)
+
+The screen `/compare` (`web/src/features/compare/`, no rail button of its own: the rail marks the explorer) shows two symbols or places side by side. It is opened from the button "Compare…" in the detail pane of the explorer: the quick search opens in pick mode (heading "Compare X with …", symbols of the open project only), and the hit is the second side. Command: `symbols.compare`.
+
+- Top: a table of key figures (lines, cyclomatic complexity, maintainability, …) with the columns figure, left, right and difference (right minus left); it is sortable and its columns can be dragged like every table. Next to it a card shows the similarity.
+- The bar over the code switches between plain code and code with the differences marked, shows the counts (only left, only right, changed), the checkbox "Ignore white space" (asks the server again) and the buttons "Previous"/"Next" to step along the differences. Without differences they are greyed out with a tooltip that says why.
+- The code is laid out in aligned rows, coloured like all code; the divider between the sides is dragged or moved with the arrow keys (`role="separator"`). Beyond `compare.max_lines` the rows are skipped and the sides are shown plain.
+- The overview at the right edge is a group of buttons, one per run of differing rows, each with its own label ("Difference 2 of 5"); a click jumps to the run.
+- Names in the heads jump to the explorer (rule: from every list of symbols). Swap sides, choose another symbol and close are in the header.
+- The state of the page (sides, white-space switch) is kept while the app runs, not yet in the URL; ADR 0157 will move it there.
