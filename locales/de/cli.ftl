@@ -112,6 +112,7 @@ cli-scan-level2-failed-workspaces =
         [one] 1 Workspace ist nicht durchgelaufen und bleibt
        *[other] { $count } Workspaces sind nicht durchgelaufen und bleiben
     } auf Stufe 1
+cli-scan-level2-build-folders = Stufe 2: Das Build-Werkzeug von { $language } schreibt in diese Ordner des Projekts: { $names }
 cli-scan-level2-outside-scan = Stufe 2: { $language } Verwendungen von Code in Ordnern, die der Scan überspringt, nicht gezählt: { $count }
 cli-level2-reason-not-permitted = dieser Aufrufer darf keine Indexer starten
 cli-level2-reason-not-confirmed = für dieses Projekt nicht aktiviert und bestätigt

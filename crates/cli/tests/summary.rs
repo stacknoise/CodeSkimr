@@ -34,6 +34,7 @@ mod cases {
             stale,
             outside_scan: 0,
             failed_workspaces: 0,
+            build_folders: Vec::new(),
             reason,
         }
     }
@@ -138,6 +139,7 @@ mod cases {
     fn failed_workspaces_get_their_own_line_in_both_languages() {
         let failed = Level2Line {
             failed_workspaces: 2,
+            build_folders: Vec::new(),
             ..line("rust", 0, None)
         };
         let en = text("en", vec![failed.clone()]);
@@ -150,6 +152,7 @@ mod cases {
         assert_eq!(text("en", vec![line("rust", 0, None)]).len(), 1);
         let one = Level2Line {
             failed_workspaces: 1,
+            build_folders: Vec::new(),
             ..line("rust", 0, None)
         };
         assert!(contains(
@@ -162,6 +165,25 @@ mod cases {
         ));
         let json = scan_json(&summary(vec![failed])).unwrap();
         assert!(json.contains("\"failed_workspaces\":2"), "{json}");
+    }
+
+    #[test]
+    fn the_folders_the_build_tool_writes_into_are_named_in_both_languages() {
+        let built = Level2Line {
+            build_folders: vec!["obj".to_owned(), "bin".to_owned()],
+            ..line("csharp", 0, None)
+        };
+        let en = text("en", vec![built.clone()]);
+        assert!(contains(&en, &["build tool", "csharp", "obj, bin"]));
+        let de = text("de", vec![built.clone()]);
+        assert!(contains(&de, &["Build-Werkzeug", "csharp", "obj, bin"]));
+        // A language without such folders gets no extra line.
+        assert_eq!(text("en", vec![line("rust", 0, None)]).len(), 1);
+        let json = scan_json(&summary(vec![built])).unwrap();
+        assert!(
+            json.contains("\"build_folders\":[\"obj\",\"bin\"]"),
+            "{json}"
+        );
     }
 
     #[test]

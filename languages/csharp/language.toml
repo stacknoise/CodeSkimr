@@ -99,6 +99,8 @@ home_dirs = { NUGET_PACKAGES = ".nuget/packages" }
 env = { DOTNET_NOLOGO = "1", DOTNET_CLI_TELEMETRY_OPTOUT = "1" }
 # scip-dotnet finds the projects from a solution or project file in its working folder (it does not search subfolders); without one at the root it runs in each outermost folder of C# files that holds one (ADR 0100).
 project_files = ["*.sln", "*.slnx", "*.csproj"]
+# scip-dotnet restores and builds the projects: the build writes into obj and bin next to each project file (ADR 0164).
+writes_folders = ["obj", "bin"]
 
 [indexer.tool]
 program = "scip-dotnet"

@@ -484,6 +484,7 @@ export const I18N_KEYS = {
   CLI_SCAN_LEVEL2_PARTIAL: "cli-scan-level2-partial",
   CLI_SCAN_LEVEL2_SKIPPED: "cli-scan-level2-skipped",
   CLI_SCAN_LEVEL2_FAILED_WORKSPACES: "cli-scan-level2-failed-workspaces",
+  CLI_SCAN_LEVEL2_BUILD_FOLDERS: "cli-scan-level2-build-folders",
   CLI_SCAN_LEVEL2_OUTSIDE_SCAN: "cli-scan-level2-outside-scan",
   CLI_LEVEL2_REASON_NOT_PERMITTED: "cli-level2-reason-not-permitted",
   CLI_LEVEL2_REASON_NOT_CONFIRMED: "cli-level2-reason-not-confirmed",
