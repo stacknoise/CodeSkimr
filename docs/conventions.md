@@ -31,7 +31,7 @@ The report always lists the rules it did not check (`not_checked`), so a clean r
 
 ## Leaving folders and files out
 
-Three settings leave code out, each with its own reach: `scan.excluded_folders` leaves folders out of the whole scan (and so out of every check); `conventions.test_folders` skips the files below a folder with one of these names in all convention checks; `conventions.test_patterns` (ADR 0150) skips the files that match a glob relative to the project, for example `**/Migrations/**` or `**/*.g.cs`. All three are per project, in its `.codeskimr.toml`, and editable in the dialog "Parameter".
+Three settings leave code out, each with its own reach: `scan.excluded_folders` leaves folders out of the whole scan (and so out of every check; the default is `bin`, `obj`, `.git`, `.claude`, `node_modules`, `target`, `dist`); `conventions.test_folders` skips the files below a folder with one of these names in all convention checks; `conventions.test_patterns` (ADR 0150) skips the files that match a glob relative to the project, for example `**/Migrations/**` or `**/*.g.cs`. All three are per project, in its `.codeskimr.toml`, and editable in the dialog "Parameter".
 
 ## Fewer false alarms (ADR 0135)
 

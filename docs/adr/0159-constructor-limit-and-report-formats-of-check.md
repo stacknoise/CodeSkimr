@@ -5,7 +5,7 @@ Status: proposed (to be accepted by the product owner; the PR is merged after th
 ## Context
 
 1. **Constructors.** `CHK-106` counts the parameters of a function against `conventions.max_parameters` (default in `config/default.toml`). A class that gets its collaborators from a dependency injection container has a constructor with many parameters by design; a plain one (ADR 0135) is exempt, but a constructor that also does something is not. A project that wants a looser limit for constructors only has to raise the limit for every function or switch `CHK-106` off.
-2. **Output.** `codeskimr check` prints text or one line of JSON (`docs/cli.md`). A pull request comment or a job summary needs readable text with headings; code scanning of GitHub and other tools read SARIF 2.1.0.
+2. **Output.** `codeskimr check` prints text or one line of JSON (`docs/cli.md`). A pull request comment or a job summary needs readable text with headings; code scanning of GitHub and other tools read SARIF 2.1.0. The screen Conventions already has the button "Copy as Markdown", built in the web (`features/conventions/copy.ts`), and `change --markdown` prints Markdown for a pull request comment. ADR 0092 says that what the UI can do, the console can do.
 3. **Excluded folders.** A project can already leave folders and files out of the checks with `conventions.test_folders` and `conventions.test_patterns` (ADR 0150) and out of the whole scan with `scan.excluded_folders`. No code is needed; `docs/conventions.md` states the three ways in one place (part of the package that follows this ADR).
 
 ## Options
@@ -18,21 +18,21 @@ Status: proposed (to be accepted by the product owner; the PR is merged after th
 
 **Output formats**
 
-1. `--format text|json|markdown|sarif` replacing `--json` (kept as an alias of `--format json`).
-2. Separate flags `--markdown` and `--sarif`. Rejected: three flags that exclude each other, a combination has no meaning.
+1. `--format text|json|markdown|sarif`; `--json` stays as an alias of `--format json` and `--markdown` (as for `change`) as an alias of `--format markdown`.
+2. Separate flags `--markdown` and `--sarif` only. Rejected: the flags exclude each other, a combination has no meaning; `change` uses `--markdown` because it has no other formats to choose from.
 3. A new command `report`. Rejected: the findings are those of `check`, a second command would repeat its options and exit code.
 
 ## Proposed decision
 
-**Constructor limit.** Option 1. The key is optional, positive like `max_parameters` (`CFG-101`), applies to functions of kind constructor and counts the same parameters. The dialog "Parameter" and the table "Rules and limits" get one more row (de and en texts); `--set conventions.max_constructor_parameters=8` works like the other keys. A plain constructor stays exempt.
+**Constructor limit.** Option 1. The key is optional with no entry in `config/default.toml` (an entry would fix a value and so end the fall-back to `max_parameters`, whose default is 5 there); it is positive like `max_parameters` (`CFG-101`), applies to functions of kind constructor and counts the same parameters. The dialog "Parameter" and the table "Rules and limits" get one more row (de and en texts); `--set conventions.max_constructor_parameters=8` works like the other keys. A plain constructor stays exempt (ADR 0135, ADR 0147).
 
-**Formats.** Option 1. `markdown` prints a heading, a summary line, one table per rule (file, line, symbol, numbers) and the list of the rules that are not checked; texts come from the Fluent files in both languages. `sarif` prints SARIF 2.1.0: one run, the rule codes as `rules` with the short text, one `result` per finding with `ruleId`, `message`, `physicalLocation` (relative path, one-based line) and `level` (`error` for every code until severity per finding exists, see below). Known findings of the baseline are written as `suppressions` of kind `external`, so GitHub shows them as dismissed; `--include-known` is not needed for that. The exit code is the same for every format. The MCP tool `check_conventions` is not changed.
+**Formats.** Option 1. `markdown` prints the text that the screen Conventions copies today. **One builder:** the Markdown is built once, in `codeskimr_application`, from the result of the check and the Fluent files (both languages); the console prints it and the button "Copy as Markdown" asks the server for it (UI command `conventions.markdown`), so `copy.ts` and its texts go away and the two cannot drift apart. A golden test keeps the text of the current button as it is. `sarif` prints SARIF 2.1.0: one run; `tool.driver` has `name` `codeskimr` and the `version` of the program; the rule codes are `rules` with `id` and the short text; one `result` per finding with `ruleId`, `message`, `physicalLocation` (`artifactLocation.uri` relative to the project folder with `uriBaseId` `%SRCROOT%`, `region.startLine` one-based) and `level` (`error` for every code until severity per finding exists, see below). Known findings of the baseline are written as `suppressions` of kind `external`, so GitHub shows them as dismissed; `--include-known` is not needed for that. Results come in the order of the text output (path, line, rule), so two runs over the same files give the same bytes. The exit code is the same for every format. The MCP tool `check_conventions` is not changed.
 
 **Severity per finding.** Not part of this ADR. Every finding stays an error in SARIF until a separate decision gives rules a severity.
 
 ## Consequences
 
 - Dependency injection constructors no longer force a raised limit for all functions. A project without the key sees no change.
-- Two output builders in `codeskimr_cli` with golden tests (neutral findings), a schema check of the SARIF sample, a short note in `docs/cli.md` and `docs/conventions.md`.
+- One Markdown builder in `codeskimr_application` (the web copy of it is removed) and one SARIF builder, both with golden tests (neutral findings), a schema check of the SARIF sample, a short note in `docs/cli.md` and `docs/conventions.md`.
 - `--json` stays; scripts do not break.
-- Open questions for the product owner: (a) separate key for constructors as proposed, or one limit; (b) is Markdown needed in the UI too (copy button on the screen Conventions), or only on the console; (c) should SARIF carry the baseline findings as suppressed results as proposed, or leave them out.
+- Open questions for the product owner: (a) a separate key for constructors as proposed, or one limit for all; (b) should the screen Conventions also offer the SARIF file (button "Save as SARIF", ADR 0092), or is the console enough for CI.
