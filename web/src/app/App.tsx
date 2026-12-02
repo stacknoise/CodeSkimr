@@ -27,6 +27,7 @@ import { QuickSearch } from "../features/search/QuickSearch";
 import { useSearchShortcut } from "../features/search/keys";
 import { openSearch } from "../features/search/search";
 import { UsagesScreen } from "../features/usages/UsagesScreen";
+import { CompareScreen } from "../features/compare/CompareScreen";
 import { StatusBar } from "../features/status/StatusBar";
 import { SettingsScreen } from "../features/settings/SettingsScreen";
 import { t } from "../shared/i18n/i18n";
@@ -39,6 +40,7 @@ import { screenAt, type ScreenTable } from "../shared/ui/screenAt";
 import {
   ANNOTATIONS_ROUTE,
   CODES_ROUTE,
+  COMPARE_ROUTE,
   EXPLORER_ROUTE,
   FLUSH_PATHS,
   FOOTER_ROUTES,
@@ -84,6 +86,7 @@ const SCREENS: ScreenTable = [
   [ANNOTATIONS_ROUTE.path, BoardScreen],
   [PATTERNS_ROUTE.path, PatternsScreen],
   [USAGES_ROUTE.path, UsagesScreen],
+  [COMPARE_ROUTE.path, CompareScreen],
 ];
 
 /** The screen of the current path. */

@@ -294,3 +294,12 @@
     align-items: center;
     gap: var(--space-16);
 }
+
+/* The title of the dialog when it picks a symbol for the comparison. */
+.pick {
+    margin: 0;
+    padding: var(--space-8) var(--space-16) 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+}
