@@ -121,3 +121,5 @@ base_kinds = ["interface", "trait", "class"]
 min_variants = 2
 type_hints = ["*Observer", "*Listener", "*Subscriber"]
 member_hints = ["subscribe*", "attach*", "register*", "add*listener*", "add*observer*", "add*subscriber*"]
+# Not measured yet (issue 1131): only probable places, marked experimental (ADR 0152).
+measured = false

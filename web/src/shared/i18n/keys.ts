@@ -1922,6 +1922,8 @@ export const I18N_KEYS = {
   PATTERNS_CERTAINTY_CERTAIN: "patterns-certainty-certain",
   PATTERNS_CERTAINTY_PROBABLE: "patterns-certainty-probable",
   PATTERNS_CATALOGUE_PLACES: "patterns-catalogue-places",
+  PATTERNS_EXPERIMENTAL: "patterns-experimental",
+  PATTERNS_EXPERIMENTAL_TITLE: "patterns-experimental-title",
   PROJECTS_TITLE: "projects-title",
   PROJECTS_SUMMARY: "projects-summary",
   PROJECTS_NEW: "projects-new",

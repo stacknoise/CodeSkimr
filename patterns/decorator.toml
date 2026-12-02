@@ -126,3 +126,5 @@ base_kinds = ["interface", "trait", "class"]
 min_variants = 1
 type_hints = ["*Decorator", "*Wrapper"]
 member_hints = []
+# Precision of the level certain measured on the corpus: docs/acceptance/patterns.md.
+measured = true

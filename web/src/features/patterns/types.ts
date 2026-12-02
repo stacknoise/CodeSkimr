@@ -71,6 +71,8 @@ export interface PatternPlace {
   kind: string;
   path: string;
   certainty: string;
+  /** The rule of the pattern is not measured yet (ADR 0152). */
+  experimental: boolean;
   /** The symbol that the places of one find have in common. */
   group: number;
 }

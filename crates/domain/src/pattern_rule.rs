@@ -69,4 +69,7 @@ pub struct PatternRule {
     /// Globs on member names; the holder (or the creator, or the accessor) needs one of them.
     /// Empty means that any member counts.
     pub member_hints: &'static [&'static str],
+    /// Whether the precision of the level `certain` was measured on the corpus (ADR 0152). A rule
+    /// that is not measured only delivers `probable` places and marks them experimental.
+    pub measured: bool,
 }

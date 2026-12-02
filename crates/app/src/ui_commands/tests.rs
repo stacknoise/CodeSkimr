@@ -637,6 +637,7 @@ fn a_token_without_the_read_right_is_refused() {
         "graph.layers",
         "graph.module_places",
         "graph.modules",
+        "patterns.find",
         "search.constants",
         "search.query",
         "search.similar",

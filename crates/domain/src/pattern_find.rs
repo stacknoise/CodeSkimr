@@ -67,6 +67,8 @@ pub struct PatternPlace {
     pub path: String,
     /// How sure the place is.
     pub certainty: PatternCertainty,
+    /// Whether the rule of the pattern is not measured yet (ADR 0152).
+    pub experimental: bool,
     /// The base (or the type) that the places of one find have in common.
     pub group: SymbolId,
 }
@@ -157,7 +159,8 @@ fn place(
         qualified_name: found.qualified_name.clone(),
         kind: found.kind,
         path: found.path.clone(),
-        certainty: certainty(sure),
+        certainty: certainty(sure && rule.measured),
+        experimental: !rule.measured,
         group,
     }
 }

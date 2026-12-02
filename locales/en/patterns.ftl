@@ -167,3 +167,5 @@ patterns-role-creator = Creator
 patterns-certainty-certain = certain
 patterns-certainty-probable = probable
 patterns-catalogue-places = { $count } places in the project
+patterns-experimental = experimental
+patterns-experimental-title = The rule of this pattern has not been measured on public projects yet, so its places are never shown as certain.

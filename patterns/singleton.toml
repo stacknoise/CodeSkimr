@@ -104,3 +104,5 @@ base_kinds = ["class", "struct"]
 min_variants = 1
 type_hints = ["*Singleton", "*Registry"]
 member_hints = ["*instance", "shared"]
+# Not measured yet (issue 1131): only probable places, marked experimental (ADR 0152).
+measured = false

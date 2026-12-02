@@ -168,3 +168,5 @@ patterns-role-creator = Ersteller
 patterns-certainty-certain = sicher
 patterns-certainty-probable = wahrscheinlich
 patterns-catalogue-places = { $count } Fundstellen im Projekt
+patterns-experimental = experimentell
+patterns-experimental-title = Die Regel dieses Musters ist noch nicht an öffentlichen Projekten gemessen; seine Fundstellen gelten deshalb nie als sicher.

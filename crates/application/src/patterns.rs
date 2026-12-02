@@ -50,6 +50,8 @@ pub struct PlaceOut {
     pub path: String,
     /// `certain` or `probable`.
     pub certainty: String,
+    /// Whether the rule of the pattern is not measured yet (ADR 0152).
+    pub experimental: bool,
     /// The id of the symbol that the places of one find have in common.
     pub group: u64,
 }
@@ -78,6 +80,7 @@ fn place_out(place: PatternPlace) -> PlaceOut {
         kind: place.kind.label().to_owned(),
         path: place.path,
         certainty: place.certainty.label().to_owned(),
+        experimental: place.experimental,
         group: place.group.get(),
     }
 }

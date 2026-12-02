@@ -139,3 +139,5 @@ base_kinds = ["interface", "trait", "class"]
 min_variants = 2
 type_hints = ["*Strategy", "*Policy"]
 member_hints = []
+# Not measured yet (issue 1131): only probable places, marked experimental (ADR 0152).
+measured = false

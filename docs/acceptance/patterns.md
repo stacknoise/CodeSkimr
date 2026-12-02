@@ -17,7 +17,7 @@ Every `certain` place the command lists was checked by hand against the code.
 | TypeScript (detailed-energy-card) | none | none to judge |
 | Java (gson) | 32 places of 2 patterns | 100 % (the factory method and decorator places are the `TypeAdapterFactory` and `InstanceCreator` families and the wrapper `TypeAdapterRuntimeTypeWrapper`) |
 
-No pattern falls below the threshold on this set, so no pattern is marked "experimental". The measurement is thin: the observer, strategy and singleton rules found no `certain` place in these four projects, so their `certain` precision is not measured (it is only exercised by the invented examples of the tests and the e2e test).
+The decorator and factory method rules were measured (all `certain` places on gson, one project of one language, are right) and deliver `certain` places (`measured = true` in their `[detect]` table). The observer, strategy and singleton rules found no `certain` place in these four projects, so their precision is not measured: as ADR 0152 asks, they deliver `probable` places only and mark them "experimental" (`measured = false`, field `experimental` in the answer, a chip in the table and a mark at the count in the catalogue) until issue #1131 brings the measurement. A rule changes to `measured = true` together with its measurement.
 
 ## What the level `probable` shows
 

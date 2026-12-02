@@ -83,6 +83,7 @@ pub struct Detect {
     min_variants: usize,
     type_hints: Vec<String>,
     member_hints: Vec<String>,
+    measured: bool,
 }
 
 /// One lesson file.
@@ -429,13 +430,14 @@ pub fn render_rust(lessons: &[Lesson]) -> String {
             .collect();
         let _ = writeln!(
             out,
-            "    PatternRule {{ id: {:?}, shape: PatternShape::{}, base_kinds: &[{}], min_variants: {}, type_hints: &[{}], member_hints: &[{}] }},",
+            "    PatternRule {{ id: {:?}, shape: PatternShape::{}, base_kinds: &[{}], min_variants: {}, type_hints: &[{}], member_hints: &[{}], measured: {} }},",
             lesson.id,
             variant(&d.shape),
             kinds.join(", "),
             d.min_variants,
             strings(&d.type_hints),
             strings(&d.member_hints),
+            d.measured,
         );
     }
     out.push_str("];\n");

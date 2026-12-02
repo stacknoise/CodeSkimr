@@ -31,6 +31,11 @@ function placesOf(places: Places, pattern: string): number | null {
   return answer === undefined ? null : answer.places.filter((p) => p.pattern === pattern).length;
 }
 
+/** Whether the rule of a pattern is not measured yet (ADR 0152): the places say so. */
+function experimentalIn(places: Places, pattern: string): boolean {
+  return (places.latest?.places ?? []).some((p) => p.pattern === pattern && p.experimental);
+}
+
 /** The count of the places of a pattern; a press shows them in the tab "Patterns in the project". */
 function Count(props: { places: Places; pattern: string }) {
   return (
@@ -46,6 +51,10 @@ function Count(props: { places: Places; pattern: string }) {
             onClick={() => showPlacesOf(props.pattern)}
           >
             {count(found(), currentLanguage())}
+            <Show when={experimentalIn(props.places, props.pattern)}>
+              {" "}
+              {t(I18N_KEYS.PATTERNS_EXPERIMENTAL)}
+            </Show>
           </button>
         </Show>
       )}

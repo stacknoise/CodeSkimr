@@ -26,7 +26,8 @@ fn the_places_come_with_role_certainty_and_path() {
     assert_eq!(answer["snapshot"]["id"], 10);
     assert_eq!(answer["total"], 8);
     assert_eq!(answer["places"][0]["pattern"], "observer");
-    assert_eq!(answer["places"][0]["certainty"], "certain");
+    assert_eq!(answer["places"][0]["certainty"], "probable");
+    assert_eq!(answer["places"][0]["experimental"], true);
     assert_eq!(answer["places"][0]["path"], "src/bus.ts");
     assert!(
         answer["places"]

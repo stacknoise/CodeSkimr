@@ -61,22 +61,45 @@ fn observer_types(interface_name: &str) -> Vec<TypeFacts> {
 }
 
 #[test]
-fn an_observer_is_certain_with_the_name_hint_and_probable_without() {
-    let certain = found_of(&observer_types("OrderObserver"));
-    let all = roles(&certain, "observer");
+fn a_rule_that_is_not_measured_delivers_probable_places_only_and_marks_them() {
+    let found = found_of(&observer_types("OrderObserver"));
+    let all = roles(&found, "observer");
     assert_eq!(all.len(), 4);
     assert!(
         all.iter()
-            .all(|(_, _, sure)| *sure == PatternCertainty::Certain)
+            .all(|(_, _, sure)| *sure == PatternCertainty::Probable)
     );
-    assert!(all.contains(&(
-        "demo.EventBus".to_string(),
-        PatternRole::Holder,
-        PatternCertainty::Certain
-    )));
-    let probable = found_of(&observer_types("Sink"));
     assert!(
-        roles(&probable, "observer")
+        found
+            .places
+            .iter()
+            .filter(|place| place.pattern == "observer")
+            .all(|place| place.experimental)
+    );
+}
+
+#[test]
+fn a_measured_rule_is_certain_with_the_name_hint_and_probable_without() {
+    let hinted = |base: &str| {
+        let mut base = kind_type(1, base, SymbolKind::Interface);
+        base.kind = SymbolKind::Interface;
+        let mut wrapper = kind_type(2, "Plain", SymbolKind::Class);
+        wrapper.bases = vec![SymbolId::new(1)];
+        wrapper.held = vec![SymbolId::new(1)];
+        found_of(&[base, wrapper])
+    };
+    let certain = hinted("CoffeeWrapper");
+    assert!(!roles(&certain, "decorator").is_empty());
+    assert!(
+        certain
+            .places
+            .iter()
+            .filter(|place| place.pattern == "decorator")
+            .all(|place| place.certainty == PatternCertainty::Certain && !place.experimental)
+    );
+    let probable = hinted("Coffee");
+    assert!(
+        roles(&probable, "decorator")
             .iter()
             .all(|(_, _, sure)| *sure == PatternCertainty::Probable)
     );

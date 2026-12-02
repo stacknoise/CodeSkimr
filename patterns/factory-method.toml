@@ -133,3 +133,5 @@ base_kinds = ["class", "interface"]
 min_variants = 2
 type_hints = ["*Creator", "*Factory"]
 member_hints = ["create*", "make*", "build*"]
+# Precision of the level certain measured on the corpus: docs/acceptance/patterns.md.
+measured = true

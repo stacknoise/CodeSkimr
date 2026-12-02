@@ -2,8 +2,7 @@ import { createMemo, createSignal, For, type Resource, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths } from "../../shared/table/ResizableHead";
-import { SortHead } from "../../shared/table/SortHead";
+import { SortedHead } from "../../shared/table/SortedHead";
 import type { SortState } from "../../shared/table/sort";
 import { cx } from "../../shared/ui/cx";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
@@ -105,6 +104,11 @@ function Row(props: { project: number; place: PatternPlace; running: boolean }) 
         >
           {certaintyName(props.place.certainty)}
         </span>
+        <Show when={props.place.experimental}>
+          <span class={styles.chip} title={t(I18N_KEYS.PATTERNS_EXPERIMENTAL_TITLE)}>
+            {t(I18N_KEYS.PATTERNS_EXPERIMENTAL)}
+          </span>
+        </Show>
       </td>
     </tr>
   );
@@ -116,24 +120,7 @@ function Table(props: { project: number; places: readonly PatternPlace[]; runnin
   return (
     <div class={styles.wrap}>
       <table class={styles.table} style={columns.style()}>
-        <ColumnWidths columns={columns} />
-        <thead>
-          <tr>
-            <For each={PLACE_COLUMNS}>
-              {(column) => (
-                <SortHead
-                  columns={columns}
-                  id={column.id}
-                  label={t(column.label)}
-                  sort={sort()}
-                  numeric={column.number}
-                  numberClass=""
-                  onSort={setSort}
-                />
-              )}
-            </For>
-          </tr>
-        </thead>
+        <SortedHead columns={columns} heads={PLACE_COLUMNS} order={{ sort, setSort }} />
         <tbody>
           <For each={sorted()}>
             {(place) => <Row project={props.project} place={place} running={props.running} />}

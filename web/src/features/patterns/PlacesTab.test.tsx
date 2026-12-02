@@ -50,6 +50,7 @@ function place(over: Partial<PatternPlace>): PatternPlace {
     kind: "class",
     path: "src/bus.ts",
     certainty: "probable",
+    experimental: false,
     group: 1,
     ...over,
   };
@@ -70,6 +71,7 @@ const PLACES: PatternPlace[] = [
     symbol: 7,
     qualified_name: "Shop.Settings",
     path: "src/settings.ts",
+    experimental: true,
     group: 7,
   }),
 ];
@@ -127,6 +129,13 @@ describe("the tab Patterns in the project", () => {
     const panel = screen.getByRole("complementary", { name: "Roles in this place" });
     expect(within(panel).getByText("OrderObserver")).toBeInTheDocument();
     expect(within(panel).getByText("EventBus")).toBeInTheDocument();
+  });
+
+  it("marks the places of a pattern that is not measured yet as experimental", async () => {
+    render(() => <PatternsScreen />);
+    fireEvent.click(screen.getByRole("tab", { name: "Patterns in the project" }));
+    await screen.findByText("3 places");
+    expect(screen.getAllByText("experimental")).toHaveLength(1);
   });
 
   it("shows a symbol in the explorer by its id, and nowhere else", async () => {
