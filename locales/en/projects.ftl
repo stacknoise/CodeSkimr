@@ -82,7 +82,7 @@ projects-tools-state-missing = missing
 projects-tools-state-not-runnable = found, but it does not start: { $found }
 projects-tools-state-not-runnable-silent = found, but it does not start
 projects-tools-state-too-old = too old: { $found } installed, { $required } required
-projects-tools-state-too-new = too new: { $found } installed, more than the project allows (it names { $required })
+projects-tools-state-too-new = too new: { $found } installed, more than the project allows (it names { $required }); without an installed version that fits, stage 2 fails
 projects-tools-state-unknown = version not readable (required: { $required })
 projects-tools-for = for { $languages }
 projects-tools-purpose = What it is for: { $text }
@@ -216,7 +216,12 @@ projects-report-todo-later = Scan again later.
 projects-report-todo-RES-504 = Raise the memory limit of this indexer in Settings, tab Analysis, "Memory per indexer" (or level2.max_memory_mb for all indexers in the configuration), then check again. A Node.js indexer gets three quarters of the limit as its heap; a very large TypeScript project can need 16,000 MB or more.
 projects-report-todo-RES-502 = Raise the time limit (level2.timeout_seconds in the configuration), then check again.
 projects-report-todo-RES-503 = Raise the output limit (level2.max_output_bytes in the configuration), then check again.
-projects-report-todo-RES-601 = Look at the log (set the environment variable CODESKIMR_LOG=info for the scan). If it says that a Rust toolchain is not installed, install it as the log says (`rustup toolchain install` in the project folder), then check again.
+projects-report-todo-RES-601 = Look at the log (set the environment variable CODESKIMR_LOG=info for the scan): the start of the indexer output says what went wrong. Fix that, then check again.
+projects-report-todo-RES-601-rust = Look at the log (set the environment variable CODESKIMR_LOG=info for the scan). If it says that a Rust toolchain is not installed, install it as the log says (`rustup toolchain install` in the project folder), then check again.
+projects-report-todo-RES-601-csharp = Look at the log (set the environment variable CODESKIMR_LOG=info for the scan). Check that `dotnet build` works in the project folder and that the .NET SDK fits the project: the log may say "A compatible .NET SDK was not found": then none of the installed SDKs fits global.json (`dotnet --list-sdks` shows them). Install the SDK that global.json names or loosen rollForward there, then check again.
+projects-report-todo-RES-601-java = Look at the log (set the environment variable CODESKIMR_LOG=info for the scan). Check that the project builds with its build tool (Gradle or Maven) and that a fitting JDK is installed, then check again.
+projects-report-todo-RES-601-node = Look at the log (set the environment variable CODESKIMR_LOG=info for the scan). Check that Node.js is installed and that the dependencies of the project are installed (`npm install` in the project folder), then check again.
+projects-report-todo-RES-601-python = Look at the log (set the environment variable CODESKIMR_LOG=info for the scan). Check that Node.js is installed (the Python indexer needs it) and that the Python environment of the project can be found, then check again.
 projects-report-failed-note = The last run failed. Results of an earlier run may remain for files that did not change.
 projects-report-reason-not-permitted = this way of scanning may not run indexers
 projects-report-reason-not-confirmed = level 2 is not confirmed for this project
