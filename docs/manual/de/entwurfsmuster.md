@@ -18,4 +18,12 @@ Unter den Schritten listet der Teil **Ausprobieren** die Teile des Beispiels als
 
 ## Was die Lektionen nicht sind
 
-Ein Muster ist ein Weg, ein wiederkehrendes Problem zu lösen, kein Gütesiegel; die Lektionen sagen, wann ein Muster passt und wann nicht. Die Beispiele sind klein und erfunden und stammen nicht aus deinem Projekt. Die Stellen in deinem eigenen Code, an denen ein Muster vorkommt, werden noch nicht gezeigt.
+Ein Muster ist ein Weg, ein wiederkehrendes Problem zu lösen, kein Gütesiegel; die Lektionen sagen, wann ein Muster passt und wann nicht. Die Beispiele sind klein und erfunden und stammen nicht aus deinem Projekt.
+
+## Muster im Projekt
+
+Der Reiter **Muster im Projekt** braucht ein geöffnetes Projekt mit einem Scan; ohne beides ist er ausgegraut und sagt im Tooltip, warum. Er listet die Stellen im neuesten Snapshot, an denen die Struktur wie ein Muster aussieht: das Muster, das Symbol, seinen Pfad, seine Rolle (zum Beispiel Basis, Variante, Halter, Hülle) und die Sicherheit. Der Musterfilter schränkt die Liste ein, und der Zählknopf neben einem Muster im Katalog öffnet den Reiter für dieses Muster. Ein Klick auf eine Zeile zeigt die Rollen der ganzen Stelle im Feld rechts; ein Klick auf den Namen eines Symbols öffnet es im Explorer.
+
+Die Sicherheit **certain** (sicher) heißt: Struktur und ein Namenshinweis (etwa `Observer` oder `Factory`) passen zusammen; **probable** (wahrscheinlich) heißt: nur die Struktur passt. Das ist eine Näherung aus den direkten Beziehungen des Scans, kein Urteil und kein Gütesiegel: Eine Stelle kann ein anderes Muster sein als das genannte, und ein Muster kann vorhanden sein, ohne gefunden zu werden. Sprachen, deren Muster nicht beurteilt werden, stehen unter der Tabelle.
+
+Dieselbe Liste gibt es in der Konsole als `codeskimr patterns` und für Agenten als MCP-Werkzeug `find_patterns`.

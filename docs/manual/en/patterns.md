@@ -18,4 +18,12 @@ Under the steps the part **Try it** lists the parts of the example as switches. 
 
 ## What the lessons are not
 
-A pattern is a way to solve a recurring problem, not a quality mark; the lessons say when a pattern fits and when it does not. The examples are small and invented and are not taken from your project. The places in your own code where a pattern is used are not shown yet.
+A pattern is a way to solve a recurring problem, not a quality mark; the lessons say when a pattern fits and when it does not. The examples are small and invented and are not taken from your project.
+
+## Patterns in the project
+
+The tab **Patterns in the project** needs an open project with a scan; without one it is greyed out and says why in its tooltip. It lists the places in the newest snapshot where the structure looks like a pattern: the pattern, the symbol, its path, its role (for example base, variant, holder, wrapper) and the certainty. The pattern filter narrows the list, and the count button beside a pattern in the catalogue opens the tab for that pattern. A click on a row shows the roles of the whole place in the panel at the right; a click on the name of a symbol opens it in the explorer.
+
+The certainty **certain** means that the structure and a name hint (such as `Observer` or `Factory`) agree; **probable** means that only the structure matches. This is an approximation from the direct relations of the scan, not a verdict and not a quality mark: a place can be a different pattern than the one named, and a pattern may be there without being found. Languages whose patterns are not judged are named under the table.
+
+The same list is available in the console as `codeskimr patterns` and for agents as the MCP tool `find_patterns`.
