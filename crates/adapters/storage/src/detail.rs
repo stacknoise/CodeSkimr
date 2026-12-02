@@ -233,7 +233,25 @@ fn code_spans(
     Ok(spans)
 }
 
+/// Whether the snapshot holds the file: only a file that the scan read is one.
+fn file_in_snapshot(conn: &Connection, snapshot: i64, path: &RelativePath) -> StorageResult<bool> {
+    let found = conn
+        .prepare_cached(sql::FILE_EXISTS)?
+        .query_row(params![snapshot, path.as_str()], |_| Ok(()))
+        .optional()?;
+    Ok(found.is_some())
+}
+
 impl CodeIndex for ProjectDb {
+    fn file_in_snapshot(
+        &self,
+        snapshot: SnapshotId,
+        path: &RelativePath,
+    ) -> Result<bool, CodedError> {
+        self.read(|conn| file_in_snapshot(conn, column_int(snapshot.get())?, path))
+            .map_err(CodedError::from)
+    }
+
     fn search_files(
         &self,
         snapshot: SnapshotId,

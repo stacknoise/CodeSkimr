@@ -57,6 +57,20 @@ pub const PROJECTS_CANCEL: &str = "projects.cancel";
 
 /// Id of the command that returns the explorer tree.
 pub const EXPLORER_OUTLINE: &str = "explorer.outline";
+/// Id of the command that compares the code of two symbols or places (ADR 0154).
+pub const SYMBOLS_COMPARE: &str = "symbols.compare";
+/// Title key of `symbols.compare`.
+pub const SYMBOLS_COMPARE_TITLE: &str = i18n::COMMAND_SYMBOLS_COMPARE_TITLE;
+/// Description key of `symbols.compare`.
+pub const SYMBOLS_COMPARE_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_COMPARE_DESCRIPTION;
+/// Label of a row of the comparison with the same line on both sides.
+pub const ROW_EQUAL: &str = "equal";
+/// Label of a row with a line on the left side only.
+pub const ROW_REMOVED: &str = "removed";
+/// Label of a row with a line on the right side only.
+pub const ROW_ADDED: &str = "added";
+/// Label of a row with different lines on both sides.
+pub const ROW_CHANGED: &str = "changed";
 /// Id of the command that returns one symbol of the explorer.
 pub const EXPLORER_SYMBOL: &str = "explorer.symbol";
 

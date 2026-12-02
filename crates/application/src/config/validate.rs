@@ -58,6 +58,7 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     positive(keys::EXPORT_MAX_REFERENCES, config.export.max_references)?;
     positive(keys::COMPARE_MAX_SYMBOLS, config.compare.max_symbols)?;
     positive(keys::COMPARE_MAX_USAGES, config.compare.max_usages)?;
+    positive(keys::COMPARE_MAX_LINES, config.compare.max_lines)?;
     check_metric_thresholds(&config.compare)
 }
 

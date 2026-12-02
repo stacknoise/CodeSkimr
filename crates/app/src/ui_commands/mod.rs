@@ -120,6 +120,9 @@ mod stats;
 mod stats_tests;
 mod status;
 mod symbol;
+mod symbol_compare;
+#[cfg(test)]
+mod symbol_compare_tests;
 mod syntax_errors;
 #[cfg(test)]
 mod syntax_errors_tests;
@@ -250,6 +253,7 @@ use source::ExplorerSource;
 use stats::{StatsOverview, StatsPorts, StatsRanking};
 use status::{BudgetTargets, StatusInfo};
 use symbol::ExplorerSymbol;
+use symbol_compare::{SymbolCompare, SymbolComparePorts};
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
 use ui_settings::{GetUiSettings, SetIndexerMemory, SetSettingValue};
@@ -511,6 +515,7 @@ fn register_views(
         (config.metrics.clone(), config.scan.excluded_folders.clone()),
         (locations, activity),
     )?;
+    register_symbol_compare(registry, catalog, config, locations)?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
     register_log(registry, locations)?;
@@ -997,6 +1002,7 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ExplorerSymbol>()?;
     api.expose::<ExplorerLocate>()?;
     api.expose::<ExplorerSource>()?;
+    api.expose::<SymbolCompare>()?;
     api.expose::<CodeHighlight>()?;
     api.expose::<SearchQuery>()?;
     api.expose::<SearchConstants>()?;
@@ -1441,6 +1447,38 @@ fn register_explorer(
         },
     )?;
     add(registry, ExplorerSymbol { ports })
+}
+
+/// What the comparison of two symbols reads (ADR 0154); the command and the console share it.
+fn symbol_compare_ports(
+    store: &Arc<SqliteStore>,
+    config: &Config,
+    locations: &Locations,
+) -> Arc<SymbolComparePorts> {
+    Arc::new(SymbolComparePorts {
+        explorer: explorer_ports(
+            store,
+            (config.metrics.clone(), config.scan.excluded_folders.clone()),
+            locations,
+        ),
+        similarity: store.clone(),
+        max_lines: config.compare.max_lines,
+    })
+}
+
+/// The command that compares two symbols or places side by side (ADR 0154).
+fn register_symbol_compare(
+    registry: &mut Registry,
+    store: &Arc<SqliteStore>,
+    config: &Config,
+    locations: &Locations,
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        SymbolCompare {
+            ports: symbol_compare_ports(store, config, locations),
+        },
+    )
 }
 
 fn register_stats(
