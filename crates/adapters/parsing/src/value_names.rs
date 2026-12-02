@@ -1,0 +1,117 @@
+//! The names inside the value of a markup attribute (ADR 0156).
+//!
+//! The grammar of a markup language gives the value as one token, `"{x:Bind Model.Title}"`. The
+//! pack says in `[value_names]` how a value is built; this module reads the names out of it.
+
+use crate::manifest::{ValueForm, ValueNames};
+
+/// The opening brace of an expression in a value.
+const BRACE_OPEN: char = '{';
+
+/// The names that `text` (the value token with its quotes) holds, in the order written. A value
+/// that fits no form holds none.
+#[must_use]
+pub(crate) fn names_of(text: &str, rules: &ValueNames) -> Vec<String> {
+    let value = text
+        .trim()
+        .trim_matches(|c| rules.quotes.contains(&c))
+        .trim();
+    let plain = !value.starts_with(BRACE_OPEN);
+    let Some(form) = rules.forms.iter().find(|form| {
+        if form.open.is_empty() {
+            plain
+        } else {
+            value.starts_with(form.open.as_str())
+        }
+    }) else {
+        return Vec::new();
+    };
+    path_of(value, form)
+        .split(form.separator.as_str())
+        .map(str::trim)
+        .filter(|segment| is_name(segment))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// The part of `value` after the opening text of `form` up to the first closing character, without
+/// the key that may name it.
+fn path_of<'v>(value: &'v str, form: &ValueForm) -> &'v str {
+    let rest = value
+        .strip_prefix(form.open.as_str())
+        .unwrap_or(value)
+        .trim_start();
+    let end = rest.find(|c| form.close.contains(&c)).unwrap_or(rest.len());
+    let path = rest.get(..end).unwrap_or(rest).trim();
+    form.path_key
+        .as_deref()
+        .and_then(|key| path.strip_prefix(key))
+        .unwrap_or(path)
+        .trim()
+}
+
+/// Whether `text` is a plain name: letters, digits and underscores, not starting with a digit.
+fn is_name(text: &str) -> bool {
+    let mut chars = text.chars();
+    chars
+        .next()
+        .is_some_and(|first| first.is_alphabetic() || first == '_')
+        && chars.all(|c| c.is_alphanumeric() || c == '_')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rules() -> ValueNames {
+        ValueNames {
+            quotes: vec!['"', '\''],
+            forms: vec![
+                ValueForm {
+                    open: "{x:Bind ".to_owned(),
+                    close: vec![',', '}'],
+                    path_key: Some("Path=".to_owned()),
+                    separator: ".".to_owned(),
+                },
+                ValueForm {
+                    open: "{Binding ".to_owned(),
+                    close: vec![',', '}'],
+                    path_key: Some("Path=".to_owned()),
+                    separator: ".".to_owned(),
+                },
+                ValueForm {
+                    open: String::new(),
+                    close: Vec::new(),
+                    path_key: None,
+                    separator: ".".to_owned(),
+                },
+            ],
+        }
+    }
+
+    #[test]
+    fn a_plain_value_is_a_name_or_a_dotted_name() {
+        assert_eq!(names_of("\"OnSave\"", &rules()), ["OnSave"]);
+        assert_eq!(
+            names_of("\"Demo.Pages.Main\"", &rules()),
+            ["Demo", "Pages", "Main"]
+        );
+        assert!(names_of("\"Save the file\"", &rules()).is_empty());
+    }
+
+    #[test]
+    fn a_binding_gives_the_names_of_its_path() {
+        assert_eq!(
+            names_of("\"{x:Bind Model.Title, Mode=OneWay}\"", &rules()),
+            ["Model", "Title"]
+        );
+        assert_eq!(names_of("\"{Binding Path=Title}\"", &rules()), ["Title"]);
+        assert_eq!(names_of("\"{Binding}\"", &rules()), Vec::<String>::new());
+    }
+
+    #[test]
+    fn other_expressions_give_nothing() {
+        assert!(names_of("\"{StaticResource Key}\"", &rules()).is_empty());
+        assert!(names_of("\"{x:Bind (local:Kind)Model.Title}\"", &rules()).len() <= 1);
+    }
+}
