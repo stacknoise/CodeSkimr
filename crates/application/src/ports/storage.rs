@@ -156,6 +156,10 @@ pub struct PreviousState {
     pub ambiguous_places: Option<u64>,
     /// The files the scan of the snapshot left out for good, which are not among `files`.
     pub skipped: Vec<SkippedFile>,
+    /// Whether the program version that wrote the snapshot is the running one. A full scan that
+    /// finds no file changed confirms such a snapshot; one from another version is written
+    /// again, because the new version can read it differently (ADR 0093, addendum 2026-12-02).
+    pub by_this_version: bool,
 }
 
 /// A scan that found every file as a snapshot has it (ADR 0093).

@@ -637,6 +637,13 @@ fn the_log_keeps_the_row_of_every_kept_snapshot_beyond_the_newest_scans() {
 }
 
 #[test]
+fn the_newest_snapshot_is_known_as_written_by_this_version() {
+    let store = store_listing(5);
+    let state = store.latest_head(PROJECT).unwrap();
+    assert!(state.by_this_version);
+}
+
+#[test]
 fn the_history_names_the_scan_that_wrote_each_snapshot() {
     let history = history_after_confirming(2, &[2_000, 3_000, 4_000]);
     let wrote: Vec<(i64, bool)> = history

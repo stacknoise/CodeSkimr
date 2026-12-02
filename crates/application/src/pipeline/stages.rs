@@ -348,11 +348,7 @@ impl Stage for DiscoverStage {
         }
         run.paths_report = report_paths(run.mode, &files, &state.files, &run.paths);
         run.files_changed = changed_files(&files, &state, &scope, run.mode, &run.paths);
-        if run.mode == ScanMode::Incremental {
-            limit_to_paths(&mut files, &state.files, &run.paths);
-            run.confirms = unchanged_snapshot(&files, &state, &run.paths);
-            run.skipped = not_looked_at(&mut state.skipped, &run.paths);
-        }
+        find_confirmed(&mut run, &mut files, &mut state);
         if run.confirms.is_some() {
             let looked_at = looked_at(&files, &run.paths);
             ctx.progress(looked_at, looked_at);
@@ -374,6 +370,28 @@ impl Stage for DiscoverStage {
             carried,
         })
     }
+}
+
+/// Narrows an incremental scan to its paths and sets the snapshot the scan confirms, if the
+/// scan found nothing changed.
+fn find_confirmed(run: &mut ScanRun, files: &mut Vec<DiscoveredFile>, state: &mut PreviousState) {
+    if run.mode == ScanMode::Incremental {
+        limit_to_paths(files, &state.files, &run.paths);
+    }
+    if confirms_when_unchanged(run.mode, state) {
+        run.confirms = unchanged_snapshot(files, state, &run.paths);
+    }
+    if run.mode == ScanMode::Incremental {
+        run.skipped = not_looked_at(&mut state.skipped, &run.paths);
+    }
+}
+
+/// Whether a scan that finds no file changed confirms the newest snapshot instead of writing one.
+/// An incremental scan does. A full scan does too, unless the snapshot was written by another
+/// program version or without the names as written: the scan then writes it anew, because the
+/// result can differ with no file changed (ADR 0093, addendum 2026-12-02).
+fn confirms_when_unchanged(mode: ScanMode, state: &PreviousState) -> bool {
+    mode == ScanMode::Incremental || (state.names_stored && state.by_this_version)
 }
 
 /// How many files this scan changed against the newest snapshot: those that are new, whose content

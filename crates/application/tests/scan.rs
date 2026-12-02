@@ -55,6 +55,8 @@ struct Previous {
     ambiguous: Option<u64>,
     /// The files the scan of the snapshot left out for good.
     skipped: Vec<SkippedFile>,
+    /// Whether the version that wrote the snapshot is the running one.
+    by_this_version: bool,
 }
 
 /// One fake that plays every port. `fail_at` makes that stage fail, `cancel_at` raises the token
@@ -404,6 +406,7 @@ impl ProjectRepository for World {
             names_stored: self.previous.names_stored,
             ambiguous_places: self.previous.ambiguous,
             skipped: self.previous.skipped.clone(),
+            by_this_version: self.previous.by_this_version,
         })
     }
 
@@ -1089,6 +1092,7 @@ fn old_name(target: &str, id: u32) -> Result<PendingReference, CodedError> {
 fn previous_snapshot() -> Result<Previous, CodedError> {
     Ok(Previous {
         names_stored: true,
+        by_this_version: false,
         // No place of this snapshot matches several symbols, so scans over it read only the
         // references they need (ADR 0086).
         ambiguous: Some(0),
@@ -1307,6 +1311,30 @@ fn an_incremental_scan_that_finds_nothing_changed_confirms_the_snapshot_and_writ
             .any(|event| matches!(event, Event::SnapshotCreated(created) if created.unchanged)),
         "the listeners still learn that the scan ended"
     );
+    Ok(())
+}
+
+#[test]
+fn a_full_scan_that_finds_nothing_changed_confirms_a_snapshot_of_this_version()
+-> Result<(), CodedError> {
+    let mut world = nothing_changed()?;
+    world.previous.by_this_version = true;
+    let world = Arc::new(world);
+    let (result, _) = run(&world, ScanMode::Full);
+    assert!(matches!(result, JobResult::Finished(_)));
+    assert_eq!(world.persisted_count(), 0, "no snapshot is written");
+    assert_eq!(calls_of(&world.confirmed), 1);
+    Ok(())
+}
+
+#[test]
+fn a_full_scan_writes_again_a_snapshot_of_another_version_although_no_file_changed()
+-> Result<(), CodedError> {
+    let world = Arc::new(nothing_changed()?);
+    let (result, _) = run(&world, ScanMode::Full);
+    assert!(matches!(result, JobResult::Finished(_)));
+    assert_eq!(world.persisted_count(), 1);
+    assert_eq!(calls_of(&world.confirmed), 0);
     Ok(())
 }
 
