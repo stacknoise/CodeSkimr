@@ -22,7 +22,7 @@ export function keepMainScroll(main: () => HTMLElement | undefined): void {
   const save = () => {
     const box = main();
     if (box !== undefined) {
-      const data: Scrolls = readScrolls(box);
+      const data: Scrolls = readScrolls(box, [MAIN_SCROLL_NAME]);
       writeView<Scrolls>(MAIN_SCROLL_NAME, {
         project: activeProject() ?? 0,
         generation: generation(),

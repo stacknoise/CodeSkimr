@@ -212,7 +212,7 @@ function Table(props: {
   settings: EffectiveSetting[];
   onChange: (setting: EffectiveSetting) => void;
 }) {
-  const order = createSorting(() => byKey(props.settings), valueOf, SORT_KEY);
+  const order = createSorting(() => byKey(props.settings), valueOf, SORT_KEY.parameters);
   return (
     <div class={styles.scroll}>
       <table class={styles.table} style={columns.style()}>

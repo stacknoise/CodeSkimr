@@ -37,4 +37,4 @@ export const TEXT_COLLATION: Intl.CollatorOptions = { sensitivity: "base", numer
 export const ACTION_COLUMN_PX = 44;
 
 /** Separates the column from the direction in the sort of an address (ADR 0157). */
-export const SORT_ADDRESS_SEPARATOR = "~";
+export const SORT_ADDRESS_SEPARATOR = ".";

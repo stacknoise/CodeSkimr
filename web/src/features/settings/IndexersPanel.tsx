@@ -169,7 +169,7 @@ function valueOf(tool: ToolInfo, column: string): string | null {
 }
 
 function Table(props: { tools: ToolInfo[] }) {
-  const order = createSorting(() => props.tools, valueOf, SORT_KEY);
+  const order = createSorting(() => props.tools, valueOf, SORT_KEY.indexers);
   return (
     <div class={styles.scroll}>
       <table class={styles.table} style={columns.style()}>
