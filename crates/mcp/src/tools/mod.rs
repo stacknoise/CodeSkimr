@@ -18,6 +18,7 @@ mod rescan;
 mod rules;
 mod search;
 mod similar;
+mod snapshots;
 mod symbol;
 mod syntax_errors;
 mod unused;

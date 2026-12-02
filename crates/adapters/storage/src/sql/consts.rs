@@ -90,11 +90,15 @@ pub const SCAN_LOG_WRITER: &str = "SELECT MIN(id) FROM scan_log WHERE snapshot_i
 /// version of the program.
 pub const SCAN_LOG_INSERT: &str = "INSERT INTO scan_log (snapshot_id, created, commit_hash, mode, \
     duration_ms, files_changed, program_version) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
-/// Deletes the rows of a snapshot but the one of the scan that wrote it (the oldest, with the real
-/// duration and changed files) and its newest ones: snapshot id, number of newest rows to keep.
-pub const SCAN_LOG_TRIM: &str = "DELETE FROM scan_log WHERE snapshot_id = ?1 \
-    AND id <> (SELECT MIN(id) FROM scan_log WHERE snapshot_id = ?1) \
-    AND id NOT IN (SELECT id FROM scan_log WHERE snapshot_id = ?1 ORDER BY id DESC LIMIT ?2)";
+/// Deletes the rows of the log of a project that are neither among its newest ones nor the row of
+/// the scan that wrote a snapshot (the oldest of its snapshot, with the real duration and changed
+/// files, ADR 0155): project id, number of newest rows to keep.
+pub const SCAN_LOG_TRIM: &str = "DELETE FROM scan_log WHERE snapshot_id IN \
+    (SELECT id FROM snapshots WHERE project_id = ?1) \
+    AND id NOT IN (SELECT l.id FROM scan_log l JOIN snapshots s ON s.id = l.snapshot_id \
+        WHERE s.project_id = ?1 ORDER BY l.id DESC LIMIT ?2) \
+    AND id NOT IN (SELECT MIN(l.id) FROM scan_log l JOIN snapshots s ON s.id = l.snapshot_id \
+        WHERE s.project_id = ?1 GROUP BY l.snapshot_id)";
 
 /// Confirms a snapshot after a scan that found nothing changed: creation time, commit, mode (the
 /// label of an incremental scan), snapshot id.

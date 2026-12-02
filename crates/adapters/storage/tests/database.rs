@@ -638,6 +638,7 @@ fn a_write_blocked_by_another_connection_fails_with_a_lock_conflict() {
     let options = StoreOptions {
         busy_timeout: std::time::Duration::from_millis(50),
         growth_limit_pages: None,
+        ..StoreOptions::default()
     };
     let store = ProjectDb::open_with(&db.0, keep(3), options).unwrap();
     let blocker = Connection::open(&db.0).unwrap();
@@ -656,6 +657,7 @@ fn a_database_that_cannot_grow_any_more_fails_like_a_full_disk() {
     let options = StoreOptions {
         busy_timeout: std::time::Duration::from_secs(1),
         growth_limit_pages: NonZeroU32::new(4),
+        ..StoreOptions::default()
     };
     let store = ProjectDb::open_with(&db.0, keep(3), options).unwrap();
     let long_folder = "x".repeat(2000);

@@ -146,6 +146,7 @@ impl CodeIndex for SqliteStore {
         fn layer_edges(&self, snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError>;
         fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError>;
         fn probable_layer_edges(&self, snapshot: SnapshotId, layers: &[Layer]) -> Result<Vec<ProbableEdge>, CodedError>;
+        fn snapshot_languages(&self, snapshot: SnapshotId) -> Result<Vec<LanguageShare>, CodedError>;
         fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
         fn type_focus(&self, snapshot: SnapshotId, symbol: SymbolId) -> Result<Option<TypeFocus>, CodedError>;
     }
@@ -244,6 +245,8 @@ impl RetentionStore for SqliteStore {
     forward! { RetentionStore via of_project:
         fn project_retention(&self, project: ProjectId) -> Result<Option<u32>, CodedError>;
         fn store_retention(&self, project: ProjectId, count: Option<u32>) -> Result<(), CodedError>;
+        fn project_recent_scans(&self, project: ProjectId) -> Result<Option<u32>, CodedError>;
+        fn store_recent_scans(&self, project: ProjectId, count: Option<u32>) -> Result<(), CodedError>;
     }
 }
 

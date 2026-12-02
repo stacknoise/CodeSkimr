@@ -501,6 +501,12 @@ pub const SCANS_LIST: &str = "scans.list";
 pub const SCANS_LIST_TITLE: &str = i18n::COMMAND_SCANS_LIST_TITLE;
 /// Description key of `scans.list`.
 pub const SCANS_LIST_DESCRIPTION: &str = i18n::COMMAND_SCANS_LIST_DESCRIPTION;
+/// Id of the command that lists the kept snapshots of a project (ADR 0155).
+pub const SNAPSHOTS_LIST: &str = "snapshots.list";
+/// Title key of `snapshots.list`.
+pub const SNAPSHOTS_LIST_TITLE: &str = i18n::COMMAND_SNAPSHOTS_LIST_TITLE;
+/// Description key of `snapshots.list`.
+pub const SNAPSHOTS_LIST_DESCRIPTION: &str = i18n::COMMAND_SNAPSHOTS_LIST_DESCRIPTION;
 /// Id of the command that finds constants and keys by name (issue #892).
 pub const LOOKUP_CONSTANTS: &str = "search.constants";
 /// Title key of `search.constants`.
@@ -532,6 +538,12 @@ pub const RETENTION_SET: &str = "retention.set";
 pub const RETENTION_SET_TITLE: &str = i18n::COMMAND_RETENTION_SET_TITLE;
 /// Description key of `retention.set`.
 pub const RETENTION_SET_DESCRIPTION: &str = i18n::COMMAND_RETENTION_SET_DESCRIPTION;
+/// Id of the command that sets how many last scans a project lists (ADR 0155).
+pub const RETENTION_SET_RECENT: &str = "retention.set_recent";
+/// Title key of `retention.set_recent`.
+pub const RETENTION_SET_RECENT_TITLE: &str = i18n::COMMAND_RETENTION_SET_RECENT_TITLE;
+/// Description key of `retention.set_recent`.
+pub const RETENTION_SET_RECENT_DESCRIPTION: &str = i18n::COMMAND_RETENTION_SET_RECENT_DESCRIPTION;
 /// Id of the command that shrinks the database file of a project (ADR 0133).
 pub const COMPACT: &str = "projects.compact";
 /// Title key of `projects.compact`.
