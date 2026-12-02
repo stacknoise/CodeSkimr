@@ -100,6 +100,39 @@ pub struct WorkspaceRules {
     pub name_to: String,
 }
 
+/// How the names inside the value of a markup attribute are read (ADR 0156): the value is one
+/// token for the grammar, so the pack says where the names are in it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ValueNames {
+    /// Characters that may enclose the value and are dropped (`"` and `'`).
+    pub quotes: Vec<char>,
+    /// The forms a value can have; the first whose `open` the value starts with counts. A form
+    /// with an empty `open` is a plain name and counts unless the value starts with one of its
+    /// `except_prefix` texts.
+    pub forms: Vec<ValueForm>,
+}
+
+/// One form of an attribute value that holds names (`{x:Bind Path.To.Name, Mode=OneWay}`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ValueForm {
+    /// The text the value starts with, after the quotes (`{x:Bind `); empty for a plain name.
+    pub open: String,
+    /// For a plain name (empty `open`): texts a value must not start with to count, such as the
+    /// opening of an expression the other forms read.
+    #[serde(default)]
+    pub except_prefix: Vec<String>,
+    /// Characters that end the path of names (`,` and `}`).
+    #[serde(default)]
+    pub close: Vec<char>,
+    /// The key that may name the path (`Path=`), dropped when the path starts with it.
+    #[serde(default)]
+    pub path_key: Option<String>,
+    /// The text that separates the names of the path (`.`).
+    pub separator: String,
+}
+
 /// A frame for a fragment of code that is no valid code on its own (`fragment_frames`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -352,6 +385,9 @@ pub struct PackManifest {
     /// language has no such convention.
     #[serde(default)]
     pub test_code: Option<TestCodeRules>,
+    /// Where the names are inside the value of an attribute, for markup packs (ADR 0156).
+    #[serde(default)]
+    pub value_names: Option<ValueNames>,
     /// How the module of an import names a file (ADR 0146); without it imports are read by the
     /// names they import only.
     #[serde(default)]

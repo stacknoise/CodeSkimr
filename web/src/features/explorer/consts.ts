@@ -78,6 +78,7 @@ export const LANGUAGE_SHORT: Record<string, string> = {
   rust: "Rs",
   tsx: "TSX",
   typescript: "TS",
+  xaml: "XAML",
 };
 
 export const KIND_TONE_OTHER = "other";

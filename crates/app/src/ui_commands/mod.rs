@@ -143,6 +143,8 @@ mod unused_keep;
 mod unused_keep_tests;
 mod usages;
 mod usages_code;
+#[cfg(test)]
+mod xaml_tests;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};

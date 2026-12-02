@@ -1,0 +1,96 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 13,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample"
+    }
+  ],
+  "loc": 13,
+  "references": [
+    {
+      "at": "0:14",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Demo"
+    },
+    {
+      "at": "0:14",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Pages"
+    },
+    {
+      "at": "0:14",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "OrderPage"
+    },
+    {
+      "at": "4:20",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Model"
+    },
+    {
+      "at": "4:20",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Title"
+    },
+    {
+      "at": "5:20",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Total"
+    },
+    {
+      "at": "8:33",
+      "from": "sample",
+      "kind": "call",
+      "receiver": null,
+      "target": "OnSave"
+    },
+    {
+      "at": "9:31",
+      "from": "sample",
+      "kind": "call",
+      "receiver": null,
+      "target": "OnSelectionChanged"
+    },
+    {
+      "at": "9:64",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Model"
+    },
+    {
+      "at": "9:64",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Lines"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "sample",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-13:0",
+      "static": false,
+      "visibility": null
+    }
+  ]
+}

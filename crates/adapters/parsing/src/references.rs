@@ -19,6 +19,7 @@ use crate::error::ParsingError;
 use crate::location::{span_of, text_of};
 use crate::scopes::{Declared, RawDeclaration, Scopes};
 use crate::symbols::{SymbolContext, SymbolTable};
+use crate::value_names::names_of;
 
 /// What the syntax says about the receiver of a member name, before locals are looked at.
 #[derive(Debug, Clone)]
@@ -127,15 +128,7 @@ impl<'t> Facts<'t> {
             self.scopes.push(scope.byte_range());
         }
         if let (Some(kind), Some(node)) = (roles.kind, roles.name.or(roles.occurrence)) {
-            self.occurrences.push(Occurrence {
-                kind,
-                name: node,
-                bound: roles.file_bound,
-                text: None,
-                module: roles
-                    .module
-                    .map(|node| text_of(node, ctx.source).to_owned()),
-            });
+            self.add_occurrences(ctx, roles, (kind, node));
         }
         if let (Some((role, receiver)), Some(name)) = (roles.receiver, roles.name) {
             self.see_receiver(ctx, name.byte_range(), role, receiver);
@@ -154,6 +147,43 @@ impl<'t> Facts<'t> {
                 at: node.start_byte(),
                 visible_from: visible_from(node),
                 local,
+            });
+        }
+    }
+
+    /// Adds the occurrence of a match; in a markup pack the value token holds the names itself
+    /// (ADR 0156), so it gives one occurrence for each name inside it.
+    fn add_occurrences(
+        &mut self,
+        ctx: &SymbolContext<'_>,
+        roles: &Roles<'t>,
+        (kind, node): (ReferenceKind, Node<'t>),
+    ) {
+        let module = roles
+            .module
+            .map(|node| text_of(node, ctx.source).to_owned());
+        let names = ctx
+            .pack
+            .value_names
+            .as_ref()
+            .map(|rules| names_of(text_of(node, ctx.source), rules));
+        let Some(names) = names else {
+            self.occurrences.push(Occurrence {
+                kind,
+                name: node,
+                bound: roles.file_bound,
+                text: None,
+                module,
+            });
+            return;
+        };
+        for name in names {
+            self.occurrences.push(Occurrence {
+                kind,
+                name: node,
+                bound: false,
+                text: Some(name),
+                module: None,
             });
         }
     }

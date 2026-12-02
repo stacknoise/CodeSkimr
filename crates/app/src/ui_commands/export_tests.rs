@@ -13,13 +13,13 @@ use super::export::{Embedded, page_from};
 use super::tests::Fixture;
 use crate::principal;
 
-const PAGE: &str = "<html><script id=\"codeskimr-data\" type=\"application/json\">__CODESKIMR_EXPORT_DATA__</script></html>";
+pub(super) const PAGE: &str = "<html><script id=\"codeskimr-data\" type=\"application/json\">__CODESKIMR_EXPORT_DATA__</script></html>";
 const DATA_START: &str = "type=\"application/json\">";
 const DATA_END: &str = "</script>";
 
 impl Fixture {
     /// The data block of the page, read back as JSON.
-    fn data(&self, project: u64) -> Value {
+    pub(super) fn data(&self, project: u64) -> Value {
         let out = self
             .call("export.html", json!({ "project": project }))
             .unwrap();
