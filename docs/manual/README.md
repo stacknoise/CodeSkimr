@@ -18,6 +18,7 @@ CodeSkimr scannt Code-Repositories und macht sie als Dokumentation navigierbar: 
 | Rules and layers / Regeln und Schichten | [en/rules.md](en/rules.md) | [de/regeln.md](de/regeln.md) |
 | Bridges / Brücken | [en/bridges.md](en/bridges.md) | [de/bruecken.md](de/bruecken.md) |
 | Notes, tasks, critical marks / Notizen, Aufgaben, kritische Markierungen | [en/annotations.md](en/annotations.md) | [de/anmerkungen.md](de/anmerkungen.md) |
+| Design patterns / Entwurfsmuster | [en/patterns.md](en/patterns.md) | [de/entwurfsmuster.md](de/entwurfsmuster.md) |
 | Language indexers / Sprach-Indexer | [en/indexers.md](en/indexers.md) | [de/indexer.md](de/indexer.md) |
 | MCP setup / MCP einrichten | [en/mcp.md](en/mcp.md) | [de/mcp.md](de/mcp.md) |
 | PR comment / PR-Kommentar | [en/pr-comment.md](en/pr-comment.md) | [de/pr-comment.md](de/pr-comment.md) |
