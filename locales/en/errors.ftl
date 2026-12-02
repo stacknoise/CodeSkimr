@@ -135,3 +135,5 @@ error-INS-501 = The project holds the most instructions or proposals that are al
 error-INS-502 = Too many writes in the last minute. Please try again later.
 error-XPL-201 = This symbol has no code to explain. Only a method, a function or a constructor in a folder on this machine can be explained.
 error-XPL-202 = The flow diagram is not available for this language yet, or the code could not be read.
+error-XPL-501 = The file is too long to explain: it has more lines than the explanation reads.
+error-XPL-301 = The file changed since the last scan, so the code of this symbol can no longer be found. Scan the project again.

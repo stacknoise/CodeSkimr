@@ -116,3 +116,20 @@ fn a_caller_who_may_not_read_source_gets_no_explanation() {
         assert_eq!(refused.unwrap_err(), "AUTH-401");
     }
 }
+
+#[test]
+fn a_file_that_changed_since_the_scan_is_marked_stale() {
+    let fixture = Fixture::new();
+    let project = added(&fixture);
+    let input = json!({ "project": project, "name": "Demo.Calculator.Add" });
+    let fresh = fixture.call("symbols.explain", input.clone()).unwrap();
+    assert_eq!(fresh["stale"], false);
+    let file = fixture.root.path().join("app/Calculator.cs");
+    let text = fs::read_to_string(&file).unwrap();
+    fs::write(&file, text.replace("a + b", "a - b")).unwrap();
+    let edited = fixture.call("symbols.explain", input.clone()).unwrap();
+    assert_eq!(edited["stale"], true);
+    fs::write(&file, format!("// moved down\n{text}")).unwrap();
+    let moved = fixture.call("symbols.explain", input);
+    assert_eq!(moved.unwrap_err(), "XPL-301");
+}

@@ -137,6 +137,8 @@ export type ErrorCode =
   | "INS-502"
   | "XPL-201"
   | "XPL-202"
+  | "XPL-501"
+  | "XPL-301"
 ;
 
 /** Static data of one error code. */
@@ -290,4 +292,6 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "INS-502": { id: "INS-502", name: "instruction_too_many_writes", group: "INS", class: "limit", severity: "error", retryable: true, description: "Too many instruction writes in the last minute; try again later.", since: "1.1.0", deprecated: false, messageKey: "error-INS-502" },
   "XPL-201": { id: "XPL-201", name: "symbol_has_no_body", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-201" },
   "XPL-202": { id: "XPL-202", name: "language_not_covered", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-202" },
+  "XPL-501": { id: "XPL-501", name: "file_too_long_to_explain", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-501" },
+  "XPL-301": { id: "XPL-301", name: "file_changed_since_scan", group: "XPL", class: "conflict", severity: "error", retryable: true, description: "The file of the symbol changed since the newest scan and its lines no longer fit the symbol, so no flow diagram can be drawn; a new scan makes the symbol match the file again (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-301" },
 };

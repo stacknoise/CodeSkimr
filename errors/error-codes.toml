@@ -1181,3 +1181,19 @@ severity = "error"
 retryable = false
 description = "The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158)."
 since = "1.1.0"
+
+[[codes]]
+id = "XPL-501"
+name = "file_too_long_to_explain"
+severity = "error"
+retryable = false
+description = "The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-301"
+name = "file_changed_since_scan"
+severity = "error"
+retryable = true
+description = "The file of the symbol changed since the newest scan and its lines no longer fit the symbol, so no flow diagram can be drawn; a new scan makes the symbol match the file again (ADR 0158)."
+since = "1.1.0"

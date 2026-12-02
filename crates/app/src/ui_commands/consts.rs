@@ -79,6 +79,10 @@ pub const SYMBOLS_EXPLAIN_TITLE: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_TITLE;
 pub const SYMBOLS_EXPLAIN_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_DESCRIPTION;
 /// Most lines of a file that the explanation reads; a longer file is not covered.
 pub const EXPLAIN_FILE_MAX_LINES: u32 = 100_000;
+/// The word the answer names the flow view by.
+pub const MODE_FLOW: &str = "flow";
+/// What joins the lines of a file into its text.
+pub const LINE_JOIN: &str = "\n";
 /// Label of the entry node of a flow graph.
 pub const NODE_START: &str = "start";
 /// Label of a node with statements that run one after the other.

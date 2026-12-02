@@ -4,6 +4,7 @@
 //! therefore needs `read_source`. Only the mode `flow` exists so far; `pseudo` and `ai` follow
 //! with their own packages.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::access;
@@ -12,15 +13,16 @@ use codeskimr_application::ports::{FlowReader, SymbolDetail, SymbolKey};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    FlowEdgeKind, FlowGraph, FlowKind, FolderPath, Permission, Principal, ProjectId, ProjectSource,
-    QualifiedName, SymbolId,
+    ContentHash, FlowEdgeKind, FlowGraph, FlowKind, FolderPath, Permission, Principal, ProjectId,
+    ProjectSource, QualifiedName, SymbolId,
 };
+use codeskimr_source::hash_file;
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
     EDGE_BACK, EDGE_CASE, EDGE_HANDLER, EDGE_NEXT, EDGE_NO, EDGE_YES, EXPLAIN_FILE_MAX_LINES,
-    LINE_OFFSET, NODE_DECISION, NODE_END, NODE_GUARD, NODE_LOOP, NODE_RETURN, NODE_START,
-    NODE_STEP, NODE_THROW, SOURCE_MAX_BYTES, SOURCE_MAX_LINES, SYMBOLS_EXPLAIN,
+    LINE_JOIN, LINE_OFFSET, MODE_FLOW, NODE_DECISION, NODE_END, NODE_GUARD, NODE_LOOP, NODE_RETURN,
+    NODE_START, NODE_STEP, NODE_THROW, SOURCE_MAX_BYTES, SOURCE_MAX_LINES, SYMBOLS_EXPLAIN,
     SYMBOLS_EXPLAIN_DESCRIPTION, SYMBOLS_EXPLAIN_TITLE,
 };
 use super::explorer::ExplorerPorts;
@@ -38,7 +40,7 @@ impl ExplainMode {
     /// The word the answer names the mode by.
     const fn label(self) -> &'static str {
         match self {
-            Self::Flow => "flow",
+            Self::Flow => MODE_FLOW,
         }
     }
 }
@@ -109,6 +111,9 @@ pub struct ExplainOut {
     pub kind: &'static str,
     /// Id of the language pack.
     pub language: String,
+    /// Whether the file changed since the newest scan, so that the lines of the symbol and the
+    /// diagram may not fit it any more (as in ADR 0099); `None` if that cannot be told.
+    pub stale: Option<bool>,
     /// Path of the file.
     pub path: String,
     /// First line of the symbol, counted from 1.
@@ -164,6 +169,28 @@ fn folder_of(source: &ProjectSource) -> Result<&FolderPath, CodedError> {
     }
 }
 
+/// Whether the file now differs from the one the scan read: `None` if the scan holds no hash of it
+/// or the file cannot be hashed. The path was read through the guard of `SourceText` just before.
+fn changed_since_scan(
+    root: &FolderPath,
+    detail: &SymbolDetail,
+    stored: Option<ContentHash>,
+) -> Option<bool> {
+    let file = Path::new(root.as_str()).join(detail.path.as_str());
+    let (_, now) = hash_file(&file).ok()?;
+    stored.map(|hash| hash != now)
+}
+
+/// Why no flow could be read: the file changed since the scan, so its lines no longer fit the
+/// symbol, or the language is not covered.
+fn unreadable(stale: Option<bool>) -> CodedError {
+    CodedError::new(if stale == Some(true) {
+        ErrorCode::FileChangedSinceScan
+    } else {
+        ErrorCode::LanguageNotCovered
+    })
+}
+
 impl SymbolExplain {
     /// The answer of the command; the console asks it without a request of the registry.
     pub(super) fn answer(
@@ -189,15 +216,20 @@ impl SymbolExplain {
             (EXPLAIN_FILE_MAX_LINES, SOURCE_MAX_BYTES),
         )?;
         if file.truncated {
-            return Err(CodedError::new(ErrorCode::LanguageNotCovered));
+            return Err(CodedError::new(ErrorCode::FileTooLongToExplain));
         }
+        let stale = changed_since_scan(
+            root,
+            &detail,
+            explorer.index.file_hash(snapshot, &detail.path)?,
+        );
         let items = self
             .ports
             .flow
-            .read(&detail.path, &file.lines.join("\n"), first..=last)
-            .ok_or_else(|| CodedError::new(ErrorCode::LanguageNotCovered))?;
+            .read(&detail.path, &file.lines.join(LINE_JOIN), first..=last)
+            .ok_or_else(|| unreadable(stale))?;
         let graph = FlowGraph::build(&items);
-        Ok(self.assemble(&detail, (first, last), &file.lines, &graph))
+        Ok(self.assemble(&detail, (first, last), &file.lines, (&graph, stale)))
     }
 
     /// The symbol that the input names.
@@ -228,7 +260,7 @@ impl SymbolExplain {
         detail: &SymbolDetail,
         (first, last): (u32, u32),
         file: &[String],
-        graph: &FlowGraph,
+        (graph, stale): (&FlowGraph, Option<bool>),
     ) -> ExplainOut {
         let from = usize::try_from(first).unwrap_or(usize::MAX);
         let to = usize::try_from(last).map_or(usize::MAX, |last| last.saturating_add(1));
@@ -251,6 +283,7 @@ impl SymbolExplain {
             name: detail.symbol.qualified_name.to_string(),
             kind: detail.symbol.kind.label(),
             language: detail.language.to_string(),
+            stale,
             path: detail.path.to_string(),
             first_line: first + LINE_OFFSET,
             last_line: last + LINE_OFFSET,
