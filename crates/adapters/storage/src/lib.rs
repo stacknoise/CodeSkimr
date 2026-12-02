@@ -20,6 +20,7 @@ mod cycles;
 mod detail;
 mod error;
 mod headers;
+mod instructions;
 mod integrity;
 #[cfg(test)]
 mod load_cache_tests;

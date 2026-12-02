@@ -65,7 +65,10 @@ pub const REGISTRY_SCHEMA: &str = "\
         duration_ms INTEGER NOT NULL, response_bytes INTEGER NOT NULL, \
         result_count INTEGER, snapshot INTEGER, code TEXT, \
         bytes INTEGER NOT NULL) STRICT; \
-    CREATE TABLE IF NOT EXISTS mcp_state (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;";
+    CREATE TABLE IF NOT EXISTS mcp_state (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT; \
+    CREATE TABLE IF NOT EXISTS instruction_state ( \
+        project INTEGER NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, \
+        PRIMARY KEY (project, key)) WITHOUT ROWID;";
 /// The installation id, if one was written.
 pub const INSTALLATION_ID: &str = "SELECT id FROM installation LIMIT 1";
 /// Writes the installation id.
@@ -195,3 +198,15 @@ pub const MCP_KEY_LEVEL: &str = "level";
 pub const MCP_VALUE_ON: &str = "on";
 /// The stored value of a switch that is off.
 pub const MCP_VALUE_OFF: &str = "off";
+
+/// The key of the setting `instructions.agent_write` in `instruction_state` (ADR 0153).
+pub const INSTRUCTION_KEY_AGENT_WRITE: &str = "agent_write";
+/// The value of a setting of a project: project, key.
+pub const INSTRUCTION_STATE_GET: &str =
+    "SELECT value FROM instruction_state WHERE project = ?1 AND key = ?2";
+/// Writes the value of a setting of a project: project, key, value.
+pub const INSTRUCTION_STATE_SET: &str =
+    "INSERT OR REPLACE INTO instruction_state (project, key, value) VALUES (?1, ?2, ?3)";
+/// The settings of a project that goes.
+pub const INSTRUCTION_STATE_DELETE_PROJECT: &str =
+    "DELETE FROM instruction_state WHERE project = ?1";

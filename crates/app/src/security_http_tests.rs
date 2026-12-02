@@ -83,11 +83,11 @@ fn read_until(stream: &mut TcpStream, needle: &str) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
-fn status(answer: &str) -> u16 {
+pub(crate) fn status(answer: &str) -> u16 {
     answer.split_whitespace().nth(1).unwrap().parse().unwrap()
 }
 
-fn command_request(url: &str, id: &str, headers: &[String], body: &Value) -> String {
+pub(crate) fn command_request(url: &str, id: &str, headers: &[String], body: &Value) -> String {
     let mut all = vec![
         "Content-Type: application/json".to_owned(),
         "Connection: close".to_owned(),
@@ -101,7 +101,7 @@ fn command_request(url: &str, id: &str, headers: &[String], body: &Value) -> Str
     )
 }
 
-fn bearer(token: &str) -> String {
+pub(crate) fn bearer(token: &str) -> String {
     format!("Authorization: Bearer {token}")
 }
 

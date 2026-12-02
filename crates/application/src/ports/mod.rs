@@ -17,6 +17,7 @@ mod credentials;
 mod digest;
 mod highlight;
 mod indexer;
+mod instructions;
 mod jobs;
 mod keys;
 mod level2;
@@ -64,6 +65,10 @@ pub use indexer::{
     IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec, IndexerStatus,
     PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT, ToolIssue, ToolProblem, ToolSeen, ToolSpec,
     matches_project_file,
+};
+pub use instructions::{
+    Changed, Decision, InstructionCreation, InstructionSettings, InstructionStore, ProposalPut,
+    Replacement, StoreLimits, TextRedactor,
 };
 pub use jobs::{JobEnd, JobLimits, JobProgress, JobRegister, JobRow, JobStart};
 pub use keys::{KeyEntry, KeyKind, KeySearch, ProjectKeys};

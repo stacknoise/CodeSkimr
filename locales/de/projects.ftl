@@ -82,7 +82,7 @@ projects-tools-state-missing = fehlt
 projects-tools-state-not-runnable = gefunden, startet aber nicht: { $found }
 projects-tools-state-not-runnable-silent = gefunden, startet aber nicht
 projects-tools-state-too-old = zu alt: { $found } installiert, { $required } gefordert
-projects-tools-state-too-new = zu neu: { $found } installiert, mehr, als das Projekt erlaubt (es nennt { $required })
+projects-tools-state-too-new = zu neu: { $found } installiert, mehr, als das Projekt erlaubt (es nennt { $required }); ohne passende installierte Version schlägt Stufe 2 fehl
 projects-tools-state-unknown = Version nicht lesbar (gefordert: { $required })
 projects-tools-for = für { $languages }
 projects-tools-purpose = Wofür: { $text }
@@ -216,7 +216,12 @@ projects-report-todo-later = Später erneut scannen.
 projects-report-todo-RES-504 = Speichergrenze dieses Indexers erhöhen: Einstellungen, Reiter Analyse, „Speicher je Indexer“ (oder level2.max_memory_mb für alle Indexer in der Konfiguration), dann erneut prüfen. Ein Node.js-Indexer bekommt drei Viertel der Grenze als Heap; ein sehr großes TypeScript-Projekt kann 16.000 MB oder mehr brauchen.
 projects-report-todo-RES-502 = Zeitgrenze erhöhen (level2.timeout_seconds in der Konfiguration), dann erneut prüfen.
 projects-report-todo-RES-503 = Ausgabegrenze erhöhen (level2.max_output_bytes in der Konfiguration), dann erneut prüfen.
-projects-report-todo-RES-601 = Protokoll ansehen (Umgebungsvariable CODESKIMR_LOG=info beim Scan). Steht dort, dass eine Rust-Toolchain fehlt, installieren Sie sie wie im Protokoll genannt (`rustup toolchain install` im Projektordner), dann erneut prüfen.
+projects-report-todo-RES-601 = Protokoll ansehen (Umgebungsvariable CODESKIMR_LOG=info beim Scan): Am Anfang der Ausgabe des Indexers steht, was schiefging. Das beheben, dann erneut prüfen.
+projects-report-todo-RES-601-rust = Protokoll ansehen (Umgebungsvariable CODESKIMR_LOG=info beim Scan). Steht dort, dass eine Rust-Toolchain fehlt, installieren Sie sie wie im Protokoll genannt („rustup toolchain install“ im Projektordner), dann erneut prüfen.
+projects-report-todo-RES-601-csharp = Protokoll ansehen (Umgebungsvariable CODESKIMR_LOG=info beim Scan). Prüfen, ob „dotnet build“ im Projektordner funktioniert und das .NET-SDK zum Projekt passt: Steht im Protokoll „A compatible .NET SDK was not found“, passt keines der installierten SDKs zu global.json („dotnet --list-sdks“ zeigt sie). Das SDK installieren, das global.json nennt, oder rollForward dort lockern, dann erneut prüfen.
+projects-report-todo-RES-601-java = Protokoll ansehen (Umgebungsvariable CODESKIMR_LOG=info beim Scan). Prüfen, ob das Projekt mit seinem Build-Werkzeug (Gradle oder Maven) baut und ein passendes JDK installiert ist, dann erneut prüfen.
+projects-report-todo-RES-601-node = Protokoll ansehen (Umgebungsvariable CODESKIMR_LOG=info beim Scan). Prüfen, ob Node.js installiert ist und die Abhängigkeiten des Projekts installiert sind („npm install“ im Projektordner), dann erneut prüfen.
+projects-report-todo-RES-601-python = Protokoll ansehen (Umgebungsvariable CODESKIMR_LOG=info beim Scan). Prüfen, ob Node.js installiert ist (der Python-Indexer braucht es) und die Python-Umgebung des Projekts gefunden wird, dann erneut prüfen.
 projects-report-failed-note = Der letzte Lauf ist fehlgeschlagen. Für Dateien, die sich nicht geändert haben, können Ergebnisse eines früheren Laufs bleiben.
 projects-report-reason-not-permitted = dieser Scan-Weg darf keine Indexer starten
 projects-report-reason-not-confirmed = Stufe 2 ist für dieses Projekt nicht bestätigt
@@ -397,6 +402,8 @@ projects-db-about-snapshots = Eine Zeile je behaltenem Snapshot: Zeit, Art und S
 projects-db-about-alert = Warnungen des Projekts; sie hängen nicht von den behaltenen Snapshots ab.
 projects-db-about-annotation = Anmerkungen, die Nutzer an Symbole geschrieben haben; sie gehören zum Projekt, nicht zu einem Scan.
 projects-db-about-annotation-baseline = Der Zustand eines kommentierten Symbols zur Zeit der Anmerkung, zum späteren Vergleich.
+projects-db-about-instruction = Anweisungen für Agenten und Menschen zum Projekt (ADR 0153): Titel, Text, Geltungsbereich, wer sie geschrieben hat und ob ein Mensch sie freigegeben hat. Sie gehören zum Projekt, nicht zu einem Scan.
+projects-db-about-instruction-proposal = Änderungen, die Agenten für eine Anweisung mit freigegebenem Text vorschlagen; ein Vorschlag ersetzt diesen Text nie, bevor ein Mensch ihn freigibt.
 projects-db-about-identity = Die Kennung dieser Installation, um ihre Projektdateien von fremden zu unterscheiden.
 projects-db-about-layer-graph = Die Kanten zwischen den Schichten des Projekts und ob eine eine Regel verletzt.
 projects-db-about-layer-namespaces = Welche Namensräume zu welcher Schicht gehören.

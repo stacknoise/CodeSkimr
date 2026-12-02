@@ -23,5 +23,7 @@ serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+# The memory store of the instructions is a double of the application crate.
+codeskimr_application = { path = "../application", features = ["test-doubles"] }
 codeskimr_domain = { path = "../domain", features = ["issue-principals"] }
 tokio = { workspace = true, features = ["rt", "macros", "io-util", "time"] }

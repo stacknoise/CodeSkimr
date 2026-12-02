@@ -135,3 +135,33 @@
 ([(integer_literal) (real_literal)] @literal_exempt (#match? @literal_exempt "^[01](\\.0+)?([uU]?[lL]|[lL]?[uU]|[mMfFdD])?$"))
 (local_declaration_statement (modifier "const") (variable_declaration (variable_declarator (_) @literal_exempt)))
 (attribute_argument (_) @literal_exempt)
+
+; Plain constructors (ADR 0135): a constructor whose every statement only stores a parameter in a
+; field (`x = y`, `this.x = y`, also `= a.b`, `= y ?? new T()` and `= y ?? throw ...`) or checks a
+; parameter (`ArgumentNullException.ThrowIfNull(y)`). Only names and member accesses of names
+; count: a call inside the stored value or the checked arguments makes it a normal statement. The
+; call of the parent or the own constructor stands in the initializer, not in the body. An
+; expression-bodied constructor is never plain.
+(constructor_declaration body: (block (_) @step) (#not-match? @step "^/[/*]"))
+(constructor_declaration body: (arrow_expression_clause) @step)
+(constructor_declaration
+  body: (block (expression_statement
+    (assignment_expression
+      left: [(identifier) (member_access_expression expression: "this")]
+      operator: "="
+      right: [(identifier)
+              (member_access_expression
+                expression: [(identifier) (member_access_expression expression: (identifier))])
+              (binary_expression
+                left: (identifier)
+                operator: "??"
+                right: [(throw_expression)
+                        (object_creation_expression arguments: (argument_list) @_none)])])) @step_plain)
+  (#match? @_none "^\\(\\s*\\)$"))
+(constructor_declaration
+  body: (block (expression_statement
+    (invocation_expression
+      function: (member_access_expression name: (identifier) @_check)
+      arguments: (argument_list) @_args)) @step_plain)
+  (#match? @_check "^ThrowIf")
+  (#match? @_args "^\\([^()]*\\)$"))

@@ -448,3 +448,48 @@ pub const BASELINE_MAX_LINES: u32 = 1_000_000;
 pub const BASELINE_MAX_BYTES: u64 = 33_554_432;
 /// Line break of the written baseline file.
 pub const BASELINE_LINE_BREAK: &str = "\n";
+
+/// Most bytes of the text of an instruction (ADR 0153): 32 KiB holds a long `CLAUDE.md` and keeps
+/// one document from filling the context of an agent.
+pub const INSTRUCTION_BODY_MAX: usize = 32_768;
+/// Most characters of the title of an instruction.
+pub const INSTRUCTION_TITLE_MAX: usize = 200;
+/// Most characters of the reason of an instruction or a proposal.
+pub const INSTRUCTION_REASON_MAX: usize = 1_000;
+/// Most characters of the author name that a client claims; it is free text and data.
+pub const INSTRUCTION_AUTHOR_MAX: usize = 100;
+/// Most characters of the name of a scope (a path, a module or a qualified name).
+pub const INSTRUCTION_SCOPE_NAME_MAX: usize = 500;
+/// The author name of a client that says none.
+pub const INSTRUCTION_AUTHOR_UNKNOWN: &str = "unknown";
+/// Most documents of a project.
+pub const INSTRUCTION_COUNT_MAX: u32 = 500;
+/// Most documents of all agents together: half of the project, so people keep room. Notes of
+/// `own` text cost nothing to write, so without this limit an agent could fill all places.
+pub const INSTRUCTION_AGENT_DOCUMENTS: u32 = 250;
+/// Most documents of one agent name: ten names fill the share of all agents.
+pub const INSTRUCTION_AGENT_DOCUMENTS_PER_AUTHOR: u32 = 25;
+/// Most open proposals of one author name in a project.
+pub const INSTRUCTION_PROPOSALS_PER_AUTHOR: u32 = 5;
+/// Most open proposals of all authors together in a project: ten authors that use their full
+/// share. The author name is free text, so this is the limit that holds against invented names.
+pub const INSTRUCTION_PROPOSALS_PER_PROJECT: u32 = 50;
+/// Most writes of one author name in a minute.
+pub const INSTRUCTION_WRITES_PER_MINUTE: u32 = 10;
+/// Most writes of all agents together in a minute; the limit that holds against invented names.
+pub const INSTRUCTION_WRITES_PER_MINUTE_ALL: u32 = 30;
+/// The window of the write limits, in seconds.
+pub const INSTRUCTION_RATE_WINDOW_SECONDS: i64 = 60;
+/// Most bytes of unreviewed text (`own` text and proposals) in one answer, all documents together.
+pub const INSTRUCTION_UNREVIEWED_MAX: usize = 16_384;
+/// Bytes of approved text that an answer with the budget `short` may hold.
+pub const INSTRUCTION_BUDGET_SHORT: usize = 4_096;
+/// Bytes of approved text that an answer with the budget `medium` may hold.
+pub const INSTRUCTION_BUDGET_MEDIUM: usize = 16_384;
+/// Bytes of approved text that an answer with the budget `long` may hold.
+pub const INSTRUCTION_BUDGET_LONG: usize = 65_536;
+
+/// Rank of a folder scope: how far from the place an instruction applies (ADR 0153).
+pub const SCOPE_RANK_FOLDER: u8 = 2;
+/// Rank of a project scope: the widest place an instruction applies to (ADR 0153).
+pub const SCOPE_RANK_PROJECT: u8 = 3;
