@@ -1,0 +1,28 @@
+// The screen "Design patterns" (ADR 0152, mock 69 variant B): a lesson step by step with the
+// diagram, the code in three languages and the part to try out. The page needs no project and no
+// scan. `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/patterns/ (`ui-*.png`).
+import path from "node:path";
+import { expect, inEachTheme, keepLaunchFile, shot } from "./fixtures";
+
+const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/patterns");
+
+inEachTheme("walks a lesson and tries the example", async (page, harness, info, theme) => {
+  const { copy } = keepLaunchFile(await harness.launchFile());
+  await page.goto(`file://${copy}`);
+  // The window "New project" may open on its own and cover the rail, so the page is opened by its
+  // address once the login has finished.
+  await expect(page.getByRole("navigation", { name: "Views" })).toBeVisible();
+  await page.goto(new URL("/patterns", harness.url).href);
+  await expect(page.getByRole("heading", { name: "Design patterns", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Observer", exact: true }).click();
+  await page.getByRole("tab", { name: /Subscribing/ }).click();
+  await expect(page.getByText("Step 3 of 5")).toBeVisible();
+  // The code is coloured by the server, line by line.
+  await expect(page.locator("code span").first()).toBeVisible();
+  await page.getByRole("button", { name: "TypeScript" }).click();
+  await expect(page.getByText("class EventBus")).toBeVisible();
+  await page.getByRole("button", { name: "Run example" }).click();
+  await expect(page.getByText(/MailObserver: Mail to customer@example.test/)).toBeVisible();
+  await expect(page.getByText("AuditObserver is off and gets nothing")).toBeVisible();
+  await shot(page, SHOTS, `ui-patterns-${theme}`, info);
+});
