@@ -24,6 +24,8 @@ Dieselbe Quelle wird nur einmal eingetragen. Zwei Scans desselben Projekts könn
 
 Solange ein Scan eines Projekts läuft (in diesem Fenster, in einer Konsole, im Watch-Modus oder durch einen Agenten), ist alles ausgegraut, was in die Datenbank des Projekts schreibt, mit dem Tooltip „Während des Scans nicht möglich.“: Notizen und Aufgaben anlegen, ändern, löschen und abhaken, ein Symbol als kritisch markieren (auch mit den Tasten `K`, `N` und `T`), Hinweise verwerfen, umbenennen und, bei einem Scan eines anderen Programms, das Projekt entfernen. Lesen geht weiter; die Knöpfe gehen wieder, sobald der Scan endet.
 
+In der Navigationsleiste links ist „Statistik“ ausgegraut, solange ein Scan des geöffneten Projekts läuft. Die Ansichten mit Scan-Daten (Explorer, Abhängigkeiten, Änderung, Schichten, Regeln, Brücken, Syntaxfehler, „Gibt es das schon?“) sind während des allerersten Scans eines Projekts ausgegraut, weil es noch nichts anzuzeigen gibt; der Tooltip nennt den Grund. Projekte, Anmerkungen, Konventionen, MCP-Log und Einstellungen bleiben aktiv, ebenso die Ansichten, die den älteren Scan lesen, während ein neuer läuft.
+
 Die Statistik zeigt den Hinweis „Während des Scans nicht möglich. Die Statistik wird geladen, sobald er beendet ist.“ und lädt von selbst, wenn der Scan zu Ende ist. Die Größen der Tabellen im Dialog der Projektdatenbank sagen „Während ein Scan läuft nicht möglich: Die Datei wird gerade geschrieben.“, ebenso das Verkleinern der Datei; beides geht nach dem Scan wieder.
 
 ![Die Statistik, solange ein Scan läuft](../../screenshots/scan-progress/scan-locked-petrol.png)
