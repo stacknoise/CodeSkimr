@@ -143,3 +143,54 @@ fn a_try_leads_to_its_handler_and_both_run_into_finally() {
     assert_eq!(edge(&graph, 2, 4), Some(FlowEdgeKind::Next));
     assert_eq!(edge(&graph, 3, 4), Some(FlowEdgeKind::Next));
 }
+
+#[test]
+fn continue_and_break_in_a_switch_inside_a_loop_go_to_the_loop_and_the_switch_end() {
+    let graph = FlowGraph::build(&[FlowItem::Loop {
+        head: lines(1, 1),
+        body: vec![
+            FlowItem::Switch {
+                head: lines(2, 2),
+                cases: vec![
+                    FlowCase {
+                        items: vec![FlowItem::Continue],
+                    },
+                    FlowCase {
+                        items: vec![FlowItem::Break],
+                    },
+                ],
+                has_default: true,
+            },
+            FlowItem::Step(lines(5, 5)),
+        ],
+    }]);
+    // 0 start, 1 loop, 2 decision, 3 step after the switch, 4 end
+    assert_eq!(edge(&graph, 2, 1), Some(FlowEdgeKind::Back), "continue");
+    assert_eq!(edge(&graph, 2, 3), Some(FlowEdgeKind::Case), "break");
+    assert_eq!(edge(&graph, 3, 1), Some(FlowEdgeKind::Back));
+    assert_eq!(edge(&graph, 1, 4), Some(FlowEdgeKind::No));
+}
+
+#[test]
+fn a_back_edge_replaces_the_label_of_the_way_it_left_by() {
+    let graph = FlowGraph::build(&[FlowItem::Loop {
+        head: lines(1, 1),
+        body: vec![FlowItem::Branch {
+            condition: lines(2, 2),
+            then: vec![FlowItem::Continue],
+            otherwise: vec![FlowItem::Break],
+        }],
+    }]);
+    // 0 start, 1 loop, 2 decision, 3 end
+    assert_eq!(edge(&graph, 2, 1), Some(FlowEdgeKind::Back));
+    assert_eq!(edge(&graph, 2, 3), Some(FlowEdgeKind::No));
+}
+
+#[test]
+fn break_and_continue_outside_of_a_loop_end_the_way_without_an_edge() {
+    let graph = FlowGraph::build(&[FlowItem::Break, FlowItem::Step(lines(2, 2))]);
+    assert_eq!(kinds(&graph), [FlowKind::Start, FlowKind::End]);
+    assert!(graph.edges.is_empty());
+    let graph = FlowGraph::build(&[FlowItem::Continue]);
+    assert!(graph.edges.is_empty());
+}

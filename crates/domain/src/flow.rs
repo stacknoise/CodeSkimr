@@ -39,7 +39,7 @@ impl LineRange {
 /// One case of a `switch`: the statements that belong to it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FlowCase {
-    /// The label and the statements of the case.
+    /// The statements of the case.
     pub items: Vec<FlowItem>,
 }
 
@@ -73,7 +73,9 @@ pub enum FlowItem {
         /// Whether a case catches every other value; without one the value may match none.
         has_default: bool,
     },
-    /// A `try` with its handlers and its `finally` part.
+    /// A `try` with its handlers and its `finally` part. A simplification for the explanation: a
+    /// `return` or `throw` inside the body goes straight to the end and does not run through the
+    /// `finally` part.
     Try {
         /// The guarded statements.
         body: Vec<FlowItem>,
@@ -126,7 +128,8 @@ pub enum FlowEdgeKind {
     Case,
     /// An exception is handled.
     Handler,
-    /// Back to the head of a loop.
+    /// Back to the head of a loop. It replaces the way the node was left by (`Yes`, `No` or `Case`),
+    /// so a screen that labels edges shows no label here; a `break` keeps its label.
     Back,
 }
 
