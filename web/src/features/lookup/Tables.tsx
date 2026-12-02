@@ -112,7 +112,7 @@ function Frame(props: {
 }) {
   return (
     <div class={styles.wrap}>
-      <table class={styles.table} style={props.columns.style()} aria-label={t(props.label)}>
+      <table class={styles.table} {...props.columns.attrs()} aria-label={t(props.label)}>
         <ColumnWidths columns={props.columns} />
         {props.children}
       </table>

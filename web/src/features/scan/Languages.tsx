@@ -44,7 +44,7 @@ export function Languages(props: { languages: readonly LanguageInfo[] }) {
   const order = createSorting(() => props.languages, valueOf);
   return (
     <div class={styles.wrap}>
-      <table class={styles.table} style={columns.style()}>
+      <table class={styles.table} {...columns.attrs()}>
         <SortedHead
           columns={columns}
           heads={LANGUAGE_COLUMNS}

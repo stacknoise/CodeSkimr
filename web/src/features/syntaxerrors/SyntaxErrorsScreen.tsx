@@ -206,7 +206,7 @@ function Table(props: { project: number; files: readonly SyntaxErrorFile[]; runn
   const sorted = createMemo(() => sortSyntaxFiles(props.files, currentLanguage(), sort()));
   return (
     <div class={styles.wrap}>
-      <table class={styles.table} style={columns.style()}>
+      <table class={styles.table} {...columns.attrs()}>
         <ColumnWidths columns={columns} />
         <thead>
           <tr>
