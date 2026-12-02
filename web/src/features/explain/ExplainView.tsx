@@ -32,6 +32,15 @@ import styles from "./Explain.module.css";
 const colourOf = (piece: Segment): string | undefined =>
   piece.tokenClass === null ? undefined : syntax[piece.tokenClass];
 
+/** The text of one line in the colours of its tokens. */
+function Pieces(props: { line: Segment[] }) {
+  return (
+    <span class={styles.text}>
+      <For each={props.line}>{(piece) => <span class={colourOf(piece)}>{piece.text}</span>}</For>
+    </span>
+  );
+}
+
 /** The code of the symbol, line by line; the lines of the marked node are marked, a click on a line
  * marks its node. */
 function Code(props: { answer: ExplainAnswer }) {
@@ -51,11 +60,7 @@ function Code(props: { answer: ExplainAnswer }) {
               onClick={() => markNode(nodeAtLine(props.answer.flow.nodes, number()))}
             >
               <span class={styles.number}>{number()}</span>
-              <span class={styles.text}>
-                <For each={line}>
-                  {(piece) => <span class={colourOf(piece)}>{piece.text}</span>}
-                </For>
-              </span>
+              <Pieces line={line} />
             </div>
           );
         }}

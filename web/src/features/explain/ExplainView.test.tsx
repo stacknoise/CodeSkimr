@@ -50,6 +50,14 @@ function shown(kind: string, body: ExplainAnswer = ANSWER) {
   render(() => <CodeParts symbol={4} kind={kind} source={<p>the source</p>} />);
 }
 
+/** Shows a method, opens its tab and the dialog of the views. */
+async function openDialog(): Promise<void> {
+  shown("method");
+  fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
+  await screen.findAllByText("return sum;");
+  fireEvent.click(screen.getByRole("button", { name: /Choose view/ }));
+}
+
 describe("the tab Explanation", () => {
   it("is offered for a method and shows the diagram next to the code", async () => {
     shown("method");
@@ -78,10 +86,7 @@ describe("the tab Explanation", () => {
   });
 
   it("opens the dialog with the views; only the flow diagram can be chosen yet", async () => {
-    shown("method");
-    fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
-    await screen.findAllByText("return sum;");
-    fireEvent.click(screen.getByRole("button", { name: /Choose view/ }));
+    await openDialog();
     const radios = screen.getAllByRole("radio");
     expect(radios.length).toBe(3);
     expect(radios.filter((radio) => radio.getAttribute("aria-disabled") === "true").length).toBe(2);
@@ -90,10 +95,7 @@ describe("the tab Explanation", () => {
 
 describe("the dialog of the views", () => {
   it("closes on Esc and keeps the focus on the one option that can be chosen", async () => {
-    shown("method");
-    fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
-    await screen.findAllByText("return sum;");
-    fireEvent.click(screen.getByRole("button", { name: /Choose view/ }));
+    await openDialog();
     const flow = screen.getAllByRole("radio")[0] as HTMLElement;
     flow.focus();
     fireEvent.keyDown(flow, { key: "ArrowDown" });
