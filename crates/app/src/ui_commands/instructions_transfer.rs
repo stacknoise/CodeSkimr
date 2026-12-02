@@ -80,7 +80,7 @@ pub struct FilesOut {
     pub import_max: usize,
     /// How many approved instructions for all agents an export would write; with none it refuses.
     pub documents: u32,
-    /// How many of them an agent wrote; with the setting `direct` no person need have read them.
+    /// How many of them an agent wrote (the origin stays `agent` even after a person approved it).
     pub agent_documents: u32,
     /// The setting `instructions.agent_write` of the project.
     pub agent_write: &'static str,

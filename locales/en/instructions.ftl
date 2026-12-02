@@ -173,6 +173,6 @@ instr-export-blocked-hint = This name is taken by a link or a folder. The export
 instr-export-empty-hint = Nothing to export: no instruction for all agents is approved yet.
 instr-export-direct =
     { $count ->
-        [one] The setting "Agents may write" is "directly". 1 of the instructions was written by an agent, and no person need have read it: it goes into the file as if you had approved it. Check the instructions before you export.
-       *[other] The setting "Agents may write" is "directly". { $count } of the instructions were written by agents, and no person need have read them: they go into the file as if you had approved them. Check the instructions before you export.
+        [one] The setting "Agents may write" is "directly". 1 of the instructions was written by an agent. It may have gone into the approved text without a person reading it, and the file cannot show which. Check the instructions before you export.
+       *[other] The setting "Agents may write" is "directly". { $count } of the instructions were written by agents. They may have gone into the approved text without a person reading them, and the file cannot show which. Check the instructions before you export.
     }

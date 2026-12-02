@@ -126,6 +126,6 @@ Die Knöpfe „Importieren“ und „Als Markdown exportieren“ oben auf der Se
 
 „Als Markdown exportieren“ schreibt die freigegebenen Anweisungen für alle Agenten in `CLAUDE.md` oder `AGENTS.md` im Hauptordner des Projekts und in keine andere Datei. Vorschläge, eigene Notizen und ungeprüfter Text werden nie geschrieben. Andere Werkzeuge lesen diese beiden Dateien als Anweisungen, und die Datei kann in einem öffentlichen Repository landen, also gehören keine Geheimnisse in die Anweisungen. Eine vorhandene Datei wird nur ersetzt, nachdem du „Vorhandene Datei ersetzen“ angekreuzt hast; ihr alter Text ist dann weg, prüfe also, dass Git ihn hat.
 
-Ist noch keine Anweisung freigegeben, bleibt „Exportieren“ grau und sagt es. Steht „Agenten dürfen schreiben“ auf „direkt“, gelten Texte von Agenten ohne deine Prüfung als freigegeben und kämen in die Datei; das Fenster warnt dann und nennt, wie viele der Anweisungen Agenten geschrieben haben.
+Ist noch keine Anweisung freigegeben, bleibt „Exportieren“ grau und sagt es. Steht „Agenten dürfen schreiben“ auf „direkt“, gelten Texte von Agenten ohne deine Prüfung als freigegeben und kämen in die Datei; das Fenster warnt dann und nennt, wie viele der Anweisungen Agenten geschrieben haben (ihre Herkunft bleibt „Agent“, auch nachdem eine Person sie freigegeben hat).
 
 ![Das Fenster zum Exportieren](../../screenshots/agent-instructions/ui-instructions-export-petrol.png)

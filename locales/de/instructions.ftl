@@ -173,6 +173,6 @@ instr-export-blocked-hint = Dieser Name ist von einem Link oder einem Ordner bel
 instr-export-empty-hint = Nichts zu exportieren: Noch keine Anweisung für alle Agenten ist freigegeben.
 instr-export-direct =
     { $count ->
-        [one] Die Einstellung „Agenten dürfen schreiben“ steht auf „direkt“. 1 der Anweisungen hat ein Agent geschrieben, und keine Person muss sie gelesen haben: Sie kommt in die Datei, als hättest du sie freigegeben. Prüfe die Anweisungen vor dem Export.
-       *[other] Die Einstellung „Agenten dürfen schreiben“ steht auf „direkt“. { $count } der Anweisungen haben Agenten geschrieben, und keine Person muss sie gelesen haben: Sie kommen in die Datei, als hättest du sie freigegeben. Prüfe die Anweisungen vor dem Export.
+        [one] Die Einstellung „Agenten dürfen schreiben“ steht auf „direkt“. 1 der Anweisungen hat ein Agent geschrieben. Sie kann in den freigegebenen Text gelangt sein, ohne dass eine Person sie gelesen hat, und die Datei zeigt nicht, welche. Prüfe die Anweisungen vor dem Export.
+       *[other] Die Einstellung „Agenten dürfen schreiben“ steht auf „direkt“. { $count } der Anweisungen haben Agenten geschrieben. Sie können in den freigegebenen Text gelangt sein, ohne dass eine Person sie gelesen hat, und die Datei zeigt nicht, welche. Prüfe die Anweisungen vor dem Export.
     }

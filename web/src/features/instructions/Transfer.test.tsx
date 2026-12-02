@@ -196,7 +196,9 @@ describe("the export in the cases that must not write", () => {
     const dialog = await openDialog("Export as Markdown");
     const warning = await within(dialog).findByRole("alert");
     expect(warning).toHaveTextContent(/"directly"/);
-    expect(warning).toHaveTextContent(/3 of the instructions were written by agents/);
+    expect(warning).toHaveTextContent(
+      /3 of the instructions were written by agents\. They may have gone/,
+    );
   });
 
   it("does not show the warning for direct writing otherwise", async () => {
