@@ -68,6 +68,8 @@ mod lookup;
 mod lookup_tests;
 mod mcp_log;
 mod patterns;
+#[cfg(test)]
+mod patterns_tests;
 mod preferences;
 mod project_file_open;
 #[cfg(test)]
