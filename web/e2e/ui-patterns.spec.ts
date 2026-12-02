@@ -24,7 +24,10 @@ inEachTheme("walks a lesson and tries the example", async (page, harness, info, 
     // The test failed now and then on the CI with the page never showing the heading, and the
     // cause could not be seen. The message says where the page stands, so that the next failure
     // names the cause (window, login or start page).
-    const text = await page.locator("body").innerText();
+    const text = await page
+      .locator("body")
+      .innerText({ timeout: 2_000 })
+      .catch(() => "(the text of the page could not be read)");
     throw new Error(`${String(error)}\nAddress: ${page.url()}\nPage: ${text.slice(0, 1500)}`);
   }
   await page.getByRole("button", { name: "Observer", exact: true }).click();
