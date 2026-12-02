@@ -51,7 +51,7 @@ fn the_rules_are_listed_with_their_limits_and_defaults() {
     let shown = fixture
         .call("conventions.rules", json!({ "project": id }))
         .unwrap();
-    assert_eq!(shown["rules"].as_array().unwrap().len(), 6);
+    assert_eq!(shown["rules"].as_array().unwrap().len(), 7);
     let complexity = rule(&shown, "CHK-105");
     assert_eq!(
         (&complexity["value"], &complexity["default"]),
@@ -60,6 +60,42 @@ fn the_rules_are_listed_with_their_limits_and_defaults() {
     assert_eq!(complexity["enabled"], true);
     assert_eq!(rule(&shown, "CHK-103")["fixed"], true);
     assert!(rule(&shown, "CHK-101")["value"].is_null());
+}
+
+#[test]
+fn the_constructor_limit_is_a_row_of_its_own_that_follows_the_parameter_limit() {
+    let (fixture, id) = installed();
+    let row = "CHK-106.constructor";
+    let shown = fixture
+        .call("conventions.rules", json!({ "project": id }))
+        .unwrap();
+    let constructor = rule(&shown, row);
+    assert_eq!(constructor["code"], "CHK-106");
+    assert_eq!(constructor["value"], rule(&shown, "CHK-106")["value"]);
+    set(
+        &fixture,
+        id,
+        &json!([{ "id": row, "enabled": true, "value": 7 }]),
+    )
+    .unwrap();
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert!(text.contains("max_constructor_parameters = 7"), "{text}");
+    let changed = fixture
+        .call("conventions.rules", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(rule(&changed, row)["value"], 7);
+    assert_eq!(
+        rule(&changed, "CHK-106")["value"],
+        rule(&shown, "CHK-106")["value"]
+    );
+    set(
+        &fixture,
+        id,
+        &json!([{ "id": row, "enabled": true, "reset": true }]),
+    )
+    .unwrap();
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert!(!text.contains("max_constructor_parameters"), "{text}");
 }
 
 #[test]
@@ -209,6 +245,43 @@ fn a_preview_counts_the_findings_with_both_limits() {
     assert_eq!((&loose["now"], &loose["then"]), (&json!(1), &json!(0)));
     let tight = preview(&fixture, id, 10);
     assert_eq!((&tight["now"], &tight["then"]), (&json!(1), &json!(1)));
+}
+
+const WIDE: &str = "namespace Demo;\n\npublic class Wide\n{\n    public int Total;\n\n    public Wide(int a, int b, int c, int d, int e, int f)\n    {\n        Total = a + b + c + d + e + f;\n    }\n\n    public int Sum(int a, int b, int c, int d, int e, int f, int g)\n    {\n        return a + b + c + d + e + f + g;\n    }\n}\n";
+
+#[test]
+fn the_preview_of_the_constructor_row_counts_constructors_only() {
+    let (fixture, id) = installed();
+    fs::write(fixture.root.path().join("app").join("Wide.cs"), WIDE).unwrap();
+    let ask = |value: u32| {
+        let input = json!({ "project": id, "id": "CHK-106.constructor", "value": value });
+        fixture.call("conventions.preview", input).unwrap()
+    };
+    let loose = ask(8);
+    assert_eq!((&loose["now"], &loose["then"]), (&json!(1), &json!(0)));
+    let tight = ask(3);
+    assert_eq!((&tight["now"], &tight["then"]), (&json!(1), &json!(1)));
+}
+
+#[test]
+fn the_switch_of_the_constructor_row_switches_the_rule_for_both_rows() {
+    let (fixture, id) = installed();
+    let off = json!([{ "id": "CHK-106.constructor", "enabled": false }]);
+    set(&fixture, id, &off).unwrap();
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert_eq!(text.matches("CHK-106").count(), 1, "{text}");
+    let shown = fixture
+        .call("conventions.rules", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(rule(&shown, "CHK-106")["enabled"], false);
+    assert_eq!(rule(&shown, "CHK-106.constructor")["enabled"], false);
+    let both = json!([
+        { "id": "CHK-106", "enabled": false },
+        { "id": "CHK-106.constructor", "enabled": false },
+    ]);
+    set(&fixture, id, &both).unwrap();
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert_eq!(text.matches("CHK-106").count(), 1, "{text}");
 }
 
 #[test]

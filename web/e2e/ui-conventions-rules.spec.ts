@@ -33,8 +33,11 @@ for (const theme of THEMES) {
     await expect(table.getByRole("row", { name: /CHK-105/ })).toContainText("15 ");
     await expect(table.getByRole("switch", { name: /CHK-103/ })).toBeDisabled();
 
-    await table.getByRole("switch", { name: /CHK-106/ }).click();
-    await expect(table.getByRole("switch", { name: /CHK-106/ })).not.toBeChecked();
+    await table.getByRole("switch", { name: "Rule CHK-106 on or off" }).click();
+    await expect(table.getByRole("switch", { name: "Rule CHK-106 on or off" })).not.toBeChecked();
+    await expect(
+      table.getByRole("switch", { name: "Rule CHK-106 (constructors) on or off" }),
+    ).not.toBeChecked();
 
     await page.getByRole("button", { name: "Change the limit of CHK-104" }).click();
     const dialog = page.getByRole("dialog");
