@@ -74,23 +74,34 @@ export function viewIfCurrent<T>(
   return fits ? memory.data : null;
 }
 
-/** The scroll positions of all boxes under `root` that carry a scroll key. */
-export function readScrolls(root: ParentNode): Scrolls {
-  const boxes = Array.from(root.querySelectorAll<HTMLElement>(SCROLL_KEY_SELECTOR));
+/** The boxes under `root`, and `root` itself, that carry a scroll key. */
+function scrollBoxes(root: HTMLElement): HTMLElement[] {
+  const inside = Array.from(root.querySelectorAll<HTMLElement>(SCROLL_KEY_SELECTOR));
+  return root.hasAttribute(SCROLL_KEY_ATTRIBUTE) ? [root, ...inside] : inside;
+}
+
+/** The scroll positions of the boxes in `root` (and of `root`) that carry a scroll key; with
+ * `only` just the boxes with those keys. */
+export function readScrolls(root: HTMLElement, only?: readonly string[]): Scrolls {
+  const boxes = scrollBoxes(root).map(
+    (box) => [box.getAttribute(SCROLL_KEY_ATTRIBUTE) ?? "", box] as const,
+  );
   return Object.fromEntries(
-    boxes.map((box) => [box.getAttribute(SCROLL_KEY_ATTRIBUTE) ?? "", box.scrollTop]),
+    boxes
+      .filter(([key]) => only === undefined || only.includes(key))
+      .map(([key, box]) => [key, box.scrollTop]),
   );
 }
 
 /** Sets the scroll positions once the boxes are there and tall enough; it tries for some frames
  * because the rows appear after the answer was read. Returns a function that stops the tries. */
-export function restoreScrolls(root: ParentNode, wanted: Scrolls): () => void {
+export function restoreScrolls(root: HTMLElement, wanted: Scrolls): () => void {
   let frames = 0;
   let handle = 0;
   const step = () => {
     const open = Object.entries(wanted).filter(([key, top]) => {
-      const box = root.querySelector<HTMLElement>(`[${SCROLL_KEY_ATTRIBUTE}="${key}"]`);
-      if (box === null || box.scrollHeight - box.clientHeight < top) {
+      const box = scrollBoxes(root).find((each) => each.getAttribute(SCROLL_KEY_ATTRIBUTE) === key);
+      if (box === undefined || box.scrollHeight - box.clientHeight < top) {
         return top > 0;
       }
       box.scrollTop = top;

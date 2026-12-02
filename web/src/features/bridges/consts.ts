@@ -61,3 +61,6 @@ export const SUGGEST_COLUMNS: readonly { id: string; label: MessageKey }[] = [
   { id: "contract", label: I18N_KEYS.BRIDGES_COL_CONTRACT },
   { id: "source", label: I18N_KEYS.BRIDGES_COL_SOURCE },
 ];
+
+/** The part of the address that holds the sort of the table of links (ADR 0157). */
+export const SORT_KEY = "sort";
