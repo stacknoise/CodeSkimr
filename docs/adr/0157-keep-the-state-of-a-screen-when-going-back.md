@@ -1,6 +1,6 @@
 # 0157 – A screen keeps its state when the user goes back
 
-Status: proposed (product owner's request of 2026-12-02; decision card pending). Label `blueprint-change` (a rule for every screen, BLUEPRINT 15).
+Status: accepted (product owner's request of 2026-12-02; he chose variant A on a decision card the same day). Label `blueprint-change` (a rule for every screen, BLUEPRINT 15).
 
 ## Context
 
@@ -14,7 +14,7 @@ A second requirement (product owner, same day): after a **new scan** a screen mu
 
 ## Options
 
-- **A. URL query plus saved view state (recommended).** What defines the *question* (tab, filter, search text, sort, chosen scans) lives in the query of the address: it survives back and forward, reload, and can be shared. What is only *view* (scroll, expanded rows, selected row) is saved in `history.state` of the entry (kept in `sessionStorage` as a copy for reload). One shared hook `useScreenState(key, defaults)` and `shared/table` (sort, expanded rows, scroll container) do this once for all screens.
+- **A. URL query plus saved view state (recommended).** What defines the *question* (tab, filter, search text, sort, chosen scans) lives in the query of the address: it survives back and forward, reload, and can be shared. What is only *view* (scroll, expanded rows, selected row) is saved in `history.state` of the entry (no copy in `sessionStorage`: the generation rule makes a reload safe, the question survives in the address). One shared hook `useScreenState(key, defaults)` and `shared/table` (sort, expanded rows, scroll container) do this once for all screens.
 - **B. Keep screens alive.** The router no longer unmounts a screen but hides it. Simplest, but memory grows, every screen needs its own refresh on a scan event, and a reload or a link loses everything.
 - **C. `sessionStorage` per route only.** No change to the address. Not shareable, and back and forward do not map to entries: two entries of the same route share one state.
 

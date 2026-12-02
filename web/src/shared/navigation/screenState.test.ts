@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { peekView, viewIfCurrent, writeQuery, writeView } from "./screenState";
+
+describe("state of a screen in the history", () => {
+  it("keeps the view in the entry and the state it already had", () => {
+    window.history.replaceState({ other: 1 }, "", "/change");
+    writeView("change", { project: 1, generation: 5, data: { row: "a" } });
+    expect(peekView("change")?.data).toEqual({ row: "a" });
+    expect((window.history.state as { other: number }).other).toBe(1);
+  });
+
+  it("gives the view back only for the same project and the same newest snapshot", () => {
+    const memory = { project: 1, generation: 5, data: { row: "a" } };
+    expect(viewIfCurrent(memory, 1, 5)).toEqual({ row: "a" });
+    expect(viewIfCurrent(memory, 1, 6)).toBeNull();
+    expect(viewIfCurrent(memory, 2, 5)).toBeNull();
+    expect(viewIfCurrent(null, 1, 5)).toBeNull();
+  });
+
+  it("changes the query without a new entry and leaves the view state", () => {
+    window.history.replaceState(null, "", "/change");
+    writeView("change", { project: 1, generation: 5, data: 1 });
+    const length = window.history.length;
+    writeQuery({ q: "x" });
+    expect(window.location.search).toBe("?q=x");
+    writeQuery({ q: "" });
+    expect(window.location.search).toBe("");
+    expect(window.history.length).toBe(length);
+    expect(peekView("change")).not.toBeNull();
+  });
+});
