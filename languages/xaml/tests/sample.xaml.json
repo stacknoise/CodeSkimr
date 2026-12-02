@@ -2,13 +2,13 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 13,
+      "loc": 23,
       "operands": null,
       "operators": null,
       "symbol": "sample"
     }
   ],
-  "loc": 13,
+  "loc": 23,
   "references": [
     {
       "at": "0:14",
@@ -32,49 +32,84 @@
       "target": "OrderPage"
     },
     {
-      "at": "4:20",
+      "at": "6:5",
       "from": "sample",
-      "kind": "read",
+      "kind": "type_use",
       "receiver": null,
-      "target": "Model"
+      "target": "TotalConverter"
     },
     {
-      "at": "4:20",
+      "at": "7:35",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "CardView"
+    },
+    {
+      "at": "8:27",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Line"
+    },
+    {
+      "at": "13:5",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "CardView"
+    },
+    {
+      "at": "13:27",
       "from": "sample",
       "kind": "read",
       "receiver": null,
       "target": "Title"
     },
     {
-      "at": "5:20",
-      "from": "sample",
-      "kind": "read",
-      "receiver": null,
-      "target": "Total"
-    },
-    {
-      "at": "8:33",
-      "from": "sample",
-      "kind": "call",
-      "receiver": null,
-      "target": "OnSave"
-    },
-    {
-      "at": "9:31",
-      "from": "sample",
-      "kind": "call",
-      "receiver": null,
-      "target": "OnSelectionChanged"
-    },
-    {
-      "at": "9:64",
+      "at": "14:20",
       "from": "sample",
       "kind": "read",
       "receiver": null,
       "target": "Model"
     },
     {
-      "at": "9:64",
+      "at": "14:20",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Title"
+    },
+    {
+      "at": "15:20",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Total"
+    },
+    {
+      "at": "18:33",
+      "from": "sample",
+      "kind": "call",
+      "receiver": null,
+      "target": "OnSave"
+    },
+    {
+      "at": "19:31",
+      "from": "sample",
+      "kind": "call",
+      "receiver": null,
+      "target": "OnSelectionChanged"
+    },
+    {
+      "at": "19:64",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Model"
+    },
+    {
+      "at": "19:64",
       "from": "sample",
       "kind": "read",
       "receiver": null,
@@ -88,7 +123,7 @@
       "name": "sample",
       "parent": null,
       "signature": null,
-      "span": "0:0-13:0",
+      "span": "0:0-23:0",
       "static": false,
       "visibility": null
     }
