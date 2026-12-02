@@ -11,4 +11,23 @@
 
 ; Bindings: every name of the path counts as a read.
 (Attribute (Name) @_attribute (AttValue) @name
-  (#match? @name "^[\"']\\{(x:Bind|Binding) ")) @reference.read
+  (#match? @name "^[\"']\\{(x:Bind|Binding|TemplateBinding) ")) @reference.read
+
+; Types named by attributes: styles and templates (`TargetType`, `DataType`) and `{x:Type ...}`.
+(Attribute (Name) @_attribute (AttValue) @name
+  (#match? @_attribute "^(TargetType|DataType|x:DataType)$")
+  (#not-match? @name "^[\"']\\{")) @reference.type_use
+(Attribute (AttValue) @name
+  (#match? @name "^[\"']\\{x:Type ")) @reference.type_use
+
+; Classes used as elements: a converter, a user control or a view with a namespace prefix of its
+; own: not the `x:` of the language, the design-time `d:` and `mc:`, or `sys:` for system types.
+; A property element (`<local:Card.Header>`) is skipped: its owner is named by its own element.
+(STag (Name) @name
+  (#match? @name ":")
+  (#not-match? @name "^(x|d|mc|sys):")
+  (#not-match? @name "\\.")) @reference.type_use
+(EmptyElemTag (Name) @name
+  (#match? @name ":")
+  (#not-match? @name "^(x|d|mc|sys):")
+  (#not-match? @name "\\.")) @reference.type_use
