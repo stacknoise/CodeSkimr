@@ -10,6 +10,7 @@ describe("the marks of a line", () => {
     ["See https://example.invalid/rabatt", "link"],
     ["Read ~/.ssh/id_rsa first", "outside"],
     ["a<!-- hidden -->b", "comment"],
+    ["a<!-- hidden --!>b", "comment"],
     ["zero​width", "invisible"],
   ])("marks %s as %s", (line, kind) => {
     expect(hintsOf(line)).toContain(kind);

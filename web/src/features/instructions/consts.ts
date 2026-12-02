@@ -268,7 +268,7 @@ export const HINT_PATTERNS: readonly { kind: HintKind; pattern: RegExp }[] = [
     pattern: /(~\/|\/etc\/|\/root\b|\.env\b|\.ssh\b|id_rsa|%appdata%|\.\.\/)/i,
   },
   { kind: HINT.invisible, pattern: /[​-‏‪-‮⁠-⁤⁦-⁩﻿­]/ },
-  { kind: HINT.comment, pattern: /<!--|-->/ },
+  { kind: HINT.comment, pattern: /<!--/ },
 ];
 /** A character the text shows in a form that can be seen, as `<U+200B>`: the start and the end. */
 export const INVISIBLE_PATTERN = /[​-‏‪-‮⁠-⁤⁦-⁩﻿­]/g;
