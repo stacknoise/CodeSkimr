@@ -190,7 +190,7 @@ fn a_back_edge_replaces_the_label_of_the_way_it_left_by() {
 fn break_and_continue_outside_of_a_loop_end_the_way_without_an_edge() {
     let graph = FlowGraph::build(&[FlowItem::Break, FlowItem::Step(lines(2, 2))]);
     assert_eq!(kinds(&graph), [FlowKind::Start, FlowKind::End]);
-    assert!(graph.edges.is_empty());
+    assert_eq!(graph.edges, Vec::new());
     let graph = FlowGraph::build(&[FlowItem::Continue]);
-    assert!(graph.edges.is_empty());
+    assert_eq!(graph.edges, Vec::new());
 }
