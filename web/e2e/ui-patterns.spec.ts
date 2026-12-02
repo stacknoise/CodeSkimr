@@ -12,8 +12,11 @@ inEachTheme("walks a lesson and tries the example", async (page, harness, info, 
   // The window "New project" may open on its own and cover the rail, so the page is opened by its
   // address once the login has finished.
   await expect(page.getByRole("navigation", { name: "Views" })).toBeVisible();
-  // The start page may still replace the address after the first load (the login); the page is
-  // opened again until it stays, so that a slow runner does not end on the start page.
+  // The rail is shown on the page "Open CodeSkimr again" as well, and the launch code can be used
+  // once: a reload before the token is kept ends on that page for good. So the test waits for the
+  // token of the tab first.
+  await page.waitForFunction(() => sessionStorage.getItem("codeskimr.token") !== null);
+  // The page is opened again if a slow runner has not shown it yet.
   const heading = page.getByRole("heading", { name: "Design patterns", level: 1 });
   try {
     await expect(async () => {
