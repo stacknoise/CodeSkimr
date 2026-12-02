@@ -10,10 +10,10 @@ use codeskimr_domain::{Confidence, FileId, Reference, Span, SymbolId};
 fn ambiguous_places<'a>(
     references: impl Iterator<Item = &'a Reference>,
 ) -> (u64, Vec<Vec<SymbolId>>) {
-    let mut rows = 0_u64;
+    let all: Vec<&Reference> = references.collect();
+    let rows = u64::try_from(all.len()).unwrap_or(u64::MAX);
     let mut targets: HashMap<(FileId, Span), Vec<SymbolId>> = HashMap::new();
-    for reference in references {
-        rows += 1;
+    for reference in all {
         if !reference.verified && reference.confidence == Confidence::Probable {
             targets
                 .entry((reference.file, reference.span))
@@ -53,22 +53,30 @@ pub fn ambiguity_profile<'a>(
     top: usize,
 ) -> AmbiguityProfile {
     let (rows, several) = ambiguous_places(references);
-    let mut counts: HashMap<String, u64> = HashMap::new();
-    let mut places = 0_u64;
-    let mut extra = 0_u64;
-    for found in &several {
-        places += 1;
-        extra += u64::try_from(found.len() - 1).unwrap_or(u64::MAX);
-        let first = found.iter().min().copied();
-        if let Some(name) = first.and_then(&name_of) {
-            *counts.entry(name).or_default() += 1;
-        }
-    }
-    let mut ranked: Vec<(String, u64)> = counts.into_iter().collect();
-    ranked.sort_by(|left, right| right.1.cmp(&left.1).then_with(|| left.0.cmp(&right.0)));
+    let places = u64::try_from(several.len()).unwrap_or(u64::MAX);
+    // A place with n targets is n rows of the references but one place.
+    let targets: usize = several.iter().map(Vec::len).sum();
+    let extra = u64::try_from(targets)
+        .unwrap_or(u64::MAX)
+        .saturating_sub(places);
+    let mut named: Vec<String> = several
+        .iter()
+        .filter_map(|found| found.iter().min().copied())
+        .filter_map(&name_of)
+        .collect();
+    named.sort();
+    let mut ranked: Vec<(usize, &str)> = named
+        .chunk_by(|left, right| left == right)
+        .filter_map(|run| run.first().map(|name| (run.len(), name.as_str())))
+        .collect();
+    ranked.sort_by(|left, right| right.0.cmp(&left.0).then_with(|| left.1.cmp(right.1)));
     AmbiguityProfile {
         places,
         total: rows.saturating_sub(extra),
-        names: ranked.into_iter().take(top).map(|(name, _)| name).collect(),
+        names: ranked
+            .into_iter()
+            .take(top)
+            .map(|(_, name)| name.to_owned())
+            .collect(),
     }
 }
