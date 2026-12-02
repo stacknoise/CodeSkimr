@@ -1125,6 +1125,14 @@ retryable = false
 description = "The title or the text of an instruction is empty, or a field does not fit the document."
 since = "1.1.0"
 
+[[codes]]
+id = "INS-104"
+name = "instruction_path_not_allowed"
+severity = "error"
+retryable = false
+description = "A file of an import or an export is not allowed: it is outside the project folder, a link, not a regular text file, not one of the names that may be written, the project has no folder on this machine, or the file could not be read or written."
+since = "1.1.0"
+
 
 [[codes]]
 id = "INS-201"

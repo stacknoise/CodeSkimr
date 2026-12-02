@@ -50,8 +50,12 @@ mod graph_wrap;
 mod highlight;
 mod indexers;
 mod instructions;
+mod instructions_files;
+#[cfg(test)]
+mod instructions_files_tests;
 #[cfg(test)]
 mod instructions_tests;
+mod instructions_transfer;
 mod instructions_wire;
 mod jobs;
 mod layers;
@@ -219,6 +223,7 @@ use instructions::{
     InstructionsApprove, InstructionsDelete, InstructionsReject, InstructionsSettingsGet,
     InstructionsSettingsSet, InstructionsWrite,
 };
+use instructions_transfer::{InstructionsExport, InstructionsFiles, InstructionsImport};
 pub(crate) use instructions_wire::InstructionOut;
 use jobs::{JobsCancel, JobsClear, JobsList};
 use layers::{LayersGet, LayersSet};
@@ -812,7 +817,10 @@ pub(crate) fn register_instructions(
     add(registry, InstructionsReject { ports: shared() })?;
     add(registry, InstructionsDelete { ports: shared() })?;
     add(registry, InstructionsSettingsGet { ports: shared() })?;
-    add(registry, InstructionsSettingsSet { ports: shared() })
+    add(registry, InstructionsSettingsSet { ports: shared() })?;
+    add(registry, InstructionsFiles { ports: shared() })?;
+    add(registry, InstructionsImport { ports: shared() })?;
+    add(registry, InstructionsExport { ports: shared() })
 }
 
 /// The command behind the status bar, with the budgets and the worker limit of `config`.
@@ -1060,6 +1068,9 @@ fn expose_instructions(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<InstructionsDelete>()?;
     api.expose::<InstructionsSettingsGet>()?;
     api.expose::<InstructionsSettingsSet>()?;
+    api.expose::<InstructionsFiles>()?;
+    api.expose::<InstructionsImport>()?;
+    api.expose::<InstructionsExport>()?;
     Ok(())
 }
 

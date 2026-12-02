@@ -1018,3 +1018,39 @@ pub const INSTRUCTIONS_SETTINGS_SET_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_SET
 /// Description key of `instructions.settings_set`.
 pub const INSTRUCTIONS_SETTINGS_SET_DESCRIPTION: &str =
     i18n::COMMAND_INSTRUCTIONS_SETTINGS_SET_DESCRIPTION;
+
+/// Id of the command `instructions.files`.
+pub const INSTRUCTIONS_FILES: &str = "instructions.files";
+/// Title key of `instructions.files`.
+pub const INSTRUCTIONS_FILES_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_FILES_TITLE;
+/// Description key of `instructions.files`.
+pub const INSTRUCTIONS_FILES_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_FILES_DESCRIPTION;
+/// Id of the command `instructions.import`.
+pub const INSTRUCTIONS_IMPORT: &str = "instructions.import";
+/// Title key of `instructions.import`.
+pub const INSTRUCTIONS_IMPORT_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_IMPORT_TITLE;
+/// Description key of `instructions.import`.
+pub const INSTRUCTIONS_IMPORT_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_IMPORT_DESCRIPTION;
+/// Id of the command `instructions.export`.
+pub const INSTRUCTIONS_EXPORT: &str = "instructions.export";
+/// Title key of `instructions.export`.
+pub const INSTRUCTIONS_EXPORT_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_EXPORT_TITLE;
+/// Description key of `instructions.export`.
+pub const INSTRUCTIONS_EXPORT_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_EXPORT_DESCRIPTION;
+/// The files at the root of the project folder that the dialog of the import offers (ADR 0153).
+pub const INSTRUCTION_IMPORT_CANDIDATES: [&str; 4] =
+    ["CLAUDE.md", "AGENTS.md", "BLUEPRINT.md", "README.md"];
+/// The extensions (lower case) of a file that can be imported: text that people write as Markdown.
+pub const INSTRUCTION_IMPORT_EXTENSIONS: [&str; 3] = ["md", "markdown", "txt"];
+/// The only files that an export writes, at the root of the project folder. Other tools read
+/// them as instructions, so no other name is ever written (blueprint 12, S-07).
+pub const INSTRUCTION_EXPORT_FILES: [&str; 2] = ["CLAUDE.md", "AGENTS.md"];
+/// Most characters of the path of a file to import.
+pub const INSTRUCTION_IMPORT_PATH_MAX: usize = 260;
+/// Most folders between the project folder and a file to import.
+pub const INSTRUCTION_IMPORT_DEPTH_MAX: usize = 8;
+/// The mode of a file that is created by an export on Unix: readable by all, written by its owner.
+#[cfg(unix)]
+pub const INSTRUCTION_EXPORT_MODE: u32 = 0o644;
+/// What stands between the parts of the path of an imported file.
+pub const INSTRUCTION_PATH_JOIN: &str = "/";

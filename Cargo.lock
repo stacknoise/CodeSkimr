@@ -448,6 +448,7 @@ dependencies = [
 name = "codeskimr"
 version = "1.0.0"
 dependencies = [
+ "blake3",
  "codeskimr_application",
  "codeskimr_cli",
  "codeskimr_codes",

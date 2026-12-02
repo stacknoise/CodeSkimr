@@ -10,7 +10,6 @@ instr-failed = The instructions could not be read.
 instr-shown = { $shown } of { $total } instructions
 instr-new = New section
 instr-export = Export as Markdown
-instr-export-hint = Not available yet: writing the instructions into a file of the project comes in a later step.
 instr-filter-scope = Applies to
 instr-filter-status = Status
 instr-filter-origin = From
@@ -134,3 +133,38 @@ instr-hint-invisible = Invisible characters
 instr-hint-comment = Hidden comment
 instr-agent-write-direct-chip = Agents write directly
 instr-agent-write-direct-chip-hint = Text of agents for all agents counts as approved at once, without your review. A click opens the instructions.
+
+instr-import = Import
+instr-import-title = Import files of the project
+instr-import-intro = Files of the project folder that agents usually read. The import makes a copy in CodeSkimr; from then on CodeSkimr leads, and the file in the project changes only when you export.
+instr-import-none = None of the usual files was found at the root of the project folder. Type the path of another file below.
+instr-import-size = { $bytes } bytes
+instr-import-already = already imported
+instr-import-other = Another file (path in the project folder)
+instr-import-other-placeholder = docs/RULES.md
+instr-import-proposal = An import is only a proposal. Nothing is handed to agents until you have read the text on the page "Proposals" and approved it. A file of a repository that you did not write can hold instructions for agents.
+instr-import-submit =
+    { $count ->
+        [one] Import { $count } file
+       *[other] Import { $count } files
+    }
+instr-import-failed = Not imported: { $path }
+instr-transfer-cancel = Cancel
+instr-transfer-no-folder = This project comes from a Git address and has no folder on this machine, so no file can be read or written.
+instr-export-title = Export the approved instructions
+instr-export-intro =
+    { $count ->
+        [one] Writes the 1 approved instruction for all agents into a file of the project folder.
+       *[other] Writes the { $count } approved instructions for all agents into a file of the project folder.
+    }
+instr-export-warning = Only approved text is written, never proposals, own text or text that nobody approved. Other tools read CLAUDE.md and AGENTS.md as instructions, and the file can end in a public repository, so no secrets belong in it. A file that exists is replaced and its old text is gone; Git remembers it if the file is tracked.
+instr-export-file = File in the project folder
+instr-export-exists = exists
+instr-export-replace = Replace the existing file { $file }
+instr-export-submit = Export
+instr-export-done =
+    { $count ->
+        [one] { $file } written with 1 instruction ({ $bytes } bytes).
+       *[other] { $file } written with { $count } instructions ({ $bytes } bytes).
+    }
+instr-export-kept = { $file } exists and was left as it is. Nothing was written.

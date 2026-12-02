@@ -231,7 +231,7 @@ codeskimr instructions list <project> [--json]
 codeskimr instructions get <project> <id> [--json]
 ```
 
-The instructions for agents (ADR 0153). They run the commands `instructions.list` and `instructions.get` as the local owner, so the owner sees every document and every proposal, including `own` text of agents. The console has **nothing that changes**: writing, approving, rejecting, deleting and the setting need the proof of the UI, which the console cannot give. This is the reverse of the principle of ADR 0092 (the UI can do what the console cannot) and an exception listed there and in `docs/ui.md`. Text of agents is printed without control characters.
+The instructions for agents (ADR 0153). Importing files and exporting to `CLAUDE.md` or `AGENTS.md` (`instructions.import`, `instructions.export`, package 4) are not in the console either: they need the proof of the UI. They run the commands `instructions.list` and `instructions.get` as the local owner, so the owner sees every document and every proposal, including `own` text of agents. The console has **nothing that changes**: writing, approving, rejecting, deleting and the setting need the proof of the UI, which the console cannot give. This is the reverse of the principle of ADR 0092 (the UI can do what the console cannot) and an exception listed there and in `docs/ui.md`. Text of agents is printed without control characters.
 
 ## Global options
 

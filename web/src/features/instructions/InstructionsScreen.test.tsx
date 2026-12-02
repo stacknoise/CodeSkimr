@@ -2,10 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-lib
 import { beforeEach, describe, expect, it } from "vitest";
 import { openProject } from "../../shared/project/active";
 import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
-import { InstructionsScreen, resetInstructionsFilter } from "./InstructionsScreen";
-import { resetInstructionsView } from "./state";
-import { resetInstructions } from "./store";
-import { resetInstructionsSort } from "./Table";
+import { InstructionsScreen } from "./InstructionsScreen";
+import { resetScreen } from "./testSetup";
 import type { Instruction } from "./types";
 
 useServerSession();
@@ -61,10 +59,7 @@ function serveAll(extra: Record<string, () => Response> = {}) {
 }
 
 beforeEach(() => {
-  resetInstructions();
-  resetInstructionsView();
-  resetInstructionsFilter();
-  resetInstructionsSort();
+  resetScreen();
   openProject(7);
 });
 
@@ -102,14 +97,6 @@ describe("the list of instructions", () => {
     fireEvent.change(screen.getByLabelText("Status"), { target: { value: "proposed" } });
     expect(screen.getByText("1 of 3 instructions")).toBeInTheDocument();
     expect(bodyOf("instructions.list")).toEqual({ project: 7 });
-  });
-
-  it("switches the export off with the reason as tooltip", async () => {
-    serveAll();
-    await open();
-    const button = screen.getByRole("button", { name: "Export as Markdown" });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute("title", expect.stringContaining("later step"));
   });
 });
 

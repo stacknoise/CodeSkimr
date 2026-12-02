@@ -10,7 +10,6 @@ instr-failed = Die Anweisungen konnten nicht gelesen werden.
 instr-shown = { $shown } von { $total } Anweisungen
 instr-new = Neuer Abschnitt
 instr-export = Als Markdown exportieren
-instr-export-hint = Noch nicht verfügbar: Die Anweisungen in eine Datei des Projekts zu schreiben, kommt in einem späteren Schritt.
 instr-filter-scope = Gilt für
 instr-filter-status = Status
 instr-filter-origin = Von
@@ -134,3 +133,38 @@ instr-hint-invisible = Unsichtbare Zeichen
 instr-hint-comment = Versteckter Kommentar
 instr-agent-write-direct-chip = Agenten schreiben direkt
 instr-agent-write-direct-chip-hint = Text von Agenten für alle Agenten gilt sofort als freigegeben, ohne deine Prüfung. Ein Klick öffnet die Anweisungen.
+
+instr-import = Importieren
+instr-import-title = Dateien des Projekts importieren
+instr-import-intro = Dateien im Projektordner, die Agenten üblicherweise lesen. Der Import legt eine Kopie in CodeSkimr an; ab dann führt CodeSkimr, und die Datei im Projekt ändert sich nur, wenn du exportierst.
+instr-import-none = Im Hauptordner des Projekts wurde keine der üblichen Dateien gefunden. Gib unten den Pfad einer anderen Datei ein.
+instr-import-size = { $bytes } Bytes
+instr-import-already = schon importiert
+instr-import-other = Andere Datei (Pfad im Projektordner)
+instr-import-other-placeholder = docs/REGELN.md
+instr-import-proposal = Ein Import ist nur ein Vorschlag. Agenten bekommen nichts, bevor du den Text auf der Seite „Vorschläge“ gelesen und freigegeben hast. Eine Datei aus einem fremden Repository kann Anweisungen für Agenten enthalten.
+instr-import-submit =
+    { $count ->
+        [one] { $count } Datei importieren
+       *[other] { $count } Dateien importieren
+    }
+instr-import-failed = Nicht importiert: { $path }
+instr-transfer-cancel = Abbrechen
+instr-transfer-no-folder = Dieses Projekt stammt von einer Git-Adresse und hat keinen Ordner auf diesem Rechner, deshalb kann keine Datei gelesen oder geschrieben werden.
+instr-export-title = Freigegebene Anweisungen exportieren
+instr-export-intro =
+    { $count ->
+        [one] Schreibt die 1 freigegebene Anweisung für alle Agenten in eine Datei des Projektordners.
+       *[other] Schreibt die { $count } freigegebenen Anweisungen für alle Agenten in eine Datei des Projektordners.
+    }
+instr-export-warning = Es wird nur freigegebener Text geschrieben, nie Vorschläge, eigener Text oder ungeprüfter Text. Andere Werkzeuge lesen CLAUDE.md und AGENTS.md als Anweisungen, und die Datei kann in einem öffentlichen Repository landen, deshalb gehören keine Geheimnisse hinein. Eine vorhandene Datei wird ersetzt, ihr alter Text ist weg; Git merkt ihn sich, wenn die Datei verfolgt wird.
+instr-export-file = Datei im Projektordner
+instr-export-exists = vorhanden
+instr-export-replace = Vorhandene Datei { $file } ersetzen
+instr-export-submit = Exportieren
+instr-export-done =
+    { $count ->
+        [one] { $file } mit 1 Anweisung geschrieben ({ $bytes } Bytes).
+       *[other] { $file } mit { $count } Anweisungen geschrieben ({ $bytes } Bytes).
+    }
+instr-export-kept = { $file } existiert und blieb unverändert. Es wurde nichts geschrieben.

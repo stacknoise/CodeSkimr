@@ -65,3 +65,14 @@ Label `security-sensitive` for the implementation: the order of the guards (swit
 3. Proposals: the review view with raw text, the approval bound to the revision, reject, outdated proposals, limits, the status bar chip for `direct`.
 4. Import and export of files, with the path checks and the entry in blueprint 12.
 5. The explorer panel (second step).
+
+## Addendum: package 4 (import and export of files)
+
+The details that package 4 fixed within the rules above (no change of the decision):
+
+- **Commands.** `instructions.files` (what the dialogs offer: the known files of the project folder and whether an export target exists), `instructions.import` (`project`, `path`) and `instructions.export` (`project`, `file`, `replace`). All three need the right `manage` and the proof of the UI; the console has no counterpart (the exception of ADR 0092 holds).
+- **Import.** A relative path of plain names with the extension `.md`, `.markdown` or `.txt`, at most `INSTRUCTION_IMPORT_MAX` (32 KiB, the size of a text) bytes of UTF-8. The dialog offers `CLAUDE.md`, `AGENTS.md`, `BLUEPRINT.md` and `README.md` at the root; any other path can be typed. The result is a proposal for a new document with the origin `imported`, the author name `import`, `source_path` and a BLAKE3 hash of the bytes read; the text passes the redaction. The count limits for proposals apply, so a person who imports many files approves or rejects some first.
+- **Export.** Writes to `CLAUDE.md` or `AGENTS.md` at the root of the folder, nowhere else. It holds the approved documents for all agents (visibility `project`), each as a section with its title and scope. A file that exists is replaced only if the call says `replace`; the dialog asks first and points to Git.
+- **Git projects** have no folder on this machine, so import and export answer `INS-104`. Reading an imported file out of the clone of a Git project, with the warning for a foreign repository that the decision names, is left to a later step (issue #1163).
+- **Error code.** `INS-104` (path not allowed) covers a path that leaves the folder, a link, a file of another type or one that cannot be read, a name that may not be written, and a project without a folder. A file over the limit is `INS-102`.
+- **Blueprint.** Rule S-07 enters the export as the second write into a project folder (after `.codeskimr.toml`).

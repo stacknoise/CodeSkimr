@@ -285,6 +285,7 @@ Owner: `codeskimr_application, codeskimr_storage, codeskimr_mcp`
 | INS-101 | `instruction_scope_unknown` | error | no | 1.1.0 | The scope of an instruction is unknown: its kind is not project, folder, module or symbol, or its name does not fit the kind. |
 | INS-102 | `instruction_text_too_large` | error | no | 1.1.0 | The title, the text or the reason of an instruction is longer than the limit. |
 | INS-103 | `instruction_invalid` | error | no | 1.1.0 | The title or the text of an instruction is empty, or a field does not fit the document. |
+| INS-104 | `instruction_path_not_allowed` | error | no | 1.1.0 | A file of an import or an export is not allowed: it is outside the project folder, a link, not a regular text file, not one of the names that may be written, the project has no folder on this machine, or the file could not be read or written. |
 | INS-201 | `instruction_not_found` | error | no | 1.1.0 | No instruction with this id exists, or the caller may not see it. |
 | INS-301 | `instruction_conflict` | error | no | 1.1.0 | The revision does not match: the text was changed since it was read, or since the proposal was reviewed. Nothing was saved. |
 | INS-401 | `instruction_not_allowed` | error | no | 1.1.0 | Agents may not write instructions: the setting instructions.agent_write is off. |
