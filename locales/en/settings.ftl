@@ -238,3 +238,5 @@ settings-preview-invalid = no valid glob
 settings-preview-no-project = The preview needs an open project: open one and it shows which files the entries match.
 settings-preview-no-scan = The project has no scan yet: after the first scan the preview shows the matches.
 settings-preview-failed = The preview could not be loaded.
+nav-scan-locked-any = { $name }: not possible while a scan is running. It loads when the scan has ended.
+nav-scan-locked-first = { $name }: the first scan of the project is still running. Available when it has ended.

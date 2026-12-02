@@ -74,7 +74,7 @@ title = "Annotations and alerts (ADR 0068)"
 crate = "codeskimr_application, codeskimr_storage"
 
 [groups.CMP]
-title = "Scan comparison and impact (ADR 0097)"
+title = "Comparison of scans and of symbols (ADR 0097, ADR 0154)"
 crate = "codeskimr_application, codeskimr_storage"
 
 [groups.UI]
