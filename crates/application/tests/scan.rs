@@ -2327,6 +2327,28 @@ fn an_incremental_scan_after_other_naming_rules_is_a_full_scan() -> Result<(), C
 }
 
 #[test]
+fn a_full_scan_that_finds_no_file_changed_writes_a_snapshot_under_other_naming_rules()
+-> Result<(), CodedError> {
+    let mut previous = previous_snapshot()?;
+    previous.by_this_version = true;
+    let world = Arc::new(World {
+        previous,
+        found: Some(vec![("a.rs", false), ("b.rs", false), ("c.rs", false)]),
+        rules: ("csharp=namespace", Some("csharp=file")),
+        ..World::default()
+    });
+    let (result, _) = run(&world, ScanMode::Full);
+    assert!(matches!(result, JobResult::Finished(_)));
+    assert_eq!(
+        world.persisted_count(),
+        1,
+        "the names changed, so it writes"
+    );
+    assert_eq!(calls_of(&world.confirmed), 0, "and confirms nothing");
+    Ok(())
+}
+
+#[test]
 fn an_incremental_scan_with_the_same_naming_rules_stays_incremental() -> Result<(), CodedError> {
     let world = world_with_rules("csharp=namespace", Some("csharp=namespace"))?;
     let (result, _) = run(&world, ScanMode::Incremental);
