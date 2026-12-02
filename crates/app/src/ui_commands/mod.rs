@@ -1390,6 +1390,23 @@ fn register_explorer(
     add(registry, ExplorerSymbol { ports })
 }
 
+/// What the comparison of two symbols reads (ADR 0154); the command and the console share it.
+fn symbol_compare_ports(
+    store: &Arc<SqliteStore>,
+    config: &Config,
+    locations: &Locations,
+) -> Arc<SymbolComparePorts> {
+    Arc::new(SymbolComparePorts {
+        explorer: explorer_ports(
+            store,
+            (config.metrics.clone(), config.scan.excluded_folders.clone()),
+            locations,
+        ),
+        similarity: store.clone(),
+        max_lines: config.compare.max_lines,
+    })
+}
+
 /// The command that compares two symbols or places side by side (ADR 0154).
 fn register_symbol_compare(
     registry: &mut Registry,
@@ -1397,19 +1414,10 @@ fn register_symbol_compare(
     config: &Config,
     locations: &Locations,
 ) -> Result<(), CodedError> {
-    let explorer = explorer_ports(
-        store,
-        (config.metrics.clone(), config.scan.excluded_folders.clone()),
-        locations,
-    );
     add(
         registry,
         SymbolCompare {
-            ports: Arc::new(SymbolComparePorts {
-                explorer,
-                similarity: store.clone(),
-                max_lines: config.compare.max_lines,
-            }),
+            ports: symbol_compare_ports(store, config, locations),
         },
     )
 }

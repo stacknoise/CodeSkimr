@@ -478,6 +478,8 @@ pub const SEARCH: &str = "SELECT i.symbol_id, i.name, i.qualified_name, i.kind, 
     ORDER BY h.rank, length(h.name_lower), h.name_lower, i.symbol_id";
 /// Fuzzy search over file paths: snapshot, subsequence pattern, substring text, limit. Only files
 /// that declare a type count; the first type is the one with the lowest id.
+/// Whether a snapshot holds a file with an exact path.
+pub const FILE_EXISTS: &str = "SELECT 1 FROM files WHERE snapshot_id = ?1 AND path = ?2";
 pub const SEARCH_FILES: &str = "SELECT f.path, f.loc, MIN(t.symbol_id) FROM files f \
     JOIN symbol_rows s ON s.file_id = f.id \
     JOIN type_summary t ON t.snapshot_id = f.snapshot_id AND t.symbol_id = s.id \

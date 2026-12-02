@@ -71,8 +71,6 @@ pub const ROW_REMOVED: &str = "removed";
 pub const ROW_ADDED: &str = "added";
 /// Label of a row with different lines on both sides.
 pub const ROW_CHANGED: &str = "changed";
-/// What turns the share of a similarity into percent.
-pub const PERCENT_FACTOR: f64 = 100.0;
 /// Id of the command that returns one symbol of the explorer.
 pub const EXPLORER_SYMBOL: &str = "explorer.symbol";
 

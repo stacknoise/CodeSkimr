@@ -7,18 +7,18 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::SimilarityIndex;
+use codeskimr_application::ports::{SimilarityIndex, SymbolDetail, SymbolKey};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    DiffRow, Fingerprints, FolderPath, Permission, Project, ProjectSource, RelativePath, RowKind,
-    SymbolId, diff_lines,
+    DiffRow, FolderPath, Permission, Project, ProjectId, ProjectSource, QualifiedName,
+    RelativePath, RowKind, SymbolId, diff_lines, similarity_percent,
 };
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    LINE_OFFSET, PERCENT_FACTOR, ROW_ADDED, ROW_CHANGED, ROW_EQUAL, ROW_REMOVED, SOURCE_MAX_BYTES,
-    SYMBOLS_COMPARE, SYMBOLS_COMPARE_DESCRIPTION, SYMBOLS_COMPARE_TITLE,
+    LINE_OFFSET, ROW_ADDED, ROW_CHANGED, ROW_EQUAL, ROW_REMOVED, SOURCE_MAX_BYTES, SYMBOLS_COMPARE,
+    SYMBOLS_COMPARE_DESCRIPTION, SYMBOLS_COMPARE_TITLE,
 };
 use super::explorer::ExplorerPorts;
 use super::source::{TokenOut, token_outs};
@@ -32,6 +32,11 @@ pub enum SideInput {
     Symbol {
         /// Id of the symbol.
         symbol: u64,
+    },
+    /// A symbol by its qualified name; the first one with that name if several have it.
+    Name {
+        /// The qualified name.
+        name: String,
     },
     /// The lines of a file, counted from 1 and including both ends.
     Place {
@@ -151,19 +156,19 @@ impl Command for SymbolCompare {
 
     fn execute(&self, request: Request<'_, Self>) -> Result<CompareSymbolsOut, CodedError> {
         access::require(request.principal, Permission::ReadSource)?;
+        let input = &request.input;
         let ports = &self.ports;
-        let input = request.input;
         let project = ports
             .explorer
             .projects
-            .project(codeskimr_domain::ProjectId::new(input.project))?;
+            .project(ProjectId::new(input.project))?;
+        let root = folder_of(&project)?;
         let snapshot = ports.explorer.newest(input.project)?.id;
         let left = self.locate(snapshot, &input.left)?;
         let right = self.locate(snapshot, &input.right)?;
         if same_side(&left, &right) {
             return Err(CodedError::new(ErrorCode::SymbolComparedWithItself));
         }
-        let root = folder_of(&project)?;
         let similarity = self.similarity_of(snapshot, &left, &right)?;
         let (left, right) = (self.read(root, left)?, self.read(root, right)?);
         Ok(assemble(
@@ -173,6 +178,34 @@ impl Command for SymbolCompare {
             ports.max_lines,
             input.ignore_whitespace,
         ))
+    }
+}
+
+/// A symbol of the newest scan with its figures.
+fn located_symbol(detail: &SymbolDetail) -> Located {
+    let span = &detail.symbol.span;
+    let metrics = detail
+        .metrics
+        .iter()
+        .map(|metric| MetricRow {
+            kind: metric.kind.label(),
+            value: metric.value.get(),
+            rating: None,
+        })
+        .collect();
+    Located {
+        symbol: Some((
+            detail.symbol.id,
+            detail.symbol.qualified_name.to_string(),
+            detail.symbol.kind.label(),
+            detail.language.to_string(),
+            metrics,
+        )),
+        path: detail.path.clone(),
+        range: (
+            span.start().line + LINE_OFFSET,
+            span.end().line + LINE_OFFSET,
+        ),
     }
 }
 
@@ -196,8 +229,12 @@ impl SymbolCompare {
         snapshot: codeskimr_domain::SnapshotId,
         side: &SideInput,
     ) -> Result<Located, CodedError> {
+        let explorer = &self.ports.explorer;
         match side {
-            SideInput::Symbol { symbol } => self.locate_symbol(snapshot, SymbolId::new(*symbol)),
+            SideInput::Symbol { symbol } => Ok(located_symbol(
+                &explorer.lookup(snapshot, SymbolId::new(*symbol))?,
+            )),
+            SideInput::Name { name } => self.locate_named(snapshot, name),
             SideInput::Place {
                 path,
                 first_line,
@@ -205,6 +242,11 @@ impl SymbolCompare {
             } => {
                 let path = RelativePath::new(path.clone())
                     .map_err(|_| CodedError::new(ErrorCode::ToolArgumentsInvalid))?;
+                // Only a file that the scan read: not `.git`, not an excluded folder, nothing
+                // that `.gitignore` leaves out. `SRC-201` as for a file that is not there.
+                if !explorer.index.file_in_snapshot(snapshot, &path)? {
+                    return Err(CodedError::new(ErrorCode::SourcePathNotFound));
+                }
                 Ok(Located {
                     symbol: None,
                     path,
@@ -214,37 +256,22 @@ impl SymbolCompare {
         }
     }
 
-    /// A symbol of the newest scan with its figures.
-    fn locate_symbol(
+    /// The symbol with a qualified name; `MCP-202` if the newest scan has none.
+    fn locate_named(
         &self,
         snapshot: codeskimr_domain::SnapshotId,
-        id: SymbolId,
+        name: &str,
     ) -> Result<Located, CodedError> {
-        let detail = self.ports.explorer.lookup(snapshot, id)?;
-        let span = &detail.symbol.span;
-        let metrics = detail
-            .metrics
-            .iter()
-            .map(|metric| MetricRow {
-                kind: metric.kind.label(),
-                value: metric.value.get(),
-                rating: None,
-            })
-            .collect();
-        Ok(Located {
-            symbol: Some((
-                detail.symbol.id,
-                detail.symbol.qualified_name.to_string(),
-                detail.symbol.kind.label(),
-                detail.language.to_string(),
-                metrics,
-            )),
-            path: detail.path.clone(),
-            range: (
-                span.start().line + LINE_OFFSET,
-                span.end().line + LINE_OFFSET,
-            ),
-        })
+        let key = QualifiedName::new(name)
+            .map(SymbolKey::Qualified)
+            .map_err(|_| CodedError::new(ErrorCode::ToolArgumentsInvalid))?;
+        let detail = self
+            .ports
+            .explorer
+            .index
+            .symbol(snapshot, &key)?
+            .ok_or_else(|| CodedError::new(ErrorCode::SymbolNotFound))?;
+        Ok(located_symbol(&detail))
     }
 
     /// The similarity of two symbols from their stored fingerprints.
@@ -264,7 +291,7 @@ impl SymbolCompare {
         ) else {
             return Ok(None);
         };
-        Ok(Some(percent(&first, &second)))
+        Ok(Some(similarity_percent(&first, &second)))
     }
 
     /// Reads the text of a side, at most `compare.max_lines` lines of it.
@@ -308,16 +335,6 @@ impl SymbolCompare {
             metrics,
         };
         Ok((side, excerpt.truncated))
-    }
-}
-
-/// The similarity in whole percent, rounded down like `CHK-102` does.
-fn percent(first: &Fingerprints, second: &Fingerprints) -> u32 {
-    let share = (first.similarity(second) * PERCENT_FACTOR).floor();
-    // The share lies between 0 and 100, so the conversion cannot lose anything.
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    {
-        share as u32
     }
 }
 

@@ -995,15 +995,15 @@ name = "symbol_compared_with_itself"
 severity = "error"
 retryable = false
 description = "Both sides of the comparison of two symbols name the same symbol or the same lines; choose a second one (ADR 0154)."
-since = "1.2.0"
+since = "1.1.0"
 
 [[codes]]
 id = "CMP-402"
 name = "no_code_to_compare"
 severity = "error"
 retryable = false
-description = "A side of the comparison of two symbols has no code that can be shown: the project is not a folder on this machine, the file has gone, or the lines do not exist (ADR 0154)."
-since = "1.2.0"
+description = "A side of the comparison of two symbols has no code that can be shown: the project is a Git source and not a folder on this machine, or the lines do not exist (ADR 0154)."
+since = "1.1.0"
 
 [[codes]]
 id = "UI-201"

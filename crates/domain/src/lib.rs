@@ -101,7 +101,7 @@ pub use reverse_index::{Direction, Reached, ReverseIndex, Usage, UsageQuery};
 pub use scope::{Scope, lies_below};
 pub use secret_url::{without_secrets, without_userinfo};
 pub use signature::signature_parameters;
-pub use similar::{SimilarPair, similar_pairs};
+pub use similar::{SimilarPair, similar_pairs, similarity_percent};
 pub use snapshot::{
     CommitHash, ScanMode, ScanOrigin, Snapshot, SnapshotId, SnapshotStats, Timestamp,
 };
