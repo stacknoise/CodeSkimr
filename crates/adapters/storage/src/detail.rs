@@ -6,14 +6,14 @@ use codeskimr_application::ports::{
     SymbolKey, TypeFocus,
 };
 use codeskimr_domain::{
-    CrateUses, FileId, LanguageId, Layer, LayerEdge, Metric, MetricValue, NamespaceGraph,
-    ProbableEdge, ProjectId, QualifiedName, RelativePath, Snapshot, SnapshotId, Symbol, SymbolId,
-    SymbolName,
+    ContentHash, CrateUses, FileId, LanguageId, Layer, LayerEdge, Metric, MetricValue,
+    NamespaceGraph, ProbableEdge, ProjectId, QualifiedName, RelativePath, Snapshot, SnapshotId,
+    Symbol, SymbolId, SymbolName,
 };
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::codec::{Cols, SpanColumns, column_int, id_from, label_from, small_from};
-use crate::error::StorageResult;
+use crate::error::{StorageError, StorageResult};
 use crate::sql;
 use crate::store::ProjectDb;
 
@@ -242,7 +242,30 @@ fn file_in_snapshot(conn: &Connection, snapshot: i64, path: &RelativePath) -> St
     Ok(found.is_some())
 }
 
+/// The hash of the content of a file of a snapshot, `None` if the snapshot has no such file.
+fn file_hash(
+    conn: &Connection,
+    snapshot: i64,
+    path: &RelativePath,
+) -> StorageResult<Option<ContentHash>> {
+    let hash: Option<String> = conn
+        .prepare_cached(sql::FILE_HASH)?
+        .query_row(params![snapshot, path.as_str()], |row| row.get(0))
+        .optional()?;
+    hash.map(|text| ContentHash::new(text).map_err(StorageError::from))
+        .transpose()
+}
+
 impl CodeIndex for ProjectDb {
+    fn file_hash(
+        &self,
+        snapshot: SnapshotId,
+        path: &RelativePath,
+    ) -> Result<Option<ContentHash>, CodedError> {
+        self.read(|conn| file_hash(conn, column_int(snapshot.get())?, path))
+            .map_err(CodedError::from)
+    }
+
     fn file_in_snapshot(
         &self,
         snapshot: SnapshotId,

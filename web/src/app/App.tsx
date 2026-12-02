@@ -16,6 +16,7 @@ import { ChangeScreen } from "../features/change/ChangeScreen";
 import { McpLogScreen } from "../features/mcplog/McpLogScreen";
 import { ConventionsScreen } from "../features/conventions/ConventionsScreen";
 import { SyntaxErrorsScreen } from "../features/syntaxerrors/SyntaxErrorsScreen";
+import { InstructionsScreen } from "../features/instructions/InstructionsScreen";
 import { LookupScreen } from "../features/lookup/LookupScreen";
 import { LayersScreen } from "../features/layers/LayersScreen";
 import { BridgesScreen } from "../features/bridges/BridgesScreen";
@@ -27,6 +28,7 @@ import { QuickSearch } from "../features/search/QuickSearch";
 import { useSearchShortcut } from "../features/search/keys";
 import { openSearch } from "../features/search/search";
 import { UsagesScreen } from "../features/usages/UsagesScreen";
+import { CompareScreen } from "../features/compare/CompareScreen";
 import { StatusBar } from "../features/status/StatusBar";
 import { SettingsScreen } from "../features/settings/SettingsScreen";
 import { t } from "../shared/i18n/i18n";
@@ -39,14 +41,17 @@ import { screenAt, type ScreenTable } from "../shared/ui/screenAt";
 import {
   ANNOTATIONS_ROUTE,
   CODES_ROUTE,
+  COMPARE_ROUTE,
   EXPLORER_ROUTE,
   FLUSH_PATHS,
   FOOTER_ROUTES,
   GRAPH_ROUTE,
+  INSTRUCTIONS_ROUTE,
   MAIN_ROUTES,
   PROJECT_PATHS,
   PROJECTS_ROUTE,
   LEGACY_SCAN_PATH,
+  MAIN_SCROLL_NAME,
   CHANGE_ROUTE,
   LAYERS_ROUTE,
   CONVENTIONS_ROUTE,
@@ -65,6 +70,8 @@ import { RailLink, TopBar } from "./Frame";
 import { UnexpectedError } from "./UnexpectedError";
 import { ProjectCrumb } from "./ProjectCrumb";
 import { currentPath, navigate } from "./router";
+import { keepMainScroll } from "./mainScroll";
+import { SCROLL_KEY_ATTRIBUTE } from "../shared/navigation/consts";
 
 /** The screens of the app by their path; the projects screen answers every other path. */
 const SCREENS: ScreenTable = [
@@ -82,8 +89,10 @@ const SCREENS: ScreenTable = [
   [LOOKUP_ROUTE.path, LookupScreen],
   [EXPLORER_ROUTE.path, ExplorerScreen],
   [ANNOTATIONS_ROUTE.path, BoardScreen],
+  [INSTRUCTIONS_ROUTE.path, InstructionsScreen],
   [PATTERNS_ROUTE.path, PatternsScreen],
   [USAGES_ROUTE.path, UsagesScreen],
+  [COMPARE_ROUTE.path, CompareScreen],
 ];
 
 /** The screen of the current path. */
@@ -148,6 +157,28 @@ function oneDrawerAtATime() {
   });
 }
 
+/** The main area with the screen of the path; it keeps its scroll position for the Back button. */
+function MainArea() {
+  let main: HTMLElement | undefined;
+  keepMainScroll(() => main);
+  return (
+    <main
+      ref={main}
+      class={cx(styles.main, FLUSH_PATHS.includes(currentPath()) && styles.flush)}
+      {...{ [SCROLL_KEY_ATTRIBUTE]: MAIN_SCROLL_NAME }}
+    >
+      <Show
+        when={sessionState().kind === KIND.connected}
+        fallback={<ConnectionScreen state={sessionState()} />}
+      >
+        <ErrorBoundary fallback={(error, reset) => <UnexpectedError error={error} reset={reset} />}>
+          <Screen />
+        </ErrorBoundary>
+      </Show>
+    </main>
+  );
+}
+
 /** The frame of every screen: top bar, rail, main area and status bar (blueprint 15.2). */
 export function App() {
   useSearchShortcut(openSearch);
@@ -167,18 +198,7 @@ export function App() {
           <div class={styles.spacer} />
           <For each={FOOTER_ROUTES}>{(route) => <RailLink route={route} />}</For>
         </nav>
-        <main class={cx(styles.main, FLUSH_PATHS.includes(currentPath()) && styles.flush)}>
-          <Show
-            when={sessionState().kind === KIND.connected}
-            fallback={<ConnectionScreen state={sessionState()} />}
-          >
-            <ErrorBoundary
-              fallback={(error, reset) => <UnexpectedError error={error} reset={reset} />}
-            >
-              <Screen />
-            </ErrorBoundary>
-          </Show>
-        </main>
+        <MainArea />
       </div>
       <QuickSearch />
       <AlertsDrawer />

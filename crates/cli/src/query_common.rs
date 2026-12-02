@@ -2,11 +2,14 @@
 //! looked up, the project and output options, the limit and the plain text of an argument.
 
 use clap::{Arg, ArgAction, ArgMatches, Command};
-use codeskimr_codes::i18n::{CLI_ARG_JSON, CLI_ARG_LIMIT, CLI_ARG_QUERY_PROJECT};
+use codeskimr_codes::i18n::{
+    CLI_ARG_JSON, CLI_ARG_LIMIT, CLI_ARG_QUERY_PROJECT, CLI_ARG_QUERY_SYMBOL,
+};
 
 use crate::args::QueryTarget;
 use crate::consts::{
-    ARG_JSON, ARG_PROJECT, ARG_QUERY_PROJECT, ARG_ROWS, VALUE_QUERY_PROJECT, VALUE_ROWS,
+    ARG_JSON, ARG_PROJECT, ARG_QUERY_PROJECT, ARG_QUERY_SYMBOL, ARG_ROWS, VALUE_QUERY_PROJECT,
+    VALUE_QUERY_SYMBOL, VALUE_ROWS,
 };
 use crate::error::CliError;
 
@@ -45,4 +48,12 @@ pub fn target(matches: &ArgMatches) -> QueryTarget {
         project: matches.get_one::<String>(ARG_QUERY_PROJECT).cloned(),
         json: matches.get_flag(ARG_JSON),
     }
+}
+
+/// The argument that names a symbol: its id or its qualified name.
+pub(crate) fn symbol(say: Say<'_>) -> Result<Arg, CliError> {
+    Ok(Arg::new(ARG_QUERY_SYMBOL)
+        .value_name(VALUE_QUERY_SYMBOL)
+        .help(say(CLI_ARG_QUERY_SYMBOL)?)
+        .required(true))
 }

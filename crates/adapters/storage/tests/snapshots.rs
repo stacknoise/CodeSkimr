@@ -138,6 +138,7 @@ fn confirmation(snapshot: u64, commit: Option<CommitHash>) -> Confirmation {
         at: Timestamp(2_000),
         commit,
         began: None,
+        mode: ScanMode::Incremental,
     }
 }
 
@@ -633,6 +634,27 @@ fn the_log_keeps_the_row_of_every_kept_snapshot_beyond_the_newest_scans() {
         snapshots,
         vec![40, 40, 10],
         "the newest scan, the scan that wrote snapshot 40 and the one that wrote snapshot 10"
+    );
+}
+
+#[test]
+fn the_newest_snapshot_is_known_as_written_by_this_version() {
+    let store = store_listing(5);
+    let state = store.latest_head(PROJECT).unwrap();
+    assert!(state.by_this_version);
+}
+
+#[test]
+fn the_history_names_the_scan_that_wrote_each_snapshot() {
+    let history = history_after_confirming(2, &[2_000, 3_000, 4_000]);
+    let wrote: Vec<(i64, bool)> = history
+        .iter()
+        .map(|entry| (entry.created.0, entry.wrote))
+        .collect();
+    assert_eq!(
+        wrote,
+        vec![(4_000, false), (3_000, false), (1_000, true)],
+        "only the oldest scan of a snapshot wrote it"
     );
 }
 

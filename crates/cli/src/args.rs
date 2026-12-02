@@ -116,13 +116,27 @@ pub struct CodesArgs {
     pub code: Option<String>,
 }
 
+/// How `codeskimr check` prints its report (ADR 0159).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum CheckFormat {
+    /// Text for people, in the language of the user.
+    #[default]
+    Text,
+    /// One line of JSON.
+    Json,
+    /// Markdown for an issue or a comment, the same text as the button of the screen.
+    Markdown,
+    /// SARIF 2.1.0 for code scanning.
+    Sarif,
+}
+
 /// Arguments of `codeskimr check`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CheckArgs {
     /// Files or folders to check, relative to the current folder; all of it if empty.
     pub paths: Vec<PathBuf>,
-    /// Print the report as JSON.
-    pub json: bool,
+    /// How the report is printed.
+    pub format: CheckFormat,
     /// Write every finding as the new baseline of known findings instead of reporting them
     /// (ADR 0142); needs the whole project, so it does not go with `paths`.
     pub update_baseline: bool,
@@ -568,6 +582,19 @@ pub struct SnapshotsQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr patterns`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PatternsQuery {
+    /// Only the places of this pattern.
+    pub pattern: Option<String>,
+    /// `certain` or `probable`.
+    pub certainty: Option<String>,
+    /// Number of places.
+    pub limit: Option<u32>,
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
 /// Arguments of `codeskimr syntax-errors`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SyntaxErrorsQuery {
@@ -587,6 +614,48 @@ pub struct DbSizesQuery {
 pub struct CompactQuery {
     /// Project and output.
     pub target: QueryTarget,
+}
+
+/// One side of `codeskimr compare-symbols` (ADR 0154).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SideArg {
+    /// The id of a symbol.
+    Symbol(u64),
+    /// The qualified name of a symbol.
+    Name(String),
+    /// The lines of a file, `path:first-last`.
+    Place {
+        /// Path of the file, relative to the project folder.
+        path: String,
+        /// First line.
+        first_line: u32,
+        /// Last line.
+        last_line: u32,
+    },
+}
+
+/// Arguments of `codeskimr compare-symbols`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompareSymbolsQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+    /// The left side.
+    pub left: SideArg,
+    /// The right side.
+    pub right: SideArg,
+    /// Lines that differ only in white space count as equal.
+    pub ignore_whitespace: bool,
+}
+
+/// Arguments of `codeskimr explain` (ADR 0158).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExplainQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+    /// The symbol: an id or a qualified name.
+    pub symbol: String,
+    /// The view: `flow`.
+    pub mode: String,
 }
 
 /// What `codeskimr retention` changes.
@@ -713,6 +782,8 @@ pub enum QueryAction {
     Scans(ScansQuery),
     /// Lists the kept snapshots of the project (ADR 0155).
     Snapshots(SnapshotsQuery),
+    /// Lists the design patterns that the structure of the newest scan shows.
+    Patterns(PatternsQuery),
     /// Lists the files of the newest scan that were read with syntax errors.
     SyntaxErrors(SyntaxErrorsQuery),
     /// Lists the room the tables and indexes of the file of the project take.
@@ -727,6 +798,10 @@ pub enum QueryAction {
     Compare(CompareQuery),
     /// Shows what the difference between two retained scans hits.
     Change(CompareQuery),
+    /// Shows the code of two symbols or places side by side (ADR 0154).
+    CompareSymbols(CompareSymbolsQuery),
+    /// Explains the code of a symbol (ADR 0158).
+    Explain(ExplainQuery),
 }
 
 impl QueryAction {
@@ -745,6 +820,7 @@ impl QueryAction {
             | Self::LayersSuggest(LayersSuggestQuery { target, .. })
             | Self::Constants(ConstantsQuery { target, .. })
             | Self::Similar(SimilarQuery { target, .. })
+            | Self::Patterns(PatternsQuery { target, .. })
             | Self::Scans(ScansQuery { target })
             | Self::Snapshots(SnapshotsQuery { target })
             | Self::SyntaxErrors(SyntaxErrorsQuery { target })
@@ -753,7 +829,9 @@ impl QueryAction {
             | Self::Retention(RetentionQuery { target, .. })
             | Self::Bridges(BridgesQuery { target })
             | Self::Compare(CompareQuery { target, .. })
-            | Self::Change(CompareQuery { target, .. }) => target,
+            | Self::Change(CompareQuery { target, .. })
+            | Self::CompareSymbols(CompareSymbolsQuery { target, .. })
+            | Self::Explain(ExplainQuery { target, .. }) => target,
         }
     }
 }

@@ -61,7 +61,10 @@ export interface BaselineWritten {
 
 /** One rule of the table (`conventions.rules`). */
 export interface RuleSetting {
+  /** The id of the row: the code of the rule, or the code with a suffix for a second limit. */
   id: string;
+  /** The code of the rule, such as `CHK-106`. */
+  code: string;
   enabled: boolean;
   unit: string;
   value: number | null;
@@ -89,4 +92,9 @@ export interface RuleChange {
 export interface LimitPreview {
   now: number;
   then: number;
+}
+
+/** The answer of `conventions.markdown` and `conventions.sarif`: the text `codeskimr check --format` prints. */
+export interface ExportAnswer {
+  text: string;
 }

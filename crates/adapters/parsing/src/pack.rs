@@ -22,7 +22,7 @@ use crate::error::ParsingError;
 use crate::grammar;
 use crate::manifest::{
     Blanking, DocBlock, DocSummary, EntryPointRules, NameCase, NamespaceSource, PackManifest,
-    QueriesFrom, TestCodeRules, Tier,
+    QueriesFrom, TestCodeRules, Tier, ValueNames,
 };
 use crate::modules::ModulePaths;
 use crate::visibility::Visibilities;
@@ -52,6 +52,8 @@ pub struct LanguagePack {
     pub(crate) blank: Blanking,
     /// Which declarations are test code by what is written at them (ADR 0141).
     pub(crate) test_code: Option<TestCodeRules>,
+    /// Where the names are inside the value of an attribute (ADR 0156).
+    pub(crate) value_names: Option<ValueNames>,
     /// How the module of an import names a file (ADR 0146).
     pub(crate) module_paths: Option<ModulePaths>,
     /// Which functions and methods the runtime or a framework calls by name (ADR 0151).
@@ -140,7 +142,6 @@ impl LanguagePack {
     ) -> Result<Self, ParsingError> {
         let invalid = |reason: String| ParsingError::invalid(folder, reason);
         let visibility = Visibilities::resolve(manifest.visibility).map_err(invalid)?;
-        let modifier_kinds = modifier_kinds(manifest.modifier_kinds).map_err(invalid)?;
         Ok(Self {
             kinds_by_parent: parent_kinds(manifest.kinds_by_parent).map_err(invalid)?,
             family: manifest.family.unwrap_or_else(|| manifest.id.clone()),
@@ -158,6 +159,7 @@ impl LanguagePack {
             bare_names_reach_members: manifest.bare_names_reach_members,
             blank: manifest.blank,
             test_code: manifest.test_code,
+            value_names: manifest.value_names,
             module_paths: manifest.module_paths,
             entry_points: manifest.entry_points,
             group_separator: manifest.group_separator,
@@ -167,7 +169,7 @@ impl LanguagePack {
             doc_prefixes: manifest.doc_prefixes,
             doc_before_declaration: manifest.doc_before_declaration.map(into_set),
             static_keywords: manifest.static_keywords.into_iter().collect(),
-            modifier_kinds,
+            modifier_kinds: modifier_kinds(manifest.modifier_kinds).map_err(invalid)?,
             doc_summary: manifest.doc_summary,
             doc_block: manifest.doc_block,
             body_nodes: manifest.body_nodes.into_iter().collect(),

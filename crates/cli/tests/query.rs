@@ -2,9 +2,10 @@
 
 use codeskimr_cli::{
     Action, ChangeFilterArgs, CompareQuery, ContextQuery, ImpactQuery, LayersSuggestQuery,
-    MetricsSide, ModulesQuery, Parsed, QueryAction, QueryKind, QueryTarget, RenameQuery,
-    ScansQuery, SnapshotsQuery, SymbolsQuery, UnusedQuery, UsagesQuery, change_markdown,
-    metrics_markdown, parse, query_code_report, query_error_json, query_json, query_text,
+    MetricsSide, ModulesQuery, Parsed, PatternsQuery, QueryAction, QueryKind, QueryTarget,
+    RenameQuery, ScansQuery, SnapshotsQuery, SymbolsQuery, UnusedQuery, UsagesQuery,
+    change_markdown, metrics_markdown, parse, query_code_report, query_error_json, query_json,
+    query_text,
 };
 use codeskimr_i18n::Messages;
 use serde_json::{Value, json};
@@ -856,4 +857,134 @@ fn layers_suggest_wants_the_writing_for_the_confirmation_and_a_command() {
     ] {
         assert!(parse(arguments, &messages, "en").is_err());
     }
+}
+
+#[test]
+fn patterns_reads_its_options_and_refuses_a_certainty_outside_its_list() {
+    assert_eq!(
+        action(&[
+            "codeskimr",
+            "patterns",
+            "--pattern",
+            "observer",
+            "--certainty",
+            "probable",
+            "--limit",
+            "7",
+            "--json"
+        ]),
+        QueryAction::Patterns(PatternsQuery {
+            pattern: Some("observer".to_owned()),
+            certainty: Some("probable".to_owned()),
+            limit: Some(7),
+            target: QueryTarget {
+                project: None,
+                json: true
+            },
+        })
+    );
+    let messages = Messages::load().unwrap();
+    assert!(
+        parse(
+            ["codeskimr", "patterns", "--certainty", "sure"],
+            &messages,
+            "en"
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn compare_symbols_reads_an_id_a_qualified_name_and_a_place() {
+    use codeskimr_cli::{CompareSymbolsQuery, SideArg};
+    let expected = CompareSymbolsQuery {
+        target: scans_target(Some("shop"), true),
+        left: SideArg::Symbol(12),
+        right: SideArg::Place {
+            path: "src/Cart.cs".to_owned(),
+            first_line: 10,
+            last_line: 24,
+        },
+        ignore_whitespace: true,
+    };
+    assert_eq!(
+        action(&[
+            "codeskimr",
+            "compare-symbols",
+            "12",
+            "src/Cart.cs:10-24",
+            "--project",
+            "shop",
+            "--ignore-whitespace",
+            "--json",
+        ]),
+        QueryAction::CompareSymbols(expected)
+    );
+}
+
+#[test]
+fn the_text_of_patterns_lists_the_places_and_says_what_it_did_not_judge() {
+    let messages = Messages::load().unwrap();
+    let answer = json!({
+        "total": 1, "left_out": 4, "not_judged": ["abap", "go"],
+        "places": [{
+            "pattern": "observer", "role": "holder", "qualified_name": "Demo.EventBus",
+            "path": "src/bus.ts", "certainty": "probable"
+        }]
+    });
+    let text = query_text(&messages, "en", QueryKind::Patterns, (&answer, None)).unwrap();
+    assert!(text.contains("One place of a design pattern"), "{text}");
+    assert!(
+        text.contains("observer  holder  Demo.EventBus  src/bus.ts  (probable)"),
+        "{text}"
+    );
+    assert!(text.contains("4 more places are not listed"), "{text}");
+    assert!(
+        text.contains("Not judged for these languages: abap, go."),
+        "{text}"
+    );
+    let none = query_text(&messages, "de", QueryKind::Patterns, (&json!({}), None)).unwrap();
+    assert!(none.contains("Kein Entwurfsmuster gefunden."), "{none}");
+}
+
+#[test]
+fn a_side_that_is_no_id_and_no_place_is_a_qualified_name() {
+    use codeskimr_cli::{SideArg, parse_side};
+    assert_eq!(
+        parse_side("Shop::Cart::total"),
+        SideArg::Name("Shop::Cart::total".to_owned())
+    );
+    assert_eq!(
+        parse_side("src/a.rs:7"),
+        SideArg::Place {
+            path: "src/a.rs".to_owned(),
+            first_line: 7,
+            last_line: 7
+        }
+    );
+    assert_eq!(
+        parse_side("Shop.Cart:total"),
+        SideArg::Name("Shop.Cart:total".to_owned())
+    );
+}
+
+#[test]
+fn explain_reads_a_symbol_and_a_view() {
+    use codeskimr_cli::ExplainQuery;
+    let expected = ExplainQuery {
+        target: scans_target(Some("shop"), true),
+        symbol: "Shop.Cart.total".to_owned(),
+        mode: "flow".to_owned(),
+    };
+    assert_eq!(
+        action(&[
+            "codeskimr",
+            "explain",
+            "Shop.Cart.total",
+            "--project",
+            "shop",
+            "--json"
+        ]),
+        QueryAction::Explain(expected)
+    );
 }

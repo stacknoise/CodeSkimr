@@ -59,7 +59,7 @@ pub fn checked_in_outputs(
     catalog: &i18n::Catalog,
     design: &tokens::Tokens,
     lessons: &[lessons::Lesson],
-) -> [Output; 7] {
+) -> [Output; 8] {
     [
         (consts::TS_PATH, render_ts::render(registry)),
         (consts::DOCS_PATH, render_md::render(registry)),
@@ -68,5 +68,6 @@ pub fn checked_in_outputs(
         (consts::TOKENS_TS_PATH, tokens::render_ts(design)),
         (consts::THEME_INIT_PATH, tokens::render_init(design)),
         (consts::LESSONS_TS_PATH, lessons::render_ts(lessons)),
+        (consts::PATTERN_TABLE_PATH, lessons::render_rust(lessons)),
     ]
 }

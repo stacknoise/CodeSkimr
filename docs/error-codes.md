@@ -285,8 +285,21 @@ Owner: `codeskimr_application, codeskimr_storage, codeskimr_mcp`
 | INS-101 | `instruction_scope_unknown` | error | no | 1.1.0 | The scope of an instruction is unknown: its kind is not project, folder, module or symbol, or its name does not fit the kind. |
 | INS-102 | `instruction_text_too_large` | error | no | 1.1.0 | The title, the text or the reason of an instruction is longer than the limit. |
 | INS-103 | `instruction_invalid` | error | no | 1.1.0 | The title or the text of an instruction is empty, or a field does not fit the document. |
+| INS-104 | `instruction_path_not_allowed` | error | no | 1.1.0 | A file of an import or an export is not allowed: it is outside the project folder, a link, not a regular text file, not one of the names that may be written, the project has no folder on this machine, or the file could not be read or written. |
+| INS-105 | `instruction_export_empty` | error | no | 1.1.0 | The export holds no approved instruction for all agents, so no file is written; an existing file is kept. |
 | INS-201 | `instruction_not_found` | error | no | 1.1.0 | No instruction with this id exists, or the caller may not see it. |
 | INS-301 | `instruction_conflict` | error | no | 1.1.0 | The revision does not match: the text was changed since it was read, or since the proposal was reviewed. Nothing was saved. |
 | INS-401 | `instruction_not_allowed` | error | no | 1.1.0 | Agents may not write instructions: the setting instructions.agent_write is off. |
 | INS-501 | `instruction_too_many` | error | no | 1.1.0 | The project holds the most instructions or open proposals that are allowed. |
 | INS-502 | `instruction_too_many_writes` | error | yes | 1.1.0 | Too many instruction writes in the last minute; try again later. |
+
+## XPL – Explanation of code (ADR 0158)
+
+Owner: `codeskimr`
+
+| Code | Name | Severity | Retryable | Since | Description |
+|---|---|---|---|---|---|
+| XPL-201 | `symbol_has_no_body` | error | no | 1.1.0 | The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158). |
+| XPL-202 | `language_not_covered` | error | no | 1.1.0 | The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158). |
+| XPL-501 | `file_too_long_to_explain` | error | no | 1.1.0 | The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158). |
+| XPL-301 | `file_changed_since_scan` | error | yes | 1.1.0 | The file of the symbol changed since the newest scan and its lines no longer fit the symbol, so no flow diagram can be drawn; a new scan makes the symbol match the file again (ADR 0158). |

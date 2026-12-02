@@ -13,6 +13,7 @@ mod coupling;
 mod error;
 mod file;
 mod fingerprint;
+mod flow;
 mod glob;
 mod graph_layout;
 mod id_hasher;
@@ -28,6 +29,9 @@ mod metric_change;
 mod metrics;
 mod module_graph;
 mod namespace_graph;
+mod pattern_find;
+mod pattern_rule;
+mod pattern_table;
 mod project;
 mod qualified_name;
 mod reference;
@@ -66,6 +70,10 @@ pub use file::{
     SyntaxProblemKind,
 };
 pub use fingerprint::{Fingerprint, FingerprintParams, Fingerprints, TokenId, winnow};
+pub use flow::{
+    FlowCase, FlowEdge, FlowEdgeKind, FlowGraph, FlowItem, FlowKind, FlowNode, FlowNodeId,
+    LineRange,
+};
 pub use glob::{glob_matches, has_wildcard};
 pub use graph_layout::{
     Layout, LayoutEdge, LayoutGraph, LayoutNode, LayoutParams, NodeIndex, NodePlacement, NodeSize,
@@ -96,6 +104,9 @@ pub use namespace_graph::{
     NamespaceEdge, NamespaceGraph, NamespaceNode, NamespaceOwners, leading_segments, name_parts,
     namespace_graph,
 };
+pub use pattern_find::{MemberFacts, PatternPlace, PatternsFound, TypeFacts, find_patterns};
+pub use pattern_rule::{PatternCertainty, PatternRole, PatternRule, PatternShape};
+pub use pattern_table::PATTERN_RULES;
 pub use project::{
     BranchName, CredentialId, FolderPath, GitUrl, Layer, LayerName, Project, ProjectId,
     ProjectName, ProjectSource, is_within, layer_position,

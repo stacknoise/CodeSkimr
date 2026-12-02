@@ -93,6 +93,10 @@ crate = "codeskimr_application, codeskimr_storage"
 title = "Instructions for agents (ADR 0153)"
 crate = "codeskimr_application, codeskimr_storage, codeskimr_mcp"
 
+[groups.XPL]
+title = "Explanation of code (ADR 0158)"
+crate = "codeskimr"
+
 [[codes]]
 id = "APP-201"
 name = "data_dir_unavailable"
@@ -1121,6 +1125,22 @@ retryable = false
 description = "The title or the text of an instruction is empty, or a field does not fit the document."
 since = "1.1.0"
 
+[[codes]]
+id = "INS-104"
+name = "instruction_path_not_allowed"
+severity = "error"
+retryable = false
+description = "A file of an import or an export is not allowed: it is outside the project folder, a link, not a regular text file, not one of the names that may be written, the project has no folder on this machine, or the file could not be read or written."
+since = "1.1.0"
+
+
+[[codes]]
+id = "INS-105"
+name = "instruction_export_empty"
+severity = "error"
+retryable = false
+description = "The export holds no approved instruction for all agents, so no file is written; an existing file is kept."
+since = "1.1.0"
 
 [[codes]]
 id = "INS-201"
@@ -1160,4 +1180,36 @@ name = "instruction_too_many_writes"
 severity = "error"
 retryable = true
 description = "Too many instruction writes in the last minute; try again later."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-201"
+name = "symbol_has_no_body"
+severity = "error"
+retryable = false
+description = "The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-202"
+name = "language_not_covered"
+severity = "error"
+retryable = false
+description = "The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-501"
+name = "file_too_long_to_explain"
+severity = "error"
+retryable = false
+description = "The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-301"
+name = "file_changed_since_scan"
+severity = "error"
+retryable = true
+description = "The file of the symbol changed since the newest scan and its lines no longer fit the symbol, so no flow diagram can be drawn; a new scan makes the symbol match the file again (ADR 0158)."
 since = "1.1.0"

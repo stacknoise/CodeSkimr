@@ -114,6 +114,7 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   rust: "Rust",
   tsx: "TSX",
   typescript: "TypeScript",
+  xaml: "XAML",
 };
 
 /** The colour class of a language bar segment; TypeScript and TSX share one colour (same family), every

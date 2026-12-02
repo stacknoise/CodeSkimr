@@ -178,6 +178,10 @@ scan-external-reason = Ein Scan dieses Projekts läuft { $origin }. Starte einen
 scan-external-cancel-hint = Dieser Scan läuft { $origin } und lässt sich von hier nicht abbrechen. Beende ihn dort.
 scan-external-unmeasured = wird im anderen Programm gemessen
 scan-jobs-title = Scans anderer Programme
+scan-jobs-count = { $count ->
+    [one] { NUMBER($count) } Scan
+   *[other] { NUMBER($count) } Scans
+}
 scan-jobs-hint = Konsole, Watch-Modus oder Agent in den letzten 24 Stunden
 scan-performance-title = Leistung
 scan-performance-hint = Pipeline, Sprachen und Parsezeiten
@@ -190,7 +194,6 @@ scan-jobs-column-mode = Art
 scan-jobs-column-status = Zustand
 scan-jobs-column-progress = Fortschritt
 scan-jobs-column-duration = Dauer
-scan-jobs-column-code = Code
 scan-jobs-status-running = läuft
 scan-jobs-status-finished = fertig
 scan-jobs-status-failed = fehlgeschlagen
@@ -229,7 +232,7 @@ scan-retention-shrink-hint = Gelöschte Snapshots machen die Datei nicht von sel
 scan-recent-label = So viele letzte Scans in der Liste behalten
 scan-recent-source-own = Letzte Scans: Zahl dieses Projekts
 scan-recent-source-default = Letzte Scans: Standard der Konfiguration ({ $count })
-scan-recent-hint = Der Scan, der einen behaltenen Snapshot angelegt hat, bleibt immer in der Liste; bis zu { $max } sind einstellbar.
+scan-recent-hint = Die Liste zeigt nie mehr Scans als eingestellt, auch wenn ein Scan etwas geändert hat; die Snapshots bleiben davon unabhängig (eigene Zahl). Bis zu { $max } sind einstellbar.
 scan-retention-failed = Die Zahl konnte nicht gelesen oder gespeichert werden.
 scan-retention-invalid = Eine Zahl von 1 bis { $max } eingeben.
 scan-retention-saved-already = Diese Zahl ist schon gespeichert.

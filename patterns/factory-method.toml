@@ -123,3 +123,15 @@ parts = [
   { id = "csv", name = "CsvReport", on = true, log = "Kind csv gives CsvReport: a;b" },
   { id = "pdf", name = "PdfReport", on = true, log = "Kind pdf gives PdfReport: %PDF" },
 ]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). The structure is
+# one of the generic shapes; the type hints make a place certain, the member hints are asked of the
+# holder, the creator or the accessor.
+[detect]
+shape = "override_family"
+base_kinds = ["class", "interface"]
+min_variants = 2
+type_hints = ["*Creator", "*Factory"]
+member_hints = ["create*", "make*", "build*"]
+# Precision of the level certain measured on the corpus: docs/acceptance/patterns.md.
+measured = true

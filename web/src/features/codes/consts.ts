@@ -49,3 +49,6 @@ export const CODES_COLUMNS = [
   { id: CODES_COLUMN.retry, label: I18N_KEYS.CODES_COL_RETRY },
   { id: CODES_COLUMN.since, label: I18N_KEYS.CODES_COL_SINCE },
 ] as const;
+
+/** The part of the address that holds the sort of the table (ADR 0157). */
+export const SORT_KEY = "sort";

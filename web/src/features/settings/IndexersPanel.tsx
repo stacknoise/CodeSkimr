@@ -13,7 +13,7 @@ import { useNow } from "../projects/useNow";
 import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedHead } from "../../shared/table/SortedHead";
-import { INDEXER_COLUMN, INDEXER_COLUMNS, INDEXER_TABLE_KEY } from "./consts";
+import { INDEXER_COLUMN, INDEXER_COLUMNS, INDEXER_TABLE_KEY, SORT_KEY } from "./consts";
 import {
   checkIndexers,
   commandOf,
@@ -169,7 +169,7 @@ function valueOf(tool: ToolInfo, column: string): string | null {
 }
 
 function Table(props: { tools: ToolInfo[] }) {
-  const order = createSorting(() => props.tools, valueOf);
+  const order = createSorting(() => props.tools, valueOf, SORT_KEY.indexers);
   return (
     <div class={styles.scroll}>
       <table class={styles.table} style={columns.style()}>
