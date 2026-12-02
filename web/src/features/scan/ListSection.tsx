@@ -12,6 +12,18 @@ export interface ListTexts {
   empty: MessageKey;
 }
 
+/** The head of a list of the tab "Scan" (ADR 0155): the title, the number of entries as a badge and
+ * optionally one line of what the list holds. Every list of the tab uses it, so they look alike. */
+export function ListHead(props: { title: string; count: string; hint?: string | undefined }) {
+  return (
+    <div class={styles.title}>
+      <h3>{props.title}</h3>
+      <span class={styles.keep}>{props.count}</span>
+      <Show when={props.hint}>{(hint) => <span class={styles.hint}>{hint()}</span>}</Show>
+    </div>
+  );
+}
+
 /** The frame of a list of the tab "Scan" (ADR 0155): the title with the number of entries, the note
  * when the answer failed or is empty, and else the table that `children` draws from the answer. */
 export function ListSection<A>(props: {
@@ -30,12 +42,10 @@ export function ListSection<A>(props: {
       <Show when={props.answer.error ? undefined : props.answer.latest}>
         {(list) => (
           <>
-            <div class={styles.title}>
-              <h3>{t(props.texts.title)}</h3>
-              <span class={styles.keep}>
-                {t(props.texts.count, { count: props.entries(list()) })}
-              </span>
-            </div>
+            <ListHead
+              title={t(props.texts.title)}
+              count={t(props.texts.count, { count: props.entries(list()) })}
+            />
             <Show
               when={props.entries(list()) > 0}
               fallback={<div class={styles.note}>{t(props.texts.empty)}</div>}
