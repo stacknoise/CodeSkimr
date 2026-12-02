@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readChangeAddress, sortOf, sortText, writeChangeAddress } from "./address";
+import { sortOf, sortText } from "../../shared/table/sort";
+import { readChangeAddress, writeChangeAddress } from "./address";
 import { TAB } from "./consts";
 import { NO_FILTER } from "./filter";
 
@@ -32,7 +33,7 @@ describe("address of the screen Change", () => {
   });
 
   it("drops an unknown tab, a bad scan and a bad sort", () => {
-    const address = readChangeAddress(new URLSearchParams("tab=x&base=-2&isort=name~up"));
+    const address = readChangeAddress(new URLSearchParams("tab=x&base=-2&isort=name.up"));
     expect(address.tab).toBe(TAB.impact);
     expect(address.picked.base).toBeNull();
     expect(address.impactSort).toBeNull();

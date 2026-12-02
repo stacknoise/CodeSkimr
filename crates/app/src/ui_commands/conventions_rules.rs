@@ -34,7 +34,7 @@ use crate::project_file::{read_project_file, require_version, version_of};
 fn spec(id: &str) -> Result<&'static Spec, CodedError> {
     SPECS
         .iter()
-        .find(|spec| spec.code.id() == id && spec.code != ErrorCode::LayerViolation)
+        .find(|spec| spec.row == id && spec.code != ErrorCode::LayerViolation)
         .ok_or_else(|| CodedError::new(ErrorCode::ConfigInvalidValue))
 }
 
@@ -59,8 +59,11 @@ pub struct RulesInput {
 /// One rule as the table shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct RuleOut {
-    /// Code of the rule, such as `CHK-105`.
+    /// Id of the row: the code of the rule, such as `CHK-105`; the second limit of a rule has the
+    /// code and a suffix.
     pub id: &'static str,
+    /// Code of the rule, such as `CHK-105`.
+    pub code: &'static str,
     /// Whether the rule is on.
     pub enabled: bool,
     /// What the limit counts: `none` (no limit), `lines`, `percent` or `count`.
@@ -90,7 +93,8 @@ fn rules_of(effective: &Conventions, default: &Conventions) -> Vec<RuleOut> {
     SPECS
         .iter()
         .map(|spec| RuleOut {
-            id: spec.code.id(),
+            id: spec.row,
+            code: spec.code.id(),
             enabled: !effective
                 .disabled_rules
                 .iter()
@@ -362,6 +366,7 @@ impl ConventionsPreview {
             .unwrap_or_else(|| (limit.get)(&default.conventions));
         let _run = self.ports.running.begin(input.project)?;
         let checked = check_folder_with(&folder, &[], principal, context, |limits| {
+            (limit.isolate)(limits);
             (limit.set)(limits, now.min(then));
             limits.disabled_rules.retain(|id| id != spec.code.id());
         })?;

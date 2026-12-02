@@ -325,8 +325,6 @@ export const ADDRESS = {
 
 /** The text of a switch that is on in the address. */
 export const ADDRESS_ON = "1";
-/** Separates the column from the direction in the sort of the address. */
-export const ADDRESS_SORT_SEPARATOR = "~";
 /** The name under which the screen keeps its view state in the entry of the history. */
 export const VIEW_NAME = "change";
 /** The keys of the boxes that scroll; the position of each is kept. */

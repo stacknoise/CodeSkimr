@@ -1,6 +1,6 @@
 # Explaining code in the Explorer (ADR 0158)
 
-Package 3: the flow diagram of one function, method or constructor, as data. The tab "Explanation" (package 4) and the command line (`codeskimr explain`) show it.
+The flow diagram of one function, method or constructor, as data. The command line (`codeskimr explain`, see `docs/cli.md`) and the tab "Explanation" (a later package) show it.
 
 ## The command `symbols.explain`
 

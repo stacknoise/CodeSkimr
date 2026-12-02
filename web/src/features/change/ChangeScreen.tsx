@@ -1,10 +1,10 @@
-import { createEffect, For, Match, on, onCleanup, onMount, Show, Switch } from "solid-js";
+import { createEffect, For, Match, on, onCleanup, Show, Switch } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { moveAlongTabs } from "../../shared/keys/tabs";
 import { onBeforeNavigate } from "../../app/router";
-import { SCROLL_EVENT, SCROLL_SAVE_MS } from "../../shared/navigation/consts";
+import { saveWhenScrollIdle } from "../../shared/navigation/scrollSave";
 import {
   peekView,
   readScrolls,
@@ -282,21 +282,6 @@ function storedView(stored: ViewMemory<ChangeView> | null): ChangeView | null {
     : viewIfCurrent(stored, project, generation);
 }
 
-/** Writes the view into the entry of the history, with a short pause after the last scroll. */
-function writeWhenIdle(save: () => void, root: () => HTMLElement | undefined): void {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const later = () => {
-    clearTimeout(timer);
-    timer = setTimeout(save, SCROLL_SAVE_MS);
-  };
-  onMount(() => {
-    const box = root();
-    box?.addEventListener(SCROLL_EVENT, later, { capture: true });
-    onCleanup(() => box?.removeEventListener(SCROLL_EVENT, later, { capture: true }));
-  });
-  onCleanup(() => clearTimeout(timer));
-}
-
 /** Keeps the view (selected row, scroll) in the entry of the history, and puts it back once the
  * answer is read, if no scan has written a newer snapshot since (ADR 0157). */
 function keepView(root: () => HTMLElement | undefined): void {
@@ -334,7 +319,7 @@ function keepView(root: () => HTMLElement | undefined): void {
   });
   onCleanup(onBeforeNavigate(save));
   onCleanup(() => stop());
-  writeWhenIdle(save, root);
+  saveWhenScrollIdle(save, root);
 }
 
 /** The screen "Change": what the difference between two scans of the project hits (ADR 0097,

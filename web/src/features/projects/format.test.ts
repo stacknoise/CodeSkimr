@@ -41,10 +41,10 @@ describe("languageShares", () => {
   it("gives a language without a colour the last one", () => {
     expect(
       languageShares([
-        { language: "xaml", files: 1, loc: 5, symbols: 10, parse_micros: null, tier: "full" },
+        { language: "fortran", files: 1, loc: 5, symbols: 10, parse_micros: null, tier: "full" },
       ])[0]?.tone,
     ).toBe("tone6");
-    expect(languageName("xaml")).toBe("xaml");
+    expect(languageName("fortran")).toBe("fortran");
   });
 });
 

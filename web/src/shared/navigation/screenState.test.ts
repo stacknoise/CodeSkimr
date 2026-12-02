@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { peekView, viewIfCurrent, writeQuery, writeView } from "./screenState";
+import { peekView, readScrolls, viewIfCurrent, writeQuery, writeView } from "./screenState";
 
 describe("state of a screen in the history", () => {
   it("keeps the view in the entry and the state it already had", () => {
@@ -38,5 +38,18 @@ describe("a browser that refuses to change the entry", () => {
     expect(() => writeQuery({ q: "x" })).not.toThrow();
     expect(() => writeView("change", { project: 1, generation: 1, data: 1 })).not.toThrow();
     spy.mockRestore();
+  });
+});
+
+describe("scroll positions of boxes", () => {
+  it("reads the box that is the root itself and only the wanted keys", () => {
+    const root = document.createElement("div");
+    root.setAttribute("data-scroll-key", "main");
+    root.scrollTop = 40;
+    const inner = document.createElement("div");
+    inner.setAttribute("data-scroll-key", "symbols");
+    root.append(inner);
+    expect(Object.keys(readScrolls(root)).sort()).toEqual(["main", "symbols"]);
+    expect(readScrolls(root, ["main"])).toEqual({ main: 40 });
   });
 });

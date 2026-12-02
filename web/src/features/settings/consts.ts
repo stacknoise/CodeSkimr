@@ -370,3 +370,6 @@ export const LOGIN_HOST_FIELD_ID = "login-host";
 export const MS_PER_SECOND = 1000;
 /** The width of the seconds in the countdown of a code. */
 export const COUNTDOWN_PAD = 2;
+
+/** The parts of the address that hold the sort of the two tables, each its own (ADR 0157). */
+export const SORT_KEY = { parameters: "sort-parameters", indexers: "sort-indexers" } as const;

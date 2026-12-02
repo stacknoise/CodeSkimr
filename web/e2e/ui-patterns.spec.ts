@@ -12,8 +12,13 @@ inEachTheme("walks a lesson and tries the example", async (page, harness, info, 
   // The window "New project" may open on its own and cover the rail, so the page is opened by its
   // address once the login has finished.
   await expect(page.getByRole("navigation", { name: "Views" })).toBeVisible();
-  await page.goto(new URL("/patterns", harness.url).href);
-  await expect(page.getByRole("heading", { name: "Design patterns", level: 1 })).toBeVisible();
+  // The start page may still replace the address after the first load (the login); the page is
+  // opened again until it stays, so that a slow runner does not end on the start page.
+  const heading = page.getByRole("heading", { name: "Design patterns", level: 1 });
+  await expect(async () => {
+    await page.goto(new URL("/patterns", harness.url).href);
+    await expect(heading).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 45_000 });
   await page.getByRole("button", { name: "Observer", exact: true }).click();
   await page.getByRole("tab", { name: /Subscribing/ }).click();
   await expect(page.getByText("Step 3 of 5")).toBeVisible();

@@ -948,6 +948,10 @@ pub const CONVENTIONS_KEY_LINES: &str = "max_function_lines";
 pub const CONVENTIONS_KEY_COMPLEXITY: &str = "max_cognitive_complexity";
 /// Key of the limit of parameters.
 pub const CONVENTIONS_KEY_PARAMETERS: &str = "max_parameters";
+/// Key of the limit of parameters of a constructor (ADR 0159).
+pub const CONVENTIONS_KEY_CONSTRUCTOR: &str = "max_constructor_parameters";
+/// Id of the row of the constructor limit in the table; its rule is `CHK-106`.
+pub const CONVENTIONS_ROW_CONSTRUCTOR: &str = "CHK-106.constructor";
 /// Largest similarity the screen offers, in percent.
 pub const CONVENTIONS_MAX_SIMILARITY: u32 = 100;
 /// Largest limit of code lines the screen offers.
