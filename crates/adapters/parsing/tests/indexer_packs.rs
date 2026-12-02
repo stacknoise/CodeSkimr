@@ -154,7 +154,7 @@ mod tests {
             pack.indexer().expect("indexer").writes_folders.clone()
         };
         assert_eq!(writes("csharp"), ["obj", "bin"]);
-        assert!(writes("rust").is_empty());
+        assert_eq!(writes("rust"), Vec::<String>::new());
     }
 
     #[test]

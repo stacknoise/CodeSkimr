@@ -881,6 +881,9 @@ mod build_folder_tests {
         });
         assert_eq!(level2_line(&checked, &folders).build_folders, folders);
         let skipped = report(Level2Outcome::Skipped(Skipped::NotConfirmed));
-        assert!(level2_line(&skipped, &folders).build_folders.is_empty());
+        assert_eq!(
+            level2_line(&skipped, &folders).build_folders,
+            Vec::<String>::new()
+        );
     }
 }
