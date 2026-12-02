@@ -84,6 +84,52 @@ mod tests {
         assert!(findings[0]["line"].as_u64().unwrap() >= 1);
     }
 
+    /// The project file that sets the severity of the copy rule (`CHK-102`).
+    fn severity_file(project: &Project, key: &str) {
+        let file = project.root.path().join("project/.codeskimr.toml");
+        fs::write(file, format!("[conventions]\n{key} = [\"CHK-102\"]\n")).unwrap();
+    }
+
+    #[test]
+    fn a_warning_does_not_fail_the_check_unless_it_is_strict() {
+        let project = Project::new();
+        severity_file(&project, "warning_rules");
+        let plain = project.check(&["--json"]);
+        assert_eq!(plain.status.code(), Some(0));
+        assert_eq!(report(&plain)["findings"][0]["severity"], "warning");
+        assert_eq!(project.check(&["--strict"]).status.code(), Some(1));
+        let text = String::from_utf8_lossy(&project.check(&[]).stdout).into_owned();
+        assert!(text.contains("src/Ledger.cs:5: warning CHK-102"), "{text}");
+        let german = project.check_in("de", &[]);
+        let german = String::from_utf8_lossy(&german.stdout).into_owned();
+        assert!(german.contains("Warnung CHK-102"), "{german}");
+    }
+
+    #[test]
+    fn a_note_never_fails_the_check_and_an_error_beside_it_still_does() {
+        let project = Project::new();
+        severity_file(&project, "info_rules");
+        assert_eq!(project.check(&["--strict"]).status.code(), Some(0));
+        let text = String::from_utf8_lossy(&project.check(&[]).stdout).into_owned();
+        assert!(text.contains("note CHK-102"), "{text}");
+        let json = report(&project.check(&["--json", "--set", "conventions.max_function_lines=3"]));
+        let copy = json["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|finding| finding["code"] == "CHK-102")
+            .unwrap();
+        assert_eq!(copy["severity"], "info");
+        let mut errors = json["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|finding| finding["code"] == "CHK-104");
+        assert!(errors.clone().count() > 0 && errors.all(|f| f["severity"] == "error"));
+        let output = project.check(&["--set", "conventions.max_function_lines=3"]);
+        assert_eq!(output.status.code(), Some(1));
+    }
+
     #[test]
     fn the_baseline_hides_known_findings_and_is_written_by_update_baseline() {
         let project = Project::new();

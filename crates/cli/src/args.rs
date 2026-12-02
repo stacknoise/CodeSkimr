@@ -142,6 +142,8 @@ pub struct CheckArgs {
     pub update_baseline: bool,
     /// List the known findings of the baseline after the new ones.
     pub include_known: bool,
+    /// Count warnings as errors for the exit code (ADR 0161).
+    pub strict: bool,
 }
 
 /// Arguments of `codeskimr open`.

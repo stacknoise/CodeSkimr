@@ -171,6 +171,9 @@ test_patterns = []
 exempt_calls = ["t", "tr", "translate", "gettext", "ngettext", "_", "ensure*"]
 # Convention rules that are switched off, by code (CHK-101, CHK-102, CHK-104, CHK-105, CHK-106); their findings are not reported. CHK-103 follows the layers.
 disabled_rules = []
+# Convention rules whose findings are warnings or notes instead of errors (ADR 0161), by code (CHK-101 to CHK-106). They are reported, and they do not make `codeskimr check` fail unless it runs with `--strict`. A code in neither list is an error; a code is in one list only.
+warning_rules = []
+info_rules = []
 
 # Scanning.
 [scan]
