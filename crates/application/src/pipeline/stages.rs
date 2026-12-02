@@ -1181,9 +1181,9 @@ fn add_ambiguity_detail(warnings: &mut [ScanWarning], input: &Measured) {
         |id| names.get(&id).map(|name| (*name).to_owned()),
         AMBIGUOUS_NAMES_LISTED,
     );
-    // An incremental scan that keeps the count of untouched files does not read their places
-    // (ADR 0086): it can neither name them nor give their share, so it gives the count only.
-    if profile.places != warning.count {
+    // An incremental scan that keeps the count of untouched files does not read their references
+    // (ADR 0086): it can neither name the places nor give their share, so it gives the count only.
+    if !input.carried.read_every_reference() || profile.places != warning.count {
         return;
     }
     let share = profile.places.saturating_mul(PER_MILLE_BASE) / profile.total.max(1);

@@ -1261,6 +1261,17 @@ fn the_ambiguity_detail_is_given_only_if_every_place_was_read() -> Result<(), Co
     assert!(matches!(result, JobResult::Finished(_)));
     let warning = narrow.last_persisted()?.warnings.remove(0);
     assert_eq!((warning.count, warning.detail), (1, None));
+    // A stored count of 0 is narrow reading too: the references of the untouched file are not
+    // read, so no warning carries a share that is counted over the references read here.
+    let none = previous_with_an_untouched_file(Some(0))?;
+    let (result, _) = run(&none, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)));
+    assert!(
+        none.last_persisted()?
+            .warnings
+            .iter()
+            .all(|warning| warning.detail.is_none())
+    );
     Ok(())
 }
 

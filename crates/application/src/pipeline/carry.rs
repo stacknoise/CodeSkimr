@@ -261,6 +261,14 @@ impl Carried {
         self.elsewhere.saturating_add(here)
     }
 
+    /// Whether the references of this scan and the kept ones are all the references of the
+    /// snapshot: a full scan, or an incremental one that read every reference. Otherwise
+    /// ([`Carried::read_touched`] read only those of touched symbols) the rest is known as a count.
+    #[must_use]
+    pub fn read_every_reference(&self) -> bool {
+        self.snapshot.is_none() || self.counted.is_none() || self.touched().is_none()
+    }
+
     /// What the ambiguous places of the references `written` by this scan and of the kept ones look
     /// like (`RES-301`): their share of all places and the names most of them are about.
     #[must_use]
