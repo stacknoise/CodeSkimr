@@ -18,7 +18,7 @@ export function ListTable(props: {
 }) {
   return (
     <div class={styles.wrap}>
-      <table class={styles.table} style={props.columns.style()} aria-label={props.label}>
+      <table class={styles.table} {...props.columns.attrs()} aria-label={props.label}>
         <ColumnWidths columns={props.columns} />
         <thead>
           <SortHeads

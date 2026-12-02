@@ -19,6 +19,7 @@ pub use crate::consts::BASELINE_FILE;
 pub use baseline::{Baseline, Known};
 pub use checker::ConventionChecker;
 pub use model::{
-    CheckReport, CheckRequest, Detail, Finding, Location, Measure, StoredProject, Unchecked,
+    CheckReport, CheckRequest, Detail, Finding, Location, Measure, RuleSeverities, StoredProject,
+    Unchecked,
 };
 pub use preview::{EntryMatches, PreviewKind, preview};

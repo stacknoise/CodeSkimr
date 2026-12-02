@@ -235,11 +235,7 @@ export function RankingTable(props: {
   const shown = () => sortedRows(props.rows, statsSort());
   const columns = () => columnsOf[props.ranking]!;
   return (
-    <table
-      class={styles.table}
-      style={columns().style()}
-      aria-label={t(I18N_KEYS.STATS_TABLE_LABEL)}
-    >
+    <table class={styles.table} {...columns().attrs()} aria-label={t(I18N_KEYS.STATS_TABLE_LABEL)}>
       <ColumnWidths columns={columns()} />
       <Head ranking={props.ranking} />
       <tbody>

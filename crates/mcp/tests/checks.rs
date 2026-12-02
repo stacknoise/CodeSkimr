@@ -385,9 +385,47 @@ fn a_principal_without_read_permission_gets_no_answer_from_the_new_tools() {
         tools.find_constants(&nobody, &constants),
         tools.check_conventions(&nobody, &conventions(&[])),
     ];
-    for result in errors {
-        let error = result.unwrap_err();
-        assert_eq!(error.code(), ErrorCode::PermissionDenied);
-        assert!(error.report().params.is_empty());
-    }
+    common::assert_all_denied(errors);
+}
+
+#[test]
+fn every_finding_names_the_severity_of_its_rule() {
+    use codeskimr_application::conventions::{
+        CheckReport, Detail, Finding, Location, RuleSeverities,
+    };
+    use codeskimr_domain::{QualifiedName, RelativePath, Span};
+    let at = codeskimr_domain::Position { line: 0, column: 0 };
+    let finding = |code| Finding {
+        code,
+        location: Location {
+            path: RelativePath::new("src/a.cs").unwrap(),
+            span: Span::new(at, at).unwrap(),
+            symbol: QualifiedName::new("App.A.Run").unwrap(),
+        },
+        detail: Detail::Over { value: 9, limit: 5 },
+    };
+    let report = CheckReport {
+        files_checked: 1,
+        findings: vec![
+            finding(ErrorCode::TooManyParameters),
+            finding(ErrorCode::ComplexityTooHigh),
+        ],
+        known: Vec::new(),
+        baseline_entries: 0,
+        unchecked: Vec::new(),
+        unmatched: Vec::new(),
+        not_checked: Vec::new(),
+        severities: RuleSeverities::new(&["CHK-106".to_owned()], &[]),
+    };
+    let answer = codeskimr_mcp::conventions_answer(report, 10, false).unwrap();
+    let severities: Vec<&serde_json::Value> = answer["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| &finding["severity"])
+        .collect();
+    assert_eq!(
+        severities,
+        [&serde_json::json!("warning"), &serde_json::json!("error")]
+    );
 }

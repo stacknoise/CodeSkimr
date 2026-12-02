@@ -88,7 +88,7 @@ export function FigureTable(props: { answer: CompareAnswer }) {
       <div class={styles.card}>
         <table
           class={styles.table}
-          style={columns.style()}
+          {...columns.attrs()}
           aria-label={t(I18N_KEYS.SYMBOLCOMPARE_FIGURES)}
         >
           <ColumnWidths columns={columns} />

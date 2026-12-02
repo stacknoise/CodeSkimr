@@ -50,6 +50,11 @@ conventions-measure-duplicate = { $percent } % like { $place }
 conventions-not-checked-title = Not checked by this check, so a clean result says nothing about them:
 conventions-unchecked-title = Files that could not be analysed:
 conventions-markdown-head = Convention check of { $project }: { $findings } findings in { $files } files
+conventions-markdown-severity = { $severity ->
+    [warning] **warning**
+    [info] **note**
+   *[error] **error**
+}
 conventions-markdown-none = No findings.
 conventions-table-label = Findings of the check
 conventions-more = { $hidden } more findings are not listed: the list holds { $shown } at most (mcp.max_limit).

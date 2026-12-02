@@ -44,8 +44,13 @@ cli-arg-paths = Files or folders to check, relative to the current folder (defau
 cli-arg-update-baseline = Write every finding as the new baseline of known findings (.codeskimr-conventions-baseline.toml) instead of reporting them; checks the whole project
 cli-arg-check-format = Print the report as text, json, markdown or sarif
 cli-arg-check-markdown = Print the report as Markdown for a comment; the same as --format markdown
+cli-arg-strict = Count warnings as errors for the exit code (rules with a severity of warning, ADR 0161)
 cli-arg-include-known = Also list the findings that the baseline of the project knows
-cli-check-finding = { $path }:{ $line }: { $code } { $message }
+cli-check-finding = { $path }:{ $line }: { $severity ->
+    [warning] warning { $code }
+    [info] note { $code }
+   *[error] { $code }
+} { $message }
 cli-check-too-complex = { $name } has the cognitive complexity { $value }, at most { $limit } is allowed.
 cli-check-too-many-parameters = { $name } has { $value } parameters, at most { $limit } are allowed.
 cli-check-literals = { $name } contains { $count ->

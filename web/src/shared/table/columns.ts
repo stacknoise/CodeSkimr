@@ -7,6 +7,7 @@ import {
   COLUMN_MAX_PX,
   COLUMN_MIN_PX,
   COLUMN_SELECTOR,
+  FIXED_ATTRIBUTE,
   FIXED_LAYOUT,
   FULL_WIDTH,
   NO_WIDTHS,
@@ -119,8 +120,12 @@ export function createTableColumns(
       set: (value) => keep({ ...widths(), [id]: clampSize(value, bounds) }),
       reset: () => keep({}),
     }),
-    /** The `style` of the table: fixed layout and a width that fills the box but fits all columns once they are fixed. */
-    style: () => tableStyle(fixed(), total()),
+    /** The attributes of the table: its `style`, and the mark `data-fixed` while the widths are
+     * fixed, which the cells are cut by (see global.css). Spread them on the `table`. */
+    attrs: () => ({
+      style: tableStyle(fixed(), total()),
+      ...(fixed() ? { [FIXED_ATTRIBUTE]: "" } : {}),
+    }),
   };
 }
 

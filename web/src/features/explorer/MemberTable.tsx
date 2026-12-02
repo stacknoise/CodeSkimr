@@ -261,7 +261,7 @@ export function MemberTable(props: {
         fallback={<p class={styles.empty}>{t(I18N_KEYS.EXPLORER_NO_MEMBERS)}</p>}
       >
         <div class={styles.scroll}>
-          <table style={columns().style()}>
+          <table {...columns().attrs()}>
             <ColumnWidths columns={columns()} />
             <Head thresholds={props.thresholds} />
             <tbody>
