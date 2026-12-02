@@ -12,6 +12,7 @@ parameter-scan-overview-max-folders = Most folders that the overview of a projec
 parameter-conventions-max-function-lines = Longest function in code lines. A longer one is reported by the convention check.
 parameter-conventions-max-cognitive-complexity = Highest cognitive complexity of a function. A higher one is reported by the convention check.
 parameter-conventions-max-parameters = Most parameters of a function. A function with more is reported by the convention check.
+parameter-conventions-max-constructor-parameters = Most parameters of a constructor. 0 means the same limit as for other functions. A constructor that only stores its parameters is never reported.
 parameter-conventions-duplicate-similarity-percent = From how similar two functions are reported as duplicates, in percent of their syntax fingerprints.
 parameter-conventions-duplicate-min-lines = Functions with fewer code lines than this are not compared for duplicates.
 parameter-conventions-duplicate-max-owners = If more functions than this share the same code pattern (getters, constructors), the pattern is ignored when looking for duplicates. A lower value makes the check faster on large projects.

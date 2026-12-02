@@ -277,6 +277,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "conventions.exempt_calls": I18N_KEYS.PARAMETER_CONVENTIONS_EXEMPT_CALLS,
   "conventions.max_cognitive_complexity": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_COGNITIVE_COMPLEXITY,
   "conventions.max_parameters": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_PARAMETERS,
+  "conventions.max_constructor_parameters": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_CONSTRUCTOR_PARAMETERS,
   "conventions.duplicate_similarity_percent":
     I18N_KEYS.PARAMETER_CONVENTIONS_DUPLICATE_SIMILARITY_PERCENT,
   "conventions.duplicate_min_lines": I18N_KEYS.PARAMETER_CONVENTIONS_DUPLICATE_MIN_LINES,
