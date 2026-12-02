@@ -45,7 +45,9 @@ fn an_observer_and_a_decorator_are_found_with_their_roles() {
     assert_eq!(role_of("MailObserver"), Some(json!("variant")), "{answer}");
     assert_eq!(role_of("EventBus"), Some(json!("holder")), "{answer}");
     assert!(
-        observer.iter().all(|place| place["certainty"] == "certain"),
+        observer
+            .iter()
+            .all(|place| place["certainty"] == "probable" && place["experimental"] == true),
         "{answer}"
     );
     let decorator = places(&answer, "decorator");
@@ -54,6 +56,10 @@ fn an_observer_and_a_decorator_are_found_with_their_roles() {
             && place["qualified_name"]
                 .as_str()
                 .is_some_and(|n| n.ends_with("MilkDecorator"))),
+        "{answer}"
+    );
+    assert!(
+        decorator.iter().all(|place| place["experimental"] == false),
         "{answer}"
     );
     assert_eq!(answer["truncated"], false, "{answer}");
