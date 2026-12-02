@@ -1,0 +1,88 @@
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+}
+
+.lead,
+.hint {
+    margin: 0;
+}
+
+.hint {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.files {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+}
+
+.list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.files li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-12);
+    border-bottom: 1px solid var(--line);
+}
+
+.files li:last-child {
+    border-bottom: 0;
+}
+
+.files label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-8);
+    cursor: pointer;
+}
+
+.name {
+    font: 13px var(--font-mono);
+}
+
+.size {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.field input {
+    height: 32px;
+    padding: 0 var(--space-8);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    color: var(--ink);
+    font: 13px var(--font-mono);
+}
+
+.confirm {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+}
+
+.done {
+    margin: 0;
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--good);
+    border-radius: var(--radius-button);
+    background: var(--good-bg);
+}

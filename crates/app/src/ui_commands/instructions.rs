@@ -41,10 +41,18 @@ pub struct InstructionPorts {
 
 impl InstructionPorts {
     /// The project, so that an unknown one is `PRJ-201` and not an empty list.
-    fn project(&self, id: u64) -> Result<ProjectId, CodedError> {
+    pub(super) fn project(&self, id: u64) -> Result<ProjectId, CodedError> {
         let id = ProjectId::new(id);
         self.projects.project(id)?;
         Ok(id)
+    }
+
+    /// Where the code of the project comes from.
+    pub(super) fn project_source(
+        &self,
+        id: ProjectId,
+    ) -> Result<codeskimr_domain::ProjectSource, CodedError> {
+        Ok(self.projects.project(id)?.source)
     }
 }
 

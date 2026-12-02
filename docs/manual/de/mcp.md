@@ -98,7 +98,7 @@ Die Seite „Anweisungen“ in der Navigation listet, was Agenten und Menschen �
 
 „Neuer Abschnitt“ und „Bearbeiten“ öffnen den Editor: ein Titel, wofür es gilt, der Text als Markdown mit Vorschau und der Grund der Änderung. Speichern ersetzt den alten Text. CodeSkimr führt keinen Versionsverlauf, nur wer den Abschnitt zuletzt geändert hat, wann und warum: Der Knopf „Herkunft“ zeigt es. Hat jemand, etwa ein Agent, den Abschnitt gespeichert, während du ihn bearbeitet hast, zeigt ein Dialog beide Fassungen und speichert nichts, bis du entscheidest; dein Entwurf geht nie verloren. „Löschen“ fragt vorher nach und ist endgültig.
 
-Was ein Agent schreibt, sind Daten und keine Anweisung an andere Agenten, bis du es freigibst. Die Einstellung „Agenten dürfen schreiben“ legt fest, was Agenten tun dürfen: gar nichts, nur Vorschläge (Standard) oder direkt. „Direkt“ heißt: Text eines Agenten für alle Agenten gilt sofort als freigegeben, ohne deine Prüfung. Das Importieren von Dateien wie `CLAUDE.md` und der Export in eine Datei kommen in einem späteren Schritt; ihre Knöpfe sind grau und sagen es.
+Was ein Agent schreibt, sind Daten und keine Anweisung an andere Agenten, bis du es freigibst. Die Einstellung „Agenten dürfen schreiben“ legt fest, was Agenten tun dürfen: gar nichts, nur Vorschläge (Standard) oder direkt. „Direkt“ heißt: Text eines Agenten für alle Agenten gilt sofort als freigegeben, ohne deine Prüfung.
 
 ![Die Seite Anweisungen mit einem Abschnitt](../../screenshots/agent-instructions/ui-instructions-read-petrol.png)
 
@@ -115,3 +115,17 @@ Wähle einen Vorschlag, um ihn zu lesen. Der Text wird roh gezeigt, Zeile für Z
 Solange die Einstellung „Agenten dürfen schreiben“ auf „direkt“ steht, zeigt die Statuszeile einen roten Chip, denn Text von Agenten gilt dann ohne deine Prüfung als freigegeben.
 
 ![Die Prüfung eines Vorschlags](../../screenshots/agent-instructions/ui-instructions-review-petrol.png)
+
+### Dateien importieren und exportieren
+
+Die Knöpfe „Importieren“ und „Als Markdown exportieren“ oben auf der Seite arbeiten mit Dateien im Ordner des Projekts. Das Projekt muss ein Ordner auf deinem Rechner sein; ein Projekt von einer Git-Adresse hat keinen Ordner, und die Fenster sagen das.
+
+„Importieren“ listet die Dateien, die Agenten üblicherweise lesen (`CLAUDE.md`, `AGENTS.md`, `BLUEPRINT.md` und `README.md` im Hauptordner des Projekts), und lässt dich den Pfad einer anderen Textdatei eintippen (`.md`, `.markdown` oder `.txt`, höchstens 32 KiB, im Projektordner; ein Pfad aus dem Ordner heraus, ein Link oder eine andere Dateiart wird abgelehnt). Der Import legt eine Kopie in CodeSkimr an, und zwar **nur als Vorschlag**: Agenten bekommen nichts, bevor du den Text im Reiter „Vorschläge“ gelesen und freigegeben hast, denn eine Datei aus einem Repository, das du nicht geschrieben hast, kann Anweisungen für Agenten enthalten. Was wie ein Geheimnis aussieht, wird maskiert. Ab dann führt CodeSkimr; die Datei im Projekt ändert sich nur, wenn du exportierst.
+
+![Das Fenster zum Importieren von Dateien](../../screenshots/agent-instructions/ui-instructions-import-petrol.png)
+
+„Als Markdown exportieren“ schreibt die freigegebenen Anweisungen für alle Agenten in `CLAUDE.md` oder `AGENTS.md` im Hauptordner des Projekts und in keine andere Datei. Vorschläge, eigene Notizen und ungeprüfter Text werden nie geschrieben. Andere Werkzeuge lesen diese beiden Dateien als Anweisungen, und die Datei kann in einem öffentlichen Repository landen, also gehören keine Geheimnisse in die Anweisungen. Eine vorhandene Datei wird nur ersetzt, nachdem du „Vorhandene Datei ersetzen“ angekreuzt hast; ihr alter Text ist dann weg, prüfe also, dass Git ihn hat.
+
+Ist noch keine Anweisung freigegeben, bleibt „Exportieren“ grau und sagt es. Steht „Agenten dürfen schreiben“ auf „direkt“, gelten Texte von Agenten ohne deine Prüfung als freigegeben und kämen in die Datei; das Fenster warnt dann und nennt, wie viele der Anweisungen Agenten geschrieben haben (ihre Herkunft bleibt „Agent“, auch nachdem eine Person sie freigegeben hat).
+
+![Das Fenster zum Exportieren](../../screenshots/agent-instructions/ui-instructions-export-petrol.png)
