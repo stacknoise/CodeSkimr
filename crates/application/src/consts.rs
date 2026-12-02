@@ -508,6 +508,9 @@ pub const INSTRUCTION_EXPORT_HEADING: &str = "## ";
 pub const INSTRUCTION_EXPORT_SCOPE_LABEL: &str = "Scope: ";
 /// What stands between the kind and the name of a scope in an exported file.
 pub const INSTRUCTION_EXPORT_SCOPE_JOIN: &str = " ";
+/// What takes the place of a control character in the title of an exported section, so that a title
+/// cannot break the heading line or hide text in it.
+pub const INSTRUCTION_EXPORT_CONTROL_REPLACEMENT: char = ' ';
 
 /// Rank of a folder scope: how far from the place an instruction applies (ADR 0153).
 pub const SCOPE_RANK_FOLDER: u8 = 2;

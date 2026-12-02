@@ -16,9 +16,9 @@ use codeskimr_domain::{
 
 use super::{InstructionService, ListFilter, Saved, Viewer, Written};
 use crate::consts::{
-    INSTRUCTION_EXPORT_BLANK, INSTRUCTION_EXPORT_BREAK, INSTRUCTION_EXPORT_HEADER,
-    INSTRUCTION_EXPORT_HEADING, INSTRUCTION_EXPORT_SCOPE_JOIN, INSTRUCTION_EXPORT_SCOPE_LABEL,
-    INSTRUCTION_IMPORT_AUTHOR,
+    INSTRUCTION_EXPORT_BLANK, INSTRUCTION_EXPORT_BREAK, INSTRUCTION_EXPORT_CONTROL_REPLACEMENT,
+    INSTRUCTION_EXPORT_HEADER, INSTRUCTION_EXPORT_HEADING, INSTRUCTION_EXPORT_SCOPE_JOIN,
+    INSTRUCTION_EXPORT_SCOPE_LABEL, INSTRUCTION_IMPORT_AUTHOR,
 };
 use crate::error::CodedError;
 use crate::ports::InstructionCreation;
@@ -133,7 +133,13 @@ fn section(one: &Instruction) -> String {
         .content
         .title
         .chars()
-        .map(|letter| if letter.is_control() { ' ' } else { letter })
+        .map(|letter| {
+            if letter.is_control() {
+                INSTRUCTION_EXPORT_CONTROL_REPLACEMENT
+            } else {
+                letter
+            }
+        })
         .collect();
     let scope = [one.scope.kind.label(), one.scope.name.as_str()]
         .iter()
