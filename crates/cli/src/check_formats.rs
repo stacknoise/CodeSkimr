@@ -14,9 +14,10 @@ use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use serde_json::{Value, json};
 
 use crate::consts::{
-    CODE_LIST_SEPARATOR, LINE_BREAK, MARKDOWN_BULLET, MARKDOWN_CODE, MARKDOWN_JOIN,
-    NAME_SEPARATORS, PLACE_SEPARATOR, SARIF_EXTERNAL, SARIF_KIND, SARIF_LEVEL, SARIF_SCHEMA,
-    SARIF_SRCROOT, SARIF_SUPPRESSIONS, SARIF_TOOL, SARIF_VERSION, arg,
+    CODE_LIST_SEPARATOR, HEX_RADIX, LINE_BREAK, MARKDOWN_BULLET, MARKDOWN_CODE, MARKDOWN_JOIN,
+    NAME_SEPARATORS, NIBBLE_BITS, NIBBLE_MASK, PLACE_SEPARATOR, SARIF_EXTERNAL, SARIF_KIND,
+    SARIF_LEVEL, SARIF_SCHEMA, SARIF_SRCROOT, SARIF_SUPPRESSIONS, SARIF_TOOL, SARIF_VERSION,
+    URI_ESCAPE, URI_KEPT, arg,
 };
 
 /// The report as Markdown for an issue or a comment: a head line and one line per new finding.
@@ -148,6 +149,31 @@ fn measure_text(
         .transpose()
 }
 
+/// The upper-case hex digit of a value below 16.
+fn hex_digit(value: u8) -> char {
+    char::from_digit(u32::from(value), HEX_RADIX)
+        .map_or(URI_ESCAPE, |digit| digit.to_ascii_uppercase())
+}
+
+/// A relative path as the URI reference SARIF wants (RFC 3986): the separators stay, every byte
+/// that is not unreserved (letters, digits, `-`, `.`, `_`, `~`) becomes `%XX`, so spaces, `#`, `%`
+/// and non-ASCII letters survive.
+fn uri_of(path: &str) -> String {
+    let mut uri = String::with_capacity(path.len());
+    for byte in path.bytes() {
+        if byte.is_ascii_alphanumeric() || URI_KEPT.contains(&byte) {
+            uri.push(char::from(byte));
+        } else {
+            uri.push(URI_ESCAPE);
+            uri.extend([
+                hex_digit(byte >> NIBBLE_BITS),
+                hex_digit(byte & NIBBLE_MASK),
+            ]);
+        }
+    }
+    uri
+}
+
 /// The report as SARIF 2.1.0 for code scanning (ADR 0159): one run, the findings in the order of
 /// the report, the findings of the baseline as suppressed results.
 ///
@@ -208,7 +234,7 @@ fn result(
         "locations": [{
             "physicalLocation": {
                 "artifactLocation": {
-                    "uri": finding.location.path.to_string(),
+                    "uri": uri_of(&finding.location.path.to_string()),
                     "uriBaseId": SARIF_SRCROOT,
                 },
                 "region": { "startLine": start.line.saturating_add(1) },

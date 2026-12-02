@@ -1258,3 +1258,13 @@ pub const SARIF_SRCROOT: &str = "%SRCROOT%";
 pub(crate) const SARIF_SUPPRESSIONS: &str = "suppressions";
 pub(crate) const SARIF_KIND: &str = "kind";
 pub(crate) const SARIF_EXTERNAL: &str = "external";
+
+/// The bytes besides letters and digits that a path keeps in a SARIF URI: the unreserved marks of
+/// RFC 3986 and the folder separator.
+pub(crate) const URI_KEPT: [u8; 5] = *b"-._~/";
+
+/// The escape mark of a percent-encoded byte, the radix of its digits and the size of a nibble.
+pub(crate) const URI_ESCAPE: char = '%';
+pub(crate) const HEX_RADIX: u32 = 16;
+pub(crate) const NIBBLE_BITS: u32 = 4;
+pub(crate) const NIBBLE_MASK: u8 = 0x0F;
