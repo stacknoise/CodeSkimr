@@ -98,16 +98,14 @@ export const JOB_COLUMN = {
   status: "status",
   progress: "progress",
   duration: "duration",
-  code: "code",
 } as const;
 export const JOB_COLUMNS = [
   { id: JOB_COLUMN.started, label: I18N_KEYS.SCAN_JOBS_COLUMN_STARTED, number: false },
   { id: JOB_COLUMN.origin, label: I18N_KEYS.SCAN_JOBS_COLUMN_ORIGIN, number: false },
   { id: JOB_COLUMN.mode, label: I18N_KEYS.SCAN_JOBS_COLUMN_MODE, number: false },
   { id: JOB_COLUMN.status, label: I18N_KEYS.SCAN_JOBS_COLUMN_STATUS, number: false },
-  { id: JOB_COLUMN.progress, label: I18N_KEYS.SCAN_JOBS_COLUMN_PROGRESS, number: true },
+  { id: JOB_COLUMN.progress, label: I18N_KEYS.SCAN_JOBS_COLUMN_PROGRESS, number: false },
   { id: JOB_COLUMN.duration, label: I18N_KEYS.SCAN_JOBS_COLUMN_DURATION, number: true },
-  { id: JOB_COLUMN.code, label: I18N_KEYS.SCAN_JOBS_COLUMN_CODE, number: false },
 ] as const;
 /** The newest job first until a column is pressed. */
 export const JOBS_DEFAULT_SORT = { column: JOB_COLUMN.started, direction: "descending" } as const;
