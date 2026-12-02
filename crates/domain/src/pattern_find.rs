@@ -84,24 +84,34 @@ pub struct PatternsFound {
 struct Index<'a> {
     by_id: HashMap<SymbolId, &'a TypeFacts>,
     variants: HashMap<SymbolId, Vec<&'a TypeFacts>>,
+    holders: HashMap<SymbolId, Vec<&'a TypeFacts>>,
 }
 
 impl<'a> Index<'a> {
     fn of(types: &'a [TypeFacts]) -> Self {
         let mut variants: HashMap<SymbolId, Vec<&TypeFacts>> = HashMap::new();
+        let mut holders: HashMap<SymbolId, Vec<&TypeFacts>> = HashMap::new();
         for found in types {
             for base in &found.bases {
                 variants.entry(*base).or_default().push(found);
+            }
+            for held in &found.held {
+                holders.entry(*held).or_default().push(found);
             }
         }
         Self {
             by_id: types.iter().map(|found| (found.id, found)).collect(),
             variants,
+            holders,
         }
     }
 
     fn variants_of(&self, base: SymbolId) -> &[&'a TypeFacts] {
         self.variants.get(&base).map_or(&[], Vec::as_slice)
+    }
+
+    fn holders_of(&self, held: SymbolId) -> &[&'a TypeFacts] {
+        self.holders.get(&held).map_or(&[], Vec::as_slice)
     }
 }
 
@@ -160,9 +170,11 @@ fn family(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<Pat
         .filter(|found| rule.base_kinds.contains(&found.kind))
     {
         let variants = index.variants_of(base.id);
-        let holders: Vec<&TypeFacts> = types
+        let holders: Vec<&TypeFacts> = index
+            .holders_of(base.id)
             .iter()
-            .filter(|found| found.held.contains(&base.id) && found.id != base.id)
+            .copied()
+            .filter(|found| found.id != base.id)
             .filter(|found| !variants.iter().any(|variant| variant.id == found.id))
             .filter(|found| has_hinted_member(rule, &found.members))
             .collect();
