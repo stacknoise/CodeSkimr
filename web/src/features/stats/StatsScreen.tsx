@@ -30,6 +30,7 @@ import { RankingTable } from "./RankingTable";
 import { SidePanel } from "./SidePanel";
 import {
   currentRow,
+  applyStatsAddress,
   enterProject,
   loadStats,
   moveSelection,
@@ -44,6 +45,7 @@ import {
   statsKinds,
   statsLanguage,
   statsOrder,
+  statsAddress,
   statsOverview,
   statsRanking,
   statsSort,
@@ -54,6 +56,7 @@ import { keepFailure } from "./keep";
 import { LeftOutList } from "./LeftOut";
 import type { RankingAnswer, RankingName, Row, Tab, UnusedCounts } from "./types";
 import { HatchPattern } from "./UsageBar";
+import { readStatsAddress, writeStatsAddress } from "./address";
 import styles from "./StatsScreen.module.css";
 
 const TAB_IDS = TABS.map((tab) => tab.id);
@@ -395,6 +398,8 @@ function Body(props: { project: number; tab: Tab }) {
 /** The statistics of the open project (ADR 0081): an overview of cards, and one tab per ranking.
  * Every row leads into the explorer. */
 export function StatsScreen() {
+  applyStatsAddress(readStatsAddress());
+  createEffect(() => writeStatsAddress(statsAddress()));
   onMount(() => void refreshProjects());
   const project = createMemo(() => activeProject());
   const name = () => projects().find((row) => row.id === project())?.name;

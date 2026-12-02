@@ -13,6 +13,8 @@ const [filter, setFilter] = createSignal<FindingFilter>(NO_FILTER);
 
 /** What the filter over the findings asks for now. It is kept while the user visits other screens. */
 export const findingFilter = filter;
+/** Sets the filter; the address uses it when the screen opens (ADR 0157). */
+export const setFindingFilter = setFilter;
 
 /** Whether the filter lets anything out. */
 const isFiltering = () => filter().text !== "" || filter().rule !== RULE_ALL;
