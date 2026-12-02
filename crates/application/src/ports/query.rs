@@ -230,6 +230,20 @@ pub trait CodeIndex: Send + Sync {
         Ok(false)
     }
 
+    /// The hash of the content that the snapshot holds for the file with exactly this path, `None`
+    /// if it holds no such file. The default knows no file.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn file_hash(
+        &self,
+        snapshot: SnapshotId,
+        path: &RelativePath,
+    ) -> Result<Option<codeskimr_domain::ContentHash>, CodedError> {
+        let _ = (snapshot, path);
+        Ok(None)
+    }
+
     /// The dependency map of a snapshot, aggregated per pair of layers.
     ///
     /// # Errors

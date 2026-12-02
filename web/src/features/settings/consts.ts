@@ -329,6 +329,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "graph.max_places": I18N_KEYS.PARAMETER_GRAPH_MAX_PLACES,
   "compare.max_symbols": I18N_KEYS.PARAMETER_COMPARE_MAX_SYMBOLS,
   "compare.max_lines": I18N_KEYS.PARAMETER_COMPARE_MAX_LINES,
+  "explain.flow.max_nodes": I18N_KEYS.PARAMETER_EXPLAIN_FLOW_MAX_NODES,
   "compare.max_usages": I18N_KEYS.PARAMETER_COMPARE_MAX_USAGES,
   "compare.metric_min_cc": I18N_KEYS.PARAMETER_COMPARE_METRIC_MIN_CC,
   "compare.metric_min_mi": I18N_KEYS.PARAMETER_COMPARE_METRIC_MIN_MI,
