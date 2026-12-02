@@ -258,6 +258,23 @@ pub struct SyntaxErrorsArgs {
     pub limit: Option<u32>,
 }
 
+/// Arguments of `find_patterns`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct PatternsArgs {
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
+    /// Only the places of this pattern (`observer`, `strategy`, `factory-method`, `singleton`,
+    /// `decorator`); every pattern if left out.
+    pub pattern: Option<String>,
+    /// Only the places of this certainty (`certain` or `probable`); both if left out.
+    pub certainty: Option<String>,
+    /// Number of places listed; the configured default if left out, never more than the
+    /// configured maximum.
+    pub limit: Option<u32>,
+}
+
 /// Arguments of `preview_rename`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

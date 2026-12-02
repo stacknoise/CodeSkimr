@@ -4,8 +4,11 @@ import {
   FIRST_LESSON,
   FIRST_STEP,
   NO_LESSON,
+  ALL_PATTERNS,
+  TAB,
   VIEW,
   type CodeView,
+  type PatternsTab,
   type LessonLanguage,
 } from "./consts";
 import { LESSONS } from "./lessons.generated";
@@ -21,7 +24,34 @@ const [viewChoice, setViewChoice] = createSignal<CodeView | null>(null);
 const [partsOn, setPartsOn] = createSignal<Record<string, boolean>>({});
 const [result, setResult] = createSignal<TryoutLine[] | null>(null);
 
-export { language, partsOn, result, setLanguage, stepIndex };
+const [tab, setTab] = createSignal<PatternsTab>(TAB.catalogue);
+const [patternFilter, setPatternFilter] = createSignal<string>(ALL_PATTERNS);
+const [pickedGroup, setPickedGroup] = createSignal<number | null>(null);
+
+export { language, partsOn, patternFilter, pickedGroup, result, setLanguage, stepIndex, tab };
+
+/** Shows a tab of the page. */
+export function showTab(next: PatternsTab): void {
+  setTab(next);
+}
+
+/** Shows the places of one pattern in the tab "Patterns in the project" (`ALL_PATTERNS`: all). */
+export function showPlacesOf(pattern: string): void {
+  setPatternFilter(pattern);
+  setPickedGroup(null);
+  setTab(TAB.project);
+}
+
+/** Narrows the places to one pattern; the picked place is forgotten, because it may be gone. */
+export function filterPlaces(pattern: string): void {
+  setPatternFilter(pattern);
+  setPickedGroup(null);
+}
+
+/** Picks the place whose roles the side panel shows; the same place again lets go of it. */
+export function pickGroup(group: number): void {
+  setPickedGroup((now) => (now === group ? null : group));
+}
 
 /** The lesson that is open. */
 export const lesson = createMemo<Lesson | undefined>(
