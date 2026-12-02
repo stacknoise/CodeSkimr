@@ -16,6 +16,7 @@ import { ChangeScreen } from "../features/change/ChangeScreen";
 import { McpLogScreen } from "../features/mcplog/McpLogScreen";
 import { ConventionsScreen } from "../features/conventions/ConventionsScreen";
 import { SyntaxErrorsScreen } from "../features/syntaxerrors/SyntaxErrorsScreen";
+import { InstructionsScreen } from "../features/instructions/InstructionsScreen";
 import { LookupScreen } from "../features/lookup/LookupScreen";
 import { LayersScreen } from "../features/layers/LayersScreen";
 import { BridgesScreen } from "../features/bridges/BridgesScreen";
@@ -43,6 +44,7 @@ import {
   FLUSH_PATHS,
   FOOTER_ROUTES,
   GRAPH_ROUTE,
+  INSTRUCTIONS_ROUTE,
   MAIN_ROUTES,
   PROJECT_PATHS,
   PROJECTS_ROUTE,
@@ -82,6 +84,7 @@ const SCREENS: ScreenTable = [
   [LOOKUP_ROUTE.path, LookupScreen],
   [EXPLORER_ROUTE.path, ExplorerScreen],
   [ANNOTATIONS_ROUTE.path, BoardScreen],
+  [INSTRUCTIONS_ROUTE.path, InstructionsScreen],
   [PATTERNS_ROUTE.path, PatternsScreen],
   [USAGES_ROUTE.path, UsagesScreen],
 ];

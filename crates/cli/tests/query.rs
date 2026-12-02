@@ -857,3 +857,52 @@ fn layers_suggest_wants_the_writing_for_the_confirmation_and_a_command() {
         assert!(parse(arguments, &messages, "en").is_err());
     }
 }
+
+#[test]
+fn compare_symbols_reads_an_id_a_qualified_name_and_a_place() {
+    use codeskimr_cli::{CompareSymbolsQuery, SideArg};
+    let expected = CompareSymbolsQuery {
+        target: scans_target(Some("shop"), true),
+        left: SideArg::Symbol(12),
+        right: SideArg::Place {
+            path: "src/Cart.cs".to_owned(),
+            first_line: 10,
+            last_line: 24,
+        },
+        ignore_whitespace: true,
+    };
+    assert_eq!(
+        action(&[
+            "codeskimr",
+            "compare-symbols",
+            "12",
+            "src/Cart.cs:10-24",
+            "--project",
+            "shop",
+            "--ignore-whitespace",
+            "--json",
+        ]),
+        QueryAction::CompareSymbols(expected)
+    );
+}
+
+#[test]
+fn a_side_that_is_no_id_and_no_place_is_a_qualified_name() {
+    use codeskimr_cli::{SideArg, parse_side};
+    assert_eq!(
+        parse_side("Shop::Cart::total"),
+        SideArg::Name("Shop::Cart::total".to_owned())
+    );
+    assert_eq!(
+        parse_side("src/a.rs:7"),
+        SideArg::Place {
+            path: "src/a.rs".to_owned(),
+            first_line: 7,
+            last_line: 7
+        }
+    );
+    assert_eq!(
+        parse_side("Shop.Cart:total"),
+        SideArg::Name("Shop.Cart:total".to_owned())
+    );
+}

@@ -761,6 +761,9 @@ pub const SNAPSHOT_NAMES_STORED: &str = "SELECT names_stored FROM snapshots WHER
 /// Records how many places of a snapshot match several symbols, `NULL` for unknown: count,
 /// snapshot.
 pub const SNAPSHOT_AMBIGUOUS_SET: &str = "UPDATE snapshots SET ambiguous_places = ?1 WHERE id = ?2";
+/// The program version of the scan that wrote a snapshot (its oldest row of the log): snapshot.
+pub const SNAPSHOT_WRITER_VERSION: &str =
+    "SELECT program_version FROM scan_log WHERE snapshot_id = ?1 ORDER BY id LIMIT 1";
 /// How many places of the snapshot match several symbols, `NULL` if not known: snapshot.
 pub const SNAPSHOT_AMBIGUOUS: &str = "SELECT ambiguous_places FROM snapshots WHERE id = ?1";
 /// The references that point at some symbols, in the column order of `REFERENCES_OF_SNAPSHOT`:
