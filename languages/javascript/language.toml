@@ -16,6 +16,8 @@ grammar = "javascript"
 tier = "full"
 extensions = ["js", "mjs", "cjs", "jsx"]
 separator = "."
+# Frames that let the highlighter read a lone signature (docs/language-packs.md).
+fragment_frames = [{ before = "class _ {\n", after = "\n}" }]
 comment_nodes = ["comment"]
 manifest_files = ["package.json", "jsconfig.json"]
 test_patterns = [

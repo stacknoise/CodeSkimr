@@ -19,6 +19,8 @@ separator = "."
 file_in_names = false
 # The grammar cannot parse `a?.B = x` (C# 14): the question mark is blanked out before parsing (ADR 0094).
 blank = { null_conditional_assignment = true }
+# Frames that let the highlighter read a lone signature (docs/language-packs.md).
+fragment_frames = [{ before = "class _ {\n", after = "\n}" }]
 comment_nodes = ["comment"]
 manifest_files = [
     "*.csproj",

@@ -6,7 +6,7 @@ use std::fs;
 use codeskimr_cli::{
     BridgesQuery, ChangeFilterArgs, CompactQuery, CompareQuery, DbSizesQuery, MetricsOptions,
     MetricsSide, QueryAction, QueryTarget, RetentionChange, RetentionQuery, ScansQuery,
-    SyntaxErrorsQuery,
+    SnapshotsQuery, SyntaxErrorsQuery,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::ScanMode;
@@ -73,6 +73,24 @@ fn the_scans_are_listed_newest_first_in_json_and_text() {
     }));
     assert!(text.contains("2 kept"), "{text}");
     assert!(text.contains("incremental"), "{text}");
+}
+
+#[test]
+fn the_snapshots_are_listed_newest_first_in_json_and_text() {
+    let world = two_scans();
+    let answer = world.json(&QueryAction::Snapshots(SnapshotsQuery {
+        target: target(true),
+    }));
+    assert_eq!(answer["schema"], 1);
+    let snapshots = answer["snapshots"].as_array().unwrap();
+    assert_eq!(snapshots.len(), 2, "{answer}");
+    assert!(snapshots[0]["snapshot"].as_u64() > snapshots[1]["snapshot"].as_u64());
+    assert_ne!(snapshots[0]["languages"].as_array().unwrap().len(), 0);
+    let text = world.text(&QueryAction::Snapshots(SnapshotsQuery {
+        target: target(false),
+    }));
+    assert!(text.contains("2 kept"), "{text}");
+    assert!(text.contains("Languages: "), "{text}");
 }
 
 const BROKEN: &str = "namespace Demo;\n\npublic class Broken\n{\n    public void Run( {\n}\n";
@@ -144,6 +162,7 @@ fn retention_shows_asks_before_it_deletes_and_saves_with_yes() {
         QueryAction::Retention(RetentionQuery {
             target: target(json),
             change,
+            recent: None,
             confirmed,
         })
     };
@@ -161,7 +180,7 @@ fn retention_shows_asks_before_it_deletes_and_saves_with_yes() {
         "nothing was saved"
     );
     let text = world.text(&query(false, Some(RetentionChange::Count(1)), false));
-    assert!(text.contains("Not saved: 1 older scans"), "{text}");
+    assert!(text.contains("Not saved: 1 older snapshots"), "{text}");
     // A number outside the limit is refused before the question, with or without `--yes`.
     let refused = world.run(&query(true, Some(RetentionChange::Count(0)), false), "en");
     assert!(refused.is_err(), "0 is refused without the question");
@@ -172,6 +191,44 @@ fn retention_shows_asks_before_it_deletes_and_saves_with_yes() {
     );
     let back = world.json(&query(true, Some(RetentionChange::Default), true));
     assert_eq!(back["own"], false, "{back}");
+}
+
+#[test]
+fn retention_sets_the_number_of_last_scans_without_a_question() {
+    let world = two_scans();
+    let query = |json, recent| {
+        QueryAction::Retention(RetentionQuery {
+            target: target(json),
+            change: None,
+            recent,
+            confirmed: false,
+        })
+    };
+    let shown = world.json(&query(true, None));
+    assert_eq!(
+        (shown["recent"].clone(), shown["recent_own"].clone()),
+        (5.into(), false.into()),
+        "{shown}"
+    );
+    let saved = world.json(&query(true, Some(RetentionChange::Count(2))));
+    assert_eq!(
+        (
+            saved["saved"].clone(),
+            saved["recent"].clone(),
+            saved["recent_own"].clone()
+        ),
+        (true.into(), 2.into(), true.into()),
+        "{saved}"
+    );
+    let text = world.text(&query(false, None));
+    assert!(
+        text.contains("Last scans: 2 (number of the project)"),
+        "{text}"
+    );
+    let refused = world.run(&query(true, Some(RetentionChange::Count(0))), "en");
+    assert!(refused.is_err(), "0 is refused");
+    let back = world.json(&query(true, Some(RetentionChange::Default)));
+    assert_eq!(back["recent_own"], false, "{back}");
 }
 
 const BRIDGE_RULE: &str = "[[bridges.rule]]\nname = \"calls\"\nkind = \"name\"\ncontract = \"caller asks target\"\n[bridges.rule.provider]\nsymbols = [\"Demo.Target.Do\"]\n[bridges.rule.consumer]\nsymbols = [\"Demo.Caller.Run\"]\n";
@@ -322,5 +379,5 @@ fn compare_metrics_prints_the_markdown_for_a_comment() {
     found.markdown = true;
     let text = world.text(&QueryAction::Compare(found));
     assert!(text.starts_with("<!-- codeskimr-metrics -->"), "{text}");
-    assert!(text.contains("metric changes from scan"), "{text}");
+    assert!(text.contains("metric changes from snapshot"), "{text}");
 }

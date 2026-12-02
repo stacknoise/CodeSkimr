@@ -249,7 +249,8 @@ describe("the tools of a project", () => {
     await chooseTab(TAB_TOOLS);
     await screen.findByRole("status");
     await chooseTab(TAB_SCAN);
-    fireEvent.click(screen.getByRole("button", { name: "Scan again" }));
+    fireEvent.click(screen.getByRole("button", { name: "New scan" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Incremental/ }));
     await rescanAsked();
     await waitFor(() => expect(screen.getAllByText("2 tools missing").length).toBeGreaterThan(0));
     await chooseTab(TAB_TOOLS);
