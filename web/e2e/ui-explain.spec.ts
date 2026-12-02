@@ -35,6 +35,7 @@ inEachTheme("explains a method with a flow diagram", async (page, harness, info,
   await expect(diagram.locator("[data-node]").first()).toBeVisible();
   await diagram.locator("[data-node]").nth(1).click();
   await expect(page.locator("[data-line][class*='lineOn']").first()).toBeVisible();
+  await diagram.evaluate((svg) => svg.parentElement?.scrollTo(0, 0));
   await shot(page, SHOTS, `explain-flow-${theme}`, info);
 
   await page.getByRole("button", { name: /Choose view/ }).click();

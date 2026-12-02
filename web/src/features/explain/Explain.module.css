@@ -22,7 +22,7 @@
 
 .columns {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
     gap: var(--space-12);
     min-height: 0;
 }
@@ -90,13 +90,12 @@
 .canvas {
     overflow: auto;
     padding: var(--space-8);
-    display: flex;
-    justify-content: center;
 }
 
 .diagram {
-    max-width: 100%;
-    height: auto;
+    display: block;
+    margin: 0;
+    max-width: none;
     font: 12px var(--font-mono);
 }
 
