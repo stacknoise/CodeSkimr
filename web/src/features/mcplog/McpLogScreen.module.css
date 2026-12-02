@@ -30,6 +30,10 @@
     margin-bottom: var(--space-12);
 }
 
+.filters {
+    align-items: flex-end;
+}
+
 .choice {
     display: flex;
     flex-direction: column;
@@ -49,13 +53,14 @@
 }
 
 .search {
-    min-width: 220px;
+    min-width: 280px;
     padding: 0 var(--space-8);
 }
 
 .check {
     display: inline-flex;
     align-items: center;
+    height: 32px;
     gap: var(--space-8);
     font-size: 13px;
 }
