@@ -85,13 +85,17 @@ change-view-usages-all-adapted = Keine Stelle ist mehr offen: Jede Verwendung wu
 change-view-filter-open = Nur offene · { $count }
 change-view-filter-all = Alle · { $count }
 change-view-filter-label = Welche Verwendungen aufgelistet werden
-change-view-group-open = { $count } offen
+change-view-group-open = { $count ->
+    [one] { NUMBER($count) } Stelle offen
+   *[other] { NUMBER($count) } Stellen offen
+}
+change-view-times-title = { $count }-mal in dieser Zeile verwendet, in den Spalten { $columns }
 change-view-group-adapted = angepasst
 change-view-status-not-touched = nicht angefasst
 change-view-status-adapted = in der Änderung angepasst
 change-view-confidence-certain = sicher
 change-view-confidence-probable = wahrscheinlich
-change-view-checklist-note = „Nicht angefasst“ ist die Prüfliste: Stellen, die das geänderte Symbol verwenden, aber in diesem Unterschied nicht geändert wurden.
+change-view-checklist-note = „Nicht angefasst“ ist die Prüfliste: Stellen, die das geänderte Symbol verwenden, aber in diesem Unterschied nicht geändert wurden. Eine Zeile, die das Symbol mehrmals verwendet, steht einmal da, mit „×n“; gezählt werden die Stellen.
 
 change-view-violations = { $count ->
     [one] { NUMBER($count) } neuer Schichtverstoß

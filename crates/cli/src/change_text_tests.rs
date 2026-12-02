@@ -59,6 +59,36 @@ fn the_text_names_the_probable_usage_and_the_split_of_the_open_places() {
     assert!(text.contains("(not touched, probable)"), "{text}");
 }
 
+#[test]
+fn a_line_that_uses_the_symbol_twice_is_one_row_with_a_count() {
+    let place = |column: u32| {
+        json!({"from": {"qualified_name": "Caller.go"}, "path": "caller.rs", "line": 40,
+               "column": column, "kind": "reference", "confidence": "certain",
+               "status": "not_touched"})
+    };
+    let answer = json!({
+        "base": {"snapshot": 4}, "target": {"snapshot": 5},
+        "summary": {"changed_symbols": 1, "public_symbols": 1, "usages_certain": 3,
+                    "usages_probable": 0, "usages_not_touched": 3,
+                    "usages_not_touched_probable": 0},
+        "impact": {"items": [{
+            "symbol": {"qualified_name": "Target.go"}, "cause": "changed",
+            "usages": {"items": [place(3), place(9), place(21)]}
+        }]},
+    });
+    let messages = Messages::load().unwrap();
+    let speak = Speaker {
+        messages: &messages,
+        language: "en",
+    };
+    let text = change_lines(&speak, &answer).unwrap().join("\n");
+    assert_eq!(text.matches("caller.rs:40").count(), 1, "{text}");
+    assert!(text.contains("×3"), "{text}");
+    let markdown = super::change_markdown(&messages, "en", &answer).unwrap();
+    assert_eq!(markdown.matches("caller.rs:40").count(), 1, "{markdown}");
+    assert!(markdown.contains("×3"), "{markdown}");
+}
+
 fn bridged_answer() -> serde_json::Value {
     let consumer = |status: &str| {
         json!({"from": {"qualified_name": "client.getOrder"}, "path": "web/orders.ts",
