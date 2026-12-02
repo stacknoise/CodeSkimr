@@ -131,6 +131,7 @@ fn logged(scan: u64, snapshot: u64, files_changed: Option<u32>) -> ScanEntry {
         files_changed,
         program_version: None,
         steps: Vec::new(),
+        wrote: true,
     }
 }
 
@@ -1556,6 +1557,7 @@ fn scan_entry(id: u64) -> codeskimr_application::ports::ScanEntry {
         files_changed: Some(1),
         program_version: None,
         steps: Vec::new(),
+        wrote: true,
     }
 }
 

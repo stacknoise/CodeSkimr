@@ -133,7 +133,7 @@ fn confirm(
         params![
             scan.at.0,
             scan.commit.as_ref().map(CommitHash::as_str),
-            ScanMode::Incremental.label(),
+            scan.mode.label(),
             column_int(latest.id.get())?,
         ],
     )?;
