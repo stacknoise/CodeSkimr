@@ -126,22 +126,40 @@ mod cases {
     #[test]
     fn json_carries_the_reason_as_code_params_and_text() {
         let messages = Messages::load().unwrap();
-        let json = scan_json(
-            &summary(vec![line("go", 0, Some(Level2Reason::NotConfirmed))]),
-            (&messages, "en"),
-        )
-        .unwrap();
-        assert!(json.contains(r#""code":"not_confirmed""#), "{json}");
-        assert!(json.contains(r#""params":{}"#), "{json}");
-        assert!(json.contains(r#""text":""#), "{json}");
-        let failed = Level2Reason::Failed("IDX-501".to_owned());
-        let json = scan_json(
-            &summary(vec![line("go", 0, Some(failed))]),
-            (&messages, "de"),
-        )
-        .unwrap();
-        assert!(json.contains(r#""code":"failed""#), "{json}");
-        assert!(json.contains(r#""params":{"code":"IDX-501"}"#), "{json}");
+        let skipped = line("go", 0, Some(Level2Reason::NotConfirmed));
+        let reason_in = |language: &str, line: &Level2Line| -> serde_json::Value {
+            let json = scan_json(&summary(vec![line.clone()]), (&messages, language)).unwrap();
+            let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+            value["level2"][0]["reason"].clone()
+        };
+        let english = reason_in("en", &skipped);
+        let german = reason_in("de", &skipped);
+        assert_eq!(english["code"], "not_confirmed");
+        assert_eq!(english["params"], serde_json::json!({}));
+        assert!(!english["text"].as_str().unwrap().is_empty());
+        assert!(
+            skipped
+                .render(&messages, "en")
+                .unwrap()
+                .contains(english["text"].as_str().unwrap())
+        );
+        assert!(
+            skipped
+                .render(&messages, "de")
+                .unwrap()
+                .contains(german["text"].as_str().unwrap())
+        );
+        assert_ne!(english["text"], german["text"]);
+        let failed = line("go", 0, Some(Level2Reason::Failed("IDX-501".to_owned())));
+        let reason = reason_in("de", &failed);
+        assert_eq!(reason["code"], "failed");
+        assert_eq!(reason["params"], serde_json::json!({ "code": "IDX-501" }));
+        assert!(
+            failed
+                .render(&messages, "de")
+                .unwrap()
+                .contains(reason["text"].as_str().unwrap())
+        );
     }
 
     #[test]

@@ -445,11 +445,13 @@ pub fn scan_json(
             .collect(),
         ..summary.clone()
     })
+    // A summary of plain numbers and text always serializes; the empty value is unreachable.
     .unwrap_or_default();
     let lines = value
         .as_object_mut()
         .and_then(|object| object.get_mut(JSON_LEVEL2))
         .and_then(serde_json::Value::as_array_mut);
+    // The array keeps the order of `summary.level2`, so the entries pair up by position.
     for (slot, line) in lines.into_iter().flatten().zip(&summary.level2) {
         let Some(reason) = &line.reason else { continue };
         let json = serde_json::to_value(reason.json(messages, language)?).unwrap_or_default();
