@@ -417,14 +417,25 @@ test("Back from another screen finds the filter, the sort, the row and the scrol
     "aria-sort",
     "ascending",
   );
+  // A press on a cell that is no link selects the row; then the list is scrolled.
+  await grid.locator("tbody tr").nth(3).locator("td").last().click();
+  const selected = await grid.locator("tr[aria-selected='true']").getAttribute("id");
+  expect(selected).not.toBeNull();
   const list = scroller(page, "grid", "Symbols the change touches");
   await list.evaluate((el) => el.scrollTo(0, 300));
-  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   const scrolled = await list.evaluate((el) => el.scrollTop);
-  const selected = await grid.locator("tr[aria-selected='true']").textContent();
+  expect(scrolled).toBeGreaterThan(0);
   // The filter and the sort are in the address; the scroll is written a moment after the last move.
   await expect.poll(() => page.url()).toContain("q=Item0");
-  await page.waitForTimeout(500);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (history.state as { views?: { change?: { data?: { scrolls?: { symbols?: number } } } } })
+            ?.views?.change?.data?.scrolls?.symbols ?? 0,
+      ),
+    )
+    .toBe(scrolled);
 
   // Another screen has an address without the query of Change.
   await page.getByRole("link", { name: "Projects", exact: true }).click();
@@ -440,5 +451,5 @@ test("Back from another screen finds the filter, the sort, the row and the scrol
     "ascending",
   );
   await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(scrolled);
-  expect(await back.locator("tr[aria-selected='true']").textContent()).toBe(selected);
+  await expect(back.locator("tr[aria-selected='true']")).toHaveAttribute("id", selected ?? "");
 });
