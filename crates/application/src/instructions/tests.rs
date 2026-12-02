@@ -403,13 +403,15 @@ fn approving_with_an_old_revision_fails_and_changes_nothing() {
         proposal: Some(first.id),
         revision,
     };
-    let old = fixture.service.approve(PROJECT, verdict(first.revision));
+    let old = fixture
+        .service
+        .approve(PROJECT, verdict(first.revision), "local");
     assert_eq!(old.unwrap_err().code(), ErrorCode::InstructionConflict);
     assert_eq!(approved_text(&fixture, "x"), ["rule"]);
     let other = proposal("b", "v3");
     let done = fixture
         .service
-        .approve(PROJECT, verdict(second.revision))
+        .approve(PROJECT, verdict(second.revision), "local")
         .unwrap();
     assert_eq!(done.instruction.content.body, "v2");
     assert_eq!(done.outdated, 1);
@@ -791,7 +793,7 @@ fn an_export_holds_only_approved_text_for_all_agents() {
         .unwrap();
     let exported = fixture.service.export(PROJECT).unwrap();
     assert_eq!(exported.documents, 1);
-    assert_eq!(exported.agent_documents, 0);
+    assert_eq!(exported.unreviewed_documents, 0);
     assert!(exported.text.contains("Reserve before paying."));
     for never in [
         "Private note",
@@ -822,5 +824,79 @@ fn an_export_counts_the_documents_that_agents_wrote_under_direct() {
         InstructionVisibility::Project,
     );
     let exported = fixture.service.export(PROJECT).unwrap();
-    assert_eq!((exported.documents, exported.agent_documents), (2, 1));
+    assert_eq!((exported.documents, exported.unreviewed_documents), (2, 1));
+}
+
+#[test]
+fn only_the_server_sets_who_approved_a_text() {
+    let fixture = fixture(AgentWrite::Direct);
+    let by_person = stored_by_person(&fixture, "Person text.");
+    assert_eq!(by_person.approved_by.as_deref(), Some("owner"));
+    write_new(
+        &fixture,
+        &agent("a"),
+        "Direct text.",
+        InstructionVisibility::Project,
+    );
+    let listed = fixture.service.everything(PROJECT).unwrap();
+    let direct = listed
+        .iter()
+        .find(|one| one.origin == InstructionOrigin::Agent)
+        .unwrap();
+    assert_eq!(direct.approved_by, None, "direct writing approves no one");
+    assert_eq!(direct.approval(), codeskimr_domain::Approval::NoPerson);
+    // An agent change to the text of a person is a proposal and leaves the approver as it was.
+    fixture
+        .service
+        .write(PROJECT, &agent("a"), change(&by_person, "Changed."))
+        .unwrap();
+    let kept = fixture.service.everything(PROJECT).unwrap();
+    assert_eq!(kept[0].approved_by.as_deref(), Some("owner"));
+}
+
+#[test]
+fn approving_a_proposal_records_the_person_and_the_origin_stays_agent() {
+    let fixture = fixture(AgentWrite::Proposal);
+    write_new(
+        &fixture,
+        &agent("a"),
+        "Idea.",
+        InstructionVisibility::Project,
+    );
+    let proposed = fixture.service.everything(PROJECT).unwrap().remove(0);
+    assert_eq!(proposed.approved_by, None);
+    let verdict = Verdict {
+        id: proposed.id,
+        proposal: None,
+        revision: proposed.revision,
+    };
+    let done = fixture.service.approve(PROJECT, verdict, "owner").unwrap();
+    assert_eq!(done.instruction.approved_by.as_deref(), Some("owner"));
+    assert_eq!(done.instruction.origin, InstructionOrigin::Agent);
+    assert_eq!(
+        fixture
+            .service
+            .export(PROJECT)
+            .unwrap()
+            .unreviewed_documents,
+        0
+    );
+}
+
+#[test]
+fn an_export_counts_the_texts_that_no_person_approved_whatever_the_setting_is_now() {
+    let fixture = fixture(AgentWrite::Direct);
+    stored_by_person(&fixture, "Person text.");
+    write_new(
+        &fixture,
+        &agent("a"),
+        "Direct text.",
+        InstructionVisibility::Project,
+    );
+    fixture
+        .service
+        .set_agent_write(PROJECT, AgentWrite::Off)
+        .unwrap();
+    let exported = fixture.service.export(PROJECT).unwrap();
+    assert_eq!((exported.documents, exported.unreviewed_documents), (2, 1));
 }

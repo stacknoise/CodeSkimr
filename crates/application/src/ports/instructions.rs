@@ -61,6 +61,8 @@ pub struct Replacement {
     pub origin: InstructionOrigin,
     /// What the client says it is called.
     pub author_name: String,
+    /// The person who approved the new text: `Some` only for a write of a person.
+    pub approved_by: Option<String>,
     /// The time of the change.
     pub now: Timestamp,
 }
@@ -79,7 +81,7 @@ pub struct ProposalPut {
 }
 
 /// What a person decided about a document or one of its proposals.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Decision {
     /// The project.
     pub project: ProjectId,
@@ -90,6 +92,9 @@ pub struct Decision {
     /// The revision of the proposal, or of the document if it is the proposal, as the person saw
     /// it; another one is a conflict (`INS-301`) and nothing changes.
     pub revision: u64,
+    /// The name of the person who approves; an approval stores it as `approved_by`. A rejection
+    /// carries none.
+    pub approved_by: Option<String>,
     /// The time of the decision.
     pub now: Timestamp,
 }

@@ -44,6 +44,7 @@ fn stored(store: &SqliteStore, body: &str) {
         origin: InstructionOrigin::Person,
         status: InstructionStatus::Approved,
         source_hash: None,
+        approved_by: Some("local".to_owned()),
         source_path: None,
         visibility: InstructionVisibility::Project,
         scope: InstructionScope::project(),

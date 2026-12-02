@@ -171,8 +171,14 @@ instr-export-kept = { $file } exists and was left as it is. Nothing was written.
 instr-export-blocked = a link or folder, not writable
 instr-export-blocked-hint = This name is taken by a link or a folder. The export never writes through a link or over a folder.
 instr-export-empty-hint = Nothing to export: no instruction for all agents is approved yet.
-instr-export-direct =
+instr-export-unreviewed =
     { $count ->
-        [one] The setting "Agents may write" is "directly". 1 of the instructions was written by an agent. It may have gone into the approved text without a person reading it, and the file cannot show which. Check the instructions before you export.
-       *[other] The setting "Agents may write" is "directly". { $count } of the instructions were written by agents. They may have gone into the approved text without a person reading them, and the file cannot show which. Check the instructions before you export.
+        [one] 1 of the instructions was not approved by a person: an agent wrote it while the setting "Agents may write" was "directly", or it was stored before CodeSkimr recorded who approves. It still goes into the file. Check it before you export, and delete or edit it if you do not trust it.
+       *[other] { $count } of the instructions were not approved by a person: an agent wrote them while the setting "Agents may write" was "directly", or they were stored before CodeSkimr recorded who approves. They still go into the file. Check them before you export, and delete or edit those you do not trust.
     }
+instr-approved-by = approved by { $name }
+instr-approved-by-none = no person approved it
+instr-origin-approved-by = Approved by
+instr-origin-approved-by-none = Nobody. A person did not approve this text: an agent wrote it while the setting was "directly", or it was stored before CodeSkimr recorded who approved.
+instr-approved-by-unknown = approval not known (stored before this version)
+instr-origin-approved-by-unknown = Not known. This text was stored before CodeSkimr recorded who approves, so nobody can tell whether a person approved it. Read it again before you trust it.

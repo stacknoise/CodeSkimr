@@ -3,7 +3,7 @@ import { CHIP_SEPARATOR } from "../../app/consts";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { count, size } from "../projects/format";
-import { ORIGIN_LABELS, STATUS_LABELS, VISIBILITY } from "./consts";
+import { APPROVAL, ORIGIN_LABELS, STATUS_LABELS, VISIBILITY } from "./consts";
 import { whenLong } from "./format";
 import { Author } from "./Marks";
 import { ScopeLink } from "./Scope";
@@ -25,6 +25,16 @@ function Fact(props: { label: string; children: JSX.Element }) {
 function word(words: Record<string, Parameters<typeof t>[0]>, id: string): string {
   const key = words[id];
   return key === undefined ? id : t(key);
+}
+
+/** The name of the person, or why there is none: no person approved it, or it is not known. */
+function approvedByText(row: Instruction): string {
+  if (row.approved_by !== undefined) {
+    return row.approved_by;
+  }
+  return row.approval === APPROVAL.unknown
+    ? t(I18N_KEYS.INSTR_ORIGIN_APPROVED_BY_UNKNOWN)
+    : t(I18N_KEYS.INSTR_ORIGIN_APPROVED_BY_NONE);
 }
 
 /** Who may see the text: what the visibility of the section means for an agent. */
@@ -68,6 +78,7 @@ function StateFacts(props: { row: Instruction }) {
       </Fact>
       <Fact label={t(I18N_KEYS.INSTR_ORIGIN_VISIBLE)}>{visibleText(props.row)}</Fact>
       <Fact label={t(I18N_KEYS.INSTR_ORIGIN_STATUS)}>{word(STATUS_LABELS, props.row.status)}</Fact>
+      <Fact label={t(I18N_KEYS.INSTR_ORIGIN_APPROVED_BY)}>{approvedByText(props.row)}</Fact>
       <Show when={props.row.source_path}>
         {(path) => (
           <Fact label={t(I18N_KEYS.INSTR_ORIGIN_SOURCE)}>

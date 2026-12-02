@@ -11,7 +11,7 @@ use codeskimr_application::ports::{
     StoreLimits,
 };
 use codeskimr_domain::{
-    AgentWrite, Instruction, InstructionContent, InstructionId, InstructionOrigin,
+    AgentWrite, Approval, Instruction, InstructionContent, InstructionId, InstructionOrigin,
     InstructionScope, InstructionStatus, InstructionVisibility, NewInstruction, NewProposal,
     ProjectId, Proposal, ProposalId, ScopeKind, Timestamp,
 };
@@ -47,6 +47,7 @@ fn creation(body: &str, status: InstructionStatus, author: &str) -> InstructionC
             author_name: author.to_owned(),
             source_path: None,
             source_hash: None,
+            approved_by: None,
         },
         now: NOW,
         limits: LIMITS,
@@ -81,6 +82,7 @@ fn decision(of: &Instruction, proposal: Option<&Proposal>, revision: u64) -> Dec
         id: of.id,
         proposal: proposal.map(|found| found.id),
         revision,
+        approved_by: Some("owner".to_owned()),
         now: Timestamp(200),
     }
 }
@@ -96,6 +98,7 @@ fn replacement(of: &Instruction, base_revision: u64, body: &str) -> Replacement 
         status: InstructionStatus::Approved,
         origin: InstructionOrigin::Person,
         author_name: "owner".to_owned(),
+        approved_by: Some("owner".to_owned()),
         now: Timestamp(200),
     }
 }
@@ -240,6 +243,7 @@ fn approving_a_proposed_document_makes_it_approved() {
         .unwrap();
     assert_eq!(changed.instruction.status, InstructionStatus::Approved);
     assert_eq!(changed.instruction.revision, proposed.revision + 1);
+    assert_eq!(changed.instruction.approved_by.as_deref(), Some("owner"));
 }
 
 #[test]
@@ -332,4 +336,42 @@ fn the_setting_is_off_until_it_is_set_and_belongs_to_the_project() {
     assert_eq!(store.agent_write(two).unwrap(), AgentWrite::Off);
     store.set_agent_write(one, AgentWrite::Direct).unwrap();
     assert_eq!(store.agent_write(one).unwrap(), AgentWrite::Direct);
+}
+
+#[test]
+fn approving_stores_the_person_and_a_new_agent_text_has_none() {
+    let store = registered_store();
+    let stored = approved(&store, "direct text");
+    assert_eq!(stored.approved_by, None, "an agent text has no approver");
+    assert_eq!(
+        stored.approval(),
+        Approval::NoPerson,
+        "and it is recorded as such"
+    );
+    let proposal = propose(&store, &stored, "a", "change");
+    let changed = store
+        .approve(&decision(&stored, Some(&proposal), proposal.revision))
+        .unwrap();
+    assert_eq!(changed.instruction.approved_by.as_deref(), Some("owner"));
+    assert_eq!(changed.instruction.origin, InstructionOrigin::Agent);
+    let listed = store.list_instructions(PROJECT).unwrap();
+    assert_eq!(listed[0].approved_by.as_deref(), Some("owner"));
+}
+
+#[test]
+fn a_replacement_stores_or_clears_the_approver() {
+    let store = registered_store();
+    let stored = approved(&store, "one");
+    let by_person = store
+        .replace_instruction(&replacement(&stored, stored.revision, "two"))
+        .unwrap()
+        .instruction;
+    assert_eq!(by_person.approved_by.as_deref(), Some("owner"));
+    let by_agent = Replacement {
+        approved_by: None,
+        origin: InstructionOrigin::Agent,
+        ..replacement(&by_person, by_person.revision, "three")
+    };
+    let after = store.replace_instruction(&by_agent).unwrap().instruction;
+    assert_eq!(after.approved_by, None);
 }

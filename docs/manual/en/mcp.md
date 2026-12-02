@@ -139,6 +139,6 @@ The buttons "Import" and "Export as Markdown" at the top of the page work with f
 
 "Export as Markdown" writes the approved instructions for all agents into `CLAUDE.md` or `AGENTS.md` in the main folder of the project, and into no other file. Proposals, your own notes and text that nobody approved are never written. Other tools read these two files as instructions, and the file can end in a public repository, so do not keep secrets in the instructions. A file that exists is replaced only after you tick "Replace the existing file"; its old text is then gone, so check that Git has it.
 
-If no instruction is approved yet, "Export" stays grey and says so. If the setting "Agents may write" is "directly", agents' texts count as approved without your review and would end up in the file; the dialog then warns and tells how many of the instructions agents wrote (their origin stays "agent" even after you approved them).
+If no instruction is approved yet, "Export" stays grey and says so. Texts that no person approved (an agent wrote them while "Agents may write" was "directly", or they were stored before CodeSkimr recorded who approves) still go into the file. The dialog warns whenever there is one and tells how many; check them, and delete or edit those you do not trust. The list shows "approved by ..." next to every approved text, and the origin page names who approved it.
 
 ![The dialog for exporting](../../screenshots/agent-instructions/ui-instructions-export-petrol.png)

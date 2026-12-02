@@ -80,6 +80,7 @@ fn approved_by_person(fixture: &Fixture, project: u64, body: &str) {
         author_name: "local".to_owned(),
         source_path: None,
         source_hash: None,
+        approved_by: Some("local".to_owned()),
     };
     let limits = StoreLimits {
         documents: 10,

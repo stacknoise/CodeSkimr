@@ -4,7 +4,7 @@
 
 use codeskimr_domain::{AgentWrite, Instruction, InstructionId, ProjectId, Proposal, ProposalId};
 
-use super::InstructionService;
+use super::{InstructionService, Writer};
 use crate::error::CodedError;
 use crate::ports::{Changed, Decision};
 
@@ -20,12 +20,13 @@ pub struct Verdict {
 }
 
 impl InstructionService {
-    fn decision(&self, project: ProjectId, verdict: Verdict) -> Decision {
+    fn decision(&self, project: ProjectId, (verdict, person): (Verdict, Option<&str>)) -> Decision {
         Decision {
             project,
             id: verdict.id,
             proposal: verdict.proposal,
             revision: verdict.revision,
+            approved_by: person.map(|name| self.author(&Writer::Person(name.to_owned()))),
             now: self.clock.now(),
         }
     }
@@ -35,9 +36,16 @@ impl InstructionService {
     ///
     /// # Errors
     /// `INS-201` if there is nothing to approve, `INS-301` if the proposal changed since the
-    /// person looked at it: nothing is approved then.
-    pub fn approve(&self, project: ProjectId, verdict: Verdict) -> Result<Changed, CodedError> {
-        self.store.approve(&self.decision(project, verdict))
+    /// person looked at it: nothing is approved then. `person` is the name of the person who
+    /// approves, as the server knows it from the proof of the UI; it is stored as `approved_by`.
+    pub fn approve(
+        &self,
+        project: ProjectId,
+        verdict: Verdict,
+        person: &str,
+    ) -> Result<Changed, CodedError> {
+        self.store
+            .approve(&self.decision(project, (verdict, Some(person))))
     }
 
     /// Rejects a proposal; the approved text stays. A proposed document is deleted.
@@ -45,7 +53,7 @@ impl InstructionService {
     /// # Errors
     /// `INS-201` if there is nothing to reject, `INS-301` if the revision is not the current one.
     pub fn reject(&self, project: ProjectId, verdict: Verdict) -> Result<(), CodedError> {
-        self.store.reject(&self.decision(project, verdict))
+        self.store.reject(&self.decision(project, (verdict, None)))
     }
 
     /// Deletes a document with its proposals. This is final.
