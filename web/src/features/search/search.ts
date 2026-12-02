@@ -21,6 +21,20 @@ const [took, setTook] = createSignal<number | null>(null);
 const [entries, setEntries] = createSignal<number | null>(null);
 const [selected, setSelected] = createSignal(0);
 
+/** A search that picks a symbol for a caller instead of opening it in the explorer, as the
+ * comparison of two symbols needs it for the second one (ADR 0154). */
+export interface PickRequest {
+  /** The title of the dialog. */
+  title: string;
+  /** Called with the symbol that was chosen, after the dialog was closed. */
+  onPick: (hit: Hit) => void;
+}
+
+const [pick, setPick] = createSignal<PickRequest | null>(null);
+
+/** What the open search is asked for, `null` for an ordinary search. */
+export const searchPick = pick;
+
 /** Counts the searches started; the answer of an earlier one is dropped. */
 let sequence = 0;
 
@@ -63,9 +77,23 @@ export function openSearch(): void {
   setOpen(true);
 }
 
+/** Shows the overlay to pick one symbol of the open project for `request`. */
+export function openSearchToPick(request: PickRequest): void {
+  openSearch();
+  setPick(request);
+}
+
+/** Closes the overlay and hands the symbol to the caller that asked for one. */
+export function pickHit(hit: Hit): void {
+  const request = pick();
+  closeSearch();
+  request?.onPick(hit);
+}
+
 /** Hides the overlay. */
 export function closeSearch(): void {
   sequence += 1;
+  setPick(null);
   resetPreview();
   setOpen(false);
 }
