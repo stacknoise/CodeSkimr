@@ -33,7 +33,7 @@ inEachTheme("cuts chips at the edge of a narrowed column", async (page, harness,
   await addTwoScans(page, harness, `chips${theme}`, { before: BEFORE, after: AFTER });
   await page.getByRole("link", { name: "Change", exact: true }).click();
   const table = page.getByRole("grid", { name: "Symbols the change touches" });
-  await expect(table.getByText("Calculate", { exact: true })).toBeVisible({ timeout: SCAN_MS });
+  await expect(table.getByText("Fresh", { exact: true })).toBeVisible({ timeout: SCAN_MS });
 
   // The first and the last column are narrowed to the least they may get.
   await dragColumn(page, columnGrip(table, "Change"), -300);
