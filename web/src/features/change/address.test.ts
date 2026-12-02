@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readChangeAddress, sortOf, sortText, writeChangeAddress } from "./address";
+import { sortOf, sortText } from "../../shared/table/sort";
+import { readChangeAddress, writeChangeAddress } from "./address";
 import { TAB } from "./consts";
 import { NO_FILTER } from "./filter";
 

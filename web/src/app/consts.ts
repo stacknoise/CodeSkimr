@@ -229,3 +229,6 @@ export const ERROR_CODE_FIELD = "code";
 export const DETAILS_LINE_BREAK = "\n";
 /** The code of an exception nobody expected: it is a bug (blueprint 11.6, E-03). */
 export const UNEXPECTED_CODE: ErrorCode = "UI-901";
+
+/** The name under which the app keeps the scroll position of the main area in the entry of the history (ADR 0157). */
+export const MAIN_SCROLL_NAME = "main";

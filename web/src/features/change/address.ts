@@ -1,7 +1,6 @@
 import { readQuery, writeQuery } from "../../shared/navigation/screenState";
-import { SORT_DIRECTION, type SortDirection } from "../../shared/table/consts";
-import type { SortState } from "../../shared/table/sort";
-import { ADDRESS, ADDRESS_ON, ADDRESS_SORT_SEPARATOR, FILTER_ALL, TAB, TABS } from "./consts";
+import { sortOf, sortText, type SortState } from "../../shared/table/sort";
+import { ADDRESS, ADDRESS_ON, FILTER_ALL, TAB, TABS } from "./consts";
 import { NO_FILTER, type ChangeFilter } from "./filter";
 import type { Selection } from "./types";
 
@@ -14,24 +13,6 @@ export interface ChangeAddress {
   picked: Selection;
   impactSort: SortState | null;
   compareSort: SortState | null;
-}
-
-/** The sort as the address writes it, `null` for no sort. */
-export function sortText(sort: SortState | null): string | null {
-  return sort === null ? null : `${sort.column}${ADDRESS_SORT_SEPARATOR}${sort.direction}`;
-}
-
-/** The sort of an address text; anything that is not a sort of a known direction is no sort. */
-export function sortOf(text: string | null): SortState | null {
-  const at = text?.lastIndexOf(ADDRESS_SORT_SEPARATOR);
-  if (text === null || at === undefined || at <= 0) {
-    return null;
-  }
-  const direction = text.slice(at + 1);
-  const known = Object.values(SORT_DIRECTION).find((each) => each === direction);
-  return known === undefined
-    ? null
-    : { column: text.slice(0, at), direction: known as SortDirection };
 }
 
 function scanOf(text: string | null): number | null {
