@@ -17,8 +17,7 @@ use crate::consts::{
     ARG_EXPLAIN_MODE, COMMAND_EXPLAIN, EXPLAIN_MODE_DEFAULT, EXPLAIN_MODES, VALUE_EXPLAIN_MODE,
 };
 use crate::error::CliError;
-use crate::query::symbol;
-use crate::query_common::{Say, project_and_json, target, text_of};
+use crate::query_common::{Say, project_and_json, symbol, target, text_of};
 use crate::speech::{Speaker, child, entries, field as field_text, text};
 
 /// The definition of `explain`.
