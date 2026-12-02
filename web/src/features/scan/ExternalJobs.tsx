@@ -100,7 +100,7 @@ export function ExternalJobs(props: { project: number }) {
           <div class={styles.wrap}>
             <table
               class={styles.table}
-              style={columns.style()}
+              {...columns.attrs()}
               aria-label={t(I18N_KEYS.SCAN_JOBS_TABLE_LABEL)}
             >
               <ColumnWidths columns={columns} />

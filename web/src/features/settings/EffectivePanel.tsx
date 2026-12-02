@@ -214,7 +214,7 @@ function Table(props: {
   const order = createSorting(() => byKey(props.settings), valueOf);
   return (
     <div class={styles.scroll}>
-      <table class={styles.table} style={columns.style()}>
+      <table class={styles.table} {...columns.attrs()}>
         <SortedHead columns={columns} heads={EFFECTIVE_COLUMNS} order={order} />
         <tbody>
           <Rows settings={order.sorted()} onChange={props.onChange} />

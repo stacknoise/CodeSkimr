@@ -172,7 +172,7 @@ function Table(props: { tools: ToolInfo[] }) {
   const order = createSorting(() => props.tools, valueOf);
   return (
     <div class={styles.scroll}>
-      <table class={styles.table} style={columns.style()}>
+      <table class={styles.table} {...columns.attrs()}>
         <SortedHead columns={columns} heads={INDEXER_COLUMNS} order={order} />
         <tbody>
           <For each={order.sorted()}>{(tool) => <Row tool={tool} />}</For>

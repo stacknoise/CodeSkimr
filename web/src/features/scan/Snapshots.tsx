@@ -324,7 +324,7 @@ function Table(props: { row: ProjectRow; snapshots: readonly SnapshotEntry[] }) 
         <CompareTicked row={props.row} snapshots={props.snapshots} ticked={picks.ticked()} />
       </div>
       <div class={styles.wrap}>
-        <table class={styles.table} style={columns.style()}>
+        <table class={styles.table} {...columns.attrs()}>
           <ColumnWidths columns={columns} />
           <Head />
           <tbody>

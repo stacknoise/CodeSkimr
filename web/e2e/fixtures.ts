@@ -390,3 +390,22 @@ export async function dragColumn(page: Page, handle: Locator, dx: number): Promi
   await page.mouse.up();
   return ((await cell.boundingBox())?.width ?? 0) - before;
 }
+
+/** Adds a folder project with two scans: the first of BEFORE, the second of AFTER. */
+export async function addTwoScans(
+  page: Page,
+  harness: Harness,
+  name: string,
+  sources: { before: string; after: string },
+): Promise<void> {
+  const folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), name);
+  mkdirSync(folder);
+  writeFileSync(path.join(folder, `${name}.cs`), sources.before);
+  const { copy } = keepLaunchFile(await harness.launchFile());
+  await page.goto(`file://${copy}`);
+  await submitFolder(page, folder);
+  const row = await listedProject(page, name);
+  writeFileSync(path.join(folder, `${name}.cs`), sources.after);
+  await row.click({ position: { x: 4, y: 4 } });
+  await rescanForCompare(page);
+}

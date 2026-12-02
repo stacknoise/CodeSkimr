@@ -3,51 +3,23 @@
 // "Change", which holds a chip in its first and its last column.
 // Runs after the other screens on purpose: the worker shares one server (see projects.spec.ts).
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/chips/.
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import path from "node:path";
-import type { Locator, Page } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 import {
+  addTwoScans,
   columnGrip,
   dragColumn,
   expect,
   inEachTheme,
-  keepLaunchFile,
-  listedProject,
-  rescanForCompare,
   SCAN_MS,
   shot,
-  submitFolder,
-  type Harness,
 } from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/chips");
-const BEFORE = [
-  "namespace Shop.Pricing;",
-  "public class Price { public decimal Round(decimal value) { return value; } }",
-  "public class Legacy { public decimal Calculate() { return 1; } }",
-  "",
-].join("\n");
-const AFTER = [
-  "namespace Shop.Pricing;",
-  "public class Price { public double Round(decimal value) { return 1; } }",
-  "public class Discount { public decimal Apply() { return 1; } }",
-  "",
-].join("\n");
-
-/** Adds a folder project with two scans, so that the screen "Change" has rows with chips. */
-async function addTwiceScanned(page: Page, harness: Harness, name: string): Promise<void> {
-  const folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), name);
-  mkdirSync(folder);
-  writeFileSync(path.join(folder, `${name}.cs`), BEFORE);
-  const { copy } = keepLaunchFile(await harness.launchFile());
-  await page.goto(`file://${copy}`);
-  await submitFolder(page, folder);
-  const row = await listedProject(page, name);
-  writeFileSync(path.join(folder, `${name}.cs`), AFTER);
-  await row.click({ position: { x: 4, y: 4 } });
-  await rescanForCompare(page);
-}
+const BEFORE =
+  "public class Cart { public int Count() { return 1; } public int Old() { return 0; } }";
+const AFTER =
+  "public class Cart { public long Count() { return 1; } public int Fresh() { return 0; } }";
 
 /** How far the right edge of the widest chip of a cell reaches beyond the right edge of the cell. */
 const overhang = (cell: Locator) =>
@@ -58,7 +30,7 @@ const overhang = (cell: Locator) =>
   });
 
 inEachTheme("cuts chips at the edge of a narrowed column", async (page, harness, info, theme) => {
-  await addTwiceScanned(page, harness, `chips${theme}`);
+  await addTwoScans(page, harness, `chips${theme}`, { before: BEFORE, after: AFTER });
   await page.getByRole("link", { name: "Change", exact: true }).click();
   const table = page.getByRole("grid", { name: "Symbols the change touches" });
   await expect(table.getByText("Calculate", { exact: true })).toBeVisible({ timeout: SCAN_MS });

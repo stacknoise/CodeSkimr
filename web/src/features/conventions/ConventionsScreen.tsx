@@ -227,7 +227,7 @@ function Findings(props: { project: number; answer: ConventionsOut }) {
         <div class={styles.wrap}>
           <table
             class={styles.table}
-            style={columns.style()}
+            {...columns.attrs()}
             aria-label={t(I18N_KEYS.CONVENTIONS_TABLE_LABEL)}
           >
             <ColumnWidths columns={columns} />

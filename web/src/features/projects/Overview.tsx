@@ -127,7 +127,7 @@ function Languages(props: { row: ProjectRow }) {
       <section aria-label={t(I18N_KEYS.PROJECTS_LANGUAGES_TITLE)}>
         <h3 class={styles.cardTitle}>{t(I18N_KEYS.PROJECTS_LANGUAGES_TITLE)}</h3>
         <LanguageBar languages={props.row.languages} />
-        <table class={styles.table} style={columns.style()}>
+        <table class={styles.table} {...columns.attrs()}>
           <SortedHead
             columns={columns}
             heads={OVERVIEW_LANGUAGE_COLUMNS}

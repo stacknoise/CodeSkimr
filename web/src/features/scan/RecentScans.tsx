@@ -78,7 +78,7 @@ function Table(props: { scans: readonly ScanEntry[] }) {
   const wrote = createMemo(() => writers(props.scans));
   return (
     <div class={styles.wrap}>
-      <table class={styles.table} style={columns.style()}>
+      <table class={styles.table} {...columns.attrs()}>
         <ColumnWidths columns={columns} />
         <thead>
           <SortHeads

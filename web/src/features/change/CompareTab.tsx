@@ -96,7 +96,7 @@ function RowsTable(props: { rows: readonly CompareRow[] }) {
     <div class={styles.scroll}>
       <table
         class={parts.table}
-        style={columns.style()}
+        {...columns.attrs()}
         aria-label={t(I18N_KEYS.CHANGE_VIEW_LIST_LABEL)}
       >
         <ColumnWidths columns={columns} />

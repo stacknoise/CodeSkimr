@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
 import {
+  addTwoScans,
   expect,
   inEachTheme,
   keepLaunchFile,
@@ -44,23 +45,12 @@ const AFTER = [
 ].join("\n");
 
 /** Adds a folder project with two scans: the first of BEFORE, the second of AFTER. */
-async function addTwiceScanned(
+const addTwiceScanned = (
   page: Page,
   harness: Harness,
   name: string,
   sources: { before: string; after: string } = { before: BEFORE, after: AFTER },
-): Promise<void> {
-  const folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), name);
-  mkdirSync(folder);
-  writeFileSync(path.join(folder, `${name}.cs`), sources.before);
-  const { copy } = keepLaunchFile(await harness.launchFile());
-  await page.goto(`file://${copy}`);
-  await submitFolder(page, folder);
-  const row = await listedProject(page, name);
-  writeFileSync(path.join(folder, `${name}.cs`), sources.after);
-  await row.click({ position: { x: 4, y: 4 } });
-  await rescanForCompare(page);
-}
+) => addTwoScans(page, harness, name, sources);
 
 inEachTheme(
   "compares the last two scans and lists what the change hits",

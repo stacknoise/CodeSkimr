@@ -1,12 +1,6 @@
 .pill {
-    display: inline-block;
-    box-sizing: border-box;
-    /* A pill never grows wider than its cell: it is cut with an ellipsis instead of running into the next column. */
-    max-width: 100%;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    vertical-align: middle;
+    display: inline-flex;
+    align-items: center;
     padding: 2px var(--space-8);
     border-radius: 999px;
     font-size: 12px;
