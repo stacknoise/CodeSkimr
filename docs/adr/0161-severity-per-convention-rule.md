@@ -28,7 +28,7 @@ Option 1.
 
 **What stays.** Which functions are findings does not change; a rule that is off still reports nothing. Nothing about severity enters the baseline file.
 
-**Follow-up.** The column "Severity" in the table "Rules and limits" and the mark in the table of findings are a separate package (issue #1170); until it is done the screen shows warnings and errors alike.
+**Follow-up.** The column "Severity" in the table "Rules and limits" and the mark in the table of findings are a separate package (issue #1170, mock 71 variant A, chosen by the product owner on 2026-12-02): a choice per rule (written with `conventions.set`, field `severity`; the rows of one code share it), a pill with the word of the severity in red, orange or grey next to each finding, and errors, warnings and notes counted apart in the strip.
 
 ## Consequences
 

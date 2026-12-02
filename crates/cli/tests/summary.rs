@@ -117,22 +117,50 @@ mod cases {
             de.contains("Schritte: discover 15.25 s, resolve 120 s."),
             "{de}"
         );
-        let json = scan_json(&with_stage_times()).unwrap();
+        let json = scan_json(&with_stage_times(), (&messages, "en")).unwrap();
         assert!(
-            json.contains(r#""stages":[{"stage":"discover","seconds":15.25},{"stage":"resolve","seconds":120.0}]"#),
+            json.contains(r#""stages":[{"seconds":15.25,"stage":"discover"},{"seconds":120.0,"stage":"resolve"}]"#),
             "{json}"
         );
     }
 
     #[test]
-    fn json_carries_the_reason_of_a_skipped_language() {
-        let json = scan_json(&summary(vec![line(
-            "go",
-            0,
-            Some(Level2Reason::NotConfirmed),
-        )]))
-        .unwrap();
-        assert!(json.contains("\"not_confirmed\""), "{json}");
+    fn json_carries_the_reason_as_code_params_and_text() {
+        let messages = Messages::load().unwrap();
+        let skipped = line("go", 0, Some(Level2Reason::NotConfirmed));
+        let reason_in = |language: &str, line: &Level2Line| -> serde_json::Value {
+            let json = scan_json(&summary(vec![line.clone()]), (&messages, language)).unwrap();
+            let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+            value["level2"][0]["reason"].clone()
+        };
+        let english = reason_in("en", &skipped);
+        let german = reason_in("de", &skipped);
+        assert_eq!(english["code"], "not_confirmed");
+        assert_eq!(english["params"], serde_json::json!({}));
+        assert_ne!(english["text"].as_str().unwrap(), "");
+        assert!(
+            skipped
+                .render(&messages, "en")
+                .unwrap()
+                .contains(english["text"].as_str().unwrap())
+        );
+        assert!(
+            skipped
+                .render(&messages, "de")
+                .unwrap()
+                .contains(german["text"].as_str().unwrap())
+        );
+        assert_ne!(english["text"], german["text"]);
+        let failed = line("go", 0, Some(Level2Reason::Failed("IDX-501".to_owned())));
+        let reason = reason_in("de", &failed);
+        assert_eq!(reason["code"], "failed");
+        assert_eq!(reason["params"], serde_json::json!({ "code": "IDX-501" }));
+        assert!(
+            failed
+                .render(&messages, "de")
+                .unwrap()
+                .contains(reason["text"].as_str().unwrap())
+        );
     }
 
     #[test]
@@ -163,7 +191,7 @@ mod cases {
             &text("de", vec![one]),
             &["1 Workspace ist nicht durchgelaufen"]
         ));
-        let json = scan_json(&summary(vec![failed])).unwrap();
+        let json = scan_json(&summary(vec![failed]), (&Messages::load().unwrap(), "en")).unwrap();
         assert!(json.contains("\"failed_workspaces\":2"), "{json}");
     }
 
@@ -179,7 +207,7 @@ mod cases {
         assert!(contains(&de, &["Build-Werkzeug", "csharp", "obj, bin"]));
         // A language without such folders gets no extra line.
         assert_eq!(text("en", vec![line("rust", 0, None)]).len(), 1);
-        let json = scan_json(&summary(vec![built])).unwrap();
+        let json = scan_json(&summary(vec![built]), (&Messages::load().unwrap(), "en")).unwrap();
         assert!(
             json.contains("\"build_folders\":[\"obj\",\"bin\"]"),
             "{json}"
@@ -199,19 +227,19 @@ mod cases {
         assert!(contains(&de, &["Stufe 2", "rust", "überspringt", "80"]));
         // Nothing outside the scan: no extra line.
         assert_eq!(text("en", vec![line("rust", 0, None)]).len(), 1);
-        let json = scan_json(&summary(vec![outside])).unwrap();
+        let json = scan_json(&summary(vec![outside]), (&Messages::load().unwrap(), "en")).unwrap();
         assert!(json.contains("\"outside_scan\":80"), "{json}");
     }
 
     #[test]
     fn json_reports_the_cpu_time_next_to_the_wall_time() {
-        let json = scan_json(&summary(Vec::new())).unwrap();
+        let json = scan_json(&summary(Vec::new()), (&Messages::load().unwrap(), "en")).unwrap();
         assert!(json.contains("\"cpu_seconds\":4.25"), "{json}");
     }
 
     #[test]
     fn json_reports_the_pack_load_time_apart_from_the_scan_time() {
-        let json = scan_json(&summary(Vec::new())).unwrap();
+        let json = scan_json(&summary(Vec::new()), (&Messages::load().unwrap(), "en")).unwrap();
         assert!(json.contains("\"pack_load_seconds\":0.5"), "{json}");
     }
 
@@ -249,7 +277,11 @@ mod cases {
             de.contains("PRS-101: 3 Dateien konnten nicht analysiert"),
             "{de}"
         );
-        assert!(scan_json(&with).unwrap().contains("\"RES-301\""));
+        assert!(
+            scan_json(&with, (&Messages::load().unwrap(), "en"))
+                .unwrap()
+                .contains("\"RES-301\"")
+        );
     }
 
     #[test]
@@ -269,7 +301,9 @@ mod cases {
         assert!(nameless.contains("3.7 % of all places"), "{nameless}");
         assert!(!nameless.contains("Most often"), "{nameless}");
         with.warnings[0].names = vec!["Get".to_owned(), "Name".to_owned()];
-        let json: serde_json::Value = serde_json::from_str(&scan_json(&with).unwrap()).unwrap();
+        let json: serde_json::Value =
+            serde_json::from_str(&scan_json(&with, (&Messages::load().unwrap(), "en")).unwrap())
+                .unwrap();
         assert_eq!(json["warnings"][0]["share_per_mille"], 37);
         assert_eq!(
             json["warnings"][0]["names"],
@@ -323,7 +357,7 @@ mod cases {
         ] {
             assert!(de.contains(part), "{part}: {de}");
         }
-        let json = scan_json(&with).unwrap();
+        let json = scan_json(&with, (&Messages::load().unwrap(), "en")).unwrap();
         assert!(json.contains("\"path\":\"src/alt.cs\""), "{json}");
         assert!(json.contains("\"more\":3"), "{json}");
     }

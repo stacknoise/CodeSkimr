@@ -17,6 +17,7 @@ Alles läuft auf Ihrem Rechner. Der Server hört nur auf `127.0.0.1`; Ihr Code w
 | Regeln | Architekturregeln in der Projektdatei (Schichten, Verbote, Zyklen, öffentliche Schnittstelle), ihre Verstöße, das Anlegen im UI und die Prüfung der Code-Regeln | [Regeln](regeln.md) |
 | Änderung | zwei Snapshots vergleichen und sehen, welche Verwendungen ein Unterschied trifft, mit einer Prüfliste der nicht angefassten Stellen | [Änderung](aenderung.md) |
 | Notizen, Aufgaben, kritische Markierungen | Symbole als kritisch markieren, Notizen schreiben, Aufgaben verfolgen, Meldungen erhalten, wenn sich ein kritisches Symbol ändert | [Notizen, Aufgaben und kritische Markierungen](anmerkungen.md) |
+| Entwurfsmuster | die gängigen Muster Schritt für Schritt lernen, mit Diagramm, Code und Ausprobieren | [Entwurfsmuster](entwurfsmuster.md) |
 | Sprach-Indexer (Ebene 2) | Verwendungen exakt machen, indem das Werkzeug der Sprache sie prüft; standardmäßig aus | [Sprach-Indexer](indexer.md) |
 | MCP-Server | Code-Agenten dasselbe Wissen geben | [MCP einrichten](mcp.md) |
 | PR-Kommentar | die Auswirkung einer Änderung in jedem Pull Request | [PR-Kommentar](pr-comment.md) |

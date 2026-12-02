@@ -99,6 +99,104 @@ fn the_constructor_limit_is_a_row_of_its_own_that_follows_the_parameter_limit() 
 }
 
 #[test]
+fn the_severity_of_a_rule_is_shown_and_written_into_the_lists_of_the_file() {
+    let (fixture, id) = installed();
+    let shown = |fixture: &Fixture| {
+        fixture
+            .call("conventions.rules", json!({ "project": id }))
+            .unwrap()
+    };
+    assert_eq!(rule(&shown(&fixture), "CHK-104")["severity"], "error");
+    set(
+        &fixture,
+        id,
+        &json!([{ "id": "CHK-104", "enabled": true, "severity": "warning" }]),
+    )
+    .unwrap();
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert!(text.contains("warning_rules = [\"CHK-104\"]"), "{text}");
+    assert_eq!(rule(&shown(&fixture), "CHK-104")["severity"], "warning");
+}
+
+#[test]
+fn the_layer_rule_has_a_severity_like_the_others() {
+    let (fixture, id) = installed();
+    set(
+        &fixture,
+        id,
+        &json!([{ "id": "CHK-103", "enabled": true, "severity": "info" }]),
+    )
+    .unwrap();
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert!(text.contains("info_rules = [\"CHK-103\"]"), "{text}");
+    let shown = fixture
+        .call("conventions.rules", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(rule(&shown, "CHK-103")["severity"], "info");
+    // Its switch still follows the layers, and it has no limit.
+    for change in [
+        json!({ "id": "CHK-103", "enabled": false, "severity": "info" }),
+        json!({ "id": "CHK-103", "enabled": true }),
+        json!({ "id": "CHK-103", "enabled": true, "severity": "info", "value": 3 }),
+    ] {
+        assert_eq!(set(&fixture, id, &json!([change])), Err("CFG-101"));
+    }
+}
+
+#[test]
+fn a_rule_moves_between_the_lists_and_the_rows_of_one_code_share_the_severity() {
+    let (fixture, id) = installed();
+    let shown = |fixture: &Fixture| {
+        fixture
+            .call("conventions.rules", json!({ "project": id }))
+            .unwrap()
+    };
+    // A rule moves from one list to the other, and the second row of a code shares its severity.
+    set(
+        &fixture,
+        id,
+        &json!([
+            { "id": "CHK-104", "enabled": true, "severity": "info" },
+            { "id": "CHK-106.constructor", "enabled": true, "severity": "warning" },
+        ]),
+    )
+    .unwrap();
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert!(text.contains("info_rules = [\"CHK-104\"]"), "{text}");
+    assert!(text.contains("warning_rules = [\"CHK-106\"]"), "{text}");
+    let after = shown(&fixture);
+    assert_eq!(rule(&after, "CHK-106")["severity"], "warning");
+    assert_eq!(rule(&after, "CHK-106.constructor")["severity"], "warning");
+    // Back to error: the code leaves both lists, and a change without severity leaves them alone.
+    set(
+        &fixture,
+        id,
+        &json!([{ "id": "CHK-104", "enabled": true, "severity": "error" }]),
+    )
+    .unwrap();
+    set(
+        &fixture,
+        id,
+        &json!([{ "id": "CHK-105", "enabled": true, "value": 12 }]),
+    )
+    .unwrap();
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert!(!text.contains("info_rules"), "{text}");
+    assert!(text.contains("warning_rules = [\"CHK-106\"]"), "{text}");
+}
+
+#[test]
+fn a_word_that_is_no_severity_is_refused() {
+    let (fixture, id) = installed();
+    let refused = set(
+        &fixture,
+        id,
+        &json!([{ "id": "CHK-104", "enabled": true, "severity": "fatal" }]),
+    );
+    assert_eq!(refused.unwrap_err(), "CFG-101");
+}
+
+#[test]
 fn a_change_is_written_keeps_the_rest_of_the_file_and_shows_in_the_table() {
     let (fixture, id) = installed();
     fs::write(file(&fixture), "# my own note\n[keys]\nmax_files = 7\n").unwrap();

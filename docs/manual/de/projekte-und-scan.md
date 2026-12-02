@@ -109,9 +109,36 @@ Im Browser stellen Sie den Umfang im Reiter **Umfang** ein: Sprachen als Chips, 
 
 Der Reiter **Scan** hat zwei Listen. „Letzte Scans“ zeigt die neuesten Läufe (wie viele, ist eine Einstellung des Projekts) mit Zeitpunkt, Art, Dauer, geänderten Dateien und Ergebnis: ein Scan, der etwas geändert hat, erzeugt einen neuen Snapshot, ein Scan ohne Änderung bestätigt den neuesten. „Gespeicherte Snapshots“ zeigt, was aufbewahrt wird; eine Zeile klappt auf zu den Sprachen, den Scans, die den Snapshot erzeugt und bestätigt haben, und der Zeit je Teilschritt des Speicherns. Die Version des Programms, das den Snapshot gemacht hat, steht dort als gelbes Etikett, wenn es nicht das laufende ist, weil seine Ergebnisse von einem neuen Scan abweichen können. Hake zwei Snapshots an und drücke „Die zwei gewählten vergleichen“, um sie in der Ansicht „Änderung“ zu vergleichen; „Mit aktuellem vergleichen“ tut das für einen Snapshot.
 
+## ABAP-Projekte (abapGit)
+
+CodeSkimr liest ABAP aus **abapGit**-Repositories: einem Ordner oder Git-Repository, das im Wurzelordner die Datei `.abapgit.xml` hat und die Objekte als Dateien unterhalb seines Startordners (ADR 0113). Sie legen es an wie jedes andere Projekt; es muss nichts Zusätzliches eingestellt werden. ABAP gehört zur *Basisstufe*: Klassen, Schnittstellen, Methoden, Funktionen, Formulare und Module mit Position, Größe, Codezeilen und Komplexität sowie Aufrufe über den Namen. Es gibt keine Dokumentationskommentare und keine Sichtbarkeit, und die Verwendungen sind weniger genau als in der vollen Stufe (siehe [Übersicht](index.md)).
+
+![Das Fenster „Neues Projekt“ erkennt ein abapGit-Repository](../../screenshots/abapgit/abapgit-new-project-petrol.png)
+
+- **Vor dem Anlegen.** Hat der Ordner, den Sie im Fenster „Neues Projekt“ eintippen, eine `.abapgit.xml`, sagt ein Hinweis, dass es ein abapGit-Repository ist, wie viele Objekte und Pakete es enthält, unterhalb welches Ordners und mit welcher Ordnerlogik. Der Hinweis sperrt nichts; bei einer Git-Adresse erscheint er nicht.
+- **Was aus `.abapgit.xml` gelesen wird.** `STARTING_FOLDER` (Standard `/src/`) ist der Ordner, unter dem die Objekte liegen, und `FOLDER_LOGIC` (`PREFIX` oder `FULL`) bestimmt, wie sich das Paket eines Objekts aus seinem Ordner ergibt. Ohne lesbare Einstellungen gelten die Standardwerte, und die Karte sagt es.
+- **Welche Dateien zählen.** Ein Dateiname hat die Form `<Objekt>.<Typ>.<Teil>.abap`, etwa `zcl_a.clas.abap`, `zif_a.intf.abap` oder `zlog.fugr.saplzlog.abap`. Die `.abap`-Dateien sind Code. Die `.xml`-Dateien sind Metadaten und werden nicht als Sprache gelesen. `*.testclasses.abap` sind die lokalen Testklassen und zählen als Testdateien.
+- **Namen in Kleinbuchstaben.** ABAP unterscheidet Groß- und Kleinschreibung nicht, darum schreibt CodeSkimr alle Namen klein, so wie abapGit es in den Dateinamen tut. Methoden stehen als `zcl_box=>run`.
+
+![Der Reiter „Umfang“ mit der Karte des abapGit-Repositorys](../../screenshots/abapgit/abapgit-scope-petrol.png)
+
+Die Karte oben im Reiter **Umfang** nennt den Startordner, die Ordnerlogik, die Zahl der Pakete und der Dateien mit Quelltext sowie die Objekte je Typ (`CLAS`, `INTF`, `PROG` und so weiter) mit ihrer Anzahl. Sie sagt auch, was ABAP noch nicht kann.
+
+![Der Explorer zeigt die Pakete des Repositorys](../../screenshots/abapgit/abapgit-explorer-petrol.png)
+
+Im Explorer sind die erste Ebene des Baums die **Pakete** (die Ordner der Dateien unterhalb des Startordners, also ist `src/zfoo/zbar` das Paket `zfoo.zbar`), darunter Klasse oder Schnittstelle, dann Methode. Eine Datei direkt im Startordner gehört zu einem Paket ohne Namen. Nur der Explorer zeigt die Ordner als Pakete; Abhängigkeitskarte, Schichten und Regeln benutzen weiter die qualifizierten Namen.
+
+**Was noch nicht gefunden wird.** Verweise werden nur über den Namen gefunden: `PERFORM name`, `CALL METHOD x=>name` und `name( ... )`. `CALL FUNCTION 'NAME'`, `SUBMIT` und `INCLUDE` werden nicht gefunden, und über Typen wird nichts aufgelöst. Die Verwendungsliste eines ABAP-Symbols kann deshalb unvollständig sein.
+
+![Ein Ordner mit ABAP-Dateien, aber ohne .abapgit.xml](../../screenshots/abapgit/abapgit-missed-petrol.png)
+
+Hat ein Ordner ABAP-Dateien, aber keine `.abapgit.xml` (und keine Objekte unter `src/`), sagt der Reiter **Umfang**, dass kein abapGit-Aufbau erkannt wurde. Die Dateien werden wie gewohnt gelesen und der Explorer zeigt den Ordner jeder Datei als ihr Paket, aber Startordner und Ordnerlogik werden nicht angewendet.
+
 ## Behaltene Snapshots und die Größe der Datei
 
 Jeder volle Scan schreibt eine ganze Kopie der Fakten in die Datei des Projekts, die Datei wächst also mit der Zahl der behaltenen Snapshots (bei einem großen Projekt mehrere Gigabyte je Kopie). Ein Projekt behält `snapshots.retention_count` Snapshots (standardmäßig 5), wenn es keine eigene Zahl hat. Die Zahl stellen Sie im Reiter **Scan** in der Karte **Behaltene Snapshots** ein, oder mit `codeskimr retention` (ADR 0133). Eine Zahl unter der Zahl der gehaltenen Snapshots wird sofort gespeichert, und die Karte nennt, wie viele ältere Snapshots der nächste Scan löscht; beim Speichern wird nichts gelöscht, der nächste Scan löscht die älteren. Gelöschte Snapshots lassen freien Platz in der Datei, den die nächsten Scans wieder nutzen, aber die Datei selbst wird nicht kleiner. **Datei verkleinern** in der Speicherbelegung der Datenbank (Projektseite, Karte **Datenbank**) oder `codeskimr compact` schreibt die Datei ohne den freien Platz neu; es braucht freien Plattenplatz von etwa dem Doppelten des belegten Platzes plus 1 GiB und geht nicht, solange ein Scan des Projekts läuft.
+
+Auf der Konsole listet `codeskimr snapshots [Projekt]` die behaltenen Snapshots, neueste zuerst, mit der Nummer (die `codeskimr change --base` und `--target` nehmen), der Zeit, der Art, den Dateien und Symbolen, der Zahl der bestätigenden Scans und dem Commit, darunter je Snapshot die Sprachen und die Zeit je Speicherschritt; `--json` gibt dasselbe wie der REST-Befehl `snapshots.list`. `codeskimr db-sizes [Projekt]` gibt aus, was der Dialog „Speicherbelegung“ zeigt: wie viel der Datei belegt und frei ist, dann jede Tabelle und jeden Index mit Größe, ungenutztem Platz und Zellen, die größten zuerst; es liest jede Seite, braucht bei einer großen Datei also Minuten.
 
 Die Liste **Letzte Scans** behält die neuesten Scans des Projekts, `scans.recent_count` davon (standardmäßig 5), und nie mehr, auch wenn ein Scan etwas geändert hat. Die behaltenen Snapshots sind davon unabhängig. Die Zahl stellen Sie in derselben Karte ein (**So viele letzte Scans in der Liste behalten**) oder mit `codeskimr retention --recent N`; sie wird sofort gespeichert, und der nächste Scan kürzt die Liste.
 
