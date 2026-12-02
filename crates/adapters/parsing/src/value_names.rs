@@ -102,7 +102,10 @@ mod tests {
             names_of("\"Demo.Pages.Main\"", &rules()),
             ["Demo", "Pages", "Main"]
         );
-        assert!(names_of("\"Save the file\"", &rules()).is_empty());
+        assert_eq!(
+            names_of("\"Save the file\"", &rules()),
+            Vec::<String>::new()
+        );
     }
 
     #[test]
@@ -117,12 +120,18 @@ mod tests {
 
     #[test]
     fn other_expressions_give_nothing() {
-        assert!(names_of("\"{StaticResource Key}\"", &rules()).is_empty());
+        assert_eq!(
+            names_of("\"{StaticResource Key}\"", &rules()),
+            Vec::<String>::new()
+        );
         // A cast in front of a segment makes that segment no name; the plain ones after it stay.
         assert_eq!(
             names_of("\"{x:Bind (local:Kind)Model.Title}\"", &rules()),
             ["Title"]
         );
-        assert!(names_of("\"{Binding Mode=OneWay, Path=Title}\"", &rules()).is_empty());
+        assert_eq!(
+            names_of("\"{Binding Mode=OneWay, Path=Title}\"", &rules()),
+            Vec::<String>::new()
+        );
     }
 }
