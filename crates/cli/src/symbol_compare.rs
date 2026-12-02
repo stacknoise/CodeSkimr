@@ -180,7 +180,7 @@ fn row_lines(answer: &Value) -> Vec<String> {
             let padded = format!("{line:width$}");
             [
                 mark.as_str(),
-                " ",
+                MARK_GAP,
                 padded.as_str(),
                 COLUMN_SEPARATOR,
                 other.as_str(),
