@@ -141,7 +141,7 @@ function Table(props: { shown: readonly McpCall[] }) {
     <div class={styles.wrap}>
       <table
         class={styles.table}
-        style={columns.style()}
+        {...columns.attrs()}
         aria-label={t(I18N_KEYS.MCP_LOG_TABLE_LABEL)}
       >
         <ColumnWidths columns={columns} />

@@ -62,7 +62,7 @@ function Table(props: { jobs: readonly JobInfo[]; now: number }) {
     <div class={styles.wrap}>
       <table
         class={styles.table}
-        style={columns.style()}
+        {...columns.attrs()}
         aria-label={t(I18N_KEYS.SCAN_JOBS_TABLE_LABEL)}
       >
         <SortedHead

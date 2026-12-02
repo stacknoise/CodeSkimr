@@ -189,7 +189,7 @@ fn limits_of(entries: &[LayerEntry]) -> Vec<LayerLimit> {
 
 /// Writes `text` to the new file `temp`, gives it the mode of the file it replaces and makes sure
 /// it is on disk.
-fn write_temp(temp: &Path, path: &Path, text: &str) -> std::io::Result<()> {
+pub(super) fn write_temp(temp: &Path, path: &Path, text: &str) -> std::io::Result<()> {
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)

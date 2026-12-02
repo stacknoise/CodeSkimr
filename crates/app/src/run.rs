@@ -592,10 +592,10 @@ fn print_check(
         write_out(&baseline_written_text(messages, language, count).map_err(CliError::from)?);
     }
     Ok(
-        if report.findings.is_empty() && report.unmatched.is_empty() {
-            Outcome::Done
-        } else {
+        if report.fails(args.strict) || !report.unmatched.is_empty() {
             Outcome::FindingsReported
+        } else {
+            Outcome::Done
         },
     )
 }

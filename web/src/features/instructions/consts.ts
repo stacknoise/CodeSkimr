@@ -281,3 +281,15 @@ export const HEX_WIDTH = 4;
 export const SIGN = { added: "+", removed: "-", same: " " } as const;
 /** The code of an approval or rejection of something that changed meanwhile. */
 export const REVIEW_CHANGED_CODE: ErrorCode = "INS-301";
+
+/** The commands of the import and the export of files (ADR 0153, package 4). */
+export const TRANSFER_COMMAND = {
+  files: "instructions.files",
+  import: "instructions.import",
+  export: "instructions.export",
+} as const;
+/** The id of the title of the dialogs of the import and the export. */
+export const TRANSFER_TITLE_ID = "instructions-transfer-title";
+/** The kinds of dialog the buttons at the top open. */
+export const DIALOG = { import: "import", export: "export" } as const;
+export type Dialog = (typeof DIALOG)[keyof typeof DIALOG];
