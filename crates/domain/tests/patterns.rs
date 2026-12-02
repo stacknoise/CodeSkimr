@@ -255,3 +255,80 @@ fn a_rule_with_a_required_hint_ignores_a_family_without_the_name() {
     types[0].name = "SaveCommand".to_string();
     assert!(!roles(&found_of(&types), "command").is_empty());
 }
+
+/// A base with one overriding member, a variant and a wrapper that holds the base.
+fn named_family(base_name: &str, wrapper_name: &str, member_name: &str) -> Vec<TypeFacts> {
+    let mut base = kind_type(1, base_name, SymbolKind::Interface);
+    base.members = vec![member(10, member_name, SymbolKind::Method)];
+    let mut variant = kind_type(2, "Plain", SymbolKind::Class);
+    variant.bases = vec![SymbolId::new(1)];
+    let mut over = member(20, member_name, SymbolKind::Method);
+    over.overrides = vec![SymbolId::new(10)];
+    variant.members = vec![over];
+    let mut wrapper = kind_type(3, wrapper_name, SymbolKind::Class);
+    wrapper.bases = vec![SymbolId::new(1)];
+    wrapper.held = vec![SymbolId::new(1)];
+    vec![base, variant, wrapper]
+}
+
+#[test]
+fn a_proxy_holds_a_foreign_type_and_a_proxy_over_its_own_interface_is_a_decorator() {
+    let mut types = vec![
+        kind_type(1, "Image", SymbolKind::Interface),
+        kind_type(2, "DiskImage", SymbolKind::Class),
+        kind_type(3, "ImageProxy", SymbolKind::Class),
+    ];
+    types[2].bases = vec![SymbolId::new(1)];
+    types[2].held = vec![SymbolId::new(2)];
+    assert!(!roles(&found_of(&types), "proxy").is_empty());
+    types[2].held = vec![SymbolId::new(1)];
+    assert_eq!(roles(&found_of(&types), "proxy"), Vec::new());
+    assert!(!roles(&found_of(&types), "decorator").is_empty());
+}
+
+/// A base with two variants and a holder with the member `press` that keeps the base.
+fn state_types(base_name: &str) -> Vec<TypeFacts> {
+    let mut types = observer_types(base_name);
+    if let Some(holder) = types.last_mut() {
+        holder.members = vec![member(10, "press", SymbolKind::Method)];
+    }
+    types
+}
+
+#[test]
+fn the_patterns_with_a_required_hint_find_nothing_without_the_name() {
+    let state = state_types("Mode");
+    assert_eq!(roles(&found_of(&state), "state"), Vec::new());
+    let iterator = named_family("Walker", "Other", "next");
+    assert_eq!(roles(&found_of(&iterator), "iterator"), Vec::new());
+    let composite = named_family("Widget", "Panel", "draw");
+    assert_eq!(roles(&found_of(&composite), "composite"), Vec::new());
+    let template = named_family("Job", "Other", "body");
+    assert_eq!(roles(&found_of(&template), "template-method"), Vec::new());
+}
+
+#[test]
+fn the_same_structures_with_the_name_are_found() {
+    assert!(!roles(&found_of(&state_types("OpenState")), "state").is_empty());
+    assert!(
+        !roles(
+            &found_of(&named_family("ListIterator", "Other", "next")),
+            "iterator"
+        )
+        .is_empty()
+    );
+    assert!(
+        !roles(
+            &found_of(&named_family("Widget", "PanelGroup", "draw")),
+            "composite"
+        )
+        .is_empty()
+    );
+    assert!(
+        !roles(
+            &found_of(&named_family("SalesReport", "Other", "body")),
+            "template-method"
+        )
+        .is_empty()
+    );
+}
