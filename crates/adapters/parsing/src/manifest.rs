@@ -108,8 +108,8 @@ pub struct ValueNames {
     /// Characters that may enclose the value and are dropped (`"` and `'`).
     pub quotes: Vec<char>,
     /// The forms a value can have; the first whose `open` the value starts with counts. A form
-    /// with an empty `open` is a plain name and counts only if the value does not start with
-    /// `{`.
+    /// with an empty `open` is a plain name and counts unless the value starts with one of its
+    /// `except_prefix` texts.
     pub forms: Vec<ValueForm>,
 }
 
@@ -119,6 +119,10 @@ pub struct ValueNames {
 pub struct ValueForm {
     /// The text the value starts with, after the quotes (`{x:Bind `); empty for a plain name.
     pub open: String,
+    /// For a plain name (empty `open`): texts a value must not start with to count, such as the
+    /// opening of an expression the other forms read.
+    #[serde(default)]
+    pub except_prefix: Vec<String>,
     /// Characters that end the path of names (`,` and `}`).
     #[serde(default)]
     pub close: Vec<char>,

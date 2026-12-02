@@ -30,4 +30,6 @@ separator = "."
 
 [[value_names.forms]]
 open = ""
+# An expression that no other form reads has no names.
+except_prefix = ["{"]
 separator = "."

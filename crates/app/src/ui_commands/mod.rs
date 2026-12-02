@@ -138,10 +138,10 @@ mod ui_settings;
 mod unused_keep;
 #[cfg(test)]
 mod unused_keep_tests;
-#[cfg(test)]
-mod xaml_tests;
 mod usages;
 mod usages_code;
+#[cfg(test)]
+mod xaml_tests;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};

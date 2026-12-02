@@ -6,6 +6,7 @@ use std::fs;
 
 use serde_json::json;
 
+use super::export_tests::PAGE as EXPORT_PAGE;
 use super::stats_tests::{names, ranking};
 use super::tests::Fixture;
 
@@ -33,6 +34,7 @@ public partial class OrderPage
 public class OrderModel
 {
     public string Title { get; set; } = "";
+    public string Unnamed { get; set; } = "";
 }
 "#;
 
@@ -51,4 +53,43 @@ fn a_handler_and_a_bound_member_named_in_markup_are_not_unused() {
     let unused = names(&answer);
     assert!(unused.contains(&"NeverNamed"), "{answer}");
     assert!(!unused.contains(&"OnSave"), "{answer}");
+}
+
+/// The qualified names of the symbols that something uses, from the data of the export page.
+fn used_names(fixture: &Fixture, project: u64) -> Vec<String> {
+    let data = fixture.data(project);
+    let places = data["places"].as_object().unwrap();
+    let mut used = Vec::new();
+    for usage in data["usages"].as_object().unwrap().values() {
+        for hit in usage["answer"]["incoming"]["hits"]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            let to = hit["to"].as_u64().unwrap().to_string();
+            used.push(places[&to]["qualified_name"].as_str().unwrap().to_owned());
+        }
+    }
+    used
+}
+
+#[test]
+fn the_names_of_a_binding_path_are_used_and_a_member_nobody_names_is_not() {
+    let fixture = Fixture::installed(Some(EXPORT_PAGE));
+    let app = fixture.root.path().join("app");
+    fs::write(app.join("OrderPage.xaml"), PAGE).unwrap();
+    fs::write(app.join("OrderPage.xaml.cs"), BEHIND).unwrap();
+    let project = fixture.scanned();
+    let used = used_names(&fixture, project);
+    for name in [
+        "Demo.OrderPage.Model",
+        "Demo.OrderModel.Title",
+        "Demo.OrderPage.OnSave",
+    ] {
+        assert!(used.iter().any(|used| used == name), "{name} in {used:?}");
+    }
+    assert!(
+        !used.iter().any(|used| used == "Demo.OrderModel.Unnamed"),
+        "{used:?}"
+    );
 }

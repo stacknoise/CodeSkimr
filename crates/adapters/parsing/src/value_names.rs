@@ -5,9 +5,6 @@
 
 use crate::manifest::{ValueForm, ValueNames};
 
-/// The opening brace of an expression in a value.
-const BRACE_OPEN: char = '{';
-
 /// The names that `text` (the value token with its quotes) holds, in the order written. A value
 /// that fits no form holds none.
 #[must_use]
@@ -16,14 +13,7 @@ pub(crate) fn names_of(text: &str, rules: &ValueNames) -> Vec<String> {
         .trim()
         .trim_matches(|c| rules.quotes.contains(&c))
         .trim();
-    let plain = !value.starts_with(BRACE_OPEN);
-    let Some(form) = rules.forms.iter().find(|form| {
-        if form.open.is_empty() {
-            plain
-        } else {
-            value.starts_with(form.open.as_str())
-        }
-    }) else {
+    let Some(form) = rules.forms.iter().find(|form| fits(value, form)) else {
         return Vec::new();
     };
     path_of(value, form)
@@ -32,6 +22,19 @@ pub(crate) fn names_of(text: &str, rules: &ValueNames) -> Vec<String> {
         .filter(|segment| is_name(segment))
         .map(str::to_owned)
         .collect()
+}
+
+/// Whether `value` is built like `form`: it starts with its `open`, or, for a plain form, it does
+/// not start with any of its `except_prefix` texts.
+fn fits(value: &str, form: &ValueForm) -> bool {
+    if form.open.is_empty() {
+        !form
+            .except_prefix
+            .iter()
+            .any(|text| value.starts_with(text.as_str()))
+    } else {
+        value.starts_with(form.open.as_str())
+    }
 }
 
 /// The part of `value` after the opening text of `form` up to the first closing character, without
@@ -69,18 +72,21 @@ mod tests {
             forms: vec![
                 ValueForm {
                     open: "{x:Bind ".to_owned(),
+                    except_prefix: Vec::new(),
                     close: vec![',', '}'],
                     path_key: Some("Path=".to_owned()),
                     separator: ".".to_owned(),
                 },
                 ValueForm {
                     open: "{Binding ".to_owned(),
+                    except_prefix: Vec::new(),
                     close: vec![',', '}'],
                     path_key: Some("Path=".to_owned()),
                     separator: ".".to_owned(),
                 },
                 ValueForm {
                     open: String::new(),
+                    except_prefix: vec!["{".to_owned()],
                     close: Vec::new(),
                     path_key: None,
                     separator: ".".to_owned(),
@@ -112,6 +118,11 @@ mod tests {
     #[test]
     fn other_expressions_give_nothing() {
         assert!(names_of("\"{StaticResource Key}\"", &rules()).is_empty());
-        assert!(names_of("\"{x:Bind (local:Kind)Model.Title}\"", &rules()).len() <= 1);
+        // A cast in front of a segment makes that segment no name; the plain ones after it stay.
+        assert_eq!(
+            names_of("\"{x:Bind (local:Kind)Model.Title}\"", &rules()),
+            ["Title"]
+        );
+        assert!(names_of("\"{Binding Mode=OneWay, Path=Title}\"", &rules()).is_empty());
     }
 }
