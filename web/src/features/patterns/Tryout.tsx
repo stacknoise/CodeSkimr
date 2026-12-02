@@ -4,7 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { KIND } from "./consts";
 import { isOn, reset, result, run, togglePart } from "./patterns";
-import { nothingRuns } from "./tryout";
+import { nothingRuns } from "./runner";
 import type { Lesson, LessonPart } from "./types";
 import styles from "./PatternsScreen.module.css";
 

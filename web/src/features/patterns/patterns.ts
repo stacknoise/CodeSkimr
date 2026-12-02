@@ -9,7 +9,7 @@ import {
   type LessonLanguage,
 } from "./consts";
 import { LESSONS } from "./lessons.generated";
-import { runTryout, startingParts, type TryoutLine } from "./tryout";
+import { runTryout, startingParts, type TryoutLine } from "./runner";
 import type { Lesson } from "./types";
 
 /** The state of the page lives here, so a visit to another screen does not lose the place. Nothing

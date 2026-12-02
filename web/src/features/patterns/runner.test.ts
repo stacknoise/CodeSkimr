@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { KIND } from "./consts";
 import { LESSONS } from "./lessons.generated";
-import { nothingRuns, runTryout, startingParts } from "./tryout";
+import { nothingRuns, runTryout, startingParts } from "./runner";
 
 const observer = LESSONS.find((l) => l.id === "observer");
 
