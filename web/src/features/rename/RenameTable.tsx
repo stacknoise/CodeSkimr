@@ -62,7 +62,7 @@ export function RenameTable(props: {
   const sorted = createMemo(() => sortedBy(props.rows, order(), listValue, currentLanguage()));
   return (
     <div class={styles.tableScroll}>
-      <table class={styles.table} style={grid.style()} aria-label={props.label}>
+      <table class={styles.table} {...grid.attrs()} aria-label={props.label}>
         <ColumnWidths columns={grid} />
         <thead>
           <SortHeads

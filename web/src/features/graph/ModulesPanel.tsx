@@ -150,7 +150,7 @@ function Table(props: {
 }) {
   const language = () => currentLanguage();
   return (
-    <table class={styles.table} style={columns.style()}>
+    <table class={styles.table} {...columns.attrs()}>
       <ColumnWidths columns={columns} />
       <Heads />
       <tbody>

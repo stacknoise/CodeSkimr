@@ -28,7 +28,8 @@
 }
 
 .pills {
-    display: inline-flex;
+    display: flex;
+    min-width: 0;
     gap: var(--space-4);
 }
 
