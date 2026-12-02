@@ -109,9 +109,36 @@ In the browser you set the scope in the tab **Scope**: languages as chips, folde
 
 The tab **Scan** has two lists. "Recent scans" shows the newest runs (how many is a setting of the project) with the time, the kind, the duration, the files changed and the result: a scan that changed something makes a new snapshot, a scan that found nothing changed confirms the newest one. "Stored snapshots" shows what is kept; a row folds open to the languages, the scans that made and confirmed the snapshot and the time per step of saving, and shows the version of the program that made the snapshot as a yellow tag when it is not the running one, because its results can differ from a new scan. Tick two snapshots and press "Compare the two selected" to compare them in the view "Change"; "Compare with current" does the same for one snapshot.
 
+## ABAP projects (abapGit)
+
+CodeSkimr reads ABAP from **abapGit** repositories: a folder or a Git repository that has the file `.abapgit.xml` in its root and the objects as files below its starting folder (ADR 0113). Add it like any other project; nothing extra has to be set up. ABAP is a language of the *basic tier*: classes, interfaces, methods, functions, forms and modules with position, size, lines of code and complexity, and calls by name. It has no documentation comments and no visibility, and its usages are less exact than those of the full tier (see [Overview](index.md)).
+
+![The window "New project" recognises an abapGit repository](../../screenshots/abapgit/abapgit-new-project-petrol.png)
+
+- **Before you add it.** When the folder you type in the window "New project" has an `.abapgit.xml`, a hint says that it is an abapGit repository, how many objects and packages it holds, below which folder and with which folder logic. The hint blocks nothing; it does not appear for a Git address.
+- **What is read from `.abapgit.xml`.** `STARTING_FOLDER` (default `/src/`) is the folder below which the objects lie, and `FOLDER_LOGIC` (`PREFIX` or `FULL`) tells how the package of an object follows from its folder. Without readable settings the defaults apply, and the card says so.
+- **Which files count.** A file is named `<object>.<type>.<part>.abap`, such as `zcl_a.clas.abap`, `zif_a.intf.abap` or `zlog.fugr.saplzlog.abap`. The `.abap` files are code. The `.xml` files are metadata and are not read as a language. `*.testclasses.abap` are the local test classes and count as test files.
+- **Names are lower case.** ABAP does not tell cases apart, so CodeSkimr writes all names in lower case, as abapGit does in the file names. Methods are written `zcl_box=>run`.
+
+![The tab "Scope" with the card of the abapGit repository](../../screenshots/abapgit/abapgit-scope-petrol.png)
+
+The card at the top of the tab **Scope** names the starting folder, the folder logic, the number of packages and of files with source, and the objects by type (`CLAS`, `INTF`, `PROG` and so on) with their number. It also says what ABAP does not do yet.
+
+![The explorer shows the packages of the repository](../../screenshots/abapgit/abapgit-explorer-petrol.png)
+
+In the explorer the first level of the tree are the **packages** (the folders of the files below the starting folder, so `src/zfoo/zbar` is the package `zfoo.zbar`), then class or interface, then method. A file directly in the starting folder belongs to a package without a name. Only the explorer shows the folders as packages; the dependency map, the layers and the rules still use the qualified names.
+
+**What is not found yet.** References are found by name only: `PERFORM name`, `CALL METHOD x=>name` and `name( ... )`. `CALL FUNCTION 'NAME'`, `SUBMIT` and `INCLUDE` are not found, and nothing is resolved through types. A usage list of an ABAP symbol can therefore be incomplete.
+
+![A folder with ABAP files but without .abapgit.xml](../../screenshots/abapgit/abapgit-missed-petrol.png)
+
+If a folder has ABAP files but no `.abapgit.xml` (and no objects below `src/`), the tab **Scope** says that no abapGit layout was recognised. The files are read as usual and the explorer shows the folder of each file as its package, but the starting folder and the folder logic are not applied.
+
 ## Kept snapshots and the size of the file
 
 Every full scan writes a whole copy of the facts into the file of the project, so the file grows with the number of snapshots it keeps (a large project takes several gigabytes per copy). A project keeps `snapshots.retention_count` snapshots (5 by default) unless it has a number of its own. You set it in the tab **Scan**, card **Kept snapshots**, or with `codeskimr retention` (ADR 0133). A number that is lower than the snapshots the project holds is saved at once and the card says how many snapshots the next scan deletes; nothing is deleted when it is saved, the next scan deletes the older ones. Deleted snapshots leave free room inside the file, which the next scans use again, but the file itself does not get smaller. **Shrink file** in the storage usage of the database (project page, card **Database**), or `codeskimr compact`, writes the file anew without the free room; it needs free disk space of about twice the used room plus 1 GiB and cannot run while a scan of the project runs.
+
+On the console, `codeskimr snapshots [project]` lists the snapshots that are kept, newest first, with the id (the number `codeskimr change --base` and `--target` take), the time, the kind, the files and symbols, how many scans confirmed it and the commit, and below each the languages and the time of each step of saving; `--json` gives the same as the REST command `snapshots.list`. `codeskimr db-sizes [project]` prints what the dialog "Storage usage" shows: how much of the file is used and free, then every table and index with its size, its unused room and its cells, the largest first; it reads every page, so it takes minutes for a large file.
 
 The list of **Last scans** keeps the newest scans of the project, `scans.recent_count` of them (5 by default), and never more, also when a scan changed something. The kept snapshots do not depend on it. You set the number in the same card (**Keep this many last scans in the list**) or with `codeskimr retention --recent N`; it saves at once and the next scan shortens the list.
 
