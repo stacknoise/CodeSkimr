@@ -145,3 +145,13 @@ conventions-baseline-look = Look at the new findings
 conventions-baseline-write = Write baseline
 conventions-baseline-writing = Writing …
 conventions-baseline-failed = The baseline could not be written.
+
+# The severity of a rule (ADR 0161, mock 71 variant A).
+conventions-rules-col-severity = Severity
+conventions-rules-severity = Severity of rule { $code }
+conventions-severity-error = Error
+conventions-severity-warning = Warning
+conventions-severity-info = Note
+conventions-figure-errors = Errors
+conventions-figure-warnings = Warnings
+conventions-figure-notes = Notes

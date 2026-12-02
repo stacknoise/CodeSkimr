@@ -74,7 +74,13 @@ export const OPEN_ICON = "pen";
 export const RULES_TABLE_KEY = "conventions-rules";
 
 /** The columns of the table of rules. */
-export const RULE_COLUMN = { on: "on", rule: "rule", meaning: "meaning", limit: "limit" } as const;
+export const RULE_COLUMN = {
+  on: "on",
+  rule: "rule",
+  meaning: "meaning",
+  limit: "limit",
+  severity: "severity",
+} as const;
 export type RuleColumn = (typeof RULE_COLUMN)[keyof typeof RULE_COLUMN];
 /** The columns of the table of rules in their order. */
 export const RULE_COLUMNS: readonly RuleColumn[] = [
@@ -82,6 +88,7 @@ export const RULE_COLUMNS: readonly RuleColumn[] = [
   RULE_COLUMN.rule,
   RULE_COLUMN.meaning,
   RULE_COLUMN.limit,
+  RULE_COLUMN.severity,
 ];
 /** The columns that hold numbers: they start with the largest. */
 export const RULE_NUMBER_COLUMNS: readonly RuleColumn[] = [RULE_COLUMN.limit];
