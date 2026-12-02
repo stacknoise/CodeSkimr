@@ -542,6 +542,12 @@ pub const SHAPE_WRAPPER: &str = "wrapper";
 pub const SHAPE_SINGLE_INSTANCE: &str = "single_instance";
 /// Label of `PatternShape::OverrideFamily`.
 pub const SHAPE_OVERRIDE_FAMILY: &str = "override_family";
+/// Label of `PatternShape::Delegator`.
+pub const SHAPE_DELEGATOR: &str = "delegator";
+/// Label of `PatternShape::Hub`.
+pub const SHAPE_HUB: &str = "hub";
+/// Label of `PatternShape::NamedType`.
+pub const SHAPE_NAMED_TYPE: &str = "named_type";
 /// Label of `PatternRole::Base`.
 pub const ROLE_BASE: &str = "base";
 /// Label of `PatternRole::Variant`.
