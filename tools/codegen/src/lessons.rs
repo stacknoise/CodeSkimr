@@ -8,8 +8,9 @@ use std::path::Path;
 use serde::Deserialize;
 
 use crate::consts::{
-    LESSON_CATEGORIES, LESSON_EXTENSION, LESSON_KEY_PREFIX, LESSON_LANGUAGES, LESSON_STEPS,
-    LESSON_TEXTS, LESSONS_NOTICE, PATTERNS_DIR, SHOW_BEFORE, STEP_TEXTS,
+    DETECT_KINDS, DETECT_SHAPES, LESSON_CATEGORIES, LESSON_EXTENSION, LESSON_KEY_PREFIX,
+    LESSON_LANGUAGES, LESSON_STEPS, LESSON_TEXTS, LESSONS_NOTICE, PATTERN_TABLE_NOTICE,
+    PATTERNS_DIR, SHOW_BEFORE, STEP_TEXTS,
 };
 use crate::i18n::Catalog;
 
@@ -74,9 +75,20 @@ pub struct Tryout {
     parts: Vec<Part>,
 }
 
+/// How the pattern is found in a scan (ADR 0152): one generic shape and its parameters.
+#[derive(Debug, Deserialize)]
+pub struct Detect {
+    shape: String,
+    base_kinds: Vec<String>,
+    min_variants: usize,
+    type_hints: Vec<String>,
+    member_hints: Vec<String>,
+}
+
 /// One lesson file.
 #[derive(Debug, Deserialize)]
 pub struct Lesson {
+    detect: Detect,
     id: String,
     category: String,
     diagram: Diagram,
@@ -167,6 +179,7 @@ fn check(lesson: &Lesson, catalog: &Catalog) -> Vec<String> {
             lesson.steps.len()
         ));
     }
+    problems.extend(check_detect(&lesson.detect));
     problems.extend(check_code(lesson));
     problems.extend(check_references(lesson));
     let known: BTreeSet<String> = catalog.keys().into_iter().map(|k| k.id).collect();
@@ -176,6 +189,25 @@ fn check(lesson: &Lesson, catalog: &Catalog) -> Vec<String> {
             .filter(|k| !known.contains(k))
             .map(|k| format!("message key {k} is missing")),
     );
+    problems
+}
+
+fn check_detect(detect: &Detect) -> Vec<String> {
+    let mut problems = Vec::new();
+    if !DETECT_SHAPES.contains(&detect.shape.as_str()) {
+        problems.push(format!("unknown detect shape {}", detect.shape));
+    }
+    for kind in &detect.base_kinds {
+        if !DETECT_KINDS.contains(&kind.as_str()) {
+            problems.push(format!("unknown detect kind {kind}"));
+        }
+    }
+    if detect.base_kinds.is_empty() {
+        problems.push("detect.base_kinds is empty".to_string());
+    }
+    if detect.min_variants == 0 {
+        problems.push("detect.min_variants must be at least 1".to_string());
+    }
     problems
 }
 
@@ -349,6 +381,62 @@ pub fn render_ts(lessons: &[Lesson]) -> String {
     out.push_str("/** The lessons of the page, in the order of the list. */\nexport const LESSONS: readonly Lesson[] = [\n");
     for l in lessons {
         render_lesson(&mut out, l);
+    }
+    out.push_str("];\n");
+    out
+}
+
+/// Variant name of a label such as `single_instance` or `interface`.
+fn variant(label: &str) -> String {
+    label
+        .split('_')
+        .map(|part| {
+            let mut chars = part.chars();
+            chars
+                .next()
+                .map(|first| first.to_uppercase().chain(chars).collect::<String>())
+                .unwrap_or_default()
+        })
+        .collect()
+}
+
+fn strings(items: &[String]) -> String {
+    let quoted: Vec<String> = items.iter().map(|item| format!("{item:?}")).collect();
+    quoted.join(", ")
+}
+
+/// Renders the table of the pattern rules for `codeskimr_domain`.
+#[must_use]
+pub fn render_rust(lessons: &[Lesson]) -> String {
+    let mut out = format!("// {PATTERN_TABLE_NOTICE}\n\n");
+    out.push_str("use crate::pattern_rule::{PatternRule, PatternShape};\n");
+    out.push_str("use crate::symbol::SymbolKind;\n\n");
+    out.push_str(
+        "/// The rules of every pattern that has a lesson, in the order of the lesson files.\n",
+    );
+    out.push_str("#[rustfmt::skip]\n");
+    let _ = writeln!(
+        out,
+        "pub static PATTERN_RULES: [PatternRule; {}] = [",
+        lessons.len()
+    );
+    for lesson in lessons {
+        let d = &lesson.detect;
+        let kinds: Vec<String> = d
+            .base_kinds
+            .iter()
+            .map(|k| format!("SymbolKind::{}", variant(k)))
+            .collect();
+        let _ = writeln!(
+            out,
+            "    PatternRule {{ id: {:?}, shape: PatternShape::{}, base_kinds: &[{}], min_variants: {}, type_hints: &[{}], member_hints: &[{}] }},",
+            lesson.id,
+            variant(&d.shape),
+            kinds.join(", "),
+            d.min_variants,
+            strings(&d.type_hints),
+            strings(&d.member_hints),
+        );
     }
     out.push_str("];\n");
     out

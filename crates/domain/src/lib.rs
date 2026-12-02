@@ -27,6 +27,9 @@ mod metric_change;
 mod metrics;
 mod module_graph;
 mod namespace_graph;
+mod pattern_find;
+mod pattern_rule;
+mod pattern_table;
 mod project;
 mod qualified_name;
 mod reference;
@@ -94,6 +97,9 @@ pub use namespace_graph::{
     NamespaceEdge, NamespaceGraph, NamespaceNode, NamespaceOwners, leading_segments, name_parts,
     namespace_graph,
 };
+pub use pattern_find::{MemberFacts, PatternPlace, PatternsFound, TypeFacts, find_patterns};
+pub use pattern_rule::{PatternCertainty, PatternRole, PatternRule, PatternShape};
+pub use pattern_table::PATTERN_RULES;
 pub use project::{
     BranchName, CredentialId, FolderPath, GitUrl, Layer, LayerName, Project, ProjectId,
     ProjectName, ProjectSource, is_within, layer_position,

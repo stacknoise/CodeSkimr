@@ -111,3 +111,13 @@ parts = [
   { id = "stock", name = "StockObserver", on = true, log = "Stock minus 1" },
   { id = "audit", name = "AuditObserver", on = false, log = "Entry in the audit log" },
 ]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). The structure is
+# one of the generic shapes; the type hints make a place certain, the member hints are asked of the
+# holder, the creator or the accessor.
+[detect]
+shape = "family"
+base_kinds = ["interface", "trait", "class"]
+min_variants = 2
+type_hints = ["*Observer", "*Listener", "*Subscriber"]
+member_hints = ["subscribe*", "attach*", "register*", "add*listener*", "add*observer*", "add*subscriber*"]
