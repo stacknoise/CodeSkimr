@@ -496,6 +496,3 @@ pub const FLOW_THROW_CAPTURE: &str = "throw";
 pub const FLOW_BREAK_CAPTURE: &str = "break";
 /// Capture: a `continue`.
 pub const FLOW_CONTINUE_CAPTURE: &str = "continue";
-
-/// The character besides letters and digits that a name in a markup value may hold.
-pub const NAME_JOINER: char = '_';
