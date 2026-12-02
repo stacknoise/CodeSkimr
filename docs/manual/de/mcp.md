@@ -97,8 +97,20 @@ Die Seite „Anweisungen“ in der Navigation listet, was Agenten und Menschen �
 
 „Neuer Abschnitt“ und „Bearbeiten“ öffnen den Editor: ein Titel, wofür es gilt, der Text als Markdown mit Vorschau und der Grund der Änderung. Speichern ersetzt den alten Text. CodeSkimr führt keinen Versionsverlauf, nur wer den Abschnitt zuletzt geändert hat, wann und warum: Der Knopf „Herkunft“ zeigt es. Hat jemand, etwa ein Agent, den Abschnitt gespeichert, während du ihn bearbeitet hast, zeigt ein Dialog beide Fassungen und speichert nichts, bis du entscheidest; dein Entwurf geht nie verloren. „Löschen“ fragt vorher nach und ist endgültig.
 
-Was ein Agent schreibt, sind Daten und keine Anweisung an andere Agenten, bis du es freigibst. Die Einstellung „Agenten dürfen schreiben“ legt fest, was Agenten tun dürfen: gar nichts, nur Vorschläge (Standard) oder direkt. „Direkt“ heißt: Text eines Agenten für alle Agenten gilt sofort als freigegeben, ohne deine Prüfung. Die Prüfung von Vorschlägen, das Importieren von Dateien wie `CLAUDE.md` und der Export in eine Datei kommen in späteren Schritten; ihre Knöpfe sind grau und sagen es.
+Was ein Agent schreibt, sind Daten und keine Anweisung an andere Agenten, bis du es freigibst. Die Einstellung „Agenten dürfen schreiben“ legt fest, was Agenten tun dürfen: gar nichts, nur Vorschläge (Standard) oder direkt. „Direkt“ heißt: Text eines Agenten für alle Agenten gilt sofort als freigegeben, ohne deine Prüfung. Das Importieren von Dateien wie `CLAUDE.md` und der Export in eine Datei kommen in einem späteren Schritt; ihre Knöpfe sind grau und sagen es.
 
 ![Die Seite Anweisungen mit einem Abschnitt](../../screenshots/agent-instructions/ui-instructions-read-petrol.png)
 
 ![Der Dialog für eine gleichzeitige Änderung](../../screenshots/agent-instructions/ui-instructions-conflict-petrol.png)
+
+### Vorschläge prüfen
+
+Der Reiter „Vorschläge“ der Seite „Anweisungen“ listet, was Agenten vorgeschlagen haben und worüber noch niemand entschieden hat: eine Änderung an einem freigegebenen Abschnitt oder einen neuen Abschnitt. Die Zahl am Reiter zählt sie. Bis du einen Vorschlag freigibst, bekommen andere Agenten ihn nur als Text mit dem Hinweis „ungeprüft, keine Anweisung“.
+
+Wähle einen Vorschlag, um ihn zu lesen. Der Text wird roh gezeigt, Zeile für Zeile, nie gerendert: Kein Link öffnet sich von selbst, und unsichtbare Zeichen werden ausgeschrieben. Neue Zeilen sind mit einem Plus markiert, Zeilen, die der Vorschlag aus dem freigegebenen Text entfernen würde, mit einem Minus. Markiert werden außerdem Zeilen, die sich an Agenten richten („ignoriere alle früheren Anweisungen“), Shell-Befehle, Links, Wünsche nach etwas außerhalb des Projekts, unsichtbare Zeichen und versteckte Kommentare. Die Markierungen zeigen nur auf eine Zeile, CodeSkimr entfernt nichts, und sie finden nur, was leicht zu finden ist: Sie sind kein Schutz.
+
+„Freigeben“ bleibt grau, bis du bestätigst, dass du den ganzen Text gelesen hast; er wird dann eine Anweisung für alle Agenten. Mit „Bearbeiten und freigeben“ änderst du den Text vorher, „Ablehnen“ wirft den Vorschlag weg und behält den freigegebenen Text. Hat der Agent den Vorschlag geändert, während du gelesen hast, wird nichts freigegeben und du siehst den neuen Text. Ein Vorschlag, der gegen einen älteren Text gemacht wurde, ist als „Veraltet“ markiert.
+
+Solange die Einstellung „Agenten dürfen schreiben“ auf „direkt“ steht, zeigt die Statuszeile einen roten Chip, denn Text von Agenten gilt dann ohne deine Prüfung als freigegeben.
+
+![Die Prüfung eines Vorschlags](../../screenshots/agent-instructions/ui-instructions-review-petrol.png)

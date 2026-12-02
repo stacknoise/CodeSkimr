@@ -218,6 +218,11 @@
     gap: var(--space-8);
 }
 
+.detail h2 {
+    margin: 0;
+    font-size: 17px;
+}
+
 .detailHead h2 {
     margin: 0;
     flex: 1 1 200px;
@@ -361,4 +366,117 @@
     font: 12px var(--font-sans);
     text-align: left;
     cursor: pointer;
+}
+
+.pills {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+}
+
+.banner {
+    margin: var(--space-12) 0;
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--warn);
+    border-radius: var(--radius-button);
+    background: var(--warn-bg);
+}
+
+.raw {
+    margin: var(--space-8) 0;
+    padding: 0;
+    max-height: 200px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    background: var(--bg);
+    font: 12px var(--font-mono);
+}
+
+.raw > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    padding: 0 var(--space-8);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.lineNumber {
+    flex: 0 0 24px;
+    color: var(--muted);
+}
+
+.sign {
+    flex: 0 0 8px;
+}
+
+.added {
+    background: var(--good-bg);
+}
+
+.flagged {
+    background: var(--warn-bg);
+    color: var(--warn);
+}
+
+.removed {
+    background: var(--bad-bg);
+    color: var(--bad);
+}
+
+.lineHints {
+    display: flex;
+    flex: 0 0 100%;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    padding-left: 40px;
+}
+
+.lineHint {
+    font: 11px var(--font-sans);
+    font-weight: 600;
+}
+
+.hints {
+    margin: var(--space-8) 0;
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    background: var(--bg);
+}
+
+.hints {
+    font-size: 12px;
+}
+
+.hints p,
+.hints ul {
+    margin: var(--space-4) 0;
+}
+
+.hints ul {
+    padding-left: var(--space-16);
+}
+
+.decision {
+    position: sticky;
+    bottom: 0;
+    padding: var(--space-8) 0;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    margin-top: var(--space-12);
+}
+
+.confirm {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-8);
+}
+
+.lineText {
+    flex: 1 1 0;
+    min-width: 0;
 }
