@@ -119,4 +119,60 @@ mod tests {
         let path = RelativePath::new("notes.unknown").expect("path");
         assert_eq!(reader().read(&path, TOTAL, 0..=11), None);
     }
+
+    #[test]
+    fn an_else_if_chain_nests_in_the_otherwise_way() {
+        let text = "class C {
+    void A(int x) {
+        if (x == 1)
+            Do();
+        else if (x == 2)
+            Fix();
+        else
+            Done();
+    }
+}";
+        let inner = FlowItem::Branch {
+            condition: at(4, 4),
+            then: vec![step(5)],
+            otherwise: vec![step(7)],
+        };
+        let wanted = vec![FlowItem::Branch {
+            condition: at(2, 2),
+            then: vec![step(3)],
+            otherwise: vec![inner],
+        }];
+        assert_eq!(read(text, 1, 8), Some(wanted));
+    }
+
+    #[test]
+    fn a_local_function_is_one_step_and_the_outer_body_wins() {
+        let text = "class C {
+    int Outer(int x) {
+        int Twice(int y) {
+            return y * 2;
+        }
+        return Twice(x);
+    }
+}";
+        let outer = vec![FlowItem::Step(at(2, 4)), FlowItem::Return(at(5, 5))];
+        assert_eq!(read(text, 1, 6), Some(outer));
+        // Asked for the lines of the local function itself, its own body is read.
+        assert_eq!(read(text, 2, 4), Some(vec![FlowItem::Return(at(3, 3))]));
+    }
+
+    #[test]
+    fn a_for_loop_without_a_condition_has_the_line_of_its_header_as_head() {
+        let text = "class C {
+    void F() {
+        for (;;)
+            Tick();
+    }
+}";
+        let wanted = vec![FlowItem::Loop {
+            head: at(2, 2),
+            body: vec![step(3)],
+        }];
+        assert_eq!(read(text, 1, 4), Some(wanted));
+    }
 }
