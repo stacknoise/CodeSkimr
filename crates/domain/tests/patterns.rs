@@ -323,14 +323,14 @@ fn the_same_structures_with_the_name_are_found() {
 }
 
 #[test]
-fn a_measured_composite_with_its_name_is_certain() {
+fn a_composite_with_its_name_is_probable_and_experimental_until_it_is_measured() {
     let found = found_of(&named_family("Widget", "PanelGroup", "draw"));
+    assert!(has(&found, "composite"));
     assert!(
         found
             .places
             .iter()
             .filter(|place| place.pattern == "composite")
-            .all(|place| place.certainty == PatternCertainty::Certain && !place.experimental)
+            .all(|place| place.certainty == PatternCertainty::Probable && place.experimental)
     );
-    assert!(has(&found, "composite"));
 }
