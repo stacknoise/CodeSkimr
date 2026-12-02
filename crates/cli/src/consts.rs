@@ -883,6 +883,87 @@ pub mod patterns {
     /// How the languages are joined.
     pub const JOIN: &str = ", ";
 }
+/// Name of the command that explains the code of a symbol (ADR 0158).
+pub const COMMAND_EXPLAIN: &str = "explain";
+/// Option of `explain`: the view.
+pub const ARG_EXPLAIN_MODE: &str = "mode";
+/// Placeholder shown for the view.
+pub const VALUE_EXPLAIN_MODE: &str = "MODE";
+/// The views `explain` accepts so far.
+pub const EXPLAIN_MODES: [&str; 1] = ["flow"];
+/// The view `explain` shows without `--mode`.
+pub const EXPLAIN_MODE_DEFAULT: &str = "flow";
+/// What `explain` reads from the answer of `symbols.explain` and passes to its messages.
+pub mod symbols_explain {
+    /// Fields of the answer.
+    pub mod field {
+        /// Qualified name.
+        pub const NAME: &str = "name";
+        /// Kind label.
+        pub const KIND: &str = "kind";
+        /// Language of the symbol.
+        pub const LANGUAGE: &str = "language";
+        /// Whether the file changed since the scan.
+        pub const STALE: &str = "stale";
+        /// First line of the symbol, or of a node.
+        pub const FIRST_LINE: &str = "first_line";
+        /// Last line of the symbol, or of a node.
+        pub const LAST_LINE: &str = "last_line";
+        /// The flow graph.
+        pub const FLOW: &str = "flow";
+        /// Nodes of the graph.
+        pub const NODES: &str = "nodes";
+        /// Edges of the graph.
+        pub const EDGES: &str = "edges";
+        /// Start of an edge.
+        pub const FROM: &str = "from";
+        /// End of an edge.
+        pub const TO: &str = "to";
+    }
+    /// Names of the arguments of the messages.
+    pub mod name {
+        /// `{ $name }`.
+        pub const NAME: &str = "name";
+        /// `{ $kind }`.
+        pub const KIND: &str = "kind";
+        /// `{ $language }`.
+        pub const LANGUAGE: &str = "language";
+        /// `{ $first }`.
+        pub const FIRST: &str = "first";
+        /// `{ $last }`.
+        pub const LAST: &str = "last";
+        /// `{ $index }`.
+        pub const INDEX: &str = "index";
+        /// `{ $lines }`.
+        pub const LINES: &str = "lines";
+        /// `{ $ways }`.
+        pub const WAYS: &str = "ways";
+        /// `{ $to }`.
+        pub const TO: &str = "to";
+    }
+    /// Joins the first and the last line of a node.
+    pub const RANGE_JOIN: &str = "-";
+    /// Joins the ways out of a node.
+    pub const WAY_SEPARATOR: &str = ", ";
+    /// Message ids of the words for the kinds of nodes and edges: the kind from the answer,
+    /// then the id.
+    pub const KIND_WORDS: [(&str, &str); 14] = [
+        ("start", "cli-explain-kind-start"),
+        ("step", "cli-explain-kind-step"),
+        ("decision", "cli-explain-kind-decision"),
+        ("loop", "cli-explain-kind-loop"),
+        ("guard", "cli-explain-kind-guard"),
+        ("return", "cli-explain-kind-return"),
+        ("throw", "cli-explain-kind-throw"),
+        ("end", "cli-explain-kind-end"),
+        ("next", "cli-explain-way-next"),
+        ("yes", "cli-explain-way-yes"),
+        ("no", "cli-explain-way-no"),
+        ("case", "cli-explain-way-case"),
+        ("handler", "cli-explain-way-handler"),
+        ("back", "cli-explain-way-back"),
+    ];
+}
 /// Name of the command that lists the snapshots (ADR 0155).
 pub const COMMAND_SNAPSHOTS: &str = "snapshots";
 /// Sub-command that lists the files of the newest scan that were read with syntax errors.

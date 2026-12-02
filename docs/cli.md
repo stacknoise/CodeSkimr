@@ -174,6 +174,14 @@ codeskimr bridges [project] [--json]
 
 Lists the bridge rules of a project (ADR 0126, `[[bridges.rule]]` in `.codeskimr.toml`) and what each links in the newest snapshot: name, kind, contract and the number of links, then the first links of the rule (consumer, then provider, each with its file). A rule that matches too much links nothing and says so with `CFG-107`. `--json` prints the answer of the REST command `bridges.show` (`scanned`, `max_links` and `rules` with `name`, `kind`, `contract`, `reason`, `provider`, `consumer`, `links`, `code` and `sample`) with `schema` and `stale`; it is the same data as the MCP tool `get_bridges`. Before the first scan the rules are listed with no links (`scanned` is `false`). Before the first scan the text says so and lists the rules without a count. A project without rules prints a hint where they go. `[project]` as for `scans`. The command only reads; links are computed when asked and never stored.
 
+## `codeskimr explain`
+
+```
+codeskimr explain <symbol> [--mode flow] [--project ID|FOLDER] [--json]
+```
+
+Shows how the code of a function, method or constructor runs, as an outline of its flow diagram (ADR 0158). `<symbol>` is the id or the qualified name of a symbol of the newest snapshot. Only the view `flow` exists so far; `pseudo` and `ai` follow with their own packages. The text prints the head (name, kind, language, lines), a warning if the file changed since the scan and then one line per node: its number, its kind (`start`, `step`, `decision`, `loop`, `try`, `return`, `throw`, `end`), its lines and the ways out of it (`yes 3, no 7`; `back` leads to the head of a loop). The command needs the right to read source, which the console has. A symbol that is no function, method or constructor is `XPL-201`, a language without a flow description is `XPL-202`, a file that changed so that the lines no longer fit is `XPL-301`. `--json` prints the answer of the REST command `symbols.explain` (`docs/explain.md`) with `schema` and `stale`; in the console `stale` is the one of the whole project (ADR 0099). The counterpart in the UI is the tab "Explanation" (package 4). There is no MCP tool for this command (ADR 0158).
+
 ## `codeskimr compare-symbols`
 
 ```
