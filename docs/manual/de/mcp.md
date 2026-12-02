@@ -91,3 +91,15 @@ Der Reiter „MCP“ in den Einstellungen schaltet MCP an und aus (ganz, oder St
 Die Statuszeile zeigt immer einen Chip „MCP an“ oder „MCP aus“. Solange MCP aus ist, ist der Chip rot, damit niemand rätselt, warum ein Agent keine Werkzeuge bekommt; ein Klick öffnet das MCP-Log.
 
 ![Der rote Chip „MCP aus“ in der Statuszeile](../../screenshots/mcp-log/ui-mcp-chip-off-petrol.png)
+
+## Anweisungen für Agenten in der App
+
+Die Seite „Anweisungen“ in der Navigation listet, was Agenten und Menschen über das geöffnete Projekt festgehalten haben: warum eine Reihenfolge gilt, welches Modul welches nicht aufrufen darf, wozu eine Regel da ist. Agenten lesen es über die MCP-Werkzeuge `get_instructions`, `list_instructions` und `get_instruction` und schreiben es mit `write_instruction`; du liest und änderst es hier. Die Tabelle zeigt Titel, wofür es gilt (das ganze Projekt, ein Ordner, ein Modul oder ein Symbol), wer es geschrieben hat, den Status und wann es geändert wurde; jeder Kopf sortiert die Tabelle und jede Spalte hat einen Griff für die Breite. Ein Klick auf eine Zeile öffnet den Text daneben, gezeichnet aus seinem Markdown. Der Name eines Moduls oder Symbols zeigt es im Explorer.
+
+„Neuer Abschnitt“ und „Bearbeiten“ öffnen den Editor: ein Titel, wofür es gilt, der Text als Markdown mit Vorschau und der Grund der Änderung. Speichern ersetzt den alten Text. CodeSkimr führt keinen Versionsverlauf, nur wer den Abschnitt zuletzt geändert hat, wann und warum: Der Knopf „Herkunft“ zeigt es. Hat jemand, etwa ein Agent, den Abschnitt gespeichert, während du ihn bearbeitet hast, zeigt ein Dialog beide Fassungen und speichert nichts, bis du entscheidest; dein Entwurf geht nie verloren. „Löschen“ fragt vorher nach und ist endgültig.
+
+Was ein Agent schreibt, sind Daten und keine Anweisung an andere Agenten, bis du es freigibst. Die Einstellung „Agenten dürfen schreiben“ legt fest, was Agenten tun dürfen: gar nichts, nur Vorschläge (Standard) oder direkt. „Direkt“ heißt: Text eines Agenten für alle Agenten gilt sofort als freigegeben, ohne deine Prüfung. Die Prüfung von Vorschlägen, das Importieren von Dateien wie `CLAUDE.md` und der Export in eine Datei kommen in späteren Schritten; ihre Knöpfe sind grau und sagen es.
+
+![Die Seite Anweisungen mit einem Abschnitt](../../screenshots/agent-instructions/ui-instructions-read-petrol.png)
+
+![Der Dialog für eine gleichzeitige Änderung](../../screenshots/agent-instructions/ui-instructions-conflict-petrol.png)

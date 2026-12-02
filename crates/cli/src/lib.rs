@@ -33,18 +33,20 @@ mod retention;
 mod scope;
 mod snapshots_text;
 mod speech;
+mod symbol_compare;
 mod warning;
 
 pub use args::{
     Action, AddAnnotation, AlertsAction, AnnotationFields, AnnotationsAction, BridgesQuery, ById,
-    ChangeFilterArgs, CheckArgs, Clears, CodesArgs, CompactQuery, CompareQuery, ConstantsQuery,
-    ContextQuery, CredentialAction, DbSizesQuery, DismissAlerts, ExportArgs, GlobalOptions,
-    ImpactQuery, InstructionsAction, Invocation, LayersSuggestQuery, Level2Action, ListAlerts,
-    ListAnnotations, ListInstructions, McpArgs, MetricsOptions, MetricsSide, ModulesQuery,
-    OpenArgs, PageArgs, Parsed, PatternsQuery, ProviderChoice, QueryAction, QueryTarget,
-    RenameQuery, RetentionChange, RetentionQuery, RulesQuery, ScanArgs, ScansQuery, ScopeArgs,
-    ServeArgs, SimilarQuery, SnapshotsQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery,
-    UnusedQuery, UpdateAnnotation, UsagesQuery,
+    ChangeFilterArgs, CheckArgs, Clears, CodesArgs, CompactQuery, CompareQuery,
+    CompareSymbolsQuery, ConstantsQuery, ContextQuery, CredentialAction, DbSizesQuery,
+    DismissAlerts, ExportArgs, GlobalOptions, ImpactQuery, InstructionsAction, Invocation,
+    LayersSuggestQuery, Level2Action, ListAlerts, ListAnnotations, ListInstructions, McpArgs,
+    MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs, Parsed, PatternsQuery,
+    ProviderChoice, QueryAction, QueryTarget, RenameQuery, RetentionChange, RetentionQuery,
+    RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs, SideArg, SimilarQuery, SnapshotsQuery,
+    StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery, UnusedQuery, UpdateAnnotation,
+    UsagesQuery,
 };
 pub use change_text::change_markdown;
 pub use check::{baseline_written_text, check_json, check_text};
@@ -65,4 +67,5 @@ pub use render::{
     scan_started, scan_tools, secret_prompt, serve_started, start_keep_open, start_tray,
     tray_labels, watch_started, watch_updated,
 };
+pub use symbol_compare::parse_side;
 pub use warning::{LeftOutLine, LeftOutView, WarningLine};

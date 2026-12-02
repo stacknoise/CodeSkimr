@@ -18,6 +18,7 @@ import {
   DIALOG,
   FILE_LETTER,
   FILTER,
+  type Filter,
   GROUP_TITLE,
   INPUT_ID,
   LIST_ID,
@@ -37,11 +38,13 @@ import {
   openFile,
   openHit,
   pickChip,
+  pickHit,
   searchChip,
   searchFailed,
   searchHits,
   searchMs,
   searchOpen,
+  searchPick,
   searchEntries,
   searchFiles,
   searchScanned,
@@ -51,7 +54,11 @@ import {
 import styles from "./QuickSearch.module.css";
 
 function activate(entry: Entry): void {
-  if (entry.hit) {
+  if (searchPick() !== null) {
+    if (entry.hit) {
+      pickHit(entry.hit);
+    }
+  } else if (entry.hit) {
     openHit(entry.hit);
   } else if (entry.file) {
     openFile(entry.file);
@@ -283,13 +290,26 @@ function Footer() {
   );
 }
 
+/** The entries the list shows: for a search that picks a symbol only the symbols of the open
+ * project, no files and no commands. */
+function createEntries(parsed: () => { filter: Filter; text: string }) {
+  const picking = () => searchPick() !== null;
+  return createMemo(() =>
+    buildEntries(
+      picking() ? searchHits().filter((hit) => hit.project === activeProject()) : searchHits(),
+      picking() ? [] : searchFiles(),
+      picking() ? [] : UI_COMMANDS,
+      parsed().filter,
+      parsed().text,
+    ),
+  );
+}
+
 function Overlay() {
   const previous = document.activeElement;
   onCleanup(() => previous instanceof HTMLElement && previous.focus());
   const parsed = createMemo(() => parseQuery(searchText(), searchChip()));
-  const entries = createMemo(() =>
-    buildEntries(searchHits(), searchFiles(), UI_COMMANDS, parsed().filter, parsed().text),
-  );
+  const entries = createEntries(parsed);
   const rows = createMemo(() => listRows(entries()));
   const current = () => entries()[chosen()] ?? null;
   const chosenRow = () => rows().findIndex((row) => row.entry && row.index === chosen());
@@ -302,8 +322,11 @@ function Overlay() {
         class={styles.dialog}
         role={DIALOG}
         aria-modal={TRUE}
-        aria-label={t(I18N_KEYS.PALETTE_TITLE)}
+        aria-label={searchPick()?.title ?? t(I18N_KEYS.PALETTE_TITLE)}
       >
+        <Show when={searchPick()}>
+          {(request) => <h2 class={styles.pick}>{request().title}</h2>}
+        </Show>
         <SearchInput entries={entries()} current={current()} />
         <Chips />
         <div class={styles.body}>

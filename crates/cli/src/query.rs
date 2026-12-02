@@ -32,14 +32,14 @@ use crate::consts::{
     ARG_ONLY_OPEN, ARG_PATTERN, ARG_PUBLIC, ARG_QUERY_NEW_NAME, ARG_QUERY_PROJECT,
     ARG_QUERY_SYMBOL, ARG_QUERY_TEXT, ARG_REASON, ARG_ROWS, ARG_SCAN_TARGET, ARG_WORSE,
     ASSESSMENTS, BUDGETS, CAUSES, CERTAINTIES, COMMAND_BRIDGES, COMMAND_CHANGE, COMMAND_COMPACT,
-    COMMAND_COMPARE, COMMAND_CONSTANTS, COMMAND_CONTEXT, COMMAND_DB_SIZES, COMMAND_IMPACT,
-    COMMAND_LAYERS, COMMAND_MODULES, COMMAND_PATTERNS, COMMAND_PREVIEW_RENAME, COMMAND_RETENTION,
-    COMMAND_RULES, COMMAND_SCANS, COMMAND_SIMILAR, COMMAND_SNAPSHOTS, COMMAND_SYMBOLS,
-    COMMAND_SYNTAX_ERRORS, COMMAND_UNUSED, COMMAND_USAGES, DIRECTIONS, METRIC_LIST_DELIMITER,
-    REASONS, UNUSED_KINDS, VALUE_ASSESSMENT, VALUE_BUDGET, VALUE_CAUSE, VALUE_CERTAINTY,
-    VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL, VALUE_METRICS, VALUE_MODULE,
-    VALUE_PATTERN, VALUE_QUERY_NEW_NAME, VALUE_QUERY_PROJECT, VALUE_QUERY_SYMBOL, VALUE_QUERY_TEXT,
-    VALUE_REASON, VALUE_ROWS, VALUE_SNAPSHOT,
+    COMMAND_COMPARE, COMMAND_COMPARE_SYMBOLS, COMMAND_CONSTANTS, COMMAND_CONTEXT, COMMAND_DB_SIZES,
+    COMMAND_IMPACT, COMMAND_LAYERS, COMMAND_MODULES, COMMAND_PATTERNS, COMMAND_PREVIEW_RENAME,
+    COMMAND_RETENTION, COMMAND_RULES, COMMAND_SCANS, COMMAND_SIMILAR, COMMAND_SNAPSHOTS,
+    COMMAND_SYMBOLS, COMMAND_SYNTAX_ERRORS, COMMAND_UNUSED, COMMAND_USAGES, DIRECTIONS,
+    METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT, VALUE_BUDGET, VALUE_CAUSE,
+    VALUE_CERTAINTY, VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL, VALUE_METRICS,
+    VALUE_MODULE, VALUE_PATTERN, VALUE_QUERY_NEW_NAME, VALUE_QUERY_PROJECT, VALUE_QUERY_SYMBOL,
+    VALUE_QUERY_TEXT, VALUE_REASON, VALUE_ROWS, VALUE_SNAPSHOT,
 };
 use crate::error::CliError;
 use crate::query_common::{Say, limit, project_and_json, target, text_of};
@@ -419,6 +419,7 @@ pub fn commands(say: Say<'_>) -> Result<Vec<Command>, CliError> {
         bridges_command(say)?,
         compare_command(say)?,
         change_command(say)?,
+        crate::symbol_compare::compare_symbols_command(say)?,
     ])
 }
 
@@ -446,6 +447,7 @@ pub fn is_query(name: &str) -> bool {
         COMMAND_BRIDGES,
         COMMAND_COMPARE,
         COMMAND_CHANGE,
+        COMMAND_COMPARE_SYMBOLS,
     ]
     .contains(&name)
 }
@@ -581,6 +583,15 @@ fn patterns_action(matches: &ArgMatches) -> QueryAction {
     })
 }
 
+/// The request of `compare`, `change` or `compare-symbols`.
+fn compare_action(name: &str, matches: &ArgMatches) -> QueryAction {
+    match name {
+        COMMAND_COMPARE => QueryAction::Compare(compare_query(matches)),
+        COMMAND_CHANGE => QueryAction::Change(compare_query(matches)),
+        _ => QueryAction::CompareSymbols(crate::symbol_compare::compare_symbols_action(matches)),
+    }
+}
+
 /// The request of the query command `name`; `name` is one for which [`is_query`] is true.
 pub fn action(name: &str, matches: &ArgMatches) -> QueryAction {
     let limit = || matches.get_one::<u32>(ARG_ROWS).copied();
@@ -614,8 +625,7 @@ pub fn action(name: &str, matches: &ArgMatches) -> QueryAction {
         | COMMAND_COMPACT
         | COMMAND_BRIDGES => project_only_action(name, matches),
         COMMAND_RETENTION => QueryAction::Retention(crate::retention::retention_action(matches)),
-        COMMAND_COMPARE => QueryAction::Compare(compare_query(matches)),
-        COMMAND_CHANGE => QueryAction::Change(compare_query(matches)),
+        COMMAND_COMPARE | COMMAND_CHANGE | COMMAND_COMPARE_SYMBOLS => compare_action(name, matches),
         _ => QueryAction::Context(ContextQuery {
             symbol: text_of(matches, ARG_QUERY_SYMBOL),
             budget: matches.get_one::<String>(ARG_BUDGET).cloned(),

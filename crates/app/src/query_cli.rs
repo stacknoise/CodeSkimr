@@ -17,10 +17,11 @@ use codeskimr_application::compare::{
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, CodeIndex, FileDiscovery, ProjectRepository};
 use codeskimr_cli::{
-    CompareQuery, ConstantsQuery, ContextQuery, ImpactQuery, LayersSuggestQuery, MetricsOptions,
-    ModulesQuery, PatternsQuery, QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery,
-    SimilarQuery, SymbolsQuery, UnusedQuery, UsagesQuery, change_markdown, metrics_markdown,
-    query_code_report, query_error_json, query_json, query_text,
+    CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, ImpactQuery,
+    LayersSuggestQuery, MetricsOptions, ModulesQuery, PatternsQuery, QueryAction, QueryKind,
+    RenameQuery, RetentionQuery, RulesQuery, SideArg, SimilarQuery, SymbolsQuery, UnusedQuery,
+    UsagesQuery, change_markdown, metrics_markdown, query_code_report, query_error_json,
+    query_json, query_text,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_codes::{Coded, ErrorCode};
@@ -40,8 +41,9 @@ use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS};
 use crate::mcp::project_tools;
 use crate::running::RunningScans;
 use crate::ui_commands::{
-    ConsoleSuggest, RetentionLimits, RetentionPorts, bridges_answer, compact_in_console,
-    console_retention, database_sizes_answer, hold, suggest_in_console, syntax_errors_answer,
+    CompareSymbolsInput, ConsoleSuggest, RetentionLimits, RetentionPorts, SideInput,
+    bridges_answer, compact_in_console, compare_in_console, console_retention,
+    database_sizes_answer, hold, suggest_in_console, syntax_errors_answer,
 };
 use crate::wiring::{build_analysis, open_store};
 use crate::{config_files, export, principal, scan_compare};
@@ -263,6 +265,39 @@ fn as_json<T: serde::Serialize>(answer: &T) -> Result<Value, QueryFailure> {
         .map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError).into())
 }
 
+/// A side of `compare-symbols` as the command takes it.
+fn side_input(side: &SideArg) -> SideInput {
+    match side {
+        SideArg::Symbol(symbol) => SideInput::Symbol { symbol: *symbol },
+        SideArg::Name(name) => SideInput::Name { name: name.clone() },
+        SideArg::Place {
+            path,
+            first_line,
+            last_line,
+        } => SideInput::Place {
+            path: path.clone(),
+            first_line: *first_line,
+            last_line: *last_line,
+        },
+    }
+}
+
+/// The answer of `compare-symbols`: the one of the command `symbols.compare` (ADR 0154).
+fn compare_symbols_answer(
+    session: &Session,
+    around: &Surroundings<'_>,
+    query: &CompareSymbolsQuery,
+) -> Result<Value, QueryFailure> {
+    let input = CompareSymbolsInput {
+        project: session.project,
+        left: side_input(&query.left),
+        right: side_input(&query.right),
+        ignore_whitespace: query.ignore_whitespace,
+    };
+    let given = (&session.store, &session.config, around.locations);
+    as_json(&compare_in_console(given, principal::resolve(), &input)?)
+}
+
 /// Asks the tool of the command.
 fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Value, McpError> {
     match action {
@@ -275,7 +310,8 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
         | QueryAction::Retention(_)
         | QueryAction::Bridges(_)
         | QueryAction::Compare(_)
-        | QueryAction::Change(_) => Err(McpError::from(CodedError::new(
+        | QueryAction::Change(_)
+        | QueryAction::CompareSymbols(_) => Err(McpError::from(CodedError::new(
             ErrorCode::UnexpectedInternalError,
         ))),
         QueryAction::Symbols(query) => tools.search_symbols(&principal, &search_args(query)),
@@ -464,6 +500,7 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Bridges(_) => QueryKind::Bridges,
         QueryAction::Compare(_) => QueryKind::Compare,
         QueryAction::Change(_) => QueryKind::Change,
+        QueryAction::CompareSymbols(_) => QueryKind::CompareSymbols,
     }
 }
 
@@ -560,6 +597,8 @@ fn answer_of(
 ) -> Result<Value, QueryFailure> {
     if is_history(action) {
         ask_scans(session, around, action)
+    } else if let QueryAction::CompareSymbols(query) = action {
+        compare_symbols_answer(session, around, query)
     } else if holds(action) {
         held(session, principal::resolve())
     } else {

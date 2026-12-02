@@ -210,6 +210,7 @@ mod tests {
             max_function_lines: 40,
             max_cognitive_complexity: 15,
             max_parameters: 5,
+            max_constructor_parameters: 0,
             duplicate_similarity_percent: 85,
             duplicate_min_lines: 5,
             duplicate_max_owners: 50,
@@ -616,6 +617,42 @@ mod tests {
                 ErrorCode::TooManyParameters
             ]
         );
+    }
+
+    fn constructor_codes_with(limit: u32) -> Vec<ErrorCode> {
+        let mut own = limits();
+        own.max_constructor_parameters = limit;
+        let report = run(
+            &checker_with(constructors(false, 9), own),
+            Principal::local_owner(),
+            &[],
+        )
+        .expect("checked");
+        report.findings.iter().map(|finding| finding.code).collect()
+    }
+
+    #[test]
+    fn constructors_have_their_own_parameter_limit_and_zero_means_the_general_one() {
+        // 0: the general limit of 5 holds, 9 parameters are too many
+        assert!(constructor_codes_with(0).contains(&ErrorCode::TooManyParameters));
+        // a looser limit for constructors lets 9 parameters pass
+        assert!(!constructor_codes_with(10).contains(&ErrorCode::TooManyParameters));
+        // a limit below the count reports them
+        assert!(constructor_codes_with(8).contains(&ErrorCode::TooManyParameters));
+    }
+
+    #[test]
+    fn the_own_constructor_limit_does_not_loosen_the_limit_of_other_functions() {
+        let mut own = limits();
+        own.max_constructor_parameters = 20;
+        let report = run(
+            &checker_with(counted(1, 6, 0), own),
+            Principal::local_owner(),
+            &[],
+        )
+        .expect("checked");
+        let codes: Vec<ErrorCode> = report.findings.iter().map(|finding| finding.code).collect();
+        assert_eq!(codes, [ErrorCode::TooManyParameters]);
     }
 
     #[test]

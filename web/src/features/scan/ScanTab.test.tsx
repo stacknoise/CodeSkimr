@@ -101,6 +101,7 @@ const HISTORY = {
       files_changed: 0,
       program_version: "1.1.0",
       steps: [],
+      wrote: false,
     },
     {
       snapshot: 5,
@@ -118,6 +119,7 @@ const HISTORY = {
         { step: "reference_indexes", duration_ms: 1500 },
         { step: "commit", duration_ms: 100 },
       ],
+      wrote: true,
     },
     {
       snapshot: 4,
@@ -131,6 +133,7 @@ const HISTORY = {
       files_changed: 4,
       program_version: "1.1.0",
       steps: [],
+      wrote: true,
     },
     {
       snapshot: 3,
@@ -144,6 +147,7 @@ const HISTORY = {
       files_changed: null,
       program_version: "1.0.0",
       steps: [],
+      wrote: true,
     },
   ],
 };
@@ -286,6 +290,22 @@ describe("the tab Scan", () => {
     expect(recent.getAllByText("—").length).toBeGreaterThan(0);
     expect(recent.getAllByText("New snapshot 5")).toHaveLength(1);
     expect(recent.getByText("Confirmed snapshot 5")).toBeInTheDocument();
+    stop();
+  });
+
+  it("calls a listed scan a confirmation when the scan that wrote its snapshot is not in the list", async () => {
+    setLanguage("en");
+    serve({
+      "projects.list": () => answer([ROW]),
+      "status.info": () => answer(STATUS),
+      "scans.list": () => answer({ ...HISTORY, scans: HISTORY.scans.slice(0, 1) }),
+      "snapshots.list": () => answer(SNAPSHOTS),
+    });
+    const stop = await shown();
+    const recent = within(await screen.findByRole("region", { name: "Recent scans" }));
+    expect(await recent.findByText("1 scan")).toBeInTheDocument();
+    expect(recent.getByText("Confirmed snapshot 5")).toBeInTheDocument();
+    expect(recent.queryByText("New snapshot 5")).toBeNull();
     stop();
   });
 

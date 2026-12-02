@@ -89,6 +89,8 @@ pub enum QueryKind {
     Compare,
     /// `change`.
     Change,
+    /// `compare-symbols`.
+    CompareSymbols,
     /// `compare --metrics`; says which lists are printed: the worse ones, the better ones.
     Metrics {
         /// Whether the list of what got worse is printed.
@@ -586,6 +588,7 @@ fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<Stri
         QueryKind::Bridges => bridges_lines(speak, answer),
         QueryKind::Compare => compare_lines(speak, answer),
         QueryKind::Change => change_lines(speak, answer),
+        QueryKind::CompareSymbols => crate::symbol_compare::compare_symbols_lines(speak, answer),
         QueryKind::Metrics { worse, better } => {
             crate::metrics_text::metrics_lines(speak, answer, (worse, better))
         }

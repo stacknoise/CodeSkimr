@@ -885,6 +885,80 @@ pub const ARG_MIN_SIMILARITY: &str = "min-similarity";
 pub const VALUE_PERCENT: &str = "PERCENT";
 /// Sub-command that lists the room the tables and indexes of the file of a project take.
 pub const COMMAND_DB_SIZES: &str = "db-sizes";
+/// Sub-command that shows the code of two symbols side by side (ADR 0154).
+pub const COMMAND_COMPARE_SYMBOLS: &str = "compare-symbols";
+/// Argument id of the left side of `compare-symbols`.
+pub const ARG_SIDE_LEFT: &str = "side-left";
+/// Argument id of the right side of `compare-symbols`.
+pub const ARG_SIDE_RIGHT: &str = "side-right";
+/// Placeholder shown for the left side.
+pub const VALUE_SIDE_LEFT: &str = "A";
+/// Placeholder shown for the right side.
+pub const VALUE_SIDE_RIGHT: &str = "B";
+/// Flag of `compare-symbols`: lines that differ only in white space count as equal.
+pub const ARG_IGNORE_WHITESPACE: &str = "ignore-whitespace";
+
+/// What `compare-symbols` reads from a side and prints of the answer (ADR 0154).
+pub mod symbols_compare {
+    /// Separates the path from the lines of a place.
+    pub const PLACE_SEPARATOR: char = ':';
+    /// Separates the first from the last line of a place.
+    pub const RANGE_SEPARATOR: char = '-';
+    /// Between the figures of a side.
+    pub const FIGURE_SEPARATOR: &str = ", ";
+    /// Between a figure and its name.
+    pub const FIGURE_NAME_SEPARATOR: &str = " ";
+    /// Between the two columns of the rows.
+    pub const COLUMN_SEPARATOR: &str = " | ";
+    /// Between the mark of a row and its left column.
+    pub const MARK_GAP: &str = " ";
+    /// Mark of a row whose lines are equal.
+    pub const MARK_EQUAL: &str = " ";
+    /// Mark of a row that has a line on the left only.
+    pub const MARK_REMOVED: &str = "-";
+    /// Mark of a row that has a line on the right only.
+    pub const MARK_ADDED: &str = "+";
+    /// Mark of a row whose lines differ.
+    pub const MARK_CHANGED: &str = "~";
+    /// The arguments of the texts.
+    pub mod name {
+        pub const LEFT: &str = "left";
+        pub const RIGHT: &str = "right";
+        pub const REMOVED: &str = "removed";
+        pub const ADDED: &str = "added";
+        pub const CHANGED: &str = "changed";
+        pub const PERCENT: &str = "percent";
+        pub const SIDE: &str = "side";
+        pub const NAME: &str = "name";
+        pub const PLACE: &str = "place";
+        pub const FIGURES: &str = "figures";
+    }
+    /// The fields of the answer this module reads.
+    pub mod field {
+        pub const LEFT: &str = "left";
+        pub const RIGHT: &str = "right";
+        pub const NAME: &str = "name";
+        pub const PATH: &str = "path";
+        pub const FIRST_LINE: &str = "first_line";
+        pub const LAST_LINE: &str = "last_line";
+        pub const LINES: &str = "lines";
+        pub const METRICS: &str = "metrics";
+        pub const KIND: &str = "kind";
+        pub const VALUE: &str = "value";
+        pub const SIMILARITY: &str = "similarity_percent";
+        pub const ROWS: &str = "rows";
+        pub const ROWS_SKIPPED: &str = "rows_skipped";
+        pub const REMOVED: &str = "removed";
+        pub const ADDED: &str = "added";
+        pub const CHANGED: &str = "changed";
+        /// The `kind` of a row with a line on the left only.
+        pub const ROW_REMOVED: &str = "removed";
+        /// The `kind` of a row with a line on the right only.
+        pub const ROW_ADDED: &str = "added";
+        /// The `kind` of a row whose lines differ.
+        pub const ROW_CHANGED: &str = "changed";
+    }
+}
 /// Sub-command that shows or sets how many scans a project keeps.
 pub const COMMAND_RETENTION: &str = "retention";
 /// Option of `retention`: the number of scans to keep.
