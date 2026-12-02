@@ -5,6 +5,8 @@ change-view-title = Change
 change-view-subtitle = What does this change hit?
 change-view-no-project = Pick a project first, the one whose snapshots you want to compare.
 change-view-load-failed = The comparison could not be read.
+change-view-full-scan = Start full scan
+change-view-full-scan-hint = Reads every file again with the current naming rules. Then compare the snapshots again.
 change-view-reading = Comparing the snapshots …
 change-view-too-few = The project has fewer than two snapshots, so there is nothing to compare yet.
 change-view-tabs-label = Views of the change
@@ -85,13 +87,17 @@ change-view-usages-all-adapted = No place is still open: every usage was adapted
 change-view-filter-open = Only open · { $count }
 change-view-filter-all = All · { $count }
 change-view-filter-label = Which usages are listed
-change-view-group-open = { $count } open
+change-view-group-open = { $count ->
+    [one] { NUMBER($count) } place open
+   *[other] { NUMBER($count) } places open
+}
+change-view-times-title = Used { $count } times in this line, in the columns { $columns }
 change-view-group-adapted = adapted
 change-view-status-not-touched = not touched
 change-view-status-adapted = adapted in the change
 change-view-confidence-certain = sure
 change-view-confidence-probable = probable
-change-view-checklist-note = "Not touched" is the checklist: places that use the changed symbol but were not changed in this difference.
+change-view-checklist-note = "Not touched" is the checklist: places that use the changed symbol but were not changed in this difference. A line that uses the symbol several times is listed once, with "×n"; the places are what is counted.
 
 change-view-violations = { $count ->
     [one] { NUMBER($count) } new layer violation

@@ -6,10 +6,28 @@ import { cx } from "../../shared/ui/cx";
 import { Code } from "../../shared/code/Code";
 import { Pill } from "../../shared/ui/Pill";
 import { ChangeName } from "./ChangeName";
-import { CAUSE, CAUSE_MOVED, CONFIDENCE, LINE_SEPARATOR, REASON, SIGN, STATUS } from "./consts";
+import {
+  CAUSE,
+  CAUSE_MOVED,
+  CONFIDENCE,
+  COLUMN_JOIN,
+  LINE_SEPARATOR,
+  REASON,
+  SIGN,
+  STATUS,
+  TIMES_SIGN,
+} from "./consts";
 import { changeOnlyOpen, showOnlyOpen } from "./change";
-import { bridgedUses, diffLines, groupUsages, openBridged, type DiffLine } from "./rows";
-import type { BridgedUsageOut, ImpactRow, SymbolImpactOut, UsageOut } from "./types";
+import {
+  bridgedUses,
+  diffLines,
+  groupUsages,
+  openBridged,
+  type DiffLine,
+  type UsageGroup,
+  type UsageLine,
+} from "./rows";
+import type { BridgedUsageOut, ImpactRow, SymbolImpactOut } from "./types";
 import parts from "./Parts.module.css";
 import styles from "./UsagesPanel.module.css";
 
@@ -56,19 +74,31 @@ function Lines(props: { lines: DiffLine[] }) {
   );
 }
 
-/** One usage: its line, the symbol that holds it and how sure the index is, and whether the
- * change adapted it. */
-function Usage(props: { usage: UsageOut }) {
-  const adapted = () => props.usage.status === STATUS.adapted;
+/** One row of usages: its line, the symbol that holds it, how often the line uses the symbol, how
+ * sure the index is and whether the change adapted it. */
+function Usage(props: { row: UsageLine }) {
+  const usage = () => props.row.usage;
+  const adapted = () => usage().status === STATUS.adapted;
   return (
     <div class={styles.usage}>
-      <span class={styles.line}>{props.usage.line}</span>
-      <span class={styles.holder} title={`${props.usage.path}${LINE_SEPARATOR}${props.usage.line}`}>
-        <ChangeName name={props.usage.from.qualified_name} kind={props.usage.from.kind} />
+      <span class={styles.line}>{usage().line}</span>
+      <span class={styles.holder} title={`${usage().path}${LINE_SEPARATOR}${usage().line}`}>
+        <ChangeName name={usage().from.qualified_name} kind={usage().from.kind} />
+        <Show when={props.row.count > 1}>
+          <Pill
+            tone={TONE.neutral}
+            title={t(I18N_KEYS.CHANGE_VIEW_TIMES_TITLE, {
+              count: props.row.count,
+              columns: props.row.columns.join(COLUMN_JOIN),
+            })}
+          >
+            {`${TIMES_SIGN}${props.row.count}`}
+          </Pill>
+        </Show>
       </span>
-      <Pill tone={props.usage.confidence === CONFIDENCE.certain ? TONE.neutral : TONE.warn}>
+      <Pill tone={usage().confidence === CONFIDENCE.certain ? TONE.neutral : TONE.warn}>
         {t(
-          props.usage.confidence === CONFIDENCE.certain
+          usage().confidence === CONFIDENCE.certain
             ? I18N_KEYS.CHANGE_VIEW_CONFIDENCE_CERTAIN
             : I18N_KEYS.CHANGE_VIEW_CONFIDENCE_PROBABLE,
         )}
@@ -135,7 +165,7 @@ function Bridged(props: { impact: SymbolImpactOut }) {
 }
 
 /** The usages of one file, under a head that says how many are still open. */
-function Group(props: { path: string; open: number; usages: UsageOut[] }) {
+function Group(props: UsageGroup) {
   return (
     <div role="group" aria-label={props.path}>
       <div class={styles.groupHead}>
@@ -146,7 +176,7 @@ function Group(props: { path: string; open: number; usages: UsageOut[] }) {
             : t(I18N_KEYS.CHANGE_VIEW_GROUP_ADAPTED)}
         </Pill>
       </div>
-      <For each={props.usages}>{(usage) => <Usage usage={usage} />}</For>
+      <For each={props.lines}>{(row) => <Usage row={row} />}</For>
     </div>
   );
 }
