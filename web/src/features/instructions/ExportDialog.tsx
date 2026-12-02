@@ -2,7 +2,6 @@ import { createResource, createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { failed, type Failure } from "../explorer/failure";
-import { AGENT_WRITE } from "./consts";
 import { Problem } from "./Problem";
 import { exportFile, readFiles } from "./store";
 import { CloseButton, NoFolder, TransferDialog } from "./TransferDialog";
@@ -50,17 +49,17 @@ function Choice(props: {
 }
 
 /** What the person must know before text goes into a file that other tools read as instructions.
- * Under the setting "directly" text of agents counts as approved without a person having read
- * it, and the export cannot tell it from text a person approved, so the dialog says how many
- * documents an agent wrote. */
+ * Texts that no person approved (`approved_by` is empty: an agent text that "directly" let pass, or
+ * a text stored before the field existed) still go into the file, so the dialog says how many
+ * there are, whatever the setting is now. */
 function Warnings(props: { files: FilesOut }) {
   return (
     <>
       <p class={styles.lead}>{t(I18N_KEYS.INSTR_EXPORT_INTRO, { count: props.files.documents })}</p>
       <p class={shell.note}>{t(I18N_KEYS.INSTR_EXPORT_WARNING)}</p>
-      <Show when={props.files.agent_write === AGENT_WRITE.direct}>
+      <Show when={props.files.unreviewed_documents > 0}>
         <p class={shell.note} role="alert">
-          {t(I18N_KEYS.INSTR_EXPORT_DIRECT, { count: props.files.agent_documents })}
+          {t(I18N_KEYS.INSTR_EXPORT_UNREVIEWED, { count: props.files.unreviewed_documents })}
         </p>
       </Show>
     </>

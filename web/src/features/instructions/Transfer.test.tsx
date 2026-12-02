@@ -37,8 +37,7 @@ const FILES = {
   ],
   import_max: 32768,
   documents: 1,
-  agent_documents: 0,
-  agent_write: "proposal",
+  unreviewed_documents: 0,
 };
 
 function serveFiles(files: unknown = FILES, extra: Record<string, () => Response> = {}) {
@@ -191,17 +190,15 @@ describe("the export in the cases that must not write", () => {
     expect(within(dialog).getByRole("radio", { name: /AGENTS.md/ })).toBeChecked();
   });
 
-  it("warns under direct writing and names how many texts agents wrote", async () => {
-    serveFiles({ ...FILES, agent_write: "direct", agent_documents: 3 });
+  it("warns whenever texts exist that no person approved, whatever the setting is", async () => {
+    serveFiles({ ...FILES, unreviewed_documents: 3 });
     const dialog = await openDialog("Export as Markdown");
     const warning = await within(dialog).findByRole("alert");
-    expect(warning).toHaveTextContent(/"directly"/);
-    expect(warning).toHaveTextContent(
-      /3 of the instructions were written by agents\. They may have gone/,
-    );
+    expect(warning).toHaveTextContent(/3 of the instructions were not approved by a person/);
+    expect(warning).toHaveTextContent(/still go into the file/);
   });
 
-  it("does not show the warning for direct writing otherwise", async () => {
+  it("shows no warning when a person approved every text", async () => {
     serveFiles(FILES);
     const dialog = await openDialog("Export as Markdown");
     await within(dialog).findByText(/Only approved text is written/);

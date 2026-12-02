@@ -71,6 +71,10 @@ pub struct InstructionOut {
     pub trust: &'static str,
     /// What the client of the last change says it is called; free text.
     pub author_name: String,
+    /// The person who approved the text; left out if no person did (an agent text under `direct`,
+    /// or a document stored before the field existed). Only the server sets it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub approved_by: Option<String>,
     /// Why it was written.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
@@ -105,6 +109,7 @@ impl InstructionOut {
             source_path: instruction.source_path.clone(),
             reason: content.reason.clone(),
             author_name: instruction.author_name.clone(),
+            approved_by: instruction.approved_by.clone(),
             created: instruction.created.0,
             updated: instruction.updated.0,
             revision: instruction.revision,

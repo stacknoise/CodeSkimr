@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 37));
+    assert_eq!((mode.as_str(), version), ("wal", 38));
 }
 
 #[test]
@@ -990,4 +990,31 @@ fn every_table_of_the_file_has_a_text_in_both_languages() {
             );
         }
     }
+}
+
+#[test]
+fn the_approver_column_is_added_and_a_stored_instruction_has_none() {
+    // Migration 0038 adds `approved_by` to the table of migration 0037. A document stored before
+    // has no approver: NULL means "not known", never "a person approved it". There is no way back:
+    // an older build stops with `SchemaTooNew` on a file of a newer schema.
+    let conn = Connection::open_in_memory().unwrap();
+    conn.execute_batch(include_str!("../migrations/0037_instructions.sql"))
+        .unwrap();
+    conn.execute(
+        "INSERT INTO instruction (title, body, scope_kind, scope_name, visibility, status, origin, \
+         author_name, created_at, updated_at, revision) \
+         VALUES ('t', 'b', 'project', '', 'project', 'approved', 'agent', 'a', 1, 1, 1)",
+        [],
+    )
+    .unwrap();
+    conn.execute_batch(include_str!(
+        "../migrations/0038_instruction_approved_by.sql"
+    ))
+    .unwrap();
+    let (body, approver): (String, Option<String>) = conn
+        .query_row("SELECT body, approved_by FROM instruction", [], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })
+        .unwrap();
+    assert_eq!((body.as_str(), approver), ("b", None));
 }

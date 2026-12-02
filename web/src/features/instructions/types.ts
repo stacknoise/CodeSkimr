@@ -19,6 +19,8 @@ export interface Instruction {
   origin: string;
   trust: string;
   author_name: string;
+  /** The person who approved the text; missing if no person did or it is not known. */
+  approved_by?: string;
   reason?: string;
   source_path?: string;
   proposals: number;
@@ -149,10 +151,8 @@ export interface FilesOut {
   import_max: number;
   /** How many approved instructions for all agents an export writes. */
   documents: number;
-  /** How many of them an agent wrote. */
-  agent_documents: number;
-  /** The setting "agents may write" of the project. */
-  agent_write: string;
+  /** How many of them no person approved. */
+  unreviewed_documents: number;
 }
 
 /** The answer of `instructions.export`. */

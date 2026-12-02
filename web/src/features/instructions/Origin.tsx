@@ -68,6 +68,9 @@ function StateFacts(props: { row: Instruction }) {
       </Fact>
       <Fact label={t(I18N_KEYS.INSTR_ORIGIN_VISIBLE)}>{visibleText(props.row)}</Fact>
       <Fact label={t(I18N_KEYS.INSTR_ORIGIN_STATUS)}>{word(STATUS_LABELS, props.row.status)}</Fact>
+      <Fact label={t(I18N_KEYS.INSTR_ORIGIN_APPROVED_BY)}>
+        {props.row.approved_by ?? t(I18N_KEYS.INSTR_ORIGIN_APPROVED_BY_NONE)}
+      </Fact>
       <Show when={props.row.source_path}>
         {(path) => (
           <Fact label={t(I18N_KEYS.INSTR_ORIGIN_SOURCE)}>

@@ -193,6 +193,11 @@ pub struct NewInstruction {
     pub source_path: Option<String>,
     /// The hash of that file.
     pub source_hash: Option<String>,
+    /// The person who approved the text, set only by the server from the proof of the UI: the
+    /// name of the person for a text that a person wrote or approved, `None` for a text that no
+    /// person approved (an agent text under `direct`, or a text of an agent that a person has not
+    /// read).
+    pub approved_by: Option<String>,
 }
 
 /// A stored document.
@@ -218,6 +223,11 @@ pub struct Instruction {
     pub source_path: Option<String>,
     /// The hash of that file.
     pub source_hash: Option<String>,
+    /// The person who approved the text, `None` if no person did. A document stored before the
+    /// field existed has `None`, which means "not known", never "a person approved it" (ADR 0153).
+    /// It is set only by the server, from the proof of the UI; the origin stays `agent` for an agent
+    /// text that a person approved.
+    pub approved_by: Option<String>,
     /// Creation time.
     pub created: Timestamp,
     /// Time of the last change.
@@ -228,6 +238,14 @@ pub struct Instruction {
 }
 
 impl Instruction {
+    /// Whether a person approved the text that agents are handed (a person wrote it, or approved
+    /// it in the UI). An agent text under `direct` and any text stored before the field existed
+    /// are not.
+    #[must_use]
+    pub const fn approved_by_person(&self) -> bool {
+        self.approved_by.is_some()
+    }
+
     /// How far the text can be trusted when it is handed out.
     #[must_use]
     pub const fn trust(&self) -> Trust {

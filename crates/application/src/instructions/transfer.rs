@@ -43,10 +43,10 @@ pub struct Exported {
     pub text: String,
     /// How many approved documents it holds.
     pub documents: u32,
-    /// How many of them an agent wrote. A document that counts as approved because the setting
-    /// `direct` let it pass was never read by a person, and the data cannot tell it from one that
-    /// a person approved (follow-up of ADR 0153), so this is the number to warn with.
-    pub agent_documents: u32,
+    /// How many of them no person approved: an agent text that `direct` let pass, and any text
+    /// stored before `approved_by` existed. A person who wrote or approved a text is recorded in
+    /// `approved_by`, so these are the texts to warn about.
+    pub unreviewed_documents: u32,
 }
 
 impl InstructionService {
@@ -82,6 +82,7 @@ impl InstructionService {
                 author_name: INSTRUCTION_IMPORT_AUTHOR.to_owned(),
                 source_path: Some(self.redactor.redact(&file.source_path)),
                 source_hash: Some(file.source_hash),
+                approved_by: None,
             },
             now: self.clock.now(),
             limits: self.limits.store(),
@@ -114,15 +115,11 @@ impl InstructionService {
             text.push_str(INSTRUCTION_EXPORT_BREAK);
             text.push_str(&section(one));
         }
-        let count = |list: &[&Instruction]| u32::try_from(list.len()).unwrap_or(u32::MAX);
-        let by_agents: Vec<&Instruction> = found
-            .iter()
-            .filter(|one| one.origin == InstructionOrigin::Agent)
-            .collect();
+        let unreviewed = found.iter().filter(|one| !one.approved_by_person()).count();
         Ok(Exported {
             text: self.redactor.redact(&text),
             documents: u32::try_from(found.len()).unwrap_or(u32::MAX),
-            agent_documents: count(&by_agents),
+            unreviewed_documents: u32::try_from(unreviewed).unwrap_or(u32::MAX),
         })
     }
 }

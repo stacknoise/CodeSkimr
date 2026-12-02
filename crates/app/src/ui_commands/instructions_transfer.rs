@@ -80,10 +80,9 @@ pub struct FilesOut {
     pub import_max: usize,
     /// How many approved instructions for all agents an export would write; with none it refuses.
     pub documents: u32,
-    /// How many of them an agent wrote (the origin stays `agent` even after a person approved it).
-    pub agent_documents: u32,
-    /// The setting `instructions.agent_write` of the project.
-    pub agent_write: &'static str,
+    /// How many of them no person approved (`approved_by` is empty); the dialog warns when it is
+    /// not zero, whatever the setting is now.
+    pub unreviewed_documents: u32,
 }
 
 /// Shows the files of the project folder that the import and the export deal with.
@@ -103,7 +102,6 @@ impl Command for InstructionsFiles {
 
     fn execute(&self, request: Request<'_, Self>) -> Result<FilesOut, CodedError> {
         let project = self.ports.project(request.input.project)?;
-        let agent_write = self.ports.service.agent_write(project)?.label();
         let mut out = FilesOut {
             schema: INSTRUCTIONS_SCHEMA,
             folder: false,
@@ -111,8 +109,7 @@ impl Command for InstructionsFiles {
             export: Vec::new(),
             import_max: INSTRUCTION_IMPORT_MAX,
             documents: 0,
-            agent_documents: 0,
-            agent_write,
+            unreviewed_documents: 0,
         };
         let Ok(root) = folder_of(&self.ports.project_source(project)?) else {
             return Ok(out);
@@ -126,7 +123,7 @@ impl Command for InstructionsFiles {
         out.export = exportable(&root);
         let exported = self.ports.service.export(project)?;
         out.documents = exported.documents;
-        out.agent_documents = exported.agent_documents;
+        out.unreviewed_documents = exported.unreviewed_documents;
         Ok(out)
     }
 }

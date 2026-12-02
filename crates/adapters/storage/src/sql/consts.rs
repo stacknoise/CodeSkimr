@@ -1173,25 +1173,27 @@ pub const CRATE_USES: &str = "SELECT c.name, s.qualified_name, COUNT(*) FROM cra
 /// Every instruction, oldest first.
 pub const INSTRUCTION_LIST: &str = "SELECT id, title, body, scope_kind, scope_name, visibility, \
     status, origin, author_name, source_path, source_hash, reason, created_at, updated_at, \
-    revision FROM instruction ORDER BY id";
+    revision, approved_by FROM instruction ORDER BY id";
 /// One instruction: id.
 pub const INSTRUCTION_BY_ID: &str = "SELECT id, title, body, scope_kind, scope_name, visibility, \
     status, origin, author_name, source_path, source_hash, reason, created_at, updated_at, \
-    revision FROM instruction WHERE id = ?1";
+    revision, approved_by FROM instruction WHERE id = ?1";
 /// Stores an instruction: title, body, scope kind, scope name, visibility, status, origin, author
-/// name, source path, source hash, reason, created, updated, revision.
+/// name, source path, source hash, reason, created, approved by (updated and the revision follow).
 pub const INSTRUCTION_INSERT: &str = "INSERT INTO instruction (title, body, scope_kind, \
     scope_name, visibility, status, origin, author_name, source_path, source_hash, reason, \
-    created_at, updated_at, revision) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12, 1)";
+    created_at, updated_at, revision, approved_by) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12, 1, ?13)";
 /// Replaces the text of an instruction and counts its revision up: id, title, body, scope kind,
-/// scope name, visibility, status, origin, author name, reason, updated.
+/// scope name, visibility, status, origin, author name, reason, updated, approved by.
 pub const INSTRUCTION_REPLACE: &str = "UPDATE instruction SET title = ?2, body = ?3, \
     scope_kind = ?4, scope_name = ?5, visibility = ?6, status = ?7, origin = ?8, \
-    author_name = ?9, reason = ?10, updated_at = ?11, revision = revision + 1 WHERE id = ?1";
-/// Approves the proposed text of a document that has none approved: id, status, updated.
-pub const INSTRUCTION_APPROVE: &str = "UPDATE instruction SET status = ?2, updated_at = ?3, \
+    author_name = ?9, reason = ?10, updated_at = ?11, approved_by = ?12, \
     revision = revision + 1 WHERE id = ?1";
+/// Approves the proposed text of a document that has none approved: id, status, updated, approved
+/// by.
+pub const INSTRUCTION_APPROVE: &str = "UPDATE instruction SET status = ?2, updated_at = ?3, \
+    approved_by = ?4, revision = revision + 1 WHERE id = ?1";
 /// Deletes an instruction (its proposals go with it): id.
 pub const INSTRUCTION_DELETE: &str = "DELETE FROM instruction WHERE id = ?1";
 /// The number of instructions.

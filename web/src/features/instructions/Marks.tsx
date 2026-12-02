@@ -27,15 +27,33 @@ export function Author(props: { row: Instruction }) {
   return <AuthorMark name={props.row.author_name} agent={props.row.origin !== ORIGIN.person} />;
 }
 
-/** The state of an instruction as a pill: approved is green, a proposal amber. */
+/** Who approved an approved text: the person, or a note that no person did (an agent text that
+ * the setting "directly" let pass, or a text stored before this was recorded). */
+export function ApprovedBy(props: { row: Instruction }) {
+  return (
+    <Show when={props.row.status === STATUS.approved}>
+      <span class={styles.when}>
+        {props.row.approved_by === undefined
+          ? t(I18N_KEYS.INSTR_APPROVED_BY_NONE)
+          : t(I18N_KEYS.INSTR_APPROVED_BY, { name: props.row.approved_by })}
+      </span>
+    </Show>
+  );
+}
+
+/** The state of an instruction as a pill: approved is green, a proposal amber. An approved text
+ * says who approved it. */
 export function StatusPill(props: { row: Instruction }) {
   const label = () => STATUS_LABELS[props.row.status];
   return (
     <Show when={label()} fallback={props.row.status}>
       {(key) => (
-        <Pill tone={props.row.status === STATUS.approved ? TONE.good : TONE.warn} compact>
-          {t(key())}
-        </Pill>
+        <>
+          <Pill tone={props.row.status === STATUS.approved ? TONE.good : TONE.warn} compact>
+            {t(key())}
+          </Pill>{" "}
+          <ApprovedBy row={props.row} />
+        </>
       )}
     </Show>
   );

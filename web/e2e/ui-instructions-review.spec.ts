@@ -69,6 +69,8 @@ for (const theme of THEMES) {
       await expect(page.getByText("No proposal waits for a decision.")).toBeVisible();
       await page.getByRole("tab", { name: "All instructions" }).click();
       await expect(page.getByText("Discounts are doubled on purpose")).toBeVisible();
+      // A person approved it in the UI: the list says who, and the origin stays "agent".
+      await expect(page.getByText("approved by local")).toBeVisible();
     });
 
     test(`shows the chip while agents write directly, ${theme}`, async ({

@@ -44,6 +44,7 @@ const ROWS = [
     scope: { kind: "project", name: "" },
     origin: "person",
     author_name: "Anton",
+    approved_by: "local",
   }),
 ];
 
@@ -223,13 +224,33 @@ describe("a change while editing", () => {
   });
 });
 
-describe("the origin and deleting", () => {
-  it("shows who changed it last and the revision as a counter", async () => {
+/** Opens the first instruction and its origin page. */
+async function openOrigin() {
+  serveAll();
+  await open();
+  fireEvent.click(screen.getByText("Order: reserve first"));
+  await screen.findByText("before");
+  fireEvent.click(screen.getByRole("button", { name: "Origin" }));
+}
+
+describe("who approved a text", () => {
+  it("names the person in the list and says when no person approved", async () => {
     serveAll();
     await open();
-    fireEvent.click(screen.getByText("Order: reserve first"));
-    await screen.findByText("before");
-    fireEvent.click(screen.getByRole("button", { name: "Origin" }));
+    expect(screen.getByText("approved by local")).toBeInTheDocument();
+    expect(screen.getAllByText("no person approved it")).toHaveLength(1);
+  });
+
+  it("tells on the origin page that nobody approved a text of an agent", async () => {
+    await openOrigin();
+    expect(await screen.findByText("Approved by")).toBeInTheDocument();
+    expect(screen.getByText(/A person did not approve this text/)).toBeInTheDocument();
+  });
+});
+
+describe("the origin and deleting", () => {
+  it("shows who changed it last and the revision as a counter", async () => {
+    await openOrigin();
     expect(await screen.findByText("Revision")).toBeInTheDocument();
     expect(screen.getByText(/a counter for the check of simultaneous changes/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Back to the section" }));

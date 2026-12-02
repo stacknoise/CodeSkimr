@@ -361,7 +361,10 @@ impl Command for InstructionsApprove {
     fn execute(&self, request: Request<'_, Self>) -> Result<ApproveOut, CodedError> {
         let input = request.input;
         let project = self.ports.project(input.project)?;
-        let changed = self.ports.service.approve(project, input.verdict())?;
+        let changed = self
+            .ports
+            .service
+            .approve(project, input.verdict(), LOCAL_AUTHOR)?;
         Ok(ApproveOut {
             schema: INSTRUCTIONS_SCHEMA,
             instruction: InstructionOut::of(&changed.instruction, true, 0),
