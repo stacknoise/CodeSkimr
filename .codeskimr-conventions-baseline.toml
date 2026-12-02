@@ -650,31 +650,6 @@ symbol = "web.vite.export.swaps"
 
 [[known]]
 rule = "CHK-102"
-path = "crates/adapters/storage/src/compare.rs"
-symbol = "crates::adapters::storage::src::compare::MetricRow::read"
-
-[[known]]
-rule = "CHK-102"
-path = "crates/adapters/storage/src/compare.rs"
-symbol = "crates::adapters::storage::src::compare::ObjectHead::read"
-
-[[known]]
-rule = "CHK-102"
-path = "crates/adapters/storage/src/detail.rs"
-symbol = "crates::adapters::storage::src::detail::read_row"
-
-[[known]]
-rule = "CHK-102"
-path = "crates/adapters/storage/src/instructions.rs"
-symbol = "crates::adapters::storage::src::instructions::InstructionRow::read"
-
-[[known]]
-rule = "CHK-102"
-path = "crates/adapters/storage/src/instructions.rs"
-symbol = "crates::adapters::storage::src::instructions::ProposalRow::read"
-
-[[known]]
-rule = "CHK-102"
 path = "crates/adapters/storage/src/instructions.rs"
 symbol = "crates::adapters::storage::src::instructions::find_proposal"
 
@@ -757,16 +732,6 @@ symbol = "crates::app::src::ui_settings::UiSettingsFile::read"
 rule = "CHK-102"
 path = "crates/application/src/config/validate.rs"
 symbol = "crates::application::src::config::validate::check_metric_thresholds"
-
-[[known]]
-rule = "CHK-102"
-path = "crates/application/src/instructions/limits.rs"
-symbol = "crates::application::src::instructions::limits::InstructionLimits::store"
-
-[[known]]
-rule = "CHK-102"
-path = "crates/application/src/pipeline/job.rs"
-symbol = "crates::application::src::pipeline::job::Job::new"
 
 [[known]]
 rule = "CHK-102"

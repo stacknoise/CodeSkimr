@@ -57,6 +57,7 @@ impl Tally<'_> {
             parameters: support.parameters.then_some(self.parameters),
             literals: support.literals.then_some(literals),
             plain_body: None,
+            steps: 0,
         }
     }
 }
@@ -377,6 +378,7 @@ impl<'t> Measured<'t> {
         let counts = tally.counts(self.support, self.cognitive(id, tally), size(literals));
         BodyCounts {
             plain_body: self.steps.then_some(tally.steps == tally.plain_steps),
+            steps: tally.steps,
             ..counts
         }
     }
