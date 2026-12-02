@@ -13,6 +13,7 @@ mod coupling;
 mod error;
 mod file;
 mod fingerprint;
+mod flow;
 mod glob;
 mod graph_layout;
 mod id_hasher;
@@ -65,6 +66,10 @@ pub use file::{
     SyntaxProblemKind,
 };
 pub use fingerprint::{Fingerprint, FingerprintParams, Fingerprints, TokenId, winnow};
+pub use flow::{
+    FlowCase, FlowEdge, FlowEdgeKind, FlowGraph, FlowItem, FlowKind, FlowNode, FlowNodeId,
+    LineRange,
+};
 pub use glob::{glob_matches, has_wildcard};
 pub use graph_layout::{
     Layout, LayoutEdge, LayoutGraph, LayoutNode, LayoutParams, NodeIndex, NodePlacement, NodeSize,
