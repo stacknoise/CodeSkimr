@@ -218,6 +218,18 @@ function manyClasses(changed: boolean): string {
   return `${lines.join("\n")}\n`;
 }
 
+/** Adds a project with MANY classes in two scans and opens the screen Change on its list. */
+async function openManyChange(page: Page, harness: Harness, name: string) {
+  await addTwiceScanned(page, harness, name, {
+    before: manyClasses(false),
+    after: manyClasses(true),
+  });
+  await page.getByRole("link", { name: "Change", exact: true }).click();
+  const grid = page.getByRole("grid", { name: "Symbols the change touches" });
+  await expect(grid).toBeVisible({ timeout: SCAN_MS });
+  return grid;
+}
+
 /** The numbers of the count over the list: "12 of 120" (or "12 of 120 listed (130 in all)"). */
 async function counts(page: Page): Promise<{ shown: number; listed: number }> {
   const text =
@@ -238,13 +250,7 @@ function scroller(page: Page, role: "grid" | "table", name: string) {
 inEachTheme(
   "a long list scrolls in its own box, the page keeps its height, and the filter narrows it",
   async (page, harness, info, theme) => {
-    await addTwiceScanned(page, harness, `changemany${theme}`, {
-      before: manyClasses(false),
-      after: manyClasses(true),
-    });
-    await page.getByRole("link", { name: "Change", exact: true }).click();
-    const grid = page.getByRole("grid", { name: "Symbols the change touches" });
-    await expect(grid).toBeVisible({ timeout: SCAN_MS });
+    const grid = await openManyChange(page, harness, `changemany${theme}`);
 
     // The page does not grow: the window holds, the list has its own scrollbar.
     const heights = await page.evaluate(() => ({
@@ -402,13 +408,7 @@ test("Back from another screen finds the filter, the sort, the row and the scrol
   harness,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await addTwiceScanned(page, harness, "changeback", {
-    before: manyClasses(false),
-    after: manyClasses(true),
-  });
-  await page.getByRole("link", { name: "Change", exact: true }).click();
-  const grid = page.getByRole("grid", { name: "Symbols the change touches" });
-  await expect(grid).toBeVisible({ timeout: SCAN_MS });
+  const grid = await openManyChange(page, harness, "changeback");
 
   const search = page.getByRole("searchbox", { name: "Search by qualified name" });
   await search.fill("Item0");
