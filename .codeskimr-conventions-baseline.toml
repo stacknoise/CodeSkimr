@@ -10,6 +10,11 @@ symbol = "web.src.app.UnexpectedError.detailsOf"
 
 [[known]]
 rule = "CHK-101"
+path = "web/src/app/railLock.ts"
+symbol = "web.src.app.railLock.scanLockReason"
+
+[[known]]
+rule = "CHK-101"
 path = "web/src/export/ExportApp.tsx"
 symbol = "web.src.export.ExportApp.Banner"
 
@@ -17,11 +22,6 @@ symbol = "web.src.export.ExportApp.Banner"
 rule = "CHK-101"
 path = "web/src/export/commands.ts"
 symbol = "web.src.export.commands.projectRow"
-
-[[known]]
-rule = "CHK-101"
-path = "web/src/features/alerts/store.ts"
-symbol = "web.src.features.alerts.store.parseAlertsEvent"
 
 [[known]]
 rule = "CHK-101"
@@ -185,11 +185,6 @@ symbol = "web.src.features.explorer.explorer.applyRowFocus"
 
 [[known]]
 rule = "CHK-101"
-path = "web/src/features/explorer/memberSort.ts"
-symbol = "web.src.features.explorer.memberSort.compare"
-
-[[known]]
-rule = "CHK-101"
 path = "web/src/features/explorer/metrics.ts"
 symbol = "web.src.features.explorer.metrics.limits"
 
@@ -197,16 +192,6 @@ symbol = "web.src.features.explorer.metrics.limits"
 rule = "CHK-101"
 path = "web/src/features/explorer/metrics.ts"
 symbol = "web.src.features.explorer.metrics.tilesOf"
-
-[[known]]
-rule = "CHK-101"
-path = "web/src/features/explorer/useWindow.ts"
-symbol = "web.src.features.explorer.useWindow.observeHeight"
-
-[[known]]
-rule = "CHK-101"
-path = "web/src/features/graph/GraphCanvas.tsx"
-symbol = "web.src.features.graph.GraphCanvas.useSizeReport"
 
 [[known]]
 rule = "CHK-101"
@@ -262,6 +247,11 @@ symbol = "web.src.features.jobs.JobRow.Bar"
 rule = "CHK-101"
 path = "web/src/features/jobs/view.ts"
 symbol = "web.src.features.jobs.view.detailOf"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/layers/SuggestDialog.tsx"
+symbol = "web.src.features.layers.SuggestDialog.Notes"
 
 [[known]]
 rule = "CHK-101"
@@ -395,8 +385,18 @@ symbol = "web.src.features.rules.edit.publicApiToml"
 
 [[known]]
 rule = "CHK-101"
+path = "web/src/features/scan/NewScanMenu.tsx"
+symbol = "web.src.features.scan.NewScanMenu.closeOnClickAway"
+
+[[known]]
+rule = "CHK-101"
 path = "web/src/features/scan/Retention.tsx"
-symbol = "web.src.features.scan.Retention.Retention"
+symbol = "web.src.features.scan.Retention.KeptPart"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/scan/Retention.tsx"
+symbol = "web.src.features.scan.Retention.RecentPart"
 
 [[known]]
 rule = "CHK-101"
@@ -412,31 +412,6 @@ symbol = "web.src.features.scan.StepTimes.StepList"
 rule = "CHK-101"
 path = "web/src/features/scan/SyntaxNotice.tsx"
 symbol = "web.src.features.scan.SyntaxNotice.SyntaxNotice"
-
-[[known]]
-rule = "CHK-101"
-path = "web/src/features/scan/events.ts"
-symbol = "web.src.features.scan.events.applyLevel2Event"
-
-[[known]]
-rule = "CHK-101"
-path = "web/src/features/scan/events.ts"
-symbol = "web.src.features.scan.events.listenToScans.open"
-
-[[known]]
-rule = "CHK-101"
-path = "web/src/features/scan/events.ts"
-symbol = "web.src.features.scan.events.parseEvent"
-
-[[known]]
-rule = "CHK-101"
-path = "web/src/features/scan/jobs.ts"
-symbol = "web.src.features.scan.jobs.parseJobEvent"
-
-[[known]]
-rule = "CHK-101"
-path = "web/src/features/scan/jobs.ts"
-symbol = "web.src.features.scan.jobs.parseProgressEvent"
 
 [[known]]
 rule = "CHK-101"
@@ -457,11 +432,6 @@ symbol = "web.src.features.search.QuickSearch.Results"
 rule = "CHK-101"
 path = "web/src/features/search/QuickSearch.tsx"
 symbol = "web.src.features.search.QuickSearch.contextOf"
-
-[[known]]
-rule = "CHK-101"
-path = "web/src/features/search/QuickSearch.tsx"
-symbol = "web.src.features.search.QuickSearch.copyName"
 
 [[known]]
 rule = "CHK-101"
@@ -530,6 +500,11 @@ symbol = "web.src.features.settings.LoginDialog.CodeBlock"
 
 [[known]]
 rule = "CHK-101"
+path = "web/src/features/settings/SettingDialog.tsx"
+symbol = "web.src.features.settings.SettingDialog.SettingDialog"
+
+[[known]]
+rule = "CHK-101"
 path = "web/src/features/settings/SettingsScreen.tsx"
 symbol = "web.src.features.settings.SettingsScreen.CodesPanel"
 
@@ -556,7 +531,7 @@ symbol = "web.src.features.settings.effective.displayValue"
 [[known]]
 rule = "CHK-101"
 path = "web/src/features/settings/effective.ts"
-symbol = "web.src.features.settings.effective.plainList"
+symbol = "web.src.features.settings.effective.filterSettings"
 
 [[known]]
 rule = "CHK-101"
@@ -610,11 +585,6 @@ symbol = "web.src.features.usages.HitList.HitList"
 
 [[known]]
 rule = "CHK-101"
-path = "web/src/shared/api/client.ts"
-symbol = "web.src.shared.api.client.knownCode"
-
-[[known]]
-rule = "CHK-101"
 path = "web/src/shared/editor/editor.ts"
 symbol = "web.src.shared.editor.editor.encodeSegment"
 
@@ -630,23 +600,13 @@ symbol = "web.src.shared.layout.panelStyle.panelStyle"
 
 [[known]]
 rule = "CHK-101"
+path = "web/src/shared/project/report.ts"
+symbol = "web.src.shared.project.report.failedTodo"
+
+[[known]]
+rule = "CHK-101"
 path = "web/src/shared/table/ResizableHead.tsx"
 symbol = "web.src.shared.table.ResizableHead.ResizableTh"
-
-[[known]]
-rule = "CHK-101"
-path = "web/src/shared/table/columns.ts"
-symbol = "web.src.shared.table.columns.parseWidths"
-
-[[known]]
-rule = "CHK-101"
-path = "web/src/shared/table/sort.ts"
-symbol = "web.src.shared.table.sort.compareValues"
-
-[[known]]
-rule = "CHK-101"
-path = "web/src/shared/theme/theme.ts"
-symbol = "web.src.shared.theme.theme.systemIsDark"
 
 [[known]]
 rule = "CHK-101"
@@ -705,6 +665,21 @@ symbol = "crates::adapters::storage::src::detail::read_row"
 
 [[known]]
 rule = "CHK-102"
+path = "crates/adapters/storage/src/instructions.rs"
+symbol = "crates::adapters::storage::src::instructions::InstructionRow::read"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/adapters/storage/src/instructions.rs"
+symbol = "crates::adapters::storage::src::instructions::ProposalRow::read"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/adapters/storage/src/instructions.rs"
+symbol = "crates::adapters::storage::src::instructions::find_proposal"
+
+[[known]]
+rule = "CHK-102"
 path = "crates/adapters/storage/src/projects.rs"
 symbol = "crates::adapters::storage::src::projects::ProjectDb::stored_references"
 
@@ -720,6 +695,11 @@ symbol = "crates::adapters::storage::src::snapshots::insert_skipped"
 
 [[known]]
 rule = "CHK-102"
+path = "crates/app/src/instructions_cli.rs"
+symbol = "crates::app::src::instructions_cli::run_instructions"
+
+[[known]]
+rule = "CHK-102"
 path = "crates/app/src/log_file.rs"
 symbol = "crates::app::src::log_file::tests::a_link_is_not_written_through"
 
@@ -727,6 +707,11 @@ symbol = "crates::app::src::log_file::tests::a_link_is_not_written_through"
 rule = "CHK-102"
 path = "crates/app/src/ui_commands/mod.rs"
 symbol = "crates::app::src::ui_commands::mod::expose_index_views"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/app/src/ui_commands/mod.rs"
+symbol = "crates::app::src::ui_commands::mod::expose_instructions"
 
 [[known]]
 rule = "CHK-102"
@@ -771,12 +756,17 @@ symbol = "crates::app::src::ui_settings::UiSettingsFile::read"
 [[known]]
 rule = "CHK-102"
 path = "crates/application/src/config/validate.rs"
-symbol = "crates::application::src::config::validate::check_conventions"
+symbol = "crates::application::src::config::validate::check_metric_thresholds"
 
 [[known]]
 rule = "CHK-102"
-path = "crates/application/src/conventions/checker.rs"
-symbol = "crates::application::src::conventions::checker::ConventionChecker::new"
+path = "crates/application/src/instructions/limits.rs"
+symbol = "crates::application::src::instructions::limits::InstructionLimits::store"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/application/src/pipeline/job.rs"
+symbol = "crates::application::src::pipeline::job::Job::new"
 
 [[known]]
 rule = "CHK-102"
@@ -810,6 +800,16 @@ symbol = "crates::cli::src::find_text::key_line"
 
 [[known]]
 rule = "CHK-102"
+path = "crates/cli/src/notes.rs"
+symbol = "crates::cli::src::notes::instructions_action"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/notes.rs"
+symbol = "crates::cli::src::notes::instructions_command"
+
+[[known]]
+rule = "CHK-102"
 path = "crates/cli/src/parser.rs"
 symbol = "crates::cli::src::parser::check_args"
 
@@ -836,6 +836,11 @@ symbol = "crates::cli::src::query::rename_command"
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/query.rs"
+symbol = "crates::cli::src::query::rules_action"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/query.rs"
 symbol = "crates::cli::src::query::rules_command"
 
 [[known]]
@@ -855,6 +860,11 @@ symbol = "crates::cli::src::query_find::similar_command"
 
 [[known]]
 rule = "CHK-102"
+path = "crates/cli/src/query_text.rs"
+symbol = "crates::cli::src::query_text::text_hit_line"
+
+[[known]]
+rule = "CHK-102"
 path = "crates/cli/src/retention.rs"
 symbol = "crates::cli::src::retention::retention_command"
 
@@ -870,8 +880,23 @@ symbol = "crates::cli::src::scope::values"
 
 [[known]]
 rule = "CHK-102"
+path = "crates/cli/src/snapshots_text.rs"
+symbol = "crates::cli::src::snapshots_text::languages_line"
+
+[[known]]
+rule = "CHK-102"
 path = "crates/domain/src/namespace_graph.rs"
 symbol = "crates::domain::src::namespace_graph::tests::abap_packages_are_the_nodes_and_their_objects_count_as_types"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/mcp/src/server.rs"
+symbol = "crates::mcp::src::server::McpServer::invoke_more"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/mcp/src/tools/instructions.rs"
+symbol = "crates::mcp::src::tools::instructions::budget_of"
 
 [[known]]
 rule = "CHK-102"
@@ -950,8 +975,18 @@ symbol = "web.src.features.rules.rules.loadRules"
 
 [[known]]
 rule = "CHK-102"
+path = "web/src/features/scan/Retention.tsx"
+symbol = "web.src.features.scan.Retention.recentField"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/scan/Snapshots.tsx"
+symbol = "web.src.features.scan.Snapshots.Snapshots"
+
+[[known]]
+rule = "CHK-102"
 path = "web/src/features/scan/order.ts"
-symbol = "web.src.features.scan.order.historyValue"
+symbol = "web.src.features.scan.order.recentValue"
 
 [[known]]
 rule = "CHK-102"
@@ -985,6 +1020,11 @@ symbol = "web.src.shared.table.sort.sortedBy"
 
 [[known]]
 rule = "CHK-104"
+path = "crates/adapters/parsing/src/analyzer.rs"
+symbol = "crates::adapters::parsing::src::analyzer::TreeSitterAnalyzer::run"
+
+[[known]]
+rule = "CHK-104"
 path = "crates/adapters/parsing/src/pack.rs"
 symbol = "crates::adapters::parsing::src::pack::LanguagePack::assemble"
 
@@ -995,8 +1035,18 @@ symbol = "crates::adapters::parsing::src::symbols::Builder::enter_owner"
 
 [[known]]
 rule = "CHK-104"
+path = "crates/adapters/parsing/src/symbols.rs"
+symbol = "crates::adapters::parsing::src::symbols::Builder::push"
+
+[[known]]
+rule = "CHK-104"
 path = "crates/adapters/scip/src/create.rs"
 symbol = "crates::adapters::scip::src::create::build"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/adapters/storage/src/instructions.rs"
+symbol = "crates::adapters::storage::src::instructions::put_proposal"
 
 [[known]]
 rule = "CHK-104"
@@ -1032,6 +1082,11 @@ symbol = "crates::app::src::level2_consent::run"
 rule = "CHK-104"
 path = "crates/app/src/mcp.rs"
 symbol = "crates::app::src::mcp::build_ports"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/query_cli.rs"
+symbol = "crates::app::src::query_cli::ask_scans"
 
 [[known]]
 rule = "CHK-104"
@@ -1075,6 +1130,11 @@ symbol = "crates::app::src::ui_commands::mod::register_projects"
 
 [[known]]
 rule = "CHK-104"
+path = "crates/app/src/ui_commands/mod.rs"
+symbol = "crates::app::src::ui_commands::mod::register_retention"
+
+[[known]]
+rule = "CHK-104"
 path = "crates/app/src/ui_commands/projects.rs"
 symbol = "crates::app::src::ui_commands::projects::project_row"
 
@@ -1111,6 +1171,11 @@ symbol = "crates::application::src::level2::pass::Level2Pass::try_group"
 [[known]]
 rule = "CHK-104"
 path = "crates/application/src/pipeline/stages.rs"
+symbol = "crates::application::src::pipeline::stages::DiscoverStage::run"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/application/src/pipeline/stages.rs"
 symbol = "crates::application::src::pipeline::stages::PersistStage::run"
 
 [[known]]
@@ -1121,17 +1186,17 @@ symbol = "crates::application::src::resolve::mod::ScopedResolver::resolve"
 [[known]]
 rule = "CHK-104"
 path = "crates/cli/src/check.rs"
+symbol = "crates::cli::src::check::check_text"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/cli/src/check.rs"
 symbol = "crates::cli::src::check::detail_line"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/cli/src/parser.rs"
 symbol = "crates::cli::src::parser::scan_command"
-
-[[known]]
-rule = "CHK-104"
-path = "crates/cli/src/query.rs"
-symbol = "crates::cli::src::query::action"
 
 [[known]]
 rule = "CHK-104"
