@@ -81,6 +81,9 @@ pub struct ScanRun {
     /// nothing is analysed, resolved, measured or written, and the snapshot is confirmed as it is
     /// (ADR 0093). Set by the discover stage.
     pub confirms: Option<SnapshotId>,
+    /// Whether the naming rules of this scan differ from those of the newest snapshot: the
+    /// names then change with no file changed, so the scan writes a snapshot (ADR 0093).
+    pub naming_changed: bool,
     /// The files this scan left out for good, with the hash they had (issue #684). The discover
     /// stage puts in those of the previous snapshot that a scan of some paths does not look at,
     /// the analyze stage adds its own.
@@ -222,6 +225,7 @@ impl Stage for FetchStage {
             began: None,
             files_changed: None,
             confirms: None,
+            naming_changed: false,
             skipped: Vec::new(),
         })
         .inspect(|_| ctx.progress(1, 1))
@@ -276,11 +280,10 @@ impl DiscoverStage {
             ]
             .concat();
         }
-        if run.mode == ScanMode::Incremental {
-            let kept = self.projects.latest_naming_rules(run.project.id)?;
-            if kept.unwrap_or_default() != run.naming_rules {
-                run.mode = ScanMode::Full;
-            }
+        let kept = self.projects.latest_naming_rules(run.project.id)?;
+        run.naming_changed = kept.unwrap_or_default() != run.naming_rules;
+        if run.naming_changed && run.mode == ScanMode::Incremental {
+            run.mode = ScanMode::Full;
         }
         Ok(run)
     }
@@ -378,7 +381,7 @@ fn find_confirmed(run: &mut ScanRun, files: &mut Vec<DiscoveredFile>, state: &mu
     if run.mode == ScanMode::Incremental {
         limit_to_paths(files, &state.files, &run.paths);
     }
-    if confirms_when_unchanged(run.mode, state) {
+    if confirms_when_unchanged(run, state) {
         run.confirms = unchanged_snapshot(files, state, &run.paths);
     }
     if run.mode == ScanMode::Incremental {
@@ -388,10 +391,11 @@ fn find_confirmed(run: &mut ScanRun, files: &mut Vec<DiscoveredFile>, state: &mu
 
 /// Whether a scan that finds no file changed confirms the newest snapshot instead of writing one.
 /// An incremental scan does. A full scan does too, unless the snapshot was written by another
-/// program version or without the names as written: the scan then writes it anew, because the
-/// result can differ with no file changed (ADR 0093, addendum 2026-12-02).
-fn confirms_when_unchanged(mode: ScanMode, state: &PreviousState) -> bool {
-    mode == ScanMode::Incremental || (state.names_stored && state.by_this_version)
+/// program version, without the names as written or under other naming rules: the scan then
+/// writes it anew, because the result can differ with no file changed (ADR 0093, addendum 2026-12-02).
+fn confirms_when_unchanged(run: &ScanRun, state: &PreviousState) -> bool {
+    run.mode == ScanMode::Incremental
+        || (state.names_stored && state.by_this_version && !run.naming_changed)
 }
 
 /// How many files this scan changed against the newest snapshot: those that are new, whose content
@@ -1286,6 +1290,7 @@ impl PersistStage {
             at: self.clock.now(),
             commit: input.run.commit,
             began: input.run.began,
+            mode: input.run.mode,
         };
         let confirmed = self
             .store

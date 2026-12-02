@@ -5,7 +5,8 @@ use std::time::Instant;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     CommitHash, FileId, LanguageId, Metric, Project, ProjectId, Reference, ReferenceId,
-    RelativePath, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolId, SymbolPair, Timestamp,
+    RelativePath, ScanMode, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolId, SymbolPair,
+    Timestamp,
 };
 
 use super::{LeftOut, PendingReference, SkippedFile, SymbolFingerprints, SymbolHash};
@@ -175,6 +176,8 @@ pub struct Confirmation {
     pub commit: Option<CommitHash>,
     /// When the discover stage of the scan began, for the duration the history shows (ADR 0097).
     pub began: Option<Instant>,
+    /// The kind of the scan: a full scan that found nothing changed confirms as full.
+    pub mode: ScanMode,
 }
 
 /// A snapshot as a scan confirmed it.

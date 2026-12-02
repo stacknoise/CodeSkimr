@@ -138,6 +138,7 @@ fn confirmation(snapshot: u64, commit: Option<CommitHash>) -> Confirmation {
         at: Timestamp(2_000),
         commit,
         began: None,
+        mode: ScanMode::Incremental,
     }
 }
 

@@ -1321,9 +1321,12 @@ fn a_full_scan_that_finds_nothing_changed_confirms_a_snapshot_of_this_version()
     world.previous.by_this_version = true;
     let world = Arc::new(world);
     let (result, _) = run(&world, ScanMode::Full);
-    assert!(matches!(result, JobResult::Finished(_)));
+    let JobResult::Finished(job) = result else {
+        panic!("scan did not finish");
+    };
     assert_eq!(world.persisted_count(), 0, "no snapshot is written");
     assert_eq!(calls_of(&world.confirmed), 1);
+    assert_eq!(job.snapshot().mode, ScanMode::Full, "it was a full scan");
     Ok(())
 }
 

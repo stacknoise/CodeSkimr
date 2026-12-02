@@ -112,7 +112,7 @@ pub(crate) fn record_confirmed(conn: &Connection, scan: &Confirmation) -> Storag
             snapshot: scan.snapshot,
             created: scan.at,
             commit: scan.commit.as_ref(),
-            mode: ScanMode::Incremental,
+            mode: scan.mode,
             began: scan.began,
             files_changed: Some(UNCHANGED_FILES),
         },
