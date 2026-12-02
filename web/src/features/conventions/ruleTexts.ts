@@ -11,7 +11,16 @@ const MEANING: Readonly<Record<string, MessageKey>> = {
   [CODE.lines]: I18N_KEYS.CONVENTIONS_RULE_CHK_104,
   [CODE.complexity]: I18N_KEYS.CONVENTIONS_RULE_CHK_105,
   [CODE.parameters]: I18N_KEYS.CONVENTIONS_RULE_CHK_106,
+  [CODE.constructor]: I18N_KEYS.CONVENTIONS_RULE_CHK_106_CONSTRUCTOR,
 };
+
+/** The name of a row for screen readers and titles: its code, and for the second limit of a rule
+ * the code with what the row is about, so two rows of one rule can be told apart. */
+export function nameOf(rule: RuleSetting): string {
+  return rule.id === CODE.constructor
+    ? t(I18N_KEYS.CONVENTIONS_RULE_NAME_CONSTRUCTOR, { code: rule.code })
+    : rule.code;
+}
 
 /** The unit of a limit, as the words around its number. */
 const UNIT_WORDS: Readonly<Record<string, MessageKey>> = {

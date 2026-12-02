@@ -88,6 +88,7 @@ const RULES = {
   rules: [
     {
       id: "CHK-101",
+      code: "CHK-101",
       enabled: true,
       unit: "none",
       value: null,
@@ -97,6 +98,7 @@ const RULES = {
     },
     {
       id: "CHK-102",
+      code: "CHK-102",
       enabled: true,
       unit: "percent",
       value: 85,
@@ -104,9 +106,19 @@ const RULES = {
       max: 100,
       fixed: false,
     },
-    { id: "CHK-103", enabled: true, unit: "none", value: null, default: null, max: 0, fixed: true },
+    {
+      id: "CHK-103",
+      code: "CHK-103",
+      enabled: true,
+      unit: "none",
+      value: null,
+      default: null,
+      max: 0,
+      fixed: true,
+    },
     {
       id: "CHK-104",
+      code: "CHK-104",
       enabled: true,
       unit: "lines",
       value: 40,
@@ -114,8 +126,26 @@ const RULES = {
       max: 1000,
       fixed: false,
     },
-    { id: "CHK-105", enabled: true, unit: "count", value: 12, default: 15, max: 200, fixed: false },
-    { id: "CHK-106", enabled: false, unit: "count", value: 5, default: 5, max: 50, fixed: false },
+    {
+      id: "CHK-105",
+      code: "CHK-105",
+      enabled: true,
+      unit: "count",
+      value: 12,
+      default: 15,
+      max: 200,
+      fixed: false,
+    },
+    {
+      id: "CHK-106",
+      code: "CHK-106",
+      enabled: false,
+      unit: "count",
+      value: 5,
+      default: 5,
+      max: 50,
+      fixed: false,
+    },
   ],
 };
 
