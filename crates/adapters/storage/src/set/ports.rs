@@ -143,6 +143,7 @@ impl CodeIndex for SqliteStore {
         fn symbol_card(&self, snapshot: SnapshotId, id: SymbolId) -> Result<Option<SymbolDetail>, CodedError>;
         fn search_files(&self, snapshot: SnapshotId, query: &str, limit: u32) -> Result<Vec<FileHit>, CodedError>;
         fn code_spans(&self, snapshot: SnapshotId, path: &RelativePath, lines: (u32, u32)) -> Result<Vec<CodeSpan>, CodedError>;
+        fn file_in_snapshot(&self, snapshot: SnapshotId, path: &RelativePath) -> Result<bool, CodedError>;
         fn layer_edges(&self, snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError>;
         fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError>;
         fn probable_layer_edges(&self, snapshot: SnapshotId, layers: &[Layer]) -> Result<Vec<ProbableEdge>, CodedError>;

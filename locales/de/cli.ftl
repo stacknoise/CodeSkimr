@@ -42,6 +42,8 @@ cli-watch-updated = { $changed } geänderte Dateien in { $millis } ms erneut ges
 cli-cmd-check = Dateien gegen die Code-Regeln prüfen (Länge, Duplikate, kognitive Komplexität, Parameter, Literale) und bei Funden mit 1 beenden
 cli-arg-paths = Dateien oder Ordner, relativ zum aktuellen Ordner (Standard: alles)
 cli-arg-update-baseline = Alle Funde als neue Baseline bekannter Funde (.codeskimr-conventions-baseline.toml) schreiben, statt sie zu melden; prüft das ganze Projekt
+cli-arg-check-format = Den Bericht als text, json, markdown oder sarif ausgeben
+cli-arg-check-markdown = Den Bericht als Markdown für einen Kommentar ausgeben; dasselbe wie --format markdown
 cli-arg-include-known = Auch die Funde auflisten, die die Baseline des Projekts kennt
 cli-check-finding = { $path }:{ $line }: { $code } { $message }
 cli-check-too-complex = { $name } hat die kognitive Komplexität { $value }, erlaubt sind höchstens { $limit }.
@@ -396,6 +398,19 @@ cli-syntax-errors-line = { $path }  ({ $language }, { $lines } Zeilen)
 cli-syntax-errors-problem-missing = { $line }:{ $column }  erwartet `{ $detail }`
 cli-syntax-errors-problem-unexpected = { $line }:{ $column }  unerwartet `{ $detail }`
 
+# The command patterns (ADR 0152).
+cli-cmd-patterns = Die Entwurfsmuster auflisten, die die Struktur des neuesten Snapshots zeigt (die Antwort des Befehls patterns.find); eine Näherung und ein Hinweis, kein Gütesiegel
+cli-arg-pattern = Nur die Fundstellen dieses Musters (die Kennung seiner Lektion, zum Beispiel observer)
+cli-arg-certainty = Nur die Fundstellen dieser Sicherheit
+cli-patterns-none = Kein Entwurfsmuster gefunden.
+cli-patterns-head = { $count ->
+    [one] Eine Fundstelle eines Entwurfsmusters (eine Näherung, kein Gütesiegel):
+   *[other] { $count } Fundstellen von Entwurfsmustern (eine Näherung, kein Gütesiegel):
+}
+cli-patterns-line = { $pattern }  { $role }  { $name }  { $path }  ({ $certainty })
+cli-patterns-truncated = Die Suche hat an ihrer Grenze aufgehört: { $count } weitere Fundstellen stehen nicht in der Liste.
+cli-patterns-not-judged = Für diese Sprachen nicht beurteilt: { $languages }.
+
 # The command db-sizes (ADR 0125).
 cli-cmd-db-sizes = Zeigen, wie viel Platz jede Tabelle und jeder Index der Datenbankdatei eines Projekts belegt (die Antwort des Befehls projects.database_sizes); bei einer Datei von vielen Gigabyte dauert das Minuten und sollte nicht neben einem Scan laufen (die Protokolldatei wächst dabei)
 cli-db-sizes-head = Datenbankdatei: { $used } belegt, { $free } frei (Seite { $page })
@@ -458,3 +473,14 @@ cli-arg-instruction = Nummer der Anweisung
 cli-instruction-line = Nr. { $id } [{ $status }/{ $origin }/{ $visibility }] { $title } ({ $scope })
 cli-instruction-none = Keine Anweisungen.
 cli-instruction-proposal = Vorschlag Nr. { $id } von { $author } (angegebener Name, nicht geprüft): { $title }
+cli-cmd-compare-symbols = Den Code zweier Symbole oder zweier Stellen in Dateien nebeneinander mit den abweichenden Zeilen zeigen (die Antwort des Befehls symbols.compare). Eine Seite ist die Id eines Symbols, ein qualifizierter Name oder Pfad:erste-letzte
+cli-arg-compare-left = Die erste Seite: Id oder qualifizierter Name eines Symbols oder Pfad:erste-letzte
+cli-arg-compare-right = Die zweite Seite: Id oder qualifizierter Name eines Symbols oder Pfad:erste-letzte
+cli-arg-compare-ignore-whitespace = Zeilen, die sich nur in Leerraum unterscheiden, gelten als gleich
+cli-compare-symbols-head = { $left } mit { $right } verglichen: { $removed } Zeilen nur links, { $added } nur rechts, { $changed } geändert
+cli-compare-symbols-left = Links
+cli-compare-symbols-right = Rechts
+cli-compare-symbols-side = { $side }: { $name } ({ $place }) { $figures }
+cli-compare-symbols-similarity = Ähnlichkeit: { $percent } %
+cli-compare-symbols-skipped = Eine Seite ist länger als compare.max_lines, ihre Zeilen werden deshalb nicht einzeln verglichen.
+cli-compare-symbols-same = Die Zeilen beider Seiten sind gleich.

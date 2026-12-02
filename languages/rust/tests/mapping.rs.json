@@ -1,0 +1,874 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 51,
+      "operands": null,
+      "operators": null,
+      "symbol": "mapping"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "mapping::Row"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "mapping::Pair"
+    },
+    {
+      "decisions": 0,
+      "loc": 7,
+      "operands": [
+        8,
+        12
+      ],
+      "operators": [
+        3,
+        8
+      ],
+      "symbol": "mapping::Row::read"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "mapping::Row::shorthand"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        6,
+        8
+      ],
+      "operators": [
+        2,
+        5
+      ],
+      "symbol": "mapping::Row::computes"
+    },
+    {
+      "decisions": 1,
+      "loc": 3,
+      "operands": [
+        6,
+        7
+      ],
+      "operators": [
+        3,
+        3
+      ],
+      "symbol": "mapping::Row::branches"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        3,
+        7
+      ],
+      "operators": [
+        3,
+        5
+      ],
+      "symbol": "mapping::Row::lets"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "mapping::Row::sum"
+    },
+    {
+      "decisions": 0,
+      "loc": 6,
+      "operands": [
+        6,
+        6
+      ],
+      "operators": [
+        3,
+        6
+      ],
+      "symbol": "mapping::Row::wrapped"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        4
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "mapping::Row::arithmetic"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "mapping::Row::lower"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        6,
+        7
+      ],
+      "operators": [
+        4,
+        5
+      ],
+      "symbol": "mapping::Row::with_let"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "mapping::Row::nothing"
+    }
+  ],
+  "loc": 51,
+  "references": [
+    {
+      "at": "5:10",
+      "from": "mapping::Row::name",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "10:10",
+      "from": "mapping::Pair::name",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "11:11",
+      "from": "mapping::Pair::owner",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Option"
+    },
+    {
+      "at": "14:5",
+      "from": "mapping::Row",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "16:18",
+      "from": "mapping::Row::read",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "16:33",
+      "from": "mapping::Row::read",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Owner"
+    },
+    {
+      "at": "16:43",
+      "from": "mapping::Row::read",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Pair"
+    },
+    {
+      "at": "17:8",
+      "from": "mapping::Row::read",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Pair"
+    },
+    {
+      "at": "18:12",
+      "from": "mapping::Row::read",
+      "kind": "write",
+      "receiver": "typed Pair",
+      "target": "id"
+    },
+    {
+      "at": "18:20",
+      "from": "mapping::Row::read",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "get"
+    },
+    {
+      "at": "19:12",
+      "from": "mapping::Row::read",
+      "kind": "write",
+      "receiver": "typed Pair",
+      "target": "name"
+    },
+    {
+      "at": "19:29",
+      "from": "mapping::Row::read",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "clone"
+    },
+    {
+      "at": "20:12",
+      "from": "mapping::Row::read",
+      "kind": "write",
+      "receiver": "typed Pair",
+      "target": "owner"
+    },
+    {
+      "at": "20:19",
+      "from": "mapping::Row::read",
+      "kind": "call",
+      "receiver": "free",
+      "target": "Some"
+    },
+    {
+      "at": "20:30",
+      "from": "mapping::Row::read",
+      "kind": "read",
+      "receiver": "typed Owner",
+      "target": "id"
+    },
+    {
+      "at": "25:32",
+      "from": "mapping::Row::shorthand",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "25:43",
+      "from": "mapping::Row::shorthand",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "26:8",
+      "from": "mapping::Row::shorthand",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "26:14",
+      "from": "mapping::Row::shorthand",
+      "kind": "read",
+      "receiver": "typed Row",
+      "target": "id"
+    },
+    {
+      "at": "26:18",
+      "from": "mapping::Row::shorthand",
+      "kind": "read",
+      "receiver": "typed Row",
+      "target": "name"
+    },
+    {
+      "at": "30:22",
+      "from": "mapping::Row::computes",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "30:33",
+      "from": "mapping::Row::computes",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "31:8",
+      "from": "mapping::Row::computes",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "31:14",
+      "from": "mapping::Row::computes",
+      "kind": "write",
+      "receiver": "typed Row",
+      "target": "id"
+    },
+    {
+      "at": "31:22",
+      "from": "mapping::Row::computes",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "get"
+    },
+    {
+      "at": "31:26",
+      "from": "mapping::Row::computes",
+      "kind": "call",
+      "receiver": "free",
+      "target": "compute"
+    },
+    {
+      "at": "31:39",
+      "from": "mapping::Row::computes",
+      "kind": "write",
+      "receiver": "typed Row",
+      "target": "name"
+    },
+    {
+      "at": "31:49",
+      "from": "mapping::Row::computes",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "name"
+    },
+    {
+      "at": "35:22",
+      "from": "mapping::Row::branches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "35:45",
+      "from": "mapping::Row::branches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "36:8",
+      "from": "mapping::Row::branches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "36:14",
+      "from": "mapping::Row::branches",
+      "kind": "write",
+      "receiver": "typed Row",
+      "target": "id"
+    },
+    {
+      "at": "36:44",
+      "from": "mapping::Row::branches",
+      "kind": "write",
+      "receiver": "typed Row",
+      "target": "name"
+    },
+    {
+      "at": "36:54",
+      "from": "mapping::Row::branches",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "name"
+    },
+    {
+      "at": "40:18",
+      "from": "mapping::Row::lets",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "40:29",
+      "from": "mapping::Row::lets",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "41:21",
+      "from": "mapping::Row::lets",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "id"
+    },
+    {
+      "at": "42:8",
+      "from": "mapping::Row::lets",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "42:14",
+      "from": "mapping::Row::lets",
+      "kind": "read",
+      "receiver": "typed Row",
+      "target": "id"
+    },
+    {
+      "at": "42:18",
+      "from": "mapping::Row::lets",
+      "kind": "write",
+      "receiver": "typed Row",
+      "target": "name"
+    },
+    {
+      "at": "42:28",
+      "from": "mapping::Row::lets",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "name"
+    },
+    {
+      "at": "51:22",
+      "from": "mapping::Row::wrapped",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Cols"
+    },
+    {
+      "at": "51:33",
+      "from": "mapping::Row::wrapped",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "51:44",
+      "from": "mapping::Row::wrapped",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Result"
+    },
+    {
+      "at": "51:51",
+      "from": "mapping::Row::wrapped",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "52:8",
+      "from": "mapping::Row::wrapped",
+      "kind": "call",
+      "receiver": "free",
+      "target": "Ok"
+    },
+    {
+      "at": "52:11",
+      "from": "mapping::Row::wrapped",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "53:12",
+      "from": "mapping::Row::wrapped",
+      "kind": "write",
+      "receiver": "typed Row",
+      "target": "id"
+    },
+    {
+      "at": "53:21",
+      "from": "mapping::Row::wrapped",
+      "kind": "call",
+      "receiver": "typed Cols",
+      "target": "take"
+    },
+    {
+      "at": "54:12",
+      "from": "mapping::Row::wrapped",
+      "kind": "write",
+      "receiver": "typed Row",
+      "target": "name"
+    },
+    {
+      "at": "54:18",
+      "from": "mapping::Row::wrapped",
+      "kind": "read",
+      "receiver": "free",
+      "target": "Name"
+    },
+    {
+      "at": "54:24",
+      "from": "mapping::Row::wrapped",
+      "kind": "call",
+      "receiver": "named Name",
+      "target": "parse"
+    },
+    {
+      "at": "59:33",
+      "from": "mapping::Row::arithmetic",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "59:44",
+      "from": "mapping::Row::arithmetic",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "60:8",
+      "from": "mapping::Row::arithmetic",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "60:14",
+      "from": "mapping::Row::arithmetic",
+      "kind": "write",
+      "receiver": "typed Row",
+      "target": "id"
+    },
+    {
+      "at": "60:26",
+      "from": "mapping::Row::arithmetic",
+      "kind": "read",
+      "receiver": "typed Row",
+      "target": "name"
+    },
+    {
+      "at": "64:18",
+      "from": "mapping::Row::lower",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "64:29",
+      "from": "mapping::Row::lower",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "65:8",
+      "from": "mapping::Row::lower",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "65:14",
+      "from": "mapping::Row::lower",
+      "kind": "write",
+      "receiver": "typed Row",
+      "target": "id"
+    },
+    {
+      "at": "65:18",
+      "from": "mapping::Row::lower",
+      "kind": "call",
+      "receiver": "free",
+      "target": "compute"
+    },
+    {
+      "at": "65:32",
+      "from": "mapping::Row::lower",
+      "kind": "write",
+      "receiver": "typed Row",
+      "target": "name"
+    },
+    {
+      "at": "69:22",
+      "from": "mapping::Row::with_let",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "69:33",
+      "from": "mapping::Row::with_let",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Pair"
+    },
+    {
+      "at": "70:19",
+      "from": "mapping::Row::with_let",
+      "kind": "read",
+      "receiver": "free",
+      "target": "Cols"
+    },
+    {
+      "at": "70:25",
+      "from": "mapping::Row::with_let",
+      "kind": "call",
+      "receiver": "named Cols",
+      "target": "new"
+    },
+    {
+      "at": "71:8",
+      "from": "mapping::Row::with_let",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Pair"
+    },
+    {
+      "at": "71:15",
+      "from": "mapping::Row::with_let",
+      "kind": "write",
+      "receiver": "typed Pair",
+      "target": "id"
+    },
+    {
+      "at": "71:24",
+      "from": "mapping::Row::with_let",
+      "kind": "call",
+      "receiver": "typed Cols",
+      "target": "take"
+    },
+    {
+      "at": "71:33",
+      "from": "mapping::Row::with_let",
+      "kind": "write",
+      "receiver": "typed Pair",
+      "target": "name"
+    },
+    {
+      "at": "71:52",
+      "from": "mapping::Row::with_let",
+      "kind": "write",
+      "receiver": "typed Pair",
+      "target": "owner"
+    },
+    {
+      "at": "71:59",
+      "from": "mapping::Row::with_let",
+      "kind": "read",
+      "receiver": "free",
+      "target": "None"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "mapping",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-77:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "mapping::Row",
+      "parent": "mapping",
+      "signature": null,
+      "span": "3:0-6:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "mapping::Row::id",
+      "parent": "mapping::Row",
+      "signature": null,
+      "span": "4:4-4:11",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "mapping::Row::name",
+      "parent": "mapping::Row",
+      "signature": null,
+      "span": "5:4-5:16",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "mapping::Pair",
+      "parent": "mapping",
+      "signature": null,
+      "span": "8:0-12:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "mapping::Pair::id",
+      "parent": "mapping::Pair",
+      "signature": null,
+      "span": "9:4-9:11",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "mapping::Pair::name",
+      "parent": "mapping::Pair",
+      "signature": null,
+      "span": "10:4-10:16",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "mapping::Pair::owner",
+      "parent": "mapping::Pair",
+      "signature": null,
+      "span": "11:4-11:22",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "mapping::Row::read",
+      "parent": "mapping::Row",
+      "signature": "fn read(row: &Source, owner: Owner) -> Pair",
+      "span": "16:4-22:5",
+      "static": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "mapping::Row::shorthand",
+      "parent": "mapping::Row",
+      "signature": "fn shorthand(id: i64, name: String) -> Row",
+      "span": "25:4-27:5",
+      "static": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "mapping::Row::computes",
+      "parent": "mapping::Row",
+      "signature": "fn computes(row: &Source) -> Row",
+      "span": "30:4-32:5",
+      "static": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "mapping::Row::branches",
+      "parent": "mapping::Row",
+      "signature": "fn branches(row: &Source, flag: bool) -> Row",
+      "span": "35:4-37:5",
+      "static": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "mapping::Row::lets",
+      "parent": "mapping::Row",
+      "signature": "fn lets(row: &Source) -> Row",
+      "span": "40:4-43:5",
+      "static": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "mapping::Row::sum",
+      "parent": "mapping::Row",
+      "signature": "fn sum(a: i64, b: i64) -> i64",
+      "span": "46:4-48:5",
+      "static": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "mapping::Row::wrapped",
+      "parent": "mapping::Row",
+      "signature": "fn wrapped(cols: &Cols, raw: String) -> Result<Row>",
+      "span": "51:4-56:5",
+      "static": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "mapping::Row::arithmetic",
+      "parent": "mapping::Row",
+      "signature": "fn arithmetic(id: i64, name: String) -> Row",
+      "span": "59:4-61:5",
+      "static": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "mapping::Row::lower",
+      "parent": "mapping::Row",
+      "signature": "fn lower(raw: String) -> Row",
+      "span": "64:4-66:5",
+      "static": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "mapping::Row::with_let",
+      "parent": "mapping::Row",
+      "signature": "fn with_let(row: &Source) -> Pair",
+      "span": "69:4-72:5",
+      "static": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "mapping::Row::nothing",
+      "parent": "mapping::Row",
+      "signature": "fn nothing()",
+      "span": "75:4-75:19",
+      "static": true,
+      "visibility": "private"
+    }
+  ]
+}

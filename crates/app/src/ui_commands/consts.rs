@@ -57,6 +57,20 @@ pub const PROJECTS_CANCEL: &str = "projects.cancel";
 
 /// Id of the command that returns the explorer tree.
 pub const EXPLORER_OUTLINE: &str = "explorer.outline";
+/// Id of the command that compares the code of two symbols or places (ADR 0154).
+pub const SYMBOLS_COMPARE: &str = "symbols.compare";
+/// Title key of `symbols.compare`.
+pub const SYMBOLS_COMPARE_TITLE: &str = i18n::COMMAND_SYMBOLS_COMPARE_TITLE;
+/// Description key of `symbols.compare`.
+pub const SYMBOLS_COMPARE_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_COMPARE_DESCRIPTION;
+/// Label of a row of the comparison with the same line on both sides.
+pub const ROW_EQUAL: &str = "equal";
+/// Label of a row with a line on the left side only.
+pub const ROW_REMOVED: &str = "removed";
+/// Label of a row with a line on the right side only.
+pub const ROW_ADDED: &str = "added";
+/// Label of a row with different lines on both sides.
+pub const ROW_CHANGED: &str = "changed";
 /// Id of the command that returns one symbol of the explorer.
 pub const EXPLORER_SYMBOL: &str = "explorer.symbol";
 
@@ -556,6 +570,12 @@ pub const SYNTAX_ERRORS: &str = "scans.syntax_errors";
 pub const SYNTAX_ERRORS_TITLE: &str = i18n::COMMAND_SCANS_SYNTAX_ERRORS_TITLE;
 /// Description key of `scans.syntax_errors`.
 pub const SYNTAX_ERRORS_DESCRIPTION: &str = i18n::COMMAND_SCANS_SYNTAX_ERRORS_DESCRIPTION;
+/// Id of the command that finds design patterns in the newest scan (ADR 0152).
+pub const PATTERNS_FIND: &str = "patterns.find";
+/// Title key of `patterns.find`.
+pub const PATTERNS_FIND_TITLE: &str = i18n::COMMAND_PATTERNS_FIND_TITLE;
+/// Description key of `patterns.find`.
+pub const PATTERNS_FIND_DESCRIPTION: &str = i18n::COMMAND_PATTERNS_FIND_DESCRIPTION;
 /// Id of the command that compares two scans of a project (ADR 0097).
 pub const SCANS_COMPARE: &str = "scans.compare";
 /// Title key of `scans.compare`.
@@ -721,6 +741,18 @@ pub const CONVENTIONS_CHECK: &str = "conventions.check";
 pub const CONVENTIONS_CHECK_TITLE: &str = i18n::COMMAND_CONVENTIONS_CHECK_TITLE;
 /// Description key of `conventions.check`.
 pub const CONVENTIONS_CHECK_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_CHECK_DESCRIPTION;
+/// Id of the command that gives the convention check as Markdown (ADR 0159).
+pub const CONVENTIONS_MARKDOWN: &str = "conventions.markdown";
+/// Title key of `conventions.markdown`.
+pub const CONVENTIONS_MARKDOWN_TITLE: &str = i18n::COMMAND_CONVENTIONS_MARKDOWN_TITLE;
+/// Description key of `conventions.markdown`.
+pub const CONVENTIONS_MARKDOWN_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_MARKDOWN_DESCRIPTION;
+/// Id of the command that gives the convention check as SARIF (ADR 0159).
+pub const CONVENTIONS_SARIF: &str = "conventions.sarif";
+/// Title key of `conventions.sarif`.
+pub const CONVENTIONS_SARIF_TITLE: &str = i18n::COMMAND_CONVENTIONS_SARIF_TITLE;
+/// Description key of `conventions.sarif`.
+pub const CONVENTIONS_SARIF_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_SARIF_DESCRIPTION;
 /// Member of the answer of `conventions.check` that holds the findings.
 pub const CONVENTIONS_FINDINGS: &str = "findings";
 /// Member of a finding that holds the qualified name of its function.

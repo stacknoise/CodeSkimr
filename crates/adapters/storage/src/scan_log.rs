@@ -2,7 +2,9 @@
 //! (ADR 0093, ADR 0097). A scan that writes a snapshot logs it as its own; a scan that confirms the
 //! newest snapshot logs the snapshot it confirmed, so several rows can share one snapshot. The rows
 //! go with their snapshot (`ON DELETE CASCADE`). A project keeps the newest `scans.recent_count`
-//! rows besides the row of the scan that wrote each kept snapshot (ADR 0155).
+//! rows besides the row of the scan that wrote each kept snapshot (ADR 0155). That writer row is
+//! the detail of the snapshot list; the list of the last scans cuts to the newest `recent` rows
+//! itself, so it never shows more.
 
 use std::collections::HashMap;
 
@@ -110,7 +112,7 @@ pub(crate) fn record_confirmed(conn: &Connection, scan: &Confirmation) -> Storag
             snapshot: scan.snapshot,
             created: scan.at,
             commit: scan.commit.as_ref(),
-            mode: ScanMode::Incremental,
+            mode: scan.mode,
             began: scan.began,
             files_changed: Some(UNCHANGED_FILES),
         },
@@ -144,13 +146,25 @@ pub(crate) fn history(conn: &Connection, project: ProjectId) -> StorageResult<Ve
     })?;
     let stored = rows.collect::<Result<Vec<_>, _>>()?;
     let mut steps = steps_of(conn, project)?;
+    let writers = writers_of(&stored);
     stored
         .into_iter()
         .map(|row| {
             let times = steps.remove(&row.scan).unwrap_or_default();
-            entry(row, times)
+            let wrote = writers.get(&row.snapshot) == Some(&row.scan);
+            entry(row, times, wrote)
         })
         .collect()
+}
+
+/// The scan that wrote each snapshot of `stored`: its oldest row, by snapshot.
+fn writers_of(stored: &[Stored]) -> HashMap<i64, i64> {
+    let mut writers: HashMap<i64, i64> = HashMap::new();
+    for row in stored {
+        let oldest = writers.entry(row.snapshot).or_insert(row.scan);
+        *oldest = (*oldest).min(row.scan);
+    }
+    writers
 }
 
 /// The times of the steps of the scans of `project`, by scan, each list in the order of the write.
@@ -214,7 +228,7 @@ struct Stored {
     version: Option<String>,
 }
 
-fn entry(row: Stored, steps: Vec<StepTime>) -> StorageResult<ScanEntry> {
+fn entry(row: Stored, steps: Vec<StepTime>, wrote: bool) -> StorageResult<ScanEntry> {
     Ok(ScanEntry {
         scan: id_from(row.scan)?,
         snapshot: SnapshotId::new(id_from(row.snapshot)?),
@@ -227,5 +241,6 @@ fn entry(row: Stored, steps: Vec<StepTime>) -> StorageResult<ScanEntry> {
         files_changed: row.timing.1.map(small_from).transpose()?,
         program_version: row.version,
         steps,
+        wrote,
     })
 }

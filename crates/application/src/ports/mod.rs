@@ -15,6 +15,7 @@ mod confirmation;
 mod consent;
 mod credentials;
 mod digest;
+mod flow;
 mod highlight;
 mod indexer;
 mod instructions;
@@ -60,6 +61,7 @@ pub use confirmation::{ConfirmationWindow, Level2Coverage, Level2Switch, WindowO
 pub use consent::{ConsentGrant, ConsentRecord, ConsentStore, RunPermit};
 pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, LockedSecret};
 pub use digest::ContentDigest;
+pub use flow::FlowReader;
 pub use highlight::{SyntaxHighlighter, TokenClass, TokenSpan};
 pub use indexer::{
     IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec, IndexerStatus,

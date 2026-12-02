@@ -13,6 +13,7 @@ mod coupling;
 mod error;
 mod file;
 mod fingerprint;
+mod flow;
 mod glob;
 mod graph_layout;
 mod id_hasher;
@@ -21,12 +22,16 @@ mod job;
 mod layer;
 mod layer_map;
 mod layer_suggest;
+mod line_diff;
 mod measure;
 mod metric;
 mod metric_change;
 mod metrics;
 mod module_graph;
 mod namespace_graph;
+mod pattern_find;
+mod pattern_rule;
+mod pattern_table;
 mod project;
 mod qualified_name;
 mod reference;
@@ -65,6 +70,10 @@ pub use file::{
     SyntaxProblemKind,
 };
 pub use fingerprint::{Fingerprint, FingerprintParams, Fingerprints, TokenId, winnow};
+pub use flow::{
+    FlowCase, FlowEdge, FlowEdgeKind, FlowGraph, FlowItem, FlowKind, FlowNode, FlowNodeId,
+    LineRange,
+};
 pub use glob::{glob_matches, has_wildcard};
 pub use graph_layout::{
     Layout, LayoutEdge, LayoutGraph, LayoutNode, LayoutParams, NodeIndex, NodePlacement, NodeSize,
@@ -78,6 +87,7 @@ pub use job::{JobId, JobKind, JobRef, JobStatus};
 pub use layer::{CrateUses, LayerEdge, ProbableEdge, only_probable};
 pub use layer_map::{LayerMap, layer_map};
 pub use layer_suggest::{BackReference, LayerSuggestion, SuggestedLayer, suggest_layers};
+pub use line_diff::{DiffRow, LineDiff, RowKind, diff_lines};
 pub use measure::{BodyCounts, SymbolCounts, SymbolLines, measure};
 pub use metric::{Metric, MetricKind, MetricValue};
 pub use metric_change::{
@@ -94,6 +104,9 @@ pub use namespace_graph::{
     NamespaceEdge, NamespaceGraph, NamespaceNode, NamespaceOwners, leading_segments, name_parts,
     namespace_graph,
 };
+pub use pattern_find::{MemberFacts, PatternPlace, PatternsFound, TypeFacts, find_patterns};
+pub use pattern_rule::{PatternCertainty, PatternRole, PatternRule, PatternShape};
+pub use pattern_table::PATTERN_RULES;
 pub use project::{
     BranchName, CredentialId, FolderPath, GitUrl, Layer, LayerName, Project, ProjectId,
     ProjectName, ProjectSource, is_within, layer_position,
@@ -105,7 +118,7 @@ pub use reverse_index::{Direction, Reached, ReverseIndex, Usage, UsageQuery};
 pub use scope::{Scope, lies_below};
 pub use secret_url::{without_secrets, without_userinfo};
 pub use signature::signature_parameters;
-pub use similar::{SimilarPair, similar_pairs};
+pub use similar::{SimilarPair, similar_pairs, similarity_percent};
 pub use snapshot::{
     CommitHash, ScanMode, ScanOrigin, Snapshot, SnapshotId, SnapshotStats, Timestamp,
 };

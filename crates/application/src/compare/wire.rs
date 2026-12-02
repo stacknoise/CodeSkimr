@@ -52,6 +52,8 @@ pub struct ScanOut {
     /// How long each step of writing the snapshot took, in the order of the write; empty for a
     /// scan that wrote nothing and for one stored before the times were kept.
     pub steps: Vec<StepOut>,
+    /// Whether this scan wrote the snapshot (`true`) or confirmed it (`false`).
+    pub wrote: bool,
 }
 
 /// The time one step of writing a snapshot took.
@@ -86,6 +88,7 @@ impl From<&ScanEntry> for ScanOut {
             files_changed: entry.files_changed,
             program_version: entry.program_version.clone(),
             steps: entry.steps.iter().map(StepOut::from).collect(),
+            wrote: entry.wrote,
         }
     }
 }
@@ -95,7 +98,8 @@ impl From<&ScanEntry> for ScanOut {
 pub struct ScanListAnswer {
     /// Version of this format.
     pub schema: u32,
-    /// The retained scans, newest first.
+    /// The newest `recent` scans, newest first; never more, whether or not a scan changed
+    /// something.
     pub scans: Vec<ScanOut>,
     /// How many scans the project keeps (`snapshots.retention_count`).
     pub keep: u32,
@@ -106,11 +110,13 @@ pub struct ScanListAnswer {
 }
 
 impl ScanListAnswer {
-    /// The list for the retained scans `history`, newest first, of a project that keeps `keep`
-    /// snapshots and lists `recent` last scans.
+    /// The list for the scans of `history`, newest first, of a project that keeps `keep`
+    /// snapshots and lists `recent` last scans: only the newest `recent` are listed. The older
+    /// rows that `history` holds stay in the store as the detail of their snapshot.
     #[must_use]
     pub fn new(history: &[ScanEntry], (keep, recent): (u32, u32)) -> Self {
-        let scans: Vec<ScanOut> = history.iter().map(ScanOut::from).collect();
+        let shown = usize::try_from(recent).unwrap_or(usize::MAX);
+        let scans: Vec<ScanOut> = history.iter().take(shown).map(ScanOut::from).collect();
         Self {
             schema: COMPARE_SCHEMA,
             average_ms: average(&scans),

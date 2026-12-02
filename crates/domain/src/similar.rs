@@ -56,16 +56,32 @@ pub fn similar_pairs(
         .filter_map(|(first, second)| {
             let common = sets.get(first)?.intersection(sets.get(second)?).count();
             let total = size(first) + size(second) - common;
-            let percent = common.saturating_mul(PERCENT_BASE) / total;
             Some(SimilarPair {
                 first,
                 second,
                 similarity: ratio(common, total),
-                percent: u32::try_from(percent).ok()?,
+                percent: whole_percent(common, total),
             })
         })
         .filter(|pair| pair.percent >= minimum_percent)
         .collect();
     pairs.sort_by_key(|pair| (pair.first, pair.second));
     pairs
+}
+
+/// The share `common` of `total` in whole percent, rounded down; 0 if `total` is 0.
+fn whole_percent(common: usize, total: usize) -> u32 {
+    let percent = common.saturating_mul(PERCENT_BASE).checked_div(total);
+    percent.map_or(0, |value| u32::try_from(value).unwrap_or(u32::MAX))
+}
+
+/// The similarity of two bodies in whole percent, rounded down: the value that `similar_pairs`
+/// gives for the pair and that `CHK-102` reports.
+#[must_use]
+pub fn similarity_percent(first: &Fingerprints, second: &Fingerprints) -> u32 {
+    let (mine, theirs) = (first.hashes(), second.hashes());
+    whole_percent(
+        mine.intersection(&theirs).count(),
+        mine.union(&theirs).count(),
+    )
 }

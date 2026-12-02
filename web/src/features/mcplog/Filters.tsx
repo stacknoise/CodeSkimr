@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { ALL, SEARCH_ID } from "./consts";
 import { distinct } from "./filter";
+import { mcpLive, setMcpLive } from "./store";
 import type { McpCall, McpFilter } from "./types";
 import styles from "./McpLogScreen.module.css";
 
@@ -27,7 +28,7 @@ function Choice(props: {
   );
 }
 
-/** The checkbox "errors only" and the search field. */
+/** The checkboxes "errors only" and "live" and the search field. */
 function TextFilters(props: { filter: McpFilter; set: (part: Partial<McpFilter>) => void }) {
   return (
     <>
@@ -38,6 +39,14 @@ function TextFilters(props: { filter: McpFilter; set: (part: Partial<McpFilter>)
           onChange={(event) => props.set({ errorsOnly: event.currentTarget.checked })}
         />
         <span>{t(I18N_KEYS.MCP_LOG_FILTER_ERRORS)}</span>
+      </label>
+      <label class={styles.check} title={t(I18N_KEYS.MCP_LOG_LIVE_HINT)}>
+        <input
+          type="checkbox"
+          checked={mcpLive()}
+          onChange={(event) => setMcpLive(event.currentTarget.checked)}
+        />
+        <span>{t(mcpLive() ? I18N_KEYS.MCP_LOG_LIVE : I18N_KEYS.MCP_LOG_PAUSED)}</span>
       </label>
       <input
         id={SEARCH_ID}

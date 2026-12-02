@@ -8,13 +8,13 @@ use std::process::ExitCode;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_cli::{
-    Action, CheckArgs, CliError, CodesArgs, CredentialAction, ExportArgs, Invocation, Level2Action,
-    OpenArgs, Parsed, ScanArgs, ScanSummary, ScopeArgs, StartArgs, baseline_written_text,
-    check_json, check_text, codes_text, credential_deleted, credential_stored, device_prompt,
-    error_line, export_written, from_ui_notice, from_ui_wait, language_from, level2_confirmed,
-    level2_declined, level2_revoked, open_ready, open_url_warning, parse, scan_finished, scan_json,
-    scan_started, secret_prompt, serve_started, start_keep_open, start_tray, tray_labels,
-    watch_started, watch_updated,
+    Action, CheckArgs, CheckFormat, CliError, CodesArgs, CredentialAction, ExportArgs, Invocation,
+    Level2Action, OpenArgs, Parsed, ScanArgs, ScanSummary, ScopeArgs, StartArgs,
+    baseline_written_text, check_json, check_markdown, check_sarif, check_text, codes_text,
+    credential_deleted, credential_stored, device_prompt, error_line, export_written,
+    from_ui_notice, from_ui_wait, language_from, level2_confirmed, level2_declined, level2_revoked,
+    open_ready, open_url_warning, parse, scan_finished, scan_json, scan_started, secret_prompt,
+    serve_started, start_keep_open, start_tray, tray_labels, watch_started, watch_updated,
 };
 use codeskimr_codes::i18n::{CLI_CREDENTIAL_UNUSABLE_HINT, CLI_CREDENTIALS_HINT};
 use codeskimr_codes::{Coded, ErrorCode};
@@ -216,7 +216,7 @@ fn run_invocation(
         Action::Codes(args) => print_codes(args, messages, language),
         Action::Check(args) => {
             let checked = check::run(args, &invocation.global, &locations, &current_dir)?;
-            print_check(args, &checked, messages, language)
+            print_check(args, &checked, (messages, language), &current_dir)
         }
     }
 }
@@ -568,15 +568,24 @@ fn run_scan(
 fn print_check(
     args: &CheckArgs,
     checked: &Checked,
-    messages: &Messages,
-    language: &str,
+    (messages, language): (&Messages, &str),
+    current_dir: &Path,
 ) -> Result<Outcome, Failure> {
     let report = &checked.report;
-    let text = if args.json {
-        check_json(report, args.include_known)
-            .map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError))?
-    } else {
-        check_text(messages, language, (report, args.include_known)).map_err(CliError::from)?
+    let project = current_dir
+        .file_name()
+        .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+    let text = match args.format {
+        CheckFormat::Json => check_json(report, args.include_known)
+            .map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError))?,
+        CheckFormat::Markdown => {
+            check_markdown(messages, language, (report, &project)).map_err(CliError::from)?
+        }
+        CheckFormat::Sarif => check_sarif(messages, language, (report, env!("CARGO_PKG_VERSION")))
+            .map_err(CliError::from)?,
+        CheckFormat::Text => {
+            check_text(messages, language, (report, args.include_known)).map_err(CliError::from)?
+        }
     };
     write_out(&text);
     if let Some(count) = checked.written {

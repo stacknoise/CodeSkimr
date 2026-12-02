@@ -129,3 +129,15 @@ parts = [
   { id = "flat", name = "FlatRate", on = true, log = "FlatRate: 100" },
   { id = "sale", name = "SaleRate", on = false, log = "SaleRate: 80" },
 ]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). The structure is
+# one of the generic shapes; the type hints make a place certain, the member hints are asked of the
+# holder, the creator or the accessor.
+[detect]
+shape = "family"
+base_kinds = ["interface", "trait", "class"]
+min_variants = 2
+type_hints = ["*Strategy", "*Policy"]
+member_hints = []
+# Not measured yet (issue 1131): only probable places, marked experimental (ADR 0152).
+measured = false

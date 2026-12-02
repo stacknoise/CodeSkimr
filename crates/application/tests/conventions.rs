@@ -31,6 +31,9 @@ mod tests {
         inner: bool,
         /// Whether its functions are constructors, and whether their bodies are plain (ADR 0135).
         constructor: Option<bool>,
+        /// Whether it is a function that is no constructor and whose body is a plain mapping
+        /// (ADR 0160): one step, and a plain one.
+        mapping: bool,
         /// Cognitive complexity and parameters of its functions; `None` is a pack that does not count.
         counted: Option<(u32, u32, u32)>,
     }
@@ -145,7 +148,8 @@ mod tests {
                 cognitive: body.counted.map(|(cognitive, _, _)| cognitive),
                 parameters: body.counted.map(|(_, parameters, _)| parameters),
                 literals: body.counted.map(|(_, _, literals)| literals),
-                plain_body: body.constructor,
+                plain_body: body.constructor.or(body.mapping.then_some(true)),
+                steps: u32::from(body.mapping),
                 ..BodyCounts::default()
             }),
             counted: true,
@@ -206,6 +210,7 @@ mod tests {
             max_function_lines: 40,
             max_cognitive_complexity: 15,
             max_parameters: 5,
+            max_constructor_parameters: 0,
             duplicate_similarity_percent: 85,
             duplicate_min_lines: 5,
             duplicate_max_owners: 50,
@@ -281,6 +286,7 @@ mod tests {
             seed: 0,
             inner: false,
             constructor: None,
+            mapping: false,
             counted: Some((cognitive, 1, 0)),
         };
         Disk {
@@ -346,6 +352,7 @@ mod tests {
             seed: 0,
             inner: false,
             constructor: None,
+            mapping: false,
             counted: Some((cognitive, 9, 0)),
         };
         Disk {
@@ -407,6 +414,7 @@ mod tests {
                         seed: 0,
                         inner: false,
                         constructor: None,
+                        mapping: false,
                         counted: None,
                     },
                 ),
@@ -417,6 +425,7 @@ mod tests {
                         seed: 0,
                         inner: false,
                         constructor: None,
+                        mapping: false,
                         counted: None,
                     },
                 ),
@@ -427,6 +436,7 @@ mod tests {
                         seed: 500,
                         inner: false,
                         constructor: None,
+                        mapping: false,
                         counted: None,
                     },
                 ),
@@ -578,6 +588,7 @@ mod tests {
             seed: 0,
             inner: false,
             constructor: Some(plain),
+            mapping: false,
             counted: Some((0, parameters, 0)),
         };
         Disk {
@@ -608,6 +619,42 @@ mod tests {
         );
     }
 
+    fn constructor_codes_with(limit: u32) -> Vec<ErrorCode> {
+        let mut own = limits();
+        own.max_constructor_parameters = limit;
+        let report = run(
+            &checker_with(constructors(false, 9), own),
+            Principal::local_owner(),
+            &[],
+        )
+        .expect("checked");
+        report.findings.iter().map(|finding| finding.code).collect()
+    }
+
+    #[test]
+    fn constructors_have_their_own_parameter_limit_and_zero_means_the_general_one() {
+        // 0: the general limit of 5 holds, 9 parameters are too many
+        assert!(constructor_codes_with(0).contains(&ErrorCode::TooManyParameters));
+        // a looser limit for constructors lets 9 parameters pass
+        assert!(!constructor_codes_with(10).contains(&ErrorCode::TooManyParameters));
+        // a limit below the count reports them
+        assert!(constructor_codes_with(8).contains(&ErrorCode::TooManyParameters));
+    }
+
+    #[test]
+    fn the_own_constructor_limit_does_not_loosen_the_limit_of_other_functions() {
+        let mut own = limits();
+        own.max_constructor_parameters = 20;
+        let report = run(
+            &checker_with(counted(1, 6, 0), own),
+            Principal::local_owner(),
+            &[],
+        )
+        .expect("checked");
+        let codes: Vec<ErrorCode> = report.findings.iter().map(|finding| finding.code).collect();
+        assert_eq!(codes, [ErrorCode::TooManyParameters]);
+    }
+
     #[test]
     fn a_plain_body_does_not_excuse_a_function_that_is_no_constructor() {
         let mut disk = constructors(true, 9);
@@ -615,6 +662,46 @@ mod tests {
             body.constructor = None;
         }
         assert_eq!(codes_of(disk).len(), 3);
+    }
+
+    fn mappings(cognitive: u32, plain: bool) -> Disk {
+        mappings_taking(cognitive, plain, 0)
+    }
+
+    fn mappings_taking(cognitive: u32, plain: bool, parameters: u32) -> Disk {
+        let body = || Body {
+            loc: 9,
+            seed: 0,
+            inner: false,
+            constructor: None,
+            mapping: plain,
+            counted: Some((cognitive, parameters, 0)),
+        };
+        Disk {
+            files: vec![("src/a.rs", body()), ("src/b.rs", body())],
+            broken: None,
+        }
+    }
+
+    #[test]
+    fn a_plain_mapping_is_no_copy_of_logic() {
+        assert_eq!(codes_of(mappings(0, true)), []);
+    }
+
+    #[test]
+    fn a_plain_mapping_with_too_many_parameters_is_still_reported() {
+        // unlike a plain constructor (ADR 0135), a mapping only loses CHK-102 (ADR 0160)
+        assert_eq!(
+            codes_of(mappings_taking(0, true, 9)),
+            [ErrorCode::TooManyParameters, ErrorCode::TooManyParameters]
+        );
+    }
+
+    #[test]
+    fn a_function_with_a_decision_or_with_a_body_that_works_is_still_a_copy() {
+        let copy = [ErrorCode::DuplicateBlock];
+        assert_eq!(codes_of(mappings(0, false)), copy);
+        assert_eq!(codes_of(mappings(2, true)), copy);
     }
 
     fn counted(cognitive: u32, parameters: u32, literals: u32) -> Disk {
@@ -626,6 +713,7 @@ mod tests {
                     seed: 0,
                     inner: false,
                     constructor: None,
+                    mapping: false,
                     counted: Some((cognitive, parameters, literals)),
                 },
             )],
@@ -706,6 +794,7 @@ mod tests {
                     seed: 0,
                     inner: false,
                     constructor: None,
+                    mapping: false,
                     counted: Some((0, 0, 3)),
                 },
             )],
@@ -840,6 +929,7 @@ mod tests {
             seed: 0,
             inner: false,
             constructor: None,
+            mapping: false,
             counted: None,
         };
         let checker = only(vec![("a.rs", copy()), ("b.rs", copy()), ("c.rs", copy())]);
@@ -948,6 +1038,7 @@ mod tests {
             seed,
             inner: false,
             constructor: None,
+            mapping: false,
             counted: None,
         }
     }
@@ -969,6 +1060,7 @@ mod tests {
                     seed: 0,
                     inner: false,
                     constructor: None,
+                    mapping: false,
                     counted: Some((0, 1, 0)),
                 },
             )],
@@ -1033,6 +1125,7 @@ mod tests {
                         seed: 0,
                         inner: false,
                         constructor: None,
+                        mapping: false,
                         counted: None,
                     },
                 ),
@@ -1062,6 +1155,7 @@ mod tests {
             seed: 0,
             inner: true,
             constructor: None,
+            mapping: false,
             counted: None,
         };
         let report =
@@ -1079,6 +1173,7 @@ mod tests {
                     seed: 0,
                     inner: false,
                     constructor: None,
+                    mapping: false,
                     counted: None,
                 },
             ),
@@ -1089,6 +1184,7 @@ mod tests {
                     seed: 9,
                     inner: false,
                     constructor: None,
+                    mapping: false,
                     counted: None,
                 },
             ),

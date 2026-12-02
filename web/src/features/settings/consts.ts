@@ -277,6 +277,8 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "conventions.exempt_calls": I18N_KEYS.PARAMETER_CONVENTIONS_EXEMPT_CALLS,
   "conventions.max_cognitive_complexity": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_COGNITIVE_COMPLEXITY,
   "conventions.max_parameters": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_PARAMETERS,
+  "conventions.max_constructor_parameters":
+    I18N_KEYS.PARAMETER_CONVENTIONS_MAX_CONSTRUCTOR_PARAMETERS,
   "conventions.duplicate_similarity_percent":
     I18N_KEYS.PARAMETER_CONVENTIONS_DUPLICATE_SIMILARITY_PERCENT,
   "conventions.duplicate_min_lines": I18N_KEYS.PARAMETER_CONVENTIONS_DUPLICATE_MIN_LINES,
@@ -326,6 +328,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "graph.suggest_max_layers": I18N_KEYS.PARAMETER_GRAPH_SUGGEST_MAX_LAYERS,
   "graph.max_places": I18N_KEYS.PARAMETER_GRAPH_MAX_PLACES,
   "compare.max_symbols": I18N_KEYS.PARAMETER_COMPARE_MAX_SYMBOLS,
+  "compare.max_lines": I18N_KEYS.PARAMETER_COMPARE_MAX_LINES,
   "compare.max_usages": I18N_KEYS.PARAMETER_COMPARE_MAX_USAGES,
   "compare.metric_min_cc": I18N_KEYS.PARAMETER_COMPARE_METRIC_MIN_CC,
   "compare.metric_min_mi": I18N_KEYS.PARAMETER_COMPARE_METRIC_MIN_MI,

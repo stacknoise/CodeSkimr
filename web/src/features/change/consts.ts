@@ -114,6 +114,12 @@ export const EDGE_SEPARATOR = "; ";
 export const MOVE_ARROW = " → ";
 /** Separates a file from the line in it. */
 export const LINE_SEPARATOR = ":";
+/** Joins the parts of the key that makes usages one row; no part can hold it. */
+export const LINE_KEY_SEPARATOR = "\u001f";
+/** Joins the columns of the usages one row holds. */
+export const COLUMN_JOIN = ", ";
+/** The sign before the count of usages that one row holds. */
+export const TIMES_SIGN = "×";
 /** Joins the two chips of the compared scans and the commit of one. */
 export const COMMIT_JOIN = " @ ";
 /** How many characters of a commit the chips show. */

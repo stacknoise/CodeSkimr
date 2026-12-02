@@ -19,6 +19,7 @@ fn the_budget_of_loading_the_language_packs_is_in_the_defaults() {
     assert_eq!(config.budgets.pack_load_ms, 1500);
     assert_eq!(config.budgets.statistics_overview_ms, 20);
     assert_eq!(config.budgets.scan_compare_ms, 250);
+    assert_eq!(config.budgets.patterns_find_ms, 1000);
 }
 
 #[test]
@@ -570,6 +571,11 @@ fn the_comparison_limits_must_be_positive() {
             "compare.max_usages",
             Violation::MustBePositive,
         ),
+        (
+            "[compare]\nmax_lines = 0\n",
+            "compare.max_lines",
+            Violation::MustBePositive,
+        ),
     ]);
 }
 
@@ -578,6 +584,7 @@ fn the_comparison_limits_have_defaults() {
     let config = Config::resolve(&[]).expect("valid");
     assert_eq!(config.compare.max_symbols, 200);
     assert_eq!(config.compare.max_usages, 50);
+    assert_eq!(config.compare.max_lines, 2000);
 }
 
 #[test]
