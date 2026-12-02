@@ -58,6 +58,8 @@ Jede Liste zeigt nur den Namen des Symbols; was es enthält (Namensraum oder Typ
 
 Dieselbe Antwort gibt es als `codeskimr scans`, `codeskimr compare` (mit `--metrics` für den Reiter „Kennzahlen“), `codeskimr compare --metrics --markdown` und `codeskimr change` (mit `--markdown` für einen Kommentar zu einem Pull Request; dafür hat die Ansicht den Knopf „Als Markdown kopieren“) und für Agenten als MCP-Werkzeug `impact_of_diff`. Der Filter der Ansicht gilt auf dem Server, bevor die Listen gekürzt werden; eine Suche findet also jeden Treffer, auch wenn die Antwort bei einer sehr großen Änderung nur die ersten Symbole auflistet. Die Konsole hat denselben Filter, etwa `codeskimr change --match Price --cause removed --public --only-open` (siehe [Kommandozeile](../../cli.md)). Siehe die Referenzen zur [Kommandozeile](../../cli.md) und zum [Vergleich](../../compare.md).
 
+Die Seite merkt sich Ihre Einstellungen: Ansicht, Filter, Suchtext, Sortierung und die gewählten Snapshots stehen in der Adresse, die ausgewählte Zeile und die Scrollposition bleiben für die Zurück-Taste des Browsers erhalten. Ein Sprung in den Explorer und zurück zeigt die Liste daher so, wie Sie sie verlassen haben. Nach einem neuen Scan werden Zeile und Scrollposition nicht wiederhergestellt (die Zeilen können fehlen), der Filter bleibt.
+
 ## Tasten
 
 | Taste | Aktion |

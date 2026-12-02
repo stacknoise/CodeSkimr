@@ -1101,4 +1101,14 @@ describe("ChangeScreen, state in the address and the history (ADR 0157)", () => 
       "true",
     );
   });
+
+  it("ignores scans in the address that the project does not have", async () => {
+    window.history.replaceState(null, "", "/change?base=9991&target=9992");
+    serveChange();
+    render(() => <ChangeScreen />);
+    await screen.findByRole("grid", { name: "Symbols the change touches" });
+    const base = screen.getByLabelText("Base (before)") as HTMLSelectElement;
+    expect(base.value).not.toBe("9991");
+    await waitFor(() => expect(window.location.search).not.toContain("9991"));
+  });
 });

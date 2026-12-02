@@ -268,16 +268,16 @@ function keepAddress(): void {
   );
 }
 
-/** The id of the newest scan: a state written for another one is stale (ADR 0157). */
-function newestScan(): number | null {
-  return changeScans()?.scans[0]?.scan ?? null;
+/** The id of the newest snapshot: a view written for another one is stale (ADR 0157). */
+function newestSnapshot(): number | null {
+  return changeScans()?.scans[0]?.snapshot ?? null;
 }
 
 /** The row and the scrolls the entry of the history holds, if they were written for this project
  * and the newest snapshot: after a scan the rows they name may be gone. */
 function storedView(stored: ViewMemory<ChangeView> | null): ChangeView | null {
   const project = activeProject();
-  const generation = newestScan();
+  const generation = newestSnapshot();
   return project === null || generation === null
     ? null
     : viewIfCurrent(stored, project, generation);
@@ -306,7 +306,7 @@ function keepView(root: () => HTMLElement | undefined): void {
   let stop = () => {};
   const save = () => {
     const project = activeProject();
-    const generation = newestScan();
+    const generation = newestSnapshot();
     const box = root();
     if (ready && project !== null && generation !== null && box !== undefined) {
       const data = { row: changeRowKey(), scrolls: readScrolls(box) };

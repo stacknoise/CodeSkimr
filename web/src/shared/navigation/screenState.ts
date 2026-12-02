@@ -21,6 +21,16 @@ function entryState(): EntryState {
   return typeof state === "object" && state !== null ? (state as EntryState) : {};
 }
 
+/** Replaces the entry of the history. A browser may refuse (a `SecurityError`, the limit of calls
+ * of Safari): the screen then works as before and does not remember. */
+function tryReplace(state: unknown, address?: string): void {
+  try {
+    window.history.replaceState(state, document.title, address);
+  } catch {
+    // Nothing to do: the state is a convenience.
+  }
+}
+
 /** The query of the address. */
 export function readQuery(): URLSearchParams {
   return new URLSearchParams(window.location.search);
@@ -39,16 +49,13 @@ export function writeQuery(parts: Record<string, string | null>): void {
   }
   const text = query.toString();
   const address = window.location.pathname + (text === "" ? "" : QUERY_START + text);
-  window.history.replaceState(window.history.state, document.title, address);
+  tryReplace(window.history.state, address);
 }
 
 /** Keeps the view state of a screen in the current entry of the history. */
 export function writeView<T>(screen: string, memory: ViewMemory<T>): void {
   const state = entryState();
-  window.history.replaceState(
-    { ...state, views: { ...state.views, [screen]: memory } },
-    document.title,
-  );
+  tryReplace({ ...state, views: { ...state.views, [screen]: memory } });
 }
 
 /** What the entry holds for a screen, whatever project and snapshot it was written for. */

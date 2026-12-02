@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { peekView, viewIfCurrent, writeQuery, writeView } from "./screenState";
 
 describe("state of a screen in the history", () => {
@@ -27,5 +27,16 @@ describe("state of a screen in the history", () => {
     expect(window.location.search).toBe("");
     expect(window.history.length).toBe(length);
     expect(peekView("change")).not.toBeNull();
+  });
+});
+
+describe("a browser that refuses to change the entry", () => {
+  it("does not break the screen", () => {
+    const spy = vi.spyOn(window.history, "replaceState").mockImplementation(() => {
+      throw new DOMException("too many calls", "SecurityError");
+    });
+    expect(() => writeQuery({ q: "x" })).not.toThrow();
+    expect(() => writeView("change", { project: 1, generation: 1, data: 1 })).not.toThrow();
+    spy.mockRestore();
   });
 });

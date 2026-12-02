@@ -18,13 +18,14 @@ A second requirement (product owner, same day): after a **new scan** a screen mu
 - **B. Keep screens alive.** The router no longer unmounts a screen but hides it. Simplest, but memory grows, every screen needs its own refresh on a scan event, and a reload or a link loses everything.
 - **C. `sessionStorage` per route only.** No change to the address. Not shareable, and back and forward do not map to entries: two entries of the same route share one state.
 
-## Decision (proposed: A)
+## Decision (variant A)
 
-1. The router keeps the query (`navigate` takes path and query; `popstate` reads both) and stores `history.state = { screen: <state>, generation }`. Filters and sort go to the query with short keys per screen, defaults are left out so addresses stay short.
-2. **Scan generation.** Every saved state carries the id of the newest snapshot of the active project (and the project id). When the generation differs on restoring, the *view* state (selection, expanded rows, scroll) is dropped and the *question* state (filter, sort, tab) is kept, because a filter is still meaningful. When the project differs, everything is dropped. A scan event while a screen is open also resets its view state at once.
-3. Server-side filtering (ADR 0117) keeps working: the restored filter is part of the first read, so no flash of unfiltered rows.
-4. Scroll is restored after the rows are rendered (after the read), not on mount.
-5. Package order: (1) router, hook, generation rule, tests; (2) "Change" (first user, with the jump to the explorer and back); (3) the other tables screens through `shared/table`; (4) explorer selection. Column widths stay as they are.
+1. The query of the address is read and written with `readQuery` and `writeQuery` (`shared/navigation/screenState.ts`), without a new entry of the history. A part that has its default is left out. The router keeps its `pushState`; `onBeforeNavigate` lets a screen write once more just before the app moves on.
+2. The view is kept in `history.state` as `{ views: { <screen>: { project, generation, data } } }` (`writeView`, `peekView`). There is no hook object: a screen calls these functions from effects and from a debounced scroll listener. Boxes that scroll carry `data-scroll-key`.
+3. **Generation.** `generation` is the id of the newest snapshot in the list of scans of the project. When the project or the generation differs on restoring (`viewIfCurrent`), the view (selected row, scroll) is dropped and the question (tab, filter, sort) stays, because a filter is still meaningful. The scans a question names (`base`, `target`) are checked against the scans that are read; one that no longer exists falls back to the default pair. A screen that does not refresh itself on a scan event shows what it read when it opened, as before; a refresh on a scan event is part of package 3.
+4. A write that the browser refuses (`SecurityError`, the limit of calls of Safari) is ignored: the screen works, it just does not remember.
+5. Server-side filtering (ADR 0117) keeps working: the restored filter is part of the first read. Scroll is restored after the rows are rendered, with a few frames of waiting.
+6. Package order: (1) router, functions, generation rule, tests and (2) "Change" (done in the first pull request); (3) the other table screens through `shared/table`, with the refresh on a scan event; (4) the explorer selection; an end-to-end spec of the real history for each screen. Column widths stay as they are.
 
 ## Consequences
 

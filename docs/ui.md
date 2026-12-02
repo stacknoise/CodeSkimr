@@ -36,7 +36,7 @@ In every table and list the column heads and the values are aligned to the left,
 
 ## Going back restores the screen (ADR 0157)
 
-A screen keeps its state for the browser's Back and Forward. The question (tab, filter, search, sort, chosen scans) goes into the query of the address (`shared/navigation/screenState.ts`: `readQuery`, `writeQuery`; parts with their default are left out). The view (selected row, scroll) goes into `history.state` (`writeView`, `peekView`, `viewIfCurrent`); the boxes that scroll carry `data-scroll-key`. A view is only put back for the same project and the same newest snapshot (the generation), so after a scan nothing old is shown. `onBeforeNavigate` (`app/router.ts`) lets a screen write once more before the app moves on. First user: the screen "Change" (`features/change/address.ts`). Other screens follow in later packages.
+A screen keeps its state for the browser's Back and Forward. The question (tab, filter, search, sort, chosen scans) goes into the query of the address (`shared/navigation/screenState.ts`: `readQuery`, `writeQuery`; parts with their default are left out). The view (selected row, scroll) goes into `history.state` (`writeView`, `peekView`, `viewIfCurrent`); the boxes that scroll carry `data-scroll-key`. A write the browser refuses is ignored. A view is only put back for the same project and the same newest snapshot (the generation), so after a scan nothing old is shown. `onBeforeNavigate` (`app/router.ts`) lets a screen write once more before the app moves on. First user: the screen "Change" (`features/change/address.ts`). Other screens follow in later packages.
 
 ## Dropdowns are sorted alphabetically (UI principle of 2026-11-28)
 
