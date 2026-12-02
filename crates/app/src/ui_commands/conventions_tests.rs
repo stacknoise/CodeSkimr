@@ -93,6 +93,34 @@ fn reading_the_code_needs_the_right_to_read_source() {
 }
 
 #[test]
+fn the_exports_need_the_right_to_read_source_too() {
+    let fixture = Fixture::new();
+    let project = fixture.scanned();
+    refused_for(&fixture, project, "conventions.markdown");
+    refused_for(&fixture, project, "conventions.sarif");
+}
+
+#[test]
+fn the_exports_give_the_text_of_the_console() {
+    let (fixture, project, _) = with_long_method();
+    let markdown = fixture
+        .call(
+            "conventions.markdown",
+            json!({ "project": project, "language": "en" }),
+        )
+        .unwrap();
+    assert!(
+        markdown["text"].as_str().unwrap().contains("CHK-104"),
+        "{markdown}"
+    );
+    let sarif = fixture
+        .call("conventions.sarif", json!({ "project": project }))
+        .unwrap();
+    let parsed: Value = serde_json::from_str(sarif["text"].as_str().unwrap()).unwrap();
+    assert_eq!(parsed["version"], "2.1.0");
+}
+
+#[test]
 fn an_unknown_project_is_refused_with_its_code() {
     let fixture = Fixture::new();
     assert_eq!(

@@ -116,13 +116,27 @@ pub struct CodesArgs {
     pub code: Option<String>,
 }
 
+/// How `codeskimr check` prints its report (ADR 0159).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum CheckFormat {
+    /// Text for people, in the language of the user.
+    #[default]
+    Text,
+    /// One line of JSON.
+    Json,
+    /// Markdown for an issue or a comment, the same text as the button of the screen.
+    Markdown,
+    /// SARIF 2.1.0 for code scanning.
+    Sarif,
+}
+
 /// Arguments of `codeskimr check`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CheckArgs {
     /// Files or folders to check, relative to the current folder; all of it if empty.
     pub paths: Vec<PathBuf>,
-    /// Print the report as JSON.
-    pub json: bool,
+    /// How the report is printed.
+    pub format: CheckFormat,
     /// Write every finding as the new baseline of known findings instead of reporting them
     /// (ADR 0142); needs the whole project, so it does not go with `paths`.
     pub update_baseline: bool,

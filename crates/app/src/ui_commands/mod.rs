@@ -19,6 +19,7 @@ mod bridges_tests;
 mod consts;
 mod conventions;
 mod conventions_baseline;
+mod conventions_export;
 mod conventions_rules;
 #[cfg(test)]
 mod conventions_rules_tests;
@@ -194,6 +195,7 @@ use consts::LOCAL_AUTHOR;
 pub(crate) use consts::PREFERENCES_FILE;
 use conventions::{ConventionsCheck, ConventionsPorts, Runs};
 use conventions_baseline::ConventionsBaseline;
+use conventions_export::{ConventionsMarkdown, ConventionsSarif, ExportPorts};
 use conventions_rules::{ConventionsPreview, ConventionsRules, ConventionsSet};
 use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
@@ -532,6 +534,26 @@ fn register_views(
     )
 }
 
+/// Registers the two commands that give the result of the check as Markdown and as SARIF.
+fn register_exports(
+    registry: &mut Registry,
+    checks: &Arc<ConventionsPorts>,
+    locations: &Locations,
+) -> Result<(), CodedError> {
+    let export = Arc::new(ExportPorts {
+        checks: Arc::clone(checks),
+        messages: Messages::load().map_err(CodedError::caused_by)?,
+        preferences: PreferencesFile::in_dir(&locations.data_dir),
+    });
+    add(
+        registry,
+        ConventionsMarkdown {
+            ports: Arc::clone(&export),
+        },
+    )?;
+    add(registry, ConventionsSarif { ports: export })
+}
+
 /// Registers the check of the conventions of a project.
 fn register_conventions(
     registry: &mut Registry,
@@ -551,6 +573,7 @@ fn register_conventions(
             ports: Arc::clone(&ports),
         },
     )?;
+    register_exports(registry, &ports, locations)?;
     add(
         registry,
         ConventionsRules {
@@ -872,6 +895,8 @@ fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<RulesHold>()?;
     api.expose::<RulesSet>()?;
     api.expose::<ConventionsCheck>()?;
+    api.expose::<ConventionsMarkdown>()?;
+    api.expose::<ConventionsSarif>()?;
     api.expose::<ConventionsRules>()?;
     api.expose::<ConventionsSet>()?;
     api.expose::<ConventionsBaseline>()?;

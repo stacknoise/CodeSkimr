@@ -7,7 +7,14 @@ export const COMMAND = {
   set: "conventions.set",
   preview: "conventions.preview",
   baseline: "conventions.baseline",
+  markdown: "conventions.markdown",
+  sarif: "conventions.sarif",
 } as const;
+
+/** The file the button "Save as SARIF" hands to the browser, and its media type. */
+export const SARIF_FILE = "codeskimr-check.sarif";
+export const SARIF_TYPE = "application/sarif+json";
+export const LINK_TAG = "a";
 
 /** The key under which the column widths of the table of findings are kept. */
 export const CONVENTIONS_TABLE_KEY = "conventions";
@@ -55,13 +62,9 @@ export const CODE = {
   parameters: "CHK-106",
 } as const;
 
-/** Separates the lines of a list of lines. */
-export const LINE_LIST_SEPARATOR = ", ";
-
 /** Separates the file from the line in a place. */
 export const PLACE_SEPARATOR = ":";
 /** The text of the copy: its line break, the bullet of a finding and what joins its parts. */
-export const MARKDOWN = { lineBreak: "\n", bullet: "- ", join: " · ", code: "`" } as const;
 
 /** The icon of the button that opens the file of a finding in the editor. */
 export const OPEN_ICON = "pen";
