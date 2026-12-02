@@ -1,6 +1,6 @@
 # Design patterns
 
-The screen **Design patterns** (left bar, below the notes) explains the common design patterns, one lesson per pattern. It needs no project and no scan; it works without a connection to the server.
+The screen **Design patterns** (left bar, below the notes) explains the common design patterns, one lesson per pattern. It needs no project and no scan; lessons, diagrams and the try-out work without a connection to the server; only the colours of the code need it, and without it the code is shown uncoloured.
 
 ## A lesson
 

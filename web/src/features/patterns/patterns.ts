@@ -48,6 +48,7 @@ export function goToStep(index: number, count: number): void {
   setViewChoice(null);
 }
 
+/** Chooses which code is shown in the step: without or with the pattern. */
 export function chooseView(view: CodeView): void {
   setViewChoice(view);
 }
@@ -58,10 +59,12 @@ export function togglePart(id: string): void {
   setResult(null);
 }
 
+/** Runs the example of the lesson with the parts that are switched on and keeps the log. */
 export function run(current: Lesson): void {
   setResult(runTryout(current, partsOn()));
 }
 
+/** Puts the switches back to their start and drops the log of a run. */
 export function reset(current: Lesson): void {
   setPartsOn(startingParts(current));
   setResult(null);

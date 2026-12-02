@@ -1,6 +1,6 @@
 # Entwurfsmuster
 
-Die Seite **Entwurfsmuster** (linke Leiste, unter den Notizen) erklärt die gängigen Entwurfsmuster, eine Lektion je Muster. Sie braucht weder ein Projekt noch einen Scan und kommt ohne Verbindung zum Server aus.
+Die Seite **Entwurfsmuster** (linke Leiste, unter den Notizen) erklärt die gängigen Entwurfsmuster, eine Lektion je Muster. Sie braucht weder ein Projekt noch einen Scan; Lektionen, Diagramme und das Ausprobieren funktionieren auch ohne Verbindung zum Server, nur die Farben des Codes brauchen ihn (ohne ihn steht der Code ungefärbt da).
 
 ## Eine Lektion
 
