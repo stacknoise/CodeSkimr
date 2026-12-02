@@ -536,6 +536,11 @@ fn the_size_of_a_graph_box_must_be_positive() {
             Violation::MustBePositive,
         ),
         (
+            "[graph]\nsuggest_max_layers = 0\n",
+            "graph.suggest_max_layers",
+            Violation::MustBePositive,
+        ),
+        (
             "[graph]\nmax_places = 0\n",
             "graph.max_places",
             Violation::MustBePositive,
@@ -588,6 +593,29 @@ fn the_metric_thresholds_must_be_positive_and_have_defaults() {
     assert_eq!(compare.metric_min_ce, 2);
     assert_eq!(compare.metric_min_instability, 100);
     assert_eq!(compare.metric_loc_growth, 20);
+}
+
+#[test]
+fn the_calls_with_a_describing_argument_are_names_with_an_optional_prefix_mark() {
+    for entry in ["i18n.t", "t*x", "", "*", "a b", "t(\\d+)"] {
+        assert_rejected(&[(
+            &format!("[conventions]\nexempt_calls = [{entry:?}]\n"),
+            "conventions.exempt_calls",
+            Violation::MustBeCallName,
+        )]);
+    }
+    let config = Config::resolve(&[user(
+        "[conventions]\nexempt_calls = [\"text\", \"ensure*\"]\n",
+    )])
+    .expect("valid");
+    assert_eq!(config.conventions.exempt_calls, ["text", "ensure*"]);
+    assert!(
+        Config::defaults()
+            .expect("defaults")
+            .conventions
+            .exempt_calls
+            .contains(&"t".to_owned())
+    );
 }
 
 #[test]

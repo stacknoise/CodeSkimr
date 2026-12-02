@@ -9,7 +9,19 @@ mod support;
 
 #[cfg(test)]
 mod tests {
-    use super::support::{body, by_name, facts, highlights_compile};
+    use super::support::{body, by_name, facts, facts_with_calls, highlights_compile};
+
+    #[test]
+    fn the_first_string_of_a_listed_call_is_not_counted() {
+        let literals = |calls: &[&str]| {
+            let found = by_name(&facts_with_calls("python", "literals.py", calls));
+            body(&found, "translated").literals
+        };
+        // without a list all four strings count
+        assert_eq!(literals(&[]), Some(4));
+        // `self.text` is named by its last name; `ensure*` is a prefix; `other` is not listed
+        assert_eq!(literals(&["text", "ensure*"]), Some(2));
+    }
 
     #[test]
     fn decision_points_follow_the_counting_rules() {
@@ -68,6 +80,9 @@ mod tests {
         assert_eq!(literals("flags"), Some(0));
         // 1, 2 and 3: the 1 is an exception, a class field outside a function counts for nobody
         assert_eq!(literals("method"), Some(2));
+        // the string keys of a dict and the type name of `cast` describe; only the 2 counts (ADR 0149)
+        assert_eq!(literals("describing_keys"), Some(1));
+        assert_eq!(literals("cast_type_name"), Some(0));
     }
 
     #[test]
@@ -107,6 +122,9 @@ mod tests {
         // a default built with `or` is wiring, too
         assert_eq!(plain("literals.Defaulted.__init__"), Some(true));
         assert_eq!(plain("literals.Branching.__init__"), Some(false));
+        // fixed start values (literals, empty containers) are plain; a filled container is not
+        assert_eq!(plain("literals.Seeded.__init__"), Some(true));
+        assert_eq!(plain("literals.SeededFilled.__init__"), Some(false));
     }
 
     #[test]

@@ -137,3 +137,59 @@ fn only_a_manager_may_save_a_setting() {
     );
     assert_eq!(answer.unwrap_err(), "AUTH-401");
 }
+
+#[test]
+fn a_saved_list_counts_from_the_next_check_and_goes_back_to_the_default() {
+    let fixture = Fixture::new();
+    let key = "conventions.test_patterns";
+    let shown = fixture.call("settings.effective", Value::Null).unwrap();
+    assert_eq!(setting(&shown, key)["edit"], "scan");
+    assert_eq!(setting(&shown, key)["default"], "[]");
+    save(
+        &fixture,
+        key,
+        &json!(["**/*.testing.ts", "  src/*.py ", "", "src/*.py"]),
+    )
+    .unwrap();
+    let shown = fixture.call("settings.effective", Value::Null).unwrap();
+    assert_eq!(
+        setting(&shown, key)["value"],
+        "[\"**/*.testing.ts\", \"src/*.py\"]"
+    );
+    assert_eq!(setting(&shown, key)["origin"], "ui");
+    save(&fixture, key, &json!(null)).unwrap();
+    let shown = fixture.call("settings.effective", Value::Null).unwrap();
+    assert_eq!(setting(&shown, key)["origin"], "default");
+}
+
+#[test]
+fn a_list_with_a_broken_glob_or_of_the_wrong_kind_is_not_saved() {
+    let fixture = Fixture::new();
+    assert_eq!(
+        save(&fixture, "conventions.test_patterns", &json!(["[unclosed"])),
+        Err("CFG-101")
+    );
+    // a call name holds no dot and no space (ADR 0149); a prefix ends in a star
+    assert_eq!(
+        save(&fixture, "conventions.exempt_calls", &json!(["i18n.t"])),
+        Err("CFG-101")
+    );
+    save(
+        &fixture,
+        "conventions.exempt_calls",
+        &json!(["text", "ensure*"]),
+    )
+    .unwrap();
+    assert_eq!(
+        save(&fixture, "conventions.test_patterns", &json!(5)),
+        Err("API-101")
+    );
+    assert_eq!(
+        save(&fixture, "scan.max_workers", &json!(["a"])),
+        Err("API-101")
+    );
+    // lists that other screens or the file own stay closed
+    for key in ["conventions.disabled_rules", "scan.excluded_folders"] {
+        assert_eq!(save(&fixture, key, &json!(["x"])), Err("API-101"), "{key}");
+    }
+}

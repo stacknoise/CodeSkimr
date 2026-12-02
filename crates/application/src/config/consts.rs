@@ -9,6 +9,11 @@ pub const PROJECT_CONFIG_FILE: &str = ".codeskimr.toml";
 /// Separator of dotted key paths such as `metrics.cyclomatic_good_max`.
 pub const KEY_SEPARATOR: char = '.';
 
+/// The mark at the end of an entry of `conventions.exempt_calls` that makes it a prefix.
+pub const PREFIX_MARK: char = '*';
+/// The characters besides letters and digits that a call name may hold.
+pub const CALL_NAME_EXTRA: char = '_';
+
 /// Key under which a raw command-line value is wrapped so that it parses as TOML.
 pub const OVERRIDE_VALUE_KEY: &str = "value";
 
@@ -100,6 +105,10 @@ pub mod keys {
     pub const RETENTION_COUNT: &str = "snapshots.retention_count";
     /// `snapshots.retention_max`
     pub const RETENTION_MAX: &str = "snapshots.retention_max";
+    /// `scans.recent_count`
+    pub const RECENT_COUNT: &str = "scans.recent_count";
+    /// `scans.recent_max`
+    pub const RECENT_MAX: &str = "scans.recent_max";
     /// `annotations.dismissed_retention_days`
     pub const ANNOTATIONS_RETENTION_DAYS: &str = "annotations.dismissed_retention_days";
     /// `annotations.max_text_chars`
@@ -130,6 +139,8 @@ pub mod keys {
     pub const GRAPH_MAX_MODULES: &str = "graph.max_modules";
     /// `graph.max_places`
     pub const GRAPH_MAX_PLACES: &str = "graph.max_places";
+    /// `graph.suggest_max_layers`
+    pub const GRAPH_SUGGEST_MAX_LAYERS: &str = "graph.suggest_max_layers";
     /// `export.max_references`
     pub const EXPORT_MAX_REFERENCES: &str = "export.max_references";
     /// `compare.max_symbols`
@@ -182,6 +193,10 @@ pub mod keys {
     pub const DUPLICATE_SIMILARITY_PERCENT: &str = "conventions.duplicate_similarity_percent";
     /// `conventions`
     pub const CONVENTIONS: &str = "conventions";
+    /// `conventions.exempt_calls`
+    pub const EXEMPT_CALLS: &str = "conventions.exempt_calls";
+    /// `conventions.test_patterns`
+    pub const TEST_PATTERNS: &str = "conventions.test_patterns";
     /// `conventions.disabled_rules`
     pub const DISABLED_RULES: &str = "conventions.disabled_rules";
     /// `conventions.duplicate_min_lines`

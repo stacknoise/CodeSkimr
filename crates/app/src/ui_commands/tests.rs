@@ -186,7 +186,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 99] = [
+const COMMAND_IDS: [&str; 111] = [
     "alerts.dismiss",
     "alerts.dismiss_all",
     "alerts.list",
@@ -222,11 +222,20 @@ const COMMAND_IDS: [&str; 99] = [
     "graph.layers",
     "graph.module_places",
     "graph.modules",
+    "instructions.approve",
+    "instructions.delete",
+    "instructions.get",
+    "instructions.list",
+    "instructions.reject",
+    "instructions.settings_get",
+    "instructions.settings_set",
+    "instructions.write",
     "jobs.cancel",
     "jobs.clear",
     "jobs.list",
     "layers.get",
     "layers.set",
+    "layers.suggest",
     "level2.revoke",
     "level2.status",
     "log.clear",
@@ -257,6 +266,7 @@ const COMMAND_IDS: [&str; 99] = [
     "rename.preview",
     "retention.get",
     "retention.set",
+    "retention.set_recent",
     "rules.hold",
     "rules.preview",
     "rules.set",
@@ -275,6 +285,8 @@ const COMMAND_IDS: [&str; 99] = [
     "search.query",
     "search.similar",
     "settings.effective",
+    "settings.list_preview",
+    "snapshots.list",
     "stats.overview",
     "stats.ranking",
     "status.info",
@@ -1643,4 +1655,20 @@ fn the_places_of_a_project_without_a_scan_are_empty() {
         .unwrap();
     assert!(found["snapshot"].is_null());
     assert_eq!(found["total"], 0);
+}
+
+#[test]
+fn the_signature_of_an_interface_method_is_coloured_as_a_method() {
+    let fixture = Fixture::new();
+    let shown = fixture
+        .call(
+            "code.highlight",
+            json!({ "pieces": [{ "path": "Store.cs", "text": "Item Load(string name);" }] }),
+        )
+        .unwrap();
+    let tokens = shown["pieces"][0]["tokens"].as_array().unwrap();
+    assert!(tokens.iter().any(|token| token["line"] == 0
+        && token["start"] == 5
+        && token["end"] == 9
+        && token["class"] == "function"));
 }

@@ -1,10 +1,10 @@
 //! The query commands: their arguments, and the JSON and text they print.
 
 use codeskimr_cli::{
-    Action, ChangeFilterArgs, CompareQuery, ContextQuery, ImpactQuery, MetricsSide, ModulesQuery,
-    Parsed, QueryAction, QueryKind, QueryTarget, RenameQuery, ScansQuery, SymbolsQuery,
-    UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, parse, query_code_report,
-    query_error_json, query_json, query_text,
+    Action, ChangeFilterArgs, CompareQuery, ContextQuery, ImpactQuery, LayersSuggestQuery,
+    MetricsSide, ModulesQuery, Parsed, QueryAction, QueryKind, QueryTarget, RenameQuery,
+    ScansQuery, SnapshotsQuery, SymbolsQuery, UnusedQuery, UsagesQuery, change_markdown,
+    metrics_markdown, parse, query_code_report, query_error_json, query_json, query_text,
 };
 use codeskimr_i18n::Messages;
 use serde_json::{Value, json};
@@ -287,6 +287,22 @@ fn scans_takes_the_project_as_its_first_argument() {
     assert_eq!(
         action(&["codeskimr", "scans"]),
         QueryAction::Scans(ScansQuery {
+            target: scans_target(None, false),
+        })
+    );
+}
+
+#[test]
+fn snapshots_takes_the_project_as_its_first_argument() {
+    assert_eq!(
+        action(&["codeskimr", "snapshots", "shop", "--json"]),
+        QueryAction::Snapshots(SnapshotsQuery {
+            target: scans_target(Some("shop"), true),
+        })
+    );
+    assert_eq!(
+        action(&["codeskimr", "snapshots"]),
+        QueryAction::Snapshots(SnapshotsQuery {
             target: scans_target(None, false),
         })
     );
@@ -612,6 +628,41 @@ fn the_scan_list_names_how_long_each_step_of_saving_took() {
 }
 
 #[test]
+fn the_snapshot_list_names_the_confirming_scans_the_languages_and_the_steps() {
+    let answer = json!({
+        "snapshots": [{
+            "snapshot": 3, "scan": 7, "created": 1_700_000_000, "mode": "full", "files": 4,
+            "symbols": 12, "files_changed": null, "confirmed": 2, "commit": "abc",
+            "steps": [{"step": "references", "duration_ms": 120}],
+            "languages": [
+                {"language": "rust", "files": 3, "loc": 200, "symbols": 10},
+                {"language": "toml", "files": 1, "loc": 8, "symbols": 2}
+            ]
+        }],
+    });
+    let messages = Messages::load().unwrap();
+    let text = query_text(&messages, "en", QueryKind::Snapshots, (&answer, None)).unwrap();
+    assert!(text.contains("1 kept"), "{text}");
+    assert!(text.contains("12 symbols"), "{text}");
+    assert!(text.contains("confirmed by 2 scans"), "{text}");
+    assert!(
+        text.contains("Languages: rust 3 files, 200 lines, toml 1 files, 8 lines"),
+        "{text}"
+    );
+    assert!(text.contains("Saving took: references 120 ms"), "{text}");
+    let german = query_text(&messages, "de", QueryKind::Snapshots, (&answer, None)).unwrap();
+    assert!(german.contains("von 2 Scans bestätigt"), "{german}");
+    let none = query_text(
+        &messages,
+        "en",
+        QueryKind::Snapshots,
+        (&json!({"snapshots": []}), None),
+    )
+    .unwrap();
+    assert_eq!(none, "The project has no snapshot yet.");
+}
+
+#[test]
 fn compare_metrics_reads_the_side_the_level_and_the_metrics() {
     let QueryAction::Compare(query) = action(&[
         "codeskimr",
@@ -769,4 +820,40 @@ fn the_text_of_usages_lists_the_bridge_uses_under_the_usages() {
     let none = json!({"usages": [], "via_bridge": {"total": 0, "usages": [], "notices": []}});
     let text = query_text(&messages, "en", QueryKind::Usages, (&none, None)).unwrap();
     assert_eq!(text, "Nothing found.");
+}
+
+#[test]
+fn layers_suggest_reads_the_limit_the_writing_and_the_confirmation() {
+    assert_eq!(
+        action(&[
+            "codeskimr",
+            "layers",
+            "suggest",
+            "--max-layers",
+            "4",
+            "--write",
+            "--yes",
+            "--json"
+        ]),
+        QueryAction::LayersSuggest(LayersSuggestQuery {
+            max_layers: Some(4),
+            write: true,
+            confirmed: true,
+            target: QueryTarget {
+                project: None,
+                json: true
+            },
+        })
+    );
+}
+
+#[test]
+fn layers_suggest_wants_the_writing_for_the_confirmation_and_a_command() {
+    let messages = Messages::load().unwrap();
+    for arguments in [
+        vec!["codeskimr", "layers", "suggest", "--yes"],
+        vec!["codeskimr", "layers"],
+    ] {
+        assert!(parse(arguments, &messages, "en").is_err());
+    }
 }

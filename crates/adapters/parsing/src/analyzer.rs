@@ -14,18 +14,21 @@ use codeskimr_application::ports::{
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    FileId, Fingerprints, FolderPath, LanguageId, Loc, RelativePath, SourceFile, SyntaxProblem,
-    lines_of_code,
+    FileId, Fingerprints, FolderPath, LanguageId, LineKind, Loc, RelativePath, SourceFile,
+    SyntaxProblem, lines_of_code,
 };
 use tree_sitter::{ParseOptions, ParseState, Parser, Point, Tree};
 
 use crate::content_hash;
 use crate::encoding::decode;
 use crate::error::ParsingError;
+use crate::exempt_calls::ExemptCalls;
 use crate::fingerprints::{self, FingerprintSettings};
 use crate::function_type_annotation;
 use crate::lines::classify;
 use crate::metrics;
+use crate::metrics::Counted;
+use crate::modules::ModuleResolver;
 use crate::null_conditional;
 use crate::pack::LanguagePack;
 use crate::package::package_of;
@@ -41,19 +44,31 @@ pub struct TreeSitterAnalyzer {
     parse_timeout: Duration,
     fingerprinting: Option<FingerprintSettings>,
     signature_limit: usize,
+    exempt_calls: ExemptCalls,
+    modules: ModuleResolver,
 }
 
 impl TreeSitterAnalyzer {
     /// Creates an analyzer over the installed packs; a file that takes longer than `parse_timeout`
     /// to parse fails with `PRS-501`.
     #[must_use]
-    pub const fn new(packs: LanguagePacks, parse_timeout: Duration) -> Self {
+    pub fn new(packs: LanguagePacks, parse_timeout: Duration) -> Self {
         Self {
             packs,
             parse_timeout,
             fingerprinting: None,
             signature_limit: usize::MAX,
+            exempt_calls: ExemptCalls::default(),
+            modules: ModuleResolver::default(),
         }
+    }
+
+    /// Names the calls whose first string argument is no literal (`conventions.exempt_calls`,
+    /// ADR 0149). Only a language pack that marks first arguments (`@literal_first_arg`) uses it.
+    #[must_use]
+    pub fn with_exempt_calls(mut self, entries: &[String]) -> Self {
+        self.exempt_calls = ExemptCalls::new(entries);
+        self
     }
 
     /// Limits the signature of a symbol to `chars` characters (`scan.max_signature_chars`); a
@@ -89,6 +104,18 @@ impl TreeSitterAnalyzer {
         })
     }
 
+    /// The counts behind the metrics of the file's callables.
+    fn counted(
+        &self,
+        pack: &LanguagePack,
+        (root, original): (tree_sitter::Node<'_>, &str),
+        table: &SymbolTable,
+        lines: &[LineKind],
+    ) -> Counted {
+        let query = (pack.metrics.as_ref(), &self.exempt_calls);
+        metrics::counts_of(query, root, original, table, lines)
+    }
+
     fn run(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, ParsingError> {
         let pack = self.packs.get(&request.file.language)?;
         let location = Path::new(request.root.as_str()).join(request.file.path.as_str());
@@ -107,11 +134,13 @@ impl TreeSitterAnalyzer {
             ids: request.ids,
             signature_limit: self.signature_limit,
             package: package.as_deref(),
+            root: Path::new(request.root.as_str()),
+            modules: &self.modules,
         };
         let table = symbols::extract(&ctx, root)?;
         let pending = references::extract(&ctx, root, &table)?;
         let lines = classify(root, &pack.comment_nodes);
-        let counted = metrics::counts_of(pack.metrics.as_ref(), root, &original, &table, &lines);
+        let counted = self.counted(pack, (root, &original), &table, &lines);
         let fingerprints = self.fingerprints_of(pack, root, &table);
         let hashes = content_hash::of_symbols(pack, root, &original, &table)?;
         Ok(FileFacts {
@@ -160,6 +189,12 @@ impl FileAnalyzer for TreeSitterAnalyzer {
 
     fn names_by_folder(&self) -> bool {
         self.packs.iter().any(PackSummary::namespace_from_folder)
+    }
+
+    fn resolves_imports_by_file(&self, language: &LanguageId) -> bool {
+        self.packs
+            .iter()
+            .any(|pack| pack.id() == language && pack.resolves_imports_by_file())
     }
 
     fn pack_load_time(&self) -> Duration {

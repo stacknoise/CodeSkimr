@@ -54,6 +54,12 @@ pub const PARAMETER_CAPTURE: &str = "parameter";
 pub const LITERAL_CAPTURE: &str = "literal";
 /// Capture name of a node whose literal is an exception of the rule (a docstring, a type string).
 pub const LITERAL_EXEMPT_CAPTURE: &str = "literal_exempt";
+/// Capture of the name of the function or method that a call names (the last part of a qualified
+/// call); it pairs with `@literal_first_arg` in one pattern (ADR 0149).
+pub const LITERAL_CALLEE_CAPTURE: &str = "literal_callee";
+/// Capture of the first positional string argument of a call; the literal is no literal when the
+/// project lists the callee as describing (ADR 0149).
+pub const LITERAL_FIRST_ARG_CAPTURE: &str = "literal_first_arg";
 /// Capture of one statement of a constructor body (ADR 0135).
 pub const STEP_CAPTURE: &str = "step";
 /// Capture of a statement of a constructor body that only stores a parameter in a field, calls the
@@ -288,6 +294,10 @@ pub const NAMING_TESTS: &str = "+tests:";
 pub const NAMING_PATTERN_SEPARATOR: &str = ",";
 /// Marks the rules of a pack for test code inside source files in the naming rules (ADR 0141).
 pub const NAMING_TEST_CODE: &str = "+test_code:";
+/// Marks the module path rules (ADR 0146) of a pack in the naming rules.
+pub const NAMING_MODULE_PATHS: &str = "+module_paths:";
+/// Marks the entry point rules of a pack in the naming rules (ADR 0151).
+pub const NAMING_ENTRY_POINTS: &str = "+entry_points:";
 
 /// Open frames a lifted declaration (`@lift`) needs: the module, the type it joins and the symbol it
 /// is written in.
@@ -298,8 +308,9 @@ pub const LIFT_MIN_FRAMES: usize = 3;
 /// their type, ADR 0039; 3: methods of Go and C++ carry their owner, ADR 0042; 4: types and members
 /// carry the hash of their tokens, ADR 0068, which an earlier snapshot lacks; 5: a parameter
 /// property of a TypeScript constructor is a field of the class, ADR 0083; 6: a symbol carries the mark
-/// of test code inside a source file, ADR 0141).
-pub const NAMING_REVISION: &str = "revision=6";
+/// of test code inside a source file, ADR 0141; 7: a symbol carries the mark of an entry point,
+/// ADR 0151; 8: the module paths of a pack, ADR 0146).
+pub const NAMING_REVISION: &str = "revision=8";
 
 /// Ends a signature that was cut at `scan.max_signature_chars`.
 pub const SIGNATURE_CUT: &str = "…";
@@ -312,6 +323,11 @@ pub const HIGHLIGHT_TIMEOUT: std::time::Duration = std::time::Duration::from_mil
 pub const CAPTURE_PART_SEPARATOR: char = '.';
 /// Joins lines into the text that is parsed.
 pub const LINE_BREAK: &str = "\n";
+
+/// The most lines of a piece that counts as a fragment: only a fragment is tried inside the frames
+/// of its pack (`fragment_frames`), a whole file is coloured as it is, so it costs one parse.
+pub const FRAGMENT_MAX_LINES: usize = 12;
+
 /// Capture of a comment in `highlights.scm`.
 pub const HIGHLIGHT_COMMENT: &str = "comment";
 /// Capture of a string or character literal, and its escapes.
@@ -384,3 +400,49 @@ pub const DECORATION_DEPTH: usize = 2;
 pub const STRING_QUOTE: char = '"';
 /// The character besides letters and digits that a word of a decoration may hold.
 pub const WORD_JOINER: char = '_';
+
+/// Length of the marks `//`, `/*` and `*/` that start and end a comment.
+pub const COMMENT_MARK_LEN: usize = 2;
+/// What the `*` of an alias pattern without star stands for.
+pub const NO_STAR_TEXT: &str = "";
+/// How deep a configuration file may extend others when the aliases of imports are read (ADR 0146).
+pub const EXTENDS_DEPTH: usize = 5;
+/// The largest configuration file (`tsconfig.json`) that is read: 1 MiB; a larger one is treated as
+/// unreadable (a repository of unknown origin must not make a scan use unbounded memory).
+pub const MODULE_CONFIG_MAX_BYTES: u64 = 1 << 20;
+/// The object of the compiler options in a `tsconfig.json`.
+pub const MODULE_OPTIONS_KEY: &str = "compilerOptions";
+/// The key of the aliases of imports in the compiler options.
+pub const MODULE_PATHS_KEY: &str = "paths";
+/// The key of the folder that bare imports and aliases count from.
+pub const MODULE_BASE_URL_KEY: &str = "baseUrl";
+/// The key of the file a configuration extends.
+pub const MODULE_EXTENDS_KEY: &str = "extends";
+/// The character of an alias that stands for any text.
+pub const MODULE_WILDCARD: char = '*';
+/// Capture of the module an import comes from: its text without the quotes (ADR 0146).
+pub const MODULE_CAPTURE: &str = "module";
+/// The folder of the importing file and the one above it, as an import writes them.
+pub const MODULE_DOT: &str = ".";
+/// The folder above, as an import writes it.
+pub const MODULE_PARENT: &str = "..";
+/// What a relative import starts with.
+pub const MODULE_RELATIVE_PREFIXES: [&str; 2] = ["./", "../"];
+/// The extension of the file a configuration extends when its name leaves it out.
+pub const MODULE_JSON_EXTENSION: &str = "json";
+/// The separator of the parts of a path as text.
+pub const PATH_SEPARATOR_TEXT: &str = "/";
+/// A quote of a JSON text.
+pub const JSON_QUOTE: char = '"';
+/// The escape character of a JSON text.
+pub const JSON_BACKSLASH: char = '\\';
+/// The slash that starts a comment in a configuration file.
+pub const JSON_SLASH: char = '/';
+/// The star of a block comment in a configuration file.
+pub const JSON_STAR: char = '*';
+/// The end of a line comment.
+pub const JSON_NEWLINE: char = '\n';
+/// The comma between the entries of a JSON text.
+pub const JSON_COMMA: char = ',';
+/// The characters that close an object or a list.
+pub const JSON_CLOSERS: [char; 2] = ['}', ']'];

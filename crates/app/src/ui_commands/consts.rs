@@ -384,6 +384,13 @@ pub const PREFERENCES_FILE_MODE: u32 = 0o600;
 /// Separator in the name of that file.
 pub const TEMP_SEPARATOR: &str = ".";
 
+/// Id of the command that proposes layers from the measured dependencies (ADR 0145).
+pub const LAYERS_SUGGEST: &str = "layers.suggest";
+/// Title key of `layers.suggest`.
+pub const LAYERS_SUGGEST_TITLE: &str = i18n::COMMAND_LAYERS_SUGGEST_TITLE;
+/// Description key of `layers.suggest`.
+pub const LAYERS_SUGGEST_DESCRIPTION: &str = i18n::COMMAND_LAYERS_SUGGEST_DESCRIPTION;
+
 /// Id of the command that shows the layers of a project and the namespaces to build them from.
 pub const LAYERS_GET: &str = "layers.get";
 /// Title key of `layers.get`.
@@ -494,6 +501,12 @@ pub const SCANS_LIST: &str = "scans.list";
 pub const SCANS_LIST_TITLE: &str = i18n::COMMAND_SCANS_LIST_TITLE;
 /// Description key of `scans.list`.
 pub const SCANS_LIST_DESCRIPTION: &str = i18n::COMMAND_SCANS_LIST_DESCRIPTION;
+/// Id of the command that lists the kept snapshots of a project (ADR 0155).
+pub const SNAPSHOTS_LIST: &str = "snapshots.list";
+/// Title key of `snapshots.list`.
+pub const SNAPSHOTS_LIST_TITLE: &str = i18n::COMMAND_SNAPSHOTS_LIST_TITLE;
+/// Description key of `snapshots.list`.
+pub const SNAPSHOTS_LIST_DESCRIPTION: &str = i18n::COMMAND_SNAPSHOTS_LIST_DESCRIPTION;
 /// Id of the command that finds constants and keys by name (issue #892).
 pub const LOOKUP_CONSTANTS: &str = "search.constants";
 /// Title key of `search.constants`.
@@ -525,6 +538,12 @@ pub const RETENTION_SET: &str = "retention.set";
 pub const RETENTION_SET_TITLE: &str = i18n::COMMAND_RETENTION_SET_TITLE;
 /// Description key of `retention.set`.
 pub const RETENTION_SET_DESCRIPTION: &str = i18n::COMMAND_RETENTION_SET_DESCRIPTION;
+/// Id of the command that sets how many last scans a project lists (ADR 0155).
+pub const RETENTION_SET_RECENT: &str = "retention.set_recent";
+/// Title key of `retention.set_recent`.
+pub const RETENTION_SET_RECENT_TITLE: &str = i18n::COMMAND_RETENTION_SET_RECENT_TITLE;
+/// Description key of `retention.set_recent`.
+pub const RETENTION_SET_RECENT_DESCRIPTION: &str = i18n::COMMAND_RETENTION_SET_RECENT_DESCRIPTION;
 /// Id of the command that shrinks the database file of a project (ADR 0133).
 pub const COMPACT: &str = "projects.compact";
 /// Title key of `projects.compact`.
@@ -597,6 +616,18 @@ pub const SETTINGS_EFFECTIVE: &str = "settings.effective";
 pub const SETTINGS_EFFECTIVE_TITLE: &str = i18n::COMMAND_SETTINGS_EFFECTIVE_TITLE;
 /// Description key of `settings.effective`.
 pub const SETTINGS_EFFECTIVE_DESCRIPTION: &str = i18n::COMMAND_SETTINGS_EFFECTIVE_DESCRIPTION;
+/// Id of the command that shows which files the entries of a list setting match.
+pub const SETTINGS_LIST_PREVIEW: &str = "settings.list_preview";
+/// Title key of `settings.list_preview`.
+pub const SETTINGS_LIST_PREVIEW_TITLE: &str = i18n::COMMAND_SETTINGS_LIST_PREVIEW_TITLE;
+/// Description key of `settings.list_preview`.
+pub const SETTINGS_LIST_PREVIEW_DESCRIPTION: &str = i18n::COMMAND_SETTINGS_LIST_PREVIEW_DESCRIPTION;
+/// Key of the list setting of folder names that the preview understands.
+pub const PREVIEW_KEY_FOLDERS: &str = "conventions.test_folders";
+/// Key of the list setting of globs that the preview understands.
+pub const PREVIEW_KEY_PATTERNS: &str = "conventions.test_patterns";
+/// How many example files the preview names per entry.
+pub const PREVIEW_SAMPLES: usize = 5;
 /// Origin name of a value from `config/default.toml`.
 pub const ORIGIN_DEFAULT: &str = "default";
 /// Origin name of a value from the user configuration file.
@@ -855,3 +886,63 @@ pub const CONVENTIONS_MAX_COMPLEXITY: u32 = 200;
 pub const CONVENTIONS_MAX_PARAMETERS: u32 = 50;
 /// Smallest limit a convention rule can be given.
 pub const CONVENTIONS_MIN_LIMIT: u32 = 1;
+
+/// The version of the answers of the commands of the instructions.
+pub const INSTRUCTIONS_SCHEMA: u32 = 1;
+/// The author name of a write that gives no proof of the UI and says no client (REST): an agent
+/// under a fixed name, never one a caller can choose, so it cannot pass for another agent.
+pub const INSTRUCTIONS_REST_AUTHOR: &str = "rest";
+/// What `instructions.write` returns when it stored a document.
+pub const INSTRUCTIONS_SAVED: &str = "saved";
+/// What `instructions.write` returns when the text became a proposal.
+pub const INSTRUCTIONS_PROPOSED: &str = "proposed";
+/// Id of the command `instructions.list`.
+pub const INSTRUCTIONS_LIST: &str = "instructions.list";
+/// Title key of `instructions.list`.
+pub const INSTRUCTIONS_LIST_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_LIST_TITLE;
+/// Description key of `instructions.list`.
+pub const INSTRUCTIONS_LIST_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_LIST_DESCRIPTION;
+/// Id of the command `instructions.get`.
+pub const INSTRUCTIONS_GET: &str = "instructions.get";
+/// Title key of `instructions.get`.
+pub const INSTRUCTIONS_GET_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_GET_TITLE;
+/// Description key of `instructions.get`.
+pub const INSTRUCTIONS_GET_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_GET_DESCRIPTION;
+/// Id of the command `instructions.write`.
+pub const INSTRUCTIONS_WRITE: &str = "instructions.write";
+/// Title key of `instructions.write`.
+pub const INSTRUCTIONS_WRITE_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_WRITE_TITLE;
+/// Description key of `instructions.write`.
+pub const INSTRUCTIONS_WRITE_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_WRITE_DESCRIPTION;
+/// Id of the command `instructions.approve`.
+pub const INSTRUCTIONS_APPROVE: &str = "instructions.approve";
+/// Title key of `instructions.approve`.
+pub const INSTRUCTIONS_APPROVE_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_APPROVE_TITLE;
+/// Description key of `instructions.approve`.
+pub const INSTRUCTIONS_APPROVE_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_APPROVE_DESCRIPTION;
+/// Id of the command `instructions.reject`.
+pub const INSTRUCTIONS_REJECT: &str = "instructions.reject";
+/// Title key of `instructions.reject`.
+pub const INSTRUCTIONS_REJECT_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_REJECT_TITLE;
+/// Description key of `instructions.reject`.
+pub const INSTRUCTIONS_REJECT_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_REJECT_DESCRIPTION;
+/// Id of the command `instructions.delete`.
+pub const INSTRUCTIONS_DELETE: &str = "instructions.delete";
+/// Title key of `instructions.delete`.
+pub const INSTRUCTIONS_DELETE_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_DELETE_TITLE;
+/// Description key of `instructions.delete`.
+pub const INSTRUCTIONS_DELETE_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_DELETE_DESCRIPTION;
+/// Id of the command `instructions.settings_get`.
+pub const INSTRUCTIONS_SETTINGS_GET: &str = "instructions.settings_get";
+/// Title key of `instructions.settings_get`.
+pub const INSTRUCTIONS_SETTINGS_GET_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_SETTINGS_GET_TITLE;
+/// Description key of `instructions.settings_get`.
+pub const INSTRUCTIONS_SETTINGS_GET_DESCRIPTION: &str =
+    i18n::COMMAND_INSTRUCTIONS_SETTINGS_GET_DESCRIPTION;
+/// Id of the command `instructions.settings_set`.
+pub const INSTRUCTIONS_SETTINGS_SET: &str = "instructions.settings_set";
+/// Title key of `instructions.settings_set`.
+pub const INSTRUCTIONS_SETTINGS_SET_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_SETTINGS_SET_TITLE;
+/// Description key of `instructions.settings_set`.
+pub const INSTRUCTIONS_SETTINGS_SET_DESCRIPTION: &str =
+    i18n::COMMAND_INSTRUCTIONS_SETTINGS_SET_DESCRIPTION;

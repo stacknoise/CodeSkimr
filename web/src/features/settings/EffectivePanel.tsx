@@ -5,6 +5,8 @@ import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedHead } from "../../shared/table/SortedHead";
 import { TONE } from "../../shared/ui/consts";
+import { Highlight } from "../../shared/ui/Highlight";
+import { searchTerms } from "../../shared/ui/textMatch";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill } from "../../shared/ui/Pill";
 import {
@@ -17,7 +19,9 @@ import {
   ORIGIN_TEXTS,
 } from "./consts";
 import {
+  byKey,
   displayValue,
+  explanationOf,
   effectiveSearch,
   effectiveFailed,
   effectiveFailureCode,
@@ -135,30 +139,44 @@ function RowActions(props: {
   );
 }
 
+/** The sentence that says what the parameter does; it is shown so that a search can hit it. */
+function Explanation(props: { settingKey: string; terms: string[] }) {
+  const text = () => explanationOf(props.settingKey);
+  return (
+    <Show when={text() !== ""}>
+      <span class={styles.explanation}>
+        <Highlight text={text()} terms={props.terms} />
+      </span>
+    </Show>
+  );
+}
+
 function Rows(props: {
   settings: EffectiveSetting[];
   onChange: (setting: EffectiveSetting) => void;
 }) {
+  const terms = () => searchTerms(effectiveSearch());
   return (
     <For each={groupSettings(props.settings)}>
       {(group) => (
         <>
           <tr class={styles.group}>
             <th colSpan={EFFECTIVE_COLUMNS.length} scope="colgroup">
-              {groupTitle(group.name)}
+              <Highlight text={groupTitle(group.name)} terms={terms()} />
             </th>
           </tr>
           <For each={group.settings}>
             {(setting) => (
               <tr>
                 <td class={styles.mono}>
-                  {setting.key}
+                  <Highlight text={setting.key} terms={terms()} />
                   <KeyNote setting={setting} />
+                  <Explanation settingKey={setting.key} terms={terms()} />
                 </td>
                 <td
                   class={`${styles.mono} ${setting.origin === ORIGIN.default ? "" : styles.changed}`}
                 >
-                  {displayValue(setting)}
+                  <Highlight text={displayValue(setting)} terms={terms()} />
                 </td>
                 <td>
                   <OriginPill origin={setting.origin} />
@@ -193,7 +211,7 @@ function Table(props: {
   settings: EffectiveSetting[];
   onChange: (setting: EffectiveSetting) => void;
 }) {
-  const order = createSorting(() => props.settings, valueOf);
+  const order = createSorting(() => byKey(props.settings), valueOf);
   return (
     <div class={styles.scroll}>
       <table class={styles.table} style={columns.style()}>

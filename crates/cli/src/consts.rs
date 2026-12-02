@@ -152,6 +152,10 @@ pub const SECONDS_BASE: f64 = 10.0;
 pub const COMMAND_ANNOTATIONS: &str = "annotations";
 /// Name of the command that handles alerts.
 pub const COMMAND_ALERTS: &str = "alerts";
+/// The command that shows the instructions for agents.
+pub const COMMAND_INSTRUCTIONS: &str = "instructions";
+/// The sub-command that shows one instruction.
+pub const COMMAND_GET: &str = "get";
 /// Sub-command of `annotations` and `alerts`: list.
 pub const COMMAND_LIST: &str = "list";
 /// Sub-command of `annotations`: add one.
@@ -172,6 +176,8 @@ pub const VALUE_NOTE_PROJECT: &str = "PROJECT";
 pub const ARG_ANNOTATION: &str = "annotation";
 /// Argument: the id of an alert.
 pub const ARG_ALERT: &str = "alert";
+/// Name of the argument with the id of an instruction.
+pub const ARG_INSTRUCTION: &str = "instruction";
 /// Value name of an id.
 pub const VALUE_NUMBER: &str = "ID";
 /// Option: the qualified name of a symbol.
@@ -283,6 +289,8 @@ pub mod arg {
     pub const UNCERTAIN: &str = "uncertain";
     /// `{ $possible }`: how many pairs of symbols among them would break a rule.
     pub const POSSIBLE: &str = "possible";
+    /// `{ $narrowed }`: how many places name several candidates of which one is allowed.
+    pub const NARROWED: &str = "narrowed";
     /// `{ $rule }`: the id of a rule.
     pub const RULE: &str = "rule";
     /// `{ $chain }`: the way round a ring of modules.
@@ -445,6 +453,12 @@ pub mod arg {
     pub const INSTALL: &str = "install";
     /// `{ $seconds }` in the launch message is the same name as the scan duration.
     pub const LAUNCH_SECONDS: &str = SECONDS;
+    /// `{ $layers }`: the layers a layer may use.
+    pub const LAYERS: &str = "layers";
+    /// `{ $namespaces }`: the namespaces of a layer.
+    pub const NAMESPACES: &str = "namespaces";
+    /// `{ $names }`: namespaces without a layer.
+    pub const NAMES: &str = "names";
 }
 
 /// Separates the lines of a multi-line message.
@@ -543,6 +557,8 @@ pub const VALUE_MODULE: &str = "MODULE";
 pub const ARG_INCLUDE_TESTS: &str = "include-tests";
 /// Long flag of `rules` that holds the state.
 pub const ARG_HOLD: &str = "hold";
+/// Name of the argument that lists every place of every violation.
+pub const ARG_EXPLAIN: &str = "explain";
 /// Option of `context`: how much room the answer takes.
 pub const ARG_BUDGET: &str = "budget";
 /// Placeholder shown for the budget.
@@ -633,6 +649,8 @@ pub mod key {
     pub const CHECKED: &str = "checked";
     /// References the rules left out.
     pub const UNCERTAIN: &str = "uncertain";
+    /// Places with an allowed candidate among several, not counted as possible (ADR 0148).
+    pub const NARROWED: &str = "narrowed";
     /// The places of a violation.
     pub const PLACES: &str = "places";
     /// The ring of modules behind a cycle violation.
@@ -715,6 +733,12 @@ pub mod key {
     pub const KEPT: &str = "kept";
     /// The largest number of kept scans a project may be set to.
     pub const MAX: &str = "max";
+    /// The number of last scans the log keeps (ADR 0155).
+    pub const RECENT: &str = "recent";
+    /// Whether the number of last scans is the project's own.
+    pub const RECENT_OWN: &str = "recent_own";
+    /// The largest number of last scans a project may be set to.
+    pub const RECENT_MAX: &str = "recent_max";
     /// Whether `retention` saved the number.
     pub const SAVED: &str = "saved";
     /// The scans the next scan deletes after the number.
@@ -777,6 +801,22 @@ pub mod key {
     pub const TO_LAYER: &str = "to_layer";
     /// Field of a module: its name.
     pub const NAME: &str = "name";
+    /// Field of the answer of `layers suggest`: the namespaces of a layer.
+    pub const NAMESPACES: &str = "namespaces";
+    /// Field of the answer of `layers suggest`: the layers a layer may use.
+    pub const MAY_USE: &str = "may_use";
+    /// Field of the answer of `layers suggest`: dependencies against the layering.
+    pub const BACK_REFERENCES: &str = "back_references";
+    /// Field of the answer of `layers suggest`: namespaces no dependency touches.
+    pub const UNPLACED: &str = "unplaced";
+    /// Field of the answer of `layers suggest`: the layers the project file has already.
+    pub const LAYERS_EXIST: &str = "layers_exist";
+    /// Field of the answer of `layers suggest`: whether the file was written.
+    pub const WRITTEN: &str = "written";
+    /// Field of the answer of `layers suggest`: the proposed layers.
+    pub const LAYERS: &str = "layers";
+    /// Field of the answer of `layers suggest`: the references the proposal is based on.
+    pub const REFERENCES: &str = "references";
 }
 
 /// The first line of `change --markdown`: a script that updates one comment on a pull request
@@ -786,6 +826,8 @@ pub const MARKDOWN_MARKER: &str = "<!-- codeskimr-change -->";
 pub const METRICS_MARKDOWN_MARKER: &str = "<!-- codeskimr-metrics -->";
 /// Sub-command that lists the retained scans of a project.
 pub const COMMAND_SCANS: &str = "scans";
+/// Name of the command that lists the snapshots (ADR 0155).
+pub const COMMAND_SNAPSHOTS: &str = "snapshots";
 /// Sub-command that lists the files of the newest scan that were read with syntax errors.
 pub const COMMAND_SYNTAX_ERRORS: &str = "syntax-errors";
 /// Sub-command that finds functions that resemble a function or a piece of code.
@@ -806,6 +848,18 @@ pub const COMMAND_RETENTION: &str = "retention";
 pub const ARG_RETENTION_SET: &str = "set";
 /// Flag of `retention`: go back to the default number.
 pub const ARG_RETENTION_DEFAULT: &str = "default";
+/// Option of `retention`: the number of last scans to list (ADR 0155).
+pub const ARG_RETENTION_RECENT: &str = "recent";
+/// Flag of `retention`: go back to the default number of last scans.
+pub const ARG_RETENTION_RECENT_DEFAULT: &str = "recent-default";
+/// Sub-command group of the layers; its only command is `suggest`.
+pub const COMMAND_LAYERS: &str = "layers";
+/// Sub-command of `layers` that proposes layers from the dependencies.
+pub const COMMAND_LAYERS_SUGGEST: &str = "suggest";
+/// Option of `layers suggest`: the most layers proposed.
+pub const ARG_MAX_LAYERS: &str = "max-layers";
+/// Flag of `layers suggest`: write the proposal into the project file.
+pub const ARG_WRITE: &str = "write";
 /// Sub-command that shrinks the database file of a project.
 pub const COMMAND_COMPACT: &str = "compact";
 /// Sub-command that lists the bridge rules of a project and what they link.
@@ -951,6 +1005,11 @@ pub mod change {
         pub const CHANGED: &str = "changed";
         pub const DURATION: &str = "duration";
         pub const COMMIT: &str = "commit";
+        pub const SYMBOLS: &str = "symbols";
+        pub const CONFIRMED: &str = "confirmed";
+        pub const LANGUAGES: &str = "languages";
+        pub const LANGUAGE: &str = "language";
+        pub const LOC: &str = "loc";
         pub const MS: &str = "ms";
         pub const STEP: &str = "step";
         pub const STEPS: &str = "steps";
@@ -987,6 +1046,12 @@ pub mod change {
     /// The fields of the answer that only this module reads.
     pub mod field_name {
         pub const SCANS: &str = "scans";
+        pub const SNAPSHOTS: &str = "snapshots";
+        pub const SYMBOLS: &str = "symbols";
+        pub const CONFIRMED: &str = "confirmed";
+        pub const LANGUAGES: &str = "languages";
+        pub const LANGUAGE: &str = "language";
+        pub const LOC: &str = "loc";
         pub const KEEP: &str = "keep";
         pub const AVERAGE: &str = "average_ms";
         pub const SNAPSHOT: &str = "snapshot";

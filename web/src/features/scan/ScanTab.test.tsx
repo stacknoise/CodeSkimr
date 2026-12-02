@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, within } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { currentPath } from "../../app/router";
-import { enterChange } from "../change/change";
+import { enterChange, changePicked } from "../change/change";
 import { openProject } from "../../shared/project/active";
-import { sortHistoryBy } from "./order";
+import { sortRecentBy, sortSnapshotsBy } from "./order";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { recordTime, resetTimings } from "../../shared/api/timings";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
@@ -55,6 +55,7 @@ function cancelCalls(): string[] {
 }
 
 const STATUS = {
+  version: "1.1.0",
   startup_ms: 180,
   memory_mb: 88,
   workers: 8,
@@ -90,6 +91,19 @@ const HISTORY = {
   scans: [
     {
       snapshot: 5,
+      scan: 6,
+      created: 1_800_000_500,
+      commit: null,
+      mode: "incremental",
+      files: 1842,
+      symbols: 9,
+      duration_ms: 300,
+      files_changed: 0,
+      program_version: "1.1.0",
+      steps: [],
+    },
+    {
+      snapshot: 5,
       scan: 5,
       created: 1_800_000_000,
       commit: null,
@@ -98,6 +112,7 @@ const HISTORY = {
       symbols: 9,
       duration_ms: 2400,
       files_changed: 37,
+      program_version: "1.1.0",
       steps: [
         { step: "references", duration_ms: 400 },
         { step: "reference_indexes", duration_ms: 1500 },
@@ -114,6 +129,7 @@ const HISTORY = {
       symbols: 9,
       duration_ms: 600,
       files_changed: 4,
+      program_version: "1.1.0",
       steps: [],
     },
     {
@@ -126,7 +142,69 @@ const HISTORY = {
       symbols: 9,
       duration_ms: null,
       files_changed: null,
+      program_version: "1.0.0",
       steps: [],
+    },
+  ],
+};
+
+/** The kept snapshots (ADR 0155): the newest was written by scan 5 and confirmed by scan 6. */
+const SNAPSHOTS = {
+  schema: 1,
+  snapshots: [
+    {
+      snapshot: 5,
+      scan: 5,
+      created: 1_800_000_000,
+      commit: "0123456789abcdef",
+      mode: "full",
+      files: 1842,
+      symbols: 9,
+      files_changed: 37,
+      duration_ms: 2400,
+      program_version: "1.1.0",
+      confirmed: 1,
+      last_confirmed: 1_800_000_500,
+      scans: [6, 5],
+      steps: HISTORY.scans[1]?.steps ?? [],
+      languages: [
+        { language: "rust", files: 1800, loc: 90_000, symbols: 8 },
+        { language: "python", files: 42, loc: 1200, symbols: 1 },
+      ],
+    },
+    {
+      snapshot: 4,
+      scan: 4,
+      created: 1_799_990_000,
+      commit: null,
+      mode: "incremental",
+      files: 1842,
+      symbols: 9,
+      files_changed: 4,
+      duration_ms: 600,
+      program_version: "1.1.0",
+      confirmed: 0,
+      last_confirmed: null,
+      scans: [4],
+      steps: [],
+      languages: [],
+    },
+    {
+      snapshot: 3,
+      scan: 3,
+      created: 1_799_900_000,
+      commit: null,
+      mode: "full",
+      files: 1801,
+      symbols: 9,
+      files_changed: null,
+      duration_ms: null,
+      program_version: "1.0.0",
+      confirmed: 0,
+      last_confirmed: null,
+      scans: [3],
+      steps: [],
+      languages: [],
     },
   ],
 };
@@ -141,6 +219,7 @@ beforeEach(() => {
     "projects.list": () => answer([ROW]),
     "status.info": () => answer(STATUS),
     "scans.list": () => answer(HISTORY),
+    "snapshots.list": () => answer(SNAPSHOTS),
   });
 });
 
@@ -177,6 +256,14 @@ async function cancelsOnlyOnSecondEsc(): Promise<void> {
 }
 
 /** The screen with a server that also answers `projects.cancel`. */
+/** The tab with its list of the last scans, once the compare buttons are there. */
+async function shownHistory() {
+  const stop = await shown();
+  const history = within(await screen.findByRole("region", { name: "Recent scans" }));
+  await history.findAllByRole("button", { name: "Compare with current" });
+  return { stop, history };
+}
+
 async function shownWithCancel() {
   setLanguage("en");
   serve({
@@ -188,92 +275,142 @@ async function shownWithCancel() {
 }
 
 describe("the tab Scan", () => {
-  it("lists the last scans with the duration of each and a dash where it was not stored", async () => {
-    const stop = await shown();
-    const history = within(await screen.findByRole("region", { name: "Recent scans" }));
-    expect(await history.findByText("5 states are kept")).toBeInTheDocument();
-    expect(history.getAllByText("2.4 s").length).toBeGreaterThan(0);
-    expect(history.getByText("0.6 s")).toBeInTheDocument();
-    expect(history.getByText("current")).toBeInTheDocument();
-    expect(history.getAllByText("37").length).toBeGreaterThan(0);
-    expect(history.getAllByText("—").length).toBeGreaterThan(0);
-    stop();
-  });
-
-  it("shows how long each step of saving took for a scan that kept the times, once it is opened", async () => {
-    const stop = await shown();
-    const history = within(await screen.findByRole("region", { name: "Recent scans" }));
-    fireEvent.click(await history.findByRole("button", { name: "Show the steps of saving" }));
-    expect(await history.findByText("Time per step of saving")).toBeInTheDocument();
-    expect(history.getByText("Build reference indexes")).toBeInTheDocument();
-    expect(history.getByText("1.5 s")).toBeInTheDocument();
-    stop();
-  });
-
-  it("offers 'Compare with current' on every scan but the current one and opens the change screen with that scan as base", async () => {
-    const stop = await shown();
-    const history = within(await screen.findByRole("region", { name: "Recent scans" }));
-    const buttons = await history.findAllByRole("button", { name: "Compare with current" });
-    expect(buttons).toHaveLength(HISTORY.scans.length);
-    // The current scan has nothing newer to compare with: its button is shown but greyed out.
-    expect(buttons[0]).toBeDisabled();
-    expect(buttons[0]).toHaveAttribute("title", expect.stringContaining("current scan"));
-    fireEvent.click(buttons[1] as HTMLElement);
-    expect(currentPath()).toBe("/change");
-    expect(enterChange().base).toBe(HISTORY.scans[1]?.snapshot);
-    stop();
-  });
-
-  it("sorts the list of the last scans by the head that is pressed and keeps the current mark", async () => {
-    const stop = await shown();
-    const history = within(await screen.findByRole("region", { name: "Recent scans" }));
-    await history.findAllByRole("button", { name: "Compare with current" });
-    const firstColumn = () =>
-      history
-        .getAllByRole("row")
-        .slice(1)
-        .map((row) => within(row).queryByText("current") !== null);
-    expect(firstColumn()[0]).toBe(true);
-    fireEvent.click(history.getByRole("button", { name: "Time" }));
-    expect(firstColumn().filter(Boolean)).toHaveLength(1);
-    expect(firstColumn()[0]).not.toBe(true);
-    sortHistoryBy(null);
-    stop();
-  });
-
-  it("shows the steps of saving inside the scan, shut at first, and gives a scan without them no arrow", async () => {
+  it("lists the last scans with the duration of each, a dash where it was not stored and what each did", async () => {
     setLanguage("en");
     const stop = await shown();
-    const history = within(await screen.findByRole("region", { name: "Recent scans" }));
-    await history.findAllByRole("button", { name: "Compare with current" });
-    expect(history.queryByText("Time per step of saving")).toBeNull();
-    const none =
-      "No steps are stored for this scan (for example an incremental scan, or a scan from an older version).";
-    // No button: the place keeps its width and says why in its tooltip.
-    expect(history.getAllByTitle(none)).toHaveLength(2);
-    expect(history.queryByRole("button", { name: none })).toBeNull();
-    fireEvent.click(history.getByRole("button", { name: "Show the steps of saving" }));
-    expect(history.getByText("Time per step of saving")).toBeInTheDocument();
-    expect(history.getByText("together")).toBeInTheDocument();
-    fireEvent.click(history.getByRole("button", { name: "Hide the steps of saving" }));
-    expect(history.queryByText("Time per step of saving")).toBeNull();
+    const recent = within(await screen.findByRole("region", { name: "Recent scans" }));
+    expect(await recent.findByText("4 scans")).toBeInTheDocument();
+    expect(recent.getByText("2.4 s")).toBeInTheDocument();
+    expect(recent.getByText("0.6 s")).toBeInTheDocument();
+    expect(recent.getByText("37")).toBeInTheDocument();
+    expect(recent.getAllByText("—").length).toBeGreaterThan(0);
+    expect(recent.getAllByText("New snapshot 5")).toHaveLength(1);
+    expect(recent.getByText("Confirmed snapshot 5")).toBeInTheDocument();
     stop();
   });
 
-  it("sorts the column Art by the words shown in German, not by the stored value", async () => {
+  it("sorts the list of the last scans by the head that is pressed", async () => {
+    setLanguage("en");
+    const stop = await shown();
+    const recent = within(await screen.findByRole("region", { name: "Recent scans" }));
+    await recent.findByText("4 scans");
+    const results = () =>
+      recent
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell").at(-1)?.textContent);
+    expect(results()[0]).toBe("Confirmed snapshot 5");
+    fireEvent.click(recent.getByRole("button", { name: "Result" }));
+    expect(results()[0]).toBe("New snapshot 3");
+    sortRecentBy(null);
+    stop();
+  });
+
+  it("sorts the column Kind by the words shown in German, not by the stored value", async () => {
     const stop = await shown();
     setLanguage("de");
-    const history = within(await screen.findByRole("region", { name: "Letzte Scans" }));
-    await history.findAllByRole("row");
-    fireEvent.click(history.getByRole("button", { name: "Art" }));
+    const recent = within(await screen.findByRole("region", { name: "Letzte Scans" }));
+    await recent.findAllByRole("row");
+    fireEvent.click(recent.getByRole("button", { name: "Art" }));
     const modes = () =>
-      history
+      recent
         .getAllByRole("row")
         .slice(1)
         .map((row) => within(row).queryByText(/^(voll|inkrementell)$/)?.textContent)
         .filter((mode) => mode !== undefined);
-    expect(modes()).toEqual(["inkrementell", "voll", "voll"]);
-    sortHistoryBy(null);
+    expect(modes()).toEqual(["inkrementell", "inkrementell", "voll", "voll"]);
+    sortRecentBy(null);
+    stop();
+  });
+
+  it("lists the stored snapshots with their figures and marks the current one", async () => {
+    setLanguage("en");
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    expect(await list.findByText("3 snapshots")).toBeInTheDocument();
+    expect(list.getByText("current")).toBeInTheDocument();
+    expect(list.getByText("0123456")).toBeInTheDocument();
+    expect(list.getByText("37")).toBeInTheDocument();
+    stop();
+  });
+
+  it("folds a snapshot open to its languages, its scans and the time per step of saving", async () => {
+    setLanguage("en");
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    expect(list.queryByText("Languages of the snapshot")).toBeNull();
+    const [first] = await list.findAllByRole("button", { name: "Show the steps of saving" });
+    fireEvent.click(first as HTMLElement);
+    expect(list.getByText("Languages of the snapshot")).toBeInTheDocument();
+    expect(list.getByText("Build reference indexes")).toBeInTheDocument();
+    expect(list.getByText("1.5 s")).toBeInTheDocument();
+    expect(list.getByText(/Confirmed by 1 scan/)).toBeInTheDocument();
+    stop();
+  });
+
+  it("marks a snapshot of another version than the running program (mock 62 a)", async () => {
+    setLanguage("en");
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    const buttons = await list.findAllByRole("button", { name: "Show the steps of saving" });
+    for (const button of buttons) fireEvent.click(button);
+    const older = list.getByText("1.0.0");
+    expect(older).toHaveAttribute(
+      "title",
+      "Made by another version than the running program (1.1.0); its results can differ.",
+    );
+    stop();
+  });
+
+  it("offers 'Compare with current' on every snapshot but the current one and opens the change screen with that scan as base", async () => {
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    const buttons = await list.findAllByRole("button", { name: "Compare with current" });
+    expect(buttons).toHaveLength(SNAPSHOTS.snapshots.length);
+    // The current snapshot has nothing newer to compare with: its button is shown but greyed out.
+    expect(buttons[0]).toBeDisabled();
+    expect(buttons[0]).toHaveAttribute("title", expect.stringContaining("current snapshot"));
+    fireEvent.click(buttons[1] as HTMLElement);
+    expect(currentPath()).toBe("/change");
+    expect(enterChange()).toEqual({ base: 4, target: null });
+    stop();
+  });
+
+  it("compares the two ticked snapshots, the older one as the base", async () => {
+    setLanguage("en");
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    const compare = await list.findByRole("button", { name: "Compare the two selected" });
+    expect(compare).toBeDisabled();
+    expect(compare).toHaveAttribute("title", "Tick two snapshots to compare them.");
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 5 for the comparison" }));
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 3 for the comparison" }));
+    // A third tick is off, with the reason.
+    expect(
+      list.getByRole("checkbox", { name: "Select snapshot 4 for the comparison" }),
+    ).toBeDisabled();
+    fireEvent.click(compare);
+    expect(currentPath()).toBe("/change");
+    expect(enterChange()).toEqual({ base: 3, target: 5 });
+    expect(changePicked()).toEqual({ base: 3, target: 5 });
+    stop();
+  });
+
+  it("sorts the list of the snapshots by the head that is pressed and keeps the current mark", async () => {
+    setLanguage("en");
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    await list.findByText("3 snapshots");
+    const marks = () =>
+      list
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).queryByText("current") !== null);
+    expect(marks()[0]).toBe(true);
+    fireEvent.click(list.getByRole("button", { name: "Time" }));
+    expect(marks().filter(Boolean)).toHaveLength(1);
+    expect(marks()[0]).toBe(false);
+    sortSnapshotsBy(null);
     stop();
   });
 
@@ -313,7 +450,7 @@ describe("the tab Scan", () => {
     expect(screen.getAllByText("PRS-101")).toHaveLength(2);
     expect(screen.getAllByText("missing in the result")).toHaveLength(2);
     expect(screen.getByText("PRS-501")).toBeInTheDocument();
-    expect(screen.getByText("shown as the previous scan saw it")).toBeInTheDocument();
+    expect(screen.getByText("shown as the previous snapshot saw it")).toBeInTheDocument();
     expect(screen.getByText("and 3 more files")).toBeInTheDocument();
     expect(
       screen.getAllByText("A source file is not valid UTF-8 or UTF-16 and was skipped."),

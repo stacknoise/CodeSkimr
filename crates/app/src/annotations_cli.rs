@@ -2,6 +2,9 @@
 //! the local owner, and their answer is printed as text or, with `--json`, as the JSON the REST
 //! route returns.
 
+use std::sync::Arc;
+
+use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::registry::{Command, Registry};
@@ -27,6 +30,7 @@ use crate::ui_commands::{
 };
 use crate::wiring::open_store;
 use crate::{config_files, export, principal};
+use codeskimr_storage::SqliteStore;
 
 /// What a run needs besides its action: the global options, the folders and the texts.
 pub struct Surroundings<'a> {
@@ -40,25 +44,39 @@ pub struct Surroundings<'a> {
     pub language: &'a str,
 }
 
-/// What the commands run over: the registry with the annotation commands and the project the
+/// What the commands run over: the registry with the commands of one area and the project the
 /// caller named.
-struct Session {
+pub(crate) struct Session {
     registry: Registry,
-    project: u64,
+    pub(crate) project: u64,
 }
 
+/// Registers the commands of an area in the registry of a session.
+pub(crate) type Register = fn(&mut Registry, &Arc<SqliteStore>, &Config) -> Result<(), CodedError>;
+
 impl Session {
-    fn open(project: &str, around: &Surroundings<'_>) -> Result<Self, CodedError> {
+    /// Opens the store, resolves `project` and lets `register` add the commands.
+    pub(crate) fn open_with(
+        project: &str,
+        around: &Surroundings<'_>,
+        register: Register,
+    ) -> Result<Self, CodedError> {
         let config = config_files::load(around.locations, around.global, None)?;
         let store = open_store(around.locations, &config)?;
         let project = export::resolve(project, &store)?;
-        let ports = annotation_ports(&store, &config, &EventBus::new())?;
         let mut registry = Registry::new();
-        register_annotations(&mut registry, &ports)?;
+        register(&mut registry, &store, &config)?;
         Ok(Self { registry, project })
     }
 
-    fn run<C: Command>(&self, input: C::Input) -> Result<C::Output, CodedError> {
+    fn open(project: &str, around: &Surroundings<'_>) -> Result<Self, CodedError> {
+        Self::open_with(project, around, |registry, store, config| {
+            let ports = annotation_ports(store, config, &EventBus::new())?;
+            register_annotations(registry, &ports)
+        })
+    }
+
+    pub(crate) fn run<C: Command>(&self, input: C::Input) -> Result<C::Output, CodedError> {
         self.registry.execute::<C>(&principal::resolve(), input)
     }
 }
@@ -85,7 +103,7 @@ fn json_of<T: Serialize>(answer: &T) -> Result<String, CodedError> {
 }
 
 /// The JSON of an answer, or the text that `text` makes.
-fn printed<T: Serialize>(
+pub(crate) fn printed<T: Serialize>(
     answer: &T,
     json: bool,
     text: impl FnOnce() -> Result<String, CodedError>,

@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 68,
+      "loc": 85,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -334,9 +334,88 @@
         2
       ],
       "symbol": "literals.raising_interpolated"
+    },
+    {
+      "decisions": null,
+      "loc": 7,
+      "operands": null,
+      "operators": null,
+      "symbol": "literals.Seeded"
+    },
+    {
+      "decisions": 0,
+      "loc": 6,
+      "operands": [
+        8,
+        13
+      ],
+      "operators": [
+        2,
+        10
+      ],
+      "symbol": "literals.Seeded.__init__"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "literals.SeededFilled"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        6
+      ],
+      "operators": [
+        2,
+        4
+      ],
+      "symbol": "literals.SeededFilled.__init__"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        4,
+        5
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "literals.describing_keys"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "literals.cast_type_name"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        8,
+        9
+      ],
+      "operators": [
+        4,
+        8
+      ],
+      "symbol": "literals.translated"
     }
   ],
-  "loc": 68,
+  "loc": 85,
   "references": [
     {
       "at": "20:38",
@@ -484,6 +563,104 @@
       "kind": "call",
       "receiver": "free",
       "target": "ValueError"
+    },
+    {
+      "at": "116:13",
+      "from": "literals.Seeded.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "store"
+    },
+    {
+      "at": "117:13",
+      "from": "literals.Seeded.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "rounds"
+    },
+    {
+      "at": "117:21",
+      "from": "literals.Seeded.__init__",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "dict"
+    },
+    {
+      "at": "117:26",
+      "from": "literals.Seeded.__init__",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "str"
+    },
+    {
+      "at": "117:31",
+      "from": "literals.Seeded.__init__",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "118:13",
+      "from": "literals.Seeded.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "items"
+    },
+    {
+      "at": "119:13",
+      "from": "literals.Seeded.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "label"
+    },
+    {
+      "at": "120:13",
+      "from": "literals.Seeded.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "limit"
+    },
+    {
+      "at": "125:13",
+      "from": "literals.SeededFilled.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "store"
+    },
+    {
+      "at": "126:13",
+      "from": "literals.SeededFilled.__init__",
+      "kind": "write",
+      "receiver": "own",
+      "target": "items"
+    },
+    {
+      "at": "134:11",
+      "from": "literals.cast_type_name",
+      "kind": "call",
+      "receiver": "free",
+      "target": "cast"
+    },
+    {
+      "at": "138:16",
+      "from": "literals.translated",
+      "kind": "call",
+      "receiver": "own",
+      "target": "text"
+    },
+    {
+      "at": "138:38",
+      "from": "literals.translated",
+      "kind": "call",
+      "receiver": "free",
+      "target": "other"
+    },
+    {
+      "at": "138:63",
+      "from": "literals.translated",
+      "kind": "call",
+      "receiver": "own",
+      "target": "ensure_name"
     }
   ],
   "symbols": [
@@ -493,7 +670,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-112:0",
+      "span": "0:0-139:0",
       "static": false,
       "visibility": null
     },
@@ -784,6 +961,76 @@
       "parent": "literals",
       "signature": "def raising_interpolated(value):",
       "span": "110:0-111:36",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "literals.Seeded",
+      "parent": "literals",
+      "signature": null,
+      "span": "114:0-120:22",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "literals.Seeded.__init__",
+      "parent": "literals.Seeded",
+      "signature": "def __init__(self, store):",
+      "span": "115:4-120:22",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "literals.SeededFilled",
+      "parent": "literals",
+      "signature": null,
+      "span": "123:0-126:28",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "literals.SeededFilled.__init__",
+      "parent": "literals.SeededFilled",
+      "signature": "def __init__(self, store):",
+      "span": "124:4-126:28",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.describing_keys",
+      "parent": "literals",
+      "signature": "def describing_keys(value):",
+      "span": "129:0-130:48",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.cast_type_name",
+      "parent": "literals",
+      "signature": "def cast_type_name(value):",
+      "span": "133:0-134:30",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.translated",
+      "parent": "literals",
+      "signature": "def translated(self):",
+      "span": "137:0-138:91",
       "static": false,
       "visibility": "public"
     }

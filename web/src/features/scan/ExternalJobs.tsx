@@ -16,7 +16,8 @@ import {
   MS_PER_SECOND,
   SECONDS_UNIT,
 } from "./consts";
-import { jobListFailed, jobsOf, type JobInfo } from "./jobs";
+import { FoldSection } from "./FoldSection";
+import { isRunning, jobListFailed, jobsOf, type JobInfo } from "./jobs";
 import { durationMs, modeOf, originText, progressText, sortJobs, statusText } from "./jobsView";
 import { moment } from "./moment";
 import styles from "./ExternalJobs.module.css";
@@ -80,32 +81,38 @@ export function ExternalJobs(props: { project: number }) {
   const now = useNow();
   const shown = createMemo(() => sortJobs(jobsOf(props.project), sort(), now()));
   return (
-    <section class={styles.jobs} aria-label={t(I18N_KEYS.SCAN_JOBS_TITLE)}>
-      <h3 class={styles.title}>{t(I18N_KEYS.SCAN_JOBS_TITLE)}</h3>
-      <Show when={jobListFailed()}>
-        <div class={styles.note} role="status">
-          {t(I18N_KEYS.SCAN_HISTORY_FAILED)}
-        </div>
-      </Show>
-      <Show
-        when={shown().length > 0}
-        fallback={<div class={styles.note}>{t(I18N_KEYS.SCAN_JOBS_EMPTY)}</div>}
-      >
-        <div class={styles.wrap}>
-          <table
-            class={styles.table}
-            style={columns.style()}
-            aria-label={t(I18N_KEYS.SCAN_JOBS_TABLE_LABEL)}
-          >
-            <ColumnWidths columns={columns} />
-            <Heads />
-            <tbody>
-              <For each={shown()}>{(job) => <Row job={job} now={now()} />}</For>
-            </tbody>
-          </table>
-        </div>
-        <div class={styles.note}>{t(I18N_KEYS.SCAN_JOBS_NOTE)}</div>
-      </Show>
-    </section>
+    <FoldSection
+      title={t(I18N_KEYS.SCAN_JOBS_TITLE)}
+      hint={t(I18N_KEYS.SCAN_JOBS_HINT)}
+      count={shown().length}
+      wanted={shown().some(isRunning)}
+    >
+      <div class={styles.jobs}>
+        <Show when={jobListFailed()}>
+          <div class={styles.note} role="status">
+            {t(I18N_KEYS.SCAN_HISTORY_FAILED)}
+          </div>
+        </Show>
+        <Show
+          when={shown().length > 0}
+          fallback={<div class={styles.note}>{t(I18N_KEYS.SCAN_JOBS_EMPTY)}</div>}
+        >
+          <div class={styles.wrap}>
+            <table
+              class={styles.table}
+              style={columns.style()}
+              aria-label={t(I18N_KEYS.SCAN_JOBS_TABLE_LABEL)}
+            >
+              <ColumnWidths columns={columns} />
+              <Heads />
+              <tbody>
+                <For each={shown()}>{(job) => <Row job={job} now={now()} />}</For>
+              </tbody>
+            </table>
+          </div>
+          <div class={styles.note}>{t(I18N_KEYS.SCAN_JOBS_NOTE)}</div>
+        </Show>
+      </div>
+    </FoldSection>
   );
 }

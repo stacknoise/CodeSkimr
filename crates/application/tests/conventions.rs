@@ -85,6 +85,7 @@ mod tests {
         let path = request.file.path.as_str();
         Ok(Symbol {
             is_test: false,
+            is_entry: false,
             id: request.ids.symbol(),
             file: file.id,
             kind: if constructor {
@@ -209,6 +210,8 @@ mod tests {
             duplicate_min_lines: 5,
             duplicate_max_owners: 50,
             test_folders: vec!["spec".to_owned()],
+            test_patterns: Vec::new(),
+            exempt_calls: Vec::new(),
             disabled_rules: Vec::new(),
         }
     }
@@ -332,6 +335,48 @@ mod tests {
             ..Notes::default()
         };
         assert_eq!(copies_with(1, &notes), 1);
+    }
+
+    const WIRING: &str = "// codeskimr: allow CHK-106 wires the services of the program";
+
+    /// One file whose only function takes nine parameters and has cognitive complexity `cognitive`.
+    fn wide(cognitive: u32) -> Disk {
+        let body = Body {
+            loc: 9,
+            seed: 0,
+            inner: false,
+            constructor: None,
+            counted: Some((cognitive, 9, 0)),
+        };
+        Disk {
+            files: vec![("a.rs", body)],
+            broken: None,
+        }
+    }
+
+    fn wide_codes(cognitive: u32, note: Option<&'static str>) -> Vec<ErrorCode> {
+        let notes = Notes {
+            note,
+            blank_between: false,
+            ..Notes::default()
+        };
+        let report = run(
+            &checker_noted(wide(cognitive), limits(), &notes),
+            Principal::local_owner(),
+            &[],
+        )
+        .expect("checked");
+        report.findings.iter().map(|f| f.code).collect()
+    }
+
+    #[test]
+    fn a_wiring_function_with_a_reasoned_marker_may_take_many_parameters() {
+        assert_eq!(wide_codes(0, None), [ErrorCode::TooManyParameters]);
+        assert_eq!(wide_codes(0, Some(WIRING)), []);
+        // the other marker excuses a copy, not a parameter list
+        assert_eq!(wide_codes(0, Some(REASON)), [ErrorCode::TooManyParameters]);
+        // a function with a branch is no wiring
+        assert_eq!(wide_codes(1, Some(WIRING)), [ErrorCode::TooManyParameters]);
     }
 
     fn root() -> FolderPath {
@@ -692,6 +737,8 @@ mod tests {
     fn files_in_test_folders_are_not_checked() {
         let limits = Conventions {
             test_folders: vec!["src".to_owned()],
+            test_patterns: Vec::new(),
+            exempt_calls: Vec::new(),
             disabled_rules: Vec::new(),
             ..limits()
         };
@@ -703,6 +750,29 @@ mod tests {
         .expect("checked");
         assert_eq!(report.files_checked, 1);
         assert_eq!(report.findings.len(), 0);
+    }
+
+    #[test]
+    fn files_matching_a_test_pattern_are_not_checked() {
+        let limits = |pattern: &str| Conventions {
+            test_patterns: vec![pattern.to_owned()],
+            exempt_calls: Vec::new(),
+            ..limits()
+        };
+        let checked = |pattern: &str| {
+            run(
+                &checker_with(sample(), limits(pattern)),
+                Principal::local_owner(),
+                &[],
+            )
+            .expect("checked")
+            .files_checked
+        };
+        assert_eq!(checked("**/*.rs"), 0);
+        assert_eq!(checked("**/*.testing.ts"), 3);
+        // a pattern without `**/` is anchored at the project root
+        assert_eq!(checked("*.rs"), 3);
+        assert_eq!(checked("src/*.rs"), 1);
     }
 
     #[test]

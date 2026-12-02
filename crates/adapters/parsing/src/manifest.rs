@@ -9,6 +9,7 @@ use serde::Deserialize;
 use crate::consts::{MANIFEST_FILE, TIER_BASIC, TIER_FULL};
 use crate::error::ParsingError;
 use crate::indexer::IndexerManifest;
+use crate::modules::ModulePaths;
 
 /// How the names of a language are compared (ADR 0113).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -99,6 +100,16 @@ pub struct WorkspaceRules {
     pub name_to: String,
 }
 
+/// A frame for a fragment of code that is no valid code on its own (`fragment_frames`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FragmentFrame {
+    /// Text put in front of the fragment; it ends with a line break.
+    pub before: String,
+    /// Text put behind the fragment.
+    pub after: String,
+}
+
 /// Which declarations are test code by what is written at them or in their name (ADR 0141).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -137,6 +148,23 @@ pub struct TestCodeRules {
     /// arguments (`@Test(timeout = 1)` is a test, `@Import(Test.class)` is not).
     #[serde(default)]
     pub ignore_arguments: bool,
+}
+
+/// Which functions and methods the runtime or a framework calls by their name (ADR 0151): nothing in
+/// the code uses them, so "no usage found" says nothing about them.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EntryPointRules {
+    /// A name that starts and ends with this is called by the runtime (`__` for `__post_init__`
+    /// and `__str__`); empty for none.
+    #[serde(default)]
+    pub fence: String,
+    /// Whole names of entry points of a framework (`async_setup_entry` of Home Assistant).
+    #[serde(default)]
+    pub names: Vec<String>,
+    /// Beginnings of names of entry points of a framework (`async_step_` of Home Assistant).
+    #[serde(default)]
+    pub prefixes: Vec<String>,
 }
 
 /// The source preparations of a pack (`blank = { ... }` in `language.toml`): each one replaces a
@@ -252,6 +280,12 @@ pub struct PackManifest {
     /// What is blanked out of the source before parsing, for a grammar that cannot read it.
     #[serde(default)]
     pub blank: Blanking,
+    /// Frames the highlighter tries for a short piece of code, such as the signature of an
+    /// interface method, that the grammar cannot read alone: the first frame that parses without
+    /// a syntax error is used for the colours and then cut away again. Without frames a piece is
+    /// coloured as it is.
+    #[serde(default)]
+    pub fragment_frames: Vec<FragmentFrame>,
     /// Syntax node kinds that are comments.
     pub comment_nodes: Vec<String>,
     /// Syntax node kinds that are blocks without a token at their start and end (the indentation
@@ -318,6 +352,14 @@ pub struct PackManifest {
     /// language has no such convention.
     #[serde(default)]
     pub test_code: Option<TestCodeRules>,
+    /// How the module of an import names a file (ADR 0146); without it imports are read by the
+    /// names they import only.
+    #[serde(default)]
+    pub module_paths: Option<ModulePaths>,
+    /// Which functions and methods the runtime or a framework calls by name (ADR 0151); without it
+    /// the language has none.
+    #[serde(default)]
+    pub entry_points: Option<EntryPointRules>,
 }
 
 impl PackManifest {

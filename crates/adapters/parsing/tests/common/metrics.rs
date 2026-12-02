@@ -19,10 +19,17 @@ pub fn languages() -> PathBuf {
 
 /// Analyzes `languages/<language>/tests/<file>`.
 pub fn facts(language: &str, file: &str) -> FileFacts {
+    facts_with_calls(language, file, &[])
+}
+
+/// Like [`facts`], for a project whose `conventions.exempt_calls` is `calls` (ADR 0149).
+pub fn facts_with_calls(language: &str, file: &str, calls: &[&str]) -> FileFacts {
+    let calls: Vec<String> = calls.iter().map(|call| (*call).to_owned()).collect();
     let analyzer = TreeSitterAnalyzer::new(
         LanguagePacks::load(&languages()).expect("packs load"),
         Duration::from_secs(10),
-    );
+    )
+    .with_exempt_calls(&calls);
     let tests = languages().join(language).join("tests");
     let root = FolderPath::new(tests.to_string_lossy()).expect("root");
     analyze_file(

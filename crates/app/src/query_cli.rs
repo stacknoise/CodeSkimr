@@ -12,14 +12,14 @@ use codeskimr_application::access;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::compare::{
     ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsWanted,
-    ScanListAnswer, change_filter, metrics_request,
+    ScanListAnswer, change_filter, metrics_request, snapshot_list,
 };
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, CodeIndex, FileDiscovery, ProjectRepository};
 use codeskimr_cli::{
-    CompareQuery, ConstantsQuery, ContextQuery, ImpactQuery, MetricsOptions, ModulesQuery,
-    QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery, SimilarQuery, SymbolsQuery,
-    UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, query_code_report,
+    CompareQuery, ConstantsQuery, ContextQuery, ImpactQuery, LayersSuggestQuery, MetricsOptions,
+    ModulesQuery, QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery, SimilarQuery,
+    SymbolsQuery, UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, query_code_report,
     query_error_json, query_json, query_text,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
@@ -40,8 +40,8 @@ use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS};
 use crate::mcp::project_tools;
 use crate::running::RunningScans;
 use crate::ui_commands::{
-    RetentionLimits, RetentionPorts, bridges_answer, compact_in_console, console_retention,
-    database_sizes_answer, hold, syntax_errors_answer,
+    ConsoleSuggest, RetentionLimits, RetentionPorts, bridges_answer, compact_in_console,
+    console_retention, database_sizes_answer, hold, suggest_in_console, syntax_errors_answer,
 };
 use crate::wiring::{build_analysis, open_store};
 use crate::{config_files, export, principal, scan_compare};
@@ -127,13 +127,13 @@ fn ask_scans(
     match action {
         QueryAction::Scans(_) => {
             let history = session.store.scan_history(project)?;
-            let keep = codeskimr_application::ports::RetentionStore::project_retention(
-                session.store.as_ref(),
-                project,
-            )?
-            .unwrap_or(session.config.snapshots.retention_count);
-            as_json(&ScanListAnswer::new(&history, keep))
+            let ports = retention_ports(session);
+            as_json(&ScanListAnswer::new(
+                &history,
+                (ports.keep_of(project)?, ports.recent_of(project)?),
+            ))
         }
+        QueryAction::Snapshots(_) => as_json(&snapshot_list(session.store.as_ref(), project)?),
         QueryAction::SyntaxErrors(_) => as_json(&syntax_errors_answer(
             session.store.as_ref(),
             project,
@@ -150,6 +150,7 @@ fn ask_scans(
             as_json(&compact_in_console(&session.store, &running, project)?)
         }
         QueryAction::Retention(query) => retention_answer(session, project, query),
+        QueryAction::LayersSuggest(query) => layers_answer(session, project, query),
         QueryAction::Bridges(_) => {
             let store = session.store.as_ref();
             let bridges = StoredBridges::new(session.store.clone());
@@ -161,26 +162,46 @@ fn ask_scans(
     }
 }
 
+/// The answer of `layers suggest` (ADR 0145).
+fn layers_answer(
+    session: &Session,
+    project: ProjectId,
+    query: &LayersSuggestQuery,
+) -> Result<Value, QueryFailure> {
+    let ask = ConsoleSuggest {
+        max_layers: query.max_layers,
+        write: query.write,
+        confirmed: query.confirmed,
+    };
+    let given = (
+        &principal::resolve(),
+        project,
+        session.config.graph.suggest_max_layers,
+    );
+    as_json(&suggest_in_console(session.store.as_ref(), given, ask)?)
+}
+
 /// The answer of `retention`: the number of the project, changed if the request says so.
 fn retention_answer(
     session: &Session,
     project: ProjectId,
     query: &RetentionQuery,
 ) -> Result<Value, QueryFailure> {
-    let ports = RetentionPorts {
+    as_json(&console_retention(
+        &retention_ports(session),
+        project,
+        query,
+    )?)
+}
+
+/// What the scan list and `retention` read and write.
+fn retention_ports(session: &Session) -> RetentionPorts {
+    RetentionPorts {
         projects: session.store.clone(),
         store: session.store.clone(),
         index: session.store.clone(),
-        limits: RetentionLimits {
-            default: session.config.snapshots.retention_count,
-            max: session.config.snapshots.retention_max,
-        },
-    };
-    as_json(&console_retention(
-        &ports,
-        project,
-        (query.change, query.confirmed),
-    )?)
+        limits: RetentionLimits::of(&session.config),
+    }
 }
 
 fn compare_answer(
@@ -246,9 +267,11 @@ fn as_json<T: serde::Serialize>(answer: &T) -> Result<Value, QueryFailure> {
 fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Value, McpError> {
     match action {
         QueryAction::Scans(_)
+        | QueryAction::Snapshots(_)
         | QueryAction::SyntaxErrors(_)
         | QueryAction::DbSizes(_)
         | QueryAction::Compact(_)
+        | QueryAction::LayersSuggest(_)
         | QueryAction::Retention(_)
         | QueryAction::Bridges(_)
         | QueryAction::Compare(_)
@@ -412,12 +435,17 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Impact(_) => QueryKind::Impact,
         QueryAction::Context(_) => QueryKind::Context,
         QueryAction::Unused(_) => QueryKind::Unused,
+        QueryAction::Rules(RulesQuery { explain: true, .. }) => QueryKind::RulesExplain,
         QueryAction::Rules(_) => QueryKind::Rules,
         QueryAction::Rename(_) => QueryKind::Rename,
         QueryAction::Modules(_) => QueryKind::Modules,
+        QueryAction::LayersSuggest(LayersSuggestQuery { write, .. }) => {
+            QueryKind::LayersSuggest { write: *write }
+        }
         QueryAction::Constants(_) => QueryKind::Constants,
         QueryAction::Similar(_) => QueryKind::Similar,
         QueryAction::Scans(_) => QueryKind::Scans,
+        QueryAction::Snapshots(_) => QueryKind::Snapshots,
         QueryAction::SyntaxErrors(_) => QueryKind::SyntaxErrors,
         QueryAction::DbSizes(_) => QueryKind::DbSizes,
         QueryAction::Compact(_) => QueryKind::Compact,
@@ -476,8 +504,10 @@ const fn is_history(action: &QueryAction) -> bool {
     matches!(
         action,
         QueryAction::Compact(_)
+            | QueryAction::LayersSuggest(_)
             | QueryAction::Retention(_)
             | QueryAction::Scans(_)
+            | QueryAction::Snapshots(_)
             | QueryAction::SyntaxErrors(_)
             | QueryAction::DbSizes(_)
             | QueryAction::Bridges(_)

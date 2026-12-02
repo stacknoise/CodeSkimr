@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 35));
+    assert_eq!((mode.as_str(), version), ("wal", 37));
 }
 
 #[test]
@@ -583,7 +583,7 @@ fn connections_opening_a_new_database_at_once_all_succeed() {
 /// of a file (version 29) with the places of the problems (version 31) and the settings of a
 /// project (version 32) the roots of the packages (version 33) and the test mark of a symbol (version 34).
 const NEWEST_CHANGES_DROPPED: &str =
-    "DROP VIEW symbols; CREATE VIEW symbols AS SELECT f.snapshot_id AS snapshot_id, s.id AS id, s.file_id AS file_id, s.kind AS kind, s.name AS name, s.qualified_name AS qualified_name, s.parent_id AS parent_id, s.visibility AS visibility, s.is_static AS is_static, s.start_line AS start_line, s.start_column AS start_column, s.end_line AS end_line, s.end_column AS end_column, s.signature AS signature, s.doc AS doc, s.origin AS origin FROM files f JOIN symbol_rows s ON s.file_id = f.id; ALTER TABLE symbol_rows DROP COLUMN is_test; DROP TABLE crate_roots; DROP TABLE project_settings; DROP TABLE file_syntax_problems; DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
+    "DROP VIEW symbols; CREATE VIEW symbols AS SELECT f.snapshot_id AS snapshot_id, s.id AS id, s.file_id AS file_id, s.kind AS kind, s.name AS name, s.qualified_name AS qualified_name, s.parent_id AS parent_id, s.visibility AS visibility, s.is_static AS is_static, s.start_line AS start_line, s.start_column AS start_column, s.end_line AS end_line, s.end_column AS end_column, s.signature AS signature, s.doc AS doc, s.origin AS origin FROM files f JOIN symbol_rows s ON s.file_id = f.id; ALTER TABLE symbol_rows DROP COLUMN is_entry; ALTER TABLE symbol_rows DROP COLUMN is_test; DROP TABLE crate_roots; DROP TABLE project_settings; DROP TABLE file_syntax_problems; DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
      ALTER TABLE snapshots DROP COLUMN duration_ms;
      ALTER TABLE snapshots DROP COLUMN files_changed;
      ALTER TABLE files DROP COLUMN syntax_errors;";
@@ -608,9 +608,8 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
          DROP TABLE level2_languages;
          DROP TABLE level2_reports;
          DROP TABLE scan_reports;
-         DROP TABLE alert;
-         DROP TABLE annotation_baseline;
-         DROP TABLE annotation;
+         DROP TABLE instruction_proposal; DROP TABLE instruction; DROP TABLE alert;
+         DROP TABLE annotation_baseline; DROP TABLE annotation;
          DROP TABLE snapshot_warnings;
          DROP TABLE layer_uses;
          ALTER TABLE layers DROP COLUMN restricted;
@@ -639,6 +638,7 @@ fn a_write_blocked_by_another_connection_fails_with_a_lock_conflict() {
     let options = StoreOptions {
         busy_timeout: std::time::Duration::from_millis(50),
         growth_limit_pages: None,
+        ..StoreOptions::default()
     };
     let store = ProjectDb::open_with(&db.0, keep(3), options).unwrap();
     let blocker = Connection::open(&db.0).unwrap();
@@ -657,6 +657,7 @@ fn a_database_that_cannot_grow_any_more_fails_like_a_full_disk() {
     let options = StoreOptions {
         busy_timeout: std::time::Duration::from_secs(1),
         growth_limit_pages: NonZeroU32::new(4),
+        ..StoreOptions::default()
     };
     let store = ProjectDb::open_with(&db.0, keep(3), options).unwrap();
     let long_folder = "x".repeat(2000);

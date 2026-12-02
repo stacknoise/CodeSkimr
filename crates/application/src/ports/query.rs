@@ -2,13 +2,13 @@
 //! (adapter: `codeskimr_storage`).
 
 use codeskimr_domain::{
-    CommitHash, CrateUses, LanguageId, LayerEdge, Metric, NamespaceGraph, ProjectId, QualifiedName,
-    RelativePath, ScanMode, Snapshot, SnapshotId, Span, Symbol, SymbolId, SymbolKind, SymbolName,
-    Timestamp,
+    CommitHash, CrateUses, LanguageId, Layer, LayerEdge, Metric, NamespaceGraph, ProbableEdge,
+    ProjectId, QualifiedName, RelativePath, ScanMode, Snapshot, SnapshotId, Span, Symbol, SymbolId,
+    SymbolKind, SymbolName, Timestamp,
 };
 
 use crate::error::CodedError;
-use crate::ports::SymbolLabel;
+use crate::ports::{LanguageShare, SymbolLabel};
 use crate::stage::PersistStep;
 
 /// One result of a name search.
@@ -137,6 +137,15 @@ pub trait CodeIndex: Send + Sync {
         Ok(Vec::new())
     }
 
+    /// The languages of the files of one snapshot, the one with most lines first. The default
+    /// knows none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn snapshot_languages(&self, _snapshot: SnapshotId) -> Result<Vec<LanguageShare>, CodedError> {
+        Ok(Vec::new())
+    }
+
     /// The newest snapshot of a project, `None` before the first scan.
     ///
     /// # Errors
@@ -216,6 +225,20 @@ pub trait CodeIndex: Send + Sync {
     /// A coded failure of the `STO` group.
     fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError> {
         let _ = snapshot;
+        Ok(Vec::new())
+    }
+
+    /// The dependencies between `layers` that only `probable` references show, apart from the
+    /// certain ones of `layer_edges` (issue #1061). The default knows none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn probable_layer_edges(
+        &self,
+        snapshot: SnapshotId,
+        layers: &[Layer],
+    ) -> Result<Vec<ProbableEdge>, CodedError> {
+        let _ = (snapshot, layers);
         Ok(Vec::new())
     }
 

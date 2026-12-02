@@ -25,6 +25,7 @@ export type ErrorCode =
   | "PRJ-102"
   | "PRJ-103"
   | "PRJ-104"
+  | "PRJ-105"
   | "PRJ-201"
   | "PRJ-301"
   | "PRJ-302"
@@ -124,6 +125,14 @@ export type ErrorCode =
   | "CHK-107"
   | "JOB-101"
   | "JOB-102"
+  | "INS-101"
+  | "INS-102"
+  | "INS-103"
+  | "INS-201"
+  | "INS-301"
+  | "INS-401"
+  | "INS-501"
+  | "INS-502"
 ;
 
 /** Static data of one error code. */
@@ -164,7 +173,8 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRJ-101": { id: "PRJ-101", name: "project_source_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The given source is neither an existing folder nor a valid Git URL.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-101" },
   "PRJ-102": { id: "PRJ-102", name: "project_name_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name of a project is empty, has control or invisible characters or is too long.", since: "1.0.0", deprecated: false, messageKey: "error-PRJ-102" },
   "PRJ-103": { id: "PRJ-103", name: "project_scope_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-103" },
-  "PRJ-104": { id: "PRJ-104", name: "project_retention_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of scans a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-104" },
+  "PRJ-104": { id: "PRJ-104", name: "project_retention_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-104" },
+  "PRJ-105": { id: "PRJ-105", name: "project_recent_scans_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-105" },
   "PRJ-201": { id: "PRJ-201", name: "project_not_found", group: "PRJ", class: "not_found", severity: "error", retryable: false, description: "No project with this id exists.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-201" },
   "PRJ-301": { id: "PRJ-301", name: "project_already_registered", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A project with the same source is already registered.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-301" },
   "PRJ-302": { id: "PRJ-302", name: "snapshot_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A scan for this project is already running.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-302" },
@@ -250,8 +260,8 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "ANN-201": { id: "ANN-201", name: "annotation_not_found", group: "ANN", class: "not_found", severity: "error", retryable: false, description: "No annotation with this id exists.", since: "0.1.0", deprecated: false, messageKey: "error-ANN-201" },
   "ANN-202": { id: "ANN-202", name: "alert_not_found", group: "ANN", class: "not_found", severity: "error", retryable: false, description: "No alert with this id exists.", since: "0.1.0", deprecated: false, messageKey: "error-ANN-202" },
   "ANN-301": { id: "ANN-301", name: "critical_already_marked", group: "ANN", class: "conflict", severity: "error", retryable: false, description: "The symbol already has a critical mark; a symbol has at most one.", since: "0.1.0", deprecated: false, messageKey: "error-ANN-301" },
-  "CMP-101": { id: "CMP-101", name: "comparison_order_invalid", group: "CMP", class: "invalid_input", severity: "error", retryable: false, description: "The base of a comparison is not an older snapshot than its target; the base is the older scan, the target the newer one (ADR 0097).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-101" },
-  "CMP-201": { id: "CMP-201", name: "snapshot_not_found", group: "CMP", class: "not_found", severity: "error", retryable: false, description: "A snapshot of the comparison does not exist or retention has removed it; only the retained scans of the project can be compared, and a project with one scan has nothing to compare (ADR 0097).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-201" },
+  "CMP-101": { id: "CMP-101", name: "comparison_order_invalid", group: "CMP", class: "invalid_input", severity: "error", retryable: false, description: "The base of a comparison is not an older snapshot than its target; the base is the older snapshot, the target the newer one (ADR 0097).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-101" },
+  "CMP-201": { id: "CMP-201", name: "snapshot_not_found", group: "CMP", class: "not_found", severity: "error", retryable: false, description: "A snapshot of the comparison does not exist or retention has removed it; only the retained snapshots of the project can be compared, and a project with one snapshot has nothing to compare (ADR 0097).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-201" },
   "CMP-301": { id: "CMP-301", name: "naming_rules_differ", group: "CMP", class: "conflict", severity: "error", retryable: true, description: "The two snapshots were scanned with different naming rules, so their symbols cannot be matched by name; a full scan of the project writes a snapshot with the current rules and the comparison can be repeated (ADR 0097).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-301" },
   "UI-201": { id: "UI-201", name: "api_unreachable", group: "UI", class: "not_found", severity: "error", retryable: false, description: "The UI cannot reach the local server.", since: "0.1.0", deprecated: false, messageKey: "error-UI-201" },
   "UI-901": { id: "UI-901", name: "unexpected_ui_error", group: "UI", class: "internal", severity: "error", retryable: false, description: "An uncaught exception was converted at a feature boundary (bug).", since: "0.1.0", deprecated: false, messageKey: "error-UI-901" },
@@ -264,4 +274,12 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "CHK-107": { id: "CHK-107", name: "rule_violation", group: "CHK", class: "invalid_input", severity: "error", retryable: false, description: "Code breaks an architecture rule of the project.", since: "1.1.0", deprecated: false, messageKey: "error-CHK-107" },
   "JOB-101": { id: "JOB-101", name: "job_not_cancellable", group: "JOB", class: "invalid_input", severity: "error", retryable: false, description: "There is no such job, it has ended already or its program cannot be stopped from here.", since: "1.1.0", deprecated: false, messageKey: "error-JOB-101" },
   "JOB-102": { id: "JOB-102", name: "job_cancelled", group: "JOB", class: "invalid_input", severity: "info", retryable: true, description: "A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123).", since: "1.1.0", deprecated: false, messageKey: "error-JOB-102" },
+  "INS-101": { id: "INS-101", name: "instruction_scope_unknown", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The scope of an instruction is unknown: its kind is not project, folder, module or symbol, or its name does not fit the kind.", since: "1.1.0", deprecated: false, messageKey: "error-INS-101" },
+  "INS-102": { id: "INS-102", name: "instruction_text_too_large", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The title, the text or the reason of an instruction is longer than the limit.", since: "1.1.0", deprecated: false, messageKey: "error-INS-102" },
+  "INS-103": { id: "INS-103", name: "instruction_invalid", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The title or the text of an instruction is empty, or a field does not fit the document.", since: "1.1.0", deprecated: false, messageKey: "error-INS-103" },
+  "INS-201": { id: "INS-201", name: "instruction_not_found", group: "INS", class: "not_found", severity: "error", retryable: false, description: "No instruction with this id exists, or the caller may not see it.", since: "1.1.0", deprecated: false, messageKey: "error-INS-201" },
+  "INS-301": { id: "INS-301", name: "instruction_conflict", group: "INS", class: "conflict", severity: "error", retryable: false, description: "The revision does not match: the text was changed since it was read, or since the proposal was reviewed. Nothing was saved.", since: "1.1.0", deprecated: false, messageKey: "error-INS-301" },
+  "INS-401": { id: "INS-401", name: "instruction_not_allowed", group: "INS", class: "permission", severity: "error", retryable: false, description: "Agents may not write instructions: the setting instructions.agent_write is off.", since: "1.1.0", deprecated: false, messageKey: "error-INS-401" },
+  "INS-501": { id: "INS-501", name: "instruction_too_many", group: "INS", class: "limit", severity: "error", retryable: false, description: "The project holds the most instructions or open proposals that are allowed.", since: "1.1.0", deprecated: false, messageKey: "error-INS-501" },
+  "INS-502": { id: "INS-502", name: "instruction_too_many_writes", group: "INS", class: "limit", severity: "error", retryable: true, description: "Too many instruction writes in the last minute; try again later.", since: "1.1.0", deprecated: false, messageKey: "error-INS-502" },
 };

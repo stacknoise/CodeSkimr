@@ -16,7 +16,14 @@ export interface Route {
   icon: IconName;
   /** The screen shows the data of a project, so it stays shut until one is open. */
   needsProject?: boolean;
+  /** What a scan of the open project does to the button (see `railLock.ts`): `any` shuts it
+   * while any scan of the project runs, `first` only while the project has no finished scan yet.
+   * Without it the screen stays usable during a scan. */
+  scanLock?: ScanLock;
 }
+
+/** How a screen of the rail depends on a scan of the open project. */
+export type ScanLock = "any" | "first";
 
 export const PROJECTS_ROUTE: Route = { path: "/", label: I18N_KEYS.NAV_PROJECTS, icon: "projects" };
 export const EXPLORER_ROUTE: Route = {
@@ -24,6 +31,7 @@ export const EXPLORER_ROUTE: Route = {
   label: I18N_KEYS.NAV_EXPLORER,
   icon: "explorer",
   needsProject: true,
+  scanLock: "first",
 };
 /** Screen 6; it is reached from the explorer and the graph, so it has no button in the rail. */
 export const USAGES_ROUTE = { path: "/usages", label: I18N_KEYS.USAGES_TITLE } as const;
@@ -45,6 +53,7 @@ export const GRAPH_ROUTE: Route = {
   label: I18N_KEYS.NAV_GRAPH,
   icon: "graph",
   needsProject: true,
+  scanLock: "first",
 };
 /** The statistics of the project (ADR 0081). */
 export const STATS_ROUTE: Route = {
@@ -52,6 +61,7 @@ export const STATS_ROUTE: Route = {
   label: I18N_KEYS.NAV_STATS,
   icon: "stats",
   needsProject: true,
+  scanLock: "any",
 };
 /** What the difference between two scans of the project hits (ADR 0097). */
 export const CHANGE_ROUTE: Route = {
@@ -59,6 +69,7 @@ export const CHANGE_ROUTE: Route = {
   label: I18N_KEYS.NAV_CHANGE,
   icon: "diff",
   needsProject: true,
+  scanLock: "first",
 };
 /** The architecture rules of the project and their violations (ADR 0104). */
 export const RULES_ROUTE: Route = {
@@ -66,6 +77,7 @@ export const RULES_ROUTE: Route = {
   label: I18N_KEYS.NAV_RULES,
   icon: "rules",
   needsProject: true,
+  scanLock: "first",
 };
 /** The bridge rules of the project and what they link over the borders of languages (ADR 0126). */
 export const BRIDGES_ROUTE: Route = {
@@ -73,6 +85,7 @@ export const BRIDGES_ROUTE: Route = {
   label: I18N_KEYS.NAV_BRIDGES,
   icon: "bridge",
   needsProject: true,
+  scanLock: "first",
 };
 /** The layers of the project: where they are set from its namespaces (ADR 0065, ADR 0112). */
 export const LAYERS_ROUTE: Route = {
@@ -80,6 +93,7 @@ export const LAYERS_ROUTE: Route = {
   label: I18N_KEYS.NAV_LAYERS,
   icon: "layers",
   needsProject: true,
+  scanLock: "first",
 };
 /** The check of the code rules of the project folder, as `codeskimr check` does it (ADR 0116). */
 export const CONVENTIONS_ROUTE: Route = {
@@ -101,6 +115,7 @@ export const SYNTAX_ROUTE: Route = {
   label: I18N_KEYS.NAV_SYNTAX,
   icon: "alert",
   needsProject: true,
+  scanLock: "first",
 };
 /** The questions "does this exist already?" of the MCP tools, for a person (issue #892). */
 export const LOOKUP_ROUTE: Route = {
@@ -108,6 +123,7 @@ export const LOOKUP_ROUTE: Route = {
   label: I18N_KEYS.NAV_LOOKUP,
   icon: "search",
   needsProject: true,
+  scanLock: "first",
 };
 export const SETTINGS_ROUTE: Route = {
   path: "/settings",
@@ -150,10 +166,9 @@ export const MAIN_ROUTES: Route[] = [
   SYNTAX_ROUTE,
   LOOKUP_ROUTE,
   ANNOTATIONS_ROUTE,
-  MCP_LOG_ROUTE,
 ];
-/** Screens in the lower part of the rail. */
-export const FOOTER_ROUTES: Route[] = [SETTINGS_ROUTE];
+/** Screens in the lower part of the rail: the MCP log sits directly above the settings. */
+export const FOOTER_ROUTES: Route[] = [MCP_LOG_ROUTE, SETTINGS_ROUTE];
 
 /** Logo letter of the top bar. */
 export const LOGO_LETTER = "C";

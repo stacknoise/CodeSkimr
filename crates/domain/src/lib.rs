@@ -16,9 +16,11 @@ mod fingerprint;
 mod glob;
 mod graph_layout;
 mod id_hasher;
+mod instruction;
 mod job;
 mod layer;
 mod layer_map;
+mod layer_suggest;
 mod measure;
 mod metric;
 mod metric_change;
@@ -67,9 +69,15 @@ pub use glob::{glob_matches, has_wildcard};
 pub use graph_layout::{
     Layout, LayoutEdge, LayoutGraph, LayoutNode, LayoutParams, NodeIndex, NodePlacement, NodeSize,
 };
+pub use instruction::{
+    AgentWrite, Instruction, InstructionContent, InstructionId, InstructionOrigin,
+    InstructionScope, InstructionStatus, InstructionVisibility, NewInstruction, NewProposal, Place,
+    Proposal, ProposalId, ScopeKind, Trust,
+};
 pub use job::{JobId, JobKind, JobRef, JobStatus};
-pub use layer::{CrateUses, LayerEdge};
+pub use layer::{CrateUses, LayerEdge, ProbableEdge, only_probable};
 pub use layer_map::{LayerMap, layer_map};
+pub use layer_suggest::{BackReference, LayerSuggestion, SuggestedLayer, suggest_layers};
 pub use measure::{BodyCounts, SymbolCounts, SymbolLines, measure};
 pub use metric::{Metric, MetricKind, MetricValue};
 pub use metric_change::{

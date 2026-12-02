@@ -115,6 +115,33 @@ describe("GraphScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it("draws a dependency that only probable references show dashed, with its places and a note", async () => {
+    served({ ...GRAPH, probable: [{ from: "Ui", to: "Infra", places: 12 }] });
+    const { container } = render(() => <GraphScreen />);
+    expect(await screen.findByText("≈ 12")).toBeInTheDocument();
+    expect(container.querySelectorAll("path[stroke-dasharray='7 5']").length).toBe(1);
+    expect(
+      screen.getByText(/Dashed lines are no dependencies in the sense of the rules/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/only probable \(number = places\)/)).toBeInTheDocument();
+  });
+
+  it("shows no dashed line, note or legend entry when nothing is only probable", async () => {
+    served(GRAPH);
+    render(() => <GraphScreen />);
+    await screen.findByRole("button", { name: "Domain" });
+    expect(screen.queryByText(/Dashed lines are no dependencies/)).toBeNull();
+    expect(screen.queryByText(/only probable/)).toBeNull();
+  });
+
+  it("draws the map when the answer has no field unresolved (older server)", async () => {
+    const { unresolved: _left, ...older } = GRAPH;
+    served(older as typeof GRAPH);
+    render(() => <GraphScreen />);
+    expect(await screen.findByRole("button", { name: "Domain" })).toBeInTheDocument();
+    expect(screen.queryByText(/imports name packages/)).toBeNull();
+  });
+
   it("has no such note when every import names a symbol", async () => {
     served(GRAPH);
     render(() => <GraphScreen />);

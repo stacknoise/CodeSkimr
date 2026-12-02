@@ -243,3 +243,82 @@ fn ruby_constants_in_capitals_are_not_coloured_as_types() {
     );
     assert_eq!(texts(&code, &spans, TokenClass::Type), ["Box", "Box"]);
 }
+
+/// The function and type runs of a fragment, to see how its pack reads it.
+fn names(path: &str, code: &[&str], class: TokenClass) -> Vec<String> {
+    texts(code, &run(path, code), class)
+}
+
+#[test]
+fn a_csharp_interface_signature_is_a_method_not_a_local_function() {
+    let code = ["JsonThing Convert(JsonThing file);"];
+    assert_eq!(
+        names("src/Mapper.cs", &code, TokenClass::Function),
+        ["Convert"]
+    );
+}
+
+#[test]
+fn a_java_signature_is_coloured_inside_the_class_frame() {
+    let code = ["int count(String name);"];
+    assert_eq!(names("A.java", &code, TokenClass::Function), ["count"]);
+    assert_eq!(names("A.java", &code, TokenClass::Type), ["int", "String"]);
+}
+
+#[test]
+fn a_kotlin_signature_is_coloured_inside_the_class_frame() {
+    let code = ["fun count(name: String): Int"];
+    assert_eq!(names("A.kt", &code, TokenClass::Function), ["count"]);
+}
+
+#[test]
+fn a_typescript_interface_member_is_coloured_inside_the_interface_frame() {
+    let code = ["load(name: string): number;"];
+    assert_eq!(names("a.ts", &code, TokenClass::Function), ["load"]);
+}
+
+#[test]
+fn a_rust_trait_method_is_coloured_inside_the_trait_frame() {
+    let code = ["fn load(&self, name: &str) -> u32;"];
+    assert_eq!(names("a.rs", &code, TokenClass::Function), ["load"]);
+    assert_eq!(names("a.rs", &code, TokenClass::Keyword), ["fn", "self"]);
+}
+
+#[test]
+fn a_php_method_signature_is_coloured_inside_the_class_frame() {
+    let code = ["public function load(string $name): int;"];
+    assert_eq!(names("a.php", &code, TokenClass::Function), ["load"]);
+}
+
+#[test]
+fn a_go_interface_method_is_coloured_inside_the_interface_frame() {
+    let code = ["Load(name string) (n int, err error)"];
+    assert_eq!(
+        names("a.go", &code, TokenClass::Type),
+        ["string", "int", "error"]
+    );
+}
+
+#[test]
+fn a_python_piece_and_a_normal_rust_function_are_coloured_as_before() {
+    let python = ["def load(name):", "    return 1"];
+    assert_eq!(
+        names("a.py", &python, TokenClass::Keyword),
+        ["def", "return"]
+    );
+    let rust = ["fn load() -> u32 {", "    42", "}"];
+    assert_eq!(names("a.rs", &rust, TokenClass::Function), ["load"]);
+    assert_eq!(names("a.rs", &rust, TokenClass::Number), ["42"]);
+}
+
+#[test]
+fn a_whole_file_is_never_put_into_a_frame() {
+    let mut code = vec!["class Alpha".to_owned(), "{".to_owned()];
+    code.extend((0..20).map(|n| format!("    int Field{n} = {n};")));
+    code.push("}".to_owned());
+    let lines: Vec<&str> = code.iter().map(String::as_str).collect();
+    let spans = run("A.cs", &lines);
+    let types = texts(&lines, &spans, TokenClass::Type);
+    assert_eq!(types.first().map(String::as_str), Some("Alpha"));
+    assert_eq!(types.len(), 21);
+}

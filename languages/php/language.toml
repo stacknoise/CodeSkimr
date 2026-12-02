@@ -7,6 +7,8 @@ grammar = "php"
 tier = "basic"
 extensions = ["php"]
 separator = "\\"
+# Frames that let the highlighter read a lone signature (docs/language-packs.md).
+fragment_frames = [{ before = "<?php\nclass _ {\n", after = "\n}" }]
 comment_nodes = ["comment"]
 manifest_files = ["composer.json"]
 test_patterns = ["**/*Test.php", "tests/**/*.php"]
@@ -20,3 +22,8 @@ literal_nodes = ["integer", "float", "string", "encapsed_string", "heredoc", "bo
 decoration_kinds = ["attribute_list", "base_clause"]
 words = ["Test", "TestCase"]
 type_suffixes = ["Test", "TestCase"]
+
+[entry_points]
+# The magic methods (`__toString`, `__get`, `__invoke`) are called by the runtime, never by name
+# (ADR 0151).
+prefixes = ["__"]

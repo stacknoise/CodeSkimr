@@ -20,6 +20,9 @@ pub const NAME_SEPARATOR: char = '.';
 /// Separator of qualified names in language packs that use paths of modules (Rust).
 pub const MODULE_NAME_SEPARATOR: &str = "::";
 
+/// Start of the neutral names that a suggestion gives to layers (ADR 0145): `layer-1`, `layer-2` ...
+pub const LAYER_NAME_PREFIX: &str = "layer-";
+
 /// Label of `SymbolKind::Module`.
 pub const KIND_MODULE: &str = "module";
 /// Label of `SymbolKind::Namespace`.
@@ -490,3 +493,43 @@ pub const JOB_REF_SERVER: char = 's';
 pub const JOB_REF_ZERO: &str = "0";
 /// The digit a job number must not start with, unless it is zero.
 pub const JOB_REF_ZERO_DIGIT: char = '0';
+
+/// Label of `ScopeKind::Project`: the instruction is about the whole project.
+pub const SCOPE_PROJECT: &str = "project";
+/// Label of `ScopeKind::Folder`.
+pub const SCOPE_FOLDER: &str = "folder";
+/// Label of `ScopeKind::Module`.
+pub const SCOPE_MODULE: &str = "module";
+/// Label of `ScopeKind::Symbol`.
+pub const SCOPE_SYMBOL: &str = "symbol";
+
+/// Label of `InstructionVisibility::Own`.
+pub const INSTRUCTION_OWN: &str = "own";
+/// Label of `InstructionVisibility::Project`.
+pub const INSTRUCTION_PROJECT: &str = "project";
+
+/// Label of `InstructionStatus::Approved`.
+pub const INSTRUCTION_APPROVED: &str = "approved";
+/// Label of `InstructionStatus::Proposed`.
+pub const INSTRUCTION_PROPOSED: &str = "proposed";
+
+/// Label of `InstructionOrigin::Person`.
+pub const ORIGIN_PERSON: &str = "person";
+/// Label of `InstructionOrigin::Agent`.
+pub const ORIGIN_AGENT: &str = "agent";
+/// Label of `InstructionOrigin::Imported`.
+pub const ORIGIN_IMPORTED: &str = "imported";
+
+/// Label of `AgentWrite::Off`.
+pub const AGENT_WRITE_OFF: &str = "off";
+/// Label of `AgentWrite::Proposal`.
+pub const AGENT_WRITE_PROPOSAL: &str = "proposal";
+/// Label of `AgentWrite::Direct`.
+pub const AGENT_WRITE_DIRECT: &str = "direct";
+
+/// Label of `Trust::Approved`.
+pub const TRUST_APPROVED: &str = "approved";
+/// Label of `Trust::UnreviewedOwn`.
+pub const TRUST_UNREVIEWED_OWN: &str = "unreviewed_own";
+/// Label of `Trust::UnreviewedProposal`.
+pub const TRUST_UNREVIEWED_PROPOSAL: &str = "unreviewed_proposal";

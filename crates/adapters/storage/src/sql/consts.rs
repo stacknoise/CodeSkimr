@@ -90,11 +90,15 @@ pub const SCAN_LOG_WRITER: &str = "SELECT MIN(id) FROM scan_log WHERE snapshot_i
 /// version of the program.
 pub const SCAN_LOG_INSERT: &str = "INSERT INTO scan_log (snapshot_id, created, commit_hash, mode, \
     duration_ms, files_changed, program_version) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
-/// Deletes the rows of a snapshot but the one of the scan that wrote it (the oldest, with the real
-/// duration and changed files) and its newest ones: snapshot id, number of newest rows to keep.
-pub const SCAN_LOG_TRIM: &str = "DELETE FROM scan_log WHERE snapshot_id = ?1 \
-    AND id <> (SELECT MIN(id) FROM scan_log WHERE snapshot_id = ?1) \
-    AND id NOT IN (SELECT id FROM scan_log WHERE snapshot_id = ?1 ORDER BY id DESC LIMIT ?2)";
+/// Deletes the rows of the log of a project that are neither among its newest ones nor the row of
+/// the scan that wrote a snapshot (the oldest of its snapshot, with the real duration and changed
+/// files, ADR 0155): project id, number of newest rows to keep.
+pub const SCAN_LOG_TRIM: &str = "DELETE FROM scan_log WHERE snapshot_id IN \
+    (SELECT id FROM snapshots WHERE project_id = ?1) \
+    AND id NOT IN (SELECT l.id FROM scan_log l JOIN snapshots s ON s.id = l.snapshot_id \
+        WHERE s.project_id = ?1 ORDER BY l.id DESC LIMIT ?2) \
+    AND id NOT IN (SELECT MIN(l.id) FROM scan_log l JOIN snapshots s ON s.id = l.snapshot_id \
+        WHERE s.project_id = ?1 GROUP BY l.snapshot_id)";
 
 /// Confirms a snapshot after a scan that found nothing changed: creation time, commit, mode (the
 /// label of an incremental scan), snapshot id.
@@ -255,11 +259,12 @@ pub const FILE_INSERT: &str = "INSERT INTO files \
     (snapshot_id, id, path, language, content_hash, loc, syntax_errors) \
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
 /// Adds a symbol: id, file, kind, name, qualified name, parent, visibility, static,
-/// start line and column, end line and column, signature, doc, origin, content hash, test mark.
+/// start line and column, end line and column, signature, doc, origin, content hash, test mark,
+/// entry point mark.
 pub const SYMBOL_INSERT: &str = "INSERT INTO symbol_rows (id, file_id, kind, name, \
     qualified_name, parent_id, visibility, is_static, start_line, start_column, end_line, \
-    end_column, signature, doc, origin, content_hash, is_test) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)";
+    end_column, signature, doc, origin, content_hash, is_test, is_entry) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)";
 /// Adds a reference: id, snapshot that writes it, from, to, file, start line and column, end line
 /// and column, kind, confidence, verified.
 pub const REFERENCE_INSERT: &str = "INSERT INTO symbol_references (id, first_snapshot, \
@@ -424,6 +429,12 @@ pub const SYMBOL_NAMES: &str = "SELECT id, qualified_name FROM symbols WHERE sna
 /// matches several symbols are no layer edges (issue #464).
 pub const REFERENCE_ENDS: &str = "SELECT from_symbol, to_symbol FROM snapshot_references \
     WHERE snapshot_id = ?1 AND kind <> ?2 AND confidence = ?3";
+/// The ends of the references of a snapshot with a given confidence, one place after the other
+/// (the candidates of one place are adjacent): snapshot, excluded kind, confidence.
+pub const PROBABLE_ENDS: &str = "SELECT file_id, start_line, start_column, end_line, end_column, \
+    from_symbol, to_symbol FROM snapshot_references \
+    WHERE snapshot_id = ?1 AND kind <> ?2 AND confidence = ?3 \
+    ORDER BY file_id, start_line, start_column, end_line, end_column, from_symbol, id";
 /// The certain references of a snapshot that start in one file, with both ends named:
 /// snapshot, excluded kind (`test`), confidence (`certain`), path.
 pub const REFERENCE_SITES: &str = "SELECT f.path, a.qualified_name, a.start_line, a.start_column, \
@@ -442,7 +453,7 @@ pub const REFERENCE_PLACES: &str = "SELECT f.path, r.start_line, r.start_column,
     JOIN files f ON f.snapshot_id = r.snapshot_id AND f.id = r.file_id \
     JOIN symbols b ON b.snapshot_id = r.snapshot_id AND b.id = r.to_symbol \
     WHERE r.snapshot_id = ?1 AND r.kind <> ?2 AND r.confidence = ?3 \
-    ORDER BY f.path, r.start_line, r.start_column, r.id";
+    ORDER BY f.path, r.start_line, r.start_column, r.end_line, r.end_column, r.from_symbol, r.id";
 /// Adds a layer graph edge: snapshot, from, to, count, violates, in cycle.
 pub const EDGE_INSERT: &str = "INSERT INTO layer_graph \
     (snapshot_id, from_layer, to_layer, edge_count, violates_layering, in_cycle) \
@@ -510,7 +521,7 @@ pub const TYPE_SUMMARY: &str = "SELECT member_count, loc, max_complexity, mainta
 /// `SYMBOL_BY_ID` or `SYMBOL_BY_NAME` follows.
 pub const SYMBOL_SELECT: &str = "SELECT s.id, s.file_id, s.kind, s.name, s.qualified_name, \
     s.parent_id, s.visibility, s.is_static, s.start_line, s.start_column, s.end_line, \
-    s.end_column, s.signature, s.doc, s.origin, s.is_test, f.path FROM symbols s \
+    s.end_column, s.signature, s.doc, s.origin, s.is_test, s.is_entry, f.path FROM symbols s \
     JOIN files f ON f.snapshot_id = s.snapshot_id AND f.id = s.file_id \
     WHERE s.snapshot_id = ?1 AND ";
 /// Condition of `SYMBOL_SELECT`: symbol id.
@@ -959,7 +970,7 @@ pub const LEVEL2_LANGUAGES_BY_PROJECT: &str = "SELECT language, outcome, files, 
 
 /// Every symbol of a snapshot with its file, for the statistics: snapshot.
 pub const STATISTICS_SYMBOLS: &str = "SELECT s.id, s.name, s.qualified_name, s.kind, s.parent_id, \
-    s.visibility, s.file_id, f.path, f.language, s.is_test \
+    s.visibility, s.file_id, f.path, f.language, s.is_test, s.is_entry \
     FROM symbols s JOIN files f ON f.snapshot_id = s.snapshot_id AND f.id = s.file_id \
     WHERE s.snapshot_id = ?1 ORDER BY s.id";
 /// Every measured value of a snapshot: snapshot.
@@ -1151,3 +1162,64 @@ pub const CRATE_USES: &str = "SELECT c.name, s.qualified_name, COUNT(*) FROM cra
     JOIN symbols s ON s.snapshot_id = c.snapshot_id AND s.id = c.module_id \
     JOIN snapshot_references r ON r.snapshot_id = c.snapshot_id AND r.to_symbol = c.module_id \
     WHERE c.snapshot_id = ?1 AND r.kind = ?2 GROUP BY c.name ORDER BY c.name";
+
+/// Every instruction, oldest first.
+pub const INSTRUCTION_LIST: &str = "SELECT id, title, body, scope_kind, scope_name, visibility, \
+    status, origin, author_name, source_path, source_hash, reason, created_at, updated_at, \
+    revision FROM instruction ORDER BY id";
+/// One instruction: id.
+pub const INSTRUCTION_BY_ID: &str = "SELECT id, title, body, scope_kind, scope_name, visibility, \
+    status, origin, author_name, source_path, source_hash, reason, created_at, updated_at, \
+    revision FROM instruction WHERE id = ?1";
+/// Stores an instruction: title, body, scope kind, scope name, visibility, status, origin, author
+/// name, source path, source hash, reason, created, updated, revision.
+pub const INSTRUCTION_INSERT: &str = "INSERT INTO instruction (title, body, scope_kind, \
+    scope_name, visibility, status, origin, author_name, source_path, source_hash, reason, \
+    created_at, updated_at, revision) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12, 1)";
+/// Replaces the text of an instruction and counts its revision up: id, title, body, scope kind,
+/// scope name, visibility, status, origin, author name, reason, updated.
+pub const INSTRUCTION_REPLACE: &str = "UPDATE instruction SET title = ?2, body = ?3, \
+    scope_kind = ?4, scope_name = ?5, visibility = ?6, status = ?7, origin = ?8, \
+    author_name = ?9, reason = ?10, updated_at = ?11, revision = revision + 1 WHERE id = ?1";
+/// Approves the proposed text of a document that has none approved: id, status, updated.
+pub const INSTRUCTION_APPROVE: &str = "UPDATE instruction SET status = ?2, updated_at = ?3, \
+    revision = revision + 1 WHERE id = ?1";
+/// Deletes an instruction (its proposals go with it): id.
+pub const INSTRUCTION_DELETE: &str = "DELETE FROM instruction WHERE id = ?1";
+/// The number of instructions.
+pub const INSTRUCTION_COUNT: &str = "SELECT COUNT(*) FROM instruction";
+/// The number of instructions of one origin.
+pub const INSTRUCTION_COUNT_OF_ORIGIN: &str = "SELECT COUNT(*) FROM instruction WHERE origin = ?1";
+/// The number of instructions of one origin and author name.
+pub const INSTRUCTION_COUNT_OF_ORIGIN_AND_AUTHOR: &str =
+    "SELECT COUNT(*) FROM instruction WHERE origin = ?1 AND author_name = ?2";
+/// The open proposals of all authors, a proposed document counted: status `proposed`.
+pub const PROPOSAL_COUNT: &str = "SELECT (SELECT COUNT(*) FROM instruction WHERE status = ?1) \
+    + (SELECT COUNT(*) FROM instruction_proposal)";
+/// The open proposals of one author name, a proposed document counted: status `proposed`, name.
+pub const PROPOSAL_COUNT_OF_AUTHOR: &str = "SELECT (SELECT COUNT(*) FROM instruction \
+    WHERE status = ?1 AND author_name = ?2) \
+    + (SELECT COUNT(*) FROM instruction_proposal WHERE author_name = ?2)";
+
+/// Every proposal, oldest first.
+pub const PROPOSAL_LIST: &str = "SELECT id, instruction_id, title, body, author_name, reason, \
+    created_at, revision, base_revision FROM instruction_proposal ORDER BY id";
+/// One proposal: id.
+pub const PROPOSAL_BY_ID: &str = "SELECT id, instruction_id, title, body, author_name, reason, \
+    created_at, revision, base_revision FROM instruction_proposal WHERE id = ?1";
+/// The proposal of one author for one document: instruction, author name.
+pub const PROPOSAL_BY_AUTHOR: &str = "SELECT id, instruction_id, title, body, author_name, reason, \
+    created_at, revision, base_revision FROM instruction_proposal \
+    WHERE instruction_id = ?1 AND author_name = ?2";
+/// Stores a proposal: instruction, title, body, author name, reason, created, base revision.
+pub const PROPOSAL_INSERT: &str = "INSERT INTO instruction_proposal (instruction_id, title, body, \
+    author_name, reason, created_at, revision, base_revision) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7)";
+/// Replaces a proposal of the same author and counts its revision up: id, title, body, reason,
+/// base revision.
+pub const PROPOSAL_REPLACE: &str = "UPDATE instruction_proposal SET title = ?2, body = ?3, \
+    reason = ?4, base_revision = ?5, revision = revision + 1 WHERE id = ?1";
+/// Deletes one proposal: id.
+pub const PROPOSAL_DELETE: &str = "DELETE FROM instruction_proposal WHERE id = ?1";
+/// Deletes every proposal of an instruction: instruction.
+pub const PROPOSAL_DELETE_OF: &str = "DELETE FROM instruction_proposal WHERE instruction_id = ?1";

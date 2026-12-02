@@ -91,6 +91,13 @@ retention_count = 5
 # The most scans one project may be set to keep (ADR 0133); a global retention_count above it raises the limit.
 retention_max = 20
 
+# The scan log (ADR 0155): the newest N scans of a project are kept in the list "Last scans", besides the scan that
+# created each kept snapshot. A project can set its own number (card "Kept scans").
+[scans]
+recent_count = 5
+# The most scans one project may be set to show in the list; a global recent_count above it raises the limit.
+recent_max = 50
+
 # File watcher (blueprint 7).
 [watcher]
 # File events within this window are collapsed into one re-scan.
@@ -154,6 +161,10 @@ duplicate_min_lines = 8
 duplicate_max_owners = 50
 # Files below a folder with one of these names are tests; the convention checks skip them.
 test_folders = ["tests", "benches"]
+# Globs on the path relative to the project whose files are tests, besides `test_folders` and the test patterns of the language packs (for example "**/*.testing.ts"); the convention checks skip them. `*` stays inside one folder, `**` crosses folders.
+test_patterns = []
+# Calls whose first string argument only describes (a translation key, a field name) and is no literal of CHK-101 (ADR 0149). An entry is the last name of the call (`t` matches `t(...)` and `i18n.t(...)`); a trailing `*` matches a prefix (`ensure*`). Keyword and further arguments still count. A language pack reads the list only when it marks first arguments (Python, TypeScript, TSX, JavaScript).
+exempt_calls = ["t", "tr", "translate", "gettext", "ngettext", "_", "ensure*"]
 # Convention rules that are switched off, by code (CHK-101, CHK-102, CHK-104, CHK-105, CHK-106); their findings are not reported. CHK-103 follows the layers.
 disabled_rules = []
 
@@ -285,6 +296,8 @@ risk_max = 5
 max_modules = 200
 # Most places of one dependency between two modules that the tab "Modules", `get_dependencies` and `codeskimr modules` list; the total is still counted.
 max_places = 100
+# Most layers that "suggest layers" proposes (ADR 0145); if the dependencies make more levels, the adjacent levels with the fewest references between them merge.
+suggest_max_layers = 6
 
 # The HTML export of a project (blueprint 15, ADR 0090).
 [export]

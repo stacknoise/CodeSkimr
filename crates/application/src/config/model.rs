@@ -33,6 +33,8 @@ pub struct Config {
     pub mcp: McpLimits,
     /// Snapshot retention.
     pub snapshots: SnapshotRetention,
+    /// The log of the scans of a project (ADR 0155).
+    pub scans: ScanLog,
     /// File watcher behaviour.
     pub watcher: Watcher,
     /// Syntax fingerprints for similar-code search and duplicate detection.
@@ -333,6 +335,16 @@ pub struct SnapshotRetention {
     pub retention_max: u32,
 }
 
+/// The log of the scans of a project (ADR 0155).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScanLog {
+    /// Number of last scans kept in the log per project.
+    pub recent_count: u32,
+    /// The most scans one project may be set to keep in the log.
+    pub recent_max: u32,
+}
+
 /// File watcher behaviour.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -365,6 +377,14 @@ pub struct Conventions {
     pub duplicate_max_owners: u32,
     /// Folder names whose files are tests; no convention check looks at them.
     pub test_folders: Vec<String>,
+    /// Globs on the path relative to the project whose files are tests; no convention check looks
+    /// at them (ADR 0150). `*` stays inside one folder, `**` crosses folders, so
+    /// `**/*.testing.ts` is a test file at any depth.
+    pub test_patterns: Vec<String>,
+    /// Names of calls whose first string argument only describes and is no literal of `CHK-101`
+    /// (ADR 0149): the last name of the call (`t` for `t(...)` and `i18n.t(...)`), or a prefix
+    /// that ends in `*` (`ensure*`). Keyword and further arguments still count.
+    pub exempt_calls: Vec<String>,
     /// Codes of the convention rules that are switched off (ADR 0134); their findings are left out.
     pub disabled_rules: Vec<String>,
 }
@@ -593,6 +613,8 @@ pub struct Graph {
     pub max_modules: u32,
     /// Most places of one dependency between modules that are listed.
     pub max_places: u32,
+    /// Most layers that a suggestion from the dependencies proposes (ADR 0145).
+    pub suggest_max_layers: u32,
 }
 
 impl Graph {

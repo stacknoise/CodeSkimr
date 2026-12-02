@@ -158,6 +158,12 @@
     font: 13px var(--font-sans);
 }
 
+.toolbar {
+    display: flex;
+    gap: var(--space-8);
+    margin-bottom: var(--space-12);
+}
+
 .primary,
 .secondary,
 .small {

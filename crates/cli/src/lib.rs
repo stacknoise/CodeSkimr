@@ -16,6 +16,7 @@ mod credential;
 mod db_sizes_text;
 mod error;
 mod find_text;
+mod layers_suggest;
 mod level2;
 mod locale;
 mod metrics_text;
@@ -29,6 +30,7 @@ mod query_text;
 mod render;
 mod retention;
 mod scope;
+mod snapshots_text;
 mod speech;
 mod warning;
 
@@ -36,10 +38,11 @@ pub use args::{
     Action, AddAnnotation, AlertsAction, AnnotationFields, AnnotationsAction, BridgesQuery, ById,
     ChangeFilterArgs, CheckArgs, Clears, CodesArgs, CompactQuery, CompareQuery, ConstantsQuery,
     ContextQuery, CredentialAction, DbSizesQuery, DismissAlerts, ExportArgs, GlobalOptions,
-    ImpactQuery, Invocation, Level2Action, ListAlerts, ListAnnotations, McpArgs, MetricsOptions,
-    MetricsSide, ModulesQuery, OpenArgs, PageArgs, Parsed, ProviderChoice, QueryAction,
-    QueryTarget, RenameQuery, RetentionChange, RetentionQuery, RulesQuery, ScanArgs, ScansQuery,
-    ScopeArgs, ServeArgs, SimilarQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery,
+    ImpactQuery, InstructionsAction, Invocation, LayersSuggestQuery, Level2Action, ListAlerts,
+    ListAnnotations, ListInstructions, McpArgs, MetricsOptions, MetricsSide, ModulesQuery,
+    OpenArgs, PageArgs, Parsed, ProviderChoice, QueryAction, QueryTarget, RenameQuery,
+    RetentionChange, RetentionQuery, RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs,
+    SimilarQuery, SnapshotsQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery,
     UnusedQuery, UpdateAnnotation, UsagesQuery,
 };
 pub use change_text::change_markdown;

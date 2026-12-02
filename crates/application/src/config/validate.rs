@@ -3,14 +3,14 @@
 use std::collections::HashSet;
 
 use super::consts::{
-    FORBIDDEN_EDITOR_SCHEMES, MAX_INDEXER_MEMORY_MB, MAX_PARALLEL_RUNS_LIMIT, PATH_SEPARATORS,
-    PERCENT_MAX, PLACEHOLDER_PATH, SCHEME_EXTRA_CHARS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS,
-    UNIT_MAX, UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
+    CALL_NAME_EXTRA, FORBIDDEN_EDITOR_SCHEMES, MAX_INDEXER_MEMORY_MB, MAX_PARALLEL_RUNS_LIMIT,
+    PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS,
+    SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
-    Annotations, Budgets, Compare, Config, Conventions, Editor, KeySources, Level2, McpLimits,
-    MetricThresholds, Scan, Ui,
+    Annotations, Budgets, Compare, Config, Conventions, Editor, Graph, KeySources, Level2,
+    McpLimits, MetricThresholds, Scan, Ui,
 };
 
 fn check_keys(sources: &KeySources) -> Result<(), ConfigError> {
@@ -29,6 +29,8 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     check_mcp(&config.mcp)?;
     positive(keys::RETENTION_COUNT, config.snapshots.retention_count)?;
     positive(keys::RETENTION_MAX, config.snapshots.retention_max)?;
+    positive(keys::RECENT_COUNT, config.scans.recent_count)?;
+    positive(keys::RECENT_MAX, config.scans.recent_max)?;
     positive(keys::DEBOUNCE_MS, config.watcher.debounce_ms)?;
     positive(keys::MAX_WAIT_MS, config.watcher.max_wait_ms)?;
     if config.watcher.max_wait_ms < config.watcher.debounce_ms {
@@ -52,16 +54,22 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     check_level2(&config.level2)?;
     check_editor(&config.editor)?;
     check_ui(&config.ui)?;
-    positive(keys::GRAPH_NODE_WIDTH, config.graph.node_width)?;
-    positive(keys::GRAPH_NODE_HEIGHT, config.graph.node_height)?;
-    positive(keys::GRAPH_ROW_BOXES, config.graph.row_boxes)?;
-    positive(keys::GRAPH_RISK_MAX, config.graph.risk_max)?;
-    positive(keys::GRAPH_MAX_MODULES, config.graph.max_modules)?;
-    positive(keys::GRAPH_MAX_PLACES, config.graph.max_places)?;
+    check_graph(&config.graph)?;
     positive(keys::EXPORT_MAX_REFERENCES, config.export.max_references)?;
     positive(keys::COMPARE_MAX_SYMBOLS, config.compare.max_symbols)?;
     positive(keys::COMPARE_MAX_USAGES, config.compare.max_usages)?;
     check_metric_thresholds(&config.compare)
+}
+
+/// The sizes and limits of the dependency map must be positive.
+fn check_graph(graph: &Graph) -> Result<(), ConfigError> {
+    positive(keys::GRAPH_NODE_WIDTH, graph.node_width)?;
+    positive(keys::GRAPH_NODE_HEIGHT, graph.node_height)?;
+    positive(keys::GRAPH_ROW_BOXES, graph.row_boxes)?;
+    positive(keys::GRAPH_RISK_MAX, graph.risk_max)?;
+    positive(keys::GRAPH_MAX_MODULES, graph.max_modules)?;
+    positive(keys::GRAPH_MAX_PLACES, graph.max_places)?;
+    positive(keys::GRAPH_SUGGEST_MAX_LAYERS, graph.suggest_max_layers)
 }
 
 /// The thresholds of the metric changes (ADR 0114) must be positive: zero would list every move.
@@ -93,7 +101,36 @@ fn check_conventions(conventions: &Conventions) -> Result<(), ConfigError> {
         keys::DUPLICATE_SIMILARITY_PERCENT,
         conventions.duplicate_similarity_percent,
     )?;
+    check_test_patterns(&conventions.test_patterns)?;
+    check_exempt_calls(&conventions.exempt_calls)?;
     check_disabled_rules(&conventions.disabled_rules)
+}
+
+/// Every entry of `conventions.exempt_calls` is a name of letters, digits and `_`, with an optional
+/// `*` at its end; nothing else (no regular expression, no qualified name).
+fn check_exempt_calls(entries: &[String]) -> Result<(), ConfigError> {
+    let name = |entry: &String| {
+        let bare = entry.strip_suffix(PREFIX_MARK).unwrap_or(entry);
+        !bare.is_empty()
+            && bare
+                .chars()
+                .all(|ch| ch.is_alphanumeric() || ch == CALL_NAME_EXTRA)
+    };
+    if entries.iter().all(name) {
+        return Ok(());
+    }
+    fail(keys::EXEMPT_CALLS, Violation::MustBeCallName)
+}
+
+/// Every entry of `conventions.test_patterns` must compile as a glob.
+fn check_test_patterns(patterns: &[String]) -> Result<(), ConfigError> {
+    if patterns
+        .iter()
+        .all(|pattern| globset::Glob::new(pattern).is_ok())
+    {
+        return Ok(());
+    }
+    fail(keys::TEST_PATTERNS, Violation::MustBeGlob)
 }
 
 /// Only the codes in [`SWITCHABLE_CHECKS`] can be switched off.

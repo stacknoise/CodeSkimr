@@ -107,7 +107,31 @@ export const EDIT = {
 } as const;
 
 /** The kinds of value the dialog edits. */
-export const VALUE_KIND = { switch: "switch", int: "int", float: "float" } as const;
+export const VALUE_KIND = {
+  switch: "switch",
+  int: "int",
+  float: "float",
+  list: "list",
+} as const;
+/** Rows of the field of a list. */
+export const LIST_FIELD_ROWS = 8;
+/** A default written as a TOML list starts with this. */
+export const LIST_OPEN = "[";
+/** The entries of a list in the field: one per line. */
+export const LIST_LINE_BREAK = "\n";
+/** The command that says which files the entries of a list match (mock 67). */
+export const LIST_PREVIEW_COMMAND = "settings.list_preview";
+/** The lists the dialog can preview: their entries match files of a scan. */
+export const PREVIEW_KEYS: readonly string[] = [
+  "conventions.test_folders",
+  "conventions.test_patterns",
+];
+/** How long the field must rest before the preview asks the server, in milliseconds. */
+export const PREVIEW_DELAY_MS = 300;
+/** Between the entry and its number of files in the preview. */
+export const PREVIEW_SEPARATOR = " · ";
+/** Test id of the preview next to the field of a list. */
+export const PREVIEW_TEST_ID = "list-preview";
 /** The words of a switch value in the answer. */
 export const SWITCH_ON = "true";
 export const SWITCH_OFF = "false";
@@ -121,8 +145,8 @@ export const SETTING_DIALOG_FIELD_ID = "setting-dialog-field";
 export const SETTING_SUBMIT_KEY = "Enter";
 export const SETTING_CANCEL_KEY = "Escape";
 
-/** The tables of `config/default.toml` in the order the screen shows them; a table that is not
- * listed here comes after them under its own name. */
+/** The headings of the tables of `config/default.toml`; a table that is not listed here is shown
+ * under its own name. The screen sorts the tables alphabetically by the heading, not in this order. */
 export const GROUP_TEXTS: Record<string, MessageKey> = {
   scan: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_SCAN,
   level2: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_LEVEL2,
@@ -248,6 +272,9 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "scan.overview_depth": I18N_KEYS.PARAMETER_SCAN_OVERVIEW_DEPTH,
   "scan.overview_max_folders": I18N_KEYS.PARAMETER_SCAN_OVERVIEW_MAX_FOLDERS,
   "conventions.max_function_lines": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_FUNCTION_LINES,
+  "conventions.test_folders": I18N_KEYS.PARAMETER_CONVENTIONS_TEST_FOLDERS,
+  "conventions.test_patterns": I18N_KEYS.PARAMETER_CONVENTIONS_TEST_PATTERNS,
+  "conventions.exempt_calls": I18N_KEYS.PARAMETER_CONVENTIONS_EXEMPT_CALLS,
   "conventions.max_cognitive_complexity": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_COGNITIVE_COMPLEXITY,
   "conventions.max_parameters": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_PARAMETERS,
   "conventions.duplicate_similarity_percent":
@@ -273,6 +300,8 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "mcp.context_items_short": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_SHORT,
   "mcp.context_items_medium": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_MEDIUM,
   "mcp.context_items_long": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_LONG,
+  "scans.recent_count": I18N_KEYS.PARAMETER_SCANS_RECENT_COUNT,
+  "scans.recent_max": I18N_KEYS.PARAMETER_SCANS_RECENT_MAX,
   "watcher.debounce_ms": I18N_KEYS.PARAMETER_WATCHER_DEBOUNCE_MS,
   "watcher.max_wait_ms": I18N_KEYS.PARAMETER_WATCHER_MAX_WAIT_MS,
   "annotations.max_text_chars": I18N_KEYS.PARAMETER_ANNOTATIONS_MAX_TEXT_CHARS,
@@ -294,6 +323,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "graph.risk_instability_gap": I18N_KEYS.PARAMETER_GRAPH_RISK_INSTABILITY_GAP,
   "graph.risk_max": I18N_KEYS.PARAMETER_GRAPH_RISK_MAX,
   "graph.max_modules": I18N_KEYS.PARAMETER_GRAPH_MAX_MODULES,
+  "graph.suggest_max_layers": I18N_KEYS.PARAMETER_GRAPH_SUGGEST_MAX_LAYERS,
   "graph.max_places": I18N_KEYS.PARAMETER_GRAPH_MAX_PLACES,
   "compare.max_symbols": I18N_KEYS.PARAMETER_COMPARE_MAX_SYMBOLS,
   "compare.max_usages": I18N_KEYS.PARAMETER_COMPARE_MAX_USAGES,

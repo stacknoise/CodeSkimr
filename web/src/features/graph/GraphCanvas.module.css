@@ -42,6 +42,11 @@
     overflow: visible;
 }
 
+.probableLabel {
+    fill: var(--warn);
+    font: 600 12px var(--font-sans);
+}
+
 .box {
     position: absolute;
     display: flex;

@@ -20,6 +20,7 @@ use crate::consts::{
 use crate::error::ParsingError;
 use crate::location::{span_between, span_of, text_of};
 use crate::manifest::{DocBlock, DocSummary};
+use crate::modules::ModuleResolver;
 use crate::pack::LanguagePack;
 use crate::package::in_package;
 use crate::test_code::decoration_text;
@@ -45,6 +46,10 @@ pub struct SymbolContext<'a> {
     /// The package of the file, if the pack names symbols after folders and the file is in a
     /// package (ADR 0119): every name inside the file starts with it.
     pub package: Option<&'a str>,
+    /// The project folder, where the files that imports name are looked up (ADR 0146).
+    pub root: &'a Path,
+    /// Finds the file that the module of an import names.
+    pub modules: &'a ModuleResolver,
 }
 
 /// The symbols of a file and where they sit, so occurrences can be assigned to a symbol.
@@ -206,6 +211,7 @@ impl<'t> Parts<'t> {
             | Capture::Scope
             | Capture::FileBound
             | Capture::NotReference
+            | Capture::Module
             | Capture::Helper => {}
         }
     }
@@ -639,10 +645,13 @@ impl Builder<'_, '_> {
         let id = self.ctx.ids.symbol();
         let index = self.symbols.len();
         let is_test = new.is_test || self.stack.last().is_some_and(|frame| frame.is_test);
+        let is_entry =
+            (self.ctx.pack.entry_points.as_ref()).is_some_and(|r| r.marks(new.kind, &new.name));
         self.parents
             .push(self.stack.last().map(|frame| frame.index));
         self.symbols.push(Symbol {
             is_test,
+            is_entry,
             id,
             file: self.ctx.file,
             kind: new.kind,

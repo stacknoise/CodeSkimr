@@ -58,6 +58,27 @@ mod tests {
     }
 
     #[test]
+    fn a_constructor_that_only_stores_or_checks_its_parameters_is_plain() {
+        let found = by_name(&facts("csharp", "constructors.cs"));
+        let plain = |name: &str| body(&found, name).plain_body;
+        // an empty body with a call of the parent, and a body of stores and a check
+        assert_eq!(plain("Demo.Failure.Failure"), Some(true));
+        assert_eq!(plain("Demo.Stores.Stores"), Some(true));
+        // the call of the parent stands in the initializer, so the body is empty
+        assert_eq!(plain("Demo.Hands.Hands"), Some(true));
+        // a call that works, a branch and an expression body are not plain
+        assert_eq!(plain("Demo.Works.Works"), Some(false));
+        assert_eq!(plain("Demo.Branches.Branches"), Some(false));
+        assert_eq!(plain("Demo.Arrow.Arrow"), Some(false));
+        // stores of names, `this.x = y` and `y ?? new T()` are plain
+        assert_eq!(plain("Demo.Plain.Plain"), Some(true));
+        // a call inside the stored value or inside the checked argument is not plain
+        assert_eq!(plain("Demo.Computes.Computes"), Some(false));
+        assert_eq!(plain("Demo.Heavy.Heavy"), Some(false));
+        assert_eq!(plain("Demo.ChecksWithCall.ChecksWithCall"), Some(false));
+    }
+
+    #[test]
     fn literals_follow_the_exceptions_of_the_rule() {
         let found = by_name(&facts("csharp", "literals.cs"));
         let literals = |name: &str| body(&found, name).literals;

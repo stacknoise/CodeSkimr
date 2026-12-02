@@ -141,6 +141,7 @@ version = "1.0.0"
 dependencies = [
  "codeskimr_codes",
  "codeskimr_domain",
+ "globset",
  "serde",
  "thiserror",
  "toml",

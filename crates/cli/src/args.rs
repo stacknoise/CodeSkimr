@@ -333,6 +333,25 @@ pub enum AnnotationsAction {
     Remove(ById),
 }
 
+/// Arguments of `codeskimr instructions list`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListInstructions {
+    /// The project.
+    pub project: String,
+    /// Print JSON.
+    pub json: bool,
+}
+
+/// What `codeskimr instructions` is asked to do. The console only reads; writing and approving
+/// need the UI (ADR 0153).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InstructionsAction {
+    /// Lists the instructions of a project.
+    List(ListInstructions),
+    /// Shows one instruction with its proposals.
+    Get(ById),
+}
+
 /// Arguments of `codeskimr alerts list`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ListAlerts {
@@ -488,6 +507,8 @@ pub struct RulesQuery {
     pub limit: Option<u32>,
     /// Holds the state instead of judging: every violation of now becomes an old burden.
     pub hold: bool,
+    /// Lists every place of every violation, not only the first.
+    pub explain: bool,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -503,6 +524,19 @@ pub struct ModulesQuery {
     pub from: Option<String>,
     /// With `from`: the module that is depended on.
     pub to: Option<String>,
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
+/// Arguments of `codeskimr layers suggest`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LayersSuggestQuery {
+    /// The most layers proposed; the configured `graph.suggest_max_layers` if left out.
+    pub max_layers: Option<u32>,
+    /// Writes the proposal into the project file.
+    pub write: bool,
+    /// Writes over layers the project file has already.
+    pub confirmed: bool,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -523,6 +557,13 @@ pub struct RenameQuery {
 /// Arguments of `codeskimr scans`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScansQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
+/// Arguments of `codeskimr snapshots`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SnapshotsQuery {
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -553,7 +594,7 @@ pub struct CompactQuery {
 pub enum RetentionChange {
     /// Keep this many scans.
     Count(u32),
-    /// Go back to `snapshots.retention_count`.
+    /// Go back to the default (`snapshots.retention_count`, `scans.recent_count`).
     Default,
 }
 
@@ -564,6 +605,8 @@ pub struct RetentionQuery {
     pub target: QueryTarget,
     /// The change, `None` to only show the number.
     pub change: Option<RetentionChange>,
+    /// The change of the number of last scans listed (ADR 0155), `None` to leave it.
+    pub recent: Option<RetentionChange>,
     /// `--yes`: a change that deletes scans is saved without asking.
     pub confirmed: bool,
 }
@@ -660,12 +703,16 @@ pub enum QueryAction {
     Rename(RenameQuery),
     /// Shows the modules with cycles, coupling and stability.
     Modules(ModulesQuery),
+    /// Proposes layers from the dependencies; writes them only with `--write`.
+    LayersSuggest(LayersSuggestQuery),
     /// Finds constants and keys by name.
     Constants(ConstantsQuery),
     /// Finds functions that resemble a function or a piece of code.
     Similar(SimilarQuery),
     /// Lists the retained scans of the project.
     Scans(ScansQuery),
+    /// Lists the kept snapshots of the project (ADR 0155).
+    Snapshots(SnapshotsQuery),
     /// Lists the files of the newest scan that were read with syntax errors.
     SyntaxErrors(SyntaxErrorsQuery),
     /// Lists the room the tables and indexes of the file of the project take.
@@ -695,9 +742,11 @@ impl QueryAction {
             | Self::Rules(RulesQuery { target, .. })
             | Self::Rename(RenameQuery { target, .. })
             | Self::Modules(ModulesQuery { target, .. })
+            | Self::LayersSuggest(LayersSuggestQuery { target, .. })
             | Self::Constants(ConstantsQuery { target, .. })
             | Self::Similar(SimilarQuery { target, .. })
             | Self::Scans(ScansQuery { target })
+            | Self::Snapshots(SnapshotsQuery { target })
             | Self::SyntaxErrors(SyntaxErrorsQuery { target })
             | Self::DbSizes(DbSizesQuery { target })
             | Self::Compact(CompactQuery { target })
@@ -718,6 +767,8 @@ pub enum Action {
     Annotations(Box<AnnotationsAction>),
     /// `codeskimr alerts`.
     Alerts(Box<AlertsAction>),
+    /// `codeskimr instructions`.
+    Instructions(Box<InstructionsAction>),
     /// `codeskimr credential`.
     Credential(CredentialAction),
     /// `codeskimr level2`.

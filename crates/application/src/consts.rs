@@ -48,6 +48,8 @@ pub const STAGE_LABELS: [&str; 6] = [
 pub const PATH_SEPARATOR: char = '/';
 /// The folder of a file that lies directly in the project root, as the pipeline writes it.
 pub const PROJECT_ROOT_FOLDER: &str = "";
+/// The text of a project file that has no content yet: the layers of a suggestion are written into it.
+pub const EMPTY_PROJECT_FILE: &str = "";
 /// The separator Windows users type; it is turned into [`PATH_SEPARATOR`].
 pub const WINDOWS_SEPARATOR: char = '\\';
 /// Name of the current folder; it selects the whole project.
@@ -67,6 +69,9 @@ pub const CHECK_SNAPSHOT_ID: u64 = 0;
 /// The words in a comment directly above a pure mapping function that exempt it from `CHK-102`
 /// (ADR 0070). A reason must follow.
 pub const CHECK_ALLOW_MARKER: &str = "codeskimr: allow CHK-102";
+/// The words in a comment directly above a function of pure wiring that exempt it from `CHK-106`
+/// (ADR 0150). A reason must follow.
+pub const CHECK_ALLOW_PARAMETERS_MARKER: &str = "codeskimr: allow CHK-106";
 /// How many lines above its declaration a function is searched for the marker, attributes and
 /// doc comments included.
 pub const CHECK_MARKER_LOOKBACK: u32 = 12;
@@ -111,6 +116,13 @@ pub const TOOL_INSTALL_SUFFIX: &str = "-install";
 /// The message key that tells what to do with a tool that is found but does not start: the
 /// install hint of the tool does not help there, the tool is installed already.
 pub const TOOL_NOT_RUNNABLE_INSTALL_KEY: &str = "tool-not-runnable-install";
+/// The tool whose crash on Windows has a known cause and a known repair (see below).
+pub const TOOL_SCIP_PYTHON: &str = "scip-python";
+/// What `scip-python` 0.6.x says when it crashes on Windows: it builds a regular expression from
+/// the path separator (`\`) without escaping it (upstream issue sourcegraph/scip-python#210).
+pub const TOOL_SCIP_PYTHON_REGEX_MARKER: &str = "Invalid regular expression";
+/// The message key with the repair of that crash, used instead of the general key above.
+pub const TOOL_SCIP_PYTHON_REGEX_INSTALL_KEY: &str = "tool-scip-python-regex-install";
 /// Separators of a date such as `2024-05-01` or `2024/05/01`.
 pub const DATE_SEPARATORS: &[char] = &['-', '/'];
 /// A number of this many digits or more is a date or an id (`20240501`), not a version.
@@ -436,3 +448,48 @@ pub const BASELINE_MAX_LINES: u32 = 1_000_000;
 pub const BASELINE_MAX_BYTES: u64 = 33_554_432;
 /// Line break of the written baseline file.
 pub const BASELINE_LINE_BREAK: &str = "\n";
+
+/// Most bytes of the text of an instruction (ADR 0153): 32 KiB holds a long `CLAUDE.md` and keeps
+/// one document from filling the context of an agent.
+pub const INSTRUCTION_BODY_MAX: usize = 32_768;
+/// Most characters of the title of an instruction.
+pub const INSTRUCTION_TITLE_MAX: usize = 200;
+/// Most characters of the reason of an instruction or a proposal.
+pub const INSTRUCTION_REASON_MAX: usize = 1_000;
+/// Most characters of the author name that a client claims; it is free text and data.
+pub const INSTRUCTION_AUTHOR_MAX: usize = 100;
+/// Most characters of the name of a scope (a path, a module or a qualified name).
+pub const INSTRUCTION_SCOPE_NAME_MAX: usize = 500;
+/// The author name of a client that says none.
+pub const INSTRUCTION_AUTHOR_UNKNOWN: &str = "unknown";
+/// Most documents of a project.
+pub const INSTRUCTION_COUNT_MAX: u32 = 500;
+/// Most documents of all agents together: half of the project, so people keep room. Notes of
+/// `own` text cost nothing to write, so without this limit an agent could fill all places.
+pub const INSTRUCTION_AGENT_DOCUMENTS: u32 = 250;
+/// Most documents of one agent name: ten names fill the share of all agents.
+pub const INSTRUCTION_AGENT_DOCUMENTS_PER_AUTHOR: u32 = 25;
+/// Most open proposals of one author name in a project.
+pub const INSTRUCTION_PROPOSALS_PER_AUTHOR: u32 = 5;
+/// Most open proposals of all authors together in a project: ten authors that use their full
+/// share. The author name is free text, so this is the limit that holds against invented names.
+pub const INSTRUCTION_PROPOSALS_PER_PROJECT: u32 = 50;
+/// Most writes of one author name in a minute.
+pub const INSTRUCTION_WRITES_PER_MINUTE: u32 = 10;
+/// Most writes of all agents together in a minute; the limit that holds against invented names.
+pub const INSTRUCTION_WRITES_PER_MINUTE_ALL: u32 = 30;
+/// The window of the write limits, in seconds.
+pub const INSTRUCTION_RATE_WINDOW_SECONDS: i64 = 60;
+/// Most bytes of unreviewed text (`own` text and proposals) in one answer, all documents together.
+pub const INSTRUCTION_UNREVIEWED_MAX: usize = 16_384;
+/// Bytes of approved text that an answer with the budget `short` may hold.
+pub const INSTRUCTION_BUDGET_SHORT: usize = 4_096;
+/// Bytes of approved text that an answer with the budget `medium` may hold.
+pub const INSTRUCTION_BUDGET_MEDIUM: usize = 16_384;
+/// Bytes of approved text that an answer with the budget `long` may hold.
+pub const INSTRUCTION_BUDGET_LONG: usize = 65_536;
+
+/// Rank of a folder scope: how far from the place an instruction applies (ADR 0153).
+pub const SCOPE_RANK_FOLDER: u8 = 2;
+/// Rank of a project scope: the widest place an instruction applies to (ADR 0153).
+pub const SCOPE_RANK_PROJECT: u8 = 3;

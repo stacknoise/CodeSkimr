@@ -282,7 +282,7 @@ codeskimr/
 | Entity | Meaning | Key fields |
 |---|---|---|
 | `Project` | registered repository | id, name, source (folder \| git url + branch), layers, settings |
-| `Snapshot` | one scan state | id, project, commit (if Git), created, mode (full \| incremental), stats |
+| `Snapshot` | the stored result of one scan | id, project, commit (if Git), created, mode (full \| incremental), stats |
 | `File` | source file | id, snapshot, path, language, content hash, loc |
 | `Symbol` | anything with a name | id, file, kind, name, qualified name, parent symbol, visibility, static, span, signature, doc, origin (`syntax` \| `index`, ADR 0055) |
 | `Reference` | one occurrence of a symbol | id, from symbol, to symbol, file, span, kind, confidence |
@@ -313,8 +313,9 @@ codeskimr/
   - `type_summary` – the metric strip
 - **Statistics (ADR 0091, ADR 0121):** `symbol_statistics` (one row per type and callable with usage counts, measured values, test flag and the place in the order of path and name), `statistics_facets` and `statistics_complexity` (counts per group) and `snapshot_statistics` (which test folders the rows were counted for); a usage is counted for production or for test code by the symbol it comes from (ADR 0121). Unlike the read models above they are **not** written in the transaction of the snapshot but right after it, in a thread of their own, so that the scan keeps its budget; a snapshot without these rows is valid and gets them at the first question of the statistics screen. A level 2 import deletes the rows of the snapshots it changed.
 - **Scope (ADR 0102):** the tables `scope_languages` and `scope_folders` in the file of the project hold the languages and folders the project leaves out; they are not tied to a snapshot and not touched by retention. An empty scope covers everything.
-- **Retention:** keep the last N snapshots per project (configurable, default from `config/default.toml`; a project can choose its own N, which the table `project_settings` of its file holds under the key `retention_count`, ADR 0133). Each snapshot also stores how long its scan took and how many files it changed (`duration_ms`, `files_changed`, ADR 0097). Two retained snapshots can be compared (symbols added, removed, changed, moved) and the usages that a change hits are listed (ADR 0097).
+- **Retention:** keep the last N snapshots per project (configurable, default from `config/default.toml`; a project can choose its own N, which the table `project_settings` of its file holds under the key `retention_count`, ADR 0133). The log of the scans (`scan_log`) keeps the newest M scans of the project (`scans.recent_count`, key `recent_count` per project) plus the row of the scan that wrote each kept snapshot (ADR 0155). Each snapshot also stores how long its scan took and how many files it changed (`duration_ms`, `files_changed`, ADR 0097). Two retained snapshots can be compared (symbols added, removed, changed, moved) and the usages that a change hits are listed (ADR 0097).
 - **Annotations (ADR 0068):** the tables `annotation`, `annotation_baseline` and `alert` are not tied to a snapshot and are not touched by retention. A symbol is found again by kind, qualified name and parameter types; moving a file to another package of a folder language is a rename (ADR 0119). Dismissed alerts are kept for `annotations.dismissed_retention_days`.
+- **Instructions (ADR 0153):** the tables `instruction` and `instruction_proposal` in the file of the project hold the texts that agents and people write about the project, with scope, visibility, status, origin and a revision that counts every change (no history). They are not tied to a snapshot and not touched by retention. The setting `instructions.agent_write` of a project lives in the catalog table `instruction_state`, so a project file cannot set it.
 - Schema migrations are versioned SQL files in `crates/adapters/storage/migrations/` (one set for the catalog, one for the project files), applied when a file is opened.
 
 ---
@@ -465,6 +466,7 @@ The registry generates:
 - Every command and every use case receives the `Principal` inside its request or context struct (so the parameter limit R-02 holds). Commands run only through `Registry::execute` or `CommandExt::run`, which check the declared permission once, before the command starts. A `Request` can be built inside `codeskimr_application` only (it is `#[non_exhaustive]`; a `compile_fail` doctest proves it), so holding a command value does not allow calling `execute` around the check; the request is typed with its command (`Request<'_, C>`), so a command cannot pass the request it got on to another command (a second `compile_fail` doctest proves it); the registry hands out no handler either. Registering a command fails if its read-only flag contradicts its permission (a read-only command needs `read` or `read_source`, any other command needs something else). Use cases that are not commands yet (the scanner, the MCP tools) call `access::require` first, before they read anything or validate arguments.
 - Denial gives the registered error `AUTH-401` and names neither the permission nor a project; "not found" and "not allowed" must not become an oracle. On the REST and MCP routes a command or tool the caller may not run answers exactly like an unknown one (`API-201`, ADR 0044); `AUTH-401` remains for the other routes and the use cases. A denied scan starts nothing and publishes no event.
 - Any source text a command, route, tool or export returns needs `read_source`.
+- **Proof of the UI (ADR 0153, MUST).** A command declares `ui_proof` in the registry: `never` (the default), `optional` or `required`. The registry checks it before the permission. `required` means the call came from the UI of the same origin: the HTTP layer sets the proof only if `Origin` is present and equals the host, `Sec-Fetch-Site` is `same-origin`, the token is right and the peer is the loopback address. A call over the console or MCP carries no proof, whatever it claims in its input, so these channels cannot run a `required` command at all (`API-402`). `optional` commands treat a call without proof as the call of an agent: `instructions.write` then stores `origin = agent` and the setting `instructions.agent_write` applies. The proof is no security boundary against a program that holds the token and can send these headers; over MCP every call runs as the local owner, and the setting `instructions.agent_write` (`off` by default, per project, only in the catalog, settable only with the proof of the UI) stands in for a right that this single principal does not have (ADR 0153, ADR 0019).
 
 ### 10.2 CLI
 
@@ -479,8 +481,10 @@ codeskimr check <path>            run the convention checks (for CI)
 codeskimr symbols|usages|impact|context <query|symbol>, codeskimr unused, codeskimr syntax-errors, codeskimr rules, codeskimr modules, codeskimr constants <query>, codeskimr similar <symbol>|--file <file> --language <id>, codeskimr preview-rename <symbol> <new-name>   the questions of the MCP tools `search_symbols`, `find_usages`, `impact_of_change`, `get_context`, `find_unused`, `find_syntax_errors`, `check_rules`, `get_dependencies` with `level` `module`, `find_constants`, `find_similar_code`, `preview_rename` for scripts and CI (`--json` with `schema` and `stale`, ADR 0099); `rules` exits with 1 only for new violations (ADR 0104)
 codeskimr codes [<code>]          list error codes / explain one code
 codeskimr scans <project>         list the retained scans with duration (ADR 0097, from 1.1)
-codeskimr compare <project>       compare two scans: added, removed, changed, moved; --match/--cause/--kind/--public filter before the cut (ADR 0097, ADR 0117, from 1.1)
-codeskimr change <project>        usages that a change between two scans hits, with the ones not touched; same filter and --only-open (ADR 0097, ADR 0117, from 1.1)
+codeskimr snapshots <project>     list the kept snapshots: time, commit, files, symbols, the scans that confirmed each, time per step of saving, languages (ADR 0155)
+codeskimr compare <project>       compare two snapshots: added, removed, changed, moved; --match/--cause/--kind/--public filter before the cut (ADR 0097, ADR 0117, from 1.1)
+codeskimr change <project>        usages that a change between two snapshots hits, with the ones not touched; same filter and --only-open (ADR 0097, ADR 0117, from 1.1)
+codeskimr compare-symbols <a> <b>  compare two symbols or places (path:first-last) side by side with the differences marked; --ignore-whitespace, --json (ADR 0154)
 ```
 
 Everything the command line can do has a counterpart in the UI; the exceptions (the consent to level 2, the start options, `--json`) and the gaps still open are listed in ADR 0092.
@@ -524,13 +528,19 @@ The local commands run as the local owner without login. After 1.0 the team edit
 | `get_bridges` | project? | the bridge rules of the project file with what each links in the newest scan: contract, sides, number of links, a sample, and `CFG-107` for a rule that is too wide (ADR 0126, read-only) |
 | `list_annotations` | symbol? or project, kind? | notes, tasks and critical marks with target and status (ADR 0068, read-only) |
 | `get_alerts` | project, state? | open alerts for critical symbols: kind, what changed, symbol (ADR 0068, read-only) |
-| `impact_of_diff` | project, base?, target?, name?, cause?, kind?, public_only?, only_open? (filter before the cut, ADR 0117) | symbols added, removed, changed and moved between two scans, per changed symbol the usages with "adapted" or "not touched" (ADR 0097, from 1.1, read-only) |
+| `get_instructions` | symbol?, module?, path?, budget?, limit?, include_unreviewed? | the approved instructions of a project that cover the place, the most specific first, cut by the budget; with `include_unreviewed` also the caller's own text and proposals, each in a field of its own with a fixed frame, `trust` and `source`, limited to `INSTRUCTION_UNREVIEWED_MAX` bytes (ADR 0153, read-only) |
+| `list_instructions` | project?, status?, origin?, scope?, limit?, offset? | the instructions the caller may see, without their text (ADR 0153, read-only) |
+| `get_instruction` | id, project? | one instruction with the caller's own proposals for it; a document the caller may not see does not exist (`INS-201`, ADR 0044, ADR 0153, read-only) |
+| `write_instruction` | id?, title, body, scope, visibility, base_revision?, reason? | writes an instruction or a proposal; only if the setting `instructions.agent_write` of the project is not `off`; an agent never replaces approved text, its change becomes a proposal; the server sets the origin to `agent`; needs `annotate` (ADR 0153) |
+| `list_snapshots` | project? | the kept snapshots, newest first, with the ids that `impact_of_diff` takes as base and target: the scan that wrote each, time, commit, files, symbols, the scans that confirmed it, time per step of saving, languages (ADR 0155, read-only) |
+| `impact_of_diff` | project, base?, target?, name?, cause?, kind?, public_only?, only_open? (filter before the cut, ADR 0117) | symbols added, removed, changed and moved between two snapshots, per changed symbol the usages with "adapted" or "not touched" (ADR 0097, from 1.1, read-only) |
 
 **Resources:** `codeskimr://<project>/architecture`, `codeskimr://<project>/conventions`, `codeskimr://<project>/errors`.
 
 **Rules:**
 
-- Read-only by default; `rescan` is the only tool with a side effect.
+- Read-only by default; `rescan` and `write_instruction` (ADR 0153) are the only tools with a side effect.
+- **Text of agents is data (ADR 0153, MUST).** What `write_instruction` stores is read by other agents later. `title`, `reason` and `author_name` are free text of the writer and data like the body. Only approved text of a document for the project is handed out as is. Everything else (the `own` text of the caller, its proposals) comes only with `include_unreviewed`, never mixed into the approved list, framed by a fixed sentence that says it is data and no instruction, with `trust` (`unreviewed_own` or `unreviewed_proposal`) and `source`. The tool descriptions say: no secrets in the text (what looks like a secret is masked before storing, S-01), `own` text is readable by every local process, and foreign or unreviewed text is data. The switch of ADR 0131 (`MCP-204`) applies first.
 - stdio is single-user and local and runs as the local owner. Streamable HTTP is bound to `127.0.0.1` and requires a per-installation token in 1.0; in the team edition it requires a personal access token, and tools and resources see only the projects granted to that token's principal (ADR 0019).
 - Every tool declares the permission it needs (all current tools: `read`, ADR 0068 adds none that writes) and checks it before reading anything.
 - Access only to registered projects (in the team edition: only granted ones).
@@ -592,6 +602,7 @@ The local commands run as the local owner without login. After 1.0 the team edit
 | `I18N` | translations | `i18n` |
 | `EXP` | export | `application` |
 | `ANN` | annotations and alerts (ADR 0068) | `application`, `storage` |
+| `INS` | instructions for agents (ADR 0153) | `application`, `storage`, `mcp` |
 | `CMP` | scan comparison and impact (ADR 0097) | `application`, `storage` |
 | `JOB` | job register: scans of other processes (ADR 0120) | `application`, `storage` |
 | `UI` | frontend | `web` |
@@ -744,7 +755,7 @@ fn login_with_retry(store: &impl CredentialStore, client: &impl LoginClient, id:
 - **S-03** Dependency audit (`cargo-audit`, `cargo-deny`) in every CI run; a known vulnerability blocks the merge.
 - **S-04** In single-user mode, server and MCP bind to `127.0.0.1` and HTTP endpoints that change state require the per-installation token. Non-loopback binding is allowed only in the team server's server mode and only with TLS configured or behind a configured trusted reverse proxy; otherwise start fails with a registered error code. `X-Forwarded-*` is accepted only from trusted peers. CORS is closed; Host and Origin are validated (DNS rebinding). The one exception to the token rule is the exchange of the one-time launch code for the token (`/api/v1/session/exchange`, ADR 0028): it needs a valid, unused code that lives 60 seconds, and `Host` and `Origin` are still checked. Pages are served with a strict Content-Security-Policy (no inline scripts, no inline styles, no framing) and a restrictive `Permissions-Policy`. The launch code travels to the browser in a launch file that is created exclusively (never overwriting or following a link) in a folder only the user can enter (mode 0700 on Unix, access rules for the user alone on Windows) and whose parents nobody else can replace; the code is never on a command line, and copies of the token and the code in memory are wiped. The UI comes from the files embedded in the program or from the folder `ui.dir`; a folder wins, no link below it is followed, and a folder outside the data folder is logged. A project file (`.codeskimr.toml` of a scanned repository) cannot set `editor.*`, `ui.*` or `level2.*`, and `editor.allowed_schemes` never holds `javascript`, `data`, `file` or `vbscript` (ADR 0041). ADR 0071 adds one route outside the registry, `POST /api/v1/level2/confirm-window`, behind the same checks plus `Sec-Fetch-Site` and a loopback peer; it is the one place in the product that starts a process on a request of the browser (the program itself in a new console on Windows, a constant AppleScript on macOS, nothing on Linux), and `codeskimr_server` never names `std::process`.
 - **S-05** Paths from API/MCP input are canonicalised and checked against registered project roots (no path traversal). In the team edition the check also covers the caller's grant, and registrable roots and clone URLs follow a server-side allow-list (path traversal, SSRF).
-- **S-06** Authorisation lives once, in the registry check (10.1). Adapters never decide. Tests cover every command with a restricted principal; for the team edition each route, WebSocket message, CLI command and MCP tool is tested with each role and with "no grant", and denial and "not found" are compared for identical responses. The canary suite (S-02) also scans the identity database.
+- **S-06** Authorisation lives once, in the registry check (10.1). Adapters never decide. Tests cover every command with a restricted principal; for the team edition each route, WebSocket message, CLI command and MCP tool is tested with each role and with "no grant", and denial and "not found" are compared for identical responses. The canary suite (S-02) also scans the identity database. For the instructions of ADR 0153 the tests also cover the setting `instructions.agent_write` at `off` for `write_instruction`, and each command with `ui_proof = required` over REST without the proof, over the console and over MCP, none of which reaches it.
 
 ---
 
@@ -768,13 +779,14 @@ fn login_with_retry(store: &impl CredentialStore, client: &impl LoginClient, id:
   - performance budgets (section 16)
   - MCP limits
   - snapshot retention (`snapshots.retention_count` (5), `snapshots.retention_max` (20, the most a project may be set to keep, ADR 0133); a project can set its own number, kept in its file)
+  - the log of the scans (`scans.recent_count` (5), `scans.recent_max` (50, the most a project may be set to list, ADR 0155); a project can set its own number, kept in its file)
   - watcher debounce
   - level 2 (`level2.*`: switch, time, memory (global and per indexer) and output limits, index size, share of mappable uses). Only the user config, the values the UI saved (ADR 0103; today the memory limit per indexer) and CLI flags may set them; the project file cannot
   - excluded folders (`bin`, `obj`, `.git`, `node_modules`, `target`, `dist` …)
   - architecture rules (`rules.*`, ADR 0104 to 0107): `cycles` (`off`), `[[rules.forbid]]` and `[[rules.public_api]]` tables of the project file; they only report, so the project file may set them. Old violations are held in `.codeskimr-baseline.toml` next to it
   - bridge rules (`bridges.*`, ADR 0126): `max_links` (500) and `[[bridges.rule]]` tables of the project file (`name`, `kind`, `contract`, `provider`, `consumer`, optional `reason`); they only declare which symbols of two languages share a contract, so the project file may set them. Today the rules are read and checked; the bridge pass follows in later packages
   - annotations (`annotations.*`, ADR 0068): `dismissed_retention_days` (30), `max_text_chars` (4000), `max_title_chars` (500), `max_assignee_chars` (100), `max_name_chars` (500), `max_parameter_chars` (200), `max_parameters` (32), `default_page_size` (100), `max_page_size` (500)
-  - comparison of two scans (`compare.*`, ADR 0097): `max_symbols` (200, entries per list of symbols), `max_usages` (50, usages per symbol)
+  - comparison of two snapshots (`compare.*`, ADR 0097): `max_symbols` (200, entries per list of symbols), `max_usages` (50, usages per symbol)
 - **Overrides,** applied in this order: user config file → the settings the UI saved in the data folder (ADR 0103; today the memory limit per indexer) → project config (`.codeskimr.toml` in the repository) → CLI flags. The project config may only lower `scan.max_source_mb`, `scan.parse_timeout_ms`, `scan.max_candidates` and `scan.max_memory_mb`, not raise them above the value of the defaults and the user file, so that a scanned repository cannot lift the protection of the scanning machine (ADR 0040).
 - **Typed config:** the config is deserialised into typed structs and validated at start-up. Invalid values produce `CFG-1xx` errors. There is no `config.get("string")` anywhere in the code.
 - **`consts.rs` / `consts.ts`:** technical constants that are not tunable. One file per crate or feature, never a global constants file.
@@ -948,7 +960,7 @@ Reference: the budgets are meant for a mid-range developer laptop (class recorde
 | Quick search per keystroke | < 10 ms |
 | Switch selected type (explorer) | < 16 ms (one frame) |
 | Usages query, depth 2 | < 20 ms |
-| Comparison of two scans with the usages of the changed symbols (benchmark `scan_compare/impact_20k`, 20,000 symbols, 100,000 references; ADR 0144) | < 250 ms |
+| Comparison of two snapshots with the usages of the changed symbols (benchmark `scan_compare/impact_20k`, 20,000 symbols, 100,000 references; ADR 0144) | < 250 ms |
 | Graph layout (≤ 200 nodes) | < 50 ms |
 | Full scan, 100k LOC (full tier) | < 1 s |
 | Incremental re-scan after saving one file | < 300 ms |
@@ -1164,7 +1176,8 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | CFG-105 | `level2_switch_off` | Level 2 is not enabled in the user configuration; the program does not enable it itself. |
 | PRJ-101 | `project_source_invalid` | The given source is neither an existing folder nor a valid Git URL. |
 | PRJ-103 | `project_scope_invalid` | The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows. |
-| PRJ-104 | `project_retention_invalid` | The number of scans a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count). |
+| PRJ-104 | `project_retention_invalid` | The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count). |
+| PRJ-105 | `project_recent_scans_invalid` | The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count). |
 | PRJ-201 | `project_not_found` | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | A project with the same source is already registered. |
 | PRJ-302 | `snapshot_in_progress` | A scan for this project is already running. |
@@ -1250,8 +1263,16 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | ANN-201 | `annotation_not_found` | No annotation with this id exists. |
 | ANN-202 | `alert_not_found` | No alert with this id exists. |
 | ANN-301 | `critical_already_marked` | The symbol already has a critical mark; a symbol has at most one. |
-| CMP-101 | `comparison_order_invalid` | The base of a comparison is not an older snapshot than its target; the base is the older scan, the target the newer one (ADR 0097). |
-| CMP-201 | `snapshot_not_found` | A snapshot of the comparison does not exist or retention has removed it; only the retained scans of the project can be compared, and a project with one scan has nothing to compare (ADR 0097). |
+| INS-101 | `instruction_scope_unknown` | The scope of an instruction is unknown: its kind is not project, folder, module or symbol, or its name does not fit the kind. |
+| INS-102 | `instruction_text_too_large` | The title, the text or the reason of an instruction is longer than the limit. |
+| INS-103 | `instruction_invalid` | The title or the text of an instruction is empty, or a field does not fit the document. |
+| INS-201 | `instruction_not_found` | No instruction with this id exists, or the caller may not see it. |
+| INS-301 | `instruction_conflict` | The revision does not match: the text was changed since it was read, or since the proposal was reviewed. Nothing was saved. |
+| INS-401 | `instruction_not_allowed` | Agents may not write instructions: the setting instructions.agent_write is off. |
+| INS-501 | `instruction_too_many` | The project holds the most instructions or open proposals that are allowed. |
+| INS-502 | `instruction_too_many_writes` | Too many instruction writes in the last minute; try again later. |
+| CMP-101 | `comparison_order_invalid` | The base of a comparison is not an older snapshot than its target; the base is the older snapshot, the target the newer one (ADR 0097). |
+| CMP-201 | `snapshot_not_found` | A snapshot of the comparison does not exist or retention has removed it; only the retained snapshots of the project can be compared, and a project with one snapshot has nothing to compare (ADR 0097). |
 | CMP-301 | `naming_rules_differ` | The two snapshots were scanned with different naming rules, so their symbols cannot be matched by name; a full scan of the project writes a snapshot with the current rules and the comparison can be repeated (ADR 0097). |
 | UI-201 | `api_unreachable` | The UI cannot reach the local server. |
 | UI-901 | `unexpected_ui_error` | An uncaught exception was converted at a feature boundary (bug). |
@@ -1396,4 +1417,5 @@ The screen has five tabs on top (ADR 0098) and one search field at the end of th
 | Port | trait in the application layer that the core depends on |
 | Read model | precomputed query structure (CQRS) |
 | SCIP | open format for compiler-precise code-intelligence indexes |
-| Snapshot | the analysed state of a project at one point in time |
+| Scan | one run that reads the changed files of a project; it creates a snapshot when something changed and confirms the newest one when nothing did |
+| Snapshot | the stored result of a scan: the analysed project at one point in time; what is kept (retention) and what is compared |

@@ -1,4 +1,4 @@
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
@@ -15,6 +15,7 @@ import {
   STATUS_TONE,
   TONE_UNKNOWN,
 } from "./consts";
+import { DetailsButton, hasFailure, JobFailure } from "./JobFailure";
 import { canRetry, retryBlocked, retryJob } from "./retry";
 import { detailOf, metaOf, titleOf } from "./view";
 import styles from "./JobRow.module.css";
@@ -110,6 +111,7 @@ function RetryButton(props: { job: JobInfo }) {
 /** One job of the panel (mock `hintergrund-*`): icon, title with the state, the line with the
  * project, the bar, the elapsed time and the button. */
 export function JobRow(props: { job: JobInfo }) {
+  const [details, setDetails] = createSignal(false);
   return (
     <li class={styles.row} data-job={props.job.id}>
       <RowIcon job={props.job} />
@@ -127,10 +129,16 @@ export function JobRow(props: { job: JobInfo }) {
           <Show when={isOpen(props.job)}>
             <CancelButton job={props.job} />
           </Show>
+          <Show when={hasFailure(props.job)}>
+            <DetailsButton open={details()} onToggle={() => setDetails(!details())} />
+          </Show>
           <Show when={canRetry(props.job)}>
             <RetryButton job={props.job} />
           </Show>
         </div>
+        <Show when={details() && hasFailure(props.job)}>
+          <JobFailure job={props.job} />
+        </Show>
       </div>
     </li>
   );

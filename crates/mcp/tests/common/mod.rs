@@ -9,6 +9,8 @@ use codeskimr_application::config::{
 };
 use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::instructions::InstructionService;
+use codeskimr_application::instructions::memory::{MemoryInstructions, NoRedaction};
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnalyzeRequest, AnnotationCreation,
     AnnotationFilter, AnnotationStore, AnnotationUpdate, Clock, CodeIndex, CodeSpan, Compaction,
@@ -17,7 +19,7 @@ use codeskimr_application::ports::{
     KeyEntry, KeyKind, KeySearch, LanguageLine, LanguageOutcome, LanguageShare, LastScan,
     Level2Report, MemberRef, PathsReport, PreviousIndex, ProjectCatalog, ProjectKeys,
     ProjectOverview, ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlace,
-    ReferencePlaces, ReferenceSite, ReferenceSites, ReportWrite, Rescanned, ScanReport,
+    ReferencePlaces, ReferenceSite, ReferenceSites, ReportWrite, Rescanned, ScanEntry, ScanReport,
     ScanReportStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnippetFingerprinter,
     SourceText, SymbolDetail, SymbolKey, SymbolLabel, SyntaxErrorFile, SyntaxErrorSymbol,
     TypeFocus, UsageEntry, UsageIndex, UsagePage,
@@ -28,11 +30,11 @@ use codeskimr_domain::{
     AcceptedLoss, Alert, Annotation, AnnotationId, BodyCounts, Confidence, ContentHash, Direction,
     FileId, Fingerprint, Fingerprints, FolderPath, LanguageId, Layer, LayerEdge, LayerName, Loc,
     Metric, MetricKind, MetricValue, NamespaceEdge, NamespaceGraph, NamespaceNode, Position,
-    Principal, Project, ProjectId, ProjectName, ProjectSource, QualifiedName, Reference,
-    ReferenceId, ReferenceKind, RelativePath, RiskLimits, ScanLevel, ScanMode, ScanOrigin,
-    SkipReason, Snapshot, SnapshotId, SnapshotStats, SourceFile, Span, Symbol, SymbolBaseline,
-    SymbolCounts, SymbolId, SymbolKind, SymbolLines, SymbolName, Timestamp, ToolFinding,
-    ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
+    Principal, ProbableEdge, Project, ProjectId, ProjectName, ProjectSource, QualifiedName,
+    Reference, ReferenceId, ReferenceKind, RelativePath, RiskLimits, ScanLevel, ScanMode,
+    ScanOrigin, SkipReason, Snapshot, SnapshotId, SnapshotStats, SourceFile, Span, Symbol,
+    SymbolBaseline, SymbolCounts, SymbolId, SymbolKind, SymbolLines, SymbolName, Timestamp,
+    ToolFinding, ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
 };
 use codeskimr_domain::{Assessment, RankingQuery, SyntaxProblem, SyntaxProblemKind, UnusedReason};
 use codeskimr_i18n::Messages;
@@ -72,6 +74,7 @@ pub fn symbol_named(id: u64, kind: SymbolKind, qualified: &str) -> Symbol {
     let end = Position { line: 9, column: 1 };
     Symbol {
         is_test: false,
+        is_entry: false,
         id: SymbolId::new(id),
         file: FileId::new(1),
         kind,
@@ -114,7 +117,44 @@ impl FakeIndex {
     }
 }
 
+/// One row of the scan log of the fake: the scan `scan` wrote or confirmed `snapshot`.
+fn logged(scan: u64, snapshot: u64, files_changed: Option<u32>) -> ScanEntry {
+    ScanEntry {
+        scan,
+        snapshot: SnapshotId::new(snapshot),
+        created: Timestamp(SCANNED_AT + i64::try_from(scan).unwrap_or_default()),
+        commit: None,
+        mode: ScanMode::Full,
+        files: 3,
+        symbols: 9,
+        duration_ms: Some(40),
+        files_changed,
+        program_version: None,
+        steps: Vec::new(),
+    }
+}
+
 impl CodeIndex for FakeIndex {
+    /// Three scans: scan 1 wrote snapshot 1, scan 2 wrote snapshot 2 and scan 3 confirmed it.
+    fn scan_history(&self, _project: ProjectId) -> Result<Vec<ScanEntry>, CodedError> {
+        self.failing()?;
+        Ok(vec![
+            logged(3, 2, Some(0)),
+            logged(2, 2, Some(1)),
+            logged(1, 1, None),
+        ])
+    }
+
+    fn snapshot_languages(&self, _snapshot: SnapshotId) -> Result<Vec<LanguageShare>, CodedError> {
+        Ok(vec![LanguageShare {
+            language: LanguageId::new("rust").unwrap(),
+            files: 3,
+            loc: 120,
+            symbols: 9,
+            parse_micros: None,
+        }])
+    }
+
     fn latest_snapshot(&self, project: ProjectId) -> Result<Option<Snapshot>, CodedError> {
         self.failing()?;
         Ok(self.scanned.then(|| Snapshot {
@@ -197,6 +237,23 @@ impl CodeIndex for FakeIndex {
         _lines: (u32, u32),
     ) -> Result<Vec<CodeSpan>, CodedError> {
         Ok(Vec::new())
+    }
+
+    fn probable_layer_edges(
+        &self,
+        _snapshot: SnapshotId,
+        _layers: &[Layer],
+    ) -> Result<Vec<ProbableEdge>, CodedError> {
+        let edge = |from: &str, to: &str, places: u32| ProbableEdge {
+            from: LayerName::new(from).unwrap(),
+            to: LayerName::new(to).unwrap(),
+            places,
+        };
+        Ok(vec![
+            edge("Application", "Infrastructure", 4),
+            // The certain edge Application -> Domain exists: this one is left out.
+            edge("Application", "Domain", 3),
+        ])
     }
 
     fn layer_edges(&self, _snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError> {
@@ -749,6 +806,8 @@ pub fn checker() -> Arc<ConventionChecker> {
             duplicate_min_lines: 5,
             duplicate_max_owners: 50,
             test_folders: vec!["tests".to_owned()],
+            test_patterns: Vec::new(),
+            exempt_calls: Vec::new(),
             disabled_rules: Vec::new(),
         },
     ))
@@ -846,6 +905,7 @@ fn assemble_with(
             keys: Arc::new(FakeKeys),
             key_sources: key_sources(),
             annotations: Arc::new(FakeAnnotations::default()),
+            instructions: instruction_service(&Arc::new(MemoryInstructions::default())),
             reports: Arc::new(FakeReports),
             unused: Arc::new(FakeUnused),
             rules: Arc::new(FakeRules),
@@ -1374,6 +1434,23 @@ impl AnnotationStore for FakeAnnotations {
 
 /// Tools over the same fakes, with these annotations and alerts.
 pub fn tools_annotated(annotations: FakeAnnotations) -> Tools {
+    tools_over(
+        annotations,
+        instruction_service(&Arc::new(MemoryInstructions::default())),
+    )
+}
+
+/// The service of the instructions over `store`, with the fixed clock and no redaction.
+pub fn instruction_service(store: &Arc<MemoryInstructions>) -> Arc<InstructionService> {
+    Arc::new(InstructionService::new(
+        (store.clone(), store.clone()),
+        Arc::new(NoRedaction),
+        Arc::new(FixedClock),
+    ))
+}
+
+/// Tools over the same fakes, with these annotations and this service of the instructions.
+pub fn tools_over(annotations: FakeAnnotations, instructions: Arc<InstructionService>) -> Tools {
     Tools::new(
         Ports {
             projects: Arc::new(FakeProjects),
@@ -1395,6 +1472,7 @@ pub fn tools_annotated(annotations: FakeAnnotations) -> Tools {
             keys: Arc::new(FakeKeys),
             key_sources: key_sources(),
             annotations: Arc::new(annotations),
+            instructions,
             reports: Arc::new(FakeReports),
             unused: Arc::new(FakeUnused),
             rules: Arc::new(FakeRules),

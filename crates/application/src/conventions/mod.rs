@@ -12,6 +12,7 @@ mod duplicates;
 mod layering;
 mod length;
 mod model;
+mod preview;
 mod stored;
 
 pub use crate::consts::BASELINE_FILE;
@@ -20,3 +21,4 @@ pub use checker::ConventionChecker;
 pub use model::{
     CheckReport, CheckRequest, Detail, Finding, Location, Measure, StoredProject, Unchecked,
 };
+pub use preview::{EntryMatches, PreviewKind, preview};
