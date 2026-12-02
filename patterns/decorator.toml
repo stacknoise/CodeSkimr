@@ -116,3 +116,15 @@ parts = [
   { id = "retry", name = "Retry", on = false, log = "retry: sends again when it fails" },
   { id = "email", name = "Email", on = true, log = "mail: hello" },
 ]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). The structure is
+# one of the generic shapes; the type hints make a place certain, the member hints are asked of the
+# holder, the creator or the accessor.
+[detect]
+shape = "wrapper"
+base_kinds = ["interface", "trait", "class"]
+min_variants = 1
+type_hints = ["*Decorator", "*Wrapper"]
+member_hints = []
+# Precision of the level certain measured on the corpus: docs/acceptance/patterns.md.
+measured = true

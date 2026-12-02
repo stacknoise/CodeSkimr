@@ -97,3 +97,14 @@ pub const LESSON_KEY_PREFIX: &str = "patterns-";
 pub const LESSON_TEXTS: [&str; 4] = ["title", "summary", "when", "when-not"];
 /// Names of the two texts of every step, after `step-<n>-`.
 pub const STEP_TEXTS: [&str; 2] = ["title", "text"];
+
+/// Where the generated table of the pattern rules is written (a `consts.rs`, so that the
+/// literals of the generated values are allowed).
+pub const PATTERN_TABLE_PATH: &str = "crates/domain/src/pattern_table/consts.rs";
+/// The shapes a rule may name, as `codeskimr_domain::PatternShape` labels them.
+pub const DETECT_SHAPES: [&str; 4] = ["family", "wrapper", "single_instance", "override_family"];
+/// The kinds a base type may have, as `codeskimr_domain::SymbolKind` labels them.
+pub const DETECT_KINDS: [&str; 5] = ["class", "interface", "trait", "struct", "record"];
+/// The first line of the generated table.
+pub const PATTERN_TABLE_NOTICE: &str =
+    "Generated from the [detect] tables of patterns/*.toml by tools/codegen. Do not edit.";

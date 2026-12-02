@@ -11,6 +11,8 @@ export interface TabItem<Id extends string> {
   id: Id;
   label: string;
   count?: number;
+  /** Why the tab cannot be shown now; the tab is greyed out and says it as its tooltip. */
+  off?: string | undefined;
 }
 
 /** One tab button. */
@@ -27,8 +29,10 @@ function Tab<Id extends string>(props: {
       id={props.id}
       aria-selected={props.on}
       tabindex={props.on ? TAB_STOP.on : TAB_STOP.off}
-      class={cx(styles.tab, props.on && styles.on)}
-      onClick={() => props.onSelect(props.tab.id)}
+      class={cx(styles.tab, props.on && styles.on, props.tab.off !== undefined && styles.off)}
+      aria-disabled={props.tab.off !== undefined ? true : undefined}
+      title={props.tab.off}
+      onClick={() => props.tab.off === undefined && props.onSelect(props.tab.id)}
     >
       {props.tab.label}
       <Show when={props.tab.count !== undefined}>
