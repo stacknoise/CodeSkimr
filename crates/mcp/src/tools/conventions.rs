@@ -1,7 +1,7 @@
 //! `check_conventions`.
 
 use codeskimr_application::conventions::{
-    CheckReport, CheckRequest, Finding, Location, StoredProject, Unchecked,
+    CheckReport, CheckRequest, Finding, Location, RuleSeverities, StoredProject, Unchecked,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FolderPath, Principal, Project, ProjectSource};
@@ -52,6 +52,8 @@ fn layer_use((from, to, uses): (&str, &str, u32)) -> LayerUse {
 #[derive(Serialize)]
 struct Violation {
     code: &'static str,
+    /// `error`, `warning` or `info`, as the configuration sets it for the rule (ADR 0161).
+    severity: &'static str,
     description: &'static str,
     #[serde(flatten)]
     at: Place,
@@ -79,10 +81,11 @@ struct Violation {
 }
 
 // codeskimr: allow CHK-102 maps a finding of the check into the violation of the answer
-fn violation(finding: &Finding, known: bool) -> Violation {
+fn violation(finding: &Finding, known: bool, severities: &RuleSeverities) -> Violation {
     let measure = finding.detail.measure();
     Violation {
         code: finding.code.id(),
+        severity: severities.of(finding.code).label(),
         description: finding.code.description(),
         at: place(&finding.location),
         lines: measure.lines,
@@ -184,7 +187,7 @@ fn answer(report: CheckReport, window: PageWindow, include_known: bool) -> Answe
         next_offset: window.next_offset(total),
         findings: window
             .take(&rows)
-            .map(|(finding, is_known)| violation(finding, *is_known))
+            .map(|(finding, is_known)| violation(finding, *is_known, &report.severities))
             .collect(),
         unchecked: report.unchecked.iter().map(skipped).collect(),
         unmatched: report.unmatched,

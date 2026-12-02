@@ -52,7 +52,7 @@ function Table(props: { layers: readonly SuggestedLayer[] }) {
   const sorted = createMemo(() => sortSuggested(props.layers, currentLanguage(), sort()));
   return (
     <div class={styles.wrap}>
-      <table class={styles.table} style={columns.style()}>
+      <table class={styles.table} {...columns.attrs()}>
         <SortedHead columns={columns} heads={SUGGEST_HEADS} order={{ sort, setSort }} />
         <tbody>
           <For each={sorted()}>

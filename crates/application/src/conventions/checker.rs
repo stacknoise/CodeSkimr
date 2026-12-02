@@ -14,7 +14,7 @@ use super::layering::{can_be_checked, layering};
 use super::length::{
     Callable, callables, too_complex, too_long, too_many_parameters, with_literals,
 };
-use super::model::{CheckReport, CheckRequest, Finding, StoredProject, Unchecked};
+use super::model::{CheckReport, CheckRequest, Finding, RuleSeverities, StoredProject, Unchecked};
 use super::stored::{Rules, against_stored};
 use crate::access;
 use crate::cancel::CancelToken;
@@ -204,6 +204,7 @@ impl ConventionChecker {
             unchecked,
             not_checked: not_checked(analysed, stored),
             unmatched,
+            severities: RuleSeverities::new(&self.limits.warning_rules, &self.limits.info_rules),
         })
     }
 
