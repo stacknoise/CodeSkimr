@@ -1245,6 +1245,26 @@ fn without_a_stored_count_an_incremental_scan_reads_every_reference() -> Result<
 }
 
 #[test]
+fn the_ambiguity_detail_is_given_only_if_every_place_was_read() -> Result<(), CodedError> {
+    // Reading every reference: the place in the untouched file is named and has a share.
+    let wide = previous_with_an_untouched_file(None)?;
+    let (result, _) = run(&wide, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)));
+    let warning = wide.last_persisted()?.warnings.remove(0);
+    let detail = warning.detail.expect("every place was read");
+    assert_eq!(warning.count, 1);
+    assert!(detail.share_per_mille > 0, "{detail:?}");
+    assert!(!detail.names.is_empty(), "{detail:?}");
+    // Keeping the stored count: the untouched place is counted, not read, so there is no detail.
+    let narrow = previous_with_an_untouched_file(Some(1))?;
+    let (result, _) = run(&narrow, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)));
+    let warning = narrow.last_persisted()?.warnings.remove(0);
+    assert_eq!((warning.count, warning.detail), (1, None));
+    Ok(())
+}
+
+#[test]
 fn a_stored_count_and_a_count_over_every_reference_give_the_same_snapshot() -> Result<(), CodedError>
 {
     let narrow = previous_with_an_untouched_file(Some(1))?;
@@ -1256,7 +1276,11 @@ fn a_stored_count_and_a_count_over_every_reference_give_the_same_snapshot() -> R
     let (narrow, wide) = (narrow.last_persisted()?, wide.last_persisted()?);
     assert_eq!(narrow.references, wide.references);
     assert_eq!(narrow.dropped_references, wide.dropped_references);
-    assert_eq!(narrow.warnings, wide.warnings);
+    // The detail of RES-301 needs every place read, so only the codes and counts are the same.
+    let counted = |warnings: &[ScanWarning]| -> Vec<_> {
+        warnings.iter().map(|w| (w.code, w.count)).collect()
+    };
+    assert_eq!(counted(&narrow.warnings), counted(&wide.warnings));
     assert_eq!(narrow.ambiguous_places, wide.ambiguous_places);
     Ok(())
 }

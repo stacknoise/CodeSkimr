@@ -5,7 +5,8 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     CLI_SCAN_LEFT_OUT_FILE, CLI_SCAN_LEFT_OUT_FILE_KEPT, CLI_SCAN_LEFT_OUT_MORE,
     CLI_SCAN_WARNING_AMBIGUOUS_DETAIL, CLI_SCAN_WARNING_AMBIGUOUS_REFERENCE,
-    CLI_SCAN_WARNING_FILES_LEFT_OUT, CLI_SCAN_WARNING_OTHER, CLI_SCAN_WARNING_SYNTAX_ERRORS,
+    CLI_SCAN_WARNING_AMBIGUOUS_SHARE, CLI_SCAN_WARNING_FILES_LEFT_OUT, CLI_SCAN_WARNING_OTHER,
+    CLI_SCAN_WARNING_SYNTAX_ERRORS,
 };
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use serde::Serialize;
@@ -65,14 +66,19 @@ impl WarningLine {
         args: &FluentArgs<'_>,
     ) -> Result<String, I18nError> {
         let line = messages.format(language, CLI_SCAN_WARNING_AMBIGUOUS_REFERENCE, Some(args))?;
-        let Some(share) = self.share_per_mille.filter(|_| !self.names.is_empty()) else {
+        let Some(share) = self.share_per_mille else {
             return Ok(line);
         };
         let mut detail = FluentArgs::new();
         detail.set(arg::WHOLE, FluentValue::from(share / TENTHS_PER_PERCENT));
         detail.set(arg::TENTH, FluentValue::from(share % TENTHS_PER_PERCENT));
-        detail.set(arg::NAMES, self.names.join(NAME_LIST_SEPARATOR));
-        let text = messages.format(language, CLI_SCAN_WARNING_AMBIGUOUS_DETAIL, Some(&detail))?;
+        let key = if self.names.is_empty() {
+            CLI_SCAN_WARNING_AMBIGUOUS_SHARE
+        } else {
+            detail.set(arg::NAMES, self.names.join(NAME_LIST_SEPARATOR));
+            CLI_SCAN_WARNING_AMBIGUOUS_DETAIL
+        };
+        let text = messages.format(language, key, Some(&detail))?;
         Ok([line, text].join(LINE_BREAK))
     }
 }

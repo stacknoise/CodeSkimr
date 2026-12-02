@@ -1161,7 +1161,8 @@ fn scan_warnings(input: &Measured) -> (u64, Vec<ScanWarning>) {
 }
 
 /// Gives the warning `RES-301` its share of all places and its most ambiguous names (ADR 0163).
-/// The names come from the symbols of the files this scan analysed.
+/// The names come from the symbols of the files this scan analysed and from the kept ones. The
+/// detail is given only if the scan read every ambiguous place of the snapshot.
 fn add_ambiguity_detail(warnings: &mut [ScanWarning], input: &Measured) {
     let Some(warning) = warnings
         .iter_mut()
@@ -1172,6 +1173,7 @@ fn add_ambiguity_detail(warnings: &mut [ScanWarning], input: &Measured) {
     let names: HashMap<SymbolId, &str> = input
         .symbols
         .iter()
+        .chain(&input.carried.symbols)
         .map(|symbol| (symbol.id, symbol.name.as_str()))
         .collect();
     let profile = input.carried.ambiguity(
@@ -1179,6 +1181,11 @@ fn add_ambiguity_detail(warnings: &mut [ScanWarning], input: &Measured) {
         |id| names.get(&id).map(|name| (*name).to_owned()),
         AMBIGUOUS_NAMES_LISTED,
     );
+    // An incremental scan that keeps the count of untouched files does not read their places
+    // (ADR 0086): it can neither name them nor give their share, so it gives the count only.
+    if profile.places != warning.count {
+        return;
+    }
     let share = profile.places.saturating_mul(PER_MILLE_BASE) / profile.total.max(1);
     warning.detail = Some(WarningDetail {
         share_per_mille: u32::try_from(share).unwrap_or(u32::MAX),

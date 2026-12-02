@@ -4,16 +4,32 @@ use std::collections::HashMap;
 
 use codeskimr_domain::{Confidence, FileId, Reference, Span, SymbolId};
 
+/// The places of `references` that have several unchecked targets, with the targets of each, and
+/// the number of references that were looked at. One place is one `(file, span)`; this is the one
+/// grouping that the count and the profile of `RES-301` share.
+fn ambiguous_places<'a>(
+    references: impl Iterator<Item = &'a Reference>,
+) -> (u64, Vec<Vec<SymbolId>>) {
+    let mut rows = 0_u64;
+    let mut targets: HashMap<(FileId, Span), Vec<SymbolId>> = HashMap::new();
+    for reference in references {
+        rows += 1;
+        if !reference.verified && reference.confidence == Confidence::Probable {
+            targets
+                .entry((reference.file, reference.span))
+                .or_default()
+                .push(reference.to);
+        }
+    }
+    let several = targets.into_values().filter(|found| found.len() > 1);
+    (rows, several.collect())
+}
+
 /// The number of occurrences that have several unchecked targets. One occurrence is counted once,
 /// however many targets it has, so the number tells how many places are uncertain.
 #[must_use]
 pub fn ambiguous_occurrences<'a>(references: impl Iterator<Item = &'a Reference>) -> u64 {
-    let mut targets: HashMap<(FileId, Span), u64> = HashMap::new();
-    for reference in references.filter(|r| !r.verified && r.confidence == Confidence::Probable) {
-        *targets.entry((reference.file, reference.span)).or_default() += 1;
-    }
-    let several = targets.values().filter(|count| **count > 1).count();
-    u64::try_from(several).unwrap_or(u64::MAX)
+    u64::try_from(ambiguous_places(references).1.len()).unwrap_or(u64::MAX)
 }
 
 /// What the ambiguous places look like (`RES-301`): how many there are, how large their share is
@@ -36,21 +52,11 @@ pub fn ambiguity_profile<'a>(
     name_of: impl Fn(SymbolId) -> Option<String>,
     top: usize,
 ) -> AmbiguityProfile {
-    let mut rows = 0_u64;
-    let mut targets: HashMap<(FileId, Span), Vec<SymbolId>> = HashMap::new();
-    for reference in references {
-        rows += 1;
-        if !reference.verified && reference.confidence == Confidence::Probable {
-            targets
-                .entry((reference.file, reference.span))
-                .or_default()
-                .push(reference.to);
-        }
-    }
+    let (rows, several) = ambiguous_places(references);
     let mut counts: HashMap<String, u64> = HashMap::new();
     let mut places = 0_u64;
     let mut extra = 0_u64;
-    for found in targets.values().filter(|found| found.len() > 1) {
+    for found in &several {
         places += 1;
         extra += u64::try_from(found.len() - 1).unwrap_or(u64::MAX);
         let first = found.iter().min().copied();

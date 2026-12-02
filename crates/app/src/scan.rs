@@ -853,3 +853,34 @@ mod load_time_tests {
 #[cfg(test)]
 #[path = "scan_statistics_tests.rs"]
 mod statistics_tests;
+
+#[cfg(test)]
+mod build_folder_tests {
+    use codeskimr_application::level2::{LanguageReport, Level2Outcome, Skipped};
+    use codeskimr_domain::LanguageId;
+
+    use super::level2_line;
+
+    fn report(outcome: Level2Outcome) -> LanguageReport {
+        LanguageReport {
+            language: LanguageId::new("csharp").unwrap(),
+            outcome,
+        }
+    }
+
+    #[test]
+    fn a_checked_language_carries_the_build_folders_and_a_skipped_one_does_not() {
+        let folders = vec!["obj".to_owned(), "bin".to_owned()];
+        let checked = report(Level2Outcome::Checked {
+            files: 3,
+            stale: 0,
+            mapped: 10,
+            dropped: 0,
+            outside_scan: 0,
+            failed_workspaces: 0,
+        });
+        assert_eq!(level2_line(&checked, &folders).build_folders, folders);
+        let skipped = report(Level2Outcome::Skipped(Skipped::NotConfirmed));
+        assert!(level2_line(&skipped, &folders).build_folders.is_empty());
+    }
+}

@@ -73,6 +73,8 @@ mod tests {
         };
         let profile = ambiguity_profile(found.iter(), name, 1);
         assert_eq!((profile.places, profile.total), (3, 4));
+        // The count of the warning and the places of the profile are one calculation.
+        assert_eq!(profile.places, ambiguous_occurrences(found.iter()));
         // "Get" is the first target of two places, "Name" of one: the more frequent comes first.
         assert_eq!(profile.names, ["Get"]);
     }

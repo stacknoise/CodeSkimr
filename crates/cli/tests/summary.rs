@@ -262,11 +262,14 @@ mod cases {
         assert!(en.contains("3.7 % of all places"), "{en}");
         assert!(en.contains("Most often: Get, Name."), "{en}");
         let de = scan_finished(&messages, "de", &with).unwrap();
-        assert!(
-            de.contains("3,7 % aller Stellen") || de.contains("3.7 % aller Stellen"),
-            "{de}"
-        );
+        assert!(de.contains("3,7 % aller Stellen"), "{de}");
         assert!(de.contains("Am häufigsten: Get, Name."), "{de}");
+        // Without names the line still gives the share.
+        with.warnings[0].names.clear();
+        let nameless = scan_finished(&messages, "en", &with).unwrap();
+        assert!(nameless.contains("3.7 % of all places"), "{nameless}");
+        assert!(!nameless.contains("Most often"), "{nameless}");
+        with.warnings[0].names = vec!["Get".to_owned(), "Name".to_owned()];
         let json: serde_json::Value = serde_json::from_str(&scan_json(&with).unwrap()).unwrap();
         assert_eq!(json["warnings"][0]["share_per_mille"], 37);
         assert_eq!(
