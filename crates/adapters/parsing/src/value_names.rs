@@ -20,9 +20,17 @@ pub(crate) fn names_of(text: &str, rules: &ValueNames) -> Vec<String> {
     path_of(value, form)
         .split(form.separator.as_str())
         .map(str::trim)
-        .filter(|segment| is_name(segment))
-        .map(str::to_owned)
+        .filter_map(|segment| name_of(segment, rules.prefix.as_deref()))
         .collect()
+}
+
+/// The name that `segment` holds: itself, or what follows its namespace prefix (`local:Total`).
+fn name_of(segment: &str, prefix: Option<&str>) -> Option<String> {
+    let name = prefix
+        .and_then(|separator| segment.split_once(separator))
+        .filter(|(namespace, _)| is_name(namespace))
+        .map_or(segment, |(_, name)| name);
+    is_name(name).then(|| name.to_owned())
 }
 
 /// Whether `value` is built like `form`: it starts with its `open`, or, for a plain form, it does
@@ -93,6 +101,7 @@ mod tests {
                     separator: ".".to_owned(),
                 },
             ],
+            prefix: Some(":".to_owned()),
         }
     }
 
@@ -134,5 +143,12 @@ mod tests {
             names_of("\"{Binding Mode=OneWay, Path=Title}\"", &rules()),
             Vec::<String>::new()
         );
+    }
+
+    #[test]
+    fn a_namespace_prefix_is_dropped_from_a_name() {
+        assert_eq!(names_of("\"local:Total\"", &rules()), ["Total"]);
+        assert_eq!(names_of("\"local:Main.Item\"", &rules()), ["Main", "Item"]);
+        assert_eq!(names_of("\"Save: now\"", &rules()), Vec::<String>::new());
     }
 }

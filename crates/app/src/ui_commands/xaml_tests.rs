@@ -95,3 +95,31 @@ fn the_names_of_a_binding_path_are_used_and_a_member_nobody_names_is_not() {
         "{used:?}"
     );
 }
+
+const CONVERTER_PAGE: &str = r#"<Page xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:Demo">
+  <Page.Resources>
+    <local:TotalConverter x:Key="TotalConverter" />
+  </Page.Resources>
+</Page>
+"#;
+
+const CONVERTERS: &str = "namespace Demo;\n\npublic class TotalConverter\n{\n    public int Convert(int value) { return value; }\n}\n\npublic class LoneConverter\n{\n    public int Convert(int value) { return value; }\n}\n";
+
+#[test]
+fn a_converter_that_markup_names_as_an_element_is_used() {
+    let fixture = Fixture::installed(None);
+    let app = fixture.root.path().join("app");
+    fs::write(app.join("Converters.xaml"), CONVERTER_PAGE).unwrap();
+    fs::write(app.join("Converters.cs"), CONVERTERS).unwrap();
+    let project = fixture.scanned();
+    let answer = ranking(
+        &fixture,
+        project,
+        &json!({ "ranking": "unused", "kinds": "types" }),
+    );
+    let unused = names(&answer);
+    assert!(unused.contains(&"LoneConverter"), "{answer}");
+    assert!(!unused.contains(&"TotalConverter"), "{answer}");
+}

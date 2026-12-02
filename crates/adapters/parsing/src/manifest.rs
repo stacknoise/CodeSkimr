@@ -111,6 +111,10 @@ pub struct ValueNames {
     /// with an empty `open` is a plain name and counts unless the value starts with one of its
     /// `except_prefix` texts.
     pub forms: Vec<ValueForm>,
+    /// The text that separates a namespace prefix from a name (`:`): a segment `local:Total`
+    /// gives the name `Total` (ADR 0156, step 2). Without it such a segment is no name.
+    #[serde(default)]
+    pub prefix: Option<String>,
 }
 
 /// One form of an attribute value that holds names (`{x:Bind Path.To.Name, Mode=OneWay}`).
