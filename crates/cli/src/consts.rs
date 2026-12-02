@@ -1266,3 +1266,8 @@ pub(crate) const URI_ESCAPE: char = '%';
 pub(crate) const HEX_RADIX: u32 = 16;
 pub(crate) const NIBBLE_BITS: u32 = 4;
 pub(crate) const NIBBLE_MASK: u8 = 0x0F;
+
+/// The member of a SARIF document that names its schema, and the separator between the name of a
+/// function and the text of the rule in a message.
+pub(crate) const SARIF_SCHEMA_KEY: &str = "$schema";
+pub(crate) const SARIF_MESSAGE_SEPARATOR: &str = ": ";

@@ -11,12 +11,15 @@ use codeskimr_codes::i18n::{
     CONVENTIONS_MEASURE_LITERALS, CONVENTIONS_MEASURE_PARAMETERS,
 };
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 
 use crate::consts::{
     CODE_LIST_SEPARATOR, HEX_RADIX, LINE_BREAK, MARKDOWN_BULLET, MARKDOWN_CODE, MARKDOWN_JOIN,
     NAME_SEPARATORS, NIBBLE_BITS, NIBBLE_MASK, PLACE_SEPARATOR, SARIF_EXTERNAL, SARIF_LEVEL,
-    SARIF_SCHEMA, SARIF_SRCROOT, SARIF_TOOL, SARIF_VERSION, URI_ESCAPE, URI_KEPT, arg,
+    SARIF_MESSAGE_SEPARATOR, SARIF_SCHEMA, SARIF_SCHEMA_KEY, SARIF_SRCROOT, SARIF_TOOL,
+    SARIF_VERSION, URI_ESCAPE, URI_KEPT, arg,
 };
 
 /// The report as Markdown for an issue or a comment: a head line and one line per new finding.
@@ -179,9 +182,9 @@ struct Text {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct SarifRule {
     id: &'static str,
-    #[serde(rename = "shortDescription")]
     short_description: Text,
 }
 
@@ -198,28 +201,28 @@ struct Tool<'a> {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct Artifact {
     uri: String,
-    #[serde(rename = "uriBaseId")]
     uri_base_id: &'static str,
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct Region {
-    #[serde(rename = "startLine")]
     start_line: u32,
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct Physical {
-    #[serde(rename = "artifactLocation")]
     artifact_location: Artifact,
     region: Region,
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct SarifLocation {
-    #[serde(rename = "physicalLocation")]
     physical_location: Physical,
 }
 
@@ -229,8 +232,8 @@ struct Suppression {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct SarifResult {
-    #[serde(rename = "ruleId")]
     rule_id: &'static str,
     level: &'static str,
     message: Text,
@@ -247,8 +250,8 @@ struct Run<'a> {
 
 #[derive(Serialize)]
 struct Document<'a> {
-    #[serde(rename = "$schema")]
-    schema: &'static str,
+    #[serde(flatten)]
+    schema: BTreeMap<&'static str, &'static str>,
     version: &'static str,
     runs: Vec<Run<'a>>,
 }
@@ -283,7 +286,7 @@ pub fn check_sarif(
         rules.push(rule(messages, language, code)?);
     }
     let document = Document {
-        schema: SARIF_SCHEMA,
+        schema: BTreeMap::from([(SARIF_SCHEMA_KEY, SARIF_SCHEMA)]),
         version: SARIF_VERSION,
         runs: vec![Run {
             tool: Tool {
@@ -320,7 +323,7 @@ fn result(
         rule_id: finding.code.id(),
         level: SARIF_LEVEL,
         message: Text {
-            text: format!("{}: {text}", finding.location.symbol),
+            text: [finding.location.symbol.to_string(), text].join(SARIF_MESSAGE_SEPARATOR),
         },
         locations: vec![SarifLocation {
             physical_location: Physical {
