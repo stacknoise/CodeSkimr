@@ -15,10 +15,18 @@ inEachTheme("walks a lesson and tries the example", async (page, harness, info, 
   // The start page may still replace the address after the first load (the login); the page is
   // opened again until it stays, so that a slow runner does not end on the start page.
   const heading = page.getByRole("heading", { name: "Design patterns", level: 1 });
-  await expect(async () => {
-    await page.goto(new URL("/patterns", harness.url).href);
-    await expect(heading).toBeVisible({ timeout: 5_000 });
-  }).toPass({ timeout: 45_000 });
+  try {
+    await expect(async () => {
+      await page.goto(new URL("/patterns", harness.url).href);
+      await expect(heading).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 45_000 });
+  } catch (error) {
+    // The test failed now and then on the CI with the page never showing the heading, and the
+    // cause could not be seen. The message says where the page stands, so that the next failure
+    // names the cause (window, login or start page).
+    const text = await page.locator("body").innerText();
+    throw new Error(`${String(error)}\nAddress: ${page.url()}\nPage: ${text.slice(0, 1500)}`);
+  }
   await page.getByRole("button", { name: "Observer", exact: true }).click();
   await page.getByRole("tab", { name: /Subscribing/ }).click();
   await expect(page.getByText("Step 3 of 5")).toBeVisible();
