@@ -1,4 +1,4 @@
-import { type JSX, type Resource, Show } from "solid-js";
+import { type Accessor, type JSX, type Resource, Show } from "solid-js";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import styles from "./Lists.module.css";
@@ -25,12 +25,14 @@ export function ListHead(props: { title: string; count: string; hint?: string | 
 }
 
 /** The frame of a list of the tab "Scan" (ADR 0155): the title with the number of entries, the note
- * when the answer failed or is empty, and else the table that `children` draws from the answer. */
+ * when the answer failed or is empty, and else the table that `children` draws from the answer.
+ * `children` gets the answer as an accessor and runs once: a new answer must update the table that
+ * stands, not build it again (a handle that is being dragged would lose its table). */
 export function ListSection<A>(props: {
   answer: Resource<A>;
   texts: ListTexts;
   entries: (answer: A) => number;
-  children: (answer: A) => JSX.Element;
+  children: (answer: Accessor<A>) => JSX.Element;
 }) {
   return (
     <section class={styles.history} aria-label={t(props.texts.title)}>
@@ -50,7 +52,7 @@ export function ListSection<A>(props: {
               when={props.entries(list()) > 0}
               fallback={<div class={styles.note}>{t(props.texts.empty)}</div>}
             >
-              {props.children(list())}
+              {props.children(list)}
             </Show>
           </>
         )}
