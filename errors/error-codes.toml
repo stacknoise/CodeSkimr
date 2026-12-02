@@ -93,6 +93,10 @@ crate = "codeskimr_application, codeskimr_storage"
 title = "Instructions for agents (ADR 0153)"
 crate = "codeskimr_application, codeskimr_storage, codeskimr_mcp"
 
+[groups.XPL]
+title = "Explanation of code (ADR 0158)"
+crate = "codeskimr"
+
 [[codes]]
 id = "APP-201"
 name = "data_dir_unavailable"
@@ -1160,4 +1164,20 @@ name = "instruction_too_many_writes"
 severity = "error"
 retryable = true
 description = "Too many instruction writes in the last minute; try again later."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-201"
+name = "symbol_has_no_body"
+severity = "error"
+retryable = false
+description = "The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-202"
+name = "language_not_covered"
+severity = "error"
+retryable = false
+description = "The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158)."
 since = "1.1.0"

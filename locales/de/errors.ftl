@@ -133,3 +133,5 @@ error-INS-301 = Der Text wurde inzwischen geändert. Es wurde nichts gespeichert
 error-INS-401 = Agenten dürfen keine Anweisungen schreiben: Die Einstellung ist aus.
 error-INS-501 = Das Projekt hat die höchste erlaubte Zahl an Anweisungen oder Vorschlägen.
 error-INS-502 = Zu viele Schreibvorgänge in der letzten Minute. Bitte später erneut versuchen.
+error-XPL-201 = Dieses Symbol hat keinen Code, der sich erklären lässt. Erklärt werden nur Methoden, Funktionen und Konstruktoren in einem Ordner auf diesem Rechner.
+error-XPL-202 = Das Ablaufdiagramm gibt es für diese Sprache noch nicht, oder der Code ließ sich nicht lesen.

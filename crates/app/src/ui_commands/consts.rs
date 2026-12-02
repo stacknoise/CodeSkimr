@@ -71,6 +71,42 @@ pub const ROW_REMOVED: &str = "removed";
 pub const ROW_ADDED: &str = "added";
 /// Label of a row with different lines on both sides.
 pub const ROW_CHANGED: &str = "changed";
+/// Id of the command that explains the code of a symbol (ADR 0158).
+pub const SYMBOLS_EXPLAIN: &str = "symbols.explain";
+/// Title key of `symbols.explain`.
+pub const SYMBOLS_EXPLAIN_TITLE: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_TITLE;
+/// Description key of `symbols.explain`.
+pub const SYMBOLS_EXPLAIN_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_DESCRIPTION;
+/// Most lines of a file that the explanation reads; a longer file is not covered.
+pub const EXPLAIN_FILE_MAX_LINES: u32 = 100_000;
+/// Label of the entry node of a flow graph.
+pub const NODE_START: &str = "start";
+/// Label of a node with statements that run one after the other.
+pub const NODE_STEP: &str = "step";
+/// Label of a node with a condition or a `switch`.
+pub const NODE_DECISION: &str = "decision";
+/// Label of the head of a loop.
+pub const NODE_LOOP: &str = "loop";
+/// Label of the `try` of a `try` statement.
+pub const NODE_GUARD: &str = "guard";
+/// Label of a `return`.
+pub const NODE_RETURN: &str = "return";
+/// Label of a `throw`.
+pub const NODE_THROW: &str = "throw";
+/// Label of the exit node of a flow graph.
+pub const NODE_END: &str = "end";
+/// Label of an edge that goes on with what follows.
+pub const EDGE_NEXT: &str = "next";
+/// Label of an edge for a condition that holds or a loop that runs again.
+pub const EDGE_YES: &str = "yes";
+/// Label of an edge for a condition that does not hold or a loop that is over.
+pub const EDGE_NO: &str = "no";
+/// Label of an edge to a case of a `switch`.
+pub const EDGE_CASE: &str = "case";
+/// Label of an edge to the handler of an exception.
+pub const EDGE_HANDLER: &str = "handler";
+/// Label of an edge back to the head of a loop.
+pub const EDGE_BACK: &str = "back";
 /// Id of the command that returns one symbol of the explorer.
 pub const EXPLORER_SYMBOL: &str = "explorer.symbol";
 

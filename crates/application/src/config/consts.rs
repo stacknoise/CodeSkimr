@@ -143,6 +143,8 @@ pub mod keys {
     pub const GRAPH_SUGGEST_MAX_LAYERS: &str = "graph.suggest_max_layers";
     /// `export.max_references`
     pub const EXPORT_MAX_REFERENCES: &str = "export.max_references";
+    /// `explain.flow.max_nodes`
+    pub const EXPLAIN_FLOW_MAX_NODES: &str = "explain.flow.max_nodes";
     /// `compare.max_symbols`
     pub const COMPARE_MAX_SYMBOLS: &str = "compare.max_symbols";
     /// `compare.max_usages`

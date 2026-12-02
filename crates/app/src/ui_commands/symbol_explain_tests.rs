@@ -1,0 +1,118 @@
+//! The flow diagram of a symbol (ADR 0158), through the path the server takes.
+
+use std::fs;
+
+use serde_json::{Value, json};
+
+use super::tests::{Fixture, added, member_id, run_as, type_id};
+use crate::principal;
+
+/// A class whose method has a branch, a loop and an exit in the middle.
+const SHOP: &str = "namespace Demo;\n\npublic class Shop\n{\n    public int Total(int[] prices)\n    {\n        var sum = 0;\n        foreach (var price in prices)\n        {\n            if (price < 0) { return -1; }\n            sum += price;\n        }\n        return sum;\n    }\n}\n";
+
+fn kinds(flow: &Value, key: &str) -> Vec<String> {
+    flow[key]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["kind"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn a_method_is_drawn_as_a_graph_with_the_lines_of_its_nodes() {
+    let fixture = Fixture::new();
+    let project = added(&fixture);
+    let add = member_id(&fixture, project, "Add");
+    let shown = fixture
+        .call(
+            "symbols.explain",
+            json!({ "project": project, "symbol": add }),
+        )
+        .unwrap();
+    assert_eq!(shown["mode"], "flow");
+    assert_eq!(shown["name"], "Demo.Calculator.Add");
+    assert_eq!(shown["language"], "csharp");
+    assert_eq!(shown["first_line"], 5);
+    assert_eq!(
+        shown["lines"][0],
+        "    public int Add(int a, int b) { return a + b; }"
+    );
+    assert_eq!(kinds(&shown["flow"], "nodes"), ["start", "return", "end"]);
+    assert_eq!(shown["flow"]["nodes"][1]["first_line"], 5);
+    assert_eq!(shown["flow"]["max_nodes"], 60);
+    assert_ne!(shown["tokens"].as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn branches_and_loops_become_decisions_and_loop_heads() {
+    let fixture = Fixture::new();
+    fs::write(fixture.root.path().join("app/Calculator.cs"), SHOP).unwrap();
+    let project = added(&fixture);
+    let shown = fixture
+        .call(
+            "symbols.explain",
+            json!({ "project": project, "name": "Demo.Shop.Total" }),
+        )
+        .unwrap();
+    let nodes = kinds(&shown["flow"], "nodes");
+    assert!(nodes.contains(&"loop".to_owned()));
+    assert!(nodes.contains(&"decision".to_owned()));
+    assert_eq!(nodes.iter().filter(|kind| *kind == "return").count(), 2);
+    let edges = kinds(&shown["flow"], "edges");
+    assert!(edges.contains(&"back".to_owned()));
+    assert!(edges.contains(&"yes".to_owned()));
+    assert_eq!(shown["last_line"], 14);
+}
+
+#[test]
+fn a_type_has_no_body_to_explain() {
+    let fixture = Fixture::new();
+    let project = added(&fixture);
+    let class = type_id(&fixture, project);
+    let refused = fixture.call(
+        "symbols.explain",
+        json!({ "project": project, "symbol": class }),
+    );
+    assert_eq!(refused.unwrap_err(), "XPL-201");
+}
+
+#[test]
+fn a_language_without_a_flow_description_is_not_covered() {
+    let fixture = Fixture::new();
+    fs::write(
+        fixture.root.path().join("app/tool.py"),
+        "def total(prices):\n    return sum(prices)\n",
+    )
+    .unwrap();
+    let project = added(&fixture);
+    let refused = fixture.call(
+        "symbols.explain",
+        json!({ "project": project, "name": "tool.total" }),
+    );
+    assert_eq!(refused.unwrap_err(), "XPL-202");
+}
+
+#[test]
+fn a_symbol_must_be_named_and_the_mode_must_exist() {
+    let fixture = Fixture::new();
+    let project = added(&fixture);
+    let none = fixture.call("symbols.explain", json!({ "project": project }));
+    assert_eq!(none.unwrap_err(), "MCP-101");
+    let mode = fixture.call(
+        "symbols.explain",
+        json!({ "project": project, "name": "Demo.Calculator.Add", "mode": "pseudo" }),
+    );
+    assert!(mode.is_err());
+}
+
+#[test]
+fn a_caller_who_may_not_read_source_gets_no_explanation() {
+    let fixture = Fixture::new();
+    let project = added(&fixture);
+    let input = json!({ "project": project, "name": "Demo.Calculator.Add" });
+    for caller in [principal::reader(), principal::nobody()] {
+        let refused = run_as(&fixture, caller, "symbols.explain", input.clone());
+        assert_eq!(refused.unwrap_err(), "AUTH-401");
+    }
+}

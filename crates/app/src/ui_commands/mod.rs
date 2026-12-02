@@ -123,6 +123,9 @@ mod symbol;
 mod symbol_compare;
 #[cfg(test)]
 mod symbol_compare_tests;
+mod symbol_explain;
+#[cfg(test)]
+mod symbol_explain_tests;
 mod syntax_errors;
 #[cfg(test)]
 mod syntax_errors_tests;
@@ -150,7 +153,7 @@ use codeskimr_application::registry::{Command, Registry};
 use codeskimr_cli::GlobalOptions;
 use codeskimr_domain::{Author, LanguageId, Principal};
 use codeskimr_i18n::Messages;
-use codeskimr_parsing::{Blake3Digest, LanguagePacks, TreeSitterHighlighter};
+use codeskimr_parsing::{Blake3Digest, LanguagePacks, TreeSitterFlowReader, TreeSitterHighlighter};
 use codeskimr_server::CommandApi;
 use codeskimr_source::{FolderMentions, FolderText};
 
@@ -255,6 +258,7 @@ use status::{BudgetTargets, StatusInfo};
 use symbol::ExplorerSymbol;
 pub(crate) use symbol_compare::{CompareSymbolsInput, SideInput};
 use symbol_compare::{SymbolCompare, SymbolComparePorts};
+use symbol_explain::{SymbolExplain, SymbolExplainPorts};
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
 use ui_settings::{GetUiSettings, SetIndexerMemory, SetSettingValue};
@@ -517,6 +521,7 @@ fn register_views(
         (locations, activity),
     )?;
     register_symbol_compare(registry, catalog, config, locations)?;
+    register_symbol_explain(registry, catalog, config, locations)?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
     register_log(registry, locations)?;
@@ -1004,6 +1009,7 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ExplorerLocate>()?;
     api.expose::<ExplorerSource>()?;
     api.expose::<SymbolCompare>()?;
+    api.expose::<SymbolExplain>()?;
     api.expose::<CodeHighlight>()?;
     api.expose::<SearchQuery>()?;
     api.expose::<SearchConstants>()?;
@@ -1494,6 +1500,29 @@ fn register_symbol_compare(
         registry,
         SymbolCompare {
             ports: symbol_compare_ports(store, config, locations),
+        },
+    )
+}
+
+/// The command that shows the flow diagram of a function (ADR 0158).
+fn register_symbol_explain(
+    registry: &mut Registry,
+    store: &Arc<SqliteStore>,
+    config: &Config,
+    locations: &Locations,
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        SymbolExplain {
+            ports: Arc::new(SymbolExplainPorts {
+                explorer: explorer_ports(
+                    store,
+                    (config.metrics.clone(), config.scan.excluded_folders.clone()),
+                    locations,
+                ),
+                flow: Arc::new(TreeSitterFlowReader::new(&locations.languages_dir)),
+                max_nodes: config.explain.flow.max_nodes,
+            }),
         },
     )
 }

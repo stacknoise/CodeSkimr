@@ -308,6 +308,12 @@ suggest_max_layers = 6
 # Raise it on your own responsibility.
 max_references = 600000
 
+# The explanation of code in the Explorer (ADR 0158).
+[explain.flow]
+# Most nodes the flow diagram of a symbol shows unfolded; a symbol with more nodes is shown with its inner branches
+# folded, and a click unfolds one.
+max_nodes = 60
+
 # The comparison of two scans and the change view (ADR 0097). The answers say when they are cut.
 [compare]
 # Most symbols one list of a comparison (added, removed, changed, moved) and the list of the symbols whose usages are

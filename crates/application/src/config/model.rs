@@ -57,6 +57,8 @@ pub struct Config {
     pub export: Export,
     /// Limits of the comparison of two scans (ADR 0097).
     pub compare: Compare,
+    /// The explanation of code in the Explorer (ADR 0158).
+    pub explain: Explain,
     /// Limits of annotations and alerts (ADR 0068).
     pub annotations: Annotations,
     /// Where `find_constants` looks for configuration and translation keys.
@@ -578,6 +580,23 @@ pub struct Export {
     /// more per direction, so a larger project gives a file of hundreds of megabytes that no
     /// browser opens; the export is refused with `EXP-502` instead.
     pub max_references: u32,
+}
+
+/// The explanation of code in the Explorer (ADR 0158).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Explain {
+    /// The flow diagram.
+    pub flow: ExplainFlow,
+}
+
+/// The flow diagram of a symbol (ADR 0158).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExplainFlow {
+    /// Most nodes a diagram shows unfolded; a symbol with more is shown with the inner branches
+    /// folded.
+    pub max_nodes: u32,
 }
 
 /// The comparison of two scans and the change view (ADR 0097).
