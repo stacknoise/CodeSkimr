@@ -97,6 +97,7 @@ All rules in this section are **MUST** and are enforced in CI (section 17.3).
 | Error codes and descriptions | `errors/error-codes.toml` → generated enum (section 11) |
 | Language knowledge (queries, keywords, comment syntax) | `languages/<lang>/` (section 8) |
 | Design tokens (colours, sizes, fonts) | `web/src/shared/theme/tokens.ts`, generated from `design/tokens.toml` (section 15.3) |
+| Lessons of the page "Design patterns" (steps, diagrams, example code, rules of the detection) | `patterns/<id>.toml` → generated `web/src/features/patterns/lessons.generated.ts` (ADR 0152); the words are in `locales/` |
 
 - **Enforcement:**
   - Rust: a custom Dylint lint `no_literals`, in `tools/lints/`.
@@ -190,6 +191,7 @@ codeskimr/
 ├─ errors/error-codes.toml     central error code registry (section 11)
 ├─ config/default.toml         tunable values (section 14)
 ├─ design/tokens.toml          design tokens (section 15.3)
+├─ patterns/                   lessons of the page "Design patterns" (ADR 0152)
 ├─ corpus/                     test repositories and expected results (section 17.2)
 ├─ tools/{lints/,codegen/,bench/}
 └─ docs/{adr/, mocks/, architecture.md}
@@ -786,7 +788,7 @@ fn login_with_retry(store: &impl CredentialStore, client: &impl LoginClient, id:
   - architecture rules (`rules.*`, ADR 0104 to 0107): `cycles` (`off`), `[[rules.forbid]]` and `[[rules.public_api]]` tables of the project file; they only report, so the project file may set them. Old violations are held in `.codeskimr-baseline.toml` next to it
   - bridge rules (`bridges.*`, ADR 0126): `max_links` (500) and `[[bridges.rule]]` tables of the project file (`name`, `kind`, `contract`, `provider`, `consumer`, optional `reason`); they only declare which symbols of two languages share a contract, so the project file may set them. Today the rules are read and checked; the bridge pass follows in later packages
   - annotations (`annotations.*`, ADR 0068): `dismissed_retention_days` (30), `max_text_chars` (4000), `max_title_chars` (500), `max_assignee_chars` (100), `max_name_chars` (500), `max_parameter_chars` (200), `max_parameters` (32), `default_page_size` (100), `max_page_size` (500)
-  - comparison of two snapshots (`compare.*`, ADR 0097): `max_symbols` (200, entries per list of symbols), `max_usages` (50, usages per symbol)
+  - comparison of two snapshots (`compare.*`, ADR 0097): `max_symbols` (200, entries per list of symbols), `max_usages` (50, usages per symbol); `max_lines` (2000, lines per side that the comparison of two symbols compares one by one, ADR 0154)
 - **Overrides,** applied in this order: user config file → the settings the UI saved in the data folder (ADR 0103; today the memory limit per indexer) → project config (`.codeskimr.toml` in the repository) → CLI flags. The project config may only lower `scan.max_source_mb`, `scan.parse_timeout_ms`, `scan.max_candidates` and `scan.max_memory_mb`, not raise them above the value of the defaults and the user file, so that a scanned repository cannot lift the protection of the scanning machine (ADR 0040).
 - **Typed config:** the config is deserialised into typed structs and validated at start-up. Invalid values produce `CFG-1xx` errors. There is no `config.get("string")` anywhere in the code.
 - **`consts.rs` / `consts.ts`:** technical constants that are not tunable. One file per crate or feature, never a global constants file.

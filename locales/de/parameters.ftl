@@ -60,6 +60,7 @@ parameter-graph-max-modules = Höchstzahl der Module, die der Reiter Module zeic
 parameter-graph-suggest-max-layers = Höchstzahl der Schichten, die „Schichten vorschlagen“ vorschlägt. Ergeben die Abhängigkeiten mehr Ebenen, werden die benachbarten Schichten mit den wenigsten Verweisen dazwischen zusammengelegt.
 parameter-graph-max-places = Höchstzahl der Stellen einer Abhängigkeit zwischen zwei Modulen, die aufgelistet werden. Die Gesamtzahl wird weiter gezählt.
 parameter-compare-max-symbols = Höchstzahl der Symbole, die eine Liste eines Vergleichs (neu, entfernt, geändert, verschoben) enthält. Die Summen werden weiter gezählt.
+parameter-compare-max-lines = Höchstzahl der Zeilen je Seite, bis zu der der Vergleich zweier Symbole die Zeilen einzeln vergleicht und die Unterschiede markiert. Eine längere Seite wird ohne Markierung gezeigt.
 parameter-compare-max-usages = Höchstzahl der aufgelisteten Verwendungen je Symbol, dessen Verwendungen eine Änderung brechen kann. Die Gesamtzahl wird weiter gezählt.
 parameter-compare-metric-min-cc = Kleinste Verschiebung der zyklomatischen Komplexität, die in der Liste der Kennzahlen-Änderungen als besser oder schlechter zählt. Eine kleinere ist Rauschen.
 parameter-compare-metric-min-mi = Kleinste Verschiebung des Wartbarkeitsindex in Punkten, die als besser oder schlechter zählt.

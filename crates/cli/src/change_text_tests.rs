@@ -33,30 +33,58 @@ fn the_last_day_of_a_year_and_a_current_date() {
     assert_eq!(time_text(1_795_000_000), "2026-11-18 11:06");
 }
 
+/// The text of `change` for an answer, in English.
+fn english_lines(messages: &Messages, answer: &serde_json::Value) -> String {
+    let speak = Speaker {
+        messages,
+        language: "en",
+    };
+    change_lines(&speak, answer).unwrap().join("\n")
+}
+
+/// An answer with one changed symbol; `counts` are the usages: sure, probable, not touched and of
+/// those the probable ones.
+fn changed_answer(counts: (u32, u32, u32, u32), usages: &[serde_json::Value]) -> serde_json::Value {
+    let (certain, probable, open, open_probable) = counts;
+    json!({
+        "base": {"snapshot": 4}, "target": {"snapshot": 5},
+        "summary": {"changed_symbols": 1, "public_symbols": 1, "usages_certain": certain,
+                    "usages_probable": probable, "usages_not_touched": open,
+                    "usages_not_touched_probable": open_probable},
+        "impact": {"items": [{
+            "symbol": {"qualified_name": "Target.go"}, "cause": "changed",
+            "usages": {"items": usages}
+        }]},
+    })
+}
+
 #[test]
 fn the_text_names_the_probable_usage_and_the_split_of_the_open_places() {
     let place = |line: u32, how_sure: &str| {
         json!({"from": {"qualified_name": "Caller.go"}, "path": "caller.rs", "line": line,
                "kind": "reference", "confidence": how_sure, "status": "not_touched"})
     };
-    let answer = json!({
-        "base": {"snapshot": 4}, "target": {"snapshot": 5},
-        "summary": {"changed_symbols": 1, "public_symbols": 1, "usages_certain": 2,
-                    "usages_probable": 2, "usages_not_touched": 3,
-                    "usages_not_touched_probable": 2},
-        "impact": {"items": [{
-            "symbol": {"qualified_name": "Target.go"}, "cause": "changed",
-            "usages": {"items": [place(5, "certain"), place(11, "probable")]}
-        }]},
-    });
-    let messages = Messages::load().unwrap();
-    let speak = Speaker {
-        messages: &messages,
-        language: "en",
-    };
-    let text = change_lines(&speak, &answer).unwrap().join("\n");
+    let answer = changed_answer((2, 2, 3, 2), &[place(5, "certain"), place(11, "probable")]);
+    let text = english_lines(&Messages::load().unwrap(), &answer);
     assert!(text.contains("not touched: 1 sure, 2 probable"), "{text}");
     assert!(text.contains("(not touched, probable)"), "{text}");
+}
+
+#[test]
+fn a_line_that_uses_the_symbol_twice_is_one_row_with_a_count() {
+    let place = |column: u32| {
+        json!({"from": {"qualified_name": "Caller.go"}, "path": "caller.rs", "line": 40,
+               "column": column, "kind": "reference", "confidence": "certain",
+               "status": "not_touched"})
+    };
+    let answer = changed_answer((3, 0, 3, 0), &[place(3), place(9), place(21)]);
+    let messages = Messages::load().unwrap();
+    let text = english_lines(&messages, &answer);
+    assert_eq!(text.matches("caller.rs:40").count(), 1, "{text}");
+    assert!(text.contains("×3"), "{text}");
+    let markdown = super::change_markdown(&messages, "en", &answer).unwrap();
+    assert_eq!(markdown.matches("caller.rs:40").count(), 1, "{markdown}");
+    assert!(markdown.contains("×3"), "{markdown}");
 }
 
 fn bridged_answer() -> serde_json::Value {

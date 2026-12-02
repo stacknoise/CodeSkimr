@@ -178,6 +178,10 @@ scan-external-reason = A scan of this project runs { $origin }. Start another on
 scan-external-cancel-hint = This scan runs { $origin } and cannot be stopped from here. End it there.
 scan-external-unmeasured = measured in the other program
 scan-jobs-title = Scans of other programs
+scan-jobs-count = { $count ->
+    [one] { NUMBER($count) } scan
+   *[other] { NUMBER($count) } scans
+}
 scan-jobs-hint = Console, watch mode or agent in the last 24 hours
 scan-performance-title = Performance
 scan-performance-hint = Pipeline, languages and parse times
@@ -190,7 +194,6 @@ scan-jobs-column-mode = Kind
 scan-jobs-column-status = State
 scan-jobs-column-progress = Progress
 scan-jobs-column-duration = Duration
-scan-jobs-column-code = Code
 scan-jobs-status-running = running
 scan-jobs-status-finished = finished
 scan-jobs-status-failed = failed

@@ -215,6 +215,21 @@ pub trait CodeIndex: Send + Sync {
         lines: (u32, u32),
     ) -> Result<Vec<CodeSpan>, CodedError>;
 
+    /// Whether the snapshot holds the file with exactly this path, that is, whether the scan read
+    /// it: a file that the scan leaves out (an excluded folder, `.gitignore`, `.git`) is none. The
+    /// default knows no file.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn file_in_snapshot(
+        &self,
+        snapshot: SnapshotId,
+        path: &RelativePath,
+    ) -> Result<bool, CodedError> {
+        let _ = (snapshot, path);
+        Ok(false)
+    }
+
     /// The dependency map of a snapshot, aggregated per pair of layers.
     ///
     /// # Errors
