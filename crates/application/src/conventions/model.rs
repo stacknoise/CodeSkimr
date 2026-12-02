@@ -1,6 +1,6 @@
 //! What a convention check is asked and what it answers.
 
-use codeskimr_codes::ErrorCode;
+use codeskimr_codes::{ErrorCode, Severity};
 use codeskimr_domain::{
     FolderPath, Layer, Principal, QualifiedName, RelativePath, SnapshotId, Span,
 };
@@ -34,6 +34,37 @@ pub struct StoredProject<'a> {
     pub layers: &'a [Layer],
     /// The snapshot to compare with.
     pub snapshot: SnapshotId,
+}
+
+/// The severity of each convention rule (ADR 0161): a rule that no list names is an error.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RuleSeverities {
+    warnings: Vec<String>,
+    notes: Vec<String>,
+}
+
+impl RuleSeverities {
+    /// The severities that the lists `conventions.warning_rules` and `conventions.info_rules` set.
+    #[must_use]
+    pub fn new(warnings: &[String], notes: &[String]) -> Self {
+        Self {
+            warnings: warnings.to_vec(),
+            notes: notes.to_vec(),
+        }
+    }
+
+    /// The severity of the findings of `code`.
+    #[must_use]
+    pub fn of(&self, code: ErrorCode) -> Severity {
+        let id = code.id();
+        if self.warnings.iter().any(|entry| entry == id) {
+            Severity::Warning
+        } else if self.notes.iter().any(|entry| entry == id) {
+            Severity::Info
+        } else {
+            Severity::Error
+        }
+    }
 }
 
 /// Where a finding is.
@@ -210,4 +241,20 @@ pub struct CheckReport {
     /// Rules of blueprint section 3 this version does not check yet; a clean report says nothing
     /// about them.
     pub not_checked: Vec<ErrorCode>,
+    /// The severity of each rule, as the configuration sets it (ADR 0161).
+    pub severities: RuleSeverities,
+}
+
+impl CheckReport {
+    /// Whether a finding is an error, or, with `strict`, a warning: that fails a check (ADR 0161).
+    /// Notes never fail it.
+    #[must_use]
+    pub fn fails(&self, strict: bool) -> bool {
+        let counts = |finding: &Finding| match self.severities.of(finding.code) {
+            Severity::Error => true,
+            Severity::Warning => strict,
+            Severity::Info => false,
+        };
+        self.findings.iter().any(counts)
+    }
 }

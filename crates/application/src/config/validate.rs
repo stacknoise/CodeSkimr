@@ -5,7 +5,8 @@ use std::collections::HashSet;
 use super::consts::{
     CALL_NAME_EXTRA, FORBIDDEN_EDITOR_SCHEMES, MAX_INDEXER_MEMORY_MB, MAX_PARALLEL_RUNS_LIMIT,
     PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS,
-    SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
+    SEVERITY_CHECKS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN,
+    URL_SCHEME_SEPARATOR, keys,
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
@@ -106,7 +107,8 @@ fn check_conventions(conventions: &Conventions) -> Result<(), ConfigError> {
     )?;
     check_test_patterns(&conventions.test_patterns)?;
     check_exempt_calls(&conventions.exempt_calls)?;
-    check_disabled_rules(&conventions.disabled_rules)
+    check_disabled_rules(&conventions.disabled_rules)?;
+    check_severity_rules(conventions)
 }
 
 /// Every entry of `conventions.exempt_calls` is a name of letters, digits and `_`, with an optional
@@ -145,6 +147,30 @@ fn check_disabled_rules(disabled: &[String]) -> Result<(), ConfigError> {
         return Ok(());
     }
     fail(keys::DISABLED_RULES, Violation::MustBeCheckRule)
+}
+
+/// The severity lists name rules that can have one, and no rule is in both.
+fn check_severity_rules(conventions: &Conventions) -> Result<(), ConfigError> {
+    let lists = [
+        (keys::WARNING_RULES, &conventions.warning_rules),
+        (keys::INFO_RULES, &conventions.info_rules),
+    ];
+    for (key, list) in lists {
+        if !list
+            .iter()
+            .all(|code| SEVERITY_CHECKS.contains(&code.as_str()))
+        {
+            return fail(key, Violation::MustBeCheckRule);
+        }
+    }
+    if conventions
+        .warning_rules
+        .iter()
+        .any(|code| conventions.info_rules.contains(code))
+    {
+        return fail(keys::INFO_RULES, Violation::MustBeCheckRule);
+    }
+    Ok(())
 }
 
 fn check_annotations(annotations: &Annotations) -> Result<(), ConfigError> {

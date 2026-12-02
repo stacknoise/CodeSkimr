@@ -16,7 +16,7 @@ Every finding of `check` counts as an error: the SARIF level is `error`, and any
 
 Option 1.
 
-**Configuration.** A new table in the project file and the layers: `[conventions.severity]`, keys are rule codes (`CHK-101` to `CHK-106`), values `error`, `warning` or `info`. A missing key means `error` (no change for anyone who does nothing). `CHK-103` follows the architecture rules (ADR 0116) and can be set like the others. An unknown code or value is refused with `CFG-101`. `config/default.toml` lists no entries; the table is read like `exempt_calls`.
+**Configuration.** Two lists in the table `conventions` of the project file and the layers, like `disabled_rules`: `warning_rules` and `info_rules`, each with rule codes (`CHK-101` to `CHK-106`). A code in no list is an error (no change for anyone who does nothing). `CHK-103` can be set like the others. An unknown code, or a code in both lists, is refused with `CFG-101`. `config/default.toml` has both lists empty. Lists instead of a table keep the writing of the file, `--set` and the layers as they are for the other rules.
 
 **Where it applies.** The severity belongs to the rule, not to the single finding: it is read from the configuration when the findings are turned into a report, so a baseline entry keeps its fingerprint (ADR 0142) and does not depend on it.
 

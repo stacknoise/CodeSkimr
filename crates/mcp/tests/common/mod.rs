@@ -897,6 +897,8 @@ pub fn checker() -> Arc<ConventionChecker> {
             test_patterns: Vec::new(),
             exempt_calls: Vec::new(),
             disabled_rules: Vec::new(),
+            warning_rules: Vec::new(),
+            info_rules: Vec::new(),
         },
     ))
 }
