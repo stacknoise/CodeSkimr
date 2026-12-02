@@ -769,6 +769,7 @@ export const I18N_KEYS = {
   CLI_EXPLAIN_HEAD: "cli-explain-head",
   CLI_EXPLAIN_STALE: "cli-explain-stale",
   CLI_EXPLAIN_NODE: "cli-explain-node",
+  CLI_EXPLAIN_WAYS: "cli-explain-ways",
   CLI_EXPLAIN_WAY: "cli-explain-way",
   CLI_EXPLAIN_KIND_START: "cli-explain-kind-start",
   CLI_EXPLAIN_KIND_STEP: "cli-explain-kind-step",

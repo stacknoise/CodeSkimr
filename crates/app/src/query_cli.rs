@@ -313,7 +313,8 @@ fn explain_answer(
         project: session.project,
         symbol,
         name,
-        mode: ExplainMode::Flow,
+        mode: ExplainMode::from_label(&query.mode)
+            .ok_or_else(|| CodedError::new(ErrorCode::ToolArgumentsInvalid))?,
     };
     let given = (&session.store, &session.config, around.locations);
     as_json(&explain_in_console(given, principal::resolve(), &input)?)

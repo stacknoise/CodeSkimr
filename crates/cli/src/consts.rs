@@ -934,8 +934,6 @@ pub mod symbols_explain {
         pub const LAST: &str = "last";
         /// `{ $index }`.
         pub const INDEX: &str = "index";
-        /// `{ $lines }`.
-        pub const LINES: &str = "lines";
         /// `{ $ways }`.
         pub const WAYS: &str = "ways";
         /// `{ $to }`.
@@ -943,6 +941,8 @@ pub mod symbols_explain {
     }
     /// Joins the first and the last line of a node.
     pub const RANGE_JOIN: &str = "-";
+    /// Joins the parts of the line of a node.
+    pub const PART_SEPARATOR: &str = " ";
     /// Joins the ways out of a node.
     pub const WAY_SEPARATOR: &str = ", ";
     /// Message ids of the words for the kinds of nodes and edges: the kind from the answer,

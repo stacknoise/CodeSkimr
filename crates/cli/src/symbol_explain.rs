@@ -4,13 +4,15 @@
 use clap::{Arg, ArgMatches, Command};
 use codeskimr_codes::i18n::{
     CLI_ARG_EXPLAIN_MODE, CLI_CMD_EXPLAIN, CLI_EXPLAIN_HEAD, CLI_EXPLAIN_NODE, CLI_EXPLAIN_STALE,
-    CLI_EXPLAIN_WAY,
+    CLI_EXPLAIN_WAY, CLI_EXPLAIN_WAYS,
 };
 use codeskimr_i18n::I18nError;
 use serde_json::Value;
 
 use crate::args::ExplainQuery;
-use crate::consts::symbols_explain::{KIND_WORDS, RANGE_JOIN, WAY_SEPARATOR, field, name};
+use crate::consts::symbols_explain::{
+    KIND_WORDS, PART_SEPARATOR, RANGE_JOIN, WAY_SEPARATOR, field, name,
+};
 use crate::consts::{
     ARG_EXPLAIN_MODE, COMMAND_EXPLAIN, EXPLAIN_MODE_DEFAULT, EXPLAIN_MODES, VALUE_EXPLAIN_MODE,
 };
@@ -88,6 +90,33 @@ fn ways(speak: &Speaker<'_>, edges: &[Value], index: usize) -> Result<String, I1
     Ok(found.join(WAY_SEPARATOR))
 }
 
+/// The line of a node: its number and kind, then its lines and its ways out if it has any.
+fn node_line(
+    speak: &Speaker<'_>,
+    node: &Value,
+    (index, edges): (usize, &[Value]),
+) -> Result<String, I18nError> {
+    let mut parts = vec![
+        speak.say(
+            CLI_EXPLAIN_NODE,
+            &[
+                (name::INDEX, text(index.to_string())),
+                (
+                    name::KIND,
+                    text(word(speak, &field_text(node, field::KIND))?),
+                ),
+            ],
+        )?,
+        lines_of(node),
+    ];
+    let out = ways(speak, edges, index)?;
+    if !out.is_empty() {
+        parts.push(speak.say(CLI_EXPLAIN_WAYS, &[(name::WAYS, text(out))])?);
+    }
+    parts.retain(|part| !part.is_empty());
+    Ok(parts.join(PART_SEPARATOR))
+}
+
 /// `explain`: the head, a warning if the file changed, then one line per node with its lines and
 /// the ways out of it.
 pub(crate) fn explain_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nError> {
@@ -107,19 +136,7 @@ pub(crate) fn explain_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<S
     let flow = child(answer, field::FLOW);
     let edges = entries(&flow, field::EDGES);
     for (index, node) in entries(&flow, field::NODES).iter().enumerate() {
-        let line = speak.say(
-            CLI_EXPLAIN_NODE,
-            &[
-                (name::INDEX, text(index.to_string())),
-                (
-                    name::KIND,
-                    text(word(speak, &field_text(node, field::KIND))?),
-                ),
-                (name::LINES, text(lines_of(node))),
-                (name::WAYS, text(ways(speak, edges, index)?)),
-            ],
-        )?;
-        lines.push(line.trim_end().to_owned());
+        lines.push(node_line(speak, node, (index, edges))?);
     }
     Ok(lines)
 }
