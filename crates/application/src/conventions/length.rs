@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{RelativePath, SymbolCounts, SymbolId, SymbolKind};
+use codeskimr_domain::{BodyCounts, RelativePath, SymbolCounts, SymbolId, SymbolKind};
 
 use super::model::{Detail, Finding, Location};
 use crate::ports::FileFacts;
@@ -24,6 +24,18 @@ pub(super) struct Callable {
     /// A constructor that only hands its parameters on (ADR 0135): no copy of logic, and a list
     /// of dependencies is no reason for a parameter object.
     pub plain_constructor: bool,
+    /// A function that only builds a value from names and fields (ADR 0160): no branch, no loop,
+    /// and every step is a plain one. It is no copy of logic.
+    pub plain_mapping: bool,
+}
+
+/// Whether a function that is no constructor only builds a value from names and fields (ADR 0160):
+/// it has steps, all of them plain, and no decision.
+fn is_plain_mapping(kind: SymbolKind, body: &BodyCounts) -> bool {
+    kind != SymbolKind::Constructor
+        && body.plain_body == Some(true)
+        && body.steps > 0
+        && body.cognitive == Some(0)
 }
 
 /// The callables of a file that have a measured body.
@@ -58,6 +70,7 @@ pub(super) fn callables(path: &RelativePath, facts: &FileFacts) -> Vec<Callable>
                 literals: body.literals,
                 plain_constructor: symbol.kind == SymbolKind::Constructor
                     && body.plain_body == Some(true),
+                plain_mapping: is_plain_mapping(symbol.kind, &body),
                 literal_lines: sites
                     .get(&symbol.id)
                     .map_or_else(Vec::new, |lines| lines.to_vec()),

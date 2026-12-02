@@ -186,7 +186,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 111] = [
+const COMMAND_IDS: [&str; 112] = [
     "alerts.dismiss",
     "alerts.dismiss_all",
     "alerts.list",
@@ -290,6 +290,7 @@ const COMMAND_IDS: [&str; 111] = [
     "stats.overview",
     "stats.ranking",
     "status.info",
+    "symbols.compare",
     "tools.indexers",
     "ui_settings.get",
     "ui_settings.set_indexer_memory",
@@ -843,7 +844,7 @@ fn a_cancelled_scan_ends_with_its_own_code_and_writes_no_snapshot() {
     assert_eq!(rows[0]["scan"], Value::Null);
 }
 
-fn type_id(fixture: &Fixture, project: u64) -> Value {
+pub(super) fn type_id(fixture: &Fixture, project: u64) -> Value {
     fixture
         .call("explorer.outline", json!({ "project": project }))
         .unwrap()["layers"][0]["namespaces"][0]["types"][0]["id"]
@@ -993,7 +994,7 @@ fn the_source_of_a_project_without_a_scan_is_refused() {
 
 const CALLER: &str = "namespace Demo;\n\npublic class Checkout\n{\n    public int Total(Calculator calculator)\n    {\n        return calculator.Add(1, 2);\n    }\n}\n";
 
-fn member_id(fixture: &Fixture, project: u64, name: &str) -> Value {
+pub(super) fn member_id(fixture: &Fixture, project: u64, name: &str) -> Value {
     let id = type_id(fixture, project);
     fixture
         .call(

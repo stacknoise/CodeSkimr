@@ -114,6 +114,8 @@ export type ErrorCode =
   | "CMP-101"
   | "CMP-201"
   | "CMP-301"
+  | "CMP-401"
+  | "CMP-402"
   | "UI-201"
   | "UI-901"
   | "CHK-101"
@@ -263,6 +265,8 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "CMP-101": { id: "CMP-101", name: "comparison_order_invalid", group: "CMP", class: "invalid_input", severity: "error", retryable: false, description: "The base of a comparison is not an older snapshot than its target; the base is the older snapshot, the target the newer one (ADR 0097).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-101" },
   "CMP-201": { id: "CMP-201", name: "snapshot_not_found", group: "CMP", class: "not_found", severity: "error", retryable: false, description: "A snapshot of the comparison does not exist or retention has removed it; only the retained snapshots of the project can be compared, and a project with one snapshot has nothing to compare (ADR 0097).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-201" },
   "CMP-301": { id: "CMP-301", name: "naming_rules_differ", group: "CMP", class: "conflict", severity: "error", retryable: true, description: "The two snapshots were scanned with different naming rules, so their symbols cannot be matched by name; a full scan of the project writes a snapshot with the current rules and the comparison can be repeated (ADR 0097).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-301" },
+  "CMP-401": { id: "CMP-401", name: "symbol_compared_with_itself", group: "CMP", class: "permission", severity: "error", retryable: false, description: "Both sides of the comparison of two symbols name the same symbol or the same lines; choose a second one (ADR 0154).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-401" },
+  "CMP-402": { id: "CMP-402", name: "no_code_to_compare", group: "CMP", class: "permission", severity: "error", retryable: false, description: "A side of the comparison of two symbols has no code that can be shown: the project is a Git source and not a folder on this machine, or the lines do not exist (ADR 0154).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-402" },
   "UI-201": { id: "UI-201", name: "api_unreachable", group: "UI", class: "not_found", severity: "error", retryable: false, description: "The UI cannot reach the local server.", since: "0.1.0", deprecated: false, messageKey: "error-UI-201" },
   "UI-901": { id: "UI-901", name: "unexpected_ui_error", group: "UI", class: "internal", severity: "error", retryable: false, description: "An uncaught exception was converted at a feature boundary (bug).", since: "0.1.0", deprecated: false, messageKey: "error-UI-901" },
   "CHK-101": { id: "CHK-101", name: "literal_found", group: "CHK", class: "invalid_input", severity: "error", retryable: false, description: "A literal outside the allowed exceptions was found.", since: "0.1.0", deprecated: false, messageKey: "error-CHK-101" },

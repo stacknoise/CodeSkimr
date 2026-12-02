@@ -60,6 +60,7 @@ parameter-graph-max-modules = Most modules the tab Modules draws and lists, the 
 parameter-graph-suggest-max-layers = Most layers that "Suggest layers" proposes. If the dependencies make more levels, the adjacent layers with the fewest references between them merge.
 parameter-graph-max-places = Most places of one dependency between two modules that are listed. The total is still counted.
 parameter-compare-max-symbols = Most symbols that one list of a comparison (added, removed, changed, moved) holds. The totals are still counted.
+parameter-compare-max-lines = Most lines per side up to which the comparison of two symbols compares the lines one by one and marks the differences. A longer side is shown without marks.
 parameter-compare-max-usages = Most usages listed per symbol whose usages a change can break. The total is still counted.
 parameter-compare-metric-min-cc = Smallest move of the cyclomatic complexity that counts as better or worse in the list of metric changes. A smaller move is noise.
 parameter-compare-metric-min-mi = Smallest move of the maintainability index, in points, that counts as better or worse.
