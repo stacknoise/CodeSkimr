@@ -4,13 +4,13 @@ category = "creation"
 
 [diagram]
 nodes = [
-  { id = "client", x = 20, y = 20, w = 140, title = "Caller", sub = "send()", dashed = true },
-  { id = "builder", x = 215, y = 20, w = 170, title = "RequestBuilder", sub = "url, method, build()" },
-  { id = "product", x = 430, y = 20, w = 130, title = "Request", sub = "built once" },
+  { id = "client", x = 20, y = 20, w = 120, title = "Caller", sub = "send()", dashed = true },
+  { id = "builder", x = 225, y = 20, w = 160, title = "RequestBuilder", sub = "url, method, build()" },
+  { id = "product", x = 470, y = 20, w = 110, title = "Request", sub = "built once" },
 ]
 edges = [
-  { id = "calls", path = "M160 46H213", label_x = 186, label_y = 38 },
-  { id = "builds", path = "M385 46H428", label_x = 406, label_y = 38 },
+  { id = "calls", path = "M140 46H223", label_x = 182, label_y = 38 },
+  { id = "builds", path = "M385 46H468", label_x = 426, label_y = 38 },
 ]
 
 [[steps]]

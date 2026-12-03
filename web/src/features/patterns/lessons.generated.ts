@@ -98,13 +98,13 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_BUILDER_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "client", x: 20, y: 20, w: 140, title: "Caller", sub: "send()", dashed: true },
-        { id: "builder", x: 215, y: 20, w: 170, title: "RequestBuilder", sub: "url, method, build()", dashed: false },
-        { id: "product", x: 430, y: 20, w: 130, title: "Request", sub: "built once", dashed: false },
+        { id: "client", x: 20, y: 20, w: 120, title: "Caller", sub: "send()", dashed: true },
+        { id: "builder", x: 225, y: 20, w: 160, title: "RequestBuilder", sub: "url, method, build()", dashed: false },
+        { id: "product", x: 470, y: 20, w: 110, title: "Request", sub: "built once", dashed: false },
       ],
       edges: [
-        { id: "calls", path: "M160 46H213", label: { x: 186, y: 38, key: I18N_KEYS.PATTERNS_BUILDER_EDGE_CALLS } },
-        { id: "builds", path: "M385 46H428", label: { x: 406, y: 38, key: I18N_KEYS.PATTERNS_BUILDER_EDGE_BUILDS } },
+        { id: "calls", path: "M140 46H223", label: { x: 182, y: 38, key: I18N_KEYS.PATTERNS_BUILDER_EDGE_CALLS } },
+        { id: "builds", path: "M385 46H468", label: { x: 426, y: 38, key: I18N_KEYS.PATTERNS_BUILDER_EDGE_BUILDS } },
       ],
     },
     steps: [
