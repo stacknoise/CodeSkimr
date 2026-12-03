@@ -39,7 +39,7 @@ export const FIRST_STEP = 0;
 export const STEP_MOVE = { ArrowLeft: -1, ArrowRight: 1 } as const;
 
 /** The size of the diagram: the same viewBox for every lesson. */
-export const DIAGRAM_VIEW_BOX = "0 0 560 240";
+export const DIAGRAM_VIEW_BOX = "0 0 600 240";
 export const ARROW_ID = "patterns-arrow";
 export const ARROW_VIEW_BOX = "0 0 10 10";
 export const ARROW_SIZE = 7;
@@ -104,3 +104,6 @@ export const PLACE_COLUMNS = [
 ] as const;
 /** The separator of a list of languages in the note. */
 export const LANGUAGE_JOIN = ", ";
+
+/** The line break of the code of a lesson. */
+export const LINE_BREAK = "\n";

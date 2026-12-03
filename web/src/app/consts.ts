@@ -193,10 +193,10 @@ export const MAIN_ROUTES: Route[] = [
   LOOKUP_ROUTE,
   ANNOTATIONS_ROUTE,
   INSTRUCTIONS_ROUTE,
-  PATTERNS_ROUTE,
 ];
-/** Screens in the lower part of the rail: the MCP log sits directly above the settings. */
-export const FOOTER_ROUTES: Route[] = [MCP_LOG_ROUTE, SETTINGS_ROUTE];
+/** Screens in the lower part of the rail: the design patterns sit above the MCP log, which sits
+ * directly above the settings. */
+export const FOOTER_ROUTES: Route[] = [PATTERNS_ROUTE, MCP_LOG_ROUTE, SETTINGS_ROUTE];
 
 /** Logo letter of the top bar. */
 export const LOGO_LETTER = "C";

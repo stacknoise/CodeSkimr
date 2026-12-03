@@ -60,3 +60,7 @@ Option 2.
 - The new rail button changes every picture of the manual that shows the rail: the package with the button renews them (ADR 0127, `manual:screens`, as for #1066).
 - The rail gets one more button. A button without a project is not greyed out; there is no data to wait for.
 - The first version explains and does not judge: a pattern is no quality mark. The page says so.
+
+## Addendum 2026-12-03: place of the rail button
+
+After the test of rc.12 the product owner moved the rail button "Design patterns" from the end of the upper part to the lower part, directly above the MCP log (which stays above the settings). Where this ADR places the button in the upper part, the lower part now applies; nothing else of the decision changes.

@@ -28,16 +28,18 @@
 .item {
     text-align: left;
     border: 0;
-    border-radius: var(--radius-button);
+    border-radius: 0;
     background: none;
     padding: var(--space-8) var(--space-10);
     color: var(--ink);
     font: 13px var(--font-sans);
     cursor: pointer;
 }
+.item:hover,
 .item.on {
     background: var(--accent-bg);
-    color: var(--accent);
+}
+.item.on {
     box-shadow: inset 3px 0 0 var(--accent);
 }
 .lesson {
@@ -173,7 +175,21 @@
 .head {
     fill: var(--muted);
 }
+.stack {
+    display: grid;
+}
+.slot {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+}
+.slot.hidden {
+    visibility: hidden;
+}
 .code {
+    box-sizing: content-box;
+    min-height: calc(var(--rows, 0) * 1.65em);
     border: 1px solid var(--line);
     border-radius: var(--radius-button);
     background: var(--bg);
@@ -182,6 +198,7 @@
 }
 .line {
     display: flex;
+    height: 1.65em;
     white-space: pre;
     padding-right: var(--space-12);
 }
@@ -191,9 +208,11 @@
 }
 .number {
     flex: none;
-    width: 36px;
-    padding-right: var(--space-12);
+    min-width: 44px;
+    padding: 0 14px 0 var(--space-12);
+    box-sizing: border-box;
     color: var(--muted);
+    user-select: none;
 }
 .text {
     font: inherit;
@@ -281,10 +300,6 @@
     background: var(--bg);
     padding: var(--space-8) var(--space-12);
     font: 12px/1.7 var(--font-mono);
-}
-:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
 }
 .tabsRow {
     margin-top: var(--space-4);

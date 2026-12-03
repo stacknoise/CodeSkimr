@@ -8,6 +8,7 @@ import {
   LANGUAGE_LABEL,
   LANGUAGES,
   LESSON_REGION_ID,
+  LINE_BREAK,
   VIEW,
   type CodeView as CodeViewId,
 } from "./consts";
@@ -45,6 +46,32 @@ function Choice<Id extends string>(props: {
   );
 }
 
+/** The most lines of any code of the lesson, so that the box of the code keeps one height. */
+function tallest(lesson: Lesson): number {
+  const lines = Object.values(lesson.code).flatMap((c) => [c.before, c.after]);
+  return Math.max(...lines.map((text) => text.split(LINE_BREAK).length));
+}
+
+/** The title and text of every step in one cell of a grid, only the current one visible, so the
+ * card keeps the height of the longest text and nothing below it moves. */
+function StepTexts(props: { lesson: Lesson }) {
+  return (
+    <div class={styles.stack}>
+      <For each={props.lesson.steps}>
+        {(step, index) => (
+          <div
+            class={cx(styles.slot, index() !== stepIndex() && styles.hidden)}
+            aria-hidden={index() !== stepIndex()}
+          >
+            <h3>{t(step.title)}</h3>
+            <p>{t(step.text)}</p>
+          </div>
+        )}
+      </For>
+    </div>
+  );
+}
+
 /** The code card of a step: the choice of view and language, and the code. */
 function CodeCard(props: { lesson: Lesson; step: LessonStep }) {
   const view = (): CodeViewId => codeView(props.step.showBefore);
@@ -75,6 +102,7 @@ function CodeCard(props: { lesson: Lesson; step: LessonStep }) {
         text={view() === VIEW.without ? code().before : code().after}
         language={language()}
         marked={marked()}
+        rows={tallest(props.lesson)}
       />
     </section>
   );
@@ -141,8 +169,7 @@ export function LessonView(props: { lesson: Lesson }) {
         {(current) => (
           <div class={styles.grid}>
             <section class={styles.card}>
-              <h3>{t(current().title)}</h3>
-              <p>{t(current().text)}</p>
+              <StepTexts lesson={props.lesson} />
               <DiagramView lesson={props.lesson} step={current()} />
             </section>
             <CodeCard lesson={props.lesson} step={current()} />

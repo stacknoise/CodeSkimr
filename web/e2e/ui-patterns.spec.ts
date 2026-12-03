@@ -2,11 +2,13 @@
 // diagram, the code in three languages and the part to try out. The page needs no project and no
 // scan. `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/patterns/ (`ui-*.png`).
 import path from "node:path";
-import { expect, inEachTheme, keepLaunchFile, shot } from "./fixtures";
+import type { Page } from "@playwright/test";
+import { expect, inEachTheme, keepLaunchFile, shot, test, type Harness } from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/patterns");
 
-inEachTheme("walks a lesson and tries the example", async (page, harness, info, theme) => {
+/** Opens the page "Design patterns" once the program has logged in. */
+async function openPatterns(page: Page, harness: Harness): Promise<void> {
   const { copy } = keepLaunchFile(await harness.launchFile());
   await page.goto(`file://${copy}`);
   // The window "New project" may open on its own and cover the rail, so the page is opened by its
@@ -33,6 +35,10 @@ inEachTheme("walks a lesson and tries the example", async (page, harness, info, 
       .catch(() => "(the text of the page could not be read)");
     throw new Error(`${String(error)}\nAddress: ${page.url()}\nPage: ${text.slice(0, 1500)}`);
   }
+}
+
+inEachTheme("walks a lesson and tries the example", async (page, harness, info, theme) => {
+  await openPatterns(page, harness);
   await page.getByRole("button", { name: "Observer", exact: true }).click();
   await page.getByRole("tab", { name: /Subscribing/ }).click();
   await expect(page.getByText("Step 3 of 5")).toBeVisible();
@@ -44,4 +50,30 @@ inEachTheme("walks a lesson and tries the example", async (page, harness, info, 
   await expect(page.getByText(/MailObserver: Mail to customer@example.test/)).toBeVisible();
   await expect(page.getByText("AuditObserver is off and gets nothing")).toBeVisible();
   await shot(page, SHOTS, `ui-patterns-${theme}`, info);
+});
+
+// Nothing may jump while the steps are walked, and the chosen lesson carries the bar at its left.
+test("keeps the boxes of a lesson at one height and marks the chosen lesson", async ({
+  page,
+  harness,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openPatterns(page, harness as Harness);
+  const chosen = page.getByRole("button", { name: "Adapter", exact: true });
+  await chosen.click();
+  await expect(chosen).toHaveCSS("box-shadow", /inset/);
+  await expect(chosen).toHaveCSS("border-radius", "0px");
+  const cards = page.locator("section", {
+    has: page.getByRole("group", { name: "Code of the example" }),
+  });
+  const heights = new Set<string>();
+  for (let step = 0; step < 5; step++) {
+    const code = await page.getByRole("group", { name: "Code of the example" }).boundingBox();
+    const diagram = await page.getByRole("img", { name: "Diagram of the example" }).boundingBox();
+    heights.add(`${code?.height} ${diagram?.height} ${(await cards.boundingBox())?.height}`);
+    if (step < 4) {
+      await page.getByRole("button", { name: "Next" }).click();
+    }
+  }
+  expect([...heights]).toHaveLength(1);
 });
