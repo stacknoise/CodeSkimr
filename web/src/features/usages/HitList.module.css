@@ -64,6 +64,7 @@
 .filter {
     margin-left: auto;
     width: 200px;
+    min-width: 0;
     padding: var(--space-4) var(--space-8);
     border: 1px solid var(--line);
     border-radius: var(--radius-badge);
