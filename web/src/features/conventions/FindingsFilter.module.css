@@ -7,7 +7,6 @@
 }
 
 .search,
-.select,
 .reset {
     height: 30px;
     min-width: 0;
@@ -40,7 +39,6 @@
 }
 
 .search:focus-visible,
-.select:focus-visible,
 .reset:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;

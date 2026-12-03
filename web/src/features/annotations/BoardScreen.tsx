@@ -38,6 +38,8 @@ import { annotationChanges, change } from "./store";
 import type { Annotation } from "./types";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { whileScanning } from "../projects/busy";
+import { BareButton } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import { InProject } from "./InProject";
 import styles from "./BoardScreen.module.css";
 
@@ -50,8 +52,7 @@ function FilterButton(props: {
   onToggle: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <BareButton
       class={cx(styles.filter, props.on && styles.on)}
       aria-pressed={props.on}
       disabled={props.disabled}
@@ -59,14 +60,14 @@ function FilterButton(props: {
       onClick={props.onToggle}
     >
       {props.label}
-    </button>
+    </BareButton>
   );
 }
 
 /** The status of a task as a list, so that a task moves between the columns without a mouse. */
 function StatusPick(props: { project: number; task: Annotation }) {
   return (
-    <select
+    <Select
       class={styles.status}
       {...whileScanning(() => props.project)}
       aria-label={t(I18N_KEYS.ANNOTATIONS_TASK_STATUS)}
@@ -80,7 +81,7 @@ function StatusPick(props: { project: number; task: Annotation }) {
       <For each={sortedOptions(STATUSES, (status) => t(STATUS_LABEL[status]))}>
         {(status) => <option value={status}>{t(STATUS_LABEL[status])}</option>}
       </For>
-    </select>
+    </Select>
   );
 }
 
@@ -116,8 +117,7 @@ function DeleteButton(props: { project: number; item: Annotation }) {
 /** The symbol of a card as a button that shows it in the explorer. */
 function SymbolButton(props: { project: number; item: Annotation }) {
   return (
-    <button
-      type="button"
+    <BareButton
       class={styles.symbol}
       title={t(I18N_KEYS.BOARD_OPEN_SYMBOL, { name: props.item.target.name })}
       onClick={() => void showTarget(props.project, props.item.target)}
@@ -128,7 +128,7 @@ function SymbolButton(props: { project: number; item: Annotation }) {
         </span>
       </Show>
       <span class={styles.name}>{props.item.target.name}</span>
-    </button>
+    </BareButton>
   );
 }
 
@@ -202,14 +202,13 @@ function Column(props: { project: number; status: TaskStatus; tasks: Annotation[
 /** A switch of the head that shows tasks or notes, with the number of what it shows. */
 function ViewButton(props: { label: string; on: boolean; onPick: () => void }) {
   return (
-    <button
-      type="button"
+    <BareButton
       class={cx(styles.view, props.on && styles.on)}
       aria-pressed={props.on}
       onClick={props.onPick}
     >
       {props.label}
-    </button>
+    </BareButton>
   );
 }
 

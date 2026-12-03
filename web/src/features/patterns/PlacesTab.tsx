@@ -12,6 +12,8 @@ import { splitName } from "../change/names";
 import { failed } from "../explorer/failure";
 import { count } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
+import { BareButton } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import {
   ALL_PATTERNS,
   CERTAINTY,
@@ -54,8 +56,7 @@ function certaintyName(certainty: string): string {
 function SymbolCell(props: { project: number; place: PatternPlace; running: boolean }) {
   return (
     <td title={props.place.qualified_name}>
-      <button
-        type="button"
+      <BareButton
         class={styles.link}
         disabled={props.running}
         title={t(
@@ -71,7 +72,7 @@ function SymbolCell(props: { project: number; place: PatternPlace; running: bool
         }
       >
         {splitName(props.place.qualified_name).short}
-      </button>
+      </BareButton>
     </td>
   );
 }
@@ -83,15 +84,14 @@ function Row(props: { project: number; place: PatternPlace; running: boolean }) 
   return (
     <tr class={cx(picked() && styles.picked)}>
       <td>
-        <button
-          type="button"
+        <BareButton
           class={styles.link}
           aria-pressed={picked()}
           title={t(I18N_KEYS.PATTERNS_PLACES_PICK)}
           onClick={() => pickGroup(props.place.group)}
         >
           {patternName(props.place.pattern)}
-        </button>
+        </BareButton>
       </td>
       <SymbolCell project={props.project} place={props.place} running={props.running} />
       <td class={styles.path} title={props.place.path}>
@@ -162,10 +162,10 @@ function Filter(props: { places: readonly PatternPlace[] }) {
   return (
     <label class={styles.filter}>
       {t(I18N_KEYS.PATTERNS_PLACES_FILTER)}
-      <select value={patternFilter()} onChange={(event) => filterPlaces(event.currentTarget.value)}>
+      <Select value={patternFilter()} onChange={(event) => filterPlaces(event.currentTarget.value)}>
         <option value={ALL_PATTERNS}>{t(I18N_KEYS.PATTERNS_PLACES_FILTER_ALL)}</option>
         <For each={ids()}>{(id) => <option value={id}>{patternName(id)}</option>}</For>
-      </select>
+      </Select>
     </label>
   );
 }

@@ -17,6 +17,8 @@ import {
 } from "./stats";
 import type { RankingName } from "./types";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { BareButton } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import styles from "./Filters.module.css";
 
 /** A row of buttons of which one is pressed. */
@@ -32,14 +34,13 @@ function Choice<Id extends string | null>(props: {
       <div class={styles.group} role={ROLE.group} aria-label={t(props.label)}>
         <For each={props.options}>
           {(option) => (
-            <button
-              type="button"
+            <BareButton
               class={cx(props.current === option.id && styles.on)}
               aria-pressed={props.current === option.id}
               onClick={() => props.onChoose(option.id)}
             >
               {t(option.label)}
-            </button>
+            </BareButton>
           )}
         </For>
       </div>
@@ -70,7 +71,7 @@ function UnusedFilterField() {
   return (
     <label class={styles.field}>
       <span class={styles.label}>{t(I18N_KEYS.STATS_FILTER_ASSESSMENT)}</span>
-      <select
+      <Select
         value={statsAssessment() ?? LANGUAGE_ALL}
         onChange={(event) =>
           setStatsAssessment(
@@ -85,7 +86,7 @@ function UnusedFilterField() {
             </option>
           )}
         </For>
-      </select>
+      </Select>
     </label>
   );
 }
@@ -94,7 +95,7 @@ function LanguageField(props: { languages: string[] }) {
   return (
     <label class={styles.field}>
       <span class={styles.label}>{t(I18N_KEYS.STATS_FILTER_LANGUAGE)}</span>
-      <select
+      <Select
         value={statsLanguage() ?? LANGUAGE_ALL}
         onChange={(event) => setStatsLanguage(event.currentTarget.value || null)}
       >
@@ -106,7 +107,7 @@ function LanguageField(props: { languages: string[] }) {
             </option>
           )}
         </For>
-      </select>
+      </Select>
     </label>
   );
 }
