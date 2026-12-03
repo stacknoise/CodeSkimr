@@ -1,11 +1,10 @@
 import { For, Show } from "solid-js";
-import { INSTRUCTIONS_ROUTE } from "../../app/consts";
+import { CHIP_SEPARATOR, INSTRUCTIONS_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
-import { CHIP_SEPARATOR } from "../../app/consts";
 import { ORIGIN, REQUEST, SCOPE_KIND, VISIBILITY } from "./consts";
 import { whenLong } from "./format";
 import { ApprovedBy, Author } from "./Marks";
