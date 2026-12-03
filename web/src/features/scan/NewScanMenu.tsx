@@ -158,12 +158,14 @@ function closeOnClickAway(
 
 /** What a pick from the menu does: it asks first when the scope page holds a choice that is not
  * saved, otherwise it scans. */
-function useUnsavedScope(project: number, closeMenu: () => void) {
+function useUnsavedScope(project: () => number, closeMenu: () => void) {
   const [asking, setAsking] = createSignal<Kind | null>(null);
   const pick = (kind: Kind) => {
     closeMenu();
-    if (scopeDraftOf(project) === undefined) {
-      kind.run(project);
+    // Read now, not when the menu was made: the page stays when another project is chosen.
+    const id = project();
+    if (scopeDraftOf(id) === undefined) {
+      kind.run(id);
     } else {
       setAsking(kind);
     }
@@ -188,7 +190,10 @@ export function NewScanMenu(props: { row: ProjectRow }) {
     () => setOpen(false),
   );
   const reason = () => offReason(props.row);
-  const { asking, pick, close } = useUnsavedScope(props.row.id, () => setOpen(false));
+  const { asking, pick, close } = useUnsavedScope(
+    () => props.row.id,
+    () => setOpen(false),
+  );
   return (
     <span class={styles.host} ref={host}>
       <PrimaryButton
