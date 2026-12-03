@@ -10,6 +10,32 @@
     gap: var(--space-12);
     padding: var(--space-10) var(--space-16);
     cursor: pointer;
+    list-style: none;
+}
+
+.head::-webkit-details-marker {
+    display: none;
+}
+
+/* The arrow that shows the section can be opened: it points right when folded and down when open. */
+.chevron {
+    flex: none;
+    width: 0;
+    height: 0;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    border-left: 7px solid var(--muted);
+    transition: transform 0.12s ease;
+}
+
+.section[open] > .head > .chevron {
+    transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chevron {
+        transition: none;
+    }
 }
 
 .hint {
@@ -22,4 +48,10 @@
     flex-direction: column;
     gap: var(--space-16);
     padding: 0 var(--space-16) var(--space-16);
+}
+
+.flush {
+    padding: 0;
+    gap: 0;
+    border-top: 1px solid var(--line-soft);
 }

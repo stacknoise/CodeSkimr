@@ -1,4 +1,4 @@
-import { For, Show } from "solid-js";
+import { For } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { seconds } from "../projects/format";
@@ -41,18 +41,5 @@ export function StepList(props: { steps: readonly StepTime[] }) {
         <span class={styles.time}>{took(totalMs(props.steps))}</span>
       </li>
     </ul>
-  );
-}
-
-/** How long each step of writing the snapshot took, folded away until asked for, so that the step
- * that slows a large scan can be seen without the log. Nothing for a scan without times. */
-export function StepTimes(props: { steps: readonly StepTime[] }) {
-  return (
-    <Show when={props.steps.length > 0}>
-      <details class={styles.details}>
-        <summary class={styles.summary}>{t(I18N_KEYS.SCAN_STEPS_TITLE)}</summary>
-        <StepList steps={props.steps} />
-      </details>
-    </Show>
   );
 }

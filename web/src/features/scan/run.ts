@@ -245,10 +245,30 @@ export function stagePercent(run: Run, stage: Stage): number | null {
     return PERCENT;
   }
   const report = run.stages[stage];
+  if (report?.step != null) {
+    // A stage that reports steps (the write) is as far as the steps before the open one.
+    return Math.floor(((report.step.number - 1) / Math.max(report.step.of, 1)) * PERCENT);
+  }
   if (report === undefined || report.total === 0 || report.done === 0) {
     return null;
   }
   return Math.floor((report.done / report.total) * PERCENT);
+}
+
+/** The stage the scan is in: the last one that reported; `undefined` before the first report. */
+export function currentStage(run: Run): Stage | undefined {
+  return [...STAGES].reverse().find((stage) => run.stages[stage] !== undefined);
+}
+
+/** The percentage of the scan screen: how far the current step is, from 0 to 100, then the next
+ * step starts at 0 again. 100 once the scan is done, 0 before the first report and while the step
+ * cannot say how far it is. (The list of projects keeps `percent`, the share of the files.) */
+export function stepPercent(run: Run): number {
+  if (run.state === STATE.done) {
+    return PERCENT;
+  }
+  const stage = currentStage(run);
+  return stage === undefined ? 0 : (stagePercent(run, stage) ?? 0);
 }
 
 /** Whether a stage works but cannot say how far it has come: the bar then moves without a length

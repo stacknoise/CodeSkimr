@@ -38,6 +38,10 @@ Target state: today some screens still have their own panel. The shared `Facts` 
 
 They stay visible, greyed out, and the tooltip says why. During a scan every function that is not possible is locked the same way. check: review.
 
+## 5a. Folding areas
+
+An area that the user can fold and open shows an arrow in its head: a triangle that points right when the area is folded and down when it is open (ADR 0173). Native `details` areas of the tab "Scan" take it from `FoldSection`. check: review.
+
 ## 6. Symbols and navigation
 
 In a list of symbols only a click on the symbol name opens the explorer (`ExplorerLink`); a click on a row selects it. Every list of symbols offers the jump. check: `shared/ui/explorerJump.test.ts`.
