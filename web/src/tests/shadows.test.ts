@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 const SRC = resolve(import.meta.dirname, "..");
 /** The generated file of the tokens holds the values themselves. */
 const TOKENS_FILE = "tokens.css";
+const COLOUR_FUNCTION = /\brgba?\(/;
 const SHADOW = /box-shadow:\s*([^;]+);/g;
 /** A ring or an inset edge is a mark of a state, not a shadow of a popup. */
 const MARK = /^(inset\b|0 0 0 )/;
@@ -29,6 +30,11 @@ describe("shadows of popups come from design/tokens.toml (docs/design.md, sectio
         .filter((value) => !MARK.test(value) && !value.startsWith("var(--shadow-"))
         .map((value) => `${file}: ${value}`),
     );
+    expect(own).toEqual([]);
+  });
+
+  it("has no colour of its own in a style file: the surfaces behind dialogs are tokens too", () => {
+    const own = styleFiles(SRC).filter((file) => COLOUR_FUNCTION.test(readFileSync(file, "utf8")));
     expect(own).toEqual([]);
   });
 });

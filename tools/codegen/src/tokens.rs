@@ -146,6 +146,8 @@ pub struct Shared {
     pub spacing: Vec<u32>,
     /// Box shadows (CSS values), by use.
     pub shadow: BTreeMap<String, String>,
+    /// Colours of the surface behind a dialog or a drawer (CSS values), by use.
+    pub backdrop: BTreeMap<String, String>,
 }
 
 /// The whole file.
@@ -338,6 +340,9 @@ pub fn render_css(tokens: &Tokens) -> String {
     }
     for (name, value) in &tokens.shared.shadow {
         let _ = writeln!(out, "  --shadow-{name}: {value};");
+    }
+    for (name, value) in &tokens.shared.backdrop {
+        let _ = writeln!(out, "  --backdrop-{name}: {value};");
     }
     out.push_str("}\n");
     for name in &tokens.meta.themes {
