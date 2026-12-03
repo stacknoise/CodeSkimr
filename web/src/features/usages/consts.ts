@@ -18,7 +18,7 @@ export const WAYS = [
   { id: WAY.outgoing, label: I18N_KEYS.USAGES_MODE_CALLEES },
 ] as const;
 
-/** The certainty filter of the hit list (ADR 0169): every hit, only those that level 2 verified,
+/** The certainty filter of the hit list (ADR 0171): every hit, only those that level 2 verified,
  * or only those it did not (unchecked or presumed). */
 export const CERTAINTY = { all: "all", verified: "verified", unverified: "unverified" } as const;
 export type Certainty = (typeof CERTAINTY)[keyof typeof CERTAINTY];

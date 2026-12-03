@@ -300,7 +300,7 @@ describe("UsagesScreen", () => {
     expect(screen.getByText(/Level 2 has not checked some of these hits/)).toBeTruthy();
   });
 
-  it("narrows the list to the verified or to the presumed hits without reading again (ADR 0169)", async () => {
+  it("narrows the list to the verified or to the presumed hits without reading again (ADR 0171)", async () => {
     const mixed = structuredClone(ANSWER);
     mixed.incoming!.hits[0]!.verified = true;
     mixed.level2 = "active";
@@ -317,6 +317,21 @@ describe("UsagesScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "All 3" }));
     expect(await screen.findByText("Hits 3")).toBeTruthy();
     expect(reads()).toBe(before);
+    fireEvent.click(screen.getByRole("button", { name: "Verified only 1" }));
+    moveUsages(VIEW.id);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^All/ }).getAttribute("aria-pressed")).toBe(
+        "true",
+      ),
+    );
+  });
+
+  it("says that no hit is verified, not that nothing uses the symbol, when the filter hides all", async () => {
+    shown();
+    await screen.findByText("Hits 3");
+    fireEvent.click(screen.getByRole("button", { name: "Verified only 0" }));
+    expect(await screen.findByText(/No hit is verified by level 2\./)).toBeTruthy();
+    expect(screen.queryByText(/No usages found/)).toBeNull();
   });
 
   it("reads again with the direction, the depth and the tests of the toolbar", async () => {

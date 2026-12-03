@@ -23,6 +23,8 @@ usages-legend-count = Zahl = Anzahl Stellen
 usages-hits = Fundstellen { $count }
 usages-hits-label = Fundstellen
 usages-hits-empty = Keine Verwendungen gefunden.
+usages-hits-empty-verified = Keine Stelle ist von Stufe 2 geprüft.
+usages-hits-empty-unverified = Jede Stelle dieser Liste ist von Stufe 2 geprüft.
 usages-hits-empty-unchecked = Stufe 2 hat diese Verwendungen nicht geprüft, daher schließt das übersehene Verwendungen nicht aus.
 usages-hits-cut = Gezeigt werden die ersten { $shown } von { $total } Fundstellen.
 usages-hits-next = nächste

@@ -1,5 +1,5 @@
 import { createEffect, For, Show } from "solid-js";
-import { t } from "../../shared/i18n/i18n";
+import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Code } from "../../shared/code/Code";
 import { ColumnHead } from "./ColumnHead";
@@ -8,7 +8,17 @@ import { hitsHeight } from "./layout";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE as PILL_TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
-import { KEY, NO_HIT, LEVEL2_UNAVAILABLE, SCROLL_NEAREST, REF, ROLE, STATE, TRUE } from "./consts";
+import {
+  CERTAINTY,
+  KEY,
+  NO_HIT,
+  LEVEL2_UNAVAILABLE,
+  SCROLL_NEAREST,
+  REF,
+  ROLE,
+  STATE,
+  TRUE,
+} from "./consts";
 import {
   bridgeTotal,
   countKinds,
@@ -19,7 +29,14 @@ import {
   stateOf,
 } from "./hits";
 import { kindText, location, STATE_LABEL } from "./hitText";
-import { hitCode, hitFilter, selectedHit, setHitFilter, setSelectedHit } from "./usages";
+import {
+  certaintyChoice,
+  hitCode,
+  hitFilter,
+  selectedHit,
+  setHitFilter,
+  setSelectedHit,
+} from "./usages";
 import type { CertaintyCounts } from "./hits";
 import { splitName } from "../change/names";
 import { ExplorerLink } from "../explorer/ExplorerLink";
@@ -210,14 +227,30 @@ function ListHead(props: {
   );
 }
 
+/** The sentence for an empty list: if the certainty filter hides every hit, it says so and does not
+ * claim that nothing uses the symbol (ADR 0171). */
+function emptyText(counts: CertaintyCounts): MessageKey {
+  if (counts.all === 0 || certaintyChoice() === CERTAINTY.all) {
+    return I18N_KEYS.USAGES_HITS_EMPTY;
+  }
+  return certaintyChoice() === CERTAINTY.verified
+    ? I18N_KEYS.USAGES_HITS_EMPTY_VERIFIED
+    : I18N_KEYS.USAGES_HITS_EMPTY_UNVERIFIED;
+}
+
 /** The rows of the list, or the sentence that says why there are none. */
-function Hits(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }) {
+function Hits(props: {
+  answer: UsagesAnswer;
+  hits: Hit[];
+  bridges: BridgeHit[];
+  counts: CertaintyCounts;
+}) {
   return (
     <Show
       when={props.hits.length > 0 || props.bridges.length > 0}
       fallback={
         <p class={styles.empty}>
-          {t(I18N_KEYS.USAGES_HITS_EMPTY)}
+          {t(emptyText(props.counts))}
           <Show when={props.answer.level2 === LEVEL2_UNAVAILABLE}>
             {t(I18N_KEYS.USAGES_HITS_EMPTY_UNCHECKED)}
           </Show>
@@ -255,7 +288,12 @@ export function HitList(props: {
       <div class={styles.scroller}>
         <ColumnHead />
         <div class={styles.rows}>
-          <Hits answer={props.answer} hits={props.hits} bridges={props.bridges} />
+          <Hits
+            answer={props.answer}
+            hits={props.hits}
+            bridges={props.bridges}
+            counts={props.counts}
+          />
         </div>
       </div>
     </div>

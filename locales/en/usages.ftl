@@ -23,6 +23,8 @@ usages-legend-count = Number = places
 usages-hits = Hits { $count }
 usages-hits-label = Hits
 usages-hits-empty = No usages found.
+usages-hits-empty-verified = No hit is verified by level 2.
+usages-hits-empty-unverified = Every hit of this list is verified by level 2.
 usages-hits-empty-unchecked = Level 2 has not checked these usages, so this does not rule out usages that were missed.
 usages-hits-cut = The first { $shown } of { $total } hits are shown.
 usages-hits-next = next

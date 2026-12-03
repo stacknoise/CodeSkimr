@@ -39,7 +39,7 @@ function Directions() {
   );
 }
 
-/** The choice between all hits, the verified ones and the presumed ones (ADR 0169), with the
+/** The choice between all hits, the verified ones and the presumed ones (ADR 0171), with the
  * number of hits each choice shows. */
 function Certainty(props: { counts: CertaintyCounts }) {
   return (

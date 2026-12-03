@@ -87,7 +87,7 @@ export const setSelectedHit = setSelected;
 /** The code lines of the hits by place; empty until read, or if the code cannot be read. */
 export const hitCode = code;
 
-/** Which hits the list shows by their certainty (ADR 0169). Not part of the question to the
+/** Which hits the list shows by their certainty (ADR 0171). Not part of the question to the
  * server: the list is narrowed in the browser, so no read is needed. */
 const [certainty, setCertainty] = createSignal<Certainty>(CERTAINTY.all);
 export const certaintyChoice = certainty;

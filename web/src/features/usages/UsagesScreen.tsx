@@ -8,6 +8,7 @@ import { GraphView } from "./GraphView";
 import type { Card } from "./graph";
 import { ORIENTATION, SIDE } from "../../shared/layout/consts";
 import { Splitter } from "../../shared/layout/Splitter";
+import { CERTAINTY } from "./consts";
 import { HitList } from "./HitList";
 import { filterBridges, filterHits } from "./hitText";
 import { hitsHeight, panelWidth } from "./layout";
@@ -19,6 +20,7 @@ import { Toolbar } from "./Toolbar";
 import type { Hit, UsagesAnswer } from "./types";
 import {
   certaintyChoice,
+  setCertaintyChoice,
   clearPreview,
   clearUsages,
   direction,
@@ -65,6 +67,8 @@ function failureText(failure: Failure): string {
 /** Reads the usages again whenever the project, the symbol or a setting of the toolbar changes. */
 function useReading(): void {
   createEffect(on(activeProject, () => clearUsages(), { defer: true }));
+  // The certainty choice is a way to look at one answer (ADR 0171): a new symbol starts at "all".
+  createEffect(on(focusSymbol, () => setCertaintyChoice(CERTAINTY.all), { defer: true }));
   createEffect(() => {
     const project = activeProject();
     const symbol = focusSymbol();
