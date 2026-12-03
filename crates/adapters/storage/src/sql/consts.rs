@@ -337,20 +337,20 @@ pub const FINGERPRINTS_OF: &str = "SELECT position, hash FROM fingerprints \
 /// from common ones): list, cap.
 pub const FINGERPRINT_FREQUENCIES: &str = "SELECT j.value, (SELECT COUNT(*) FROM \
     (SELECT 1 FROM fingerprints WHERE hash = j.value LIMIT ?2)) FROM json_each(?1) j";
-/// Per symbol, how many distinct hashes of a JSON list it holds, for the symbols that hold at
-/// least the given number and share one of the hashes of the prefix list (a function that shares
-/// none of them cannot share that many): snapshot, prefix list, list, smallest number.
-pub const FINGERPRINTS_SHARED: &str = "SELECT p.symbol_id, COUNT(DISTINCT p.hash) FROM fingerprints p \
+/// Per symbol and hash of a JSON list, how often the symbol holds the hash, for the symbols that
+/// hold one of the hashes of the prefix list (a function that holds none of them cannot reach the
+/// similarity asked for): snapshot, prefix list, list.
+pub const FINGERPRINTS_SHARED: &str = "SELECT p.symbol_id, p.hash, COUNT(*) FROM fingerprints p \
     WHERE p.symbol_id IN (SELECT DISTINCT q.symbol_id FROM json_each(?2) j \
     JOIN fingerprints q ON q.hash = j.value \
     JOIN symbols s ON s.id = q.symbol_id AND s.snapshot_id = ?1) \
     AND p.hash IN (SELECT value FROM json_each(?3)) \
-    GROUP BY p.symbol_id HAVING COUNT(DISTINCT p.hash) >= ?4";
-/// Per symbol of a JSON list, how many distinct hashes it holds, at least the given number:
+    GROUP BY p.symbol_id, p.hash";
+/// Per symbol of a JSON list, how many fingerprints it holds, at least the given number:
 /// snapshot (unused), list, smallest number.
-pub const FINGERPRINTS_SIZES: &str = "SELECT symbol_id, COUNT(DISTINCT hash) FROM fingerprints \
+pub const FINGERPRINTS_SIZES: &str = "SELECT symbol_id, COUNT(*) FROM fingerprints \
     WHERE symbol_id IN (SELECT value FROM json_each(?2)) \
-    GROUP BY symbol_id HAVING COUNT(DISTINCT hash) >= ?3";
+    GROUP BY symbol_id HAVING COUNT(*) >= ?3";
 /// The label of the symbols of a JSON list: snapshot, list.
 pub const SIMILAR_LABELS: &str = "SELECT s.id, s.qualified_name, s.kind, f.path, s.start_line, \
     s.start_column, s.end_line, s.end_column FROM symbols s \
