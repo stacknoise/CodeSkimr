@@ -1,5 +1,7 @@
 # Browser UI (WP-42)
 
+The binding design rules (tables, resizing, side panels, controls, dialogs, spacing) are in [`design.md`](design.md) (ADR 0169); this page holds the detail per screen and component.
+
 SolidJS, TypeScript and Vite in `web/`. Decisions: ADR 0028 and ADR 0030.
 
 ## Develop

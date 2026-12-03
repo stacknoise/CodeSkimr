@@ -1,8 +1,6 @@
 # Design rules of the browser UI
 
-Status: draft, ADR 0169. These rules bind every UI pull request (blueprint 15, `CLAUDE.md`). They collect the principles Anton has set one by one (dates in brackets) and add the ones that were still unwritten. The detailed behaviour of each shared component stays in [`docs/ui.md`](ui.md); this page says **what must be used** and **what enforces it**. A rule without a check is marked `check: review` and is a candidate for the next lint or test.
-
-Points marked **(open)** wait for Anton's decision; the value shown is the recommendation.
+Status: accepted, ADR 0169 (Anton, 2026-12-03). These rules bind every UI pull request (blueprint 15, `CLAUDE.md`). They collect the principles Anton has set one by one (dates in brackets) and add the ones that were still unwritten. The detailed behaviour of each shared component stays in [`docs/ui.md`](ui.md); this page says **what must be used** and **what enforces it**. A rule without a check is marked `check: review` and is a candidate for the next lint or test.
 
 ## 1. Tables
 
@@ -17,7 +15,7 @@ Points marked **(open)** wait for Anton's decision; the value shown is the recom
 
 ## 2. Areas can always be resized
 
-Every border between two areas that stand side by side or one above the other has a handle: tree and source, list and detail, graph and side panel, the two sides of a comparison. The handle works by drag, arrow keys, `Home`/`End` and double click (first size); the size is kept per browser and stays between a minimum and a maximum (`shared/layout/Splitter`). An area of fixed size needs a reason in a comment with the marker `splitter-fixed:`. **check: review (open: a test like `explorerJump.test.ts` that finds screens with two panes and no Splitter or marker).**
+Every border between two areas that stand side by side or one above the other has a handle: tree and source, list and detail, graph and side panel, the two sides of a comparison. The handle works by drag, arrow keys, `Home`/`End` and double click (first size); the size is kept per browser and stays between a minimum and a maximum (`shared/layout/Splitter`). An area of fixed size needs a reason in a comment with the marker `splitter-fixed:`. **check: review (follow-up: a test like `explorerJump.test.ts` that finds screens with two panes and no Splitter or marker).**
 
 ## 3. Right side panels
 
@@ -58,4 +56,4 @@ Hell, Petrol (default) and Dunkel. Components use the variables of `design/token
 
 ## 10. Spacing
 
-**(open: recommended)** Only the steps of `design/tokens.toml` are used (4, 6, 8, 10, 12, 16, 24, 32 px); gaps between cards 16 px, inside a card 12 px, between a label and its control 6 px; radii 4/6/8/10/14 px as in the tokens. check: candidate stylelint rule against px values outside the scale in `gap`, `padding` and `margin`.
+Only the steps of `design/tokens.toml` are used (4, 6, 8, 10, 12, 16, 24, 32 px); gaps between cards 16 px, inside a card 12 px, between a label and its control 6 px; radii 4/6/8/10/14 px as in the tokens. check: candidate stylelint rule against px values outside the scale in `gap`, `padding` and `margin`.
