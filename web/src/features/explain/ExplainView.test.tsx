@@ -83,12 +83,13 @@ describe("the tab Explanation", () => {
       ...ANSWER,
       flow: {
         nodes: [
-          { kind: "start", first_line: null, last_line: null },
-          { kind: "decision", first_line: 12, last_line: 12 },
-          { kind: "step", first_line: 13, last_line: 13 },
-          { kind: "step", first_line: 13, last_line: 13 },
-          { kind: "step", first_line: 13, last_line: 13 },
-          { kind: "end", first_line: null, last_line: null },
+          ...ANSWER.flow.nodes.slice(0, 2),
+          ...Array.from({ length: 3 }, () => ({
+            kind: "step" as const,
+            first_line: 13,
+            last_line: 13,
+          })),
+          ...ANSWER.flow.nodes.slice(-1),
         ],
         edges: [
           { from: 0, to: 1, kind: "next" },
