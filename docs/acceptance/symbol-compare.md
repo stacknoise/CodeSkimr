@@ -11,7 +11,7 @@ A real project, a copy of the folders `crates/application` and `crates/domain` o
 | Criterion (ADR 0154) | Observed |
 |---|---|
 | Two symbols side by side with the rows of their difference | `check_metric_thresholds` against `check_graph` (finding of `CHK-102`, 92 %): `1 lines only on the left, 0 only on the right, 8 changed`, the head of each side with place and figures, `Similarity: 92 %`, then the rows in two columns marked `~` and `-`. |
-| A place as a side, the way a finding names it | The same two functions as `path:first-last` (`validate.rs:79-90` and `validate.rs:68-78`): the same rows (9 changed instead of 8 plus 1 only left, because the line ranges were taken by hand); no similarity, as for every place. |
+| A place as a side, the way a finding names it | The same two functions as `path:first-last` (`validate.rs:79-90` and `validate.rs:68-78`): the same kind of rows (1 only left, 9 changed instead of 8, because the line range 79-90 was taken by hand and is longer than the function, which ends at line 88); no similarity, as for every place. |
 | The similarity is the measure of `CHK-102` | 92 % for the pair that `check` reports with 92 %; the pair `McpLogLevel::label` and `TokenClass::label` reports 100 % in both. |
 | The same symbol twice is refused | `CMP-401`. |
 | Lines the file does not have are refused | `validate.rs:9000-9001` ends with `CMP-402`. |
