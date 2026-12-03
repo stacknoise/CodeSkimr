@@ -92,6 +92,9 @@ fn the_css_has_every_theme_scoped_and_every_token() {
     for name in ["dialog", "popup", "drawer"] {
         assert!(css.contains(&format!("--shadow-{name}: ")), "{name}");
     }
+    for name in ["dialog", "drawer"] {
+        assert!(css.contains(&format!("--backdrop-{name}: ")), "{name}");
+    }
 }
 
 #[test]

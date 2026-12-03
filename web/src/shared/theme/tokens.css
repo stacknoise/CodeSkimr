@@ -19,6 +19,8 @@
   --shadow-dialog: 0 18px 50px rgb(0 0 0 / 0.28);
   --shadow-drawer: -8px 0 24px rgb(0 0 0 / 0.12);
   --shadow-popup: 0 12px 32px rgb(0 0 0 / 0.25);
+  --backdrop-dialog: rgb(10 14 20 / 0.42);
+  --backdrop-drawer: rgb(0 0 0 / 0.12);
 }
 
 [data-theme="hell"] {

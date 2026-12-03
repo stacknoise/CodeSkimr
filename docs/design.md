@@ -48,7 +48,7 @@ Code is shown with `shared/code/Code` (syntax colours, clean formatting, fixed-w
 
 ## 8. Themes, colours, type
 
-Hell, Petrol (default) and Dunkel. Components use the variables of `design/tokens.toml` only, no colour literal in a style file. Every new screen is checked in all three themes (visual checks, ADR 0166 for the pictures of the manual). Shadows of dialogs, popups, menus and drawers come from the tokens `--shadow-dialog`, `--shadow-popup` and `--shadow-drawer` (never a shadow with its own value; rings and inset edges that mark a state are fine). Inter 13 px for text, JetBrains Mono for code and names. check: literal lint, visual tests, `web/src/tests/shadows.test.ts`.
+Hell, Petrol (default) and Dunkel. Components use the variables of `design/tokens.toml` only, no colour literal in a style file. Every new screen is checked in all three themes (visual checks, ADR 0166 for the pictures of the manual). Shadows of dialogs, popups, menus and drawers come from the tokens `--shadow-dialog`, `--shadow-popup` and `--shadow-drawer` (never a shadow with its own value; rings and inset edges that mark a state are fine). The dark surface behind a dialog or a drawer is `--backdrop-dialog` or `--backdrop-drawer`; a style file has no colour of its own (`rgb()`, `hsl()`, `oklch()`, other colour functions or a hex colour; `web/src/tests/shadows.test.ts` checks it). Inter 13 px for text, JetBrains Mono for code and names. check: literal lint, visual tests, `web/src/tests/shadows.test.ts`.
 
 ## 9. Dialogs
 
