@@ -106,6 +106,9 @@ export const TRIPLE = 3;
 /** When the numbers of two edges lie closer than `x` by `y`, they are moved apart along their curves, each by `step`
  * (a share of the curve) from its neighbour. */
 export const LABEL_CLASH = { x: 44, y: 18, step: 0.14 } as const;
+/** The gap between two bands, in layout units (mock 3: bands are 8 px apart): each band gives up half of it on the
+ * top and on the bottom, so that the bands do not touch. */
+export const BAND_GAP = 8;
 /** How far the two directions of a pair of boxes are moved apart sideways, so that their lines and numbers do not lie
  * on each other. It is wider than a number, so the two numbers never touch. */
 export const PAIR_SHIFT = 28;

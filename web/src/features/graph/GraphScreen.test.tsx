@@ -141,6 +141,19 @@ describe("GraphScreen", () => {
     expect(dashed()).toHaveAttribute("opacity", "1");
   });
 
+  it("keeps the panel beside the map with one line of help while nothing is selected", async () => {
+    served(GRAPH);
+    render(() => <GraphScreen />);
+    const box = await screen.findByRole("button", { name: "Domain" });
+    const panel = () => screen.getByRole("complementary");
+    expect(panel()).toHaveTextContent("Nothing selected.");
+    fireEvent.click(box);
+    expect(panel()).not.toHaveTextContent("Nothing selected.");
+    expect(within(panel()).getByText("Open in Explorer", { exact: false })).toBeInTheDocument();
+    fireEvent.click(box);
+    expect(panel()).toHaveTextContent("Nothing selected.");
+  });
+
   it("clears the selection with a second click on the selected box", async () => {
     served(GRAPH);
     render(() => <GraphScreen />);
@@ -198,9 +211,10 @@ describe("GraphScreen", () => {
     const stripe = (name: string) =>
       screen.getAllByText(name).find((found) => found.parentElement?.tagName === "DIV")
         ?.parentElement;
-    expect(stripe("Domain")?.style.top).toBe("180px");
-    expect(stripe("Domain")?.style.height).toBe("60px");
-    expect(stripe("Ui")?.style.top).toBe("0px");
+    // Each band gives up half of the gap of 8 at the top and at the bottom, so that two bands do not touch.
+    expect(stripe("Domain")?.style.top).toBe("184px");
+    expect(stripe("Domain")?.style.height).toBe("52px");
+    expect(stripe("Ui")?.style.top).toBe("4px");
   });
 
   it("does not hide the links of the namespace level behind the violations filter", async () => {
