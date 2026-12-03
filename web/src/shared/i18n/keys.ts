@@ -221,8 +221,6 @@ export const I18N_KEYS = {
   CHANGE_VIEW_SUBTITLE: "change-view-subtitle",
   CHANGE_VIEW_NO_PROJECT: "change-view-no-project",
   CHANGE_VIEW_LOAD_FAILED: "change-view-load-failed",
-  CHANGE_VIEW_FULL_SCAN: "change-view-full-scan",
-  CHANGE_VIEW_FULL_SCAN_HINT: "change-view-full-scan-hint",
   CHANGE_VIEW_READING: "change-view-reading",
   CHANGE_VIEW_TOO_FEW: "change-view-too-few",
   CHANGE_VIEW_TABS_LABEL: "change-view-tabs-label",

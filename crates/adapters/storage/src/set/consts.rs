@@ -152,9 +152,12 @@ pub const JOB_PRUNE_AGE: &str = "DELETE FROM jobs WHERE status <> ?3 AND ended <
 /// Closed rows beyond the newest `keep` go: keep, running.
 pub const JOB_PRUNE_COUNT: &str = "DELETE FROM jobs WHERE status <> ?2 AND id NOT IN \
     (SELECT id FROM jobs WHERE status <> ?2 ORDER BY id DESC LIMIT ?1)";
-/// Every row, newest first.
+/// Every row that is running or ended within `keep`, newest first: now, keep, running. Reading
+/// never deletes (blueprint 16.1), so a row past its age stays out of the list until a start
+/// forgets it.
 pub const JOB_LIST: &str = "SELECT id, project, origin, mode, owner, status, stage, done, total, \
-    stage_elapsed_ms, started, updated, ended, code, snapshot, kind FROM jobs ORDER BY id DESC";
+    stage_elapsed_ms, started, updated, ended, code, snapshot, kind FROM jobs \
+    WHERE status = ?3 OR ended >= ?1 - ?2 ORDER BY id DESC";
 /// The rows of a project that goes.
 pub const JOB_DELETE_PROJECT: &str = "DELETE FROM jobs WHERE project = ?1";
 

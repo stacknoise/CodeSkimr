@@ -15,6 +15,7 @@ import {
 } from "../../shared/navigation/screenState";
 import { activeProject } from "../../shared/project/active";
 import { cx } from "../../shared/ui/cx";
+import { NoticeBox } from "../../shared/ui/NoticeBox";
 import {
   changeAnswer,
   changeFailure,
@@ -36,7 +37,6 @@ import {
 import { readChangeAddress, writeChangeAddress, type ChangeView } from "./address";
 import { compareOrder, impactOrder } from "./order";
 import { impactRows } from "./rows";
-import { ChangeNotice } from "./ChangeNotice";
 import { clearJump } from "./jump";
 import { JumpMissing } from "./JumpMissing";
 import { CompareTab } from "./CompareTab";
@@ -110,12 +110,13 @@ function Tabs() {
   );
 }
 
-/** The failure of the read, with its code; for `CMP-301` the button of the full scan. */
+/** The failure of the read, with its code; the text of `CMP-301` says to scan fully on the tab Scan. */
 function Failure() {
   return (
     <Show when={changeFailure()}>
       {(failure) => (
-        <ChangeNotice
+        <NoticeBox
+          alert
           class={styles.alert}
           text={
             failure().code === null
