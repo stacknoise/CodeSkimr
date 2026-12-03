@@ -50,15 +50,34 @@ function widthOf(kind: FlowNode["kind"]): number {
   return kind === "start" || kind === "end" ? GEOMETRY.endWidth : GEOMETRY.boxWidth;
 }
 
+/** For every loop head, the nodes that return to it along a `back` edge. */
+function tailsOf(edges: readonly FlowEdge[]): Map<number, number[]> {
+  const tails = new Map<number, number[]>();
+  for (const edge of edges) {
+    if (edge.kind === "back") {
+      tails.set(edge.to, [...(tails.get(edge.to) ?? []), edge.from]);
+    }
+  }
+  return tails;
+}
+
+/** The row the way out of a loop starts from: the lowest row of the loop, so that what follows the
+ * loop stands below its body and not beside it. */
+function loopEnd(head: number, layer: readonly number[], tails: Map<number, number[]>): number {
+  return Math.max(layer[head] ?? 0, ...(tails.get(head) ?? []).map((tail) => layer[tail] ?? 0));
+}
+
 /** The row of every node: the longest way from the start along the edges that go on, so that a
  * node lies below everything that leads to it. `back` edges do not count; they return upwards. */
 export function layersOf(count: number, edges: readonly FlowEdge[]): number[] {
   const layer: number[] = Array.from({ length: count }, () => 0);
   const forward = edges.filter((edge) => edge.kind !== "back");
+  const tails = tailsOf(edges);
   for (let round = 0; round < count * MAX_ROUNDS_FACTOR; round += 1) {
     let changed = false;
     for (const edge of forward) {
-      const wanted = (layer[edge.from] ?? 0) + 1;
+      const base = edge.kind === "no" ? loopEnd(edge.from, layer, tails) : (layer[edge.from] ?? 0);
+      const wanted = base + 1;
       if (edge.to !== edge.from && wanted > (layer[edge.to] ?? 0)) {
         layer[edge.to] = wanted;
         changed = true;
@@ -133,12 +152,16 @@ function slotsOf(
       members.map((node) => ({ node })),
     );
   }
+  const tails = tailsOf(edges);
   edges.forEach((edge, via) => {
     if (edge.kind === "back" || edge.to === edge.from) {
       return;
     }
     const members = rows.get(layer[edge.from] ?? 0) ?? [];
-    const left = members.indexOf(edge.from) < (members.length - 1) / HALF;
+    // The way out of a loop passes on the left: the way back runs on the right.
+    const left =
+      (edge.kind === "no" && tails.has(edge.from)) ||
+      members.indexOf(edge.from) < (members.length - 1) / HALF;
     for (let row = (layer[edge.from] ?? 0) + 1; row < (layer[edge.to] ?? 0); row += 1) {
       const passing = slots.get(row) ?? [];
       slots.set(row, left ? [{ via }, ...passing] : [...passing, { via }]);
