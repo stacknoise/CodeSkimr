@@ -7,8 +7,8 @@ use codeskimr_source::redact_credentials;
 
 use crate::consts::{
     ARROW, BEARER_KEY, BLANKS, CALL_OPEN, ESCAPE, ESCAPE_PAIR, KEY_SEPARATORS, LINE_END, LINE_KEYS,
-    PEM_BEGIN, PEM_END, PEM_PRIVATE, QUOTES, REDACTED, TOKEN_EXTRA_CHARS, TOKEN_MIN_TAIL,
-    TOKEN_PREFIXES, VALUE_END, VALUE_KEYS,
+    PEM_BEGIN, PEM_END, PEM_PRIVATE, PROSE_CLOSE, PROSE_PUNCTUATION, QUOTES, REDACTED,
+    TOKEN_EXTRA_CHARS, TOKEN_MIN_TAIL, TOKEN_PREFIXES, VALUE_END, VALUE_KEYS,
 };
 
 /// Where the value of a key ends and how the key is followed by it.
@@ -122,13 +122,20 @@ fn after_separator<'a>(rest: &'a str, separators: &[char]) -> Option<&'a str> {
     Some(after.trim_start_matches(|c| BLANKS.contains(&c) || c == ARROW))
 }
 
-/// True for `(auch ...)` behind a blank: a call such as `Token("x")` has no blank before its
-/// bracket, and a word with a digit or symbol (`(hunter2)`) may be a secret, so only a first word
-/// of pure letters is prose. A secret of pure letters in this shape stays unmasked (docs/logging.md).
+/// True for `(auch Passwörter)` behind a blank: a call such as `Token("x")` has no blank before
+/// its bracket. The whole content up to the closing bracket (or the end of the line) must be
+/// letters, blanks and `,;.:`; a digit or any other symbol (`hunter2`, `correct-horse`, `a_b`)
+/// may belong to a secret. Words of pure letters in this shape stay unmasked (docs/logging.md).
 fn is_prose_bracket(text: &str) -> bool {
     text.strip_prefix(CALL_OPEN).is_some_and(|inner| {
-        let word = inner.split(|c: char| !c.is_alphanumeric()).next();
-        word.is_some_and(|w| !w.is_empty() && w.chars().all(char::is_alphabetic))
+        let content = inner
+            .split([PROSE_CLOSE, LINE_END])
+            .next()
+            .unwrap_or_default();
+        !content.trim().is_empty()
+            && content
+                .chars()
+                .all(|c| c.is_alphabetic() || BLANKS.contains(&c) || PROSE_PUNCTUATION.contains(&c))
     })
 }
 
@@ -443,12 +450,29 @@ mod tests {
         assert_hidden(&format!("password ({CANARY})"));
         assert_hidden("Token (abc123)".replace("abc123", CANARY).as_str());
         assert_hidden("secret (hunter2)".replace("hunter2", CANARY).as_str());
+        for form in [
+            "correct-horse",
+            "sk-abc123",
+            "hunter_xyz9",
+            "hunter-2",
+            "abc_123",
+            "hunter!2",
+            "a.b-",
+        ] {
+            assert_hidden(&format!("password ({form}{CANARY})"));
+            assert_hidden(&format!("Token ({form}-{CANARY}) end"));
+        }
+        assert_eq!(
+            redact("Token (auch, Passwörter)"),
+            "Token (auch, Passwörter)"
+        );
     }
 
     #[test]
     fn known_gap_a_pure_letter_secret_in_prose_shape_is_not_masked() {
         // Accepted, see docs/logging.md: `password (hunter)` cannot be told from `Passwort (auch)`.
         assert_eq!(redact("password (hunter)"), "password (hunter)");
+        assert_eq!(redact("secret (correct horse)"), "secret (correct horse)");
     }
 
     #[test]
