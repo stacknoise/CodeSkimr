@@ -215,7 +215,8 @@ fn without_a_kind_table_nothing_is_created_and_the_uses_stay_unmapped() {
         error,
         ScipError::MappingTooLow {
             mapped: 0,
-            total: 4
+            total: 4,
+            ..
         }
     ));
 }
@@ -254,7 +255,8 @@ fn a_display_name_that_differs_from_the_descriptor_creates_nothing() {
         error,
         ScipError::MappingTooLow {
             mapped: 0,
-            total: 1
+            total: 1,
+            ..
         }
     ));
 }

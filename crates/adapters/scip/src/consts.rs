@@ -277,3 +277,10 @@ pub(crate) const MAX_ROOTS_PER_SYMBOL: usize = 64;
 pub(crate) const ROOT_FOLDER: &str = "";
 /// The library root of a pack that names none: the folders alone decide between several roots.
 pub(crate) const NO_LIBRARY_ROOT: &str = "";
+
+/// Label of the mapped occurrences in the log text of `RES-302`.
+pub(crate) const MAPPED_LABEL: &str = "mapped";
+/// Label of the occurrences of project symbols (mapped or not) in the log text of `RES-302`.
+pub(crate) const COUNTED_LABEL: &str = "of project symbols";
+/// Label of the occurrences that stay out of the share in the log text of `RES-302`.
+pub(crate) const LEFT_OUT_LABEL: &str = "left out (libraries, skipped folders, ignored)";
