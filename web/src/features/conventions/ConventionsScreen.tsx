@@ -127,9 +127,9 @@ function OpenButton(props: { project: number; finding: Finding }) {
   );
 }
 
-/** The icon button "Compare" of a finding of duplicated code (CHK-102): it shows the place of the copy
- * and the place of the original side by side, without the search. Other findings have no second
- * place, so it is off for them and says why. */
+/** The icon button "Compare" of a finding of duplicated code (CHK-102): it shows the place of the
+ * copy and the place of the original side by side, without the search. Other findings have no
+ * second place, so it is off for them and says why. */
 function CompareButton(props: { finding: Finding }) {
   const original = () =>
     props.finding.code === CODE.duplicate ? props.finding.duplicate_of : null;
