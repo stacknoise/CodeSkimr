@@ -89,6 +89,9 @@ fn the_css_has_every_theme_scoped_and_every_token() {
     assert!(css.contains("color-scheme: dark"));
     assert!(css.contains("--radius-dialog: 14px;"));
     assert!(css.contains("--space-32: 32px;"));
+    for name in ["dialog", "popup", "drawer"] {
+        assert!(css.contains(&format!("--shadow-{name}: ")), "{name}");
+    }
 }
 
 #[test]

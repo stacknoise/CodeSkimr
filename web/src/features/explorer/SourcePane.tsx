@@ -1,3 +1,4 @@
+// code-plain: the source view draws its own highlighted lines in two aligned columns
 import { createMemo, For, Match, Show, Switch } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";

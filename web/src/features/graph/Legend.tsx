@@ -41,6 +41,9 @@ export function Legend(props: {
         <i class={cx(styles.swatch, styles.violation)} />{" "}
         {t(I18N_KEYS.GRAPH_LEGEND_VIOLATION, { count: props.violations })}
       </span>
+      <span title={t(I18N_KEYS.GRAPH_LEGEND_WEAK_HINT)}>
+        <i class={cx(styles.swatch, styles.weak)} /> {t(I18N_KEYS.GRAPH_LEGEND_WEAK)}
+      </span>
       <ProbableKey count={props.probable} />
       <Show when={props.cycles}>
         <span title={t(I18N_KEYS.GRAPH_MODULES_BADGE_CYCLE_HINT)}>

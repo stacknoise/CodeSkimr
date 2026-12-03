@@ -6,9 +6,11 @@ import {
   LAYER_VAR,
   HALF,
   LOOP_HEIGHT,
-  LOOP_LABEL,
+  LABEL_CLASH,
+  TRIPLE,
   NO_INSET,
   PATH_CURVE,
+  PAIR_SHIFT,
   PATH_MOVE,
   SPACE,
 } from "./consts";
@@ -56,14 +58,23 @@ export function isDimmed(related: Set<string> | null, name: string): boolean {
   return related !== null && !related.has(name);
 }
 
-/** The opacity of a probable edge: like any other edge it steps back while something is selected, it does not touch
- * the selection and "all connections weak" is on. */
+/** Whether a probable edge touches the selected box: only then it is drawn in the warning colour; otherwise it is grey
+ * like the other edges that nothing selected. */
+export function probableTouches(
+  link: { from: string; to: string },
+  selected: string | null,
+): boolean {
+  return selected !== null && (link.from === selected || link.to === selected);
+}
+
+/** The opacity of a probable edge: full where it touches the selection; apart from it, it steps back with the other
+ * edges when "all connections weak" is on. */
 export function probableOpacity(
   link: { from: string; to: string },
   selected: string | null,
   weak: boolean,
 ): number {
-  const apart = selected !== null && link.from !== selected && link.to !== selected;
+  const apart = selected !== null && !probableTouches(link, selected);
   return apart && weak ? EDGE_STYLE.weak.opacity : 1;
 }
 
@@ -77,8 +88,21 @@ export function styleOf(kind: EdgeKind) {
   return EDGE_STYLE[kind];
 }
 
-function middleX(box: LayerBox): number {
-  return box.x + box.width * HALF;
+function middleX(box: LayerBox, shift: number = NO_INSET): number {
+  return box.x + box.width * HALF + shift;
+}
+
+/** How far the line between two boxes is moved sideways, so that the two directions of a pair run side by side: 0 for
+ * a link without a counterpart, otherwise a fixed distance, to the right for the link whose `from` sorts first. */
+export function pairShift(
+  link: { from: string; to: string },
+  others: readonly { from: string; to: string }[],
+): number {
+  const back = others.some((other) => other.from === link.to && other.to === link.from);
+  if (!back) {
+    return NO_INSET;
+  }
+  return link.from < link.to ? PAIR_SHIFT : -PAIR_SHIFT;
 }
 
 /** `M x y C x1 y1 x2 y2 x y`: a curve from one point to another through two control points. */
@@ -96,40 +120,84 @@ interface Point {
  * curve, and for two boxes in one row a loop above them. Coordinates are layout units. The path
  * stops `inset` short of the target box, so that the line ends on the base of the arrow head and
  * the tip of the head touches the box. */
-export function edgePath(from: LayerBox, to: LayerBox, inset: number = NO_INSET): string {
-  const ax = middleX(from);
-  const bx = middleX(to);
+export function edgePath(
+  from: LayerBox,
+  to: LayerBox,
+  inset: number = NO_INSET,
+  shift: number = NO_INSET,
+): string {
+  const [a, b, controlA, controlB] = curvePoints(from, to, inset, shift) as [
+    Point,
+    Point,
+    Point,
+    Point,
+  ];
+  return curve(a, b, controlA, controlB);
+}
+
+/** The four points of the curve between two boxes: start, end and the two control points. */
+function curvePoints(from: LayerBox, to: LayerBox, inset: number, shift: number): Point[] {
+  const ax = middleX(from, shift);
+  const bx = middleX(to, shift);
   if (from.y === to.y) {
     const rise = from.y - LOOP_HEIGHT;
-    return curve(
+    return [
       { x: ax, y: from.y },
       { x: bx, y: to.y - inset },
       { x: ax, y: rise },
       { x: bx, y: rise },
-    );
+    ];
   }
   const down = from.y < to.y;
   const startY = down ? from.y + from.height : from.y;
   const endY = down ? to.y : to.y + to.height;
   const middle = (startY + endY) * HALF;
-  return curve(
+  return [
     { x: ax, y: startY },
     { x: bx, y: down ? endY - inset : endY + inset },
     { x: ax, y: middle },
     { x: bx, y: middle },
-  );
+  ];
 }
 
-/** Where the number of an edge is written: on the middle of the curve `edgePath` draws between the two boxes. */
-export function edgeLabelAt(from: LayerBox, to: LayerBox): { x: number; y: number } {
-  const x = (middleX(from) + middleX(to)) * HALF;
-  if (from.y === to.y) {
-    return { x, y: from.y - LOOP_HEIGHT * LOOP_LABEL };
-  }
-  const down = from.y < to.y;
-  const startY = down ? from.y + from.height : from.y;
-  const endY = down ? to.y : to.y + to.height;
-  return { x, y: (startY + endY) * HALF };
+/** The point of a cubic curve at the share `t` of its way. */
+function pointAt([a, b, controlA, controlB]: Point[], t: number): Point {
+  const u = 1 - t;
+  const weights = [u * u * u, TRIPLE * u * u * t, TRIPLE * u * t * t, t * t * t];
+  const points = [a!, controlA!, controlB!, b!];
+  return {
+    x: points.reduce((sum, point, i) => sum + point.x * weights[i]!, 0),
+    y: points.reduce((sum, point, i) => sum + point.y * weights[i]!, 0),
+  };
+}
+
+/** Where the number of an edge is written: on the curve `edgePath` draws between the two boxes (moved sideways by
+ * `shift` like the curve), in the middle of it or, with `along` other than 0, a share of the curve further on or back,
+ * so that numbers of edges with the same middle do not lie on each other. */
+export function edgeLabelAt(
+  from: LayerBox,
+  to: LayerBox,
+  shift: number = NO_INSET,
+  along: number = NO_INSET,
+): { x: number; y: number } {
+  return pointAt(curvePoints(from, to, NO_INSET, shift), HALF + along);
+}
+
+/** For each of `places` how far its label moves along its curve (a share of the curve, see `edgeLabelAt`): labels that
+ * lie within `LABEL_CLASH` of each other are spread over the curve in a row, the others stay in the middle. */
+export function labelOffsets(places: readonly Point[]): number[] {
+  return places.map((place, index) => {
+    const close = places
+      .map((other, i) => ({
+        i,
+        near:
+          Math.abs(other.x - place.x) < LABEL_CLASH.x &&
+          Math.abs(other.y - place.y) < LABEL_CLASH.y,
+      }))
+      .filter((entry) => entry.near)
+      .map((entry) => entry.i);
+    return (close.indexOf(index) - (close.length - 1) * HALF) * LABEL_CLASH.step;
+  });
 }
 
 /** How far an edge of this stroke width stops short of its target: the length of its arrow head. */

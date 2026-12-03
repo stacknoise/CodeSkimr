@@ -486,7 +486,10 @@ cli-cmd-compare-symbols = Show the code of two symbols, or of two places in file
 cli-arg-compare-left = The first side: id or qualified name of a symbol, or path:first-last
 cli-arg-compare-right = The second side: id or qualified name of a symbol, or path:first-last
 cli-arg-compare-ignore-whitespace = Lines that differ only in white space count as equal
-cli-compare-symbols-head = Compared { $left } with { $right }: { $removed } lines only on the left, { $added } only on the right, { $changed } changed
+cli-compare-symbols-head = Compared { $left } with { $right }: { $removed ->
+    [one] 1 line
+   *[other] { $removed } lines
+} only on the left, { $added } only on the right, { $changed } changed
 cli-compare-symbols-left = Left
 cli-compare-symbols-right = Right
 cli-compare-symbols-side = { $side }: { $name } ({ $place }) { $figures }

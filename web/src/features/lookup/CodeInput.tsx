@@ -1,3 +1,4 @@
+// code-plain: the mirror of an input field, it must look exactly like the text under it
 import { type Accessor, For } from "solid-js";
 import { Code } from "../../shared/code/Code";
 import { chunksOf } from "./chunks";

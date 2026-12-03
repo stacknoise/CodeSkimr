@@ -486,7 +486,10 @@ cli-cmd-compare-symbols = Den Code zweier Symbole oder zweier Stellen in Dateien
 cli-arg-compare-left = Die erste Seite: Id oder qualifizierter Name eines Symbols oder Pfad:erste-letzte
 cli-arg-compare-right = Die zweite Seite: Id oder qualifizierter Name eines Symbols oder Pfad:erste-letzte
 cli-arg-compare-ignore-whitespace = Zeilen, die sich nur in Leerraum unterscheiden, gelten als gleich
-cli-compare-symbols-head = { $left } mit { $right } verglichen: { $removed } Zeilen nur links, { $added } nur rechts, { $changed } geändert
+cli-compare-symbols-head = { $left } mit { $right } verglichen: { $removed ->
+    [one] 1 Zeile
+   *[other] { $removed } Zeilen
+} nur links, { $added } nur rechts, { $changed } geändert
 cli-compare-symbols-left = Links
 cli-compare-symbols-right = Rechts
 cli-compare-symbols-side = { $side }: { $name } ({ $place }) { $figures }
