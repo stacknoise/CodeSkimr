@@ -4,7 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
 import { cx } from "../../shared/ui/cx";
-import { BareButton, Button } from "../../shared/ui/Button";
+import { Button } from "../../shared/ui/Button";
 import { ignoreWhiteSpace, setIgnoreWhiteSpace } from "./compare";
 import type { CompareAnswer } from "./types";
 import styles from "./CompareScreen.module.css";
@@ -30,12 +30,12 @@ function Counts(props: { answer: CompareAnswer }) {
 function ViewSwitch(props: { marks: boolean; onMarks: (on: boolean) => void }) {
   return (
     <span class={styles.seg}>
-      <BareButton class={cx(!props.marks && styles.on)} onClick={() => props.onMarks(false)}>
+      <Button class={cx(!props.marks && styles.on)} onClick={() => props.onMarks(false)}>
         {t(I18N_KEYS.SYMBOLCOMPARE_VIEW_SIDE)}
-      </BareButton>
-      <BareButton class={cx(props.marks && styles.on)} onClick={() => props.onMarks(true)}>
+      </Button>
+      <Button class={cx(props.marks && styles.on)} onClick={() => props.onMarks(true)}>
         {t(I18N_KEYS.SYMBOLCOMPARE_VIEW_MARKS)}
-      </BareButton>
+      </Button>
     </span>
   );
 }
