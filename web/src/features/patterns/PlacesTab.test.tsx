@@ -10,10 +10,10 @@ import { pendingFocus } from "../../shared/navigation/navigation";
 import { openProject } from "../../shared/project/active";
 import { answer, serve, useServerSession } from "../../tests/commands";
 import type { ProjectRow } from "../projects/types";
-import { filterPlaces, showTab } from "./patterns";
+import { filterPlaces } from "./patterns";
+import { PatternPlacesScreen } from "./PatternPlacesScreen";
 import { PatternsScreen } from "./PatternsScreen";
 import type { PatternPlace, PatternsAnswer } from "./types";
-import { TAB } from "./consts";
 
 function rowOf(scanned: boolean): ProjectRow {
   const scan = scanned
@@ -88,36 +88,27 @@ useServerSession();
 
 beforeEach(() => {
   setLanguage("en");
-  showTab(TAB.catalogue);
   filterPlaces("");
   fakes.rows.mockReturnValue([rowOf(true)]);
   openProject(1);
   serve({ "patterns.find": () => answer(FOUND) });
 });
 
-describe("the tab Patterns in the project", () => {
-  it("is greyed out with the reason while no project is open, and the catalogue still works", () => {
-    fakes.rows.mockReturnValue([]);
-    openProject(null as unknown as number);
+describe("the page Patterns in the project", () => {
+  it("says that the project has to be scanned first", () => {
+    fakes.rows.mockReturnValue([rowOf(false)]);
+    render(() => <PatternPlacesScreen />);
+    expect(screen.getByText(/Scan the project first/)).toBeInTheDocument();
+  });
+
+  it("is a page of its own: the catalogue has no tabs any more", () => {
     render(() => <PatternsScreen />);
-    const tab = screen.getByRole("tab", { name: "Patterns in the project" });
-    expect(tab).toHaveAttribute("aria-disabled", "true");
-    expect(tab.getAttribute("title")).toMatch(/Choose a project/);
-    fireEvent.click(tab);
+    expect(screen.queryByRole("tab", { name: "Patterns in the project" })).toBeNull();
     expect(screen.getByRole("button", { name: "Observer" })).toBeInTheDocument();
   });
 
-  it("says that the project has to be scanned first", () => {
-    fakes.rows.mockReturnValue([rowOf(false)]);
-    render(() => <PatternsScreen />);
-    expect(
-      screen.getByRole("tab", { name: "Patterns in the project" }).getAttribute("title"),
-    ).toMatch(/Scan the project first/);
-  });
-
   it("lists the places, filters by pattern and shows the roles of a picked place", async () => {
-    render(() => <PatternsScreen />);
-    fireEvent.click(screen.getByRole("tab", { name: "Patterns in the project" }));
+    render(() => <PatternPlacesScreen />);
     await screen.findByText("3 places");
     expect(screen.getByText(/Not judged for these languages: abap/)).toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox", { name: /Pattern/ }), {
@@ -132,23 +123,20 @@ describe("the tab Patterns in the project", () => {
   });
 
   it("marks the places of a pattern that is not measured yet as experimental", async () => {
-    render(() => <PatternsScreen />);
-    fireEvent.click(screen.getByRole("tab", { name: "Patterns in the project" }));
+    render(() => <PatternPlacesScreen />);
     await screen.findByText("3 places");
     expect(screen.getAllByText("experimental")).toHaveLength(1);
   });
 
   it("shows a symbol in the explorer by its id, and nowhere else", async () => {
-    render(() => <PatternsScreen />);
-    fireEvent.click(screen.getByRole("tab", { name: "Patterns in the project" }));
+    render(() => <PatternPlacesScreen />);
     await screen.findByText("3 places");
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     await waitFor(() => expect(pendingFocus()).toEqual({ type: 7, member: null, kind: null }));
   });
 
   it("sorts by a column when its head is pressed", async () => {
-    render(() => <PatternsScreen />);
-    fireEvent.click(screen.getByRole("tab", { name: "Patterns in the project" }));
+    render(() => <PatternPlacesScreen />);
     await screen.findByText("3 places");
     fireEvent.click(screen.getByRole("button", { name: /^Path/ }));
     const paths = screen

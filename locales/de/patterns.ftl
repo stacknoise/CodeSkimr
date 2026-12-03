@@ -2,6 +2,7 @@
 # (ADR 0152, Mock 69 Variante B). Die Texte einer Lektion heißen patterns-<id>-*; die Dateien der
 # Lektionen liegen in patterns/.
 
+nav-pattern-places = Muster im Projekt
 nav-patterns = Entwurfsmuster
 patterns-title = Entwurfsmuster
 patterns-subtitle = Die gängigen Muster, Schritt für Schritt erklärt, mit Diagramm, Code in drei Sprachen und einem Teil zum Ausprobieren. Ein Muster ist ein Weg, ein wiederkehrendes Problem zu lösen, kein Gütesiegel.
@@ -130,13 +131,10 @@ patterns-decorator-step-4-text = Die Protokoll-Klasse hat dieselbe Schnittstelle
 patterns-decorator-step-5-title = Folgen
 patterns-decorator-step-5-text = Umhüller lassen sich in beliebiger Reihenfolge stapeln, und die umhüllte Klasse bleibt, wie sie ist. Der Preis: eine Kette kleiner Objekte, die im Debugger schwerer zu lesen ist als eine Funktion.
 
-# The tab "Patterns in the project" (ADR 0152, mock 69 D).
-patterns-tabs-label = Ansichten der Seite
-patterns-tab-catalogue = Katalog
-patterns-tab-project = Muster im Projekt
-patterns-tab-no-project = Wähle auf der Seite Projekte ein Projekt, um zu sehen, wo sein Code Muster verwendet.
-patterns-tab-no-scan = Scanne das Projekt zuerst: Die Fundstellen kommen aus dem neuesten Snapshot.
+# The page "Patterns in the project" (ADR 0152, mock 69 D).
+patterns-places-no-scan = Scanne das Projekt zuerst: Die Fundstellen kommen aus dem neuesten Snapshot.
 patterns-places-title = Muster im Projekt
+patterns-places-subtitle = Wo der Code des offenen Projekts wie ein Entwurfsmuster aussieht, aus dem neuesten Snapshot. Eine Näherung und ein Hinweis, kein Gütesiegel.
 patterns-places-hint = Eine Erkennung aus der Struktur des neuesten Snapshots: eine Näherung und ein Hinweis, kein Gütesiegel. Nur direkte Beziehungen zählen; „sicher“ heißt, dass Struktur und Name übereinstimmen.
 patterns-places-none = In diesem Snapshot wurde kein Entwurfsmuster gefunden.
 patterns-places-failed = Die Fundstellen der Muster konnten nicht gelesen werden.
