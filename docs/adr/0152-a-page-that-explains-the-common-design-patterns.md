@@ -61,6 +61,10 @@ Option 2.
 - The rail gets one more button. A button without a project is not greyed out; there is no data to wait for.
 - The first version explains and does not judge: a pattern is no quality mark. The page says so.
 
-## Addendum 2026-12-03: place of the rail button
+## Addendum 2026-12-03: two pages and the order of the rail
 
-After the test of rc.12 the product owner moved the rail button "Design patterns" from the end of the upper part to the lower part, directly above the MCP log (which stays above the settings). Where this ADR places the button in the upper part, the lower part now applies; nothing else of the decision changes.
+After the test of rc.12 the product owner changed three things (this addendum replaces the places of this ADR that name the tab and the position of the button):
+
+1. The catalogue and the places are two pages, not two tabs of one page. "Design patterns" (`/patterns`, the catalogue) sits in the lower part of the rail, directly above the MCP log. "Patterns in the project" (`/pattern-places`) is a project page in the upper part: it is greyed out with a tooltip while no project is open and while the first scan of the project runs, like the other project pages. A project that was never scanned gets a note instead of the list. The count button of a pattern in the catalogue still opens the places of that pattern.
+2. The order of the upper part of the rail is: Projects, Explorer, Dependencies, Statistics, Change, Conventions, Syntax errors, Instructions, Annotations, Layers, Rules, Bridges, Patterns in the project, Exists already?
+3. The filter on one pattern looks like the other dropdowns of the program.

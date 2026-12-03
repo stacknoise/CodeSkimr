@@ -301,9 +301,6 @@
     padding: var(--space-8) var(--space-12);
     font: 12px/1.7 var(--font-mono);
 }
-.tabsRow {
-    margin-top: var(--space-4);
-}
 .places {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 280px;
@@ -322,6 +319,15 @@
     gap: var(--space-8);
     font-size: 12px;
     color: var(--muted);
+}
+.filter select {
+    height: 28px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    color: var(--ink);
+    font: 12.5px var(--font-sans);
+    padding: 0 var(--space-8);
 }
 .wrap {
     overflow-x: auto;

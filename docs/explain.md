@@ -19,7 +19,7 @@ The code is read from the project folder as it is now, the symbol comes from the
 ## Errors
 
 - `XPL-201` (`symbol_has_no_body`): the symbol is not a function, method or constructor, or the project is a Git source.
-- `XPL-202` (`language_not_covered`): the language pack has no `flow.scm` (so far C#, TypeScript, TSX and JavaScript), or the code cannot be read into a flow.
+- `XPL-202` (`language_not_covered`): the language pack has no `flow.scm` (so far C#, TypeScript, TSX, JavaScript, Rust and Java), or the code cannot be read into a flow.
 - `XPL-301` (`file_changed_since_scan`): the file changed since the scan and the lines of the symbol no longer hold a body (a file that changed but still has the body gives `stale: true` and a diagram). A new scan helps.
 - `XPL-501` (`file_too_long_to_explain`): the file has more than 100000 lines.
 - `SRC-201`, `PRJ-201`, `MCP-203`, `MCP-202` and `AUTH-401` as for `explorer.source`; `MCP-101` for input that names no symbol.

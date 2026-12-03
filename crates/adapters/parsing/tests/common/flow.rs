@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use codeskimr_application::ports::FlowReader;
-use codeskimr_domain::{FlowCase, FlowItem, LineRange, RelativePath};
+use codeskimr_domain::{FlowItem, LineRange, RelativePath};
 use codeskimr_parsing::TreeSitterFlowReader;
 
 /// Reads the callable of `file` whose body lies inside `first..=last` (rows, counted from 0).
@@ -23,52 +23,18 @@ pub fn step(line: u32) -> FlowItem {
     FlowItem::Step(at(line, line))
 }
 
-/// What the method `total` of the sample `TOTAL` (a loop, a branch and a return after a first
-/// step) reads as, in every language whose sample has the same line layout.
-pub fn total_items() -> Vec<FlowItem> {
-    vec![
-        step(2),
-        FlowItem::Loop {
-            head: at(3, 3),
-            body: vec![step(4)],
-        },
-        FlowItem::Branch {
-            condition: at(5, 5),
-            then: vec![step(7)],
-            otherwise: Vec::new(),
-        },
-        FlowItem::Return(at(9, 9)),
-    ]
-}
-
-/// What the sample `RUN` (a loop around a switch with a default, a try with a handler and a
-/// finally, and a throw) reads as, in every language whose sample has the same line layout.
-pub fn run_items() -> Vec<FlowItem> {
-    let switch = FlowItem::Switch {
-        head: at(3, 3),
-        cases: vec![
-            FlowCase {
-                items: vec![step(5), FlowItem::Continue],
-            },
-            FlowCase {
-                items: vec![FlowItem::Break],
-            },
-            FlowCase {
-                items: vec![FlowItem::Return(at(10, 10))],
-            },
-        ],
-        has_default: true,
+/// What an `if` with an `else if` and a final `else` reads as when its head is on line `first`
+/// and every branch has one line of its own below the other (the `else if` nests in the way that
+/// `otherwise` takes).
+pub fn else_if_items(first: u32) -> Vec<FlowItem> {
+    let inner = FlowItem::Branch {
+        condition: at(first + 2, first + 2),
+        then: vec![step(first + 3)],
+        otherwise: vec![step(first + 5)],
     };
-    vec![
-        FlowItem::Loop {
-            head: at(2, 2),
-            body: vec![switch],
-        },
-        FlowItem::Try {
-            body: vec![step(13)],
-            handlers: vec![vec![step(13)]],
-            finally: vec![step(13)],
-        },
-        FlowItem::Throw(at(14, 14)),
-    ]
+    vec![FlowItem::Branch {
+        condition: at(first, first),
+        then: vec![step(first + 1)],
+        otherwise: vec![inner],
+    }]
 }

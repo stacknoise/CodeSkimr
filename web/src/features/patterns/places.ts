@@ -1,5 +1,7 @@
 import { createMemo, createResource, type Resource } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
+import { activeProject } from "../../shared/project/active";
+import { projects } from "../projects/projects";
 import type { ProjectRow } from "../projects/types";
 import { COMMAND_PATTERNS_FIND } from "./consts";
 import type { PatternsAnswer } from "./types";
@@ -25,4 +27,14 @@ export function createPatternPlaces(
     runCommand<PatternsAnswer>(COMMAND_PATTERNS_FIND, { project: input.project }),
   );
   return answer;
+}
+
+/** The open project and its places: the row of the project that is open (if any) and the answer of
+ * `patterns.find` for it. */
+export function createOpenPlaces(): {
+  row: () => ProjectRow | undefined;
+  places: Resource<PatternsAnswer | undefined>;
+} {
+  const row = createMemo(() => projects().find((candidate) => candidate.id === activeProject()));
+  return { row, places: createPatternPlaces(row) };
 }

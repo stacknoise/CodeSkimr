@@ -139,6 +139,15 @@ export const LOOKUP_ROUTE: Route = {
   needsProject: true,
   scanLock: "first",
 };
+/** The places in the newest scan of the open project where the code looks like a design pattern
+ * (ADR 0152). It reads scan data, so it waits for the first scan. */
+export const PATTERN_PLACES_ROUTE: Route = {
+  path: "/pattern-places",
+  label: I18N_KEYS.NAV_PATTERN_PLACES,
+  icon: "patternPlaces",
+  needsProject: true,
+  scanLock: "first",
+};
 /** The lessons that explain the common design patterns step by step (ADR 0152). It needs no
  * project. */
 export const PATTERNS_ROUTE: Route = {
@@ -174,6 +183,7 @@ export const PROJECT_PATHS: readonly string[] = [
   SYNTAX_ROUTE.path,
   LOOKUP_ROUTE.path,
   INSTRUCTIONS_ROUTE.path,
+  PATTERN_PLACES_ROUTE.path,
   USAGES_ROUTE.path,
   COMPARE_ROUTE.path,
 ];
@@ -185,14 +195,15 @@ export const MAIN_ROUTES: Route[] = [
   GRAPH_ROUTE,
   STATS_ROUTE,
   CHANGE_ROUTE,
+  CONVENTIONS_ROUTE,
+  SYNTAX_ROUTE,
+  INSTRUCTIONS_ROUTE,
+  ANNOTATIONS_ROUTE,
   LAYERS_ROUTE,
   RULES_ROUTE,
   BRIDGES_ROUTE,
-  CONVENTIONS_ROUTE,
-  SYNTAX_ROUTE,
+  PATTERN_PLACES_ROUTE,
   LOOKUP_ROUTE,
-  ANNOTATIONS_ROUTE,
-  INSTRUCTIONS_ROUTE,
 ];
 /** Screens in the lower part of the rail: the design patterns sit above the MCP log, which sits
  * directly above the settings. */

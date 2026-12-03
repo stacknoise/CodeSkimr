@@ -39,6 +39,15 @@ async function openPatterns(page: Page, harness: Harness): Promise<void> {
 
 inEachTheme("walks a lesson and tries the example", async (page, harness, info, theme) => {
   await openPatterns(page, harness);
+  // Without a project the page of the places is greyed out in the rail, the catalogue is open.
+  await expect(page.getByRole("link", { name: "Patterns in the project" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+  await expect(page.getByRole("link", { name: "Design patterns" })).not.toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
   await page.getByRole("button", { name: "Observer", exact: true }).click();
   await page.getByRole("tab", { name: /Subscribing/ }).click();
   await expect(page.getByText("Step 3 of 5")).toBeVisible();

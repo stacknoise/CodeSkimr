@@ -26,14 +26,21 @@ inEachTheme(
     const { copy } = keepLaunchFile(await harness.launchFile());
     await page.goto(`file://${copy}`);
     await submitFolder(page, folder);
-    await page.getByRole("link", { name: "Design patterns", exact: true }).click();
-    const tab = page.getByRole("tab", { name: "Patterns in the project" });
-    await expect(tab).not.toHaveAttribute("aria-disabled", "true", { timeout: SCAN_MS });
-    await tab.click();
+    const link = page.getByRole("link", { name: "Patterns in the project", exact: true });
+    await expect(link).not.toHaveAttribute("aria-disabled", "true", { timeout: SCAN_MS });
+    await link.click();
+    await expect(
+      page.getByRole("heading", { name: "Patterns in the project", level: 1 }),
+    ).toBeVisible();
     const table = page.getByRole("table");
     await expect(table).toContainText("EventBus");
     await expect(table).toContainText("MilkDecorator");
     await expect(table).toContainText("certain");
+    // The filter looks like the other dropdowns of the program (the same height, border and font).
+    const filter = page.getByRole("combobox", { name: /Pattern/ });
+    await expect(filter).toHaveCSS("height", "28px");
+    await expect(filter).toHaveCSS("font-size", "12.5px");
+    await expect(filter).toHaveCSS("border-top-width", "1px");
     await table.getByRole("button", { name: "Observer" }).first().click();
     await expect(page.getByRole("complementary", { name: "Roles in this place" })).toContainText(
       "OrderObserver",

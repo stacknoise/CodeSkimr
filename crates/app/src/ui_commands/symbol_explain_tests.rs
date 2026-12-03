@@ -93,6 +93,31 @@ fn a_typescript_function_and_an_arrow_function_are_drawn_too() {
     }
 }
 
+/// A Rust function and a Java method that branch and return early.
+const SIGN_RS: &str =
+    "pub fn sign(x: i32) -> i32 {\n    if x < 0 {\n        return -1;\n    }\n    1\n}\n";
+const SIGN_JAVA: &str = "package demo;\n\npublic class Sign {\n    public int sign(int x) {\n        if (x < 0) {\n            return -1;\n        }\n        return 1;\n    }\n}\n";
+
+#[test]
+fn a_rust_function_and_a_java_method_are_drawn_too() {
+    let fixture = Fixture::new();
+    fs::write(fixture.root.path().join("app/sign.rs"), SIGN_RS).unwrap();
+    fs::write(fixture.root.path().join("app/Sign.java"), SIGN_JAVA).unwrap();
+    let project = added(&fixture);
+    for (name, language) in [("sign::sign", "rust"), ("demo.Sign.sign", "java")] {
+        let shown = fixture
+            .call(
+                "symbols.explain",
+                json!({ "project": project, "name": name }),
+            )
+            .unwrap();
+        assert_eq!(shown["language"], language, "{name}");
+        let nodes = kinds(&shown["flow"], "nodes");
+        assert!(nodes.contains(&"decision".to_owned()), "{name}");
+        assert!(nodes.contains(&"return".to_owned()), "{name}");
+    }
+}
+
 #[test]
 fn a_type_has_no_body_to_explain() {
     let fixture = Fixture::new();
