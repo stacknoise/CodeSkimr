@@ -123,7 +123,24 @@ function EditorPanel(props: { config: UiConfig }) {
 
 const TAB_IDS = SETTINGS_TABS.map((tab) => tab.id);
 
-/** The tab bar with the search field at its end. */
+/** The search field of the parameters, a row of its own below the tab bar. */
+function SearchRow() {
+  return (
+    <div class={styles.searchRow}>
+      <input
+        id={SETTINGS_SEARCH_ID}
+        type="search"
+        class={styles.search}
+        placeholder={t(I18N_KEYS.SETTINGS_SEARCH)}
+        aria-label={t(I18N_KEYS.SETTINGS_SEARCH)}
+        value={effectiveSearch()}
+        onInput={(event) => searchSettings(event.currentTarget.value)}
+      />
+    </div>
+  );
+}
+
+/** The tab bar. */
 function TabBar() {
   return (
     <div class={styles.bar}>
@@ -152,15 +169,6 @@ function TabBar() {
           )}
         </For>
       </div>
-      <input
-        id={SETTINGS_SEARCH_ID}
-        type="search"
-        class={styles.search}
-        placeholder={t(I18N_KEYS.SETTINGS_SEARCH)}
-        aria-label={t(I18N_KEYS.SETTINGS_SEARCH)}
-        value={effectiveSearch()}
-        onInput={(event) => searchSettings(event.currentTarget.value)}
-      />
     </div>
   );
 }
@@ -213,6 +221,7 @@ export function SettingsScreen() {
         </Show>
       </header>
       <TabBar />
+      <SearchRow />
       <div
         role="tabpanel"
         id={SETTINGS_PANEL_ID}
