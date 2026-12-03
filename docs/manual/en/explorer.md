@@ -38,6 +38,34 @@ Reading source text needs the installation token. The browser has it after `code
 - `↑` `↓` choose, `Enter` opens the hit in the explorer, `Tab` and `Shift+Tab` change the chip, `Ctrl+C` copies the qualified name when no text of the input is selected, `Esc` closes.
 - At most 50 hits are shown, best first. A project without a scan gives no hits.
 
+## Explanation of a function
+
+![The tab "Explanation" with the flow diagram next to the code](../../screenshots/explain/explain-flow-petrol.png)
+
+For a selected function, method or constructor the source column has a switch **Source | Explanation** (ADR 0158). Types and other symbols show the source only. The tab **Explanation** shows the code with line numbers next to a **flow diagram** of how it runs: a box for the start, every step, every decision (`yes` and `no` ways), every loop (an arrow back to its head), a `try` with its error way, and the end. The diagram is drawn from the syntax tree on your machine, offline and at once. It shows the structure of the code, branches and loops, not what it means for the business.
+
+Boxes and lines are linked: a click on a box marks its lines in the code, a click on a line marks its box, and with the keyboard `Enter` on a box does the same. The chosen tab stays when you select another method.
+
+Notes appear above the diagram when they apply: the file changed since the last scan, so the lines may not fit the diagram (scan again); the function has more nodes than the setting `explain.flow.max_nodes` allows, in which case the whole diagram is shown with the note; or the code is longer than the lines shown. A language without a flow description shows the error text instead.
+
+![The dialog "Choose view"](../../screenshots/explain/explain-choose-petrol.png)
+
+**Choose view…** opens a dialog for the way the code is explained. The flow diagram is the default. Pseudocode (local) and an AI explanation are listed but greyed out, with the reason as tooltip, until they exist; the AI explanation would need its own setting and a provider and would send the code of the method away.
+
+On the console, `codeskimr explain <symbol>` prints the same flow as an outline, one line per node with its kind, its lines and its ways out (`yes 3, no 7`); `--json` gives the REST command `symbols.explain`. There is no MCP tool for it.
+
+## Compare two symbols
+
+![The page "Compare symbols" with two functions side by side](../../screenshots/symbol-compare/ui-compare-petrol.png)
+
+**Compare…** in the header of a symbol compares it with another one (ADR 0154). The quick search opens in pick mode ("Compare X with …", symbols of the open project only), and your hit becomes the second side. The page **Compare symbols** shows both sides next to each other:
+
+- **Key figures.** A table with lines, complexity, maintainability, coupling and more: one column for each side and the **difference** (right minus left). It sorts and its columns can be dragged like every table. Next to it a card shows the **similarity** in percent, measured like the duplicate rule of the convention check; it is given only for two symbols whose fingerprints are stored.
+- **Code.** The bar over the code switches between **Side by side** and **Mark differences**. It counts the lines that are only left, only right or changed, has the checkbox **Ignore white space** and the buttons **Previous** and **Next** to step along the differences (greyed out, with the reason as tooltip, when there are none). The divider between the sides is dragged or moved with the arrow keys. The strip at the right edge has one button per run of different rows ("Difference 2 of 5"); a click jumps to it. A side longer than `compare.max_lines` (2000 by default) is shown without marks.
+- **Names and sides.** A name in a head jumps to the explorer. **Swap sides**, **Choose another symbol** and **Close** are in the header. The state is kept while the program runs.
+
+On the console, `codeskimr compare-symbols <a> <b>` prints the same: the counts, one line per side with its figures, the similarity and the rows in two columns marked ` `, `-`, `+` or `~`. A side is an id, a qualified name or a place `path:first-last`, which is what a finding of the convention check names. Comparing a symbol with itself is `CMP-401`, lines that the file does not have are `CMP-402`. Reading the code needs the right to read source, which the console has.
+
 ## Footer
 
 The footer of every screen shows the connection, the number of projects and types, how long the program took to start, its memory, and the language switch `EN | DE`. It only shows measured values.
