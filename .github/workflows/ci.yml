@@ -2,12 +2,17 @@
 # pr-title, fmt, clippy, test, deps, build (ubuntu-latest), build (windows-latest),
 # build (macos-latest), architecture, duplicates, literals, codegen, bench, e2e.
 # Never rename a job without telling the product owner; the ruleset matches by name.
+# ADR 0165: `bench` measures nightly (bench-nightly.yml), here it is skipped, and a skipped job counts as passed.
+# The workflow also answers the merge queue (`merge_group`), so the ruleset can switch it on.
 name: CI
 
 on:
   pull_request:
     # edited: re-check the PR title after a rename (pr-title would stay red otherwise).
     types: [opened, synchronize, reopened, edited]
+  # The merge queue checks "main plus the PRs ahead" with the same jobs (docs/ci.md).
+  merge_group:
+    types: [checks_requested]
   push:
     branches: [main]
   workflow_dispatch:
@@ -135,18 +140,15 @@ jobs:
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: cargo-audit,cargo-deny,cargo-machete
-      # S-03: a known vulnerability blocks the merge.
-      # ADR 0069: chrono is unmaintained and only reachable through rmcp; time-limited exception until 2027-02-28.
-      # ADR 0073: nine "unsound" heapless 0.8 advisories (0574 to 0582), unreachable, only through gix -> faster-hex;
-      # time-limited exception until 2027-02-28.
-      - name: cargo audit
-        run: cargo audit --deny warnings --ignore RUSTSEC-2026-0543 --ignore RUSTSEC-2026-0574 --ignore RUSTSEC-2026-0575 --ignore RUSTSEC-2026-0576 --ignore RUSTSEC-2026-0577 --ignore RUSTSEC-2026-0578 --ignore RUSTSEC-2026-0579 --ignore RUSTSEC-2026-0580 --ignore RUSTSEC-2026-0581 --ignore RUSTSEC-2026-0582
+      # S-03: a known vulnerability blocks the merge; so do unmaintained and unsound crates. A yanked
+      # crate only warns (ADR 0165): the daily run (deps-daily.yml) reports it as an issue.
+      # The time-limited exceptions (ADR 0069, 0073) live in tools/ci/audit.sh, for all three lock files.
+      - name: cargo audit (all lock files)
+        run: tools/ci/audit.sh
       - name: cargo deny
         run: cargo deny --locked check
       # The lint lives in its own Cargo workspace (about 120 packages), which the two checks above do
       # not see. It runs in CI with the same rules (issue #25).
-      - name: cargo audit (lint workspace)
-        run: cargo audit --file tools/lints/no_literals/Cargo.lock --deny warnings --ignore RUSTSEC-2024-0436
       - name: cargo deny (lint workspace)
         run: cargo deny --locked --manifest-path tools/lints/no_literals/Cargo.toml --config deny.toml check
       # Section 16: lean dependencies, no unused ones.
@@ -154,7 +156,7 @@ jobs:
         run: cargo machete
       # Issue #243: the measuring tool tools/accuracy/import_scip is a workspace of its own with its own
       # Cargo.lock, so the checks above do not see it. Same strict rules. (The lint workspace is covered above.)
-      - name: cargo audit, deny and machete (import_scip workspace)
+      - name: cargo deny and machete (import_scip workspace)
         run: |
           # This lock file follows the product crates it depends on (path dependencies): a PR that adds or
           # changes a dependency of them must refresh it, otherwise this step fails here with a clear hint.
@@ -162,7 +164,6 @@ jobs:
             echo "::error::tools/accuracy/import_scip/Cargo.lock is out of date. Run 'cargo update --workspace --manifest-path tools/accuracy/import_scip/Cargo.toml' and commit it."
             exit 1
           fi
-          cargo audit --deny warnings -f tools/accuracy/import_scip/Cargo.lock --ignore RUSTSEC-2026-0574 --ignore RUSTSEC-2026-0575 --ignore RUSTSEC-2026-0576 --ignore RUSTSEC-2026-0577 --ignore RUSTSEC-2026-0578 --ignore RUSTSEC-2026-0579 --ignore RUSTSEC-2026-0580 --ignore RUSTSEC-2026-0581 --ignore RUSTSEC-2026-0582
           cargo deny --manifest-path tools/accuracy/import_scip/Cargo.toml --config deny.toml --locked check
           cargo machete tools/accuracy/import_scip
       # Issue #595: the measuring tool is built and linted, too: a change of the product crates that
@@ -391,8 +392,11 @@ jobs:
         run: |
           echo "NOT ACTIVE YET: the OpenAPI client needs real command types (ADR 0024)."
 
+  # ADR 0165: runs nightly on main (bench-nightly.yml) and on request (workflow_dispatch). In a pull
+  # request and in the merge queue the job is skipped; the budgets and the tolerance are unchanged.
   bench:
     name: bench
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
