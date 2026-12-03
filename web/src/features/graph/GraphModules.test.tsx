@@ -191,11 +191,14 @@ describe("the level Modules", () => {
     );
   });
 
-  it("says when there is no cycle and marks a click on a row as the selection", async () => {
+  const serveWithoutFindings = () =>
     serve({
       "projects.list": () => answer([ROW]),
       "graph.modules": () => answer({ ...MODULES, cycles: [], violations: [], risks: [] }),
     });
+
+  it("says when there is no cycle and marks a click on a row as the selection", async () => {
+    serveWithoutFindings();
     render(() => <GraphScreen />);
     expect(await screen.findByText("No cycles between modules.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Shop.Orders" }));
@@ -213,10 +216,7 @@ describe("the level Modules", () => {
     it("scrolls the table to the row of the selected module, as far as needed", async () => {
       const scroll = vi.fn();
       Element.prototype.scrollIntoView = scroll;
-      serve({
-        "projects.list": () => answer([ROW]),
-        "graph.modules": () => answer({ ...MODULES, cycles: [], violations: [], risks: [] }),
-      });
+      serveWithoutFindings();
       render(() => <GraphScreen />);
       await screen.findByText("No cycles between modules.");
       fireEvent.click(screen.getByRole("button", { name: "Shop.Orders" }));
