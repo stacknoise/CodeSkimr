@@ -4,7 +4,7 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { RULE_ALL } from "./consts";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
-import { BareButton } from "../../shared/ui/Button";
+import { Button } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import { rulesOf, type FindingFilter } from "./order";
 import type { Finding } from "./types";
@@ -61,8 +61,7 @@ export function FindingsFilter(props: { findings: readonly Finding[]; shown: num
         onInput={(event) => setFilter({ ...filter(), text: event.currentTarget.value })}
       />
       <RuleChoice findings={props.findings} />
-      <BareButton
-        class={styles.reset}
+      <Button
         disabled={!isFiltering()}
         title={t(
           isFiltering()
@@ -72,7 +71,7 @@ export function FindingsFilter(props: { findings: readonly Finding[]; shown: num
         onClick={() => setFilter(NO_FILTER)}
       >
         {t(I18N_KEYS.CONVENTIONS_FILTER_RESET)}
-      </BareButton>
+      </Button>
       <span class={styles.count}>
         {t(I18N_KEYS.CONVENTIONS_FILTER_COUNT, {
           shown: props.shown,

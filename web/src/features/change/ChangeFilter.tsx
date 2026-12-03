@@ -6,7 +6,7 @@ import { KIND_LETTER, KIND_LETTER_OTHER } from "../explorer/consts";
 import { CAUSE_CHOICES, FILTER_ALL, FILTER_FIELD_ID, KIND_JOIN } from "./consts";
 import { changeFilter, isFiltering, patchFilter, resetFilter } from "./filter";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
-import { BareButton } from "../../shared/ui/Button";
+import { BareButton, Button } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import styles from "./ChangeFilter.module.css";
 
@@ -102,8 +102,7 @@ function Toggles(props: { withOpen: boolean }) {
         onToggle={(onlyOpen) => patchFilter({ onlyOpen })}
         unavailable={props.withOpen ? undefined : t(I18N_KEYS.CHANGE_VIEW_FILTER_ONLY_OPEN_OFF)}
       />
-      <BareButton
-        class={styles.toggle}
+      <Button
         disabled={!isFiltering(changeFilter(), props.withOpen)}
         title={
           isFiltering(changeFilter(), props.withOpen)
@@ -113,7 +112,7 @@ function Toggles(props: { withOpen: boolean }) {
         onClick={resetFilter}
       >
         {t(I18N_KEYS.CHANGE_VIEW_FILTER_RESET)}
-      </BareButton>
+      </Button>
     </>
   );
 }
