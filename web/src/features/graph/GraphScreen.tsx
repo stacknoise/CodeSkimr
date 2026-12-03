@@ -10,10 +10,7 @@ import {
 } from "../annotations/flags";
 import { LayersHint } from "../layers/LayersHint";
 import { currentType } from "../explorer/explorer";
-import { ORIENTATION, SIDE } from "../../shared/layout/consts";
-import { Splitter } from "../../shared/layout/Splitter";
 import { LEVEL } from "./consts";
-import { modulesPanelWidth } from "./layout";
 import {
   graphData,
   graphFailed,
@@ -289,11 +286,6 @@ function ModulesSide(props: { state: MapState }) {
         <Show when={props.state.project()}>
           {(project) => (
             <>
-              <Splitter
-                pane={modulesPanelWidth}
-                orientation={ORIENTATION.vertical}
-                side={SIDE.after}
-              />
               <ModulesPanel
                 project={project()}
                 info={info()}
