@@ -1,6 +1,7 @@
 import { createSignal, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { Button } from "../../shared/ui/Button";
 import {
   folderDialogAvailable,
   folderDialogWaiting,
@@ -21,9 +22,9 @@ export function BrowseButton(props: { onPicked: (path: string) => void }) {
   };
   return (
     <Show when={folderDialogAvailable()}>
-      <button type="button" class={styles.browse} disabled={folderDialogWaiting()} onClick={browse}>
+      <Button disabled={folderDialogWaiting()} onClick={browse}>
         {t(I18N_KEYS.PROJECTS_BROWSE)}
-      </button>
+      </Button>
     </Show>
   );
 }
@@ -35,9 +36,7 @@ export function BrowseWaiting() {
       <div class={styles.waiting} role="status">
         <strong>{t(I18N_KEYS.PROJECTS_BROWSE_WAITING_TITLE)}</strong>
         <p>{t(I18N_KEYS.PROJECTS_BROWSE_WAITING_TEXT)}</p>
-        <button type="button" class={styles.browse} onClick={giveUpWaiting}>
-          {t(I18N_KEYS.PROJECTS_BROWSE_GIVE_UP)}
-        </button>
+        <Button onClick={giveUpWaiting}>{t(I18N_KEYS.PROJECTS_BROWSE_GIVE_UP)}</Button>
       </div>
     </Show>
   );

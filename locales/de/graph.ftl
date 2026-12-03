@@ -52,6 +52,7 @@ graph-unresolved-uses = { $count } Importe nennen Pakete des Workspace ({ $packa
 graph-legend-probable = nur wahrscheinlich (Zahl = Stellen; gelb an der ausgewählten Box)
 graph-legend-weak = übrige Abhängigkeit
 graph-legend-weak-hint = Dünne graue Linien sind Abhängigkeiten, die den Regeln entsprechen und die ausgewählte Box nicht berühren. Sie sind blass gezeichnet, damit die Auswahl hervortritt.
+graph-panel-empty = Nichts ausgewählt. Klicke eine Box der Karte an, um hier ihre Details zu sehen.
 graph-probable-note = Gestrichelte Linien sind keine Abhängigkeiten im Sinn der Regeln. Sie sind grau, bis eine Box ausgewählt ist; dann werden die an der Box gelb. Sie zeigen, wohin Namen mit mehreren möglichen Zielen zeigen.
 graph-types-pick = Wähle im Explorer zuerst einen Typ.
 graph-namespaces-more = { $count } weitere Namensräume werden nicht gezeigt.

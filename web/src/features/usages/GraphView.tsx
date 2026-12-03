@@ -21,6 +21,7 @@ import {
 import { buildGraph, type Card, type Column, type Edge, type Graph } from "./graph";
 import { highlightOf, type Highlight } from "./highlight";
 import { Legend } from "./Legend";
+import { usageLines } from "./lines";
 import type { UsagesAnswer } from "./types";
 import styles from "./GraphView.module.css";
 
@@ -214,10 +215,12 @@ function Edges(props: { graph: Graph; highlight: Highlight }) {
     <svg class={styles.edges} aria-hidden={true}>
       <For each={props.graph.edges}>
         {(edge) => (
-          <path
-            d={edge.d}
-            class={cx(styles.edge, styles[edge.tone], dimmed(edge) && styles.dimEdge)}
-          />
+          <Show when={!usageLines.isHidden(edge.tone)}>
+            <path
+              d={edge.d}
+              class={cx(styles.edge, styles[edge.tone], dimmed(edge) && styles.dimEdge)}
+            />
+          </Show>
         )}
       </For>
     </svg>
@@ -296,7 +299,7 @@ export function GraphView(props: {
         />
         <ZoomButtons onZoom={state.zoom} onFit={state.fit} />
       </div>
-      <Legend />
+      <Legend lines={usageLines} />
     </div>
   );
 }

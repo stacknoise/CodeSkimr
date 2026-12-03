@@ -1,7 +1,8 @@
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { TONE } from "../../shared/ui/consts";
+import { ARIA_ROLE, TONE } from "../../shared/ui/consts";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
+import { BareButton } from "../../shared/ui/Button";
 import { LEVEL2_PHASE, LEVEL2_STATE, LEVEL2_SWITCH_ID_PREFIX } from "./consts";
 import {
   askRevoke,
@@ -86,9 +87,8 @@ export function Level2Switch(props: { row: ProjectRow }) {
   const view = () => level2Of(props.row.id);
   return (
     <div class={styles.cell}>
-      <button
-        type="button"
-        role="switch"
+      <BareButton
+        role={ARIA_ROLE.switch}
         id={`${LEVEL2_SWITCH_ID_PREFIX}${props.row.id}`}
         class={styles.switch}
         aria-checked={isChecked(view())}
@@ -104,7 +104,7 @@ export function Level2Switch(props: { row: ProjectRow }) {
         onKeyDown={(event) => escapeWaiting(props.row.id, event)}
       >
         <span class={styles.thumb} />
-      </button>
+      </BareButton>
       <Pill tone={stateLook(view()).tone}>{t(stateLook(view()).text)}</Pill>
     </div>
   );

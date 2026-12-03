@@ -69,24 +69,6 @@
     gap: var(--space-8);
 }
 
-.choice {
-    height: 32px;
-    padding: 0 var(--space-16);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-    color: var(--ink-2);
-    font: 13px var(--font-sans);
-    cursor: pointer;
-}
-
-.choice[aria-pressed="true"] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--accent-fg);
-    font-weight: 600;
-}
-
 .code {
     padding: var(--space-12);
     border: 1px dashed var(--accent);
@@ -138,9 +120,7 @@
     gap: var(--space-8);
 }
 
-.secondary,
-.primary,
-.danger {
+.primary {
     height: 32px;
     padding: 0 var(--space-12);
     border-radius: var(--radius-button);
@@ -151,12 +131,6 @@
     align-items: center;
 }
 
-.secondary {
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-}
-
 .primary {
     border: 1px solid var(--accent);
     background: var(--accent);
@@ -164,8 +138,10 @@
     font-weight: 600;
 }
 
-.danger {
-    border: 1px solid var(--bad);
-    background: var(--surface);
-    color: var(--bad);
+/* The chosen provider looks like a primary button. */
+.choice[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-weight: 600;
 }
