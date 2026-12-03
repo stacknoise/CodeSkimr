@@ -1,6 +1,6 @@
 # 0171 – A certainty filter in the hit list, the first step of "from guesses to sure results"
 
-Status: proposed (the screen is Mock 73 B, chosen by the product owner on 2026-12-03; the order of work is his decision of the same day: visibility first, then level 2 as the standard way). Label `blueprint-change`: it adds a control to screen 6 (blueprint B.6) and fixes how the counts of certainty are worded.
+Status: accepted (the product owner accepted it on 2026-12-03; the screen is Mock 73 B, chosen by the product owner on 2026-12-03; the order of work is his decision of the same day: visibility first, then level 2 as the standard way). Label `blueprint-change`: it adds a control to screen 6 (blueprint B.6) and fixes how the counts of certainty are worded.
 
 ## Context
 

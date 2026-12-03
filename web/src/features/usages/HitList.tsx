@@ -168,7 +168,7 @@ function FilterBox() {
 function Chips(props: { hits: Hit[]; counts: CertaintyCounts }) {
   const kinds = () => countKinds(props.hits);
   return (
-    <>
+    <span class={styles.chips}>
       <Show when={props.counts.unverified > 0}>
         <Pill tone={PILL_TONE.warn} title={t(I18N_KEYS.USAGES_UNCHECKED_TIP)}>
           {t(I18N_KEYS.USAGES_PRELIMINARY, {
@@ -187,7 +187,7 @@ function Chips(props: { hits: Hit[]; counts: CertaintyCounts }) {
           {t(I18N_KEYS.USAGES_PRESUMED)} {kinds().presumed}
         </Pill>
       </Show>
-    </>
+    </span>
   );
 }
 
