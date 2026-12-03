@@ -42,6 +42,8 @@ export interface UsageOut {
   column: number;
   kind: string;
   confidence: string;
+  /** Whether level 2 verified the usage; absent in an answer of an older version. */
+  verified?: boolean;
   status: string;
 }
 

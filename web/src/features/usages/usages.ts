@@ -15,16 +15,15 @@ import { COMMAND, TYPE_KINDS } from "../explorer/consts";
 import { failed, type Failure } from "../explorer/failure";
 import type { SymbolInfo } from "../explorer/types";
 import {
-  CERTAINTY,
   DEFAULT_DEPTH,
   DEFAULT_SHOW_TESTS,
   NO_HIT,
   USAGES_CODE_COMMAND,
   USAGES_COMMAND,
   WAY,
-  type Certainty,
   type Way,
 } from "./consts";
+import { CERTAINTY, type Certainty } from "../../shared/certainty/consts";
 import { codeByPlace, depthsUpTo } from "./hits";
 import type { CodeAnswer, Place, UsagesAnswer } from "./types";
 

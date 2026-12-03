@@ -79,6 +79,7 @@ change-view-usages-count = { $count ->
    *[other] { NUMBER($count) } Verwendungen
 }
 change-view-usages-certain = { $count } sicher
+change-view-certainty-tip = Stufe 2 hat diese Stellen nicht geprüft: Sie sind nur über den Namen gefunden und können falsch oder unvollständig sein.
 change-view-usages-probable = { $count } wahrscheinlich
 change-view-usages-cut = { $shown } von { $total } Verwendungen sind aufgelistet.
 change-view-usages-all-adapted = Keine Stelle ist mehr offen: Jede Verwendung wurde in der Änderung angepasst.

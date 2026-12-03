@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ANSWER, HANDLER, VIEW } from "../../tests/usages";
-import { CERTAINTY } from "./consts";
-import { byCertainty, certaintyCounts, depthsUpTo, listedHits, splitAt } from "./hits";
-import type { Hit } from "./types";
+import { depthsUpTo, listedHits, splitAt } from "./hits";
 
 describe("listedHits", () => {
   it("lists only the direct hits", () => {
@@ -35,24 +33,5 @@ describe("depthsUpTo", () => {
   it("offers only the steps up to the limit and never `all`", () => {
     expect(depthsUpTo(1)).toEqual([1]);
     expect(depthsUpTo(2)).toEqual([1, 2]);
-  });
-});
-
-describe("the certainty filter", () => {
-  const hits = listedHits(ANSWER);
-  const verified = (hit: Hit): Hit => ({ ...hit, verified: true });
-  const mixed = hits.map((hit, index) => (index === 0 ? verified(hit) : hit));
-
-  it("counts the verified hits and the others apart", () => {
-    expect(certaintyCounts(mixed)).toEqual({ all: 3, verified: 1, unverified: 2 });
-  });
-
-  it("keeps every hit for `all`", () => {
-    expect(byCertainty(mixed, CERTAINTY.all)).toEqual(mixed);
-  });
-
-  it("keeps only the verified hits, or only the others", () => {
-    expect(byCertainty(mixed, CERTAINTY.verified)).toEqual(mixed.slice(0, 1));
-    expect(byCertainty(mixed, CERTAINTY.unverified)).toEqual(mixed.slice(1));
   });
 });

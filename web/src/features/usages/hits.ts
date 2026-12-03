@@ -1,5 +1,4 @@
 import {
-  CERTAINTY,
   CONFIDENCE,
   DEPTH_ALL,
   DEPTHS,
@@ -11,7 +10,6 @@ import {
   REF,
   STATE,
   WORD_SEPARATOR,
-  type Certainty,
   type State,
 } from "./consts";
 import type { BridgeHit, CodeLine, Hit, Place, UsagesAnswer } from "./types";
@@ -46,23 +44,6 @@ export function stateOf(hit: Hit): State {
     return STATE.verified;
   }
   return hit.confidence === CONFIDENCE.probable ? STATE.presumed : STATE.unchecked;
-}
-
-export type CertaintyCounts = { all: number; verified: number; unverified: number };
-
-/** How many hits there are, how many level 2 verified and how many it did not. */
-export function certaintyCounts(hits: Hit[]): CertaintyCounts {
-  const verified = hits.filter((hit) => stateOf(hit) === STATE.verified).length;
-  return { all: hits.length, verified, unverified: hits.length - verified };
-}
-
-/** The hits that the certainty filter lets through. */
-export function byCertainty(hits: Hit[], choice: Certainty): Hit[] {
-  if (choice === CERTAINTY.all) {
-    return hits;
-  }
-  const wanted = choice === CERTAINTY.verified;
-  return hits.filter((hit) => (stateOf(hit) === STATE.verified) === wanted);
 }
 
 /** How many of the hits are tests and how many are presumed. */

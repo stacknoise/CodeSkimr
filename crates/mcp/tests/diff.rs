@@ -59,6 +59,7 @@ fn the_checklist_lists_the_usages_that_were_not_touched() {
     assert_eq!(impact["usages"]["is_cut"], true);
     assert_eq!(impact["usages"]["items"][0]["status"], "not_touched");
     assert_eq!(impact["usages"]["items"][0]["confidence"], "certain");
+    assert_eq!(impact["usages"]["items"][0]["verified"], false);
     assert_eq!(impact["usages"]["items"][0]["line"], 11);
     assert_eq!(impact["not_touched"], 1);
     assert_eq!(answer["summary"]["changed_symbols"], 1);

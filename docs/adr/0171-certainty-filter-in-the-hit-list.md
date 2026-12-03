@@ -17,9 +17,13 @@ The screens already say how sure a hit is: the pill of a hit (verified, unchecke
 5. **Empty list.** If the filter hides every hit, the list says "No hit is verified by level 2." (or "Every hit of this list is verified by level 2.") and does not claim that nothing uses the symbol.
 6. **Wording** (de and en, in `locales/*/usages.ftl`): "Nur geprüft" / "Verified only", "Nur vermutet" / "Presumed only", "Vorläufig: N von M Stellen ungeprüft" / "Preliminary: N of M hits are not verified".
 
+## Amendment of 2026-12-03: the same filter on the other lists of usages
+
+The group "Certainty", the chip, the counts and the sentence for an empty list move to `web/src/shared/certainty` (texts in `locales/*/certainty.ftl`, "places" instead of "hits") and are used by screen 6 and by the view "Change". For the view "Change" the answer of `scans.impact` gets one field: `verified` on every usage (`UsageOut`, additive; an older answer counts as not verified). The filter works on the list of usages of the selected symbol, together with the choice "open places / all"; it returns to *All* when another symbol is selected. "No usage found" (statistics) is not changed: a symbol without usages has no reference that level 2 could have verified, so the filter does not fit there. What such a row can say about level 2 (whether its file was covered by an index) needs its own decision.
+
 ## Not decided here (next steps, each with its own ADR)
 
-- The same filter and chip in the view "Change" (impact), in "No usage found" and on the screens "Rules" and "Layers", where "0 violations" must say how much it was judged on (Mock 73 A).
+- The same filter and chip on the screens "Rules" and "Layers" (the violations as a list), where "0 violations" must say how much it was judged on (Mock 73 A).
 - A project-wide certainty overview (Mock 73 C).
 - Level 2 as the standard way (sandbox first), indexer gaps (C#, Python, Kotlin) and a light resolver for simple cases. The measurement of 2026-12-03 puts the ceiling of the light resolver at a few points of all places (C# and Python almost none), so it is postponed.
 
