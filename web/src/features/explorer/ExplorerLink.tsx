@@ -7,6 +7,7 @@ import { cx } from "../../shared/ui/cx";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import type { Place } from "../usages/types";
 import { openInExplorer } from "../usages/usages";
+import { BareButton } from "../../shared/ui/Button";
 import { failed, type Failure } from "./failure";
 import styles from "./ExplorerLink.module.css";
 
@@ -48,8 +49,7 @@ export function ExplorerLink(props: {
   };
   return (
     <>
-      <button
-        type="button"
+      <BareButton
         class={cx(styles.link, props.class)}
         disabled={activeProject() === null}
         title={
@@ -63,7 +63,7 @@ export function ExplorerLink(props: {
         }}
       >
         {props.children}
-      </button>
+      </BareButton>
       <Show when={failure()}>{(problem) => <JumpFailed failure={problem()} />}</Show>
     </>
   );

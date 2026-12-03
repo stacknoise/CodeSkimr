@@ -22,22 +22,6 @@
     white-space: nowrap;
 }
 
-.copy {
-    margin-left: auto;
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-badge);
-    background: var(--surface);
-    color: var(--muted);
-    cursor: pointer;
-}
-
 /* Only for screen readers: the text of the status stays out of the picture. */
 .srOnly {
     position: absolute;
@@ -46,11 +30,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-}
-
-.copy:hover,
-.copy:focus-visible {
-    color: var(--ink);
 }
 
 .path {
@@ -125,4 +104,10 @@
     flex: 1 1 0;
     min-width: 0;
     border-left: 0;
+}
+
+/* Placement of the copy button in the file line. */
+.copy {
+    margin-left: auto;
+    flex: none;
 }

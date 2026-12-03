@@ -1,6 +1,7 @@
 import { createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { LinkButton } from "../../shared/ui/Button";
 import { loadPlaces } from "./graph";
 import type { ModuleEdge, PlacesData } from "./types";
 import styles from "./ModulePlaces.module.css";
@@ -52,11 +53,11 @@ export function EdgePlaces(props: { project: number; edge: ModuleEdge }) {
   };
   return (
     <div class={styles.places}>
-      <button type="button" class={styles.show} aria-expanded={open()} onClick={toggle}>
+      <LinkButton aria-expanded={open()} onClick={toggle}>
         {open()
           ? t(I18N_KEYS.GRAPH_MODULES_PLACES_HIDE)
           : t(I18N_KEYS.GRAPH_MODULES_PLACES_SHOW, { count: props.edge.count })}
-      </button>
+      </LinkButton>
       <Show when={open()}>
         <Show when={failed()}>
           <p class={styles.more} role="alert">

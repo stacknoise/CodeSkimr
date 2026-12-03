@@ -17,6 +17,14 @@
     padding: 0 var(--space-16);
     border-bottom: 1px solid var(--line-soft);
 }
+/* The chips stay on one line and keep their size; the filter box gives way when the head is narrow. */
+.chips {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-10);
+    white-space: nowrap;
+}
 .cut {
     color: var(--warn);
     font-size: 12px;
@@ -56,6 +64,7 @@
 .filter {
     margin-left: auto;
     width: 200px;
+    min-width: 0;
     padding: var(--space-4) var(--space-8);
     border: 1px solid var(--line);
     border-radius: var(--radius-badge);

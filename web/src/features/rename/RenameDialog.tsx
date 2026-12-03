@@ -13,6 +13,7 @@ import { KindBadge } from "../explorer/KindBadge";
 import { CANCEL_KEY } from "../scan/consts";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import {
   ARROW,
   BADGE,
@@ -255,15 +256,13 @@ function Result(props: { preview: Preview | null }) {
 /** A button that copies the result of the check; off, with the reason, until there is one. */
 function CopyButton(props: { ready: boolean; text: string; onCopy: () => void }) {
   return (
-    <button
-      type="button"
-      class={styles.secondary}
+    <Button
       disabled={!props.ready}
       title={props.ready ? undefined : t(I18N_KEYS.RENAME_COPY_OFF)}
       onClick={props.onCopy}
     >
       {props.text}
-    </button>
+    </Button>
   );
 }
 
@@ -290,9 +289,7 @@ function Foot(props: { preview: Preview | null }) {
         text={label(json.state(), I18N_KEYS.RENAME_JSON)}
         onCopy={() => props.preview !== null && json.copy(jsonText(props.preview))}
       />
-      <button type="button" class={styles.primary} onClick={closeRename}>
-        {t(I18N_KEYS.RENAME_CLOSE)}
-      </button>
+      <PrimaryButton onClick={closeRename}>{t(I18N_KEYS.RENAME_CLOSE)}</PrimaryButton>
     </div>
   );
 }
@@ -349,15 +346,13 @@ function NameBar(props: {
         onInput={(event) => props.onName(event.currentTarget.value)}
         onKeyDown={(event) => event.key === RENAME_SUBMIT_KEY && props.onRun()}
       />
-      <button
-        type="button"
-        class={styles.secondary}
+      <Button
         disabled={renameChecking() || props.name.trim() === ""}
         title={props.name.trim() === "" ? t(I18N_KEYS.RENAME_CHECK_OFF) : undefined}
         onClick={props.onRun}
       >
         {renameChecking() ? t(I18N_KEYS.RENAME_CHECKING) : t(I18N_KEYS.RENAME_CHECK)}
-      </button>
+      </Button>
       <Level preview={renamePreview()} />
     </div>
   );

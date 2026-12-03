@@ -17,6 +17,7 @@ import { approximationNote, isApproximate } from "./approximation";
 import { shortName } from "./names";
 import type { UsagesAnswer } from "./types";
 import { SidePanel as Frame, SidePanelHead } from "../../shared/layout/SidePanel";
+import { PrimaryButton } from "../../shared/ui/Button";
 import { panelWidth } from "./layout";
 import styles from "./SidePanel.module.css";
 
@@ -155,9 +156,9 @@ export function SidePanel(props: { answer: UsagesAnswer; onOpen: () => void }) {
         <p>{t(I18N_KEYS.USAGES_WORKS_TEXT)}</p>
       </section>
       <Accuracy answer={props.answer} />
-      <button type="button" class={styles.open} onClick={() => props.onOpen()}>
+      <PrimaryButton onClick={() => props.onOpen()}>
         {t(I18N_KEYS.USAGES_OPEN_EXPLORER)} <kbd>{KEY.open}</kbd>
-      </button>
+      </PrimaryButton>
     </Frame>
   );
 }

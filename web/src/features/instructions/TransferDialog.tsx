@@ -6,6 +6,7 @@ import { useLayer } from "../../shared/keys/layers";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { Modal } from "../../shared/ui/Modal";
 import { CANCEL_KEY } from "../scan/consts";
+import { Button } from "../../shared/ui/Button";
 import { TRANSFER_TITLE_ID } from "./consts";
 import shell from "./Conflict.module.css";
 import styles from "./Transfer.module.css";
@@ -52,9 +53,9 @@ export function CloseButton(props: {
   ref?: (el: HTMLButtonElement) => void;
 }) {
   return (
-    <button type="button" ref={props.ref} class={shell.secondary} onClick={props.onClick}>
+    <Button ref={props.ref} onClick={props.onClick}>
       {props.label}
-    </button>
+    </Button>
   );
 }
 

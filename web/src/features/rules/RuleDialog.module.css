@@ -137,30 +137,3 @@
     color: var(--muted);
     font-size: 12px;
 }
-
-.secondary,
-.primary {
-    height: 32px;
-    padding: 0 var(--space-12);
-    border-radius: var(--radius-button);
-    font: 13px var(--font-sans);
-    cursor: pointer;
-}
-
-.secondary {
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-}
-
-.primary {
-    border: 1px solid var(--accent);
-    background: var(--accent);
-    color: var(--accent-fg);
-    font-weight: 600;
-}
-
-.primary:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
