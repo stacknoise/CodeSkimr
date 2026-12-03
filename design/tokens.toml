@@ -24,6 +24,8 @@ spacing = [4, 6, 8, 10, 12, 16, 24, 32]
 # Shadows by use: a dialog over a scrim, a popup or menu that opens beside its button, a drawer
 # that slides in from the right.
 shadow = { dialog = "0 18px 50px rgb(0 0 0 / 0.28)", popup = "0 12px 32px rgb(0 0 0 / 0.25)", drawer = "-8px 0 24px rgb(0 0 0 / 0.12)" }
+# The dark surface behind a dialog (a scrim) and behind a drawer, by use.
+backdrop = { dialog = "rgb(10 14 20 / 0.42)", drawer = "rgb(0 0 0 / 0.12)" }
 
 [themes.hell]
 bg = "#F6F7F9"
