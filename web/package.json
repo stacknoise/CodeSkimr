@@ -14,6 +14,7 @@
     "manual": "node ../tools/manual/build.mjs",
     "test:manual": "node --test ../tools/manual/markdown.test.mjs ../tools/manual/screens.test.mjs",
     "manual:screens": "node ../tools/manual/check-screens.mjs",
+    "manual:screens:age": "node ../tools/manual/check-screens.mjs --age",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "eslint --config eslint.literals.config.js src",
