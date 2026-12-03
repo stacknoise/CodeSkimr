@@ -15,24 +15,24 @@ Status: accepted, ADR 0169 (Anton, 2026-12-03). These rules bind every UI pull r
 
 ## 2. Areas can always be resized
 
-Every border between two areas that stand side by side or one above the other has a handle: tree and source, list and detail, graph and side panel, the two sides of a comparison. The handle works by drag, arrow keys, `Home`/`End` and double click (first size); the size is kept per browser and stays between a minimum and a maximum (`shared/layout/Splitter`). An area of fixed size needs a reason in a comment with the marker `splitter-fixed:`. **check: review (follow-up: a test like `explorerJump.test.ts` that finds screens with two panes and no Splitter or marker).**
+Every border between two areas that stand side by side or one above the other has a handle: tree and source, list and detail, graph and side panel, the two sides of a comparison. The handle works by drag, arrow keys, `Home`/`End` and double click (first size); the size is kept per browser and stays between a minimum and a maximum (`shared/layout/Splitter`). An area of fixed size needs a reason in a comment with the marker `splitter-fixed:`. check: `shared/layout/splitterRule.test.ts` for side areas (#1222); other panes: review.
 
 ## 3. Right side panels
 
 Not every screen needs a side panel. But where there is one, it looks the same everywhere. A side panel on the right shows **details of the selection** and nothing else (Anton, 2026-12-03).
 
-- **Frame:** full height of the page (the page has no outer margin, like the explorer), a divider on the left, the colour `surface`, resizable by a `Splitter`; default width 300 px, minimum 280 px, maximum 480 px (blueprint 15.2 says 300–320 px).
+- **Frame:** full height of the page (the page has no outer margin, like the explorer), a divider on the left, the colour `surface`, resizable by a `Splitter`; default width 300 px, minimum 280 px, maximum 480 px (blueprint 15.2).
 - **Head:** one line in the style of the active tab "Info" of the explorer: name of the selection and its kind; further tabs only when there is more than one topic (Info, Critical, Notes, Tasks).
 - **Body:** label/value rows (`shared/ui/Facts`: label small and grey, value in the fixed-width font), code with `Code`, actions as `Button` at the bottom of the matching block.
 - **Belongs in the panel:** facts about the selected symbol, place or row; actions that act on it; its notes, tasks and alerts.
 - **Does not belong in the panel:** filters, global settings, the main list or the main content of the screen, anything that is needed without a selection. With no selection the panel shows one line of help text (or is folded), never an empty frame.
 - The same panel serves the explorer, the usages, the dependency map, the patterns in the project and the change view.
 
-check: review (the shared `Facts` component makes the body uniform; the frame is a candidate for a `SidePanel` component in `shared/layout`).
+Target state: today some screens still have their own panel. The shared `Facts` component comes with #1218, the frame becomes a `SidePanel` component in `shared/layout` (#1223, after #1218); until then every new or changed panel copies the explorer's. check: review.
 
 ## 4. Buttons and dropdowns
 
-Only `Button`, `PrimaryButton`, `DangerButton`, `DangerFilledButton`, `LinkButton`, `BareButton` and `Select` of `shared/ui` are used (#1217, #1201). Height 32 px, small and icon buttons 26 px. A text beside a control is centred vertically on it (`align-items: center` in the row). Dropdown values are sorted alphabetically (`sortedOptions`, marker `dropdown-order:` for an exception). check: ESLint rule against raw `<button>` and `<select>` (job `literals`, list `eslint.controls-legacy.js` only shrinks), `sortedOptions.test.ts`.
+(`Button` and `Select` come with #1217; until it is merged this rule is target state.) Only `Button`, `PrimaryButton`, `DangerButton`, `DangerFilledButton`, `LinkButton`, `BareButton` and `Select` of `shared/ui` are used (#1217, #1201). Height 32 px, small and icon buttons 26 px. A text beside a control is centred vertically on it (`align-items: center` in the row). Dropdown values are sorted alphabetically (`sortedOptions`, marker `dropdown-order:` for an exception). check: ESLint rule against raw `<button>` and `<select>` (job `literals`, list `eslint.controls-legacy.js` only shrinks), `sortedOptions.test.ts`.
 
 ## 5. Functions that are not available
 
@@ -44,7 +44,7 @@ In a list of symbols only a click on the symbol name opens the explorer (`Explor
 
 ## 7. Code
 
-Code is shown with `shared/code/Code` (syntax colours, clean formatting, fixed-width font, no ligatures), never as plain text in a `<pre>`. check: review (candidate: lint against `<pre>` outside `shared/code`).
+Code is shown with `shared/code/Code` (syntax colours, clean formatting, fixed-width font, no ligatures), never as plain text in a `<pre>`. check: review, lint against `<pre>` outside `shared/code` follows (#1224).
 
 ## 8. Themes, colours, type
 
@@ -52,8 +52,8 @@ Hell, Petrol (default) and Dunkel. Components use the variables of `design/token
 
 ## 9. Dialogs
 
-`shared/ui/Modal` with `useLayer` (Esc), `useDialogFocus`, a head with a title, the main action at the bottom right, "Close" or "Cancel" next to it, destructive actions need a question. Dialogs have no fixed sizes (Anton, 2026-12-03): the width follows the content between a minimum of 360 px and a maximum of 960 px (never wider than the window minus 32 px), the height follows the content up to 85 % of the window and then scrolls inside, the head and the buttons stay in view. check: review.
+`shared/ui/Modal` with `useLayer` (Esc), `useDialogFocus`, a head with a title, the main action at the bottom right, "Close" or "Cancel" next to it, destructive actions need a question. Dialogs have no fixed sizes (Anton, 2026-12-03): the width follows the content between a minimum of 360 px and a maximum of 960 px (never wider than the window minus 32 px), the height follows the content up to 85 % of the window and then scrolls inside, the head and the buttons stay in view (`Modal` limits: #1226). check: review.
 
 ## 10. Spacing
 
-Only the steps of `design/tokens.toml` are used (4, 6, 8, 10, 12, 16, 24, 32 px); gaps between cards 16 px, inside a card 12 px, between a label and its control 6 px; radii 4/6/8/10/14 px as in the tokens. check: candidate stylelint rule against px values outside the scale in `gap`, `padding` and `margin`.
+Only the steps of `design/tokens.toml` are used (4, 6, 8, 10, 12, 16, 24, 32 px); gaps between cards 16 px, inside a card 12 px, between a label and its control 6 px; radii 4/6/8/10/14 px as in the tokens. check: stylelint rule against px values outside the scale in `gap`, `padding` and `margin` follows (#1225).

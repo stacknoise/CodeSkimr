@@ -839,7 +839,7 @@ The mock sources are written in a design-canvas format; render them through the 
 | Status bar | height 28 px | live measurements (watch state, counts, last query time, memory), monospace |
 | Explorer tree | width 290 px | filter, collapse all, show selection |
 | Source pane | width 560 px (shrinks) | file path, member position, code |
-| Side panel (graph, usages) | width 300–320 px | details of the selection |
+| Side panel (graph, usages) | width 300 px at the start, resizable from 280 to 480 px (`docs/design.md`, ADR 0169) | details of the selection |
 
 Below 1,000 px width, columns stack; the page never scrolls horizontally (16 px gutter).
 
@@ -1114,7 +1114,7 @@ Context – Options – Decision – Consequences
 - [ ] New errors are registered with code and messages.
 - [ ] Every new command or use case takes a `Principal` and declares or checks its permission (10.1); a test with a restricted principal covers the denial.
 - [ ] Budgets in section 16 are kept.
-- [ ] UI matches the mock (screenshot in the PR).
+- [ ] UI matches the mock (screenshot in the PR) and the design rules of `docs/design.md`.
 - [ ] Docs updated (README, ADR if needed, generated catalogues).
 
 ---

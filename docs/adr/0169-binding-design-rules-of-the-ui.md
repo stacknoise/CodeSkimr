@@ -15,4 +15,8 @@ Anton has given UI principles one at a time (tables, handles, alignment, dropdow
 
 ## Consequences
 
+`BLUEPRINT.md` changes with it: section 15.2 (side panel: starts at 300 px, can be resized between 280 and 480 px) and section 18.4 (definition of done: "UI matches the mock and the design rules of `docs/design.md`").
+
+Follow-up issues: #1222 (test for side areas), #1223 (`SidePanel`), #1224 (`<pre>` lint), #1225 (spacing lint), #1226 (`Modal` sizes).
+
 Shared components named here are built by other packages (#1217 buttons and dropdowns, #1218 `Facts`); this ADR does not duplicate them. No new dependency, no change of a user-visible text.
