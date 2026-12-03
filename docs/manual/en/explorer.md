@@ -64,6 +64,12 @@ On the console, `codeskimr explain <symbol>` prints the same flow as an outline,
 - **Code.** The bar over the code switches between **Side by side** and **Mark differences**. It counts the lines that are only left, only right or changed, has the checkbox **Ignore white space** and the buttons **Previous** and **Next** to step along the differences (greyed out, with the reason as tooltip, when there are none). The divider between the sides is dragged or moved with the arrow keys. The strip at the right edge has one button per run of different rows ("Difference 2 of 5"); a click jumps to it. A side longer than `compare.max_lines` (2000 by default) is shown without marks.
 - **Names and sides.** A name in a head jumps to the explorer. **Swap sides**, **Choose another symbol** and **Close** are in the header. The state is kept while the program runs.
 
+From the convention check you reach the comparison without the search: every finding of duplicated code (`CHK-102`) has the button **Compare** there (greyed out, with a tooltip, for other findings). It shows the place of the copy on the left and the place of the original on the right. The sides are places with a file and lines here, not symbols, so the title reads `file:line`; there are no key figures and no similarity for places.
+
+![The finding of duplicated code with the button "Compare"](../../screenshots/symbol-compare/ui-compare-from-check-petrol.png)
+
+![The comparison of two places, title with file and line](../../screenshots/symbol-compare/ui-compare-place-petrol.png)
+
 On the console, `codeskimr compare-symbols <a> <b>` prints the same: the counts, one line per side with its figures, the similarity and the rows in two columns marked ` `, `-`, `+` or `~`. A side is an id, a qualified name or a place `path:first-last`, which is what a finding of the convention check names. Comparing a symbol with itself is `CMP-401`, lines that the file does not have are `CMP-402`. Reading the code needs the right to read source, which the console has.
 
 ## Footer
