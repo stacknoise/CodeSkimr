@@ -18,6 +18,7 @@ import {
   AT_SIGN,
   PANEL_ID,
   TAB_ID,
+  UNSAVED_MARK,
   TAB_IN,
   TAB_OUT,
   TAB_STEP,
@@ -38,6 +39,7 @@ import { interruptedNow, removingNow } from "./removing";
 import { RenameButton, RenameField } from "./RenameForm";
 import { ScanPanel } from "./ScanPanel";
 import { ScopePanel } from "./ScopePanel";
+import { scopeDraftOf } from "./scopeDraft";
 import { stateOf } from "./state";
 import { ToolsPanel } from "./ToolsPanel";
 import type { ProjectRow } from "./types";
@@ -179,8 +181,23 @@ function Head(props: {
   );
 }
 
+/** The mark after the name of the tab "Scope" while a choice on it is not saved. */
+function UnsavedMark(props: { show: boolean }) {
+  return (
+    <Show when={props.show}>
+      <span
+        title={t(I18N_KEYS.PROJECTS_TAB_SCOPE_UNSAVED)}
+        aria-label={t(I18N_KEYS.PROJECTS_TAB_SCOPE_UNSAVED)}
+      >
+        {UNSAVED_MARK}
+      </span>
+    </Show>
+  );
+}
+
 /** The tabs: `tablist` with the arrow keys moving between them. */
-function Tabs() {
+function Tabs(props: { project: number }) {
+  const unsaved = () => scopeDraftOf(props.project) !== undefined;
   const move = (event: KeyboardEvent, index: number) => {
     const step = TAB_STEP[event.key] ?? 0;
     const next = PROJECT_TABS[(index + step + PROJECT_TABS.length) % PROJECT_TABS.length];
@@ -207,6 +224,7 @@ function Tabs() {
             onKeyDown={(event) => move(event, index())}
           >
             {t(tab.label)}
+            <UnsavedMark show={tab.id === PROJECT_TAB.scope && unsaved()} />
           </button>
         )}
       </For>
@@ -268,7 +286,7 @@ export function ProjectPage(props: {
     <section class={styles.page} aria-label={props.row.name}>
       <Head row={props.row} running={running()} onRemove={props.onRemove} />
       <div class={styles.card}>
-        <Tabs />
+        <Tabs project={props.row.id} />
         <div class={styles.body}>
           <Panel row={props.row} tab={projectTab()} />
         </div>

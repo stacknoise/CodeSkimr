@@ -296,6 +296,7 @@ projects-open-explorer = Open in explorer
 projects-list-progress = Scan progress of { $name }
 
 projects-tab-scope = Scope
+projects-tab-scope-unsaved = Unsaved changes
 projects-scope-title = What does this project cover?
 projects-scope-subtitle = Applies to all scans of this project. The code stays one project, even if it holds several parts.
 projects-scope-loading = Reading the scope …
