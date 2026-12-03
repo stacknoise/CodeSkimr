@@ -501,6 +501,19 @@ fn the_polling_of_the_switch_and_the_pause_of_the_window_are_checked() {
             Violation::MustNotPass(8),
         ),
         (
+            "[level2]\nui_cooldown_seconds = 9\n",
+            "level2.ui_cooldown_seconds",
+            Violation::MustReach(10),
+        ),
+    ]);
+}
+
+/// A limit of level 2 above its ceiling is refused, whether the file, a flag or the UI sets it
+/// (ADR 0167).
+#[test]
+fn the_limits_of_level_2_have_ceilings() {
+    assert_rejected(&[
+        (
             "[level2]\nmax_index_bytes = 4294967297\nmax_output_bytes = 5000000000\n",
             "level2.max_index_bytes",
             Violation::MustNotPass(4_294_967_296),
@@ -524,11 +537,6 @@ fn the_polling_of_the_switch_and_the_pause_of_the_window_are_checked() {
             "[level2]\ntimeout_seconds = 43201\n",
             "level2.timeout_seconds",
             Violation::MustNotPass(43_200),
-        ),
-        (
-            "[level2]\nui_cooldown_seconds = 9\n",
-            "level2.ui_cooldown_seconds",
-            Violation::MustReach(10),
         ),
     ]);
 }
