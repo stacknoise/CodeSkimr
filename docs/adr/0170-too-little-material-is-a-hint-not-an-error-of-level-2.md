@@ -24,4 +24,5 @@ Status: accepted (decision of Anton of 2026-12-03, card "Hinweis statt Fehler").
 - New error code `RES-305` in `errors/error-codes.toml`, the blueprint (Appendix A) and the generated files.
 - `ImportRequest` gets `min_project_uses`; `SkipReason` and the skipped reason of the console get `too_little_material`.
 - A project with real code in a language but a very small share of it (under 20 uses) gets the hint instead of a verdict. The owner can lower the setting or set 0 to get the old behaviour.
-- The Parameter dialog (ADR 0103) shows the new setting once the other thread makes all parameters editable.
+- The Parameter dialog shows the new setting with an explanation in German and English, and the UI may save it (`UI_EDIT_LEVEL2_KEYS`, ADR 0167); it counts from the next run of level 2.
+- There is no upper cap in the validation on purpose: the type (`u32`) bounds the value, and a value that is too high only turns every language into the hint `RES-305`, with level 1 kept; it cannot cost memory or time and cannot hide a failure, so a cap would protect nothing (unlike `level2.max_created_symbols`).
