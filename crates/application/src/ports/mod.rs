@@ -64,7 +64,7 @@ pub use digest::ContentDigest;
 pub use flow::FlowReader;
 pub use highlight::{SyntaxHighlighter, TokenClass, TokenSpan};
 pub use indexer::{
-    IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec, IndexerStatus,
+    ImportLimits, IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec, IndexerStatus,
     PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT, ToolIssue, ToolProblem, ToolSeen, ToolSpec,
     matches_project_file,
 };

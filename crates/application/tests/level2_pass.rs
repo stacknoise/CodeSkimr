@@ -728,6 +728,10 @@ mod cases {
                 max_output_bytes: 1,
             }
         }
+
+        fn import_limits(&self) -> codeskimr_application::ports::ImportLimits {
+            switched_on().import_limits()
+        }
     }
 
     #[test]
@@ -964,6 +968,19 @@ mod cases {
         let text = String::from_utf8(bytes).expect("log is text");
         assert!(text.contains("level2_import_failed"), "{text}");
         assert!(text.contains("RES-302"), "{text}");
+    }
+
+    #[test]
+    fn too_little_material_is_a_hint_and_no_failure() {
+        let outcome = run(Setup {
+            import_fails: Some(ErrorCode::ScipTooLittleMaterial),
+            ..Setup::default()
+        });
+        assert_level_one_stays(&outcome, &Skipped::TooLittleMaterial);
+        assert_eq!(
+            Skipped::TooLittleMaterial.reason(),
+            Some(codeskimr_domain::SkipReason::TooLittleMaterial)
+        );
     }
 
     fn import_name(file: u64) -> PendingReference {

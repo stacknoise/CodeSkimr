@@ -24,6 +24,12 @@ describe("sortedOptions", () => {
   });
 });
 
+/** A dropdown in a source: the raw element or the component `Select` that replaces it. */
+const DROPDOWN = /<[sS]elect\b/g;
+
+/** The component itself is no dropdown of a screen. */
+const SELECT_COMPONENT = "Select.tsx";
+
 /** How often a text occurs in a source. */
 function count(code: string, text: string): number {
   return code.split(text).length - 1;
@@ -32,9 +38,12 @@ function count(code: string, text: string): number {
 describe("every dropdown", () => {
   it("sorts its options or names the reason for another order, one by one", () => {
     const unsorted = componentFiles().filter((file) => {
+      if (file.endsWith(SELECT_COMPONENT)) {
+        return false;
+      }
       const code = readFileSync(file, "utf8");
       const handled = count(code, "sortedOptions(") + count(code, EXEMPT);
-      return count(code, "<select") > handled;
+      return (code.match(DROPDOWN) ?? []).length > handled;
     });
     expect(unsorted).toEqual([]);
   });

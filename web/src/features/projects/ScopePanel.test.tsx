@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
-import { chooseProject, chooseTab, SOURCE_LABEL } from "../../tests/pageTabs";
+import { chooseProject, chooseTab, SOURCE_LABEL, TAB_SCAN } from "../../tests/pageTabs";
 import { refreshProjects } from "./projects";
+import { keepScopeDraft } from "./scopeDraft";
 import { ProjectsScreen } from "./ProjectsScreen";
 import type { ScopeAnswer } from "./scope";
 import type { ProjectRow } from "./types";
@@ -197,5 +198,56 @@ describe("the scope of a project", () => {
     fireEvent.click(screen.getByRole("radio", { name: /project of its own anyway/ }));
     fireEvent.click(screen.getByRole("button", { name: "Add and scan" }));
     await waitFor(() => expect(calls("projects.add")).toHaveLength(1));
+  });
+});
+
+afterEach(() => keepScopeDraft(1, null));
+
+async function leaveWithUnsavedChoice(): Promise<void> {
+  await openScope();
+  fireEvent.click(screen.getByRole("checkbox", { name: /Rust/ }));
+  await chooseTab(/^(Scope|Umfang)/);
+  await chooseTab(TAB_SCAN);
+  expect(screen.getByRole("tab", { name: /Unsaved changes|Ungespeicherte/ })).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("button", { name: /^(New scan|Neuer Scan)$/ }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /^(Incremental|Inkrementell)/ }));
+}
+
+describe("an unsaved choice of the scope", () => {
+  it("asks before a scan and saves the choice first if told to", async () => {
+    await leaveWithUnsavedChoice();
+    expect(calls("projects.rescan")).toHaveLength(0);
+    fireEvent.click(
+      screen.getByRole("button", { name: /^(Save and scan|Speichern und scannen)$/ }),
+    );
+    await waitFor(() => expect(calls("projects.rescan")).toHaveLength(1));
+    expect(calls("scope.set")).toEqual([{ project: 1, languages: ["rust"], folders: ["vendor"] }]);
+  });
+
+  it("scans with the saved scope if told to, and the choice stays", async () => {
+    await leaveWithUnsavedChoice();
+    fireEvent.click(screen.getByRole("button", { name: /^(Scan without the changes|Ohne die)/ }));
+    await waitFor(() => expect(calls("projects.rescan")).toHaveLength(1));
+    expect(calls("scope.set")).toHaveLength(0);
+    expect(screen.getByRole("tab", { name: /Unsaved changes|Ungespeicherte/ })).toBeInTheDocument();
+  });
+
+  it("stays open with the error when saving fails, and Esc closes it", async () => {
+    await leaveWithUnsavedChoice();
+    serve({
+      "projects.list": () => answer([ROW]),
+      "scope.set": () => answer({ code: "PRJ-201" }, 500),
+      "projects.rescan": () => answer({ project: 1 }),
+    });
+    const save = screen.getByRole("button", { name: /^(Save and scan|Speichern und scannen)$/ });
+    expect(save).toHaveFocus();
+    fireEvent.click(save);
+    const alert = await within(screen.getByRole("alertdialog")).findByRole("alert");
+    expect(within(alert).getByText("PRJ-201")).toBeInTheDocument();
+    expect(calls("projects.rescan")).toHaveLength(0);
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(calls("projects.rescan")).toHaveLength(0);
   });
 });

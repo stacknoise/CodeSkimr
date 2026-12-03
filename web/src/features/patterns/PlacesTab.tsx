@@ -1,10 +1,11 @@
-import { createMemo, createSignal, For, type Resource, Show } from "solid-js";
+import { createMemo, createSignal, For, type JSX, type Resource, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
 import { SortedHead } from "../../shared/table/SortedHead";
 import type { SortState } from "../../shared/table/sort";
 import { cx } from "../../shared/ui/cx";
+import { Facts } from "../../shared/ui/Facts";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { showSymbolInExplorer } from "../change/jump";
@@ -12,6 +13,8 @@ import { splitName } from "../change/names";
 import { failed } from "../explorer/failure";
 import { count } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
+import { BareButton } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import {
   ALL_PATTERNS,
   CERTAINTY,
@@ -54,8 +57,7 @@ function certaintyName(certainty: string): string {
 function SymbolCell(props: { project: number; place: PatternPlace; running: boolean }) {
   return (
     <td title={props.place.qualified_name}>
-      <button
-        type="button"
+      <BareButton
         class={styles.link}
         disabled={props.running}
         title={t(
@@ -71,7 +73,7 @@ function SymbolCell(props: { project: number; place: PatternPlace; running: bool
         }
       >
         {splitName(props.place.qualified_name).short}
-      </button>
+      </BareButton>
     </td>
   );
 }
@@ -83,15 +85,14 @@ function Row(props: { project: number; place: PatternPlace; running: boolean }) 
   return (
     <tr class={cx(picked() && styles.picked)}>
       <td>
-        <button
-          type="button"
+        <BareButton
           class={styles.link}
           aria-pressed={picked()}
           title={t(I18N_KEYS.PATTERNS_PLACES_PICK)}
           onClick={() => pickGroup(props.place.group)}
         >
           {patternName(props.place.pattern)}
-        </button>
+        </BareButton>
       </td>
       <SymbolCell project={props.project} place={props.place} running={props.running} />
       <td class={styles.path} title={props.place.path}>
@@ -131,26 +132,27 @@ function Table(props: { project: number; places: readonly PatternPlace[]; runnin
   );
 }
 
-/** The roles of the picked place: every symbol that takes part, with its role. */
+/** The roles of the picked place: every symbol that takes part, with its role. It is a column of
+ * its own over the full height, with the facts in rows like the side panel of the explorer. */
 function Panel(props: { places: readonly PatternPlace[] }) {
   const group = () => props.places.filter((place) => place.group === pickedGroup());
+  const items = () =>
+    group().map((place) => ({
+      label: roleName(place.role),
+      value: <span title={place.qualified_name}>{splitName(place.qualified_name).short}</span>,
+    }));
   return (
-    <aside class={styles.card} aria-label={t(I18N_KEYS.PATTERNS_PANEL_TITLE)}>
-      <h3>{t(I18N_KEYS.PATTERNS_PANEL_TITLE)}</h3>
+    <aside class={styles.side} aria-label={t(I18N_KEYS.PATTERNS_PANEL_TITLE)}>
+      <div class={styles.sideHead}>
+        <h2 class={styles.sideTitle}>{t(I18N_KEYS.PATTERNS_PANEL_TITLE)}</h2>
+      </div>
       <Show
         when={group().length > 0}
-        fallback={<p class={styles.note}>{t(I18N_KEYS.PATTERNS_PANEL_NONE)}</p>}
+        fallback={
+          <p class={cx(styles.note, styles.sideNote)}>{t(I18N_KEYS.PATTERNS_PANEL_NONE)}</p>
+        }
       >
-        <ul class={styles.panelList}>
-          <For each={group()}>
-            {(place) => (
-              <li>
-                <span class={styles.panelRole}>{roleName(place.role)}</span>
-                <div title={place.qualified_name}>{splitName(place.qualified_name).short}</div>
-              </li>
-            )}
-          </For>
-        </ul>
+        <Facts items={items()} />
       </Show>
     </aside>
   );
@@ -162,10 +164,10 @@ function Filter(props: { places: readonly PatternPlace[] }) {
   return (
     <label class={styles.filter}>
       {t(I18N_KEYS.PATTERNS_PLACES_FILTER)}
-      <select value={patternFilter()} onChange={(event) => filterPlaces(event.currentTarget.value)}>
+      <Select value={patternFilter()} onChange={(event) => filterPlaces(event.currentTarget.value)}>
         <option value={ALL_PATTERNS}>{t(I18N_KEYS.PATTERNS_PLACES_FILTER_ALL)}</option>
         <For each={ids()}>{(id) => <option value={id}>{patternName(id)}</option>}</For>
-      </select>
+      </Select>
     </label>
   );
 }
@@ -197,6 +199,8 @@ function Notes(props: { notJudged: readonly string[]; leftOut: number }) {
 export function PlacesTab(props: {
   row: ProjectRow;
   answer: Resource<PatternsAnswer | undefined>;
+  /** The head of the page, which stands above the list in the left part. */
+  head: JSX.Element;
 }) {
   const answer = props.answer;
   const all = () => (answer.error ? [] : (answer.latest?.places ?? []));
@@ -205,6 +209,7 @@ export function PlacesTab(props: {
   return (
     <div class={styles.places}>
       <div class={styles.placesMain}>
+        {props.head}
         <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_HINT)}</p>
         <Show when={answer.error}>
           {(error) => (

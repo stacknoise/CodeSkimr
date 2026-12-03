@@ -60,7 +60,6 @@
     color: var(--muted);
 }
 
-.choice select,
 .search,
 .input,
 .textarea {
@@ -71,7 +70,6 @@
     font: 13px var(--font-sans);
 }
 
-.choice select,
 .search,
 .input {
     height: 32px;

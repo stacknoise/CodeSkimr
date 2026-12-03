@@ -652,8 +652,9 @@ pub const UI_LIST_MAX_ENTRIES: usize = 200;
 /// Longest entry of a list the UI saves, in characters.
 pub const UI_LIST_MAX_ENTRY_CHARS: usize = 200;
 /// The tables the UI may save that the running program reads when it starts.
-pub const UI_EDIT_START_TABLES: [&str; 10] = [
+pub const UI_EDIT_START_TABLES: [&str; 11] = [
     "metrics",
+    "budgets",
     "mcp",
     "snapshots",
     "scans",
@@ -664,6 +665,24 @@ pub const UI_EDIT_START_TABLES: [&str; 10] = [
     "explain",
     "keys",
 ];
+
+/// The numbers of the table `level2` that the UI may save (ADR 0167); each run of level 2 reads them
+/// again, so they count from the next scan. The switch `level2.enabled` and the two pauses protect the
+/// owner from running project code and stay in the configuration file; the configuration caps every
+/// number here (`MAX_*_LIMIT`).
+pub const UI_EDIT_LEVEL2_KEYS: [&str; 7] = [
+    "level2.timeout_seconds",
+    "level2.max_memory_mb",
+    "level2.max_output_bytes",
+    "level2.max_index_bytes",
+    "level2.min_mapped",
+    "level2.min_project_uses",
+    "level2.max_created_symbols",
+];
+
+/// The number of level 2 runs at the same time (ADR 0167); the running program builds its gate
+/// from it when it starts, so a saved value counts from the next start. It only limits load.
+pub const UI_EDIT_LEVEL2_START_KEYS: [&str; 1] = ["level2.max_parallel_runs"];
 
 /// Values the UI never changes although they are numbers in an editable table: they delete kept
 /// data (old scans, dismissed alerts), so they stay with the configuration file (ADR 0118).

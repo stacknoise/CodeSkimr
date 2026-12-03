@@ -65,6 +65,13 @@ pub enum ScipError {
         /// Documents of the index that matched a file of the snapshot.
         matched: u64,
     },
+    /// The index holds fewer uses of project symbols than `level2.min_project_uses`: too little
+    /// material for a verdict, which is no failure of the index (ADR 0170).
+    #[error("{}", ErrorCode::ScipTooLittleMaterial.description())]
+    TooLittleMaterial {
+        /// Uses of project symbols that the index holds, mapped or not.
+        total: u64,
+    },
     /// The index wants more symbols created than `level2.max_created_symbols` allows.
     #[error("{}", ErrorCode::ScipTooManyCreatedSymbols.description())]
     TooManyCreatedSymbols {
@@ -106,6 +113,7 @@ impl Coded for ScipError {
             Self::Corrupt(_) | Self::Unreadable(_) => ErrorCode::ScipIndexInvalid,
             Self::TooLarge { .. } | Self::TooManyReferences { .. } => ErrorCode::ScipIndexTooLarge,
             Self::MappingTooLow { .. } => ErrorCode::ScipMappingTooLow,
+            Self::TooLittleMaterial { .. } => ErrorCode::ScipTooLittleMaterial,
             Self::TooManyCreatedSymbols { .. } => ErrorCode::ScipTooManyCreatedSymbols,
         }
     }

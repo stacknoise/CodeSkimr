@@ -507,6 +507,14 @@ description = "A name reaches more symbols than scan.max_candidates and no scope
 since = "1.0.0"
 
 [[codes]]
+id = "RES-305"
+name = "scip_too_little_material"
+severity = "warning"
+retryable = false
+description = "A SCIP index holds fewer uses of project symbols than level2.min_project_uses; level 2 gave no verdict for the language and level 1 references stay (ADR 0170)."
+since = "1.1.0"
+
+[[codes]]
 id = "RES-501"
 name = "scip_index_too_large"
 severity = "error"

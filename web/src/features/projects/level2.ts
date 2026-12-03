@@ -9,6 +9,7 @@ import {
   ESCAPE_KEY,
   LAUNCH,
   LEVEL2_COMMAND,
+  LEVEL2_COOLDOWN_SECONDS,
   LEVEL2_PANEL_ID_PREFIX,
   LEVEL2_ERROR,
   LEVEL2_PHASE,
@@ -30,6 +31,9 @@ export interface Level2View {
   /** When the console window was opened, in milliseconds since the Unix epoch. */
   openedAt: number | null;
   failure: Failure | null;
+  /** Until when the server refuses another window (API-504), in milliseconds since the Unix
+   * epoch; `null` if it does not. */
+  pausedUntil: number | null;
 }
 
 const EMPTY: Level2View = {
@@ -38,9 +42,12 @@ const EMPTY: Level2View = {
   command: null,
   openedAt: null,
   failure: null,
+  pausedUntil: null,
 };
 
 const [views, setViews] = createSignal<ReadonlyMap<number, Level2View>>(new Map());
+const [now, setNow] = createSignal(Date.now());
+let pauseTimer: ReturnType<typeof setInterval> | null = null;
 const timers = new Map<number, ReturnType<typeof setInterval>>();
 const deadlines = new Map<number, ReturnType<typeof setTimeout>>();
 
@@ -49,6 +56,7 @@ export function resetLevel2(): void {
   for (const project of [...timers.keys()]) {
     stopPolling(project);
   }
+  stopPauseClock();
   setViews(new Map());
 }
 
@@ -66,6 +74,36 @@ export function forgetLevel2(project: number): void {
 /** What the screen knows about the switch of a project. */
 export function level2Of(project: number): Level2View {
   return views().get(project) ?? EMPTY;
+}
+
+function stopPauseClock(): void {
+  if (pauseTimer !== null) {
+    clearInterval(pauseTimer);
+    pauseTimer = null;
+  }
+}
+
+/** Whole seconds that the server still refuses a new window for a project (API-504); 0 if it does
+ * not. Counts down by itself. */
+export function pauseSeconds(project: number): number {
+  const until = level2Of(project).pausedUntil;
+  return until === null ? 0 : Math.max(0, Math.ceil((until - now()) / MS_PER_SECOND));
+}
+
+/** Starts the pause of a project and the one clock that counts it down until all pauses are over. */
+function startPause(project: number, seconds: number): void {
+  setNow(Date.now());
+  patch(project, { pausedUntil: Date.now() + seconds * MS_PER_SECOND });
+  if (pauseTimer !== null) {
+    return;
+  }
+  pauseTimer = setInterval(() => {
+    setNow(Date.now());
+    const open = [...views().keys()].some((id) => pauseSeconds(id) > 0);
+    if (!open) {
+      stopPauseClock();
+    }
+  }, MS_PER_SECOND);
 }
 
 function patch(project: number, change: Partial<Level2View>): void {
@@ -194,6 +232,7 @@ function onOpenFailed(project: number, failure: Failure): void {
     showCommand(project, null, failure);
   } else if (code === LEVEL2_ERROR.rateLimited) {
     patch(project, { phase: LEVEL2_PHASE.idle, failure });
+    startPause(project, failure.retryAfter ?? LEVEL2_COOLDOWN_SECONDS);
   } else {
     patch(project, { phase: LEVEL2_PHASE.idle, failure });
     if (code === LEVEL2_ERROR.switchOff) {

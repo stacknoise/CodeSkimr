@@ -1,6 +1,6 @@
 # 0118 – Change numbers and switches of the configuration in the UI
 
-Status: accepted (card of the product owner on 2026-11-28: gap "Einstellungen bearbeiten (E)" and "Variante A" of mock 45; follow-up of ADR 0092 and ADR 0103)
+Status: accepted (card of the product owner on 2026-11-28: gap "Einstellungen bearbeiten (E)" and "Variante A" of mock 45; follow-up of ADR 0092 and ADR 0103; decision 1 partly changed by ADR 0167)
 
 ## Context
 
@@ -38,3 +38,7 @@ Option 1.
 ## Update 2026-11-28
 
 On the wish of the product owner the tab "Effective settings" is called "Parameters" (de: "Parameter") and the dialog shows a short explanation of what the parameter does. The texts live in `locales/{de,en}/parameters.ftl`, one per editable key; a test fails if an editable key has none.
+
+## Update 2026-12-03
+
+Decision 1 is partly changed by ADR 0167: single numbers of `level2` (`timeout_seconds`, `max_memory_mb`, `max_output_bytes`, `max_index_bytes`, `min_mapped`, `max_created_symbols`, `max_parallel_runs`) and the whole table `budgets` may now be saved in the UI. `level2.enabled`, the two cooldowns, `server`, `editor`, `ui` and `layers` stay closed.

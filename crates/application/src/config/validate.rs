@@ -3,10 +3,11 @@
 use std::collections::HashSet;
 
 use super::consts::{
-    CALL_NAME_EXTRA, FORBIDDEN_EDITOR_SCHEMES, MAX_INDEXER_MEMORY_MB, MAX_PARALLEL_RUNS_LIMIT,
-    PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS,
-    SEVERITY_CHECKS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN,
-    URL_SCHEME_SEPARATOR, keys,
+    CALL_NAME_EXTRA, FORBIDDEN_EDITOR_SCHEMES, MAX_CREATED_SYMBOLS_LIMIT, MAX_INDEX_BYTES_LIMIT,
+    MAX_INDEXER_MEMORY_MB, MAX_OUTPUT_BYTES_LIMIT, MAX_PARALLEL_RUNS_LIMIT,
+    MAX_TIMEOUT_SECONDS_LIMIT, PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK,
+    SCHEME_EXTRA_CHARS, SEVERITY_CHECKS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX,
+    UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
@@ -426,14 +427,51 @@ fn check_indexer_memory(level2: &Level2) -> Result<(), ConfigError> {
     {
         return fail(
             keys::LEVEL2_INDEXER_MEMORY_MB,
-            Violation::MustNotPass(MAX_INDEXER_MEMORY_MB),
+            Violation::MustNotPass(u64::from(MAX_INDEXER_MEMORY_MB)),
         );
     }
     Ok(())
 }
 
+/// The ceilings of the limits of level 2: the UI lets the owner change them, so a slip of a zero
+/// cannot exhaust the memory or the disk (ADR 0167).
+fn check_level2_ceilings(level2: &Level2) -> Result<(), ConfigError> {
+    let ceilings = [
+        (
+            keys::LEVEL2_MAX_INDEX_BYTES,
+            level2.max_index_bytes,
+            MAX_INDEX_BYTES_LIMIT,
+        ),
+        (
+            keys::LEVEL2_MAX_OUTPUT_BYTES,
+            level2.max_output_bytes,
+            MAX_OUTPUT_BYTES_LIMIT,
+        ),
+        (
+            keys::LEVEL2_MAX_MEMORY_MB,
+            u64::from(level2.max_memory_mb),
+            u64::from(MAX_INDEXER_MEMORY_MB),
+        ),
+        (
+            keys::LEVEL2_MAX_CREATED_SYMBOLS,
+            u64::from(level2.max_created_symbols),
+            u64::from(MAX_CREATED_SYMBOLS_LIMIT),
+        ),
+        (
+            keys::LEVEL2_TIMEOUT_SECONDS,
+            u64::from(level2.timeout_seconds),
+            u64::from(MAX_TIMEOUT_SECONDS_LIMIT),
+        ),
+    ];
+    match ceilings.into_iter().find(|(_, value, limit)| value > limit) {
+        Some((key, _, limit)) => fail(key, Violation::MustNotPass(limit)),
+        None => Ok(()),
+    }
+}
+
 fn check_level2(level2: &Level2) -> Result<(), ConfigError> {
     check_indexer_memory(level2)?;
+    check_level2_ceilings(level2)?;
     if level2.max_index_bytes == 0 {
         return fail(keys::LEVEL2_MAX_INDEX_BYTES, Violation::MustBePositive);
     }
@@ -454,7 +492,7 @@ fn check_level2(level2: &Level2) -> Result<(), ConfigError> {
     if level2.max_parallel_runs > MAX_PARALLEL_RUNS_LIMIT {
         return fail(
             keys::LEVEL2_MAX_PARALLEL_RUNS,
-            Violation::MustNotPass(MAX_PARALLEL_RUNS_LIMIT),
+            Violation::MustNotPass(u64::from(MAX_PARALLEL_RUNS_LIMIT)),
         );
     }
     if level2.ui_cooldown_seconds < UI_COOLDOWN_MIN_SECONDS {

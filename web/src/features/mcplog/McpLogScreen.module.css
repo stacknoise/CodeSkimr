@@ -42,7 +42,6 @@
     color: var(--muted);
 }
 
-.choice select,
 .search {
     height: 32px;
     border: 1px solid var(--line);

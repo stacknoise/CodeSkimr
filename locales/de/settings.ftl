@@ -168,6 +168,12 @@ settings-effective-group-snapshots = Snapshots
 settings-effective-group-watcher = Dateibeobachtung
 settings-effective-group-annotations = Anmerkungen
 settings-effective-group-graph = Abhängigkeitskarte
+settings-effective-group-scans = Scans
+settings-effective-group-unused = Ungenutzter Code
+settings-effective-group-rules = Architekturregeln
+settings-effective-group-bridges = Brücken
+settings-effective-group-explain = Code erklären
+settings-effective-group-compare = Vergleich
 status-performance = Leistung
 status-performance-missed =
     { $count ->

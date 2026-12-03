@@ -232,6 +232,7 @@ export const FLUSH_PATHS: readonly string[] = [
   EXPLORER_ROUTE.path,
   GRAPH_ROUTE.path,
   USAGES_ROUTE.path,
+  PATTERN_PLACES_ROUTE.path,
 ];
 
 /** The line in the console and in the copied details that names the code. */

@@ -29,6 +29,10 @@ The binding specification is `BLUEPRINT.md`. Every rule in it applies to every p
 
 No duplication, functions of at most 40 lines and cognitive complexity 15, no literals in production code (values live in `consts`, `config/default.toml`, `locales/`, `errors/error-codes.toml`, `languages/`, `design/tokens.toml`, `patterns/`), no panics in production code, no `unsafe` outside `codeskimr_secrets::memory`, every public item documented, dependency direction as in blueprint 4.2.
 
+## Design rules
+
+Every UI change follows `docs/design.md` (ADR 0169) and names in its PR description which rules it touches.
+
 ## Definition of done
 
 Blueprint 18.4: rules met and CI green, tests on the right level, texts in de and en, new errors registered, budgets kept, UI matches the mock, docs updated.
