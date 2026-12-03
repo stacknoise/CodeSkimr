@@ -66,7 +66,6 @@ export const HALF = 2;
 
 /** Id of the command that finds the patterns in the newest scan (ADR 0152). */
 export const COMMAND_PATTERNS_FIND = "patterns.find";
-/** The tabs of the page, and the prefix of the ids of their buttons. */
 /** The roles and certainties of a place, with the text of each. */
 export const ROLE_LABEL: Record<string, MessageKey> = {
   base: I18N_KEYS.PATTERNS_ROLE_BASE,
