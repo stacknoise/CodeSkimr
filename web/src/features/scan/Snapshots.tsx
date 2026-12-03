@@ -13,6 +13,7 @@ import { sortedBy } from "../../shared/table/sort";
 import { busyReason } from "../projects/busy";
 import type { ProjectRow } from "../projects/types";
 import { statusInfo } from "../status/status";
+import { Button } from "../../shared/ui/Button";
 import {
   COMMAND_SNAPSHOTS_LIST,
   COMPARE_PICKS,
@@ -167,15 +168,14 @@ function Compare(props: { row: ProjectRow; entry: SnapshotEntry; newest: boolean
   const reason = () =>
     props.newest ? t(I18N_KEYS.SCAN_HISTORY_COMPARE_CURRENT) : busyReason(props.row.id);
   return (
-    <button
-      type="button"
-      class={styles.compare}
+    <Button
+      small
       disabled={reason() !== undefined}
       title={reason() ?? t(I18N_KEYS.SCAN_HISTORY_COMPARE_TITLE)}
       onClick={() => compareWithCurrent(props.row.id, props.entry.scan)}
     >
       {t(I18N_KEYS.SCAN_HISTORY_COMPARE)}
-    </button>
+    </Button>
   );
 }
 
@@ -283,15 +283,14 @@ function CompareTicked(props: {
     }
   };
   return (
-    <button
-      type="button"
-      class={styles.compare}
+    <Button
+      small
       disabled={reason() !== undefined}
       title={reason() ?? t(I18N_KEYS.SCAN_SNAPSHOTS_COMPARE_SELECTED_HINT)}
       onClick={run}
     >
       {t(I18N_KEYS.SCAN_SNAPSHOTS_COMPARE_SELECTED)}
-    </button>
+    </Button>
   );
 }
 

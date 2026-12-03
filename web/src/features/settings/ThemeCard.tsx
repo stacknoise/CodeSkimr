@@ -6,6 +6,7 @@ import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
 import { THEME_ATTRIBUTE } from "../../shared/theme/consts";
 import type { ThemeName } from "../../shared/theme/tokens";
+import { Button } from "../../shared/ui/Button";
 import { SWATCH_TOKENS, THEME_TEXTS } from "./consts";
 import styles from "./ThemeCard.module.css";
 import { ThemePreview } from "./ThemePreview";
@@ -28,9 +29,9 @@ export function ThemeCard(props: {
         {props.selected ? (
           <Pill tone={TONE.accent}>{t(I18N_KEYS.SETTINGS_THEME_SELECTED)}</Pill>
         ) : (
-          <button type="button" class={styles.select} onClick={() => props.onSelect(props.theme)}>
+          <Button small onClick={() => props.onSelect(props.theme)}>
             {t(I18N_KEYS.SETTINGS_THEME_SELECT)}
-          </button>
+          </Button>
         )}
       </div>
       <div class={styles.swatches} {...{ [THEME_ATTRIBUTE]: props.theme }} aria-hidden={true}>

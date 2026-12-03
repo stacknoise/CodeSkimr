@@ -6,6 +6,7 @@ import { useKeydown } from "../../shared/keys/keydown";
 import { useLayer } from "../../shared/keys/layers";
 import { Modal } from "../../shared/ui/Modal";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
 import {
   CLOSE_KEY,
   LIMIT_DIALOG_TITLE_ID,
@@ -82,15 +83,14 @@ function Stepper(props: {
     props.onText(String((props.value ?? props.rule.value ?? LIMIT_MIN) + step));
   return (
     <span class={styles.stepper}>
-      <button
-        type="button"
+      <BareButton
         class={styles.step}
         aria-label="−"
         disabled={(props.value ?? LIMIT_MIN) <= LIMIT_MIN}
         onClick={() => nudge(-LIMIT_STEP)}
       >
         −
-      </button>
+      </BareButton>
       <input
         class={styles.input}
         inputmode="numeric"
@@ -98,15 +98,14 @@ function Stepper(props: {
         value={props.text}
         onInput={(event) => props.onText(event.currentTarget.value)}
       />
-      <button
-        type="button"
+      <BareButton
         class={styles.step}
         aria-label="+"
         disabled={(props.value ?? props.rule.max) >= props.rule.max}
         onClick={() => nudge(LIMIT_STEP)}
       >
         +
-      </button>
+      </BareButton>
     </span>
   );
 }
@@ -177,25 +176,19 @@ function Foot(props: {
   return (
     <div class={styles.foot}>
       <span class={styles.promise}>{t(I18N_KEYS.CONVENTIONS_DIALOG_PROMISE)}</span>
-      <button
-        type="button"
-        class={styles.secondary}
+      <Button
         disabled={props.busy || props.rule.value === props.rule.default}
         onClick={() => props.onWrite({ reset: true })}
       >
         {t(I18N_KEYS.CONVENTIONS_DIALOG_RESET)}
-      </button>
-      <button type="button" class={styles.secondary} onClick={props.onClose}>
-        {t(I18N_KEYS.CONVENTIONS_DIALOG_CANCEL)}
-      </button>
-      <button
-        type="button"
-        class={styles.primary}
+      </Button>
+      <Button onClick={props.onClose}>{t(I18N_KEYS.CONVENTIONS_DIALOG_CANCEL)}</Button>
+      <PrimaryButton
         disabled={props.busy || props.value === null || props.value === props.rule.value}
         onClick={() => props.value !== null && props.onWrite({ value: props.value })}
       >
         {t(props.busy ? I18N_KEYS.CONVENTIONS_DIALOG_SAVING : I18N_KEYS.CONVENTIONS_DIALOG_SAVE)}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }
