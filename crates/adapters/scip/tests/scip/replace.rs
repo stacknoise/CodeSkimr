@@ -153,7 +153,8 @@ fn the_text_of_a_low_mapping_share_names_the_counts() {
     assert!(text.contains("mapped: 1"), "{text}");
     assert!(text.contains("of project symbols: 3"), "{text}");
     assert!(
-        text.contains(": 3)"),
-        "others are the 3 library places: {text}"
+        text.contains("left out (libraries, skipped folders, ignored): 3"),
+        "{text}"
     );
+    assert!(text.contains("documents matching a file: 2"), "{text}");
 }
