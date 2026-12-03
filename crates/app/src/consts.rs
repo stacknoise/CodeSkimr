@@ -350,6 +350,15 @@ pub const ENV_USER: &str = "USER";
 pub const ENV_LOGNAME: &str = "LOGNAME";
 /// The most characters of the name of the person that are kept (ADR 0153).
 pub const PERSON_NAME_MAX_CHARS: usize = 64;
+/// Invisible formatting characters that could reorder or hide text: zero-width characters, the
+/// direction marks and overrides, the isolates and the byte order mark.
+pub const PERSON_NAME_FORMAT_RANGES: &[(char, char)] = &[
+    ('\u{200B}', '\u{200F}'),
+    ('\u{202A}', '\u{202E}'),
+    ('\u{2060}', '\u{2064}'),
+    ('\u{2066}', '\u{2069}'),
+    ('\u{FEFF}', '\u{FEFF}'),
+];
 /// Environment variable with the domain (or computer name) of the user on Windows.
 #[cfg(any(windows, test))]
 pub const ENV_USERDOMAIN: &str = "USERDOMAIN";
