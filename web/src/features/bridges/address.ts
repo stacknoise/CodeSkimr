@@ -1,0 +1,12 @@
+import { readQuery, writeQuery } from "../../shared/navigation/screenState";
+import { TAB, TAB_KEY, type Tab } from "./consts";
+
+/** The tab of the address; a part that is missing or not known is the first tab (ADR 0157). */
+export function readBridgesTab(query: URLSearchParams = readQuery()): Tab {
+  return query.get(TAB_KEY) === TAB.links ? TAB.links : TAB.rules;
+}
+
+/** Writes the tab into the address; the first tab is the default and is left out. */
+export function writeBridgesTab(tab: Tab): void {
+  writeQuery({ [TAB_KEY]: tab === TAB.rules ? null : tab });
+}

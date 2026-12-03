@@ -141,6 +141,16 @@ describe("BridgesScreen", () => {
     expect(screen.getByRole("columnheader", { name: /Provider path/ })).toBeInTheDocument();
   });
 
+  it("finds the tab again after going away and back (ADR 0157)", async () => {
+    serveAll();
+    const first = render(() => <BridgesScreen />);
+    fireEvent.click(await screen.findByRole("tab", { name: /Links/ }));
+    expect(window.location.search).not.toBe("");
+    first.unmount();
+    render(() => <BridgesScreen />);
+    expect(await screen.findByRole("tab", { name: /Links/, selected: true })).toBeInTheDocument();
+  });
+
   it("sorts the links when a head is pressed", async () => {
     const second = { ...ORDERS, name: "alpha", sample: ORDERS.sample };
     serve({
