@@ -27,6 +27,15 @@ shadow = { dialog = "0 18px 50px rgb(0 0 0 / 0.28)", popup = "0 12px 32px rgb(0 
 # The dark surface behind a dialog (a scrim) and behind a drawer, by use.
 backdrop = { dialog = "rgb(10 14 20 / 0.42)", drawer = "rgb(0 0 0 / 0.12)" }
 
+# What a theme draws otherwise than [shared]: a black shadow hardly shows on the dark theme, so it
+# gets a stronger one with a faint light edge, and a darker surface behind dialogs and drawers.
+[overrides.dunkel]
+shadow-dialog = "0 18px 50px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.06)"
+shadow-popup = "0 12px 32px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.06)"
+shadow-drawer = "-8px 0 24px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.06)"
+backdrop-dialog = "rgb(0 0 0 / 0.6)"
+backdrop-drawer = "rgb(0 0 0 / 0.35)"
+
 [themes.hell]
 bg = "#F6F7F9"
 surface = "#FFFFFF"
