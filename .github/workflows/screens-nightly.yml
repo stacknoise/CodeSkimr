@@ -22,7 +22,6 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,8 +34,24 @@ jobs:
           node-version: "22"
       - name: No screen older than its test
         run: node tools/manual/check-screens.mjs --age
+
+  # The only job with write permission. It runs no build tool and no third party code, only the
+  # script of this repository (issue #1182).
+  issue:
+    name: issue
+    needs: screens
+    if: ${{ failure() && needs.screens.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
       - name: Open an issue
-        if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

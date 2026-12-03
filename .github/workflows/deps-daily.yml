@@ -25,7 +25,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,6 +35,8 @@ jobs:
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: cargo-audit,cargo-deny
+      # A yanked crate is found by cargo audit in strict mode, not by cargo deny: deny.toml has
+      # `yanked = "warn"` (ADR 0165), so the deny run below finds licenses, sources, bans and advisories.
       - name: cargo audit, strict (all lock files)
         run: tools/ci/audit.sh strict
       - name: cargo deny (all lock files)
@@ -43,8 +44,24 @@ jobs:
           cargo deny --locked check
           cargo deny --locked --manifest-path tools/lints/no_literals/Cargo.toml --config deny.toml check
           cargo deny --manifest-path tools/accuracy/import_scip/Cargo.toml --config deny.toml --locked check
+
+  # The only job with write permission. It runs no build tool and no third party code, only the
+  # script of this repository (issue #1182).
+  issue:
+    name: issue
+    needs: deps
+    if: ${{ failure() && needs.deps.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
       - name: Open an issue
-        if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
