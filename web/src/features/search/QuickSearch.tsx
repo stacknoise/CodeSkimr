@@ -11,6 +11,7 @@ import { openInEditor } from "../explorer/editor";
 import { showInGraph } from "../graph/show";
 import { KindBadge } from "../explorer/KindBadge";
 import { useWindow } from "../explorer/useWindow";
+import { BareButton } from "../../shared/ui/Button";
 import { UI_COMMANDS } from "./commands";
 import {
   CHIPS,
@@ -163,8 +164,7 @@ function Chips() {
     <div class={styles.chips}>
       <For each={CHIPS}>
         {(chip) => (
-          <button
-            type="button"
+          <BareButton
             tabIndex={-1}
             class={cx(styles.chip, searchChip() === chip.filter && styles.on)}
             aria-pressed={searchChip() === chip.filter}
@@ -174,7 +174,7 @@ function Chips() {
               {(prefix) => <span class={styles.prefix}>{prefix()}</span>}
             </Show>
             {t(chip.label)}
-          </button>
+          </BareButton>
         )}
       </For>
     </div>

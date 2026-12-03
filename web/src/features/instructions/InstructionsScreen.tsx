@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { clearJump, jumpMissing } from "../change/jump";
 import { TabBar, type TabItem } from "../../shared/ui/TabBar";
+import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
 import { DIALOG, PAGE, PAGE_TAB_PREFIX, STATUS, type Dialog, type Page } from "./consts";
 import { InstructionPopup } from "./Popup";
 import { Editor } from "./Editor";
@@ -54,15 +55,9 @@ const [openDialog, setOpenDialog] = createSignal<Dialog | null>(null);
 function HeadActions() {
   return (
     <div class={styles.actions}>
-      <button type="button" class={styles.secondary} onClick={() => setOpenDialog(DIALOG.import)}>
-        {t(I18N_KEYS.INSTR_IMPORT)}
-      </button>
-      <button type="button" class={styles.secondary} onClick={() => setOpenDialog(DIALOG.export)}>
-        {t(I18N_KEYS.INSTR_EXPORT)}
-      </button>
-      <button type="button" class={styles.primary} onClick={startCreating}>
-        {t(I18N_KEYS.INSTR_NEW)}
-      </button>
+      <Button onClick={() => setOpenDialog(DIALOG.import)}>{t(I18N_KEYS.INSTR_IMPORT)}</Button>
+      <Button onClick={() => setOpenDialog(DIALOG.export)}>{t(I18N_KEYS.INSTR_EXPORT)}</Button>
+      <PrimaryButton onClick={startCreating}>{t(I18N_KEYS.INSTR_NEW)}</PrimaryButton>
     </div>
   );
 }
@@ -72,14 +67,13 @@ function GoneNote() {
   return (
     <Show when={jumpMissing()}>
       <p class={styles.goneNote} role="status">
-        <button
-          type="button"
+        <BareButton
           class={styles.gone}
           title={t(I18N_KEYS.INSTR_SYMBOL_GONE_HIDE)}
           onClick={clearJump}
         >
           {t(I18N_KEYS.INSTR_SYMBOL_GONE)}
-        </button>
+        </BareButton>
       </p>
     </Show>
   );

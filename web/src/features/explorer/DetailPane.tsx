@@ -19,6 +19,7 @@ import { MemberTable } from "./MemberTable";
 import { MetricStrip } from "./MetricStrip";
 import { openRename } from "../rename/rename";
 import { pickSecond } from "../compare/compare";
+import { Button } from "../../shared/ui/Button";
 import type { MemberRow, SymbolInfo, Thresholds } from "./types";
 import styles from "./DetailPane.module.css";
 
@@ -52,22 +53,20 @@ function Action(props: {
   reason?: string;
 }) {
   return (
-    <button
-      type="button"
+    <Button
       disabled={props.disabled}
       title={props.disabled ? props.reason : undefined}
       onClick={() => props.onClick()}
     >
       {props.label} <kbd class={styles.kbd}>{props.hotkey}</kbd>
-    </button>
+    </Button>
   );
 }
 
 /** The button "Check a rename…": it opens the dialog for the shown symbol and changes nothing. */
 function RenameAction(props: { symbol: number; name: string; qualified: string; kind: string }) {
   return (
-    <button
-      type="button"
+    <Button
       onClick={() => {
         const project = activeProject();
         if (project !== null) {
@@ -82,20 +81,19 @@ function RenameAction(props: { symbol: number; name: string; qualified: string; 
       }}
     >
       {t(I18N_KEYS.RENAME_ACTION)}
-    </button>
+    </Button>
   );
 }
 
 /** The button "Compare…": it opens the search to pick the second symbol (ADR 0154). */
 function CompareAction(props: { symbol: number; qualified: string }) {
   return (
-    <button
-      type="button"
+    <Button
       title={t(I18N_KEYS.SYMBOLCOMPARE_ACTION_TIP)}
       onClick={() => pickSecond({ id: props.symbol, name: props.qualified })}
     >
       {t(I18N_KEYS.SYMBOLCOMPARE_ACTION)}
-    </button>
+    </Button>
   );
 }
 
@@ -156,9 +154,7 @@ function Title(props: { info: SymbolInfo; member: MemberRow | null }) {
   return (
     <div class={styles.title}>
       <Show when={props.member !== null && memberFromTable()}>
-        <button type="button" class={styles.back} onClick={back}>
-          {t(I18N_KEYS.EXPLORER_BACK_TO_MEMBERS)}
-        </button>
+        <Button onClick={back}>{t(I18N_KEYS.EXPLORER_BACK_TO_MEMBERS)}</Button>
       </Show>
       <h1>{shown().name}</h1>
       <Show when={counters()?.critical}>

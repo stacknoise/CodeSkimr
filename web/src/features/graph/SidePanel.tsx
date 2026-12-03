@@ -7,6 +7,7 @@ import type { Neighbours } from "./neighbours";
 import { sortLinkPairs, sortLinks } from "./order";
 import type { LayerLink } from "./types";
 import { panelStyle } from "../../shared/layout/panelStyle";
+import { BareButton, LinkButton, PrimaryButton } from "../../shared/ui/Button";
 import { panelWidth } from "./layout";
 import styles from "./SidePanel.module.css";
 
@@ -33,13 +34,9 @@ function LinkList(props: {
         <For each={sortLinks(props.links, props.pick, currentLanguage())}>
           {(link) => (
             <div class={styles.link}>
-              <button
-                type="button"
-                class={styles.name}
-                onClick={() => props.onSelect(props.pick(link))}
-              >
+              <BareButton class={styles.name} onClick={() => props.onSelect(props.pick(link))}>
                 {props.pick(link)}
-              </button>
+              </BareButton>
               <span class={styles.detail}>
                 {t(I18N_KEYS.GRAPH_LINK_REFERENCES, { count: link.count })}
               </span>
@@ -64,9 +61,9 @@ function Violations(props: { links: readonly LayerLink[]; onSelect: (name: strin
                 to: link.to,
                 count: link.count,
               })}{" "}
-              <button type="button" class={styles.show} onClick={() => props.onSelect(link.from)}>
+              <LinkButton onClick={() => props.onSelect(link.from)}>
                 {t(I18N_KEYS.GRAPH_VIOLATION_SHOW)}
-              </button>
+              </LinkButton>
             </div>
           )}
         </For>
@@ -140,9 +137,9 @@ export function SidePanel(props: {
       <Stats neighbours={props.neighbours} />
       <Lists neighbours={props.neighbours} onSelect={props.onSelect} />
       <Violations links={props.violations} onSelect={props.onSelect} />
-      <button type="button" class={styles.open} onClick={props.onOpen}>
+      <PrimaryButton onClick={props.onOpen}>
         {t(I18N_KEYS.APP_ACTION_OPEN_IN_EXPLORER)} <kbd>{t(I18N_KEYS.GRAPH_OPEN_KEY)}</kbd>
-      </button>
+      </PrimaryButton>
     </aside>
   );
 }

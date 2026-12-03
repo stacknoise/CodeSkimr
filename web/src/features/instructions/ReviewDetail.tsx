@@ -5,6 +5,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { REVIEW_CHANGED_CODE, HINT_LABELS, SIGN } from "./consts";
 import type { Failure } from "../explorer/failure";
+import { Button, DangerButton, PrimaryButton } from "../../shared/ui/Button";
 import { droppedLines, hintKinds, markedLines } from "./hints";
 import { whenLong } from "./format";
 import { AuthorMark } from "./Marks";
@@ -121,31 +122,19 @@ function DecisionButtons(props: {
 }) {
   return (
     <div class={styles.actions}>
-      <button
-        type="button"
-        class={styles.primary}
+      <PrimaryButton
         disabled={!props.confirmed || props.busy}
         title={props.confirmed ? undefined : t(I18N_KEYS.INSTR_REVIEW_APPROVE_HINT)}
         onClick={() => props.onDecide(approveReview)}
       >
         {t(I18N_KEYS.INSTR_REVIEW_APPROVE)}
-      </button>
-      <button
-        type="button"
-        class={styles.secondary}
-        disabled={props.busy}
-        onClick={() => editProposal(props.review)}
-      >
+      </PrimaryButton>
+      <Button disabled={props.busy} onClick={() => editProposal(props.review)}>
         {t(I18N_KEYS.INSTR_REVIEW_EDIT)}
-      </button>
-      <button
-        type="button"
-        class={styles.danger}
-        disabled={props.busy}
-        onClick={() => props.onDecide(rejectReview)}
-      >
+      </Button>
+      <DangerButton disabled={props.busy} onClick={() => props.onDecide(rejectReview)}>
         {t(I18N_KEYS.INSTR_REVIEW_REJECT)}
-      </button>
+      </DangerButton>
     </div>
   );
 }

@@ -114,30 +114,3 @@
     padding: var(--space-12) var(--space-16);
     border-top: 1px solid var(--line);
 }
-
-.primary,
-.secondary {
-    padding: var(--space-6) var(--space-12);
-    border-radius: var(--radius-button);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-}
-
-.primary {
-    border: 1px solid var(--accent);
-    background: var(--accent);
-    color: var(--accent-fg);
-}
-
-.secondary {
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-}
-
-.primary:disabled,
-.secondary:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}

@@ -5,6 +5,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { mcpSettings } from "../mcplog/store";
+import { BareButton } from "../../shared/ui/Button";
 import styles from "./StatusBar.module.css";
 
 /** Whether MCP answers at all: the main switch and at least one way are on (ADR 0131). */
@@ -18,14 +19,13 @@ function mcpIsOn(): boolean {
 export function McpChip() {
   return (
     <Show when={mcpSettings() !== null}>
-      <button
-        type="button"
+      <BareButton
         class={cx(styles.chip, !mcpIsOn() && styles.chipOff)}
         title={t(mcpIsOn() ? I18N_KEYS.MCP_LOG_CHIP_ON_HINT : I18N_KEYS.MCP_LOG_CHIP_OFF_HINT)}
         onClick={() => navigate(MCP_LOG_ROUTE.path)}
       >
         {STATUS_DOT} {t(mcpIsOn() ? I18N_KEYS.MCP_LOG_CHIP_ON : I18N_KEYS.MCP_LOG_CHIP_OFF)}
-      </button>
+      </BareButton>
     </Show>
   );
 }

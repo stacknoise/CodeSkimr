@@ -84,30 +84,6 @@
     gap: var(--space-8);
 }
 
-.primary,
-.secondary {
-    height: 32px;
-    padding: 0 var(--space-12);
-    border-radius: var(--radius-button);
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-    font: 13px var(--font-sans);
-    cursor: pointer;
-}
-
-.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-fg);
-}
-
-.primary:disabled,
-.secondary:disabled {
-    opacity: 0.5;
-    cursor: default;
-}
-
 @media (max-width: 700px) {
     .versions {
         grid-template-columns: 1fr;

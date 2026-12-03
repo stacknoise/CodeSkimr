@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { count } from "../projects/format";
 import { currentLanguage } from "../../shared/i18n/i18n";
+import { BareButton } from "../../shared/ui/Button";
 import { CATEGORIES } from "./consts";
 import { LESSONS } from "./lessons.generated";
 import { LessonView } from "./LessonView";
@@ -32,8 +33,7 @@ function Count(props: { places: Places; pattern: string }) {
     <Show when={placesOf(props.places, props.pattern)}>
       {(found) => (
         <Show when={found() > 0}>
-          <button
-            type="button"
+          <BareButton
             class={styles.count}
             title={t(I18N_KEYS.PATTERNS_CATALOGUE_PLACES, {
               count: count(found(), currentLanguage()),
@@ -45,7 +45,7 @@ function Count(props: { places: Places; pattern: string }) {
               {" "}
               {t(I18N_KEYS.PATTERNS_EXPERIMENTAL)}
             </Show>
-          </button>
+          </BareButton>
         </Show>
       )}
     </Show>
@@ -63,14 +63,13 @@ function PatternList(props: { places: Places }) {
             <For each={LESSONS.filter((l) => l.category === category.id)}>
               {(item) => (
                 <div>
-                  <button
-                    type="button"
+                  <BareButton
                     aria-current={lesson()?.id === item.id}
                     class={cx(styles.item, lesson()?.id === item.id && styles.on)}
                     onClick={() => openLesson(item)}
                   >
                     {t(item.title)}
-                  </button>
+                  </BareButton>
                   <Count places={props.places} pattern={item.id} />
                 </div>
               )}

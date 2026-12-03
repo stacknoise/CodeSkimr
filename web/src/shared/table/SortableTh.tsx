@@ -1,5 +1,6 @@
 import { Show, type JSX } from "solid-js";
 import { cx } from "../ui/cx";
+import { BareButton } from "../ui/Button";
 import type { TableColumns } from "./columns";
 import { SORT_DIRECTION, SORT_MARK, type SortDirection } from "./consts";
 import { ResizableTh } from "./ResizableHead";
@@ -25,8 +26,7 @@ export function SortableTh(props: {
       title={props.title}
       sort={props.direction}
     >
-      <button
-        type="button"
+      <BareButton
         class={cx(styles.sort, props.direction !== undefined && styles.sorted)}
         onClick={props.onPress}
       >
@@ -38,7 +38,7 @@ export function SortableTh(props: {
             </span>
           )}
         </Show>
-      </button>
+      </BareButton>
     </ResizableTh>
   );
 }
