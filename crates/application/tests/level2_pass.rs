@@ -6,7 +6,7 @@ mod common;
 #[cfg(test)]
 mod cases {
     use super::common::InMemoryConsent;
-    use std::sync::{Arc, Mutex, PoisonError};
+    use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
     use codeskimr_application::cancel::CancelToken;
     use codeskimr_application::config::{Config, ConfigLayer, LayerSource};
@@ -491,7 +491,13 @@ mod cases {
         (pass, fakes)
     }
 
+    /// Every run holds it shared; the test that reads the log holds it alone. A log event that a
+    /// parallel test fires without a subscriber would otherwise be cached as "nobody listens"
+    /// while the subscriber of the log test is being installed, and the line would be lost.
+    static LOG_GATE: RwLock<()> = RwLock::new(());
+
     fn run_with(setup: Setup, principal: Principal, cancel: &CancelToken) -> Outcome {
+        let _shared = LOG_GATE.read().unwrap_or_else(PoisonError::into_inner);
         let (pass, fakes) = pass_for(setup, cancel);
         let root = FolderPath::new("/work").unwrap();
         let result = pass.run(&principal, &snapshot(), &root, cancel);
@@ -953,16 +959,28 @@ mod cases {
 
     #[test]
     fn a_failed_import_writes_one_warning_line_with_its_code() {
+        let _alone = LOG_GATE.write().unwrap_or_else(PoisonError::into_inner);
         let captured = Captured::default();
         let subscriber = tracing_subscriber::fmt()
             .with_writer(captured.clone())
             .with_ansi(false)
             .finish();
         tracing::subscriber::with_default(subscriber, || {
-            run(Setup {
-                import_fails: Some(ErrorCode::ScipMappingTooLow),
-                ..Setup::default()
-            })
+            tracing::callsite::rebuild_interest_cache();
+            let (pass, _fakes) = pass_for(
+                Setup {
+                    import_fails: Some(ErrorCode::ScipMappingTooLow),
+                    ..Setup::default()
+                },
+                &CancelToken::new(),
+            );
+            let root = FolderPath::new("/work").unwrap();
+            pass.run(
+                &Principal::local_owner(),
+                &snapshot(),
+                &root,
+                &CancelToken::new(),
+            )
         });
         let bytes = captured.0.lock().expect("log lock").clone();
         let text = String::from_utf8(bytes).expect("log is text");

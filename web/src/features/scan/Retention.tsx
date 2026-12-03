@@ -6,6 +6,7 @@ import { NoticeBox } from "../../shared/ui/NoticeBox";
 import type { Failure as Failed } from "../explorer/failure";
 import { size } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
+import { Button } from "../../shared/ui/Button";
 import { createRetention, deletedBy, validCount } from "./keptScans";
 import type { RetentionAnswer } from "./types";
 import styles from "./Retention.module.css";
@@ -68,24 +69,20 @@ function Editor(props: { field: NumberField }) {
           onInput={(event) => props.field.setDraft(event.currentTarget.value)}
         />
       </label>
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         disabled={saveReason() !== undefined}
         title={saveReason()}
         onClick={() => void props.field.save(count() ?? null)}
       >
         {t(I18N_KEYS.SCAN_RETENTION_SAVE)}
-      </button>
-      <button
-        type="button"
-        class={styles.button}
+      </Button>
+      <Button
         disabled={!props.field.own}
         title={props.field.own ? undefined : t(I18N_KEYS.SCAN_RETENTION_DEFAULT_ALREADY)}
         onClick={() => void props.field.save(null)}
       >
         {t(I18N_KEYS.SCAN_RETENTION_DEFAULT)}
-      </button>
+      </Button>
     </div>
   );
 }

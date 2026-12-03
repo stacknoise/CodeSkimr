@@ -3,6 +3,7 @@ import { LEVEL } from "./consts";
 import { graphLevel, resetGraph, setGraphFocus, setGraphLevel } from "./graph";
 import {
   arrowInset,
+  bandPlace,
   edgeKind,
   edgeLabelAt,
   edgePath,
@@ -98,6 +99,14 @@ describe("the two directions of a pair", () => {
     expect(edgePath(b, a, 0, -28)).toBe("M222 100 C222 70 22 70 22 40");
     expect(edgeLabelAt(a, b, 28).x).toBe(178);
     expect(edgeLabelAt(b, a, -28).x).toBe(122);
+  });
+});
+
+describe("bands", () => {
+  it("are drawn 8 units apart: each gives up half of the gap at the top and at the bottom", () => {
+    expect(bandPlace({ y: 0, height: 60 })).toEqual({ y: 4, height: 52 });
+    expect(bandPlace({ y: 60, height: 60 })).toEqual({ y: 64, height: 52 });
+    expect(bandPlace({ y: 0, height: 6 }).height).toBe(0);
   });
 });
 

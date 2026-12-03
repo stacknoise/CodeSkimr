@@ -2,6 +2,7 @@ import { createEffect, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { AbapGitCard, AbapGitMissed } from "./AbapGitCard";
 import { PART_SEPARATOR, SCOPE_DEPTH_VAR, SCOPE_HEADING_ID } from "./consts";
 import { failureText } from "./failure";
@@ -245,18 +246,14 @@ function Foot(props: {
   return (
     <div class={styles.foot}>
       <span class={styles.muted}>{t(I18N_KEYS.PROJECTS_SCOPE_FOOTER)}</span>
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         disabled={!props.changed}
         title={props.changed ? undefined : t(I18N_KEYS.PROJECTS_SCOPE_NOTHING_CHANGED)}
         onClick={props.onReset}
       >
         {props.confirming ? t(I18N_KEYS.PROJECTS_SCOPE_CANCEL) : t(I18N_KEYS.PROJECTS_SCOPE_RESET)}
-      </button>
-      <button
-        type="button"
-        class={cx(styles.button, styles.primary)}
+      </Button>
+      <PrimaryButton
         disabled={!props.changed || props.saving}
         title={props.changed ? undefined : t(I18N_KEYS.PROJECTS_SCOPE_NOTHING_CHANGED)}
         onClick={props.onSave}
@@ -266,7 +263,7 @@ function Foot(props: {
           : props.confirming
             ? t(I18N_KEYS.PROJECTS_SCOPE_APPLY)
             : t(I18N_KEYS.PROJECTS_SCOPE_SAVE)}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }

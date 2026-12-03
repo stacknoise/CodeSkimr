@@ -113,6 +113,16 @@ function Lists(props: { neighbours: Neighbours; onSelect: (name: string) => void
   );
 }
 
+/** The panel while nothing is selected: the frame stays, so that the map does not move when a box is picked or
+ * dropped, and one line says what to do (docs/design.md, section 3). */
+export function EmptyPanel() {
+  return (
+    <Frame pane={panelWidth} label={t(I18N_KEYS.GRAPH_ARIA_SELECTION)}>
+      <p class={styles.empty}>{t(I18N_KEYS.GRAPH_PANEL_EMPTY)}</p>
+    </Frame>
+  );
+}
+
 /** The panel at the right (mock 3): the selected layer with its counts, what it uses and what
  * uses it, the breaks of the layering of the project, and the way to the explorer. */
 export function SidePanel(props: {

@@ -14,6 +14,8 @@ import { cancelScan } from "../scan/cancel";
 import { cancelJob, runsElsewhere, stopAsked, stopFailed, stoppableJobOf } from "../scan/jobs";
 import { elsewhereText } from "../scan/jobsView";
 import { ScanTab, useCancelKey, useScanOf } from "../scan/ScanTab";
+import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
+import { ARIA_ROLE } from "../../shared/ui/consts";
 import {
   AT_SIGN,
   PANEL_ID,
@@ -108,9 +110,7 @@ export function CancelButton(props: { row: ProjectRow }) {
   };
   return (
     <>
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         disabled={stuck() || asked()}
         title={
           stuck()
@@ -125,7 +125,7 @@ export function CancelButton(props: { row: ProjectRow }) {
           {" "}
           <kbd class={styles.kbd}>{t(I18N_KEYS.SCAN_CANCEL_KEY)}</kbd>
         </Show>
-      </button>
+      </Button>
       <StopFailure />
     </>
   );
@@ -139,16 +139,14 @@ function Actions(props: { row: ProjectRow; running: boolean }) {
         <Show when={props.running}>
           <CancelButton row={props.row} />
         </Show>
-        <button
-          type="button"
-          class={cx(styles.button, styles.primary)}
+        <PrimaryButton
           onClick={() => {
             openProject(props.row.id);
             navigate(EXPLORER_ROUTE.path);
           }}
         >
           {t(I18N_KEYS.PROJECTS_OPEN_EXPLORER)}
-        </button>
+        </PrimaryButton>
       </Show>
     </>
   );
@@ -212,9 +210,8 @@ function Tabs(props: { project: number }) {
     <div class={styles.tabs} role="tablist" aria-label={t(I18N_KEYS.PROJECTS_TABS_LABEL)}>
       <For each={PROJECT_TABS}>
         {(tab, index) => (
-          <button
-            type="button"
-            role="tab"
+          <BareButton
+            role={ARIA_ROLE.tab}
             id={`${TAB_ID}${tab.id}`}
             aria-controls={`${PANEL_ID}${tab.id}`}
             aria-selected={projectTab() === tab.id}
@@ -225,7 +222,7 @@ function Tabs(props: { project: number }) {
           >
             {t(tab.label)}
             <UnsavedMark show={tab.id === PROJECT_TAB.scope && unsaved()} />
-          </button>
+          </BareButton>
         )}
       </For>
     </div>

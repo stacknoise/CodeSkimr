@@ -49,6 +49,7 @@ import { CopyMarkdownButton, SaveSarifButton } from "./ExportButtons";
 import { shownTab, showTab } from "./tab";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
+import { Button, LinkButton, PrimaryButton } from "../../shared/ui/Button";
 import { measureText, siteLines } from "./measure";
 import { filterFindings, sortFindings } from "./order";
 import { FindingsFilter, findingFilter, setFindingFilter } from "./FindingsFilter";
@@ -114,16 +115,15 @@ function Heads() {
 function OpenButton(props: { project: number; finding: Finding }) {
   const ready = () => uiConfig() !== null;
   return (
-    <button
-      type="button"
-      class={styles.iconButton}
+    <Button
+      icon
       disabled={!ready()}
       aria-label={t(I18N_KEYS.CONVENTIONS_OPEN)}
       title={t(ready() ? I18N_KEYS.CONVENTIONS_OPEN_HINT : I18N_KEYS.CONVENTIONS_OPEN_UNAVAILABLE)}
       onClick={() => openPlaceInEditor(props.project, props.finding.path, props.finding.line)}
     >
       <Icon name={OPEN_ICON} />
-    </button>
+    </Button>
   );
 }
 
@@ -134,9 +134,8 @@ function CompareButton(props: { finding: Finding }) {
   const original = () =>
     props.finding.code === CODE.duplicate ? props.finding.duplicate_of : null;
   return (
-    <button
-      type="button"
-      class={styles.iconButton}
+    <Button
+      icon
       aria-label={t(I18N_KEYS.CONVENTIONS_COMPARE)}
       disabled={original() === null}
       title={t(
@@ -159,7 +158,7 @@ function CompareButton(props: { finding: Finding }) {
       }}
     >
       <Icon name={COMPARE_ICON} />
-    </button>
+    </Button>
   );
 }
 
@@ -169,8 +168,7 @@ function CompareButton(props: { finding: Finding }) {
 function SymbolLink(props: { project: number; finding: Finding }) {
   const symbol = () => props.finding.symbol_ref;
   return (
-    <button
-      type="button"
+    <LinkButton
       class={styles.nameLink}
       disabled={symbol() === null}
       title={t(
@@ -186,7 +184,7 @@ function SymbolLink(props: { project: number; finding: Finding }) {
       }}
     >
       {splitName(props.finding.symbol).short}
-    </button>
+    </LinkButton>
   );
 }
 
@@ -202,9 +200,8 @@ function Sites(props: { project: number; finding: Finding }) {
         <div class={styles.siteList}>
           <For each={lines()}>
             {(line) => (
-              <button
-                type="button"
-                class={styles.small}
+              <Button
+                small
                 disabled={!ready()}
                 title={t(
                   ready()
@@ -215,7 +212,7 @@ function Sites(props: { project: number; finding: Finding }) {
                 onClick={() => openPlaceInEditor(props.project, props.finding.path, line)}
               >
                 {line}
-              </button>
+              </Button>
             )}
           </For>
         </div>
@@ -426,15 +423,13 @@ function Toolbar(props: { project: number }) {
   const reason = () => blockedReason();
   return (
     <div class={styles.toolbar}>
-      <button
-        type="button"
-        class={styles.primary}
+      <PrimaryButton
         disabled={conventionsRunning() || reason() !== null}
         title={t(reason() ?? I18N_KEYS.CONVENTIONS_RUN_HINT)}
         onClick={() => void runConventionsCheck(props.project)}
       >
         {t(conventionsRunning() ? I18N_KEYS.CONVENTIONS_RUNNING : I18N_KEYS.CONVENTIONS_RUN)}
-      </button>
+      </PrimaryButton>
       <Show when={shownProject()?.kind === SOURCE_KIND.folder ? shownProject() : undefined}>
         {(row) => (
           <span class={styles.folder}>

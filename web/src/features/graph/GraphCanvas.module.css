@@ -23,6 +23,7 @@
     border-top: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
     border-left: 4px solid;
+    border-radius: var(--radius-panel);
     background: color-mix(in srgb, var(--surface) 70%, transparent);
 }
 

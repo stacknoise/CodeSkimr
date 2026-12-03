@@ -4,6 +4,7 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import {
   GENERAL_MEMORY_KEY,
   INDEXER_MEMORY_ID_PREFIX,
@@ -105,25 +106,21 @@ function rowState(name: () => string, shown: () => string) {
 function Buttons(props: { saved: boolean; byFlag: boolean; save: () => void; forget: () => void }) {
   return (
     <>
-      <button
-        type="button"
-        class={`${styles.button} ${styles.primary}`}
+      <PrimaryButton
         disabled={props.byFlag}
         title={props.byFlag ? t(I18N_KEYS.SETTINGS_EFFECTIVE_BY_FLAG) : undefined}
         onClick={props.save}
       >
         {t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_SAVE)}
-      </button>
+      </PrimaryButton>
       <Show when={props.saved}>
-        <button
-          type="button"
-          class={styles.button}
+        <Button
           disabled={props.byFlag}
           title={props.byFlag ? t(I18N_KEYS.SETTINGS_EFFECTIVE_BY_FLAG) : undefined}
           onClick={props.forget}
         >
           {t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_RESET)}
-        </button>
+        </Button>
       </Show>
     </>
   );

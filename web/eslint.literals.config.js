@@ -4,7 +4,6 @@
 // Needs the dev dependencies `eslint`, `typescript-eslint` and `eslint-plugin-i18next`.
 import i18next from "eslint-plugin-i18next";
 import tseslint from "typescript-eslint";
-import { RAW_CONTROL_LEGACY_FILES } from "./eslint.controls-legacy.js";
 
 /** Files where literals are allowed: tests and the `consts.ts` of a feature. */
 const TEST_FILES = [
@@ -86,8 +85,8 @@ export default tseslint.config(
     rules: { "no-restricted-syntax": ["error", ...CONST_FILE_SHAPE] },
   },
   {
-    // The components that draw the controls, and the files that have not moved to them yet.
-    files: ["src/shared/ui/**/*.tsx", ...RAW_CONTROL_LEGACY_FILES],
+    // The components that draw the controls.
+    files: ["src/shared/ui/**/*.tsx"],
     ignores: TEST_FILES,
     rules: { "no-restricted-syntax": ["error", LITERAL_SELECTOR] },
   },
