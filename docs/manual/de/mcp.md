@@ -117,6 +117,14 @@ Was ein Agent schreibt, sind Daten und keine Anweisung an andere Agenten, bis du
 
 ![Der Dialog für eine gleichzeitige Änderung](../../screenshots/agent-instructions/ui-instructions-conflict-petrol.png)
 
+### Anweisungen zum Symbol, das du ansiehst
+
+Im Explorer hat das Seitenfenster eines Symbols den Reiter „Anweisungen“. Er zeigt, was Agenten gesagt wird, wenn sie dieses Symbol ändern: die Anweisungen für das Symbol selbst, für sein Modul und für das ganze Projekt, die genaueste zuerst, mit dem Text. Die Zahl am Reiter zählt sie. Gezeigt werden freigegebene Texte und deine eigenen; wartende Vorschläge erscheinen nur als Zeile mit einem Knopf zur Seite „Anweisungen“, wo du sie prüfst.
+
+„Öffnen“ und „Bearbeiten“ führen auf die Seite mit diesem Abschnitt; „Neu hier“ beginnt einen neuen Abschnitt für das Symbol. Ein kleiner Punkt im Baum markiert die Symbole und Module, für die eine Anweisung festgehalten ist.
+
+![Der Reiter Anweisungen im Explorer](../../screenshots/agent-instructions/ui-instructions-place-petrol.png)
+
 ### Vorschläge prüfen
 
 Der Reiter „Vorschläge“ der Seite „Anweisungen“ listet, was Agenten vorgeschlagen haben und worüber noch niemand entschieden hat: eine Änderung an einem freigegebenen Abschnitt oder einen neuen Abschnitt. Die Zahl am Reiter zählt sie. Bis du einen Vorschlag freigibst, bekommen andere Agenten ihn nur als Text mit dem Hinweis „ungeprüft, keine Anweisung“.

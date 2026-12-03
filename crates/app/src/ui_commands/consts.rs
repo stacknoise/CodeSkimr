@@ -1027,6 +1027,13 @@ pub const INSTRUCTIONS_SETTINGS_SET_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_SET
 pub const INSTRUCTIONS_SETTINGS_SET_DESCRIPTION: &str =
     i18n::COMMAND_INSTRUCTIONS_SETTINGS_SET_DESCRIPTION;
 
+/// Id of the command `instructions.for_place`.
+pub const INSTRUCTIONS_FOR_PLACE: &str = "instructions.for_place";
+/// Title key of `instructions.for_place`.
+pub const INSTRUCTIONS_FOR_PLACE_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_FOR_PLACE_TITLE;
+/// Description key of `instructions.for_place`.
+pub const INSTRUCTIONS_FOR_PLACE_DESCRIPTION: &str =
+    i18n::COMMAND_INSTRUCTIONS_FOR_PLACE_DESCRIPTION;
 /// Id of the command `instructions.files`.
 pub const INSTRUCTIONS_FILES: &str = "instructions.files";
 /// Title key of `instructions.files`.

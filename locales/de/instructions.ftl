@@ -182,3 +182,27 @@ instr-origin-approved-by = Freigegeben von
 instr-origin-approved-by-none = Niemand. Eine Person hat diesen Text nicht freigegeben: Ein Agent hat ihn geschrieben, als die Einstellung auf „direkt“ stand, oder er wurde gespeichert, bevor CodeSkimr festhielt, wer freigibt.
 instr-approved-by-unknown = Freigabe unbekannt (vor dieser Version gespeichert)
 instr-origin-approved-by-unknown = Nicht bekannt. Dieser Text wurde gespeichert, bevor CodeSkimr festhielt, wer freigibt; deshalb weiß niemand, ob eine Person ihn freigegeben hat. Lies ihn noch einmal, bevor du ihm traust.
+instr-place-tab = Anweisungen
+instr-place-title = Anweisungen
+instr-place-count =
+    { $count ->
+        [one] 1 gilt hier
+       *[other] { $count } gelten hier
+    }
+instr-place-new = Neu hier
+instr-place-new-hint = Einen Abschnitt schreiben, der für dieses Symbol gilt
+instr-place-intro = Was Agenten beachten sollen, wenn sie { $name } ändern. Von innen nach außen.
+instr-place-open = Öffnen
+instr-place-edit = Bearbeiten
+instr-place-empty = Für diese Stelle ist noch nichts festgehalten. Anweisungen für das Modul oder das ganze Projekt würden hier ebenfalls erscheinen.
+instr-place-loading = Anweisungen werden gelesen ...
+instr-place-failed = Die Anweisungen für diese Stelle konnten nicht gelesen werden.
+instr-place-proposals =
+    { $count ->
+        [one] 1 Vorschlag wartet auf eine Entscheidung.
+       *[other] { $count } Vorschläge warten auf eine Entscheidung.
+    }
+instr-place-review = Vorschläge prüfen
+instr-place-mark-hint = Der Punkt im Baum zeigt, wo etwas festgehalten ist. Die Gesamtliste steht weiter auf der Seite „Anweisungen“.
+instr-place-mark = Für diese Stelle sind Anweisungen festgehalten
+instr-place-own = nur für dich

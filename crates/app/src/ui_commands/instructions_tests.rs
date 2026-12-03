@@ -122,6 +122,10 @@ fn reads(project: u64) -> Vec<(&'static str, Value)> {
         ("instructions.list", json!({ "project": project })),
         ("instructions.get", json!({ "project": project, "id": 999 })),
         ("instructions.settings_get", json!({ "project": project })),
+        (
+            "instructions.for_place",
+            json!({ "project": project, "symbol": "Shop.Cart" }),
+        ),
     ]
 }
 

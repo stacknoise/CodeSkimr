@@ -182,3 +182,27 @@ instr-origin-approved-by = Approved by
 instr-origin-approved-by-none = Nobody. A person did not approve this text: an agent wrote it while the setting was "directly", or it was stored before CodeSkimr recorded who approved.
 instr-approved-by-unknown = approval not known (stored before this version)
 instr-origin-approved-by-unknown = Not known. This text was stored before CodeSkimr recorded who approves, so nobody can tell whether a person approved it. Read it again before you trust it.
+instr-place-tab = Instructions
+instr-place-title = Instructions
+instr-place-count =
+    { $count ->
+        [one] 1 applies here
+       *[other] { $count } apply here
+    }
+instr-place-new = New here
+instr-place-new-hint = Write a section that applies to this symbol
+instr-place-intro = What agents should keep in mind when they change { $name }. From the inside out.
+instr-place-open = Open
+instr-place-edit = Edit
+instr-place-empty = Nothing is written down for this place yet. Instructions for the module or the whole project would show here too.
+instr-place-loading = Reading the instructions ...
+instr-place-failed = The instructions for this place could not be read.
+instr-place-proposals =
+    { $count ->
+        [one] 1 proposal waits for a decision.
+       *[other] { $count } proposals wait for a decision.
+    }
+instr-place-review = Review proposals
+instr-place-mark-hint = The dot in the tree shows where something is written down. The full list stays on the page Instructions.
+instr-place-mark = Instructions are written down for this place
+instr-place-own = only for you

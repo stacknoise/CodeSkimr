@@ -17,22 +17,26 @@ import {
 } from "./consts";
 import { MarkdownView } from "./MarkdownView";
 import { Problem } from "./Problem";
-import { backToReading, showSaved } from "./state";
+import { backToReading, newSectionScope, showSaved } from "./state";
 import { saveInstruction } from "./store";
 import type { Conflict, Draft, Instruction } from "./types";
 import styles from "./Instructions.module.css";
 
 /** The draft that the editor starts with: the section as it is, or an empty one. */
 function startDraft(base: Instruction | null): Draft {
-  return base === null
-    ? { ...EMPTY_DRAFT }
-    : {
-        title: base.title,
-        text: base.text ?? "",
-        reason: "",
-        scopeKind: base.scope.kind,
-        scopeName: base.scope.name,
-      };
+  const scope = newSectionScope();
+  if (base === null) {
+    return scope === null
+      ? { ...EMPTY_DRAFT }
+      : { ...EMPTY_DRAFT, scopeKind: scope.kind, scopeName: scope.name };
+  }
+  return {
+    title: base.title,
+    text: base.text ?? "",
+    reason: "",
+    scopeKind: base.scope.kind,
+    scopeName: base.scope.name,
+  };
 }
 
 /** Whether a draft can be saved: it has a title, and a scope that names a place has its name. */
