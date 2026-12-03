@@ -1,6 +1,6 @@
 # ADR 0166: whether a screen of the manual is older than the e2e test that writes it is checked here
 # every night on main (and in the release workflow), not in every pull request. A failure opens an
-# issue with the label `screens-stale`; the refresh pull request of the manual closes it.
+# issue with the label `screens-stale`; the refresh pull request of the manual refers to it (siehe #nnn), and the issue is closed by hand.
 name: screens-nightly
 
 on:
@@ -42,4 +42,4 @@ jobs:
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           tools/ci/open_issue.sh screens-stale "Screens of the manual are out of date" \
-            "The nightly check found screens of the manual that are older than their e2e test (or missing): $RUN. Refresh the manual in one pull request (texts and screens, ADR 0166): run the named tests with UPDATE_SCREENSHOTS=1 and commit the screens. It must be merged before the next RC."
+            "The nightly check found screens of the manual that are older than their e2e test (or missing): $RUN. Refresh the manual in one pull request (texts and screens, ADR 0166): run the named tests with UPDATE_SCREENSHOTS=1 and commit the screens. It must be merged before the next RC. Close this issue by hand after the merge."
