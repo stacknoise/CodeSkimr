@@ -1,17 +1,32 @@
 import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
+import { readSetting, writeSetting } from "../../shared/settings/storage";
 import { failed, type Failure } from "../explorer/failure";
-import { COMMAND, PART, type Part, type View, VIEW } from "./consts";
+import {
+  CHOOSABLE_VIEWS,
+  COMMAND,
+  PART,
+  type Part,
+  VIEW_STORAGE_KEY,
+  type View,
+  VIEW,
+} from "./consts";
 import type { ExplainAnswer } from "./types";
 
 const [part, setPart] = createSignal<Part>(PART.source);
-const [view, setView] = createSignal<View>(VIEW.flow);
+const [view, setView] = createSignal<View>(storedView());
 const [answer, setAnswer] = createSignal<ExplainAnswer | null>(null);
 const [busy, setBusy] = createSignal(false);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [node, setNode] = createSignal<number | null>(null);
 const [choosing, setChoosing] = createSignal(false);
 const [open, setOpen] = createSignal<ReadonlySet<number>>(new Set<number>());
+
+/** The view the user chose last, if it can be chosen now; the flow diagram if there is none. */
+function storedView(): View {
+  const stored = readSetting(VIEW_STORAGE_KEY);
+  return CHOOSABLE_VIEWS.find((known) => known === stored) ?? VIEW.flow;
+}
 
 /** Counts the reads started; the answer of an earlier one is dropped. */
 let sequence = 0;
@@ -21,7 +36,11 @@ export const shownPart = part;
 export const showPart = setPart;
 /** The view of the explanation; only the flow diagram exists so far (ADR 0158). */
 export const explainView = view;
-export const chooseView = setView;
+/** Takes the view and keeps it for the next visit, in this browser. */
+export function chooseView(next: View): void {
+  setView(next);
+  writeSetting(VIEW_STORAGE_KEY, next);
+}
 /** The answer for the shown symbol, `null` while there is none. */
 export const explanation = answer;
 /** Whether the answer is being read. */

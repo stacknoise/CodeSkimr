@@ -26,4 +26,4 @@ The code is read from the project folder as it is now, the symbol comes from the
 
 ## Setting
 
-`explain.flow.max_nodes` in `config/default.toml` (positive). Making it editable in the dialog "Parameter" comes with the tab (package 4).
+`explain.flow.max_nodes` in `config/default.toml` (positive). It is editable in the dialog "Parameter" (table `explain`, counts from the next start of the program, ADR 0118).
