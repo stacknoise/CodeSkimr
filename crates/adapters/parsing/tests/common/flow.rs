@@ -22,3 +22,19 @@ pub fn at(first: u32, last: u32) -> LineRange {
 pub fn step(line: u32) -> FlowItem {
     FlowItem::Step(at(line, line))
 }
+
+/// What an `if` with an `else if` and a final `else` reads as when its head is on line `first`
+/// and every branch has one line of its own below the other (the `else if` nests in the way that
+/// `otherwise` takes).
+pub fn else_if_items(first: u32) -> Vec<FlowItem> {
+    let inner = FlowItem::Branch {
+        condition: at(first + 2, first + 2),
+        then: vec![step(first + 3)],
+        otherwise: vec![step(first + 5)],
+    };
+    vec![FlowItem::Branch {
+        condition: at(first, first),
+        then: vec![step(first + 1)],
+        otherwise: vec![inner],
+    }]
+}

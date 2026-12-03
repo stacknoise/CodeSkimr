@@ -2,6 +2,9 @@
 //! kind each one is, read through the port that the explanation uses.
 
 #[cfg(test)]
+#[path = "common/flow_nested.rs"]
+mod nested;
+#[cfg(test)]
 #[path = "common/flow.rs"]
 mod support;
 
@@ -9,11 +12,10 @@ mod support;
 mod tests {
     use codeskimr_domain::{FlowCase, FlowItem};
 
-    use super::support::{at, read_as, step};
+    use super::nested::check_nested;
+    use super::support::{at, else_if_items, read_as, step};
 
-    fn read(text: &str, first: u32, last: u32) -> Option<Vec<FlowItem>> {
-        read_as("order.rs", text, first, last)
-    }
+    const FILE: &str = "order.rs";
 
     const TOTAL: &str = "fn total(d: Option<&Discount>) -> u32 {
     let mut sum = 0;
@@ -58,7 +60,7 @@ mod tests {
             },
             step(9),
         ];
-        assert_eq!(read(TOTAL, 0, 10), Some(wanted));
+        assert_eq!(read_as(FILE, TOTAL, 0, 10), Some(wanted));
     }
 
     #[test]
@@ -88,7 +90,7 @@ mod tests {
                 body: vec![step(12)],
             },
         ];
-        assert_eq!(read(RUN, 0, 14), Some(wanted));
+        assert_eq!(read_as(FILE, RUN, 0, 14), Some(wanted));
     }
 
     #[test]
@@ -102,22 +104,12 @@ mod tests {
         other();
     }
 }";
-        let inner = FlowItem::Branch {
-            condition: at(3, 3),
-            then: vec![step(4)],
-            otherwise: vec![step(6)],
-        };
-        let wanted = vec![FlowItem::Branch {
-            condition: at(1, 1),
-            then: vec![step(2)],
-            otherwise: vec![inner],
-        }];
-        assert_eq!(read(text, 0, 8), Some(wanted));
+        assert_eq!(read_as(FILE, text, 0, 8), Some(else_if_items(1)));
     }
 
     #[test]
     fn a_closure_with_an_expression_body_is_one_step() {
-        assert_eq!(read("let one = || 1;", 0, 0), Some(vec![step(0)]));
+        assert_eq!(read_as(FILE, "let one = || 1;", 0, 0), Some(vec![step(0)]));
     }
 
     #[test]
@@ -128,13 +120,11 @@ mod tests {
     };
     return twice(x);
 }";
-        let outer = vec![FlowItem::Step(at(1, 3)), FlowItem::Return(at(4, 4))];
-        assert_eq!(read(text, 0, 5), Some(outer));
-        assert_eq!(read(text, 1, 3), Some(vec![FlowItem::Return(at(2, 2))]));
+        check_nested(FILE, text);
     }
 
     #[test]
     fn no_body_inside_the_lines_gives_nothing() {
-        assert_eq!(read(TOTAL, 11, 11), None);
+        assert_eq!(read_as(FILE, TOTAL, 11, 11), None);
     }
 }

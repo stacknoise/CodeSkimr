@@ -3,7 +3,7 @@
 
 use codeskimr_domain::{FlowCase, FlowItem};
 
-use crate::support::{at, step};
+use crate::support::{at, read_as, step};
 
 /// What the method `total` of the sample `TOTAL` (a loop, a branch and a return after a first
 /// step) reads as, in every language whose sample has the same line layout.
@@ -25,7 +25,7 @@ pub fn total_items() -> Vec<FlowItem> {
 
 /// What the sample `RUN` (a loop around a switch with a default, a try with a handler and a
 /// finally, and a throw) reads as, in every language whose sample has the same line layout.
-pub fn run_items() -> Vec<FlowItem> {
+fn run_items() -> Vec<FlowItem> {
     let switch = FlowItem::Switch {
         head: at(3, 3),
         cases: vec![
@@ -53,4 +53,10 @@ pub fn run_items() -> Vec<FlowItem> {
         },
         FlowItem::Throw(at(14, 14)),
     ]
+}
+
+/// Checks that the samples `total` and `run` of one language read as the shared expected flows.
+pub fn check_samples(file: &str, total: &str, run: &str) {
+    assert_eq!(read_as(file, total, 1, 10), Some(total_items()));
+    assert_eq!(read_as(file, run, 1, 15), Some(run_items()));
 }

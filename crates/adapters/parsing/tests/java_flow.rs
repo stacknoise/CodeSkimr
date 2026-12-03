@@ -12,12 +12,10 @@ mod support;
 mod tests {
     use codeskimr_domain::FlowItem;
 
-    use super::samples::{run_items, total_items};
-    use super::support::{at, read_as, step};
+    use super::samples::check_samples;
+    use super::support::{at, else_if_items, read_as, step};
 
-    fn read(text: &str, first: u32, last: u32) -> Option<Vec<FlowItem>> {
-        read_as("Order.java", text, first, last)
-    }
+    const FILE: &str = "Order.java";
 
     const TOTAL: &str = "class C {
     int total(Discount d) {
@@ -52,11 +50,7 @@ mod tests {
 
     #[test]
     fn methods_read_as_the_pack_describes_them() {
-        for (text, first, last, wanted) in
-            [(TOTAL, 1, 10, total_items()), (RUN, 1, 15, run_items())]
-        {
-            assert_eq!(read(text, first, last), Some(wanted));
-        }
+        check_samples(FILE, TOTAL, RUN);
     }
 
     #[test]
@@ -71,23 +65,13 @@ mod tests {
             other();
     }
 }";
-        let inner = FlowItem::Branch {
-            condition: at(4, 4),
-            then: vec![step(5)],
-            otherwise: vec![step(7)],
-        };
-        let wanted = vec![FlowItem::Branch {
-            condition: at(2, 2),
-            then: vec![step(3)],
-            otherwise: vec![inner],
-        }];
-        assert_eq!(read(text, 1, 8), Some(wanted));
+        assert_eq!(read_as(FILE, text, 1, 8), Some(else_if_items(2)));
     }
 
     #[test]
     fn a_lambda_with_an_expression_body_is_one_step() {
         let text = "class C {\n    Supplier<Integer> one = () -> 1;\n}";
-        assert_eq!(read(text, 1, 1), Some(vec![step(1)]));
+        assert_eq!(read_as(FILE, text, 1, 1), Some(vec![step(1)]));
     }
 
     #[test]
@@ -101,11 +85,11 @@ mod tests {
             },
             step(5),
         ];
-        assert_eq!(read(text, 1, 6), Some(wanted));
+        assert_eq!(read_as(FILE, text, 1, 6), Some(wanted));
     }
 
     #[test]
     fn no_body_inside_the_lines_gives_nothing() {
-        assert_eq!(read(TOTAL, 11, 11), None);
+        assert_eq!(read_as(FILE, TOTAL, 11, 11), None);
     }
 }
