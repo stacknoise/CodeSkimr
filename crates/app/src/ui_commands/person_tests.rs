@@ -59,3 +59,9 @@ fn soft_hyphens_marks_operators_and_tag_characters_are_dropped() {
     let read = env(&[(ENV_USERNAME, "a\u{AD}n\u{61C}t\u{206A}o\u{2065}n\u{E0041}")]);
     assert_eq!(person_name(read), "anton");
 }
+
+#[test]
+fn a_name_of_invisible_characters_only_is_local() {
+    let read = env(&[(ENV_USERNAME, "\u{FE0F}\u{3164}\u{FFA0}\u{180E}\u{034F}")]);
+    assert_eq!(person_name(read), "local");
+}

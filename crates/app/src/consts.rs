@@ -352,14 +352,22 @@ pub const ENV_LOGNAME: &str = "LOGNAME";
 pub const PERSON_NAME_MAX_CHARS: usize = 64;
 /// Invisible formatting characters that could reorder or hide text: the soft hyphen, the Arabic
 /// letter mark, zero-width characters, the direction marks, overrides and isolates, the invisible
-/// operators, the byte order mark and the tag characters.
+/// operators, the variation selectors, the filler characters, the byte order mark and the tag
+/// characters. Rust has no property for this class, so the list is a choice, not complete.
 pub const PERSON_NAME_FORMAT_RANGES: &[(char, char)] = &[
     ('\u{00AD}', '\u{00AD}'),
+    ('\u{034F}', '\u{034F}'),
     ('\u{061C}', '\u{061C}'),
+    ('\u{17B4}', '\u{17B5}'),
+    ('\u{180E}', '\u{180E}'),
     ('\u{200B}', '\u{200F}'),
     ('\u{202A}', '\u{202E}'),
     ('\u{2060}', '\u{206F}'),
+    ('\u{3164}', '\u{3164}'),
+    ('\u{FE00}', '\u{FE0F}'),
     ('\u{FEFF}', '\u{FEFF}'),
+    ('\u{FFA0}', '\u{FFA0}'),
+    ('\u{FFF9}', '\u{FFFB}'),
     ('\u{E0000}', '\u{E007F}'),
 ];
 /// Environment variable with the domain (or computer name) of the user on Windows.
