@@ -1,10 +1,10 @@
 // The rule "spaces lie on the scale of the design tokens" (docs/design.md, section 10, ADR 0169):
 // gap, padding and margin use `var(--space-n)` or a step of the scale (4, 6, 8, 10, 12, 16, 24 and
 // 32 px) and 0. Older style files are named in `SPACING_LEGACY`; that list may only shrink.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { SRC } from "../../tests/sourceFiles";
+import { SRC, styleFiles } from "../../tests/sourceFiles";
 import { SPACING_LEGACY } from "./spacing.legacy";
 
 /** The steps of `spacing` in `design/tokens.toml`, in pixels. */
@@ -27,14 +27,6 @@ export function offScale(css: string): string[] {
   return [...found].sort();
 }
 
-function styleFiles(folder: string): string[] {
-  return readdirSync(folder).flatMap((name) => {
-    const path = join(folder, name);
-    if (statSync(path).isDirectory()) return styleFiles(path);
-    return path.endsWith(".css") ? [path] : [];
-  });
-}
-
 const relative = (file: string) => file.slice(SRC.length + 1).replaceAll("\\", "/");
 
 describe("spacing on the scale of the design tokens", () => {
@@ -46,7 +38,7 @@ describe("spacing on the scale of the design tokens", () => {
   });
 
   it("allows no new space off the scale, file by file", () => {
-    const fresh = styleFiles(SRC)
+    const fresh = styleFiles()
       .map((file) => [relative(file), offScale(readFileSync(file, "utf8"))] as const)
       .filter(([file, found]) => {
         const known = SPACING_LEGACY[file] ?? [];
