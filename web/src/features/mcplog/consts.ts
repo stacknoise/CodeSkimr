@@ -107,3 +107,6 @@ export const SEARCH_ID = "mcp-log-search";
 export const LINK_TAG = "a";
 /** The level that keeps the parameters as they came; choosing it asks first. */
 export const LEVEL_FULL = "params_full";
+
+/** The key under which the width of the side panel is remembered. */
+export const PANEL_PANE_KEY = "mcplog.panel";

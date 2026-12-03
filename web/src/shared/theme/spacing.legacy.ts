@@ -44,7 +44,6 @@ export const SPACING_LEGACY: Record<string, readonly string[]> = {
   "features/settings/ThemePreview.module.css": ["padding: 3px"],
   "features/stats/OverviewView.module.css": ["margin: 2px", "padding: 7px"],
   "features/stats/RankingTable.module.css": ["padding: 7px"],
-  "features/stats/SidePanel.module.css": ["margin: 2px"],
   "features/stats/StatsScreen.module.css": ["padding: 1px", "padding: 7px"],
   "features/status/StatusBar.module.css": ["gap: 18px", "gap: 2px", "padding: 1px"],
   "features/usages/GraphView.module.css": ["gap: 3px"],
