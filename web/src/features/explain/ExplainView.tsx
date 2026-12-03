@@ -11,6 +11,7 @@ import { TabBar, type TabItem } from "../../shared/ui/TabBar";
 import { projectBusy } from "../projects/busy";
 import { languageName } from "../projects/format";
 import type { Segment } from "../explorer/segments";
+import { Button } from "../../shared/ui/Button";
 import { ChooseView } from "./ChooseView";
 import {
   ATTRIBUTE,
@@ -134,13 +135,9 @@ function ViewBar() {
     <div class={styles.bar}>
       <span class={styles.dim}>{t(I18N_KEYS.EXPLAIN_VIEW_LABEL)}</span>
       <span class={styles.current}>{t(I18N_KEYS.EXPLAIN_VIEW_FLOW)}</span>
-      <button
-        type="button"
-        title={t(I18N_KEYS.EXPLAIN_CHOOSE_TIP)}
-        onClick={() => setChoosingView(true)}
-      >
+      <Button title={t(I18N_KEYS.EXPLAIN_CHOOSE_TIP)} onClick={() => setChoosingView(true)}>
         {t(I18N_KEYS.EXPLAIN_CHOOSE)}
-      </button>
+      </Button>
     </div>
   );
 }

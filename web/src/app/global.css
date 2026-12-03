@@ -53,3 +53,9 @@ table[data-fixed] [data-pill] {
 table[data-fixed] td :focus-visible {
     outline-offset: -2px;
 }
+
+/* Check boxes and radio buttons draw in the colour of the theme. */
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: var(--accent);
+}

@@ -6,7 +6,16 @@ import { useLayer } from "../../shared/keys/layers";
 import { cx } from "../../shared/ui/cx";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { Modal } from "../../shared/ui/Modal";
-import { CLOSE_KEY, MOVE_KEYS, RADIO_SELECTOR, TITLE_ID, type View, VIEW } from "./consts";
+import { BareButton, Button } from "../../shared/ui/Button";
+import {
+  CLOSE_KEY,
+  MOVE_KEYS,
+  RADIO_ROLE,
+  RADIO_SELECTOR,
+  TITLE_ID,
+  type View,
+  VIEW,
+} from "./consts";
 import { chooseView, explainView, setChoosingView } from "./explain";
 import styles from "./Explain.module.css";
 
@@ -59,9 +68,8 @@ function moveAmongOptions(event: KeyboardEvent & { currentTarget: HTMLElement })
 function OptionButton(props: { option: (typeof OPTIONS)[number]; onDone: () => void }) {
   const option = props.option;
   return (
-    <button
-      type="button"
-      role="radio"
+    <BareButton
+      role={RADIO_ROLE}
       aria-checked={explainView() === option.id}
       aria-disabled={option.off !== null ? true : undefined}
       title={option.off === null ? undefined : t(option.off)}
@@ -82,7 +90,7 @@ function OptionButton(props: { option: (typeof OPTIONS)[number]; onDone: () => v
         {option.badge === null ? null : <span class={styles.badge}>{t(option.badge)}</span>}
       </span>
       <span class={styles.dim}>{t(option.text ?? option.off ?? option.name)}</span>
-    </button>
+    </BareButton>
   );
 }
 
@@ -130,9 +138,9 @@ export function ChooseView() {
       <p class={styles.dim}>{t(I18N_KEYS.EXPLAIN_DIALOG_SUB)}</p>
       <Options onDone={done} />
       <div class={styles.dialogFoot}>
-        <button type="button" ref={(el) => (close = el)} onClick={done}>
+        <Button ref={(el) => (close = el)} onClick={done}>
           {t(I18N_KEYS.EXPLAIN_DIALOG_CLOSE)}
-        </button>
+        </Button>
       </div>
     </Modal>
   );
