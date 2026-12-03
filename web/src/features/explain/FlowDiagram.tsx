@@ -4,7 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { ARROW, ARROW_HEAD, ARROW_ID, ATTRIBUTE, CORNER, GEOMETRY, HALF } from "./consts";
 import { unfold, unfolded } from "./explain";
-import { type ShownNode, foldFlow } from "./fold";
+import { type ShownNode, analyse, foldFlow } from "./fold";
 import { labelOf } from "./link";
 import { type Arrow, type Box, layoutFlow } from "./layout";
 import type { ExplainAnswer, FlowEdge } from "./types";
@@ -167,7 +167,8 @@ export function FlowDiagram(props: {
   marked: number | null;
   onPick: (index: number) => void;
 }) {
-  const shown = createMemo(() => foldFlow(props.answer.flow, unfolded()));
+  const found = createMemo(() => analyse(props.answer.flow.nodes, props.answer.flow.edges));
+  const shown = createMemo(() => foldFlow(props.answer.flow, unfolded(), found()));
   const picture = createMemo(() => layoutFlow(shown().nodes, shown().edges));
   return (
     <svg

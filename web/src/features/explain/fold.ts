@@ -16,59 +16,113 @@ export interface Shown {
   edges: FlowEdge[];
 }
 
-/** The nodes that can be reached from `from` along the edges that go on, without entering `skip`. */
-function reach(from: number, skip: number | undefined, out: readonly number[][]): Set<number> {
-  const seen = new Set<number>();
-  const todo = [from];
-  while (todo.length > 0) {
-    const at = todo.pop() ?? from;
-    if (at === skip || seen.has(at)) {
-      continue;
-    }
-    seen.add(at);
-    todo.push(...(out[at] ?? []));
-  }
-  return seen;
-}
-
-/** The ways on out of every node (the `back` edges return upwards and are left out). */
-function waysOn(count: number, edges: readonly FlowEdge[]): number[][] {
-  const out: number[][] = Array.from({ length: count }, () => []);
+/** The ways on and the ways in of every node (the `back` edges return upwards and are left out). */
+function waysOf(count: number, edges: readonly FlowEdge[], forward: boolean): number[][] {
+  const ways: number[][] = Array.from({ length: count }, () => []);
   for (const edge of edges) {
     if (edge.kind !== "back") {
-      out[edge.from]?.push(edge.to);
+      ways[forward ? edge.from : edge.to]?.push(forward ? edge.to : edge.from);
     }
   }
-  return out;
+  return ways;
 }
 
-/** The inner nodes of the branch `owner` opens: those that only can be reached through it and that
- * not every way out of it passes (so the join behind a branch is not among them). */
-function innerOf(owner: number, kinds: readonly FlowNode[], out: readonly number[][]): Set<number> {
-  const start = kinds.findIndex((node) => node.kind === "start");
-  const end = kinds.findIndex((node) => node.kind === "end");
-  const outside = reach(start, owner, out);
-  const inner = new Set<number>();
-  for (const node of reach(owner, undefined, out)) {
-    if (node !== owner && node !== end && !outside.has(node) && reach(owner, node, out).has(end)) {
-      inner.add(node);
+/** The nodes in the order in which a depth first walk from `root` leaves them. */
+function postorder(root: number, next: readonly number[][]): number[] {
+  const order: number[] = [];
+  const seen = new Set<number>([root]);
+  const stack: Array<{ node: number; at: number }> = [{ node: root, at: 0 }];
+  while (stack.length > 0) {
+    const top = stack[stack.length - 1] as { node: number; at: number };
+    const child = next[top.node]?.[top.at];
+    top.at += 1;
+    if (child === undefined) {
+      order.push(top.node);
+      stack.pop();
+    } else if (!seen.has(child)) {
+      seen.add(child);
+      stack.push({ node: child, at: 0 });
     }
   }
-  return inner;
+  return order;
 }
 
-/** The inner nodes of every node that opens a branch worth folding (two nodes or more). */
-function branches(
+/** The immediate dominator of every node that `root` reaches (Cooper, Harvey and Kennedy): the last
+ * node that all ways from `root` to it pass. The root is its own; unreachable nodes have none. */
+function dominators(
+  root: number,
+  next: readonly number[][],
+  before: readonly number[][],
+): Array<number | undefined> {
+  const order = postorder(root, next);
+  const rank = new Map(order.map((node, index) => [node, index]));
+  const idom: Array<number | undefined> = Array.from({ length: next.length }, () => undefined);
+  idom[root] = root;
+  const meet = (a: number, b: number): number => {
+    let x = a;
+    let y = b;
+    while (x !== y) {
+      x = (rank.get(x) ?? 0) < (rank.get(y) ?? 0) ? (idom[x] ?? root) : x;
+      y = (rank.get(y) ?? 0) < (rank.get(x) ?? 0) ? (idom[y] ?? root) : y;
+    }
+    return x;
+  };
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const node of [...order].reverse()) {
+      const known = (before[node] ?? []).filter((p) => idom[p] !== undefined && rank.has(p));
+      const [first, ...others] = known;
+      if (node !== root && first !== undefined) {
+        const found = others.reduce(meet, first);
+        changed = changed || idom[node] !== found;
+        idom[node] = found;
+      }
+    }
+  }
+  return idom;
+}
+
+/** The nodes below `owner` in the tree of the dominators, `owner` left out. */
+function below(owner: number, tree: readonly number[][]): Set<number> {
+  const found = new Set<number>();
+  const todo = [...(tree[owner] ?? [])];
+  while (todo.length > 0) {
+    const node = todo.pop() as number;
+    found.add(node);
+    todo.push(...(tree[node] ?? []));
+  }
+  return found;
+}
+
+/** The inner nodes of every node that opens a branch worth folding (two nodes or more): those that
+ * can only be reached through it and that not every way out of it passes, so the join behind a
+ * branch is not among them. Computed once per answer, with the dominators of the graph. */
+export function analyse(
   nodes: readonly FlowNode[],
   edges: readonly FlowEdge[],
 ): Map<number, Set<number>> {
-  const out = waysOn(nodes.length, edges);
+  const forward = waysOf(nodes.length, edges, true);
+  const backward = waysOf(nodes.length, edges, false);
+  const start = nodes.findIndex((node) => node.kind === "start");
+  const end = nodes.findIndex((node) => node.kind === "end");
+  const idom = dominators(start, forward, backward);
+  const ipdom = dominators(end, backward, forward);
+  const tree: number[][] = Array.from({ length: nodes.length }, () => []);
+  idom.forEach((parent, node) => {
+    if (parent !== undefined && node !== start) {
+      tree[parent]?.push(node);
+    }
+  });
   const found = new Map<number, Set<number>>();
-  nodes.forEach((node, index) => {
-    if (FOLDABLE_KINDS.has(node.kind)) {
-      const inner = innerOf(index, nodes, out);
+  nodes.forEach((node, owner) => {
+    if (FOLDABLE_KINDS.has(node.kind) && idom[owner] !== undefined) {
+      const inner = below(owner, tree);
+      for (let join = ipdom[owner]; join !== undefined && join !== end; join = ipdom[join]) {
+        inner.delete(join);
+      }
+      inner.delete(end);
       if (inner.size >= MIN_FOLDED) {
-        found.set(index, inner);
+        found.set(owner, inner);
       }
     }
   });
@@ -80,44 +134,55 @@ function hiddenBy(folded: readonly number[], found: Map<number, Set<number>>): S
   return new Set(folded.flatMap((owner) => [...(found.get(owner) ?? [])]));
 }
 
-/** How many nodes are shown when the branches of `folded` are folded: the rest and one
- * placeholder for every branch that is not itself inside a folded one. */
-function shownCount(total: number, folded: readonly number[], found: Map<number, Set<number>>) {
-  const hidden = hiddenBy(folded, found);
-  return total - hidden.size + folded.filter((owner) => !hidden.has(owner)).length;
-}
-
-/** How many branches each node lies in: a branch that lies in another one is an inner branch. */
-function depthOf(owner: number, found: Map<number, Set<number>>): number {
-  return [...found.entries()].filter(([other, inner]) => other !== owner && inner.has(owner))
-    .length;
+/** How many branches lie in each branch: a branch that lies in another one is an inner branch. */
+function depths(found: Map<number, Set<number>>): Map<number, number> {
+  const depth = new Map<number, number>([...found.keys()].map((owner) => [owner, 0]));
+  for (const inner of found.values()) {
+    for (const node of inner) {
+      if (depth.has(node)) {
+        depth.set(node, (depth.get(node) ?? 0) + 1);
+      }
+    }
+  }
+  return depth;
 }
 
 /** Chooses the branches to fold until at most `max` nodes are shown: inner branches first, the
- * biggest of them first; the branches in `open` stay unfolded. */
+ * biggest of them first; the branches in `open` stay unfolded. One pass over the branches. */
 export function chooseFolds(
-  nodes: readonly FlowNode[],
-  edges: readonly FlowEdge[],
+  total: number,
+  found: Map<number, Set<number>>,
   max: number,
   open: ReadonlySet<number>,
-): { folded: number[]; found: Map<number, Set<number>> } {
-  const found = branches(nodes, edges);
+): number[] {
+  const depth = depths(found);
+  const size = (owner: number) => found.get(owner)?.size ?? 0;
+  const order = [...found.keys()]
+    .filter((owner) => !open.has(owner))
+    .sort(
+      (a, b) =>
+        Number((depth.get(b) ?? 0) > 0) - Number((depth.get(a) ?? 0) > 0) ||
+        size(b) - size(a) ||
+        a - b,
+    );
   const folded: number[] = [];
-  const candidates = [...found.keys()].filter((owner) => !open.has(owner));
-  while (shownCount(nodes.length, folded, found) > max) {
-    const hidden = hiddenBy(folded, found);
-    const rest = candidates.filter((owner) => !folded.includes(owner) && !hidden.has(owner));
-    const inner = rest.filter((owner) => depthOf(owner, found) > 0);
-    const pool = inner.length > 0 ? inner : rest;
-    const size = (owner: number) =>
-      [...(found.get(owner) ?? [])].filter((n) => !hidden.has(n)).length;
-    const best = pool.sort((a, b) => size(b) - size(a) || a - b)[0];
-    if (best === undefined || size(best) < MIN_FOLDED) {
+  const hidden = new Set<number>();
+  let shown = total;
+  for (const owner of order) {
+    if (shown <= max) {
       break;
     }
-    folded.push(best);
+    const inner = found.get(owner) ?? new Set<number>();
+    const gone = [...inner].filter((node) => !hidden.has(node));
+    const swallowed = folded.filter((other) => !hidden.has(other) && inner.has(other)).length;
+    const gain = gone.length + swallowed - 1;
+    if (!hidden.has(owner) && gain >= 1) {
+      gone.forEach((node) => hidden.add(node));
+      folded.push(owner);
+      shown -= gain;
+    }
   }
-  return { folded, found };
+  return folded;
 }
 
 /** The graph of the answer as it is shown: with the inner branches folded while it has more nodes
@@ -125,8 +190,9 @@ export function chooseFolds(
 export function foldFlow(
   flow: { nodes: readonly FlowNode[]; edges: readonly FlowEdge[]; max_nodes: number },
   open: ReadonlySet<number>,
+  found: Map<number, Set<number>> = analyse(flow.nodes, flow.edges),
 ): Shown {
-  const { folded, found } = chooseFolds(flow.nodes, flow.edges, flow.max_nodes, open);
+  const folded = chooseFolds(flow.nodes.length, found, flow.max_nodes, open);
   const hidden = hiddenBy(folded, found);
   const owners = folded.filter((owner) => !hidden.has(owner));
   const nodes: ShownNode[] = [];
