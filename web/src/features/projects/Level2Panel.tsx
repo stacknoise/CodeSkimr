@@ -23,6 +23,7 @@ import {
   focusSwitch,
   level2Of,
   loadLevel2,
+  pauseSeconds,
   switchOff,
   switchOn,
   type Level2View,
@@ -211,7 +212,7 @@ function Revoked(props: { row: ProjectRow }) {
 }
 
 /** A failure in words; after a pause of the server it says how long to wait. */
-function Failure(props: { view: Level2View }) {
+function Failure(props: { project: number; view: Level2View }) {
   return (
     <Show when={props.view.failure} keyed>
       {(failure) => (
@@ -221,7 +222,8 @@ function Failure(props: { view: Level2View }) {
           <Show when={failure.code === LEVEL2_ERROR.rateLimited}>
             <p class={styles.text}>
               {t(I18N_KEYS.PROJECTS_LEVEL2_RETRY_WAIT, {
-                seconds: failure.retryAfter ?? LEVEL2_COOLDOWN_SECONDS,
+                seconds:
+                  pauseSeconds(props.project) || (failure.retryAfter ?? LEVEL2_COOLDOWN_SECONDS),
               })}
             </p>
           </Show>
@@ -231,21 +233,8 @@ function Failure(props: { view: Level2View }) {
   );
 }
 
-/** "Switch on" greyed out, with the reason as its tooltip, for a project without a level 2. */
-function SwitchOnUnavailable() {
-  return (
-    <button
-      type="button"
-      class={styles.primary}
-      disabled
-      title={t(I18N_KEYS.PROJECTS_LEVEL2_NO_LANGUAGE_HINT)}
-    >
-      {t(I18N_KEYS.PROJECTS_LEVEL2_SWITCH_ON)}
-    </button>
-  );
-}
-
-/** The action that the state offers: switch on, or check again if the state is unknown. */
+/** The actions that the state offers besides the switch above them: switch off, or check again if
+ * the state is unknown. Switching on is the switch only, so that one control does it. */
 function Actions(props: { row: ProjectRow; view: Level2View }) {
   const state = () => props.view.status?.state;
   const idle = () =>
@@ -255,21 +244,6 @@ function Actions(props: { row: ProjectRow; view: Level2View }) {
     props.view.phase === LEVEL2_PHASE.revoked;
   return (
     <div class={styles.buttons}>
-      <Show when={state() === LEVEL2_STATE.off && idle()}>
-        <button
-          type="button"
-          class={styles.primary}
-          onClick={() => {
-            void switchOn(props.row.id);
-            focusSwitch(props.row.id);
-          }}
-        >
-          {t(I18N_KEYS.PROJECTS_LEVEL2_SWITCH_ON)}
-        </button>
-      </Show>
-      <Show when={noLanguage(props.view)}>
-        <SwitchOnUnavailable />
-      </Show>
       <Show when={isChecked(props.view) && props.view.phase === LEVEL2_PHASE.idle}>
         <button type="button" class={styles.button} onClick={() => askRevoke(props.row.id)}>
           {t(I18N_KEYS.PROJECTS_LEVEL2_SWITCH_OFF)}
@@ -327,7 +301,7 @@ export function Level2Panel(props: { row: ProjectRow }) {
           <Revoked row={props.row} />
         </Show>
       </div>
-      <Failure view={view()} />
+      <Failure project={props.row.id} view={view()} />
       <Show when={phase() === LEVEL2_PHASE.askRevoke}>
         <RevokeAsk row={props.row} />
       </Show>

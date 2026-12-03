@@ -108,12 +108,13 @@ describe("the level 2 switch: switching on", () => {
     expect(screen.getByText(/Level 2 is on\./)).toBeInTheDocument();
   });
 
-  it("keeps the focus on the switch when the button Switch on disappears", async () => {
+  it("has no second Switch on button: the switch is the one control", async () => {
     fake(WINDOW);
     const toggle = await loaded();
-    fireEvent.click(await screen.findByRole("button", { name: "Switch on" }));
-    await screen.findByText("Finish the confirmation in the console window");
     expect(screen.queryByRole("button", { name: "Switch on" })).toBeNull();
+    toggle().focus();
+    fireEvent.click(toggle());
+    await screen.findByText("Finish the confirmation in the console window");
     expect(toggle()).toHaveFocus();
   });
 
@@ -232,6 +233,15 @@ describe("the level 2 switch: switching on", () => {
     expect(alert).toHaveTextContent("opened a moment ago");
     expect(alert).toHaveTextContent("Wait 30 seconds");
     expect(screen.queryByText("Finish the confirmation in the console window")).toBeNull();
+  });
+
+  it("greys out the switch with the wait as its tooltip while the pause runs (API-504)", async () => {
+    fake(WINDOW, () => answer({ code: "API-504" }, 429));
+    fireEvent.click((await loaded())());
+    await screen.findByRole("alert");
+    const toggle = await theSwitch();
+    expect(toggle()).toHaveAttribute("aria-disabled", "true");
+    expect(toggle()).toHaveAttribute("title", expect.stringContaining("Wait 30 seconds"));
   });
 
   it("tells the wait that the server asks for in Retry-After (API-504)", async () => {
@@ -386,11 +396,8 @@ describe("the level 2 switch: states that cannot be switched on", () => {
       expect(toggle()).toHaveAttribute("title", expect.stringMatching(/none of the languages/)),
     );
     expect(toggle()).toHaveAttribute("aria-disabled", "true");
-    const button = await screen.findByRole("button", { name: "Switch on" });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute("title", expect.stringMatching(/none of the languages/));
+    expect(screen.queryByRole("button", { name: "Switch on" })).toBeNull();
     fireEvent.click(toggle());
-    fireEvent.click(button);
     expect(server.confirms).toBe(0);
   });
 
