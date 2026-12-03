@@ -50,14 +50,19 @@ import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
 import { measureText, siteLines } from "./measure";
 import { filterFindings, sortFindings } from "./order";
-import { FindingsFilter, findingFilter } from "./FindingsFilter";
+import { FindingsFilter, findingFilter, setFindingFilter } from "./FindingsFilter";
 import { RulesTable } from "./RulesTable";
 import { SEVERITY_LABEL, SEVERITY_TONE, severityCounts } from "./severity";
+import { sortFindingsBy, sortOfFindings, sortOfRules, sortRulesBy } from "./view";
+import {
+  readConventionsAddress,
+  writeConventionsAddress,
+  type ConventionsAddress,
+} from "./address";
 import type { ConventionsOut, Finding } from "./types";
 import styles from "./ConventionsScreen.module.css";
 
 const columns = createTableColumns(CONVENTIONS_TABLE_KEY, COLUMNS, true);
-const [sort, setSort] = createSignal<SortState | null>(DEFAULT_SORT);
 
 /** The project that is shown, as the list of projects knows it. */
 const shownProject = () => projects().find((row) => row.id === activeProject());
@@ -75,10 +80,10 @@ function Head(props: { column: Column; label: MessageKey; tip?: MessageKey }) {
       id={props.column}
       label={t(props.label)}
       title={props.tip ? t(props.tip) : undefined}
-      sort={sort()}
+      sort={sortOfFindings()}
       numeric={NUMBER_COLUMNS.includes(props.column)}
       numberClass={styles.measureHead}
-      onSort={setSort}
+      onSort={sortFindingsBy}
     />
   );
 }
@@ -286,7 +291,7 @@ function Findings(props: { project: number; answer: ConventionsOut }) {
             <ColumnWidths columns={columns} />
             <Heads />
             <tbody>
-              <For each={sortFindings(passing(), currentLanguage(), sort())}>
+              <For each={sortFindings(passing(), currentLanguage(), sortOfFindings())}>
                 {(finding) => <Row project={props.project} finding={finding} />}
               </For>
             </tbody>
@@ -479,9 +484,27 @@ function CheckTab(props: { project: number }) {
   );
 }
 
+/** Takes the question of the address and keeps the address in step with it, so that going back,
+ * reloading and sharing the link find the same view (ADR 0157). */
+function keepAddress(from: ConventionsAddress): void {
+  showTab(from.tab);
+  setFindingFilter(from.filter);
+  sortFindingsBy(from.sort);
+  sortRulesBy(from.rulesSort);
+  createEffect(() =>
+    writeConventionsAddress({
+      tab: shownTab(),
+      filter: findingFilter(),
+      sort: sortOfFindings(),
+      rulesSort: sortOfRules(),
+    }),
+  );
+}
+
 /** The screen "Conventions": the convention check of the console for the project
  * folder (ADR 0116). */
 export function ConventionsScreen() {
+  keepAddress(readConventionsAddress());
   // Another project starts on the tab "Check", as the screen "Bridges" does.
   createEffect(on(activeProject, () => showTab(TAB.check), { defer: true }));
   return (

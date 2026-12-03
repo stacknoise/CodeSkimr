@@ -252,3 +252,17 @@ export const RANKING_COLUMNS = {
     { id: STATS_COLUMN.afferent, label: I18N_KEYS.STATS_COLUMN_AFFERENT, number: true },
   ],
 } as const;
+
+/** The parts of the query of the address of the screen (ADR 0157); a part that has its default
+ * value is left out. */
+export const ADDRESS = {
+  tab: "tab",
+  tests: "tests",
+  kinds: "kinds",
+  language: "language",
+  order: "order",
+  filter: "filter",
+  sort: "sort",
+} as const;
+/** The text of a switch that is on in the address. */
+export const ADDRESS_ON = "1";

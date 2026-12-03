@@ -116,3 +116,13 @@ export const BASELINE_DIALOG_TITLE_ID = "conventions-baseline-title";
 export const WHOLE_NUMBER = /^\d+$/;
 /** The code of the rule that follows the layers. */
 export const LAYER_RULE_CODE = "CHK-103";
+
+/** The parts of the query of the address of the screen (ADR 0157); a part that has its default
+ * value is left out. */
+export const ADDRESS = {
+  tab: "tab",
+  text: "q",
+  rule: "rule",
+  sort: "sort",
+  rulesSort: "rsort",
+} as const;

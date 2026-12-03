@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import type { StatsAddress } from "./address";
 import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
 import { showUsages } from "../../shared/navigation/navigation";
@@ -216,6 +217,30 @@ export function moveSelection(step: number): void {
   if (next !== undefined) {
     setSelected(next.id);
   }
+}
+
+/** Puts the question of an address into the signals, when the screen opens (ADR 0157). */
+export function applyStatsAddress(from: StatsAddress): void {
+  setTab(from.tab);
+  setTests(from.tests);
+  setKinds(from.kinds);
+  setLanguage(from.language);
+  setOrder(from.order);
+  setAssessment(from.assessment);
+  setTableSort(from.sort);
+}
+
+/** The question the signals hold now, for the address. */
+export function statsAddress(): StatsAddress {
+  return {
+    tab: tab(),
+    tests: tests(),
+    kinds: kinds(),
+    language: language(),
+    order: order(),
+    assessment: assessment(),
+    sort: tableSort(),
+  };
 }
 
 /** The project whose statistics the signals hold. */
