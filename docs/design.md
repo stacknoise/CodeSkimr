@@ -22,7 +22,7 @@ Every border between two areas that stand side by side or one above the other ha
 Not every screen needs a side panel. But where there is one, it looks the same everywhere. A side panel on the right shows **details of the selection** and nothing else (Anton, 2026-12-03).
 
 - **Frame:** full height of the page (the page has no outer margin, like the explorer), a divider on the left, the colour `surface`, resizable by a `Splitter`; default width 300 px, minimum 280 px, maximum 480 px (blueprint 15.2).
-- **Head:** the kind of the selection in small grey letters over its name (`SidePanelHead`); further tabs only when there is more than one topic (Info, Critical, Notes, Tasks, explorer only).
+- **Head:** the kind of the selection in small grey letters over its name (`SidePanelHead`); only the name of a symbol, a layer or a namespace is in the fixed-width font, any other heading is in the normal font; further tabs only when there is more than one topic (Info, Critical, Notes, Tasks, explorer only).
 - **Body:** label/value rows (`shared/ui/Facts`: label small and grey, value in the fixed-width font), code with `Code`, actions as `Button` at the bottom of the matching block.
 - **Belongs in the panel:** facts about the selected symbol, place or row; actions that act on it; its notes, tasks and alerts.
 - **Does not belong in the panel:** filters, global settings, the main list or the main content of the screen, anything that is needed without a selection. With no selection the panel shows one line of help text (or is folded), never an empty frame.
