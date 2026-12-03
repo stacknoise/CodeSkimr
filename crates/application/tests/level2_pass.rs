@@ -728,6 +728,10 @@ mod cases {
                 max_output_bytes: 1,
             }
         }
+
+        fn import_limits(&self) -> codeskimr_application::ports::ImportLimits {
+            switched_on().import_limits()
+        }
     }
 
     #[test]
