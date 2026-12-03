@@ -8,8 +8,6 @@ import { pendingFocus } from "../../shared/navigation/navigation";
 import { compareWithCurrent, resetChange, showChangeTab } from "./change";
 import { ChangeScreen } from "./ChangeScreen";
 import { TAB } from "./consts";
-import { projectRow } from "../../tests/projectRow";
-import { refreshProjects } from "../projects/projects";
 import type { ChangeAnswer, MetricsAnswer, SymbolOut, UsageOut } from "./types";
 
 /** Opens the screen on a view the way an address with `?tab=` does (ADR 0157). */
