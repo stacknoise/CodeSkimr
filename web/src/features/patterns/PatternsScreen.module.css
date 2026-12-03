@@ -188,6 +188,7 @@
     visibility: hidden;
 }
 .code {
+    box-sizing: content-box;
     min-height: calc(var(--rows, 0) * 1.65em);
     border: 1px solid var(--line);
     border-radius: var(--radius-button);
@@ -197,6 +198,7 @@
 }
 .line {
     display: flex;
+    height: 1.65em;
     white-space: pre;
     padding-right: var(--space-12);
 }
