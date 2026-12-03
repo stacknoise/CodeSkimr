@@ -11,6 +11,7 @@ const [busy, setBusy] = createSignal(false);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [node, setNode] = createSignal<number | null>(null);
 const [choosing, setChoosing] = createSignal(false);
+const [open, setOpen] = createSignal<ReadonlySet<number>>(new Set<number>());
 
 /** Counts the reads started; the answer of an earlier one is dropped. */
 let sequence = 0;
@@ -30,6 +31,12 @@ export const explainFailure = failure;
 /** The node of the diagram that is marked, `null` for none. */
 export const markedNode = node;
 export const markNode = setNode;
+/** The nodes whose folded inner branch the user opened (ADR 0158); it starts folded again with
+ * every other symbol. */
+export const unfolded = open;
+export function unfold(owner: number): void {
+  setOpen((now) => new Set([...now, owner]));
+}
 /** Whether the dialog "Choose view" is open. */
 export const choosingView = choosing;
 export const setChoosingView = setChoosing;
@@ -41,6 +48,7 @@ export async function loadExplanation(project: number, symbol: number): Promise<
   setBusy(true);
   setFailure(null);
   setNode(null);
+  setOpen(new Set<number>());
   try {
     const read = await runCommand<ExplainAnswer>(COMMAND.explain, { project, symbol });
     if (mine === sequence) {

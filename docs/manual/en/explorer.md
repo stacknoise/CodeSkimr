@@ -48,7 +48,7 @@ The flow diagram is available for C#, TypeScript, TSX, JavaScript, Rust and Java
 
 Boxes and lines are linked: a click on a box marks its lines in the code, a click on a line marks its box, and with the keyboard `Enter` on a box does the same. The chosen tab stays when you select another method.
 
-Notes appear above the diagram when they apply: the file changed since the last scan, so the lines may not fit the diagram (scan again); the function has more nodes than the setting `explain.flow.max_nodes` allows, in which case the whole diagram is shown with the note; or the code is longer than the lines shown. A language without a flow description shows the error text instead.
+Notes appear above the diagram when they apply: the file changed since the last scan, so the lines may not fit the diagram (scan again); the function has more nodes than the setting `explain.flow.max_nodes` allows, in which case the inner branches are folded into dashed boxes ("3 steps folded") that open on a click, and the note says so; or the code is longer than the lines shown. A language without a flow description shows the error text instead.
 
 ![The dialog "Choose view"](../../screenshots/explain/explain-choose-petrol.png)
 

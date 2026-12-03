@@ -48,7 +48,7 @@ Das Ablaufdiagramm gibt es für C#, TypeScript, TSX, JavaScript, Rust und Java. 
 
 Kästen und Zeilen sind verknüpft: Ein Klick auf einen Kasten markiert seine Zeilen im Code, ein Klick auf eine Zeile markiert ihren Kasten, und mit der Tastatur tut `Enter` auf einem Kasten dasselbe. Der gewählte Reiter bleibt, wenn Sie eine andere Methode wählen.
 
-Über dem Diagramm erscheinen Hinweise, wenn sie zutreffen: Die Datei hat sich seit dem letzten Scan geändert, die Zeilen passen also womöglich nicht zum Diagramm (neu scannen); die Funktion hat mehr Knoten, als die Einstellung `explain.flow.max_nodes` erlaubt, dann wird das ganze Diagramm mit dem Hinweis gezeigt; oder der Code ist länger als die gezeigten Zeilen. Eine Sprache ohne Ablaufbeschreibung zeigt stattdessen den Fehlertext.
+Über dem Diagramm erscheinen Hinweise, wenn sie zutreffen: Die Datei hat sich seit dem letzten Scan geändert, die Zeilen passen also womöglich nicht zum Diagramm (neu scannen); die Funktion hat mehr Knoten, als die Einstellung `explain.flow.max_nodes` erlaubt, dann sind die inneren Zweige zu gestrichelten Kästen eingeklappt („3 Schritte eingeklappt“), die sich per Klick öffnen, und der Hinweis sagt es; oder der Code ist länger als die gezeigten Zeilen. Eine Sprache ohne Ablaufbeschreibung zeigt stattdessen den Fehlertext.
 
 ![Der Dialog „Darstellung wählen“](../../screenshots/explain/explain-choose-petrol.png)
 
