@@ -10,12 +10,8 @@ import { componentFiles, SRC } from "../../tests/sourceFiles";
 const RESIZERS = ["Splitter", "panelStyle", "PANEL_WIDTH_VAR"];
 /** Marks a file whose side area is not resized, with the reason on the same line. */
 const FIXED = "splitter-fixed:";
-/** Files with a side area that has no handle yet (issue #1228). The list may only shrink. */
-const KNOWN_GAPS = [
-  "features/instructions/ReviewDetail.tsx",
-  "features/mcplog/Detail.tsx",
-  "features/stats/SidePanel.tsx",
-];
+/** Files with a side area that has no handle yet. The list may only shrink; it is empty now. */
+const KNOWN_GAPS: string[] = [];
 
 const relative = (file: string) => file.slice(SRC.length + 1).replaceAll("\\", "/");
 const hasAside = (code: string) => code.includes("<aside");

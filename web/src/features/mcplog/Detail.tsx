@@ -2,9 +2,11 @@ import { Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Code } from "../../shared/code/Code";
+import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
 import { clock, count, size } from "../projects/format";
 import { Button } from "../../shared/ui/Button";
 import { JSON_INDENT, JSON_PATH, TRANSPORT_LABELS } from "./consts";
+import { panelWidth } from "./layout";
 import type { McpCall } from "./types";
 import styles from "./McpLogScreen.module.css";
 
@@ -72,12 +74,9 @@ function Facts(props: { call: McpCall }) {
  * tooltip). */
 export function Detail(props: { call: McpCall; onClose: () => void }) {
   return (
-    <aside
-      class={styles.detail}
-      aria-label={t(I18N_KEYS.MCP_LOG_DETAIL_TITLE, { id: props.call.id })}
-    >
+    <SidePanel pane={panelWidth} label={t(I18N_KEYS.MCP_LOG_DETAIL_TITLE, { id: props.call.id })}>
       <div class={styles.detailHead}>
-        <h2>{t(I18N_KEYS.MCP_LOG_DETAIL_TITLE, { id: props.call.id })}</h2>
+        <SidePanelHead title={t(I18N_KEYS.MCP_LOG_DETAIL_TITLE, { id: props.call.id })} />
         <Button small onClick={props.onClose}>
           {t(I18N_KEYS.MCP_LOG_DETAIL_CLOSE)}
         </Button>
@@ -88,6 +87,6 @@ export function Detail(props: { call: McpCall; onClose: () => void }) {
       <Button disabled title={t(I18N_KEYS.MCP_LOG_DETAIL_ANSWER_HINT)}>
         {t(I18N_KEYS.MCP_LOG_DETAIL_ANSWER)}
       </Button>
-    </aside>
+    </SidePanel>
   );
 }
