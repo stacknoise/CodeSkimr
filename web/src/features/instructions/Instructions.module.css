@@ -39,7 +39,7 @@
     align-self: flex-end;
     min-height: 32px;
     margin: 0;
-    padding-block: 0;
+    padding-block: var(--space-4);
     box-sizing: border-box;
 }
 
