@@ -45,3 +45,10 @@ test("a missing theme, a missing writer and an older screen are named", () => {
   const orphan = problemsOf({ dir: "x", stem: "y" }, specs, environment(present(...all("x/y")), {}));
   assert.match(orphan[0], /no e2e test writes this screen/);
 });
+
+test("without the age check an old screen is no problem, a missing one still is", () => {
+  const files = present("shots/rules/rules-petrol.png", "shots/rules/rules-hell.png");
+  const times = { "web/e2e/ui-rules.spec.ts": 300, "shots/rules/rules-petrol.png": 200, "shots/rules/rules-hell.png": 200 };
+  const problems = problemsOf({ dir: "rules", stem: "rules" }, specs, { ...environment(files, times), age: false });
+  assert.deepEqual(problems, ["rules/rules-dunkel.png is missing"]);
+});
