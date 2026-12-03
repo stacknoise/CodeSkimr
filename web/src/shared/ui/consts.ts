@@ -128,3 +128,18 @@ export const FOCUSABLE =
 
 /** Where a search text breaks into its words. */
 export const SEARCH_WORD_BREAK = /\s+/u;
+
+/** Looks of a button (`Button.tsx`): the main action, the usual one, the two that destroy, a link. */
+export const BUTTON_VARIANT = {
+  primary: "primary",
+  secondary: "secondary",
+  danger: "danger",
+  dangerFilled: "dangerFilled",
+  link: "link",
+  bare: "bare",
+} as const;
+/** The `type` of a button that does not submit a form. */
+export const BUTTON_TYPE = "button";
+/** The properties of `Button` and `Select` that are not passed on to the element. */
+export const BUTTON_OWN_PROPS = ["variant", "small", "icon", "class", "ref"] as const;
+export const SELECT_OWN_PROPS = ["small", "class", "ref"] as const;
