@@ -1,5 +1,5 @@
 import { createEffect, For, Show } from "solid-js";
-import { t } from "../../shared/i18n/i18n";
+import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Code } from "../../shared/code/Code";
 import { ColumnHead } from "./ColumnHead";
@@ -8,7 +8,17 @@ import { hitsHeight } from "./layout";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE as PILL_TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
-import { KEY, NO_HIT, LEVEL2_UNAVAILABLE, SCROLL_NEAREST, REF, ROLE, STATE, TRUE } from "./consts";
+import {
+  CERTAINTY,
+  KEY,
+  NO_HIT,
+  LEVEL2_UNAVAILABLE,
+  SCROLL_NEAREST,
+  REF,
+  ROLE,
+  STATE,
+  TRUE,
+} from "./consts";
 import {
   bridgeTotal,
   countKinds,
@@ -19,7 +29,15 @@ import {
   stateOf,
 } from "./hits";
 import { kindText, location, STATE_LABEL } from "./hitText";
-import { hitCode, hitFilter, selectedHit, setHitFilter, setSelectedHit } from "./usages";
+import {
+  certaintyChoice,
+  hitCode,
+  hitFilter,
+  selectedHit,
+  setHitFilter,
+  setSelectedHit,
+} from "./usages";
+import type { CertaintyCounts } from "./hits";
 import { splitName } from "../change/names";
 import { ExplorerLink } from "../explorer/ExplorerLink";
 import type { BridgeHit, Hit, Place, UsagesAnswer } from "./types";
@@ -145,13 +163,20 @@ function FilterBox() {
   );
 }
 
-/** The head of the list: the count and the counts by kind, the cut note and the keys. */
-function ListHead(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }) {
+/** The chips of the head: how many hits are not verified, how many are tests and how many are
+ * presumed. */
+function Chips(props: { hits: Hit[]; counts: CertaintyCounts }) {
   const kinds = () => countKinds(props.hits);
-  const walk = () => props.answer.incoming ?? props.answer.outgoing;
   return (
-    <div class={styles.head}>
-      <b>{t(I18N_KEYS.USAGES_HITS, { count: props.hits.length })}</b>
+    <span class={styles.chips}>
+      <Show when={props.counts.unverified > 0}>
+        <Pill tone={PILL_TONE.warn} title={t(I18N_KEYS.USAGES_UNCHECKED_TIP)}>
+          {t(I18N_KEYS.USAGES_PRELIMINARY, {
+            unverified: props.counts.unverified,
+            total: props.counts.all,
+          })}
+        </Pill>
+      </Show>
       <Show when={kinds().tests > 0}>
         <Pill tone={PILL_TONE.accent}>
           {t(I18N_KEYS.USAGES_REF_TEST)} {kinds().tests}
@@ -162,6 +187,22 @@ function ListHead(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit
           {t(I18N_KEYS.USAGES_PRESUMED)} {kinds().presumed}
         </Pill>
       </Show>
+    </span>
+  );
+}
+
+/** The head of the list: the count and the chips, the bridge chip, the cut note and the keys. */
+function ListHead(props: {
+  answer: UsagesAnswer;
+  hits: Hit[];
+  bridges: BridgeHit[];
+  counts: CertaintyCounts;
+}) {
+  const walk = () => props.answer.incoming ?? props.answer.outgoing;
+  return (
+    <div class={styles.head}>
+      <b>{t(I18N_KEYS.USAGES_HITS, { count: props.hits.length })}</b>
+      <Chips hits={props.hits} counts={props.counts} />
       <Show when={props.bridges.length > 0}>
         <Pill tone={PILL_TONE.accent} title={t(I18N_KEYS.USAGES_BRIDGE_TIP)}>
           {t(I18N_KEYS.USAGES_BRIDGE_CHIP, { count: bridgeTotal(props.answer, props.bridges) })}
@@ -186,14 +227,30 @@ function ListHead(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit
   );
 }
 
+/** The sentence for an empty list: if the certainty filter hides every hit, it says so and does not
+ * claim that nothing uses the symbol (ADR 0171). */
+function emptyText(counts: CertaintyCounts): MessageKey {
+  if (counts.all === 0 || certaintyChoice() === CERTAINTY.all) {
+    return I18N_KEYS.USAGES_HITS_EMPTY;
+  }
+  return certaintyChoice() === CERTAINTY.verified
+    ? I18N_KEYS.USAGES_HITS_EMPTY_VERIFIED
+    : I18N_KEYS.USAGES_HITS_EMPTY_UNVERIFIED;
+}
+
 /** The rows of the list, or the sentence that says why there are none. */
-function Hits(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }) {
+function Hits(props: {
+  answer: UsagesAnswer;
+  hits: Hit[];
+  bridges: BridgeHit[];
+  counts: CertaintyCounts;
+}) {
   return (
     <Show
       when={props.hits.length > 0 || props.bridges.length > 0}
       fallback={
         <p class={styles.empty}>
-          {t(I18N_KEYS.USAGES_HITS_EMPTY)}
+          {t(emptyText(props.counts))}
           <Show when={props.answer.level2 === LEVEL2_UNAVAILABLE}>
             {t(I18N_KEYS.USAGES_HITS_EMPTY_UNCHECKED)}
           </Show>
@@ -209,7 +266,12 @@ function Hits(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }
 }
 
 /** The hit list of screen 6 with the counts by kind and by certainty (mock 6). */
-export function HitList(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }) {
+export function HitList(props: {
+  answer: UsagesAnswer;
+  hits: Hit[];
+  bridges: BridgeHit[];
+  counts: CertaintyCounts;
+}) {
   return (
     <div
       class={styles.list}
@@ -217,11 +279,21 @@ export function HitList(props: { answer: UsagesAnswer; hits: Hit[]; bridges: Bri
       role={ROLE.region}
       aria-label={t(I18N_KEYS.USAGES_HITS_LABEL)}
     >
-      <ListHead answer={props.answer} hits={props.hits} bridges={props.bridges} />
+      <ListHead
+        answer={props.answer}
+        hits={props.hits}
+        bridges={props.bridges}
+        counts={props.counts}
+      />
       <div class={styles.scroller}>
         <ColumnHead />
         <div class={styles.rows}>
-          <Hits answer={props.answer} hits={props.hits} bridges={props.bridges} />
+          <Hits
+            answer={props.answer}
+            hits={props.hits}
+            bridges={props.bridges}
+            counts={props.counts}
+          />
         </div>
       </div>
     </div>
