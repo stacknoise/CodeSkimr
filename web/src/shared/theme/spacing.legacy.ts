@@ -10,7 +10,6 @@ export const SPACING_LEGACY: Record<string, readonly string[]> = {
     "padding-top: 2px",
     "padding: 1px",
     "padding: 3px",
-    "padding: 5px",
   ],
   "features/annotations/BoardScreen.module.css": ["gap: 14px", "padding: 3px", "padding: 5px"],
   "features/annotations/Cards.module.css": ["margin: 1px"],
@@ -25,7 +24,6 @@ export const SPACING_LEGACY: Record<string, readonly string[]> = {
   "features/explorer/DetailPane.module.css": ["gap: 14px", "padding: 18px", "padding: 22px"],
   "features/explorer/MemberTable.module.css": ["padding: 1px"],
   "features/explorer/SourcePane.module.css": ["padding-right: 14px"],
-  "features/export/ExportButton.module.css": ["padding: 3px"],
   "features/graph/Legend.module.css": ["gap: 14px"],
   "features/graph/ModulesPanel.module.css": [
     "gap: 14px",
@@ -38,7 +36,6 @@ export const SPACING_LEGACY: Record<string, readonly string[]> = {
   "features/instructions/Instructions.module.css": ["padding-left: 40px"],
   "features/jobs/JobRow.module.css": ["margin: 2px", "padding: 1px"],
   "features/jobs/JobsButton.module.css": ["padding: 1px", "padding: 5px"],
-  "features/jobs/JobsPanel.module.css": ["padding: 5px"],
   "features/patterns/PatternsScreen.module.css": ["padding: 14px"],
   "features/projects/Level2Panel.module.css": ["padding: 1px", "padding: 2px"],
   "features/projects/ProjectList.module.css": ["margin-top: 5px"],
