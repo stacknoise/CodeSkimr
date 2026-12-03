@@ -21,10 +21,47 @@
 }
 
 .columns {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    display: flex;
+    align-items: stretch;
     gap: var(--space-12);
+    min-width: 0;
     min-height: 0;
+}
+
+.columns > * {
+    min-width: 0;
+}
+
+.columns > :last-child {
+    flex: 1;
+}
+
+.first {
+    flex: none;
+    width: var(--pane-width, 300px);
+    max-width: 100%;
+}
+
+/* The handle between the two columns takes no room: it undoes the gap that follows it. */
+.handle {
+    display: flex;
+    flex: none;
+    margin-left: calc(-1 * var(--space-12));
+}
+
+.bar button {
+    height: 30px;
+    padding: 0 var(--space-10);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    color: var(--ink);
+    font: 13px var(--font-sans);
+}
+
+.bar button:disabled {
+    color: var(--muted);
+    cursor: not-allowed;
 }
 
 .column {
@@ -170,9 +207,15 @@
     fill: var(--muted);
 }
 
+/* The halo in the colour of the canvas keeps the word readable where a line runs behind it. */
 .edgeWord {
-    fill: var(--muted);
-    font-size: 11px;
+    fill: var(--ink-2);
+    font-size: 12px;
+    font-weight: 600;
+    paint-order: stroke;
+    stroke: var(--surface);
+    stroke-width: 4px;
+    stroke-linejoin: round;
 }
 
 .note {
