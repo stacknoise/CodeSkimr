@@ -66,4 +66,32 @@ describe("layoutFlow", () => {
       expect(box.y + box.height).toBeLessThanOrEqual(picture.height);
     }
   });
+
+  it("puts the word of a decision edge beside the curve, on the side it leans to", () => {
+    const nodes = [node("start"), node("decision"), node("step"), node("step"), node("end")];
+    const edges = [edge(0, 1), edge(1, 2, "yes"), edge(1, 3, "no"), edge(2, 4), edge(3, 4)];
+    const picture = layoutFlow(nodes, edges);
+    const decision = picture.boxes[1];
+    const centre = (decision?.x ?? 0) + (decision?.width ?? 0) / 2;
+    const yes = picture.arrows.find((arrow) => arrow.kind === "yes");
+    const no = picture.arrows.find((arrow) => arrow.kind === "no");
+    expect(yes?.labelAnchor).toBe("end");
+    expect(yes?.labelX).toBeLessThan(centre);
+    expect(no?.labelAnchor).toBe("start");
+    expect(no?.labelX).toBeGreaterThan(centre);
+    // the word stands between the start and the end of the curve, not on a box
+    const top = (decision?.y ?? 0) + (decision?.height ?? 0);
+    expect(yes?.labelY).toBeGreaterThan(top);
+    expect(yes?.labelY).toBeLessThan(picture.boxes[2]?.y ?? 0);
+  });
+
+  it("puts the word of a back edge outside the right side of the picture", () => {
+    const nodes = [node("start"), node("loop"), node("step"), node("end")];
+    const edges = [edge(0, 1), edge(1, 2, "yes"), edge(2, 1, "back"), edge(1, 3, "no")];
+    const picture = layoutFlow(nodes, edges);
+    const back = picture.arrows.find((arrow) => arrow.kind === "back");
+    const right = Math.max(...picture.boxes.map((box) => box.x + box.width));
+    expect(back?.labelAnchor).toBe("start");
+    expect(back?.labelX).toBeGreaterThan(right);
+  });
 });

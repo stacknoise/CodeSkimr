@@ -2,6 +2,7 @@ import {
   ANCHOR,
   CUBIC_FACTOR,
   CUBIC_POWER,
+  CUBIC_SQUARE,
   FALLBACK_KIND,
   GEOMETRY,
   HALF,
@@ -105,8 +106,8 @@ function cubic(points: readonly [number, number, number, number], t: number): nu
   const [p0, p1, p2, p3] = points;
   return (
     rest ** CUBIC_POWER * p0 +
-    CUBIC_FACTOR * rest ** HALF * t * p1 +
-    CUBIC_FACTOR * rest * t ** HALF * p2 +
+    CUBIC_FACTOR * rest ** CUBIC_SQUARE * t * p1 +
+    CUBIC_FACTOR * rest * t ** CUBIC_SQUARE * p2 +
     t ** CUBIC_POWER * p3
   );
 }

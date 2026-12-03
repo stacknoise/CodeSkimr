@@ -79,3 +79,6 @@ export const PANE_WIDTH_VAR = "--pane-width";
 /** The sides of a label word and the text anchors that go with them. */
 export const LABEL_SIDE = 1;
 export const ANCHOR = { start: "start", end: "end" } as const;
+
+/** The exponent of the middle terms of a cubic curve. */
+export const CUBIC_SQUARE = 2;
