@@ -111,6 +111,13 @@ export const AGENT_WRITE_LABELS: Record<string, MessageKey> = {
 export const VIEW = { read: "read", edit: "edit", origin: "origin" } as const;
 export type View = (typeof VIEW)[keyof typeof VIEW];
 
+/** The id of the head of the popup of an instruction, and the prefix of the ids of its tab buttons. */
+export const POPUP_TITLE_ID = "instructions-popup-title";
+export const POPUP_TAB_PREFIX = "instructions-popup-tab-";
+/** How long after it opened the popup ignores a click on the scrim, in milliseconds: the second
+ * click of a double click on the title would land there and close it at once. */
+export const SCRIM_GRACE_MS = 400;
+
 /** The tabs of the editor. */
 export const EDIT_TAB = { write: "write", preview: "preview" } as const;
 export type EditTab = (typeof EDIT_TAB)[keyof typeof EDIT_TAB];

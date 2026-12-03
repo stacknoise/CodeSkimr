@@ -98,6 +98,19 @@ export function startCreating(): void {
   setView(VIEW.edit);
 }
 
+/** Shows one part of the popup of the chosen instruction: reading, the origin or the editor. */
+export function showView(next: View): void {
+  setCreating(false);
+  setEditing(null);
+  setView(next);
+}
+
+/** Whether the editor is the whole page: for a new section and for the text of a proposal. The
+ * editor of a chosen instruction is a part of its popup. */
+export function pageEditorOpen(): boolean {
+  return view() === VIEW.edit && (creating() || editing() !== null);
+}
+
 /** Shows the origin of the chosen instruction. */
 export function showOrigin(): void {
   setView(VIEW.origin);

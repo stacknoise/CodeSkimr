@@ -14,23 +14,52 @@ import styles from "./Instructions.module.css";
 
 const columns = createTableColumns(INSTRUCTIONS_TABLE_KEY, COLUMNS);
 const [sort, setSort] = createSignal<SortState | null>(DEFAULT_SORT);
+const [marked, setMarked] = createSignal<number | null>(null);
 
 /** Forgets the sort (the tests of the screen). */
 export function resetInstructionsSort(): void {
   setSort(DEFAULT_SORT);
+  setMarked(null);
 }
 
-/** One row of the table; pressing it chooses the instruction. */
-function Row(props: { row: Instruction; chosen: boolean; onChoose: (id: number) => void }) {
+/** The title of a row, the link that opens the instruction. */
+function TitleLink(props: { row: Instruction; onChoose: (id: number) => void }) {
+  return (
+    <button
+      type="button"
+      class={styles.nameLink}
+      title={t(I18N_KEYS.INSTR_OPEN_HINT)}
+      onClick={(event) => {
+        event.stopPropagation();
+        props.onChoose(props.row.id);
+      }}
+    >
+      {props.row.title}
+    </button>
+  );
+}
+
+/** One row of the table. A click marks it; a double click, Enter or Space on the row, or a click on
+ * the title opens the instruction in its popup (the title is the link, like the name of a symbol in
+ * other lists). */
+function Row(props: {
+  row: Instruction;
+  chosen: boolean;
+  onMark: (id: number) => void;
+  onChoose: (id: number) => void;
+}) {
   return (
     <tr
       class={props.chosen ? styles.selected : undefined}
       tabindex={TAB_STOP}
       aria-selected={props.chosen}
-      onClick={() => props.onChoose(props.row.id)}
+      onClick={() => props.onMark(props.row.id)}
+      onDblClick={() => props.onChoose(props.row.id)}
       onKeyDown={(event) => chooseOnKey(event, () => props.onChoose(props.row.id))}
     >
-      <td title={props.row.title}>{props.row.title}</td>
+      <td>
+        <TitleLink row={props.row} onChoose={props.onChoose} />
+      </td>
       <td>
         <ScopeLink scope={props.row.scope} />
       </td>
@@ -63,7 +92,14 @@ export function InstructionTable(props: {
       onSort={setSort}
     >
       <For each={sortInstructions(props.rows, currentLanguage(), sort())}>
-        {(row) => <Row row={row} chosen={props.chosen === row.id} onChoose={props.onChoose} />}
+        {(row) => (
+          <Row
+            row={row}
+            chosen={props.chosen === row.id || marked() === row.id}
+            onMark={setMarked}
+            onChoose={props.onChoose}
+          />
+        )}
       </For>
     </ListTable>
   );

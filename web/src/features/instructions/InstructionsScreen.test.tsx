@@ -76,7 +76,7 @@ async function editWith(text: string) {
   await open();
   fireEvent.click(screen.getByText("Order: reserve first"));
   await screen.findByText("before");
-  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Edit" }));
   fireEvent.input(screen.getByLabelText("Text (Markdown)"), { target: { value: text } });
 }
 
@@ -148,9 +148,11 @@ describe("reading and editing", () => {
     });
     await open();
     fireEvent.click(screen.getByText("Tests: no real mails"));
-    const edit = await screen.findByRole("button", { name: "Edit" });
-    expect(edit).toBeDisabled();
+    const edit = await screen.findByRole("tab", { name: "Edit" });
+    expect(edit).toHaveAttribute("aria-disabled", "true");
     expect(edit).toHaveAttribute("title", expect.stringContaining("reviewed"));
+    fireEvent.click(edit);
+    expect(screen.getByRole("tab", { name: "Read" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("writes a new section for all agents", async () => {
@@ -182,6 +184,13 @@ describe("reading and editing", () => {
   });
 });
 
+const CONFLICT = "The section was changed while you edited it";
+
+/** The dialog of a conflict, which opens over the popup. */
+function conflictDialog(): Promise<HTMLElement> {
+  return screen.findByRole("dialog", { name: CONFLICT });
+}
+
 describe("a change while editing", () => {
   it("shows both versions and saves nothing until the person decides", async () => {
     let writes = 0;
@@ -205,7 +214,7 @@ describe("a change while editing", () => {
     );
     await editWith("Mine");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await conflictDialog();
     expect(within(dialog).getByText("Your version")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Merge ..." })).toBeDisabled();
     expect(reads).toBe(0);
@@ -219,9 +228,9 @@ describe("a change while editing", () => {
     serveAll({ "instructions.write": () => answer({ code: "INS-301" }, 409) });
     await editWith("Mine");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await conflictDialog();
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: CONFLICT })).toBeNull();
     expect(screen.getByLabelText("Text (Markdown)")).toHaveValue("Mine");
   });
 });
@@ -232,7 +241,7 @@ async function openOrigin() {
   await open();
   fireEvent.click(screen.getByText("Order: reserve first"));
   await screen.findByText("before");
-  fireEvent.click(screen.getByRole("button", { name: "Origin" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Origin" }));
 }
 
 describe("who approved a text", () => {
@@ -268,7 +277,7 @@ describe("the origin and deleting", () => {
     await openOrigin();
     expect(await screen.findByText("Revision")).toBeInTheDocument();
     expect(screen.getByText(/a counter for the check of simultaneous changes/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Back to the section" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Read" }));
     expect(await screen.findByText("before")).toBeInTheDocument();
   });
 
@@ -334,10 +343,64 @@ describe("keys and unsafe links", () => {
     await open();
     fireEvent.click(screen.getByText("Order: reserve first"));
     await screen.findByText(/javascript:alert/);
-    const links = document.querySelectorAll("aside a");
+    const links = document.querySelectorAll('[role="dialog"] a');
     expect(Array.from(links).map((link) => link.getAttribute("href"))).toEqual([
       "https://example.org",
     ]);
+  });
+});
+
+describe("the popup", () => {
+  it("opens with a double click on the row and with the title, a click only marks the row", async () => {
+    serveAll();
+    await open();
+    const target = screen.getByText("Order: reserve first").closest("tr") as HTMLElement;
+    fireEvent.click(target);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(target).toHaveAttribute("aria-selected", "true");
+    fireEvent.dblClick(target);
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("before")).toBeInTheDocument();
+    expect(within(dialog).getByRole("heading", { name: "Order: reserve first" })).toBeVisible();
+  });
+
+  it("closes with Esc and with the cross and leaves the list as it was", async () => {
+    serveAll();
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Order: reserve first" }));
+    await screen.findByRole("dialog");
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Order: reserve first" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getAllByRole("row")).toHaveLength(4);
+  });
+
+  it("keeps the draft when the tab changes and asks before unsaved changes are dropped", async () => {
+    serveAll();
+    await editWith("Draft");
+    fireEvent.click(screen.getByRole("tab", { name: "Origin" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Edit" }));
+    expect(screen.getByLabelText("Text (Markdown)")).toHaveValue("Draft");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(await screen.findByRole("alert")).toHaveTextContent("unsaved changes");
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(await screen.findByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("keeps Save off until something changed and says why", async () => {
+    serveAll();
+    await open();
+    fireEvent.click(screen.getByText("Order: reserve first"));
+    await screen.findByText("before");
+    fireEvent.click(screen.getByRole("tab", { name: "Edit" }));
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(save).toBeDisabled();
+    expect(save).toHaveAttribute("title", expect.stringContaining("Nothing changed"));
   });
 });
 
