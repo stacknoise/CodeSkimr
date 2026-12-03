@@ -50,6 +50,7 @@ const COPY = { ...WINDOW, launch: "copy" };
 
 useServerSession();
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
   resetLevel2();
 });
@@ -256,6 +257,22 @@ describe("the level 2 switch: switching on", () => {
     expect(toggle()).toHaveAttribute("aria-disabled", "false");
     expect(toggle()).not.toHaveAttribute("title");
     expect(screen.getByRole("alert")).not.toHaveTextContent(/Wait \d+ seconds/);
+  });
+
+  it("shows the wait exactly even when the clock moves on between two readings (API-504)", async () => {
+    // Every reading of the clock is a millisecond later than the one before, as on a slow runner.
+    let tick = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => tick++);
+    fake(
+      WINDOW,
+      () =>
+        new Response(JSON.stringify({ code: "API-504" }), {
+          status: 429,
+          headers: { "Retry-After": "90" },
+        }),
+    );
+    fireEvent.click((await loaded())());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Wait 90 seconds");
   });
 
   it("tells the wait that the server asks for in Retry-After (API-504)", async () => {
