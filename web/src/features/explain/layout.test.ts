@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { GEOMETRY } from "./consts";
 import { layersOf, layoutFlow } from "./layout";
 import type { FlowEdge, FlowNode } from "./types";
 
@@ -93,5 +94,26 @@ describe("layoutFlow", () => {
     const right = Math.max(...picture.boxes.map((box) => box.x + box.width));
     expect(back?.labelAnchor).toBe("start");
     expect(back?.labelX).toBeGreaterThan(right);
+  });
+
+  it("keeps the two words of a decision apart and puts a straight edge's word beside it", () => {
+    const nodes = [node("start"), node("decision"), node("step"), node("step"), node("end")];
+    const picture = layoutFlow(nodes, [
+      edge(0, 1),
+      edge(1, 2, "yes"),
+      edge(1, 3, "no"),
+      edge(2, 4),
+      edge(3, 4),
+    ]);
+    const yes = picture.arrows.find((arrow) => arrow.kind === "yes");
+    const no = picture.arrows.find((arrow) => arrow.kind === "no");
+    // the "end" anchored word grows to the left, the "start" one to the right: they never meet
+    expect((no?.labelX ?? 0) - (yes?.labelX ?? 0)).toBeGreaterThan(GEOMETRY.labelDx * 2);
+    const straight = layoutFlow([node("start"), node("step")], [edge(0, 1)]).arrows[0];
+    const first = layoutFlow([node("start"), node("step")], [edge(0, 1)]).boxes[0];
+    expect(straight?.labelX).toBeCloseTo(
+      (first?.x ?? 0) + (first?.width ?? 0) / 2 + GEOMETRY.labelDx,
+      5,
+    );
   });
 });
