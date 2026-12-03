@@ -114,7 +114,12 @@ fn value_start(rest: &str, separators: &[char]) -> Option<(usize, Option<Opening
 fn after_separator<'a>(rest: &'a str, separators: &[char]) -> Option<&'a str> {
     let name_end = rest.trim_start_matches(is_token_char);
     let closed = name_end.trim_start_matches(|c| QUOTES.contains(&c) || c == ESCAPE);
-    let after = closed.trim_start_matches(BLANKS).strip_prefix(separators)?;
+    let unblanked = closed.trim_start_matches(BLANKS);
+    // A call such as `Token("x")` has no blank before its bracket; `Token (auch ...)` is prose.
+    if unblanked.len() != closed.len() && unblanked.starts_with(CALL_OPEN) {
+        return None;
+    }
+    let after = unblanked.strip_prefix(separators)?;
     Some(after.trim_start_matches(|c| BLANKS.contains(&c) || c == ARROW))
 }
 
@@ -401,6 +406,27 @@ mod tests {
         ] {
             assert_eq!(redact(text), text);
         }
+    }
+
+    #[test]
+    fn keeps_german_and_english_prose_around_key_words() {
+        for text in [
+            "Geheimnisse wie Token (auch Passwörter) werden nie ausgegeben.",
+            "Der Secret (auch geheimer Schlüssel genannt) bleibt lokal.",
+            "Das Passwort (auch Kennwort) wird nicht gespeichert, auch nicht im Log.",
+            "Ein Credential (auch Zugangsdaten) gehört in den Schlüsselbund.",
+            "Every token (also called access key) stays local; a secret (or password) too.",
+            "Anmerkungen gelten auch für Signatur und Cookie (auch Sitzung).",
+        ] {
+            assert_eq!(redact(text), text);
+        }
+    }
+
+    #[test]
+    fn a_call_shape_is_still_masked_but_a_blank_before_the_bracket_is_prose() {
+        assert_hidden(&format!("Token({CANARY})"));
+        assert_hidden(&format!("secret(\"{CANARY}\")"));
+        assert_eq!(redact("token (auch Wert)"), "token (auch Wert)");
     }
 
     #[test]
