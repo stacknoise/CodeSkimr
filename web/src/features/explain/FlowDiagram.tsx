@@ -115,7 +115,13 @@ function Edge(props: { arrow: Arrow }) {
       <path class={styles.edge} d={props.arrow.path} marker-end={`url(#${ARROW_ID})`} />
       <Show when={word()}>
         {(key) => (
-          <text class={styles.edgeWord} x={props.arrow.labelX} y={props.arrow.labelY}>
+          <text
+            class={styles.edgeWord}
+            x={props.arrow.labelX}
+            y={props.arrow.labelY}
+            text-anchor={props.arrow.labelAnchor}
+            dominant-baseline="central"
+          >
             {t(key())}
           </text>
         )}
