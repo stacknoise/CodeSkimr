@@ -1,10 +1,13 @@
-import { For, Show } from "solid-js";
+import { createEffect, For, on, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
 import { Code } from "../../shared/code/Code";
 import { Pill } from "../../shared/ui/Pill";
+import { CERTAINTY } from "../../shared/certainty/consts";
+import { CertaintyFilter, PreliminaryChip } from "../../shared/certainty/CertaintyFilter";
+import { byCertainty, certaintyCounts, hiddenByFilter } from "../../shared/certainty/filter";
 import { BareButton } from "../../shared/ui/Button";
 import { ChangeName } from "./ChangeName";
 import {
@@ -18,7 +21,7 @@ import {
   STATUS,
   TIMES_SIGN,
 } from "./consts";
-import { changeOnlyOpen, showOnlyOpen } from "./change";
+import { changeCertainty, changeOnlyOpen, setChangeCertainty, showOnlyOpen } from "./change";
 import {
   bridgedUses,
   diffLines,
@@ -28,7 +31,7 @@ import {
   type UsageGroup,
   type UsageLine,
 } from "./rows";
-import type { BridgedUsageOut, ImpactRow, SymbolImpactOut } from "./types";
+import type { BridgedUsageOut, ImpactRow, SymbolImpactOut, UsageOut } from "./types";
 import parts from "./Parts.module.css";
 import styles from "./UsagesPanel.module.css";
 
@@ -204,11 +207,38 @@ function Filter(props: { open: number; all: number }) {
   );
 }
 
-/** The count of the usages, how sure they are, the filter and the usages grouped by file. */
+/** The usages that level 2 did not verify have no mark in an answer of an older version; they count
+ * as not verified. */
+function verifiable(items: UsageOut[]): (UsageOut & { verified: boolean })[] {
+  return items.map((usage) => ({ ...usage, verified: usage.verified ?? false }));
+}
+
+/** The second line of the head: the certainty filter and how much of the list level 2 did not
+ * verify. A new symbol starts at "all" (ADR 0171). */
+function Certainty(props: { impact: SymbolImpactOut }) {
+  createEffect(
+    on(
+      () => props.impact.symbol.id,
+      () => setChangeCertainty(CERTAINTY.all),
+      { defer: true },
+    ),
+  );
+  const counts = () => certaintyCounts(verifiable(props.impact.usages.items));
+  return (
+    <div class={styles.summary}>
+      <CertaintyFilter counts={counts()} value={changeCertainty()} onChange={setChangeCertainty} />
+      <PreliminaryChip counts={counts()} title={t(I18N_KEYS.CHANGE_VIEW_CERTAINTY_TIP)} />
+    </div>
+  );
+}
+
+/** The count of the usages, how sure they are, the filters and the usages grouped by file. */
 function Usages(props: { impact: SymbolImpactOut }) {
   const items = () => props.impact.usages.items;
   const certain = () => items().filter((usage) => usage.confidence === CONFIDENCE.certain).length;
-  const groups = () => groupUsages(items(), changeOnlyOpen());
+  const shown = () => byCertainty(verifiable(items()), changeCertainty());
+  const groups = () => groupUsages(shown(), changeOnlyOpen());
+  const hidden = () => hiddenByFilter(certaintyCounts(verifiable(items())), changeCertainty());
   return (
     <>
       <div class={styles.summary}>
@@ -223,9 +253,10 @@ function Usages(props: { impact: SymbolImpactOut }) {
           all={items().length + (props.impact.bridged?.items.length ?? 0)}
         />
       </div>
+      <Certainty impact={props.impact} />
       <For each={groups()}>{(group) => <Group {...group} />}</For>
       <Show when={groups().length === 0}>
-        <p class={styles.hint}>{t(I18N_KEYS.CHANGE_VIEW_USAGES_ALL_ADAPTED)}</p>
+        <p class={styles.hint}>{t(hidden() ?? I18N_KEYS.CHANGE_VIEW_USAGES_ALL_ADAPTED)}</p>
       </Show>
       <Show when={props.impact.usages.is_cut}>
         <p class={styles.cut}>

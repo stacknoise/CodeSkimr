@@ -264,6 +264,8 @@ pub struct UsageOut {
     pub kind: &'static str,
     /// `certain` or `probable`.
     pub confidence: &'static str,
+    /// Whether level 2 verified the usage (ADR 0033, ADR 0171).
+    pub verified: bool,
     /// `adapted` if the holder is changed, moved or removed too, `not_touched` otherwise.
     pub status: &'static str,
 }
@@ -278,6 +280,7 @@ impl From<&ImpactUsage> for UsageOut {
             column: start.column + LINE_OFFSET,
             kind: usage.reference.kind.label(),
             confidence: usage.reference.confidence.label(),
+            verified: usage.reference.verified,
             status: match usage.status {
                 UsageStatus::Adapted => STATUS_ADAPTED,
                 UsageStatus::NotTouched => STATUS_NOT_TOUCHED,

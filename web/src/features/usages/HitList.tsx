@@ -1,5 +1,5 @@
 import { createEffect, For, Show } from "solid-js";
-import { t, type MessageKey } from "../../shared/i18n/i18n";
+import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Code } from "../../shared/code/Code";
 import { ColumnHead } from "./ColumnHead";
@@ -8,17 +8,7 @@ import { hitsHeight } from "./layout";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE as PILL_TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
-import {
-  CERTAINTY,
-  KEY,
-  NO_HIT,
-  LEVEL2_UNAVAILABLE,
-  SCROLL_NEAREST,
-  REF,
-  ROLE,
-  STATE,
-  TRUE,
-} from "./consts";
+import { KEY, NO_HIT, LEVEL2_UNAVAILABLE, SCROLL_NEAREST, REF, ROLE, STATE, TRUE } from "./consts";
 import {
   bridgeTotal,
   countKinds,
@@ -37,7 +27,8 @@ import {
   setHitFilter,
   setSelectedHit,
 } from "./usages";
-import type { CertaintyCounts } from "./hits";
+import { PreliminaryChip } from "../../shared/certainty/CertaintyFilter";
+import { hiddenByFilter, type CertaintyCounts } from "../../shared/certainty/filter";
 import { splitName } from "../change/names";
 import { ExplorerLink } from "../explorer/ExplorerLink";
 import type { BridgeHit, Hit, Place, UsagesAnswer } from "./types";
@@ -169,14 +160,7 @@ function Chips(props: { hits: Hit[]; counts: CertaintyCounts }) {
   const kinds = () => countKinds(props.hits);
   return (
     <span class={styles.chips}>
-      <Show when={props.counts.unverified > 0}>
-        <Pill tone={PILL_TONE.warn} title={t(I18N_KEYS.USAGES_UNCHECKED_TIP)}>
-          {t(I18N_KEYS.USAGES_PRELIMINARY, {
-            unverified: props.counts.unverified,
-            total: props.counts.all,
-          })}
-        </Pill>
-      </Show>
+      <PreliminaryChip counts={props.counts} title={t(I18N_KEYS.USAGES_UNCHECKED_TIP)} />
       <Show when={kinds().tests > 0}>
         <Pill tone={PILL_TONE.accent}>
           {t(I18N_KEYS.USAGES_REF_TEST)} {kinds().tests}
@@ -227,17 +211,6 @@ function ListHead(props: {
   );
 }
 
-/** The sentence for an empty list: if the certainty filter hides every hit, it says so and does not
- * claim that nothing uses the symbol (ADR 0171). */
-function emptyText(counts: CertaintyCounts): MessageKey {
-  if (counts.all === 0 || certaintyChoice() === CERTAINTY.all) {
-    return I18N_KEYS.USAGES_HITS_EMPTY;
-  }
-  return certaintyChoice() === CERTAINTY.verified
-    ? I18N_KEYS.USAGES_HITS_EMPTY_VERIFIED
-    : I18N_KEYS.USAGES_HITS_EMPTY_UNVERIFIED;
-}
-
 /** The rows of the list, or the sentence that says why there are none. */
 function Hits(props: {
   answer: UsagesAnswer;
@@ -250,7 +223,7 @@ function Hits(props: {
       when={props.hits.length > 0 || props.bridges.length > 0}
       fallback={
         <p class={styles.empty}>
-          {t(emptyText(props.counts))}
+          {t(hiddenByFilter(props.counts, certaintyChoice()) ?? I18N_KEYS.USAGES_HITS_EMPTY)}
           <Show when={props.answer.level2 === LEVEL2_UNAVAILABLE}>
             {t(I18N_KEYS.USAGES_HITS_EMPTY_UNCHECKED)}
           </Show>

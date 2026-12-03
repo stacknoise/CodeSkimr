@@ -306,7 +306,7 @@ describe("UsagesScreen", () => {
     mixed.level2 = "active";
     shown(mixed);
     await screen.findByText("Hits 3");
-    expect(screen.getByText("Preliminary: 2 of 3 hits are not verified")).toBeTruthy();
+    expect(screen.getByText("Preliminary: 2 of 3 places are not verified")).toBeTruthy();
     const reads = () =>
       fetchMock.mock.calls.filter(([path]) => String(path).endsWith("usages.query")).length;
     const before = reads();
@@ -330,7 +330,7 @@ describe("UsagesScreen", () => {
     shown();
     await screen.findByText("Hits 3");
     fireEvent.click(screen.getByRole("button", { name: "Verified only 0" }));
-    expect(await screen.findByText(/No hit is verified by level 2\./)).toBeTruthy();
+    expect(await screen.findByText(/No place is verified by level 2\./)).toBeTruthy();
     expect(screen.queryByText(/No usages found/)).toBeNull();
   });
 
