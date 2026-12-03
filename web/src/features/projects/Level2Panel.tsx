@@ -219,12 +219,9 @@ function Failure(props: { project: number; view: Level2View }) {
         <div class={styles.error} role="alert">
           <p class={styles.text}>{failureText(failure)}</p>
           <FailureDetails failure={failure} />
-          <Show when={failure.code === LEVEL2_ERROR.rateLimited}>
+          <Show when={failure.code === LEVEL2_ERROR.rateLimited && pauseSeconds(props.project) > 0}>
             <p class={styles.text}>
-              {t(I18N_KEYS.PROJECTS_LEVEL2_RETRY_WAIT, {
-                seconds:
-                  pauseSeconds(props.project) || (failure.retryAfter ?? LEVEL2_COOLDOWN_SECONDS),
-              })}
+              {t(I18N_KEYS.PROJECTS_LEVEL2_RETRY_WAIT, { seconds: pauseSeconds(props.project) })}
             </p>
           </Show>
         </div>

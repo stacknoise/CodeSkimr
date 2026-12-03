@@ -244,6 +244,20 @@ describe("the level 2 switch: switching on", () => {
     expect(toggle()).toHaveAttribute("title", expect.stringContaining("Wait 30 seconds"));
   });
 
+  it("frees the switch and drops the wait message when the pause is over (API-504)", async () => {
+    fake(WINDOW, () => answer({ code: "API-504" }, 429));
+    const toggle = await loaded();
+    vi.useFakeTimers({ toFake: [...FAKE_TIMERS] });
+    fireEvent.click(toggle());
+    await screen.findByRole("alert");
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(screen.getByRole("alert")).toHaveTextContent("Wait 20 seconds");
+    await vi.advanceTimersByTimeAsync(21_000);
+    expect(toggle()).toHaveAttribute("aria-disabled", "false");
+    expect(toggle()).not.toHaveAttribute("title");
+    expect(screen.getByRole("alert")).not.toHaveTextContent(/Wait \d+ seconds/);
+  });
+
   it("tells the wait that the server asks for in Retry-After (API-504)", async () => {
     fake(
       WINDOW,
