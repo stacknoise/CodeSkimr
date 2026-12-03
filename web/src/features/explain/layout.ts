@@ -1,4 +1,13 @@
-import { FALLBACK_KIND, GEOMETRY, HALF, MAX_ROUNDS_FACTOR } from "./consts";
+import {
+  ANCHOR,
+  CUBIC_FACTOR,
+  CUBIC_POWER,
+  FALLBACK_KIND,
+  GEOMETRY,
+  HALF,
+  LABEL_SIDE,
+  MAX_ROUNDS_FACTOR,
+} from "./consts";
 import type { FlowEdge, FlowNode } from "./types";
 
 /** A placed node, in layout units. */
@@ -19,6 +28,8 @@ export interface Arrow {
   path: string;
   labelX: number;
   labelY: number;
+  /** Which side of the label stands at `labelX`: the text grows away from the curve. */
+  labelAnchor: "start" | "end";
 }
 
 /** The whole picture. */
@@ -88,31 +99,58 @@ function place(nodes: readonly FlowNode[], layer: readonly number[]): Box[] {
   return boxes;
 }
 
-/** The path of an edge that goes on: from the bottom of its start to the top of its end. */
-function forwardPath(from: Box, to: Box): { path: string; x: number; y: number } {
+/** The point of a cubic curve at `t`, along one axis. */
+function cubic(points: readonly [number, number, number, number], t: number): number {
+  const rest = 1 - t;
+  const [p0, p1, p2, p3] = points;
+  return (
+    rest ** CUBIC_POWER * p0 +
+    CUBIC_FACTOR * rest ** HALF * t * p1 +
+    CUBIC_FACTOR * rest * t ** HALF * p2 +
+    t ** CUBIC_POWER * p3
+  );
+}
+
+/** What is drawn for an edge: its path and where its word stands. */
+interface Drawn {
+  path: string;
+  x: number;
+  y: number;
+  anchor: "start" | "end";
+}
+
+/** The path of an edge that goes on: from the bottom of its start to the top of its end. The word
+ * stands beside the curve near its start, on the side the curve leans to, so the words of the two
+ * edges of a decision never meet. */
+function forwardPath(from: Box, to: Box): Drawn {
   const sx = from.x + from.width / HALF;
   const sy = from.y + from.height;
   const tx = to.x + to.width / HALF;
   const ty = to.y;
   const bend = Math.max((ty - sy) / HALF, GEOMETRY.rowGap / HALF);
+  const left = tx < sx;
+  const side = left ? -LABEL_SIDE : LABEL_SIDE;
+  const at = GEOMETRY.labelAt;
   return {
     path: `M${sx} ${sy}C${sx} ${sy + bend} ${tx} ${ty - bend} ${tx} ${ty}`,
-    x: sx + GEOMETRY.labelDx,
-    y: sy + GEOMETRY.labelDy,
+    x: cubic([sx, sx, tx, tx], at) + side * GEOMETRY.labelDx,
+    y: cubic([sy, sy + bend, ty - bend, ty], at),
+    anchor: left ? ANCHOR.end : ANCHOR.start,
   };
 }
 
 /** The path of a `back` edge: out of the right side of its start, round the right side of the
  * picture and into the right side of the loop head. */
-function backPath(from: Box, to: Box, lane: number): { path: string; x: number; y: number } {
+function backPath(from: Box, to: Box, lane: number): Drawn {
   const sx = from.x + from.width;
   const sy = from.y + from.height / HALF;
   const tx = to.x + to.width;
   const ty = to.y + to.height / HALF;
   return {
     path: `M${sx} ${sy}C${lane} ${sy} ${lane} ${ty} ${tx} ${ty}`,
-    x: lane,
+    x: lane + GEOMETRY.labelDx,
     y: (sy + ty) / HALF,
+    anchor: ANCHOR.start,
   };
 }
 
@@ -151,6 +189,7 @@ export function layoutFlow(nodes: readonly FlowNode[], edges: readonly FlowEdge[
       path: drawn.path,
       labelX: drawn.x,
       labelY: drawn.y,
+      labelAnchor: drawn.anchor,
     });
   }
   return {
