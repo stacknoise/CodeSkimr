@@ -123,7 +123,9 @@ describe("GraphScreen", () => {
     expect(
       screen.getByText(/Dashed lines are no dependencies in the sense of the rules/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/only probable \(number = places\)/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/only probable \(number = places; yellow at the selected box\)/),
+    ).toBeInTheDocument();
   });
 
   it("keeps a dashed line faint and lets it step back further when a box it does not touch is selected", async () => {
