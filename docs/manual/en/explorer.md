@@ -54,7 +54,7 @@ Notes appear above the diagram when they apply: the file changed since the last 
 
 **Choose view…** opens a dialog for the way the code is explained. The flow diagram is the default. Pseudocode (local) and an AI explanation are listed but greyed out, with the reason as tooltip, until they exist; the AI explanation would need its own setting and a provider and would send the code of the method away. The view you choose is remembered in this browser. The limit `explain.flow.max_nodes` can be changed in the dialog "Parameter" (it counts from the next start of the program).
 
-On the console, `codeskimr explain <symbol>` prints the same flow as an outline, one line per node with its kind, its lines and its ways out (`yes 3, no 7`); `--json` gives the REST command `symbols.explain`. There is no MCP tool for it.
+On the console, `codeskimr explain <symbol>` prints the same flow as an outline, one line per node with its kind, its lines and its ways out (`true 3, false 7`); `--json` gives the REST command `symbols.explain`. There is no MCP tool for it.
 
 ## Compare two symbols
 
