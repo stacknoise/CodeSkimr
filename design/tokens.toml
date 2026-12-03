@@ -29,6 +29,8 @@ backdrop = { dialog = "rgb(10 14 20 / 0.42)", drawer = "rgb(0 0 0 / 0.12)" }
 
 # What a theme draws otherwise than [shared]: a black shadow hardly shows on the dark theme, so it
 # gets a stronger one with a faint light edge, and a darker surface behind dialogs and drawers.
+# The light edge (1px, white at 6 %) is repeated in each shadow on purpose: a token holds one whole
+# shadow value, so there is no shared part to reference.
 [overrides.dunkel]
 shadow-dialog = "0 18px 50px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.06)"
 shadow-popup = "0 12px 32px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.06)"
