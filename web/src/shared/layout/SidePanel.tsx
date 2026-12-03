@@ -1,4 +1,5 @@
 import type { JSX } from "solid-js";
+import { cx } from "../ui/cx";
 import { Splitter } from "./Splitter";
 import { ORIENTATION, SIDE } from "./consts";
 import type { PaneSize } from "./paneSize";
@@ -19,12 +20,18 @@ export function SidePanel(props: { pane: PaneSize; label: string; children: JSX.
   );
 }
 
-/** The head of a side panel: the kind of the selection in small grey letters over its name. */
-export function SidePanelHead(props: { kind?: string; title: JSX.Element; label?: string }) {
+/** The head of a side panel: the kind of the selection in small grey letters over its name. A name
+ * of a symbol, layer or namespace is set in the fixed-width font (`code`); any other heading is not. */
+export function SidePanelHead(props: {
+  kind?: string;
+  title: JSX.Element;
+  label?: string;
+  code?: boolean;
+}) {
   return (
     <div>
       {props.kind ? <div class={styles.kind}>{props.kind}</div> : null}
-      <h2 class={styles.title} aria-label={props.label}>
+      <h2 class={cx(styles.title, props.code && styles.code)} aria-label={props.label}>
         {props.title}
       </h2>
     </div>

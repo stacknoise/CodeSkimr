@@ -139,6 +139,7 @@ export function SidePanel(props: { answer: UsagesAnswer; onOpen: () => void }) {
           kind={[symbol().kind, symbol().layer ?? MISSING].join(KIND_SEPARATOR)}
           title={<Breakable text={shortName(symbol().qualified_name)} />}
           label={shortName(symbol().qualified_name)}
+          code
         />
         <Signature answer={props.answer} />
       </div>

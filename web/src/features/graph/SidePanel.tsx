@@ -129,7 +129,7 @@ export function SidePanel(props: {
 }) {
   return (
     <Frame pane={panelWidth} label={t(I18N_KEYS.GRAPH_ARIA_SELECTION)}>
-      <SidePanelHead kind={props.kind} title={props.layer} />
+      <SidePanelHead kind={props.kind} title={props.layer} code />
       <Stats neighbours={props.neighbours} />
       <Lists neighbours={props.neighbours} onSelect={props.onSelect} />
       <Violations links={props.violations} onSelect={props.onSelect} />

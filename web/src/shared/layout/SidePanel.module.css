@@ -21,7 +21,12 @@
 .title {
     margin: var(--space-4) 0 0;
     overflow-wrap: anywhere;
-    font: 700 17px var(--font-mono);
+    font: 700 17px var(--font-sans);
+}
+
+/* The name of a symbol, a layer or a namespace. */
+.code {
+    font-family: var(--font-mono);
 }
 
 @media (max-width: 900px) {
