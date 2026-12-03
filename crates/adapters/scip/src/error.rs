@@ -2,7 +2,10 @@
 
 use codeskimr_codes::{Coded, ErrorCode};
 
-use crate::consts::{COUNTED_LABEL, LEFT_OUT_LABEL, MAPPED_LABEL, MATCHED_LABEL};
+use crate::consts::{
+    COUNT_SEPARATOR, COUNTED_LABEL, COUNTS_CLOSE, COUNTS_JOINER, COUNTS_OPEN, LEFT_OUT_LABEL,
+    MAPPED_LABEL, MATCHED_LABEL,
+};
 
 /// What is wrong with the bytes of an index. The detail is for the log; the user sees one code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,14 +83,21 @@ pub enum ScipError {
 
 /// The text of `RES-302` for the log: the description and the counts behind the share.
 fn mapping_detail(mapped: u64, total: u64, others: u64, matched: u64) -> String {
-    format!(
-        "{} ({}: {mapped}, {}: {total}, {}: {others}, {}: {matched})",
+    let counts = [
+        (MAPPED_LABEL, mapped),
+        (COUNTED_LABEL, total),
+        (LEFT_OUT_LABEL, others),
+        (MATCHED_LABEL, matched),
+    ]
+    .map(|(label, count)| [label, COUNT_SEPARATOR, &count.to_string()].concat())
+    .join(COUNTS_JOINER);
+    [
         ErrorCode::ScipMappingTooLow.description(),
-        MAPPED_LABEL,
-        COUNTED_LABEL,
-        LEFT_OUT_LABEL,
-        MATCHED_LABEL,
-    )
+        COUNTS_OPEN,
+        &counts,
+        COUNTS_CLOSE,
+    ]
+    .concat()
 }
 
 impl Coded for ScipError {
