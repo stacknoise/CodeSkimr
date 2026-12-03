@@ -666,8 +666,9 @@ pub const UI_EDIT_START_TABLES: [&str; 10] = [
 ];
 
 /// The numbers of the table `level2` that the UI may save (ADR 0167); each run of level 2 reads them
-/// again, so they count from the next scan. The switch `level2.enabled`, the pauses and the number of
-/// parallel runs protect the owner from running project code and stay in the configuration file.
+/// again, so they count from the next scan. The switch `level2.enabled` and the two pauses protect the
+/// owner from running project code and stay in the configuration file; the configuration caps every
+/// number here (`MAX_*_LIMIT`).
 pub const UI_EDIT_LEVEL2_KEYS: [&str; 6] = [
     "level2.timeout_seconds",
     "level2.max_memory_mb",

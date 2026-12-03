@@ -501,6 +501,31 @@ fn the_polling_of_the_switch_and_the_pause_of_the_window_are_checked() {
             Violation::MustNotPass(8),
         ),
         (
+            "[level2]\nmax_index_bytes = 4294967297\nmax_output_bytes = 5000000000\n",
+            "level2.max_index_bytes",
+            Violation::MustNotPass(4_294_967_296),
+        ),
+        (
+            "[level2]\nmax_output_bytes = 17179869185\n",
+            "level2.max_output_bytes",
+            Violation::MustNotPass(17_179_869_184),
+        ),
+        (
+            "[level2]\nmax_memory_mb = 1048577\n",
+            "level2.max_memory_mb",
+            Violation::MustNotPass(1_048_576),
+        ),
+        (
+            "[level2]\nmax_created_symbols = 10000001\n",
+            "level2.max_created_symbols",
+            Violation::MustNotPass(10_000_000),
+        ),
+        (
+            "[level2]\ntimeout_seconds = 43201\n",
+            "level2.timeout_seconds",
+            Violation::MustNotPass(43_200),
+        ),
+        (
             "[level2]\nui_cooldown_seconds = 9\n",
             "level2.ui_cooldown_seconds",
             Violation::MustReach(10),

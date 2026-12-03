@@ -221,22 +221,27 @@ overview_max_folders = 200
 enabled = false
 # Longest time one indexer may run, in seconds; then it is stopped together with all its child
 # processes and fails with RES-502 (level 1 stays).
+# At most 43200 (12 hours).
 timeout_seconds = 900
 # Most memory, in megabytes, that an indexer and its child processes together may hold; more fails
 # with RES-504 (level 1 stays).
+# At most 1048576 (1 TiB).
 max_memory_mb = 4096
 # Most bytes an indexer may write in total, console output and files in its temporary output
 # directory (512 MiB, above max_index_bytes); more fails with RES-503 (level 1 stays).
+# At most 17179869184 (16 GiB).
 max_output_bytes = 536870912
 # Largest SCIP index file that is read, in bytes (256 MiB); a larger one is refused with RES-501 and level 1 stays.
+# At most 4294967296 (4 GiB).
 max_index_bytes = 268435456
 # Share mapped / (mapped + unmapped) among the uses of project symbols (symbols the index itself defines; library symbols are not counted) that an index must reach; a lower share, or an index where no use maps, fails with RES-302 and level 1 stays.
 min_mapped = 0.5
 # Most symbols one index may make level 2 create (ADR 0055): definitions that the index states and level 1 does not know, such as the types and enum variants a macro generates. An index that wants more fails as a whole with RES-303, nothing of it is stored and level 1 stays.
+# At most 10000000.
 max_created_symbols = 100000
 # Pause in seconds after the console window of the level 2 confirmation was opened from the projects screen (ADR 0071). During the pause no other window is opened for any project; a request inside it is refused with API-504. Read from the user config file and command line flags only.
 confirm_window_cooldown_seconds = 30
-# Most level 2 runs at the same time over all projects (ADR 0072). A scan that finds no free place stores level 1 and reports the skip reason "busy". Read from the user config file and command line flags only.
+# Most level 2 runs at the same time over all projects (ADR 0072). A scan that finds no free place stores level 1 and reports the skip reason "busy". Read from the user config file, the values saved in the app (ADR 0167) and command line flags only.
 # Between 1 and 8.
 max_parallel_runs = 1
 # Pause in seconds after a level 2 run that the browser started has ended in any way (checked, failed, cancelled), before the same project may start another one from the browser (ADR 0072). Inside the pause the scan stores level 1 and reports "paused". The command line is not paused. Read from the user config file and command line flags only.
