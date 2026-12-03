@@ -13,6 +13,7 @@ vi.mock("../../shared/editor/editor", async (original) => ({
 }));
 
 import { setLanguage } from "../../shared/i18n/i18n";
+import { currentPath, navigate } from "../../app/router";
 import { openProject } from "../../shared/project/active";
 import { pendingFocus } from "../../shared/navigation/navigation";
 import { answer, fetchMock, useServerSession } from "../../tests/commands";
@@ -335,6 +336,25 @@ describe("the screen Conventions", () => {
     await check();
     fireEvent.click(screen.getAllByRole("button", { name: "Open" })[0] as HTMLElement);
     expect(open).toHaveBeenCalledWith("vscode://file/work/app/src/a.rs:10");
+  });
+
+  it("jumps from a finding of duplicated code into the comparison of both places", async () => {
+    serveCheck();
+    render(() => <ConventionsScreen />);
+    await check();
+    const buttons = screen.getAllByRole("button", { name: "Compare" });
+    expect(buttons.map((button) => (button as HTMLButtonElement).disabled)).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    expect(buttons[0]?.getAttribute("title")).toMatch(/CHK-102/);
+    fireEvent.click(buttons[1] as HTMLElement);
+    await waitFor(() => expect(currentPath()).toBe("/compare"));
+    const call = fetchMock.mock.calls.find(([path]) => String(path).endsWith("symbols.compare"));
+    const body = JSON.parse(String((call?.[1] as RequestInit).body)) as Record<string, unknown>;
+    expect(body["left"]).toEqual({ path: "src/web/format.ts", first_line: 40, last_line: 70 });
+    expect(body["right"]).toEqual({ path: "src/shared/size.ts", first_line: 12, last_line: 30 });
   });
 
   it("lists the lines of the single literals and opens the file at one of them", async () => {

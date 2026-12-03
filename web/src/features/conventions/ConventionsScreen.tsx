@@ -13,6 +13,7 @@ import { Icon } from "../../shared/ui/Icon";
 import { Pill } from "../../shared/ui/Pill";
 import { TabBar } from "../../shared/ui/TabBar";
 import { TONE } from "../../shared/ui/consts";
+import { showComparison } from "../compare/compare";
 import { openPlaceInEditor } from "../explorer/editor";
 import { splitName } from "../change/names";
 import { showInExplorer } from "../rules/jump";
@@ -21,6 +22,7 @@ import { count } from "../projects/format";
 import { projects } from "../projects/projects";
 import {
   COLUMN,
+  CODE,
   COLUMNS,
   CONVENTIONS_TABLE_KEY,
   DEFAULT_SORT,
@@ -119,6 +121,41 @@ function OpenButton(props: { project: number; finding: Finding }) {
   );
 }
 
+/** The button "Compare" of a finding of duplicated code (CHK-102): it shows the place of the copy
+ * and the place of the original side by side, without the search. Other findings have no second
+ * place, so it is off for them and says why. */
+function CompareButton(props: { finding: Finding }) {
+  const original = () =>
+    props.finding.code === CODE.duplicate ? props.finding.duplicate_of : null;
+  return (
+    <button
+      type="button"
+      class={styles.small}
+      disabled={original() === null}
+      title={t(
+        original() === null
+          ? I18N_KEYS.CONVENTIONS_COMPARE_ONLY_DUPLICATES
+          : I18N_KEYS.CONVENTIONS_COMPARE_HINT,
+      )}
+      onClick={() => {
+        const other = original();
+        if (other !== null) {
+          showComparison(
+            {
+              path: props.finding.path,
+              first_line: props.finding.line,
+              last_line: props.finding.end_line,
+            },
+            { path: other.path, first_line: other.line, last_line: other.end_line },
+          );
+        }
+      }}
+    >
+      {t(I18N_KEYS.CONVENTIONS_COMPARE)}
+    </button>
+  );
+}
+
 /** The name of the function of a finding as a button in the look of a link: it shows the function
  * in the explorer (UI principle: only the name leads there). It is off if the last scan does not
  * know the function, and says why. */
@@ -180,6 +217,18 @@ function Sites(props: { project: number; finding: Finding }) {
   );
 }
 
+/** The cell with the buttons of a finding: compare the places, open the file. */
+function RowActions(props: { project: number; finding: Finding }) {
+  return (
+    <td class={styles.actionCell}>
+      <div class={styles.rowActions}>
+        <CompareButton finding={props.finding} />
+        <OpenButton project={props.project} finding={props.finding} />
+      </div>
+    </td>
+  );
+}
+
 function Row(props: { project: number; finding: Finding }) {
   return (
     <tr class={props.finding.known === true ? styles.knownRow : undefined}>
@@ -212,11 +261,7 @@ function Row(props: { project: number; finding: Finding }) {
         {measureText(props.finding, PLACE_SEPARATOR)}
         <Sites project={props.project} finding={props.finding} />
       </td>
-      <td class={styles.actionCell}>
-        <div class={styles.rowActions}>
-          <OpenButton project={props.project} finding={props.finding} />
-        </div>
-      </td>
+      <RowActions project={props.project} finding={props.finding} />
     </tr>
   );
 }
