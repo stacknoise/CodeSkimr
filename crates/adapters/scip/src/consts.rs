@@ -284,3 +284,5 @@ pub(crate) const MAPPED_LABEL: &str = "mapped";
 pub(crate) const COUNTED_LABEL: &str = "of project symbols";
 /// Label of the occurrences that stay out of the share in the log text of `RES-302`.
 pub(crate) const LEFT_OUT_LABEL: &str = "left out (libraries, skipped folders, ignored)";
+/// Label of the documents of the index that matched a file of the snapshot in the log text of `RES-302`.
+pub(crate) const MATCHED_LABEL: &str = "documents matching a file";

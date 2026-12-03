@@ -2,7 +2,7 @@
 
 use codeskimr_codes::{Coded, ErrorCode};
 
-use crate::consts::{COUNTED_LABEL, LEFT_OUT_LABEL, MAPPED_LABEL};
+use crate::consts::{COUNTED_LABEL, LEFT_OUT_LABEL, MAPPED_LABEL, MATCHED_LABEL};
 
 /// What is wrong with the bytes of an index. The detail is for the log; the user sees one code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,7 +51,7 @@ pub enum ScipError {
         limit: u64,
     },
     /// Too few occurrences map onto project symbols (or no document matches a project file).
-    #[error("{}", mapping_detail(*mapped, *total, *others))]
+    #[error("{}", mapping_detail(*mapped, *total, *others, *matched))]
     MappingTooLow {
         /// Occurrences that were mapped.
         mapped: u64,
@@ -59,6 +59,8 @@ pub enum ScipError {
         total: u64,
         /// Occurrences left out of the share: libraries, skipped folders and ignored ones.
         others: u64,
+        /// Documents of the index that matched a file of the snapshot.
+        matched: u64,
     },
     /// The index wants more symbols created than `level2.max_created_symbols` allows.
     #[error("{}", ErrorCode::ScipTooManyCreatedSymbols.description())]
@@ -77,13 +79,14 @@ pub enum ScipError {
 }
 
 /// The text of `RES-302` for the log: the description and the counts behind the share.
-fn mapping_detail(mapped: u64, total: u64, others: u64) -> String {
+fn mapping_detail(mapped: u64, total: u64, others: u64, matched: u64) -> String {
     format!(
-        "{} ({}: {mapped}, {}: {total}, {}: {others})",
+        "{} ({}: {mapped}, {}: {total}, {}: {others}, {}: {matched})",
         ErrorCode::ScipMappingTooLow.description(),
         MAPPED_LABEL,
         COUNTED_LABEL,
         LEFT_OUT_LABEL,
+        MATCHED_LABEL,
     )
 }
 
