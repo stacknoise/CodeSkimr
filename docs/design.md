@@ -56,4 +56,4 @@ Hell, Petrol (default) and Dunkel. Components use the variables of `design/token
 
 ## 10. Spacing
 
-Only the steps of `design/tokens.toml` are used (4, 6, 8, 10, 12, 16, 24, 32 px); gaps between cards 16 px, inside a card 12 px, between a label and its control 6 px; radii 4/6/8/10/14 px as in the tokens. check: stylelint rule against px values outside the scale in `gap`, `padding` and `margin` follows (#1225).
+Only the steps of `design/tokens.toml` are used (4, 6, 8, 10, 12, 16, 24, 32 px); gaps between cards 16 px, inside a card 12 px, between a label and its control 6 px; radii 4/6/8/10/14 px as in the tokens. check: `shared/theme/spacing.test.ts` (#1225) refuses a `gap`, `padding` or `margin` off the scale; 46 older style files are on a list (`spacing.legacy.ts`) that only shrinks, each file leaves it when it is cleaned. A test, not stylelint, so no new dependency.
