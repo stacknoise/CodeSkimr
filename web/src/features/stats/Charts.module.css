@@ -60,6 +60,10 @@
 
 .chart text.limitText {
     fill: var(--bad);
+    /* A halo in the colour of the card keeps a grid line from running through the letters. */
+    stroke: var(--surface);
+    stroke-width: 3px;
+    paint-order: stroke;
 }
 
 .spot {
