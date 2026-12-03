@@ -459,6 +459,10 @@ mod tests {
     fn a_setting_says_when_a_saved_value_counts() {
         assert_eq!(editable("scan.max_workers").unwrap().applies, Applies::Scan);
         assert_eq!(editable("mcp.max_limit").unwrap().applies, Applies::Start);
+        assert_eq!(
+            editable("explain.flow.max_nodes").unwrap().applies,
+            Applies::Start
+        );
         assert!(editable("level2.enabled").is_none());
         assert!(editable("editor.url_template").is_none());
         assert!(editable("ui.default_theme").is_none());
