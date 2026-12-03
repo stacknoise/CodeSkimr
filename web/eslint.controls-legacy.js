@@ -105,7 +105,6 @@ export const RAW_CONTROL_LEGACY_FILES = [
   "src/features/rules/RuleCard.tsx",
   "src/features/rules/RuleDialog.tsx",
   "src/features/rules/RulesScreen.tsx",
-  "src/features/scan/NewScanMenu.tsx",
   "src/features/scan/Retention.tsx",
   "src/features/scan/Snapshots.tsx",
   "src/features/scan/SyntaxNotice.tsx",

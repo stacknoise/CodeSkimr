@@ -2,8 +2,9 @@ import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { type MessageKey, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { useKeydown } from "../../shared/keys/keydown";
-import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { useLayer } from "../../shared/keys/layers";
+import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
+import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { busyReason, scanOffReason } from "../projects/busy";
 import { failureText } from "../projects/failure";
 import { FailureDetails } from "../projects/FailureDetails";
@@ -11,7 +12,7 @@ import { failed, rescanProject, type Failure } from "../projects/projects";
 import { scopeDraftOf } from "../projects/scopeDraft";
 import { saveScope } from "../projects/scopeState";
 import type { ProjectRow } from "../projects/types";
-import { NEW_SCAN_CLOSE_KEY } from "./consts";
+import { MENU_ITEM_ROLE, MENU_POPUP, NEW_SCAN_CLOSE_KEY } from "./consts";
 import styles from "./NewScanMenu.module.css";
 
 /** One kind of scan in the menu: its name, the sentence under it and the request it makes. */
@@ -53,15 +54,10 @@ function MenuList(props: { onPick: (kind: Kind) => void }) {
     <div class={styles.menu} role="menu">
       <For each={KINDS}>
         {(kind) => (
-          <button
-            type="button"
-            role="menuitem"
-            class={styles.item}
-            onClick={() => props.onPick(kind)}
-          >
+          <BareButton role={MENU_ITEM_ROLE} class={styles.item} onClick={() => props.onPick(kind)}>
             <strong>{t(kind.title)}</strong>
             <small>{t(kind.hint)}</small>
-          </button>
+          </BareButton>
         )}
       </For>
     </div>
@@ -134,15 +130,11 @@ function UnsavedScope(props: { project: number; kind: Kind; onClose: () => void 
     >
       <p>{t(I18N_KEYS.SCAN_UNSAVED_SCOPE)}</p>
       <SaveFailure failure={failure()} />
-      <button ref={first} type="button" class={styles.button} onClick={() => void save()}>
+      <PrimaryButton ref={(el) => (first = el)} onClick={() => void save()}>
         {t(I18N_KEYS.SCAN_UNSAVED_SAVE)}
-      </button>
-      <button type="button" class={styles.plain} onClick={skip}>
-        {t(I18N_KEYS.SCAN_UNSAVED_SKIP)}
-      </button>
-      <button type="button" class={styles.plain} onClick={props.onClose}>
-        {t(I18N_KEYS.SCAN_UNSAVED_CANCEL)}
-      </button>
+      </PrimaryButton>
+      <Button onClick={skip}>{t(I18N_KEYS.SCAN_UNSAVED_SKIP)}</Button>
+      <Button onClick={props.onClose}>{t(I18N_KEYS.SCAN_UNSAVED_CANCEL)}</Button>
     </div>
   );
 }
@@ -199,17 +191,15 @@ export function NewScanMenu(props: { row: ProjectRow }) {
   const { asking, pick, close } = useUnsavedScope(props.row.id, () => setOpen(false));
   return (
     <span class={styles.host} ref={host}>
-      <button
-        type="button"
-        class={styles.button}
-        aria-haspopup="menu"
+      <PrimaryButton
+        aria-haspopup={MENU_POPUP}
         aria-expanded={open()}
         disabled={reason() !== undefined}
         title={reason()}
         onClick={() => setOpen(!open())}
       >
         {t(I18N_KEYS.SCAN_NEW)}
-      </button>
+      </PrimaryButton>
       <Show when={open() && reason() === undefined}>
         <MenuList onPick={pick} />
       </Show>
