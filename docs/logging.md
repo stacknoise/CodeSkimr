@@ -34,7 +34,7 @@ Text that the program prints to standard error (error lines and the parser's tex
 
 Redaction recognises shapes, not values. A secret in an unknown shape (a random password inside an ordinary sentence) is not found. This is why secrets never reach a log in the first place (blueprint 12.4: no `format!`, `SecretString` never prints its content); the redaction layer is the second line of defence.
 
-Known gaps: a quoted value that itself contains an escaped quote ends at that quote; presigned-URL signatures (`X-Amz-Signature=…`) and scp-style `user:password@host:path` are not recognised; `codeskimr_source::redact_credentials` leaves a password that contains an unencoded `/` or `?` (issue linked in the PR).
+Known gaps: a key word, a blank and a bracket whose whole content is only letters, blanks and `,;.:` (`Token (auch Passwörter)`) is read as prose and masks nothing, so a secret of pure letters in exactly that shape (`password (hunter)`) is not found; any content with a digit or another symbol (`password (hunter2)`, `token (sk-abc123)`, `secret (a_b)`, `password (hunter!2)`) is still masked and the bracket of a `Debug` call (`Token("x")`) follows the name directly; a quoted value that itself contains an escaped quote ends at that quote; presigned-URL signatures (`X-Amz-Signature=…`) and scp-style `user:password@host:path` are not recognised; `codeskimr_source::redact_credentials` leaves a password that contains an unencoded `/` or `?` (issue linked in the PR).
 
 ## Tests
 

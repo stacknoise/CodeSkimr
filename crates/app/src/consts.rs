@@ -189,6 +189,10 @@ pub const VALUE_END: [char; 3] = ['&', '"', '\''];
 pub const ARROW: char = '>';
 /// Opens the content of a `Debug`-formatted wrapper such as `Some("x")` or `Token("x")`.
 pub const CALL_OPEN: char = '(';
+/// Closes a bracket in prose; ends its first word like a blank does.
+pub const PROSE_CLOSE: char = ')';
+/// Punctuation that may stick to a word in prose: `(auch, ...)`.
+pub const PROSE_PUNCTUATION: [char; 4] = [',', ';', '.', ':'];
 /// Beginning of a PEM block.
 pub const PEM_BEGIN: &str = "-----BEGIN ";
 /// What the header of a PEM block says if the block holds a private key.
