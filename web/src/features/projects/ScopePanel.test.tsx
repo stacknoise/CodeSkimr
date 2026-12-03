@@ -231,4 +231,23 @@ describe("an unsaved choice of the scope", () => {
     expect(calls("scope.set")).toHaveLength(0);
     expect(screen.getByRole("tab", { name: /Unsaved changes|Ungespeicherte/ })).toBeInTheDocument();
   });
+
+  it("stays open with the error when saving fails, and Esc closes it", async () => {
+    await leaveWithUnsavedChoice();
+    serve({
+      "projects.list": () => answer([ROW]),
+      "scope.set": () => answer({ code: "PRJ-201" }, 500),
+      "projects.rescan": () => answer({ project: 1 }),
+    });
+    const save = screen.getByRole("button", { name: /^(Save and scan|Speichern und scannen)$/ });
+    expect(save).toHaveFocus();
+    fireEvent.click(save);
+    const alert = await within(screen.getByRole("alertdialog")).findByRole("alert");
+    expect(within(alert).getByText("PRJ-201")).toBeInTheDocument();
+    expect(calls("projects.rescan")).toHaveLength(0);
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(calls("projects.rescan")).toHaveLength(0);
+  });
 });

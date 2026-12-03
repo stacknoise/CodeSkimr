@@ -2,9 +2,12 @@ import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { type MessageKey, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { useKeydown } from "../../shared/keys/keydown";
+import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { useLayer } from "../../shared/keys/layers";
 import { busyReason, scanOffReason } from "../projects/busy";
-import { rescanProject } from "../projects/projects";
+import { failureText } from "../projects/failure";
+import { FailureDetails } from "../projects/FailureDetails";
+import { failed, rescanProject, type Failure } from "../projects/projects";
 import { scopeDraftOf } from "../projects/scopeDraft";
 import { saveScope } from "../projects/scopeState";
 import type { ProjectRow } from "../projects/types";
@@ -65,16 +68,23 @@ function MenuList(props: { onPick: (kind: Kind) => void }) {
   );
 }
 
-/** The question when the scope page holds a choice that is not saved: the scan would use the saved
- * scope and drop the choice without a word. */
-function UnsavedScope(props: { project: number; kind: Kind; onClose: () => void }) {
+/** What the answers of the question do: "Save and scan" saves the choice and scans, and keeps the
+ * question open with the failure if saving fails; "Scan without the changes" scans. */
+function useAnswer(props: { project: number; kind: Kind; onClose: () => void }) {
+  const [failure, setFailure] = createSignal<Failure | null>(null);
   const save = async () => {
     const { project, kind } = props;
     const draft = scopeDraftOf(project);
-    props.onClose();
-    if (draft !== undefined) {
-      await saveScope(project, draft);
+    setFailure(null);
+    try {
+      if (draft !== undefined) {
+        await saveScope(project, draft);
+      }
+    } catch (error) {
+      setFailure(failed(error));
+      return;
     }
+    props.onClose();
     kind.run(project);
   };
   const skip = () => {
@@ -82,10 +92,49 @@ function UnsavedScope(props: { project: number; kind: Kind; onClose: () => void 
     props.onClose();
     kind.run(project);
   };
+  return { failure, save, skip };
+}
+
+/** The failure of saving, with its code and "Copy details" (blueprint 11.5). */
+function SaveFailure(props: { failure: Failure | null }) {
   return (
-    <div role="alertdialog" class={styles.unsaved} aria-label={t(I18N_KEYS.SCAN_UNSAVED_SCOPE)}>
+    <Show when={props.failure}>
+      {(current) => (
+        <div role="alert">
+          {failureText(current())}
+          <FailureDetails failure={current()} />
+        </div>
+      )}
+    </Show>
+  );
+}
+
+/** The question when the scope page holds a choice that is not saved: the scan would use the saved
+ * scope and drop the choice without a word. */
+function UnsavedScope(props: { project: number; kind: Kind; onClose: () => void }) {
+  let dialog: HTMLDivElement | undefined;
+  let first: HTMLButtonElement | undefined;
+  useLayer(() => true);
+  useDialogFocus(
+    () => dialog,
+    () => first,
+  );
+  useKeydown((event) => {
+    if (event.key === NEW_SCAN_CLOSE_KEY) {
+      props.onClose();
+    }
+  });
+  const { failure, save, skip } = useAnswer(props);
+  return (
+    <div
+      ref={dialog}
+      role="alertdialog"
+      class={styles.unsaved}
+      aria-label={t(I18N_KEYS.SCAN_UNSAVED_SCOPE)}
+    >
       <p>{t(I18N_KEYS.SCAN_UNSAVED_SCOPE)}</p>
-      <button type="button" class={styles.button} onClick={() => void save()}>
+      <SaveFailure failure={failure()} />
+      <button ref={first} type="button" class={styles.button} onClick={() => void save()}>
         {t(I18N_KEYS.SCAN_UNSAVED_SAVE)}
       </button>
       <button type="button" class={styles.plain} onClick={skip}>
