@@ -18,6 +18,7 @@ The similarity of two functions was the Jaccard similarity of the *set of distin
 ## Consequences
 
 - `Fingerprints::counts` and `overlap` (domain), tests in `crates/domain/tests/similar.rs`.
-- Measured on a copy of `crates/application` and `crates/domain` of this repository: `CHK-102` findings drop from 6 to 3; the three that went away repeat match arms or fields (100 % before); the ones that stay are 90 to 95 %.
+- Measured on a copy of `crates/application` and `crates/domain` of this repository: `CHK-102` findings drop from 6 to 3; the three that went away repeat match arms or fields (100 % before); the ones that stay are 90 to 95 %. To repeat it: `mkdir work && cp -r crates/application crates/domain work/ && cd work && codeskimr check . --json`, once with a build of `main` before this change and once with a build after it, and count the findings with `code` `CHK-102`. On a copy of all of `crates/` (599 files) the findings drop from 57 to 27 and `codeskimr check .` takes the same time (about 14 to 16 s with debug builds, 3 runs each).
+- The counts of a body are made once for all pairs (`similar_pairs`), not per pair; the storage drops functions that share fewer fingerprints than the bound before it asks for their sizes.
 - Projects with a baseline (ADR 0142) see entries drop out of it; nothing new appears, because the measure can only go down for the same pair.
 - Documented in `docs/conventions.md`, `docs/mcp.md` and `docs/storage.md`.

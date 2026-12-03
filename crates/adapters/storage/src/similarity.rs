@@ -231,6 +231,9 @@ fn similar(
     )
     .unwrap_or(usize::MAX);
     let mut shared = shared_counts(conn, snapshot, &counts, smallest)?;
+    // The bound above is proven: a function that shares fewer fingerprints cannot reach the minimum.
+    let least = u64::try_from(smallest).unwrap_or(u64::MAX);
+    shared.retain(|_, common| *common >= least);
     if let Some(excluded) = query.exclude {
         shared.remove(&column_int(excluded.get())?);
     }

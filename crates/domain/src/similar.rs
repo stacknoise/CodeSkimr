@@ -5,13 +5,13 @@
 //! inverted index of the hashes, so bodies that share no hash are never compared. A hash that
 //! more bodies share than `max_owners` (getters, constructors, boilerplate) does not make bodies
 //! candidates: it would cost the square of its owners and says little about a copy. The
-//! similarity of a candidate pair is still computed from all hashes, repeats counted (ADR 0168), so it equals
-//! [`Fingerprints::similarity`].
+//! similarity of a candidate pair is still computed from all hashes, repeats counted (ADR 0168),
+//! so it equals [`Fingerprints::similarity`]. The counts of a body are made once, not per pair.
 
 use std::collections::{HashMap, HashSet};
 
 use crate::consts::PERCENT_BASE;
-use crate::fingerprint::{Fingerprints, ratio};
+use crate::fingerprint::{Fingerprints, overlap_of, ratio};
 
 /// Two bodies whose similarity reached the minimum.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -35,10 +35,10 @@ pub fn similar_pairs(
     minimum_percent: u32,
     max_owners: usize,
 ) -> Vec<SimilarPair> {
-    let sets: Vec<_> = bodies.iter().map(|body| body.hashes()).collect();
+    let counts: Vec<_> = bodies.iter().map(|body| body.counts()).collect();
     let mut owners: HashMap<u64, Vec<usize>> = HashMap::new();
-    for (index, set) in sets.iter().enumerate() {
-        for hash in set {
+    for (index, held) in counts.iter().enumerate() {
+        for hash in held.keys() {
             owners.entry(*hash).or_default().push(index);
         }
     }
@@ -53,7 +53,10 @@ pub fn similar_pairs(
     let mut pairs: Vec<SimilarPair> = candidates
         .into_iter()
         .filter_map(|(first, second)| {
-            let (common, total) = bodies.get(first)?.overlap(bodies.get(second)?);
+            let (common, total) = overlap_of(
+                (counts.get(first)?, bodies.get(first)?.entries().len()),
+                (counts.get(second)?, bodies.get(second)?.entries().len()),
+            );
             Some(SimilarPair {
                 first,
                 second,

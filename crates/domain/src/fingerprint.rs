@@ -128,12 +128,10 @@ impl Fingerprints {
     /// often as both have it (the smaller count), and how many selected hashes they have
     /// together, again by the larger count (ADR 0168).
     pub(crate) fn overlap(&self, other: &Self) -> (usize, usize) {
-        let (mine, theirs) = (self.counts(), other.counts());
-        let common: usize = mine
-            .iter()
-            .map(|(hash, count)| (*count).min(theirs.get(hash).copied().unwrap_or(0)))
-            .sum();
-        (common, self.0.len() + other.0.len() - common)
+        overlap_of(
+            (&self.counts(), self.0.len()),
+            (&other.counts(), other.0.len()),
+        )
     }
 
     /// Jaccard similarity of the selected hashes, repeats counted (ADR 0168), from 0.0 (nothing
@@ -151,6 +149,24 @@ impl Fingerprints {
         let (mine, theirs) = (self.hashes(), other.hashes());
         ratio(mine.intersection(&theirs).count(), mine.len())
     }
+}
+
+/// The overlap of two bodies from their counts and sizes (`counts`, number of selected hashes):
+/// the shared hashes and the hashes of both together (ADR 0168). The smaller map is walked.
+pub(crate) fn overlap_of(
+    first: (&HashMap<u64, usize>, usize),
+    second: (&HashMap<u64, usize>, usize),
+) -> (usize, usize) {
+    let (small, large) = if first.0.len() <= second.0.len() {
+        (first.0, second.0)
+    } else {
+        (second.0, first.0)
+    };
+    let common: usize = small
+        .iter()
+        .map(|(hash, count)| (*count).min(large.get(hash).copied().unwrap_or(0)))
+        .sum();
+    (common, first.1 + second.1 - common)
 }
 
 pub(crate) fn ratio(part: usize, whole: usize) -> f64 {
