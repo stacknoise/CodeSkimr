@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { analyse, foldFlow } from "./fold";
 
+import type { FlowEdge, FlowNode } from "./types";
+
 /** The budgets are about four times what was measured (analysing about 80 ms, folding about 20 ms,
  * opening a branch about 15 ms on 2,003 nodes), not generous. */
 const FOLD_BUDGET_MS = 100;
 const ANALYSE_BUDGET_MS = 300;
-import type { FlowEdge, FlowNode } from "./types";
 
 const node = (kind: FlowNode["kind"], line: number | null = null): FlowNode => ({
   kind,
