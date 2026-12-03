@@ -343,8 +343,11 @@ pub const ACL_QUIET: &str = "/q";
 #[cfg(any(windows, test))]
 pub const ACL_FULL_RULE: &str = ":(OI)(CI)F";
 /// Environment variable with the name of the user on Windows.
-#[cfg(any(windows, test))]
 pub const ENV_USERNAME: &str = "USERNAME";
+/// Environment variable with the name of the user on Linux and macOS.
+pub const ENV_USER: &str = "USER";
+/// Environment variable with the login name, where `USER` is not set.
+pub const ENV_LOGNAME: &str = "LOGNAME";
 /// Environment variable with the domain (or computer name) of the user on Windows.
 #[cfg(any(windows, test))]
 pub const ENV_USERDOMAIN: &str = "USERDOMAIN";

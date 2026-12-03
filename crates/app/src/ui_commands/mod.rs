@@ -76,6 +76,10 @@ mod mcp_log;
 mod patterns;
 #[cfg(test)]
 mod patterns_tests;
+mod person;
+pub(crate) use person::person_name;
+#[cfg(test)]
+mod person_tests;
 mod preferences;
 mod project_file_open;
 #[cfg(test)]
@@ -806,6 +810,7 @@ pub(crate) fn instruction_ports(store: &Arc<SqliteStore>) -> Arc<InstructionPort
     Arc::new(InstructionPorts {
         service: crate::instruction_service::instruction_service(store),
         projects: store.clone(),
+        person: person_name(|key| std::env::var(key).ok()),
     })
 }
 
