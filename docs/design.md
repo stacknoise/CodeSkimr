@@ -60,4 +60,4 @@ Only the steps of `design/tokens.toml` are used (4, 6, 8, 10, 12, 16, 24, 32 px)
 
 ## 11. Diagram legends
 
-The legend of a diagram that names line types switches them (ADR 0172): a press on the colour or on the text hides the lines of that type and greys the entry out, a second press shows them again. The choice is kept for the browser window in `sessionStorage` (`shared/legend/createHiddenLines`); the entry is `shared/legend/LegendKey`. check: review (a test of the two diagrams that have a legend: `GraphScreen.test.tsx`, `hiddenLines.test.ts`).
+The legend of a diagram that names line types switches them (ADR 0172): a press on the colour or on the text hides the lines of that type and greys the entry out, a second press shows them again. The choice is kept for the browser window in `sessionStorage` (`shared/legend/createHiddenLines`); the entry is `shared/legend/LegendKey`. check: review; tests of the two diagrams that have a legend (`GraphScreen.test.tsx`, `GraphView.test.tsx`) and `hiddenLines.test.ts`.
