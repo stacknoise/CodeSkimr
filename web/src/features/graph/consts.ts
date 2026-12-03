@@ -69,7 +69,11 @@ export const PROBABLE_STYLE = {
 } as const;
 /** Colour and arrow head of a probable edge that does not touch the selected box, or while nothing is selected: grey
  * like every other edge then. */
-export const PROBABLE_QUIET = { color: "var(--faint)", marker: "graph-arrow-weak" } as const;
+export const PROBABLE_QUIET = {
+  color: "var(--faint)",
+  width: 1,
+  marker: "graph-arrow-weak",
+} as const;
 /** The sign before the number of places on a probable edge: the count is an approximation. */
 export const PROBABLE_SIGN = "≈ ";
 
