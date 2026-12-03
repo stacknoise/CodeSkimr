@@ -9,7 +9,7 @@ Sie braucht Schichten. Legen Sie sie in der Oberfläche fest (der Hinweis auf de
 ![Die Abhängigkeitskarte mit ihren Schichten](../../screenshots/visual/graph-petrol.png)
 
 - Ein Kasten je Schicht, eine Zeile je Schicht, äußere Schichten oben (die Reihenfolge Ihrer `[[layers]]`).
-- Eine Linie zwischen zwei Kästen heißt „nutzt“. Ihre Beschriftung zählt die Verweise dahinter.
+- Eine Linie zwischen zwei Kästen heißt „nutzt“. Ihre Beschriftung zählt die Verweise dahinter. Nutzen sich zwei Schichten gegenseitig, laufen die beiden Linien nebeneinander, jede mit eigener Zahl auf einem Hof in der Hintergrundfarbe; gestrichelte Linien (wahrscheinliche Abhängigkeiten) sind dünn und grau und werden nur dort gelb, wo sie den gewählten Kasten berühren. Ein zweiter Klick auf den gewählten Kasten hebt die Auswahl auf. Die Legende erklärt auch die dünnen grauen Linien („übrige Abhängigkeit“).
 - Linien gegen die festgelegte Schichtung sind in der Verstoßfarbe markiert, und die Legende zeigt, wie viele es sind. Ein Hinweis oben listet die Verstöße („Anzeigen“ wählt sie aus). Linien, die zu einem Zyklus gehören, sind ebenfalls markiert; bei einer Auswahl bleiben nur die Zyklus-Linien markiert, die das gewählte Modul berühren.
 
 Das Layout berechnet CodeSkimr selbst (geschichtetes Zeichnen), sodass dasselbe Projekt immer dasselbe Bild ergibt.
