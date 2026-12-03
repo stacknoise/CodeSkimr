@@ -209,8 +209,8 @@
 .number {
     flex: none;
     min-width: 44px;
-    padding-right: 14px;
-    text-align: right;
+    padding: 0 14px 0 var(--space-12);
+    box-sizing: border-box;
     color: var(--muted);
     user-select: none;
 }
