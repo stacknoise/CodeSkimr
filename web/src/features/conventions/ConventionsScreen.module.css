@@ -29,6 +29,13 @@
     flex: 1;
 }
 
+.checkedAt {
+    /* centred on the buttons of the toolbar: no bottom margin that pushes it up */
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
 .folder {
     color: var(--muted);
     font: 12px var(--font-mono);
