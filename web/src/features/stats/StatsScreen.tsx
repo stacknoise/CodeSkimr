@@ -12,6 +12,7 @@ import { count } from "../projects/format";
 import { SOURCE_KIND } from "../projects/consts";
 import { projectBusy } from "../projects/busy";
 import { projects, refreshProjects } from "../projects/projects";
+import { BareButton } from "../../shared/ui/Button";
 import { Histogram, Hotspots } from "./Charts";
 import {
   COUNTER_TONE,
@@ -76,8 +77,7 @@ function Tabs() {
     >
       <For each={TABS}>
         {(tab) => (
-          <button
-            type="button"
+          <BareButton
             id={`${TAB_ID_PREFIX}${tab.id}`}
             role={ROLE.tab}
             class={cx(styles.tab, statsTab() === tab.id && styles.on)}
@@ -90,7 +90,7 @@ function Tabs() {
             <Show when={tab.id === TAB.unused && unused() !== null}>
               <span class={styles.counter}>{count(unused() ?? 0, currentLanguage())}</span>
             </Show>
-          </button>
+          </BareButton>
         )}
       </For>
     </div>
@@ -348,14 +348,13 @@ function Head(props: { name: string | undefined }) {
     <div class={styles.head}>
       <h1>{t(I18N_KEYS.STATS_TITLE)}</h1>
       <span class={styles.meta}>{props.name}</span>
-      <button
-        type="button"
+      <BareButton
         class={cx(styles.toggle, statsTests() && styles.toggleOn)}
         aria-pressed={statsTests()}
         onClick={() => setStatsTests(!statsTests())}
       >
         {t(I18N_KEYS.STATS_TESTS_TOGGLE)}
-      </button>
+      </BareButton>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { Modal } from "../../shared/ui/Modal";
 import { TabBar, type TabItem } from "../../shared/ui/TabBar";
 import type { Failure } from "../explorer/failure";
 import { CANCEL_KEY } from "../scan/consts";
+import { Button, DangerFilledButton, PrimaryButton } from "../../shared/ui/Button";
 import { DeleteButton, Reading } from "./Detail";
 import { complete, ConflictHost, createSaving, Fields, startDraft, type Saving } from "./Editor";
 import {
@@ -32,16 +33,16 @@ import page from "./Instructions.module.css";
 /** The cross at the top right: it closes the popup (the same as Esc). */
 function Cross(props: { onClick: () => void; ref: (el: HTMLButtonElement) => void }) {
   return (
-    <button
-      type="button"
-      ref={props.ref}
+    <Button
+      icon
       class={styles.cross}
+      ref={props.ref}
       aria-label={t(I18N_KEYS.INSTR_POPUP_CLOSE_HINT)}
       title={t(I18N_KEYS.INSTR_POPUP_CLOSE_HINT)}
       onClick={props.onClick}
     >
       ×
-    </button>
+    </Button>
   );
 }
 
@@ -157,12 +158,10 @@ function DiscardAsk(props: { onDiscard: () => void; onKeep: () => void }) {
       <span role="alert" class={page.ask}>
         {t(I18N_KEYS.INSTR_DISCARD_ASK)}
       </span>
-      <button type="button" class={page.dangerFilled} onClick={props.onDiscard}>
+      <DangerFilledButton onClick={props.onDiscard}>
         {t(I18N_KEYS.INSTR_DISCARD_YES)}
-      </button>
-      <button type="button" class={page.secondary} onClick={props.onKeep}>
-        {t(I18N_KEYS.INSTR_DISCARD_NO)}
-      </button>
+      </DangerFilledButton>
+      <Button onClick={props.onKeep}>{t(I18N_KEYS.INSTR_DISCARD_NO)}</Button>
     </>
   );
 }
@@ -174,31 +173,23 @@ function Decisions(props: { row: Instruction; state: Saving; onClose: () => void
   return (
     <Show
       when={currentView() === VIEW.edit}
-      fallback={
-        <button type="button" class={page.secondary} onClick={props.onClose}>
-          {t(I18N_KEYS.INSTR_POPUP_CLOSE)}
-        </button>
-      }
+      fallback={<Button onClick={props.onClose}>{t(I18N_KEYS.INSTR_POPUP_CLOSE)}</Button>}
     >
-      <button
-        type="button"
-        class={page.secondary}
+      <Button
         onClick={() => {
           props.state.reset();
           backToReading();
         }}
       >
         {t(I18N_KEYS.INSTR_DISCARD)}
-      </button>
-      <button
-        type="button"
-        class={page.primary}
+      </Button>
+      <PrimaryButton
         disabled={save()}
         title={props.state.dirty() ? undefined : t(I18N_KEYS.INSTR_SAVE_OFF)}
         onClick={() => void props.state.save(props.row)}
       >
         {props.state.saving() ? t(I18N_KEYS.INSTR_SAVING) : t(I18N_KEYS.INSTR_SAVE)}
-      </button>
+      </PrimaryButton>
     </Show>
   );
 }

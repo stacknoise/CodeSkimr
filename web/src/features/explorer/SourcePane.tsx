@@ -17,6 +17,7 @@ import { sourceError, sourceInfo, sourceLoading } from "./source";
 import type { SourceInfo } from "./types";
 import { ErrorDetails } from "../../shared/ui/ErrorDetails";
 import syntax from "../../shared/code/Syntax.module.css";
+import { Button } from "../../shared/ui/Button";
 import styles from "./SourcePane.module.css";
 
 function Note(props: { text: string; alert?: boolean; code?: ErrorCode | null }) {
@@ -57,15 +58,15 @@ function CopyButton(props: { lines: string[] }) {
   const icon = (): IconName => COPY_ICON[state() ?? COPY_IDLE];
   return (
     <>
-      <button
-        type="button"
+      <Button
+        icon
         class={styles.copy}
         onClick={() => copy(props.lines.join(LINE_BREAK))}
         aria-label={label()}
         title={label()}
       >
         <Icon name={icon()} size={ICON_SIZE_MEDIUM} />
-      </button>
+      </Button>
       <span class={styles.srOnly} role="status">
         {state() === null ? NO_TEXT : label()}
       </span>

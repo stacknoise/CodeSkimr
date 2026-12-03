@@ -7,6 +7,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { KindBadge } from "../explorer/KindBadge";
 import { count } from "../projects/format";
+import { LinkButton } from "../../shared/ui/Button";
 import { KINDS_ALL, KINDS_TYPES, TAB } from "./consts";
 import { shortPath } from "./geometry";
 import { AssessmentPill, usageText } from "./RankingTable";
@@ -72,14 +73,13 @@ function CardRow(props: {
   return (
     <li class={styles.row}>
       <KindBadge kind={props.row.kind} />
-      <button
-        type="button"
+      <LinkButton
         class={styles.nameLink}
         title={t(I18N_KEYS.STATS_OPEN_EXPLORER_ROW, { name: props.row.name })}
         onClick={() => props.onOpen(props.row)}
       >
         {props.row.name}
-      </button>
+      </LinkButton>
       <span class={styles.path}>{shortPath(props.row.path)}</span>
       <span class={styles.value}>{props.value(props.row)}</span>
     </li>
@@ -102,13 +102,12 @@ function Card(props: {
       <div class={styles.cardHead}>
         <h2>{t(props.title)}</h2>
         <span class={styles.cardDetail}>{t(props.detail)}</span>
-        <button
-          type="button"
+        <LinkButton
           class={styles.more}
           onClick={() => props.onShowAll(props.tab, props.kinds ?? KINDS_ALL)}
         >
           {t(I18N_KEYS.STATS_SHOW_ALL)}
-        </button>
+        </LinkButton>
       </div>
       <Show
         when={props.rows.length > 0}

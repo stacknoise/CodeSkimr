@@ -2,6 +2,7 @@ import { createSignal, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { Failure } from "../explorer/failure";
+import { Button, DangerButton, DangerFilledButton } from "../../shared/ui/Button";
 import { MarkdownView } from "./MarkdownView";
 import { clearChoice } from "./state";
 import { deleteInstruction } from "./store";
@@ -28,20 +29,16 @@ export function DeleteButton(props: {
     <Show
       when={asking()}
       fallback={
-        <button type="button" class={styles.danger} onClick={() => setAsking(true)}>
-          {t(I18N_KEYS.INSTR_DELETE)}
-        </button>
+        <DangerButton onClick={() => setAsking(true)}>{t(I18N_KEYS.INSTR_DELETE)}</DangerButton>
       }
     >
       <span role="alert" class={styles.ask}>
         {t(I18N_KEYS.INSTR_DELETE_ASK, { title: props.row.title })}
       </span>
-      <button type="button" class={styles.dangerFilled} onClick={() => void run()}>
+      <DangerFilledButton onClick={() => void run()}>
         {t(I18N_KEYS.INSTR_DELETE_YES)}
-      </button>
-      <button type="button" class={styles.secondary} onClick={() => setAsking(false)}>
-        {t(I18N_KEYS.INSTR_DELETE_NO)}
-      </button>
+      </DangerFilledButton>
+      <Button onClick={() => setAsking(false)}>{t(I18N_KEYS.INSTR_DELETE_NO)}</Button>
     </Show>
   );
 }

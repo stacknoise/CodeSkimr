@@ -8,6 +8,7 @@ import { Pill } from "../../shared/ui/Pill";
 import { CERTAINTY } from "../../shared/certainty/consts";
 import { CertaintyFilter, PreliminaryChip } from "../../shared/certainty/CertaintyFilter";
 import { byCertainty, certaintyCounts, hiddenByFilter } from "../../shared/certainty/filter";
+import { BareButton } from "../../shared/ui/Button";
 import { ChangeName } from "./ChangeName";
 import {
   CAUSE,
@@ -188,22 +189,20 @@ function Group(props: UsageGroup) {
 function Filter(props: { open: number; all: number }) {
   return (
     <div class={styles.filter} role="group" aria-label={t(I18N_KEYS.CHANGE_VIEW_FILTER_LABEL)}>
-      <button
-        type="button"
+      <BareButton
         class={cx(styles.toggle, changeOnlyOpen() && styles.on)}
         aria-pressed={changeOnlyOpen()}
         onClick={() => showOnlyOpen(true)}
       >
         {t(I18N_KEYS.CHANGE_VIEW_FILTER_OPEN, { count: props.open })}
-      </button>
-      <button
-        type="button"
+      </BareButton>
+      <BareButton
         class={cx(styles.toggle, !changeOnlyOpen() && styles.on)}
         aria-pressed={!changeOnlyOpen()}
         onClick={() => showOnlyOpen(false)}
       >
         {t(I18N_KEYS.CHANGE_VIEW_FILTER_ALL, { count: props.all })}
-      </button>
+      </BareButton>
     </div>
   );
 }

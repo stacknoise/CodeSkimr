@@ -7,7 +7,7 @@ import styles from "./Controls.module.css";
  * only places it (margin, width, flex), it never changes the look. */
 export type SelectProps = Omit<JSX.SelectHTMLAttributes<HTMLSelectElement>, "ref" | "size"> & {
   small?: boolean;
-  ref?: (element: HTMLSelectElement) => void;
+  ref?: ((element: HTMLSelectElement) => void) | undefined;
 };
 
 /** The one dropdown of the UI: the same height, border and font as a button. Fill it with

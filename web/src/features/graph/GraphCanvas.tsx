@@ -3,6 +3,7 @@ import { onEnter } from "../../shared/keys/keydown";
 import { cx } from "../../shared/ui/cx";
 import { SHIELD } from "../annotations/consts";
 import { CriticalLabel } from "../annotations/Marks";
+import { BareButton } from "../../shared/ui/Button";
 import {
   ARROW,
   BOX_COLOR_PROPERTY,
@@ -244,8 +245,7 @@ function BoxButton(props: {
 }) {
   const box = () => props.box;
   return (
-    <button
-      type="button"
+    <BareButton
       class={boxClass(props)}
       style={{
         left: box().x + PX,
@@ -271,7 +271,7 @@ function BoxButton(props: {
           <CriticalLabel shield short size={SHIELD.map} />
         </span>
       </Show>
-    </button>
+    </BareButton>
   );
 }
 

@@ -2,6 +2,7 @@ import { createResource, createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { failed, type Failure } from "../explorer/failure";
+import { PrimaryButton } from "../../shared/ui/Button";
 import { Problem } from "./Problem";
 import { importFile, readFiles } from "./store";
 import { CloseButton, NoFolder, TransferDialog } from "./TransferDialog";
@@ -154,14 +155,12 @@ export function ImportDialog(props: { project: number; onClose: () => void; onDo
       actions={
         <>
           <CloseButton label={t(I18N_KEYS.INSTR_TRANSFER_CANCEL)} onClick={props.onClose} />
-          <button
-            type="button"
-            class={shell.primary}
+          <PrimaryButton
             disabled={state.busy() || state.wanted().length === 0}
             onClick={() => void state.run()}
           >
             {t(I18N_KEYS.INSTR_IMPORT_SUBMIT, { count: state.wanted().length })}
-          </button>
+          </PrimaryButton>
         </>
       }
     >

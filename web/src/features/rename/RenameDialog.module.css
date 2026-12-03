@@ -221,33 +221,6 @@
     font-size: 12px;
 }
 
-.secondary,
-.primary {
-    height: 32px;
-    padding: 0 var(--space-12);
-    border-radius: var(--radius-button);
-    font: 13px var(--font-sans);
-    cursor: pointer;
-}
-
-.secondary {
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-}
-
-.secondary:disabled {
-    color: var(--muted);
-    cursor: not-allowed;
-}
-
-.primary {
-    border: 1px solid var(--accent);
-    background: var(--accent);
-    color: var(--accent-fg);
-    font-weight: 600;
-}
-
 .esc {
     margin-left: auto;
     padding: 0 var(--space-4);

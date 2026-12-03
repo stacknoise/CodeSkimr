@@ -1,7 +1,9 @@
+import { ARIA_ROLE } from "../../shared/ui/consts";
 import { For } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { BareButton } from "../../shared/ui/Button";
 import { STEP_ID_PREFIX, STEP_MOVE } from "./consts";
 import { goToStep, stepIndex } from "./patterns";
 import type { Lesson } from "./types";
@@ -35,9 +37,8 @@ export function Stepper(props: { lesson: Lesson }) {
     >
       <For each={props.lesson.steps}>
         {(step, index) => (
-          <button
-            type="button"
-            role="tab"
+          <BareButton
+            role={ARIA_ROLE.tab}
             id={`${STEP_ID_PREFIX}${index()}`}
             aria-selected={stepIndex() === index()}
             tabindex={stepIndex() === index() ? TAB_STOP.on : TAB_STOP.off}
@@ -50,7 +51,7 @@ export function Stepper(props: { lesson: Lesson }) {
           >
             <span class={styles.dot}>{index() + NUMBER_OFFSET}</span>
             {t(step.title)}
-          </button>
+          </BareButton>
         )}
       </For>
     </div>

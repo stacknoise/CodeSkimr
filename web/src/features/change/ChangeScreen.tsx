@@ -16,6 +16,7 @@ import {
 import { activeProject } from "../../shared/project/active";
 import { cx } from "../../shared/ui/cx";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
+import { BareButton } from "../../shared/ui/Button";
 import {
   changeAnswer,
   changeFailure,
@@ -92,8 +93,7 @@ function Tabs() {
     >
       <For each={TABS}>
         {(tab) => (
-          <button
-            type="button"
+          <BareButton
             role={ROLE.tab}
             id={`${TAB_ID_PREFIX}${tab.id}`}
             class={cx(styles.tab, changeTab() === tab.id && styles.on)}
@@ -103,7 +103,7 @@ function Tabs() {
             onClick={() => showChangeTab(tab.id)}
           >
             {t(tab.label)}
-          </button>
+          </BareButton>
         )}
       </For>
     </div>

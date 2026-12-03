@@ -3,6 +3,7 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
 import type { SortState } from "../../shared/table/sort";
+import { LinkButton } from "../../shared/ui/Button";
 import { TAB_STOP, COLUMN_HEADS, COLUMNS, DEFAULT_SORT, INSTRUCTIONS_TABLE_KEY } from "./consts";
 import { sortInstructions } from "./filter";
 import { chooseOnKey } from "./rowKeys";
@@ -25,9 +26,7 @@ export function resetInstructionsSort(): void {
 /** The title of a row, the link that opens the instruction. */
 function TitleLink(props: { row: Instruction; onChoose: (id: number) => void }) {
   return (
-    <button
-      type="button"
-      class={styles.nameLink}
+    <LinkButton
       title={t(I18N_KEYS.INSTR_OPEN_HINT)}
       onClick={(event) => {
         event.stopPropagation();
@@ -35,7 +34,7 @@ function TitleLink(props: { row: Instruction; onChoose: (id: number) => void }) 
       }}
     >
       {props.row.title}
-    </button>
+    </LinkButton>
   );
 }
 

@@ -1,3 +1,4 @@
+import { ARIA_ROLE } from "../../shared/ui/consts";
 import { createMemo, For, Match, Show, Switch, type JSX } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import type { MessageKey } from "../../shared/i18n/i18n";
@@ -5,6 +6,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { moveAlongTabs } from "../../shared/keys/tabs";
 import { cx } from "../../shared/ui/cx";
 import { OptionalErrorDetails } from "../../shared/ui/ErrorDetails";
+import { BareButton } from "../../shared/ui/Button";
 import { CriticalTab } from "./CriticalTab";
 import {
   CLOSE_MARK,
@@ -88,9 +90,8 @@ function TabButton(props: { id: TabId; counters: Counters | undefined; instructi
   const label = () => t(name());
   const on = () => activeTab() === props.id;
   return (
-    <button
-      type="button"
-      role="tab"
+    <BareButton
+      role={ARIA_ROLE.tab}
       id={`${TAB_ID_PREFIX}${props.id}`}
       class={cx(
         styles.tab,
@@ -106,7 +107,7 @@ function TabButton(props: { id: TabId; counters: Counters | undefined; instructi
       <TabIcon id={props.id} marked={props.counters?.critical ?? false} />
       <span class={styles.name}>{label()}</span>
       <Counter id={props.id} counters={props.counters} instructions={props.instructions} />
-    </button>
+    </BareButton>
   );
 }
 
@@ -144,14 +145,13 @@ function Notice() {
         <div class={styles.notice} role={notice().failed ? ROLE.alert : ROLE.status}>
           <span>{notice().text}</span>
           <OptionalErrorDetails code={notice().code} message={notice().text} />
-          <button
-            type="button"
+          <BareButton
             class={styles.close}
             aria-label={t(I18N_KEYS.ANNOTATIONS_CANCEL)}
             onClick={clearNotice}
           >
             {CLOSE_MARK}
-          </button>
+          </BareButton>
         </div>
       )}
     </Show>

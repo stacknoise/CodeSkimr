@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TabBar, type TabItem } from "../../shared/ui/TabBar";
 import { cx } from "../../shared/ui/cx";
 import type { Failure } from "../explorer/failure";
+import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
 import { ConflictDialog } from "./ConflictDialog";
 import {
   EDIT_TAB,
@@ -54,14 +55,13 @@ function ScopeFields(props: { draft: Draft; change: (part: Partial<Draft>) => vo
         <div class={styles.segments} role="group" aria-label={t(I18N_KEYS.INSTR_FIELD_SCOPE)}>
           <For each={SCOPE_KINDS}>
             {(kind) => (
-              <button
-                type="button"
+              <BareButton
                 class={cx(styles.segment, props.draft.scopeKind === kind.id && styles.on)}
                 aria-pressed={props.draft.scopeKind === kind.id}
                 onClick={() => props.change({ scopeKind: kind.id, scopeName: "" })}
               >
                 {t(kind.label)}
-              </button>
+              </BareButton>
             )}
           </For>
         </div>
@@ -221,17 +221,13 @@ export function Editor(props: { project: number; base: Instruction | null }) {
         <Fields draft={state.draft()} change={state.change} />
         <Show when={state.failure()}>{(failed) => <Problem failure={failed()} />}</Show>
         <div class={styles.actions}>
-          <button type="button" class={styles.secondary} onClick={backToReading}>
-            {t(I18N_KEYS.INSTR_DISCARD)}
-          </button>
-          <button
-            type="button"
-            class={styles.primary}
+          <Button onClick={backToReading}>{t(I18N_KEYS.INSTR_DISCARD)}</Button>
+          <PrimaryButton
             disabled={state.saving() || !complete(state.draft())}
             onClick={() => void state.save(props.base)}
           >
             {state.saving() ? t(I18N_KEYS.INSTR_SAVING) : t(I18N_KEYS.INSTR_SAVE)}
-          </button>
+          </PrimaryButton>
         </div>
       </div>
       <p class={styles.note}>{t(I18N_KEYS.INSTR_EDIT_NOTE)}</p>

@@ -11,7 +11,7 @@ type Variant = (typeof BUTTON_VARIANT)[keyof typeof BUTTON_VARIANT];
 export type ButtonProps = Omit<JSX.ButtonHTMLAttributes<HTMLButtonElement>, "ref"> & {
   small?: boolean;
   icon?: boolean;
-  ref?: (element: HTMLButtonElement) => void;
+  ref?: ((element: HTMLButtonElement) => void) | undefined;
 };
 
 /** The classes of the look: none for `bare`. */

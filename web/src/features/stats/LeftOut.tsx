@@ -7,6 +7,7 @@ import { KindBadge } from "../explorer/KindBadge";
 import { LIST_JOIN } from "./consts";
 import type { Place } from "../usages/types";
 import { ExplorerLink } from "../explorer/ExplorerLink";
+import { Button } from "../../shared/ui/Button";
 import { liftRule } from "./keep";
 import styles from "./LeftOut.module.css";
 import type { IgnoreRule, LeftOut, Row } from "./types";
@@ -48,18 +49,17 @@ function Line(props: { item: LeftOut; project: number; editable: boolean }) {
         <span class={styles.reason}>
           {t(I18N_KEYS.STATS_LEFT_OUT_RULE, { reason: props.item.rule.reason })}
         </span>
-        <button type="button" aria-expanded={open()} onClick={() => setOpen(!open())}>
+        <Button aria-expanded={open()} onClick={() => setOpen(!open())}>
           {t(open() ? I18N_KEYS.STATS_LEFT_OUT_HIDE : I18N_KEYS.STATS_LEFT_OUT_SHOW)}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           disabled={!props.editable}
           title={props.editable ? undefined : t(I18N_KEYS.STATS_KEEP_GIT)}
           aria-label={t(I18N_KEYS.STATS_LIFT_ROW, { name: props.item.row.name })}
           onClick={() => void liftRule(props.project, props.item.rule)}
         >
           {t(I18N_KEYS.STATS_LIFT_BUTTON)}
-        </button>
+        </Button>
       </div>
       <Show when={open()}>
         <RuleView rule={props.item.rule} />
