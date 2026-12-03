@@ -2,25 +2,17 @@
 //! kind each one is, read through the port that the explanation uses.
 
 #[cfg(test)]
-mod tests {
-    use std::path::Path;
+#[path = "common/flow.rs"]
+mod support;
 
-    use codeskimr_application::ports::FlowReader;
-    use codeskimr_domain::{FlowCase, FlowItem, LineRange, RelativePath};
-    use codeskimr_parsing::TreeSitterFlowReader;
+#[cfg(test)]
+mod tests {
+    use codeskimr_domain::{FlowCase, FlowItem};
+
+    use super::support::{at, read_as, step};
 
     fn read(text: &str, first: u32, last: u32) -> Option<Vec<FlowItem>> {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
-        let path = RelativePath::new("order.rs").expect("path");
-        TreeSitterFlowReader::new(&root).read(&path, text, first..=last)
-    }
-
-    fn at(first: u32, last: u32) -> LineRange {
-        LineRange::new(first, last)
-    }
-
-    fn step(line: u32) -> FlowItem {
-        FlowItem::Step(at(line, line))
+        read_as("order.rs", text, first, last)
     }
 
     const TOTAL: &str = "fn total(d: Option<&Discount>) -> u32 {

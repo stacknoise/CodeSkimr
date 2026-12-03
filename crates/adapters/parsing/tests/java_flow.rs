@@ -2,25 +2,21 @@
 //! kind each one is, read through the port that the explanation uses.
 
 #[cfg(test)]
-mod tests {
-    use std::path::Path;
+#[path = "common/flow_samples.rs"]
+mod samples;
+#[cfg(test)]
+#[path = "common/flow.rs"]
+mod support;
 
-    use codeskimr_application::ports::FlowReader;
-    use codeskimr_domain::{FlowCase, FlowItem, LineRange, RelativePath};
-    use codeskimr_parsing::TreeSitterFlowReader;
+#[cfg(test)]
+mod tests {
+    use codeskimr_domain::FlowItem;
+
+    use super::samples::{run_items, total_items};
+    use super::support::{at, read_as, step};
 
     fn read(text: &str, first: u32, last: u32) -> Option<Vec<FlowItem>> {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
-        let path = RelativePath::new("Order.java").expect("path");
-        TreeSitterFlowReader::new(&root).read(&path, text, first..=last)
-    }
-
-    fn at(first: u32, last: u32) -> LineRange {
-        LineRange::new(first, last)
-    }
-
-    fn step(line: u32) -> FlowItem {
-        FlowItem::Step(at(line, line))
+        read_as("Order.java", text, first, last)
     }
 
     const TOTAL: &str = "class C {
@@ -55,53 +51,12 @@ mod tests {
 }";
 
     #[test]
-    fn a_method_reads_as_steps_a_loop_and_a_branch() {
-        let wanted = vec![
-            step(2),
-            FlowItem::Loop {
-                head: at(3, 3),
-                body: vec![step(4)],
-            },
-            FlowItem::Branch {
-                condition: at(5, 5),
-                then: vec![step(7)],
-                otherwise: Vec::new(),
-            },
-            FlowItem::Return(at(9, 9)),
-        ];
-        assert_eq!(read(TOTAL, 1, 10), Some(wanted));
-    }
-
-    #[test]
-    fn switch_try_and_the_exits_are_told_apart() {
-        let switch = FlowItem::Switch {
-            head: at(3, 3),
-            cases: vec![
-                FlowCase {
-                    items: vec![step(5), FlowItem::Continue],
-                },
-                FlowCase {
-                    items: vec![FlowItem::Break],
-                },
-                FlowCase {
-                    items: vec![FlowItem::Return(at(10, 10))],
-                },
-            ],
-            has_default: true,
-        };
-        let wanted = vec![
-            FlowItem::Loop {
-                head: at(2, 2),
-                body: vec![switch],
-            },
-            FlowItem::Try {
-                body: vec![step(13)],
-                handlers: vec![vec![step(13)]],
-                finally: vec![step(13)],
-            },
-            FlowItem::Throw(at(14, 14)),
-        ];
-        assert_eq!(read(RUN, 1, 15), Some(wanted));
+    fn methods_read_as_the_pack_describes_them() {
+        for (text, first, last, wanted) in
+            [(TOTAL, 1, 10, total_items()), (RUN, 1, 15, run_items())]
+        {
+            assert_eq!(read(text, first, last), Some(wanted));
+        }
     }
 
     #[test]

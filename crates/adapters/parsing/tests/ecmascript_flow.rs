@@ -2,6 +2,9 @@
 //! callable and what kind each one is, read through the port that the explanation uses.
 
 #[cfg(test)]
+#[path = "common/flow_samples.rs"]
+mod samples;
+#[cfg(test)]
 #[path = "common/flow.rs"]
 mod support;
 
@@ -11,7 +14,8 @@ mod tests {
 
     use codeskimr_domain::{FlowCase, FlowItem};
 
-    use super::support::{at, read_as, run_items, step, total_items};
+    use super::samples::{run_items, total_items};
+    use super::support::{at, read_as, step};
 
     fn read(text: &str, first: u32, last: u32) -> Option<Vec<FlowItem>> {
         read_as("order.ts", text, first, last)
