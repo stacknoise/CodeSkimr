@@ -236,6 +236,7 @@
 }
 
 .dialog {
+    composes: sized from "../../shared/ui/Dialog.module.css";
     position: fixed;
     z-index: 41;
     top: 12vh;

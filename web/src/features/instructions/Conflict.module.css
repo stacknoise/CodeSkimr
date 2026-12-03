@@ -6,14 +6,13 @@
 }
 
 .dialog {
+    composes: sized from "../../shared/ui/Dialog.module.css";
     position: fixed;
     z-index: 41;
     top: 8vh;
     left: 50%;
     transform: translateX(-50%);
     width: min(900px, calc(100vw - 2 * var(--space-16)));
-    max-height: 84vh;
-    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: var(--space-12);
