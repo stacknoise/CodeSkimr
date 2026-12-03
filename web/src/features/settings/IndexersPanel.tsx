@@ -13,6 +13,7 @@ import { useNow } from "../projects/useNow";
 import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedHead } from "../../shared/table/SortedHead";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { INDEXER_COLUMN, INDEXER_COLUMNS, INDEXER_TABLE_KEY, SORT_KEY } from "./consts";
 import {
   checkIndexers,
@@ -70,9 +71,9 @@ function Install(props: { tool: ToolInfo }) {
     <div class={styles.hint}>
       <span>{text()}</span>
       <Show when={commandOf(text()) !== null}>
-        <button type="button" class={styles.button} onClick={copy}>
+        <Button onClick={copy}>
           {copied() ? t(I18N_KEYS.SETTINGS_INDEXERS_COPIED) : t(I18N_KEYS.SETTINGS_INDEXERS_COPY)}
-        </button>
+        </Button>
       </Show>
     </div>
   );
@@ -134,16 +135,11 @@ function Header() {
       </div>
       <div class={styles.actions}>
         <CheckedAt />
-        <button
-          type="button"
-          class={`${styles.button} ${styles.primary}`}
-          disabled={indexersChecking()}
-          onClick={() => void checkIndexers()}
-        >
+        <PrimaryButton disabled={indexersChecking()} onClick={() => void checkIndexers()}>
           {indexersChecking()
             ? t(I18N_KEYS.SETTINGS_INDEXERS_CHECKING)
             : t(I18N_KEYS.SETTINGS_INDEXERS_CHECK_AGAIN)}
-        </button>
+        </PrimaryButton>
       </div>
     </div>
   );

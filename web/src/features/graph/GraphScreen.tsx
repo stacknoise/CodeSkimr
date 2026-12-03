@@ -26,9 +26,10 @@ import {
 import { hasCriticalBox, isCriticalBox, narrowToCritical } from "./critical";
 import { GraphCanvas } from "./GraphCanvas";
 import { Legend } from "./Legend";
+import { layerLines } from "./lines";
 import { ModulesPanel } from "./ModulesPanel";
 import { neighboursOf, violations } from "./neighbours";
-import { SidePanel } from "./SidePanel";
+import { EmptyPanel, SidePanel } from "./SidePanel";
 import { Toolbar, type CriticalSwitches } from "./Toolbar";
 import type { GraphData, LayerBox } from "./types";
 import {
@@ -226,6 +227,7 @@ function MapPane(props: { state: MapState; actions: Actions; current: GraphData 
         onSize={state.setSize}
         violationsOnly={state.filtering()}
         weak={state.weak()}
+        isHidden={layerLines.isHidden}
       />
       <Notes current={props.current} />
       <Show when={view.nothing()}>
@@ -238,6 +240,7 @@ function MapPane(props: { state: MapState; actions: Actions; current: GraphData 
         links={props.current.links.length}
         violations={violations(props.current.links).length}
         probable={props.current.probable?.length}
+        lines={layerLines}
       />
     </div>
   );
@@ -304,7 +307,7 @@ function Panels(props: { state: MapState; actions: Actions; current: GraphData }
   const { state } = props;
   return (
     <Show when={graphLevel() !== LEVEL.modules} fallback={<ModulesSide state={state} />}>
-      <Show when={state.selected()}>
+      <Show when={state.selected()} fallback={<EmptyPanel />}>
         {(layer) => (
           <PanelPane
             state={state}

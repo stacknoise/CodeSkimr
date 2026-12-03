@@ -31,6 +31,7 @@ import {
 import { rescanProject } from "./projects";
 import { isChecked, noLanguage, stateLook } from "./Level2Switch";
 import { Pill } from "../../shared/ui/Pill";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import type { ProjectRow } from "./types";
 import styles from "./Level2Panel.module.css";
 
@@ -56,9 +57,9 @@ function CommandBox(props: { row: ProjectRow; command: string }) {
       >
         {props.command}
       </code>
-      <button type="button" class={styles.button} onClick={copy}>
+      <Button onClick={copy}>
         {copied() ? t(I18N_KEYS.PROJECTS_LEVEL2_COPIED) : t(I18N_KEYS.PROJECTS_LEVEL2_COPY)}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -121,19 +122,15 @@ function RevokeAsk(props: { row: ProjectRow }) {
       <strong>{t(I18N_KEYS.PROJECTS_LEVEL2_REVOKE_ASK, { name: props.row.name })}</strong>
       <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_REVOKE_TEXT)}</p>
       <div class={styles.buttons}>
-        <button
-          type="button"
-          class={styles.primary}
+        <PrimaryButton
           ref={(element) => (yes = element)}
           onClick={() => {
             void switchOff(props.row.id).then(() => focusSwitch(props.row.id));
           }}
         >
           {t(I18N_KEYS.PROJECTS_LEVEL2_REVOKE_YES)}
-        </button>
-        <button type="button" class={styles.button} onClick={leave}>
-          {t(I18N_KEYS.PROJECTS_LEVEL2_REVOKE_NO)}
-        </button>
+        </PrimaryButton>
+        <Button onClick={leave}>{t(I18N_KEYS.PROJECTS_LEVEL2_REVOKE_NO)}</Button>
       </div>
     </div>
   );
@@ -181,9 +178,9 @@ function Waiting(props: { row: ProjectRow; view: Level2View }) {
         {t(I18N_KEYS.PROJECTS_LEVEL2_WAITING_PAUSE, { seconds: LEVEL2_COOLDOWN_SECONDS })}
       </p>
       <div class={styles.buttons}>
-        <button type="button" class={styles.button} onClick={() => cancelWaiting(props.row.id)}>
+        <Button onClick={() => cancelWaiting(props.row.id)}>
           {t(I18N_KEYS.PROJECTS_LEVEL2_WAITING_CANCEL)}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -195,9 +192,7 @@ function Revoked(props: { row: ProjectRow }) {
     <div class={styles.notice}>
       <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_REVOKED)}</p>
       <div class={styles.buttons}>
-        <button
-          type="button"
-          class={styles.button}
+        <Button
           onClick={() => {
             dismissRevoked(props.row.id);
             void rescanProject(props.row.id);
@@ -205,7 +200,7 @@ function Revoked(props: { row: ProjectRow }) {
           }}
         >
           {t(I18N_KEYS.PROJECTS_LEVEL2_RESCAN)}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -242,14 +237,14 @@ function Actions(props: { row: ProjectRow; view: Level2View }) {
   return (
     <div class={styles.buttons}>
       <Show when={isChecked(props.view) && props.view.phase === LEVEL2_PHASE.idle}>
-        <button type="button" class={styles.button} onClick={() => askRevoke(props.row.id)}>
+        <Button onClick={() => askRevoke(props.row.id)}>
           {t(I18N_KEYS.PROJECTS_LEVEL2_SWITCH_OFF)}
-        </button>
+        </Button>
       </Show>
       <Show when={state() === undefined || state() === LEVEL2_STATE.notEnabled}>
-        <button type="button" class={styles.button} onClick={() => void loadLevel2(props.row.id)}>
+        <Button onClick={() => void loadLevel2(props.row.id)}>
           {t(I18N_KEYS.PROJECTS_LEVEL2_CHECK_AGAIN)}
-        </button>
+        </Button>
       </Show>
     </div>
   );

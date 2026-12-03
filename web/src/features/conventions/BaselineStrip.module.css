@@ -31,19 +31,3 @@
 .switch:disabled {
     cursor: default;
 }
-
-.button {
-    height: 28px;
-    padding: 0 var(--space-12);
-    border-radius: var(--radius-button);
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-    font: 13px var(--font-sans);
-    cursor: pointer;
-}
-
-.button:disabled {
-    opacity: 0.5;
-    cursor: default;
-}

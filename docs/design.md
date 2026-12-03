@@ -32,7 +32,7 @@ Target state: today some screens still have their own panel. The shared `Facts` 
 
 ## 4. Buttons and dropdowns
 
-(`Button` and `Select` come with #1217; until it is merged this rule is target state.) Only `Button`, `PrimaryButton`, `DangerButton`, `DangerFilledButton`, `LinkButton`, `BareButton` and `Select` of `shared/ui` are used (#1217, #1201). Height 32 px, small and icon buttons 26 px. A text beside a control is centred vertically on it (`align-items: center` in the row). Dropdown values are sorted alphabetically (`sortedOptions`, marker `dropdown-order:` for an exception). check: ESLint rule against raw `<button>` and `<select>` (job `literals`, list `eslint.controls-legacy.js` only shrinks), `sortedOptions.test.ts`.
+Only `Button`, `PrimaryButton`, `DangerButton`, `DangerFilledButton`, `LinkButton`, `BareButton` and `Select` of `shared/ui` are used (#1217, #1201). Height 32 px, small and icon buttons 26 px. A text beside a control is centred vertically on it (`align-items: center` in the row). Dropdown values are sorted alphabetically (`sortedOptions`, marker `dropdown-order:` for an exception). check: ESLint rule against raw `<button>` and `<select>` (job `literals`, no exceptions), `sortedOptions.test.ts`.
 
 ## 5. Functions that are not available
 
@@ -57,3 +57,7 @@ Hell, Petrol (default) and Dunkel. Components use the variables of `design/token
 ## 10. Spacing
 
 Only the steps of `design/tokens.toml` are used (4, 6, 8, 10, 12, 16, 24, 32 px); gaps between cards 16 px, inside a card 12 px, between a label and its control 6 px; radii 4/6/8/10/14 px as in the tokens. check: `shared/theme/spacing.test.ts` (#1225) refuses a `gap`, `padding` or `margin` off the scale; 46 older style files are on a list (`spacing.legacy.ts`) that only shrinks, each file leaves it when it is cleaned. The test sees pixel values in CSS files only, not `rem`, `em`, percentages or inline styles in `.tsx`, and it records the kind of deviation per file, not its count (#1251). A test, not stylelint, so no new dependency.
+
+## 11. Diagram legends
+
+The legend of a diagram that names line types switches them (ADR 0172): a press on the colour or on the text hides the lines of that type and greys the entry out, a second press shows them again. The choice is kept for the browser window in `sessionStorage` (`shared/legend/createHiddenLines`); the entry is `shared/legend/LegendKey`. check: review; tests of the two diagrams that have a legend (`GraphScreen.test.tsx`, `GraphView.test.tsx`) and `hiddenLines.test.ts`.

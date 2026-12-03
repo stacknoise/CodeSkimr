@@ -7,6 +7,7 @@ import { busyReason } from "./busy";
 import { REMOVE_ICON } from "./consts";
 import { markRemoving } from "./removing";
 import { Icon, type IconName } from "../../shared/ui/Icon";
+import { BareButton } from "../../shared/ui/Button";
 import { RemoveDialog } from "./RemoveDialog";
 import type { ProjectRow } from "./types";
 import styles from "./ProjectTable.module.css";
@@ -24,8 +25,7 @@ function RowButton(props: {
   icon?: IconName;
 }) {
   return (
-    <button
-      type="button"
+    <BareButton
       class={cx(
         props.icon === undefined ? styles.action : styles.rescan,
         props.danger === true && styles.danger,
@@ -39,7 +39,7 @@ function RowButton(props: {
       }}
     >
       {props.icon === undefined ? props.text : <Icon name={props.icon} />}
-    </button>
+    </BareButton>
   );
 }
 

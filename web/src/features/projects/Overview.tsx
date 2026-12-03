@@ -7,6 +7,7 @@ import { SortedHead } from "../../shared/table/SortedHead";
 import { OUTCOME } from "../../shared/project/report";
 import { TONE } from "../../shared/ui/consts";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
+import { LinkButton } from "../../shared/ui/Button";
 import { ago, clock, count, languageName, languageShares } from "./format";
 import { DatabaseCard } from "./DatabaseCard";
 import { LanguageBar } from "./LanguageBar";
@@ -157,9 +158,9 @@ function FailureNote(props: { row: ProjectRow }) {
               code: failure().code,
             })}
           </span>{" "}
-          <button type="button" class={styles.link} onClick={() => showTab(PROJECT_TAB.level2)}>
+          <LinkButton class={styles.link} onClick={() => showTab(PROJECT_TAB.level2)}>
             {t(I18N_KEYS.PROJECTS_TAB_LEVEL2)}
-          </button>
+          </LinkButton>
         </div>
       )}
     </Show>

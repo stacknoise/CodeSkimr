@@ -92,8 +92,11 @@ export function pauseSeconds(project: number): number {
 
 /** Starts the pause of a project and the one clock that counts it down until all pauses are over. */
 function startPause(project: number, seconds: number): void {
-  setNow(Date.now());
-  patch(project, { pausedUntil: Date.now() + seconds * MS_PER_SECOND });
+  // One reading of the clock for both: a second reading a millisecond later would round the first
+  // second up (a pause of 90 seconds showing 91).
+  const started = Date.now();
+  setNow(started);
+  patch(project, { pausedUntil: started + seconds * MS_PER_SECOND });
   if (pauseTimer !== null) {
     return;
   }
