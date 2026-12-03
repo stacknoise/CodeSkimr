@@ -1,0 +1,59 @@
+# Design rules of the browser UI
+
+Status: accepted, ADR 0169 (Anton, 2026-12-03). These rules bind every UI pull request (blueprint 15, `CLAUDE.md`). They collect the principles Anton has set one by one (dates in brackets) and add the ones that were still unwritten. The detailed behaviour of each shared component stays in [`docs/ui.md`](ui.md); this page says **what must be used** and **what enforces it**. A rule without a check is marked `check: review` and is a candidate for the next lint or test.
+
+## 1. Tables
+
+| Rule | Source | Component | Check |
+|---|---|---|---|
+| Every table sorts by a press on the head. | 2026-11-27 | `shared/table` `createSorting`, `SortedHead` | `table/tables.test.ts` (marker `table-plain:`) |
+| Every column has a drag handle; the handle changes only the column on its left, the other columns keep their width, the table scrolls sideways (overflow principle). Each column has a `min-width`. | 2026-11-27, 2026-12-01 | `ResizableHead`, `columns.attrs()` | `tables.test.ts` |
+| Heads and values are left aligned, numbers too. Only a column of action buttons may sit on the right. | 2026-11-30 | CSS | `table/alignment.test.ts` |
+| Symbol name and place (path, owner) are separate columns; the place is grey. | 2026-11-28 | `ExplorerLink` | review |
+| A table lies in a box that scrolls sideways; a page never scrolls sideways. | 2026-12-01, blueprint 15.2 | `shared/table` | review |
+| Sort and column widths are remembered (`localStorage`, address of ADR 0157). | ADR 0157 | `createSorting(..., addressKey)` | `screenState.test.ts` |
+
+## 2. Areas can always be resized
+
+Every border between two areas that stand side by side or one above the other has a handle: tree and source, list and detail, graph and side panel, the two sides of a comparison. The handle works by drag, arrow keys, `Home`/`End` and double click (first size); the size is kept per browser and stays between a minimum and a maximum (`shared/layout/Splitter`). An area of fixed size needs a reason in a comment with the marker `splitter-fixed:`. check: `shared/layout/splitterRule.test.ts` for side areas (#1222); other panes: review.
+
+## 3. Right side panels
+
+Not every screen needs a side panel. But where there is one, it looks the same everywhere. A side panel on the right shows **details of the selection** and nothing else (Anton, 2026-12-03).
+
+- **Frame:** full height of the page (the page has no outer margin, like the explorer), a divider on the left, the colour `surface`, resizable by a `Splitter`; default width 300 px, minimum 280 px, maximum 480 px (blueprint 15.2).
+- **Head:** one line in the style of the active tab "Info" of the explorer: name of the selection and its kind; further tabs only when there is more than one topic (Info, Critical, Notes, Tasks).
+- **Body:** label/value rows (`shared/ui/Facts`: label small and grey, value in the fixed-width font), code with `Code`, actions as `Button` at the bottom of the matching block.
+- **Belongs in the panel:** facts about the selected symbol, place or row; actions that act on it; its notes, tasks and alerts.
+- **Does not belong in the panel:** filters, global settings, the main list or the main content of the screen, anything that is needed without a selection. With no selection the panel shows one line of help text (or is folded), never an empty frame.
+- The same panel serves the explorer, the usages, the dependency map, the patterns in the project and the change view.
+
+Target state: today some screens still have their own panel. The shared `Facts` component comes with #1218, the frame becomes a `SidePanel` component in `shared/layout` (#1223, after #1218); until then every new or changed panel copies the explorer's. check: review.
+
+## 4. Buttons and dropdowns
+
+(`Button` and `Select` come with #1217; until it is merged this rule is target state.) Only `Button`, `PrimaryButton`, `DangerButton`, `DangerFilledButton`, `LinkButton`, `BareButton` and `Select` of `shared/ui` are used (#1217, #1201). Height 32 px, small and icon buttons 26 px. A text beside a control is centred vertically on it (`align-items: center` in the row). Dropdown values are sorted alphabetically (`sortedOptions`, marker `dropdown-order:` for an exception). check: ESLint rule against raw `<button>` and `<select>` (job `literals`, list `eslint.controls-legacy.js` only shrinks), `sortedOptions.test.ts`.
+
+## 5. Functions that are not available
+
+They stay visible, greyed out, and the tooltip says why. During a scan every function that is not possible is locked the same way. check: review.
+
+## 6. Symbols and navigation
+
+In a list of symbols only a click on the symbol name opens the explorer (`ExplorerLink`); a click on a row selects it. Every list of symbols offers the jump. check: `shared/ui/explorerJump.test.ts`.
+
+## 7. Code
+
+Code is shown with `shared/code/Code` (syntax colours, clean formatting, fixed-width font, no ligatures), never as plain text in a `<pre>`. check: review, lint against `<pre>` outside `shared/code` follows (#1224).
+
+## 8. Themes, colours, type
+
+Hell, Petrol (default) and Dunkel. Components use the variables of `design/tokens.toml` only, no colour literal in a style file. Every new screen is checked in all three themes (visual checks, ADR 0166 for the pictures of the manual). Inter 13 px for text, JetBrains Mono for code and names. check: literal lint, visual tests.
+
+## 9. Dialogs
+
+`shared/ui/Modal` with `useLayer` (Esc), `useDialogFocus`, a head with a title, the main action at the bottom right, "Close" or "Cancel" next to it, destructive actions need a question. Dialogs have no fixed sizes (Anton, 2026-12-03): the width follows the content between a minimum of 360 px and a maximum of 960 px (never wider than the window minus 32 px), the height follows the content up to 85 % of the window and then scrolls inside, the head and the buttons stay in view (`Modal` limits: #1226). check: review.
+
+## 10. Spacing
+
+Only the steps of `design/tokens.toml` are used (4, 6, 8, 10, 12, 16, 24, 32 px); gaps between cards 16 px, inside a card 12 px, between a label and its control 6 px; radii 4/6/8/10/14 px as in the tokens. check: stylelint rule against px values outside the scale in `gap`, `padding` and `margin` follows (#1225).
