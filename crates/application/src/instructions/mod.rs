@@ -26,7 +26,7 @@ pub use crate::consts::INSTRUCTION_IMPORT_MAX;
 pub use decide::Verdict;
 pub use limits::{Budget, InstructionLimits};
 pub use rate::WriteRate;
-pub use read::{Handed, HandoutAsk, ListFilter, Shown, Source, Unreviewed};
+pub use read::{ForPlace, Handed, HandoutAsk, ListFilter, Shown, Source, Unreviewed};
 pub use transfer::{Exported, FileImport};
 pub use write::{Saved, WriteRequest, Writer, Written, scope_of};
 

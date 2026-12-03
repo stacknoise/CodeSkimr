@@ -14,7 +14,7 @@ Notes are stored as plain text. Do not write passwords or keys into them.
 
 ![The side panel with the notes and tasks of a symbol](../../screenshots/visual/annotations-petrol.png)
 
-Select a type or a member. The side panel has the tabs **Info**, **Critical**, **Notes** and **Tasks** (arrow keys switch between them). Three keys act on the selection and are also entries of the quick search (`Ctrl+K`):
+Select a type or a member. The side panel has the tabs **Info**, **Critical**, **Notes**, **Tasks** and **Instructions** (arrow keys switch between them). Three keys act on the selection and are also entries of the quick search (`Ctrl+K`):
 
 - `K` marks the selection as critical or takes the mark off (with an optional reason).
 - `N` adds a note.

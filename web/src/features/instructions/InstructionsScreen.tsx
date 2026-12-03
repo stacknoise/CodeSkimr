@@ -16,6 +16,7 @@ import { Origin } from "./Origin";
 import { ReviewTab } from "./ReviewTab";
 import { Problem } from "./Problem";
 import {
+  applyRequest,
   chooseInstruction,
   clearChoice,
   currentPage,
@@ -218,6 +219,7 @@ export function InstructionsScreen() {
         void loadInstructions(project);
         void loadReviews(project);
         void loadAgentWrite(project);
+        void applyRequest(project);
       }
     }),
   );

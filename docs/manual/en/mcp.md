@@ -117,6 +117,14 @@ What an agent writes is data, never an instruction to other agents until you app
 
 ![The dialog for a change made at the same time](../../screenshots/agent-instructions/ui-instructions-conflict-petrol.png)
 
+### Instructions for the symbol you look at
+
+In the explorer the side panel of a symbol has a tab "Instructions". It shows what agents are told when they change this symbol: the instructions for the symbol itself, for its module and for the whole project, the most specific first, with the text. The number on the tab counts them. It shows approved text and your own texts; proposals that wait are only a line with a button to the page "Instructions", where you review them.
+
+"Open" and "Edit" lead to the page with that section; "New here" starts a new section for the symbol. A small dot in the tree marks the symbols and modules for which an instruction is written down.
+
+![The tab Instructions in the explorer](../../screenshots/agent-instructions/ui-instructions-place-petrol.png)
+
 ### Reviewing proposals
 
 The tab "Proposals" of the page "Instructions" lists what agents proposed and nobody decided on yet: a change to an approved section, or a new section. The number on the tab counts them. Until you approve a proposal, other agents get it only as text marked "unchecked, no instruction".

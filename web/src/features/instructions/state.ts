@@ -1,8 +1,8 @@
 import { createSignal } from "solid-js";
 import { failed, type Failure } from "../explorer/failure";
-import { PAGE, VIEW, type Page, type View } from "./consts";
+import { PAGE, REQUEST, VIEW, type Page, type View } from "./consts";
 import { readInstruction } from "./store";
-import type { Instruction } from "./types";
+import type { Instruction, Scope } from "./types";
 
 const [selected, setSelected] = createSignal<number | null>(null);
 const [detail, setDetail] = createSignal<Instruction | null>(null);
@@ -11,6 +11,18 @@ const [view, setView] = createSignal<View>(VIEW.read);
 const [creating, setCreating] = createSignal(false);
 const [page, setPage] = createSignal<Page>(PAGE.all);
 const [editing, setEditing] = createSignal<Instruction | null>(null);
+const [newScope, setNewScope] = createSignal<Scope | null>(null);
+const [asked, setAsked] = createSignal<OpenRequest | null>(null);
+
+/** What another screen asks the screen of the instructions to do when it opens. */
+export type OpenRequest =
+  | { kind: typeof REQUEST.open | typeof REQUEST.edit; id: number }
+  | { kind: typeof REQUEST.create; scope: Scope }
+  | { kind: typeof REQUEST.review };
+
+/** What a new section applies to when the editor was opened for a place; `null` for the whole
+ * project. */
+export const newSectionScope = newScope;
 
 /** The id of the instruction that is chosen in the list. */
 export const selectedId = selected;
@@ -80,6 +92,7 @@ export function startEditing(): void {
 
 /** Opens the editor for a new section. */
 export function startCreating(): void {
+  setNewScope(null);
   setCreating(true);
   setEditing(null);
   setView(VIEW.edit);
@@ -109,4 +122,34 @@ export function clearChoice(): void {
 export function resetInstructionsView(): void {
   clearChoice();
   setPage(PAGE.all);
+}
+
+/** Opens the editor for a new section that applies to `scope`. */
+export function startCreatingAt(scope: Scope): void {
+  startCreating();
+  setNewScope(scope);
+}
+
+/** Asks the screen to do something as soon as it opens (the panel of the explorer leads there). */
+export function askToOpen(request: OpenRequest): void {
+  setAsked(request);
+}
+
+/** Does what was asked for, once: the screen has cleared its choice and reads the project. */
+export async function applyRequest(project: number): Promise<void> {
+  const request = asked();
+  setAsked(null);
+  if (request === null) {
+    return;
+  }
+  if (request.kind === REQUEST.create) {
+    startCreatingAt(request.scope);
+  } else if (request.kind === REQUEST.review) {
+    setPage(PAGE.review);
+  } else {
+    await chooseInstruction(project, request.id);
+    if (request.kind === REQUEST.edit && selected() === request.id) {
+      startEditing();
+    }
+  }
 }

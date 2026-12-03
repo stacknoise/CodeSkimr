@@ -14,6 +14,7 @@ export const COMMAND = {
   remove: "instructions.delete",
   settings: "instructions.settings_get",
   settingsSet: "instructions.settings_set",
+  forPlace: "instructions.for_place",
 } as const;
 
 /** The key under which the column widths of the table are kept. */
@@ -296,3 +297,17 @@ export const TRANSFER_TITLE_ID = "instructions-transfer-title";
 /** The kinds of dialog the buttons at the top open. */
 export const DIALOG = { import: "import", export: "export" } as const;
 export type Dialog = (typeof DIALOG)[keyof typeof DIALOG];
+
+/** Separates the parts of a qualified name; the module of a symbol is its name without the last part. */
+export const NAME_SEPARATOR = ".";
+
+/** What another screen can ask the screen of the instructions to do when it opens. */
+export const REQUEST = {
+  open: "open",
+  edit: "edit",
+  create: "create",
+  review: "review",
+} as const;
+
+/** Separates the parts of the key of a place. */
+export const KEY_SEPARATOR = "\u0001";

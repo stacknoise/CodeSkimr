@@ -80,6 +80,10 @@ fn reads_need_the_token(url: &str, token: &str) {
         ("instructions.list", json!({ "project": 1 })),
         ("instructions.get", json!({ "project": 1, "id": 1 })),
         ("instructions.settings_get", json!({ "project": 1 })),
+        (
+            "instructions.for_place",
+            json!({ "project": 1, "symbol": "Shop.Cart" }),
+        ),
     ];
     for (id, body) in &calls {
         for headers in [Vec::new(), vec![bearer("csk_wrong")]] {

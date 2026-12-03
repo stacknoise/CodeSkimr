@@ -165,3 +165,19 @@ export interface ExportOut {
   documents: number;
   bytes: number;
 }
+
+/** The place of the explorer that the instructions are asked for (the input of
+ * `instructions.for_place`): every part that is known. */
+export interface PlaceAsk {
+  symbol?: string;
+  module?: string;
+  path?: string;
+}
+
+/** The answer of `instructions.for_place`: what applies here, the most specific scope first, and
+ * how many proposals wait that would apply (only counted, a person decides on the page). */
+export interface PlaceOut {
+  schema: number;
+  instructions: Instruction[];
+  proposals: number;
+}

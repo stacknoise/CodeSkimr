@@ -319,7 +319,15 @@ The screen `/instructions` (`web/src/features/instructions/`, button "Instructio
 - **Delete** asks in place ("Delete for good" or "Keep") and is final.
 - **The setting "Agents may write"** (`instructions.agent_write`: not at all, proposals only, directly) is a dropdown above the list. Its order is the order of trust, not alphabetical (`dropdown-order`). "Directly" shows a warning in the page.
 - **The proof of the UI.** Writing as a person, deleting and the setting are commands that need the proof of the page (`ui_proof`, `docs/server.md`). The screen needs nothing of its own for it: it calls its own server from the same origin with the token, and the browser adds `Origin` and `Sec-Fetch-Site`. The e2e test `ui-instructions.spec.ts` runs write, delete and the setting against the real server and so shows that the proof passes; the unit tests of the server show that REST without it, the console and MCP are refused.
-- **Not in package 2:** the review of proposals and the chip for `direct` (package 3, below), import and export (package 4, below), the panel in the explorer (package 5), the tab "Linked symbols" of mock 56 a and the outline of whole documents of mock 59 a.
+- **Not in package 2:** the review of proposals and the chip for `direct` (package 3, below), import and export (package 4, below), the panel in the explorer (package 5, below), the tab "Linked symbols" of mock 56 a and the outline of whole documents of mock 59 a.
+
+### The panel in the explorer (ADR 0153, package 5, mock 56 c)
+
+- **The tab.** The side panel of a shown symbol has the tab "Instructions" after Info, Critical, Notes and Tasks, with the number of what applies here (nothing while there is none). It reads `instructions.for_place` for the symbol, the module of its type and the file; the answer is read again after every change of the list.
+- **The cards.** Under the head "Instructions", the pill "N apply here" and the button "New here": one card per instruction, from the inside out (symbol, module, folder, project): title, what it applies to, author, date, the text (cut at a few lines) and the buttons "Open" and "Edit". Both lead to the page "Instructions" with the section chosen, or in the editor. "New here" opens the editor there with the symbol as what the section applies to. The panel does not edit; the page does.
+- **Proposals.** Only as a line "N proposals wait for a decision" with the button "Review proposals" (the page, tab "Proposals"), never as a card: the review has one place.
+- **The dot.** A small dot in the tree on a symbol or module row for which an approved instruction is written (exact name; the list `instructions.list` decides, no call per row). The explorer reads the list when the project changes.
+- **Not here:** a folder row (the tree has none) and the tab of mock 56 c in the middle column: the tab is in the side panel, where the other texts about the symbol are.
 
 ### Review of proposals (ADR 0153, package 3, mock 57 c)
 

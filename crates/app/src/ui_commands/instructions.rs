@@ -57,7 +57,7 @@ impl InstructionPorts {
 }
 
 /// The descriptor of a command of the instructions; it only reads if its right is a read right.
-const fn descriptor(
+pub(super) const fn descriptor(
     id: &'static str,
     (title_key, description_key): (&'static str, &'static str),
     permission: Permission,
