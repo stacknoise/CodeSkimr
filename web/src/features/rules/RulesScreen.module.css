@@ -325,3 +325,8 @@
     font-family: var(--font-mono);
     font-size: 12px;
 }
+
+/* Long qualified names wrap inside the link button. */
+.link {
+    overflow-wrap: anywhere;
+}

@@ -5,7 +5,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { SlowLoad } from "../../shared/ui/SlowLoad";
-import { BareButton } from "../../shared/ui/Button";
+import { Button } from "../../shared/ui/Button";
 import {
   heldNow,
   holdFailed,
@@ -113,7 +113,7 @@ function HoldButton(props: { project: number; answer: RulesOut | null }) {
     setBusy(false);
   };
   return (
-    <BareButton
+    <Button
       class={styles.hold}
       disabled={busy() || props.answer?.holdable !== true || props.answer.scanned !== true}
       title={
@@ -123,7 +123,7 @@ function HoldButton(props: { project: number; answer: RulesOut | null }) {
       onClick={hold}
     >
       {t(I18N_KEYS.RULES_HOLD)}
-    </BareButton>
+    </Button>
   );
 }
 
@@ -137,14 +137,14 @@ function OpenButton(props: { project: number; answer: RulesOut | null }) {
     setBusy(false);
   };
   return (
-    <BareButton
+    <Button
       class={styles.hold}
       disabled={busy() || props.answer?.holdable !== true}
       title={offReason(props.answer, I18N_KEYS.RULES_OPEN_GIT) ?? t(I18N_KEYS.RULES_OPEN_HINT)}
       onClick={open}
     >
       {t(I18N_KEYS.RULES_OPEN)}
-    </BareButton>
+    </Button>
   );
 }
 

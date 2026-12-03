@@ -59,6 +59,7 @@ function CopyButton(props: { lines: string[] }) {
     <>
       <Button
         icon
+        class={styles.copy}
         onClick={() => copy(props.lines.join(LINE_BREAK))}
         aria-label={label()}
         title={label()}

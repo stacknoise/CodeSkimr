@@ -63,6 +63,7 @@ function Jump(props: { symbol: LinkedSymbol; language: string | null; running: b
   return (
     <>
       <LinkButton
+        class={styles.link}
         disabled={props.running || project() === null}
         title={
           props.running

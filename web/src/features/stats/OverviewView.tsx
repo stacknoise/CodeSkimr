@@ -74,6 +74,7 @@ function CardRow(props: {
     <li class={styles.row}>
       <KindBadge kind={props.row.kind} />
       <LinkButton
+        class={styles.nameLink}
         title={t(I18N_KEYS.STATS_OPEN_EXPLORER_ROW, { name: props.row.name })}
         onClick={() => props.onOpen(props.row)}
       >
@@ -101,7 +102,10 @@ function Card(props: {
       <div class={styles.cardHead}>
         <h2>{t(props.title)}</h2>
         <span class={styles.cardDetail}>{t(props.detail)}</span>
-        <LinkButton onClick={() => props.onShowAll(props.tab, props.kinds ?? KINDS_ALL)}>
+        <LinkButton
+          class={styles.more}
+          onClick={() => props.onShowAll(props.tab, props.kinds ?? KINDS_ALL)}
+        >
           {t(I18N_KEYS.STATS_SHOW_ALL)}
         </LinkButton>
       </div>

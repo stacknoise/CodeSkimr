@@ -35,6 +35,7 @@ function Cross(props: { onClick: () => void; ref: (el: HTMLButtonElement) => voi
   return (
     <Button
       icon
+      class={styles.cross}
       ref={props.ref}
       aria-label={t(I18N_KEYS.INSTR_POPUP_CLOSE_HINT)}
       title={t(I18N_KEYS.INSTR_POPUP_CLOSE_HINT)}

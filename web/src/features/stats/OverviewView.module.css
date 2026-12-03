@@ -111,3 +111,15 @@
     font: 12px var(--font-mono);
     white-space: nowrap;
 }
+
+/* Placement of the shared buttons in a card. */
+.more {
+    margin-left: auto;
+}
+
+.nameLink {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

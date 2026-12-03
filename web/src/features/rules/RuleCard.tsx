@@ -51,6 +51,7 @@ function SymbolLink(props: { name: string; symbol: SymbolRef | null }) {
   return (
     <Show when={props.symbol && project() !== null} fallback={<GoneName name={props.name} />}>
       <LinkButton
+        class={styles.link}
         title={t(I18N_KEYS.RULES_SYMBOL_EXPLORER, { name: props.name })}
         onClick={() =>
           void showInExplorer(project() as number, props.name, props.symbol as SymbolRef)

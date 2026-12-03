@@ -74,3 +74,8 @@
 .grow {
     flex: 1;
 }
+
+/* The cross keeps its size in the head row. */
+.cross {
+    flex: none;
+}

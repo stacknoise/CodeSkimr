@@ -30,7 +30,6 @@ export const RAW_CONTROL_LEGACY_FILES = [
   "src/features/scan/Retention.tsx",
   "src/features/scan/Snapshots.tsx",
   "src/features/scan/SyntaxNotice.tsx",
-  "src/features/settings/CredentialsPanel.tsx",
   "src/features/settings/EffectivePanel.tsx",
   "src/features/settings/IndexerMemoryPanel.tsx",
   "src/features/settings/IndexersPanel.tsx",
