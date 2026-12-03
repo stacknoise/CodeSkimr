@@ -294,8 +294,8 @@ approximate_languages = ["python", "csharp", "kotlin"]
 # Size of the box of one layer.
 node_width = 160
 node_height = 44
-# Space between two rows and between two boxes of a row.
-rank_gap = 60
+# Space between two rows (half of it also between two lines of a wrapped row) and between two boxes of a row.
+rank_gap = 96
 node_gap = 24
 # Effort of the layout: sweeps against crossing edges and passes that centre boxes between their neighbours.
 sweeps = 12
