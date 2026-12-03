@@ -3,11 +3,13 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { SidePanel as Frame, SidePanelHead } from "../../shared/layout/SidePanel";
 import { count } from "../projects/format";
 import { isApproximate } from "../usages/approximation";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { KEY_TEXT, RATING_POOR } from "./consts";
 import type { Row } from "./types";
+import { panelWidth } from "./layout";
 import styles from "./SidePanel.module.css";
 
 function Stat(props: { value: number | null; label: MessageKey; poor?: boolean }) {
@@ -50,13 +52,12 @@ export function SidePanel(props: {
   onUsages: (row: Row) => void;
 }) {
   return (
-    <aside class={styles.panel}>
+    <Frame pane={panelWidth} label={t(I18N_KEYS.STATS_DETAIL_TITLE)} sticky>
       <Show when={props.row} fallback={<p class={styles.hint}>{t(I18N_KEYS.STATS_SELECT_HINT)}</p>}>
         {(row) => (
           <>
             <div>
-              <div class={styles.kind}>{row().kind}</div>
-              <h2 class={styles.title}>{row().name}</h2>
+              <SidePanelHead kind={row().kind} title={row().name} code />
               <div class={styles.path}>{row().path}</div>
             </div>
             <div class={styles.stats}>
@@ -81,6 +82,6 @@ export function SidePanel(props: {
           </>
         )}
       </Show>
-    </aside>
+    </Frame>
   );
 }

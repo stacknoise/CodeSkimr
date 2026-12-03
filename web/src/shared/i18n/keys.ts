@@ -3550,6 +3550,7 @@ export const I18N_KEYS = {
   STATS_OPEN_EXPLORER: "stats-open-explorer",
   STATS_OPEN_EXPLORER_ROW: "stats-open-explorer-row",
   STATS_OPEN_USAGES: "stats-open-usages",
+  STATS_DETAIL_TITLE: "stats-detail-title",
   STATS_SELECT_HINT: "stats-select-hint",
   STATS_VALUE_MISSING: "stats-value-missing",
   STATS_LEFT_OUT_TITLE: "stats-left-out-title",
