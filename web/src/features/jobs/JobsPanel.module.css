@@ -3,7 +3,7 @@
 .dim {
     position: fixed;
     inset: 48px 430px 28px 0;
-    background: rgb(0 0 0 / 0.12);
+    background: var(--backdrop-drawer);
     z-index: 40;
 }
 

@@ -9,7 +9,7 @@ It needs layers. Set them in the UI (the hint on the empty map leads there) or d
 ![The dependency map with its layers](../../screenshots/visual/graph-petrol.png)
 
 - One box per layer, one row per layer, outer layers on top (the order of your `[[layers]]`).
-- A line between two boxes means "uses". Its label counts the references behind it.
+- A line between two boxes means "uses". Its label counts the references behind it. If two layers use each other, the two lines run side by side, each with its own number on a halo in the background colour; dashed lines (probable dependencies) are thin and grey, and turn yellow only where they touch the selected box. A second click on the selected box clears the selection. The legend also explains the thin grey lines ("other dependency").
 - Lines against the declared layering are marked in the violation colour, and the legend shows how many there are. A banner above lists the violations ("Show" selects them). Lines that belong to a cycle are marked too; with a selection, only the cycle lines that touch the selected module stay marked.
 
 The layout is calculated by CodeSkimr (layered drawing), so the same project always gives the same picture.

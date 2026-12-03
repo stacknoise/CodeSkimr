@@ -22,13 +22,13 @@ Every border between two areas that stand side by side or one above the other ha
 Not every screen needs a side panel. But where there is one, it looks the same everywhere. A side panel on the right shows **details of the selection** and nothing else (Anton, 2026-12-03).
 
 - **Frame:** full height of the page (the page has no outer margin, like the explorer), a divider on the left, the colour `surface`, resizable by a `Splitter`; default width 300 px, minimum 280 px, maximum 480 px (blueprint 15.2).
-- **Head:** one line in the style of the active tab "Info" of the explorer: name of the selection and its kind; further tabs only when there is more than one topic (Info, Critical, Notes, Tasks).
+- **Head:** the kind of the selection in small grey letters over its name (`SidePanelHead`); only the name of a symbol, a layer or a namespace is in the fixed-width font, any other heading is in the normal font; further tabs only when there is more than one topic (Info, Critical, Notes, Tasks, explorer only).
 - **Body:** label/value rows (`shared/ui/Facts`: label small and grey, value in the fixed-width font), code with `Code`, actions as `Button` at the bottom of the matching block.
 - **Belongs in the panel:** facts about the selected symbol, place or row; actions that act on it; its notes, tasks and alerts.
 - **Does not belong in the panel:** filters, global settings, the main list or the main content of the screen, anything that is needed without a selection. With no selection the panel shows one line of help text (or is folded), never an empty frame.
 - The same panel serves the explorer, the usages, the dependency map, the patterns in the project and the change view.
 
-Target state: today some screens still have their own panel. The shared `Facts` component comes with #1218, the frame becomes a `SidePanel` component in `shared/layout` (#1223, after #1218); until then every new or changed panel copies the explorer's. check: review.
+Target state: today some screens still have their own panel. The shared `Facts` component comes with #1218, the frame is the `SidePanel` component of `shared/layout` (#1223): used by the usages, the dependency map (the level "Modules" with its table has a wider range of its own, 360 to 900 px, because the table needs the room) and the patterns in the project; the explorer, the statistics, the instruction review and the MCP log still have their own frame (#1223, #1228). check: review.
 
 ## 4. Buttons and dropdowns
 
@@ -48,7 +48,7 @@ Code is shown with `shared/code/Code` (syntax colours, clean formatting, fixed-w
 
 ## 8. Themes, colours, type
 
-Hell, Petrol (default) and Dunkel. Components use the variables of `design/tokens.toml` only, no colour literal in a style file. Every new screen is checked in all three themes (visual checks, ADR 0166 for the pictures of the manual). Shadows of dialogs, popups, menus and drawers come from the tokens `--shadow-dialog`, `--shadow-popup` and `--shadow-drawer` (never a shadow with its own value; rings and inset edges that mark a state are fine). Inter 13 px for text, JetBrains Mono for code and names. check: literal lint, visual tests, `web/src/tests/shadows.test.ts`.
+Hell, Petrol (default) and Dunkel. Components use the variables of `design/tokens.toml` only, no colour literal in a style file. Every new screen is checked in all three themes (visual checks, ADR 0166 for the pictures of the manual). Shadows of dialogs, popups, menus and drawers come from the tokens `--shadow-dialog`, `--shadow-popup` and `--shadow-drawer` (never a shadow with its own value; rings and inset edges that mark a state are fine). The dark surface behind a dialog or a drawer is `--backdrop-dialog` or `--backdrop-drawer`; a style file has no colour of its own (`rgb()`, `hsl()`, `oklch()`, other colour functions or a hex colour; `web/src/tests/shadows.test.ts` checks it). Inter 13 px for text, JetBrains Mono for code and names. check: literal lint, visual tests, `web/src/tests/shadows.test.ts`.
 
 ## 9. Dialogs
 

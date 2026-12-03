@@ -25,13 +25,8 @@ export const SPACING_LEGACY: Record<string, readonly string[]> = {
   "features/explorer/MemberTable.module.css": ["padding: 1px"],
   "features/explorer/SourcePane.module.css": ["padding-right: 14px"],
   "features/graph/Legend.module.css": ["gap: 14px"],
-  "features/graph/ModulesPanel.module.css": [
-    "gap: 14px",
-    "gap: 2px",
-    "margin-top: 2px",
-    "padding: 18px",
-  ],
-  "features/graph/SidePanel.module.css": ["gap: 14px", "gap: 2px", "margin: 2px", "padding: 18px"],
+  "features/graph/ModulesPanel.module.css": ["gap: 2px", "margin-top: 2px"],
+  "features/graph/SidePanel.module.css": ["gap: 2px"],
   "features/graph/Toolbar.module.css": ["padding: 5px"],
   "features/instructions/Instructions.module.css": ["padding-left: 40px"],
   "features/jobs/JobRow.module.css": ["margin: 2px", "padding: 1px"],
@@ -55,11 +50,6 @@ export const SPACING_LEGACY: Record<string, readonly string[]> = {
   "features/usages/GraphView.module.css": ["gap: 3px"],
   "features/usages/HitList.module.css": ["padding: 1px"],
   "features/usages/Legend.module.css": ["gap: 14px"],
-  "features/usages/SidePanel.module.css": [
-    "gap: 14px",
-    "margin: 2px",
-    "padding: 18px",
-    "padding: 1px",
-  ],
+  "features/usages/SidePanel.module.css": ["padding: 1px"],
   "shared/ui/Pill.module.css": ["padding: 2px"],
 };
