@@ -278,21 +278,19 @@ function PanelPane(props: {
   );
 }
 
-/** The table of the level "Modules" with its splitter, once the numbers and the project are known. */
+/** The table of the level "Modules" in its panel, once the numbers and the project are known. */
 function ModulesSide(props: { state: MapState }) {
   return (
     <Show when={modulesInfo()}>
       {(info) => (
         <Show when={props.state.project()}>
           {(project) => (
-            <>
-              <ModulesPanel
-                project={project()}
-                info={info()}
-                selected={props.state.selected()}
-                onSelect={props.state.setSelected}
-              />
-            </>
+            <ModulesPanel
+              project={project()}
+              info={info()}
+              selected={props.state.selected()}
+              onSelect={props.state.setSelected}
+            />
           )}
         </Show>
       )}
