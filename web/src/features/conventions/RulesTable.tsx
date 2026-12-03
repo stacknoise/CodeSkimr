@@ -33,10 +33,10 @@ import {
 } from "./ruleSettings";
 import { SEVERITIES, SEVERITY_LABEL } from "./severity";
 import type { RuleSetting, RuleSettingsOut, Severity } from "./types";
+import { sortOfRules, sortRulesBy } from "./view";
 import styles from "./ConventionsScreen.module.css";
 
 const columns = createTableColumns(RULES_TABLE_KEY, RULE_COLUMNS);
-const [sort, setSort] = createSignal<SortState | null>(null);
 
 /** The value of a rule in a column, for sorting. */
 function valueOf(rule: RuleSetting, column: string): string | number | null {
@@ -55,7 +55,7 @@ function valueOf(rule: RuleSetting, column: string): string | number | null {
 }
 
 function sorted(rules: readonly RuleSetting[]): RuleSetting[] {
-  const by = sort();
+  const by = sortOfRules();
   if (by === null) return [...rules];
   return [...rules].sort((a, b) =>
     compareValues(valueOf(a, by.column), valueOf(b, by.column), by.direction, currentLanguage()),
@@ -80,9 +80,9 @@ function Heads() {
               columns={columns}
               id={column}
               label={t(LABELS[column])}
-              sort={sort()}
+              sort={sortOfRules()}
               numeric={RULE_NUMBER_COLUMNS.includes(column)}
-              onSort={setSort}
+              onSort={sortRulesBy}
             />
           )}
         </For>

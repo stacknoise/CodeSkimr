@@ -11,8 +11,10 @@ import styles from "./FindingsFilter.module.css";
 const NO_FILTER: FindingFilter = { text: "", rule: RULE_ALL };
 const [filter, setFilter] = createSignal<FindingFilter>(NO_FILTER);
 
-/** What the filter over the findings asks for now. It is kept while the user visits other screens. */
+/** What the filter over the findings asks for now. The address holds it (ADR 0157): it is kept for going back, and a click in the sidebar starts with the defaults. */
 export const findingFilter = filter;
+/** Sets the filter; the address uses it when the screen opens (ADR 0157). */
+export const setFindingFilter = setFilter;
 
 /** Whether the filter lets anything out. */
 const isFiltering = () => filter().text !== "" || filter().rule !== RULE_ALL;
