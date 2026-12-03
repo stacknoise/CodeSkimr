@@ -50,6 +50,16 @@ fn two_symbols_are_compared_in_json_and_text() {
     );
     assert!(text.contains(" | "), "{text}");
     assert!(text.contains("return x + 1;"), "{text}");
+    let metrics = answer["left"]["metrics"].as_array().unwrap();
+    assert_ne!(metrics.len(), 0);
+    for metric in metrics {
+        let shown = format!(
+            "{} {:.1}",
+            metric["kind"].as_str().unwrap(),
+            metric["value"].as_f64().unwrap()
+        );
+        assert!(text.contains(&shown), "{shown} in {text}");
+    }
 }
 
 #[test]
