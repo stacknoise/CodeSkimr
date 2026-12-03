@@ -114,7 +114,6 @@ function HoldButton(props: { project: number; answer: RulesOut | null }) {
   };
   return (
     <Button
-      class={styles.hold}
       disabled={busy() || props.answer?.holdable !== true || props.answer.scanned !== true}
       title={
         offReason(props.answer, I18N_KEYS.RULES_HOLD_GIT) ??
@@ -138,7 +137,6 @@ function OpenButton(props: { project: number; answer: RulesOut | null }) {
   };
   return (
     <Button
-      class={styles.hold}
       disabled={busy() || props.answer?.holdable !== true}
       title={offReason(props.answer, I18N_KEYS.RULES_OPEN_GIT) ?? t(I18N_KEYS.RULES_OPEN_HINT)}
       onClick={open}
