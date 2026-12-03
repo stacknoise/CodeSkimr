@@ -24,6 +24,7 @@ export const GEOMETRY = {
   loopLane: 22,
   labelDx: 8,
   labelAt: 0.3,
+  laneWidth: 14,
 } as const;
 
 /** The most relaxation rounds when the layers are found: one per node is enough for any graph
@@ -82,3 +83,6 @@ export const ANCHOR = { start: "start", end: "end" } as const;
 
 /** The exponent of the middle terms of a cubic curve. */
 export const CUBIC_SQUARE = 2;
+
+/** The sides of a node among its siblings: the way out of a loop stands before its body. */
+export const BIAS = { before: -1, none: 0 } as const;
