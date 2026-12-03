@@ -1,6 +1,6 @@
 # 0174 – C and C++ move to the full tier
 
-Status: proposed. Label `blueprint-change` (blueprint 8.2 lists the full-tier languages; 17.2 names the corpora).
+Status: proposed (the product owner chose on 2026-12-03: the definition wins over the declaration; corpora Lua and googletest). Label `blueprint-change` (blueprint 8.2 lists the full-tier languages; 17.2 names the corpora).
 
 ## Context
 
@@ -20,7 +20,7 @@ The two languages share the family `c` (resolver), the extension `.h` belongs to
 ### 1. Scope of the full tier
 
 - **Symbol kinds** (existing kinds only, no new kind): C: function, struct, union, enum, enum_member, field, type_alias (`typedef`), constant (`const` and `static const` objects, `#define` object-like constants), variable at file scope (`field` is not used for it; global objects are `constant` if `const`, otherwise not symbols, as for Rust `static`). C++: additionally class, namespace, method, constructor, destructor (kind `method`, name `~X`), operator (kind `method`), field, type_alias (`using`, `typedef`), enum_member, template (the template is the symbol of the thing it declares).
-- **Declarations.** A member declaration in a class body (`void f();`, pure virtual, `static`, `= default`, `= delete`) is a symbol. A free prototype is a symbol only if no definition of the same qualified name exists in the scanned files (decision card below; recommended: the definition wins, the declaration is only a symbol while it stands alone).
+- **Declarations.** A member declaration in a class body (`void f();`, pure virtual, `static`, `= default`, `= delete`) is a symbol. A free prototype is a symbol only if no definition of the same qualified name exists in the scanned files (decided 2026-12-03: the definition wins, the declaration is only a symbol while it stands alone).
 - **Visibility.** C++: `public`, `protected`, `private` from the access specifier (default `private` in `class`, `public` in `struct`/`union`). C: `static` at file scope is `private`, everything else `public`. Names in an anonymous namespace are `private`.
 - **Doc comments.** Doxygen: `///`, `//!`, `/** */`, `/*! */` directly above the declaration (trailing `///<` after a member too).
 - **Metrics.** The basic metrics stay; the full set (cognitive complexity, nesting, Halstead counts through `metrics.scm`, flow through `flow.scm`) is added like in Java.
@@ -37,7 +37,7 @@ The two languages share the family `c` (resolver), the extension `.h` belongs to
 ### 3. Corpus and accuracy
 
 - One C and one C++ corpus under `corpus/c` and `corpus/cpp`, pinned by commit, public, permissive licence, scanned without tests and vendored code. Counts are checked against an independent parser (as with `syn` for Rust and `com.sun.source` for Java): here **libclang** (`clang -Xclang -ast-dump=json` or `clang.cindex`), which is independent of Tree-sitter.
-- Proposal (commits are pinned in the pack PR after checking out the repositories; this session has no access to them): C: **lua/lua** (MIT, about 30k lines of plain C99, few macros that generate declarations); C++: **google/googletest** or **fmtlib/fmt**, one of them (see the decision card). The product owner has no public C or C++ repository of his own as far as the notes say (ADR 0011 prefers his own).
+- Proposal (commits are pinned in the pack PR after checking out the repositories; this session has no access to them): C: **lua/lua** (MIT, about 30k lines of plain C99, few macros that generate declarations); C++: **google/googletest** (decided 2026-12-03). The product owner has no public C or C++ repository of his own as far as the notes say (ADR 0011 prefers his own).
 - Targets as blueprint 17.2: symbols ≥ 99 % against libclang on the counting rule of the corpus file (groups types/functions/methods/fields/enum members/constants); references: recall not lower than the basic pack, share of `probable` reported; the reference tool `tools/accuracy/truth_cpp.py` (libclang, compile flags from `compile_commands.json` that CMake writes) measures 150 sampled symbols per corpus.
 - Budget: 100k lines under 1 s stays. The new `references.scm` and `symbols.scm` are measured by `tools/bench` before merge. Preprocessor-heavy files are not preprocessed (no `cpp` call, no process start).
 
