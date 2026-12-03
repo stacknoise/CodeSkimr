@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, type JSX, type Resource, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
 import { createTableColumns } from "../../shared/table/columns";
 import { SortedHead } from "../../shared/table/SortedHead";
 import type { SortState } from "../../shared/table/sort";
@@ -26,6 +27,7 @@ import {
   ROLE_LABEL,
 } from "./consts";
 import { LESSONS } from "./lessons.generated";
+import { panelWidth } from "./layout";
 import { filterPlaces, patternFilter, pickedGroup, pickGroup } from "./patterns";
 import { sortPlaces } from "./placesOrder";
 import type { PatternPlace, PatternsAnswer } from "./types";
@@ -142,19 +144,15 @@ function Panel(props: { places: readonly PatternPlace[] }) {
       value: <span title={place.qualified_name}>{splitName(place.qualified_name).short}</span>,
     }));
   return (
-    <aside class={styles.side} aria-label={t(I18N_KEYS.PATTERNS_PANEL_TITLE)}>
-      <div class={styles.sideHead}>
-        <h2 class={styles.sideTitle}>{t(I18N_KEYS.PATTERNS_PANEL_TITLE)}</h2>
-      </div>
+    <SidePanel pane={panelWidth} label={t(I18N_KEYS.PATTERNS_PANEL_TITLE)}>
+      <SidePanelHead title={t(I18N_KEYS.PATTERNS_PANEL_TITLE)} />
       <Show
         when={group().length > 0}
-        fallback={
-          <p class={cx(styles.note, styles.sideNote)}>{t(I18N_KEYS.PATTERNS_PANEL_NONE)}</p>
-        }
+        fallback={<p class={styles.note}>{t(I18N_KEYS.PATTERNS_PANEL_NONE)}</p>}
       >
         <Facts items={items()} />
       </Show>
-    </aside>
+    </SidePanel>
   );
 }
 

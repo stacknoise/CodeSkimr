@@ -102,3 +102,6 @@ export const LANGUAGE_JOIN = ", ";
 
 /** The line break of the code of a lesson. */
 export const LINE_BREAK = "\n";
+
+/** The key under which the width of the side panel with the roles of a place is remembered. */
+export const PANEL_PANE_KEY = "patterns.panel";

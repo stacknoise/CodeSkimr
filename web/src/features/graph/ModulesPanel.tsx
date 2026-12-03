@@ -9,7 +9,7 @@ import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { count } from "../projects/format";
-import { panelStyle } from "../../shared/layout/panelStyle";
+import { SidePanel } from "../../shared/layout/SidePanel";
 import { BareButton } from "../../shared/ui/Button";
 import { modulesPanelWidth } from "./layout";
 import {
@@ -269,11 +269,7 @@ export function ModulesPanel(props: {
   onSelect: (name: string) => void;
 }) {
   return (
-    <aside
-      class={styles.panel}
-      style={panelStyle(modulesPanelWidth)}
-      aria-label={t(I18N_KEYS.GRAPH_MODULES_TABLE_TITLE)}
-    >
+    <SidePanel pane={modulesPanelWidth} label={t(I18N_KEYS.GRAPH_MODULES_TABLE_TITLE)}>
       <Table rows={props.info.modules} selected={props.selected} onSelect={props.onSelect} />
       <Show when={props.info.modules_more > 0}>
         <p class={styles.explain}>
@@ -283,6 +279,6 @@ export function ModulesPanel(props: {
       <Cycles project={props.project} info={props.info} />
       <Violations project={props.project} info={props.info} />
       <Risks info={props.info} />
-    </aside>
+    </SidePanel>
   );
 }

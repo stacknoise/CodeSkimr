@@ -11,7 +11,7 @@ import { Splitter } from "../../shared/layout/Splitter";
 import { CERTAINTY } from "./consts";
 import { HitList } from "./HitList";
 import { filterBridges, filterHits } from "./hitText";
-import { hitsHeight, panelWidth } from "./layout";
+import { hitsHeight } from "./layout";
 import { byCertainty, certaintyCounts, listedBridges, listedHits, listedPlace } from "./hits";
 import { nextHit, useUsagesKeys } from "./keys";
 import { moveUsages, originPlace, originSymbol } from "../../shared/navigation/navigation";
@@ -170,7 +170,6 @@ function Body(props: { answer: UsagesAnswer }) {
         <Splitter pane={hitsHeight} orientation={ORIENTATION.horizontal} side={SIDE.after} />
         <HitList answer={props.answer} hits={hits()} bridges={bridges()} counts={counts()} />
       </section>
-      <Splitter pane={panelWidth} orientation={ORIENTATION.vertical} side={SIDE.after} />
       <SidePanel
         answer={previewAnswer() ?? props.answer}
         onOpen={() => open((previewAnswer() ?? props.answer).symbol)}
