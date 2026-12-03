@@ -115,12 +115,21 @@ fn after_separator<'a>(rest: &'a str, separators: &[char]) -> Option<&'a str> {
     let name_end = rest.trim_start_matches(is_token_char);
     let closed = name_end.trim_start_matches(|c| QUOTES.contains(&c) || c == ESCAPE);
     let unblanked = closed.trim_start_matches(BLANKS);
-    // A call such as `Token("x")` has no blank before its bracket; `Token (auch ...)` is prose.
-    if unblanked.len() != closed.len() && unblanked.starts_with(CALL_OPEN) {
+    if unblanked.len() != closed.len() && is_prose_bracket(unblanked) {
         return None;
     }
     let after = unblanked.strip_prefix(separators)?;
     Some(after.trim_start_matches(|c| BLANKS.contains(&c) || c == ARROW))
+}
+
+/// True for `(auch ...)` behind a blank: a call such as `Token("x")` has no blank before its
+/// bracket, and a word with a digit or symbol (`(hunter2)`) may be a secret, so only a first word
+/// of pure letters is prose. A secret of pure letters in this shape stays unmasked (docs/logging.md).
+fn is_prose_bracket(text: &str) -> bool {
+    text.strip_prefix(CALL_OPEN).is_some_and(|inner| {
+        let word = inner.split(|c: char| !c.is_alphanumeric()).next();
+        word.is_some_and(|w| !w.is_empty() && w.chars().all(char::is_alphabetic))
+    })
 }
 
 /// Removes constructor calls that `Debug` puts around a value: `Some("x")`, `Token("x")`.
@@ -427,6 +436,19 @@ mod tests {
         assert_hidden(&format!("Token({CANARY})"));
         assert_hidden(&format!("secret(\"{CANARY}\")"));
         assert_eq!(redact("token (auch Wert)"), "token (auch Wert)");
+    }
+
+    #[test]
+    fn a_bracket_after_a_blank_with_digits_or_symbols_is_still_masked() {
+        assert_hidden(&format!("password ({CANARY})"));
+        assert_hidden("Token (abc123)".replace("abc123", CANARY).as_str());
+        assert_hidden("secret (hunter2)".replace("hunter2", CANARY).as_str());
+    }
+
+    #[test]
+    fn known_gap_a_pure_letter_secret_in_prose_shape_is_not_masked() {
+        // Accepted, see docs/logging.md: `password (hunter)` cannot be told from `Passwort (auch)`.
+        assert_eq!(redact("password (hunter)"), "password (hunter)");
     }
 
     #[test]
