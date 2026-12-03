@@ -1,6 +1,7 @@
 # The page "Design patterns": lessons that explain the common patterns step by step (ADR 0152,
 # mock 69 variant B). The texts of a lesson are patterns-<id>-*; the lesson files are in patterns/.
 
+nav-pattern-places = Patterns in the project
 nav-patterns = Design patterns
 patterns-title = Design patterns
 patterns-subtitle = The common patterns, explained step by step with a diagram, code in three languages and a part to try out. A pattern is a way to solve a recurring problem, not a quality mark.
@@ -129,13 +130,10 @@ patterns-decorator-step-4-text = The logging class has the same interface and ho
 patterns-decorator-step-5-title = Consequences
 patterns-decorator-step-5-text = Wrappers can be stacked in any order and the wrapped class stays as it is. The price is a chain of small objects that is harder to read in a debugger than one function.
 
-# The tab "Patterns in the project" (ADR 0152, mock 69 D).
-patterns-tabs-label = Views of the page
-patterns-tab-catalogue = Catalogue
-patterns-tab-project = Patterns in the project
-patterns-tab-no-project = Choose a project on the page Projects to see where its code uses patterns.
-patterns-tab-no-scan = Scan the project first: the places come from the newest snapshot.
+# The page "Patterns in the project" (ADR 0152, mock 69 D).
+patterns-places-no-scan = Scan the project first: the places come from the newest snapshot.
 patterns-places-title = Patterns in the project
+patterns-places-subtitle = Where the code of the open project looks like a design pattern, from the newest snapshot. An approximation and a hint, not a quality mark.
 patterns-places-hint = A detection from the structure of the newest snapshot: an approximation and a hint, not a quality mark. Only direct relations count; "certain" means that the structure and a name agree.
 patterns-places-none = No design pattern found in this snapshot.
 patterns-places-failed = The places of the patterns could not be read.

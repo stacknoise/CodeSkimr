@@ -1,6 +1,6 @@
 import { render, screen } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it } from "vitest";
-import { t } from "../shared/i18n/i18n";
+import { setLanguage, t } from "../shared/i18n/i18n";
 import { openProject } from "../shared/project/active";
 import {
   FOOTER_ROUTES,
