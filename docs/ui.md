@@ -382,7 +382,7 @@ The screen `/compare` (`web/src/features/compare/`, no rail button of its own: t
 - The overview at the right edge is a group of buttons, one per run of differing rows, each with its own label ("Difference 2 of 5"); a click jumps to the run.
 - Names in the heads jump to the explorer (rule: from every list of symbols). Swap sides, choose another symbol and close are in the header.
 - From the screen "Conventions" every finding of duplicated code (CHK-102) has an icon button "Compare" (tooltip and label "Compare") next to the pen in its last cell: it opens this screen with the place of the copy on the left and the place of the original on the right (sides by file and lines, no search). For other findings the button is greyed out with a tooltip that says it is only possible for CHK-102.
-- The state of the page (sides, white-space switch) is kept while the app runs, not yet in the URL; ADR 0157 will move it there.
+- The state of the page is in the address (ADR 0157): `a` and `b` hold the sides (the id of a symbol, or `path:first-last` for lines of a file), `ws=1` the white-space switch, `plain=1` the plain view, `scan` the newest snapshot at the time the sides were chosen (the one the symbol ids are valid for; it does not move when a scan runs while the screen is open). A link or a reload brings the comparison back. After a new scan the ids of symbols are no longer valid, so a comparison of symbols is dropped (the screen shows its empty state); a comparison of places stays.
 
 ## Explain code (ADR 0158, mock 53)
 

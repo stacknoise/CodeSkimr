@@ -72,3 +72,17 @@ export const GROUP_ROLE = "group";
 export const SPLIT_VARIABLE = "--split";
 /** Between the names of the two sides in the title. */
 export const TITLE_SEPARATOR = " ⇄ ";
+
+/** The parts of the address of the screen (ADR 0157): the two sides, the newest snapshot the
+ * symbols were read from, white space and the marks. */
+export const ADDRESS = {
+  left: "a",
+  right: "b",
+  snapshot: "scan",
+  ignore: "ws",
+  plain: "plain",
+} as const;
+/** The value of a switch that is on in the address. */
+export const ADDRESS_ON = "1";
+/** Between the first and the last line of a place in the address. */
+export const ADDRESS_RANGE = "-";
