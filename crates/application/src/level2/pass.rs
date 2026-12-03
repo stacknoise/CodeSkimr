@@ -26,8 +26,8 @@ use crate::error::CodedError;
 use crate::events::{Event, EventBus, Level2Progressed};
 use crate::ids::{IdSequence, ProjectIds, project_of_snapshot};
 use crate::ports::{
-    ConsentStore, FileDiscovery, ImportRequest, Imported, IndexJob, IndexLimits, IndexRunner,
-    IndexerSpec, IndexerStatus, Level2Replacement, PreviousIndex, ProjectRepository,
+    ConsentStore, FileDiscovery, ImportLimits, ImportRequest, Imported, IndexJob, IndexLimits,
+    IndexRunner, IndexerSpec, IndexerStatus, Level2Replacement, PreviousIndex, ProjectRepository,
     ReferenceImporter, RunPermit, SnapshotStore, StoredNames,
 };
 
@@ -36,6 +36,8 @@ use crate::ports::{
 pub trait LimitSource: Send + Sync {
     /// The limits of one run of the indexer called `indexer`, as they are now.
     fn limits_of(&self, indexer: &str) -> IndexLimits;
+    /// The limits of the import of an index, as they are now (ADR 0167).
+    fn import_limits(&self) -> ImportLimits;
 }
 
 /// The ports and settings of the second pass, wired by the composition root.
@@ -301,6 +303,14 @@ impl Level2Pass {
         )
     }
 
+    /// The limits of the import: read again if a source says so, else those of the start.
+    fn import_limits(&self) -> ImportLimits {
+        self.limits.as_ref().map_or_else(
+            || self.settings.import_limits(),
+            |source| source.import_limits(),
+        )
+    }
+
     /// One run of the indexer in `workspace` (`None`: the project root) over the `files` below it,
     /// and the import of its index.
     fn run_workspace(
@@ -341,6 +351,7 @@ impl Level2Pass {
         files: &[SourceFile],
     ) -> Result<Imported, Skipped> {
         let import_sites = self.import_sites(scan, files)?;
+        let limits = self.import_limits();
         self.importer
             .import(&ImportRequest {
                 index,
@@ -349,13 +360,13 @@ impl Level2Pass {
                 files,
                 symbols: &scan.index.symbols,
                 references: &scan.index.references,
-                max_index_bytes: self.settings.max_index_bytes,
+                max_index_bytes: limits.max_index_bytes,
                 max_file_bytes: self.max_file_bytes,
-                min_mapped: self.settings.min_mapped,
+                min_mapped: limits.min_mapped,
                 symbol_kinds: &spec.symbol_kinds,
                 separator: &spec.separator,
                 library_root: &spec.library_root,
-                max_created_symbols: usize::try_from(self.settings.max_created_symbols)
+                max_created_symbols: usize::try_from(limits.max_created_symbols)
                     .unwrap_or(usize::MAX),
                 import_sites: &import_sites,
             })

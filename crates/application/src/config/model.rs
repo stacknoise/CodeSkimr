@@ -11,7 +11,7 @@ use std::time::Duration;
 use super::Bridges;
 use super::consts::{MEMORY_FOLLOWS_GLOBAL, NO_INDEXER};
 use crate::consts::BYTES_PER_MIB;
-use crate::ports::IndexLimits;
+use crate::ports::{ImportLimits, IndexLimits};
 
 /// The complete, validated configuration. Built by [`crate::config::Config::resolve`].
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -694,6 +694,16 @@ impl Graph {
 }
 
 impl Level2 {
+    /// The limits of the import of an index.
+    #[must_use]
+    pub const fn import_limits(&self) -> ImportLimits {
+        ImportLimits {
+            max_index_bytes: self.max_index_bytes,
+            min_mapped: self.min_mapped,
+            max_created_symbols: self.max_created_symbols,
+        }
+    }
+
     /// The limits of one run of any indexer: the global memory limit.
     #[must_use]
     pub fn limits(&self) -> IndexLimits {
