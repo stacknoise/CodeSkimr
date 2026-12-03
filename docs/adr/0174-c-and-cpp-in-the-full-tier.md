@@ -1,0 +1,62 @@
+# 0174 – C and C++ move to the full tier
+
+Status: accepted (the product owner chose on 2026-12-03 the two open points: the definition wins over the declaration; corpora Lua and googletest). Label `blueprint-change` (blueprint 8.2 lists the full-tier languages; 17.2 names the corpora).
+
+## Context
+
+C and C++ are basic-tier packs since 1.0 (ADR 0020): types, functions, methods, spans, metrics and calls by name. The product owner asked on 2026-12-03 for both to reach the full tier (blueprint 8.2: symbols including members, doc comments, references with scope-aware resolution, all metrics). Today the packs have no member symbols (fields, enum members, member declarations, constants), no visibility, no doc comments, and `references.scm` knows only calls. A prototype or a method declared in a class body without a body is not a symbol at all, so a header-only API is invisible.
+
+The two languages share the family `c` (resolver), the extension `.h` belongs to C, C++ headers use `hpp`, `hh`, `hxx`.
+
+## What is hard in C and C++ (decides the design)
+
+1. **Declaration and definition live in different files.** The public surface is the header, the code is in the `.c` or `.cpp` file.
+2. **The preprocessor.** Tree-sitter reads the text before expansion. Macros that generate declarations, `#ifdef` branches and macro-wrapped function heads are not seen as the compiler sees them.
+3. **No type information at level 1.** Overloads, templates, ADL, `using` and member lookup through a variable need types. Level 1 keeps every match and marks it unchecked, as for the other languages (ADR 0033).
+4. **Level 2 is hard.** `scip-clang` needs a `compile_commands.json`, so the project must be configured (CMake, Bear) first, and the tool is published for Linux and macOS only (to be re-checked before the level 2 package; the product owner works on Windows without a Mac). Level 2 for C/C++ is therefore not part of "full tier" here.
+
+## Decision
+
+### 1. Scope of the full tier
+
+- **Symbol kinds** (existing kinds only, no new kind): C: function, struct, union, enum, enum_member, field, type_alias (`typedef`), constant (`const` and `static const` objects, `#define` object-like constants). Non-const objects at file scope are no symbols (as for Rust `static`); there is no `variable` kind. C++: additionally class, namespace, method, constructor, destructor (kind `method`, name `~X`), operator (kind `method`), field, type_alias (`using`, `typedef`), enum_member, template (the template is the symbol of the thing it declares).
+- **Declarations.** A member declaration in a class body (`void f();`, pure virtual, `static`, `= default`, `= delete`) is a symbol. A free prototype is a symbol only if no definition of the same qualified name exists in the scanned files (decided 2026-12-03: the definition wins, the declaration is only a symbol while it stands alone).
+- **Visibility.** C++: `public`, `protected`, `private` from the access specifier (default `private` in `class`, `public` in `struct`/`union`). C: `static` at file scope is `private`, everything else `public`. Names in an anonymous namespace are `private`.
+- **Doc comments.** Doxygen: `///`, `//!`, `/** */`, `/*! */` directly above the declaration (trailing `///<` after a member too).
+- **Metrics.** The basic metrics stay; the full set (cognitive complexity, nesting, Halstead counts through `metrics.scm`, flow through `flow.scm`) is added like in Java.
+- **References** (level 1, names only, the resolver decides): `call`, `type_use` (declarations, casts, `sizeof`, template arguments, `new`), `inherit` (base classes; no `implement`, C++ has no interfaces), `override` (the `override` specifier), `read` and `write` (assignments, `++`, `--`, address-of is a read), `import` (`#include "x"` is resolved to a file of the project by relative path and the folders named in the pack; `#include <x>` is external and stays out).
+- **Namespaces and owners.** `namespace a::b`, nested and `inline` namespaces, `Class::method` out of line (already, ADR 0042), `using namespace` and using-declarations are read by the resolver as imports of a scope.
+- **Tests inside source files** stay as in ADR 0141 (GoogleTest, Boost.Test); Catch2 and doctest cases are checked again.
+
+### 2. What the full tier does not promise (said honestly in the UI and in `docs/accuracy.md`)
+
+- Code that a macro generates, and code in `#if` branches that the text reads in both ways. Every use found through such code stays `probable`.
+- Overloads are not told apart; templates are not instantiated.
+- Both claims are measured and stated per corpus, not hidden.
+
+### 3. Corpus and accuracy
+
+- One C and one C++ corpus under `corpus/c` and `corpus/cpp`, pinned by commit, public, permissive licence, scanned without tests and vendored code. Counts are checked against an independent parser (as with `syn` for Rust and `com.sun.source` for Java): here **libclang** (`clang -Xclang -ast-dump=json` or `clang.cindex`), which is independent of Tree-sitter.
+- Proposal (commits are pinned in the pack PR after checking out the repositories; this session has no access to them): C: **lua/lua** (MIT, about 30k lines of plain C99, few macros that generate declarations); C++: **google/googletest** (decided 2026-12-03). The product owner has no public C or C++ repository of his own as far as the notes say (ADR 0011 prefers his own).
+- Targets as blueprint 17.2: symbols ≥ 99 % against libclang on the counting rule of the corpus file (groups types/functions/methods/fields/enum members/constants); references: recall not lower than the basic pack, share of `probable` reported; the reference tool `tools/accuracy/truth_cpp.py` (libclang, compile flags from `compile_commands.json` that CMake writes) measures 150 sampled symbols per corpus.
+- Budget: 100k lines under 1 s stays. The new `references.scm` and `symbols.scm` are measured by `tools/bench` before merge. Preprocessor-heavy files are not preprocessed (no `cpp` call, no process start).
+
+### 4. Level 2
+
+Not in this ADR. After the full tier a second ADR decides on `scip-clang` (Linux and macOS, needs `compile_commands.json`, runs the build system's configure step: sandbox, ADR 0057 and 0138) or on a clangd-based path. Until then C and C++ report `no_language` for level 2 as today (ADR 0128).
+
+## Work packages (bundled, one PR each, in this order)
+
+1. **ADR 0174** (this PR).
+2. **C pack to full**: symbols with members, visibility, docs, constants, references (call, type_use, read, write, import for includes), golden tests, `corpus/c`, libclang counting script. Resolver: includes as file imports.
+3. **C++ pack to full**: classes with members and declarations, access, namespaces, inherit and override, templates, `using`, golden tests, `corpus/cpp`. Resolver: scopes of namespaces and `using`.
+4. **Metrics and flow**: `metrics.scm` and `flow.scm` for both, code explanation (ADR 0158), complexity charts.
+5. **Reference tool and acceptance**: `truth_cpp.py`, measurement per corpus, `docs/accuracy.md`, `docs/language-packs.md`, blueprint 8.2 and 17.2, README tier table, manual pages (the manual is brought up to date before every RC).
+
+## Consequences
+
+- **Binary.** Full-tier grammars are compiled in always (blueprint 8.2), so `tree-sitter-c` and `tree-sitter-cpp` leave the feature `basic-grammars` and are dependencies of `codeskimr_parsing` without a feature (ADR 0020 amended for these two). The slim build (`--no-default-features`) then still contains C and C++ and grows by their grammars; the size of both builds is measured in packages 2 and 3 against the budget of blueprint 16 (< 60 MB with the full-tier languages) and written into the PR, the release build keeps checking it.
+
+- Blueprint 8.2 and 17.2, README, `docs/language-packs.md` and the manual name C and C++ as full tier after package 5; until then they stay basic in the UI (the tier is a field of the pack, `tier = "full"` is switched in the last PR of each language).
+- No new dependency, no new symbol kind (a `const` global as `constant`, a destructor and an operator as `method`). If the corpus work shows that a kind is missing (for example `macro`), that is a new ADR.
+- Packs may need the generic pack features of other full packs (`kind_defaults`, `name_rules`, doc prefixes); gaps found are tracked as issues, not worked around.
