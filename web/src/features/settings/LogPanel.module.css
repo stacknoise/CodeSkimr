@@ -77,27 +77,6 @@
     overflow-wrap: anywhere;
 }
 
-.button {
-    padding: var(--space-4) var(--space-12);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-badge);
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    cursor: pointer;
-}
-
-.button:disabled {
-    cursor: default;
-    color: var(--muted);
-}
-
-.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-fg);
-}
-
 .lines {
     margin: 0;
     padding: var(--space-8) var(--space-12);

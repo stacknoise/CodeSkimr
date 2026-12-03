@@ -32,7 +32,7 @@ Target state: today some screens still have their own panel. The shared `Facts` 
 
 ## 4. Buttons and dropdowns
 
-(`Button` and `Select` come with #1217; until it is merged this rule is target state.) Only `Button`, `PrimaryButton`, `DangerButton`, `DangerFilledButton`, `LinkButton`, `BareButton` and `Select` of `shared/ui` are used (#1217, #1201). Height 32 px, small and icon buttons 26 px. A text beside a control is centred vertically on it (`align-items: center` in the row). Dropdown values are sorted alphabetically (`sortedOptions`, marker `dropdown-order:` for an exception). check: ESLint rule against raw `<button>` and `<select>` (job `literals`, list `eslint.controls-legacy.js` only shrinks), `sortedOptions.test.ts`.
+Only `Button`, `PrimaryButton`, `DangerButton`, `DangerFilledButton`, `LinkButton`, `BareButton` and `Select` of `shared/ui` are used (#1217, #1201). Height 32 px, small and icon buttons 26 px. A text beside a control is centred vertically on it (`align-items: center` in the row). Dropdown values are sorted alphabetically (`sortedOptions`, marker `dropdown-order:` for an exception). check: ESLint rule against raw `<button>` and `<select>` (job `literals`, no exceptions), `sortedOptions.test.ts`.
 
 ## 5. Functions that are not available
 

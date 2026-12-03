@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import syntax from "../../shared/code/Syntax.module.css";
 import type { Segment } from "../explorer/segments";
+import { BareButton } from "../../shared/ui/Button";
 import {
   GROUP_ROLE,
   KEY,
@@ -117,8 +118,7 @@ function Minimap(props: { rows: readonly CompareRow[]; onJump: (group: number) =
     <div class={styles.minimap} role={GROUP_ROLE} aria-label={t(I18N_KEYS.SYMBOLCOMPARE_MINIMAP)}>
       <For each={groups()}>
         {(group, index) => (
-          <button
-            type="button"
+          <BareButton
             aria-label={t(I18N_KEYS.SYMBOLCOMPARE_MINIMAP_MARK, {
               number: index() + 1,
               total: groups().length,

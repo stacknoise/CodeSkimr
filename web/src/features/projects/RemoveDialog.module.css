@@ -97,25 +97,3 @@
     color: var(--muted);
     font-size: 12px;
 }
-
-.cancel,
-.danger {
-    height: 34px;
-    padding: 0 var(--space-12);
-    border-radius: var(--radius-button);
-    font: 13px var(--font-sans);
-    cursor: pointer;
-}
-
-.cancel {
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-}
-
-.danger {
-    border: 1px solid var(--bad);
-    background: var(--bad);
-    color: var(--surface);
-    font-weight: 600;
-}

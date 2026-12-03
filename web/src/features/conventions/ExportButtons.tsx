@@ -4,6 +4,7 @@ import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { COPY } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
+import { Button } from "../../shared/ui/Button";
 import { COMMAND, LINK_TAG, SARIF_FILE, SARIF_TYPE } from "./consts";
 import { conventionsAnswer } from "./conventions";
 import type { ExportAnswer } from "./types";
@@ -39,15 +40,9 @@ export function CopyMarkdownButton(props: { project: number }) {
         ? I18N_KEYS.CONVENTIONS_COPY_FAILED
         : I18N_KEYS.CONVENTIONS_COPY;
   return (
-    <button
-      type="button"
-      class={styles.secondary}
-      disabled={unavailable() !== undefined}
-      title={unavailable()}
-      onClick={() => void run()}
-    >
+    <Button disabled={unavailable() !== undefined} title={unavailable()} onClick={() => void run()}>
       {t(label())}
-    </button>
+    </Button>
   );
 }
 
@@ -73,14 +68,8 @@ export function SaveSarifButton(props: { project: number }) {
     }
   };
   return (
-    <button
-      type="button"
-      class={styles.secondary}
-      disabled={unavailable() !== undefined}
-      title={unavailable()}
-      onClick={() => void run()}
-    >
+    <Button disabled={unavailable() !== undefined} title={unavailable()} onClick={() => void run()}>
       {t(refused() ? I18N_KEYS.CONVENTIONS_SARIF_FAILED : I18N_KEYS.CONVENTIONS_SARIF)}
-    </button>
+    </Button>
   );
 }

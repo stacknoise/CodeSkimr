@@ -5,6 +5,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { ProjectRow } from "../projects/types";
 import { createSyntaxErrors } from "../syntaxerrors/syntaxList";
+import { LinkButton } from "../../shared/ui/Button";
 import styles from "./SyntaxNotice.module.css";
 
 /** One line under the result of a scan that found files with syntax errors (`PRS-103`, ADR 0122),
@@ -18,9 +19,9 @@ export function SyntaxNotice(props: { row: ProjectRow }) {
     <Show when={total() > 0}>
       <p class={styles.notice} role="status">
         {t(I18N_KEYS.SCAN_SYNTAX_NOTICE, { count: total() })}{" "}
-        <button type="button" class={styles.link} onClick={() => navigate(SYNTAX_ROUTE.path)}>
+        <LinkButton onClick={() => navigate(SYNTAX_ROUTE.path)}>
           {t(I18N_KEYS.SCAN_SYNTAX_NOTICE_LINK)}
-        </button>
+        </LinkButton>
       </p>
     </Show>
   );

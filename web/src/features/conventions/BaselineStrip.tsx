@@ -1,6 +1,7 @@
 import { createSignal, Show } from "solid-js";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { Button } from "../../shared/ui/Button";
 import { BaselineDialog } from "./BaselineDialog";
 import { conventionsRunning, setShowKnown, showKnown } from "./conventions";
 import type { ConventionsOut } from "./types";
@@ -43,15 +44,14 @@ export function BaselineStrip(props: {
       </span>
       <span class={styles.spacer} />
       <KnownSwitch known={props.answer.known} />
-      <button
-        type="button"
-        class={styles.button}
+      <Button
+        small
         disabled={reason() !== null}
         title={t(reason() ?? I18N_KEYS.CONVENTIONS_BASELINE_UPDATE_HINT)}
         onClick={() => setOpen(true)}
       >
         {t(I18N_KEYS.CONVENTIONS_BASELINE_UPDATE)}
-      </button>
+      </Button>
       <Show when={open()}>
         <BaselineDialog
           project={props.project}

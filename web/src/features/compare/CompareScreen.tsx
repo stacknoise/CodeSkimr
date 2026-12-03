@@ -6,6 +6,7 @@ import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
+import { Button } from "../../shared/ui/Button";
 import { readCompareAddress, writeCompareAddress } from "./address";
 import {
   applyAddress,
@@ -51,15 +52,11 @@ function Title() {
 function Actions() {
   return (
     <div class={styles.actions}>
-      <button type="button" onClick={swapSides}>
-        {t(I18N_KEYS.SYMBOLCOMPARE_SWAP)}
-      </button>
-      <button type="button" onClick={chooseOther}>
-        {t(I18N_KEYS.SYMBOLCOMPARE_CHOOSE_OTHER)}
-      </button>
-      <button type="button" onClick={() => navigate(EXPLORER_ROUTE.path)}>
+      <Button onClick={swapSides}>{t(I18N_KEYS.SYMBOLCOMPARE_SWAP)}</Button>
+      <Button onClick={chooseOther}>{t(I18N_KEYS.SYMBOLCOMPARE_CHOOSE_OTHER)}</Button>
+      <Button onClick={() => navigate(EXPLORER_ROUTE.path)}>
         {t(I18N_KEYS.SYMBOLCOMPARE_CLOSE)}
-      </button>
+      </Button>
     </div>
   );
 }

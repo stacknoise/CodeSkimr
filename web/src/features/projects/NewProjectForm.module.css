@@ -159,11 +159,6 @@
     align-self: flex-start;
 }
 
-.browse:disabled {
-    cursor: default;
-    opacity: 0.6;
-}
-
 .waiting {
     padding: var(--space-12);
     border: 1px dashed var(--accent);
