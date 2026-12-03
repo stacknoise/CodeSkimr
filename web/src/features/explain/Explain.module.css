@@ -176,6 +176,17 @@
     stroke: var(--warn);
 }
 
+.folded rect {
+    fill: var(--surface);
+    stroke: var(--muted);
+    stroke-dasharray: 5 3;
+}
+
+.folded text {
+    fill: var(--ink-2);
+    font-style: italic;
+}
+
 .return rect,
 .throw rect {
     stroke: var(--bad);

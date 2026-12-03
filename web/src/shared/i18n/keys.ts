@@ -1295,6 +1295,7 @@ export const I18N_KEYS = {
   EXPLAIN_NODE_END: "explain-node-end",
   EXPLAIN_NODE_TRY: "explain-node-try",
   EXPLAIN_NODE_EMPTY: "explain-node-empty",
+  EXPLAIN_NODE_FOLDED: "explain-node-folded",
   EXPLAIN_TRUNCATED: "explain-truncated",
   EXPLAIN_FAILED: "explain-failed",
   EXPLORER_TITLE: "explorer-title",
