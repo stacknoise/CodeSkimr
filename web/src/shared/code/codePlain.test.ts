@@ -1,12 +1,13 @@
 // The rule "code is shown with `shared/code/Code`" (docs/design.md, section 7, ADR 0169): a plain
 // `<pre>` block outside `shared/code` has to name why it is no code with the marker `code-plain:`.
-// Files that show code or data in a plain block are in `KNOWN_GAPS` (issue #1249); it may only shrink.
+// The marker counts for the whole file, so it also excuses a later real code block there (review
+// of #1250); keep a file with the marker to one kind of block. Files that show code or data in a plain block are in `KNOWN_GAPS` (issue #1249); it may only shrink.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { componentFiles, SRC } from "../../tests/sourceFiles";
 
-const PLAIN = "<pre";
+const PLAIN = /<pre[\s>]/;
 const MARKER = "code-plain:";
 const OWN_FOLDER = "shared/code/";
 const KNOWN_GAPS = [
@@ -20,7 +21,7 @@ const KNOWN_GAPS = [
 ];
 
 const relative = (file: string) => file.slice(SRC.length + 1).replaceAll("\\", "/");
-const plainBlock = (code: string) => code.includes(PLAIN) && !code.includes(MARKER);
+const plainBlock = (code: string) => PLAIN.test(code) && !code.includes(MARKER);
 
 describe("code blocks", () => {
   it("use the shared Code component, or name why not, file by file", () => {
