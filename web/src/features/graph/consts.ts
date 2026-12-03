@@ -67,9 +67,9 @@ export const PROBABLE_STYLE = {
   dash: "7 5",
   marker: "graph-arrow-probable",
 } as const;
-/** How faint a probable edge is at rest: it steps back behind the certain ones and shows fully only where it touches
- * the selected box. */
-export const PROBABLE_REST_OPACITY = 0.55;
+/** Colour and arrow head of a probable edge that does not touch the selected box, or while nothing is selected: grey
+ * like every other edge then. */
+export const PROBABLE_QUIET = { color: "var(--faint)", marker: "graph-arrow-weak" } as const;
 /** The sign before the number of places on a probable edge: the count is an approximation. */
 export const PROBABLE_SIGN = "≈ ";
 

@@ -10,7 +10,6 @@ import {
   NO_INSET,
   PATH_CURVE,
   PAIR_SHIFT,
-  PROBABLE_REST_OPACITY,
   PATH_MOVE,
   SPACE,
 } from "./consts";
@@ -58,21 +57,24 @@ export function isDimmed(related: Set<string> | null, name: string): boolean {
   return related !== null && !related.has(name);
 }
 
-/** The opacity of a probable edge: faint at rest, full where it touches the selected box, and as faint as any other
- * edge apart from the selection when "all connections weak" is on. */
+/** Whether a probable edge touches the selected box: only then it is drawn in the warning colour; otherwise it is grey
+ * like the other edges that nothing selected. */
+export function probableTouches(
+  link: { from: string; to: string },
+  selected: string | null,
+): boolean {
+  return selected !== null && (link.from === selected || link.to === selected);
+}
+
+/** The opacity of a probable edge: full where it touches the selection; apart from it, it steps back with the other
+ * edges when "all connections weak" is on. */
 export function probableOpacity(
   link: { from: string; to: string },
   selected: string | null,
   weak: boolean,
 ): number {
-  if (selected === null) {
-    return PROBABLE_REST_OPACITY;
-  }
-  const apart = link.from !== selected && link.to !== selected;
-  if (!apart) {
-    return 1;
-  }
-  return weak ? EDGE_STYLE.weak.opacity : PROBABLE_REST_OPACITY;
+  const apart = selected !== null && !probableTouches(link, selected);
+  return apart && weak ? EDGE_STYLE.weak.opacity : 1;
 }
 
 /** Whether an edge is drawn: with "violations only" every other edge is hidden. */

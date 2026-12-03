@@ -131,12 +131,22 @@ describe("GraphScreen", () => {
     const { container } = render(() => <GraphScreen />);
     await screen.findByText("≈ 12");
     const dashed = () => container.querySelector("path[stroke-dasharray='7 5']");
-    expect(dashed()).toHaveAttribute("opacity", "0.55");
+    expect(dashed()).toHaveAttribute("opacity", "1");
     fireEvent.click(await screen.findByRole("button", { name: "Domain" }));
     expect(dashed()).toHaveAttribute("opacity", "0.35");
     expect(screen.getByText("≈ 12")).toHaveAttribute("opacity", "0.35");
     fireEvent.click(screen.getByRole("button", { name: "Ui", pressed: false }));
     expect(dashed()).toHaveAttribute("opacity", "1");
+  });
+
+  it("clears the selection with a second click on the selected box", async () => {
+    served(GRAPH);
+    render(() => <GraphScreen />);
+    const box = await screen.findByRole("button", { name: "Domain" });
+    fireEvent.click(box);
+    expect(box).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(box);
+    expect(box).toHaveAttribute("aria-pressed", "false");
   });
 
   it("shows no dashed line, note or legend entry when nothing is only probable", async () => {

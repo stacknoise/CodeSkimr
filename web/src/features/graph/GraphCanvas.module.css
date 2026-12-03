@@ -53,6 +53,10 @@
     stroke-linejoin: round;
 }
 
+.quiet {
+    fill: var(--muted);
+}
+
 .box {
     position: absolute;
     display: flex;

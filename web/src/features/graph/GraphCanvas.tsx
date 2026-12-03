@@ -11,6 +11,7 @@ import {
   MARKER_IDS,
   NO_FILL,
   PROBABLE_SIGN,
+  PROBABLE_QUIET,
   PROBABLE_STYLE,
   PX,
   URL_CLOSE,
@@ -25,6 +26,7 @@ import {
   isDimmed,
   pairShift,
   probableOpacity,
+  probableTouches,
   relatedTo,
   shown,
   styleOf,
@@ -104,15 +106,19 @@ function ProbableEdge(props: {
   const [from, to] = endsOf(props);
   const opacity = () => probableOpacity(props.link, props.selected, props.weak);
   const shift = () => pairShift(props.link, props.data.probable ?? []);
+  const look = () =>
+    probableTouches(props.link, props.selected)
+      ? PROBABLE_STYLE
+      : { ...PROBABLE_STYLE, ...PROBABLE_QUIET };
   return (
     <Show when={from() && to()}>
       <path
-        d={edgePath(from()!, to()!, arrowInset(PROBABLE_STYLE.width), shift())}
+        d={edgePath(from()!, to()!, arrowInset(look().width), shift())}
         fill={NO_FILL}
-        stroke={PROBABLE_STYLE.color}
-        stroke-width={PROBABLE_STYLE.width}
-        stroke-dasharray={PROBABLE_STYLE.dash}
-        marker-end={URL_OPEN + PROBABLE_STYLE.marker + URL_CLOSE}
+        stroke={look().color}
+        stroke-width={look().width}
+        stroke-dasharray={look().dash}
+        marker-end={URL_OPEN + look().marker + URL_CLOSE}
         opacity={opacity()}
       />
       <text
@@ -198,7 +204,7 @@ function boxClass(state: { selected: boolean; critical: boolean; dimmed: boolean
 function BoxButton(props: {
   box: LayerBox;
   selected: boolean;
-  onSelect: (name: string) => void;
+  onSelect: (name: string | null) => void;
   onOpen: (name: string) => void;
   critical: boolean;
   dimmed: boolean;
@@ -216,7 +222,7 @@ function BoxButton(props: {
         [BOX_COLOR_PROPERTY]: rankColor(box().rank),
       }}
       aria-pressed={props.selected}
-      onClick={() => props.onSelect(box().name)}
+      onClick={() => props.onSelect(props.selected ? null : box().name)}
       onDblClick={() => props.onOpen(box().name)}
       onKeyDown={(event) => onEnter(event, () => props.onOpen(box().name))}
     >
@@ -240,7 +246,7 @@ function BoxButton(props: {
 function Boxes(props: {
   data: GraphData;
   selected: string | null;
-  onSelect: (name: string) => void;
+  onSelect: (name: string | null) => void;
   onOpen: (name: string) => void;
   critical: (box: LayerBox) => boolean;
   violationsOnly: boolean;
@@ -284,7 +290,7 @@ function useSizeReport(area: () => HTMLElement | undefined, onSize: (size: Size)
 function Stage(props: {
   data: GraphData;
   selected: string | null;
-  onSelect: (name: string) => void;
+  onSelect: (name: string | null) => void;
   onOpen: (name: string) => void;
   view: View;
   violationsOnly: boolean;
@@ -324,7 +330,7 @@ function Stage(props: {
 export function GraphCanvas(props: {
   data: GraphData;
   selected: string | null;
-  onSelect: (name: string) => void;
+  onSelect: (name: string | null) => void;
   onOpen: (name: string) => void;
   view: View;
   onView: (view: View) => void;

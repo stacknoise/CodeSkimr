@@ -8,6 +8,7 @@ import {
   edgePath,
   pairShift,
   probableOpacity,
+  probableTouches,
   relatedTo,
   shown,
 } from "./geometry";
@@ -103,10 +104,16 @@ describe("the two directions of a pair", () => {
 describe("probable edges", () => {
   const edge = { from: "a", to: "b" };
 
-  it("are faint at rest and full where they touch the selection", () => {
-    expect(probableOpacity(edge, null, false)).toBe(0.55);
+  it("are drawn in colour only where they touch the selection", () => {
+    expect(probableTouches(edge, null)).toBe(false);
+    expect(probableTouches(edge, "a")).toBe(true);
+    expect(probableTouches(edge, "c")).toBe(false);
+  });
+
+  it("are full at rest and where they touch, and step back apart from the selection with 'weak' on", () => {
+    expect(probableOpacity(edge, null, true)).toBe(1);
     expect(probableOpacity(edge, "a", true)).toBe(1);
-    expect(probableOpacity(edge, "c", false)).toBe(0.55);
+    expect(probableOpacity(edge, "c", false)).toBe(1);
     expect(probableOpacity(edge, "c", true)).toBe(0.35);
   });
 });
