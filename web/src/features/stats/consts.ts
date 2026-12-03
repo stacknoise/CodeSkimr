@@ -266,3 +266,6 @@ export const ADDRESS = {
 } as const;
 /** The text of a switch that is on in the address. */
 export const ADDRESS_ON = "1";
+
+/** The key under which the width of the side panel is remembered. */
+export const PANEL_PANE_KEY = "stats.panel";

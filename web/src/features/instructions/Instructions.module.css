@@ -408,3 +408,9 @@
     flex: 1 1 0;
     min-width: 0;
 }
+
+/* The table of proposals and the side panel for the one that is chosen. */
+.split {
+    display: flex;
+    align-items: flex-start;
+}
