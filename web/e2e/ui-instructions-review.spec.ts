@@ -85,6 +85,15 @@ for (const theme of THEMES) {
         .getByRole("contentinfo")
         .getByRole("button", { name: /Agents write directly/ });
       await expect(chip).toBeVisible();
+      // The warning stands on one line with the dropdown: same bottom edge, same top edge.
+      const select = await page.getByLabel("Agents may write").boundingBox();
+      const warning = await page.getByText(/without your review/).boundingBox();
+      expect(
+        Math.abs(
+          (warning?.y ?? 0) + (warning?.height ?? 0) - ((select?.y ?? 0) + (select?.height ?? 0)),
+        ),
+      ).toBeLessThanOrEqual(1);
+      expect(Math.abs((warning?.y ?? 0) - (select?.y ?? 0))).toBeLessThanOrEqual(1);
       await shot(page, SHOTS, `ui-instructions-direct-${theme}`, info);
       await page.getByLabel("Agents may write").selectOption("proposal");
       await expect(chip).toBeHidden();
