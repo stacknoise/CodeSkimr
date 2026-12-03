@@ -16,6 +16,7 @@ import { clock, count, size } from "../projects/format";
 import { projects } from "../projects/projects";
 import { SETTINGS_TAB } from "../settings/consts";
 import { showSettingsTab } from "../settings/tab";
+import { Button, LinkButton, PrimaryButton } from "../../shared/ui/Button";
 import { COLUMN, COLUMN_HEADS, COLUMNS, DEFAULT_SORT, MCP_LOG_TABLE_KEY, POLL_MS } from "./consts";
 import { Detail } from "./Detail";
 import { Filters } from "./Filters";
@@ -67,9 +68,7 @@ function SymbolCell(props: { call: McpCall }) {
   return (
     <Show when={props.call.symbol}>
       {(symbol) => (
-        <button
-          type="button"
-          class={styles.nameLink}
+        <LinkButton
           disabled={project() === null}
           title={t(
             project() === null
@@ -83,7 +82,7 @@ function SymbolCell(props: { call: McpCall }) {
           }}
         >
           {symbol()}
-        </button>
+        </LinkButton>
       )}
     </Show>
   );
@@ -163,31 +162,25 @@ function ClearButton() {
     <Show
       when={asking()}
       fallback={
-        <button
-          type="button"
-          class={styles.secondary}
+        <Button
           disabled={mcpCalls().length === 0}
           title={t(I18N_KEYS.MCP_LOG_CLEAR_HINT)}
           onClick={() => setAsking(true)}
         >
           {t(I18N_KEYS.MCP_LOG_CLEAR)}
-        </button>
+        </Button>
       }
     >
       <span role="alert">{t(I18N_KEYS.MCP_LOG_CLEAR_CONFIRM, { count: mcpCalls().length })}</span>
-      <button
-        type="button"
-        class={styles.primary}
+      <PrimaryButton
         onClick={() => {
           setAsking(false);
           void clearMcpLog();
         }}
       >
         {t(I18N_KEYS.MCP_LOG_CLEAR_YES)}
-      </button>
-      <button type="button" class={styles.secondary} onClick={() => setAsking(false)}>
-        {t(I18N_KEYS.MCP_LOG_CLEAR_NO)}
-      </button>
+      </PrimaryButton>
+      <Button onClick={() => setAsking(false)}>{t(I18N_KEYS.MCP_LOG_CLEAR_NO)}</Button>
     </Show>
   );
 }
@@ -197,15 +190,13 @@ function Actions(props: { shown: readonly McpCall[] }) {
   return (
     <div class={styles.toolbar}>
       <span class={styles.spacer} />
-      <button
-        type="button"
-        class={styles.secondary}
+      <Button
         disabled={props.shown.length === 0}
         title={t(I18N_KEYS.MCP_LOG_EXPORT_HINT)}
         onClick={() => exportMcpCalls(props.shown)}
       >
         {t(I18N_KEYS.MCP_LOG_EXPORT)}
-      </button>
+      </Button>
       <ClearButton />
     </div>
   );
@@ -217,16 +208,15 @@ function OffNotice() {
     <Show when={mcpSettings()?.enabled === false}>
       <div class={styles.alert} role="status">
         {t(I18N_KEYS.MCP_LOG_OFF)}{" "}
-        <button
-          type="button"
-          class={styles.small}
+        <Button
+          small
           onClick={() => {
             showSettingsTab(SETTINGS_TAB.mcp);
             navigate(SETTINGS_ROUTE.path);
           }}
         >
           {t(I18N_KEYS.MCP_LOG_OFF_ACTION)}
-        </button>
+        </Button>
       </div>
     </Show>
   );

@@ -41,19 +41,6 @@
     font-size: 19px;
 }
 
-.cross {
-    flex: none;
-    width: 30px;
-    height: 30px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-    color: var(--ink-2);
-    font-size: 18px;
-    line-height: 1;
-    cursor: pointer;
-}
-
 .tabs {
     padding: 0 var(--space-16);
 }

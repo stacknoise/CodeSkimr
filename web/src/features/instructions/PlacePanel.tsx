@@ -5,6 +5,7 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
+import { Button, LinkButton } from "../../shared/ui/Button";
 import { ORIGIN, REQUEST, SCOPE_KIND, VISIBILITY } from "./consts";
 import { whenLong } from "./format";
 import { ApprovedBy, Author } from "./Marks";
@@ -54,20 +55,12 @@ function Card(props: { row: Instruction }) {
         <MarkdownView text={props.row.text ?? ""} />
       </div>
       <div class={styles.actions}>
-        <button
-          type="button"
-          class={styles.button}
-          onClick={() => goTo({ kind: REQUEST.open, id: props.row.id })}
-        >
+        <Button onClick={() => goTo({ kind: REQUEST.open, id: props.row.id })}>
           {t(I18N_KEYS.INSTR_PLACE_OPEN)}
-        </button>
-        <button
-          type="button"
-          class={styles.button}
-          onClick={() => goTo({ kind: REQUEST.edit, id: props.row.id })}
-        >
+        </Button>
+        <Button onClick={() => goTo({ kind: REQUEST.edit, id: props.row.id })}>
           {t(I18N_KEYS.INSTR_PLACE_EDIT)}
-        </button>
+        </Button>
       </div>
     </li>
   );
@@ -78,9 +71,9 @@ function ProposalHint(props: { count: number }) {
   return (
     <p class={styles.hint} role="status">
       {t(I18N_KEYS.INSTR_PLACE_PROPOSALS, { count: props.count })}{" "}
-      <button type="button" class={styles.link} onClick={() => goTo({ kind: REQUEST.review })}>
+      <LinkButton onClick={() => goTo({ kind: REQUEST.review })}>
         {t(I18N_KEYS.INSTR_PLACE_REVIEW)}
-      </button>
+      </LinkButton>
     </p>
   );
 }
@@ -95,16 +88,14 @@ function Head(props: { name: string; count: number | undefined }) {
           {t(I18N_KEYS.INSTR_PLACE_COUNT, { count: props.count ?? 0 })}
         </Pill>
       </Show>
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         title={t(I18N_KEYS.INSTR_PLACE_NEW_HINT)}
         onClick={() =>
           goTo({ kind: REQUEST.create, scope: { kind: SCOPE_KIND.symbol, name: props.name } })
         }
       >
         {t(I18N_KEYS.INSTR_PLACE_NEW)}
-      </button>
+      </Button>
     </div>
   );
 }

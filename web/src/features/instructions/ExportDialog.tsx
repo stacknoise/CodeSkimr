@@ -2,6 +2,7 @@ import { createResource, createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { failed, type Failure } from "../explorer/failure";
+import { PrimaryButton } from "../../shared/ui/Button";
 import { Problem } from "./Problem";
 import { exportFile, readFiles } from "./store";
 import { CloseButton, NoFolder, TransferDialog } from "./TransferDialog";
@@ -150,9 +151,7 @@ export function ExportDialog(props: { project: number; onClose: () => void }) {
       actions={
         <>
           <CloseButton label={t(I18N_KEYS.INSTR_TRANSFER_CANCEL)} onClick={props.onClose} />
-          <button
-            type="button"
-            class={shell.primary}
+          <PrimaryButton
             disabled={!state.ready()}
             title={
               state.empty() && state.files() ? t(I18N_KEYS.INSTR_EXPORT_EMPTY_HINT) : undefined
@@ -160,7 +159,7 @@ export function ExportDialog(props: { project: number; onClose: () => void }) {
             onClick={() => void state.run()}
           >
             {t(I18N_KEYS.INSTR_EXPORT_SUBMIT)}
-          </button>
+          </PrimaryButton>
         </>
       }
     >

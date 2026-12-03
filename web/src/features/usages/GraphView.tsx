@@ -8,6 +8,7 @@ import { KindBadge } from "../explorer/KindBadge";
 import { fit, transformOf, zoomAt } from "../graph/viewport";
 import { useNavigation } from "../graph/useNavigation";
 import type { Size, View } from "../graph/types";
+import { BareButton } from "../../shared/ui/Button";
 import {
   COLUMN,
   GRAPH,
@@ -93,8 +94,7 @@ function CardButton(props: {
 }) {
   const card = () => props.card;
   return (
-    <button
-      type="button"
+    <BareButton
       class={cx(
         styles.card,
         card().focus && styles.focus,
@@ -109,7 +109,7 @@ function CardButton(props: {
       onKeyDown={(event) => onEnter(event, () => props.onOpen(card()))}
     >
       <CardText card={card()} />
-    </button>
+    </BareButton>
   );
 }
 
@@ -145,30 +145,27 @@ export function startView(graph: Graph, area: Size): View {
 function ZoomButtons(props: { onZoom: (notches: number) => void; onFit: () => void }) {
   return (
     <div class={styles.zoom}>
-      <button
-        type="button"
+      <BareButton
         title={t(I18N_KEYS.USAGES_ZOOM_IN)}
         aria-label={t(I18N_KEYS.USAGES_ZOOM_IN)}
         onClick={() => props.onZoom(-ZOOM_BUTTON_NOTCHES)}
       >
         {ZOOM_SYMBOL.in}
-      </button>
-      <button
-        type="button"
+      </BareButton>
+      <BareButton
         title={t(I18N_KEYS.USAGES_ZOOM_OUT)}
         aria-label={t(I18N_KEYS.USAGES_ZOOM_OUT)}
         onClick={() => props.onZoom(ZOOM_BUTTON_NOTCHES)}
       >
         {ZOOM_SYMBOL.out}
-      </button>
-      <button
-        type="button"
+      </BareButton>
+      <BareButton
         title={t(I18N_KEYS.USAGES_ZOOM_FIT)}
         aria-label={t(I18N_KEYS.USAGES_ZOOM_FIT)}
         onClick={props.onFit}
       >
         {ZOOM_SYMBOL.fit}
-      </button>
+      </BareButton>
     </div>
   );
 }

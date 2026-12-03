@@ -32,6 +32,7 @@ import {
 } from "./store";
 import { tickJobsClock } from "../scan/jobs";
 import { CountTab } from "../../shared/ui/CountTab";
+import { Button } from "../../shared/ui/Button";
 import styles from "./JobsPanel.module.css";
 
 const jobsOfTab = (id: TabId) => (id === TAB.running ? openJobs() : endedJobs());
@@ -88,14 +89,9 @@ function Footer() {
     <footer class={styles.footer}>
       <Switch>
         <Match when={jobsTab() === TAB.ended}>
-          <button
-            type="button"
-            class={styles.btn}
-            disabled={endedJobs().length === 0}
-            onClick={() => void clearEnded()}
-          >
+          <Button small disabled={endedJobs().length === 0} onClick={() => void clearEnded()}>
             {t(I18N_KEYS.JOBS_CLEAR)}
-          </button>
+          </Button>
           <span>{t(I18N_KEYS.JOBS_CLEAR_NOTE, { count: ENDED_KEPT })}</span>
         </Match>
         <Match when={true}>
@@ -158,9 +154,9 @@ function Panel() {
     >
       <header class={styles.head}>
         <b class={styles.title}>{t(I18N_KEYS.JOBS_TITLE)}</b>
-        <button type="button" class={styles.btn} onClick={hideJobs}>
+        <Button small onClick={hideJobs}>
           {t(I18N_KEYS.JOBS_CLOSE)}
-        </button>
+        </Button>
       </header>
       <Tabs />
       <Notes />

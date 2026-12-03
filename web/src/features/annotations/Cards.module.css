@@ -24,7 +24,6 @@
     gap: var(--space-8);
 }
 
-
 .task {
     display: flex;
     align-items: flex-start;

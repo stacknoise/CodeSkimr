@@ -8,6 +8,7 @@ import { projects } from "../projects/projects";
 import { reportRow, type ReportRow } from "../projects/reportText";
 import type { JobInfo } from "../scan/jobs";
 import { JOB_STATUS } from "../scan/consts";
+import { BareButton } from "../../shared/ui/Button";
 import styles from "./JobFailure.module.css";
 
 /** Whether the row of a job has details to open: it failed. */
@@ -65,9 +66,9 @@ function Reasons(props: { job: JobInfo }) {
  * also in the UI). */
 export function DetailsButton(props: { open: boolean; onToggle: () => void }) {
   return (
-    <button type="button" class={styles.toggle} aria-expanded={props.open} onClick={props.onToggle}>
+    <BareButton class={styles.toggle} aria-expanded={props.open} onClick={props.onToggle}>
       {props.open ? t(I18N_KEYS.JOBS_DETAILS_HIDE) : t(I18N_KEYS.JOBS_DETAILS)}
-    </button>
+    </BareButton>
   );
 }
 

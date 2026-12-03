@@ -8,6 +8,7 @@ import { JOB_STATUS, ORIGIN_MCP } from "../scan/consts";
 import { cancelJob, isOpen, jobsClock, stopAsked } from "../scan/jobs";
 import type { JobInfo } from "../scan/jobs";
 import { statusText } from "../scan/jobsView";
+import { Button } from "../../shared/ui/Button";
 import {
   PERCENT_FULL,
   STATUS_ICON,
@@ -79,15 +80,14 @@ function CancelButton(props: { job: JobInfo }) {
     );
   };
   return (
-    <button
-      type="button"
-      class={styles.action}
+    <Button
+      small
       disabled={asked() || !props.job.cancelable}
       title={reason()}
       onClick={() => void cancelJob(props.job.id)}
     >
       {asked() ? t(I18N_KEYS.JOBS_CANCEL_ASKED) : t(I18N_KEYS.JOBS_CANCEL)}
-    </button>
+    </Button>
   );
 }
 
@@ -96,15 +96,14 @@ function CancelButton(props: { job: JobInfo }) {
 function RetryButton(props: { job: JobInfo }) {
   const blocked = () => retryBlocked(props.job);
   return (
-    <button
-      type="button"
-      class={styles.action}
+    <Button
+      small
       disabled={blocked()}
       title={blocked() ? t(I18N_KEYS.JOBS_RETRY_WHY_RUNNING) : undefined}
       onClick={() => retryJob(props.job)}
     >
       {t(I18N_KEYS.JOBS_RETRY)}
-    </button>
+    </Button>
   );
 }
 

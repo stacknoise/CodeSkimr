@@ -40,7 +40,9 @@ export function DeleteAction(props: {
       <DangerButton small {...lock} onClick={() => void remove()}>
         {t(I18N_KEYS.ANNOTATIONS_DELETE_CONFIRM)}
       </DangerButton>
-      <Button small onClick={() => setAsking(false)}>{t(I18N_KEYS.ANNOTATIONS_CANCEL)}</Button>
+      <Button small onClick={() => setAsking(false)}>
+        {t(I18N_KEYS.ANNOTATIONS_CANCEL)}
+      </Button>
     </Show>
   );
 }

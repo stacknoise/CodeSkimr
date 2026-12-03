@@ -5,6 +5,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { count } from "../projects/format";
 import { isApproximate } from "../usages/approximation";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { KEY_TEXT, RATING_POOR } from "./consts";
 import type { Row } from "./types";
 import styles from "./SidePanel.module.css";
@@ -71,12 +72,12 @@ export function SidePanel(props: {
               <Stat value={row().afferent} label={I18N_KEYS.STATS_DETAIL_AFFERENT} />
             </div>
             <Notes row={row()} />
-            <button type="button" class={styles.open} onClick={() => props.onOpen(row())}>
+            <PrimaryButton onClick={() => props.onOpen(row())}>
               {t(I18N_KEYS.STATS_OPEN_EXPLORER)} <kbd>{KEY_TEXT.open}</kbd>
-            </button>
-            <button type="button" class={styles.usages} onClick={() => props.onUsages(row())}>
+            </PrimaryButton>
+            <Button onClick={() => props.onUsages(row())}>
               {t(I18N_KEYS.STATS_OPEN_USAGES)} <kbd>{KEY_TEXT.usages}</kbd>
-            </button>
+            </Button>
           </>
         )}
       </Show>

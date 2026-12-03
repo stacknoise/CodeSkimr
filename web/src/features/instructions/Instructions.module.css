@@ -87,43 +87,6 @@
     gap: var(--space-8);
 }
 
-.primary,
-.secondary,
-.danger,
-.dangerFilled {
-    height: 32px;
-    padding: 0 var(--space-12);
-    border-radius: var(--radius-button);
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-    font: 13px var(--font-sans);
-    cursor: pointer;
-}
-
-.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-fg);
-}
-
-.danger {
-    border-color: var(--bad);
-    color: var(--bad);
-}
-
-.dangerFilled {
-    border-color: var(--bad);
-    background: var(--bad);
-    color: var(--surface);
-}
-
-.primary:disabled,
-.secondary:disabled {
-    opacity: 0.5;
-    cursor: default;
-}
-
 .ask {
     max-width: 320px;
     font-size: 12px;
@@ -165,16 +128,6 @@
 
 .mono {
     font: 12px var(--font-mono);
-}
-
-.nameLink {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--accent);
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
 }
 
 .author {

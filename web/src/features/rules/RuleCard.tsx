@@ -20,6 +20,7 @@ import {
   VISIBLE_VIOLATIONS,
 } from "./consts";
 import { DisclosureButton } from "../../shared/ui/DisclosureButton";
+import { BareButton, Button, LinkButton } from "../../shared/ui/Button";
 import type { PlaceOut, RingOut, RuleOut, SymbolRef, ViolationOut } from "./types";
 import styles from "./RulesScreen.module.css";
 
@@ -49,16 +50,14 @@ function SymbolLink(props: { name: string; symbol: SymbolRef | null }) {
   const project = () => activeProject();
   return (
     <Show when={props.symbol && project() !== null} fallback={<GoneName name={props.name} />}>
-      <button
-        type="button"
-        class={styles.link}
+      <LinkButton
         title={t(I18N_KEYS.RULES_SYMBOL_EXPLORER, { name: props.name })}
         onClick={() =>
           void showInExplorer(project() as number, props.name, props.symbol as SymbolRef)
         }
       >
         {props.name}
-      </button>
+      </LinkButton>
     </Show>
   );
 }
@@ -66,9 +65,9 @@ function SymbolLink(props: { name: string; symbol: SymbolRef | null }) {
 /** A name that the explorer cannot show: off, with the reason as its tooltip. */
 function GoneName(props: { name: string }) {
   return (
-    <button type="button" class={styles.link} disabled title={t(I18N_KEYS.RULES_SYMBOL_GONE)}>
+    <LinkButton disabled title={t(I18N_KEYS.RULES_SYMBOL_GONE)}>
       {props.name}
-    </button>
+    </LinkButton>
   );
 }
 
@@ -78,9 +77,7 @@ function ExplorerButton(props: { name: string; symbol: SymbolRef | null }) {
   const project = () => activeProject();
   const ready = () => (props.symbol !== null && project() !== null ? props.symbol : null);
   return (
-    <button
-      type="button"
-      class={styles.show}
+    <Button
       disabled={ready() === null}
       title={ready() === null ? t(I18N_KEYS.RULES_SYMBOL_GONE) : undefined}
       onClick={() => {
@@ -92,7 +89,7 @@ function ExplorerButton(props: { name: string; symbol: SymbolRef | null }) {
       }}
     >
       {t(I18N_KEYS.RULES_RING_EXPLORER)}
-    </button>
+    </Button>
   );
 }
 
@@ -108,13 +105,9 @@ function CycleRow(props: { violation: ViolationOut; ring: RingOut }) {
           places: props.violation.places.length,
         })}
       </span>
-      <button
-        type="button"
-        class={styles.show}
-        onClick={() => showModuleInGraph(props.violation.from)}
-      >
+      <Button onClick={() => showModuleInGraph(props.violation.from)}>
         {t(I18N_KEYS.RULES_RING_SHOW)}
-      </button>
+      </Button>
       <Age old={props.violation.old} />
     </li>
   );
@@ -292,11 +285,11 @@ function Violations(props: { rule: RuleOut }) {
         </For>
       </ul>
       <Show when={hidden() > 0}>
-        <button type="button" class={styles.more} onClick={() => setAll(!all())}>
+        <BareButton class={styles.more} onClick={() => setAll(!all())}>
           {all()
             ? t(I18N_KEYS.RULES_SHOW_LESS)
             : `${t(I18N_KEYS.RULES_MORE, { count: hidden() })}${MORE_JOIN}${t(I18N_KEYS.RULES_SHOW_ALL)}`}
-        </button>
+        </BareButton>
       </Show>
     </>
   );

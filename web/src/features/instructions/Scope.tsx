@@ -3,6 +3,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { showInExplorer } from "../change/jump";
+import { LinkButton } from "../../shared/ui/Button";
 import { LINKED_KINDS, SCOPE_KINDS, SCOPE_KIND } from "./consts";
 import type { Scope } from "./types";
 import styles from "./Instructions.module.css";
@@ -24,9 +25,7 @@ export function ScopeLink(props: { scope: Scope; onJump?: () => void }) {
       <Show when={props.scope.kind !== SCOPE_KIND.project}>
         {" "}
         <Show when={linked()} fallback={<code class={styles.mono}>{props.scope.name}</code>}>
-          <button
-            type="button"
-            class={styles.nameLink}
+          <LinkButton
             title={t(I18N_KEYS.INSTR_SYMBOL_HINT)}
             onClick={(event) => {
               event.stopPropagation();
@@ -38,7 +37,7 @@ export function ScopeLink(props: { scope: Scope; onJump?: () => void }) {
             }}
           >
             {props.scope.name}
-          </button>
+          </LinkButton>
         </Show>
       </Show>
     </>

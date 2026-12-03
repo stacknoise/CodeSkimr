@@ -6,6 +6,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { AGENT_WRITE } from "../instructions/consts";
 import { agentWriteSetting } from "../instructions/store";
+import { BareButton } from "../../shared/ui/Button";
 import styles from "./StatusBar.module.css";
 
 /** The chip of the status bar that warns while agents write instructions for all agents without a
@@ -16,14 +17,13 @@ export function InstructionsChip() {
     <Show
       when={activeProject() !== null && agentWriteSetting()?.agent_write === AGENT_WRITE.direct}
     >
-      <button
-        type="button"
+      <BareButton
         class={`${styles.chip} ${styles.chipOff}`}
         title={t(I18N_KEYS.INSTR_AGENT_WRITE_DIRECT_CHIP_HINT)}
         onClick={() => navigate(INSTRUCTIONS_ROUTE.path)}
       >
         {STATUS_DOT} {t(I18N_KEYS.INSTR_AGENT_WRITE_DIRECT_CHIP)}
-      </button>
+      </BareButton>
     </Show>
   );
 }

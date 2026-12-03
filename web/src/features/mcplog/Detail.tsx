@@ -3,6 +3,7 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Code } from "../../shared/code/Code";
 import { clock, count, size } from "../projects/format";
+import { Button } from "../../shared/ui/Button";
 import { JSON_INDENT, JSON_PATH, TRANSPORT_LABELS } from "./consts";
 import type { McpCall } from "./types";
 import styles from "./McpLogScreen.module.css";
@@ -77,21 +78,16 @@ export function Detail(props: { call: McpCall; onClose: () => void }) {
     >
       <div class={styles.detailHead}>
         <h2>{t(I18N_KEYS.MCP_LOG_DETAIL_TITLE, { id: props.call.id })}</h2>
-        <button type="button" class={styles.small} onClick={props.onClose}>
+        <Button small onClick={props.onClose}>
           {t(I18N_KEYS.MCP_LOG_DETAIL_CLOSE)}
-        </button>
+        </Button>
       </div>
       <Facts call={props.call} />
       <h3>{t(I18N_KEYS.MCP_LOG_DETAIL_PARAMS)}</h3>
       <ParamsView call={props.call} />
-      <button
-        type="button"
-        class={styles.secondary}
-        disabled
-        title={t(I18N_KEYS.MCP_LOG_DETAIL_ANSWER_HINT)}
-      >
+      <Button disabled title={t(I18N_KEYS.MCP_LOG_DETAIL_ANSWER_HINT)}>
         {t(I18N_KEYS.MCP_LOG_DETAIL_ANSWER)}
-      </button>
+      </Button>
     </aside>
   );
 }

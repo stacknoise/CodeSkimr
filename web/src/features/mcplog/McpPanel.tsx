@@ -9,6 +9,7 @@ import { DAY_MS, LEVEL_FULL, LEVELS } from "./consts";
 import { changeMcpSettings, loadMcpSettings, mcpSettings, mcpSettingsFailure } from "./store";
 import type { McpSettings } from "./types";
 import styles from "../settings/SettingsScreen.module.css";
+import { BareButton } from "../../shared/ui/Button";
 
 /** One switch of the tab: a checkbox that changes the setting at once. */
 function Switch(props: {
@@ -60,12 +61,12 @@ function Question() {
       {(what) => (
         <div class={styles.note} role="alert">
           <p>{t(QUESTIONS[what()].text)}</p>
-          <button type="button" class={styles.field} onClick={() => agree(what())}>
+          <BareButton class={styles.field} onClick={() => agree(what())}>
             {t(QUESTIONS[what()].yes)}
-          </button>{" "}
-          <button type="button" class={styles.field} onClick={() => setAsking(null)}>
+          </BareButton>{" "}
+          <BareButton class={styles.field} onClick={() => setAsking(null)}>
             {t(I18N_KEYS.MCP_SETTINGS_CONFIRM_NO)}
-          </button>
+          </BareButton>
         </div>
       )}
     </Show>
@@ -181,9 +182,9 @@ export function McpPanel() {
           </>
         )}
       </Show>
-      <button type="button" class={styles.field} onClick={() => navigate(MCP_LOG_ROUTE.path)}>
+      <BareButton class={styles.field} onClick={() => navigate(MCP_LOG_ROUTE.path)}>
         {t(I18N_KEYS.MCP_SETTINGS_OPEN_LOG)}
-      </button>
+      </BareButton>
     </section>
   );
 }
