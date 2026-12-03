@@ -70,7 +70,11 @@ for (const theme of THEMES) {
       await page.getByRole("tab", { name: "All instructions" }).click();
       await expect(page.getByText("Discounts are doubled on purpose")).toBeVisible();
       // A person approved it in the UI: the list says who, and the origin stays "agent".
-      await expect(page.getByText("approved by local")).toBeVisible();
+      // The name is the one of the user of the operating system, which the server read from the same
+      // environment as this test.
+      const user =
+        process.env["USERNAME"] || process.env["USER"] || process.env["LOGNAME"] || "local";
+      await expect(page.getByText(`approved by ${user}`)).toBeVisible();
     });
 
     test(`shows the chip while agents write directly, ${theme}`, async ({

@@ -29,7 +29,7 @@ use super::consts::{
     INSTRUCTIONS_SETTINGS_GET_DESCRIPTION, INSTRUCTIONS_SETTINGS_GET_TITLE,
     INSTRUCTIONS_SETTINGS_SET, INSTRUCTIONS_SETTINGS_SET_DESCRIPTION,
     INSTRUCTIONS_SETTINGS_SET_TITLE, INSTRUCTIONS_WRITE, INSTRUCTIONS_WRITE_DESCRIPTION,
-    INSTRUCTIONS_WRITE_TITLE, LOCAL_AUTHOR,
+    INSTRUCTIONS_WRITE_TITLE,
 };
 use super::instructions_wire::{InstructionOut, ProposalOut, ScopeIn, proposal_counts};
 
@@ -37,6 +37,8 @@ use super::instructions_wire::{InstructionOut, ProposalOut, ScopeIn, proposal_co
 pub struct InstructionPorts {
     pub(super) service: Arc<InstructionService>,
     pub(super) projects: Arc<dyn ProjectRepository>,
+    /// The name under which the person at this computer writes and approves (`person.rs`).
+    pub(super) person: String,
 }
 
 impl InstructionPorts {
@@ -247,10 +249,10 @@ pub struct InstructionsWrite {
 impl InstructionsWrite {
     /// Who writes: a person if the call came with the proof of the UI (and may manage the
     /// project, because approved text goes to all agents), otherwise an agent under a fixed name.
-    fn writer(request: &Request<'_, Self>) -> Result<Writer, CodedError> {
+    fn writer(&self, request: &Request<'_, Self>) -> Result<Writer, CodedError> {
         if request.ui_proven {
             access::require(request.principal, Permission::Manage)?;
-            Ok(Writer::Person(LOCAL_AUTHOR.to_owned()))
+            Ok(Writer::Person(self.ports.person.clone()))
         } else {
             Ok(Writer::Agent(INSTRUCTIONS_REST_AUTHOR.to_owned()))
         }
@@ -269,7 +271,7 @@ impl Command for InstructionsWrite {
     const UI_PROOF: UiProof = UiProof::Optional;
 
     fn execute(&self, request: Request<'_, Self>) -> Result<WriteOut, CodedError> {
-        let writer = Self::writer(&request)?;
+        let writer = self.writer(&request)?;
         let input = request.input;
         let project = self.ports.project(input.project)?;
         let visibility: InstructionVisibility = label(&input.visibility)?;
@@ -364,7 +366,7 @@ impl Command for InstructionsApprove {
         let changed = self
             .ports
             .service
-            .approve(project, input.verdict(), LOCAL_AUTHOR)?;
+            .approve(project, input.verdict(), &self.ports.person)?;
         Ok(ApproveOut {
             schema: INSTRUCTIONS_SCHEMA,
             instruction: InstructionOut::of(&changed.instruction, true, 0),
