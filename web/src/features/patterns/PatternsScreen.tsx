@@ -1,10 +1,8 @@
-import { createMemo, For, type Resource, Show } from "solid-js";
+import { For, type Resource, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { activeProject } from "../../shared/project/active";
 import { cx } from "../../shared/ui/cx";
 import { count } from "../projects/format";
-import { projects } from "../projects/projects";
 import { currentLanguage } from "../../shared/i18n/i18n";
 import { CATEGORIES } from "./consts";
 import { LESSONS } from "./lessons.generated";
