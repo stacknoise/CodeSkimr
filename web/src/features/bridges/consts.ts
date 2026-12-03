@@ -21,6 +21,8 @@ export const DEFAULT_KIND = "route";
 
 /** The two tabs of the screen. */
 export const TAB = { rules: "rules", links: "links" } as const;
+/** One of the two tabs. */
+export type Tab = (typeof TAB)[keyof typeof TAB];
 /** Id prefix of the tab buttons. */
 export const TAB_ID_PREFIX = "bridges-tab-";
 
