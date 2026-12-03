@@ -33,13 +33,13 @@ export function AgentWrite(props: { project: number }) {
         )}
       </Show>
       <Show when={agentWriteSetting()?.agent_write === AGENT_WRITE.direct}>
-        <p class={styles.warning} role="status">
+        <p class={`${styles.warning} ${styles.settingWarning}`} role="status">
           {t(I18N_KEYS.INSTR_AGENT_WRITE_WARNING)}
         </p>
       </Show>
       <Show when={agentWriteFailure()}>
         {(failure) => (
-          <p class={styles.warning} role="alert">
+          <p class={`${styles.warning} ${styles.settingWarning}`} role="alert">
             {failure().code === null
               ? t(I18N_KEYS.INSTR_AGENT_WRITE_UNSET)
               : errorText(failure().code as ErrorCode)}
