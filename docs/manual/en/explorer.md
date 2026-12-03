@@ -20,7 +20,7 @@ For the selected type: breadcrumb, name with kind and visibility, documentation,
 
 The metrics are lines of code, cyclomatic complexity, maintainability index, instability and more. Each one is coloured good, medium or poor against limits from the configuration (`metrics.*` in `config/default.toml`). **The number is always shown next to the colour**; the tooltip of a column names the limits.
 
-Basic-tier languages ([overview](index.md)) have no maintainability index and no documentation or visibility.
+Basic-tier languages ([overview](index.md)) have no maintainability index and no documentation, and no visibility except Dart, where a name starting with `_` is private.
 
 ## Source column
 

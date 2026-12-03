@@ -1,6 +1,6 @@
 # 0175 – Dart in the basic tier
 
-Status: proposed
+Status: proposed (waiting for the decision of the product owner)
 
 ## Context
 
