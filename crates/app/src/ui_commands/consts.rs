@@ -940,6 +940,10 @@ pub const LIMIT_UNIT_PERCENT: &str = "percent";
 pub const LIMIT_UNIT_COUNT: &str = "count";
 /// Key of the list of switched-off rules in the table `conventions` of the project file.
 pub const CONVENTIONS_DISABLED_KEY: &str = "disabled_rules";
+/// Key of the list of rules whose findings are warnings, in the table `conventions` (ADR 0161).
+pub const CONVENTIONS_WARNING_KEY: &str = "warning_rules";
+/// Key of the list of rules whose findings are notes, in the table `conventions` (ADR 0161).
+pub const CONVENTIONS_INFO_KEY: &str = "info_rules";
 /// Key of the similarity limit in the table `conventions`.
 pub const CONVENTIONS_KEY_SIMILARITY: &str = "duplicate_similarity_percent";
 /// Key of the limit of code lines of a function.
@@ -1023,6 +1027,13 @@ pub const INSTRUCTIONS_SETTINGS_SET_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_SET
 pub const INSTRUCTIONS_SETTINGS_SET_DESCRIPTION: &str =
     i18n::COMMAND_INSTRUCTIONS_SETTINGS_SET_DESCRIPTION;
 
+/// Id of the command `instructions.for_place`.
+pub const INSTRUCTIONS_FOR_PLACE: &str = "instructions.for_place";
+/// Title key of `instructions.for_place`.
+pub const INSTRUCTIONS_FOR_PLACE_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_FOR_PLACE_TITLE;
+/// Description key of `instructions.for_place`.
+pub const INSTRUCTIONS_FOR_PLACE_DESCRIPTION: &str =
+    i18n::COMMAND_INSTRUCTIONS_FOR_PLACE_DESCRIPTION;
 /// Id of the command `instructions.files`.
 pub const INSTRUCTIONS_FILES: &str = "instructions.files";
 /// Title key of `instructions.files`.

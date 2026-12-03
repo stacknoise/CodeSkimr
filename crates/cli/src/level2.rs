@@ -4,13 +4,19 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     CLI_LEVEL2_REASON_CANCELLED, CLI_LEVEL2_REASON_FAILED, CLI_LEVEL2_REASON_NO_PROJECT_FILE,
     CLI_LEVEL2_REASON_NOT_CONFIRMED, CLI_LEVEL2_REASON_NOT_PERMITTED, CLI_LEVEL2_REASON_STALE,
-    CLI_LEVEL2_REASON_UNAVAILABLE, CLI_SCAN_LEVEL2_CHECKED, CLI_SCAN_LEVEL2_FAILED_WORKSPACES,
-    CLI_SCAN_LEVEL2_OUTSIDE_SCAN, CLI_SCAN_LEVEL2_PARTIAL, CLI_SCAN_LEVEL2_SKIPPED,
+    CLI_LEVEL2_REASON_UNAVAILABLE, CLI_SCAN_LEVEL2_BUILD_FOLDERS, CLI_SCAN_LEVEL2_CHECKED,
+    CLI_SCAN_LEVEL2_FAILED_WORKSPACES, CLI_SCAN_LEVEL2_OUTSIDE_SCAN, CLI_SCAN_LEVEL2_PARTIAL,
+    CLI_SCAN_LEVEL2_SKIPPED,
 };
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use serde::Serialize;
+use std::collections::BTreeMap;
 
-use crate::consts::{LINE_BREAK, arg};
+use crate::consts::{
+    LEVEL2_CODE_CANCELLED, LEVEL2_CODE_FAILED, LEVEL2_CODE_NO_PROJECT_FILE,
+    LEVEL2_CODE_NOT_CONFIRMED, LEVEL2_CODE_NOT_PERMITTED, LEVEL2_CODE_STALE,
+    LEVEL2_CODE_UNAVAILABLE, LINE_BREAK, NAME_LIST_SEPARATOR, arg,
+};
 
 /// Why level 2 did not check a language. Level 1 stays in every case.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -47,8 +53,55 @@ pub struct Level2Line {
     /// Workspaces of the indexer that failed while others ran through (ADR 0100); their files
     /// stay at level 1.
     pub failed_workspaces: u64,
+    /// Folders of the project that the build tool of the indexer writes into (`obj`, `bin`),
+    /// named for a language that was checked (ADR 0164); empty for a skipped language.
+    pub build_folders: Vec<String>,
     /// Why it was skipped; `None` if it was checked.
     pub reason: Option<Level2Reason>,
+}
+
+/// A reason in the JSON of a scan (ADR 0033, 0162): the stable `code`, the `params` of the text
+/// and the finished `text` in the language of the command.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Level2ReasonJson {
+    /// The stable code, such as `not_confirmed` or `failed`.
+    pub code: String,
+    /// What the text names, such as the error code of a failure; empty if it names nothing.
+    pub params: BTreeMap<String, String>,
+    /// The sentence the console prints for it.
+    pub text: String,
+}
+
+impl Level2Reason {
+    /// The stable code of the reason.
+    #[must_use]
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::NotPermitted => LEVEL2_CODE_NOT_PERMITTED,
+            Self::NotConfirmed => LEVEL2_CODE_NOT_CONFIRMED,
+            Self::Unavailable => LEVEL2_CODE_UNAVAILABLE,
+            Self::NoProjectFile => LEVEL2_CODE_NO_PROJECT_FILE,
+            Self::Stale => LEVEL2_CODE_STALE,
+            Self::Cancelled => LEVEL2_CODE_CANCELLED,
+            Self::Failed(_) => LEVEL2_CODE_FAILED,
+        }
+    }
+
+    /// The reason as the JSON of a scan has it.
+    ///
+    /// # Errors
+    /// `I18N-201` if a message is missing.
+    pub fn json(&self, messages: &Messages, language: &str) -> Result<Level2ReasonJson, I18nError> {
+        let params = match self {
+            Self::Failed(code) => BTreeMap::from([(arg::CODE.to_owned(), code.clone())]),
+            _ => BTreeMap::new(),
+        };
+        Ok(Level2ReasonJson {
+            code: self.code().to_owned(),
+            params,
+            text: reason_text(messages, language, self)?,
+        })
+    }
 }
 
 impl Level2Line {
@@ -74,6 +127,23 @@ impl Level2Line {
         messages.format(language, CLI_SCAN_LEVEL2_SKIPPED, Some(&args))
     }
 
+    /// The note that names the folders the build tool writes into; none without folders.
+    fn build_folders_line(
+        &self,
+        messages: &Messages,
+        language: &str,
+    ) -> Result<Option<String>, I18nError> {
+        if self.build_folders.is_empty() {
+            return Ok(None);
+        }
+        let mut args = FluentArgs::new();
+        args.set(arg::LANGUAGE, self.language.clone());
+        args.set(arg::NAMES, self.build_folders.join(NAME_LIST_SEPARATOR));
+        messages
+            .format(language, CLI_SCAN_LEVEL2_BUILD_FOLDERS, Some(&args))
+            .map(Some)
+    }
+
     /// The line of a checked language, and a line each if some workspaces failed or some uses lie
     /// in skipped folders.
     fn with_notes(
@@ -87,6 +157,7 @@ impl Level2Line {
             (self.outside_scan, CLI_SCAN_LEVEL2_OUTSIDE_SCAN),
         ];
         let mut lines = vec![checked];
+        lines.extend(self.build_folders_line(messages, language)?);
         for (count, key) in notes {
             if count == u64::default() {
                 continue;

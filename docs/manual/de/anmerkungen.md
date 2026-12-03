@@ -14,7 +14,7 @@ Notizen werden als einfacher Text gespeichert. Schreiben Sie keine Passwörter o
 
 ![Das Seitenfenster mit den Notizen und Aufgaben eines Symbols](../../screenshots/visual/annotations-petrol.png)
 
-Wählen Sie einen Typ oder ein Member. Das Seitenfeld hat die Reiter **Info**, **Kritisch**, **Notizen** und **Aufgaben** (mit den Pfeiltasten wechseln). Drei Tasten wirken auf die Auswahl und sind auch Einträge der Schnellsuche (`Strg+K`):
+Wählen Sie einen Typ oder ein Member. Das Seitenfeld hat die Reiter **Info**, **Kritisch**, **Notizen**, **Aufgaben** und **Anweisungen** (mit den Pfeiltasten wechseln). Drei Tasten wirken auf die Auswahl und sind auch Einträge der Schnellsuche (`Strg+K`):
 
 - `K` markiert die Auswahl als kritisch oder nimmt die Markierung weg (mit einer optionalen Begründung).
 - `N` legt eine Notiz an.

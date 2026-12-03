@@ -62,6 +62,9 @@ pub struct IndexerSpec {
     /// File names that the indexer needs in the project folder (`Cargo.toml`); a name that starts
     /// with `*` matches a file name ending in the rest (`*.sln`). Empty: the indexer needs none.
     pub project_files: Vec<String>,
+    /// Folders of the project that the indexer or its build tool writes into (`obj`, `bin`); the
+    /// scan summary names them (ADR 0164). Empty: it writes nowhere into the project.
+    pub writes_folders: Vec<String>,
     /// How the user installs the indexer, shown when it is missing.
     pub install_hint: String,
     /// What the index says a definition is, by the name of its SCIP kind (`SymbolInformation.kind`),

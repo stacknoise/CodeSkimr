@@ -40,10 +40,22 @@ export const NAME_BOUNDARY = /^[.:]/;
 export const NAME_SEPARATOR = ".";
 
 /** The tabs of the side panel. */
-export const TAB = { info: "info", critical: "critical", notes: "notes", tasks: "tasks" } as const;
+export const TAB = {
+  info: "info",
+  critical: "critical",
+  notes: "notes",
+  tasks: "tasks",
+  instructions: "instructions",
+} as const;
 export type TabId = (typeof TAB)[keyof typeof TAB];
-/** The tabs in the order of the mock. */
-export const TABS: readonly TabId[] = [TAB.info, TAB.critical, TAB.notes, TAB.tasks];
+/** The tabs in the order of the mock; the last one holds what the instructions say here (mock 56 c). */
+export const TABS: readonly TabId[] = [
+  TAB.info,
+  TAB.critical,
+  TAB.notes,
+  TAB.tasks,
+  TAB.instructions,
+];
 
 /** `localStorage` key and values of the switch "Show annotations" (a per-viewer convenience). */
 export const SHOW_TEXT_KEY = "codeskimr.annotations.show-text";

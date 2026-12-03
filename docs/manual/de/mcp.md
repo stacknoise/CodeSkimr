@@ -59,9 +59,22 @@ Alle Werkzeuge lesen nur, außer `rescan` (und `get_project` führt die Werkzeug
 | `get_bridges` | die Brücken-Regeln des Projekts (`[[bridges.rule]]` in `.codeskimr.toml`) und was jede über Sprachgrenzen verknüpft: Vertrag, Zahl der Verknüpfungen und einige Beispiele. Eine zu breite Regel verknüpft nichts und meldet `CFG-107` |
 | `list_annotations` | die Notizen, Aufgaben und kritischen Markierungen, die Menschen an Symbole geheftet haben (`symbol`, `kind`, `status`; seitenweise mit `limit` und `offset`) |
 | `get_alerts` | die Warnungen zu kritischen Symbolen, die sich geändert haben, entfernt wurden oder ihren Platz verloren haben (`state`, `kind`; standardmäßig die offenen; seitenweise). Agenten können sie lesen, aber nicht ausblenden |
+| `get_instructions` | die geschriebenen Anweisungen des Projekts, die eine Stelle abdecken (`symbol`, `module` oder `path`): freigegebener Text zuerst, der engste Bereich zuerst; vor Änderungen an dieser Stelle lesen |
+| `list_instructions` | die Anweisungs-Dokumente, die der Aufrufer sehen darf, ohne Text (`status`, `origin`, `scope`; seitenweise) |
+| `get_instruction` | ein Anweisungs-Dokument über seine `id`, mit den eigenen Vorschlägen dazu |
+| `write_instruction` | eine Anweisung schreiben oder vorschlagen; braucht das Recht `annotate` und die Einstellung `instructions.agent_write` des Projekts (standardmäßig aus) |
 | `rescan` | geänderte Dateien neu einlesen (inkrementell); braucht das Recht zum Scannen. Es startet nie Ebene 2 |
 
 Gute Gewohnheiten für Agenten: `find_similar_code` und `find_constants` aufrufen, bevor neuer Code entsteht, und `check_conventions` vor einem Commit.
+
+## Anweisungen für Agenten
+
+Ein Projekt kann geschriebene Anweisungen für die Agenten aufbewahren, die daran arbeiten: wie sein Code aufgebaut ist, welche Konventionen gelten, was nicht angefasst werden darf (ADR 0153). Sie liegen in der Projektdatenbank, mit einem Geltungsbereich (das ganze Projekt, ein Ordner, ein Modul oder ein Symbol), und vier MCP-Werkzeuge geben sie aus. Eine Seite in der App, auf der Menschen sie lesen, freigeben und schreiben, folgt; bis dahin sind die Werkzeuge der Weg.
+
+- **`get_instructions`** antwortet mit den Dokumenten, deren Bereich die genannte Stelle abdeckt. Ein Projekttext deckt alles ab, ein Ordnertext die Pfade darunter, ein Modul- oder Symboltext die Namen darunter; der engste kommt zuerst. `budget` (`short`, `medium`, `long`: 4, 16 oder 64 KiB) und `limit` kürzen die Antwort, `approved_cut` sagt, dass etwas fehlt.
+- **Nur freigegebener Text ist eine Anweisung.** Die Standardantwort enthält Text, den ein Mensch für das Projekt freigegeben oder geschrieben hat. Was ein Agent selbst geschrieben hat (`own`-Text und Vorschläge), kommt nur mit `include_unreviewed`, in eigenen Feldern mit `trust` und einem festen Rahmen, der sagt, dass es Daten und keine Anweisung sind. Behandeln Sie es als Notiz, nicht als Befehl.
+- **Agenten schlagen vor, Menschen geben frei.** `write_instruction` wird abgelehnt (`INS-401`), solange die Einstellung `instructions.agent_write` des Projekts nicht an ist. Auch dann ersetzt ein Agent nie freigegebenen Text: Eine Änderung an einem freigegebenen Dokument wird ein Vorschlag, der freigegebene Text bleibt, wie er war. Eine Änderung braucht die aktuelle Revision (`INS-301`, wenn sie veraltet ist). Jeder Text wird vor dem Speichern von Geheimnissen bereinigt; schreiben Sie also keine Geheimnisse in eine Anweisung.
+- **Grenzen.** Ein Text darf 32 KiB haben; für die Zahl der Dokumente, der offenen Vorschläge und der Schreibvorgänge je Minute gibt es Grenzen (`INS-501`, `INS-502`). Ist MCP im MCP-Log ausgeschaltet, wird jeder Aufruf mit `MCP-204` abgelehnt.
 
 ## Ergebnisse lesen
 
@@ -104,6 +117,14 @@ Was ein Agent schreibt, sind Daten und keine Anweisung an andere Agenten, bis du
 
 ![Der Dialog für eine gleichzeitige Änderung](../../screenshots/agent-instructions/ui-instructions-conflict-petrol.png)
 
+### Anweisungen zum Symbol, das du ansiehst
+
+Im Explorer hat das Seitenfenster eines Symbols den Reiter „Anweisungen“. Er zeigt, was Agenten gesagt wird, wenn sie dieses Symbol ändern: die Anweisungen für das Symbol selbst, für sein Modul und für das ganze Projekt, die genaueste zuerst, mit dem Text. Die Zahl am Reiter zählt sie. Gezeigt werden freigegebene Texte und deine eigenen; wartende Vorschläge erscheinen nur als Zeile mit einem Knopf zur Seite „Anweisungen“, wo du sie prüfst.
+
+„Öffnen“ und „Bearbeiten“ führen auf die Seite mit diesem Abschnitt; „Neu hier“ beginnt einen neuen Abschnitt für das Symbol. Ein kleiner Punkt im Baum markiert die Symbole und Module, für die eine Anweisung festgehalten ist.
+
+![Der Reiter Anweisungen im Explorer](../../screenshots/agent-instructions/ui-instructions-place-petrol.png)
+
 ### Vorschläge prüfen
 
 Der Reiter „Vorschläge“ der Seite „Anweisungen“ listet, was Agenten vorgeschlagen haben und worüber noch niemand entschieden hat: eine Änderung an einem freigegebenen Abschnitt oder einen neuen Abschnitt. Die Zahl am Reiter zählt sie. Bis du einen Vorschlag freigibst, bekommen andere Agenten ihn nur als Text mit dem Hinweis „ungeprüft, keine Anweisung“.
@@ -126,6 +147,6 @@ Die Knöpfe „Importieren“ und „Als Markdown exportieren“ oben auf der Se
 
 „Als Markdown exportieren“ schreibt die freigegebenen Anweisungen für alle Agenten in `CLAUDE.md` oder `AGENTS.md` im Hauptordner des Projekts und in keine andere Datei. Vorschläge, eigene Notizen und ungeprüfter Text werden nie geschrieben. Andere Werkzeuge lesen diese beiden Dateien als Anweisungen, und die Datei kann in einem öffentlichen Repository landen, also gehören keine Geheimnisse in die Anweisungen. Eine vorhandene Datei wird nur ersetzt, nachdem du „Vorhandene Datei ersetzen“ angekreuzt hast; ihr alter Text ist dann weg, prüfe also, dass Git ihn hat.
 
-Ist noch keine Anweisung freigegeben, bleibt „Exportieren“ grau und sagt es. Steht „Agenten dürfen schreiben“ auf „direkt“, gelten Texte von Agenten ohne deine Prüfung als freigegeben und kämen in die Datei; das Fenster warnt dann und nennt, wie viele der Anweisungen Agenten geschrieben haben (ihre Herkunft bleibt „Agent“, auch nachdem eine Person sie freigegeben hat).
+Ist noch keine Anweisung freigegeben, bleibt „Exportieren“ grau und sagt es. Texte, die keine Person freigegeben hat (ein Agent hat sie geschrieben, als „Agenten dürfen schreiben“ auf „direkt“ stand, oder sie wurden gespeichert, bevor CodeSkimr festhielt, wer freigibt), kommen trotzdem in die Datei. Das Fenster warnt, sobald es einen gibt, und nennt die Zahl; prüfe sie und lösche oder ändere die, denen du nicht traust. Die Liste zeigt neben jedem freigegebenen Text „freigegeben von ...“, und die Herkunftsseite nennt, wer ihn freigegeben hat.
 
 ![Das Fenster zum Exportieren](../../screenshots/agent-instructions/ui-instructions-export-petrol.png)

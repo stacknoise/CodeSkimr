@@ -24,6 +24,8 @@ fn document(status: InstructionStatus, visibility: InstructionVisibility) -> Ins
         author_name: "tester".to_owned(),
         source_path: None,
         source_hash: None,
+        approved_by: None,
+        approval_recorded: true,
         created: Timestamp(1),
         updated: Timestamp(1),
         revision: 1,
@@ -105,4 +107,27 @@ fn only_approved_project_text_is_trusted() {
         Trust::UnreviewedProposal
     );
     assert_eq!(document(Proposed, Own).trust(), Trust::UnreviewedProposal);
+}
+
+#[test]
+fn a_text_is_approved_by_a_person_only_with_a_name() {
+    let mut found = document(InstructionStatus::Approved, InstructionVisibility::Project);
+    assert!(!found.approved_by_person(), "none means not known");
+    found.approved_by = Some("local".to_owned());
+    assert!(found.approved_by_person());
+}
+
+#[test]
+fn what_is_known_about_the_approval_never_turns_unknown_into_a_person() {
+    use codeskimr_domain::Approval;
+    let mut found = document(InstructionStatus::Approved, InstructionVisibility::Project);
+    assert_eq!(found.approval(), Approval::NoPerson);
+    found.approval_recorded = false;
+    assert_eq!(
+        found.approval(),
+        Approval::Unknown,
+        "stored before the field"
+    );
+    found.approved_by = Some("local".to_owned());
+    assert_eq!(found.approval(), Approval::Person);
 }

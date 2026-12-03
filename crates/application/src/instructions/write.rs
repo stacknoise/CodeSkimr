@@ -214,6 +214,7 @@ impl InstructionService {
                 (InstructionStatus::Proposed, InstructionOrigin::Agent)
             }
         };
+        let approved_by = (origin == InstructionOrigin::Person).then(|| author.to_owned());
         let creation = InstructionCreation {
             new: NewInstruction {
                 project,
@@ -225,6 +226,7 @@ impl InstructionService {
                 author_name: author.to_owned(),
                 source_path: None,
                 source_hash: None,
+                approved_by,
             },
             now: self.clock.now(),
             limits: self.limits.store(),
@@ -290,6 +292,7 @@ impl InstructionService {
             status,
             origin,
             author_name: author.to_owned(),
+            approved_by: (origin == InstructionOrigin::Person).then(|| author.to_owned()),
             now: self.clock.now(),
         })?;
         Ok(written(

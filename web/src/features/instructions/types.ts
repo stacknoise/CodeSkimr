@@ -19,6 +19,10 @@ export interface Instruction {
   origin: string;
   trust: string;
   author_name: string;
+  /** The person who approved the text; missing if no person did or it is not known. */
+  approved_by?: string;
+  /** What is known about the approval: a person, no person, or not known (stored before). */
+  approval: "person" | "no_person" | "unknown";
   reason?: string;
   source_path?: string;
   proposals: number;
@@ -149,10 +153,8 @@ export interface FilesOut {
   import_max: number;
   /** How many approved instructions for all agents an export writes. */
   documents: number;
-  /** How many of them an agent wrote. */
-  agent_documents: number;
-  /** The setting "agents may write" of the project. */
-  agent_write: string;
+  /** How many of them no person approved. */
+  unreviewed_documents: number;
 }
 
 /** The answer of `instructions.export`. */
@@ -162,4 +164,20 @@ export interface ExportOut {
   exists: boolean;
   documents: number;
   bytes: number;
+}
+
+/** The place of the explorer that the instructions are asked for (the input of
+ * `instructions.for_place`): every part that is known. */
+export interface PlaceAsk {
+  symbol?: string;
+  module?: string;
+  path?: string;
+}
+
+/** The answer of `instructions.for_place`: what applies here, the most specific scope first, and
+ * how many proposals wait that would apply (only counted, a person decides on the page). */
+export interface PlaceOut {
+  schema: number;
+  instructions: Instruction[];
+  proposals: number;
 }

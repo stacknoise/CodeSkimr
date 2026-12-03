@@ -17,7 +17,10 @@ use codeskimr_domain::ToolState;
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use serde::Serialize;
 
-use crate::consts::{LINE_BREAK, LIST_SEPARATOR, NO_VERSION, SECONDS_BASE, SECONDS_DECIMALS, arg};
+use crate::consts::{
+    JSON_LEVEL2, JSON_REASON, LINE_BREAK, LIST_SEPARATOR, NO_VERSION, SECONDS_BASE,
+    SECONDS_DECIMALS, arg,
+};
 use crate::level2::Level2Line;
 use crate::warning::{LeftOutView, WarningLine};
 
@@ -419,12 +422,16 @@ pub fn watch_updated(
     messages.format(language, CLI_WATCH_UPDATED, Some(&args))
 }
 
-/// The summary as one line of JSON.
+/// The summary as one line of JSON. The reason of a skipped language of level 2 is an object with
+/// its stable `code`, its `params` and the finished `text` in `language` (ADR 0162).
 ///
 /// # Errors
-/// The serializer's error; a summary of plain numbers and text never fails.
-pub fn scan_json(summary: &ScanSummary) -> Result<String, serde_json::Error> {
-    serde_json::to_string(&ScanSummary {
+/// `I18N-201` if a message is missing; a summary of plain numbers and text does not fail to serialize.
+pub fn scan_json(
+    summary: &ScanSummary,
+    (messages, language): (&Messages, &str),
+) -> Result<String, I18nError> {
+    let mut value = serde_json::to_value(ScanSummary {
         seconds: rounded(summary.seconds),
         cpu_seconds: rounded(summary.cpu_seconds),
         pack_load_seconds: rounded(summary.pack_load_seconds),
@@ -438,6 +445,21 @@ pub fn scan_json(summary: &ScanSummary) -> Result<String, serde_json::Error> {
             .collect(),
         ..summary.clone()
     })
+    // A summary of plain numbers and text always serializes; the empty value is unreachable.
+    .unwrap_or_default();
+    let lines = value
+        .as_object_mut()
+        .and_then(|object| object.get_mut(JSON_LEVEL2))
+        .and_then(serde_json::Value::as_array_mut);
+    // The array keeps the order of `summary.level2`, so the entries pair up by position.
+    for (slot, line) in lines.into_iter().flatten().zip(&summary.level2) {
+        let Some(reason) = &line.reason else { continue };
+        let json = serde_json::to_value(reason.json(messages, language)?).unwrap_or_default();
+        if let Some(object) = slot.as_object_mut() {
+            object.insert(JSON_REASON.to_owned(), json);
+        }
+    }
+    Ok(value.to_string())
 }
 
 /// The line `error[CODE]: message` for a failed command.

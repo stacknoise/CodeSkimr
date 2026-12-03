@@ -57,7 +57,7 @@ impl InstructionPorts {
 }
 
 /// The descriptor of a command of the instructions; it only reads if its right is a read right.
-const fn descriptor(
+pub(super) const fn descriptor(
     id: &'static str,
     (title_key, description_key): (&'static str, &'static str),
     permission: Permission,
@@ -361,7 +361,10 @@ impl Command for InstructionsApprove {
     fn execute(&self, request: Request<'_, Self>) -> Result<ApproveOut, CodedError> {
         let input = request.input;
         let project = self.ports.project(input.project)?;
-        let changed = self.ports.service.approve(project, input.verdict())?;
+        let changed = self
+            .ports
+            .service
+            .approve(project, input.verdict(), LOCAL_AUTHOR)?;
         Ok(ApproveOut {
             schema: INSTRUCTIONS_SCHEMA,
             instruction: InstructionOut::of(&changed.instruction, true, 0),

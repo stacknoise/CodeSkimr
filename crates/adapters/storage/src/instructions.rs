@@ -35,6 +35,8 @@ struct InstructionRow {
     created: i64,
     updated: i64,
     revision: i64,
+    approved_by: Option<String>,
+    approval_recorded: bool,
 }
 
 impl InstructionRow {
@@ -56,6 +58,8 @@ impl InstructionRow {
             created: cols.take()?,
             updated: cols.take()?,
             revision: cols.take()?,
+            approved_by: cols.take()?,
+            approval_recorded: cols.take()?,
         })
     }
 
@@ -75,6 +79,8 @@ impl InstructionRow {
             author_name: self.author_name,
             source_path: self.source_path,
             source_hash: self.source_hash,
+            approved_by: self.approved_by,
+            approval_recorded: self.approval_recorded,
             created: Timestamp(self.created),
             updated: Timestamp(self.updated),
             revision: id_from(self.revision)?,
@@ -206,7 +212,8 @@ fn insert(conn: &Connection, creation: &InstructionCreation) -> StorageResult<In
             new.source_path,
             new.source_hash,
             new.content.reason,
-            creation.now.0
+            creation.now.0,
+            new.approved_by
         ],
     )?;
     find(
@@ -240,7 +247,8 @@ fn replace(conn: &Connection, replacement: &Replacement) -> StorageResult<Change
             replacement.origin.label(),
             replacement.author_name,
             replacement.content.reason,
-            replacement.now.0
+            replacement.now.0,
+            replacement.approved_by
         ],
     )?;
     let outdated = outdated(conn, stored.id, 0)?;
@@ -323,25 +331,18 @@ fn decided_document(conn: &Connection, decision: &Decision) -> StorageResult<Ins
     Ok(stored)
 }
 
-fn approve(conn: &Connection, decision: &Decision) -> StorageResult<Changed> {
-    let id = column_int(decision.id.get())?;
-    let Some(proposal) = decision.proposal else {
-        decided_document(conn, decision)?;
-        conn.execute(
-            sql::INSTRUCTION_APPROVE,
-            params![id, InstructionStatus::Approved.label(), decision.now.0],
-        )?;
-        return Ok(Changed {
-            instruction: find(conn, decision.project, decision.id)?,
-            outdated: 0,
-        });
-    };
+/// Approves a proposal for a document that has approved text: the proposed text replaces it.
+fn approve_proposal(
+    conn: &Connection,
+    decision: &Decision,
+    proposal: ProposalId,
+) -> StorageResult<Changed> {
     let proposal = decided_proposal(conn, decision, proposal)?;
     let stored = find(conn, decision.project, decision.id)?;
     conn.execute(
         sql::INSTRUCTION_REPLACE,
         params![
-            id,
+            column_int(decision.id.get())?,
             proposal.content.title,
             proposal.content.body,
             stored.scope.kind.label(),
@@ -351,7 +352,8 @@ fn approve(conn: &Connection, decision: &Decision) -> StorageResult<Changed> {
             InstructionOrigin::Agent.label(),
             proposal.author_name,
             proposal.content.reason,
-            decision.now.0
+            decision.now.0,
+            decision.approved_by
         ],
     )?;
     let outdated = outdated(conn, decision.id, 1)?;
@@ -359,6 +361,26 @@ fn approve(conn: &Connection, decision: &Decision) -> StorageResult<Changed> {
         instruction: find(conn, decision.project, decision.id)?,
         outdated,
     })
+}
+
+fn approve(conn: &Connection, decision: &Decision) -> StorageResult<Changed> {
+    let Some(proposal) = decision.proposal else {
+        decided_document(conn, decision)?;
+        conn.execute(
+            sql::INSTRUCTION_APPROVE,
+            params![
+                column_int(decision.id.get())?,
+                InstructionStatus::Approved.label(),
+                decision.now.0,
+                decision.approved_by
+            ],
+        )?;
+        return Ok(Changed {
+            instruction: find(conn, decision.project, decision.id)?,
+            outdated: 0,
+        });
+    };
+    approve_proposal(conn, decision, proposal)
 }
 
 fn reject(conn: &Connection, decision: &Decision) -> StorageResult<()> {

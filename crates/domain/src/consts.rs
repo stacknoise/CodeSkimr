@@ -534,6 +534,13 @@ pub const TRUST_UNREVIEWED_OWN: &str = "unreviewed_own";
 /// Label of `Trust::UnreviewedProposal`.
 pub const TRUST_UNREVIEWED_PROPOSAL: &str = "unreviewed_proposal";
 
+/// Label of `Approval::Person`.
+pub const APPROVAL_PERSON: &str = "person";
+/// Label of `Approval::NoPerson`.
+pub const APPROVAL_NO_PERSON: &str = "no_person";
+/// Label of `Approval::Unknown`.
+pub const APPROVAL_UNKNOWN: &str = "unknown";
+
 /// Label of `PatternShape::Family`.
 pub const SHAPE_FAMILY: &str = "family";
 /// Label of `PatternShape::Wrapper`.

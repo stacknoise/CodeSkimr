@@ -1,8 +1,12 @@
+// explorer-jump: the explorer itself
 import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { AnnotationPanel } from "../annotations/Panel";
+import { placeOfSymbol } from "../instructions/place";
+import { PlacePanel } from "../instructions/PlacePanel";
+import { usePlace } from "../instructions/usePlace";
 import { annotationsAvailable } from "../annotations/store";
 import { memberTarget, shownTarget, shownType } from "./annotate";
 import { LOCATION_SEPARATOR } from "./consts";
@@ -67,10 +71,16 @@ function MemberFacts(props: { info: SymbolInfo; member: MemberRow }) {
 /** The panel of a shown symbol: the tab Info holds the source of a type, or the facts of a member
  * (whose source has the middle column). */
 function Tabbed(props: { project: number; target: Target; info: SymbolInfo }) {
+  const place = () => placeOfSymbol(props.target.name, props.info.qualified_name, props.info.path);
+  const read = usePlace(() => props.project, place);
   return (
     <AnnotationPanel
       project={props.project}
       target={props.target}
+      instructions={{
+        count: read.answer()?.instructions.length ?? 0,
+        content: <PlacePanel name={props.target.name} read={read} />,
+      }}
       info={
         <Show when={shownMember()} fallback={<SourcePane shown wide={false} bare />}>
           {(row) => <MemberFacts info={props.info} member={row()} />}
@@ -97,7 +107,7 @@ function Content() {
 }
 
 /** The right column of the explorer (mock 14): the source of the shown type, or the facts of the
- * shown member, in the tab Info, and the tabs Critical, Notes and Tasks next to it. Without a
+ * shown member, in the tab Info, and the tabs Critical, Notes, Tasks and Instructions next to it. Without a
  * selection it is only the hint of the source column. Next to a selected member the source has
  * the middle column, so the panel has a width of its own and is left out where it would only be
  * facts (no annotations on the server). */

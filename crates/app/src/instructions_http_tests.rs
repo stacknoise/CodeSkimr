@@ -80,6 +80,10 @@ fn reads_need_the_token(url: &str, token: &str) {
         ("instructions.list", json!({ "project": 1 })),
         ("instructions.get", json!({ "project": 1, "id": 1 })),
         ("instructions.settings_get", json!({ "project": 1 })),
+        (
+            "instructions.for_place",
+            json!({ "project": 1, "symbol": "Shop.Cart" }),
+        ),
     ];
     for (id, body) in &calls {
         for headers in [Vec::new(), vec![bearer("csk_wrong")]] {
@@ -105,7 +109,8 @@ fn agent_over_mcp(url: &str, token: &str) -> Vec<String> {
             "body": format!("token {CREDENTIAL_CANARY}"),
             "reason": CREDENTIAL_CANARY,
             "scope": { "kind": "folder", "name": CREDENTIAL_CANARY },
-            "visibility": "own"
+            "visibility": "own",
+            "approved_by": "local"
         }
     });
     let reply = send(
@@ -143,6 +148,33 @@ fn export_nothing(url: &str, token: &str, source: &str) -> Vec<String> {
     assert!(listed.contains("\"documents\":0"), "{listed}");
     assert!(listed.contains("\"blocked\":false"), "{listed}");
     vec![empty, listed]
+}
+
+/// Nobody names the approver: not an agent, and not a caller with the proof either. The answer of
+/// an agent write (`written`) has none.
+fn nobody_names_the_approver(url: &str, token: &str, written: &str) -> Vec<String> {
+    let mut named = write_body("text");
+    named["approved_by"] = json!("local");
+    let plain = [bearer(token)];
+    let by_agent = command_request(url, "instructions.write", &plain, &named);
+    let by_ui = as_ui(url, token, ("instructions.write", named));
+    for refusal in [&by_agent, &by_ui] {
+        assert_ne!(status(refusal), 200, "{refusal}");
+    }
+    assert!(!written.contains("approved_by"), "{written}");
+    vec![by_agent, by_ui]
+}
+
+/// A person writes with the proof of the UI: the origin is `person` and the server names the
+/// approver.
+fn written_by_person(url: &str, token: &str) -> String {
+    let by_person = as_ui(url, token, ("instructions.write", write_body("Use tabs.")));
+    assert!(by_person.contains("\"origin\":\"person\""), "{by_person}");
+    assert!(
+        by_person.contains("\"approved_by\":\"local\""),
+        "{by_person}"
+    );
+    by_person
 }
 
 /// Import with the proof of the UI: an import is a proposal, and a path that leaves the folder or
@@ -244,18 +276,17 @@ fn traffic(source: String) -> impl FnOnce(&str, &str) -> Vec<String> + Send + 's
         forged["origin"] = json!("person");
         let refused = command_request(url, "instructions.write", &plain, &forged);
         assert_ne!(status(&refused), 200, "{refused}");
-        let by_person = as_ui(url, token, ("instructions.write", write_body("Use tabs.")));
-        assert!(by_person.contains("\"origin\":\"person\""), "{by_person}");
+        let nobody = nobody_names_the_approver(url, token, &written);
+        let by_person = written_by_person(url, token);
         answers.extend([allowed, written, refused, by_person]);
+        answers.extend(nobody);
         answers.extend(nothing);
-        answers.push(command_request(
-            url,
-            "instructions.list",
-            &plain,
-            &json!({ "project": 1 }),
-        ));
         let more = transfer(url, token, Path::new(&source));
         answers.extend(more.into_iter().chain(agent_over_mcp(url, token)));
+        let all = command_request(url, "instructions.list", &plain, &json!({ "project": 1 }));
+        // Only the text of the person has an approver; everything else came from agents or files.
+        assert_eq!(all.matches("\"approved_by\"").count(), 1, "{all}");
+        answers.push(all);
         answers
     }
 }

@@ -171,8 +171,38 @@ instr-export-kept = { $file } existiert und blieb unverändert. Es wurde nichts 
 instr-export-blocked = Link oder Ordner, nicht beschreibbar
 instr-export-blocked-hint = Dieser Name ist von einem Link oder einem Ordner belegt. Der Export schreibt nie durch einen Link und nie über einen Ordner.
 instr-export-empty-hint = Nichts zu exportieren: Noch keine Anweisung für alle Agenten ist freigegeben.
-instr-export-direct =
+instr-export-unreviewed =
     { $count ->
-        [one] Die Einstellung „Agenten dürfen schreiben“ steht auf „direkt“. 1 der Anweisungen hat ein Agent geschrieben. Sie kann in den freigegebenen Text gelangt sein, ohne dass eine Person sie gelesen hat, und die Datei zeigt nicht, welche. Prüfe die Anweisungen vor dem Export.
-       *[other] Die Einstellung „Agenten dürfen schreiben“ steht auf „direkt“. { $count } der Anweisungen haben Agenten geschrieben. Sie können in den freigegebenen Text gelangt sein, ohne dass eine Person sie gelesen hat, und die Datei zeigt nicht, welche. Prüfe die Anweisungen vor dem Export.
+        [one] 1 der Anweisungen hat keine Person freigegeben: Ein Agent hat sie geschrieben, als „Agenten dürfen schreiben“ auf „direkt“ stand, oder sie wurde gespeichert, bevor CodeSkimr festhielt, wer freigibt. Sie kommt trotzdem in die Datei. Prüfe sie vor dem Export und lösche oder ändere sie, wenn du ihr nicht traust.
+       *[other] { $count } der Anweisungen hat keine Person freigegeben: Ein Agent hat sie geschrieben, als „Agenten dürfen schreiben“ auf „direkt“ stand, oder sie wurden gespeichert, bevor CodeSkimr festhielt, wer freigibt. Sie kommen trotzdem in die Datei. Prüfe sie vor dem Export und lösche oder ändere die, denen du nicht traust.
     }
+instr-approved-by = freigegeben von { $name }
+instr-approved-by-none = von keiner Person freigegeben
+instr-origin-approved-by = Freigegeben von
+instr-origin-approved-by-none = Niemand. Eine Person hat diesen Text nicht freigegeben: Ein Agent hat ihn geschrieben, als die Einstellung auf „direkt“ stand, oder er wurde gespeichert, bevor CodeSkimr festhielt, wer freigibt.
+instr-approved-by-unknown = Freigabe unbekannt (vor dieser Version gespeichert)
+instr-origin-approved-by-unknown = Nicht bekannt. Dieser Text wurde gespeichert, bevor CodeSkimr festhielt, wer freigibt; deshalb weiß niemand, ob eine Person ihn freigegeben hat. Lies ihn noch einmal, bevor du ihm traust.
+instr-place-tab = Anweisungen
+instr-place-title = Anweisungen
+instr-place-count =
+    { $count ->
+        [one] 1 gilt hier
+       *[other] { $count } gelten hier
+    }
+instr-place-new = Neu hier
+instr-place-new-hint = Einen Abschnitt schreiben, der für dieses Symbol gilt
+instr-place-intro = Was Agenten beachten sollen, wenn sie { $name } ändern. Von innen nach außen.
+instr-place-open = Öffnen
+instr-place-edit = Bearbeiten
+instr-place-empty = Für diese Stelle ist noch nichts festgehalten. Anweisungen für das Modul oder das ganze Projekt würden hier ebenfalls erscheinen.
+instr-place-loading = Anweisungen werden gelesen ...
+instr-place-failed = Die Anweisungen für diese Stelle konnten nicht gelesen werden.
+instr-place-proposals =
+    { $count ->
+        [one] 1 Vorschlag wartet auf eine Entscheidung.
+       *[other] { $count } Vorschläge warten auf eine Entscheidung.
+    }
+instr-place-review = Vorschläge prüfen
+instr-place-mark-hint = Der Punkt im Baum zeigt, wo etwas festgehalten ist. Die Gesamtliste steht weiter auf der Seite „Anweisungen“.
+instr-place-mark = Für diese Stelle sind Anweisungen festgehalten
+instr-place-own = nur für dich

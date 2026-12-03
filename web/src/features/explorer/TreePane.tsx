@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { isCritical, RowMarks } from "../annotations/RowMarks";
 import { Icon } from "../../shared/ui/Icon";
+import { InstructionDot } from "../instructions/Dot";
 import {
   CARET,
   ICON_COLLAPSE,
@@ -109,6 +110,7 @@ function RowContent(props: { row: TreeRow }) {
       </Show>
       <span class={styles.tail}>
         <LanguageTag id={row().language} />
+        <InstructionDot row={row().target} />
         <RowMarks
           target={row().target}
           scope={row().scope}

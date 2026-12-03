@@ -6,8 +6,8 @@
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    Instruction, InstructionContent, InstructionId, InstructionOrigin, InstructionStatus, Place,
-    ProjectId, Proposal, ScopeKind, Trust,
+    Instruction, InstructionContent, InstructionId, InstructionOrigin, InstructionStatus,
+    InstructionVisibility, Place, ProjectId, Proposal, ScopeKind, Trust,
 };
 
 use super::{InstructionService, Viewer};
@@ -82,6 +82,17 @@ pub struct Handed {
     pub unreviewed: Vec<Unreviewed>,
     /// How many unreviewed texts did not fit the room.
     pub unreviewed_omitted: usize,
+}
+
+/// What a person sees for a place of the project (the explorer panel, ADR 0153 package 5).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ForPlace {
+    /// Approved text for all agents that covers the place, and the own text of the person, the
+    /// most specific scope first.
+    pub documents: Vec<Instruction>,
+    /// How many proposals wait that would cover the place: new documents that are proposals, and
+    /// open proposals for a covering document. They are only counted, never shown as cards.
+    pub proposals: usize,
 }
 
 /// How specific a scope is: the lower the number, the closer to the place.
@@ -160,6 +171,45 @@ impl InstructionService {
         Ok(Shown {
             instruction,
             proposals,
+        })
+    }
+
+    /// What a person sees for `place`: the approved text that covers it and the own text of the
+    /// person (an `own` text of an agent is not shown), the most specific scope first; proposals
+    /// are only counted.
+    ///
+    /// # Errors
+    /// A coded failure of the store.
+    pub fn for_place(&self, project: ProjectId, place: &Place<'_>) -> Result<ForPlace, CodedError> {
+        let covering: Vec<Instruction> = self
+            .store
+            .list_instructions(project)?
+            .into_iter()
+            .filter(|found| found.scope.covers(place))
+            .collect();
+        let proposals = self.store.list_proposals(project)?;
+        let waiting = covering
+            .iter()
+            .map(|found| {
+                usize::from(found.status == InstructionStatus::Proposed)
+                    + proposals
+                        .iter()
+                        .filter(|proposal| proposal.instruction == found.id)
+                        .count()
+            })
+            .sum();
+        let mut documents: Vec<Instruction> = covering
+            .into_iter()
+            .filter(|found| {
+                found.status == InstructionStatus::Approved
+                    && (found.visibility == InstructionVisibility::Project
+                        || found.origin == InstructionOrigin::Person)
+            })
+            .collect();
+        documents.sort_by_key(|found| (rank(found.scope.kind), found.id));
+        Ok(ForPlace {
+            documents,
+            proposals: waiting,
         })
     }
 

@@ -117,6 +117,7 @@ cli-scan-level2-failed-workspaces =
         [one] 1 Workspace ist nicht durchgelaufen und bleibt
        *[other] { $count } Workspaces sind nicht durchgelaufen und bleiben
     } auf Stufe 1
+cli-scan-level2-build-folders = Stufe 2: Das Build-Werkzeug von { $language } schreibt in diese Ordner des Projekts: { $names }
 cli-scan-level2-outside-scan = Stufe 2: { $language } Verwendungen von Code in Ordnern, die der Scan überspringt, nicht gezählt: { $count }
 cli-level2-reason-not-permitted = dieser Aufrufer darf keine Indexer starten
 cli-level2-reason-not-confirmed = für dieses Projekt nicht aktiviert und bestätigt
@@ -140,6 +141,8 @@ cli-level2-prompt = Gib den Namen des Projekts („{ $project }“) ein, um Stuf
 cli-level2-confirmed = Stufe 2 ist für Projekt { $project } erlaubt. Sie läuft beim nächsten Scan auf der Kommandozeile.
 cli-level2-declined = Nichts geändert: Stufe 2 bleibt für Projekt { $project } aus.
 cli-level2-revoked = Stufe 2 ist für Projekt { $project } wieder verboten.
+cli-scan-warning-ambiguous-share = Diese Stellen sind { $whole },{ $tenth } % aller Stellen, die auf ein Symbol verweisen.
+cli-scan-warning-ambiguous-detail = Diese Stellen sind { $whole },{ $tenth } % aller Stellen, die auf ein Symbol verweisen. Am häufigsten: { $names }.
 cli-scan-warning-ambiguous-reference = Warnung RES-301: { $count } Stellen passen auf mehrere Symbole und sind als wahrscheinlich gespeichert.
 cli-scan-warning-other = Warnung { $code }: { $count }-mal.
 cli-scan-warning-files-left-out = { $count ->

@@ -118,6 +118,10 @@ pub struct IndexerManifest {
     /// File names the indexer needs in the project folder; `*` at the start matches any prefix.
     #[serde(default)]
     pub project_files: Vec<String>,
+    /// Folders of the project that the indexer or the build tool it starts writes into (`obj` and
+    /// `bin` for .NET); the scan summary names them (ADR 0164).
+    #[serde(default)]
+    pub writes_folders: Vec<String>,
     /// The indexer program.
     pub tool: ToolManifest,
     /// What else has to be installed.
@@ -247,6 +251,7 @@ impl IndexerManifest {
             memory_env: pairs(&self.memory_env),
             memory_markers: self.memory_markers.clone(),
             project_files: self.project_files.clone(),
+            writes_folders: self.writes_folders.clone(),
             install_hint: self.install_hint.clone(),
             symbol_kinds: self.symbol_kinds()?,
             separator: separator.to_owned(),
