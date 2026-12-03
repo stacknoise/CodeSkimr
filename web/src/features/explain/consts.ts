@@ -99,3 +99,8 @@ export const NEXT_KIND = "next";
 export const MIN_FOLDED = 2;
 /** The role of a view in the dialog "Choose view": one of a group of radio buttons. */
 export const RADIO_ROLE = "radio";
+
+/** Where the chosen view is kept in the browser, and the views that can be chosen so far: the others
+ * are greyed out in the dialog until they exist (ADR 0158). */
+export const VIEW_STORAGE_KEY = "codeskimr.explain.view";
+export const CHOOSABLE_VIEWS: readonly View[] = [VIEW.flow];
