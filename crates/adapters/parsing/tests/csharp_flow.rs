@@ -2,18 +2,20 @@
 //! kind each one is, read through the port that the explanation uses.
 
 #[cfg(test)]
+#[path = "common/flow_samples.rs"]
+mod samples;
+#[cfg(test)]
 #[path = "common/flow.rs"]
 mod support;
 
 #[cfg(test)]
 mod tests {
+    const FILE: &str = "Order.cs";
+
     use codeskimr_domain::FlowItem;
 
-    use super::support::{at, read_as, run_items, step, total_items};
-
-    fn read(text: &str, first: u32, last: u32) -> Option<Vec<FlowItem>> {
-        read_as("Order.cs", text, first, last)
-    }
+    use super::samples::check_samples;
+    use super::support::{at, else_if_items, read_as, step};
 
     const TOTAL: &str = "class C {
         decimal Total(Discount d) {
@@ -47,24 +49,19 @@ mod tests {
     }";
 
     #[test]
-    fn a_method_reads_as_steps_a_loop_and_a_branch() {
-        assert_eq!(read(TOTAL, 1, 10), Some(total_items()));
-    }
-
-    #[test]
-    fn switch_try_and_the_exits_are_told_apart() {
-        assert_eq!(read(RUN, 1, 15), Some(run_items()));
+    fn methods_read_as_steps_loops_switches_and_exits() {
+        check_samples(FILE, TOTAL, RUN);
     }
 
     #[test]
     fn an_expression_body_is_one_step() {
         let text = "class C {\n    int One() => 1;\n}";
-        assert_eq!(read(text, 1, 1), Some(vec![step(1)]));
+        assert_eq!(read_as(FILE, text, 1, 1), Some(vec![step(1)]));
     }
 
     #[test]
     fn no_body_inside_the_lines_and_a_language_without_a_query_give_nothing() {
-        assert_eq!(read(TOTAL, 11, 11), None);
+        assert_eq!(read_as(FILE, TOTAL, 11, 11), None);
         assert_eq!(read_as("notes.unknown", TOTAL, 0, 11), None);
     }
 
@@ -80,17 +77,7 @@ mod tests {
             Done();
     }
 }";
-        let inner = FlowItem::Branch {
-            condition: at(4, 4),
-            then: vec![step(5)],
-            otherwise: vec![step(7)],
-        };
-        let wanted = vec![FlowItem::Branch {
-            condition: at(2, 2),
-            then: vec![step(3)],
-            otherwise: vec![inner],
-        }];
-        assert_eq!(read(text, 1, 8), Some(wanted));
+        assert_eq!(read_as(FILE, text, 1, 8), Some(else_if_items(2)));
     }
 
     #[test]
@@ -104,9 +91,12 @@ mod tests {
     }
 }";
         let outer = vec![FlowItem::Step(at(2, 4)), FlowItem::Return(at(5, 5))];
-        assert_eq!(read(text, 1, 6), Some(outer));
+        assert_eq!(read_as(FILE, text, 1, 6), Some(outer));
         // Asked for the lines of the local function itself, its own body is read.
-        assert_eq!(read(text, 2, 4), Some(vec![FlowItem::Return(at(3, 3))]));
+        assert_eq!(
+            read_as(FILE, text, 2, 4),
+            Some(vec![FlowItem::Return(at(3, 3))])
+        );
     }
 
     #[test]
@@ -121,6 +111,6 @@ mod tests {
             head: at(2, 2),
             body: vec![step(3)],
         }];
-        assert_eq!(read(text, 1, 4), Some(wanted));
+        assert_eq!(read_as(FILE, text, 1, 4), Some(wanted));
     }
 }
