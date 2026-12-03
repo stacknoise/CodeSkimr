@@ -12,6 +12,7 @@ graph.layout(&LayoutParams)       // -> Layout { placements, width, height }
 - `LayoutNode` has a box size and an optional fixed `rank`. Fixed ranks are for layer bands (outer layers on top); without one the row follows from the edges. Used ranks are renumbered without gaps (order kept), so a huge rank costs no memory and empty bands take no space.
 - `NodePlacement` gives the top-left corner, the row (`rank`) and the position inside the row (`order`) of each node, in input order.
 - `LayoutParams` (row gap, node gap, number of sweeps, number of placement passes) are tunable values. They are the `[graph]` settings of `config/default.toml` (`rank_gap`, `node_gap`, `sweeps`, `placement_passes`, plus the box size `node_width` and `node_height`, and `row_boxes`, the most boxes in one line, see below); the module itself has no defaults.
+- The default `rank_gap` is 96. A project that sets `rank_gap = 60` explicitly keeps the former tight spacing; the value is not migrated.
 
 ## Command `graph.layers`
 
