@@ -146,3 +146,33 @@ fn a_syntax_colour_that_is_too_light_for_a_selected_or_marked_row_is_found() {
         "{found:?}"
     );
 }
+
+#[test]
+fn a_theme_may_draw_a_shared_value_otherwise_and_only_a_known_one() {
+    let css = render_css(&real());
+    let dark = css
+        .split("[data-theme=\"dunkel\"]")
+        .nth(1)
+        .expect("the dark theme");
+    assert!(dark.contains("--shadow-popup: "));
+    assert!(dark.contains("--backdrop-drawer: "));
+    let light = css
+        .split("[data-theme=\"hell\"]")
+        .nth(1)
+        .expect("the light theme");
+    let light = light
+        .split("[data-theme=")
+        .next()
+        .expect("until the next theme");
+    assert!(!light.contains("--shadow-"));
+    let text = REAL.replacen("shadow-popup = ", "shadow-menu = ", 1);
+    assert_eq!(
+        problems(&text),
+        ["overrides.dunkel: unknown token shadow-menu"]
+    );
+    let text = REAL.replacen("[overrides.dunkel]", "[overrides.night]", 1);
+    assert_eq!(
+        problems(&text),
+        ["overrides.night: not listed in meta.themes"]
+    );
+}
