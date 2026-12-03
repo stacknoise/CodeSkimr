@@ -20,6 +20,7 @@ import {
 } from "./hits";
 import { kindText, location, STATE_LABEL } from "./hitText";
 import { hitCode, hitFilter, selectedHit, setHitFilter, setSelectedHit } from "./usages";
+import type { CertaintyCounts } from "./hits";
 import { splitName } from "../change/names";
 import { ExplorerLink } from "../explorer/ExplorerLink";
 import type { BridgeHit, Hit, Place, UsagesAnswer } from "./types";
@@ -145,13 +146,20 @@ function FilterBox() {
   );
 }
 
-/** The head of the list: the count and the counts by kind, the cut note and the keys. */
-function ListHead(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }) {
+/** The chips of the head: how many hits are not verified, how many are tests and how many are
+ * presumed. */
+function Chips(props: { hits: Hit[]; counts: CertaintyCounts }) {
   const kinds = () => countKinds(props.hits);
-  const walk = () => props.answer.incoming ?? props.answer.outgoing;
   return (
-    <div class={styles.head}>
-      <b>{t(I18N_KEYS.USAGES_HITS, { count: props.hits.length })}</b>
+    <>
+      <Show when={props.counts.unverified > 0}>
+        <Pill tone={PILL_TONE.warn} title={t(I18N_KEYS.USAGES_UNCHECKED_TIP)}>
+          {t(I18N_KEYS.USAGES_PRELIMINARY, {
+            unverified: props.counts.unverified,
+            total: props.counts.all,
+          })}
+        </Pill>
+      </Show>
       <Show when={kinds().tests > 0}>
         <Pill tone={PILL_TONE.accent}>
           {t(I18N_KEYS.USAGES_REF_TEST)} {kinds().tests}
@@ -162,6 +170,22 @@ function ListHead(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit
           {t(I18N_KEYS.USAGES_PRESUMED)} {kinds().presumed}
         </Pill>
       </Show>
+    </>
+  );
+}
+
+/** The head of the list: the count and the chips, the bridge chip, the cut note and the keys. */
+function ListHead(props: {
+  answer: UsagesAnswer;
+  hits: Hit[];
+  bridges: BridgeHit[];
+  counts: CertaintyCounts;
+}) {
+  const walk = () => props.answer.incoming ?? props.answer.outgoing;
+  return (
+    <div class={styles.head}>
+      <b>{t(I18N_KEYS.USAGES_HITS, { count: props.hits.length })}</b>
+      <Chips hits={props.hits} counts={props.counts} />
       <Show when={props.bridges.length > 0}>
         <Pill tone={PILL_TONE.accent} title={t(I18N_KEYS.USAGES_BRIDGE_TIP)}>
           {t(I18N_KEYS.USAGES_BRIDGE_CHIP, { count: bridgeTotal(props.answer, props.bridges) })}
@@ -209,7 +233,12 @@ function Hits(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }
 }
 
 /** The hit list of screen 6 with the counts by kind and by certainty (mock 6). */
-export function HitList(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }) {
+export function HitList(props: {
+  answer: UsagesAnswer;
+  hits: Hit[];
+  bridges: BridgeHit[];
+  counts: CertaintyCounts;
+}) {
   return (
     <div
       class={styles.list}
@@ -217,7 +246,12 @@ export function HitList(props: { answer: UsagesAnswer; hits: Hit[]; bridges: Bri
       role={ROLE.region}
       aria-label={t(I18N_KEYS.USAGES_HITS_LABEL)}
     >
-      <ListHead answer={props.answer} hits={props.hits} bridges={props.bridges} />
+      <ListHead
+        answer={props.answer}
+        hits={props.hits}
+        bridges={props.bridges}
+        counts={props.counts}
+      />
       <div class={styles.scroller}>
         <ColumnHead />
         <div class={styles.rows}>

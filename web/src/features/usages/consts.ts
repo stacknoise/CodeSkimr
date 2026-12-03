@@ -18,6 +18,17 @@ export const WAYS = [
   { id: WAY.outgoing, label: I18N_KEYS.USAGES_MODE_CALLEES },
 ] as const;
 
+/** The certainty filter of the hit list (ADR 0169): every hit, only those that level 2 verified,
+ * or only those it did not (unchecked or presumed). */
+export const CERTAINTY = { all: "all", verified: "verified", unverified: "unverified" } as const;
+export type Certainty = (typeof CERTAINTY)[keyof typeof CERTAINTY];
+/** The choices of the certainty filter in the order the toolbar shows them. */
+export const CERTAINTIES = [
+  { id: CERTAINTY.all, label: I18N_KEYS.USAGES_CERTAINTY_ALL },
+  { id: CERTAINTY.verified, label: I18N_KEYS.USAGES_CERTAINTY_VERIFIED },
+  { id: CERTAINTY.unverified, label: I18N_KEYS.USAGES_CERTAINTY_UNVERIFIED },
+] as const;
+
 /** Depth that asks for as many steps as the configuration allows. */
 export const DEPTH_ALL = 0;
 /** Depth shown at first: only direct usages, never those that reach a symbol through another one

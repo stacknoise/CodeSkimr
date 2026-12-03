@@ -11,13 +11,14 @@ import { Splitter } from "../../shared/layout/Splitter";
 import { HitList } from "./HitList";
 import { filterBridges, filterHits } from "./hitText";
 import { hitsHeight, panelWidth } from "./layout";
-import { listedBridges, listedHits, listedPlace } from "./hits";
+import { byCertainty, certaintyCounts, listedBridges, listedHits, listedPlace } from "./hits";
 import { nextHit, useUsagesKeys } from "./keys";
 import { moveUsages, originPlace, originSymbol } from "../../shared/navigation/navigation";
 import { SidePanel } from "./SidePanel";
 import { Toolbar } from "./Toolbar";
 import type { Hit, UsagesAnswer } from "./types";
 import {
+  certaintyChoice,
   clearPreview,
   clearUsages,
   direction,
@@ -117,8 +118,9 @@ function useBack(open: (place: Hit["from"]) => void, focus: Hit["from"]): () => 
   };
 }
 
-/** The hits the list shows: the direct ones, narrowed to the symbol picked and to the filter. */
-function useHits(answer: () => UsagesAnswer): () => Hit[] {
+/** The hits narrowed to the symbol picked and to the text filter, before the certainty filter;
+ * the counts of the certainty choices are taken from them. */
+function useNarrowed(answer: () => UsagesAnswer): () => Hit[] {
   return () =>
     filterHits(
       answer(),
@@ -135,7 +137,9 @@ function useBridges(answer: () => UsagesAnswer) {
 }
 
 function Body(props: { answer: UsagesAnswer }) {
-  const hits = useHits(() => props.answer);
+  const narrowed = useNarrowed(() => props.answer);
+  const counts = () => certaintyCounts(narrowed());
+  const hits = () => byCertainty(narrowed(), certaintyChoice());
   const bridges = useBridges(() => props.answer);
   const selectedPlace = () => {
     const hit = hits()[selectedHit()];
@@ -151,7 +155,7 @@ function Body(props: { answer: UsagesAnswer }) {
   return (
     <div class={styles.screen}>
       <section class={styles.main}>
-        <Toolbar onBack={back} />
+        <Toolbar onBack={back} counts={counts()} />
         <GraphView
           answer={props.answer}
           picked={previewAnswer()?.symbol.id ?? null}
@@ -160,7 +164,7 @@ function Body(props: { answer: UsagesAnswer }) {
           onOpen={(card) => !card.focus && moveUsages(card.place.id)}
         />
         <Splitter pane={hitsHeight} orientation={ORIENTATION.horizontal} side={SIDE.after} />
-        <HitList answer={props.answer} hits={hits()} bridges={bridges()} />
+        <HitList answer={props.answer} hits={hits()} bridges={bridges()} counts={counts()} />
       </section>
       <Splitter pane={panelWidth} orientation={ORIENTATION.vertical} side={SIDE.after} />
       <SidePanel
