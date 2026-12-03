@@ -1,10 +1,10 @@
 # Benchmarks
 
-Benchmarks implement blueprint 16.1 and 17.1. The harness is `tools/bench` (crate `codeskimr_bench`), the CI check runs every night on `main` (`bench-nightly.yml`, ADR 0165); the job `bench` of `ci.yml` is skipped in pull requests and runs on request.
+Benchmarks implement blueprint 16.1 and 17.1. The harness is `tools/bench` (crate `codeskimr_bench`), the CI check runs every night on `main` (`bench-nightly.yml`, ADR 0165); the job `bench` of `ci.yml` is skipped in pull requests and runs on request (budgets only).
 
 ## How the check works
 
-1. The `bench` job measures the **base commit** (at night: the last commit that is a day old; on request: the target branch) and the **change** with `criterion` on the same runner (`tools/bench/ci.sh`). The two sides alternate benchmark target by benchmark target, so a slow phase of the runner hits both sides alike.
+1. The `bench` job measures the **base commit** (at night: the last commit that is a day old; a start on request of `ci.yml` has no base and checks only the budgets, start `bench-nightly` for the comparison) and the **change** with `criterion` on the same runner (`tools/bench/ci.sh`). The two sides alternate benchmark target by benchmark target, so a slow phase of the runner hits both sides alike.
 2. `bench-check` compares the medians per benchmark. A benchmark that is slower than `regression_tolerance_percent` (`config/default.toml`, 10 %) fails the job.
 3. Benchmarks listed in `tools/bench/budgets.toml` are also checked against their absolute budget from `[budgets]` in `config/default.toml`.
 4. A benchmark without a base measurement (new benchmark, or the base has no harness yet) is reported and does not fail.
