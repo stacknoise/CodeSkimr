@@ -53,3 +53,9 @@ fn a_long_name_is_cut() {
     let name = person_name(env(&[(ENV_USERNAME, &long)]));
     assert_eq!(name.chars().count(), PERSON_NAME_MAX_CHARS);
 }
+
+#[test]
+fn soft_hyphens_marks_operators_and_tag_characters_are_dropped() {
+    let read = env(&[(ENV_USERNAME, "a\u{AD}n\u{61C}t\u{206A}o\u{2065}n\u{E0041}")]);
+    assert_eq!(person_name(read), "anton");
+}

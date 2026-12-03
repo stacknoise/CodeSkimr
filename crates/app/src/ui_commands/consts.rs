@@ -539,7 +539,7 @@ pub const SHORTCUT_CRITICAL: &str = "K";
 pub const SHORTCUT_NOTE: &str = "N";
 /// Default shortcut of `annotations.add_task`.
 pub const SHORTCUT_TASK: &str = "T";
-/// The author of every annotation until the team edition has accounts (ADR 0068).
+/// The name for a person when the environment names none: also the author of an annotation then (ADR 0068, ADR 0153).
 pub const LOCAL_AUTHOR: &str = "local";
 
 /// `Level2Answer::state` when a background task runs level 2.
