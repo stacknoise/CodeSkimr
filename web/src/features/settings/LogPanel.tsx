@@ -1,3 +1,4 @@
+// code-plain: lines of a log, no code
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { errorCodeOf } from "../../shared/api/client";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";

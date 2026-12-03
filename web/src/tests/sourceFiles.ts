@@ -18,3 +18,16 @@ function sourcesIn(folder: string): string[] {
 export function componentFiles(): string[] {
   return FOLDERS.flatMap(sourcesIn);
 }
+
+function stylesIn(folder: string): string[] {
+  return readdirSync(folder).flatMap((name) => {
+    const path = join(folder, name);
+    if (statSync(path).isDirectory()) return stylesIn(path);
+    return path.endsWith(".css") ? [path] : [];
+  });
+}
+
+/** Every style file (`.css`) of the client, for the tests that guard a UI principle. */
+export function styleFiles(): string[] {
+  return stylesIn(SRC);
+}

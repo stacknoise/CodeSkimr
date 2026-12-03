@@ -13,7 +13,7 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--shadow-popup);
 }
 
 .item {
@@ -54,7 +54,7 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--shadow-popup);
 }
 
 .unsaved p {

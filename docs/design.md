@@ -44,11 +44,11 @@ In a list of symbols only a click on the symbol name opens the explorer (`Explor
 
 ## 7. Code
 
-Code is shown with `shared/code/Code` (syntax colours, clean formatting, fixed-width font, no ligatures), never as plain text in a `<pre>`. check: review, lint against `<pre>` outside `shared/code` follows (#1224).
+Code is shown with `shared/code/Code` (syntax colours, clean formatting, fixed-width font, no ligatures), never as plain text in a `<pre>`. check: `shared/code/codePlain.test.ts` (#1224): a plain `<pre>` outside `shared/code` names its reason with the marker `code-plain:`; seven files that still show code or data in a plain block are on a list that only shrinks (#1249). A test, not ESLint, like the other guards of this page.
 
 ## 8. Themes, colours, type
 
-Hell, Petrol (default) and Dunkel. Components use the variables of `design/tokens.toml` only, no colour literal in a style file. Every new screen is checked in all three themes (visual checks, ADR 0166 for the pictures of the manual). Inter 13 px for text, JetBrains Mono for code and names. check: literal lint, visual tests.
+Hell, Petrol (default) and Dunkel. Components use the variables of `design/tokens.toml` only, no colour literal in a style file. Every new screen is checked in all three themes (visual checks, ADR 0166 for the pictures of the manual). Shadows of dialogs, popups, menus and drawers come from the tokens `--shadow-dialog`, `--shadow-popup` and `--shadow-drawer` (never a shadow with its own value; rings and inset edges that mark a state are fine). Inter 13 px for text, JetBrains Mono for code and names. check: literal lint, visual tests, `web/src/tests/shadows.test.ts`.
 
 ## 9. Dialogs
 
@@ -56,4 +56,4 @@ Hell, Petrol (default) and Dunkel. Components use the variables of `design/token
 
 ## 10. Spacing
 
-Only the steps of `design/tokens.toml` are used (4, 6, 8, 10, 12, 16, 24, 32 px); gaps between cards 16 px, inside a card 12 px, between a label and its control 6 px; radii 4/6/8/10/14 px as in the tokens. check: stylelint rule against px values outside the scale in `gap`, `padding` and `margin` follows (#1225).
+Only the steps of `design/tokens.toml` are used (4, 6, 8, 10, 12, 16, 24, 32 px); gaps between cards 16 px, inside a card 12 px, between a label and its control 6 px; radii 4/6/8/10/14 px as in the tokens. check: `shared/theme/spacing.test.ts` (#1225) refuses a `gap`, `padding` or `margin` off the scale; 46 older style files are on a list (`spacing.legacy.ts`) that only shrinks, each file leaves it when it is cleaned. The test sees pixel values in CSS files only, not `rem`, `em`, percentages or inline styles in `.tsx`, and it records the kind of deviation per file, not its count (#1251). A test, not stylelint, so no new dependency.
