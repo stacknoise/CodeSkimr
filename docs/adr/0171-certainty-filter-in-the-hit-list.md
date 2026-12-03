@@ -12,10 +12,10 @@ The screens already say how sure a hit is: the pill of a hit (verified, unchecke
 
 1. **A filter with three choices** in the toolbar of screen 6: *All*, *Verified only* and *Presumed only*. Each choice shows the number of hits it would show, taken from the hits that the text filter and the picked symbol leave. "Presumed" means every hit that level 2 did not verify (the states `unchecked` and `presumed`).
 2. **The filter works in the browser.** It is not part of the question to the server (`usages.query` is unchanged): the answer holds every hit, the list narrows it. Changing the choice reads nothing again and clears the selected hit. The graph is not narrowed; it shows the structure, the list shows the certainty.
-3. **A chip names the open part** in the head of the list: "Preliminary: N of M hits are not verified" while any hit of the list is not verified. It replaces nothing: the notes of the side panel stay.
+3. **A chip names the open part** in the head of the list: "Preliminary: N of M places are not verified" while any hit of the list is not verified. It replaces nothing: the notes of the side panel stay.
 4. **Default is *All*.** The choice is not stored; it is a way to look at one answer, not a setting. It returns to *All* when another symbol is shown; a change of direction, depth or tests keeps it.
-5. **Empty list.** If the filter hides every hit, the list says "No hit is verified by level 2." (or "Every hit of this list is verified by level 2.") and does not claim that nothing uses the symbol.
-6. **Wording** (de and en, in `locales/*/usages.ftl`): "Nur geprüft" / "Verified only", "Nur vermutet" / "Presumed only", "Vorläufig: N von M Stellen ungeprüft" / "Preliminary: N of M hits are not verified".
+5. **Empty list.** If the filter hides every hit, the list says "No place is verified by level 2." (or "Every place of this list is verified by level 2.") and does not claim that nothing uses the symbol.
+6. **Wording** (de and en, in `locales/*/certainty.ftl` since the amendment of 2026-12-03): "Nur geprüft" / "Verified only", "Nur vermutet" / "Presumed only", "Vorläufig: N von M Stellen ungeprüft" / "Preliminary: N of M places are not verified".
 
 ## Amendment of 2026-12-03: the same filter on the other lists of usages
 

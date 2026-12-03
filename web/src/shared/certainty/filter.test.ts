@@ -24,4 +24,10 @@ describe("the certainty filter", () => {
     expect(hiddenByFilter(none, CERTAINTY.all)).toBeNull();
     expect(hiddenByFilter(certaintyCounts([]), CERTAINTY.verified)).toBeNull();
   });
+
+  it("does not blame the filter when places of the chosen certainty exist (another filter hid them)", () => {
+    const mixed = certaintyCounts(PLACES);
+    expect(hiddenByFilter(mixed, CERTAINTY.verified)).toBeNull();
+    expect(hiddenByFilter(mixed, CERTAINTY.unverified)).toBeNull();
+  });
 });

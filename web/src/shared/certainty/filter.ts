@@ -23,10 +23,11 @@ export function byCertainty<T extends Verifiable>(places: T[], choice: Certainty
     : places.filter((place) => place.verified === (choice === CERTAINTY.verified));
 }
 
-/** The text of an empty list under the filter: if the filter hides every place, it says so and does
- * not claim that nothing uses the symbol; `null` if the filter is not the reason. */
+/** The text of an empty list under the filter: if the filter alone hides every place (there are
+ * places, but none of the chosen certainty), it says so and does not claim that nothing uses the
+ * symbol; `null` if the filter is not the reason, for instance because another filter hid them. */
 export function hiddenByFilter(counts: CertaintyCounts, choice: Certainty): MessageKey | null {
-  if (counts.all === 0 || choice === CERTAINTY.all) {
+  if (choice === CERTAINTY.all || counts.all === 0 || counts[choice] > 0) {
     return null;
   }
   return choice === CERTAINTY.verified
