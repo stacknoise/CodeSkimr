@@ -348,6 +348,8 @@ pub const ENV_USERNAME: &str = "USERNAME";
 pub const ENV_USER: &str = "USER";
 /// Environment variable with the login name, where `USER` is not set.
 pub const ENV_LOGNAME: &str = "LOGNAME";
+/// The most characters of the name of the person that are kept (ADR 0153).
+pub const PERSON_NAME_MAX_CHARS: usize = 64;
 /// Environment variable with the domain (or computer name) of the user on Windows.
 #[cfg(any(windows, test))]
 pub const ENV_USERDOMAIN: &str = "USERDOMAIN";

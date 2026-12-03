@@ -1,5 +1,5 @@
 use super::person::person_name;
-use crate::consts::{ENV_LOGNAME, ENV_USER, ENV_USERNAME};
+use crate::consts::{ENV_LOGNAME, ENV_USER, ENV_USERNAME, PERSON_NAME_MAX_CHARS};
 use std::collections::HashMap;
 
 /// An environment with the given variables.
@@ -39,4 +39,17 @@ fn an_empty_name_is_skipped_and_the_rest_is_cleaned() {
 #[test]
 fn without_a_name_it_is_local() {
     assert_eq!(person_name(env(&[])), "local");
+}
+
+#[test]
+fn invisible_formatting_characters_are_dropped() {
+    let read = env(&[(ENV_USERNAME, "an\u{202E}ton\u{200B}\u{FEFF}")]);
+    assert_eq!(person_name(read), "anton");
+}
+
+#[test]
+fn a_long_name_is_cut() {
+    let long = "a".repeat(PERSON_NAME_MAX_CHARS * 2);
+    let name = person_name(env(&[(ENV_USERNAME, &long)]));
+    assert_eq!(name.chars().count(), PERSON_NAME_MAX_CHARS);
 }
