@@ -42,9 +42,9 @@ Reading source text needs the installation token. The browser has it after `code
 
 ![The tab "Explanation" with the flow diagram next to the code](../../screenshots/explain/explain-flow-petrol.png)
 
-For a selected function, method or constructor the source column has a switch **Source | Explanation** (ADR 0158). Types and other symbols show the source only. The tab **Explanation** shows the code with line numbers next to a **flow diagram** of how it runs: a box for the start, every step, every decision (`yes` and `no` ways), every loop (an arrow back to its head), a `try` with its error way, and the end. The diagram is drawn from the syntax tree on your machine, offline and at once. It shows the structure of the code, branches and loops, not what it means for the business.
+For a selected function, method or constructor the source column has a switch **Source | Explanation** (ADR 0158). Types and other symbols show the source only. The tab **Explanation** shows the code with line numbers next to a **flow diagram** of how it runs: a box for the start, every step, every decision (`true` and `false` ways, by whether the condition holds as written in the box), every loop (an arrow back to its head), a `try` with its error way, and the end. The diagram is drawn from the syntax tree on your machine, offline and at once. It shows the structure of the code, branches and loops, not what it means for the business.
 
-The flow diagram is available for C#, TypeScript, TSX, JavaScript, Rust and Java. The words on the lines (`yes`, `no`) stand beside the curve, on the side it leans to. The handle between the two columns changes their width; the width is remembered.
+The flow diagram is available for C#, TypeScript, TSX, JavaScript, Rust and Java. The words on the lines (`true`, `false`) stand beside the curve, on the side it leans to. The handle between the two columns changes their width; the width is remembered.
 
 Boxes and lines are linked: a click on a box marks its lines in the code, a click on a line marks its box, and with the keyboard `Enter` on a box does the same. The chosen tab stays when you select another method.
 

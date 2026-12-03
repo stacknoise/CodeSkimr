@@ -17,9 +17,9 @@ describe("layersOf", () => {
     expect(layersOf(5, edges)).toEqual([0, 1, 2, 3, 4]);
   });
 
-  it("ignores back edges, which return upwards", () => {
+  it("ignores back edges, but puts what follows a loop below its body", () => {
     const edges = [edge(0, 1), edge(1, 2, "yes"), edge(2, 1, "back"), edge(1, 3, "no")];
-    expect(layersOf(4, edges)).toEqual([0, 1, 2, 2]);
+    expect(layersOf(4, edges)).toEqual([0, 1, 2, 3]);
   });
 });
 
@@ -47,11 +47,13 @@ describe("layoutFlow", () => {
 
   it("leads a back edge round the right side and makes the picture wider for it", () => {
     const nodes = [node("start"), node("loop"), node("step"), node("end")];
-    const plain = [edge(0, 1), edge(1, 2, "yes"), edge(1, 3, "no")];
-    const withBack = [...plain, edge(2, 1, "back")];
-    const flat = layoutFlow(nodes, plain);
-    const looped = layoutFlow(nodes, withBack);
-    expect(looped.width).toBeGreaterThan(flat.width);
+    const looped = layoutFlow(nodes, [
+      edge(0, 1),
+      edge(1, 2, "yes"),
+      edge(1, 3, "no"),
+      edge(2, 1, "back"),
+    ]);
+    expect(looped.width).toBeGreaterThan(Math.max(...looped.boxes.map((box) => box.x + box.width)));
     const back = looped.arrows.find((arrow) => arrow.kind === "back");
     expect(back?.path.startsWith("M")).toBe(true);
     expect(back?.labelX).toBeGreaterThan(Math.max(...looped.boxes.map((box) => box.x + box.width)));
@@ -145,13 +147,13 @@ describe("layoutFlow", () => {
     expect(xs.some((x) => x < left)).toBe(true);
   });
 
-  it("puts the way out of a loop left of its body, so the way back runs free", () => {
+  it("puts what follows a loop below its body and leads the way out round the left", () => {
     const nodes = [node("start"), node("loop"), node("step"), node("end")];
     const edges = [edge(0, 1), edge(1, 2, "yes"), edge(2, 1, "back"), edge(1, 3, "no")];
     const { boxes } = layoutFlow(nodes, edges);
-    expect(boxes[3]?.y).toBeGreaterThan(boxes[1]?.y ?? 0);
-    const bodyRight = (boxes[2]?.x ?? 0) + (boxes[2]?.width ?? 0);
-    const exitRight = (boxes[3]?.x ?? 0) + (boxes[3]?.width ?? 0);
-    expect(bodyRight).toBeGreaterThanOrEqual(exitRight);
+    expect(boxes[3]?.y).toBeGreaterThan(boxes[2]?.y ?? 0);
+    const centre = (index: number): number =>
+      (boxes[index]?.x ?? 0) + (boxes[index]?.width ?? 0) / 2;
+    expect(centre(3)).toBeCloseTo(centre(1));
   });
 });
