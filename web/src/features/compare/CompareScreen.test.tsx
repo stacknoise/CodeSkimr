@@ -6,7 +6,13 @@ import { openProject } from "../../shared/project/active";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { QuickSearch } from "../search/QuickSearch";
 import { closeSearch } from "../search/search";
-import { pickSecond, showComparison } from "./compare";
+import {
+  applyAddress,
+  comparedSides,
+  pickSecond,
+  setIgnoreWhiteSpace,
+  showComparison,
+} from "./compare";
 import { COMMAND } from "./consts";
 import { CompareScreen } from "./CompareScreen";
 import type { CompareAnswer } from "./types";
@@ -165,5 +171,55 @@ describe("picking the second symbol", () => {
     await waitFor(() => expect(bodyOf(COMMAND.compare).right).toEqual({ symbol: 7 }));
     expect(bodyOf(COMMAND.compare).left).toEqual({ symbol: 4 });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("the state in the address (ADR 0157)", () => {
+  it("writes the sides, white space and the plain view into the address", async () => {
+    openProject(1);
+    serve({ [COMMAND.compare]: () => answer(ANSWER) });
+    setIgnoreWhiteSpace(false);
+    showComparison({ symbol: 4 }, { symbol: 7 });
+    render(() => <CompareScreen />);
+    await screen.findByText("91 %");
+    expect(window.location.search).toBe("?a=4&b=7");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ignore white space" }));
+    fireEvent.click(screen.getByRole("button", { name: "Side by side" }));
+    await waitFor(() => expect(window.location.search).toBe("?a=4&b=7&ws=1&plain=1"));
+  });
+
+  it("takes the comparison of places from the address when the screen opens", async () => {
+    openProject(1);
+    serve({ [COMMAND.compare]: () => answer(ANSWER) });
+    window.history.replaceState(null, "", "/compare?a=src/A.cs:1-5&b=src/B.cs:3-7&ws=1");
+    render(() => <CompareScreen />);
+    await screen.findByText("91 %");
+    expect(bodyOf(COMMAND.compare)).toEqual({
+      project: 1,
+      left: { path: "src/A.cs", first_line: 1, last_line: 5 },
+      right: { path: "src/B.cs", first_line: 3, last_line: 7 },
+      ignore_whitespace: true,
+    });
+  });
+});
+
+describe("symbols in the address", () => {
+  const symbols = {
+    left: { symbol: 4 },
+    right: { symbol: 7 },
+    snapshot: 9,
+    ignoreWhiteSpace: false,
+    marks: true,
+  };
+
+  it("waits until the newest snapshot is known", () => {
+    expect(applyAddress(symbols, null)).toBe(false);
+  });
+
+  it("drops symbols that were read from an older snapshot", () => {
+    openProject(1);
+    const before = comparedSides();
+    expect(applyAddress(symbols, 10)).toBe(true);
+    expect(comparedSides()).toBe(before);
   });
 });

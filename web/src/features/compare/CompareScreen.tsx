@@ -1,16 +1,22 @@
-import { createSignal, Match, Show, Switch } from "solid-js";
+import { createEffect, createSignal, Match, Show, Switch } from "solid-js";
 import { EXPLORER_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
+import { readCompareAddress, writeCompareAddress } from "./address";
 import {
+  applyAddress,
   chooseOther,
   comparedSides,
   comparing,
   comparison,
   comparisonFailure,
+  ignoreWhiteSpace,
+  marksShown,
+  newestSnapshot,
+  setMarksShown,
   swapSides,
 } from "./compare";
 import { CodeSplit } from "./CodeSplit";
@@ -84,7 +90,6 @@ function scrollToGroup(answer: CompareAnswer, group: number): void {
 }
 
 function Body(props: { answer: CompareAnswer }) {
-  const [marks, setMarks] = createSignal(true);
   const [current, setCurrent] = createSignal<number | null>(null);
   const jump = (group: number) => {
     setCurrent(group);
@@ -102,8 +107,8 @@ function Body(props: { answer: CompareAnswer }) {
         <FigureTable answer={props.answer} />
         <Similarity percent={props.answer.similarity_percent} />
       </div>
-      <Summary answer={props.answer} marks={marks()} onMarks={setMarks} onStep={step} />
-      <CodeSplit answer={props.answer} marks={marks()} onJump={jump} />
+      <Summary answer={props.answer} marks={marksShown()} onMarks={setMarksShown} onStep={step} />
+      <CodeSplit answer={props.answer} marks={marksShown()} onJump={jump} />
     </>
   );
 }
@@ -117,10 +122,36 @@ function Failed() {
   );
 }
 
+/** Takes the question from the address when the screen opens, and keeps the address up to date
+ * from then on (ADR 0157). The address waits for the first part so that the start does not wipe
+ * it before the symbols of the address are checked against the newest snapshot. */
+function keepAddress(): void {
+  const started = readCompareAddress();
+  const [settled, setSettled] = createSignal(false);
+  createEffect(() => {
+    if (!settled() && applyAddress(started, newestSnapshot())) {
+      setSettled(true);
+    }
+  });
+  createEffect(() => {
+    const sides = comparedSides();
+    if (settled()) {
+      writeCompareAddress({
+        left: sides?.left ?? null,
+        right: sides?.right ?? null,
+        snapshot: newestSnapshot(),
+        ignoreWhiteSpace: ignoreWhiteSpace(),
+        marks: marksShown(),
+      });
+    }
+  });
+}
+
 /** The comparison of two symbols (ADR 0154, mock 66): key figures, similarity and the code side
  * by side with the differences marked. It is reached from the explorer and from the convention
  * check. */
 export function CompareScreen() {
+  keepAddress();
   return (
     <div class={styles.screen}>
       <header class={styles.header}>
