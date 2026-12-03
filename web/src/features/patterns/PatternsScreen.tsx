@@ -10,7 +10,8 @@ import { CATEGORIES } from "./consts";
 import { LESSONS } from "./lessons.generated";
 import { LessonView } from "./LessonView";
 import { lesson, openLesson, showPlacesOf } from "./patterns";
-import { createPatternPlaces } from "./places";
+import { PageHead } from "./PageHead";
+import { createOpenPlaces } from "./places";
 import type { PatternsAnswer } from "./types";
 import styles from "./PatternsScreen.module.css";
 
@@ -87,14 +88,10 @@ function PatternList(props: { places: Places }) {
  * no project and no scan and reads nothing from the server, except the counts of the places
  * beside the patterns when a scanned project is open. */
 export function PatternsScreen() {
-  const row = createMemo(() => projects().find((candidate) => candidate.id === activeProject()));
-  const places = createPatternPlaces(row);
+  const { places } = createOpenPlaces();
   return (
     <>
-      <header>
-        <h1>{t(I18N_KEYS.PATTERNS_TITLE)}</h1>
-        <p class={styles.sub}>{t(I18N_KEYS.PATTERNS_SUBTITLE)}</p>
-      </header>
+      <PageHead title={I18N_KEYS.PATTERNS_TITLE} subtitle={I18N_KEYS.PATTERNS_SUBTITLE} />
       <div class={styles.layout}>
         <PatternList places={places} />
         <Show when={lesson()}>{(shown) => <LessonView lesson={shown()} />}</Show>
