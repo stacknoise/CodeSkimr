@@ -123,10 +123,12 @@ describe("GraphScreen", () => {
     expect(
       screen.getByText(/Dashed lines are no dependencies in the sense of the rules/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/only probable \(number = places\)/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/only probable \(number = places; yellow at the selected box\)/),
+    ).toBeInTheDocument();
   });
 
-  it("lets a dashed line step back with the other edges when a box it does not touch is selected", async () => {
+  it("keeps a dashed line faint and lets it step back further when a box it does not touch is selected", async () => {
     served({ ...GRAPH, probable: [{ from: "Ui", to: "Infra", places: 12 }] });
     const { container } = render(() => <GraphScreen />);
     await screen.findByText("≈ 12");
@@ -137,6 +139,16 @@ describe("GraphScreen", () => {
     expect(screen.getByText("≈ 12")).toHaveAttribute("opacity", "0.35");
     fireEvent.click(screen.getByRole("button", { name: "Ui", pressed: false }));
     expect(dashed()).toHaveAttribute("opacity", "1");
+  });
+
+  it("clears the selection with a second click on the selected box", async () => {
+    served(GRAPH);
+    render(() => <GraphScreen />);
+    const box = await screen.findByRole("button", { name: "Domain" });
+    fireEvent.click(box);
+    expect(box).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(box);
+    expect(box).toHaveAttribute("aria-pressed", "false");
   });
 
   it("shows no dashed line, note or legend entry when nothing is only probable", async () => {

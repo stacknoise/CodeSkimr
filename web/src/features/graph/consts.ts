@@ -63,9 +63,16 @@ export const EDGE_STYLE = {
  * reads as a certain one (mock 68 A). */
 export const PROBABLE_STYLE = {
   color: "var(--warn)",
-  width: 2,
+  width: 1.5,
   dash: "7 5",
   marker: "graph-arrow-probable",
+} as const;
+/** Colour and arrow head of a probable edge that does not touch the selected box, or while nothing is selected: grey
+ * like every other edge then. */
+export const PROBABLE_QUIET = {
+  color: "var(--faint)",
+  width: 1,
+  marker: "graph-arrow-weak",
 } as const;
 /** The sign before the number of places on a probable edge: the count is an approximation. */
 export const PROBABLE_SIGN = "≈ ";
@@ -90,8 +97,14 @@ export const MARKER_FILL: Record<(typeof MARKER_IDS)[number], string> = {
 export const URL_OPEN = "url(#";
 export const URL_CLOSE = ")";
 
-/** Where on the loop of two boxes in one row a label sits, as a share of the loop height. */
-export const LOOP_LABEL = 0.75;
+/** The middle weights of a cubic curve: three times the product of the shares before and behind the point. */
+export const TRIPLE = 3;
+/** When the numbers of two edges lie closer than `x` by `y`, they are moved apart along their curves, each by `step`
+ * (a share of the curve) from its neighbour. */
+export const LABEL_CLASH = { x: 44, y: 18, step: 0.14 } as const;
+/** How far the two directions of a pair of boxes are moved apart sideways, so that their lines and numbers do not lie
+ * on each other. It is wider than a number, so the two numbers never touch. */
+export const PAIR_SHIFT = 28;
 /** Height of the loop a dependency between two boxes of one row draws above them. */
 export const LOOP_HEIGHT = 34;
 /** Space around the picture when it is fitted to the view. */

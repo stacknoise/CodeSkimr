@@ -49,8 +49,10 @@ graph-depth-2 = 2 Stufen
 graph-selected-type = Typ
 graph-types-more = { $count } weitere Typen sind nicht gezeigt.
 graph-unresolved-uses = { $count } Importe nennen Pakete des Workspace ({ $packages }), aber kein Symbol daraus, etwa weil der Build es erzeugt. Sie zählen als Abhängigkeit auf das Paket als Ganzes.
-graph-legend-probable = nur wahrscheinlich (Zahl = Stellen)
-graph-probable-note = Gestrichelte Linien sind keine Abhängigkeiten im Sinn der Regeln. Sie zeigen, wohin Namen mit mehreren möglichen Zielen zeigen.
+graph-legend-probable = nur wahrscheinlich (Zahl = Stellen; gelb an der ausgewählten Box)
+graph-legend-weak = übrige Abhängigkeit
+graph-legend-weak-hint = Dünne graue Linien sind Abhängigkeiten, die den Regeln entsprechen und die ausgewählte Box nicht berühren. Sie sind blass gezeichnet, damit die Auswahl hervortritt.
+graph-probable-note = Gestrichelte Linien sind keine Abhängigkeiten im Sinn der Regeln. Sie sind grau, bis eine Box ausgewählt ist; dann werden die an der Box gelb. Sie zeigen, wohin Namen mit mehreren möglichen Zielen zeigen.
 graph-types-pick = Wähle im Explorer zuerst einen Typ.
 graph-namespaces-more = { $count } weitere Namensräume werden nicht gezeigt.
 graph-namespace-alone = Dieser Namensraum nutzt keinen anderen und wird von keinem genutzt.

@@ -11,6 +11,7 @@ import {
   MARKER_IDS,
   NO_FILL,
   PROBABLE_SIGN,
+  PROBABLE_QUIET,
   PROBABLE_STYLE,
   PX,
   URL_CLOSE,
@@ -23,7 +24,10 @@ import {
   edgePath,
   rankColor,
   isDimmed,
+  labelOffsets,
+  pairShift,
   probableOpacity,
+  probableTouches,
   relatedTo,
   shown,
   styleOf,
@@ -61,6 +65,27 @@ function endsOf(props: { data: GraphData; link: { from: string; to: string } }) 
   return [find(() => props.link.from), find(() => props.link.to)] as const;
 }
 
+/** The line of one edge between two boxes with the look it is given. */
+function EdgeLine(props: {
+  from: LayerBox;
+  to: LayerBox;
+  look: { width: number; color: string; dash: string; marker: string };
+  shift: number;
+  opacity: number;
+}) {
+  return (
+    <path
+      d={edgePath(props.from, props.to, arrowInset(props.look.width), props.shift)}
+      fill={NO_FILL}
+      stroke={props.look.color}
+      stroke-width={props.look.width}
+      stroke-dasharray={props.look.dash}
+      marker-end={URL_OPEN + props.look.marker + URL_CLOSE}
+      opacity={props.opacity}
+    />
+  );
+}
+
 function Edge(props: {
   link: LayerLink;
   data: GraphData;
@@ -72,17 +97,16 @@ function Edge(props: {
   const kind = () => edgeKind(props.link, props.selected);
   const look = () => styleOf(kind());
   const opacity = () => (kind() === EDGE.weak && !props.weak ? 1 : look().opacity);
+  const shift = () => pairShift(props.link, props.data.links);
   return (
     <Show when={shown(props.link, props.violationsOnly) ? [from(), to()] : undefined}>
       {(ends) => (
         <Show when={ends()[0] && ends()[1]}>
-          <path
-            d={edgePath(ends()[0]!, ends()[1]!, arrowInset(look().width))}
-            fill={NO_FILL}
-            stroke={look().color}
-            stroke-width={look().width}
-            stroke-dasharray={look().dash}
-            marker-end={URL_OPEN + look().marker + URL_CLOSE}
+          <EdgeLine
+            from={ends()[0]!}
+            to={ends()[1]!}
+            look={look()}
+            shift={shift()}
             opacity={opacity()}
           />
         </Show>
@@ -98,21 +122,27 @@ function ProbableEdge(props: {
   data: GraphData;
   selected: string | null;
   weak: boolean;
+  /** How far the number moves along the curve, see `labelOffsets`. */
+  along: number;
 }) {
   const [from, to] = endsOf(props);
   const opacity = () => probableOpacity(props.link, props.selected, props.weak);
+  const shift = () => pairShift(props.link, props.data.probable ?? []);
+  const look = () =>
+    probableTouches(props.link, props.selected)
+      ? PROBABLE_STYLE
+      : { ...PROBABLE_STYLE, ...PROBABLE_QUIET };
   return (
     <Show when={from() && to()}>
-      <path
-        d={edgePath(from()!, to()!, arrowInset(PROBABLE_STYLE.width))}
-        fill={NO_FILL}
-        stroke={PROBABLE_STYLE.color}
-        stroke-width={PROBABLE_STYLE.width}
-        stroke-dasharray={PROBABLE_STYLE.dash}
-        marker-end={URL_OPEN + PROBABLE_STYLE.marker + URL_CLOSE}
+      <EdgeLine from={from()!} to={to()!} look={look()} shift={shift()} opacity={opacity()} />
+      <text
+        class={cx(
+          styles.probableLabel,
+          !probableTouches(props.link, props.selected) && styles.quiet,
+        )}
         opacity={opacity()}
-      />
-      <text class={styles.probableLabel} opacity={opacity()} {...edgeLabelAt(from()!, to()!)}>
+        {...edgeLabelAt(from()!, to()!, shift(), props.along)}
+      >
         {PROBABLE_SIGN + props.link.places}
       </text>
     </Show>
@@ -140,6 +170,20 @@ function Bands(props: { data: GraphData }) {
   );
 }
 
+/** How far each number of a probable edge moves along its curve, so that numbers of different pairs that would lie on
+ * each other are apart. */
+function probableOffsets(data: GraphData): number[] {
+  const places = (data.probable ?? []).map((link) => {
+    const [from, to] = [link.from, link.to].map((name) =>
+      data.boxes.find((box) => box.name === name),
+    );
+    return from && to
+      ? edgeLabelAt(from, to, pairShift(link, data.probable ?? []))
+      : { x: Number.NaN, y: Number.NaN };
+  });
+  return labelOffsets(places);
+}
+
 /** The edges between the boxes, drawn as curves. */
 function Edges(props: {
   data: GraphData;
@@ -147,6 +191,7 @@ function Edges(props: {
   violationsOnly: boolean;
   weak: boolean;
 }) {
+  const offsets = createMemo(() => probableOffsets(props.data));
   return (
     <svg class={styles.edges} width={props.data.width} height={props.data.height} aria-hidden>
       <ArrowHeads />
@@ -163,8 +208,9 @@ function Edges(props: {
       </For>
       <Show when={!props.violationsOnly}>
         <For each={props.data.probable ?? []}>
-          {(link) => (
+          {(link, index) => (
             <ProbableEdge
+              along={offsets()[index()] ?? 0}
               link={link}
               data={props.data}
               selected={props.selected}
@@ -191,7 +237,7 @@ function boxClass(state: { selected: boolean; critical: boolean; dimmed: boolean
 function BoxButton(props: {
   box: LayerBox;
   selected: boolean;
-  onSelect: (name: string) => void;
+  onSelect: (name: string | null) => void;
   onOpen: (name: string) => void;
   critical: boolean;
   dimmed: boolean;
@@ -209,7 +255,7 @@ function BoxButton(props: {
         [BOX_COLOR_PROPERTY]: rankColor(box().rank),
       }}
       aria-pressed={props.selected}
-      onClick={() => props.onSelect(box().name)}
+      onClick={() => props.onSelect(props.selected ? null : box().name)}
       onDblClick={() => props.onOpen(box().name)}
       onKeyDown={(event) => onEnter(event, () => props.onOpen(box().name))}
     >
@@ -233,7 +279,7 @@ function BoxButton(props: {
 function Boxes(props: {
   data: GraphData;
   selected: string | null;
-  onSelect: (name: string) => void;
+  onSelect: (name: string | null) => void;
   onOpen: (name: string) => void;
   critical: (box: LayerBox) => boolean;
   violationsOnly: boolean;
@@ -277,7 +323,7 @@ function useSizeReport(area: () => HTMLElement | undefined, onSize: (size: Size)
 function Stage(props: {
   data: GraphData;
   selected: string | null;
-  onSelect: (name: string) => void;
+  onSelect: (name: string | null) => void;
   onOpen: (name: string) => void;
   view: View;
   violationsOnly: boolean;
@@ -317,7 +363,7 @@ function Stage(props: {
 export function GraphCanvas(props: {
   data: GraphData;
   selected: string | null;
-  onSelect: (name: string) => void;
+  onSelect: (name: string | null) => void;
   onOpen: (name: string) => void;
   view: View;
   onView: (view: View) => void;
