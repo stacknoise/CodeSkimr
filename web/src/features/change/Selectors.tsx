@@ -1,6 +1,8 @@
 import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { BareButton } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import { changePicked, changeReading, changeScans, loadChange, pickScans } from "./change";
 import { BASE_FIELD_ID, NOT_FOUND, SCAN_ARROW, TARGET_FIELD_ID } from "./consts";
 import { optionText } from "./scans";
@@ -22,9 +24,8 @@ function ScanField(props: {
         {props.label}
       </label>
       {/* dropdown-order: the scans stay in time order, newest first */}
-      <select
+      <Select
         id={props.id}
-        class={styles.select}
         disabled={changeReading()}
         onChange={(event) => props.onPick(Number(event.currentTarget.value))}
       >
@@ -42,7 +43,7 @@ function ScanField(props: {
             );
           }}
         </For>
-      </select>
+      </Select>
     </div>
   );
 }
@@ -85,14 +86,13 @@ export function Selectors(props: { project: number }) {
         indexes={offers().target}
         onPick={(target) => pickScans({ ...changePicked(), target })}
       />
-      <button
-        type="button"
+      <BareButton
         class={styles.run}
         disabled={changeReading()}
         onClick={() => void loadChange(props.project, changePicked())}
       >
         {t(I18N_KEYS.CHANGE_VIEW_RUN)}
-      </button>
+      </BareButton>
     </div>
   );
 }

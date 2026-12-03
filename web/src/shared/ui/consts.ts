@@ -141,6 +141,7 @@ export const BUTTON_VARIANT = {
 } as const;
 /** The `type` of a button that does not submit a form. */
 export const BUTTON_TYPE = "button";
-/** The properties of `Button` and `Select` that are not passed on to the element. */
+/** The properties of `Button` and `Select` that are not passed on to the element. `variant` is no
+ * property of `ButtonProps`: only the named buttons set it, on their way to `Base`. */
 export const BUTTON_OWN_PROPS = ["variant", "small", "icon", "class", "ref"] as const;
 export const SELECT_OWN_PROPS = ["small", "class", "ref"] as const;

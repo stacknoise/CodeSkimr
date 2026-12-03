@@ -401,3 +401,6 @@ export const COUNTDOWN_PAD = 2;
 
 /** The parts of the address that hold the sort of the two tables, each its own (ADR 0157). */
 export const SORT_KEY = { parameters: "sort-parameters", indexers: "sort-indexers" } as const;
+
+/** The role of a tab in the tab bar of the settings. */
+export const TAB_ROLE = "tab";

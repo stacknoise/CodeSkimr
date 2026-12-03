@@ -25,6 +25,7 @@ import {
   SOURCE_KIND,
   SUGGEST_DELAY_MS,
   type SourceKind,
+  RADIO_ROLE,
 } from "./consts";
 import { openProject } from "../../shared/project/active";
 import { AbapGitHint } from "./AbapGitHint";
@@ -46,6 +47,8 @@ import {
   type Failure,
 } from "./projects";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { BareButton, Button, LinkButton, PrimaryButton } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import styles from "./NewProjectForm.module.css";
 
 /** Props of the form: the source field belongs to the screen, which fills it on a drop and
@@ -74,15 +77,14 @@ function KindSwitch(props: { kind: SourceKind; onKind: (kind: SourceKind) => voi
     >
       <For each={choices}>
         {([kind, text]) => (
-          <button
-            type="button"
-            role="radio"
+          <BareButton
+            role={RADIO_ROLE}
             aria-checked={props.kind === kind}
             class={cx(styles.choice, props.kind === kind && styles.chosen)}
             onClick={() => props.onKind(kind)}
           >
             {t(text)}
-          </button>
+          </BareButton>
         )}
       </For>
     </div>
@@ -144,7 +146,7 @@ function CredentialSelect(props: { value: string; onChange: (id: string) => void
       <label for="credential" class={styles.label}>
         {t(I18N_KEYS.PROJECTS_CREDENTIAL_LABEL)}
       </label>
-      <select
+      <Select
         id="credential"
         class={styles.credential}
         value={props.value}
@@ -154,7 +156,7 @@ function CredentialSelect(props: { value: string; onChange: (id: string) => void
         <For each={sortedOptions(credentialNames(), (id) => id)}>
           {(id) => <option value={id}>{id}</option>}
         </For>
-      </select>
+      </Select>
     </div>
   );
 }
@@ -209,9 +211,9 @@ function GitFields(props: {
         <BranchField onBranch={props.onBranch} />
         <CredentialSelect value={props.credential} onChange={props.onCredential} />
       </div>
-      <button type="button" class={styles.link} onClick={() => navigate(SETTINGS_ROUTE.path)}>
+      <LinkButton class={styles.link} onClick={() => navigate(SETTINGS_ROUTE.path)}>
         {t(I18N_KEYS.PROJECTS_CREDENTIAL_SETTINGS)}
-      </button>
+      </LinkButton>
     </>
   );
 }
@@ -335,15 +337,13 @@ function Foot(props: { onClose: (() => void) | undefined; covered: boolean }) {
     <div class={styles.foot}>
       <span class={styles.keys}>{t(I18N_KEYS.PROJECTS_NEW_KEYS)}</span>
       <Show when={props.onClose}>
-        <button type="button" class={styles.cancel} onClick={() => props.onClose?.()}>
-          {t(I18N_KEYS.PROJECTS_REMOVE_CANCEL)}
-        </button>
+        <Button onClick={() => props.onClose?.()}>{t(I18N_KEYS.PROJECTS_REMOVE_CANCEL)}</Button>
       </Show>
-      <button type="submit" class={styles.button} disabled={projectAdding()}>
+      <PrimaryButton type="submit" disabled={projectAdding()}>
         {projectAdding()
           ? t(I18N_KEYS.PROJECTS_ADDING)
           : t(props.covered ? I18N_KEYS.PROJECTS_SCOPE_HINT_NEXT : I18N_KEYS.PROJECTS_ADD_AND_SCAN)}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }

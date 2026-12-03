@@ -474,3 +474,6 @@ export const DB_ABOUT_INDEXES: Readonly<Record<string, I18nKey>> = {
 
 /** The start of the name of an index that SQLite made to keep values unique. */
 export const DB_AUTOINDEX_PREFIX = "sqlite_autoindex_";
+
+/** The role of a choice in a group of radio buttons (the kind of source). */
+export const RADIO_ROLE = "radio";

@@ -36,10 +36,10 @@ inEachTheme(
     await expect(table).toContainText("EventBus");
     await expect(table).toContainText("MilkDecorator");
     await expect(table).toContainText("certain");
-    // The filter looks like the other dropdowns of the program (the same height, border and font).
+    // The filter is the shared dropdown of the program (shared/ui/Select.tsx: 32 px high, 13 px text, 1 px border).
     const filter = page.getByRole("combobox", { name: /Pattern/ });
-    await expect(filter).toHaveCSS("height", "28px");
-    await expect(filter).toHaveCSS("font-size", "12.5px");
+    await expect(filter).toHaveCSS("height", "32px");
+    await expect(filter).toHaveCSS("font-size", "13px");
     await expect(filter).toHaveCSS("border-top-width", "1px");
     await table.getByRole("button", { name: "Observer" }).first().click();
     const roles = page.getByRole("complementary", { name: "Roles in this place" });

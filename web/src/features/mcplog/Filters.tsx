@@ -2,6 +2,7 @@ import { For } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { Select } from "../../shared/ui/Select";
 import { ALL, SEARCH_ID } from "./consts";
 import { distinct } from "./filter";
 import { mcpLive, setMcpLive } from "./store";
@@ -18,12 +19,12 @@ function Choice(props: {
   return (
     <label class={styles.choice}>
       <span>{props.label}</span>
-      <select value={props.value} onChange={(event) => props.onChange(event.currentTarget.value)}>
+      <Select value={props.value} onChange={(event) => props.onChange(event.currentTarget.value)}>
         <option value={ALL}>{t(I18N_KEYS.MCP_LOG_FILTER_ALL)}</option>
         <For each={sortedOptions(props.options, (option) => option.text)}>
           {(option) => <option value={option.value}>{option.text}</option>}
         </For>
-      </select>
+      </Select>
     </label>
   );
 }

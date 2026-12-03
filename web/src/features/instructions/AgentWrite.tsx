@@ -2,6 +2,7 @@ import { For, Show } from "solid-js";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
+import { Select } from "../../shared/ui/Select";
 import { AGENT_WRITE, AGENT_WRITE_LABELS } from "./consts";
 import { agentWriteFailure, agentWriteSetting, changeAgentWrite } from "./store";
 import styles from "./Instructions.module.css";
@@ -17,7 +18,7 @@ export function AgentWrite(props: { project: number }) {
           <label class={styles.choice} title={t(I18N_KEYS.INSTR_AGENT_WRITE_HINT)}>
             <span>{t(I18N_KEYS.INSTR_AGENT_WRITE)}</span>
             {/* dropdown-order: from no right to the most, as the setting grows in trust */}
-            <select
+            <Select
               value={setting().agent_write}
               onChange={(event) => void changeAgentWrite(props.project, event.currentTarget.value)}
             >
@@ -28,7 +29,7 @@ export function AgentWrite(props: { project: number }) {
                   </option>
                 )}
               </For>
-            </select>
+            </Select>
           </label>
         )}
       </Show>
