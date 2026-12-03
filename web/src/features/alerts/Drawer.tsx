@@ -1,3 +1,4 @@
+// splitter-fixed: an overlay drawer that opens over the screen, it takes no room from a neighbour
 import {
   createMemo,
   createSignal,
