@@ -2,7 +2,7 @@ import type { SourceToken } from "../explorer/types";
 
 /** A node of the flow graph (`NodeOut` in crates/app/src/ui_commands/symbol_explain.rs). */
 export interface FlowNode {
-  kind: "start" | "step" | "decision" | "loop" | "guard" | "return" | "throw" | "end";
+  kind: "start" | "step" | "decision" | "loop" | "guard" | "return" | "throw" | "end" | "folded";
   /** First line of the node in the file, counted from 1; `null` for the start and the end. */
   first_line: number | null;
   last_line: number | null;

@@ -1,3 +1,5 @@
+import type { FlowNode } from "./types";
+
 /** The command of the tab (crates/app/src/ui_commands/consts.rs). */
 export const COMMAND = { explain: "symbols.explain" } as const;
 
@@ -82,3 +84,12 @@ export const ANCHOR = { start: "start", end: "end" } as const;
 
 /** The exponent of the middle terms of a cubic curve. */
 export const CUBIC_SQUARE = 2;
+
+/** The nodes that open a branch which can be folded, the kind of the placeholder of a folded
+ * branch and the kind of an edge that only goes on. */
+export const FOLDABLE_KINDS: ReadonlySet<FlowNode["kind"]> = new Set(["decision", "loop", "guard"]);
+export const FOLDED_KIND = "folded";
+export const NEXT_KIND = "next";
+
+/** The fewest nodes that a folded branch hides: folding one node would save nothing. */
+export const MIN_FOLDED = 2;
