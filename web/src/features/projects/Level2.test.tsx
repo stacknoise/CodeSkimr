@@ -12,6 +12,19 @@ const ROW: ProjectRow = projectRow();
 
 const CONFIRM = "/api/v1/level2/confirm-window";
 const POLL_MS = 2000;
+const RETRY_AFTER_SECONDS = 90;
+
+async function expectWait(seconds: number) {
+  expect(await screen.findByRole("alert")).toHaveTextContent(`Wait ${seconds} seconds`);
+}
+
+/** The answer of the server while the window is paused (API-504), asking to wait. */
+function paused(retryAfter: number | string): Response {
+  return new Response(JSON.stringify({ code: "API-504" }), {
+    status: 429,
+    headers: { "Retry-After": String(retryAfter) },
+  });
+}
 
 /** The fake of the server until the real one exists: its answers follow ADR 0071. */
 interface Fake {
@@ -263,40 +276,19 @@ describe("the level 2 switch: switching on", () => {
     // Every reading of the clock is a millisecond later than the one before, as on a slow runner.
     let tick = 1_000_000;
     vi.spyOn(Date, "now").mockImplementation(() => tick++);
-    fake(
-      WINDOW,
-      () =>
-        new Response(JSON.stringify({ code: "API-504" }), {
-          status: 429,
-          headers: { "Retry-After": "90" },
-        }),
-    );
+    fake(WINDOW, () => paused(RETRY_AFTER_SECONDS));
     fireEvent.click((await loaded())());
-    expect(await screen.findByRole("alert")).toHaveTextContent("Wait 90 seconds");
+    await expectWait(RETRY_AFTER_SECONDS);
   });
 
   it("tells the wait that the server asks for in Retry-After (API-504)", async () => {
-    fake(
-      WINDOW,
-      () =>
-        new Response(JSON.stringify({ code: "API-504" }), {
-          status: 429,
-          headers: { "Retry-After": "90" },
-        }),
-    );
+    fake(WINDOW, () => paused(RETRY_AFTER_SECONDS));
     fireEvent.click((await loaded())());
-    expect(await screen.findByRole("alert")).toHaveTextContent("Wait 90 seconds");
+    await expectWait(RETRY_AFTER_SECONDS);
   });
 
   it("falls back to 30 seconds when Retry-After is not a number of seconds", async () => {
-    fake(
-      WINDOW,
-      () =>
-        new Response(JSON.stringify({ code: "API-504" }), {
-          status: 429,
-          headers: { "Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT" },
-        }),
-    );
+    fake(WINDOW, () => paused("Wed, 21 Oct 2026 07:28:00 GMT"));
     fireEvent.click((await loaded())());
     expect(await screen.findByRole("alert")).toHaveTextContent("Wait 30 seconds");
   });
