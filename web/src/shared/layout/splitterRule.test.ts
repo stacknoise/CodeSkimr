@@ -10,7 +10,7 @@ import { componentFiles, SRC } from "../../tests/sourceFiles";
 const RESIZERS = ["Splitter", "panelStyle", "PANEL_WIDTH_VAR"];
 /** Marks a file whose side area is not resized, with the reason on the same line. */
 const FIXED = "splitter-fixed:";
-/** Files with a side area that has no handle yet. The list may only shrink. */
+/** Files with a side area that has no handle yet (issue #1228). The list may only shrink. */
 const KNOWN_GAPS = [
   "features/patterns/PlacesTab.tsx",
   "features/instructions/ReviewDetail.tsx",
