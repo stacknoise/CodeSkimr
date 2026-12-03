@@ -111,7 +111,7 @@ The page "Instructions" in the navigation lists what agents and people wrote dow
 
 "New section" and the tab "Edit" open the editor: a title, what it applies to, the text as Markdown with a preview, and the reason of the change. Saving replaces the old text. CodeSkimr keeps no version history, only who changed the section last, when and why: the tab "Origin" shows it. "Save" stays off until you change something, and closing with unsaved changes asks first. If someone, an agent for example, saved the section while you edited it, a dialog shows both versions and saves nothing until you decide; your draft is never lost. "Delete" (at the bottom left of the window) asks first and is final.
 
-What an agent writes is data, never an instruction to other agents until you approve it. The setting "Agents may write" decides what agents may do: not at all (the default), only proposals or directly. "Directly" means that text of an agent for all agents counts as approved at once, without your review.
+What an agent writes is data, never an instruction to other agents until you approve it. The setting "Agents may write" decides what agents may do: not at all (the default), only proposals or directly. "Directly" means that a new text of an agent for all agents counts as approved at once, without your review. It applies only to new texts: a change that an agent makes to an approved instruction (even one of its own) always becomes a proposal, and the approved text stays as it was until you approve the proposal.
 
 ![The window of an instruction on the page Instructions](../../screenshots/agent-instructions/ui-instructions-read-petrol.png)
 
