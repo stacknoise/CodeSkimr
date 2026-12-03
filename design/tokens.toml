@@ -1,7 +1,8 @@
 # design/tokens.toml - design tokens of the UI (blueprint 15.3, ADR 0021, ADR 0028).
 # tools/codegen turns this file into web/src/shared/theme/tokens.css, tokens.ts and
-# web/public/theme-init.js. Every theme defines every token; the job `codegen` fails if one is
-# missing or if a text/background pair is below 4.5:1 (blueprint 15.3, "Rules").
+# web/public/theme-init.js. Every theme defines every colour token (the values of [shared] are the
+# same in all themes); the job `codegen` fails if one is missing or if a text/background pair is
+# below 4.5:1 (blueprint 15.3, "Rules").
 # A theme is a table below [themes]; its display name is in locales/*/settings.ftl.
 
 [meta]
