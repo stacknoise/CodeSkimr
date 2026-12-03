@@ -64,3 +64,5 @@ export const SUGGEST_COLUMNS: readonly { id: string; label: MessageKey }[] = [
 
 /** The part of the address that holds the sort of the table of links (ADR 0157). */
 export const SORT_KEY = "sort";
+/** The part of the address that holds the tab of the screen (ADR 0157). */
+export const TAB_KEY = "tab";
