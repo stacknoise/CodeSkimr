@@ -457,6 +457,7 @@ mod tests {
             "hunter-2",
             "abc_123",
             "hunter!2",
+            "hunter!",
             "a.b-",
         ] {
             assert_hidden(&format!("password ({form}{CANARY})"));

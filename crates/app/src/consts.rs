@@ -192,7 +192,7 @@ pub const CALL_OPEN: char = '(';
 /// Closes a bracket in prose; ends its first word like a blank does.
 pub const PROSE_CLOSE: char = ')';
 /// Punctuation that may stick to a word in prose: `(auch, ...)`.
-pub const PROSE_PUNCTUATION: [char; 5] = [',', ';', '.', ':', '!'];
+pub const PROSE_PUNCTUATION: [char; 4] = [',', ';', '.', ':'];
 /// Beginning of a PEM block.
 pub const PEM_BEGIN: &str = "-----BEGIN ";
 /// What the header of a PEM block says if the block holds a private key.
