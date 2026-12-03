@@ -69,6 +69,8 @@ export const PLACE_SEPARATOR = ":";
 
 /** The icon of the button that opens the file of a finding in the editor. */
 export const OPEN_ICON = "pen";
+/** The icon of the button that compares the two places of a finding of duplicated code. */
+export const COMPARE_ICON = "compare";
 
 /** The key under which the column widths of the table of rules are kept. */
 export const RULES_TABLE_KEY = "conventions-rules";

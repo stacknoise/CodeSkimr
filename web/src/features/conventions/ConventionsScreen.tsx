@@ -23,6 +23,7 @@ import { projects } from "../projects/projects";
 import {
   COLUMN,
   CODE,
+  COMPARE_ICON,
   COLUMNS,
   CONVENTIONS_TABLE_KEY,
   DEFAULT_SORT,
@@ -126,7 +127,7 @@ function OpenButton(props: { project: number; finding: Finding }) {
   );
 }
 
-/** The button "Compare" of a finding of duplicated code (CHK-102): it shows the place of the copy
+/** The icon button "Compare" of a finding of duplicated code (CHK-102): it shows the place of the copy
  * and the place of the original side by side, without the search. Other findings have no second
  * place, so it is off for them and says why. */
 function CompareButton(props: { finding: Finding }) {
@@ -135,7 +136,8 @@ function CompareButton(props: { finding: Finding }) {
   return (
     <button
       type="button"
-      class={styles.small}
+      class={styles.iconButton}
+      aria-label={t(I18N_KEYS.CONVENTIONS_COMPARE)}
       disabled={original() === null}
       title={t(
         original() === null
@@ -156,7 +158,7 @@ function CompareButton(props: { finding: Finding }) {
         }
       }}
     >
-      {t(I18N_KEYS.CONVENTIONS_COMPARE)}
+      <Icon name={COMPARE_ICON} />
     </button>
   );
 }
