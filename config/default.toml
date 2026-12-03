@@ -239,6 +239,8 @@ min_mapped = 0.5
 # Most symbols one index may make level 2 create (ADR 0055): definitions that the index states and level 1 does not know, such as the types and enum variants a macro generates. An index that wants more fails as a whole with RES-303, nothing of it is stored and level 1 stays.
 # At most 10000000.
 max_created_symbols = 100000
+# Fewest uses of project symbols that an index must hold for level 2 to give a verdict on a language; with fewer (a handful of helper scripts next to the real code) the language gets the hint RES-305 instead of RES-302 and level 1 stays. 0 turns this off (ADR 0170).
+min_project_uses = 20
 # Pause in seconds after the console window of the level 2 confirmation was opened from the projects screen (ADR 0071). During the pause no other window is opened for any project; a request inside it is refused with API-504. Read from the user config file and command line flags only.
 confirm_window_cooldown_seconds = 30
 # Most level 2 runs at the same time over all projects (ADR 0072). A scan that finds no free place stores level 1 and reports the skip reason "busy". Read from the user config file, the values saved in the app (ADR 0167) and command line flags only.

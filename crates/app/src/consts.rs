@@ -670,12 +670,13 @@ pub const UI_EDIT_START_TABLES: [&str; 11] = [
 /// again, so they count from the next scan. The switch `level2.enabled` and the two pauses protect the
 /// owner from running project code and stay in the configuration file; the configuration caps every
 /// number here (`MAX_*_LIMIT`).
-pub const UI_EDIT_LEVEL2_KEYS: [&str; 6] = [
+pub const UI_EDIT_LEVEL2_KEYS: [&str; 7] = [
     "level2.timeout_seconds",
     "level2.max_memory_mb",
     "level2.max_output_bytes",
     "level2.max_index_bytes",
     "level2.min_mapped",
+    "level2.min_project_uses",
     "level2.max_created_symbols",
 ];
 
