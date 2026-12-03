@@ -652,7 +652,7 @@ pub const UI_LIST_MAX_ENTRIES: usize = 200;
 /// Longest entry of a list the UI saves, in characters.
 pub const UI_LIST_MAX_ENTRY_CHARS: usize = 200;
 /// The tables the UI may save that the running program reads when it starts.
-pub const UI_EDIT_START_TABLES: [&str; 10] = [
+pub const UI_EDIT_START_TABLES: [&str; 11] = [
     "metrics",
     "budgets",
     "mcp",
