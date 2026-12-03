@@ -97,6 +97,8 @@ export const MARKER_FILL: Record<(typeof MARKER_IDS)[number], string> = {
 export const URL_OPEN = "url(#";
 export const URL_CLOSE = ")";
 
+/** The middle weights of a cubic curve: three times the product of the shares before and behind the point. */
+export const TRIPLE = 3;
 /** When the numbers of two edges lie closer than `x` by `y`, they are moved apart along their curves, each by `step`
  * (a share of the curve) from its neighbour. */
 export const LABEL_CLASH = { x: 44, y: 18, step: 0.14 } as const;

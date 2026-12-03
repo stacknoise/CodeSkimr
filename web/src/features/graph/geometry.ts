@@ -7,6 +7,7 @@ import {
   HALF,
   LOOP_HEIGHT,
   LABEL_CLASH,
+  TRIPLE,
   NO_INSET,
   PATH_CURVE,
   PAIR_SHIFT,
@@ -162,7 +163,7 @@ function curvePoints(from: LayerBox, to: LayerBox, inset: number, shift: number)
 /** The point of a cubic curve at the share `t` of its way. */
 function pointAt([a, b, controlA, controlB]: Point[], t: number): Point {
   const u = 1 - t;
-  const weights = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+  const weights = [u * u * u, TRIPLE * u * u * t, TRIPLE * u * t * t, t * t * t];
   const points = [a!, controlA!, controlB!, b!];
   return {
     x: points.reduce((sum, point, i) => sum + point.x * weights[i]!, 0),
