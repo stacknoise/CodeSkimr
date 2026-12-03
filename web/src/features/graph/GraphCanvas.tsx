@@ -155,19 +155,22 @@ function ProbableEdge(props: {
 function Bands(props: { data: GraphData }) {
   return (
     <For each={props.data.bands}>
-      {(band) => (
-        <div
-          class={styles.band}
-          style={{
-            top: bandPlace(band).y + PX,
-            height: bandPlace(band).height + PX,
-            width: props.data.width + PX,
-            [BOX_COLOR_PROPERTY]: rankColor(band.rank),
-          }}
-        >
-          <span class={styles.bandName}>{band.name}</span>
-        </div>
-      )}
+      {(band) => {
+        const place = () => bandPlace(band);
+        return (
+          <div
+            class={styles.band}
+            style={{
+              top: place().y + PX,
+              height: place().height + PX,
+              width: props.data.width + PX,
+              [BOX_COLOR_PROPERTY]: rankColor(band.rank),
+            }}
+          >
+            <span class={styles.bandName}>{band.name}</span>
+          </div>
+        );
+      }}
     </For>
   );
 }
