@@ -11,7 +11,14 @@ import type { Failure } from "../explorer/failure";
 import { CANCEL_KEY } from "../scan/consts";
 import { DeleteButton, Reading } from "./Detail";
 import { complete, ConflictHost, createSaving, Fields, startDraft, type Saving } from "./Editor";
-import { POPUP_TAB_PREFIX, POPUP_TITLE_ID, STATUS, VIEW, type View } from "./consts";
+import {
+  POPUP_TAB_PREFIX,
+  POPUP_TITLE_ID,
+  SCRIM_GRACE_MS,
+  STATUS,
+  VIEW,
+  type View,
+} from "./consts";
 import { whenLong } from "./format";
 import { Author, StatusPill } from "./Marks";
 import { Origin } from "./Origin";
@@ -47,6 +54,12 @@ function Frame(props: {
   head: JSX.Element;
   children: JSX.Element;
 }) {
+  const openedAt = Date.now();
+  const scrimClick = () => {
+    if (Date.now() - openedAt >= SCRIM_GRACE_MS) {
+      props.onClose();
+    }
+  };
   let dialog: HTMLDivElement | undefined;
   let cross: HTMLButtonElement | undefined;
   useLayer(() => true);
@@ -62,7 +75,7 @@ function Frame(props: {
   return (
     <Modal
       labelledBy={POPUP_TITLE_ID}
-      onClose={props.onClose}
+      onClose={scrimClick}
       dialogRef={(el) => (dialog = el)}
       boxClass={styles.dialog ?? ""}
       scrimClass={styles.scrim ?? ""}

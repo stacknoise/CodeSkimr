@@ -125,8 +125,11 @@ for (const theme of THEMES) {
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "Discard changes" }).click();
       await expect(page.getByRole("dialog")).toBeHidden();
-      // The title is the link that opens it.
-      await page.getByRole("button", { name: "Order: reserve first" }).click();
+      // The title is the link that opens it; a double click on it must not close it again with the
+      // second click, which lands on the scrim.
+      await page.getByRole("button", { name: "Order: reserve first" }).dblclick();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.waitForTimeout(600);
       await expect(page.getByRole("dialog")).toBeVisible();
     });
 
