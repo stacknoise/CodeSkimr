@@ -21,6 +21,7 @@ import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./SettingsScreen.module.css";
 import { CredentialsPanel } from "./CredentialsPanel";
 import { ConfigSourcesPanel, EffectivePanel } from "./EffectivePanel";
+import { SearchField } from "../../shared/ui/SearchField";
 import { effectiveSearch, setEffectiveSearch } from "./effective";
 import { settingsTab, showSettingsTab } from "./tab";
 import { IndexerMemoryPanel } from "./IndexerMemoryPanel";
@@ -127,17 +128,12 @@ const TAB_IDS = SETTINGS_TABS.map((tab) => tab.id);
  * "Parameters" shows it. */
 function SearchRow() {
   return (
-    <div class={styles.searchRow}>
-      <input
-        id={SETTINGS_SEARCH_ID}
-        type="search"
-        class={styles.search}
-        placeholder={t(I18N_KEYS.SETTINGS_SEARCH)}
-        aria-label={t(I18N_KEYS.SETTINGS_SEARCH)}
-        value={effectiveSearch()}
-        onInput={(event) => setEffectiveSearch(event.currentTarget.value)}
-      />
-    </div>
+    <SearchField
+      id={SETTINGS_SEARCH_ID}
+      label={t(I18N_KEYS.SETTINGS_SEARCH)}
+      value={effectiveSearch()}
+      onInput={setEffectiveSearch}
+    />
   );
 }
 
