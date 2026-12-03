@@ -21,8 +21,8 @@ import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./SettingsScreen.module.css";
 import { CredentialsPanel } from "./CredentialsPanel";
 import { ConfigSourcesPanel, EffectivePanel } from "./EffectivePanel";
-import { effectiveSearch } from "./effective";
-import { searchSettings, settingsTab, showSettingsTab } from "./tab";
+import { effectiveSearch, setEffectiveSearch } from "./effective";
+import { settingsTab, showSettingsTab } from "./tab";
 import { IndexerMemoryPanel } from "./IndexerMemoryPanel";
 import { IndexersPanel } from "./IndexersPanel";
 import { McpPanel } from "../mcplog/McpPanel";
@@ -123,7 +123,8 @@ function EditorPanel(props: { config: UiConfig }) {
 
 const TAB_IDS = SETTINGS_TABS.map((tab) => tab.id);
 
-/** The search field of the parameters, a row of its own below the tab bar. */
+/** The search field of the parameters, a row of its own below the tab bar; only the tab
+ * "Parameters" shows it. */
 function SearchRow() {
   return (
     <div class={styles.searchRow}>
@@ -134,7 +135,7 @@ function SearchRow() {
         placeholder={t(I18N_KEYS.SETTINGS_SEARCH)}
         aria-label={t(I18N_KEYS.SETTINGS_SEARCH)}
         value={effectiveSearch()}
-        onInput={(event) => searchSettings(event.currentTarget.value)}
+        onInput={(event) => setEffectiveSearch(event.currentTarget.value)}
       />
     </div>
   );
@@ -221,7 +222,9 @@ export function SettingsScreen() {
         </Show>
       </header>
       <TabBar />
-      <SearchRow />
+      <Show when={settingsTab() === SETTINGS_TAB.effective}>
+        <SearchRow />
+      </Show>
       <div
         role="tabpanel"
         id={SETTINGS_PANEL_ID}
