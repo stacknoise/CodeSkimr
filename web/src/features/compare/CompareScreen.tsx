@@ -1,4 +1,5 @@
-import { createEffect, createSignal, Match, Show, Switch } from "solid-js";
+import { createEffect, createSignal, Match, onMount, Show, Switch } from "solid-js";
+import { refreshProjects } from "../projects/projects";
 import { EXPLORER_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import { errorText, t } from "../../shared/i18n/i18n";
@@ -16,6 +17,7 @@ import {
   ignoreWhiteSpace,
   marksShown,
   newestSnapshot,
+  sidesSnapshotId,
   setMarksShown,
   swapSides,
 } from "./compare";
@@ -139,7 +141,7 @@ function keepAddress(): void {
       writeCompareAddress({
         left: sides?.left ?? null,
         right: sides?.right ?? null,
-        snapshot: newestSnapshot(),
+        snapshot: sidesSnapshotId(),
         ignoreWhiteSpace: ignoreWhiteSpace(),
         marks: marksShown(),
       });
@@ -151,6 +153,7 @@ function keepAddress(): void {
  * by side with the differences marked. It is reached from the explorer and from the convention
  * check. */
 export function CompareScreen() {
+  onMount(() => void refreshProjects());
   keepAddress();
   return (
     <div class={styles.screen}>

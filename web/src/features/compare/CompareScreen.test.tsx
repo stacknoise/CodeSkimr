@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { currentPath, navigate } from "../../app/router";
 import { EXPLORER_ROUTE } from "../../app/consts";
 import { openProject } from "../../shared/project/active";
+import { projectRow } from "../../tests/projectRow";
+import { refreshProjects } from "../projects/projects";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { QuickSearch } from "../search/QuickSearch";
 import { closeSearch } from "../search/search";
@@ -22,6 +24,11 @@ afterEach(() => {
   closeSearch();
   navigate("/");
 });
+
+/** The scan of a project row with the snapshot `snapshot`. */
+function scanInfo(snapshot: number) {
+  return { snapshot, created: 0, mode: "full", files: 1, symbols: 1, references: 0 } as const;
+}
 
 const ANSWER: CompareAnswer = {
   left: {
@@ -214,6 +221,27 @@ describe("symbols in the address", () => {
 
   it("waits until the newest snapshot is known", () => {
     expect(applyAddress(symbols, null)).toBe(false);
+  });
+
+  it("names the snapshot of the choice, not the one that is newest later", async () => {
+    openProject(1);
+    serve({
+      "projects.list": () => answer([projectRow({ id: 1, scan: scanInfo(5) })]),
+      [COMMAND.compare]: () => answer(ANSWER),
+    });
+    await refreshProjects();
+    showComparison({ symbol: 4 }, { symbol: 7 });
+    render(() => <CompareScreen />);
+    await screen.findByText("91 %");
+    expect(window.location.search).toContain("scan=5");
+    serve({
+      "projects.list": () => answer([projectRow({ id: 1, scan: scanInfo(6) })]),
+      [COMMAND.compare]: () => answer(ANSWER),
+    });
+    await refreshProjects();
+    fireEvent.click(screen.getByRole("button", { name: "Swap sides" }));
+    await waitFor(() => expect(bodyOf(COMMAND.compare).left).toEqual({ symbol: 7 }));
+    expect(window.location.search).toContain("scan=5");
   });
 
   it("drops symbols that were read from an older snapshot", () => {

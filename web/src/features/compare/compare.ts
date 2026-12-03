@@ -23,6 +23,7 @@ const [busy, setBusy] = createSignal(false);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [ignore, setIgnore] = createSignal(false);
 const [marks, setMarks] = createSignal(true);
+const [sidesSnapshot, setSidesSnapshot] = createSignal<number | null>(null);
 
 /** Counts the comparisons started; the answer of an earlier one is dropped. */
 let sequence = 0;
@@ -37,6 +38,10 @@ export const comparing = busy;
 export const comparisonFailure = failure;
 /** Whether lines that differ only in white space count as equal. */
 export const ignoreWhiteSpace = ignore;
+
+/** The newest snapshot when the sides were chosen: the ids of symbols are only valid for it, so the
+ * address names this one, not the snapshot that is newest later (ADR 0157). */
+export const sidesSnapshotId = sidesSnapshot;
 
 /** Whether the differences are marked in colour (the other view shows plain code). */
 export const marksShown = marks;
@@ -85,6 +90,7 @@ async function load(): Promise<void> {
 /** Shows the comparison of two sides: two symbols, or a symbol and a place of a finding. */
 export function showComparison(left: SideRef, right: SideRef): void {
   setSides({ left, right });
+  setSidesSnapshot(newestSnapshot());
   setResult(null);
   void load();
   navigate(COMPARE_ROUTE.path);
@@ -144,6 +150,7 @@ export function applyAddress(address: CompareAddress, newest: number | null): bo
   const changed = JSON.stringify(sides()) !== JSON.stringify({ left, right });
   const reread = changed || ignore() !== address.ignoreWhiteSpace;
   setSides({ left, right });
+  setSidesSnapshot(address.snapshot);
   setIgnore(address.ignoreWhiteSpace);
   setMarks(address.marks);
   if (reread) {
