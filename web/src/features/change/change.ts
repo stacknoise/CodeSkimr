@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { CERTAINTY, type Certainty } from "../../shared/certainty/consts";
 import { runCommand } from "../../shared/api/commands";
 import { activeProject, openProject } from "../../shared/project/active";
 import { navigate } from "../../app/router";
@@ -141,6 +142,11 @@ export const changeKinds = kinds;
 export const changeOnlyOpen = onlyOpen;
 /** Switches the list of usages between the open places and all. */
 export const showOnlyOpen = setOnlyOpen;
+
+/** Which usages of the selected symbol the list shows by their certainty (ADR 0171). */
+const [certainty, setCertainty] = createSignal<Certainty>(CERTAINTY.all);
+export const changeCertainty = certainty;
+export const setChangeCertainty = setCertainty;
 
 /** Keeps the row that is selected if the new answer has it, and takes the first one otherwise. */
 function keepRow(read: ChangeAnswer | null): void {

@@ -4,7 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { BareButton, Button } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
-import { CERTAINTIES, DEPTH_ALL, ROLE, WAYS } from "./consts";
+import { DEPTH_ALL, ROLE, WAYS } from "./consts";
 import {
   certaintyChoice,
   direction,
@@ -18,7 +18,8 @@ import {
   walkDepth,
 } from "./usages";
 import { NO_HIT } from "./consts";
-import type { CertaintyCounts } from "./hits";
+import { CertaintyFilter } from "../../shared/certainty/CertaintyFilter";
+import type { CertaintyCounts } from "../../shared/certainty/filter";
 import styles from "./Toolbar.module.css";
 
 function Directions() {
@@ -39,26 +40,17 @@ function Directions() {
   );
 }
 
-/** The choice between all hits, the verified ones and the presumed ones (ADR 0171), with the
- * number of hits each choice shows. */
+/** The certainty filter of the list; a new choice clears the selected hit. */
 function Certainty(props: { counts: CertaintyCounts }) {
   return (
-    <div class={styles.group} role={ROLE.group} aria-label={t(I18N_KEYS.USAGES_CERTAINTY_LABEL)}>
-      <For each={CERTAINTIES}>
-        {(choice) => (
-          <BareButton
-            class={cx(certaintyChoice() === choice.id && styles.on)}
-            aria-pressed={certaintyChoice() === choice.id}
-            onClick={() => {
-              setCertaintyChoice(choice.id);
-              setSelectedHit(NO_HIT);
-            }}
-          >
-            {t(choice.label, { count: props.counts[choice.id] })}
-          </BareButton>
-        )}
-      </For>
-    </div>
+    <CertaintyFilter
+      counts={props.counts}
+      value={certaintyChoice()}
+      onChange={(choice) => {
+        setCertaintyChoice(choice);
+        setSelectedHit(NO_HIT);
+      }}
+    />
   );
 }
 
