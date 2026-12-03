@@ -25,6 +25,8 @@ inEachTheme("explains a method with a flow diagram", async (page, harness, info,
   const row = await addScannedProject(page, harness, `explain${theme}`, SOURCE);
   await selectMember(page, row, { namespace: "Shop", type: "Basket", member: /Total/ });
 
+  // Wide enough that the whole diagram is in the picture, not cut off at the right edge.
+  await page.setViewportSize({ width: 1680, height: 900 });
   await page.getByRole("tab", { name: "Explanation" }).click();
   const diagram = page.getByRole("group", { name: /Total/ });
   await expect(diagram).toBeVisible();
