@@ -1,3 +1,4 @@
+// splitter-fixed: an overlay drawer that opens over the screen, it takes no room from a neighbour
 import { createEffect, createMemo, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";

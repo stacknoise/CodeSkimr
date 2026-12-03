@@ -82,6 +82,7 @@ Every run is limited; an indexer that exceeds a limit is stopped together with a
 | `max_output_bytes` (console and files) | 512 MiB | `RES-503` |
 | `max_index_bytes` (largest index that is read) | 256 MiB | `RES-501` |
 | `min_mapped` (share of project occurrences that must map) | 0.5 | `RES-302` |
+| `min_project_uses` (fewest uses of project symbols for level 2 to give a verdict; 0 turns it off) | 20 | `RES-305` (a hint, no error) |
 | `max_created_symbols` (most symbols that level 2 creates itself, e.g. types a macro generates) | 100000 | `RES-303` |
 
 A large TypeScript project needs far more memory than the other indexers. So you can give one indexer a limit of its own by its name (`rust-analyzer`, `scip-dotnet`, `scip-java`, `scip-python`, `scip-typescript`; TypeScript, JavaScript and TSX share `scip-typescript`, Java and Kotlin share `scip-java`), for example in your user configuration:

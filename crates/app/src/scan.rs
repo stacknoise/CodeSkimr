@@ -600,6 +600,7 @@ fn reason_of(skipped: &Skipped) -> Level2Reason {
         Skipped::NoProjectFile => Level2Reason::NoProjectFile,
         Skipped::Stale => Level2Reason::Stale,
         Skipped::Cancelled => Level2Reason::Cancelled,
+        Skipped::TooLittleMaterial => Level2Reason::TooLittleMaterial,
         Skipped::Failed(code) => Level2Reason::Failed(code.id().to_owned()),
     }
 }

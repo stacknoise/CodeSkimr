@@ -20,6 +20,8 @@ pub enum Skipped {
     Stale,
     /// The scan was cancelled; the references stay as level 1 made them.
     Cancelled,
+    /// The index holds too few uses of project symbols for a verdict (`RES-305`, ADR 0170).
+    TooLittleMaterial,
     /// The run, the import or the storage failed with this code.
     Failed(ErrorCode),
 }
@@ -35,6 +37,7 @@ impl Skipped {
             Self::NoProjectFile => Some(SkipReason::NoProjectFile),
             Self::Stale => Some(SkipReason::Stale),
             Self::Cancelled => Some(SkipReason::Cancelled),
+            Self::TooLittleMaterial => Some(SkipReason::TooLittleMaterial),
             Self::Failed(_) => None,
         }
     }

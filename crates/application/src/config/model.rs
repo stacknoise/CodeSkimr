@@ -468,6 +468,9 @@ pub struct Level2 {
     /// Most symbols one index may make level 2 create (ADR 0055); an index that wants more fails
     /// as a whole.
     pub max_created_symbols: u32,
+    /// Fewest uses of project symbols an index must hold for a verdict; fewer gives the hint
+    /// `RES-305` instead of an error (ADR 0170). 0 turns this off.
+    pub min_project_uses: u32,
     /// Pause in seconds after the console window of the confirmation was opened, during which no
     /// other window is opened for any project (ADR 0071, decision 4a).
     pub confirm_window_cooldown_seconds: u32,
@@ -700,6 +703,7 @@ impl Level2 {
         ImportLimits {
             max_index_bytes: self.max_index_bytes,
             min_mapped: self.min_mapped,
+            min_project_uses: self.min_project_uses,
             max_created_symbols: self.max_created_symbols,
         }
     }

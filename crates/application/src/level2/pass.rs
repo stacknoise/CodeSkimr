@@ -363,6 +363,7 @@ impl Level2Pass {
                 max_index_bytes: limits.max_index_bytes,
                 max_file_bytes: self.max_file_bytes,
                 min_mapped: limits.min_mapped,
+                min_project_uses: u64::from(limits.min_project_uses),
                 symbol_kinds: &spec.symbol_kinds,
                 separator: &spec.separator,
                 library_root: &spec.library_root,
@@ -491,6 +492,7 @@ impl From<CodedError> for Skipped {
             ErrorCode::IndexerNotPermitted => Self::NotPermitted,
             ErrorCode::IndexerNotConfirmed => Self::NotConfirmed,
             ErrorCode::ScanCancelled => Self::Cancelled,
+            ErrorCode::ScipTooLittleMaterial => Self::TooLittleMaterial,
             other => Self::Failed(other),
         }
     }
