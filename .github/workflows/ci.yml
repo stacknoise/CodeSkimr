@@ -303,16 +303,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The check of the screens of the manual compares commit times.
-          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
       # R-01: zero tolerance, 5 lines / 50 tokens. Settings live in .jscpd.json.
       - name: jscpd
         run: npx --yes jscpd@4.0.5 --config .jscpd.json
-      # Every screen named in the manual exists in all themes, is written by an e2e test and is not
-      # older than that test (issue #916). It compares commit times, so it needs the history.
+      # Every screen named in the manual exists in all themes and is written by an e2e test (issue
+      # #916). Whether a screen is older than its test is not asked here but every night and before a
+      # release (ADR 0166, screens-nightly.yml), so a pull request carries no pictures.
       - name: Screens of the manual
         run: node tools/manual/check-screens.mjs
 
