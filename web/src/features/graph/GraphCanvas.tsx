@@ -23,6 +23,7 @@ import {
   edgePath,
   rankColor,
   isDimmed,
+  pairShift,
   probableOpacity,
   relatedTo,
   shown,
@@ -72,12 +73,13 @@ function Edge(props: {
   const kind = () => edgeKind(props.link, props.selected);
   const look = () => styleOf(kind());
   const opacity = () => (kind() === EDGE.weak && !props.weak ? 1 : look().opacity);
+  const shift = () => pairShift(props.link, props.data.links);
   return (
     <Show when={shown(props.link, props.violationsOnly) ? [from(), to()] : undefined}>
       {(ends) => (
         <Show when={ends()[0] && ends()[1]}>
           <path
-            d={edgePath(ends()[0]!, ends()[1]!, arrowInset(look().width))}
+            d={edgePath(ends()[0]!, ends()[1]!, arrowInset(look().width), shift())}
             fill={NO_FILL}
             stroke={look().color}
             stroke-width={look().width}
@@ -101,10 +103,11 @@ function ProbableEdge(props: {
 }) {
   const [from, to] = endsOf(props);
   const opacity = () => probableOpacity(props.link, props.selected, props.weak);
+  const shift = () => pairShift(props.link, props.data.probable ?? []);
   return (
     <Show when={from() && to()}>
       <path
-        d={edgePath(from()!, to()!, arrowInset(PROBABLE_STYLE.width))}
+        d={edgePath(from()!, to()!, arrowInset(PROBABLE_STYLE.width), shift())}
         fill={NO_FILL}
         stroke={PROBABLE_STYLE.color}
         stroke-width={PROBABLE_STYLE.width}
@@ -112,7 +115,11 @@ function ProbableEdge(props: {
         marker-end={URL_OPEN + PROBABLE_STYLE.marker + URL_CLOSE}
         opacity={opacity()}
       />
-      <text class={styles.probableLabel} opacity={opacity()} {...edgeLabelAt(from()!, to()!)}>
+      <text
+        class={styles.probableLabel}
+        opacity={opacity()}
+        {...edgeLabelAt(from()!, to()!, shift())}
+      >
         {PROBABLE_SIGN + props.link.places}
       </text>
     </Show>

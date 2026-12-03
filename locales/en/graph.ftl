@@ -50,6 +50,8 @@ graph-selected-type = Type
 graph-types-more = { $count } more types are not shown.
 graph-unresolved-uses = { $count } imports name packages of the workspace ({ $packages }) but no symbol of them, for example because the build generates it. They count as a dependency on the package as a whole.
 graph-legend-probable = only probable (number = places)
+graph-legend-weak = other dependency
+graph-legend-weak-hint = Thin grey lines are dependencies that follow the rules and do not touch the selected box. They are drawn faint so that the selection stands out.
 graph-probable-note = Dashed lines are no dependencies in the sense of the rules. They show where names with several possible targets point to.
 graph-types-pick = Choose a type in the explorer first.
 graph-namespaces-more = { $count } more namespaces are not shown.

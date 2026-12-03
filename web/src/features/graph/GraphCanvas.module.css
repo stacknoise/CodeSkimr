@@ -45,6 +45,12 @@
 .probableLabel {
     fill: var(--warn);
     font: 600 12px var(--font-sans);
+    text-anchor: middle;
+    /* The halo in the colour of the canvas keeps the number readable where a line runs behind it. */
+    paint-order: stroke;
+    stroke: var(--bg);
+    stroke-width: 4px;
+    stroke-linejoin: round;
 }
 
 .box {

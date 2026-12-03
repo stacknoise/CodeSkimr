@@ -9,6 +9,8 @@ import {
   LOOP_LABEL,
   NO_INSET,
   PATH_CURVE,
+  PAIR_SHIFT,
+  PROBABLE_REST_OPACITY,
   PATH_MOVE,
   SPACE,
 } from "./consts";
@@ -56,15 +58,21 @@ export function isDimmed(related: Set<string> | null, name: string): boolean {
   return related !== null && !related.has(name);
 }
 
-/** The opacity of a probable edge: like any other edge it steps back while something is selected, it does not touch
- * the selection and "all connections weak" is on. */
+/** The opacity of a probable edge: faint at rest, full where it touches the selected box, and as faint as any other
+ * edge apart from the selection when "all connections weak" is on. */
 export function probableOpacity(
   link: { from: string; to: string },
   selected: string | null,
   weak: boolean,
 ): number {
-  const apart = selected !== null && link.from !== selected && link.to !== selected;
-  return apart && weak ? EDGE_STYLE.weak.opacity : 1;
+  if (selected === null) {
+    return PROBABLE_REST_OPACITY;
+  }
+  const apart = link.from !== selected && link.to !== selected;
+  if (!apart) {
+    return 1;
+  }
+  return weak ? EDGE_STYLE.weak.opacity : PROBABLE_REST_OPACITY;
 }
 
 /** Whether an edge is drawn: with "violations only" every other edge is hidden. */
@@ -77,8 +85,21 @@ export function styleOf(kind: EdgeKind) {
   return EDGE_STYLE[kind];
 }
 
-function middleX(box: LayerBox): number {
-  return box.x + box.width * HALF;
+function middleX(box: LayerBox, shift: number = NO_INSET): number {
+  return box.x + box.width * HALF + shift;
+}
+
+/** How far the line between two boxes is moved sideways, so that the two directions of a pair run side by side: 0 for
+ * a link without a counterpart, otherwise a fixed distance, to the right for the link whose `from` sorts first. */
+export function pairShift(
+  link: { from: string; to: string },
+  others: readonly { from: string; to: string }[],
+): number {
+  const back = others.some((other) => other.from === link.to && other.to === link.from);
+  if (!back) {
+    return NO_INSET;
+  }
+  return link.from < link.to ? PAIR_SHIFT : -PAIR_SHIFT;
 }
 
 /** `M x y C x1 y1 x2 y2 x y`: a curve from one point to another through two control points. */
@@ -96,9 +117,14 @@ interface Point {
  * curve, and for two boxes in one row a loop above them. Coordinates are layout units. The path
  * stops `inset` short of the target box, so that the line ends on the base of the arrow head and
  * the tip of the head touches the box. */
-export function edgePath(from: LayerBox, to: LayerBox, inset: number = NO_INSET): string {
-  const ax = middleX(from);
-  const bx = middleX(to);
+export function edgePath(
+  from: LayerBox,
+  to: LayerBox,
+  inset: number = NO_INSET,
+  shift: number = NO_INSET,
+): string {
+  const ax = middleX(from, shift);
+  const bx = middleX(to, shift);
   if (from.y === to.y) {
     const rise = from.y - LOOP_HEIGHT;
     return curve(
@@ -120,9 +146,13 @@ export function edgePath(from: LayerBox, to: LayerBox, inset: number = NO_INSET)
   );
 }
 
-/** Where the number of an edge is written: on the middle of the curve `edgePath` draws between the two boxes. */
-export function edgeLabelAt(from: LayerBox, to: LayerBox): { x: number; y: number } {
-  const x = (middleX(from) + middleX(to)) * HALF;
+/** Where the number of an edge is written: on the middle of the curve `edgePath` draws (moved sideways by `shift` like the curve) between the two boxes. */
+export function edgeLabelAt(
+  from: LayerBox,
+  to: LayerBox,
+  shift: number = NO_INSET,
+): { x: number; y: number } {
+  const x = (middleX(from, shift) + middleX(to, shift)) * HALF;
   if (from.y === to.y) {
     return { x, y: from.y - LOOP_HEIGHT * LOOP_LABEL };
   }

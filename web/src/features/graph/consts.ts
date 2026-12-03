@@ -63,10 +63,13 @@ export const EDGE_STYLE = {
  * reads as a certain one (mock 68 A). */
 export const PROBABLE_STYLE = {
   color: "var(--warn)",
-  width: 2,
+  width: 1.5,
   dash: "7 5",
   marker: "graph-arrow-probable",
 } as const;
+/** How faint a probable edge is at rest: it steps back behind the certain ones and shows fully only where it touches
+ * the selected box. */
+export const PROBABLE_REST_OPACITY = 0.55;
 /** The sign before the number of places on a probable edge: the count is an approximation. */
 export const PROBABLE_SIGN = "≈ ";
 
@@ -92,6 +95,9 @@ export const URL_CLOSE = ")";
 
 /** Where on the loop of two boxes in one row a label sits, as a share of the loop height. */
 export const LOOP_LABEL = 0.75;
+/** How far the two directions of a pair of boxes are moved apart sideways, so that their lines and numbers do not lie
+ * on each other. It is wider than a number, so the two numbers never touch. */
+export const PAIR_SHIFT = 28;
 /** Height of the loop a dependency between two boxes of one row draws above them. */
 export const LOOP_HEIGHT = 34;
 /** Space around the picture when it is fitted to the view. */

@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { LEVEL } from "./consts";
 import { graphLevel, resetGraph, setGraphFocus, setGraphLevel } from "./graph";
-import { arrowInset, edgeKind, edgePath, relatedTo, shown } from "./geometry";
+import {
+  arrowInset,
+  edgeKind,
+  edgeLabelAt,
+  edgePath,
+  pairShift,
+  probableOpacity,
+  relatedTo,
+  shown,
+} from "./geometry";
 import { neighboursOf, violations } from "./neighbours";
 import type { LayerBox, LayerLink } from "./types";
 import { fit, pan, zoomAt } from "./viewport";
@@ -69,6 +78,36 @@ describe("edges", () => {
     expect(edgePath(box("a", 0, 100), box("b", 200, 100), inset)).toBe(
       "M50 100 C50 66 250 66 250 86",
     );
+  });
+});
+
+describe("the two directions of a pair", () => {
+  const pair = [link("a", "b"), link("b", "a"), link("a", "c")];
+
+  it("moves a link with a counterpart sideways, in opposite ways, and leaves the others alone", () => {
+    expect(pairShift(pair[0]!, pair)).toBe(28);
+    expect(pairShift(pair[1]!, pair)).toBe(-28);
+    expect(pairShift(pair[2]!, pair)).toBe(0);
+  });
+
+  it("draws the path and puts the number on the same side, so the numbers do not overlap", () => {
+    const a = box("a", 0, 0);
+    const b = box("b", 200, 100);
+    expect(edgePath(a, b, 0, 28)).toBe("M78 40 C78 70 278 70 278 100");
+    expect(edgePath(b, a, 0, -28)).toBe("M222 100 C222 70 22 70 22 40");
+    expect(edgeLabelAt(a, b, 28).x).toBe(178);
+    expect(edgeLabelAt(b, a, -28).x).toBe(122);
+  });
+});
+
+describe("probable edges", () => {
+  const edge = { from: "a", to: "b" };
+
+  it("are faint at rest and full where they touch the selection", () => {
+    expect(probableOpacity(edge, null, false)).toBe(0.55);
+    expect(probableOpacity(edge, "a", true)).toBe(1);
+    expect(probableOpacity(edge, "c", false)).toBe(0.55);
+    expect(probableOpacity(edge, "c", true)).toBe(0.35);
   });
 });
 

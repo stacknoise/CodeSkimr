@@ -1440,6 +1440,8 @@ export const I18N_KEYS = {
   GRAPH_TYPES_MORE: "graph-types-more",
   GRAPH_UNRESOLVED_USES: "graph-unresolved-uses",
   GRAPH_LEGEND_PROBABLE: "graph-legend-probable",
+  GRAPH_LEGEND_WEAK: "graph-legend-weak",
+  GRAPH_LEGEND_WEAK_HINT: "graph-legend-weak-hint",
   GRAPH_PROBABLE_NOTE: "graph-probable-note",
   GRAPH_TYPES_PICK: "graph-types-pick",
   GRAPH_NAMESPACES_MORE: "graph-namespaces-more",
