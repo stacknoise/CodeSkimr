@@ -111,10 +111,6 @@
     cursor: pointer;
 }
 
-.action {
-    composes: copy;
-}
-
 .copy:hover {
     border-color: var(--accent);
 }

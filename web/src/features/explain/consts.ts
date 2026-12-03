@@ -22,8 +22,8 @@ export const GEOMETRY = {
   rowGap: 38,
   margin: 24,
   loopLane: 22,
-  labelDx: 6,
-  labelDy: 14,
+  labelDx: 8,
+  labelAt: 0.3,
 } as const;
 
 /** The most relaxation rounds when the layers are found: one per node is enough for any graph
@@ -65,3 +65,20 @@ export const MOVE_KEYS: Record<string, number | undefined> = {
 };
 /** The options that can be chosen. */
 export const RADIO_SELECTOR = "[role='radio']:not([aria-disabled='true'])";
+
+/** The factor of the middle terms of a cubic curve, and the power of its end terms. */
+export const CUBIC_FACTOR = 3;
+export const CUBIC_POWER = 3;
+
+/** The key and bounds of the width of the column "Source" next to the diagram. */
+export const EXPLAIN_PANE_KEY = "explain.source";
+export const EXPLAIN_PANE_BOUNDS = { initial: 300, min: 200, max: 1200 } as const;
+/** The custom property that carries the pane width into the style sheet. */
+export const PANE_WIDTH_VAR = "--pane-width";
+
+/** The sides of a label word and the text anchors that go with them. */
+export const LABEL_SIDE = 1;
+export const ANCHOR = { start: "start", end: "end" } as const;
+
+/** The exponent of the middle terms of a cubic curve. */
+export const CUBIC_SQUARE = 2;

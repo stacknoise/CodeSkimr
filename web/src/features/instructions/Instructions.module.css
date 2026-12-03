@@ -32,6 +32,17 @@
     background: var(--warn-bg);
 }
 
+.setting .settingWarning {
+    /* on one line with the dropdown: same bottom edge and, for one line of text, same height */
+    display: flex;
+    align-items: center;
+    align-self: flex-end;
+    min-height: 32px;
+    margin: 0;
+    padding-block: var(--space-4);
+    box-sizing: border-box;
+}
+
 .filters,
 .setting {
     display: flex;

@@ -68,6 +68,16 @@ describe("the tab Explanation", () => {
     expect(screen.getByRole("group").querySelectorAll("[data-node]").length).toBe(4);
   });
 
+  it("has a handle between the two columns that carries the width", async () => {
+    shown("method");
+    fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
+    await screen.findAllByText("return sum;");
+    const handle = screen.getByRole("separator");
+    expect(handle.getAttribute("aria-orientation")).toBe("vertical");
+    const columns = handle.closest("[class*='columns']") as HTMLElement;
+    expect(columns.style.getPropertyValue("--pane-width")).toMatch(/^\d+px$/);
+  });
+
   it("marks the lines of a box that is clicked", async () => {
     shown("method");
     fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
