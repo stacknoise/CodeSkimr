@@ -65,6 +65,34 @@ fn branches_and_loops_become_decisions_and_loop_heads() {
     assert_eq!(shown["last_line"], 14);
 }
 
+/// A TypeScript module with a function and an arrow function that branch.
+const ORDER_TS: &str = "export function total(prices: number[]): number {\n  let sum = 0;\n  for (const price of prices) {\n    if (price < 0) { return -1; }\n    sum += price;\n  }\n  return sum;\n}\n\nexport const double = (x: number): number => {\n  if (x < 0) { return 0; }\n  return x * 2;\n};\n";
+
+#[test]
+fn a_typescript_function_and_an_arrow_function_are_drawn_too() {
+    let fixture = Fixture::new();
+    fs::write(fixture.root.path().join("app/order.ts"), ORDER_TS).unwrap();
+    let project = added(&fixture);
+    for (name, first, last, returns) in [("order.total", 1, 8, 2), ("order.double", 10, 13, 2)] {
+        let shown = fixture
+            .call(
+                "symbols.explain",
+                json!({ "project": project, "name": name }),
+            )
+            .unwrap();
+        assert_eq!(shown["language"], "typescript", "{name}");
+        assert_eq!(shown["first_line"], first, "{name}");
+        assert_eq!(shown["last_line"], last, "{name}");
+        let nodes = kinds(&shown["flow"], "nodes");
+        assert!(nodes.contains(&"decision".to_owned()), "{name}");
+        assert_eq!(
+            nodes.iter().filter(|kind| *kind == "return").count(),
+            returns,
+            "{name}"
+        );
+    }
+}
+
 #[test]
 fn a_type_has_no_body_to_explain() {
     let fixture = Fixture::new();
