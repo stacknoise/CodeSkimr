@@ -104,6 +104,7 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   c: "C",
   cpp: "C++",
   csharp: "C#",
+  dart: "Dart",
   go: "Go",
   java: "Java",
   javascript: "JavaScript",

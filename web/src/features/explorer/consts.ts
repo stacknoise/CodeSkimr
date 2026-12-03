@@ -68,6 +68,7 @@ export const LANGUAGE_SHORT: Record<string, string> = {
   c: "C",
   cpp: "C++",
   csharp: "C#",
+  dart: "Dart",
   go: "Go",
   java: "Java",
   javascript: "JS",
