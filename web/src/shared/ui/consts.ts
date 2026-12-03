@@ -145,3 +145,13 @@ export const BUTTON_TYPE = "button";
  * property of `ButtonProps`: only the named buttons set it, on their way to `Base`. */
 export const BUTTON_OWN_PROPS = ["variant", "small", "icon", "class", "ref"] as const;
 export const SELECT_OWN_PROPS = ["small", "class", "ref"] as const;
+
+/** Roles and popup kinds that a `Button` takes (a literal text on a component is refused by lint). */
+export const ARIA_ROLE = {
+  tab: "tab",
+  radio: "radio",
+  checkbox: "checkbox",
+  switch: "switch",
+  menuitem: "menuitem",
+} as const;
+export const ARIA_POPUP = { dialog: "dialog", menu: "menu" } as const;

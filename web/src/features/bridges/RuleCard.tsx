@@ -2,6 +2,7 @@ import { Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { languageName } from "../projects/format";
+import { Button, DangerButton } from "../../shared/ui/Button";
 import { GLOB_JOIN, KINDS, SIDE_JOIN, TOO_WIDE_CODE } from "./consts";
 import { openDialog } from "./dialog";
 import type { RuleOut, SideOut } from "./types";
@@ -30,20 +31,12 @@ function Side(props: { label: string; side: SideOut }) {
 function Buttons(props: { index: number }) {
   return (
     <div class={styles.buttons}>
-      <button
-        type="button"
-        class={styles.button}
-        onClick={() => openDialog({ index: props.index, draft: null, remove: false })}
-      >
+      <Button onClick={() => openDialog({ index: props.index, draft: null, remove: false })}>
         {t(I18N_KEYS.BRIDGES_CHANGE)}
-      </button>
-      <button
-        type="button"
-        class={`${styles.button} ${styles.danger}`}
-        onClick={() => openDialog({ index: props.index, draft: null, remove: true })}
-      >
+      </Button>
+      <DangerButton onClick={() => openDialog({ index: props.index, draft: null, remove: true })}>
         {t(I18N_KEYS.BRIDGES_DELETE)}
-      </button>
+      </DangerButton>
     </div>
   );
 }

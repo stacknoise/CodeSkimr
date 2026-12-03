@@ -10,6 +10,7 @@ import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { count } from "../projects/format";
 import { panelStyle } from "../../shared/layout/panelStyle";
+import { BareButton } from "../../shared/ui/Button";
 import { modulesPanelWidth } from "./layout";
 import {
   CYCLE_JOIN,
@@ -74,14 +75,13 @@ function Row(props: { row: ModuleRow; selected: boolean; onSelect: (name: string
   return (
     <tr class={cx(props.selected && styles.on)}>
       <td>
-        <button
-          type="button"
+        <BareButton
           class={styles.name}
           aria-pressed={props.selected}
           onClick={() => props.onSelect(props.row.name)}
         >
           {props.row.name}
-        </button>
+        </BareButton>
         <div class={styles.badges}>
           <Badges row={props.row} />
         </div>

@@ -3,6 +3,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { cx } from "../../shared/ui/cx";
+import { BareButton } from "../../shared/ui/Button";
 import { showInExplorer } from "./jump";
 import { splitName } from "./names";
 import styles from "./ChangeName.module.css";
@@ -14,8 +15,7 @@ function JumpButton(props: { name: string; kind: string; gone: boolean }) {
   const project = () => activeProject();
   const off = () => props.gone || project() === null;
   return (
-    <button
-      type="button"
+    <BareButton
       class={cx(styles.link, props.gone && styles.gone)}
       disabled={off()}
       title={t(off() ? I18N_KEYS.CHANGE_JUMP_GONE : I18N_KEYS.CHANGE_JUMP_OPEN, {
@@ -30,7 +30,7 @@ function JumpButton(props: { name: string; kind: string; gone: boolean }) {
       }}
     >
       {splitName(props.name).short}
-    </button>
+    </BareButton>
   );
 }
 
