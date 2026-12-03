@@ -116,4 +116,42 @@ describe("layoutFlow", () => {
       5,
     );
   });
+
+  it("leads an edge that skips rows through a lane beside the boxes, not through them", () => {
+    // 0 start -> 1 decision; yes -> 2 return -> 5 end (skips rows); no -> 3 step -> 4 step -> 5
+    const nodes = [
+      node("start"),
+      node("decision"),
+      node("return"),
+      node("step"),
+      node("step"),
+      node("end"),
+    ];
+    const edges = [
+      edge(0, 1),
+      edge(1, 2, "yes"),
+      edge(1, 3, "no"),
+      edge(3, 4),
+      edge(2, 5),
+      edge(4, 5),
+    ];
+    const picture = layoutFlow(nodes, edges);
+    const skipping = picture.arrows.find((arrow) => arrow.from === 2 && arrow.to === 5);
+    const passed = picture.boxes[4];
+    const numbers = (skipping?.path.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+    const xs = numbers.filter((_, index) => index % 2 === 0);
+    // the curve has a point (the lane) that lies outside the box it passes
+    const left = (passed?.x ?? 0) - 1;
+    expect(xs.some((x) => x < left)).toBe(true);
+  });
+
+  it("puts the way out of a loop left of its body, so the way back runs free", () => {
+    const nodes = [node("start"), node("loop"), node("step"), node("end")];
+    const edges = [edge(0, 1), edge(1, 2, "yes"), edge(2, 1, "back"), edge(1, 3, "no")];
+    const { boxes } = layoutFlow(nodes, edges);
+    expect(boxes[3]?.y).toBeGreaterThan(boxes[1]?.y ?? 0);
+    const bodyRight = (boxes[2]?.x ?? 0) + (boxes[2]?.width ?? 0);
+    const exitRight = (boxes[3]?.x ?? 0) + (boxes[3]?.width ?? 0);
+    expect(bodyRight).toBeGreaterThanOrEqual(exitRight);
+  });
 });

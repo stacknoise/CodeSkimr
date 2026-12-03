@@ -1,5 +1,6 @@
 import {
   ANCHOR,
+  BIAS,
   CUBIC_FACTOR,
   CUBIC_POWER,
   CUBIC_SQUARE,
@@ -70,34 +71,131 @@ export function layersOf(count: number, edges: readonly FlowEdge[]): number[] {
   return layer;
 }
 
-/** Places the boxes: a row per layer, the nodes of a row side by side in the order of the graph and
- * centred on the middle. */
-function place(nodes: readonly FlowNode[], layer: readonly number[]): Box[] {
+/** A point of the picture. */
+interface Point {
+  x: number;
+  y: number;
+}
+
+/** What stands in a row: the box of a node (`node`), or the lane of an edge that passes the row
+ * on its way to a later one (`via`, the index of the edge). */
+interface Slot {
+  node?: number;
+  via?: number;
+}
+
+/** The boxes, and for every edge that skips rows the points where it passes them. */
+interface Placement {
+  boxes: Box[];
+  vias: Map<number, Point[]>;
+}
+
+/** On which side of its siblings a node stands: the way out of a loop stands left of its body, so
+ * the arrow back from the body does not run through anything. */
+function biasOf(index: number, nodes: readonly FlowNode[], edges: readonly FlowEdge[]): number {
+  const way = edges.find(
+    (edge) => edge.to === index && edge.kind !== "back" && nodes[edge.from]?.kind === "loop",
+  );
+  if (way === undefined) {
+    return BIAS.none;
+  }
+  return way.kind === "no" ? BIAS.before : BIAS.none;
+}
+
+/** The nodes of every row, in the order of the graph (the exits of loops first). */
+function membersOf(
+  nodes: readonly FlowNode[],
+  layer: readonly number[],
+  edges: readonly FlowEdge[],
+): Map<number, number[]> {
   const rows = new Map<number, number[]>();
   nodes.forEach((_, index) => {
     const row = layer[index] ?? 0;
     rows.set(row, [...(rows.get(row) ?? []), index]);
   });
-  const boxes: Box[] = [];
+  for (const members of rows.values()) {
+    members.sort((a, b) => biasOf(a, nodes, edges) - biasOf(b, nodes, edges));
+  }
+  return rows;
+}
+
+/** The slots of every row: the boxes, and a lane at the outer side of each row that an edge
+ * passes, so that a long edge goes round the boxes instead of through them. */
+function slotsOf(
+  rows: Map<number, number[]>,
+  layer: readonly number[],
+  edges: readonly FlowEdge[],
+): Map<number, Slot[]> {
+  const slots = new Map<number, Slot[]>();
   for (const [row, members] of rows) {
-    const widths = members.map((index) => widthOf(nodes[index]?.kind ?? FALLBACK_KIND));
+    slots.set(
+      row,
+      members.map((node) => ({ node })),
+    );
+  }
+  edges.forEach((edge, via) => {
+    if (edge.kind === "back" || edge.to === edge.from) {
+      return;
+    }
+    const members = rows.get(layer[edge.from] ?? 0) ?? [];
+    const left = members.indexOf(edge.from) < (members.length - 1) / HALF;
+    for (let row = (layer[edge.from] ?? 0) + 1; row < (layer[edge.to] ?? 0); row += 1) {
+      const passing = slots.get(row) ?? [];
+      slots.set(row, left ? [{ via }, ...passing] : [...passing, { via }]);
+    }
+  });
+  return slots;
+}
+
+/** Places the boxes: a row per layer, the nodes of a row side by side in the order of the graph and
+ * centred on the middle. */
+function place(
+  nodes: readonly FlowNode[],
+  layer: readonly number[],
+  edges: readonly FlowEdge[],
+): Placement {
+  const slots = slotsOf(membersOf(nodes, layer, edges), layer, edges);
+  const placement: Placement = { boxes: [], vias: new Map() };
+  for (const row of [...slots.keys()].sort((a, b) => a - b)) {
+    const members = slots.get(row) ?? [];
+    const widths = members.map((slot) =>
+      slot.node === undefined ? GEOMETRY.laneWidth : widthOf(kindOf(nodes, slot)),
+    );
     const total =
       widths.reduce((sum, width) => sum + width, 0) + GEOMETRY.columnGap * (members.length - 1);
     let x = -total / HALF;
-    members.forEach((index, position) => {
+    const y = row * (GEOMETRY.boxHeight + GEOMETRY.rowGap);
+    members.forEach((slot, position) => {
       const width = widths[position] ?? GEOMETRY.boxWidth;
-      boxes[index] = {
-        index,
-        kind: nodes[index]?.kind ?? FALLBACK_KIND,
-        x,
-        y: row * (GEOMETRY.boxHeight + GEOMETRY.rowGap),
-        width,
-        height: GEOMETRY.boxHeight,
-      };
+      put(placement, slot, { x, y, width, kind: kindOf(nodes, slot) });
       x += width + GEOMETRY.columnGap;
     });
   }
-  return boxes;
+  return placement;
+}
+
+/** The kind of the node of a slot. */
+function kindOf(nodes: readonly FlowNode[], slot: Slot): FlowNode["kind"] {
+  return nodes[slot.node ?? 0]?.kind ?? FALLBACK_KIND;
+}
+
+/** Puts one slot of a row into the placement. */
+function put(
+  placement: Placement,
+  slot: Slot,
+  at: { x: number; y: number; width: number; kind: FlowNode["kind"] },
+): void {
+  if (slot.node !== undefined) {
+    placement.boxes[slot.node] = {
+      index: slot.node,
+      ...at,
+      height: GEOMETRY.boxHeight,
+    };
+    return;
+  }
+  const via = slot.via ?? 0;
+  const point = { x: at.x + at.width / HALF, y: at.y + GEOMETRY.boxHeight / HALF };
+  placement.vias.set(via, [...(placement.vias.get(via) ?? []), point]);
 }
 
 /** The point of a cubic curve at `t`, along one axis. */
@@ -120,22 +218,31 @@ interface Drawn {
   anchor: "start" | "end";
 }
 
-/** The path of an edge that goes on: from the bottom of its start to the top of its end. The word
- * stands beside the curve near its start, on the side the curve leans to, so the words of the two
- * edges of a decision never meet. */
-function forwardPath(from: Box, to: Box): Drawn {
-  const sx = from.x + from.width / HALF;
-  const sy = from.y + from.height;
-  const tx = to.x + to.width / HALF;
-  const ty = to.y;
-  const bend = Math.max((ty - sy) / HALF, GEOMETRY.rowGap / HALF);
-  const left = tx < sx;
+/** One curve from `a` to `b`, leaving and arriving straight down. */
+function curve(a: Point, b: Point): string {
+  const bend = Math.max((b.y - a.y) / HALF, GEOMETRY.rowGap / HALF);
+  return `C${a.x} ${a.y + bend} ${b.x} ${b.y - bend} ${b.x} ${b.y}`;
+}
+
+/** The path of an edge that goes on: from the bottom of its start to the top of its end, through
+ * the lanes of the rows it passes. The word stands beside the first curve near its start, on the
+ * side it leans to, so the words of the two edges of a decision never meet. */
+function forwardPath(from: Box, to: Box, passing: readonly Point[]): Drawn {
+  const start = { x: from.x + from.width / HALF, y: from.y + from.height };
+  const end = { x: to.x + to.width / HALF, y: to.y };
+  const points = [start, ...passing, end];
+  const next = points[1] ?? end;
+  const bend = Math.max((next.y - start.y) / HALF, GEOMETRY.rowGap / HALF);
+  const left = next.x < start.x;
   const side = left ? -LABEL_SIDE : LABEL_SIDE;
   const at = GEOMETRY.labelAt;
   return {
-    path: `M${sx} ${sy}C${sx} ${sy + bend} ${tx} ${ty - bend} ${tx} ${ty}`,
-    x: cubic([sx, sx, tx, tx], at) + side * GEOMETRY.labelDx,
-    y: cubic([sy, sy + bend, ty - bend, ty], at),
+    path: `M${start.x} ${start.y}${points
+      .slice(1)
+      .map((point, index) => curve(points[index] ?? start, point))
+      .join("")}`,
+    x: cubic([start.x, start.x, next.x, next.x], at) + side * GEOMETRY.labelDx,
+    y: cubic([start.y, start.y + bend, next.y - bend, next.y], at),
     anchor: left ? ANCHOR.end : ANCHOR.start,
   };
 }
@@ -155,34 +262,47 @@ function backPath(from: Box, to: Box, lane: number): Drawn {
   };
 }
 
-/** Moves the boxes so that the picture starts at the margin. */
-function moved(boxes: readonly Box[]): Box[] {
-  const left = Math.min(0, ...boxes.map((box) => box.x));
-  return boxes.map((box) => ({
-    ...box,
-    x: box.x - left + GEOMETRY.margin,
-    y: box.y + GEOMETRY.margin,
-  }));
+/** Moves the picture so that it starts at the margin. */
+function moved(placement: Placement): Placement {
+  const lanes = [...placement.vias.values()].flat();
+  const left = Math.min(
+    0,
+    ...placement.boxes.map((box) => box.x),
+    ...lanes.map((point) => point.x - GEOMETRY.laneWidth),
+  );
+  const shift = (point: Point): Point => ({
+    x: point.x - left + GEOMETRY.margin,
+    y: point.y + GEOMETRY.margin,
+  });
+  return {
+    boxes: placement.boxes.map((box) => ({ ...box, ...shift(box) })),
+    vias: new Map([...placement.vias].map(([edge, points]) => [edge, points.map(shift)])),
+  };
 }
 
 /** Lays the graph out top-down (ADR 0158): rows by the longest way from the start, the boxes of a
- * row side by side, edges as curves, `back` edges round the right side. */
+ * row side by side, edges as curves that go round the boxes of the rows they pass, `back` edges
+ * round the right side. */
 export function layoutFlow(nodes: readonly FlowNode[], edges: readonly FlowEdge[]): Picture {
-  const boxes = moved(place(nodes, layersOf(nodes.length, edges)));
-  const right = Math.max(0, ...boxes.map((box) => box.x + box.width));
+  const { boxes, vias } = moved(place(nodes, layersOf(nodes.length, edges), edges));
+  const right = Math.max(
+    0,
+    ...boxes.map((box) => box.x + box.width),
+    ...[...vias.values()].flat().map((point) => point.x + GEOMETRY.laneWidth),
+  );
   let lanes = 0;
   const arrows: Arrow[] = [];
-  for (const edge of edges) {
+  edges.forEach((edge, index) => {
     const from = boxes[edge.from];
     const to = boxes[edge.to];
     if (from === undefined || to === undefined) {
-      continue;
+      return;
     }
     lanes += edge.kind === "back" ? 1 : 0;
     const drawn =
       edge.kind === "back"
         ? backPath(from, to, right + GEOMETRY.loopLane * lanes)
-        : forwardPath(from, to);
+        : forwardPath(from, to, vias.get(index) ?? []);
     arrows.push({
       from: edge.from,
       to: edge.to,
@@ -192,7 +312,7 @@ export function layoutFlow(nodes: readonly FlowNode[], edges: readonly FlowEdge[
       labelY: drawn.y,
       labelAnchor: drawn.anchor,
     });
-  }
+  });
   return {
     boxes,
     arrows,
