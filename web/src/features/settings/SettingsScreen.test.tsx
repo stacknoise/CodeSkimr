@@ -86,22 +86,23 @@ describe("the tabs of the settings screen", () => {
     expect(settingsTab()).toBe(SETTINGS_TAB.diagnosis);
   });
 
-  it("shows the parameters when the search is used on another tab", () => {
+  it("shows the search field only on the tab Parameters", () => {
     serve({ "settings.effective": () => answer({ user_file: null, overrides: [], settings: [] }) });
     render(() => <SettingsScreen />);
-    fireEvent.input(screen.getByLabelText("Search parameters …"), { target: { value: "port" } });
-    expect(settingsTab()).toBe(SETTINGS_TAB.effective);
-    expect(screen.getByRole("tab", { name: "Parameters" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.queryByLabelText("Search parameters …")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Parameters" }));
+    expect(screen.getByLabelText("Search parameters …")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Info" }));
+    expect(screen.queryByLabelText("Search parameters …")).toBeNull();
   });
 
   it("clears the search text when another tab is chosen", () => {
     serve({ "settings.effective": () => answer({ user_file: null, overrides: [], settings: [] }) });
     render(() => <SettingsScreen />);
+    fireEvent.click(screen.getByRole("tab", { name: "Parameters" }));
     fireEvent.input(screen.getByLabelText("Search parameters …"), { target: { value: "port" } });
     fireEvent.click(screen.getByRole("tab", { name: "Appearance" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Parameters" }));
     expect(screen.getByLabelText("Search parameters …")).toHaveValue("");
   });
 

@@ -2,7 +2,7 @@
 // console for the project folder, with a finding for a function that is too long.
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/conventions-check/ (`ui-*.png`).
 import path from "node:path";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { openConventions, THEMES } from "./conventions-page";
 import { dragColumn, expect, shot, test, type Harness } from "./fixtures";
 
@@ -71,6 +71,14 @@ for (const theme of THEMES) {
     await expect(
       label.getByRole("button", { name: String(LITERAL_LINES[0]), exact: true }),
     ).toBeVisible();
+    // "Checked at" is centred on the buttons next to it.
+    const middle = async (box: Locator) => {
+      const rect = await box.boundingBox();
+      return (rect?.y ?? 0) + (rect?.height ?? 0) / 2;
+    };
+    const checked = await middle(page.getByText(/^Checked at /));
+    const button = await middle(page.getByRole("button", { name: "Copy as Markdown" }));
+    expect(Math.abs(checked - button)).toBeLessThanOrEqual(1);
     await shot(page, SHOTS, `ui-conventions-${theme}`, info);
   });
 }

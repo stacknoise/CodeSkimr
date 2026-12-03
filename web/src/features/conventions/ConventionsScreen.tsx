@@ -404,7 +404,7 @@ function CheckedAt() {
   return (
     <Show when={conventionsCheckedAt()}>
       {(at) => (
-        <span class={styles.note}>
+        <span class={styles.checkedAt}>
           {t(I18N_KEYS.CONVENTIONS_CHECKED_AT, {
             time: at().toLocaleTimeString(currentLanguage()),
           })}

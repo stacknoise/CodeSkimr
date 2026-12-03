@@ -32,3 +32,7 @@ Option 2.
 - The screen is shorter and the tables no longer push the theme choice out of view. A value in the effective table is one click (or one typed word) away.
 - Tests and the manual say where a block lives now. The visual test of mock 13 keeps comparing the theme and language cards, which stay the first blocks of the first tab.
 - No change in the server, the commands or the stored settings.
+
+## Amendment 2026-12-03
+
+On 2026-12-03 Anton decided that the search field is shown on the tab "Parameters" only (decision 2 changes). The field no longer stands at the end of the tab bar for every tab, and typing no longer jumps to the tab "Parameters", because the field is not visible on the other tabs. The text is still cleared when another tab is chosen. Package: see #1184.
