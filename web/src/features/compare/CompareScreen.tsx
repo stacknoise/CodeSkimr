@@ -15,7 +15,7 @@ import {
 } from "./compare";
 import { CodeSplit } from "./CodeSplit";
 import { FigureTable } from "./FigureTable";
-import { SCROLL_TO, TITLE_SEPARATOR } from "./consts";
+import { PLACE_SEPARATOR, SCROLL_TO, TITLE_SEPARATOR } from "./consts";
 import { groupsOf, rowSelector, stepGroup, viewRows } from "./rows";
 import { Summary } from "./Summary";
 import type { CompareAnswer } from "./types";
@@ -23,7 +23,8 @@ import styles from "./CompareScreen.module.css";
 
 /** The names of the two sides over the screen, or the places for lines of a file. */
 function titleOf(answer: CompareAnswer): string {
-  const own = (side: CompareAnswer["left"]) => side.name ?? side.path;
+  const own = (side: CompareAnswer["left"]) =>
+    side.name ?? `${side.path}${PLACE_SEPARATOR}${side.first_line}`;
   return [own(answer.left), own(answer.right)].join(TITLE_SEPARATOR);
 }
 
