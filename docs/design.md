@@ -52,7 +52,7 @@ Hell, Petrol (default) and Dunkel. Components use the variables of `design/token
 
 ## 9. Dialogs
 
-`shared/ui/Modal` with `useLayer` (Esc), `useDialogFocus`, a head with a title, the main action at the bottom right, "Close" or "Cancel" next to it, destructive actions need a question. Dialogs have no fixed sizes (Anton, 2026-12-03): the width follows the content between a minimum of 360 px and a maximum of 960 px (never wider than the window minus 32 px), the height follows the content up to 85 % of the window and then scrolls inside, the head and the buttons stay in view (`Modal` limits: #1226). check: review.
+`shared/ui/Modal` with `useLayer` (Esc), `useDialogFocus`, a head with a title, the main action at the bottom right, "Close" or "Cancel" next to it, destructive actions need a question. Dialogs have no fixed sizes (Anton, 2026-12-03): the width follows the content between a minimum of 360 px and a maximum of 960 px (never wider than the window minus 32 px), the height follows the content up to 85 % of the window (and never below its bottom edge, the box sets `--dialog-top`) and then scrolls inside, the head and the buttons stay in view where the dialog has a scrolling body (the popup of the instructions has). The box of a dialog takes these limits with `composes: sized from "shared/ui/Dialog.module.css"` and keeps only its preferred `width`; a fixed height is not allowed. check: `dialogSize.test.ts` (a centred `position: fixed` box without the limits or without the marker `dialog-fixed:` fails; so does a height above 85 vh).
 
 ## 10. Spacing
 
