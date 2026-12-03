@@ -296,6 +296,7 @@ projects-open-explorer = Im Explorer öffnen
 projects-list-progress = Scan-Fortschritt von { $name }
 
 projects-tab-scope = Umfang
+projects-tab-scope-unsaved = Ungespeicherte Änderungen
 projects-scope-title = Was wird in diesem Projekt erfasst?
 projects-scope-subtitle = Gilt für alle Scans dieses Projekts. Der Code bleibt ein Projekt, auch wenn mehrere Teile darin liegen.
 projects-scope-loading = Der Umfang wird gelesen …

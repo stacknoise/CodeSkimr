@@ -5,6 +5,8 @@ import { useKeydown } from "../../shared/keys/keydown";
 import { useLayer } from "../../shared/keys/layers";
 import { busyReason, scanOffReason } from "../projects/busy";
 import { rescanProject } from "../projects/projects";
+import { scopeDraftOf } from "../projects/scopeDraft";
+import { saveScope } from "../projects/scopeState";
 import type { ProjectRow } from "../projects/types";
 import { NEW_SCAN_CLOSE_KEY } from "./consts";
 import styles from "./NewScanMenu.module.css";
@@ -63,6 +65,39 @@ function MenuList(props: { onPick: (kind: Kind) => void }) {
   );
 }
 
+/** The question when the scope page holds a choice that is not saved: the scan would use the saved
+ * scope and drop the choice without a word. */
+function UnsavedScope(props: { project: number; kind: Kind; onClose: () => void }) {
+  const save = async () => {
+    const { project, kind } = props;
+    const draft = scopeDraftOf(project);
+    props.onClose();
+    if (draft !== undefined) {
+      await saveScope(project, draft);
+    }
+    kind.run(project);
+  };
+  const skip = () => {
+    const { project, kind } = props;
+    props.onClose();
+    kind.run(project);
+  };
+  return (
+    <div role="alertdialog" class={styles.unsaved} aria-label={t(I18N_KEYS.SCAN_UNSAVED_SCOPE)}>
+      <p>{t(I18N_KEYS.SCAN_UNSAVED_SCOPE)}</p>
+      <button type="button" class={styles.button} onClick={() => void save()}>
+        {t(I18N_KEYS.SCAN_UNSAVED_SAVE)}
+      </button>
+      <button type="button" class={styles.plain} onClick={skip}>
+        {t(I18N_KEYS.SCAN_UNSAVED_SKIP)}
+      </button>
+      <button type="button" class={styles.plain} onClick={props.onClose}>
+        {t(I18N_KEYS.SCAN_UNSAVED_CANCEL)}
+      </button>
+    </div>
+  );
+}
+
 /** Closes a menu on a click beside it: while `open()` is true, a click outside `host()` calls
  * `close`. */
 function closeOnClickAway(
@@ -78,6 +113,21 @@ function closeOnClickAway(
     document.addEventListener("click", away);
     onCleanup(() => document.removeEventListener("click", away));
   });
+}
+
+/** What a pick from the menu does: it asks first when the scope page holds a choice that is not
+ * saved, otherwise it scans. */
+function useUnsavedScope(project: number, closeMenu: () => void) {
+  const [asking, setAsking] = createSignal<Kind | null>(null);
+  const pick = (kind: Kind) => {
+    closeMenu();
+    if (scopeDraftOf(project) === undefined) {
+      kind.run(project);
+    } else {
+      setAsking(kind);
+    }
+  };
+  return { asking, pick, close: () => setAsking(null) };
 }
 
 /** The button "New scan" and its menu for the kind of scan. While a scan runs here or in another
@@ -97,10 +147,7 @@ export function NewScanMenu(props: { row: ProjectRow }) {
     () => setOpen(false),
   );
   const reason = () => offReason(props.row);
-  const pick = (kind: Kind) => {
-    setOpen(false);
-    kind.run(props.row.id);
-  };
+  const { asking, pick, close } = useUnsavedScope(props.row.id, () => setOpen(false));
   return (
     <span class={styles.host} ref={host}>
       <button
@@ -116,6 +163,9 @@ export function NewScanMenu(props: { row: ProjectRow }) {
       </button>
       <Show when={open() && reason() === undefined}>
         <MenuList onPick={pick} />
+      </Show>
+      <Show when={asking()}>
+        {(kind) => <UnsavedScope project={props.row.id} kind={kind()} onClose={close} />}
       </Show>
     </span>
   );

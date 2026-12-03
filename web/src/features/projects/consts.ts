@@ -290,6 +290,8 @@ export const PROJECT_TABS = [
   { id: PROJECT_TAB.level2, label: I18N_KEYS.PROJECTS_TAB_LEVEL2 },
   { id: PROJECT_TAB.tools, label: I18N_KEYS.PROJECTS_TAB_TOOLS },
 ] as const;
+/** Follows the name of the tab "Scope" while a choice on it is not saved. */
+export const UNSAVED_MARK = " •";
 /** Separates the parts of the source line of a project and of the list line. */
 export const PART_SEPARATOR = " · ";
 /** Length of a short commit id. */
