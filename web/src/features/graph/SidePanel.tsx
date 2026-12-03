@@ -6,7 +6,7 @@ import { count } from "../projects/format";
 import type { Neighbours } from "./neighbours";
 import { sortLinkPairs, sortLinks } from "./order";
 import type { LayerLink } from "./types";
-import { panelStyle } from "../../shared/layout/panelStyle";
+import { SidePanel as Frame, SidePanelHead } from "../../shared/layout/SidePanel";
 import { panelWidth } from "./layout";
 import styles from "./SidePanel.module.css";
 
@@ -128,21 +128,14 @@ export function SidePanel(props: {
   kind: string;
 }) {
   return (
-    <aside
-      class={styles.panel}
-      style={panelStyle(panelWidth)}
-      aria-label={t(I18N_KEYS.GRAPH_ARIA_SELECTION)}
-    >
-      <div>
-        <div class={styles.kind}>{props.kind}</div>
-        <h2 class={styles.title}>{props.layer}</h2>
-      </div>
+    <Frame pane={panelWidth} label={t(I18N_KEYS.GRAPH_ARIA_SELECTION)}>
+      <SidePanelHead kind={props.kind} title={props.layer} />
       <Stats neighbours={props.neighbours} />
       <Lists neighbours={props.neighbours} onSelect={props.onSelect} />
       <Violations links={props.violations} onSelect={props.onSelect} />
       <button type="button" class={styles.open} onClick={props.onOpen}>
         {t(I18N_KEYS.APP_ACTION_OPEN_IN_EXPLORER)} <kbd>{t(I18N_KEYS.GRAPH_OPEN_KEY)}</kbd>
       </button>
-    </aside>
+    </Frame>
   );
 }

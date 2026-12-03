@@ -159,9 +159,8 @@ export const PERCENT = 100;
 /** The sign between the modules of a cycle. */
 export const CYCLE_JOIN = " ⇄ ";
 
-/** The width of the side panel, and the key under which it is remembered. */
+/** The key under which the width of the side panel is remembered. */
 export const PANEL_PANE_KEY = "graph.panel";
-export const PANEL_PANE_BOUNDS = { initial: 320, min: 240, max: 720 } as const;
 /** The wider panel of the level "Modules", which holds a table, and the key it is remembered under. */
 export const MODULES_PANE_KEY = "graph.modules-panel";
 export const MODULES_PANE_BOUNDS = { initial: 540, min: 360, max: 900 } as const;

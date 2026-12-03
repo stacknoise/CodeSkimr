@@ -13,7 +13,7 @@ import { currentType } from "../explorer/explorer";
 import { ORIENTATION, SIDE } from "../../shared/layout/consts";
 import { Splitter } from "../../shared/layout/Splitter";
 import { LEVEL } from "./consts";
-import { modulesPanelWidth, panelWidth } from "./layout";
+import { modulesPanelWidth } from "./layout";
 import {
   graphData,
   graphFailed,
@@ -312,22 +312,16 @@ function ModulesSide(props: { state: MapState }) {
  * box. */
 function Panels(props: { state: MapState; actions: Actions; current: GraphData }) {
   const { state } = props;
-  const resizer = (pane = panelWidth) => (
-    <Splitter pane={pane} orientation={ORIENTATION.vertical} side={SIDE.after} />
-  );
   return (
     <Show when={graphLevel() !== LEVEL.modules} fallback={<ModulesSide state={state} />}>
       <Show when={state.selected()}>
         {(layer) => (
-          <>
-            {resizer()}
-            <PanelPane
-              state={state}
-              actions={props.actions}
-              current={props.current}
-              layer={layer()}
-            />
-          </>
+          <PanelPane
+            state={state}
+            actions={props.actions}
+            current={props.current}
+            layer={layer()}
+          />
         )}
       </Show>
     </Show>
