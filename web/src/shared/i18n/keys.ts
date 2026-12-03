@@ -1452,6 +1452,7 @@ export const I18N_KEYS = {
   GRAPH_LEGEND_WEAK: "graph-legend-weak",
   GRAPH_LEGEND_WEAK_HINT: "graph-legend-weak-hint",
   GRAPH_PROBABLE_NOTE: "graph-probable-note",
+  GRAPH_PANEL_EMPTY: "graph-panel-empty",
   GRAPH_TYPES_PICK: "graph-types-pick",
   GRAPH_NAMESPACES_MORE: "graph-namespaces-more",
   GRAPH_NAMESPACE_ALONE: "graph-namespace-alone",

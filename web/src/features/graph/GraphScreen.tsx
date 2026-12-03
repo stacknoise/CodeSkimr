@@ -28,7 +28,7 @@ import { GraphCanvas } from "./GraphCanvas";
 import { Legend } from "./Legend";
 import { ModulesPanel } from "./ModulesPanel";
 import { neighboursOf, violations } from "./neighbours";
-import { SidePanel } from "./SidePanel";
+import { EmptyPanel, SidePanel } from "./SidePanel";
 import { Toolbar, type CriticalSwitches } from "./Toolbar";
 import type { GraphData, LayerBox } from "./types";
 import {
@@ -304,7 +304,7 @@ function Panels(props: { state: MapState; actions: Actions; current: GraphData }
   const { state } = props;
   return (
     <Show when={graphLevel() !== LEVEL.modules} fallback={<ModulesSide state={state} />}>
-      <Show when={state.selected()}>
+      <Show when={state.selected()} fallback={<EmptyPanel />}>
         {(layer) => (
           <PanelPane
             state={state}

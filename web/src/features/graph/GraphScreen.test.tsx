@@ -141,6 +141,19 @@ describe("GraphScreen", () => {
     expect(dashed()).toHaveAttribute("opacity", "1");
   });
 
+  it("keeps the panel beside the map with one line of help while nothing is selected", async () => {
+    served(GRAPH);
+    render(() => <GraphScreen />);
+    const box = await screen.findByRole("button", { name: "Domain" });
+    const panel = () => screen.getByRole("complementary");
+    expect(panel()).toHaveTextContent("Nothing selected.");
+    fireEvent.click(box);
+    expect(panel()).not.toHaveTextContent("Nothing selected.");
+    expect(within(panel()).getByText("Open in Explorer", { exact: false })).toBeInTheDocument();
+    fireEvent.click(box);
+    expect(panel()).toHaveTextContent("Nothing selected.");
+  });
+
   it("clears the selection with a second click on the selected box", async () => {
     served(GRAPH);
     render(() => <GraphScreen />);
