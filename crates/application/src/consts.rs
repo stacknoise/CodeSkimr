@@ -140,6 +140,8 @@ pub const NAMING_STARTING_FOLDER: &str = "starting_folder=";
 
 /// The event name of the log line for a warning of a scan.
 pub const LOG_SCAN_WARNING: &str = "scan_warning";
+/// Log event: the import of a level 2 index failed; the line has the code and the counts behind it.
+pub const LOG_LEVEL2_IMPORT_FAILED: &str = "level2_import_failed";
 /// Log event: a file was left out of the snapshot because it alone could not be analysed.
 pub const LOG_FILE_SKIPPED: &str = "scan_file_skipped";
 /// One more file left out under a code.

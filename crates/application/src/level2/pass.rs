@@ -5,6 +5,7 @@
 //! written and the report says why a language was skipped.
 
 use std::collections::{BTreeMap, HashSet};
+use std::error::Error;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -20,6 +21,7 @@ use super::report::{LanguageReport, Level2Outcome, Level2Result, Skipped};
 use super::tally::Tally;
 use crate::cancel::CancelToken;
 use crate::config::Level2;
+use crate::consts::LOG_LEVEL2_IMPORT_FAILED;
 use crate::error::CodedError;
 use crate::events::{Event, EventBus, Level2Progressed};
 use crate::ids::{IdSequence, ProjectIds, project_of_snapshot};
@@ -367,6 +369,13 @@ impl Level2Pass {
                 max_created_symbols: usize::try_from(limits.max_created_symbols)
                     .unwrap_or(usize::MAX),
                 import_sites: &import_sites,
+            })
+            .inspect_err(|cause| {
+                tracing::warn!(
+                    event = LOG_LEVEL2_IMPORT_FAILED,
+                    code = cause.code().id(),
+                    detail = %cause.source().map_or_else(|| cause.to_string(), ToString::to_string)
+                );
             })
             .map_err(Skipped::from)
     }

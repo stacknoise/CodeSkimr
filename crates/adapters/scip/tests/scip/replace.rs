@@ -101,7 +101,8 @@ fn a_low_mapping_share_fails_the_index_and_leaves_level_one() {
         error,
         ScipError::MappingTooLow {
             mapped: 1,
-            total: 3
+            total: 3,
+            ..
         }
     ));
     assert_eq!(error.code(), ErrorCode::ScipMappingTooLow);
@@ -141,4 +142,19 @@ fn an_index_where_no_use_maps_fails_and_leaves_level_one() {
             Err(ScipError::MappingTooLow { mapped: 0, .. })
         ));
     }
+}
+
+#[test]
+fn the_text_of_a_low_mapping_share_names_the_counts() {
+    let (files, symbols) = service_world();
+    let old = [level_one(1, (5, 3), 2, (6, 0), ReferenceKind::Call)];
+    let error = run_with(&share_bytes(), (&files, &symbols, &old), 0.5).expect_err("too low");
+    let text = error.to_string();
+    assert!(text.contains("mapped: 1"), "{text}");
+    assert!(text.contains("of project symbols: 3"), "{text}");
+    assert!(
+        text.contains("left out (libraries, skipped folders, ignored): 3"),
+        "{text}"
+    );
+    assert!(text.contains("documents matching a file: 2"), "{text}");
 }

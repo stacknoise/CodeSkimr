@@ -222,7 +222,8 @@ fn only_a_namespace_is_mapped_by_position() {
         outcome,
         Err(ScipError::MappingTooLow {
             mapped: 0,
-            total: 1
+            total: 1,
+            ..
         })
     ));
 }
@@ -294,7 +295,8 @@ fn a_symbol_that_is_defined_inside_and_outside_the_scan_stays_unmapped_when_it_f
         outcome,
         Err(ScipError::MappingTooLow {
             mapped: 0,
-            total: 1
+            total: 1,
+            ..
         })
     ));
 }

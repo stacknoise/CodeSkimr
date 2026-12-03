@@ -926,6 +926,50 @@ mod cases {
         );
     }
 
+    #[derive(Clone, Default)]
+    struct Captured(Arc<Mutex<Vec<u8>>>);
+
+    impl std::io::Write for Captured {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0
+                .lock()
+                .map_err(|_| std::io::Error::other("poisoned"))?
+                .extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Captured {
+        type Writer = Self;
+
+        fn make_writer(&'a self) -> Self {
+            self.clone()
+        }
+    }
+
+    #[test]
+    fn a_failed_import_writes_one_warning_line_with_its_code() {
+        let captured = Captured::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(captured.clone())
+            .with_ansi(false)
+            .finish();
+        tracing::subscriber::with_default(subscriber, || {
+            run(Setup {
+                import_fails: Some(ErrorCode::ScipMappingTooLow),
+                ..Setup::default()
+            })
+        });
+        let bytes = captured.0.lock().expect("log lock").clone();
+        let text = String::from_utf8(bytes).expect("log is text");
+        assert!(text.contains("level2_import_failed"), "{text}");
+        assert!(text.contains("RES-302"), "{text}");
+    }
+
     fn import_name(file: u64) -> PendingReference {
         let span = Span::new(
             Position { line: 0, column: 7 },

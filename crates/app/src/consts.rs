@@ -662,6 +662,7 @@ pub const UI_EDIT_START_TABLES: [&str; 10] = [
     "annotations",
     "graph",
     "compare",
+    "explain",
     "keys",
 ];
 

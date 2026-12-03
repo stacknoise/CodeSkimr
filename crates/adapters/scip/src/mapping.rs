@@ -920,6 +920,8 @@ fn check_threshold(stats: &ImportStats, min_mapped: f64) -> Result<(), ScipError
         Err(ScipError::MappingTooLow {
             mapped: stats.mapped,
             total,
+            others: uses.saturating_sub(total),
+            matched: stats.files_replaced,
         })
     } else {
         Ok(())
