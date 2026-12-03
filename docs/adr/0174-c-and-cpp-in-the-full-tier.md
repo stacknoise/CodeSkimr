@@ -1,6 +1,6 @@
 # 0174 – C and C++ move to the full tier
 
-Status: proposed (the product owner chose on 2026-12-03: the definition wins over the declaration; corpora Lua and googletest). Label `blueprint-change` (blueprint 8.2 lists the full-tier languages; 17.2 names the corpora).
+Status: accepted (the product owner chose on 2026-12-03 the two open points: the definition wins over the declaration; corpora Lua and googletest). Label `blueprint-change` (blueprint 8.2 lists the full-tier languages; 17.2 names the corpora).
 
 ## Context
 
@@ -19,7 +19,7 @@ The two languages share the family `c` (resolver), the extension `.h` belongs to
 
 ### 1. Scope of the full tier
 
-- **Symbol kinds** (existing kinds only, no new kind): C: function, struct, union, enum, enum_member, field, type_alias (`typedef`), constant (`const` and `static const` objects, `#define` object-like constants), variable at file scope (`field` is not used for it; global objects are `constant` if `const`, otherwise not symbols, as for Rust `static`). C++: additionally class, namespace, method, constructor, destructor (kind `method`, name `~X`), operator (kind `method`), field, type_alias (`using`, `typedef`), enum_member, template (the template is the symbol of the thing it declares).
+- **Symbol kinds** (existing kinds only, no new kind): C: function, struct, union, enum, enum_member, field, type_alias (`typedef`), constant (`const` and `static const` objects, `#define` object-like constants). Non-const objects at file scope are no symbols (as for Rust `static`); there is no `variable` kind. C++: additionally class, namespace, method, constructor, destructor (kind `method`, name `~X`), operator (kind `method`), field, type_alias (`using`, `typedef`), enum_member, template (the template is the symbol of the thing it declares).
 - **Declarations.** A member declaration in a class body (`void f();`, pure virtual, `static`, `= default`, `= delete`) is a symbol. A free prototype is a symbol only if no definition of the same qualified name exists in the scanned files (decided 2026-12-03: the definition wins, the declaration is only a symbol while it stands alone).
 - **Visibility.** C++: `public`, `protected`, `private` from the access specifier (default `private` in `class`, `public` in `struct`/`union`). C: `static` at file scope is `private`, everything else `public`. Names in an anonymous namespace are `private`.
 - **Doc comments.** Doxygen: `///`, `//!`, `/** */`, `/*! */` directly above the declaration (trailing `///<` after a member too).
@@ -54,6 +54,8 @@ Not in this ADR. After the full tier a second ADR decides on `scip-clang` (Linux
 5. **Reference tool and acceptance**: `truth_cpp.py`, measurement per corpus, `docs/accuracy.md`, `docs/language-packs.md`, blueprint 8.2 and 17.2, README tier table, manual pages (the manual is brought up to date before every RC).
 
 ## Consequences
+
+- **Binary.** Full-tier grammars are compiled in always (blueprint 8.2), so `tree-sitter-c` and `tree-sitter-cpp` leave the feature `basic-grammars` and are dependencies of `codeskimr_parsing` without a feature (ADR 0020 amended for these two). The slim build (`--no-default-features`) then still contains C and C++ and grows by their grammars; the size of both builds is measured in packages 2 and 3 against the budget of blueprint 16 (< 60 MB with the full-tier languages) and written into the PR, the release build keeps checking it.
 
 - Blueprint 8.2 and 17.2, README, `docs/language-packs.md` and the manual name C and C++ as full tier after package 5; until then they stay basic in the UI (the tier is a field of the pack, `tier = "full"` is switched in the last PR of each language).
 - No new dependency, no new symbol kind (a `const` global as `constant`, a destructor and an operator as `method`). If the corpus work shows that a kind is missing (for example `macro`), that is a new ADR.
