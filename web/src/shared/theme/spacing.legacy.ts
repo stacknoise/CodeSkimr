@@ -1,6 +1,7 @@
 /** The style files that still use a space outside the scale of `design/tokens.toml`, with the
  * declarations that do (docs/design.md, section 10). The list may only shrink: a file that is
- * clean leaves it, a new deviation is refused. Generated once for ADR 0169. */
+ * clean leaves it, a new kind of deviation is refused. Generated once for ADR 0169. Simplification:
+ * only the kind of deviation is recorded per file, not how often it occurs (issue #1251). */
 export const SPACING_LEGACY: Record<string, readonly string[]> = {
   "app/App.module.css": ["padding: 3px"],
   "features/alerts/Bell.module.css": ["padding: 1px", "padding: 5px"],
