@@ -113,6 +113,17 @@ describe("the scope of a project", () => {
 
   it("folds one folder and all folders shut and open again", async () => {
     await openScope();
+    fireEvent.input(screen.getByRole("searchbox", { name: "Search folders …" }), {
+      target: { value: "lib" },
+    });
+    expect(screen.getByRole("button", { name: "Collapse all" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Expand all" })).toHaveAttribute(
+      "title",
+      "During a search the tree is always open.",
+    );
+    fireEvent.input(screen.getByRole("searchbox", { name: "Search folders …" }), {
+      target: { value: "" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Collapse folder" }));
     expect(screen.queryByRole("checkbox", { name: /lib$/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Expand folder" }));

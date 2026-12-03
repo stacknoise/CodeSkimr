@@ -212,6 +212,8 @@ function TreeTools(props: {
   onSearch: (text: string) => void;
   onExpand: () => void;
   onCollapse: () => void;
+  /** Why the two buttons do nothing now, or `null` while they work. */
+  foldOff: string | null;
 }) {
   return (
     <div class={styles.tools}>
@@ -220,13 +222,20 @@ function TreeTools(props: {
         value={props.search}
         onInput={props.onSearch}
       />
-      <button type="button" class={styles.button} onClick={props.onExpand}>
+      <button
+        type="button"
+        class={styles.button}
+        disabled={props.foldOff !== null}
+        title={props.foldOff ?? undefined}
+        onClick={props.onExpand}
+      >
         {t(I18N_KEYS.PROJECTS_SCOPE_EXPAND_ALL)}
       </button>
       <button
         type="button"
         class={styles.button}
-
+        disabled={props.foldOff !== null}
+        title={props.foldOff ?? undefined}
         onClick={props.onCollapse}
       >
         {t(I18N_KEYS.PROJECTS_SCOPE_COLLAPSE_ALL)}
@@ -264,6 +273,14 @@ function FolderList(props: {
   );
 }
 
+/** Why folding the whole tree does nothing: a search shows it open, or no folder holds folders. */
+function foldOff(view: ReturnType<typeof useTreeView>): string | null {
+  if (view.fold.searching) {
+    return t(I18N_KEYS.PROJECTS_SCOPE_FOLD_OFF_SEARCH);
+  }
+  return view.fold.parents.size === 0 ? t(I18N_KEYS.PROJECTS_SCOPE_FOLD_OFF_FLAT) : null;
+}
+
 /** The tree of the folders of the project, narrowed by the search and foldable. */
 function Folders(props: {
   answer: ScopeAnswer;
@@ -282,6 +299,7 @@ function Folders(props: {
         onSearch={view.setSearch}
         onExpand={view.expandAll}
         onCollapse={view.collapseAll}
+        foldOff={foldOff(view)}
       />
       <RootRow {...props} />
       <FolderList

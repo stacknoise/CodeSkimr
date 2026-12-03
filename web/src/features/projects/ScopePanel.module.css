@@ -92,6 +92,10 @@
     margin-bottom: var(--space-8);
 }
 
+.tools > :first-child {
+    flex: 1;
+}
+
 .toggle,
 .toggleSpace {
     display: inline-block;

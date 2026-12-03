@@ -2689,6 +2689,8 @@ export const I18N_KEYS = {
   PROJECTS_SCOPE_FOLDERS_MORE: "projects-scope-folders-more",
   PROJECTS_SCOPE_SEARCH: "projects-scope-search",
   PROJECTS_SCOPE_SEARCH_EMPTY: "projects-scope-search-empty",
+  PROJECTS_SCOPE_FOLD_OFF_SEARCH: "projects-scope-fold-off-search",
+  PROJECTS_SCOPE_FOLD_OFF_FLAT: "projects-scope-fold-off-flat",
   PROJECTS_SCOPE_EXPAND_ALL: "projects-scope-expand-all",
   PROJECTS_SCOPE_COLLAPSE_ALL: "projects-scope-collapse-all",
   PROJECTS_SCOPE_FOLDER_OPEN: "projects-scope-folder-open",
