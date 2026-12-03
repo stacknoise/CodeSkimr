@@ -120,12 +120,6 @@
     font-size: 12px;
 }
 
-.split {
-    display: flex;
-    gap: var(--space-16);
-    align-items: flex-start;
-}
-
 .wrap {
     flex: 1;
     min-width: 0;
@@ -199,34 +193,6 @@
 
 .markAgent {
     background: var(--critical);
-}
-
-.detail {
-    flex: 0 0 440px;
-    max-width: 48%;
-    padding: var(--space-16);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-panel);
-    background: var(--surface);
-}
-
-.detailHead {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-8);
-}
-
-.detail h2 {
-    margin: 0;
-    font-size: 17px;
-}
-
-.detailHead h2 {
-    margin: 0;
-    flex: 1 1 200px;
-    font-size: 17px;
 }
 
 .meta {

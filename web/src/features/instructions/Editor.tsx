@@ -23,7 +23,7 @@ import type { Conflict, Draft, Instruction } from "./types";
 import styles from "./Instructions.module.css";
 
 /** The draft that the editor starts with: the section as it is, or an empty one. */
-function startDraft(base: Instruction | null): Draft {
+export function startDraft(base: Instruction | null): Draft {
   const scope = newSectionScope();
   if (base === null) {
     return scope === null
@@ -40,7 +40,7 @@ function startDraft(base: Instruction | null): Draft {
 }
 
 /** Whether a draft can be saved: it has a title, and a scope that names a place has its name. */
-function complete(draft: Draft): boolean {
+export function complete(draft: Draft): boolean {
   const named = draft.scopeKind === SCOPE_KIND.project || draft.scopeName.trim() !== "";
   return draft.title.trim() !== "" && named;
 }
@@ -129,7 +129,7 @@ function TextFields(props: { draft: Draft; change: (part: Partial<Draft>) => voi
 }
 
 /** The fields of the form: title, scope, text and the reason of the change. */
-function Fields(props: { draft: Draft; change: (part: Partial<Draft>) => void }) {
+export function Fields(props: { draft: Draft; change: (part: Partial<Draft>) => void }) {
   return (
     <>
       <label class={styles.field}>
@@ -157,7 +157,7 @@ function Fields(props: { draft: Draft; change: (part: Partial<Draft>) => void })
 }
 
 /** The state of saving: the draft, whether a save runs, its failure and the open conflict. */
-function createSaving(project: () => number, initial: Draft) {
+export function createSaving(project: () => number, initial: Draft) {
   const [draft, setDraft] = createSignal<Draft>(initial);
   const [saving, setSaving] = createSignal(false);
   const [failure, setFailure] = createSignal<Failure | null>(null);
@@ -177,7 +177,36 @@ function createSaving(project: () => number, initial: Draft) {
     }
   };
   const change = (part: Partial<Draft>) => setDraft((now) => ({ ...now, ...part }));
-  return { draft, change, saving, failure, conflict, setConflict, save };
+  const dirty = () =>
+    (Object.keys(initial) as (keyof Draft)[]).some((key) => draft()[key] !== initial[key]);
+  const reset = () => {
+    setDraft(initial);
+    setFailure(null);
+  };
+  return { draft, change, saving, failure, conflict, setConflict, save, dirty, reset };
+}
+
+/** The state of saving that the editor and the popup share. */
+export type Saving = ReturnType<typeof createSaving>;
+
+/** The conflict dialog of a save, if one is open (mock 57 b). */
+export function ConflictHost(props: { state: Saving }) {
+  return (
+    <Show when={props.state.conflict()}>
+      {(open) => (
+        <ConflictDialog
+          conflict={open()}
+          busy={props.state.saving()}
+          onCancel={() => props.state.setConflict(null)}
+          onTake={() => {
+            props.state.setConflict(null);
+            showSaved(open().theirs);
+          }}
+          onKeep={() => void props.state.save(open().theirs)}
+        />
+      )}
+    </Show>
+  );
 }
 
 /** The editor of a section (mock 56 d): the text is Markdown with a preview, and saving replaces
@@ -206,20 +235,7 @@ export function Editor(props: { project: number; base: Instruction | null }) {
         </div>
       </div>
       <p class={styles.note}>{t(I18N_KEYS.INSTR_EDIT_NOTE)}</p>
-      <Show when={state.conflict()}>
-        {(open) => (
-          <ConflictDialog
-            conflict={open()}
-            busy={state.saving()}
-            onCancel={() => state.setConflict(null)}
-            onTake={() => {
-              state.setConflict(null);
-              showSaved(open().theirs);
-            }}
-            onKeep={() => void state.save(open().theirs)}
-          />
-        )}
-      </Show>
+      <ConflictHost state={state} />
     </section>
   );
 }
