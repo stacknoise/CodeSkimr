@@ -18,5 +18,5 @@
     bottom: 36px;
     width: min(440px, calc(100vw - 2 * var(--space-16)));
     z-index: 20;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    box-shadow: var(--shadow-popup);
 }
