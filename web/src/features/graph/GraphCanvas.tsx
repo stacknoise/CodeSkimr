@@ -65,6 +65,27 @@ function endsOf(props: { data: GraphData; link: { from: string; to: string } }) 
   return [find(() => props.link.from), find(() => props.link.to)] as const;
 }
 
+/** The line of one edge between two boxes with the look it is given. */
+function EdgeLine(props: {
+  from: LayerBox;
+  to: LayerBox;
+  look: { width: number; color: string; dash: string; marker: string };
+  shift: number;
+  opacity: number;
+}) {
+  return (
+    <path
+      d={edgePath(props.from, props.to, arrowInset(props.look.width), props.shift)}
+      fill={NO_FILL}
+      stroke={props.look.color}
+      stroke-width={props.look.width}
+      stroke-dasharray={props.look.dash}
+      marker-end={URL_OPEN + props.look.marker + URL_CLOSE}
+      opacity={props.opacity}
+    />
+  );
+}
+
 function Edge(props: {
   link: LayerLink;
   data: GraphData;
@@ -81,13 +102,11 @@ function Edge(props: {
     <Show when={shown(props.link, props.violationsOnly) ? [from(), to()] : undefined}>
       {(ends) => (
         <Show when={ends()[0] && ends()[1]}>
-          <path
-            d={edgePath(ends()[0]!, ends()[1]!, arrowInset(look().width), shift())}
-            fill={NO_FILL}
-            stroke={look().color}
-            stroke-width={look().width}
-            stroke-dasharray={look().dash}
-            marker-end={URL_OPEN + look().marker + URL_CLOSE}
+          <EdgeLine
+            from={ends()[0]!}
+            to={ends()[1]!}
+            look={look()}
+            shift={shift()}
             opacity={opacity()}
           />
         </Show>
@@ -115,15 +134,7 @@ function ProbableEdge(props: {
       : { ...PROBABLE_STYLE, ...PROBABLE_QUIET };
   return (
     <Show when={from() && to()}>
-      <path
-        d={edgePath(from()!, to()!, arrowInset(look().width), shift())}
-        fill={NO_FILL}
-        stroke={look().color}
-        stroke-width={look().width}
-        stroke-dasharray={look().dash}
-        marker-end={URL_OPEN + look().marker + URL_CLOSE}
-        opacity={opacity()}
-      />
+      <EdgeLine from={from()!} to={to()!} look={look()} shift={shift()} opacity={opacity()} />
       <text
         class={cx(
           styles.probableLabel,
