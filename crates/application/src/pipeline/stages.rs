@@ -10,7 +10,7 @@ use std::time::Instant;
 use codeskimr_domain::{
     CommitHash, ContentHash, FileId, FolderPath, LanguageId, Metric, Project, Reference,
     RelativePath, ScanMode, Scope, Snapshot, SnapshotId, SnapshotStats, SourceFile, Symbol,
-    SymbolCounts, SymbolOrigin, Timestamp,
+    SymbolCounts, SymbolId, SymbolOrigin, Timestamp,
 };
 
 use codeskimr_codes::{Coded, ErrorCode};
@@ -19,9 +19,9 @@ use super::carry::Carried;
 use super::flow::{Interruption, Stage, StageContext};
 use super::workspace::Workspace;
 use crate::consts::{
-    DONE_STEP, FILE_ID_BLOCK, FIRST_INDEX, INDEX_STEP, LEFT_OUT_STEP, LOG_FILE_SKIPPED,
-    LOG_SCAN_WARNING, LOG_VERIFIED_DISCARDED, MIN_WORKERS, NAMING_RULES_SEPARATOR,
-    NAMING_STARTING_FOLDER, NONE_DONE,
+    AMBIGUOUS_NAMES_LISTED, DONE_STEP, FILE_ID_BLOCK, FIRST_INDEX, INDEX_STEP, LEFT_OUT_STEP,
+    LOG_FILE_SKIPPED, LOG_SCAN_WARNING, LOG_VERIFIED_DISCARDED, MIN_WORKERS,
+    NAMING_RULES_SEPARATOR, NAMING_STARTING_FOLDER, NONE_DONE, PER_MILLE_BASE,
 };
 use crate::error::CodedError;
 use crate::ids::IdSequence;
@@ -30,6 +30,7 @@ use crate::ports::{
     FileFacts, LeftOut, MetricsCalculator, PathsReport, PendingReference, PreviousState,
     ProjectRepository, Reach, ReferenceResolver, ScanWarning, SkippedFile, SnapshotData,
     SnapshotStore, SourceProvider, StartingFolders, StoredNames, SymbolFingerprints, SymbolHash,
+    WarningDetail,
 };
 use crate::selection::Selection;
 use crate::stage::StageKind;
@@ -1153,9 +1154,43 @@ fn log_warnings(warnings: &[ScanWarning]) {
 fn scan_warnings(input: &Measured) -> (u64, Vec<ScanWarning>) {
     let ambiguous = input.carried.ambiguous_places(&input.references);
     let mut warnings = warnings_of(ambiguous, input.given_up);
+    add_ambiguity_detail(&mut warnings, input);
     warnings.extend(left_out_warnings(&input.run.paths_report.left_out));
     warnings.extend(syntax_error_warning(&input.files, &input.carried.files));
     (ambiguous, warnings)
+}
+
+/// Gives the warning `RES-301` its share of all places and its most ambiguous names (ADR 0163).
+/// The names come from the symbols of the files this scan analysed and from the kept ones. The
+/// detail is given only if the scan read every ambiguous place of the snapshot.
+fn add_ambiguity_detail(warnings: &mut [ScanWarning], input: &Measured) {
+    let Some(warning) = warnings
+        .iter_mut()
+        .find(|warning| warning.code == ErrorCode::AmbiguousReference)
+    else {
+        return;
+    };
+    let names: HashMap<SymbolId, &str> = input
+        .symbols
+        .iter()
+        .chain(&input.carried.symbols)
+        .map(|symbol| (symbol.id, symbol.name.as_str()))
+        .collect();
+    let profile = input.carried.ambiguity(
+        &input.references,
+        |id| names.get(&id).map(|name| (*name).to_owned()),
+        AMBIGUOUS_NAMES_LISTED,
+    );
+    // An incremental scan that keeps the count of untouched files does not read their references
+    // (ADR 0086): it can neither name the places nor give their share, so it gives the count only.
+    if !input.carried.read_every_reference() || profile.places != warning.count {
+        return;
+    }
+    let share = profile.places.saturating_mul(PER_MILLE_BASE) / profile.total.max(1);
+    warning.detail = Some(WarningDetail {
+        share_per_mille: u32::try_from(share).unwrap_or(u32::MAX),
+        names: profile.names,
+    });
 }
 
 /// The warning for the files of the snapshot that the parser read with syntax errors (`PRS-103`),
@@ -1169,6 +1204,7 @@ fn syntax_error_warning(changed: &[SourceFile], kept: &[SourceFile]) -> Option<S
     (count > 0).then(|| ScanWarning {
         code: ErrorCode::FileSyntaxErrors,
         count: u64::try_from(count).unwrap_or(u64::MAX),
+        detail: None,
     })
 }
 
@@ -1184,7 +1220,11 @@ fn warnings_of(ambiguous: u64, given_up: u64) -> Vec<ScanWarning> {
     found
         .into_iter()
         .filter(|(_, count)| *count > 0)
-        .map(|(code, count)| ScanWarning { code, count })
+        .map(|(code, count)| ScanWarning {
+            code,
+            count,
+            detail: None,
+        })
         .collect()
 }
 
@@ -1207,6 +1247,7 @@ fn left_out_warnings(left_out: &[LeftOut]) -> Vec<ScanWarning> {
             None => warnings.push(ScanWarning {
                 code: left.code,
                 count: LEFT_OUT_STEP,
+                detail: None,
             }),
         }
     }

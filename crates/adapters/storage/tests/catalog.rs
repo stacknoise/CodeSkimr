@@ -109,6 +109,7 @@ fn the_warnings_of_the_newest_scan_are_read_back_and_not_carried_over() {
         scan.warnings = vec![ScanWarning {
             code: ErrorCode::AmbiguousReference,
             count,
+            detail: None,
         }];
         scan
     };
@@ -121,6 +122,7 @@ fn the_warnings_of_the_newest_scan_are_read_back_and_not_carried_over() {
         vec![ScanWarning {
             code: ErrorCode::AmbiguousReference,
             count,
+            detail: None,
         }]
     };
     assert_eq!(newest(&store), expected(7));

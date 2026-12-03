@@ -144,6 +144,20 @@ mod tests {
     }
 
     #[test]
+    fn the_csharp_pack_names_the_folders_its_build_tool_writes_into() {
+        let packs = LanguagePacks::load(&languages()).expect("packs load");
+        let writes = |id: &str| {
+            let pack = packs
+                .iter()
+                .find(|p| p.id().to_string() == id)
+                .expect("pack");
+            pack.indexer().expect("indexer").writes_folders.clone()
+        };
+        assert_eq!(writes("csharp"), ["obj", "bin"]);
+        assert_eq!(writes("rust"), Vec::<String>::new());
+    }
+
+    #[test]
     fn an_unknown_kind_to_create_makes_the_pack_invalid() {
         let text = format!(
             "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{{output}}\"]\n[indexer.symbol_kinds]\nStruct = \"nonsense\"\n{TOOL}"

@@ -393,7 +393,11 @@ impl Scanner {
         let step = self.reports.as_ref()?;
         let code = step.store(snapshot, origin, level2, partial).err()?;
         tracing::warn!(event = LOG_REPORT_NOT_STORED, code = code.id());
-        Some(ScanWarning { code, count: 1 })
+        Some(ScanWarning {
+            code,
+            count: 1,
+            detail: None,
+        })
     }
 
     /// Runs the alert step on the snapshot that was just stored. A failure is logged and goes no

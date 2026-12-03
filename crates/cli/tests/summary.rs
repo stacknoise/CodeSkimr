@@ -34,6 +34,7 @@ mod cases {
             stale,
             outside_scan: 0,
             failed_workspaces: 0,
+            build_folders: Vec::new(),
             reason,
         }
     }
@@ -166,6 +167,7 @@ mod cases {
     fn failed_workspaces_get_their_own_line_in_both_languages() {
         let failed = Level2Line {
             failed_workspaces: 2,
+            build_folders: Vec::new(),
             ..line("rust", 0, None)
         };
         let en = text("en", vec![failed.clone()]);
@@ -178,6 +180,7 @@ mod cases {
         assert_eq!(text("en", vec![line("rust", 0, None)]).len(), 1);
         let one = Level2Line {
             failed_workspaces: 1,
+            build_folders: Vec::new(),
             ..line("rust", 0, None)
         };
         assert!(contains(
@@ -190,6 +193,25 @@ mod cases {
         ));
         let json = scan_json(&summary(vec![failed]), (&Messages::load().unwrap(), "en")).unwrap();
         assert!(json.contains("\"failed_workspaces\":2"), "{json}");
+    }
+
+    #[test]
+    fn the_folders_the_build_tool_writes_into_are_named_in_both_languages() {
+        let built = Level2Line {
+            build_folders: vec!["obj".to_owned(), "bin".to_owned()],
+            ..line("csharp", 0, None)
+        };
+        let en = text("en", vec![built.clone()]);
+        assert!(contains(&en, &["build tool", "csharp", "obj, bin"]));
+        let de = text("de", vec![built.clone()]);
+        assert!(contains(&de, &["Build-Werkzeug", "csharp", "obj, bin"]));
+        // A language without such folders gets no extra line.
+        assert_eq!(text("en", vec![line("rust", 0, None)]).len(), 1);
+        let json = scan_json(&summary(vec![built]), (&Messages::load().unwrap(), "en")).unwrap();
+        assert!(
+            json.contains("\"build_folders\":[\"obj\",\"bin\"]"),
+            "{json}"
+        );
     }
 
     #[test]
@@ -221,19 +243,27 @@ mod cases {
         assert!(json.contains("\"pack_load_seconds\":0.5"), "{json}");
     }
 
+    fn warning_line(
+        code: &str,
+        count: u64,
+        share_per_mille: Option<u32>,
+        names: &[&str],
+    ) -> WarningLine {
+        WarningLine {
+            code: code.to_owned(),
+            count,
+            share_per_mille,
+            names: names.iter().map(|name| (*name).to_owned()).collect(),
+        }
+    }
+
     #[test]
     fn a_warning_is_one_line_with_its_count_in_both_languages() {
         let messages = Messages::load().unwrap();
         let mut with = summary(Vec::new());
         with.warnings = vec![
-            WarningLine {
-                code: "RES-301".to_owned(),
-                count: 12,
-            },
-            WarningLine {
-                code: "PRS-101".to_owned(),
-                count: 3,
-            },
+            warning_line("RES-301", 12, None, &[]),
+            warning_line("PRS-101", 3, None, &[]),
         ];
         let en = scan_finished(&messages, "en", &with).unwrap();
         assert!(en.contains("RES-301: 12 places"), "{en}");
@@ -254,6 +284,33 @@ mod cases {
         );
     }
 
+    #[test]
+    fn the_ambiguity_warning_names_the_share_and_the_most_ambiguous_names() {
+        let messages = Messages::load().unwrap();
+        let mut with = summary(Vec::new());
+        with.warnings = vec![warning_line("RES-301", 12, Some(37), &["Get", "Name"])];
+        let en = scan_finished(&messages, "en", &with).unwrap();
+        assert!(en.contains("3.7 % of all places"), "{en}");
+        assert!(en.contains("Most often: Get, Name."), "{en}");
+        let de = scan_finished(&messages, "de", &with).unwrap();
+        assert!(de.contains("3,7 % aller Stellen"), "{de}");
+        assert!(de.contains("Am häufigsten: Get, Name."), "{de}");
+        // Without names the line still gives the share.
+        with.warnings[0].names.clear();
+        let nameless = scan_finished(&messages, "en", &with).unwrap();
+        assert!(nameless.contains("3.7 % of all places"), "{nameless}");
+        assert!(!nameless.contains("Most often"), "{nameless}");
+        with.warnings[0].names = vec!["Get".to_owned(), "Name".to_owned()];
+        let json: serde_json::Value =
+            serde_json::from_str(&scan_json(&with, (&Messages::load().unwrap(), "en")).unwrap())
+                .unwrap();
+        assert_eq!(json["warnings"][0]["share_per_mille"], 37);
+        assert_eq!(
+            json["warnings"][0]["names"],
+            serde_json::json!(["Get", "Name"])
+        );
+    }
+
     /// A summary with one file missing, one kept as the previous scan saw it, and three more.
     fn with_files_left_out() -> ScanSummary {
         let line = |path: &str, code: &str, kept| LeftOutLine {
@@ -265,6 +322,8 @@ mod cases {
         with.warnings = vec![WarningLine {
             code: "PRS-101".to_owned(),
             count: 1,
+            share_per_mille: None,
+            names: Vec::new(),
         }];
         with.left_out = LeftOutView {
             files: vec![

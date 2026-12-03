@@ -84,6 +84,7 @@ pub(crate) fn warnings(conn: &Connection, snapshot: SnapshotId) -> StorageResult
             Some(ScanWarning {
                 code,
                 count: u64::try_from(count).unwrap_or_default(),
+                detail: None,
             })
         })
         .collect())

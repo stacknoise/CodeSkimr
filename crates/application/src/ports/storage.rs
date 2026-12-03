@@ -85,12 +85,23 @@ pub struct CrateRoot {
 }
 
 /// A warning of a scan: how often something happened, not one message per occurrence.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScanWarning {
     /// The registered code, a warning.
     pub code: ErrorCode,
     /// How many times it happened in the scan.
     pub count: u64,
+    /// What the scan knows more about it, for `RES-301`; not stored with the snapshot.
+    pub detail: Option<WarningDetail>,
+}
+
+/// What the scan tells about the places that match several symbols (`RES-301`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WarningDetail {
+    /// The share of those places among all places that refer to a symbol, in tenths of a percent.
+    pub share_per_mille: u32,
+    /// The names that are ambiguous at most places, most frequent first.
+    pub names: Vec<String>,
 }
 
 /// Symbols and references of the newest snapshot of a project, the starting point of an
