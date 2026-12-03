@@ -181,9 +181,10 @@ describe("GraphScreen", () => {
     const stripe = (name: string) =>
       screen.getAllByText(name).find((found) => found.parentElement?.tagName === "DIV")
         ?.parentElement;
-    expect(stripe("Domain")?.style.top).toBe("180px");
-    expect(stripe("Domain")?.style.height).toBe("60px");
-    expect(stripe("Ui")?.style.top).toBe("0px");
+    // Each band gives up half of the gap of 8 at the top and at the bottom, so that two bands do not touch.
+    expect(stripe("Domain")?.style.top).toBe("184px");
+    expect(stripe("Domain")?.style.height).toBe("52px");
+    expect(stripe("Ui")?.style.top).toBe("4px");
   });
 
   it("does not hide the links of the namespace level behind the violations filter", async () => {

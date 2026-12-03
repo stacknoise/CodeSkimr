@@ -20,6 +20,7 @@ import {
 } from "./consts";
 import {
   arrowInset,
+  bandPlace,
   edgeKind,
   edgeLabelAt,
   edgePath,
@@ -158,8 +159,8 @@ function Bands(props: { data: GraphData }) {
         <div
           class={styles.band}
           style={{
-            top: band.y + PX,
-            height: band.height + PX,
+            top: bandPlace(band).y + PX,
+            height: bandPlace(band).height + PX,
             width: props.data.width + PX,
             [BOX_COLOR_PROPERTY]: rankColor(band.rank),
           }}

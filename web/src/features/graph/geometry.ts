@@ -6,6 +6,7 @@ import {
   LAYER_VAR,
   HALF,
   LOOP_HEIGHT,
+  BAND_GAP,
   LABEL_CLASH,
   TRIPLE,
   NO_INSET,
@@ -203,6 +204,12 @@ export function labelOffsets(places: readonly Point[]): number[] {
 /** How far an edge of this stroke width stops short of its target: the length of its arrow head. */
 export function arrowInset(strokeWidth: number): number {
   return ARROW.size * strokeWidth;
+}
+
+/** The place of a band as it is drawn: the band of the answer touches its neighbours, so each band gives up half of
+ * `BAND_GAP` at the top and at the bottom. */
+export function bandPlace(band: { y: number; height: number }): { y: number; height: number } {
+  return { y: band.y + BAND_GAP * HALF, height: Math.max(band.height - BAND_GAP, NO_INSET) };
 }
 
 /** The colour variable of a layer box by its row, so that the rows are told apart. */
