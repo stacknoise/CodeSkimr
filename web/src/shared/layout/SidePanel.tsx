@@ -9,11 +9,21 @@ import styles from "./SidePanel.module.css";
 /** The frame of a side panel on the right of a screen (docs/design.md, section 3): a column with
  * a divider on the left, the colour of the surface and a handle on that divider for its width. It
  * shows details of the selection; its body is made of `SidePanelHead`, `Facts` and buttons. */
-export function SidePanel(props: { pane: PaneSize; label: string; children: JSX.Element }) {
+export function SidePanel(props: {
+  pane: PaneSize;
+  label: string;
+  /** Stays in view while a long list beside it scrolls. */
+  sticky?: boolean;
+  children: JSX.Element;
+}) {
   return (
     <>
       <Splitter pane={props.pane} orientation={ORIENTATION.vertical} side={SIDE.after} />
-      <aside class={styles.panel} style={panelStyle(props.pane)} aria-label={props.label}>
+      <aside
+        class={cx(styles.panel, props.sticky && styles.sticky)}
+        style={panelStyle(props.pane)}
+        aria-label={props.label}
+      >
         {props.children}
       </aside>
     </>

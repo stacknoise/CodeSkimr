@@ -13,6 +13,14 @@
     border-left: 1px solid var(--line);
 }
 
+/* A panel that follows a long list: it keeps its own height and sticks below the page head. */
+.sticky {
+    position: sticky;
+    top: var(--space-12);
+    align-self: flex-start;
+    max-height: calc(100vh - 2 * var(--space-12));
+}
+
 .kind {
     font-size: 11.5px;
     color: var(--muted);

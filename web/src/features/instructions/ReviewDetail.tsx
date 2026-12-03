@@ -3,6 +3,7 @@ import { CHIP_SEPARATOR } from "../../app/consts";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
 import { REVIEW_CHANGED_CODE, HINT_LABELS, SIGN } from "./consts";
 import type { Failure } from "../explorer/failure";
 import { Button, DangerButton, PrimaryButton } from "../../shared/ui/Button";
@@ -13,6 +14,7 @@ import { Problem } from "./Problem";
 import { ScopeLink } from "./Scope";
 import { startEditingProposal } from "./state";
 import { approveReview, rejectReview } from "./store";
+import { reviewPanelWidth } from "./layout";
 import type { MarkedLine, Review } from "./types";
 import styles from "./Instructions.module.css";
 
@@ -182,8 +184,8 @@ export function ReviewDetail(props: {
   onFailed: (failure: Failure | null) => void;
 }) {
   return (
-    <aside class={styles.detail} aria-label={props.review.title}>
-      <h2>{props.review.title}</h2>
+    <SidePanel pane={reviewPanelWidth} label={props.review.title}>
+      <SidePanelHead title={props.review.title} />
       <p class={styles.meta}>
         {t(I18N_KEYS.INSTR_APPLIES_TO)} <ScopeLink scope={props.review.instruction.scope} />
       </p>
@@ -211,6 +213,6 @@ export function ReviewDetail(props: {
         )}
       </Show>
       <Decision project={props.project} review={props.review} onFailed={props.onFailed} />
-    </aside>
+    </SidePanel>
   );
 }

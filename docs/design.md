@@ -28,7 +28,7 @@ Not every screen needs a side panel. But where there is one, it looks the same e
 - **Does not belong in the panel:** filters, global settings, the main list or the main content of the screen, anything that is needed without a selection. With no selection the panel shows one line of help text (or is folded), never an empty frame.
 - The same panel serves the explorer, the usages, the dependency map, the patterns in the project and the change view.
 
-Target state: today some screens still have their own panel. The shared `Facts` component comes with #1218, the frame is the `SidePanel` component of `shared/layout` (#1223): used by the usages, the dependency map (the level "Modules" with its table has a wider range of its own, 360 to 900 px, because the table needs the room) and the patterns in the project; the explorer, the statistics, the instruction review and the MCP log still have their own frame (#1223, #1228). check: review.
+Target state: today some screens still have their own panel. The shared `Facts` component comes with #1218, the frame is the `SidePanel` component of `shared/layout` (#1223): used by the usages, the dependency map (the level "Modules" with its table has a wider range of its own, 360 to 900 px, because the table needs the room), the patterns in the project, the statistics, the instruction review and the MCP log. The explorer has no details panel in this sense: its three columns (tree, details, source or notes) each have a handle of their own (`explorer/layout.ts`). check: `splitterRule.test.ts` (every `<aside>` has a handle or names the reason; the list of known gaps is empty), review.
 
 ## 4. Buttons and dropdowns
 
