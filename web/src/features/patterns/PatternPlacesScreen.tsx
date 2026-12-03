@@ -2,6 +2,7 @@ import { Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
+import styles from "./PatternsScreen.module.css";
 import { PageHead } from "./PageHead";
 import { createOpenPlaces, scanned } from "./places";
 import { PlacesTab } from "./PlacesTab";
@@ -11,18 +12,23 @@ import { PlacesTab } from "./PlacesTab";
  * never scanned gets a note instead of an empty list. */
 export function PatternPlacesScreen() {
   const { row, places } = createOpenPlaces();
+  const head = () => (
+    <PageHead
+      title={I18N_KEYS.PATTERNS_PLACES_TITLE}
+      subtitle={I18N_KEYS.PATTERNS_PLACES_SUBTITLE}
+    />
+  );
   return (
-    <>
-      <PageHead
-        title={I18N_KEYS.PATTERNS_PLACES_TITLE}
-        subtitle={I18N_KEYS.PATTERNS_PLACES_SUBTITLE}
-      />
-      <Show
-        when={scanned(row()) ? row() : undefined}
-        fallback={<NoticeBox text={t(I18N_KEYS.PATTERNS_PLACES_NO_SCAN)} />}
-      >
-        {(shown) => <PlacesTab row={shown()} answer={places} />}
-      </Show>
-    </>
+    <Show
+      when={scanned(row()) ? row() : undefined}
+      fallback={
+        <div class={styles.placesMain}>
+          {head()}
+          <NoticeBox text={t(I18N_KEYS.PATTERNS_PLACES_NO_SCAN)} />
+        </div>
+      }
+    >
+      {(shown) => <PlacesTab row={shown()} answer={places} head={head()} />}
+    </Show>
   );
 }
