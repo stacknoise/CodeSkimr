@@ -68,4 +68,24 @@ mod tests {
             percent: 100,
         }
     }
+
+    /// A body that repeats the same four tokens `times` times, like a constructor that stores
+    /// one parameter after the other.
+    fn repeating(times: usize) -> Fingerprints {
+        let tokens: Vec<TokenId> = (0..times)
+            .flat_map(|_| ["store", "name", "check", "end"])
+            .map(TokenId::node_kind)
+            .collect();
+        winnow(&tokens, FingerprintParams::new(3, 2).expect("valid"))
+    }
+
+    #[test]
+    fn a_pattern_that_repeats_more_often_is_not_the_same_body() {
+        let (short, long) = (repeating(3), repeating(9));
+        let pairs = similar_pairs(&[&short, &long], 0, MANY);
+        assert_eq!(pairs.len(), 1);
+        assert!(pairs[0].percent < 85, "{}", pairs[0].percent);
+        assert!((pairs[0].similarity - short.similarity(&long)).abs() < 1e-12);
+        assert!((short.similarity(&short) - 1.0).abs() < f64::EPSILON);
+    }
 }

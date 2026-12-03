@@ -6,7 +6,9 @@ mod common;
 use codeskimr_application::ports::{
     SimilarQuery, SimilarityIndex, SnapshotStore, SymbolFingerprints,
 };
-use codeskimr_domain::{Fingerprint, Fingerprints, ScanMode, SnapshotId, SymbolId, SymbolKind};
+use codeskimr_domain::{
+    Fingerprint, Fingerprints, ScanMode, SnapshotId, SymbolId, SymbolKind, similarity_percent,
+};
 use common::{PROJECT, data, file, header, project, store, symbol};
 
 #[cfg(test)]
@@ -263,4 +265,59 @@ fn the_rare_hash_shortcut_finds_what_counting_everything_finds_for_every_minimum
             assert_eq!(found, expected, "query {query:?}, minimum {minimum}");
         }
     }
+}
+
+/// The functions that repeat a pattern, next to those of `first_scan`.
+#[cfg(test)]
+const REPEATING: [(u64, &[u64]); 3] = [
+    (31, &[5, 6, 5, 6, 5, 6, 5, 6, 5, 6, 5, 6]),
+    (32, &[5, 6, 5, 6]),
+    (33, &[5, 6, 5, 6, 5, 6, 7]),
+];
+
+#[cfg(test)]
+fn registered_repeating() -> codeskimr_storage::ProjectDb {
+    let store = store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    let mut scan = first_scan();
+    for (id, hashes) in REPEATING {
+        let name = format!("App.Rep.F{id}");
+        scan.symbols
+            .push(symbol(id, 11, SymbolKind::Method, &name, None));
+        scan.fingerprints.push(of(id, hashes));
+    }
+    store.persist(scan).unwrap();
+    store
+}
+
+/// Functions that repeat a pattern: the percent counts the repeats (ADR 0168) and equals what the
+/// domain measure gives, for every minimum, so the shortcut by rare hashes loses nothing.
+#[test]
+fn repeated_hashes_count_as_often_as_they_repeat() {
+    let store = registered_repeating();
+    let queries: [&[u64]; 3] = [
+        &[5, 6, 5, 6],
+        &[5, 6, 5, 6, 5, 6, 5, 6, 5, 6, 5, 6],
+        &[6, 7, 5],
+    ];
+    for query in queries {
+        for minimum in [1, 20, 33, 34, 50, 60, 67, 85, 99, 100] {
+            let wanted = prints(query);
+            let mut expected: Vec<(u64, u32)> = REPEATING
+                .iter()
+                .map(|(id, hashes)| (*id, similarity_percent(&wanted, &prints(hashes))))
+                .filter(|(_, percent)| *percent >= minimum)
+                .collect();
+            expected.sort_by_key(|(id, percent)| (std::cmp::Reverse(*percent), *id));
+            let found: Vec<(u64, u32)> = ask(&store, FIRST, query, minimum)
+                .iter()
+                .filter(|hit| hit.symbol.get() >= 31)
+                .map(|hit| (hit.symbol.get(), hit.percent))
+                .collect();
+            assert_eq!(found, expected, "query {query:?}, minimum {minimum}");
+        }
+    }
+    let short = ask(&store, FIRST, &[5, 6, 5, 6], 1);
+    let twelve = short.iter().find(|hit| hit.symbol.get() == 31).unwrap();
+    assert_eq!(twelve.percent, 33);
 }

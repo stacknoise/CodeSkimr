@@ -10,7 +10,7 @@
 //! `thiserror` (blueprint 4.2), and the values must stay stable across releases because storage
 //! keeps them.
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::num::NonZeroUsize;
 
 use crate::ModelError;
@@ -115,15 +115,33 @@ impl Fingerprints {
         self.0.iter().map(|entry| entry.hash).collect()
     }
 
-    /// Jaccard similarity of the distinct hashes, from 0.0 (nothing shared) to 1.0 (identical).
-    /// Two empty sets share nothing.
+    /// How often each hash was selected (ADR 0168): a pattern that repeats counts every time.
+    pub(crate) fn counts(&self) -> HashMap<u64, usize> {
+        let mut counts = HashMap::new();
+        for entry in &self.0 {
+            *counts.entry(entry.hash).or_insert(0) += 1;
+        }
+        counts
+    }
+
+    /// The overlap of two bodies: how many selected hashes they share, a hash that repeats as
+    /// often as both have it (the smaller count), and how many selected hashes they have
+    /// together, again by the larger count (ADR 0168).
+    pub(crate) fn overlap(&self, other: &Self) -> (usize, usize) {
+        let (mine, theirs) = (self.counts(), other.counts());
+        let common: usize = mine
+            .iter()
+            .map(|(hash, count)| (*count).min(theirs.get(hash).copied().unwrap_or(0)))
+            .sum();
+        (common, self.0.len() + other.0.len() - common)
+    }
+
+    /// Jaccard similarity of the selected hashes, repeats counted (ADR 0168), from 0.0 (nothing
+    /// shared) to 1.0 (identical). Two empty sets share nothing.
     #[must_use]
     pub fn similarity(&self, other: &Self) -> f64 {
-        let (mine, theirs) = (self.hashes(), other.hashes());
-        ratio(
-            mine.intersection(&theirs).count(),
-            mine.union(&theirs).count(),
-        )
+        let (common, total) = self.overlap(other);
+        ratio(common, total)
     }
 
     /// Share of the distinct hashes of `self` that `other` contains, from 0.0 to 1.0. It answers

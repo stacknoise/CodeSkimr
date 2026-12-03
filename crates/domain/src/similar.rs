@@ -5,7 +5,7 @@
 //! inverted index of the hashes, so bodies that share no hash are never compared. A hash that
 //! more bodies share than `max_owners` (getters, constructors, boilerplate) does not make bodies
 //! candidates: it would cost the square of its owners and says little about a copy. The
-//! similarity of a candidate pair is still computed from all hashes, so it equals
+//! similarity of a candidate pair is still computed from all hashes, repeats counted (ADR 0168), so it equals
 //! [`Fingerprints::similarity`].
 
 use std::collections::{HashMap, HashSet};
@@ -20,7 +20,7 @@ pub struct SimilarPair {
     pub first: usize,
     /// Index of the later body in the input.
     pub second: usize,
-    /// Jaccard similarity, the same value as [`Fingerprints::similarity`] gives.
+    /// Jaccard similarity with repeats counted, the same value as [`Fingerprints::similarity`] gives.
     pub similarity: f64,
     /// The similarity in whole percent, rounded down.
     pub percent: u32,
@@ -50,12 +50,10 @@ pub fn similar_pairs(
             }
         }
     }
-    let size = |index: usize| sets.get(index).map_or(0, HashSet::len);
     let mut pairs: Vec<SimilarPair> = candidates
         .into_iter()
         .filter_map(|(first, second)| {
-            let common = sets.get(first)?.intersection(sets.get(second)?).count();
-            let total = size(first) + size(second) - common;
+            let (common, total) = bodies.get(first)?.overlap(bodies.get(second)?);
             Some(SimilarPair {
                 first,
                 second,
@@ -79,9 +77,6 @@ fn whole_percent(common: usize, total: usize) -> u32 {
 /// gives for the pair and that `CHK-102` reports.
 #[must_use]
 pub fn similarity_percent(first: &Fingerprints, second: &Fingerprints) -> u32 {
-    let (mine, theirs) = (first.hashes(), second.hashes());
-    whole_percent(
-        mine.intersection(&theirs).count(),
-        mine.union(&theirs).count(),
-    )
+    let (common, total) = first.overlap(second);
+    whole_percent(common, total)
 }
