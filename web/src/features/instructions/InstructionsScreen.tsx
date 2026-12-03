@@ -4,9 +4,11 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { clearJump, jumpMissing } from "../change/jump";
 import { TabBar, type TabItem } from "../../shared/ui/TabBar";
-import { PAGE, PAGE_TAB_PREFIX, STATUS, VIEW, type Page } from "./consts";
+import { DIALOG, PAGE, PAGE_TAB_PREFIX, STATUS, VIEW, type Dialog, type Page } from "./consts";
 import { Detail } from "./Detail";
 import { Editor } from "./Editor";
+import { ExportDialog } from "./ExportDialog";
+import { ImportDialog } from "./ImportDialog";
 import { Filters } from "./Filters";
 import { passes } from "./filter";
 import { AgentWrite } from "./AgentWrite";
@@ -14,6 +16,7 @@ import { Origin } from "./Origin";
 import { ReviewTab } from "./ReviewTab";
 import { Problem } from "./Problem";
 import {
+  applyRequest,
   chooseInstruction,
   clearChoice,
   currentPage,
@@ -46,17 +49,16 @@ export function resetInstructionsFilter(): void {
   setFilter(NO_FILTER);
 }
 
-/** The buttons at the top right: the export (it comes with a later step, so it is off and says so)
- * and "New section". */
+const [openDialog, setOpenDialog] = createSignal<Dialog | null>(null);
+
+/** The buttons at the top right: the import of files, the export into a file and "New section". */
 function HeadActions() {
   return (
     <div class={styles.actions}>
-      <button
-        type="button"
-        class={styles.secondary}
-        disabled
-        title={t(I18N_KEYS.INSTR_EXPORT_HINT)}
-      >
+      <button type="button" class={styles.secondary} onClick={() => setOpenDialog(DIALOG.import)}>
+        {t(I18N_KEYS.INSTR_IMPORT)}
+      </button>
+      <button type="button" class={styles.secondary} onClick={() => setOpenDialog(DIALOG.export)}>
         {t(I18N_KEYS.INSTR_EXPORT)}
       </button>
       <button type="button" class={styles.primary} onClick={startCreating}>
@@ -148,6 +150,31 @@ function Pages(props: { project: number }) {
   );
 }
 
+/** After an import the proposals wait on their page: show it and read both lists again. */
+function importDone(project: number): void {
+  setOpenDialog(null);
+  showPage(PAGE.review);
+  void Promise.all([loadInstructions(project), loadReviews(project)]);
+}
+
+/** The dialog of the import or the export, if one is open. */
+function Dialogs(props: { project: number }) {
+  return (
+    <>
+      <Show when={openDialog() === DIALOG.import}>
+        <ImportDialog
+          project={props.project}
+          onClose={() => setOpenDialog(null)}
+          onDone={() => importDone(props.project)}
+        />
+      </Show>
+      <Show when={openDialog() === DIALOG.export}>
+        <ExportDialog project={props.project} onClose={() => setOpenDialog(null)} />
+      </Show>
+    </>
+  );
+}
+
 /** The page of reading: header, setting, the two pages, and the list or the note that there is
  * nothing yet. */
 function ReadingPage(props: { project: number }) {
@@ -160,6 +187,7 @@ function ReadingPage(props: { project: number }) {
         </div>
         <HeadActions />
       </header>
+      <Dialogs project={props.project} />
       <AgentWrite project={props.project} />
       <Show when={instructionsFailure()}>{(failed) => <Problem failure={failed()} />}</Show>
       <Pages project={props.project} />
@@ -191,6 +219,7 @@ export function InstructionsScreen() {
         void loadInstructions(project);
         void loadReviews(project);
         void loadAgentWrite(project);
+        void applyRequest(project);
       }
     }),
   );

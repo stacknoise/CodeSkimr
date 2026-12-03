@@ -4,12 +4,12 @@
 //! the screen ask the server for the same text.
 
 use codeskimr_application::conventions::{CheckReport, Finding, Location};
-use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     CONVENTIONS_MARKDOWN_HEAD, CONVENTIONS_MARKDOWN_LINES, CONVENTIONS_MARKDOWN_NONE,
-    CONVENTIONS_MEASURE_COMPLEXITY, CONVENTIONS_MEASURE_DUPLICATE, CONVENTIONS_MEASURE_LINES,
-    CONVENTIONS_MEASURE_LITERALS, CONVENTIONS_MEASURE_PARAMETERS,
+    CONVENTIONS_MARKDOWN_SEVERITY, CONVENTIONS_MEASURE_COMPLEXITY, CONVENTIONS_MEASURE_DUPLICATE,
+    CONVENTIONS_MEASURE_LINES, CONVENTIONS_MEASURE_LITERALS, CONVENTIONS_MEASURE_PARAMETERS,
 };
+use codeskimr_codes::{ErrorCode, Severity};
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use std::collections::BTreeMap;
 
@@ -17,9 +17,9 @@ use serde::Serialize;
 
 use crate::consts::{
     CODE_LIST_SEPARATOR, HEX_RADIX, LINE_BREAK, MARKDOWN_BULLET, MARKDOWN_CODE, MARKDOWN_JOIN,
-    NAME_SEPARATORS, NIBBLE_BITS, NIBBLE_MASK, PLACE_SEPARATOR, SARIF_EXTERNAL, SARIF_LEVEL,
-    SARIF_MESSAGE_SEPARATOR, SARIF_SCHEMA, SARIF_SCHEMA_KEY, SARIF_SRCROOT, SARIF_TOOL,
-    SARIF_VERSION, URI_ESCAPE, URI_KEPT, arg,
+    NAME_SEPARATORS, NIBBLE_BITS, NIBBLE_MASK, PLACE_SEPARATOR, SARIF_EXTERNAL, SARIF_LEVEL_ERROR,
+    SARIF_LEVEL_NOTE, SARIF_LEVEL_WARNING, SARIF_MESSAGE_SEPARATOR, SARIF_SCHEMA, SARIF_SCHEMA_KEY,
+    SARIF_SRCROOT, SARIF_TOOL, SARIF_VERSION, URI_ESCAPE, URI_KEPT, arg,
 };
 
 /// The report as Markdown for an issue or a comment: a head line and one line per new finding.
@@ -39,21 +39,34 @@ pub fn check_markdown(
     if report.findings.is_empty() {
         lines.push(messages.format(language, CONVENTIONS_MARKDOWN_NONE, None)?);
     }
-    for finding in &report.findings {
-        lines.push(bullet(messages, language, finding)?);
+    let mut ordered: Vec<&Finding> = report.findings.iter().collect();
+    ordered.sort_by_key(|finding| report.severities.of(finding.code));
+    for finding in ordered {
+        lines.push(bullet(messages, language, (finding, report))?);
     }
     Ok(lines.join(LINE_BREAK))
 }
 
 /// One finding as a line of a Markdown list: the code, the place, the plain name of the function,
 /// what it measured and the lines of its single places.
-fn bullet(messages: &Messages, language: &str, finding: &Finding) -> Result<String, I18nError> {
+fn bullet(
+    messages: &Messages,
+    language: &str,
+    (finding, report): (&Finding, &CheckReport),
+) -> Result<String, I18nError> {
     let place = place_text(&finding.location);
-    let mut parts = vec![
+    let severity = report.severities.of(finding.code);
+    let mut parts = Vec::new();
+    if severity != Severity::Error {
+        let mut args = FluentArgs::new();
+        args.set(arg::SEVERITY, severity.label());
+        parts.push(messages.format(language, CONVENTIONS_MARKDOWN_SEVERITY, Some(&args))?);
+    }
+    parts.extend([
         format!("{MARKDOWN_CODE}{}{MARKDOWN_CODE}", finding.code.id()),
         format!("{MARKDOWN_CODE}{place}{MARKDOWN_CODE}"),
         short_name(&finding.location.symbol.to_string()).to_owned(),
-    ];
+    ]);
     parts.extend(measure_text(messages, language, finding)?);
     let sites = finding.detail.measure().site_lines();
     if !sites.is_empty() {
@@ -268,10 +281,10 @@ pub fn check_sarif(
 ) -> Result<String, I18nError> {
     let mut results = Vec::new();
     for finding in &report.findings {
-        results.push(result(messages, language, finding, false)?);
+        results.push(result(messages, language, (finding, report), false)?);
     }
     for finding in &report.known {
-        results.push(result(messages, language, finding, true)?);
+        results.push(result(messages, language, (finding, report), true)?);
     }
     let mut codes: Vec<ErrorCode> = report
         .findings
@@ -303,6 +316,15 @@ pub fn check_sarif(
     Ok(serde_json::to_string(&document).unwrap_or_default())
 }
 
+/// The SARIF level of a severity.
+fn sarif_level(severity: Severity) -> &'static str {
+    match severity {
+        Severity::Error => SARIF_LEVEL_ERROR,
+        Severity::Warning => SARIF_LEVEL_WARNING,
+        Severity::Info => SARIF_LEVEL_NOTE,
+    }
+}
+
 fn rule(messages: &Messages, language: &str, code: ErrorCode) -> Result<SarifRule, I18nError> {
     let text = messages.format(language, code.message_key(), None)?;
     Ok(SarifRule {
@@ -314,14 +336,14 @@ fn rule(messages: &Messages, language: &str, code: ErrorCode) -> Result<SarifRul
 fn result(
     messages: &Messages,
     language: &str,
-    finding: &Finding,
+    (finding, report): (&Finding, &CheckReport),
     known: bool,
 ) -> Result<SarifResult, I18nError> {
     let text = messages.format(language, finding.code.message_key(), None)?;
     let start = finding.location.span.start();
     Ok(SarifResult {
         rule_id: finding.code.id(),
-        level: SARIF_LEVEL,
+        level: sarif_level(report.severities.of(finding.code)),
         message: Text {
             text: [finding.location.symbol.to_string(), text].join(SARIF_MESSAGE_SEPARATOR),
         },

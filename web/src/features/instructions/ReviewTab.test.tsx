@@ -2,12 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-lib
 import { beforeEach, describe, expect, it } from "vitest";
 import { openProject } from "../../shared/project/active";
 import { answer, bodyOf, fetchMock, useServerSession } from "../../tests/commands";
-import { InstructionsScreen, resetInstructionsFilter } from "./InstructionsScreen";
-import { resetReviewChoice } from "./ReviewTab";
-import { resetReviewSort } from "./ReviewTable";
-import { resetInstructionsView } from "./state";
-import { resetInstructions } from "./store";
-import { resetInstructionsSort } from "./Table";
+import { InstructionsScreen } from "./InstructionsScreen";
+import { resetScreen } from "./testSetup";
 import type { Instruction } from "./types";
 
 useServerSession();
@@ -24,6 +20,8 @@ function doc(over: Partial<Instruction>): Instruction {
     origin: "person",
     trust: "approved",
     author_name: "Anton",
+    approved_by: "local",
+    approval: "person",
     proposals: 1,
     revision: 5,
     created: 1_700_000_000,
@@ -87,12 +85,7 @@ function serveReviews(extra: Record<string, () => Response> = {}, base_revision 
 }
 
 beforeEach(() => {
-  resetInstructions();
-  resetInstructionsView();
-  resetInstructionsFilter();
-  resetInstructionsSort();
-  resetReviewSort();
-  resetReviewChoice();
+  resetScreen();
   openProject(7);
 });
 

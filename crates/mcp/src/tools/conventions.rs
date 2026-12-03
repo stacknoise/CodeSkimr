@@ -1,7 +1,7 @@
 //! `check_conventions`.
 
 use codeskimr_application::conventions::{
-    CheckReport, CheckRequest, Finding, Location, StoredProject, Unchecked,
+    CheckReport, CheckRequest, Finding, Location, RuleSeverities, StoredProject, Unchecked,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FolderPath, Principal, Project, ProjectSource};
@@ -52,6 +52,8 @@ fn layer_use((from, to, uses): (&str, &str, u32)) -> LayerUse {
 #[derive(Serialize)]
 struct Violation {
     code: &'static str,
+    /// `error`, `warning` or `info`, as the configuration sets it for the rule (ADR 0161).
+    severity: &'static str,
     description: &'static str,
     #[serde(flatten)]
     at: Place,
@@ -79,10 +81,11 @@ struct Violation {
 }
 
 // codeskimr: allow CHK-102 maps a finding of the check into the violation of the answer
-fn violation(finding: &Finding, known: bool) -> Violation {
+fn violation(finding: &Finding, known: bool, severities: &RuleSeverities) -> Violation {
     let measure = finding.detail.measure();
     Violation {
         code: finding.code.id(),
+        severity: severities.of(finding.code).label(),
         description: finding.code.description(),
         at: place(&finding.location),
         lines: measure.lines,
@@ -118,6 +121,9 @@ struct Answer {
     total: usize,
     /// Findings per rule, for all findings of the check and not only the listed ones.
     by_rule: Vec<RuleCount>,
+    /// The new findings per severity word (only the words that occur), for all of them and not
+    /// only the listed ones; the known findings of the baseline are not counted.
+    by_severity: BTreeMap<&'static str, usize>,
     /// How many findings the baseline of the project knows (ADR 0142); they are not in `total`
     /// unless `include_known` was given.
     known: usize,
@@ -164,6 +170,17 @@ fn by_rule(findings: &[Finding]) -> Vec<RuleCount> {
         .collect()
 }
 
+/// How many findings have each severity word, as the configuration sets it for their rules.
+fn by_severity(report: &CheckReport) -> BTreeMap<&'static str, usize> {
+    let mut counts = BTreeMap::new();
+    for finding in &report.findings {
+        *counts
+            .entry(report.severities.of(finding.code).label())
+            .or_default() += 1;
+    }
+    counts
+}
+
 fn answer(report: CheckReport, window: PageWindow, include_known: bool) -> Answer {
     let known = report.known.len();
     let known_rows = report.known.iter().filter(|_| include_known);
@@ -179,12 +196,13 @@ fn answer(report: CheckReport, window: PageWindow, include_known: bool) -> Answe
         files_checked: report.files_checked,
         total,
         by_rule: by_rule(&report.findings),
+        by_severity: by_severity(&report),
         known,
         baseline_entries: report.baseline_entries,
         next_offset: window.next_offset(total),
         findings: window
             .take(&rows)
-            .map(|(finding, is_known)| violation(finding, *is_known))
+            .map(|(finding, is_known)| violation(finding, *is_known, &report.severities))
             .collect(),
         unchecked: report.unchecked.iter().map(skipped).collect(),
         unmatched: report.unmatched,

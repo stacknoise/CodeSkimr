@@ -4,7 +4,7 @@
 // proposal. The approval and the rejection are commands of the UI and pass the proof of the page.
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/agent-instructions/.
 import type { Page } from "@playwright/test";
-import { SHOTS, SOURCE, THEMES, TOKEN_KEY, VIEWPORT } from "./instructions-page";
+import { SHOTS, SOURCE, THEMES, VIEWPORT, context } from "./instructions-page";
 import { addScannedProject, expect, setTheme, shot, test, type Harness } from "./fixtures";
 
 const BODY = [
@@ -13,22 +13,6 @@ const BODY = [
   "More: https://example.invalid/rabatt",
   "[click](javascript:alert(1))",
 ].join("\n");
-
-/** The id of the project with this name and the token of the page. */
-async function context(page: Page, name: string): Promise<{ project: number; token: string }> {
-  return page.evaluate(
-    async ({ key, name }) => {
-      const token = sessionStorage.getItem(key) ?? "";
-      const response = await fetch("/api/v1/commands/projects.list", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const projects: { id: number; name: string }[] = await response.json();
-      return { project: projects.find((one) => one.name === name)?.id ?? 0, token };
-    },
-    { key: TOKEN_KEY, name },
-  );
-}
 
 /** Writes a text as an agent: a call from outside the page, without its proof. */
 async function agentWrites(
@@ -85,6 +69,8 @@ for (const theme of THEMES) {
       await expect(page.getByText("No proposal waits for a decision.")).toBeVisible();
       await page.getByRole("tab", { name: "All instructions" }).click();
       await expect(page.getByText("Discounts are doubled on purpose")).toBeVisible();
+      // A person approved it in the UI: the list says who, and the origin stays "agent".
+      await expect(page.getByText("approved by local")).toBeVisible();
     });
 
     test(`shows the chip while agents write directly, ${theme}`, async ({

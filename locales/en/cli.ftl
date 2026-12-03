@@ -44,8 +44,13 @@ cli-arg-paths = Files or folders to check, relative to the current folder (defau
 cli-arg-update-baseline = Write every finding as the new baseline of known findings (.codeskimr-conventions-baseline.toml) instead of reporting them; checks the whole project
 cli-arg-check-format = Print the report as text, json, markdown or sarif
 cli-arg-check-markdown = Print the report as Markdown for a comment; the same as --format markdown
+cli-arg-strict = Count warnings as errors for the exit code (rules with a severity of warning, ADR 0161)
 cli-arg-include-known = Also list the findings that the baseline of the project knows
-cli-check-finding = { $path }:{ $line }: { $code } { $message }
+cli-check-finding = { $path }:{ $line }: { $severity ->
+    [warning] warning { $code }
+    [info] note { $code }
+   *[error] { $code }
+} { $message }
 cli-check-too-complex = { $name } has the cognitive complexity { $value }, at most { $limit } is allowed.
 cli-check-too-many-parameters = { $name } has { $value } parameters, at most { $limit } are allowed.
 cli-check-literals = { $name } contains { $count ->
@@ -112,6 +117,7 @@ cli-scan-level2-failed-workspaces =
         [one] 1 workspace did not run through and stays
        *[other] { $count } workspaces did not run through and stay
     } at level 1
+cli-scan-level2-build-folders = Level 2: the build tool of { $language } writes into these folders of the project: { $names }
 cli-scan-level2-outside-scan = Level 2: { $language } uses of code in folders the scan skips, not counted: { $count }
 cli-level2-reason-not-permitted = this caller may not start indexers
 cli-level2-reason-not-confirmed = not enabled and confirmed for this project
@@ -135,6 +141,8 @@ cli-level2-prompt = Type the name of the project ("{ $project }") to allow level
 cli-level2-confirmed = Level 2 is allowed for project { $project }. It runs with the next scan on the command line.
 cli-level2-declined = Nothing changed: level 2 stays off for project { $project }.
 cli-level2-revoked = Level 2 is forbidden again for project { $project }.
+cli-scan-warning-ambiguous-share = These places are { $whole }.{ $tenth } % of all places that refer to a symbol.
+cli-scan-warning-ambiguous-detail = These places are { $whole }.{ $tenth } % of all places that refer to a symbol. Most often: { $names }.
 cli-scan-warning-ambiguous-reference = Warning RES-301: { $count } places match several symbols and are stored as probable.
 cli-scan-warning-other = Warning { $code }: { $count } times.
 cli-scan-warning-files-left-out = { $count ->
@@ -484,3 +492,24 @@ cli-compare-symbols-side = { $side }: { $name } ({ $place }) { $figures }
 cli-compare-symbols-similarity = Similarity: { $percent } %
 cli-compare-symbols-skipped = A side is longer than compare.max_lines, so its lines are not compared one by one.
 cli-compare-symbols-same = The lines of both sides are equal.
+cli-cmd-explain = Show how the code of a function, method or constructor runs, as an outline of its flow diagram (the answer of the command symbols.explain): the steps, decisions and loops with their lines and the ways out of each
+cli-arg-explain-mode = The view to show; only the flow diagram exists so far
+cli-explain-head = { $name } ({ $kind }, { $language }), lines { $first }-{ $last }
+cli-explain-stale = The file of the symbol changed since the last scan; the lines may not fit the symbol any more.
+cli-explain-node = { $index }: { $kind }
+cli-explain-ways = -> { $ways }
+cli-explain-way = { $kind } { $to }
+cli-explain-kind-start = start
+cli-explain-kind-step = step
+cli-explain-kind-decision = decision
+cli-explain-kind-loop = loop
+cli-explain-kind-guard = try
+cli-explain-kind-return = return
+cli-explain-kind-throw = throw
+cli-explain-kind-end = end
+cli-explain-way-next = next
+cli-explain-way-yes = yes
+cli-explain-way-no = no
+cli-explain-way-case = case
+cli-explain-way-handler = handler
+cli-explain-way-back = back

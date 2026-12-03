@@ -394,6 +394,11 @@ pub struct Conventions {
     pub exempt_calls: Vec<String>,
     /// Codes of the convention rules that are switched off (ADR 0134); their findings are left out.
     pub disabled_rules: Vec<String>,
+    /// Codes of the convention rules whose findings are warnings (ADR 0161); they do not fail a
+    /// check. A rule in no list is an error.
+    pub warning_rules: Vec<String>,
+    /// Codes of the convention rules whose findings are notes (ADR 0161).
+    pub info_rules: Vec<String>,
 }
 
 impl Conventions {

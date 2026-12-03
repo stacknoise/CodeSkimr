@@ -44,8 +44,13 @@ cli-arg-paths = Dateien oder Ordner, relativ zum aktuellen Ordner (Standard: all
 cli-arg-update-baseline = Alle Funde als neue Baseline bekannter Funde (.codeskimr-conventions-baseline.toml) schreiben, statt sie zu melden; prüft das ganze Projekt
 cli-arg-check-format = Den Bericht als text, json, markdown oder sarif ausgeben
 cli-arg-check-markdown = Den Bericht als Markdown für einen Kommentar ausgeben; dasselbe wie --format markdown
+cli-arg-strict = Warnungen für den Exit-Code wie Fehler zählen (Regeln mit Schwere Warnung, ADR 0161)
 cli-arg-include-known = Auch die Funde auflisten, die die Baseline des Projekts kennt
-cli-check-finding = { $path }:{ $line }: { $code } { $message }
+cli-check-finding = { $path }:{ $line }: { $severity ->
+    [warning] Warnung { $code }
+    [info] Hinweis { $code }
+   *[error] { $code }
+} { $message }
 cli-check-too-complex = { $name } hat die kognitive Komplexität { $value }, erlaubt sind höchstens { $limit }.
 cli-check-too-many-parameters = { $name } hat { $value } Parameter, erlaubt sind höchstens { $limit }.
 cli-check-literals = { $name } enthält { $count ->
@@ -112,6 +117,7 @@ cli-scan-level2-failed-workspaces =
         [one] 1 Workspace ist nicht durchgelaufen und bleibt
        *[other] { $count } Workspaces sind nicht durchgelaufen und bleiben
     } auf Stufe 1
+cli-scan-level2-build-folders = Stufe 2: Das Build-Werkzeug von { $language } schreibt in diese Ordner des Projekts: { $names }
 cli-scan-level2-outside-scan = Stufe 2: { $language } Verwendungen von Code in Ordnern, die der Scan überspringt, nicht gezählt: { $count }
 cli-level2-reason-not-permitted = dieser Aufrufer darf keine Indexer starten
 cli-level2-reason-not-confirmed = für dieses Projekt nicht aktiviert und bestätigt
@@ -135,6 +141,8 @@ cli-level2-prompt = Gib den Namen des Projekts („{ $project }“) ein, um Stuf
 cli-level2-confirmed = Stufe 2 ist für Projekt { $project } erlaubt. Sie läuft beim nächsten Scan auf der Kommandozeile.
 cli-level2-declined = Nichts geändert: Stufe 2 bleibt für Projekt { $project } aus.
 cli-level2-revoked = Stufe 2 ist für Projekt { $project } wieder verboten.
+cli-scan-warning-ambiguous-share = Diese Stellen sind { $whole },{ $tenth } % aller Stellen, die auf ein Symbol verweisen.
+cli-scan-warning-ambiguous-detail = Diese Stellen sind { $whole },{ $tenth } % aller Stellen, die auf ein Symbol verweisen. Am häufigsten: { $names }.
 cli-scan-warning-ambiguous-reference = Warnung RES-301: { $count } Stellen passen auf mehrere Symbole und sind als wahrscheinlich gespeichert.
 cli-scan-warning-other = Warnung { $code }: { $count }-mal.
 cli-scan-warning-files-left-out = { $count ->
@@ -484,3 +492,24 @@ cli-compare-symbols-side = { $side }: { $name } ({ $place }) { $figures }
 cli-compare-symbols-similarity = Ähnlichkeit: { $percent } %
 cli-compare-symbols-skipped = Eine Seite ist länger als compare.max_lines, ihre Zeilen werden deshalb nicht einzeln verglichen.
 cli-compare-symbols-same = Die Zeilen beider Seiten sind gleich.
+cli-cmd-explain = Zeigen, wie der Code einer Funktion, Methode oder eines Konstruktors abläuft, als Gliederung seines Ablaufdiagramms (die Antwort des Befehls symbols.explain): die Schritte, Verzweigungen und Schleifen mit ihren Zeilen und den Ausgängen von jedem
+cli-arg-explain-mode = Die Darstellung; bisher gibt es nur das Ablaufdiagramm
+cli-explain-head = { $name } ({ $kind }, { $language }), Zeilen { $first }-{ $last }
+cli-explain-stale = Die Datei des Symbols hat sich seit dem letzten Scan geändert; die Zeilen passen vielleicht nicht mehr zum Symbol.
+cli-explain-node = { $index }: { $kind }
+cli-explain-ways = -> { $ways }
+cli-explain-way = { $kind } { $to }
+cli-explain-kind-start = Start
+cli-explain-kind-step = Schritt
+cli-explain-kind-decision = Verzweigung
+cli-explain-kind-loop = Schleife
+cli-explain-kind-guard = try
+cli-explain-kind-return = return
+cli-explain-kind-throw = throw
+cli-explain-kind-end = Ende
+cli-explain-way-next = weiter
+cli-explain-way-yes = ja
+cli-explain-way-no = nein
+cli-explain-way-case = Fall
+cli-explain-way-handler = Handler
+cli-explain-way-back = zurück

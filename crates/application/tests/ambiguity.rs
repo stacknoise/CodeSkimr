@@ -2,7 +2,7 @@
 
 #[cfg(test)]
 mod tests {
-    use codeskimr_application::resolve::ambiguous_occurrences;
+    use codeskimr_application::resolve::{ambiguity_profile, ambiguous_occurrences};
     use codeskimr_domain::{
         Confidence, FileId, Position, Reference, ReferenceId, ReferenceKind, Span, SymbolId,
     };
@@ -53,5 +53,29 @@ mod tests {
         type_use.kind = ReferenceKind::TypeUse;
         let found = [call(1, 5, 10, Confidence::Probable, false), type_use];
         assert_eq!(ambiguous_occurrences(found.iter()), 1);
+    }
+
+    #[test]
+    fn the_profile_counts_the_places_and_names_the_most_ambiguous_names() {
+        let found = [
+            call(1, 5, 10, Confidence::Probable, false),
+            call(2, 5, 11, Confidence::Probable, false),
+            call(3, 9, 11, Confidence::Probable, false),
+            call(4, 9, 12, Confidence::Probable, false),
+            call(5, 12, 10, Confidence::Probable, false),
+            call(6, 12, 13, Confidence::Probable, false),
+            call(7, 20, 14, Confidence::Certain, false),
+        ];
+        let name = |id: SymbolId| match id.get() {
+            10 | 13 => Some("Get".to_owned()),
+            11 | 12 => Some("Name".to_owned()),
+            _ => None,
+        };
+        let profile = ambiguity_profile(found.iter(), name, 1);
+        assert_eq!((profile.places, profile.total), (3, 4));
+        // The count of the warning and the places of the profile are one calculation.
+        assert_eq!(profile.places, ambiguous_occurrences(found.iter()));
+        // "Get" is the first target of two places, "Name" of one: the more frequent comes first.
+        assert_eq!(profile.names, ["Get"]);
     }
 }

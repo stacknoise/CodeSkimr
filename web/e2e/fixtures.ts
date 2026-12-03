@@ -160,6 +160,19 @@ export async function openInExplorer(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Open in explorer" }).click();
 }
 
+/** Opens the explorer of a scanned project's row and selects a member of a type in a namespace. */
+export async function selectMember(
+  page: Page,
+  row: Locator,
+  place: { namespace: string; type: string; member: RegExp },
+): Promise<void> {
+  await row.click({ position: { x: 4, y: 4 } });
+  await openInExplorer(page);
+  await page.getByText(place.namespace, { exact: true }).click();
+  await page.getByText(place.type, { exact: true }).click();
+  await page.getByRole("button", { name: place.member }).first().click();
+}
+
 /** Shows a tab of the project page. */
 export async function showTab(page: Page, name: string | RegExp): Promise<void> {
   await page.getByRole("tab", { name }).click();
@@ -389,4 +402,23 @@ export async function dragColumn(page: Page, handle: Locator, dx: number): Promi
   await page.mouse.move(x + dx, y, { steps: 4 });
   await page.mouse.up();
   return ((await cell.boundingBox())?.width ?? 0) - before;
+}
+
+/** Adds a folder project with two scans: the first of BEFORE, the second of AFTER. */
+export async function addTwoScans(
+  page: Page,
+  harness: Harness,
+  name: string,
+  sources: { before: string; after: string },
+): Promise<void> {
+  const folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), name);
+  mkdirSync(folder);
+  writeFileSync(path.join(folder, `${name}.cs`), sources.before);
+  const { copy } = keepLaunchFile(await harness.launchFile());
+  await page.goto(`file://${copy}`);
+  await submitFolder(page, folder);
+  const row = await listedProject(page, name);
+  writeFileSync(path.join(folder, `${name}.cs`), sources.after);
+  await row.click({ position: { x: 4, y: 4 } });
+  await rescanForCompare(page);
 }

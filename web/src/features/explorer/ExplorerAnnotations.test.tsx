@@ -106,7 +106,7 @@ describe("the marks", () => {
 });
 
 describe("the side panel", () => {
-  it("has the tabs Info, Critical (a shield with a name), Notes and Tasks with counters", async () => {
+  it("has the tabs Info, Critical (a shield with a name), Notes, Tasks and Instructions", async () => {
     renderAnnotated();
     await openOrder();
     const tabs = within(await screen.findByRole("tablist", { name: PANEL_TABS })).getAllByRole(
@@ -117,6 +117,7 @@ describe("the side panel", () => {
       "Critical",
       "Notes2",
       "Tasks1/3",
+      "Instructions",
     ]);
     expect(screen.getByRole("tab", { name: "Info" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("region", { name: "Source" })).toBeTruthy();

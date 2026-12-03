@@ -1192,7 +1192,7 @@ fn level2_cannot_be_confirmed_without_a_terminal_and_a_scan_then_skips_it() {
     assert!(
         lines
             .iter()
-            .all(|line| line["reason"] == "not_confirmed" && line["files"] == 0)
+            .all(|line| line["reason"]["code"] == "not_confirmed" && line["files"] == 0)
     );
 }
 

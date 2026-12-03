@@ -26,9 +26,14 @@ export interface Finding extends Place {
   /** The symbol of the newest scan with this qualified name, `null` if the scan has none (a file
    * written after it). */
   symbol_ref: SymbolRef | null;
+  /** What the finding counts as, as the configuration sets it for its rule (ADR 0161). */
+  severity: Severity;
   /** The baseline of the project lists the finding (ADR 0142); only set for the known ones. */
   known?: boolean;
 }
+
+/** What a finding of a rule counts as (ADR 0161): the words of the configuration. */
+export type Severity = "error" | "warning" | "info";
 
 /** A file that could not be analysed, with the code of the reason. */
 export interface Skipped {
@@ -45,6 +50,9 @@ export interface ConventionsOut {
   known: number;
   /** How many entries the baseline file lists, whether a finding matches them or not. */
   baseline_entries: number;
+  /** The new findings per severity word, all of them and not only the listed ones; a word that
+   * does not occur is missing. */
+  by_severity: Partial<Record<Severity, number>>;
   findings: Finding[];
   unchecked: Skipped[];
   unmatched: string[];
@@ -61,7 +69,10 @@ export interface BaselineWritten {
 
 /** One rule of the table (`conventions.rules`). */
 export interface RuleSetting {
+  /** The id of the row: the code of the rule, or the code with a suffix for a second limit. */
   id: string;
+  /** The code of the rule, such as `CHK-106`. */
+  code: string;
   enabled: boolean;
   unit: string;
   value: number | null;
@@ -69,6 +80,8 @@ export interface RuleSetting {
   max: number;
   /** The rule follows the layers and cannot be changed here. */
   fixed: boolean;
+  /** What a finding of the rule counts as; the rows of one code share it. */
+  severity: Severity;
 }
 
 /** What `conventions.rules` answers. */
@@ -83,6 +96,8 @@ export interface RuleChange {
   enabled: boolean;
   value?: number;
   reset?: boolean;
+  /** The new severity of the rule; left out, it stays. */
+  severity?: Severity;
 }
 
 /** What `conventions.preview` answers: the findings of the rule now and with the other limit. */

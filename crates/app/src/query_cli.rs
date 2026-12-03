@@ -17,7 +17,7 @@ use codeskimr_application::compare::{
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, CodeIndex, FileDiscovery, ProjectRepository};
 use codeskimr_cli::{
-    CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, ImpactQuery,
+    CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, ExplainQuery, ImpactQuery,
     LayersSuggestQuery, MetricsOptions, ModulesQuery, PatternsQuery, QueryAction, QueryKind,
     RenameQuery, RetentionQuery, RulesQuery, SideArg, SimilarQuery, SymbolsQuery, UnusedQuery,
     UsagesQuery, change_markdown, metrics_markdown, query_code_report, query_error_json,
@@ -41,9 +41,10 @@ use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS};
 use crate::mcp::project_tools;
 use crate::running::RunningScans;
 use crate::ui_commands::{
-    CompareSymbolsInput, ConsoleSuggest, RetentionLimits, RetentionPorts, SideInput,
-    bridges_answer, compact_in_console, compare_in_console, console_retention,
-    database_sizes_answer, hold, suggest_in_console, syntax_errors_answer,
+    CompareSymbolsInput, ConsoleSuggest, ExplainInput, ExplainMode, RetentionLimits,
+    RetentionPorts, SideInput, bridges_answer, compact_in_console, compare_in_console,
+    console_retention, database_sizes_answer, explain_in_console, hold, suggest_in_console,
+    syntax_errors_answer,
 };
 use crate::wiring::{build_analysis, open_store};
 use crate::{config_files, export, principal, scan_compare};
@@ -298,6 +299,27 @@ fn compare_symbols_answer(
     as_json(&compare_in_console(given, principal::resolve(), &input)?)
 }
 
+/// The answer of `explain`: the one of the command `symbols.explain` (ADR 0158).
+fn explain_answer(
+    session: &Session,
+    around: &Surroundings<'_>,
+    query: &ExplainQuery,
+) -> Result<Value, QueryFailure> {
+    let (symbol, name) = match query.symbol.parse::<u64>() {
+        Ok(id) => (Some(id), None),
+        Err(_) => (None, Some(query.symbol.clone())),
+    };
+    let input = ExplainInput {
+        project: session.project,
+        symbol,
+        name,
+        mode: ExplainMode::from_label(&query.mode)
+            .ok_or_else(|| CodedError::new(ErrorCode::ToolArgumentsInvalid))?,
+    };
+    let given = (&session.store, &session.config, around.locations);
+    as_json(&explain_in_console(given, principal::resolve(), &input)?)
+}
+
 /// Asks the tool of the command.
 fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Value, McpError> {
     match action {
@@ -311,7 +333,8 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
         | QueryAction::Bridges(_)
         | QueryAction::Compare(_)
         | QueryAction::Change(_)
-        | QueryAction::CompareSymbols(_) => Err(McpError::from(CodedError::new(
+        | QueryAction::CompareSymbols(_)
+        | QueryAction::Explain(_) => Err(McpError::from(CodedError::new(
             ErrorCode::UnexpectedInternalError,
         ))),
         QueryAction::Symbols(query) => tools.search_symbols(&principal, &search_args(query)),
@@ -501,6 +524,7 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Compare(_) => QueryKind::Compare,
         QueryAction::Change(_) => QueryKind::Change,
         QueryAction::CompareSymbols(_) => QueryKind::CompareSymbols,
+        QueryAction::Explain(_) => QueryKind::Explain,
     }
 }
 
@@ -599,6 +623,8 @@ fn answer_of(
         ask_scans(session, around, action)
     } else if let QueryAction::CompareSymbols(query) = action {
         compare_symbols_answer(session, around, query)
+    } else if let QueryAction::Explain(query) = action {
+        explain_answer(session, around, query)
     } else if holds(action) {
         held(session, principal::resolve())
     } else {

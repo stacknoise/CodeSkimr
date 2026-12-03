@@ -50,6 +50,11 @@ conventions-measure-duplicate = { $percent } % ähnlich zu { $place }
 conventions-not-checked-title = Von dieser Prüfung nicht geprüft, ein sauberes Ergebnis sagt darüber also nichts:
 conventions-unchecked-title = Dateien, die nicht analysiert werden konnten:
 conventions-markdown-head = Konventionsprüfung von { $project }: { $findings } Funde in { $files } Dateien
+conventions-markdown-severity = { $severity ->
+    [warning] **Warnung**
+    [info] **Hinweis**
+   *[error] **Fehler**
+}
 conventions-markdown-none = Keine Funde.
 conventions-table-label = Funde der Prüfung
 conventions-more = { $hidden } weitere Funde sind nicht aufgelistet: die Liste hält höchstens { $shown } (mcp.max_limit).
@@ -92,6 +97,8 @@ conventions-rule-chk-103 = Ein Symbol darf keine Schicht nutzen, die seine eigen
 conventions-rule-chk-104 = Eine Funktion darf höchstens so viele Code-Zeilen haben (Regel R-02).
 conventions-rule-chk-105 = Die kognitive Komplexität einer Funktion, die Verzweigungen, Schleifen und Verschachtelung zählt, darf höchstens so hoch sein (Regel R-02).
 conventions-rule-chk-106 = Eine Funktion darf höchstens so viele Parameter haben, der Empfänger nicht mitgezählt (Regel R-02).
+conventions-rule-chk-106-constructor = Ein Konstruktor darf höchstens so viele Parameter haben, der Empfänger nicht mitgezählt. Ohne eigene Grenze gilt die Grenze für Funktionen (ADR 0159).
+conventions-rule-name-constructor = { $code } (Konstruktoren)
 conventions-dialog-title = { $rule }: Grenzwert
 conventions-dialog-limit = Grenzwert
 conventions-dialog-range = Der Grenzwert muss eine ganze Zahl von 1 bis { $max } sein.
@@ -138,3 +145,13 @@ conventions-baseline-look = Neue Funde ansehen
 conventions-baseline-write = Baseline schreiben
 conventions-baseline-writing = Schreibe …
 conventions-baseline-failed = Die Baseline konnte nicht geschrieben werden.
+
+# The severity of a rule (ADR 0161, mock 71 variant A).
+conventions-rules-col-severity = Schwere
+conventions-rules-severity = Schwere der Regel { $code }
+conventions-severity-error = Fehler
+conventions-severity-warning = Warnung
+conventions-severity-info = Hinweis
+conventions-figure-errors = Fehler
+conventions-figure-warnings = Warnungen
+conventions-figure-notes = Hinweise

@@ -41,15 +41,23 @@ pub struct InstructionPorts {
 
 impl InstructionPorts {
     /// The project, so that an unknown one is `PRJ-201` and not an empty list.
-    fn project(&self, id: u64) -> Result<ProjectId, CodedError> {
+    pub(super) fn project(&self, id: u64) -> Result<ProjectId, CodedError> {
         let id = ProjectId::new(id);
         self.projects.project(id)?;
         Ok(id)
     }
+
+    /// Where the code of the project comes from.
+    pub(super) fn project_source(
+        &self,
+        id: ProjectId,
+    ) -> Result<codeskimr_domain::ProjectSource, CodedError> {
+        Ok(self.projects.project(id)?.source)
+    }
 }
 
 /// The descriptor of a command of the instructions; it only reads if its right is a read right.
-const fn descriptor(
+pub(super) const fn descriptor(
     id: &'static str,
     (title_key, description_key): (&'static str, &'static str),
     permission: Permission,
@@ -353,7 +361,10 @@ impl Command for InstructionsApprove {
     fn execute(&self, request: Request<'_, Self>) -> Result<ApproveOut, CodedError> {
         let input = request.input;
         let project = self.ports.project(input.project)?;
-        let changed = self.ports.service.approve(project, input.verdict())?;
+        let changed = self
+            .ports
+            .service
+            .approve(project, input.verdict(), LOCAL_AUTHOR)?;
         Ok(ApproveOut {
             schema: INSTRUCTIONS_SCHEMA,
             instruction: InstructionOut::of(&changed.instruction, true, 0),

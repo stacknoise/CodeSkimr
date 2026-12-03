@@ -119,7 +119,7 @@ function Table(props: { project: number; places: readonly PatternPlace[]; runnin
   const sorted = createMemo(() => sortPlaces(props.places, currentLanguage(), sort(), patternName));
   return (
     <div class={styles.wrap}>
-      <table class={styles.table} style={columns.style()}>
+      <table class={styles.table} {...columns.attrs()}>
         <SortedHead columns={columns} heads={PLACE_COLUMNS} order={{ sort, setSort }} />
         <tbody>
           <For each={sorted()}>

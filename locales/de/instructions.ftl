@@ -10,7 +10,6 @@ instr-failed = Die Anweisungen konnten nicht gelesen werden.
 instr-shown = { $shown } von { $total } Anweisungen
 instr-new = Neuer Abschnitt
 instr-export = Als Markdown exportieren
-instr-export-hint = Noch nicht verfügbar: Die Anweisungen in eine Datei des Projekts zu schreiben, kommt in einem späteren Schritt.
 instr-filter-scope = Gilt für
 instr-filter-status = Status
 instr-filter-origin = Von
@@ -134,3 +133,76 @@ instr-hint-invisible = Unsichtbare Zeichen
 instr-hint-comment = Versteckter Kommentar
 instr-agent-write-direct-chip = Agenten schreiben direkt
 instr-agent-write-direct-chip-hint = Text von Agenten für alle Agenten gilt sofort als freigegeben, ohne deine Prüfung. Ein Klick öffnet die Anweisungen.
+
+instr-import = Importieren
+instr-import-title = Dateien des Projekts importieren
+instr-import-intro = Dateien im Projektordner, die Agenten üblicherweise lesen. Der Import legt eine Kopie in CodeSkimr an; ab dann führt CodeSkimr, und die Datei im Projekt ändert sich nur, wenn du exportierst.
+instr-import-none = Im Hauptordner des Projekts wurde keine der üblichen Dateien gefunden. Gib unten den Pfad einer anderen Datei ein.
+instr-import-size = { $bytes } Bytes
+instr-import-already = schon importiert
+instr-import-other = Andere Datei (Pfad im Projektordner)
+instr-import-other-placeholder = docs/REGELN.md
+instr-import-proposal = Ein Import ist nur ein Vorschlag. Agenten bekommen nichts, bevor du den Text auf der Seite „Vorschläge“ gelesen und freigegeben hast. Eine Datei aus einem fremden Repository kann Anweisungen für Agenten enthalten.
+instr-import-submit =
+    { $count ->
+        [one] { $count } Datei importieren
+       *[other] { $count } Dateien importieren
+    }
+instr-import-failed = Nicht importiert: { $path }
+instr-transfer-cancel = Abbrechen
+instr-transfer-no-folder = Dieses Projekt stammt von einer Git-Adresse und hat keinen Ordner auf diesem Rechner, deshalb kann keine Datei gelesen oder geschrieben werden.
+instr-export-title = Freigegebene Anweisungen exportieren
+instr-export-intro =
+    { $count ->
+        [one] Schreibt die 1 freigegebene Anweisung für alle Agenten in eine Datei des Projektordners.
+       *[other] Schreibt die { $count } freigegebenen Anweisungen für alle Agenten in eine Datei des Projektordners.
+    }
+instr-export-warning = Es wird nur freigegebener Text geschrieben, nie Vorschläge, eigener Text oder ungeprüfter Text. Andere Werkzeuge lesen CLAUDE.md und AGENTS.md als Anweisungen, und die Datei kann in einem öffentlichen Repository landen, deshalb gehören keine Geheimnisse hinein. Eine vorhandene Datei wird ersetzt, ihr alter Text ist weg; Git merkt ihn sich, wenn die Datei verfolgt wird.
+instr-export-file = Datei im Projektordner
+instr-export-exists = vorhanden
+instr-export-replace = Vorhandene Datei { $file } ersetzen
+instr-export-submit = Exportieren
+instr-export-done =
+    { $count ->
+        [one] { $file } mit 1 Anweisung geschrieben ({ $bytes } Bytes).
+       *[other] { $file } mit { $count } Anweisungen geschrieben ({ $bytes } Bytes).
+    }
+instr-export-kept = { $file } existiert und blieb unverändert. Es wurde nichts geschrieben.
+instr-export-blocked = Link oder Ordner, nicht beschreibbar
+instr-export-blocked-hint = Dieser Name ist von einem Link oder einem Ordner belegt. Der Export schreibt nie durch einen Link und nie über einen Ordner.
+instr-export-empty-hint = Nichts zu exportieren: Noch keine Anweisung für alle Agenten ist freigegeben.
+instr-export-unreviewed =
+    { $count ->
+        [one] 1 der Anweisungen hat keine Person freigegeben: Ein Agent hat sie geschrieben, als „Agenten dürfen schreiben“ auf „direkt“ stand, oder sie wurde gespeichert, bevor CodeSkimr festhielt, wer freigibt. Sie kommt trotzdem in die Datei. Prüfe sie vor dem Export und lösche oder ändere sie, wenn du ihr nicht traust.
+       *[other] { $count } der Anweisungen hat keine Person freigegeben: Ein Agent hat sie geschrieben, als „Agenten dürfen schreiben“ auf „direkt“ stand, oder sie wurden gespeichert, bevor CodeSkimr festhielt, wer freigibt. Sie kommen trotzdem in die Datei. Prüfe sie vor dem Export und lösche oder ändere die, denen du nicht traust.
+    }
+instr-approved-by = freigegeben von { $name }
+instr-approved-by-none = von keiner Person freigegeben
+instr-origin-approved-by = Freigegeben von
+instr-origin-approved-by-none = Niemand. Eine Person hat diesen Text nicht freigegeben: Ein Agent hat ihn geschrieben, als die Einstellung auf „direkt“ stand, oder er wurde gespeichert, bevor CodeSkimr festhielt, wer freigibt.
+instr-approved-by-unknown = Freigabe unbekannt (vor dieser Version gespeichert)
+instr-origin-approved-by-unknown = Nicht bekannt. Dieser Text wurde gespeichert, bevor CodeSkimr festhielt, wer freigibt; deshalb weiß niemand, ob eine Person ihn freigegeben hat. Lies ihn noch einmal, bevor du ihm traust.
+instr-place-tab = Anweisungen
+instr-place-title = Anweisungen
+instr-place-count =
+    { $count ->
+        [one] 1 gilt hier
+       *[other] { $count } gelten hier
+    }
+instr-place-new = Neu hier
+instr-place-new-hint = Einen Abschnitt schreiben, der für dieses Symbol gilt
+instr-place-intro = Was Agenten beachten sollen, wenn sie { $name } ändern. Von innen nach außen.
+instr-place-open = Öffnen
+instr-place-edit = Bearbeiten
+instr-place-empty = Für diese Stelle ist noch nichts festgehalten. Anweisungen für das Modul oder das ganze Projekt würden hier ebenfalls erscheinen.
+instr-place-loading = Anweisungen werden gelesen ...
+instr-place-failed = Die Anweisungen für diese Stelle konnten nicht gelesen werden.
+instr-place-proposals =
+    { $count ->
+        [one] 1 Vorschlag wartet auf eine Entscheidung.
+       *[other] { $count } Vorschläge warten auf eine Entscheidung.
+    }
+instr-place-review = Vorschläge prüfen
+instr-place-mark-hint = Der Punkt im Baum zeigt, wo etwas festgehalten ist. Die Gesamtliste steht weiter auf der Seite „Anweisungen“.
+instr-place-mark = Für diese Stelle sind Anweisungen festgehalten
+instr-place-own = nur für dich

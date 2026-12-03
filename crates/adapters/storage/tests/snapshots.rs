@@ -163,6 +163,7 @@ fn a_confirmed_snapshot_tells_the_warnings_of_its_scan() {
     scan.warnings = vec![ScanWarning {
         code: ErrorCode::AmbiguousReference,
         count: 4,
+        detail: None,
     }];
     store.persist(scan.clone()).unwrap();
     let confirmed = store.confirm(&confirmation(10, None)).unwrap().unwrap();

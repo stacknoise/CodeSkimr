@@ -106,7 +106,7 @@ function Table(props: { answer: DatabaseSizesAnswer }) {
   const sorted = createMemo(() => sortSpaces(props.answer.entries, currentLanguage(), sort()));
   return (
     <div class={styles.wrap}>
-      <table class={styles.table} style={columns.style()}>
+      <table class={styles.table} {...columns.attrs()}>
         <SortedHead
           columns={columns}
           heads={DB_SIZES_COLUMNS}

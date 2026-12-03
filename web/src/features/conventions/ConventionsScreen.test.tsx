@@ -46,6 +46,7 @@ function finding(over: Partial<Finding>): Finding {
     duplicate_of: null,
     similarity_percent: null,
     symbol_ref: null,
+    severity: "error",
     ...over,
   };
 }
@@ -55,6 +56,7 @@ const ANSWER: ConventionsOut = {
   total: 3,
   known: 0,
   baseline_entries: 0,
+  by_severity: { error: 3 },
   findings: [
     finding({}),
     finding({
@@ -88,34 +90,70 @@ const RULES = {
   rules: [
     {
       id: "CHK-101",
+      code: "CHK-101",
       enabled: true,
       unit: "none",
       value: null,
       default: null,
       max: 0,
       fixed: false,
+      severity: "error",
     },
     {
       id: "CHK-102",
+      code: "CHK-102",
       enabled: true,
       unit: "percent",
       value: 85,
       default: 85,
       max: 100,
       fixed: false,
+      severity: "error",
     },
-    { id: "CHK-103", enabled: true, unit: "none", value: null, default: null, max: 0, fixed: true },
+    {
+      id: "CHK-103",
+      code: "CHK-103",
+      enabled: true,
+      unit: "none",
+      value: null,
+      default: null,
+      max: 0,
+      fixed: true,
+      severity: "error",
+    },
     {
       id: "CHK-104",
+      code: "CHK-104",
       enabled: true,
       unit: "lines",
       value: 40,
       default: 40,
       max: 1000,
       fixed: false,
+      severity: "error",
     },
-    { id: "CHK-105", enabled: true, unit: "count", value: 12, default: 15, max: 200, fixed: false },
-    { id: "CHK-106", enabled: false, unit: "count", value: 5, default: 5, max: 50, fixed: false },
+    {
+      id: "CHK-105",
+      code: "CHK-105",
+      enabled: true,
+      unit: "count",
+      value: 12,
+      default: 15,
+      max: 200,
+      fixed: false,
+      severity: "error",
+    },
+    {
+      id: "CHK-106",
+      code: "CHK-106",
+      enabled: false,
+      unit: "count",
+      value: 5,
+      default: 5,
+      max: 50,
+      fixed: false,
+      severity: "error",
+    },
   ],
 };
 
@@ -162,6 +200,53 @@ describe("the screen Conventions", () => {
     expect(screen.getByText("Cognitive complexity 19, at most 15")).toBeInTheDocument();
     expect(screen.getByText(/Not checked by this check.*CHK-101/)).toBeInTheDocument();
     expect(screen.getByText("docs/old.vb PRS-501")).toBeInTheDocument();
+  });
+
+  it("marks each finding with its severity and counts errors, warnings and notes apart", async () => {
+    const mixed: ConventionsOut = {
+      ...ANSWER,
+      by_severity: { error: 1, warning: 1, info: 1 },
+      findings: [
+        finding({}),
+        finding({
+          code: "CHK-105",
+          path: "src/b.rs",
+          symbol: "b::run",
+          value: 19,
+          max_value: 15,
+          severity: "warning",
+        }),
+        finding({
+          code: "CHK-106",
+          path: "src/c.rs",
+          symbol: "c::new",
+          value: 9,
+          max_value: 8,
+          severity: "info",
+        }),
+      ],
+    };
+    serveCheck(mixed);
+    render(() => <ConventionsScreen />);
+    await check();
+    const figures = (label: string) => screen.getByText(label).previousElementSibling;
+    expect(figures("Errors")).toHaveTextContent("1");
+    expect(figures("Warnings")).toHaveTextContent("1");
+    expect(figures("Notes")).toHaveTextContent("1");
+    const table = findingsTable();
+    expect(table.getByText("Error")).toBeInTheDocument();
+    expect(table.getByText("Warning")).toBeInTheDocument();
+    expect(table.getByText("Note")).toBeInTheDocument();
+  });
+
+  it("counts the severities of the server, also those of findings a short list leaves out", async () => {
+    serveCheck({ ...ANSWER, total: 12, by_severity: { error: 4, warning: 8 } });
+    render(() => <ConventionsScreen />);
+    await check();
+    const figures = (label: string) => screen.getByText(label).previousElementSibling;
+    expect(figures("Errors")).toHaveTextContent("4");
+    expect(figures("Warnings")).toHaveTextContent("8");
+    expect(figures("Notes")).toHaveTextContent("0");
   });
 
   it("sorts by a column, turns the order around and takes the sort away with the next presses", async () => {

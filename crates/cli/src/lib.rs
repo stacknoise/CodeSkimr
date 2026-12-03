@@ -35,15 +35,16 @@ mod scope;
 mod snapshots_text;
 mod speech;
 mod symbol_compare;
+mod symbol_explain;
 mod warning;
 
 pub use args::{
     Action, AddAnnotation, AlertsAction, AnnotationFields, AnnotationsAction, BridgesQuery, ById,
     ChangeFilterArgs, CheckArgs, CheckFormat, Clears, CodesArgs, CompactQuery, CompareQuery,
     CompareSymbolsQuery, ConstantsQuery, ContextQuery, CredentialAction, DbSizesQuery,
-    DismissAlerts, ExportArgs, GlobalOptions, ImpactQuery, InstructionsAction, Invocation,
-    LayersSuggestQuery, Level2Action, ListAlerts, ListAnnotations, ListInstructions, McpArgs,
-    MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs, Parsed, PatternsQuery,
+    DismissAlerts, ExplainQuery, ExportArgs, GlobalOptions, ImpactQuery, InstructionsAction,
+    Invocation, LayersSuggestQuery, Level2Action, ListAlerts, ListAnnotations, ListInstructions,
+    McpArgs, MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs, Parsed, PatternsQuery,
     ProviderChoice, QueryAction, QueryTarget, RenameQuery, RetentionChange, RetentionQuery,
     RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs, SideArg, SimilarQuery, SnapshotsQuery,
     StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery, UnusedQuery, UpdateAnnotation,

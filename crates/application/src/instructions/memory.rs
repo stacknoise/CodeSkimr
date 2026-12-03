@@ -160,6 +160,8 @@ impl InstructionStore for MemoryInstructions {
             author_name: new.author_name.clone(),
             source_path: new.source_path.clone(),
             source_hash: new.source_hash.clone(),
+            approved_by: new.approved_by.clone(),
+            approval_recorded: true,
             created: creation.now,
             updated: creation.now,
             revision: 1,
@@ -179,6 +181,8 @@ impl InstructionStore for MemoryInstructions {
         found.status = replacement.status;
         found.origin = replacement.origin;
         found.author_name.clone_from(&replacement.author_name);
+        found.approved_by.clone_from(&replacement.approved_by);
+        found.approval_recorded = true;
         found.updated = replacement.now;
         found.revision += 1;
         if let Some(scope) = &replacement.scope {
@@ -228,6 +232,8 @@ impl InstructionStore for MemoryInstructions {
             let found = state.document(decision.id)?;
             check_document(found, decision)?;
             found.status = InstructionStatus::Approved;
+            found.approved_by.clone_from(&decision.approved_by);
+            found.approval_recorded = true;
             found.updated = decision.now;
             found.revision += 1;
             return Ok(Changed {
@@ -243,6 +249,8 @@ impl InstructionStore for MemoryInstructions {
         found.status = InstructionStatus::Approved;
         found.origin = InstructionOrigin::Agent;
         found.author_name = chosen.author_name;
+        found.approved_by.clone_from(&decision.approved_by);
+        found.approval_recorded = true;
         found.updated = decision.now;
         found.revision += 1;
         let instruction = found.clone();

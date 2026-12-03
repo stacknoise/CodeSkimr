@@ -22,6 +22,9 @@ afterEach(() => {
   navigate("/");
 });
 
+/** The answer of a server with no instruction yet. */
+const NO_INSTRUCTIONS = { schema: 1, instructions: [] };
+
 /** Renders the screen for a project whose tree and type the server answers. */
 function renderOrder() {
   openProject(1);
@@ -384,6 +387,9 @@ describe("a navigation from another screen", () => {
     requestFocus({ type: 20, member: 21, kind: "property" });
     openProject(1);
     fetchMock.mockImplementation((path: string, init?: RequestInit) => {
+      if (path.endsWith("instructions.list")) {
+        return Promise.resolve(answer(NO_INSTRUCTIONS));
+      }
       const body = String(init?.body ?? "");
       const symbol = path.endsWith("explorer.symbol") && body.includes('"symbol":20');
       return Promise.resolve(
@@ -454,6 +460,9 @@ describe("a navigation while the tree is read again", () => {
     first.unmount();
     requestFocus({ type: 30, member: null, kind: null });
     fetchMock.mockImplementation((path: string, init?: RequestInit) => {
+      if (path.endsWith("instructions.list")) {
+        return Promise.resolve(answer(NO_INSTRUCTIONS));
+      }
       const other = String(init?.body ?? "").includes('"symbol":30');
       return Promise.resolve(
         answer(

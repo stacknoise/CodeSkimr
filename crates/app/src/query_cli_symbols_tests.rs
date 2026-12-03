@@ -88,3 +88,62 @@ fn an_unknown_name_and_a_missing_file_fail_with_their_codes() {
         ErrorCode::SourcePathNotFound
     );
 }
+
+fn explain(symbol: &str, json: bool) -> QueryAction {
+    QueryAction::Explain(codeskimr_cli::ExplainQuery {
+        target: QueryTarget {
+            project: None,
+            json,
+        },
+        symbol: symbol.to_owned(),
+        mode: "flow".to_owned(),
+    })
+}
+
+#[test]
+fn a_method_is_explained_in_json_and_text() {
+    let world = World::new();
+    let answer = world.json(&explain("Demo.Target.Do", true));
+    assert_eq!(answer["schema"], 1);
+    assert_eq!(answer["mode"], "flow");
+    assert_eq!(answer["name"], "Demo.Target.Do");
+    assert_ne!(answer["flow"]["nodes"].as_array().unwrap().len(), 0);
+    let text = world.run(&explain("Demo.Target.Do", false), "en").unwrap();
+    assert!(text.contains("Demo.Target.Do (method, csharp)"), "{text}");
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines[1], "0: start -> next 1", "{text}");
+    assert_eq!(lines[2], "1: return 7 -> next 2", "{text}");
+    assert_eq!(lines[3], "2: end", "{text}");
+    assert_eq!(answer["stale"], false);
+    assert!(!text.contains("changed since the last scan"), "{text}");
+    let german = world.run(&explain("Demo.Target.Do", false), "de").unwrap();
+    assert!(german.contains("Zeilen"), "{german}");
+    assert!(german.contains("Ende"), "{german}");
+}
+
+#[test]
+fn a_changed_file_is_reported_in_json_and_text() {
+    let world = World::new();
+    let file = world.folder.join("Target.cs");
+    let code = std::fs::read_to_string(&file).unwrap();
+    std::fs::write(&file, code.replace("x + 1", "x + 2")).unwrap();
+    let answer = world.json(&explain("Demo.Target.Do", true));
+    assert_eq!(answer["stale"], true);
+    let text = world.run(&explain("Demo.Target.Do", false), "en").unwrap();
+    assert!(text.contains("changed since the last scan"), "{text}");
+}
+
+#[test]
+fn a_symbol_without_a_body_or_an_unknown_one_fails_with_its_code() {
+    let world = World::new();
+    let failure = world
+        .run(&explain("Demo.Target", false), "en")
+        .err()
+        .unwrap();
+    assert_eq!(failure.code(), ErrorCode::SymbolHasNoBody);
+    let unknown = world
+        .run(&explain("Demo.Missing", false), "en")
+        .err()
+        .unwrap();
+    assert_eq!(unknown.code(), ErrorCode::SymbolNotFound);
+}

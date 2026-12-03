@@ -50,6 +50,11 @@ conventions-measure-duplicate = { $percent } % like { $place }
 conventions-not-checked-title = Not checked by this check, so a clean result says nothing about them:
 conventions-unchecked-title = Files that could not be analysed:
 conventions-markdown-head = Convention check of { $project }: { $findings } findings in { $files } files
+conventions-markdown-severity = { $severity ->
+    [warning] **warning**
+    [info] **note**
+   *[error] **error**
+}
 conventions-markdown-none = No findings.
 conventions-table-label = Findings of the check
 conventions-more = { $hidden } more findings are not listed: the list holds { $shown } at most (mcp.max_limit).
@@ -92,6 +97,8 @@ conventions-rule-chk-103 = A symbol must not use a layer that its own layer may 
 conventions-rule-chk-104 = A function may have at most this many code lines (rule R-02).
 conventions-rule-chk-105 = The cognitive complexity of a function, which counts branches, loops and nesting, may be at most this high (rule R-02).
 conventions-rule-chk-106 = A function may have at most this many parameters, the receiver not counted (rule R-02).
+conventions-rule-chk-106-constructor = A constructor may have at most this many parameters, the receiver not counted. Without an own limit it follows the limit for functions (ADR 0159).
+conventions-rule-name-constructor = { $code } (constructors)
 conventions-dialog-title = { $rule }: limit
 conventions-dialog-limit = Limit
 conventions-dialog-range = The limit must be a whole number from 1 to { $max }.
@@ -138,3 +145,13 @@ conventions-baseline-look = Look at the new findings
 conventions-baseline-write = Write baseline
 conventions-baseline-writing = Writing …
 conventions-baseline-failed = The baseline could not be written.
+
+# The severity of a rule (ADR 0161, mock 71 variant A).
+conventions-rules-col-severity = Severity
+conventions-rules-severity = Severity of rule { $code }
+conventions-severity-error = Error
+conventions-severity-warning = Warning
+conventions-severity-info = Note
+conventions-figure-errors = Errors
+conventions-figure-warnings = Warnings
+conventions-figure-notes = Notes

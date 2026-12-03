@@ -19,7 +19,7 @@ export function ResizableTh(props: {
     <th
       {...{ [COLUMN_ATTRIBUTE]: props.id }}
       class={`${styles.cell} ${props.class ?? ""}`}
-      title={props.title}
+      title={props.title ?? props.name}
       aria-sort={props.sort}
     >
       {props.children}

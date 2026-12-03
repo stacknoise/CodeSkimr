@@ -546,6 +546,7 @@ impl SnapshotStore for World {
             warnings: vec![ScanWarning {
                 code: ErrorCode::AmbiguousReference,
                 count: 2,
+                detail: None,
             }],
         }))
     }
@@ -729,6 +730,15 @@ fn left_out(result: &JobResult) -> Vec<(String, ErrorCode, bool)> {
         .collect()
 }
 
+/// A warning without names, as a file left out gives it.
+fn plain_warning(code: ErrorCode, count: u64) -> ScanWarning {
+    ScanWarning {
+        code,
+        count,
+        detail: None,
+    }
+}
+
 #[test]
 fn a_file_that_cannot_be_analysed_is_left_out_and_the_scan_finishes() -> Result<(), CodedError> {
     for code in [
@@ -746,10 +756,10 @@ fn a_file_that_cannot_be_analysed_is_left_out_and_the_scan_finishes() -> Result<
             panic!("scan did not finish for {}", code.id());
         };
         assert_eq!(job.snapshot().stats.files, 1);
-        assert_eq!(job.warnings(), [ScanWarning { code, count: 1 }]);
+        assert_eq!(job.warnings(), [plain_warning(code, 1)]);
         let stored = world.last_persisted()?;
         assert_eq!(stored.files.len(), 1);
-        assert_eq!(stored.warnings, [ScanWarning { code, count: 1 }]);
+        assert_eq!(stored.warnings, [plain_warning(code, 1)]);
         let named: Vec<_> = stored
             .left_out
             .iter()
@@ -782,7 +792,14 @@ fn the_store_gets_only_as_many_left_out_files_as_the_limit_allows() -> Result<()
     let (_, _) = run(&world, ScanMode::Full);
     let stored = world.last_persisted()?;
     assert_eq!(stored.left_out.len(), 2);
-    assert_eq!(stored.warnings, [ScanWarning { code, count: 4 }]);
+    assert_eq!(
+        stored.warnings,
+        [ScanWarning {
+            code,
+            count: 4,
+            detail: None
+        }]
+    );
     Ok(())
 }
 
@@ -799,7 +816,14 @@ fn files_left_out_for_the_same_reason_are_one_warning_with_their_number() {
         panic!("scan did not finish");
     };
     assert_eq!(job.snapshot().stats.files, 1);
-    assert_eq!(job.warnings(), [ScanWarning { code, count: 2 }]);
+    assert_eq!(
+        job.warnings(),
+        [ScanWarning {
+            code,
+            count: 2,
+            detail: None
+        }]
+    );
 }
 
 #[test]
@@ -877,7 +901,7 @@ fn an_incremental_scan_keeps_what_it_knew_of_a_file_whose_failure_may_pass()
         let stored = world.last_persisted()?;
         assert_eq!(stored.files, Vec::<SourceFile>::new());
         assert!(!stored.removed.iter().any(|path| path.as_str() == "b.rs"));
-        assert_eq!(stored.warnings, [ScanWarning { code, count: 1 }]);
+        assert_eq!(stored.warnings, [plain_warning(code, 1)]);
     }
     Ok(())
 }
@@ -1202,6 +1226,7 @@ fn an_incremental_scan_leaves_the_references_of_untouched_files_in_the_store()
     let ambiguous = ScanWarning {
         code: ErrorCode::AmbiguousReference,
         count: 1,
+        detail: None,
     };
     assert_eq!(persisted.warnings, [ambiguous]);
     Ok(())
@@ -1220,6 +1245,37 @@ fn without_a_stored_count_an_incremental_scan_reads_every_reference() -> Result<
 }
 
 #[test]
+fn the_ambiguity_detail_is_given_only_if_every_place_was_read() -> Result<(), CodedError> {
+    // Reading every reference: the place in the untouched file is named and has a share.
+    let wide = previous_with_an_untouched_file(None)?;
+    let (result, _) = run(&wide, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)));
+    let warning = wide.last_persisted()?.warnings.remove(0);
+    let detail = warning.detail.expect("every place was read");
+    assert_eq!(warning.count, 1);
+    assert!(detail.share_per_mille > 0, "{detail:?}");
+    assert!(!detail.names.is_empty(), "{detail:?}");
+    // Keeping the stored count: the untouched place is counted, not read, so there is no detail.
+    let narrow = previous_with_an_untouched_file(Some(1))?;
+    let (result, _) = run(&narrow, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)));
+    let warning = narrow.last_persisted()?.warnings.remove(0);
+    assert_eq!((warning.count, warning.detail), (1, None));
+    // A stored count of 0 is narrow reading too: the references of the untouched file are not
+    // read, so no warning carries a share that is counted over the references read here.
+    let none = previous_with_an_untouched_file(Some(0))?;
+    let (result, _) = run(&none, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)));
+    assert!(
+        none.last_persisted()?
+            .warnings
+            .iter()
+            .all(|warning| warning.detail.is_none())
+    );
+    Ok(())
+}
+
+#[test]
 fn a_stored_count_and_a_count_over_every_reference_give_the_same_snapshot() -> Result<(), CodedError>
 {
     let narrow = previous_with_an_untouched_file(Some(1))?;
@@ -1231,7 +1287,11 @@ fn a_stored_count_and_a_count_over_every_reference_give_the_same_snapshot() -> R
     let (narrow, wide) = (narrow.last_persisted()?, wide.last_persisted()?);
     assert_eq!(narrow.references, wide.references);
     assert_eq!(narrow.dropped_references, wide.dropped_references);
-    assert_eq!(narrow.warnings, wide.warnings);
+    // The detail of RES-301 needs every place read, so only the codes and counts are the same.
+    let counted = |warnings: &[ScanWarning]| -> Vec<_> {
+        warnings.iter().map(|w| (w.code, w.count)).collect()
+    };
+    assert_eq!(counted(&narrow.warnings), counted(&wide.warnings));
     assert_eq!(narrow.ambiguous_places, wide.ambiguous_places);
     Ok(())
 }
@@ -1496,7 +1556,11 @@ fn a_scan_of_some_paths_keeps_the_left_out_files_it_does_not_look_at() -> Result
     // snapshot that says nothing of it.
     assert_eq!(stored.left_out, [still_named(&stored.skipped[0])]);
     let code = ErrorCode::FileEncodingUnsupported;
-    assert!(stored.warnings.contains(&ScanWarning { code, count: 1 }));
+    assert!(stored.warnings.contains(&ScanWarning {
+        code,
+        count: 1,
+        detail: None
+    }));
     Ok(())
 }
 

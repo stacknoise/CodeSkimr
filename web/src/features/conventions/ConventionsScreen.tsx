@@ -50,6 +50,7 @@ import { measureText, siteLines } from "./measure";
 import { filterFindings, sortFindings } from "./order";
 import { FindingsFilter, findingFilter } from "./FindingsFilter";
 import { RulesTable } from "./RulesTable";
+import { SEVERITY_LABEL, SEVERITY_TONE, severityCounts } from "./severity";
 import type { ConventionsOut, Finding } from "./types";
 import styles from "./ConventionsScreen.module.css";
 
@@ -188,8 +189,15 @@ function Row(props: { project: number; finding: Finding }) {
             {t(I18N_KEYS.CONVENTIONS_BASELINE_CHIP)}
           </Pill>{" "}
         </Show>
-        <Pill tone={TONE.bad} compact title={errorText(props.finding.code as ErrorCode)}>
+        <Pill
+          tone={SEVERITY_TONE[props.finding.severity]}
+          compact
+          title={errorText(props.finding.code as ErrorCode)}
+        >
           {props.finding.code}
+        </Pill>{" "}
+        <Pill tone={SEVERITY_TONE[props.finding.severity]} compact>
+          {t(SEVERITY_LABEL[props.finding.severity])}
         </Pill>
         <div class={styles.detail}>{errorText(props.finding.code as ErrorCode)}</div>
       </td>
@@ -227,7 +235,7 @@ function Findings(props: { project: number; answer: ConventionsOut }) {
         <div class={styles.wrap}>
           <table
             class={styles.table}
-            style={columns.style()}
+            {...columns.attrs()}
             aria-label={t(I18N_KEYS.CONVENTIONS_TABLE_LABEL)}
           >
             <ColumnWidths columns={columns} />
@@ -245,14 +253,39 @@ function Findings(props: { project: number; answer: ConventionsOut }) {
 }
 
 /** One number of the strip above the findings, with what it counts. */
-function Figure(props: { value: number; label: MessageKey; bad?: boolean }) {
+function Figure(props: {
+  value: number;
+  label: MessageKey;
+  tone?: typeof TONE.bad | typeof TONE.warn;
+}) {
+  const toned = () => {
+    if (props.value === 0) return styles.figureValue;
+    return props.tone === TONE.warn ? styles.figureWarn : styles.figureBad;
+  };
   return (
     <div class={styles.figure}>
-      <span class={props.bad && props.value > 0 ? styles.figureBad : styles.figureValue}>
+      <span class={props.tone === undefined ? styles.figureValue : toned()}>
         {count(props.value, currentLanguage())}
       </span>
       <span class={styles.figureLabel}>{t(props.label)}</span>
     </div>
+  );
+}
+
+/** The new findings of the strip, counted by severity (mock 71, variant A): errors in red,
+ * warnings in orange, notes plain. */
+function SeverityFigures(props: { answer: ConventionsOut }) {
+  const counts = () => severityCounts(props.answer.by_severity);
+  return (
+    <>
+      <Figure value={counts().error} label={I18N_KEYS.CONVENTIONS_FIGURE_ERRORS} tone={TONE.bad} />
+      <Figure
+        value={counts().warning}
+        label={I18N_KEYS.CONVENTIONS_FIGURE_WARNINGS}
+        tone={TONE.warn}
+      />
+      <Figure value={counts().info} label={I18N_KEYS.CONVENTIONS_FIGURE_NOTES} />
+    </>
   );
 }
 
@@ -288,7 +321,7 @@ function Result(props: { project: number; answer: ConventionsOut }) {
     <>
       <div class={styles.summary}>
         <Figure value={props.answer.files_checked} label={I18N_KEYS.CONVENTIONS_FIGURE_FILES} />
-        <Figure value={newTotal(props.answer)} label={I18N_KEYS.CONVENTIONS_FIGURE_FINDINGS} bad />
+        <SeverityFigures answer={props.answer} />
         <Show when={props.answer.known > 0}>
           <Figure value={props.answer.known} label={I18N_KEYS.CONVENTIONS_FIGURE_KNOWN} />
         </Show>

@@ -52,6 +52,7 @@ mod symbols;
 mod syntax_problems;
 mod test_code;
 mod tools;
+mod value_names;
 mod visibility;
 mod workspace;
 

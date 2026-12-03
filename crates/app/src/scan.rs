@@ -78,6 +78,8 @@ pub struct Session {
     config: Config,
     events: EventBus,
     jobs: Arc<dyn JobRegister>,
+    /// The folders of the project that the indexer of a language writes into, by language.
+    build_folders: Vec<(LanguageId, Vec<String>)>,
 }
 
 impl Session {
@@ -404,6 +406,22 @@ impl Session {
         Level2Start::NotStarted(SkipReason::Busy)
     }
 
+    /// The folders that the indexer of `language` writes into; none if the pack names none.
+    fn build_folders_of(&self, language: &LanguageId) -> &[String] {
+        self.build_folders
+            .iter()
+            .find(|(id, _)| id == language)
+            .map_or(&[], |(_, folders)| folders.as_slice())
+    }
+
+    /// The lines of the summary for the languages of the second pass.
+    fn level2_lines(&self, reports: &[LanguageReport]) -> Vec<Level2Line> {
+        reports
+            .iter()
+            .map(|report| level2_line(report, self.build_folders_of(&report.language)))
+            .collect()
+    }
+
     fn run_ran(&self, job: Job<Queued>) -> Result<Ran, CodedError> {
         let started = Instant::now();
         let progress = self.events.subscribe();
@@ -428,7 +446,7 @@ impl Session {
                     cpu_seconds: seconds_since(cpu_start),
                     pack_load_seconds: loading.as_secs_f64(),
                     stages: stage_lines(progress.try_iter(), self.project.id),
-                    level2: job.level2().iter().map(level2_line).collect(),
+                    level2: self.level2_lines(job.level2()),
                     warnings: job.warnings().iter().map(warning_line).collect(),
                     left_out: left_out_view(job.paths_report()),
                     tools: self.check_tools(mode),
@@ -534,11 +552,17 @@ fn warning_line(warning: &ScanWarning) -> WarningLine {
     WarningLine {
         code: warning.code.id().to_owned(),
         count: warning.count,
+        share_per_mille: warning.detail.as_ref().map(|detail| detail.share_per_mille),
+        names: warning
+            .detail
+            .as_ref()
+            .map(|detail| detail.names.clone())
+            .unwrap_or_default(),
     }
 }
 
 /// The line of the summary for one language of the second pass.
-fn level2_line(report: &LanguageReport) -> Level2Line {
+fn level2_line(report: &LanguageReport, build_folders: &[String]) -> Level2Line {
     let language = report.language.to_string();
     match &report.outcome {
         Level2Outcome::Checked {
@@ -553,6 +577,7 @@ fn level2_line(report: &LanguageReport) -> Level2Line {
             stale: *stale,
             outside_scan: *outside_scan,
             failed_workspaces: *failed_workspaces,
+            build_folders: build_folders.to_vec(),
             reason: None,
         },
         Level2Outcome::Skipped(why) => Level2Line {
@@ -561,6 +586,7 @@ fn level2_line(report: &LanguageReport) -> Level2Line {
             stale: u64::default(),
             outside_scan: u64::default(),
             failed_workspaces: u64::default(),
+            build_folders: Vec::new(),
             reason: Some(reason_of(why)),
         },
     }
@@ -692,7 +718,13 @@ fn session(
         None,
     );
     let tools = tool_checker(store, (locations, index_runner(locations)))?;
+    let build_folders = analysis
+        .indexers
+        .iter()
+        .map(|(id, spec)| (id.clone(), spec.writes_folders.clone()))
+        .collect();
     Ok(Session {
+        build_folders,
         watch_scans: Arc::default(),
         scanner,
         analyzer: analysis.analyzer,
@@ -821,3 +853,37 @@ mod load_time_tests {
 #[cfg(test)]
 #[path = "scan_statistics_tests.rs"]
 mod statistics_tests;
+
+#[cfg(test)]
+mod build_folder_tests {
+    use codeskimr_application::level2::{LanguageReport, Level2Outcome, Skipped};
+    use codeskimr_domain::LanguageId;
+
+    use super::level2_line;
+
+    fn report(outcome: Level2Outcome) -> LanguageReport {
+        LanguageReport {
+            language: LanguageId::new("csharp").unwrap(),
+            outcome,
+        }
+    }
+
+    #[test]
+    fn a_checked_language_carries_the_build_folders_and_a_skipped_one_does_not() {
+        let folders = vec!["obj".to_owned(), "bin".to_owned()];
+        let checked = report(Level2Outcome::Checked {
+            files: 3,
+            stale: 0,
+            mapped: 10,
+            dropped: 0,
+            outside_scan: 0,
+            failed_workspaces: 0,
+        });
+        assert_eq!(level2_line(&checked, &folders).build_folders, folders);
+        let skipped = report(Level2Outcome::Skipped(Skipped::NotConfirmed));
+        assert_eq!(
+            level2_line(&skipped, &folders).build_folders,
+            Vec::<String>::new()
+        );
+    }
+}

@@ -107,6 +107,8 @@ pub const ARG_BRANCH: &str = "branch";
 pub const ARG_UPDATE_BASELINE: &str = "update-baseline";
 /// Argument id and long flag that also lists the known convention findings.
 pub const ARG_INCLUDE_KNOWN: &str = "include-known";
+/// Argument id and long flag that makes warnings fail the check too (ADR 0161).
+pub const ARG_STRICT: &str = "strict";
 /// Argument id and long flag of the JSON output switch.
 pub const ARG_JSON: &str = "json";
 /// Argument id and long flag of the output format of `check` (ADR 0159).
@@ -357,6 +359,8 @@ pub mod arg {
     pub const GROUP: &str = "group";
     /// `{ $description }`: the English developer description of an error code.
     pub const DESCRIPTION: &str = "description";
+    /// `{ $tenth }`: the first decimal of the share of ambiguous places, in percent.
+    pub const TENTH: &str = "tenth";
     /// `{ $severity }`: `error`, `warning` or `info`.
     pub const SEVERITY: &str = "severity";
     /// `{ $retryable }`: `yes` or `no`.
@@ -883,6 +887,87 @@ pub mod patterns {
     /// How the languages are joined.
     pub const JOIN: &str = ", ";
 }
+/// Name of the command that explains the code of a symbol (ADR 0158).
+pub const COMMAND_EXPLAIN: &str = "explain";
+/// Option of `explain`: the view.
+pub const ARG_EXPLAIN_MODE: &str = "mode";
+/// Placeholder shown for the view.
+pub const VALUE_EXPLAIN_MODE: &str = "MODE";
+/// The views `explain` accepts so far.
+pub const EXPLAIN_MODES: [&str; 1] = ["flow"];
+/// The view `explain` shows without `--mode`.
+pub const EXPLAIN_MODE_DEFAULT: &str = "flow";
+/// What `explain` reads from the answer of `symbols.explain` and passes to its messages.
+pub mod symbols_explain {
+    /// Fields of the answer.
+    pub mod field {
+        /// Qualified name.
+        pub const NAME: &str = "name";
+        /// Kind label.
+        pub const KIND: &str = "kind";
+        /// Language of the symbol.
+        pub const LANGUAGE: &str = "language";
+        /// Whether the file changed since the scan.
+        pub const STALE: &str = "stale";
+        /// First line of the symbol, or of a node.
+        pub const FIRST_LINE: &str = "first_line";
+        /// Last line of the symbol, or of a node.
+        pub const LAST_LINE: &str = "last_line";
+        /// The flow graph.
+        pub const FLOW: &str = "flow";
+        /// Nodes of the graph.
+        pub const NODES: &str = "nodes";
+        /// Edges of the graph.
+        pub const EDGES: &str = "edges";
+        /// Start of an edge.
+        pub const FROM: &str = "from";
+        /// End of an edge.
+        pub const TO: &str = "to";
+    }
+    /// Names of the arguments of the messages.
+    pub mod name {
+        /// `{ $name }`.
+        pub const NAME: &str = "name";
+        /// `{ $kind }`.
+        pub const KIND: &str = "kind";
+        /// `{ $language }`.
+        pub const LANGUAGE: &str = "language";
+        /// `{ $first }`.
+        pub const FIRST: &str = "first";
+        /// `{ $last }`.
+        pub const LAST: &str = "last";
+        /// `{ $index }`.
+        pub const INDEX: &str = "index";
+        /// `{ $ways }`.
+        pub const WAYS: &str = "ways";
+        /// `{ $to }`.
+        pub const TO: &str = "to";
+    }
+    /// Joins the first and the last line of a node.
+    pub const RANGE_JOIN: &str = "-";
+    /// Joins the parts of the line of a node.
+    pub const PART_SEPARATOR: &str = " ";
+    /// Joins the ways out of a node.
+    pub const WAY_SEPARATOR: &str = ", ";
+    /// Message ids of the words for the kinds of nodes and edges: the kind from the answer,
+    /// then the id.
+    pub const KIND_WORDS: [(&str, &str); 14] = [
+        ("start", "cli-explain-kind-start"),
+        ("step", "cli-explain-kind-step"),
+        ("decision", "cli-explain-kind-decision"),
+        ("loop", "cli-explain-kind-loop"),
+        ("guard", "cli-explain-kind-guard"),
+        ("return", "cli-explain-kind-return"),
+        ("throw", "cli-explain-kind-throw"),
+        ("end", "cli-explain-kind-end"),
+        ("next", "cli-explain-way-next"),
+        ("yes", "cli-explain-way-yes"),
+        ("no", "cli-explain-way-no"),
+        ("case", "cli-explain-way-case"),
+        ("handler", "cli-explain-way-handler"),
+        ("back", "cli-explain-way-back"),
+    ];
+}
 /// Name of the command that lists the snapshots (ADR 0155).
 pub const COMMAND_SNAPSHOTS: &str = "snapshots";
 /// Sub-command that lists the files of the newest scan that were read with syntax errors.
@@ -1292,8 +1377,12 @@ pub const SARIF_SCHEMA: &str = "https://json.schemastore.org/sarif-2.1.0.json";
 pub const SARIF_VERSION: &str = "2.1.0";
 /// The name of the tool in the SARIF of `check`.
 pub const SARIF_TOOL: &str = "codeskimr";
-/// The level of every finding in SARIF until a rule has its own severity (ADR 0159).
-pub const SARIF_LEVEL: &str = "error";
+/// The SARIF level of a finding of severity error (ADR 0161).
+pub const SARIF_LEVEL_ERROR: &str = "error";
+/// The SARIF level of a finding of severity warning.
+pub const SARIF_LEVEL_WARNING: &str = "warning";
+/// The SARIF level of a finding of severity info.
+pub const SARIF_LEVEL_NOTE: &str = "note";
 /// The base of the file addresses in SARIF: the folder of the project.
 pub const SARIF_SRCROOT: &str = "%SRCROOT%";
 
@@ -1314,3 +1403,26 @@ pub(crate) const NIBBLE_MASK: u8 = 0x0F;
 /// function and the text of the rule in a message.
 pub(crate) const SARIF_SCHEMA_KEY: &str = "$schema";
 pub(crate) const SARIF_MESSAGE_SEPARATOR: &str = ": ";
+
+/// Joins the names of a list in a line of text.
+pub const NAME_LIST_SEPARATOR: &str = ", ";
+/// The tenths of a percent in one percent.
+pub const TENTHS_PER_PERCENT: u32 = 10;
+/// The stable code of the reason "the caller may not start indexers" in the JSON of a scan (ADR 0162).
+pub const LEVEL2_CODE_NOT_PERMITTED: &str = "not_permitted";
+/// The code of the reason "level 2 is not enabled and confirmed".
+pub const LEVEL2_CODE_NOT_CONFIRMED: &str = "not_confirmed";
+/// The code of the reason "the indexer or its toolchain is missing or too old".
+pub const LEVEL2_CODE_UNAVAILABLE: &str = "unavailable";
+/// The code of the reason "the folder holds none of the files the indexer needs".
+pub const LEVEL2_CODE_NO_PROJECT_FILE: &str = "no_project_file";
+/// The code of the reason "every file changed since the scan".
+pub const LEVEL2_CODE_STALE: &str = "stale";
+/// The code of the reason "the scan was cancelled".
+pub const LEVEL2_CODE_CANCELLED: &str = "cancelled";
+/// The code of the reason "the run failed"; its parameter `code` is the error code.
+pub const LEVEL2_CODE_FAILED: &str = "failed";
+/// The key of the list of languages of level 2 and of the reason of a line in the JSON of a scan.
+pub const JSON_LEVEL2: &str = "level2";
+/// The key of the reason of a line of level 2 in the JSON of a scan.
+pub const JSON_REASON: &str = "reason";

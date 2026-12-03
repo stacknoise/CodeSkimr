@@ -1,0 +1,131 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 23,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample"
+    }
+  ],
+  "loc": 23,
+  "references": [
+    {
+      "at": "0:14",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Demo"
+    },
+    {
+      "at": "0:14",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Pages"
+    },
+    {
+      "at": "0:14",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "OrderPage"
+    },
+    {
+      "at": "6:5",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "TotalConverter"
+    },
+    {
+      "at": "7:35",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "CardView"
+    },
+    {
+      "at": "8:27",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Line"
+    },
+    {
+      "at": "13:5",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "CardView"
+    },
+    {
+      "at": "13:27",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Title"
+    },
+    {
+      "at": "14:20",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Model"
+    },
+    {
+      "at": "14:20",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Title"
+    },
+    {
+      "at": "15:20",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Total"
+    },
+    {
+      "at": "18:33",
+      "from": "sample",
+      "kind": "call",
+      "receiver": null,
+      "target": "OnSave"
+    },
+    {
+      "at": "19:31",
+      "from": "sample",
+      "kind": "call",
+      "receiver": null,
+      "target": "OnSelectionChanged"
+    },
+    {
+      "at": "19:64",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Model"
+    },
+    {
+      "at": "19:64",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Lines"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "sample",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-23:0",
+      "static": false,
+      "visibility": null
+    }
+  ]
+}

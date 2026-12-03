@@ -3,7 +3,7 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
-import { MARK_LENGTH, ORIGIN, STATUS, STATUS_LABELS } from "./consts";
+import { APPROVAL, MARK_LENGTH, ORIGIN, STATUS, STATUS_LABELS } from "./consts";
 import { when } from "./format";
 import type { Instruction } from "./types";
 import styles from "./Instructions.module.css";
@@ -27,15 +27,40 @@ export function Author(props: { row: Instruction }) {
   return <AuthorMark name={props.row.author_name} agent={props.row.origin !== ORIGIN.person} />;
 }
 
-/** The state of an instruction as a pill: approved is green, a proposal amber. */
+/** The words for the approval of a text: the person, "no person", or "not known" for a text that
+ * was stored before the approval was recorded (that is never read as "no person approved it"). */
+function approvalText(row: Instruction): string {
+  if (row.approval === APPROVAL.unknown) {
+    return t(I18N_KEYS.INSTR_APPROVED_BY_UNKNOWN);
+  }
+  return row.approved_by === undefined
+    ? t(I18N_KEYS.INSTR_APPROVED_BY_NONE)
+    : t(I18N_KEYS.INSTR_APPROVED_BY, { name: row.approved_by });
+}
+
+/** Who approved an approved text: the person, or a note that no person did (an agent text that
+ * the setting "directly" let pass, or a text stored before this was recorded). */
+export function ApprovedBy(props: { row: Instruction }) {
+  return (
+    <Show when={props.row.status === STATUS.approved}>
+      <span class={styles.when}>{approvalText(props.row)}</span>
+    </Show>
+  );
+}
+
+/** The state of an instruction as a pill: approved is green, a proposal amber. An approved text
+ * says who approved it. */
 export function StatusPill(props: { row: Instruction }) {
   const label = () => STATUS_LABELS[props.row.status];
   return (
     <Show when={label()} fallback={props.row.status}>
       {(key) => (
-        <Pill tone={props.row.status === STATUS.approved ? TONE.good : TONE.warn} compact>
-          {t(key())}
-        </Pill>
+        <>
+          <Pill tone={props.row.status === STATUS.approved ? TONE.good : TONE.warn} compact>
+            {t(key())}
+          </Pill>{" "}
+          <ApprovedBy row={props.row} />
+        </>
       )}
     </Show>
   );

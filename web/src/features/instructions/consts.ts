@@ -14,6 +14,7 @@ export const COMMAND = {
   remove: "instructions.delete",
   settings: "instructions.settings_get",
   settingsSet: "instructions.settings_set",
+  forPlace: "instructions.for_place",
 } as const;
 
 /** The key under which the column widths of the table are kept. */
@@ -95,6 +96,9 @@ export const ORIGIN_LABELS: Record<string, MessageKey> = {
 
 /** Who may see an instruction. A person's text is for all agents. */
 export const VISIBILITY = { own: "own", project: "project" } as const;
+/** What is known about who approved a text. */
+export const APPROVAL = { person: "person", none: "no_person", unknown: "unknown" } as const;
+
 /** The values of the setting `instructions.agent_write`, with their words. */
 export const AGENT_WRITE = { off: "off", proposal: "proposal", direct: "direct" } as const;
 export const AGENT_WRITE_LABELS: Record<string, MessageKey> = {
@@ -281,3 +285,29 @@ export const HEX_WIDTH = 4;
 export const SIGN = { added: "+", removed: "-", same: " " } as const;
 /** The code of an approval or rejection of something that changed meanwhile. */
 export const REVIEW_CHANGED_CODE: ErrorCode = "INS-301";
+
+/** The commands of the import and the export of files (ADR 0153, package 4). */
+export const TRANSFER_COMMAND = {
+  files: "instructions.files",
+  import: "instructions.import",
+  export: "instructions.export",
+} as const;
+/** The id of the title of the dialogs of the import and the export. */
+export const TRANSFER_TITLE_ID = "instructions-transfer-title";
+/** The kinds of dialog the buttons at the top open. */
+export const DIALOG = { import: "import", export: "export" } as const;
+export type Dialog = (typeof DIALOG)[keyof typeof DIALOG];
+
+/** Separates the parts of a qualified name; the module of a symbol is its name without the last part. */
+export const NAME_SEPARATOR = ".";
+
+/** What another screen can ask the screen of the instructions to do when it opens. */
+export const REQUEST = {
+  open: "open",
+  edit: "edit",
+  create: "create",
+  review: "review",
+} as const;
+
+/** Separates the parts of the key of a place. */
+export const KEY_SEPARATOR = "\u0001";

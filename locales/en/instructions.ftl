@@ -10,7 +10,6 @@ instr-failed = The instructions could not be read.
 instr-shown = { $shown } of { $total } instructions
 instr-new = New section
 instr-export = Export as Markdown
-instr-export-hint = Not available yet: writing the instructions into a file of the project comes in a later step.
 instr-filter-scope = Applies to
 instr-filter-status = Status
 instr-filter-origin = From
@@ -134,3 +133,76 @@ instr-hint-invisible = Invisible characters
 instr-hint-comment = Hidden comment
 instr-agent-write-direct-chip = Agents write directly
 instr-agent-write-direct-chip-hint = Text of agents for all agents counts as approved at once, without your review. A click opens the instructions.
+
+instr-import = Import
+instr-import-title = Import files of the project
+instr-import-intro = Files of the project folder that agents usually read. The import makes a copy in CodeSkimr; from then on CodeSkimr leads, and the file in the project changes only when you export.
+instr-import-none = None of the usual files was found at the root of the project folder. Type the path of another file below.
+instr-import-size = { $bytes } bytes
+instr-import-already = already imported
+instr-import-other = Another file (path in the project folder)
+instr-import-other-placeholder = docs/RULES.md
+instr-import-proposal = An import is only a proposal. Nothing is handed to agents until you have read the text on the page "Proposals" and approved it. A file of a repository that you did not write can hold instructions for agents.
+instr-import-submit =
+    { $count ->
+        [one] Import { $count } file
+       *[other] Import { $count } files
+    }
+instr-import-failed = Not imported: { $path }
+instr-transfer-cancel = Cancel
+instr-transfer-no-folder = This project comes from a Git address and has no folder on this machine, so no file can be read or written.
+instr-export-title = Export the approved instructions
+instr-export-intro =
+    { $count ->
+        [one] Writes the 1 approved instruction for all agents into a file of the project folder.
+       *[other] Writes the { $count } approved instructions for all agents into a file of the project folder.
+    }
+instr-export-warning = Only approved text is written, never proposals, own text or text that nobody approved. Other tools read CLAUDE.md and AGENTS.md as instructions, and the file can end in a public repository, so no secrets belong in it. A file that exists is replaced and its old text is gone; Git remembers it if the file is tracked.
+instr-export-file = File in the project folder
+instr-export-exists = exists
+instr-export-replace = Replace the existing file { $file }
+instr-export-submit = Export
+instr-export-done =
+    { $count ->
+        [one] { $file } written with 1 instruction ({ $bytes } bytes).
+       *[other] { $file } written with { $count } instructions ({ $bytes } bytes).
+    }
+instr-export-kept = { $file } exists and was left as it is. Nothing was written.
+instr-export-blocked = a link or folder, not writable
+instr-export-blocked-hint = This name is taken by a link or a folder. The export never writes through a link or over a folder.
+instr-export-empty-hint = Nothing to export: no instruction for all agents is approved yet.
+instr-export-unreviewed =
+    { $count ->
+        [one] 1 of the instructions was not approved by a person: an agent wrote it while the setting "Agents may write" was "directly", or it was stored before CodeSkimr recorded who approves. It still goes into the file. Check it before you export, and delete or edit it if you do not trust it.
+       *[other] { $count } of the instructions were not approved by a person: an agent wrote them while the setting "Agents may write" was "directly", or they were stored before CodeSkimr recorded who approves. They still go into the file. Check them before you export, and delete or edit those you do not trust.
+    }
+instr-approved-by = approved by { $name }
+instr-approved-by-none = no person approved it
+instr-origin-approved-by = Approved by
+instr-origin-approved-by-none = Nobody. A person did not approve this text: an agent wrote it while the setting was "directly", or it was stored before CodeSkimr recorded who approved.
+instr-approved-by-unknown = approval not known (stored before this version)
+instr-origin-approved-by-unknown = Not known. This text was stored before CodeSkimr recorded who approves, so nobody can tell whether a person approved it. Read it again before you trust it.
+instr-place-tab = Instructions
+instr-place-title = Instructions
+instr-place-count =
+    { $count ->
+        [one] 1 applies here
+       *[other] { $count } apply here
+    }
+instr-place-new = New here
+instr-place-new-hint = Write a section that applies to this symbol
+instr-place-intro = What agents should keep in mind when they change { $name }. From the inside out.
+instr-place-open = Open
+instr-place-edit = Edit
+instr-place-empty = Nothing is written down for this place yet. Instructions for the module or the whole project would show here too.
+instr-place-loading = Reading the instructions ...
+instr-place-failed = The instructions for this place could not be read.
+instr-place-proposals =
+    { $count ->
+        [one] 1 proposal waits for a decision.
+       *[other] { $count } proposals wait for a decision.
+    }
+instr-place-review = Review proposals
+instr-place-mark-hint = The dot in the tree shows where something is written down. The full list stays on the page Instructions.
+instr-place-mark = Instructions are written down for this place
+instr-place-own = only for you

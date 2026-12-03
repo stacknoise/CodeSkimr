@@ -592,10 +592,10 @@ fn print_check(
         write_out(&baseline_written_text(messages, language, count).map_err(CliError::from)?);
     }
     Ok(
-        if report.findings.is_empty() && report.unmatched.is_empty() {
-            Outcome::Done
-        } else {
+        if report.fails(args.strict) || !report.unmatched.is_empty() {
             Outcome::FindingsReported
+        } else {
+            Outcome::Done
         },
     )
 }
@@ -607,7 +607,7 @@ fn summary_text(
     language: &str,
 ) -> Result<String, Failure> {
     if json {
-        Ok(scan_json(summary).map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError))?)
+        Ok(scan_json(summary, (messages, language)).map_err(CliError::from)?)
     } else {
         Ok(scan_finished(messages, language, summary).map_err(CliError::from)?)
     }

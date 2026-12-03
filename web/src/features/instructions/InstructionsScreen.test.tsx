@@ -2,10 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-lib
 import { beforeEach, describe, expect, it } from "vitest";
 import { openProject } from "../../shared/project/active";
 import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
-import { InstructionsScreen, resetInstructionsFilter } from "./InstructionsScreen";
-import { resetInstructionsView } from "./state";
-import { resetInstructions } from "./store";
-import { resetInstructionsSort } from "./Table";
+import { InstructionsScreen } from "./InstructionsScreen";
+import { resetScreen } from "./testSetup";
 import type { Instruction } from "./types";
 
 useServerSession();
@@ -14,6 +12,7 @@ const BODY = "### Order\n\nReserve **before** paying.\n\n- No payment first.";
 
 function row(over: Partial<Instruction>): Instruction {
   return {
+    approval: "no_person",
     id: 1,
     title: "Order: reserve first",
     text_bytes: 60,
@@ -46,6 +45,8 @@ const ROWS = [
     scope: { kind: "project", name: "" },
     origin: "person",
     author_name: "Anton",
+    approved_by: "local",
+    approval: "person",
   }),
 ];
 
@@ -61,10 +62,7 @@ function serveAll(extra: Record<string, () => Response> = {}) {
 }
 
 beforeEach(() => {
-  resetInstructions();
-  resetInstructionsView();
-  resetInstructionsFilter();
-  resetInstructionsSort();
+  resetScreen();
   openProject(7);
 });
 
@@ -102,14 +100,6 @@ describe("the list of instructions", () => {
     fireEvent.change(screen.getByLabelText("Status"), { target: { value: "proposed" } });
     expect(screen.getByText("1 of 3 instructions")).toBeInTheDocument();
     expect(bodyOf("instructions.list")).toEqual({ project: 7 });
-  });
-
-  it("switches the export off with the reason as tooltip", async () => {
-    serveAll();
-    await open();
-    const button = screen.getByRole("button", { name: "Export as Markdown" });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute("title", expect.stringContaining("later step"));
   });
 });
 
@@ -236,13 +226,46 @@ describe("a change while editing", () => {
   });
 });
 
-describe("the origin and deleting", () => {
-  it("shows who changed it last and the revision as a counter", async () => {
+/** Opens the first instruction and its origin page. */
+async function openOrigin() {
+  serveAll();
+  await open();
+  fireEvent.click(screen.getByText("Order: reserve first"));
+  await screen.findByText("before");
+  fireEvent.click(screen.getByRole("button", { name: "Origin" }));
+}
+
+describe("who approved a text", () => {
+  it("names the person in the list and says when no person approved", async () => {
     serveAll();
     await open();
-    fireEvent.click(screen.getByText("Order: reserve first"));
-    await screen.findByText("before");
-    fireEvent.click(screen.getByRole("button", { name: "Origin" }));
+    expect(screen.getByText("approved by local")).toBeInTheDocument();
+    expect(screen.getAllByText("no person approved it")).toHaveLength(1);
+  });
+
+  it("says a text stored before the approval was recorded is not known, not unapproved", async () => {
+    serveAll({
+      "instructions.list": () =>
+        answer({
+          schema: 1,
+          instructions: [row({ id: 9, title: "Old text", approval: "unknown" })],
+        }),
+    });
+    await open();
+    expect(screen.getByText("approval not known (stored before this version)")).toBeInTheDocument();
+    expect(screen.queryByText("no person approved it")).toBeNull();
+  });
+
+  it("tells on the origin page that nobody approved a text of an agent", async () => {
+    await openOrigin();
+    expect(await screen.findByText("Approved by")).toBeInTheDocument();
+    expect(screen.getByText(/A person did not approve this text/)).toBeInTheDocument();
+  });
+});
+
+describe("the origin and deleting", () => {
+  it("shows who changed it last and the revision as a counter", async () => {
+    await openOrigin();
     expect(await screen.findByText("Revision")).toBeInTheDocument();
     expect(screen.getByText(/a counter for the check of simultaneous changes/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Back to the section" }));

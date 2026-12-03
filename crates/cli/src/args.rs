@@ -142,6 +142,8 @@ pub struct CheckArgs {
     pub update_baseline: bool,
     /// List the known findings of the baseline after the new ones.
     pub include_known: bool,
+    /// Count warnings as errors for the exit code (ADR 0161).
+    pub strict: bool,
 }
 
 /// Arguments of `codeskimr open`.
@@ -647,6 +649,17 @@ pub struct CompareSymbolsQuery {
     pub ignore_whitespace: bool,
 }
 
+/// Arguments of `codeskimr explain` (ADR 0158).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExplainQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+    /// The symbol: an id or a qualified name.
+    pub symbol: String,
+    /// The view: `flow`.
+    pub mode: String,
+}
+
 /// What `codeskimr retention` changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RetentionChange {
@@ -789,6 +802,8 @@ pub enum QueryAction {
     Change(CompareQuery),
     /// Shows the code of two symbols or places side by side (ADR 0154).
     CompareSymbols(CompareSymbolsQuery),
+    /// Explains the code of a symbol (ADR 0158).
+    Explain(ExplainQuery),
 }
 
 impl QueryAction {
@@ -817,7 +832,8 @@ impl QueryAction {
             | Self::Bridges(BridgesQuery { target })
             | Self::Compare(CompareQuery { target, .. })
             | Self::Change(CompareQuery { target, .. })
-            | Self::CompareSymbols(CompareSymbolsQuery { target, .. }) => target,
+            | Self::CompareSymbols(CompareSymbolsQuery { target, .. })
+            | Self::Explain(ExplainQuery { target, .. }) => target,
         }
     }
 }
