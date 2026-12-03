@@ -118,6 +118,22 @@ function withLeftOut(): RankingAnswer {
   };
 }
 
+describe("StatsScreen: address (ADR 0157)", () => {
+  it("finds the tab again after going away and back", async () => {
+    served();
+    const first = render(() => <StatsScreen />);
+    fireEvent.click(await screen.findByRole("tab", { name: /Most used/ }));
+    expect(new URLSearchParams(window.location.search).get("tab")).not.toBeNull();
+    first.unmount();
+    // A page that opens again knows only the address, not the state of before.
+    resetStats();
+    render(() => <StatsScreen />);
+    expect(
+      await screen.findByRole("tab", { name: /Most used/, selected: true }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("StatsScreen: overview", () => {
   it("shows the numbers of the project with both counts of usages", async () => {
     served();

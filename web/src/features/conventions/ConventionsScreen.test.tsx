@@ -19,7 +19,8 @@ import { pendingFocus } from "../../shared/navigation/navigation";
 import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { ConventionsScreen } from "./ConventionsScreen";
 import { resetConventions } from "./conventions";
-import { TAB } from "./consts";
+import { ADDRESS, RULE_ALL, TAB } from "./consts";
+import { setFindingFilter } from "./FindingsFilter";
 import { resetRuleSettings } from "./ruleSettings";
 import { showTab } from "./tab";
 import type { ConventionsOut, Finding } from "./types";
@@ -516,6 +517,19 @@ describe("the screen Conventions", () => {
     fireEvent.input(screen.getByRole("searchbox"), { target: { value: "zzz" } });
     expect(screen.getByText("No finding matches the filter.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
+  });
+
+  it("finds the filter again after going away and back (ADR 0157)", async () => {
+    serveCheck();
+    const first = render(() => <ConventionsScreen />);
+    await check();
+    fireEvent.input(screen.getByRole("searchbox"), { target: { value: "JUDGE" } });
+    expect(new URLSearchParams(window.location.search).get(ADDRESS.text)).toBe("JUDGE");
+    first.unmount();
+    // A page that opens again knows only the address, not the signals of before.
+    setFindingFilter({ text: "", rule: RULE_ALL });
+    render(() => <ConventionsScreen />);
+    expect(screen.getByRole("searchbox")).toHaveValue("JUDGE");
   });
 
   it("shows the rules in their own tab, apart from the result of the check", async () => {

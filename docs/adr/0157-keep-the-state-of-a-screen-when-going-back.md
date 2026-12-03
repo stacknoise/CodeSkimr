@@ -32,3 +32,4 @@ A second requirement (product owner, same day): after a **new scan** a screen mu
 - BLUEPRINT 15 gets a rule "going back restores the screen" with the generation rule; `docs/ui.md` names the hook.
 - Addresses with a query become part of the UI (bookmarks); keys are short and listed in `consts`.
 - Not part of this decision: opening a screen from the rail starts with the defaults as today.
+- Note on package 3b: the screens Conventions and Statistics used to keep tab, filter and sort in module signals while the user visited other screens. With the address as the single source, a click in the sidebar (no query) now starts with the defaults; only going back (or a link with a query) restores the state. This is intended: one rule for all screens, and an old filter never lingers after a new scan. If the sidebar should hand over the last address, that is a separate decision.
