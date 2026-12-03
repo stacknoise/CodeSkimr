@@ -2,9 +2,9 @@
 
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::ReferenceKind;
-use codeskimr_scip::ScipError;
+use codeskimr_scip::{Creation, ScipError, SnapshotView, decode_index, import_with_sites};
 
-use crate::common::{definition, document, index, level_one, run_index, scip, usage};
+use crate::common::{LIMIT, definition, document, index, level_one, run_index, scip, usage};
 use crate::mapping::{run, run_with, service_world};
 
 #[test]
@@ -157,4 +157,31 @@ fn the_text_of_a_low_mapping_share_names_the_counts() {
         "{text}"
     );
     assert!(text.contains("documents matching a file: 2"), "{text}");
+}
+
+#[test]
+fn an_index_with_too_few_uses_of_project_symbols_is_too_little_material_not_a_low_share() {
+    let (files, symbols) = service_world();
+    let old = [level_one(1, (5, 3), 2, (6, 0), ReferenceKind::Call)];
+    let decoded = decode_index(&share_bytes(), LIMIT).expect("decodes");
+    let view = SnapshotView {
+        files: &files,
+        symbols: &symbols,
+        references: &old,
+    };
+    let creation = |min_uses| Creation {
+        min_uses,
+        ..Creation::off()
+    };
+    let few = import_with_sites(&decoded, &view, (0.5, &creation(10)), &[]);
+    let error = few.expect_err("three uses are fewer than ten");
+    assert!(matches!(error, ScipError::TooLittleMaterial { total: 3 }));
+    assert_eq!(error.code(), ErrorCode::ScipTooLittleMaterial);
+    let enough = import_with_sites(&decoded, &view, (0.3, &creation(3)), &[]);
+    assert!(enough.is_ok(), "three uses reach a minimum of three");
+    let off = import_with_sites(&decoded, &view, (0.5, &creation(0)), &[]);
+    assert!(
+        matches!(off, Err(ScipError::MappingTooLow { .. })),
+        "0 asks for no minimum: the low share fails as before"
+    );
 }

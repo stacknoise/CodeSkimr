@@ -970,6 +970,19 @@ mod cases {
         assert!(text.contains("RES-302"), "{text}");
     }
 
+    #[test]
+    fn too_little_material_is_a_hint_and_no_failure() {
+        let outcome = run(Setup {
+            import_fails: Some(ErrorCode::ScipTooLittleMaterial),
+            ..Setup::default()
+        });
+        assert_level_one_stays(&outcome, &Skipped::TooLittleMaterial);
+        assert_eq!(
+            Skipped::TooLittleMaterial.reason(),
+            Some(codeskimr_domain::SkipReason::TooLittleMaterial)
+        );
+    }
+
     fn import_name(file: u64) -> PendingReference {
         let span = Span::new(
             Position { line: 0, column: 7 },

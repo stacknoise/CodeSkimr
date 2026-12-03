@@ -64,6 +64,28 @@ mod cases {
     }
 
     #[test]
+    fn a_language_with_too_little_material_is_skipped_with_a_hint_in_both_languages() {
+        let little = vec![line("python", 0, Some(Level2Reason::TooLittleMaterial))];
+        assert!(contains(
+            &text("en", little.clone()),
+            &["python", "skipped", "too few uses", "RES-305"]
+        ));
+        assert!(contains(
+            &text("de", little),
+            &[
+                "python",
+                "übersprungen",
+                "zu wenige Verwendungen",
+                "RES-305"
+            ]
+        ));
+        assert_eq!(
+            Level2Reason::TooLittleMaterial.code(),
+            "too_little_material"
+        );
+    }
+
+    #[test]
     fn without_level_two_the_summary_stays_two_lines() {
         assert_eq!(text("en", Vec::new()), Vec::<String>::new());
     }

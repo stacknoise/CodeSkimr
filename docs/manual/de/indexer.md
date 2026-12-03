@@ -84,6 +84,7 @@ Jeder Lauf ist begrenzt; ein Indexer, der eine Grenze überschreitet, wird samt 
 | `max_output_bytes` (Konsole und Dateien) | 512 MiB | `RES-503` |
 | `max_index_bytes` (größter gelesener Index) | 256 MiB | `RES-501` |
 | `min_mapped` (Anteil der Projekt-Vorkommen, der zuordenbar sein muss) | 0,5 | `RES-302` |
+| `min_project_uses` (wenigste Verwendungen von Projekt-Symbolen, ab denen Ebene 2 ein Urteil abgibt; 0 schaltet es ab) | 20 | `RES-305` (Hinweis, kein Fehler) |
 | `max_created_symbols` (Höchstzahl der Symbole, die Ebene 2 selbst anlegt, z. B. durch Makros erzeugte Typen) | 100000 | `RES-303` |
 
 Ein großes TypeScript-Projekt braucht viel mehr Speicher als die anderen Indexer. Deshalb können Sie einem Indexer über seinen Namen eine eigene Grenze geben (`rust-analyzer`, `scip-dotnet`, `scip-java`, `scip-python`, `scip-typescript`; TypeScript, JavaScript und TSX teilen sich `scip-typescript`, Java und Kotlin `scip-java`), zum Beispiel in Ihrer Benutzerkonfiguration:

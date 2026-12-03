@@ -53,6 +53,7 @@ error-RES-301 = A reference matches several symbols and was stored as probable.
 error-RES-302 = Too few places of the SCIP index could be matched to symbols of the project. The references of the first level stay.
 error-RES-303 = The SCIP index asks for more new symbols than allowed. The whole import was refused, the references of level 1 stay.
 error-RES-304 = A name reaches more symbols than allowed and no scope or type narrows it down. The place was not assigned.
+error-RES-305 = The SCIP index holds too few uses of project symbols to say anything. Level 2 gives no verdict for this language, the references of the first level stay.
 error-RES-501 = The SCIP index is larger than the configured limit and was not read. The references of the first level stay.
 error-RES-502 = The indexer ran longer than the configured time limit and was stopped together with all its child processes. The references of the first level stay.
 error-RES-503 = The indexer wrote more output than allowed and was stopped. The references of the first level stay.

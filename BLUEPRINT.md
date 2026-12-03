@@ -1212,6 +1212,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | RES-302 | `scip_mapping_too_low` | Too few occurrences of a SCIP index map onto project symbols; level 1 references stay. |
 | RES-303 | `scip_too_many_created_symbols` | A SCIP index wants level 2 to create more symbols than level2.max_created_symbols allows; the whole import is refused and level 1 stays. |
 | RES-304 | `name_too_common` | A name reaches more symbols than `scan.max_candidates` and nothing narrows it down; the place was given up (ADR 0084). (warning) |
+| RES-305 | `scip_too_little_material` | A SCIP index holds fewer uses of project symbols than `level2.min_project_uses`; level 2 gives no verdict for the language, level 1 stays (ADR 0170). (warning) |
 | RES-501 | `scip_index_too_large` | A SCIP index is larger than the configured limit and was refused; level 1 references stay. |
 | RES-502 | `indexer_timeout` | An indexer ran longer than level2.timeout_seconds and was stopped with all its child processes; level 1 references stay. |
 | RES-503 | `indexer_output_too_large` | An indexer wrote more than level2.max_output_bytes and was stopped; level 1 references stay. |

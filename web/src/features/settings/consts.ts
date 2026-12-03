@@ -340,6 +340,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "level2.max_output_bytes": I18N_KEYS.PARAMETER_LEVEL2_MAX_OUTPUT_BYTES,
   "level2.max_index_bytes": I18N_KEYS.PARAMETER_LEVEL2_MAX_INDEX_BYTES,
   "level2.min_mapped": I18N_KEYS.PARAMETER_LEVEL2_MIN_MAPPED,
+  "level2.min_project_uses": I18N_KEYS.PARAMETER_LEVEL2_MIN_PROJECT_USES,
   "level2.max_created_symbols": I18N_KEYS.PARAMETER_LEVEL2_MAX_CREATED_SYMBOLS,
   "level2.max_parallel_runs": I18N_KEYS.PARAMETER_LEVEL2_MAX_PARALLEL_RUNS,
   "budgets.cold_start_ms": I18N_KEYS.PARAMETER_BUDGETS_COLD_START_MS,
