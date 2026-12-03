@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { openProject } from "../../shared/project/active";
 import { answer, serve, useServerSession } from "../../tests/commands";
@@ -204,20 +204,27 @@ describe("the level Modules", () => {
     );
   });
 
-  it("scrolls the table to the row of the selected module, as far as needed", async () => {
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
-    serve({
-      "projects.list": () => answer([ROW]),
-      "graph.modules": () => answer({ ...MODULES, cycles: [], violations: [], risks: [] }),
+  describe("scrolling", () => {
+    const original = Element.prototype.scrollIntoView;
+    afterEach(() => {
+      Element.prototype.scrollIntoView = original;
     });
-    render(() => <GraphScreen />);
-    await screen.findByText("No cycles between modules.");
-    fireEvent.click(screen.getByRole("button", { name: "Shop.Orders" }));
-    await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "nearest" }));
-    expect(scroll.mock.contexts.at(-1)).toBe(
-      screen.getByRole("button", { name: "Shop.Orders" }).closest("tr"),
-    );
+
+    it("scrolls the table to the row of the selected module, as far as needed", async () => {
+      const scroll = vi.fn();
+      Element.prototype.scrollIntoView = scroll;
+      serve({
+        "projects.list": () => answer([ROW]),
+        "graph.modules": () => answer({ ...MODULES, cycles: [], violations: [], risks: [] }),
+      });
+      render(() => <GraphScreen />);
+      await screen.findByText("No cycles between modules.");
+      fireEvent.click(screen.getByRole("button", { name: "Shop.Orders" }));
+      await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "nearest" }));
+      expect(scroll.mock.contexts.at(-1)).toBe(
+        screen.getByRole("button", { name: "Shop.Orders" }).closest("tr"),
+      );
+    });
   });
 
   it("writes the stability with the digits of the language", () => {
