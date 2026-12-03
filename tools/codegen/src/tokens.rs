@@ -144,6 +144,8 @@ pub struct Shared {
     pub radius: BTreeMap<String, u32>,
     /// Spacings in pixels.
     pub spacing: Vec<u32>,
+    /// Box shadows (CSS values), by use.
+    pub shadow: BTreeMap<String, String>,
 }
 
 /// The whole file.
@@ -333,6 +335,9 @@ pub fn render_css(tokens: &Tokens) -> String {
     }
     for px in &tokens.shared.spacing {
         let _ = writeln!(out, "  --space-{px}: {px}px;");
+    }
+    for (name, value) in &tokens.shared.shadow {
+        let _ = writeln!(out, "  --shadow-{name}: {value};");
     }
     out.push_str("}\n");
     for name in &tokens.meta.themes {

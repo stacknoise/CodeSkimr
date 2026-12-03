@@ -18,7 +18,7 @@
     flex-direction: column;
     background: var(--surface);
     border-left: 1px solid var(--line);
-    box-shadow: -8px 0 24px rgb(0 0 0 / 0.12);
+    box-shadow: var(--shadow-drawer);
     z-index: 41;
     outline: none;
 }
