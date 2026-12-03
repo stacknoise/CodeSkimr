@@ -1,10 +1,10 @@
 import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { cx } from "../../shared/ui/cx";
-import { BareButton, Button } from "../../shared/ui/Button";
+import { Button } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
-import { DEPTH_ALL, ROLE, WAYS } from "./consts";
+import { ToggleGroup } from "../../shared/ui/ToggleGroup";
+import { DEPTH_ALL, WAYS } from "./consts";
 import {
   certaintyChoice,
   direction,
@@ -24,19 +24,12 @@ import styles from "./Toolbar.module.css";
 
 function Directions() {
   return (
-    <div class={styles.group} role={ROLE.group} aria-label={t(I18N_KEYS.USAGES_DIRECTION_LABEL)}>
-      <For each={WAYS}>
-        {(way) => (
-          <BareButton
-            class={cx(direction() === way.id && styles.on)}
-            aria-pressed={direction() === way.id}
-            onClick={() => setDirection(way.id)}
-          >
-            {t(way.label)}
-          </BareButton>
-        )}
-      </For>
-    </div>
+    <ToggleGroup
+      label={t(I18N_KEYS.USAGES_DIRECTION_LABEL)}
+      options={WAYS.map((way) => ({ id: way.id, text: t(way.label) }))}
+      value={direction()}
+      onChange={setDirection}
+    />
   );
 }
 
@@ -58,9 +51,7 @@ function Certainty(props: { counts: CertaintyCounts }) {
 export function Toolbar(props: { onBack: () => void; counts: CertaintyCounts }) {
   return (
     <div class={styles.bar}>
-      <div class={styles.group}>
-        <Button onClick={props.onBack}>{t(I18N_KEYS.USAGES_BACK)}</Button>
-      </div>
+      <Button onClick={props.onBack}>{t(I18N_KEYS.USAGES_BACK)}</Button>
       <Directions />
       <Certainty counts={props.counts} />
       <Show when={depthChoices().length > 1}>
