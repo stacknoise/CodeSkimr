@@ -26,7 +26,6 @@ export const RAW_CONTROL_LEGACY_FILES = [
   "src/features/projects/ScanPanel.tsx",
   "src/features/projects/ScopePanel.tsx",
   "src/features/projects/ToolsPanel.tsx",
-  "src/features/scan/NewScanMenu.tsx",
   "src/features/scan/Retention.tsx",
   "src/features/scan/Snapshots.tsx",
   "src/features/scan/SyntaxNotice.tsx",
