@@ -4,15 +4,14 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { clearJump, jumpMissing } from "../change/jump";
 import { TabBar, type TabItem } from "../../shared/ui/TabBar";
-import { DIALOG, PAGE, PAGE_TAB_PREFIX, STATUS, VIEW, type Dialog, type Page } from "./consts";
-import { Detail } from "./Detail";
+import { DIALOG, PAGE, PAGE_TAB_PREFIX, STATUS, type Dialog, type Page } from "./consts";
+import { InstructionPopup } from "./Popup";
 import { Editor } from "./Editor";
 import { ExportDialog } from "./ExportDialog";
 import { ImportDialog } from "./ImportDialog";
 import { Filters } from "./Filters";
 import { passes } from "./filter";
 import { AgentWrite } from "./AgentWrite";
-import { Origin } from "./Origin";
 import { ReviewTab } from "./ReviewTab";
 import { Problem } from "./Problem";
 import {
@@ -20,10 +19,10 @@ import {
   chooseInstruction,
   clearChoice,
   currentPage,
-  currentView,
   editedInstruction,
   detailError,
   detailOf,
+  pageEditorOpen,
   isCreating,
   selectedId,
   showPage,
@@ -86,28 +85,8 @@ function GoneNote() {
   );
 }
 
-/** The table and the chosen instruction side by side. */
-function Split(props: { project: number; rows: readonly Instruction[] }) {
-  return (
-    <div class={styles.split}>
-      <Show
-        when={props.rows.length > 0}
-        fallback={<p class={styles.note}>{t(I18N_KEYS.INSTR_NONE_MATCH)}</p>}
-      >
-        <InstructionTable
-          rows={props.rows}
-          chosen={selectedId()}
-          onChoose={(id) => void chooseInstruction(props.project, id)}
-        />
-      </Show>
-      <Show when={detailOf()}>{(row) => <Detail project={props.project} row={row()} />}</Show>
-      <Show when={detailError()}>{(failed) => <Problem failure={failed()} />}</Show>
-    </div>
-  );
-}
-
-/** The list on the left and the chosen instruction on the right (mock 56 a). */
-function ListAndDetail(props: { project: number }) {
+/** The list in the whole width of the page (mock 72 a); an instruction opens in its popup. */
+function ListAndPopup(props: { project: number }) {
   const shown = () => instructions().filter((row) => passes(row, filter()));
   return (
     <>
@@ -116,7 +95,19 @@ function ListAndDetail(props: { project: number }) {
         {t(I18N_KEYS.INSTR_SHOWN, { shown: shown().length, total: instructions().length })}
       </p>
       <GoneNote />
-      <Split project={props.project} rows={shown()} />
+      <Show
+        when={shown().length > 0}
+        fallback={<p class={styles.note}>{t(I18N_KEYS.INSTR_NONE_MATCH)}</p>}
+      >
+        <InstructionTable
+          rows={shown()}
+          chosen={selectedId()}
+          onChoose={(id) => void chooseInstruction(props.project, id)}
+        />
+      </Show>
+      <Show when={selectedId() !== null || detailError() !== null}>
+        <InstructionPopup project={props.project} />
+      </Show>
     </>
   );
 }
@@ -199,7 +190,7 @@ function ReadingPage(props: { project: number }) {
           when={
             instructionsLoaded() && instructions().length === 0 && instructionsFailure() === null
           }
-          fallback={<ListAndDetail project={props.project} />}
+          fallback={<ListAndPopup project={props.project} />}
         >
           <p class={styles.note}>{t(I18N_KEYS.INSTR_EMPTY)}</p>
         </Show>
@@ -209,7 +200,7 @@ function ReadingPage(props: { project: number }) {
 }
 
 /** The screen "Instructions" of the open project (ADR 0153): the list with origin and status,
- * reading, editing, the origin and the conflict dialog. Writing and deleting are commands of the UI
+ * reading, editing and the origin in the popup of an instruction, and the conflict dialog. Writing and deleting are commands of the UI
  * that the server only runs for the page itself. */
 export function InstructionsScreen() {
   createEffect(
@@ -227,17 +218,11 @@ export function InstructionsScreen() {
     <Show when={activeProject()}>
       {(project) => (
         <>
-          <Show when={currentView() === VIEW.read}>
-            <ReadingPage project={project()} />
-          </Show>
-          <Show when={currentView() === VIEW.edit}>
+          <Show when={pageEditorOpen()} fallback={<ReadingPage project={project()} />}>
             <Editor
               project={project()}
               base={isCreating() ? null : (editedInstruction() ?? detailOf())}
             />
-          </Show>
-          <Show when={currentView() === VIEW.origin ? detailOf() : null}>
-            {(row) => <Origin row={row()} />}
           </Show>
         </>
       )}

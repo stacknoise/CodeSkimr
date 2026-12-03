@@ -7,7 +7,6 @@ import { APPROVAL, ORIGIN_LABELS, STATUS_LABELS, VISIBILITY } from "./consts";
 import { whenLong } from "./format";
 import { Author } from "./Marks";
 import { ScopeLink } from "./Scope";
-import { backToReading } from "./state";
 import type { Instruction } from "./types";
 import styles from "./Instructions.module.css";
 
@@ -96,31 +95,17 @@ function StateFacts(props: { row: Instruction }) {
   );
 }
 
-/** The facts of an instruction that are kept. There is no history to show. */
-function Facts(props: { row: Instruction }) {
-  return (
-    <dl class={styles.facts}>
-      <ChangeFacts row={props.row} />
-      <StateFacts row={props.row} />
-    </dl>
-  );
-}
-
-/** The page "Origin" of an instruction (mock 57 a): who changed it last, when and why, in place of
- * a history, which CodeSkimr does not keep (decision of the product owner of 2026-11-30). */
+/** The facts of an instruction that are kept (mock 57 a), the tab "Origin" of its popup: who changed
+ * it last, when and why, in place of a history, which CodeSkimr does not keep (decision of the
+ * product owner of 2026-11-30). */
 export function Origin(props: { row: Instruction }) {
   return (
-    <section aria-label={t(I18N_KEYS.INSTR_ORIGIN_TITLE, { title: props.row.title })}>
-      <header class={styles.pageHead}>
-        <div>
-          <h1>{t(I18N_KEYS.INSTR_ORIGIN_TITLE, { title: props.row.title })}</h1>
-          <p class={styles.sub}>{t(I18N_KEYS.INSTR_ORIGIN_SUBTITLE)}</p>
-        </div>
-        <button type="button" class={styles.secondary} onClick={backToReading}>
-          {t(I18N_KEYS.INSTR_ORIGIN_BACK)}
-        </button>
-      </header>
-      <Facts row={props.row} />
+    <section>
+      <p class={styles.note}>{t(I18N_KEYS.INSTR_ORIGIN_SUBTITLE)}</p>
+      <dl class={styles.facts}>
+        <ChangeFacts row={props.row} />
+        <StateFacts row={props.row} />
+      </dl>
       <p class={styles.note}>{t(I18N_KEYS.INSTR_ORIGIN_NOTE)}</p>
     </section>
   );

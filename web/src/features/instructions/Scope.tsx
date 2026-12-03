@@ -14,8 +14,9 @@ export function scopeWord(kind: string): string {
 }
 
 /** What an instruction applies to: the kind and the name. The name of a module or a symbol is the
- * one link that leads to the explorer (UI principle: only the name leads there). */
-export function ScopeLink(props: { scope: Scope }) {
+ * one link that leads to the explorer (UI principle: only the name leads there). `onJump` runs
+ * first (the popup closes). */
+export function ScopeLink(props: { scope: Scope; onJump?: () => void }) {
   const linked = () => LINKED_KINDS.includes(props.scope.kind);
   return (
     <>
@@ -29,6 +30,7 @@ export function ScopeLink(props: { scope: Scope }) {
             title={t(I18N_KEYS.INSTR_SYMBOL_HINT)}
             onClick={(event) => {
               event.stopPropagation();
+              props.onJump?.();
               const project = activeProject();
               if (project !== null) {
                 void showInExplorer(project, props.scope.name, props.scope.kind);
