@@ -21,9 +21,9 @@ Every border between two areas that stand side by side or one above the other ha
 
 ## 3. Right side panels
 
-A side panel on the right shows **details of the selection** and nothing else.
+Not every screen needs a side panel. But where there is one, it looks the same everywhere. A side panel on the right shows **details of the selection** and nothing else (Anton, 2026-12-03).
 
-- **Frame (open: recommended):** full height of the page (the page has no outer margin, like the explorer), a divider on the left, the colour `surface`, resizable by a `Splitter`; default width 300 px, minimum 280 px, maximum 480 px (blueprint 15.2 says 300–320 px).
+- **Frame:** full height of the page (the page has no outer margin, like the explorer), a divider on the left, the colour `surface`, resizable by a `Splitter`; default width 300 px, minimum 280 px, maximum 480 px (blueprint 15.2 says 300–320 px).
 - **Head:** one line in the style of the active tab "Info" of the explorer: name of the selection and its kind; further tabs only when there is more than one topic (Info, Critical, Notes, Tasks).
 - **Body:** label/value rows (`shared/ui/Facts`: label small and grey, value in the fixed-width font), code with `Code`, actions as `Button` at the bottom of the matching block.
 - **Belongs in the panel:** facts about the selected symbol, place or row; actions that act on it; its notes, tasks and alerts.
