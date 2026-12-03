@@ -6,7 +6,7 @@ import {
   LAYER_VAR,
   HALF,
   LOOP_HEIGHT,
-  LOOP_LABEL,
+  LABEL_CLASH,
   NO_INSET,
   PATH_CURVE,
   PAIR_SHIFT,
@@ -125,43 +125,78 @@ export function edgePath(
   inset: number = NO_INSET,
   shift: number = NO_INSET,
 ): string {
+  const [a, b, controlA, controlB] = curvePoints(from, to, inset, shift) as [
+    Point,
+    Point,
+    Point,
+    Point,
+  ];
+  return curve(a, b, controlA, controlB);
+}
+
+/** The four points of the curve between two boxes: start, end and the two control points. */
+function curvePoints(from: LayerBox, to: LayerBox, inset: number, shift: number): Point[] {
   const ax = middleX(from, shift);
   const bx = middleX(to, shift);
   if (from.y === to.y) {
     const rise = from.y - LOOP_HEIGHT;
-    return curve(
+    return [
       { x: ax, y: from.y },
       { x: bx, y: to.y - inset },
       { x: ax, y: rise },
       { x: bx, y: rise },
-    );
+    ];
   }
   const down = from.y < to.y;
   const startY = down ? from.y + from.height : from.y;
   const endY = down ? to.y : to.y + to.height;
   const middle = (startY + endY) * HALF;
-  return curve(
+  return [
     { x: ax, y: startY },
     { x: bx, y: down ? endY - inset : endY + inset },
     { x: ax, y: middle },
     { x: bx, y: middle },
-  );
+  ];
 }
 
-/** Where the number of an edge is written: on the middle of the curve `edgePath` draws (moved sideways by `shift` like the curve) between the two boxes. */
+/** The point of a cubic curve at the share `t` of its way. */
+function pointAt([a, b, controlA, controlB]: Point[], t: number): Point {
+  const u = 1 - t;
+  const weights = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+  const points = [a!, controlA!, controlB!, b!];
+  return {
+    x: points.reduce((sum, point, i) => sum + point.x * weights[i]!, 0),
+    y: points.reduce((sum, point, i) => sum + point.y * weights[i]!, 0),
+  };
+}
+
+/** Where the number of an edge is written: on the curve `edgePath` draws between the two boxes (moved sideways by
+ * `shift` like the curve), in the middle of it or, with `along` other than 0, a share of the curve further on or back,
+ * so that numbers of edges with the same middle do not lie on each other. */
 export function edgeLabelAt(
   from: LayerBox,
   to: LayerBox,
   shift: number = NO_INSET,
+  along: number = NO_INSET,
 ): { x: number; y: number } {
-  const x = (middleX(from, shift) + middleX(to, shift)) * HALF;
-  if (from.y === to.y) {
-    return { x, y: from.y - LOOP_HEIGHT * LOOP_LABEL };
-  }
-  const down = from.y < to.y;
-  const startY = down ? from.y + from.height : from.y;
-  const endY = down ? to.y : to.y + to.height;
-  return { x, y: (startY + endY) * HALF };
+  return pointAt(curvePoints(from, to, NO_INSET, shift), HALF + along);
+}
+
+/** For each of `places` how far its label moves along its curve (a share of the curve, see `edgeLabelAt`): labels that
+ * lie within `LABEL_CLASH` of each other are spread over the curve in a row, the others stay in the middle. */
+export function labelOffsets(places: readonly Point[]): number[] {
+  return places.map((place, index) => {
+    const close = places
+      .map((other, i) => ({
+        i,
+        near:
+          Math.abs(other.x - place.x) < LABEL_CLASH.x &&
+          Math.abs(other.y - place.y) < LABEL_CLASH.y,
+      }))
+      .filter((entry) => entry.near)
+      .map((entry) => entry.i);
+    return (close.indexOf(index) - (close.length - 1) * HALF) * LABEL_CLASH.step;
+  });
 }
 
 /** How far an edge of this stroke width stops short of its target: the length of its arrow head. */

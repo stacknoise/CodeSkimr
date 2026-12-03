@@ -97,8 +97,9 @@ export const MARKER_FILL: Record<(typeof MARKER_IDS)[number], string> = {
 export const URL_OPEN = "url(#";
 export const URL_CLOSE = ")";
 
-/** Where on the loop of two boxes in one row a label sits, as a share of the loop height. */
-export const LOOP_LABEL = 0.75;
+/** When the numbers of two edges lie closer than `x` by `y`, they are moved apart along their curves, each by `step`
+ * (a share of the curve) from its neighbour. */
+export const LABEL_CLASH = { x: 44, y: 18, step: 0.14 } as const;
 /** How far the two directions of a pair of boxes are moved apart sideways, so that their lines and numbers do not lie
  * on each other. It is wider than a number, so the two numbers never touch. */
 export const PAIR_SHIFT = 28;

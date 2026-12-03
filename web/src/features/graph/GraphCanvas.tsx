@@ -24,6 +24,7 @@ import {
   edgePath,
   rankColor,
   isDimmed,
+  labelOffsets,
   pairShift,
   probableOpacity,
   probableTouches,
@@ -102,6 +103,8 @@ function ProbableEdge(props: {
   data: GraphData;
   selected: string | null;
   weak: boolean;
+  /** How far the number moves along the curve, see `labelOffsets`. */
+  along: number;
 }) {
   const [from, to] = endsOf(props);
   const opacity = () => probableOpacity(props.link, props.selected, props.weak);
@@ -122,9 +125,12 @@ function ProbableEdge(props: {
         opacity={opacity()}
       />
       <text
-        class={styles.probableLabel}
+        class={cx(
+          styles.probableLabel,
+          !probableTouches(props.link, props.selected) && styles.quiet,
+        )}
         opacity={opacity()}
-        {...edgeLabelAt(from()!, to()!, shift())}
+        {...edgeLabelAt(from()!, to()!, shift(), props.along)}
       >
         {PROBABLE_SIGN + props.link.places}
       </text>
@@ -153,6 +159,20 @@ function Bands(props: { data: GraphData }) {
   );
 }
 
+/** How far each number of a probable edge moves along its curve, so that numbers of different pairs that would lie on
+ * each other are apart. */
+function probableOffsets(data: GraphData): number[] {
+  const places = (data.probable ?? []).map((link) => {
+    const [from, to] = [link.from, link.to].map((name) =>
+      data.boxes.find((box) => box.name === name),
+    );
+    return from && to
+      ? edgeLabelAt(from, to, pairShift(link, data.probable ?? []))
+      : { x: Number.NaN, y: Number.NaN };
+  });
+  return labelOffsets(places);
+}
+
 /** The edges between the boxes, drawn as curves. */
 function Edges(props: {
   data: GraphData;
@@ -160,6 +180,7 @@ function Edges(props: {
   violationsOnly: boolean;
   weak: boolean;
 }) {
+  const offsets = createMemo(() => probableOffsets(props.data));
   return (
     <svg class={styles.edges} width={props.data.width} height={props.data.height} aria-hidden>
       <ArrowHeads />
@@ -176,8 +197,9 @@ function Edges(props: {
       </For>
       <Show when={!props.violationsOnly}>
         <For each={props.data.probable ?? []}>
-          {(link) => (
+          {(link, index) => (
             <ProbableEdge
+              along={offsets()[index()] ?? 0}
               link={link}
               data={props.data}
               selected={props.selected}
