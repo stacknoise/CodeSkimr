@@ -2,12 +2,12 @@ import { createResource, createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { failed, type Failure } from "../explorer/failure";
-import { PrimaryButton } from "../../shared/ui/Button";
 import { Problem } from "./Problem";
 import { exportFile, readFiles } from "./store";
 import { CloseButton, NoFolder, TransferDialog } from "./TransferDialog";
 import type { ExportableFile, ExportOut, FilesOut } from "./types";
 import shell from "./Conflict.module.css";
+import { PrimaryButton } from "../../shared/ui/Button";
 import styles from "./Transfer.module.css";
 
 /** The choice of the file; a file that exists says so, because the export replaces it. */
