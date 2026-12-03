@@ -22,6 +22,11 @@ pub(crate) fn person_name(env: impl Fn(&str) -> Option<String>) -> String {
         .unwrap_or_else(|| LOCAL_AUTHOR.to_owned())
 }
 
+/// The name of the person at this computer, read from the environment of the process.
+pub(crate) fn current_person() -> String {
+    person_name(|key| std::env::var(key).ok())
+}
+
 /// Whether the character may be part of a shown name.
 fn is_shown(one: char) -> bool {
     !one.is_control()
