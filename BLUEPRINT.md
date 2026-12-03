@@ -958,7 +958,7 @@ In Hell, `good-bg` is `#EAF7EF`; the value `#E7F6EC` of the first mock version r
 
 ### 16.1 Budgets (MUST, measured in CI)
 
-Reference: the budgets are meant for a mid-range developer laptop (class recorded in `tools/bench/machine.toml`). CI measures the base commit and the change one after the other on the same runner and compares the ratio (ADR 0014); a regression of more than 10 % fails the build. Absolute budgets are checked on the same runner as a coarse upper bound; exact numbers for acceptance are measured by hand on the laptop.
+Reference: the budgets are meant for a mid-range developer laptop (class recorded in `tools/bench/machine.toml`). CI measures the base commit and the change one after the other on the same runner and compares the ratio (ADR 0014); a regression of more than 10 % fails the benchmark run. The run is made every night on `main` (ADR 0165); a failure opens an issue. Absolute budgets are checked on the same runner as a coarse upper bound; exact numbers for acceptance are measured by hand on the laptop.
 
 | Measurement | Budget |
 |---|---|
@@ -1048,8 +1048,8 @@ Coverage target: ≥ 80 % lines for `domain` and `application`; adapters are cov
 6. Code generation up to date (error codes, i18n keys, tokens, OpenAPI client): regenerate, then `git diff --exit-code`
 7. Error-code registry checks (E-02); i18n completeness
 8. Tests: unit, golden, integration, security
-9. Benchmarks against baseline (16.1)
-10. `cargo-audit`, `cargo-deny`, `cargo-machete`
+9. Benchmarks against baseline (16.1): every night on `main`, not in every PR (ADR 0165)
+10. `cargo-audit`, `cargo-deny`, `cargo-machete`; a yanked crate only warns, the daily run reports it (ADR 0165)
 11. Builds for Windows, Linux and macOS
 
 ### 17.4 Dogfooding
