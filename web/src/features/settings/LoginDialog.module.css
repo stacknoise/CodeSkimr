@@ -9,7 +9,8 @@
     composes: sized from "../../shared/ui/Dialog.module.css";
     position: fixed;
     z-index: 41;
-    top: 12vh;
+    --dialog-top: 12vh;
+    top: var(--dialog-top);
     left: 50%;
     transform: translateX(-50%);
     width: min(540px, calc(100vw - 2 * var(--space-16)));
