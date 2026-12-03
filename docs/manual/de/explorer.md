@@ -38,6 +38,34 @@ Quelltext zu lesen braucht das Installations-Token. Der Browser hat es nach `cod
 - `↑` `↓` wählen, `Enter` öffnet den Treffer im Explorer, `Tab` und `Umschalt+Tab` wechseln den Chip, `Strg+C` kopiert den qualifizierten Namen, wenn kein Text der Eingabe markiert ist, `Esc` schließt.
 - Es werden höchstens 50 Treffer gezeigt, beste zuerst. Ein Projekt ohne Scan hat keine Treffer.
 
+## Erklärung einer Funktion
+
+![Der Reiter „Erklärung“ mit dem Ablaufdiagramm neben dem Code](../../screenshots/explain/explain-flow-petrol.png)
+
+Bei einer gewählten Funktion, Methode oder einem Konstruktor hat die Quelltext-Spalte einen Schalter **Quelltext | Erklärung** (ADR 0158). Typen und andere Symbole zeigen nur den Quelltext. Der Reiter **Erklärung** zeigt den Code mit Zeilennummern neben einem **Ablaufdiagramm**, wie er läuft: ein Kasten für den Start, jeden Schritt, jede Entscheidung (Wege `ja` und `nein`), jede Schleife (ein Pfeil zurück zu ihrem Kopf), ein `try` mit seinem Fehlerweg und das Ende. Das Diagramm wird auf Ihrem Rechner aus dem Syntaxbaum gezeichnet, offline und sofort. Es zeigt den Aufbau des Codes, Verzweigungen und Schleifen, nicht, was er fachlich bedeutet.
+
+Kästen und Zeilen sind verknüpft: Ein Klick auf einen Kasten markiert seine Zeilen im Code, ein Klick auf eine Zeile markiert ihren Kasten, und mit der Tastatur tut `Enter` auf einem Kasten dasselbe. Der gewählte Reiter bleibt, wenn Sie eine andere Methode wählen.
+
+Über dem Diagramm erscheinen Hinweise, wenn sie zutreffen: Die Datei hat sich seit dem letzten Scan geändert, die Zeilen passen also womöglich nicht zum Diagramm (neu scannen); die Funktion hat mehr Knoten, als die Einstellung `explain.flow.max_nodes` erlaubt, dann wird das ganze Diagramm mit dem Hinweis gezeigt; oder der Code ist länger als die gezeigten Zeilen. Eine Sprache ohne Ablaufbeschreibung zeigt stattdessen den Fehlertext.
+
+![Der Dialog „Darstellung wählen“](../../screenshots/explain/explain-choose-petrol.png)
+
+**Darstellung wählen …** öffnet einen Dialog, wie der Code erklärt wird. Das Ablaufdiagramm ist der Standard. Pseudocode (lokal) und eine KI-Erklärung stehen in der Liste, sind aber ausgegraut, mit dem Grund als Tooltip, bis es sie gibt; die KI-Erklärung bräuchte eine eigene Einstellung und einen Anbieter und würde den Code der Methode wegschicken.
+
+Auf der Konsole gibt `codeskimr explain <Symbol>` denselben Ablauf als Gliederung aus, eine Zeile je Knoten mit Art, Zeilen und Wegen hinaus (`yes 3, no 7`); `--json` gibt den REST-Befehl `symbols.explain`. Ein MCP-Werkzeug dafür gibt es nicht.
+
+## Zwei Symbole vergleichen
+
+![Die Seite „Symbole vergleichen“ mit zwei Funktionen nebeneinander](../../screenshots/symbol-compare/ui-compare-petrol.png)
+
+**Vergleichen …** in der Kopfzeile eines Symbols vergleicht es mit einem anderen (ADR 0154). Die Schnellsuche öffnet sich im Auswahlmodus („X vergleichen mit …“, nur Symbole des geöffneten Projekts), und Ihr Treffer wird die zweite Seite. Die Seite **Symbole vergleichen** zeigt beide Seiten nebeneinander:
+
+- **Kennzahlen.** Eine Tabelle mit Zeilen, Komplexität, Wartbarkeit, Kopplung und mehr: je eine Spalte für jede Seite und die **Differenz** (rechts minus links). Sie sortiert und ihre Spalten lassen sich wie bei jeder Tabelle ziehen. Daneben zeigt eine Karte die **Ähnlichkeit** in Prozent, gemessen wie bei der Dubletten-Regel der Konventionsprüfung; sie gibt es nur für zwei Symbole mit gespeicherten Fingerabdrücken.
+- **Code.** Die Leiste über dem Code schaltet zwischen **Nebeneinander** und **Unterschiede markieren**. Sie zählt die Zeilen, die nur links, nur rechts oder geändert sind, hat das Kästchen **Leerraum ignorieren** und die Knöpfe **Vorige** und **Nächste**, um die Unterschiede abzugehen (ausgegraut, mit dem Grund als Tooltip, wenn es keine gibt). Die Trennlinie zwischen den Seiten ziehen Sie oder bewegen sie mit den Pfeiltasten. Der Streifen am rechten Rand hat einen Knopf je Folge unterschiedlicher Zeilen („Unterschied 2 von 5“); ein Klick springt dorthin. Eine Seite, die länger als `compare.max_lines` ist (standardmäßig 2000), wird ohne Markierungen gezeigt.
+- **Namen und Seiten.** Ein Name in einem Kopf springt in den Explorer. **Seiten tauschen**, **Anderes Symbol wählen** und **Schließen** stehen in der Kopfzeile. Der Zustand bleibt erhalten, solange das Programm läuft.
+
+Auf der Konsole gibt `codeskimr compare-symbols <a> <b>` dasselbe aus: die Zahlen, eine Zeile je Seite mit ihren Kennzahlen, die Ähnlichkeit und die Zeilen in zwei Spalten, markiert mit ` `, `-`, `+` oder `~`. Eine Seite ist eine Nummer, ein qualifizierter Name oder eine Stelle `Pfad:erste-letzte`, so wie ein Fund der Konventionsprüfung sie nennt. Ein Symbol mit sich selbst zu vergleichen ist `CMP-401`, Zeilen, die die Datei nicht hat, sind `CMP-402`. Den Code zu lesen braucht das Recht zum Lesen von Quelltext, das die Konsole hat.
+
 ## Fußzeile
 
 Die Fußzeile jedes Bildschirms zeigt die Verbindung, die Zahl der Projekte und Typen, wie lange das Programm zum Start brauchte, seinen Speicher und den Sprachumschalter `EN | DE`. Sie zeigt nur gemessene Werte.
