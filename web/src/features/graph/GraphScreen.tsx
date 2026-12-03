@@ -26,6 +26,7 @@ import {
 import { hasCriticalBox, isCriticalBox, narrowToCritical } from "./critical";
 import { GraphCanvas } from "./GraphCanvas";
 import { Legend } from "./Legend";
+import { layerLines } from "./lines";
 import { ModulesPanel } from "./ModulesPanel";
 import { neighboursOf, violations } from "./neighbours";
 import { SidePanel } from "./SidePanel";
@@ -226,6 +227,7 @@ function MapPane(props: { state: MapState; actions: Actions; current: GraphData 
         onSize={state.setSize}
         violationsOnly={state.filtering()}
         weak={state.weak()}
+        isHidden={layerLines.isHidden}
       />
       <Notes current={props.current} />
       <Show when={view.nothing()}>
@@ -238,6 +240,7 @@ function MapPane(props: { state: MapState; actions: Actions; current: GraphData 
         links={props.current.links.length}
         violations={violations(props.current.links).length}
         probable={props.current.probable?.length}
+        lines={layerLines}
       />
     </div>
   );

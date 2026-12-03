@@ -1794,6 +1794,8 @@ export const I18N_KEYS = {
   LAYERS_SUGGEST_WRITE: "layers-suggest-write",
   LAYERS_SUGGEST_WRITE_OFF_GIT: "layers-suggest-write-off-git",
   LAYERS_SUGGEST_WRITING: "layers-suggest-writing",
+  LEGEND_HIDE: "legend-hide",
+  LEGEND_SHOW: "legend-show",
   NAV_LOOKUP: "nav-lookup",
   LOOKUP_TITLE: "lookup-title",
   LOOKUP_SUBTITLE: "lookup-subtitle",

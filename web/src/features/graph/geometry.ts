@@ -40,13 +40,15 @@ export function relatedTo(
   selected: string | null,
   links: readonly LayerLink[],
   violationsOnly: boolean,
+  isHidden: (kind: string) => boolean = () => false,
 ): Set<string> | null {
   if (selected === null) {
     return null;
   }
   const names = new Set([selected]);
   for (const link of links) {
-    if (shown(link, violationsOnly) && (link.from === selected || link.to === selected)) {
+    const drawn = shown(link, violationsOnly) && !isHidden(edgeKind(link, selected));
+    if (drawn && (link.from === selected || link.to === selected)) {
       names.add(link.from).add(link.to);
     }
   }
