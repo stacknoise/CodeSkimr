@@ -52,7 +52,7 @@ Der Knopf „Als Markdown kopieren“ kopiert die Listen als Text für einen Kom
 
 ## Namen, Pfad und Sprung in den Explorer
 
-Haben die beiden Snapshots unterschiedliche Namensregeln benutzt, meldet die Seite CMP-301. Der Knopf „Voll-Scan starten“ an der Meldung liest das Projekt vollständig neu ein; danach wiederholen Sie den Vergleich. Läuft schon ein Scan des Projekts, ist der Knopf ausgegraut und nennt den Grund.
+Haben die beiden Snapshots unterschiedliche Namensregeln benutzt, meldet die Seite CMP-301. Starten Sie dann im Reiter „Scan“ des Projekts einen Voll-Scan, der das Projekt vollständig neu einliest; danach wiederholen Sie den Vergleich.
 
 Jede Liste zeigt nur den Namen des Symbols; was es enthält (Namensraum oder Typ davor), steht in der eigenen Spalte „Pfad“. Beide Spalten lassen sich sortieren und in der Breite ziehen; der volle Name steht im Tooltip. Ein Klick auf den Namen öffnet das Symbol im Explorer, auch in den Verwendungen rechts. Entfernte Symbole gibt es im letzten Snapshot nicht mehr: ihr Name ist ausgegraut und sagt warum. Zwischen Tabelle und Panel („Auswirkung“) und zwischen den beiden Listen („Kennzahlen“) liegt ein Trenner, mit dem Sie die Breite ändern; die Breite wird gemerkt.
 

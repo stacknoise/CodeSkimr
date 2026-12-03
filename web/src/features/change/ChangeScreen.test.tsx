@@ -858,7 +858,7 @@ describe("ChangeScreen, without an answer", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("CMP-301");
   });
 
-  it("offers a full scan, next to the copy button, when the naming rules differ", async () => {
+  it("offers no full scan button when the naming rules differ, only the copy button", async () => {
     serveChange({
       "scans.impact": () => answer({ code: "CMP-301" }, 409),
       "projects.rescan": () => answer({}),
@@ -867,34 +867,8 @@ describe("ChangeScreen, without an answer", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("CMP-301");
     expect(within(alert).getByRole("button", { name: "Copy details" })).toBeInTheDocument();
-    fireEvent.click(within(alert).getByRole("button", { name: "Start full scan" }));
-    await vi.waitFor(() => expect(bodiesOf("projects.rescan")).toHaveLength(1));
-    expect(bodiesOf("projects.rescan")[0]).toMatchObject({ project: 1, full: true });
-  });
-
-  it("greys out the full scan with the reason while a scan runs", async () => {
-    serveChange({
-      "scans.impact": () => answer({ code: "CMP-301" }, 409),
-      "projects.list": () => answer([projectRow({ id: 1, running: true })]),
-    });
-    await refreshProjects();
-    render(() => <ChangeScreen />);
-    const button = await screen.findByRole("button", { name: "Start full scan" });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute("title", "Not possible while a scan is running.");
-  });
-
-  it("names the other program in the reason and starts nothing on a click", async () => {
-    serveChange({
-      "scans.impact": () => answer({ code: "CMP-301" }, 409),
-      "projects.list": () => answer([projectRow({ id: 1, running: true, running_in: "terminal" })]),
-    });
-    await refreshProjects();
-    render(() => <ChangeScreen />);
-    const button = await screen.findByRole("button", { name: "Start full scan" });
-    expect(button).toBeDisabled();
-    expect(button.getAttribute("title")).toMatch(/runs/);
-    fireEvent.click(button);
+    expect(screen.queryByRole("button", { name: "Start full scan" })).toBeNull();
+    expect(alert).toHaveTextContent('On the tab "Scan" of the project, start a full scan');
     expect(bodiesOf("projects.rescan")).toHaveLength(0);
   });
 
