@@ -54,7 +54,7 @@ Hell, Petrol (default) and Dunkel. Components use the variables of `design/token
 
 ## 9. Dialogs
 
-`shared/ui/Modal` with `useLayer` (Esc), `useDialogFocus`, a head with a title, the main action at the bottom right, "Close" or "Cancel" next to it, destructive actions need a question. **(open: sizes)** recommended: three widths, small 420 px (question), medium 640 px (form, details), large 960 px (lists, comparison); the height follows the content up to 85 % of the window and then scrolls inside. check: review.
+`shared/ui/Modal` with `useLayer` (Esc), `useDialogFocus`, a head with a title, the main action at the bottom right, "Close" or "Cancel" next to it, destructive actions need a question. Dialogs have no fixed sizes (Anton, 2026-12-03): the width follows the content between a minimum of 360 px and a maximum of 960 px (never wider than the window minus 32 px), the height follows the content up to 85 % of the window and then scrolls inside, the head and the buttons stay in view. check: review.
 
 ## 10. Spacing
 
