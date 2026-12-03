@@ -42,9 +42,14 @@ inEachTheme(
     await expect(filter).toHaveCSS("font-size", "12.5px");
     await expect(filter).toHaveCSS("border-top-width", "1px");
     await table.getByRole("button", { name: "Observer" }).first().click();
-    await expect(page.getByRole("complementary", { name: "Roles in this place" })).toContainText(
-      "OrderObserver",
-    );
+    const roles = page.getByRole("complementary", { name: "Roles in this place" });
+    await expect(roles).toContainText("OrderObserver");
+    // Like the side panel of the explorer: a column over the full height, with a border at its left
+    // and the roles as label and value in rows.
+    const box = await roles.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThan(700);
+    await expect(roles).toHaveCSS("border-left-width", "1px");
+    await expect(roles.locator("dt").first()).toBeVisible();
     await shot(page, SHOTS, `ui-patterns-places-${theme}`, info);
     await table.getByRole("button", { name: "MilkDecorator", exact: true }).click();
     await expect(page).toHaveURL(/explorer/);
