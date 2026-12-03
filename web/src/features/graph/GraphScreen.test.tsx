@@ -167,6 +167,23 @@ describe("GraphScreen", () => {
     expect(screen.queryByText(/imports name packages/)).toBeNull();
   });
 
+  it("hides a line type with a click on its legend entry and keeps the choice for the session", async () => {
+    served(GRAPH);
+    sessionStorage.clear();
+    const view = render(() => <GraphScreen />);
+    await screen.findByRole("button", { name: "Domain" });
+    const paths = () => view.container.querySelectorAll("svg path[stroke]").length;
+    expect(paths()).toBe(2);
+    const entry = screen.getByRole("button", { name: /against layering/ });
+    fireEvent.click(entry);
+    expect(entry).toHaveAttribute("aria-pressed", "false");
+    expect(paths()).toBe(1);
+    expect(sessionStorage.getItem("codeskimr.legend.hidden.layers")).toBe("violation");
+    fireEvent.click(entry);
+    expect(entry).toHaveAttribute("aria-pressed", "true");
+    expect(paths()).toBe(2);
+  });
+
   it("has no such note when every import names a symbol", async () => {
     served(GRAPH);
     render(() => <GraphScreen />);

@@ -38,6 +38,10 @@ export const EDGE = {
   weak: "weak",
 } as const;
 
+/** The line type of the dashed lines of dependencies that only probable references show: the legend
+ * switches it like the kinds of `EDGE`. */
+export const PROBABLE_KIND = "probable";
+
 /** Colour variable, width, dash pattern and opacity of each kind of edge. */
 export const EDGE_STYLE = {
   out: { color: "var(--outgoing)", width: 2, dash: "", opacity: 1, marker: "graph-arrow-out" },

@@ -11,6 +11,7 @@ import {
   MARKER_FILL,
   MARKER_IDS,
   NO_FILL,
+  PROBABLE_KIND,
   PROBABLE_SIGN,
   PROBABLE_QUIET,
   PROBABLE_STYLE,
@@ -93,6 +94,7 @@ function Edge(props: {
   selected: string | null;
   violationsOnly: boolean;
   weak: boolean;
+  isHidden: (kind: string) => boolean;
 }) {
   const [from, to] = endsOf(props);
   const kind = () => edgeKind(props.link, props.selected);
@@ -100,7 +102,13 @@ function Edge(props: {
   const opacity = () => (kind() === EDGE.weak && !props.weak ? 1 : look().opacity);
   const shift = () => pairShift(props.link, props.data.links);
   return (
-    <Show when={shown(props.link, props.violationsOnly) ? [from(), to()] : undefined}>
+    <Show
+      when={
+        shown(props.link, props.violationsOnly) && !props.isHidden(kind())
+          ? [from(), to()]
+          : undefined
+      }
+    >
       {(ends) => (
         <Show when={ends()[0] && ends()[1]}>
           <EdgeLine
@@ -191,6 +199,7 @@ function Edges(props: {
   selected: string | null;
   violationsOnly: boolean;
   weak: boolean;
+  isHidden: (kind: string) => boolean;
 }) {
   const offsets = createMemo(() => probableOffsets(props.data));
   return (
@@ -204,10 +213,11 @@ function Edges(props: {
             selected={props.selected}
             violationsOnly={props.violationsOnly}
             weak={props.weak}
+            isHidden={props.isHidden}
           />
         )}
       </For>
-      <Show when={!props.violationsOnly}>
+      <Show when={!props.violationsOnly && !props.isHidden(PROBABLE_KIND)}>
         <For each={props.data.probable ?? []}>
           {(link, index) => (
             <ProbableEdge
@@ -283,9 +293,10 @@ function Boxes(props: {
   onOpen: (name: string) => void;
   critical: (box: LayerBox) => boolean;
   violationsOnly: boolean;
+  isHidden: (kind: string) => boolean;
 }) {
   const related = createMemo(() =>
-    relatedTo(props.selected, props.data.links, props.violationsOnly),
+    relatedTo(props.selected, props.data.links, props.violationsOnly, props.isHidden),
   );
   return (
     <For each={props.data.boxes}>
@@ -328,6 +339,7 @@ function Stage(props: {
   view: View;
   violationsOnly: boolean;
   weak: boolean;
+  isHidden: (kind: string) => boolean;
   critical: (box: LayerBox) => boolean;
 }) {
   return (
@@ -345,6 +357,7 @@ function Stage(props: {
         selected={props.selected}
         violationsOnly={props.violationsOnly}
         weak={props.weak}
+        isHidden={props.isHidden}
       />
       <Boxes
         data={props.data}
@@ -353,6 +366,7 @@ function Stage(props: {
         onOpen={props.onOpen}
         critical={props.critical}
         violationsOnly={props.violationsOnly}
+        isHidden={props.isHidden}
       />
     </div>
   );
@@ -370,6 +384,8 @@ export function GraphCanvas(props: {
   onSize: (size: Size) => void;
   violationsOnly: boolean;
   weak: boolean;
+  /** Whether the legend hides a line type (ADR 0172). */
+  isHidden: (kind: string) => boolean;
   /** Whether a box is drawn as a system-critical symbol (stripe and label "K"). */
   critical: (box: LayerBox) => boolean;
 }) {
