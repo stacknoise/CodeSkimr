@@ -3,11 +3,15 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { cx } from "../../shared/ui/cx";
-import { BareButton } from "../../shared/ui/Button";
+import { BareButton, Button } from "../../shared/ui/Button";
 import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import { deleteAnnotation, updateAnnotation } from "./api";
 import {
   boardNoteList,
+  boardNotesFailed,
+  boardNotesNext,
+  boardNoteTotal,
+  loadMoreNotes,
   boardState,
   boardTasks,
   column,
@@ -155,9 +159,28 @@ function NoteCard(props: { project: number; note: Annotation }) {
 /** The notes of the project as a list of cards. */
 function NoteList(props: { project: number }) {
   return (
-    <ul class={cx(styles.cards, styles.notes)}>
-      <For each={boardNoteList()}>{(note) => <NoteCard project={props.project} note={note} />}</For>
-    </ul>
+    <>
+      <ul class={cx(styles.cards, styles.notes)}>
+        <For each={boardNoteList()}>
+          {(note) => <NoteCard project={props.project} note={note} />}
+        </For>
+      </ul>
+      <Show when={boardNotesNext() !== null}>
+        <div class={styles.more}>
+          <Button onClick={() => void loadMoreNotes(props.project)}>
+            {t(I18N_KEYS.BOARD_NOTES_MORE, {
+              shown: boardNoteList().length,
+              total: boardNoteTotal(),
+            })}
+          </Button>
+          <Show when={boardNotesFailed()}>
+            <span class={styles.note} role="alert">
+              {t(I18N_KEYS.BOARD_NOTES_MORE_FAILED)}
+            </span>
+          </Show>
+        </div>
+      </Show>
+    </>
   );
 }
 
@@ -246,7 +269,7 @@ function Head(props: {
           },
           {
             id: VIEW.notes,
-            text: t(I18N_KEYS.BOARD_CHIP_NOTES, { count: boardNoteList().length }),
+            text: t(I18N_KEYS.BOARD_CHIP_NOTES, { count: boardNoteTotal() }),
           },
         ]}
         value={props.view}

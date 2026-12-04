@@ -30,6 +30,8 @@ export const MODULE_KIND = "module";
 /** Rows per call. The summary and the project-wide list are read page by page until the server
  * names no next page. */
 export const PAGE_SIZE = 500;
+/** Notes the board reads per call: it shows a page and reads the next one on "Show more" (#522). */
+export const NOTE_PAGE_SIZE = 100;
 /** Most pages that are read for one list, so a runaway answer cannot loop for ever. */
 export const MAX_PAGES = 100;
 

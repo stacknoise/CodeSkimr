@@ -1,5 +1,5 @@
 import { runCommand } from "../../shared/api/commands";
-import { COMMAND, KIND, MAX_PAGES, PAGE_SIZE } from "./consts";
+import { COMMAND, KIND, MAX_PAGES, NOTE_PAGE_SIZE, PAGE_SIZE } from "./consts";
 import type { Annotation, Draft, Page, SummaryRow, Target } from "./types";
 
 /** Reads every page of a list. `read` gets the offset of the page. */
@@ -39,6 +39,16 @@ export async function readTexts(project: number): Promise<Annotation[]> {
     ),
   );
   return lists.flat();
+}
+
+/** One page of the notes of the whole project, from `offset`, with their total, for the board. */
+export function readNotePage(project: number, offset: number): Promise<Page<Annotation>> {
+  return runCommand<Page<Annotation>>(COMMAND.list, {
+    project,
+    kind: KIND.note,
+    offset,
+    limit: NOTE_PAGE_SIZE,
+  });
 }
 
 /** All annotations of one kind of the whole project, for the board. */

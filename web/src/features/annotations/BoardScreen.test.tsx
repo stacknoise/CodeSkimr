@@ -130,6 +130,35 @@ describe("the board of the tasks", () => {
     expect(await screen.findByText("Add a rounding test")).toBeTruthy();
   });
 
+  it("reads the notes page by page: the number is known up front, more follow on a click", async () => {
+    const second = { ...NOTE, id: 99, text: "Second page note" };
+    serveBodies({
+      "annotations.list": (body) => {
+        if (body.kind === "note") {
+          return answer(
+            body.offset === 0
+              ? { ...page([NOTE], 1), total: 2 }
+              : { ...page([second]), total: 2, offset: 1 },
+          );
+        }
+        return answer(page(body.kind === "task" ? [TASK] : [], null));
+      },
+      "annotations.summary": () => answer(page([])),
+      "auth.me": () => answer({ name: "Mara" }),
+    });
+    render(() => <BoardScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Notes 2/ }));
+    expect(await screen.findByText(/Discount before/)).toBeTruthy();
+    expect(screen.queryByText("Second page note")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show more notes (1 of 2)" }));
+    expect(await screen.findByText("Second page note")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Show more notes/ })).toBeNull();
+    expect(bodiesOf("annotations.list").filter((body) => body.kind === "note")).toEqual([
+      { project: 1, kind: "note", offset: 0, limit: 100 },
+      { project: 1, kind: "note", offset: 1, limit: 100 },
+    ]);
+  });
+
   it("deletes a note or a task only after a second click", async () => {
     serveBoard();
     render(() => <BoardScreen />);

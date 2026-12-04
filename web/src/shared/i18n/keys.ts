@@ -47,6 +47,8 @@ export const I18N_KEYS = {
   BOARD_TITLE: "board-title",
   BOARD_CHIP_TASKS: "board-chip-tasks",
   BOARD_CHIP_NOTES: "board-chip-notes",
+  BOARD_NOTES_MORE: "board-notes-more",
+  BOARD_NOTES_MORE_FAILED: "board-notes-more-failed",
   BOARD_FILTERS_LABEL: "board-filters-label",
   BOARD_FILTER_MINE: "board-filter-mine",
   BOARD_FILTER_MINE_UNKNOWN: "board-filter-mine-unknown",
