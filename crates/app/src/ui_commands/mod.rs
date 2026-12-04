@@ -19,6 +19,7 @@ mod bridges_tests;
 mod consts;
 mod conventions;
 mod conventions_baseline;
+mod conventions_baseline_edit;
 mod conventions_export;
 mod conventions_rules;
 #[cfg(test)]
@@ -210,6 +211,7 @@ use codeskimr_storage::SqliteStore;
 pub(crate) use consts::PREFERENCES_FILE;
 use conventions::{ConventionsCheck, ConventionsPorts, Runs};
 use conventions_baseline::ConventionsBaseline;
+use conventions_baseline_edit::{ConventionsBaselineEdit, ConventionsBaselineEntries};
 use conventions_export::{ConventionsMarkdown, ConventionsSarif, ExportPorts};
 use conventions_rules::{ConventionsPreview, ConventionsRules, ConventionsSet};
 use credential_login::{CancelLogin, ListLogins, StartLogin};
@@ -606,13 +608,33 @@ fn register_conventions(
             ports: Arc::clone(&ports),
         },
     )?;
+    register_baseline(registry, &ports)?;
+    add(registry, ConventionsPreview { ports })
+}
+
+/// Registers the commands of the baseline of known findings (ADR 0142, ADR 0176).
+fn register_baseline(
+    registry: &mut Registry,
+    ports: &Arc<ConventionsPorts>,
+) -> Result<(), CodedError> {
     add(
         registry,
         ConventionsBaseline {
-            ports: Arc::clone(&ports),
+            ports: Arc::clone(ports),
         },
     )?;
-    add(registry, ConventionsPreview { ports })
+    add(
+        registry,
+        ConventionsBaselineEntries {
+            ports: Arc::clone(ports),
+        },
+    )?;
+    add(
+        registry,
+        ConventionsBaselineEdit {
+            ports: Arc::clone(ports),
+        },
+    )
 }
 
 /// The list of the jobs of this process: it follows the events of the scans and shows them.
@@ -925,6 +947,8 @@ fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ConventionsRules>()?;
     api.expose::<ConventionsSet>()?;
     api.expose::<ConventionsBaseline>()?;
+    api.expose::<ConventionsBaselineEntries>()?;
+    api.expose::<ConventionsBaselineEdit>()?;
     api.expose::<ConventionsPreview>()?;
     api.expose::<RulesPreview>()?;
     api.expose::<ProjectFileOpen>()?;

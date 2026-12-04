@@ -158,3 +158,44 @@ conventions-severity-info = Note
 conventions-figure-errors = Errors
 conventions-figure-warnings = Warnings
 conventions-figure-notes = Notes
+
+conventions-entries-open = View entries …
+conventions-entries-open-hint = Shows the entries of the baseline and lets you remove single ones.
+conventions-entries-title = View and edit the baseline
+conventions-entries-intro = Nothing is written until you press “Save”.
+conventions-entries-tab-conventions = Conventions
+conventions-entries-tab-rules = Rules
+conventions-entries-tab-rules-off = The architecture rules follow in a later step (ADR 0176).
+conventions-entries-col-state = State
+conventions-entries-col-note = Note
+conventions-entries-state-label = State
+conventions-entries-state-all = all
+conventions-entries-state-open = Finding still there
+conventions-entries-state-done = done
+conventions-entries-state-removed = will be removed
+conventions-entries-search = Search symbol, path or note
+conventions-entries-remove = Remove entry
+conventions-entries-undo = Undo
+conventions-entries-mark-done = Mark done ones ({ $count })
+conventions-entries-mark-done-none = No entry is done.
+conventions-entries-mark-done-hint = Marks every done entry for removal.
+conventions-entries-note-hint = Double click to edit the note.
+conventions-entries-note-placeholder = Reason, for example an issue number
+conventions-entries-note-label = Note on { $symbol }
+conventions-entries-pending = { $count ->
+    [one] 1 entry will be removed: its finding is reported as new again.
+   *[other] { $count } entries will be removed: their findings are reported as new again.
+}
+conventions-entries-notes-changed = { $count ->
+    [one] 1 note changed.
+   *[other] { $count } notes changed.
+}
+conventions-entries-nothing = Nothing changed.
+conventions-entries-empty = The baseline has no entries.
+conventions-entries-loading = Loading the entries …
+conventions-entries-failed = The entries of the baseline could not be loaded.
+conventions-entries-save = Save
+conventions-entries-saving = Writing …
+conventions-entries-save-failed = The baseline could not be changed.
+conventions-entries-table-label = Entries of the baseline
+conventions-entries-note-public = Notes are written to the file in the project folder and so end up in the repository, a public one too. Do not write secrets into them.
