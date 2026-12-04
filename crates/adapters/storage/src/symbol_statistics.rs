@@ -222,7 +222,7 @@ fn language_references(
 ) -> StorageResult<Vec<LanguageReferences>> {
     let mut statement = conn.prepare_cached(sql::STATISTICS_LANGUAGES)?;
     let rows = statement.query_map(params![snapshot], |row| {
-        let mut sums = [0_i64; LANGUAGE_SUMS];
+        let mut sums = [i64::default(); LANGUAGE_SUMS];
         for (slot, column) in sums.iter_mut().zip(LANGUAGE_FIRST_SUM_COLUMN..) {
             *slot = row.get(column)?;
         }
