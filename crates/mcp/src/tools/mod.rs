@@ -36,7 +36,7 @@ use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::ports::{
-    AnnotationStore, Clock, CodeIndex, NameMentions, ProjectCatalog, ProjectKeys,
+    AnnotationStore, Clock, CodeIndex, NameMentions, PatternLanguages, ProjectCatalog, ProjectKeys,
     ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlaces, ReferenceSites,
     ScanReportStore, SimilarityIndex, SnippetFingerprinter, SourceText, SymbolDetail, SymbolKey,
     UsageIndex,
@@ -136,6 +136,8 @@ pub struct Ports {
     pub mentions: Arc<dyn NameMentions>,
     /// The lines of code of the places of a rename, read from the project folder.
     pub text: Arc<dyn SourceText>,
+    /// The languages whose packs the design pattern rules judge, for `find_patterns` (ADR 0185).
+    pub pattern_languages: Arc<dyn PatternLanguages>,
 }
 
 /// The tools of the server; all of them only read except `rescan`.
@@ -164,6 +166,7 @@ pub struct Tools {
     compare: Arc<dyn ScanDiffs>,
     mentions: Arc<dyn NameMentions>,
     text: Arc<dyn SourceText>,
+    pattern_languages: Arc<dyn PatternLanguages>,
     limits: McpLimits,
     risks: RiskLimits,
     default_project: Option<ProjectId>,
@@ -219,6 +222,7 @@ impl Tools {
             compare: ports.compare,
             mentions: ports.mentions,
             text: ports.text,
+            pattern_languages: ports.pattern_languages,
             limits,
             risks,
             default_project,

@@ -16,6 +16,7 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::ProjectId;
 use codeskimr_i18n::Messages;
 use codeskimr_mcp::{HttpService, McpServer, Ports, Tools, serve_stdio};
+use codeskimr_parsing::PackPatternLanguages;
 use codeskimr_source::{FolderKeys, FolderMentions, FolderText};
 use codeskimr_storage::SqliteStore;
 
@@ -306,7 +307,6 @@ fn build_ports(
         &store,
         running,
     );
-    let snippets = analysis.snippets;
     let tool_check = tool_checker(&store, (locations, runner))?;
     Ok(Ports {
         projects: store.clone(),
@@ -314,7 +314,7 @@ fn build_ports(
         similarity: store.clone(),
         references: store.clone(),
         places: store.clone(),
-        snippets,
+        snippets: analysis.snippets,
         checker,
         clock: Arc::new(SystemClock),
         scanner,
@@ -332,6 +332,7 @@ fn build_ports(
         compare: Arc::new(scan_compare::comparer(&store, config)),
         mentions: Arc::new(FolderMentions::new(config.scan.excluded_folders.clone())),
         text: Arc::new(FolderText),
+        pattern_languages: Arc::new(PackPatternLanguages::new(&locations.languages_dir)),
         index: store,
     })
 }

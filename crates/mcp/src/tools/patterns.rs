@@ -79,7 +79,10 @@ impl Tools {
         let certainty = known_certainty(args.certainty.as_deref())?;
         let scope = self.scope(args.project)?;
         let limit = self.apply_limit(args.limit);
-        let found = find_in_project(self.projects.as_ref(), scope.project.id.get())?;
+        let found = find_in_project(
+            (self.projects.as_ref(), self.pattern_languages.as_ref()),
+            scope.project.id.get(),
+        )?;
         let found = filtered(found, pattern, certainty);
         let max = usize::try_from(limit.value).unwrap_or(usize::MAX);
         let total = found.places.len();

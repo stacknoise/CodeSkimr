@@ -121,3 +121,8 @@ names = [
     "async_migrate_entry",
 ]
 prefixes = ["async_step_"]
+
+# The pattern rules judge this language: it delivers inheritance, implementation and type-use
+# edges (ADR 0185).
+[patterns]
+judged = true
