@@ -92,6 +92,7 @@ parameter-budgets-full-scan-100k-loc-ms = Target for a full scan of a project of
 parameter-budgets-incremental-rescan-ms = Target for rescanning after a few changed files, in milliseconds.
 parameter-budgets-pack-load-ms = Target for loading the language packs on a first scan, in milliseconds.
 parameter-budgets-statistics-overview-ms = Target for the questions of one statistics overview on a project of 20,000 symbols, in milliseconds.
+parameter-budgets-conventions-check-ms = Target for checking the conventions of a whole project of 100,000 lines, in milliseconds.
 parameter-budgets-scan-compare-ms = Target for comparing two scans with the usages of the changed symbols, in milliseconds.
 parameter-budgets-patterns-find-ms = Target for finding the design patterns in a project of 100,000 lines, in milliseconds.
 parameter-budgets-idle-cpu-percent = Target for the processor load of the program while it does nothing, in percent.

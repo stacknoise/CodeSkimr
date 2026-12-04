@@ -12,8 +12,8 @@ use crate::consts::{
     MEGABYTE_SUFFIX, MEMORY_OPTION, MEMORY_SWAP_OPTION, NAME_MAX_CHARS, NAME_OPTION,
     NAME_PUNCTUATION, NETWORK_NAME_PREFIX, NETWORK_NONE, NETWORK_OPTION, PATH_FORBIDDEN_CHARS,
     PATH_ROOT, PIDS_OPTION, RESERVED_NETWORKS, RUN_ID_MAX_CHARS, RUN_LABEL_KEY, SECRET_NAME_PARTS,
-    TMPFS_OPTION, TMPFS_OPTIONS, UNDERSCORE, USER_OPTION, USER_SEPARATOR, WORKDIR_OPTION,
-    ZERO_DIGIT,
+    TMPFS_OPTION, TMPFS_OPTIONS, UNDERSCORE, USER_OPTION, USER_SEPARATOR, VOLUME_OPTION,
+    VOLUME_SEPARATOR, WORKDIR_OPTION, ZERO_DIGIT,
 };
 use crate::image::ImageRef;
 
@@ -72,6 +72,9 @@ pub struct ContainerSpec {
     pub env: Vec<(String, String)>,
     /// Folders that are a writable memory file system (the root is read only).
     pub tmpfs: Vec<String>,
+    /// A named volume of the run and the folder it is mounted on (the work folder: the project
+    /// copy and the index), as (name, path). The name starts with `codeskimr-`.
+    pub volume: Option<(String, String)>,
     /// The program and its arguments.
     pub command: Vec<String>,
 }
@@ -88,6 +91,7 @@ pub fn create_args(spec: &ContainerSpec) -> Result<Vec<String>, ArgsError> {
     args.extend(identity_args(spec));
     args.extend(limit_args(spec));
     args.extend(environment_args(spec));
+    args.extend(volume_args(spec));
     args.push(spec.image.as_str().to_owned());
     args.extend(spec.command.iter().cloned());
     Ok(args)
@@ -107,6 +111,12 @@ fn identity_args(spec: &ContainerSpec) -> Vec<String> {
         format!("{NETWORK_OPTION}{network}"),
         format!("{USER_OPTION}{}", spec.user),
     ]
+}
+
+fn volume_args(spec: &ContainerSpec) -> Option<String> {
+    spec.volume
+        .as_ref()
+        .map(|(name, path)| format!("{VOLUME_OPTION}{name}{VOLUME_SEPARATOR}{path}"))
 }
 
 fn limit_args(spec: &ContainerSpec) -> Vec<String> {
@@ -143,6 +153,13 @@ fn validate(spec: &ContainerSpec) -> Result<(), ArgsError> {
         if reserved || !name.starts_with(NETWORK_NAME_PREFIX) {
             return Err(ArgsError::BadName);
         }
+    }
+    if let Some((name, path)) = &spec.volume {
+        valid_identifier(name, NAME_MAX_CHARS)?;
+        if !name.starts_with(NETWORK_NAME_PREFIX) {
+            return Err(ArgsError::BadName);
+        }
+        valid_path(path)?;
     }
     valid_limits(spec)?;
     valid_path(&spec.workdir)?;
@@ -245,6 +262,7 @@ mod tests {
             workdir: "/sources".to_owned(),
             env: vec![("JVM_VERSION".to_owned(), "17".to_owned())],
             tmpfs: vec!["/tmp".to_owned()],
+            volume: Some(("codeskimr-r42-work".to_owned(), "/work".to_owned())),
             command: vec!["scip-java".to_owned(), "index".to_owned()],
         }
     }
@@ -282,7 +300,6 @@ mod tests {
             "-p",
             "--publish-all",
             "-P",
-            "--volume",
             "-v",
             "--volumes-from",
             "--mount",
@@ -299,6 +316,9 @@ mod tests {
         for arg in &args[..image] {
             let option = arg.split('=').next().unwrap();
             assert!(!banned_options.contains(&option), "{arg}");
+            if option == "--volume" {
+                assert!(arg.starts_with("--volume=codeskimr-"), "{arg}");
+            }
             if option == "--security-opt" {
                 assert_eq!(arg, "--security-opt=no-new-privileges");
             }
@@ -333,6 +353,22 @@ mod tests {
                 .unwrap()
                 .contains(&"--network=none".to_owned())
         );
+    }
+
+    #[test]
+    fn the_volume_is_named_and_mounted_by_a_fixed_form() {
+        let args = create_args(&spec()).unwrap();
+        assert!(args.contains(&"--volume=codeskimr-r42-work:/work".to_owned()));
+        for (name, path) in [
+            ("host", "/work"),
+            ("codeskimr-x", "work"),
+            ("codeskimr-x", "/a:b"),
+            ("codeskimr-x", "/a,b"),
+        ] {
+            let mut bad = spec();
+            bad.volume = Some((name.to_owned(), path.to_owned()));
+            assert!(create_args(&bad).is_err(), "{name} {path}");
+        }
     }
 
     #[test]

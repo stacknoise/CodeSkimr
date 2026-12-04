@@ -44,6 +44,10 @@ name = "similar"
 harness = false
 
 [[bench]]
+name = "conventions"
+harness = false
+
+[[bench]]
 name = "git_scan"
 harness = false
 

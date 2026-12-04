@@ -42,6 +42,7 @@ mod retention;
 mod scan_log;
 mod scope;
 mod set;
+mod shadowed;
 mod similarity;
 mod sites;
 mod snapshots;

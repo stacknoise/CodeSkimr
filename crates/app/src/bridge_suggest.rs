@@ -15,6 +15,17 @@ use crate::consts::{
     SUGGEST_PATH_SEPARATOR, SUGGEST_PROTO_END, SUGGEST_SKIPPED_FOLDERS, SUGGEST_SYMBOL_PREFIX,
 };
 
+/// What reading the drafts of one interface file gave.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Drafted {
+    /// The file is an interface file; these are its drafts.
+    Drafts(FileDrafts),
+    /// The file is too big or nested too deep to be read within the limits (#949).
+    TooBig,
+    /// The file is no interface file.
+    No,
+}
+
 /// What the suggestions of one interface file (`OpenAPI` or `.proto`) are.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileDrafts {
@@ -150,7 +161,13 @@ fn relative(root: &std::path::Path, path: &std::path::Path) -> String {
 /// The state of one search for interface files.
 struct Search<'a> {
     root: &'a std::path::Path,
-    found: Vec<InterfaceFile>,
+    /// Gets each file that was read, its text is dropped afterwards (#946); answers whether the
+    /// file counts against the limit of files.
+    visit: &'a mut dyn FnMut(InterfaceFile) -> bool,
+    /// Files that were taken so far.
+    taken: usize,
+    /// Files that were over the byte limit and so were not read (#949).
+    left_out: usize,
     /// Folders still to read, with their depth.
     open: Vec<(std::path::PathBuf, usize)>,
     /// Entries read so far.
@@ -166,11 +183,12 @@ struct Search<'a> {
     excluded: &'a [String],
 }
 
-/// What a search found and whether a limit made it stop early.
+/// What a search left out: whether a limit made it stop early, and how many files were over the
+/// byte limit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Interfaces {
-    pub(crate) files: Vec<InterfaceFile>,
     pub(crate) cut: bool,
+    pub(crate) left_out: usize,
 }
 
 impl Search<'_> {
@@ -183,11 +201,11 @@ impl Search<'_> {
     fn full_for(&mut self, name: &str) -> bool {
         let proto = name.to_lowercase().ends_with(SUGGEST_PROTO_END);
         let (taken, limit) = if self.source.is_some() {
-            (self.found.len(), SUGGEST_CODE_MAX_FILES)
+            (self.taken, SUGGEST_CODE_MAX_FILES)
         } else if proto {
             (self.protos, SUGGEST_MAX_FILES)
         } else {
-            (self.found.len() - self.protos, SUGGEST_MAX_FILES)
+            (self.taken - self.protos, SUGGEST_MAX_FILES)
         };
         let full = taken >= limit;
         self.cut |= full;
@@ -213,13 +231,22 @@ impl Search<'_> {
             {
                 self.open.push((entry.path(), depth + 1));
             }
-        } else if kind.is_file()
-            && self.wanted(&name)
-            && !self.full_for(&name)
-            && let Some(file) = read_interface(self.root, &entry.path(), self.source.is_some())
-        {
-            self.protos += usize::from(name.to_lowercase().ends_with(SUGGEST_PROTO_END));
-            self.found.push(file);
+        } else if kind.is_file() && self.wanted(&name) && !self.full_for(&name) {
+            self.take_file(&name, &entry.path());
+        }
+    }
+
+    /// Reads the file and hands it on; a file that is too big is counted as left out.
+    fn take_file(&mut self, name: &str, path: &std::path::Path) {
+        match read_interface(self.root, path, self.source.is_some()) {
+            Read::File(file) => {
+                if (self.visit)(file) {
+                    self.taken += 1;
+                    self.protos += usize::from(name.to_lowercase().ends_with(SUGGEST_PROTO_END));
+                }
+            }
+            Read::TooBig => self.left_out += 1,
+            Read::Unreadable => {}
         }
     }
 
@@ -242,31 +269,42 @@ impl Search<'_> {
     }
 }
 
-/// The `OpenAPI` and `.proto` files below `root` (folders such as `node_modules` are skipped;
-/// links are not followed). The search is bounded in depth, entries, size and number of files per
-/// kind, so a huge folder cannot hold it up; folders are read in the order of their names.
-pub(crate) fn interface_files(root: &std::path::Path) -> Interfaces {
-    search(root, None, &[])
+/// Hands each `OpenAPI` and `.proto` file below `root` to `visit` (folders such as `node_modules`
+/// are skipped; links are not followed), one at a time, so no more than one text is held. `visit`
+/// answers whether the file counts against the limit of files. The search is bounded in depth,
+/// entries, size and number of files per kind, so a huge folder cannot hold it up; folders are
+/// read in the order of their names.
+pub(crate) fn interface_files(
+    root: &std::path::Path,
+    visit: &mut dyn FnMut(InterfaceFile) -> bool,
+) -> Interfaces {
+    search(root, None, &[], visit)
 }
 
-/// The source files below `root` whose language has route attributes (ADR 0130), without the
-/// folders in `excluded`; bounded like [`interface_files`], with limits of its own for code.
+/// Hands each source file below `root` whose language has route attributes (ADR 0130) to
+/// `visit`, without the folders in `excluded`; bounded like [`interface_files`], with limits of
+/// its own for code. Only a file for which `visit` answers `true` (it has a route attribute)
+/// counts against the limit of files (#946).
 pub(crate) fn code_files(
     root: &std::path::Path,
     excluded: &[String],
     is_source: fn(&str) -> bool,
+    visit: &mut dyn FnMut(InterfaceFile) -> bool,
 ) -> Interfaces {
-    search(root, Some(is_source), excluded)
+    search(root, Some(is_source), excluded, visit)
 }
 
 fn search(
     root: &std::path::Path,
     source: Option<fn(&str) -> bool>,
     excluded: &[String],
+    visit: &mut dyn FnMut(InterfaceFile) -> bool,
 ) -> Interfaces {
     let mut search = Search {
         root,
-        found: Vec::new(),
+        visit,
+        taken: 0,
+        left_out: 0,
         open: vec![(root.to_path_buf(), 0)],
         seen: 0,
         protos: 0,
@@ -280,26 +318,38 @@ fn search(
         }
     }
     Interfaces {
-        files: search.found,
         cut: search.cut,
+        left_out: search.left_out,
     }
 }
 
-fn read_interface(
-    root: &std::path::Path,
-    path: &std::path::Path,
-    code: bool,
-) -> Option<InterfaceFile> {
+/// What reading one file gave.
+enum Read {
+    File(InterfaceFile),
+    TooBig,
+    Unreadable,
+}
+
+/// Reads a file within the byte limit. A text that is not UTF-8 (an older `.cs` or `.java` in
+/// Windows-1252) is read with its odd bytes replaced: the attributes and names that are looked for
+/// are ASCII (#946).
+fn read_interface(root: &std::path::Path, path: &std::path::Path, code: bool) -> Read {
     let limit = if code {
         SUGGEST_CODE_MAX_BYTES
     } else {
         SUGGEST_MAX_FILE_BYTES
     };
-    if std::fs::metadata(path).ok()?.len() > limit {
-        return None;
+    let Ok(meta) = std::fs::metadata(path) else {
+        return Read::Unreadable;
+    };
+    if meta.len() > limit {
+        return Read::TooBig;
     }
-    Some(InterfaceFile {
-        path: relative(root, path),
-        text: std::fs::read_to_string(path).ok()?,
-    })
+    match std::fs::read(path) {
+        Ok(bytes) => Read::File(InterfaceFile {
+            path: relative(root, path),
+            text: String::from_utf8_lossy(&bytes).into_owned(),
+        }),
+        Err(_) => Read::Unreadable,
+    }
 }

@@ -968,6 +968,7 @@ Reference: the budgets are meant for a mid-range developer laptop (class recorde
 | Usages query, depth 2 | < 20 ms |
 | Comparison of two snapshots with the usages of the changed symbols (benchmark `scan_compare/impact_20k`, 20,000 symbols, 100,000 references; ADR 0144) | < 250 ms |
 | Finding the design patterns of a project (benchmark `patterns/find_100k_loc`, 20,000 symbols, 100,000 references; ADR 0152) | < 1 s |
+| Convention check of a whole project of 100,000 lines (benchmark `conventions/check_100k_loc`, the real binary on the generated corpus; ADR 0183) | < 3 s |
 | Graph layout (≤ 200 nodes) | < 50 ms |
 | Full scan, 100k LOC (full tier) | < 1 s |
 | Incremental re-scan after saving one file | < 300 ms |

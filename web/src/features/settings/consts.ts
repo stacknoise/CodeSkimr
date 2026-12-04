@@ -354,6 +354,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "budgets.statistics_overview_ms": I18N_KEYS.PARAMETER_BUDGETS_STATISTICS_OVERVIEW_MS,
   "budgets.scan_compare_ms": I18N_KEYS.PARAMETER_BUDGETS_SCAN_COMPARE_MS,
   "budgets.patterns_find_ms": I18N_KEYS.PARAMETER_BUDGETS_PATTERNS_FIND_MS,
+  "budgets.conventions_check_ms": I18N_KEYS.PARAMETER_BUDGETS_CONVENTIONS_CHECK_MS,
   "budgets.idle_cpu_percent": I18N_KEYS.PARAMETER_BUDGETS_IDLE_CPU_PERCENT,
   "budgets.memory_1m_loc_mb": I18N_KEYS.PARAMETER_BUDGETS_MEMORY_1M_LOC_MB,
   "budgets.binary_size_mb": I18N_KEYS.PARAMETER_BUDGETS_BINARY_SIZE_MB,

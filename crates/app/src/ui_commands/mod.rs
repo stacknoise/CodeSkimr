@@ -54,6 +54,7 @@ mod instructions;
 mod instructions_files;
 #[cfg(test)]
 mod instructions_files_tests;
+mod instructions_limits;
 mod instructions_place;
 #[cfg(test)]
 mod instructions_tests;
@@ -78,6 +79,7 @@ mod patterns;
 #[cfg(test)]
 mod patterns_tests;
 mod person;
+use person::AuthMe;
 pub(crate) use person::current_person;
 #[cfg(test)]
 pub(crate) use person::person_name;
@@ -236,6 +238,7 @@ use instructions::{
     InstructionsApprove, InstructionsDelete, InstructionsReject, InstructionsSettingsGet,
     InstructionsSettingsSet, InstructionsWrite,
 };
+use instructions_limits::InstructionsLimits;
 use instructions_place::InstructionsForPlace;
 use instructions_transfer::{InstructionsExport, InstructionsFiles, InstructionsImport};
 pub(crate) use instructions_wire::InstructionOut;
@@ -690,6 +693,7 @@ fn register_status(
     config: &Config,
 ) -> Result<(), CodedError> {
     add(registry, status_info(config))?;
+    add(registry, AuthMe)?;
     add(
         registry,
         JobsList {
@@ -857,6 +861,7 @@ pub(crate) fn register_instructions(
     add(registry, InstructionsSettingsSet { ports: shared() })?;
     add(registry, InstructionsForPlace { ports: shared() })?;
     add(registry, InstructionsFiles { ports: shared() })?;
+    add(registry, InstructionsLimits { ports: shared() })?;
     add(registry, InstructionsImport { ports: shared() })?;
     add(registry, InstructionsExport { ports: shared() })
 }
@@ -1042,6 +1047,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<GraphModulePlaces>()?;
     expose_project_file(api)?;
     api.expose::<StatusInfo>()?;
+    api.expose::<AuthMe>()?;
     expose_jobs(api)?;
     expose_mcp_log(api)?;
     expose_scans(api)?;
@@ -1112,6 +1118,7 @@ fn expose_instructions(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<InstructionsSettingsSet>()?;
     api.expose::<InstructionsForPlace>()?;
     api.expose::<InstructionsFiles>()?;
+    api.expose::<InstructionsLimits>()?;
     api.expose::<InstructionsImport>()?;
     api.expose::<InstructionsExport>()?;
     Ok(())

@@ -447,6 +447,7 @@ impl Level2Pass {
                 files: imported.files.clone(),
                 symbols,
                 references,
+                disowned: imported.disowned.clone(),
             })
             .map_err(Skipped::from)?;
         let checked = Level2Outcome::Checked {

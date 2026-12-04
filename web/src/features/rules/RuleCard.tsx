@@ -46,7 +46,7 @@ function Age(props: { old: boolean }) {
 
 /** A name of a violation. It opens the symbol in the explorer; a name the last scan does not know
  * is a button that is off, with the reason. */
-function SymbolLink(props: { name: string; symbol: SymbolRef | null }) {
+function SymbolLink(props: { name: string; symbol: SymbolRef | null; line?: number | undefined }) {
   const project = () => activeProject();
   return (
     <Show when={props.symbol && project() !== null} fallback={<GoneName name={props.name} />}>
@@ -54,7 +54,12 @@ function SymbolLink(props: { name: string; symbol: SymbolRef | null }) {
         class={styles.link}
         title={t(I18N_KEYS.RULES_SYMBOL_EXPLORER, { name: props.name })}
         onClick={() =>
-          void showInExplorer(project() as number, props.name, props.symbol as SymbolRef)
+          void showInExplorer(
+            project() as number,
+            props.name,
+            props.symbol as SymbolRef,
+            props.line ?? null,
+          )
         }
       >
         {props.name}
@@ -182,7 +187,11 @@ function ReferenceRow(props: { rule: RuleOut; violation: ViolationOut }) {
   return (
     <li class={styles.violation}>
       <ExplainToggle open={open()} onToggle={() => setOpen(!open())} />
-      <SymbolLink name={props.violation.from} symbol={props.violation.from_symbol} />
+      <SymbolLink
+        name={props.violation.from}
+        symbol={props.violation.from_symbol}
+        line={props.violation.places[0]?.line}
+      />
       <span class={styles.arrow} aria-hidden="true">
         {ARROW}
       </span>

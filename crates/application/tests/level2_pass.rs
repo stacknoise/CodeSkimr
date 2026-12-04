@@ -333,6 +333,7 @@ mod cases {
                         ..level_two(file)
                     }]
                 }),
+                disowned: Vec::new(),
                 mapped: 4,
                 dropped: 3,
                 outside_scan: 2,

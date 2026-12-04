@@ -4,8 +4,8 @@
 
 use codeskimr_application::ports::ToolVersion;
 use codeskimr_application::ports::{
-    IndexerSpec, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,
-    PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR, ToolRequirement, ToolSpec,
+    ContainerPlan, IndexerSpec, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE,
+    PLACEHOLDER_PROJECT, PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR, ToolRequirement, ToolSpec,
 };
 use codeskimr_domain::{
     Ceiling, PrereleaseSpec, RequirementFormat, RequirementSpec, RollForwardSpec, SymbolKind,
@@ -16,9 +16,9 @@ use std::path::{Component, Path};
 use serde::Deserialize;
 
 use crate::consts::{
-    INDEXER_BAD_HOME_DIR, INDEXER_BAD_PROGRAM, INDEXER_BAD_SYMBOL_KIND, INDEXER_BAD_VERSION,
-    INDEXER_NO_OUTPUT, INDEXER_UNKNOWN_PLACEHOLDER, NOTHING, PATH_SEPARATORS, PLACEHOLDER_CLOSE,
-    PLACEHOLDER_OPEN,
+    IMAGE_DIGEST_HEX_CHARS, IMAGE_DIGEST_MARK, INDEXER_BAD_HOME_DIR, INDEXER_BAD_IMAGE,
+    INDEXER_BAD_PROGRAM, INDEXER_BAD_SYMBOL_KIND, INDEXER_BAD_VERSION, INDEXER_NO_OUTPUT,
+    INDEXER_UNKNOWN_PLACEHOLDER, NOTHING, PATH_SEPARATORS, PLACEHOLDER_CLOSE, PLACEHOLDER_OPEN,
 };
 
 /// The file in which a project names the version of a tool it needs, such as `global.json`.
@@ -177,6 +177,41 @@ pub struct IndexerManifest {
     /// `crate/`), a use that the folders do not place belongs to the file of this name (ADR 0061).
     #[serde(default)]
     pub library_root: String,
+    /// How the indexer runs in a container (`[indexer.container]`, ADR 0138). Without it the
+    /// language has no container run.
+    #[serde(default)]
+    pub container: Option<ContainerManifest>,
+}
+
+/// `[indexer.container]` of `language.toml`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContainerManifest {
+    /// The image, named by its digest: `name@sha256:<64 hex>`. A tag is refused.
+    pub image: String,
+    /// Variables set in the container.
+    #[serde(default)]
+    pub env: BTreeMap<String, String>,
+    /// Hosts the egress proxy lets through, port 443 only.
+    #[serde(default)]
+    pub allowed_hosts: Vec<String>,
+}
+
+impl ContainerManifest {
+    fn plan(&self) -> Result<ContainerPlan, String> {
+        let digest = self.image.split_once(IMAGE_DIGEST_MARK).map(|(_, hex)| hex);
+        let pinned = digest.is_some_and(|hex| {
+            hex.len() == IMAGE_DIGEST_HEX_CHARS && hex.bytes().all(|b| b.is_ascii_hexdigit())
+        });
+        if !pinned {
+            return Err([INDEXER_BAD_IMAGE, self.image.as_str()].concat());
+        }
+        Ok(ContainerPlan {
+            image: self.image.clone(),
+            env: pairs(&self.env),
+            allowed_hosts: self.allowed_hosts.clone(),
+        })
+    }
 }
 
 impl ToolManifest {
@@ -287,6 +322,11 @@ impl IndexerManifest {
             script: self.script.clone(),
             separator: separator.to_owned(),
             library_root: self.library_root.clone(),
+            container: self
+                .container
+                .as_ref()
+                .map(ContainerManifest::plan)
+                .transpose()?,
         })
     }
 }

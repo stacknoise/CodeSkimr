@@ -38,7 +38,7 @@ The drawer of the bell has the tabs Open, Changed, Removed (orphaned targets are
 
 ![The board of the tasks](../../screenshots/visual/board-petrol.png)
 
-The screen **Annotations** shows all tasks of the project in one column per status; a task changes its column with the status list of its card. The filters are "Mine", "Only critical" and "Due". "Mine" works after you have added an annotation in this browser, because that is how CodeSkimr learns your name. A second view lists the notes.
+The screen **Annotations** shows all tasks of the project in one column per status; a task changes its column with the status list of its card. The filters are "Mine", "Only critical" and "Due". "Mine" shows the tasks assigned to your name, the name of the user of the computer, which is also the author of what you write. A second view lists the notes.
 
 ## On the command line
 

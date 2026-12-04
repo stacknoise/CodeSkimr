@@ -7,8 +7,8 @@ use codeskimr_application::ports::{
     Level2Replacement, ProjectRepository, SnapshotData, SnapshotStore, SymbolKey, UsageIndex,
 };
 use codeskimr_domain::{
-    Direction, FileId, MetricKind, Position, Reference, ScanMode, SnapshotId, Span, Symbol,
-    SymbolId, SymbolKind, SymbolOrigin, UsageQuery,
+    Direction, FileId, MetricKind, Position, Reference, ReferenceId, ScanMode, SnapshotId, Span,
+    Symbol, SymbolId, SymbolKind, SymbolOrigin, UsageQuery,
 };
 use common::{
     PROJECT, code_of, data, file, header, metric, project, reference, span, store, symbol,
@@ -64,6 +64,7 @@ fn replacement(files: &[u64], references: Vec<Reference>) -> Level2Replacement {
         files: files.iter().copied().map(FileId::new).collect(),
         symbols: Vec::new(),
         references,
+        disowned: Vec::new(),
     }
 }
 
@@ -129,6 +130,43 @@ fn a_level_one_reference_stays_where_level_two_finds_nothing_and_goes_where_it_a
         .replace_level2(replacement(&[71], vec![verified(901, 71, 82, 84)]))
         .unwrap();
     assert_eq!(stored(&store), [(92, false), (901, true)]);
+}
+
+#[test]
+fn a_level_one_reference_that_the_index_contradicts_goes_but_only_in_a_replaced_file() {
+    let store = registered();
+    let contradicting = |files: &[u64], disowned: &[u64]| Level2Replacement {
+        disowned: disowned.iter().copied().map(ReferenceId::new).collect(),
+        ..replacement(files, Vec::new())
+    };
+    // Reference 91 lies in file 71, which is not replaced here: it stays.
+    store.replace_level2(contradicting(&[72], &[91])).unwrap();
+    assert_eq!(stored(&store), [(91, false), (92, false)]);
+    store.replace_level2(contradicting(&[71], &[91])).unwrap();
+    assert_eq!(stored(&store), [(92, false)]);
+    // A verified reference is never removed this way.
+    store
+        .replace_level2(Level2Replacement {
+            disowned: vec![ReferenceId::new(900)],
+            ..replacement(&[71], vec![verified(900, 71, 82, 84)])
+        })
+        .unwrap();
+    assert_eq!(stored(&store), [(92, false), (900, true)]);
+}
+
+#[test]
+fn more_contradicted_references_than_one_statement_takes_are_all_removed() {
+    let store = registered();
+    // Reference 92 stands in the last piece of the list; the ids before it name nothing stored.
+    let ids: Vec<ReferenceId> = (1_000..11_001).chain([92]).map(ReferenceId::new).collect();
+    assert!(ids.len() > 10_000);
+    store
+        .replace_level2(Level2Replacement {
+            disowned: ids,
+            ..replacement(&[72], Vec::new())
+        })
+        .unwrap();
+    assert_eq!(stored(&store), [(91, false)]);
 }
 
 #[test]
@@ -532,4 +570,51 @@ fn a_replacement_drops_the_kept_walks_and_the_new_usages_are_read() {
         .replace_level2(replacement(&[71], vec![verified(900, 71, 82, 84)]))
         .unwrap();
     assert_eq!((total(83), total(84)), (0, 1));
+}
+
+#[cfg(test)]
+fn at(mut reference: Reference, line: u32) -> Reference {
+    reference.span = span(line);
+    reference
+}
+
+/// Many references in one file: every second level 1 reference is answered by a verified one at
+/// its place and goes, the others stay. The overlap is decided without comparing every pair, so a
+/// file with tens of thousands of references does not take half a minute (#1350).
+#[test]
+fn many_references_in_a_file_are_replaced_where_they_are_answered_and_kept_elsewhere() {
+    const COUNT: u64 = 2_000;
+    let store = store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    let mut scan = scan();
+    scan.references = (0..COUNT)
+        .map(|i| {
+            at(
+                reference(1000 + i, 71, 82, 83),
+                3 * u32::try_from(i).unwrap(),
+            )
+        })
+        .collect();
+    store.persist(scan).unwrap();
+    let answers = (0..COUNT)
+        .step_by(2)
+        .map(|i| {
+            at(
+                verified(500_000 + i, 71, 82, 83),
+                3 * u32::try_from(i).unwrap(),
+            )
+        })
+        .collect();
+
+    store.replace_level2(replacement(&[71], answers)).unwrap();
+
+    let kept: Vec<_> = stored(&store)
+        .into_iter()
+        .filter(|(_, verified)| !verified)
+        .collect();
+    assert_eq!(kept.len(), usize::try_from(COUNT / 2).unwrap());
+    assert!(
+        kept.iter().all(|(id, _)| (id - 1000) % 2 == 1),
+        "the answered ones are gone"
+    );
 }
