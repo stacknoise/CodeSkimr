@@ -12,10 +12,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::consts::{
-    CONNECT_SECONDS, HEAD_END, HEAD_MAX_BYTES, HEAD_SECONDS, HTTP_VERSION_PREFIX, HTTPS_PORT,
-    IDLE_SECONDS, LOG_REFUSED, LOG_TARGET_MAX_CHARS, MAX_CONNECTIONS, METHOD_CONNECT,
-    READ_CHUNK_BYTES, REPLY_BAD, REPLY_BUSY, REPLY_ESTABLISHED, REPLY_FORBIDDEN, REPLY_METHOD,
-    REPLY_TOO_LARGE, REPLY_UNREACHABLE, REQUEST_LINE_SEPARATOR,
+    ACCEPT_ERROR_PAUSE_MS, CONNECT_SECONDS, HEAD_END, HEAD_MAX_BYTES, HEAD_SECONDS,
+    HTTP_VERSION_PREFIX, HTTPS_PORT, IDLE_SECONDS, LOG_LINE_END, LOG_REFUSED, LOG_TARGET_MAX_CHARS,
+    MAX_CONNECTIONS, METHOD_CONNECT, READ_CHUNK_BYTES, REPLY_BAD, REPLY_BUSY, REPLY_ESTABLISHED,
+    REPLY_FORBIDDEN, REPLY_METHOD, REPLY_TOO_LARGE, REPLY_UNREACHABLE, REQUEST_LINE_SEPARATOR,
+    WRITE_SECONDS,
 };
 use crate::{Allowlist, is_blocked_address};
 
@@ -73,6 +74,7 @@ pub struct Proxy {
     resolver: Box<dyn Resolver>,
     connector: Box<dyn Connector>,
     active: AtomicUsize,
+    max_connections: usize,
 }
 
 impl Proxy {
@@ -88,17 +90,30 @@ impl Proxy {
             resolver,
             connector,
             active: AtomicUsize::default(),
+            max_connections: MAX_CONNECTIONS,
         }
+    }
+
+    /// The same proxy, serving at most `max` connections at the same time.
+    #[must_use]
+    pub const fn with_limit(mut self, max: usize) -> Self {
+        self.max_connections = max;
+        self
     }
 
     /// Serves `listener` for ever, one thread for each connection, at most `MAX_CONNECTIONS` at
     /// the same time.
     pub fn serve(self, listener: &TcpListener) {
         let proxy = Arc::new(self);
-        for stream in listener.incoming().filter_map(Result::ok) {
-            if proxy.active.fetch_add(1, Ordering::SeqCst) >= MAX_CONNECTIONS {
+        for stream in listener.incoming() {
+            let Ok(stream) = stream else {
+                std::thread::sleep(Duration::from_millis(ACCEPT_ERROR_PAUSE_MS));
+                continue;
+            };
+            if proxy.active.fetch_add(1, Ordering::SeqCst) >= proxy.max_connections {
                 proxy.active.fetch_sub(1, Ordering::SeqCst);
                 let mut stream = stream;
+                let _ignored = stream.set_write_timeout(Some(Duration::from_secs(WRITE_SECONDS)));
                 let _ignored = stream.write_all(REPLY_BUSY);
                 continue;
             }
@@ -112,6 +127,7 @@ impl Proxy {
 
     /// Serves one connection to its end.
     pub fn handle(&self, mut client: TcpStream) {
+        let _ignored = client.set_write_timeout(Some(Duration::from_secs(WRITE_SECONDS)));
         match self.open_tunnel(&mut client) {
             Ok(upstream) => tunnel(&client, &upstream),
             Err(Reject::Reply(reply, refused)) => {
@@ -209,6 +225,9 @@ fn tunnel(client: &TcpStream, upstream: &TcpStream) {
     let idle = Some(Duration::from_secs(IDLE_SECONDS));
     let _ignored = client.set_read_timeout(idle);
     let _ignored = upstream.set_read_timeout(idle);
+    let write = Some(Duration::from_secs(WRITE_SECONDS));
+    let _ignored = client.set_write_timeout(write);
+    let _ignored = upstream.set_write_timeout(write);
     let (Ok(client_read), Ok(upstream_read)) = (client.try_clone(), upstream.try_clone()) else {
         return;
     };
@@ -233,5 +252,6 @@ fn log_refused(target: &str) {
         .filter(char::is_ascii_graphic)
         .take(LOG_TARGET_MAX_CHARS)
         .collect();
-    let _ignored = writeln!(io::stderr(), "{LOG_REFUSED}{shown}");
+    let line = [LOG_REFUSED, shown.as_str(), LOG_LINE_END].concat();
+    let _ignored = io::stderr().write_all(line.as_bytes());
 }

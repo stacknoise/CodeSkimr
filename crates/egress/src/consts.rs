@@ -76,6 +76,9 @@ pub const IDLE_SECONDS: u64 = 120;
 pub const LOG_TARGET_MAX_CHARS: usize = 260;
 /// What the proxy writes before a refused target (one line on its standard error).
 pub const LOG_REFUSED: &str = "refused ";
+
+/// End of one log line.
+pub const LOG_LINE_END: &str = "\n";
 /// The reply that opens the tunnel.
 pub const REPLY_ESTABLISHED: &[u8] = b"HTTP/1.1 200 Connection Established\r\n\r\n";
 /// The reply to a request that is not a `CONNECT` request.
@@ -107,3 +110,8 @@ pub const LISTEN_TEXT: &str = "--listen must resolve to exactly one specific add
 pub const ALLOW_TEXT: &str = "--allow holds no valid host name";
 /// What the program says when it cannot listen.
 pub const BIND_TEXT: &str = "cannot listen on the address";
+
+/// Milliseconds the accept loop waits after a failed `accept`, so a lasting error does not spin.
+pub const ACCEPT_ERROR_PAUSE_MS: u64 = 100;
+/// Seconds a write to the client or the target may take before the connection is dropped.
+pub const WRITE_SECONDS: u64 = 30;

@@ -191,3 +191,39 @@ fn names_are_compared_after_normalising() {
     stream.read_exact(&mut head).unwrap();
     assert_eq!(&head, b"HTTP/1.1 200");
 }
+
+#[test]
+fn at_the_limit_the_next_connection_gets_503() {
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let connector = ToEcho {
+        echo: echo(),
+        asked,
+    };
+    let lookup = Lookup(vec!["93.184.216.34".parse().unwrap()]);
+    let proxy = Proxy::new(
+        Allowlist::new(["repo.example"]),
+        Box::new(lookup),
+        Box::new(connector),
+    )
+    .with_limit(1);
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    std::thread::spawn(move || proxy.serve(&listener));
+
+    let mut first = TcpStream::connect(address).unwrap();
+    first
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    first.write_all(CONNECT_OK).unwrap();
+    let mut head = [0_u8; 12];
+    first.read_exact(&mut head).unwrap();
+    assert_eq!(&head, b"HTTP/1.1 200");
+
+    let mut second = TcpStream::connect(address).unwrap();
+    second
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let mut text = String::new();
+    let _ = second.read_to_string(&mut text);
+    assert!(status(&text).contains("503"), "{text}");
+}
