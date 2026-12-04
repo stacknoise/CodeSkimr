@@ -214,6 +214,20 @@ function TableFooter(props: { answer: RankingAnswer; leftOutShown: number }) {
   );
 }
 
+/** What the table says when it has no row: nothing found, and how many symbols the exception list
+ * leaves out of that. */
+function EmptyTable(props: { answer: RankingAnswer }) {
+  return (
+    <>
+      <p class={styles.empty}>{t(I18N_KEYS.STATS_EMPTY)}</p>
+      <LeftOutNotes
+        shown={0}
+        total={props.answer.unused?.left_out ?? props.answer.left_out.length}
+      />
+    </>
+  );
+}
+
 function TableCard(props: {
   ranking: RankingName;
   answer: RankingAnswer;
@@ -227,7 +241,7 @@ function TableCard(props: {
     <div class={styles.tableCard}>
       <Show
         when={props.answer.rows.length > 0 || leftOut().length > 0}
-        fallback={<p class={styles.empty}>{t(I18N_KEYS.STATS_EMPTY)}</p>}
+        fallback={<EmptyTable answer={props.answer} />}
       >
         <RankingTable
           ranking={props.ranking}

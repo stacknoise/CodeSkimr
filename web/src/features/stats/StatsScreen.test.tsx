@@ -99,9 +99,13 @@ function inputs(command: string): Record<string, unknown>[] {
     .map(([, init]) => JSON.parse(((init as RequestInit).body as string | undefined) ?? "{}"));
 }
 
-async function showRanking(name: string) {
+async function openTab(name: string) {
   render(() => <StatsScreen />);
   fireEvent.click(await screen.findByRole("tab", { name: new RegExp(name) }));
+}
+
+async function showRanking(name: string) {
+  await openTab(name);
   return screen.findByRole("table", { name: "Ranking" });
 }
 
@@ -543,6 +547,18 @@ describe("StatsScreen: rankings", () => {
     fireEvent.click(box);
     const rows = await screen.findAllByRole("row");
     expect(within(rows[1]!).getByText("Migrate")).toBeInTheDocument();
+  });
+
+  it("tells about the left-out symbols when they are all there is and the switch hides them", async () => {
+    served({
+      ...withLeftOut(),
+      rows: [],
+      total: 0,
+    });
+    await openTab("No usage found");
+    expect(
+      await screen.findByText(/^1 symbol does not appear in the number above/),
+    ).toBeInTheDocument();
   });
 
   it("lifts an exception with the entry as the list shows it", async () => {
