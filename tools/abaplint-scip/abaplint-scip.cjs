@@ -11,7 +11,7 @@ const path = require("node:path");
 
 const TOOL_NAME = "abaplint-scip";
 const TOOL_VERSION = "1";
-const SCHEME = "scip-abap abapgit v1 ";
+const SCHEME = "scip-abap abapgit abapgit v1 ";
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 512 * 1024 * 1024;
 const MAX_FILES = 200000;
@@ -20,6 +20,7 @@ const MAX_CONFIG_BYTES = 1024 * 1024;
 const PROJECT_ROOT_URI = "file:///project";
 const OBJECT_TYPES = ["Class", "Interface", "Program", "FunctionGroup"];
 const REFERENCE_TYPES = new Set(["Object", "Method", "Read From", "Write To", "Type", "Form"]);
+const IMPLEMENTATION = "Method Implementation";
 const MAIN_SUFFIXES = [".clas.abap", ".intf.abap", ".prog.abap"];
 
 // ---- protobuf writer (SCIP) ----
@@ -204,25 +205,32 @@ function writtenName(lines, identifier) {
   return line.slice(identifier.getStart().getCol() - 1, identifier.getEnd().getCol() - 1);
 }
 
-function register(defs, lines, identifier, owner, kind) {
+function register(defs, lines, identifier, owner, kind, declared = true) {
   if (!identifier?.getStart || !lines.has(identifier.getFilename())) return;
   const name = writtenName(lines, identifier);
   if (!name || name.includes("~")) return;
   const file = identifier.getFilename();
   const suffix = { class: "#", method: "().", attribute: ".", form: "().", type: "#" }[kind];
   const ownerName = owner ? writtenName(lines, owner) : "";
-  defs.set(keyOf(identifier), { identifier, kind, symbol: symbolText(file, ownerName, name, suffix) });
+  defs.set(keyOf(identifier), { identifier, kind, declared, symbol: symbolText(file, ownerName, name, suffix) });
 }
 
+/**
+ * What level 1 has a symbol for, at the place where it has it: a class or interface at its
+ * definition, a method of an interface at its declaration but a method of a class at its
+ * implementation (`declared` is false: the definition is written where the implementation is
+ * found), a constant at its declaration. Instance and static attributes are no symbols of level 1,
+ * so the index does not define them and a use of one is dropped as a use of something unknown.
+ */
 function registerClass(defs, lines, definition) {
   const owner = definition.getIdentifier?.() ?? definition;
   register(defs, lines, owner, null, "class");
+  const ofInterface = definition.constructor.name.includes("Interface");
   for (const method of definition.getMethodDefinitions?.()?.getAll?.() ?? []) {
-    register(defs, lines, method, owner, "method");
+    register(defs, lines, method, owner, "method", ofInterface);
   }
-  const attributes = definition.getAttributes?.();
-  for (const list of [attributes?.getAll?.(), attributes?.getConstants?.(), attributes?.getStatic?.()]) {
-    for (const attribute of list ?? []) register(defs, lines, attribute, owner, "attribute");
+  for (const constant of definition.getAttributes?.()?.getConstants?.() ?? []) {
+    register(defs, lines, constant, owner, "attribute");
   }
 }
 
@@ -237,11 +245,19 @@ function collectScope(defs, lines, node) {
 
 function occurrencesOf(node, defs, byFile) {
   for (const reference of node.getData().references) {
-    if (!REFERENCE_TYPES.has(reference.referenceType) || !reference.resolved) continue;
+    const implementation = reference.referenceType === IMPLEMENTATION;
+    if (!(implementation || REFERENCE_TYPES.has(reference.referenceType)) || !reference.resolved) continue;
     const target = defs.get(keyOf(reference.resolved));
     const at = reference.position;
     if (!target || at.getStart().getRow() !== at.getEnd().getRow()) continue;
-    add(byFile, at.getFilename(), at, target.symbol, 0);
+    // The implementation of a method of a class is its definition; one of an interface is not.
+    if (implementation && target.kind === "method" && !target.declared) {
+      add(byFile, at.getFilename(), at, target.symbol, ROLE_DEFINITION);
+    } else {
+      // An implementation of an interface method (`zif_x~m`) is a use of the interface method:
+      // level 1 stores it as an override at the same place.
+      add(byFile, at.getFilename(), at, target.symbol, 0);
+    }
   }
   for (const child of node.getChildren()) occurrencesOf(child, defs, byFile);
 }
@@ -277,6 +293,7 @@ function analyse(core, files, root) {
   }
   const byFile = new Map();
   for (const definition of defs.values()) {
+    if (definition.kind === "method" && !definition.declared) continue;
     add(byFile, definition.identifier.getFilename(), definition.identifier, definition.symbol, ROLE_DEFINITION);
   }
   for (const run of runs) occurrencesOf(run.spaghetti.getTop(), defs, byFile);

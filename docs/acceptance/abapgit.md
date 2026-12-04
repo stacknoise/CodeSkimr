@@ -44,3 +44,28 @@ Verdict: **met for classes, interfaces, methods, constants and function modules;
 | Places that match several symbols (`RES-301`) | 576 | 195 |
 
 The remaining `probable` calls are calls through an interface or through a base class with redefinitions, which is how the resolver reports a dispatch (ADR 0033). Limits: where a file declares one name with several types, the latest declaration is used; a structure component in front of `->` (`ls-ref->m( )`) is read as a receiver named after the component; the type of a method result is not known.
+
+## ADR 0180: abaplint as the level 2 indexer
+
+Verdict: **met on the corpus, with one known loss (structure components); Windows to be checked by hand.** Measured on abap2xlsx (the pinned corpus, 103 files) with `tools/accuracy/abap_coverage.py --level2 --npm-prefix <prefix>` (2026-12-04): level 2 through the real way (`level2 confirm`, then a scan with the indexer started by the runner), abaplint 2.120.132, Node.js 22, Linux. Level 1 is the scan without level 2.
+
+| Measure | Level 1 | Level 2 |
+| --- | --- | --- |
+| Run time of the level 2 pass | n/a | 2.7 s (budget: 10 s) |
+| Files covered | n/a | 101 of 103 (the two `locals_def` and `locals_imp` files of classes have no index document and keep level 1) |
+| References stored | 6,979 | 6,621 |
+| ... `certain` / `probable` | 6,219 / 760 | 6,419 / 202 |
+| ... verified by abaplint | 0 | 5,519 |
+| Calls `obj->m( )` with one declared project class: `probable` | 115 | 0 |
+| ... of them `certain` | 820 | 936 |
+| ... pointing to the wrong method | 3 | 1 |
+| Class or interface names without a stored reference (`iface~`) | 4 % | 0 % |
+
+What changed between the references (602 level 1 references have no equal at level 2, 118 are new): 210 `probable` calls and 4 wrong `override` links of level 1 are gone because abaplint resolves them to the other method (the call on a variable that is declared as an interface goes to the interface method; 92 new `certain` calls; for example `ranges->add( )` in `zcl_excel_ranges`, where `ranges` is a `zcl_excel_collection`, level 1 took the own method `add`). 253 references to components of a `CONSTANTS BEGIN OF` structure (`namespace-c`) are **lost as such**: abaplint resolves the use to the structure, and level 2 stores a use of the structure `namespace`, not of the component. This is the one place where level 2 is less exact than level 1 (3.6 % of the references). Follow-up: the script can read the components from the source text of the structure.
+
+Found by the first real run and fixed in the script: the SCIP symbol header needs four fields (`scip-abap abapgit abapgit v1`), so the first index mapped nothing; a method of a class is defined where it is implemented (level 1 has no symbol at its declaration), and an attribute that is no constant has no symbol at level 1, so the index does not define it. Without these two the share that mapped was 35 % (the threshold is 50 %, `RES-302`).
+
+Not covered, so those references stay as they are at level 1 or fall away: function modules, `TYPES` outside classes and interfaces, local variables, structure components (issue #1342).
+
+Hand test on the Windows computer (not done in CI): `npm root -g` has to find `%APPDATA%\npm` although the indexer itself runs with an empty home (the probe gets the real home variables, PR #1356). Check with `codeskimr level2 confirm <project>`, then the tool list of the project: `node` and `abaplint` have to show as ready. This also shows whether the Windows path of the package folder works as a grant of the permission model.
+

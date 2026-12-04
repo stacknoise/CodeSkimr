@@ -6,7 +6,7 @@ use codeskimr_scip::decode_index;
 use crate::common::LIMIT;
 
 const FIXTURE: &[u8] = include_bytes!("../../../../../tools/abaplint-scip/tests/expected.scip");
-const PREFIX: &str = "scip-abap abapgit v1 src/pkg/";
+const PREFIX: &str = "scip-abap abapgit abapgit v1 src/pkg/";
 
 /// The definitions and uses of a symbol in the document of `path`: (is definition, line).
 fn uses(path: &str, symbol: &str) -> Vec<(bool, u32)> {
@@ -58,4 +58,28 @@ fn a_class_outside_the_project_has_no_occurrence() {
         .collect();
     assert_ne!(names.len(), 0);
     assert!(names.iter().all(|symbol| !symbol.contains("cl_outside")));
+}
+
+/// A SCIP symbol has four fields before its descriptors; with three the first descriptor is read as
+/// the fourth field and the importer maps nothing (found by the first real run on abap2xlsx).
+#[test]
+fn every_symbol_has_the_four_header_fields_of_scip() {
+    let index = decode_index(FIXTURE, LIMIT).expect("decodes");
+    let symbols: Vec<&str> = index
+        .documents
+        .iter()
+        .flat_map(|document| &document.occurrences)
+        .filter_map(|occurrence| index.symbol(occurrence.symbol))
+        .collect();
+    assert_ne!(symbols.len(), 0);
+    for symbol in symbols {
+        let fields: Vec<&str> = symbol.splitn(5, ' ').collect();
+        assert_eq!(fields.len(), 5, "{symbol}");
+        assert_eq!(
+            fields[..4],
+            ["scip-abap", "abapgit", "abapgit", "v1"],
+            "{symbol}"
+        );
+        assert!(!fields[4].contains(' '), "{symbol}");
+    }
 }
