@@ -846,6 +846,8 @@ export const I18N_KEYS = {
   COMMAND_PROJECTS_FOLDER_DIALOG_DESCRIPTION: "command-projects-folder-dialog-description",
   COMMAND_PROJECTS_PICK_FOLDER_TITLE: "command-projects-pick-folder-title",
   COMMAND_PROJECTS_PICK_FOLDER_DESCRIPTION: "command-projects-pick-folder-description",
+  COMMAND_AUTH_ME_TITLE: "command-auth-me-title",
+  COMMAND_AUTH_ME_DESCRIPTION: "command-auth-me-description",
   COMMAND_EXPLORER_OUTLINE_TITLE: "command-explorer-outline-title",
   COMMAND_EXPLORER_OUTLINE_DESCRIPTION: "command-explorer-outline-description",
   COMMAND_EXPLORER_LOCATE_TITLE: "command-explorer-locate-title",

@@ -78,6 +78,7 @@ mod patterns;
 #[cfg(test)]
 mod patterns_tests;
 mod person;
+use person::AuthMe;
 pub(crate) use person::current_person;
 #[cfg(test)]
 pub(crate) use person::person_name;
@@ -686,6 +687,7 @@ fn register_status(
     config: &Config,
 ) -> Result<(), CodedError> {
     add(registry, status_info(config))?;
+    add(registry, AuthMe)?;
     add(
         registry,
         JobsList {
@@ -1036,6 +1038,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<GraphModulePlaces>()?;
     expose_project_file(api)?;
     api.expose::<StatusInfo>()?;
+    api.expose::<AuthMe>()?;
     expose_jobs(api)?;
     expose_mcp_log(api)?;
     expose_scans(api)?;

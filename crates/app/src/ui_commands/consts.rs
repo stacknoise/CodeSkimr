@@ -264,6 +264,13 @@ pub const LOCATE_TITLE: &str = i18n::COMMAND_EXPLORER_LOCATE_TITLE;
 /// Description key of `explorer.locate`.
 pub const LOCATE_DESCRIPTION: &str = i18n::COMMAND_EXPLORER_LOCATE_DESCRIPTION;
 
+/// Id of the command that says who the caller is.
+pub const AUTH_ME: &str = "auth.me";
+/// Title key of `auth.me`.
+pub const AUTH_ME_TITLE: &str = i18n::COMMAND_AUTH_ME_TITLE;
+/// Description key of `auth.me`.
+pub const AUTH_ME_DESCRIPTION: &str = i18n::COMMAND_AUTH_ME_DESCRIPTION;
+
 /// Longest chain of enclosing symbols in the breadcrumb.
 pub const BREADCRUMB_DEPTH: usize = 8;
 

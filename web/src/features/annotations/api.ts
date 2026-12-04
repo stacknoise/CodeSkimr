@@ -1,6 +1,5 @@
 import { runCommand } from "../../shared/api/commands";
 import { COMMAND, KIND, MAX_PAGES, PAGE_SIZE } from "./consts";
-import { rememberAuthor } from "./me";
 import type { Annotation, Draft, Page, SummaryRow, Target } from "./types";
 
 /** Reads every page of a list. `read` gets the offset of the page. */
@@ -42,15 +41,6 @@ export async function readTexts(project: number): Promise<Annotation[]> {
   return lists.flat();
 }
 
-/** Remembers who the server named as author of what was made, then passes it on. */
-async function made(work: Promise<Annotation>): Promise<Annotation> {
-  const annotation = await work;
-  if (annotation.author) {
-    rememberAuthor(annotation.author);
-  }
-  return annotation;
-}
-
 /** All annotations of one kind of the whole project, for the board. */
 export function readKind(project: number, kind: string): Promise<Annotation[]> {
   return allPages((offset) =>
@@ -60,30 +50,26 @@ export function readKind(project: number, kind: string): Promise<Annotation[]> {
 
 /** Marks a symbol as system critical; the reason is optional. */
 export function markCritical(project: number, target: Target, text: string): Promise<Annotation> {
-  return made(
-    runCommand<Annotation>(COMMAND.markCritical, {
-      project,
-      target,
-      ...(text === "" ? {} : { text }),
-    }),
-  );
+  return runCommand<Annotation>(COMMAND.markCritical, {
+    project,
+    target,
+    ...(text === "" ? {} : { text }),
+  });
 }
 
 /** Adds a note to a symbol. */
 export function addNote(project: number, target: Target, text: string): Promise<Annotation> {
-  return made(runCommand<Annotation>(COMMAND.addNote, { project, target, text }));
+  return runCommand<Annotation>(COMMAND.addNote, { project, target, text });
 }
 
 /** Adds a task to a symbol. */
 export function addTask(project: number, target: Target, draft: Draft): Promise<Annotation> {
   const fields = Object.entries(draft).filter(([, value]) => value !== null && value !== undefined);
-  return made(
-    runCommand<Annotation>(COMMAND.addTask, {
-      project,
-      target,
-      ...Object.fromEntries(fields),
-    }),
-  );
+  return runCommand<Annotation>(COMMAND.addTask, {
+    project,
+    target,
+    ...Object.fromEntries(fields),
+  });
 }
 
 /** Changes an annotation. A field that is left out stays; `null` clears text, due date and

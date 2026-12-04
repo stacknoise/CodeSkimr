@@ -2,10 +2,10 @@ import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-lib
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openProject } from "../../shared/project/active";
 import { bodiesOf, DONE_TASK, MARK, NOTE, page, serveBodies, TASK } from "../../tests/annotations";
-import { answer, useServerSession } from "../../tests/commands";
+import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { resetBoard } from "./board";
 import { BoardScreen } from "./BoardScreen";
-import { forgetMe, rememberAuthor } from "./me";
+import { forgetMe } from "./me";
 import { forgetAnnotations } from "./store";
 
 useServerSession();
@@ -34,6 +34,7 @@ function serveBoard() {
     "annotations.update": () => answer(TASK),
     "annotations.delete": () => answer({}),
     "annotations.summary": () => answer(page([])),
+    "auth.me": () => answer({ name: "Mara" }),
   });
 }
 
@@ -80,17 +81,28 @@ describe("the board of the tasks", () => {
     expect(screen.getByText("Add a rounding test")).toBeTruthy();
   });
 
-  it("keeps Mine off until the name of the user is known, then shows the tasks assigned to it", async () => {
+  it("shows the tasks assigned to the user, whose name auth.me gives", async () => {
     serveBoard();
     render(() => <BoardScreen />);
     await screen.findByText("Add a rounding test");
     const mine = screen.getByRole("button", { name: "Mine" });
-    expect((mine as HTMLButtonElement).disabled).toBe(true);
-    rememberAuthor("Mara");
     await waitFor(() => expect((mine as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(mine);
     expect(screen.getByText("Check the XML output")).toBeTruthy();
     expect(screen.queryByText("Add a rounding test")).toBeNull();
+  });
+
+  it("keeps Mine off, with the reason, when the server does not say who the user is", async () => {
+    serveBoard();
+    const served = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((path: string, init?: RequestInit) =>
+      String(path).endsWith("auth.me")
+        ? Promise.resolve(answer({ code: "API-201" }, 404))
+        : served(path, init),
+    );
+    render(() => <BoardScreen />);
+    await screen.findByText("Add a rounding test");
+    expect((screen.getByRole("button", { name: "Mine" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("moves a task to another column with its status list", async () => {

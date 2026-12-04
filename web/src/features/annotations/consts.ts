@@ -2,6 +2,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 
 /** Ids of the commands of the annotations (ADR 0068, crates/app/src/ui_commands). */
 export const COMMAND = {
+  me: "auth.me",
   list: "annotations.list",
   summary: "annotations.summary",
   create: "annotations.create",
@@ -73,9 +74,6 @@ export type BoardView = (typeof VIEW)[keyof typeof VIEW];
 export const FILTER = { mine: "mine", critical: "critical", due: "due" } as const;
 /** The columns of the board, left to right (mock 16). */
 export const COLUMNS: readonly TaskStatus[] = [STATUS.open, STATUS.inProgress, STATUS.done];
-
-/** `localStorage` key of the name of the author of the last annotation made in this browser. */
-export const ME_KEY = "codeskimr.annotations.me";
 
 /** The keys of the actions (blueprint 15.4). */
 export const HOTKEY = { critical: "K", note: "N", task: "T" } as const;

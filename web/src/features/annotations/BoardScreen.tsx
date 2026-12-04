@@ -34,7 +34,7 @@ import {
 } from "./consts";
 import { shortDate } from "./format";
 import { showTarget } from "./jump";
-import { myName } from "./me";
+import { loadMe, myName } from "./me";
 import { Shield } from "./Marks";
 import { annotationChanges, change } from "./store";
 import type { Annotation } from "./types";
@@ -291,6 +291,7 @@ export function BoardContent(props: { project: number; view: BoardView; tasks: A
 export function BoardScreen() {
   const [filters, setFilters] = createSignal<Filters>(NO_FILTERS);
   const [view, setView] = createSignal<BoardView>(VIEW.tasks);
+  void loadMe();
   createEffect(() => {
     const project = activeProject();
     annotationChanges();
