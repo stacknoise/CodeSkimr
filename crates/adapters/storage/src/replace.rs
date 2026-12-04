@@ -19,6 +19,7 @@ use crate::previous::load_latest_index;
 use crate::projects::load_layers;
 use crate::read_models;
 use crate::references::id_set;
+use crate::shadowed::drop_shadowed;
 use crate::sql;
 use crate::symbol_statistics::forget as forget_statistics;
 
@@ -88,18 +89,6 @@ fn clear(conn: &Connection, files: &[FileId]) -> StorageResult<()> {
         let origin = SymbolOrigin::Index.label();
         conn.execute(sql::ORIGIN_REFERENCES_DELETE, params![id, origin])?;
         conn.execute(sql::ORIGIN_SYMBOLS_DELETE, params![id, origin])?;
-    }
-    Ok(())
-}
-
-/// Removes the level 1 references of the files that stand where a verified reference stands now.
-/// A level 1 reference where level 2 found nothing stays, shown as unchecked (ADR 0033).
-fn drop_shadowed(conn: &Connection, files: &[FileId]) -> StorageResult<()> {
-    for file in files {
-        conn.execute(
-            sql::SHADOWED_REFERENCES_DELETE,
-            params![column_int(file.get())?],
-        )?;
     }
     Ok(())
 }

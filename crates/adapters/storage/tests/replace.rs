@@ -571,3 +571,50 @@ fn a_replacement_drops_the_kept_walks_and_the_new_usages_are_read() {
         .unwrap();
     assert_eq!((total(83), total(84)), (0, 1));
 }
+
+#[cfg(test)]
+fn at(mut reference: Reference, line: u32) -> Reference {
+    reference.span = span(line);
+    reference
+}
+
+/// Many references in one file: every second level 1 reference is answered by a verified one at
+/// its place and goes, the others stay. The overlap is decided without comparing every pair, so a
+/// file with tens of thousands of references does not take half a minute (#1350).
+#[test]
+fn many_references_in_a_file_are_replaced_where_they_are_answered_and_kept_elsewhere() {
+    const COUNT: u64 = 2_000;
+    let store = store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    let mut scan = scan();
+    scan.references = (0..COUNT)
+        .map(|i| {
+            at(
+                reference(1000 + i, 71, 82, 83),
+                3 * u32::try_from(i).unwrap(),
+            )
+        })
+        .collect();
+    store.persist(scan).unwrap();
+    let answers = (0..COUNT)
+        .step_by(2)
+        .map(|i| {
+            at(
+                verified(500_000 + i, 71, 82, 83),
+                3 * u32::try_from(i).unwrap(),
+            )
+        })
+        .collect();
+
+    store.replace_level2(replacement(&[71], answers)).unwrap();
+
+    let kept: Vec<_> = stored(&store)
+        .into_iter()
+        .filter(|(_, verified)| !verified)
+        .collect();
+    assert_eq!(kept.len(), usize::try_from(COUNT / 2).unwrap());
+    assert!(
+        kept.iter().all(|(id, _)| (id - 1000) % 2 == 1),
+        "the answered ones are gone"
+    );
+}
