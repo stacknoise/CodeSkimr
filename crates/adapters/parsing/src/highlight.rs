@@ -4,6 +4,7 @@
 //! reference or metric queries, so asking for colours does not pay the load time that ADR 0063
 //! budgets. A language is prepared when a file of it is first coloured.
 
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::fs;
 use std::ops::ControlFlow;
@@ -84,13 +85,17 @@ impl Colours {
 
     /// The class of every byte of `text`; where captures overlap, the later one (the more
     /// specific, as it lies inside the earlier) wins.
-    fn paint(&self, text: &str) -> Option<Painted> {
+    fn paint(&self, text: &str) -> Result<Painted, Stop> {
         let mut parser = Parser::new();
-        parser.set_language(&self.language).ok()?;
+        parser
+            .set_language(&self.language)
+            .map_err(|_| Stop::Failed)?;
+        let timed_out = Cell::new(false);
         let limit = time_limit(text);
         let started = Instant::now();
         let mut late = |_: &ParseState| {
             if started.elapsed() > limit {
+                timed_out.set(true);
                 ControlFlow::Break(())
             } else {
                 ControlFlow::Continue(())
@@ -99,7 +104,13 @@ impl Colours {
         let mut input =
             |at: usize, _: tree_sitter::Point| text.as_bytes().get(at..).unwrap_or_default();
         let options = ParseOptions::new().progress_callback(&mut late);
-        let tree = parser.parse_with_options(&mut input, None, Some(options))?;
+        let tree = parser
+            .parse_with_options(&mut input, None, Some(options))
+            .ok_or(if timed_out.get() {
+                Stop::TimedOut
+            } else {
+                Stop::Failed
+            })?;
         let clean = !tree.root_node().has_error();
         let mut bytes = vec![None; text.len()];
         let mut cursor = QueryCursor::new();
@@ -113,7 +124,7 @@ impl Colours {
                 slice.fill(class);
             }
         }
-        Some(Painted { bytes, clean })
+        Ok(Painted { bytes, clean })
     }
 
     /// The class of every byte of `lines`. A short piece (a fragment) is tried first inside the
@@ -125,7 +136,7 @@ impl Colours {
         &self,
         lines: &[String],
         frames: &[FragmentFrame],
-    ) -> Option<Vec<Option<TokenClass>>> {
+    ) -> Result<Vec<Option<TokenClass>>, Stop> {
         let piece = lines.join(LINE_BREAK);
         let tried = if lines.len() <= FRAGMENT_MAX_LINES {
             frames
@@ -134,13 +145,25 @@ impl Colours {
         };
         for frame in tried {
             let text = format!("{}{piece}{}", frame.before, frame.after);
-            if let Some(found) = self.paint(&text).filter(|found| found.clean) {
+            if let Some(found) = self.paint(&text).ok().filter(|found| found.clean) {
                 let from = frame.before.len();
-                return found.bytes.get(from..from + piece.len()).map(<[_]>::to_vec);
+                return found
+                    .bytes
+                    .get(from..from + piece.len())
+                    .map(<[_]>::to_vec)
+                    .ok_or(Stop::Failed);
             }
         }
         self.paint(&piece).map(|alone| alone.bytes)
     }
+}
+
+/// Why a piece got no colours.
+enum Stop {
+    /// The parse took longer than the time limit (#1386).
+    TimedOut,
+    /// The grammar could not be set or the parser gave nothing.
+    Failed,
 }
 
 /// The class of every byte of a text, and whether the grammar parsed it without a syntax error.
@@ -215,13 +238,13 @@ impl SyntaxHighlighter for TreeSitterHighlighter {
             return Coloured::default();
         };
         match colours.paint_lines(lines, frames) {
-            Some(bytes) => Coloured {
+            Ok(bytes) => Coloured {
                 spans: runs(lines, &bytes),
                 gave_up: false,
             },
-            None => Coloured {
+            Err(stop) => Coloured {
                 spans: Vec::new(),
-                gave_up: true,
+                gave_up: matches!(stop, Stop::TimedOut),
             },
         }
     }
