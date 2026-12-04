@@ -13,11 +13,11 @@ mod clock;
 mod compare;
 mod confirmation;
 mod consent;
+mod container;
 mod credentials;
 mod digest;
 mod flow;
 mod highlight;
-mod container;
 mod indexer;
 mod instructions;
 mod jobs;
@@ -66,9 +66,9 @@ pub use digest::ContentDigest;
 pub use flow::FlowReader;
 pub use highlight::{SyntaxHighlighter, TokenClass, TokenSpan};
 pub use indexer::{
-    ContainerPlan, ImportLimits, IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec, IndexerStatus,
-    PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT, ToolIssue, ToolProblem, ToolSeen, ToolSpec,
-    matches_project_file,
+    ContainerPlan, ImportLimits, IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec,
+    IndexerStatus, PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT, ToolIssue, ToolProblem, ToolSeen,
+    ToolSpec, matches_project_file,
 };
 pub use instructions::{
     Changed, Decision, InstructionCreation, InstructionSettings, InstructionStore, ProposalPut,
