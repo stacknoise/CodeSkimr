@@ -11,12 +11,10 @@ mod tests {
     use std::fs;
     use std::path::Path;
 
-    use super::resolving::resolve_files;
+    use super::resolving::{repository_analyzer, resolve_files};
     use codeskimr_domain::{Confidence, ReferenceKind};
-    use std::time::Duration;
 
     use codeskimr_application::ports::FileAnalyzer;
-    use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
 
     fn write(root: &Path, file: &str, text: &str) {
         let path = root.join(file);
@@ -219,12 +217,7 @@ mod tests {
 
     /// The fingerprint of the configuration files of the project `root`.
     fn config_state(root: &Path) -> String {
-        let languages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
-        let analyzer = TreeSitterAnalyzer::new(
-            LanguagePacks::load(&languages).expect("packs"),
-            Duration::from_secs(10),
-        );
-        analyzer.module_config_state(root)
+        repository_analyzer().module_config_state(root)
     }
 
     #[test]

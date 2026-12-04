@@ -450,6 +450,9 @@ pub const HIDDEN_FOLDER_PREFIX: char = '.';
 pub const MODULE_CONFIG_UNREADABLE: &[u8] = &[0];
 /// How deep a configuration file may extend others when the aliases of imports are read (ADR 0146).
 pub const EXTENDS_DEPTH: usize = 5;
+
+/// The folder, relative to the project root, where the search for configuration files starts.
+pub const ROOT_RELATIVE: &str = "";
 /// The largest configuration file (`tsconfig.json`) that is read: 1 MiB; a larger one is treated as
 /// unreadable (a repository of unknown origin must not make a scan use unbounded memory).
 pub const MODULE_CONFIG_MAX_BYTES: u64 = 1 << 20;
