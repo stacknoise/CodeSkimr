@@ -199,8 +199,8 @@ pub(crate) fn read_yaml(text: &str) -> Drafted {
 }
 
 /// The drafts of an `OpenAPI` or Swagger document in YAML; `None` if `text` is no such document.
-#[must_use]
-pub fn drafts_from_yaml(text: &str) -> Option<FileDrafts> {
+#[cfg(test)]
+pub(crate) fn drafts_from_yaml(text: &str) -> Option<FileDrafts> {
     match read_yaml(text) {
         Drafted::Drafts(found) => Some(found),
         Drafted::TooBig | Drafted::No => None,
