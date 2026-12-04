@@ -4,17 +4,24 @@
 //! functions that tests can pin: the fixed, hardened argument list of a container for Podman and
 //! Docker, the check of what an engine reports about itself, and the rules of the egress proxy
 //! (which targets it may connect to, and which addresses it never reaches). The runner that
-//! uses them comes with the next package.
+//! uses them behind the `IndexRunner` port is `ContainerIndexRunner`; it talks to the engine only
+//! through the `ContainerEngine` port.
 
 mod args;
 mod consts;
 mod egress;
 mod engine;
+mod error;
+mod files;
 mod image;
 mod info;
+mod runner;
 
 pub use args::{ArgsError, ContainerSpec, Network, create_args};
 pub use egress::{Allowlist, Refusal, Target, is_blocked_address};
 pub use engine::Engine;
+pub use error::{ContainerRunError, Failure};
+pub use files::{FilesError, project_files};
 pub use image::{ImageError, ImageRef};
 pub use info::{Daemon, InfoError, classify_info};
+pub use runner::ContainerIndexRunner;
