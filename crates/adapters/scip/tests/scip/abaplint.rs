@@ -1,7 +1,7 @@
 //! The index that `tools/abaplint-scip` writes for its fixture (regenerate it with the command in
 //! `tools/abaplint-scip/README.md`) is read by the decoder, and what abaplint resolved is in it.
 
-use codeskimr_scip::decode_index;
+use codeskimr_scip::{ScipIndex, decode_index};
 
 use crate::common::LIMIT;
 
@@ -22,6 +22,16 @@ fn uses(path: &str, symbol: &str) -> Vec<(bool, u32)> {
         .iter()
         .filter(|occurrence| index.symbol(occurrence.symbol) == Some(wanted.as_str()))
         .map(|occurrence| (occurrence.is_definition(), occurrence.range.start().line))
+        .collect()
+}
+
+/// Every symbol that an occurrence of the fixture index names.
+fn all_symbols(index: &ScipIndex) -> Vec<&str> {
+    index
+        .documents
+        .iter()
+        .flat_map(|document| &document.occurrences)
+        .filter_map(|occurrence| index.symbol(occurrence.symbol))
         .collect()
 }
 
@@ -50,12 +60,7 @@ fn an_instance_call_and_a_constant_are_uses_of_their_definitions() {
 #[test]
 fn a_class_outside_the_project_has_no_occurrence() {
     let index = decode_index(FIXTURE, LIMIT).expect("decodes");
-    let names: Vec<&str> = index
-        .documents
-        .iter()
-        .flat_map(|document| &document.occurrences)
-        .filter_map(|occurrence| index.symbol(occurrence.symbol))
-        .collect();
+    let names = all_symbols(&index);
     assert_ne!(names.len(), 0);
     assert!(names.iter().all(|symbol| !symbol.contains("cl_outside")));
 }
@@ -65,12 +70,7 @@ fn a_class_outside_the_project_has_no_occurrence() {
 #[test]
 fn every_symbol_has_the_four_header_fields_of_scip() {
     let index = decode_index(FIXTURE, LIMIT).expect("decodes");
-    let symbols: Vec<&str> = index
-        .documents
-        .iter()
-        .flat_map(|document| &document.occurrences)
-        .filter_map(|occurrence| index.symbol(occurrence.symbol))
-        .collect();
+    let symbols = all_symbols(&index);
     assert_ne!(symbols.len(), 0);
     for symbol in symbols {
         let fields: Vec<&str> = symbol.splitn(5, ' ').collect();
@@ -102,12 +102,7 @@ fn a_class_method_is_defined_at_its_implementation() {
 #[test]
 fn an_attribute_has_no_definition_and_no_use() {
     let index = decode_index(FIXTURE, LIMIT).expect("decodes");
-    let symbols: Vec<&str> = index
-        .documents
-        .iter()
-        .flat_map(|document| &document.occurrences)
-        .filter_map(|occurrence| index.symbol(occurrence.symbol))
-        .collect();
+    let symbols = all_symbols(&index);
     assert_ne!(symbols.len(), 0);
     assert!(symbols.iter().all(|symbol| !symbol.contains("mv_count")));
 }
