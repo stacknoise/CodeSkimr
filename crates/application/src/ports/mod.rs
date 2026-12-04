@@ -17,6 +17,7 @@ mod credentials;
 mod digest;
 mod flow;
 mod highlight;
+mod container;
 mod indexer;
 mod instructions;
 mod jobs;
@@ -59,12 +60,13 @@ pub use clock::Clock;
 pub use compare::ComparisonSource;
 pub use confirmation::{ConfirmationWindow, Level2Coverage, Level2Switch, WindowOutcome};
 pub use consent::{ConsentGrant, ConsentRecord, ConsentStore, RunPermit};
+pub use container::{ContainerEngine, EngineExit, EngineFailure, EngineKind};
 pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, LockedSecret};
 pub use digest::ContentDigest;
 pub use flow::FlowReader;
 pub use highlight::{SyntaxHighlighter, TokenClass, TokenSpan};
 pub use indexer::{
-    ImportLimits, IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec, IndexerStatus,
+    ContainerPlan, ImportLimits, IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec, IndexerStatus,
     PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT, ToolIssue, ToolProblem, ToolSeen, ToolSpec,
     matches_project_file,
 };

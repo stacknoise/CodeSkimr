@@ -17,3 +17,27 @@
 ## Still to do (ADR 0138, work packages b and b2)
 
 The runner, the language pack field `[indexer.container]` (image with digest, variables, allowed hosts), the settings `level2.runtime` and `level2.container.*`, the engine adapters that run the commands, the proxy container with the internal network, the check that DNS is no way out (point 14) and the tests with the stand-in indexer on every engine. New error codes are registered when the runner maps its failures.
+
+## The runner (step 2a)
+
+`ContainerIndexRunner` implements `IndexRunner` over the port `ContainerEngine` (application).
+The port knows no flags; the adapters for `podman` and `docker` that start the programs come
+with the next package. A run:
+
+1. `check`: the language pack has `[indexer.container]`, the image is pinned by digest, `info`
+   says rootless or Docker Desktop (a root daemon only with the release of the owner), and the
+   image is present locally. Nothing is pulled.
+2. The run gets a name from the process id and a counter. Container and volume carry the label
+   `codeskimr.run=<id>`; `remove_run` removes everything with that label when the run ends, also
+   after an error or a panic.
+3. The project is copied into the named volume of the run (`/work/project`), never mounted. The
+   index is copied out of the volume (`/work/out/index.scip`) into a temporary folder in the data
+   directory and checked against `level2.max_output_bytes`.
+4. The consent is read again right before the start. Timeout, cancel, memory kill and a non-zero
+   exit are errors with the codes of the native runner (RES-502, PRJ-303, RES-504, RES-601).
+
+Until the proxy container exists the container has no network at all (`--network=none`), so only
+indexers that need no restore can run. No language pack names a container yet. Not yet done:
+the limits of processors and processes come from constants, not from the configuration; the
+check that a `podman machine` with a root daemon needs the release; the files the engine
+needs to copy into a volume must be tested against both real engines (Linux CI).

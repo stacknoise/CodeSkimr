@@ -12,5 +12,12 @@ publish = false
 workspace = true
 
 [dependencies]
+codeskimr_application = { path = "../../application" }
+codeskimr_codes = { path = "../../codes" }
+codeskimr_domain = { path = "../../domain" }
+tempfile = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+
+[dev-dependencies]
+codeskimr_domain = { path = "../../domain", features = ["issue-principals"] }

@@ -1,0 +1,301 @@
+//! The adapter behind the `IndexRunner` port that runs the indexer in a container (ADR 0138).
+//!
+//! The runner copies the project into a named volume of the run, so the build can write its
+//! folders without touching the project, and takes only the index file back. The container never
+//! sees the host: no mount of the project, no network yet (the proxy comes with the next package),
+//! and everything of the run is removed by its label when the run ends, whatever way it ends.
+
+use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use codeskimr_application::cancel::CancelToken;
+use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::{
+    ContainerEngine, ContainerPlan, EngineFailure, EngineKind, IndexArtifact, IndexJob,
+    IndexRunner, IndexerSpec, IndexerStatus, PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT, ToolIssue,
+    ToolProblem,
+};
+use tempfile::TempDir;
+
+use crate::args::{ContainerSpec, Network, create_args};
+use crate::consts::{
+    BAD_IMAGE_TEXT, BYTES_PER_MB, CONTAINER_CPUS, CONTAINER_INDEX_FILE, CONTAINER_PIDS,
+    CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, HOST_INDEX_FILE, NAME_JOIN,
+    NETWORK_NAME_PREFIX, OUTPUT_DIR_PREFIX, PROJECT_DIR, ROOT_DAEMON_TEXT, TEMP_DIR, VOLUME_SUFFIX,
+    WORK_DIR,
+};
+use crate::engine::Engine;
+use crate::error::{ContainerRunError, Failure};
+use crate::image::ImageRef;
+use crate::info::classify_info;
+
+/// Runs indexers in containers through a [`ContainerEngine`]. The temporary folder of every index
+/// lives inside `data_dir` and is removed when the returned [`IndexArtifact`] is dropped.
+pub struct ContainerIndexRunner {
+    engine: Arc<dyn ContainerEngine>,
+    data_dir: std::path::PathBuf,
+    root_released: bool,
+    runs: AtomicU64,
+}
+
+impl ContainerIndexRunner {
+    /// A runner that keeps its temporary folders in `data_dir`.
+    #[must_use]
+    pub fn new(engine: Arc<dyn ContainerEngine>, data_dir: std::path::PathBuf) -> Self {
+        Self {
+            engine,
+            data_dir,
+            root_released: false,
+            runs: AtomicU64::new(0),
+        }
+    }
+
+    /// The same runner, with the explicit release of a root daemon by the owner (ADR 0138,
+    /// point 4). Without it a root daemon does not run anything.
+    #[must_use]
+    pub const fn with_root_release(mut self, released: bool) -> Self {
+        self.root_released = released;
+        self
+    }
+
+    fn kind(&self) -> Engine {
+        match self.engine.kind() {
+            EngineKind::Docker => Engine::Docker,
+            EngineKind::Podman => Engine::Podman,
+        }
+    }
+
+    /// What is wrong with the engine, the daemon or the image; empty if the run may start.
+    fn problems(&self, plan: &ContainerPlan) -> Vec<ToolProblem> {
+        let program = self.kind().program();
+        let unrunnable = |output: String| ToolProblem {
+            program: program.to_owned(),
+            issue: ToolIssue::NotRunnable { output },
+        };
+        if ImageRef::parse(&plan.image).is_err() {
+            return vec![unrunnable(BAD_IMAGE_TEXT.to_owned())];
+        }
+        let info = match self.engine.info() {
+            Ok(info) => info,
+            Err(failure) => return vec![unrunnable(failure_text(&failure))],
+        };
+        match classify_info(self.kind(), &info) {
+            Err(error) => return vec![unrunnable(error.to_string())],
+            Ok(daemon) if !daemon.may_run(self.root_released) => {
+                return vec![unrunnable(ROOT_DAEMON_TEXT.to_owned())];
+            }
+            Ok(_) => {}
+        }
+        match self.engine.has_image(&plan.image) {
+            Ok(true) => Vec::new(),
+            Ok(false) => vec![ToolProblem {
+                program: plan.image.clone(),
+                issue: ToolIssue::Missing,
+            }],
+            Err(failure) => vec![unrunnable(failure_text(&failure))],
+        }
+    }
+
+    fn execute(
+        &self,
+        job: &IndexJob<'_>,
+        cancel: &CancelToken,
+    ) -> Result<IndexArtifact, ContainerRunError> {
+        let Some(plan) = job.spec.container.as_ref() else {
+            return Err(ContainerRunError::Unavailable(vec![ToolProblem {
+                program: job.spec.name.clone(),
+                issue: ToolIssue::Missing,
+            }]));
+        };
+        let problems = self.problems(plan);
+        if !problems.is_empty() {
+            return Err(ContainerRunError::Unavailable(problems));
+        }
+        let run_id = self.next_run_id();
+        let _cleanup = Cleanup {
+            engine: self.engine.as_ref(),
+            run_id: &run_id,
+        };
+        let spec = container_spec(job, plan, &run_id)?;
+        self.run_container(job, &spec, cancel)
+    }
+
+    fn next_run_id(&self) -> String {
+        let number = self.runs.fetch_add(1, Ordering::Relaxed);
+        format!("{}{NAME_JOIN}{number}", std::process::id())
+    }
+
+    fn run_container(
+        &self,
+        job: &IndexJob<'_>,
+        spec: &ContainerSpec,
+        cancel: &CancelToken,
+    ) -> Result<IndexArtifact, ContainerRunError> {
+        if cancel.is_cancelled() {
+            return Err(ContainerRunError::Cancelled);
+        }
+        let args = create_args(spec).map_err(|error| failed(Failure::Spec(error)))?;
+        if let Some((volume, _)) = &spec.volume {
+            self.engine
+                .create_volume(volume, &spec.run_id)
+                .map_err(|failure| engine_failed(&failure))?;
+        }
+        self.engine
+            .create(&args)
+            .map_err(|failure| engine_failed(&failure))?;
+        self.engine
+            .copy_in(&spec.name, job.permit.project_root(), PROJECT_DIR)
+            .map_err(|failure| engine_failed(&failure))?;
+        // Consent is read again right before the container starts.
+        job.permit
+            .recheck()
+            .map_err(ContainerRunError::NotConfirmed)?;
+        let exit = self
+            .engine
+            .start(&spec.name, job.limits.timeout, cancel)
+            .map_err(started_failed)?;
+        if exit.out_of_memory {
+            return Err(ContainerRunError::MemoryLimit);
+        }
+        if exit.code != Some(0) {
+            return Err(failed(Failure::Exit(exit.code)));
+        }
+        self.fetch_index(&spec.name, job.limits.max_output_bytes)
+    }
+
+    fn fetch_index(&self, name: &str, largest: u64) -> Result<IndexArtifact, ContainerRunError> {
+        let folder = tempfile::Builder::new()
+            .prefix(OUTPUT_DIR_PREFIX)
+            .tempdir_in(&self.data_dir)
+            .map_err(|error| failed(Failure::Io(error.to_string())))?;
+        let target = folder.path().join(HOST_INDEX_FILE);
+        self.engine
+            .copy_out(name, CONTAINER_INDEX_FILE, &target)
+            .map_err(|_| failed(Failure::NoIndex))?;
+        let size = std::fs::metadata(&target)
+            .map_err(|_| failed(Failure::NoIndex))?
+            .len();
+        if size > largest {
+            return Err(ContainerRunError::OutputTooLarge);
+        }
+        Ok(IndexArtifact::new(target, Box::new(TempFolder(folder))))
+    }
+}
+
+/// Keeps the temporary folder of an index until the artifact is dropped.
+struct TempFolder(#[allow(dead_code)] TempDir);
+
+/// Removes everything of a run, also if the run ends early or panics.
+struct Cleanup<'a> {
+    engine: &'a dyn ContainerEngine,
+    run_id: &'a str,
+}
+
+impl Drop for Cleanup<'_> {
+    fn drop(&mut self) {
+        let _gone = self.engine.remove_run(self.run_id);
+    }
+}
+
+fn container_spec(
+    job: &IndexJob<'_>,
+    plan: &ContainerPlan,
+    run_id: &str,
+) -> Result<ContainerSpec, ContainerRunError> {
+    let image =
+        ImageRef::parse(&plan.image).map_err(|_| ContainerRunError::Unavailable(Vec::new()))?;
+    let prefix = format!("{NETWORK_NAME_PREFIX}{run_id}{NAME_JOIN}");
+    let megabytes = job.limits.max_memory_bytes / BYTES_PER_MB;
+    let mut env = plan.env.clone();
+    env.extend(job.spec.env.iter().cloned());
+    Ok(ContainerSpec {
+        run_id: run_id.to_owned(),
+        name: format!("{prefix}{CONTAINER_SUFFIX}"),
+        image,
+        network: Network::None,
+        memory_mb: u32::try_from(megabytes).unwrap_or(u32::MAX).max(1),
+        cpus: CONTAINER_CPUS,
+        pids: CONTAINER_PIDS,
+        user: CONTAINER_USER.to_owned(),
+        workdir: workdir(job.workspace.map(codeskimr_domain::RelativePath::as_str)),
+        env,
+        tmpfs: vec![TEMP_DIR.to_owned()],
+        volume: Some((format!("{prefix}{VOLUME_SUFFIX}"), WORK_DIR.to_owned())),
+        command: command(job.spec),
+    })
+}
+
+/// The working folder: the copy of the project, or a workspace folder inside it.
+fn workdir(workspace: Option<&str>) -> String {
+    workspace.map_or_else(
+        || PROJECT_DIR.to_owned(),
+        |folder| format!("{PROJECT_DIR}{CONTAINER_SEPARATOR}{folder}"),
+    )
+}
+
+/// The indexer program and its arguments, with the places in the container.
+fn command(spec: &IndexerSpec) -> Vec<String> {
+    let mut command = vec![spec.indexer.program.clone()];
+    command.extend(spec.args.iter().map(|arg| {
+        arg.replace(PLACEHOLDER_PROJECT, PROJECT_DIR)
+            .replace(PLACEHOLDER_OUTPUT, CONTAINER_INDEX_FILE)
+    }));
+    command
+}
+
+fn failed(failure: Failure) -> ContainerRunError {
+    ContainerRunError::Failed(failure)
+}
+
+fn engine_failed(failure: &EngineFailure) -> ContainerRunError {
+    failed(Failure::Engine(failure_text(failure)))
+}
+
+fn started_failed(failure: EngineFailure) -> ContainerRunError {
+    match failure {
+        EngineFailure::TimedOut => ContainerRunError::Timeout,
+        EngineFailure::Cancelled => ContainerRunError::Cancelled,
+        other => engine_failed(&other),
+    }
+}
+
+fn failure_text(failure: &EngineFailure) -> String {
+    match failure {
+        EngineFailure::Unavailable(text) | EngineFailure::Failed(text) => text.clone(),
+        EngineFailure::TimedOut | EngineFailure::Cancelled => String::new(),
+    }
+}
+
+impl IndexRunner for ContainerIndexRunner {
+    fn check(&self, spec: &IndexerSpec) -> IndexerStatus {
+        let Some(plan) = spec.container.as_ref() else {
+            return IndexerStatus::unavailable(vec![ToolProblem {
+                program: spec.name.clone(),
+                issue: ToolIssue::Missing,
+            }]);
+        };
+        let problems = self.problems(plan);
+        if problems.is_empty() {
+            IndexerStatus::ready()
+        } else {
+            IndexerStatus::unavailable(problems)
+        }
+    }
+
+    fn has_project_file(&self, spec: &IndexerSpec, root: &Path) -> bool {
+        spec.project_files.is_empty()
+            || std::fs::read_dir(root).is_ok_and(|entries| {
+                entries.filter_map(Result::ok).any(|entry| {
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    spec.project_files.iter().any(|wanted| {
+                        codeskimr_application::ports::matches_project_file(wanted, &name)
+                    })
+                })
+            })
+    }
+
+    fn run(&self, job: &IndexJob<'_>, cancel: &CancelToken) -> Result<IndexArtifact, CodedError> {
+        self.execute(job, cancel).map_err(CodedError::caused_by)
+    }
+}

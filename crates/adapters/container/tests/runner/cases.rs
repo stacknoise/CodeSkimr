@@ -1,0 +1,384 @@
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use codeskimr_application::cancel::CancelToken;
+use codeskimr_application::config::{Config, ConfigLayer, LayerSource};
+use codeskimr_application::error::CodedError;
+use codeskimr_application::level2;
+use codeskimr_application::ports::{
+    ConsentGrant, ConsentRecord, ConsentStore, ContainerEngine, ContainerPlan, EngineExit,
+    EngineFailure, EngineKind, IndexJob, IndexLimits, IndexRunner, IndexerSpec, IndexerStatus,
+    RunPermit, ToolIssue, ToolSpec,
+};
+use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_container::ContainerIndexRunner;
+use codeskimr_domain::{
+    FolderPath, LanguageId, Principal, Project, ProjectId, ProjectName, ProjectSource,
+};
+use tempfile::TempDir;
+
+const DIGEST: &str = "ad989c1152c1e7ff0d307f1bbed4ecda03604ca3e60a044297eac10a66c1c51b";
+const ROOT_INFO: &str = r#"{"SecurityOptions":["name=seccomp"],"OperatingSystem":"Ubuntu"}"#;
+const ROOTLESS_INFO: &str = r#"{"SecurityOptions":["name=rootless"],"OperatingSystem":"Ubuntu"}"#;
+
+/// What the engine does when it is asked to start the container.
+#[derive(Clone)]
+enum Behaviour {
+    Exit(EngineExit),
+    Fail(EngineFailure),
+}
+
+struct FakeEngine {
+    info: String,
+    image_present: bool,
+    behaviour: Behaviour,
+    index_bytes: usize,
+    calls: Mutex<Vec<String>>,
+    created: Mutex<Vec<String>>,
+}
+
+impl FakeEngine {
+    fn new() -> Self {
+        Self {
+            info: ROOTLESS_INFO.to_owned(),
+            image_present: true,
+            behaviour: Behaviour::Exit(EngineExit {
+                code: Some(0),
+                out_of_memory: false,
+            }),
+            index_bytes: 8,
+            calls: Mutex::new(Vec::new()),
+            created: Mutex::new(Vec::new()),
+        }
+    }
+
+    fn note(&self, call: &str) {
+        self.calls.lock().unwrap().push(call.to_owned());
+    }
+
+    fn calls(&self) -> Vec<String> {
+        self.calls.lock().unwrap().clone()
+    }
+}
+
+impl ContainerEngine for FakeEngine {
+    fn kind(&self) -> EngineKind {
+        EngineKind::Docker
+    }
+
+    fn info(&self) -> Result<String, EngineFailure> {
+        self.note("info");
+        Ok(self.info.clone())
+    }
+
+    fn has_image(&self, _image: &str) -> Result<bool, EngineFailure> {
+        self.note("has_image");
+        Ok(self.image_present)
+    }
+
+    fn create_volume(&self, _name: &str, _run_id: &str) -> Result<(), EngineFailure> {
+        self.note("create_volume");
+        Ok(())
+    }
+
+    fn create(&self, args: &[String]) -> Result<(), EngineFailure> {
+        self.note("create");
+        *self.created.lock().unwrap() = args.to_vec();
+        Ok(())
+    }
+
+    fn copy_in(&self, _name: &str, _from: &Path, to: &str) -> Result<(), EngineFailure> {
+        self.note(&format!("copy_in {to}"));
+        Ok(())
+    }
+
+    fn start(
+        &self,
+        _name: &str,
+        _limit: Duration,
+        _cancel: &CancelToken,
+    ) -> Result<EngineExit, EngineFailure> {
+        self.note("start");
+        match &self.behaviour {
+            Behaviour::Exit(exit) => Ok(exit.clone()),
+            Behaviour::Fail(failure) => Err(failure.clone()),
+        }
+    }
+
+    fn copy_out(&self, _name: &str, _from: &str, to: &Path) -> Result<(), EngineFailure> {
+        self.note("copy_out");
+        std::fs::write(to, vec![7_u8; self.index_bytes])
+            .map_err(|e| EngineFailure::Failed(e.to_string()))
+    }
+
+    fn remove_run(&self, _run_id: &str) -> bool {
+        self.note("remove_run");
+        true
+    }
+}
+
+#[derive(Default)]
+struct Flags(Mutex<(bool, bool)>);
+
+impl ConsentStore for Flags {
+    fn consent(&self, _: ProjectId) -> Result<ConsentRecord, CodedError> {
+        let (enabled, confirmed) = *self.0.lock().unwrap();
+        Ok(ConsentRecord { enabled, confirmed })
+    }
+
+    fn store_consent(&self, grant: &ConsentGrant) -> Result<(), CodedError> {
+        let record = grant.record();
+        *self.0.lock().unwrap() = (record.enabled, record.confirmed);
+        Ok(())
+    }
+}
+
+struct Fixture {
+    store: Arc<dyn ConsentStore>,
+    permit: RunPermit,
+    _project: TempDir,
+    data: TempDir,
+    language: LanguageId,
+}
+
+impl Fixture {
+    fn new() -> Self {
+        let project = TempDir::new().unwrap();
+        let store: Arc<dyn ConsentStore> = Arc::new(Flags::default());
+        level2::confirm(&Principal::local_owner(), store.as_ref(), ProjectId::new(1)).unwrap();
+        let switch = ConfigLayer::parse(LayerSource::User, "[level2]\nenabled = true\n").unwrap();
+        let config = Config::resolve(&[switch]).unwrap();
+        let record = Project {
+            id: ProjectId::new(1),
+            name: ProjectName::new("app").unwrap(),
+            source: ProjectSource::Folder(
+                FolderPath::new(project.path().to_str().unwrap()).unwrap(),
+            ),
+            layers: Vec::new(),
+        };
+        let permit = level2::authorize_run(
+            &Principal::local_owner(),
+            &config.level2,
+            &store,
+            &record,
+            &FolderPath::new("unused").unwrap(),
+        )
+        .unwrap();
+        Self {
+            store,
+            permit,
+            _project: project,
+            data: TempDir::new().unwrap(),
+            language: LanguageId::new("java").unwrap(),
+        }
+    }
+
+    fn runner(&self, engine: &Arc<FakeEngine>) -> ContainerIndexRunner {
+        let engine: Arc<dyn ContainerEngine> = Arc::clone(engine) as Arc<dyn ContainerEngine>;
+        ContainerIndexRunner::new(engine, self.data.path().to_path_buf())
+    }
+
+    fn run(
+        &self,
+        runner: &ContainerIndexRunner,
+        spec: &IndexerSpec,
+        cancel: &CancelToken,
+    ) -> Result<codeskimr_application::ports::IndexArtifact, CodedError> {
+        let job = IndexJob {
+            language: &self.language,
+            spec,
+            limits: IndexLimits {
+                timeout: Duration::from_secs(60),
+                max_memory_bytes: 2048 * 1024 * 1024,
+                max_output_bytes: 1024,
+            },
+            workspace: None,
+            permit: &self.permit,
+        };
+        runner.run(&job, cancel)
+    }
+}
+
+fn spec() -> IndexerSpec {
+    IndexerSpec {
+        name: "scip-java".to_owned(),
+        indexer: ToolSpec {
+            program: "scip-java".to_owned(),
+            ..ToolSpec::default()
+        },
+        args: vec![
+            "index".to_owned(),
+            "--output".to_owned(),
+            "{output}".to_owned(),
+            "{project}".to_owned(),
+        ],
+        container: Some(ContainerPlan {
+            image: format!("ghcr.io/scip-code/scip-java@sha256:{DIGEST}"),
+            ..ContainerPlan::default()
+        }),
+        ..IndexerSpec::default()
+    }
+}
+
+fn code_of(result: Result<codeskimr_application::ports::IndexArtifact, CodedError>) -> ErrorCode {
+    result.expect_err("the run fails").code()
+}
+
+#[test]
+fn a_run_copies_the_project_in_and_the_index_out_and_removes_everything() {
+    let fixture = Fixture::new();
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    let artifact = fixture.run(&runner, &spec(), &CancelToken::new()).unwrap();
+    assert_eq!(std::fs::read(artifact.path()).unwrap().len(), 8);
+    let calls = engine.calls();
+    assert_eq!(calls.last().unwrap(), "remove_run");
+    for call in [
+        "create_volume",
+        "create",
+        "copy_in /work/project",
+        "start",
+        "copy_out",
+    ] {
+        assert!(calls.contains(&call.to_owned()), "{call}");
+    }
+    let args = engine.created.lock().unwrap().join(" ");
+    assert!(args.contains("--network=none"));
+    assert!(args.contains("--volume=codeskimr-"));
+    assert!(args.contains("scip-java index --output /work/out/index.scip /work/project"));
+}
+
+#[test]
+fn a_missing_image_or_a_root_daemon_starts_nothing() {
+    let fixture = Fixture::new();
+    let mut missing = FakeEngine::new();
+    missing.image_present = false;
+    let missing = Arc::new(missing);
+    let runner = fixture.runner(&missing);
+    match runner.check(&spec()) {
+        IndexerStatus::Unavailable { problems, .. } => {
+            assert_eq!(problems[0].issue, ToolIssue::Missing);
+        }
+        IndexerStatus::Ready { .. } => panic!("the image is missing"),
+    }
+    assert_eq!(
+        code_of(fixture.run(&runner, &spec(), &CancelToken::new())),
+        ErrorCode::IndexerUnavailable
+    );
+    assert!(!missing.calls().contains(&"create".to_owned()));
+
+    let mut root = FakeEngine::new();
+    root.info = ROOT_INFO.to_owned();
+    let root = Arc::new(root);
+    let runner = fixture.runner(&root);
+    assert_eq!(
+        code_of(fixture.run(&runner, &spec(), &CancelToken::new())),
+        ErrorCode::IndexerUnavailable
+    );
+    assert!(!root.calls().contains(&"create".to_owned()));
+    let released = fixture.runner(&root).with_root_release(true);
+    assert!(released.check(&spec()).problems().is_empty());
+}
+
+#[test]
+fn a_language_without_a_container_plan_or_with_a_tag_is_unavailable() {
+    let fixture = Fixture::new();
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    let mut none = spec();
+    none.container = None;
+    assert_eq!(
+        code_of(fixture.run(&runner, &none, &CancelToken::new())),
+        ErrorCode::IndexerUnavailable
+    );
+    let mut tag = spec();
+    tag.container = Some(ContainerPlan {
+        image: "ghcr.io/scip-code/scip-java:latest".to_owned(),
+        ..ContainerPlan::default()
+    });
+    assert_eq!(
+        code_of(fixture.run(&runner, &tag, &CancelToken::new())),
+        ErrorCode::IndexerUnavailable
+    );
+    assert!(engine.calls().is_empty() || !engine.calls().contains(&"create".to_owned()));
+}
+
+#[test]
+fn every_way_a_run_can_end_early_is_an_error_and_cleans_up() {
+    let exit = |code, out_of_memory| {
+        Behaviour::Exit(EngineExit {
+            code,
+            out_of_memory,
+        })
+    };
+    let gone = || Behaviour::Fail(EngineFailure::Unavailable("gone".to_owned()));
+    let cases = [
+        (
+            Behaviour::Fail(EngineFailure::TimedOut),
+            ErrorCode::IndexerTimeout,
+        ),
+        (
+            Behaviour::Fail(EngineFailure::Cancelled),
+            ErrorCode::ScanCancelled,
+        ),
+        (gone(), ErrorCode::IndexerFailed),
+        (exit(Some(1), false), ErrorCode::IndexerFailed),
+        (exit(None, true), ErrorCode::IndexerMemoryLimit),
+    ];
+    for (behaviour, expected) in cases {
+        let fixture = Fixture::new();
+        let mut engine = FakeEngine::new();
+        engine.behaviour = behaviour;
+        let engine = Arc::new(engine);
+        let runner = fixture.runner(&engine);
+        let result = fixture.run(&runner, &spec(), &CancelToken::new());
+        assert_eq!(code_of(result), expected);
+        assert_eq!(engine.calls().last().unwrap(), "remove_run");
+        assert!(!engine.calls().contains(&"copy_out".to_owned()));
+    }
+}
+
+#[test]
+fn a_cancel_before_the_start_creates_nothing() {
+    let fixture = Fixture::new();
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    let cancel = CancelToken::new();
+    cancel.cancel();
+    assert_eq!(
+        code_of(fixture.run(&runner, &spec(), &cancel)),
+        ErrorCode::ScanCancelled
+    );
+    assert!(!engine.calls().contains(&"create".to_owned()));
+}
+
+#[test]
+fn a_too_large_index_is_refused() {
+    let fixture = Fixture::new();
+    let mut engine = FakeEngine::new();
+    engine.index_bytes = 4096;
+    let engine = Arc::new(engine);
+    let runner = fixture.runner(&engine);
+    assert_eq!(
+        code_of(fixture.run(&runner, &spec(), &CancelToken::new())),
+        ErrorCode::IndexerOutputTooLarge
+    );
+}
+
+#[test]
+fn withdrawn_consent_stops_the_run_before_the_container_starts() {
+    let fixture = Fixture::new();
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    level2::revoke(
+        &Principal::local_owner(),
+        fixture.store.as_ref(),
+        ProjectId::new(1),
+    )
+    .unwrap();
+    let error = code_of(fixture.run(&runner, &spec(), &CancelToken::new()));
+    assert_eq!(error, ErrorCode::IndexerNotConfirmed);
+    assert!(!engine.calls().contains(&"start".to_owned()));
+    assert_eq!(engine.calls().last().unwrap(), "remove_run");
+}

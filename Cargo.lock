@@ -546,7 +546,11 @@ dependencies = [
 name = "codeskimr_container"
 version = "1.0.0"
 dependencies = [
+ "codeskimr_application",
+ "codeskimr_codes",
+ "codeskimr_domain",
  "serde_json",
+ "tempfile",
  "thiserror 2.0.21",
 ]
 

@@ -205,3 +205,41 @@ pub const IMAGE_ERROR_BAD_NAME: &str = "the name of the image is malformed";
 pub const INFO_ERROR_NOT_JSON: &str = "the output of info is not JSON";
 /// Message of `info` error `Unknown`.
 pub const INFO_ERROR_UNKNOWN: &str = "the output of info does not tell the kind of the daemon";
+
+/// Option that mounts a named volume.
+pub const VOLUME_OPTION: &str = "--volume=";
+/// Separates the volume from its folder in the container.
+pub const VOLUME_SEPARATOR: char = ':';
+
+/// The work folder of a run in the container; a named volume of the run is mounted on it.
+pub const WORK_DIR: &str = "/work";
+/// The copy of the project in the container.
+pub const PROJECT_DIR: &str = "/work/project";
+/// The file the indexer writes its index to in the container.
+pub const CONTAINER_INDEX_FILE: &str = "/work/out/index.scip";
+/// The name of the index file on the host.
+pub const HOST_INDEX_FILE: &str = "index.scip";
+/// The writable memory file system for temporary files.
+pub const TEMP_DIR: &str = "/tmp";
+/// The user of the indexer in the container: a fixed number, never root.
+pub const CONTAINER_USER: &str = "10001:10001";
+/// Processors a run may use until the configuration names a limit.
+pub const CONTAINER_CPUS: u32 = 4;
+/// Processes a run may start until the configuration names a limit.
+pub const CONTAINER_PIDS: u32 = 2048;
+/// Bytes in a megabyte.
+pub const BYTES_PER_MB: u64 = 1_048_576;
+/// Separates the parts of a run name.
+pub const NAME_JOIN: char = '-';
+/// Ending of the name of the container of a run.
+pub const CONTAINER_SUFFIX: &str = "indexer";
+/// Ending of the name of the volume of a run.
+pub const VOLUME_SUFFIX: &str = "work";
+/// Start of the name of the temporary folder of the index on the host.
+pub const OUTPUT_DIR_PREFIX: &str = "codeskimr-container-";
+/// Folder separator inside the container.
+pub const CONTAINER_SEPARATOR: char = '/';
+/// What the check says about a daemon that runs as root without the release of the owner.
+pub const ROOT_DAEMON_TEXT: &str = "the daemon runs as root and is not released";
+/// What the check says about an image that does not fit the rules.
+pub const BAD_IMAGE_TEXT: &str = "the image is not pinned by a digest";
