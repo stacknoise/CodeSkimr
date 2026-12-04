@@ -1,7 +1,12 @@
 import { createSignal } from "solid-js";
 import { applyAlertsEvent, parseAlertsEvent } from "../alerts/store";
 import { noteLevel2Finished, noteLevel2Progress } from "../projects/level2run";
-import { noteScanReport, refreshProjects, runningProjects } from "../projects/projects";
+import {
+  noteScanReport,
+  projectsReadCount,
+  refreshProjects,
+  runningProjects,
+} from "../projects/projects";
 import {
   EVENT,
   EVENTS_PATH,
@@ -132,10 +137,14 @@ export function settleRuns(running: ReadonlySet<number>, now: number): void {
   });
 }
 
-/** Reads the list of projects and closes the runs it does not know as running. */
+/** Reads the list of projects and closes the runs it does not know as running. A list that could
+ * not be read is as old as the last reading, so nothing is closed by it. */
 async function resync(): Promise<void> {
+  const reads = projectsReadCount();
   await refreshProjects();
-  settleRuns(runningProjects(), Date.now());
+  if (projectsReadCount() > reads) {
+    settleRuns(runningProjects(), Date.now());
+  }
 }
 
 function address(): string {

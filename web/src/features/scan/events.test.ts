@@ -158,4 +158,16 @@ describe("settleRuns", () => {
     expect(scanRuns()).toHaveLength(0);
     stop();
   });
+
+  it("closes nothing when the list could not be read", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("offline"))),
+    );
+    const stop = listenToScans();
+    begin(1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(scanRuns()).toHaveLength(1);
+    stop();
+  });
 });
