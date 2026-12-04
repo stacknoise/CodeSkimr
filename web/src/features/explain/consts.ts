@@ -1,4 +1,5 @@
 import type { FlowEdge, FlowNode } from "./types";
+import { svgRef } from "../../shared/ui/svgRef";
 
 /** The command of the tab (crates/app/src/ui_commands/consts.rs). */
 export const COMMAND = { explain: "symbols.explain" } as const;
@@ -131,7 +132,7 @@ export const VIEW_STORAGE_KEY = "codeskimr.explain.view";
 export const CHOOSABLE_VIEWS: readonly View[] = [VIEW.flow];
 
 /** The reference to the arrow head marker, as the `marker-end` attribute wants it. */
-export const ARROW_URL = `url(#${ARROW_ID})`;
+export const ARROW_URL = svgRef(ARROW_ID);
 /** Separates the two coordinates of a point in a `points` attribute. */
 export const POINT_SEPARATOR = ",";
 /** The role of a node that can be picked. */

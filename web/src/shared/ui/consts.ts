@@ -99,6 +99,9 @@ export const CLASS_SEPARATOR = " ";
 /** A space between two inline elements (the JSX text `{" "}`) or two joined words. */
 export const TEXT_SPACE = " ";
 
+/** The start and end of a reference to an SVG element by id (`url(#id)`). */
+export const URL_REF = { open: "url(#", close: ")" } as const;
+
 /** Tone of a pill that has none. */
 export const NEUTRAL_TONE = "neutral";
 
