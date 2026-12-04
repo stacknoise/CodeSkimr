@@ -1420,6 +1420,8 @@ pub const LEVEL2_CODE_NO_PROJECT_FILE: &str = "no_project_file";
 pub const LEVEL2_CODE_STALE: &str = "stale";
 /// The code of the reason "the scan was cancelled".
 pub const LEVEL2_CODE_CANCELLED: &str = "cancelled";
+/// The code of the reason "the index holds too little material for a verdict" (ADR 0170).
+pub const LEVEL2_CODE_TOO_LITTLE_MATERIAL: &str = "too_little_material";
 /// The code of the reason "the run failed"; its parameter `code` is the error code.
 pub const LEVEL2_CODE_FAILED: &str = "failed";
 /// The key of the list of languages of level 2 and of the reason of a line in the JSON of a scan.

@@ -1,3 +1,4 @@
+// splitter-fixed: an overlay drawer that opens over the screen, it takes no room from a neighbour
 import {
   createMemo,
   createSignal,
@@ -17,6 +18,7 @@ import { cx } from "../../shared/ui/cx";
 import { CountTab } from "../../shared/ui/CountTab";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { whileScanning } from "../projects/busy";
+import { BareButton, Button } from "../../shared/ui/Button";
 import { AlertItem } from "./AlertItem";
 import {
   BELL_ID,
@@ -76,14 +78,9 @@ function onTabKey(event: KeyboardEvent): void {
 /** A button of the drawer that writes to the project: off while a scan of it runs. */
 function ScanButton(props: { project: number; onClick: () => void; children: JSX.Element }) {
   return (
-    <button
-      type="button"
-      class={styles.btn}
-      {...whileScanning(() => props.project)}
-      onClick={props.onClick}
-    >
+    <Button small {...whileScanning(() => props.project)} onClick={props.onClick}>
       {props.children}
-    </button>
+    </Button>
   );
 }
 
@@ -115,9 +112,9 @@ function DismissAll(props: { project: number }) {
           <ScanButton project={props.project} onClick={run}>
             {t(I18N_KEYS.ALERTS_DISMISS_ALL_YES)}
           </ScanButton>
-          <button type="button" class={styles.btn} onClick={() => setAsking(false)}>
+          <Button small onClick={() => setAsking(false)}>
             {t(I18N_KEYS.ANNOTATIONS_CANCEL)}
-          </button>
+          </Button>
         </span>
       </Show>
     </Show>
@@ -159,14 +156,9 @@ function Head(props: { project: number }) {
       </span>
       <span class={styles.fill} />
       <DismissAll project={props.project} />
-      <button
-        type="button"
-        class={styles.x}
-        aria-label={t(I18N_KEYS.ALERTS_CLOSE)}
-        onClick={hideDrawer}
-      >
+      <BareButton class={styles.x} aria-label={t(I18N_KEYS.ALERTS_CLOSE)} onClick={hideDrawer}>
         {CLOSE_MARK}
-      </button>
+      </BareButton>
     </header>
   );
 }

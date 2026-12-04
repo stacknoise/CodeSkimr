@@ -97,6 +97,8 @@ export const NEXT_KIND = "next";
 
 /** The fewest nodes that a folded branch hides: folding one node would save nothing. */
 export const MIN_FOLDED = 2;
+/** The role of a view in the dialog "Choose view": one of a group of radio buttons. */
+export const RADIO_ROLE = "radio";
 
 /** Where the chosen view is kept in the browser, and the views that can be chosen so far: the others
  * are greyed out in the dialog until they exist (ADR 0158). */

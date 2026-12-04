@@ -2,6 +2,8 @@ import { createSignal, onCleanup, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { Button } from "../../shared/ui/Button";
+import { FoldSummary } from "../../shared/ui/FoldSummary";
 import { ENTER_KEY } from "./consts";
 import { storeCredential } from "./credentials";
 import { failureText } from "./failure";
@@ -160,12 +162,12 @@ export function CredentialForm(props: CredentialFormProps) {
   const onEnter = enterHandler(submit);
   return (
     <details class={styles.box} open={props.open} onToggle={closeHandler(forget)}>
-      <summary class={styles.summary}>{t(I18N_KEYS.PROJECTS_CREDENTIAL_NEW)}</summary>
+      <FoldSummary class={styles.summary}>{t(I18N_KEYS.PROJECTS_CREDENTIAL_NEW)}</FoldSummary>
       <div class={styles.fields} role="group" aria-label={t(I18N_KEYS.PROJECTS_CREDENTIAL_NEW)}>
         <Inputs fields={fields} onEnter={onEnter} />
-        <button type="button" class={styles.button} disabled={busy()} onClick={submit}>
+        <Button disabled={busy()} onClick={submit}>
           {busy() ? t(I18N_KEYS.PROJECTS_CREDENTIAL_SAVING) : t(I18N_KEYS.PROJECTS_CREDENTIAL_SAVE)}
-        </button>
+        </Button>
         <p class={styles.hint}>{t(I18N_KEYS.PROJECTS_CREDENTIAL_HINT)}</p>
         <Notices stored={stored()} failure={failure()} />
       </div>

@@ -48,6 +48,7 @@ fn import(
         max_index_bytes: LIMIT,
         max_file_bytes: FILE_LIMIT,
         min_mapped,
+        min_project_uses: 0,
         symbol_kinds: &[],
         separator: "",
         library_root: "",
@@ -88,6 +89,7 @@ fn a_missing_index_is_a_coded_failure_and_the_threshold_is_kept() {
         max_index_bytes: LIMIT,
         max_file_bytes: FILE_LIMIT,
         min_mapped: 0.5,
+        min_project_uses: 0,
         symbol_kinds: &[],
         separator: "",
         library_root: "",
@@ -177,6 +179,7 @@ fn the_importer_returns_the_symbols_it_creates_from_the_kinds_of_the_request() {
             separator: ".",
             max_created_symbols: 10,
             min_mapped: 0.0,
+            min_project_uses: 0,
             ..request(&path, &root, (&files, &symbols, &[]))
         })
         .expect("imports");

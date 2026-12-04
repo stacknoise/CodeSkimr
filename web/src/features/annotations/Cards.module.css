@@ -24,26 +24,6 @@
     gap: var(--space-8);
 }
 
-.actions button {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--accent);
-    font: 11px var(--font-sans);
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.actions button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
-.actions .danger {
-    color: var(--bad);
-    font-weight: 600;
-}
-
 .task {
     display: flex;
     align-items: flex-start;

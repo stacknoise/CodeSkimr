@@ -5,6 +5,7 @@ import { cx } from "../../shared/ui/cx";
 import { DisclosureButton } from "../../shared/ui/DisclosureButton";
 import { Highlight } from "../../shared/ui/Highlight";
 import { SearchField } from "../../shared/ui/SearchField";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { AbapGitCard, AbapGitMissed } from "./AbapGitCard";
 import { PART_SEPARATOR, SCOPE_DEPTH_VAR, SCOPE_HEADING_ID } from "./consts";
 import { failureText } from "./failure";
@@ -222,24 +223,20 @@ function TreeTools(props: {
         value={props.search}
         onInput={props.onSearch}
       />
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         disabled={props.foldOff !== null}
         title={props.foldOff ?? undefined}
         onClick={props.onExpand}
       >
         {t(I18N_KEYS.PROJECTS_SCOPE_EXPAND_ALL)}
-      </button>
-      <button
-        type="button"
-        class={styles.button}
+      </Button>
+      <Button
         disabled={props.foldOff !== null}
         title={props.foldOff ?? undefined}
         onClick={props.onCollapse}
       >
         {t(I18N_KEYS.PROJECTS_SCOPE_COLLAPSE_ALL)}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -377,18 +374,14 @@ function Foot(props: {
   return (
     <div class={styles.foot}>
       <span class={styles.muted}>{t(I18N_KEYS.PROJECTS_SCOPE_FOOTER)}</span>
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         disabled={!props.changed}
         title={props.changed ? undefined : t(I18N_KEYS.PROJECTS_SCOPE_NOTHING_CHANGED)}
         onClick={props.onReset}
       >
         {props.confirming ? t(I18N_KEYS.PROJECTS_SCOPE_CANCEL) : t(I18N_KEYS.PROJECTS_SCOPE_RESET)}
-      </button>
-      <button
-        type="button"
-        class={cx(styles.button, styles.primary)}
+      </Button>
+      <PrimaryButton
         disabled={!props.changed || props.saving}
         title={props.changed ? undefined : t(I18N_KEYS.PROJECTS_SCOPE_NOTHING_CHANGED)}
         onClick={props.onSave}
@@ -398,7 +391,7 @@ function Foot(props: {
           : props.confirming
             ? t(I18N_KEYS.PROJECTS_SCOPE_APPLY)
             : t(I18N_KEYS.PROJECTS_SCOPE_SAVE)}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }

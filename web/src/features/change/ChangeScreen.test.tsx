@@ -28,7 +28,13 @@ function symbol(id: number, name: string, signature: string, visibility = "publi
   };
 }
 
-function usage(path: string, line: number, status: string, confidence = "certain"): UsageOut {
+function usage(
+  path: string,
+  line: number,
+  status: string,
+  confidence = "certain",
+  verified = false,
+): UsageOut {
   return {
     from: { id: line, kind: "method", qualified_name: `Shop.Checkout.Flow${line}` },
     path,
@@ -36,6 +42,7 @@ function usage(path: string, line: number, status: string, confidence = "certain
     column: 5,
     kind: "call",
     confidence,
+    verified,
     status,
   };
 }
@@ -138,7 +145,7 @@ const ANSWER: ChangeAnswer = {
           total: 3,
           is_cut: false,
           items: [
-            usage("Checkout/Flow.cs", 118, "not_touched"),
+            usage("Checkout/Flow.cs", 118, "not_touched", "certain", true),
             usage("Checkout/Flow.cs", 164, "not_touched", "probable"),
             usage("Orders/Service.cs", 88, "adapted"),
           ],
@@ -196,6 +203,28 @@ describe("ChangeScreen, view Impact", () => {
     const panel = within(screen.getByRole("region", { name: "Usages of the selected symbol" }));
     expect(panel.getByText("Changed signature")).toBeInTheDocument();
     expect(panel.getByText(/Only direct usages are known/)).toBeInTheDocument();
+  });
+
+  it("narrows the usages to the verified or the presumed ones and starts again at all for another symbol (ADR 0171)", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    const grid = await screen.findByRole("grid", { name: "Symbols the change touches" });
+    const panel = () =>
+      within(screen.getByRole("region", { name: "Usages of the selected symbol" }));
+    expect(
+      await screen.findByText("Preliminary: 2 of 3 places are not verified"),
+    ).toBeInTheDocument();
+    fireEvent.click(panel().getByRole("button", { name: "Verified only 1" }));
+    expect(panel().getByText("118")).toBeInTheDocument();
+    expect(panel().queryByText("164")).toBeNull();
+    fireEvent.click(panel().getByRole("button", { name: "Presumed only 2" }));
+    expect(panel().queryByText("118")).toBeNull();
+    fireEvent.click(panel().getByRole("button", { name: "All 3" }));
+    fireEvent.click(panel().getByRole("button", { name: "Verified only 1" }));
+    grid.focus();
+    fireEvent.keyDown(grid, { key: "ArrowUp" });
+    const certainty = within(panel().getByRole("group", { name: "Certainty" }));
+    expect(certainty.getByRole("button", { name: /^All/ })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("selects a row with the arrow keys and lists only the open places until 'All' is pressed", async () => {

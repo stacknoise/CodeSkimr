@@ -8,6 +8,7 @@ import { KindBadge } from "../explorer/KindBadge";
 import { fit, transformOf, zoomAt } from "../graph/viewport";
 import { useNavigation } from "../graph/useNavigation";
 import type { Size, View } from "../graph/types";
+import { BareButton } from "../../shared/ui/Button";
 import {
   COLUMN,
   GRAPH,
@@ -20,6 +21,7 @@ import {
 import { buildGraph, type Card, type Column, type Edge, type Graph } from "./graph";
 import { highlightOf, type Highlight } from "./highlight";
 import { Legend } from "./Legend";
+import { usageLines } from "./lines";
 import type { UsagesAnswer } from "./types";
 import styles from "./GraphView.module.css";
 
@@ -93,8 +95,7 @@ function CardButton(props: {
 }) {
   const card = () => props.card;
   return (
-    <button
-      type="button"
+    <BareButton
       class={cx(
         styles.card,
         card().focus && styles.focus,
@@ -109,7 +110,7 @@ function CardButton(props: {
       onKeyDown={(event) => onEnter(event, () => props.onOpen(card()))}
     >
       <CardText card={card()} />
-    </button>
+    </BareButton>
   );
 }
 
@@ -145,30 +146,27 @@ export function startView(graph: Graph, area: Size): View {
 function ZoomButtons(props: { onZoom: (notches: number) => void; onFit: () => void }) {
   return (
     <div class={styles.zoom}>
-      <button
-        type="button"
+      <BareButton
         title={t(I18N_KEYS.USAGES_ZOOM_IN)}
         aria-label={t(I18N_KEYS.USAGES_ZOOM_IN)}
         onClick={() => props.onZoom(-ZOOM_BUTTON_NOTCHES)}
       >
         {ZOOM_SYMBOL.in}
-      </button>
-      <button
-        type="button"
+      </BareButton>
+      <BareButton
         title={t(I18N_KEYS.USAGES_ZOOM_OUT)}
         aria-label={t(I18N_KEYS.USAGES_ZOOM_OUT)}
         onClick={() => props.onZoom(ZOOM_BUTTON_NOTCHES)}
       >
         {ZOOM_SYMBOL.out}
-      </button>
-      <button
-        type="button"
+      </BareButton>
+      <BareButton
         title={t(I18N_KEYS.USAGES_ZOOM_FIT)}
         aria-label={t(I18N_KEYS.USAGES_ZOOM_FIT)}
         onClick={props.onFit}
       >
         {ZOOM_SYMBOL.fit}
-      </button>
+      </BareButton>
     </div>
   );
 }
@@ -217,10 +215,12 @@ function Edges(props: { graph: Graph; highlight: Highlight }) {
     <svg class={styles.edges} aria-hidden={true}>
       <For each={props.graph.edges}>
         {(edge) => (
-          <path
-            d={edge.d}
-            class={cx(styles.edge, styles[edge.tone], dimmed(edge) && styles.dimEdge)}
-          />
+          <Show when={!usageLines.isHidden(edge.tone)}>
+            <path
+              d={edge.d}
+              class={cx(styles.edge, styles[edge.tone], dimmed(edge) && styles.dimEdge)}
+            />
+          </Show>
         )}
       </For>
     </svg>
@@ -299,7 +299,7 @@ export function GraphView(props: {
         />
         <ZoomButtons onZoom={state.zoom} onFit={state.fit} />
       </div>
-      <Legend />
+      <Legend lines={usageLines} />
     </div>
   );
 }

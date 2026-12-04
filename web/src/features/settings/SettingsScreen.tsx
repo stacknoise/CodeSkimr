@@ -16,6 +16,7 @@ import {
   SETTINGS_TAB_ID_PREFIX,
   SETTINGS_TAB_STOP,
   SETTINGS_TABS,
+  TAB_ROLE,
 } from "./consts";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./SettingsScreen.module.css";
@@ -33,6 +34,8 @@ import { LANGUAGES } from "../../shared/i18n/consts";
 import { CODES_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import { statusInfo } from "../status/status";
+import { BareButton, Button } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 
 /** The theme cards and the follow-system switch. */
 function ThemePanel() {
@@ -71,9 +74,8 @@ function LanguagePanel() {
   return (
     <section class={`${styles.panel} ${styles.narrow}`}>
       <h2>{t(I18N_KEYS.SETTINGS_LANGUAGE_TITLE)}</h2>
-      <select
+      <Select
         id={LANGUAGE_FIELD_ID}
-        class={styles.field}
         aria-label={t(I18N_KEYS.SETTINGS_LANGUAGE_TITLE)}
         value={currentLanguage()}
         onChange={(event) =>
@@ -87,7 +89,7 @@ function LanguagePanel() {
             </option>
           )}
         </For>
-      </select>
+      </Select>
       <p class={styles.note}>{t(I18N_KEYS.SETTINGS_STORAGE_NOTE)}</p>
     </section>
   );
@@ -99,9 +101,9 @@ function CodesPanel() {
     <section class={`${styles.panel} ${styles.narrow}`}>
       <h2>{t(I18N_KEYS.SETTINGS_CODES_TITLE)}</h2>
       <p class={styles.note}>{t(I18N_KEYS.SETTINGS_CODES_NOTE)}</p>
-      <button type="button" class={styles.field} onClick={() => navigate(CODES_ROUTE.path)}>
+      <Button class={styles.codes} onClick={() => navigate(CODES_ROUTE.path)}>
         {t(I18N_KEYS.SETTINGS_CODES_ACTION)}
-      </button>
+      </Button>
     </section>
   );
 }
@@ -151,9 +153,8 @@ function TabBar() {
       >
         <For each={SETTINGS_TABS}>
           {(tab) => (
-            <button
-              type="button"
-              role="tab"
+            <BareButton
+              role={TAB_ROLE}
               id={`${SETTINGS_TAB_ID_PREFIX}${tab.id}`}
               aria-controls={SETTINGS_PANEL_ID}
               aria-selected={settingsTab() === tab.id}
@@ -162,7 +163,7 @@ function TabBar() {
               onClick={() => showSettingsTab(tab.id)}
             >
               {t(tab.label)}
-            </button>
+            </BareButton>
           )}
         </For>
       </div>

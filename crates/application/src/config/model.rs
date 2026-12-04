@@ -11,7 +11,7 @@ use std::time::Duration;
 use super::Bridges;
 use super::consts::{MEMORY_FOLLOWS_GLOBAL, NO_INDEXER};
 use crate::consts::BYTES_PER_MIB;
-use crate::ports::IndexLimits;
+use crate::ports::{ImportLimits, IndexLimits};
 
 /// The complete, validated configuration. Built by [`crate::config::Config::resolve`].
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -468,6 +468,9 @@ pub struct Level2 {
     /// Most symbols one index may make level 2 create (ADR 0055); an index that wants more fails
     /// as a whole.
     pub max_created_symbols: u32,
+    /// Fewest uses of project symbols an index must hold for a verdict; fewer gives the hint
+    /// `RES-305` instead of an error (ADR 0170). 0 turns this off.
+    pub min_project_uses: u32,
     /// Pause in seconds after the console window of the confirmation was opened, during which no
     /// other window is opened for any project (ADR 0071, decision 4a).
     pub confirm_window_cooldown_seconds: u32,
@@ -694,6 +697,17 @@ impl Graph {
 }
 
 impl Level2 {
+    /// The limits of the import of an index.
+    #[must_use]
+    pub const fn import_limits(&self) -> ImportLimits {
+        ImportLimits {
+            max_index_bytes: self.max_index_bytes,
+            min_mapped: self.min_mapped,
+            min_project_uses: self.min_project_uses,
+            max_created_symbols: self.max_created_symbols,
+        }
+    }
+
     /// The limits of one run of any indexer: the global memory limit.
     #[must_use]
     pub fn limits(&self) -> IndexLimits {

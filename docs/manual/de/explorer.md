@@ -20,7 +20,7 @@ Für den gewählten Typ: Brotkrumenpfad, Name mit Art und Sichtbarkeit, Dokument
 
 Die Metriken sind unter anderem Codezeilen, zyklomatische Komplexität, Wartbarkeitsindex und Instabilität. Jede ist gegen Grenzwerte aus der Konfiguration (`metrics.*` in `config/default.toml`) als gut, mittel oder schlecht gefärbt. **Neben der Farbe steht immer die Zahl**; der Tooltip einer Spalte nennt die Grenzen.
 
-Sprachen der Basis-Stufe ([Übersicht](index.md)) haben keinen Wartbarkeitsindex und keine Dokumentation oder Sichtbarkeit.
+Sprachen der Basis-Stufe ([Übersicht](index.md)) haben keinen Wartbarkeitsindex und keine Dokumentation und keine Sichtbarkeit, außer Dart: Dort ist ein Name mit `_` privat.
 
 ## Quelltext-Spalte
 
@@ -62,9 +62,9 @@ Auf der Konsole gibt `codeskimr explain <Symbol>` denselben Ablauf als Gliederun
 
 **Vergleichen …** in der Kopfzeile eines Symbols vergleicht es mit einem anderen (ADR 0154). Die Schnellsuche öffnet sich im Auswahlmodus („X vergleichen mit …“, nur Symbole des geöffneten Projekts), und Ihr Treffer wird die zweite Seite. Die Seite **Symbole vergleichen** zeigt beide Seiten nebeneinander:
 
-- **Kennzahlen.** Eine Tabelle mit Zeilen, Komplexität, Wartbarkeit, Kopplung und mehr: je eine Spalte für jede Seite und die **Differenz** (rechts minus links). Sie sortiert und ihre Spalten lassen sich wie bei jeder Tabelle ziehen. Daneben zeigt eine Karte die **Ähnlichkeit** in Prozent, gemessen wie bei der Dubletten-Regel der Konventionsprüfung; sie gibt es nur für zwei Symbole mit gespeicherten Fingerabdrücken.
+- **Kennzahlen.** Eine Tabelle mit Zeilen, Komplexität, Wartbarkeit, Kopplung und mehr: je eine Spalte für jede Seite und die **Differenz** (rechts minus links). Sie sortiert und ihre Spalten lassen sich wie bei jeder Tabelle ziehen. Daneben zeigt eine Karte die **Ähnlichkeit** in Prozent, gemessen wie bei der Dubletten-Regel der Konventionsprüfung (ein Codemuster, das mehrfach vorkommt, zählt so oft, wie es vorkommt, ADR 0168; zwei gleiche Funktionen bleiben bei 100 %); sie gibt es nur für zwei Symbole mit gespeicherten Fingerabdrücken.
 - **Code.** Die Leiste über dem Code schaltet zwischen **Nebeneinander** und **Unterschiede markieren**. Sie zählt die Zeilen, die nur links, nur rechts oder geändert sind, hat das Kästchen **Leerraum ignorieren** und die Knöpfe **Vorige** und **Nächste**, um die Unterschiede abzugehen (ausgegraut, mit dem Grund als Tooltip, wenn es keine gibt). Die Trennlinie zwischen den Seiten ziehen Sie oder bewegen sie mit den Pfeiltasten. Der Streifen am rechten Rand hat einen Knopf je Folge unterschiedlicher Zeilen („Unterschied 2 von 5“); ein Klick springt dorthin. Eine Seite, die länger als `compare.max_lines` ist (standardmäßig 2000), wird ohne Markierungen gezeigt.
-- **Namen und Seiten.** Ein Name in einem Kopf springt in den Explorer. **Seiten tauschen**, **Anderes Symbol wählen** und **Schließen** stehen in der Kopfzeile. Der Zustand bleibt erhalten, solange das Programm läuft.
+- **Namen und Seiten.** Ein Name in einem Kopf springt in den Explorer. **Seiten tauschen**, **Anderes Symbol wählen** und **Schließen** stehen in der Kopfzeile. Die Seiten, **Leerraum ignorieren** und die Ansicht stehen in der Adresse der Seite: Ein Link oder ein Neuladen bringt den Vergleich zurück. Nach einem neuen Scan verfällt ein Vergleich von Symbolen, weil sich die Symbole geändert haben können; ein Vergleich von Stellen bleibt.
 
 Aus der Konventionsprüfung kommen Sie ohne Suche in den Vergleich: Jeder Fund zu doppeltem Code (`CHK-102`) hat dort den Icon-Knopf **Vergleichen** neben dem Stift (ausgegraut mit Tooltip bei anderen Funden). Er zeigt die Stelle der Kopie links und die des Originals rechts. Die Seiten sind hier Stellen mit Datei und Zeilen, keine Symbole, darum steht im Titel `Datei:Zeile`; Kennzahlen und Ähnlichkeit gibt es für Stellen nicht.
 

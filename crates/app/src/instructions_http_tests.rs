@@ -13,6 +13,7 @@ use crate::security_http_tests::{bearer, command_request, status};
 use crate::security_tests::{
     CREDENTIAL_CANARY, assert_answers_clean, command, contains, files, folders, run,
 };
+use crate::ui_commands::person_name;
 
 /// The headers of a call from the UI of the same origin.
 fn proof(url: &str, token: &str) -> Vec<String> {
@@ -170,8 +171,11 @@ fn nobody_names_the_approver(url: &str, token: &str, written: &str) -> Vec<Strin
 fn written_by_person(url: &str, token: &str) -> String {
     let by_person = as_ui(url, token, ("instructions.write", write_body("Use tabs.")));
     assert!(by_person.contains("\"origin\":\"person\""), "{by_person}");
+    // The name of the user of the computer (`person_name`), as the server reads it from the same
+    // environment.
+    let name = person_name(|key| std::env::var(key).ok());
     assert!(
-        by_person.contains("\"approved_by\":\"local\""),
+        by_person.contains(&format!("\"approved_by\":\"{name}\"")),
         "{by_person}"
     );
     by_person

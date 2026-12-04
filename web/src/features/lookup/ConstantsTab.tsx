@@ -1,6 +1,7 @@
 import { Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { PrimaryButton } from "../../shared/ui/Button";
 import {
   constantsOutcome,
   constantsQuery,
@@ -69,16 +70,15 @@ function SearchForm(props: { project: number }) {
         value={constantsQuery()}
         onInput={(event) => setConstantsQuery(event.currentTarget.value)}
       />
-      <button
+      <PrimaryButton
         type="submit"
-        class={styles.primary}
         disabled={busy() || blocked() !== null}
         title={blocked() === null ? undefined : t(blocked() ?? I18N_KEYS.LOOKUP_NEED_QUERY)}
       >
         {t(
           runningTab() === LOOKUP_TAB.constants ? I18N_KEYS.LOOKUP_FINDING : I18N_KEYS.LOOKUP_FIND,
         )}
-      </button>
+      </PrimaryButton>
     </form>
   );
 }

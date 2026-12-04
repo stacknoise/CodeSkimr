@@ -21,9 +21,10 @@ test.describe("the tab Scan and the performance targets", () => {
       "aria-valuenow",
       "100",
     );
-    await page.getByRole("group", { name: "Performance" }).locator("summary").first().click();
-    await expect(page.getByText("Pipeline", { exact: true })).toBeVisible();
+    // The pipeline sits under the percentage; it is folded once the scan is over.
+    await page.getByRole("group", { name: "Pipeline" }).locator("summary").click();
     await expect(page.getByText("Parse", { exact: true })).toBeVisible();
+    await page.getByRole("group", { name: "Performance" }).locator("summary").first().click();
     await expect(page.getByRole("cell", { name: "C#" })).toBeVisible();
 
     // The performance targets are an entry of the status bar and belong to the whole program.

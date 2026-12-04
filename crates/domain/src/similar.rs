@@ -5,13 +5,13 @@
 //! inverted index of the hashes, so bodies that share no hash are never compared. A hash that
 //! more bodies share than `max_owners` (getters, constructors, boilerplate) does not make bodies
 //! candidates: it would cost the square of its owners and says little about a copy. The
-//! similarity of a candidate pair is still computed from all hashes, so it equals
-//! [`Fingerprints::similarity`].
+//! similarity of a candidate pair is still computed from all hashes, repeats counted (ADR 0168),
+//! so it equals [`Fingerprints::similarity`]. The counts of a body are made once, not per pair.
 
 use std::collections::{HashMap, HashSet};
 
 use crate::consts::PERCENT_BASE;
-use crate::fingerprint::{Fingerprints, ratio};
+use crate::fingerprint::{Fingerprints, overlap_of, ratio};
 
 /// Two bodies whose similarity reached the minimum.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -20,7 +20,7 @@ pub struct SimilarPair {
     pub first: usize,
     /// Index of the later body in the input.
     pub second: usize,
-    /// Jaccard similarity, the same value as [`Fingerprints::similarity`] gives.
+    /// Jaccard similarity with repeats counted, the same value as [`Fingerprints::similarity`] gives.
     pub similarity: f64,
     /// The similarity in whole percent, rounded down.
     pub percent: u32,
@@ -35,10 +35,10 @@ pub fn similar_pairs(
     minimum_percent: u32,
     max_owners: usize,
 ) -> Vec<SimilarPair> {
-    let sets: Vec<_> = bodies.iter().map(|body| body.hashes()).collect();
+    let counts: Vec<_> = bodies.iter().map(|body| body.counts()).collect();
     let mut owners: HashMap<u64, Vec<usize>> = HashMap::new();
-    for (index, set) in sets.iter().enumerate() {
-        for hash in set {
+    for (index, held) in counts.iter().enumerate() {
+        for hash in held.keys() {
             owners.entry(*hash).or_default().push(index);
         }
     }
@@ -50,12 +50,13 @@ pub fn similar_pairs(
             }
         }
     }
-    let size = |index: usize| sets.get(index).map_or(0, HashSet::len);
     let mut pairs: Vec<SimilarPair> = candidates
         .into_iter()
         .filter_map(|(first, second)| {
-            let common = sets.get(first)?.intersection(sets.get(second)?).count();
-            let total = size(first) + size(second) - common;
+            let (common, total) = overlap_of(
+                (counts.get(first)?, bodies.get(first)?.entries().len()),
+                (counts.get(second)?, bodies.get(second)?.entries().len()),
+            );
             Some(SimilarPair {
                 first,
                 second,
@@ -79,9 +80,6 @@ fn whole_percent(common: usize, total: usize) -> u32 {
 /// gives for the pair and that `CHK-102` reports.
 #[must_use]
 pub fn similarity_percent(first: &Fingerprints, second: &Fingerprints) -> u32 {
-    let (mine, theirs) = (first.hashes(), second.hashes());
-    whole_percent(
-        mine.intersection(&theirs).count(),
-        mine.union(&theirs).count(),
-    )
+    let (common, total) = first.overlap(second);
+    whole_percent(common, total)
 }

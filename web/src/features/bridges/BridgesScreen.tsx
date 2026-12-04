@@ -14,6 +14,7 @@ import {
   shownTab,
 } from "./bridges";
 import { TabBar } from "../../shared/ui/TabBar";
+import { PrimaryButton } from "../../shared/ui/Button";
 import { readBridgesTab, writeBridgesTab } from "./address";
 import { TAB, TAB_ID_PREFIX } from "./consts";
 import { closeDialog, dialogTarget, openDialog } from "./dialog";
@@ -88,15 +89,13 @@ function Header(props: { loaded: boolean; file: boolean }) {
         <h1>{t(I18N_KEYS.BRIDGES_TITLE)}</h1>
         <p class={styles.sub}>{t(I18N_KEYS.BRIDGES_SUBTITLE)}</p>
       </div>
-      <button
-        type="button"
-        class={`${styles.button} ${styles.primary}`}
+      <PrimaryButton
         disabled={!props.loaded || !props.file}
         title={reason()}
         onClick={() => openDialog({ index: null, draft: null, remove: false })}
       >
         {t(I18N_KEYS.BRIDGES_ADD)}
-      </button>
+      </PrimaryButton>
     </header>
   );
 }

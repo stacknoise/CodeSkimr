@@ -53,6 +53,7 @@ error-RES-301 = Ein Verweis passt auf mehrere Symbole und wurde als wahrscheinli
 error-RES-302 = Zu wenige Stellen des SCIP-Indexes ließen sich Symbolen des Projekts zuordnen. Die Verweise der Stufe 1 bleiben.
 error-RES-303 = Der SCIP-Index verlangt mehr neue Symbole, als erlaubt ist. Der ganze Import wurde abgelehnt, die Verweise der Stufe 1 bleiben.
 error-RES-304 = Ein Name trifft mehr Symbole, als erlaubt ist, und kein Gültigkeitsbereich oder Typ grenzt ihn ein. Die Stelle wurde nicht zugeordnet.
+error-RES-305 = Der SCIP-Index enthält zu wenige Verwendungen von Symbolen des Projekts für eine Aussage. Stufe 2 gibt für diese Sprache kein Urteil ab, die Verweise der Stufe 1 bleiben.
 error-RES-501 = Der SCIP-Index ist größer als das eingestellte Limit und wurde nicht gelesen. Die Verweise der Stufe 1 bleiben.
 error-RES-502 = Der Indexer lief länger als das eingestellte Zeitlimit und wurde samt aller Unterprozesse gestoppt. Die Verweise der Stufe 1 bleiben.
 error-RES-503 = Der Indexer hat mehr Ausgabe geschrieben als erlaubt und wurde gestoppt. Die Verweise der Stufe 1 bleiben.

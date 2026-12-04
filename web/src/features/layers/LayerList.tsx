@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { BareButton, Button } from "../../shared/ui/Button";
 import { MOVE, MOVE_MARK, REMOVE_MARK } from "./consts";
 import type { LayerEntry } from "./types";
 import styles from "./LayersScreen.module.css";
@@ -17,15 +18,9 @@ export interface LayerActions {
 /** A small square button with a mark and a spoken name. */
 function Mark(props: { mark: string; label: string; disabled?: boolean; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      class={styles.small}
-      disabled={props.disabled}
-      aria-label={props.label}
-      onClick={() => props.onClick()}
-    >
+    <Button icon disabled={props.disabled} aria-label={props.label} onClick={() => props.onClick()}>
       {props.mark}
-    </button>
+    </Button>
   );
 }
 
@@ -75,13 +70,12 @@ function Chips(props: { layer: LayerEntry; index: number; actions: LayerActions 
         {(prefix) => (
           <li class={styles.chip}>
             <span class={styles.mono}>{prefix}</span>
-            <button
-              type="button"
+            <BareButton
               aria-label={t(I18N_KEYS.LAYERS_REMOVE_NAMESPACE, { name: prefix })}
               onClick={() => props.actions.onRemoveNamespace(props.index, prefix)}
             >
               {REMOVE_MARK}
-            </button>
+            </BareButton>
           </li>
         )}
       </For>
@@ -106,15 +100,13 @@ function LayerCard(props: {
         actions={props.actions}
       />
       <Chips layer={props.layer} index={props.index} actions={props.actions} />
-      <button
-        type="button"
-        class={styles.secondary}
+      <Button
         disabled={!props.canAdd}
         title={props.canAdd ? undefined : t(I18N_KEYS.LAYERS_ADD_SELECTION_OFF)}
         onClick={() => props.actions.onAddSelection(props.index)}
       >
         {t(I18N_KEYS.LAYERS_ADD_SELECTION)}
-      </button>
+      </Button>
     </li>
   );
 }

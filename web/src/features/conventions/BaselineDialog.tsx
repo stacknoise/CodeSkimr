@@ -6,6 +6,7 @@ import { Modal } from "../../shared/ui/Modal";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { useKeydown } from "../../shared/keys/keydown";
 import { useLayer } from "../../shared/keys/layers";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { BASELINE_DIALOG_TITLE_ID, CLOSE_KEY } from "./consts";
 import {
   baselineWriteFailure,
@@ -70,19 +71,15 @@ function Foot(props: {
 }) {
   return (
     <div class={styles.foot}>
-      <button type="button" class={styles.secondary} onClick={props.onClose}>
-        {t(I18N_KEYS.CONVENTIONS_BASELINE_CANCEL)}
-      </button>
-      <button type="button" class={styles.secondary} onClick={props.onLook}>
-        {t(I18N_KEYS.CONVENTIONS_BASELINE_LOOK)}
-      </button>
-      <button type="button" class={styles.primary} disabled={props.busy} onClick={props.onWrite}>
+      <Button onClick={props.onClose}>{t(I18N_KEYS.CONVENTIONS_BASELINE_CANCEL)}</Button>
+      <Button onClick={props.onLook}>{t(I18N_KEYS.CONVENTIONS_BASELINE_LOOK)}</Button>
+      <PrimaryButton disabled={props.busy} onClick={props.onWrite}>
         {t(
           props.busy
             ? I18N_KEYS.CONVENTIONS_BASELINE_WRITING
             : I18N_KEYS.CONVENTIONS_BASELINE_WRITE,
         )}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }

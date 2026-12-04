@@ -51,6 +51,7 @@ fn creation_of<'a>(request: &ImportRequest<'a>) -> Creation<'a> {
         max_symbols: request.max_created_symbols,
         library_root: request.library_root,
         max_references: MAX_REFERENCES_PER_IMPORT,
+        min_uses: request.min_project_uses,
     }
 }
 

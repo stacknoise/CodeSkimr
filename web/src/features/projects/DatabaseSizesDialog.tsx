@@ -15,6 +15,7 @@ import { Modal } from "../../shared/ui/Modal";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { failed } from "../explorer/failure";
 import { CANCEL_KEY, PERCENT_SIGN } from "../scan/consts";
+import { Button } from "../../shared/ui/Button";
 import {
   COMMAND_DATABASE_SIZES,
   DB_KIND,
@@ -186,19 +187,15 @@ function Foot(props: {
   return (
     <div class={styles.foot}>
       <span class={styles.hint}>{t(I18N_KEYS.PROJECTS_DB_SIZES_CELLS_HINT)}</span>
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         disabled={props.answer.loading || props.running}
         title={props.running ? t(I18N_KEYS.PROJECTS_DB_SIZES_RUNNING) : undefined}
         onClick={props.onAgain}
       >
         {t(I18N_KEYS.PROJECTS_DB_SIZES_MEASURE_AGAIN)}
-      </button>
+      </Button>
       <CompactButton sizes={ready()} running={props.running} compact={props.compact} />
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         disabled={ready() === undefined}
         onClick={() => {
           const table = ready();
@@ -208,7 +205,7 @@ function Foot(props: {
         {copier.state() === COPY.copied
           ? t(I18N_KEYS.PROJECTS_DB_SIZES_COPIED)
           : t(I18N_KEYS.PROJECTS_DB_SIZES_COPY)}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -243,9 +240,9 @@ function Head(props: {
       <h2 id={DB_SIZES_DIALOG_TITLE_ID} class={styles.title}>
         {t(I18N_KEYS.PROJECTS_DB_SIZES_TITLE, { name: props.name })}
       </h2>
-      <button type="button" class={styles.button} ref={props.closeRef} onClick={props.onClose}>
+      <Button ref={props.closeRef} onClick={props.onClose}>
         {t(I18N_KEYS.PROJECTS_DB_SIZES_CLOSE)}
-      </button>
+      </Button>
     </div>
   );
 }

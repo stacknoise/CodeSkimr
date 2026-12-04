@@ -1,3 +1,4 @@
+import { ARIA_POPUP } from "../../shared/ui/consts";
 import { createSignal, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -6,6 +7,7 @@ import { useLayer } from "../../shared/keys/layers";
 import { Budgets } from "../scan/Budgets";
 import { CANCEL_KEY } from "../scan/consts";
 import { performance } from "../scan/performance";
+import { BareButton } from "../../shared/ui/Button";
 import styles from "./Performance.module.css";
 
 /** The entry "Performance" of the status bar: it says how many targets were missed, and a click
@@ -22,17 +24,16 @@ export function Performance() {
   });
   return (
     <>
-      <button
-        type="button"
+      <BareButton
         class={styles.entry}
         aria-expanded={open()}
-        aria-haspopup="dialog"
+        aria-haspopup={ARIA_POPUP.dialog}
         onClick={() => setOpen(!open())}
       >
         {state().missed > 0
           ? t(I18N_KEYS.STATUS_PERFORMANCE_MISSED, { count: state().missed })
           : t(I18N_KEYS.STATUS_PERFORMANCE)}
-      </button>
+      </BareButton>
       <Show when={open()}>
         <div class={styles.popup} role="dialog" aria-label={t(I18N_KEYS.SCAN_BUDGETS_TITLE)}>
           <Budgets

@@ -20,7 +20,7 @@ For the selected type: breadcrumb, name with kind and visibility, documentation,
 
 The metrics are lines of code, cyclomatic complexity, maintainability index, instability and more. Each one is coloured good, medium or poor against limits from the configuration (`metrics.*` in `config/default.toml`). **The number is always shown next to the colour**; the tooltip of a column names the limits.
 
-Basic-tier languages ([overview](index.md)) have no maintainability index and no documentation or visibility.
+Basic-tier languages ([overview](index.md)) have no maintainability index and no documentation, and no visibility except Dart, where a name starting with `_` is private.
 
 ## Source column
 
@@ -62,9 +62,9 @@ On the console, `codeskimr explain <symbol>` prints the same flow as an outline,
 
 **Compare…** in the header of a symbol compares it with another one (ADR 0154). The quick search opens in pick mode ("Compare X with …", symbols of the open project only), and your hit becomes the second side. The page **Compare symbols** shows both sides next to each other:
 
-- **Key figures.** A table with lines, complexity, maintainability, coupling and more: one column for each side and the **difference** (right minus left). It sorts and its columns can be dragged like every table. Next to it a card shows the **similarity** in percent, measured like the duplicate rule of the convention check; it is given only for two symbols whose fingerprints are stored.
+- **Key figures.** A table with lines, complexity, maintainability, coupling and more: one column for each side and the **difference** (right minus left). It sorts and its columns can be dragged like every table. Next to it a card shows the **similarity** in percent, measured like the duplicate rule of the convention check (a pattern of code that occurs several times counts as often as it occurs, ADR 0168; two identical functions stay at 100 %); it is given only for two symbols whose fingerprints are stored.
 - **Code.** The bar over the code switches between **Side by side** and **Mark differences**. It counts the lines that are only left, only right or changed, has the checkbox **Ignore white space** and the buttons **Previous** and **Next** to step along the differences (greyed out, with the reason as tooltip, when there are none). The divider between the sides is dragged or moved with the arrow keys. The strip at the right edge has one button per run of different rows ("Difference 2 of 5"); a click jumps to it. A side longer than `compare.max_lines` (2000 by default) is shown without marks.
-- **Names and sides.** A name in a head jumps to the explorer. **Swap sides**, **Choose another symbol** and **Close** are in the header. The state is kept while the program runs.
+- **Names and sides.** A name in a head jumps to the explorer. **Swap sides**, **Choose another symbol** and **Close** are in the header. The sides, **Ignore white space** and the view are in the address of the page: a link or a reload brings the comparison back. After a new scan a comparison of symbols is dropped, because the symbols may have changed; a comparison of places stays.
 
 From the convention check you reach the comparison without the search: every finding of duplicated code (`CHK-102`) has the icon button **Compare** next to the pen there (greyed out, with a tooltip, for other findings). It shows the place of the copy on the left and the place of the original on the right. The sides are places with a file and lines here, not symbols, so the title reads `file:line`; there are no key figures and no similarity for places.
 

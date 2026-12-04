@@ -13,6 +13,7 @@ function listing(value: string): EffectiveSettings {
   return {
     user_file: null,
     overrides: [],
+    installed_memory_mb: null,
     settings: [
       {
         key: "scan.max_workers",

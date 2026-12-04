@@ -3,6 +3,7 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
+import { Button } from "../../shared/ui/Button";
 import { TOOL_STATE } from "./consts";
 import { ago } from "./format";
 import { checkTools, toolsChecking, toolsOf } from "./projects";
@@ -102,16 +103,14 @@ function PanelHeader(props: { row: ProjectRow }) {
     <header class={styles.header}>
       <h2>{t(I18N_KEYS.PROJECTS_TOOLS_TITLE, { name: props.row.name })}</h2>
       <CheckedAt row={props.row} />
-      <button
-        type="button"
-        class={styles.again}
+      <Button
         disabled={toolsChecking().has(props.row.id)}
         onClick={() => void checkTools(props.row.id)}
       >
         {toolsChecking().has(props.row.id)
           ? t(I18N_KEYS.PROJECTS_TOOLS_CHECKING)
           : t(I18N_KEYS.PROJECTS_TOOLS_CHECK_AGAIN)}
-      </button>
+      </Button>
     </header>
   );
 }

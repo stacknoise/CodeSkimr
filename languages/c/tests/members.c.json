@@ -1,0 +1,476 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 35,
+      "operands": null,
+      "operators": null,
+      "symbol": "members"
+    },
+    {
+      "decisions": null,
+      "loc": 6,
+      "operands": null,
+      "operators": null,
+      "symbol": "members.node"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "members.color"
+    },
+    {
+      "decisions": 1,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "members.count"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "members.walk"
+    },
+    {
+      "decisions": 0,
+      "loc": 7,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "members.total"
+    }
+  ],
+  "loc": 35,
+  "references": [
+    {
+      "at": "14:11",
+      "from": "members.node",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "node"
+    },
+    {
+      "at": "16:24",
+      "from": "members.node.visit",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "node"
+    },
+    {
+      "at": "28:15",
+      "from": "members.node_t",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "node"
+    },
+    {
+      "at": "31:24",
+      "from": "members.count",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "node"
+    },
+    {
+      "at": "32:11",
+      "from": "members.count",
+      "kind": "read",
+      "receiver": null,
+      "target": "n"
+    },
+    {
+      "at": "32:19",
+      "from": "members.count",
+      "kind": "call",
+      "receiver": null,
+      "target": "count"
+    },
+    {
+      "at": "32:25",
+      "from": "members.count",
+      "kind": "read",
+      "receiver": null,
+      "target": "n"
+    },
+    {
+      "at": "32:28",
+      "from": "members.count",
+      "kind": "read",
+      "receiver": null,
+      "target": "next"
+    },
+    {
+      "at": "35:17",
+      "from": "members",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "node"
+    },
+    {
+      "at": "37:16",
+      "from": "members.walk",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "node"
+    },
+    {
+      "at": "38:11",
+      "from": "members.walk",
+      "kind": "read",
+      "receiver": null,
+      "target": "n"
+    },
+    {
+      "at": "38:14",
+      "from": "members.walk",
+      "kind": "call",
+      "receiver": null,
+      "target": "visit"
+    },
+    {
+      "at": "38:20",
+      "from": "members.walk",
+      "kind": "read",
+      "receiver": null,
+      "target": "n"
+    },
+    {
+      "at": "41:10",
+      "from": "members",
+      "kind": "import",
+      "receiver": null,
+      "target": "members.h"
+    },
+    {
+      "at": "44:24",
+      "from": "members.total",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "node"
+    },
+    {
+      "at": "44:36",
+      "from": "members.total",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "node_t"
+    },
+    {
+      "at": "45:14",
+      "from": "members.total",
+      "kind": "read",
+      "receiver": null,
+      "target": "LIMIT"
+    },
+    {
+      "at": "46:4",
+      "from": "members.total",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "uint_t"
+    },
+    {
+      "at": "46:16",
+      "from": "members.total",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "uint_t"
+    },
+    {
+      "at": "46:37",
+      "from": "members.total",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "node"
+    },
+    {
+      "at": "47:4",
+      "from": "members.total",
+      "kind": "read",
+      "receiver": null,
+      "target": "head"
+    },
+    {
+      "at": "47:10",
+      "from": "members.total",
+      "kind": "write",
+      "receiver": null,
+      "target": "value"
+    },
+    {
+      "at": "48:4",
+      "from": "members.total",
+      "kind": "write",
+      "receiver": null,
+      "target": "sum"
+    },
+    {
+      "at": "48:10",
+      "from": "members.total",
+      "kind": "read",
+      "receiver": null,
+      "target": "sum"
+    },
+    {
+      "at": "48:16",
+      "from": "members.total",
+      "kind": "read",
+      "receiver": null,
+      "target": "head"
+    },
+    {
+      "at": "48:22",
+      "from": "members.total",
+      "kind": "read",
+      "receiver": null,
+      "target": "value"
+    },
+    {
+      "at": "49:11",
+      "from": "members.total",
+      "kind": "call",
+      "receiver": null,
+      "target": "count"
+    },
+    {
+      "at": "49:17",
+      "from": "members.total",
+      "kind": "read",
+      "receiver": null,
+      "target": "head"
+    },
+    {
+      "at": "49:25",
+      "from": "members.total",
+      "kind": "read",
+      "receiver": null,
+      "target": "sum"
+    },
+    {
+      "at": "49:31",
+      "from": "members.total",
+      "kind": "read",
+      "receiver": null,
+      "target": "n"
+    },
+    {
+      "at": "49:41",
+      "from": "members.total",
+      "kind": "read",
+      "receiver": null,
+      "target": "spare"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "members",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-51:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "members.MAX_ITEMS",
+      "parent": "members",
+      "signature": "#define MAX_ITEMS 16",
+      "span": "0:0-1:0",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "The limit of a list.",
+      "kind": "constant",
+      "name": "members.LIMIT",
+      "parent": "members",
+      "signature": "static const int LIMIT = 10;",
+      "span": "5:0-5:28",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "members.NAME",
+      "parent": "members",
+      "signature": "const char *const NAME = \"x\";",
+      "span": "6:0-6:29",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "A node of a list.\nSecond line.",
+      "kind": "struct",
+      "name": "members.node",
+      "parent": "members",
+      "signature": null,
+      "span": "11:0-17:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "The payload.",
+      "kind": "field",
+      "name": "members.node.value",
+      "parent": "members.node",
+      "signature": null,
+      "span": "13:4-13:14",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "members.node.next",
+      "parent": "members.node",
+      "signature": null,
+      "span": "14:16-14:21",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "members.node.prev",
+      "parent": "members.node",
+      "signature": null,
+      "span": "14:23-14:28",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "members.node.label",
+      "parent": "members.node",
+      "signature": null,
+      "span": "15:4-15:18",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "members.node.visit",
+      "parent": "members.node",
+      "signature": null,
+      "span": "16:4-16:32",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "Colors of the palette.",
+      "kind": "enum",
+      "name": "members.color",
+      "parent": "members",
+      "signature": null,
+      "span": "20:0-25:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "The first one.",
+      "kind": "enum_member",
+      "name": "members.color.RED",
+      "parent": "members.color",
+      "signature": null,
+      "span": "22:4-22:7",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "members.color.GREEN",
+      "parent": "members.color",
+      "signature": null,
+      "span": "23:4-23:13",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "members.color.BLUE",
+      "parent": "members.color",
+      "signature": null,
+      "span": "24:4-24:8",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "members.uint_t",
+      "parent": "members",
+      "signature": null,
+      "span": "27:0-27:28",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "members.node_t",
+      "parent": "members",
+      "signature": null,
+      "span": "28:0-28:27",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "Counts the nodes.",
+      "kind": "function",
+      "name": "members.count",
+      "parent": "members",
+      "signature": "static int count(struct node *n)",
+      "span": "31:0-33:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "members.walk",
+      "parent": "members",
+      "signature": "int walk(struct node *n)",
+      "span": "37:0-39:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "members.total",
+      "parent": "members",
+      "signature": "static int total(struct node *head, node_t *spare)",
+      "span": "44:0-50:1",
+      "static": false,
+      "visibility": "private"
+    }
+  ]
+}

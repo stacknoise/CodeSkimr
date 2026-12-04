@@ -7,6 +7,7 @@ import { cx } from "../../shared/ui/cx";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { Modal } from "../../shared/ui/Modal";
 import { CANCEL_KEY } from "../scan/consts";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { CONFLICT_TITLE_ID } from "./consts";
 import { markLines } from "./diff";
 import { Author } from "./Marks";
@@ -57,23 +58,18 @@ function Decisions(props: {
 }) {
   return (
     <div class={styles.actions}>
-      <button type="button" ref={props.cancelRef} class={styles.secondary} onClick={props.onCancel}>
+      <Button ref={props.cancelRef} onClick={props.onCancel}>
         {t(I18N_KEYS.INSTR_CONFLICT_CANCEL)}
-      </button>
-      <button type="button" class={styles.secondary} disabled={props.busy} onClick={props.onTake}>
+      </Button>
+      <Button disabled={props.busy} onClick={props.onTake}>
         {t(I18N_KEYS.INSTR_CONFLICT_TAKE)}
-      </button>
-      <button type="button" class={styles.secondary} disabled={props.busy} onClick={props.onKeep}>
+      </Button>
+      <Button disabled={props.busy} onClick={props.onKeep}>
         {t(I18N_KEYS.INSTR_CONFLICT_KEEP)}
-      </button>
-      <button
-        type="button"
-        class={styles.primary}
-        disabled
-        title={t(I18N_KEYS.INSTR_CONFLICT_MERGE_HINT)}
-      >
+      </Button>
+      <PrimaryButton disabled title={t(I18N_KEYS.INSTR_CONFLICT_MERGE_HINT)}>
         {t(I18N_KEYS.INSTR_CONFLICT_MERGE)}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }

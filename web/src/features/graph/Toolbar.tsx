@@ -2,6 +2,7 @@ import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { BareButton, Button } from "../../shared/ui/Button";
 import { DEPTHS, LEVEL } from "./consts";
 import type { Level } from "./types";
 import styles from "./Toolbar.module.css";
@@ -40,8 +41,7 @@ function Choice(props: {
   title?: string | undefined;
 }) {
   return (
-    <button
-      type="button"
+    <BareButton
       class={cx(styles.level, props.on && styles.on)}
       aria-pressed={props.on}
       disabled={props.disabled}
@@ -49,7 +49,7 @@ function Choice(props: {
       onClick={props.onClick}
     >
       {props.label}
-    </button>
+    </BareButton>
   );
 }
 
@@ -156,9 +156,9 @@ export function Toolbar(props: ToolbarProps) {
           </>
         )}
       </Show>
-      <button type="button" class={styles.fit} onClick={props.onFit}>
+      <Button small onClick={props.onFit}>
         {t(I18N_KEYS.GRAPH_ACTION_FIT)} <kbd class={styles.kbd}>{t(I18N_KEYS.GRAPH_FIT_KEY)}</kbd>
-      </button>
+      </Button>
       <span class={styles.hint}>{t(I18N_KEYS.GRAPH_HINT_NAVIGATION)}</span>
     </div>
   );

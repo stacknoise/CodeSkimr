@@ -73,6 +73,7 @@ export const REASON_TEXT: Record<string, MessageKey> = {
   cancelled: I18N_KEYS.PROJECTS_REPORT_REASON_CANCELLED,
   busy: I18N_KEYS.PROJECTS_REPORT_REASON_BUSY,
   paused: I18N_KEYS.PROJECTS_REPORT_REASON_PAUSED,
+  too_little_material: I18N_KEYS.PROJECTS_REPORT_REASON_TOO_LITTLE_MATERIAL,
 };
 
 /** The text of a skip reason; a reason of a newer server is shown as its key. */
@@ -115,6 +116,7 @@ export const SKIP_TODO: Record<string, MessageKey> = {
   cancelled: I18N_KEYS.PROJECTS_REPORT_TODO_RETRY,
   busy: I18N_KEYS.PROJECTS_REPORT_TODO_LATER,
   paused: I18N_KEYS.PROJECTS_REPORT_TODO_LATER,
+  too_little_material: I18N_KEYS.PROJECTS_REPORT_TODO_TOO_LITTLE_MATERIAL,
 };
 
 /** What to do about a failed language, by its error code; any other code is simply tried again. */

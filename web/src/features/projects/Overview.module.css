@@ -67,22 +67,6 @@
     overflow-wrap: anywhere;
 }
 
-.link {
-    align-self: flex-start;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
-}
-
-.link:disabled {
-    color: var(--muted);
-    cursor: default;
-}
-
 .table {
     width: 100%;
     margin-top: var(--space-8);
@@ -110,4 +94,9 @@
 .table .number {
     text-align: left;
     font-variant-numeric: tabular-nums;
+}
+
+/* Place of the link button in the column. */
+.link {
+    align-self: flex-start;
 }

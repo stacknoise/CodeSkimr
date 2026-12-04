@@ -242,3 +242,7 @@ pub(crate) fn compare_symbols_lines(
     lines.extend(row_lines(answer));
     Ok(lines)
 }
+
+#[cfg(test)]
+#[path = "symbol_compare_tests.rs"]
+mod tests;

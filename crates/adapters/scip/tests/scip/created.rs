@@ -122,6 +122,7 @@ fn creation(kinds: &[(String, SymbolKind)]) -> Creation<'_> {
         max_symbols: 100,
         library_root: "",
         max_references: 1_000,
+        min_uses: 0,
     }
 }
 

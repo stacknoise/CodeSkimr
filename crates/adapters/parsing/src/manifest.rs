@@ -240,6 +240,19 @@ pub struct VisibilityRules {
     /// keyword does.
     #[serde(default)]
     pub name_rules: Vec<NameRule>,
+    /// Blocks in which a marker sets the visibility of the declarations behind it, such as the
+    /// access specifiers of a C++ class (ADR 0174).
+    pub sections: Option<VisibilitySections>,
+}
+
+/// Where a marker sets the visibility of the declarations that follow it.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VisibilitySections {
+    /// Node kind of the block that holds the declarations (`field_declaration_list`).
+    pub container: String,
+    /// Node kind of the marker (`access_specifier`); its text is a keyword of the pack.
+    pub marker: String,
 }
 
 /// Tags that enclose the summary inside a documentation comment, such as `<summary>` in C#.

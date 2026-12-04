@@ -318,6 +318,9 @@ pub const EXPORT_ID: &str = "id";
 /// The gap between two rows is divided by this to get the space a layer band adds above and
 /// below its boxes.
 pub const BAND_PAD_DIVISOR: u32 = 2;
+/// The gap between two rows is divided by this to get the vertical gap between two lines of one
+/// wrapped row.
+pub const LINE_GAP_DIVISOR: u32 = 2;
 /// A line of a wrapped row is centred: the free space is divided by this and put on the left.
 pub const CENTRE_DIVISOR: u32 = 2;
 /// The fewest boxes in a line of a row, whatever the configuration says.
@@ -539,7 +542,7 @@ pub const SHORTCUT_CRITICAL: &str = "K";
 pub const SHORTCUT_NOTE: &str = "N";
 /// Default shortcut of `annotations.add_task`.
 pub const SHORTCUT_TASK: &str = "T";
-/// The author of every annotation until the team edition has accounts (ADR 0068).
+/// The name for a person when the environment names none (ADR 0068, ADR 0153).
 pub const LOCAL_AUTHOR: &str = "local";
 
 /// `Level2Answer::state` when a background task runs level 2.
