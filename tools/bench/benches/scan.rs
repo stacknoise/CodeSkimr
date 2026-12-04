@@ -14,7 +14,8 @@ use criterion::Criterion;
 mod common;
 
 use common::{
-    SCRATCH, build_binary, build_corpus, build_csharp_corpus, measure, root, scan_summary, wipe,
+    SCRATCH, build_binary, build_c_corpus, build_corpus, build_cpp_corpus, build_csharp_corpus,
+    measure, root, scan_summary, wipe,
 };
 
 /// Where criterion writes its results, relative to the repository root.
@@ -41,6 +42,13 @@ fn scans(c: &mut Criterion) -> io::Result<()> {
         &binary,
         &build_csharp_corpus(&scratch)?,
         "full_100k_loc_csharp",
+    )?;
+    scan_corpus(c, &binary, &build_c_corpus(&scratch)?, "full_100k_loc_c")?;
+    scan_corpus(
+        c,
+        &binary,
+        &build_cpp_corpus(&scratch)?,
+        "full_100k_loc_cpp",
     )
 }
 

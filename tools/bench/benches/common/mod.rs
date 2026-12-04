@@ -108,6 +108,49 @@ fn csharp_source(index: usize, random: &mut Lcg) -> String {
     text
 }
 
+/// Functions per C or C++ file; with the lines around them a file has about 250 lines.
+const C_FAMILY_FUNCTIONS: usize = 20;
+
+/// The two languages of the C family the corpus is generated in.
+#[derive(Clone, Copy)]
+enum Flavor {
+    C,
+    Cpp,
+}
+
+/// The source of C or C++ file `index`: functions that call the shared names on a value and on a
+/// function of another file, branch and loop, as C code does. In C++ the functions are methods of a
+/// class in a namespace.
+fn c_family_source(index: usize, random: &mut Lcg, flavor: Flavor) -> String {
+    let mut text = String::new();
+    let (open, close, indent) = match flavor {
+        Flavor::C => (String::new(), String::new(), ""),
+        Flavor::Cpp => (
+            format!(
+                "namespace part{} {{\n/// The type of module {index}.\nclass Thing{index} {{\npublic:\n",
+                index / FILES_PER_FOLDER
+            ),
+            "};\n}\n".to_string(),
+            "    ",
+        ),
+    };
+    let _ = writeln!(text, "#include <stdint.h>\n\n{open}");
+    for function in 0..C_FAMILY_FUNCTIONS {
+        let name = shared_method(function);
+        let other = random.below(FILES);
+        let (first, second) = (
+            shared_method(random.below(SHARED_METHODS.len())),
+            shared_method(random.below(SHARED_METHODS.len())),
+        );
+        let _ = writeln!(
+            text,
+            "{indent}/* Function {function}. */\n{indent}int {name}_{index}_{function}(int x, int y) {{\n{indent}    int a = {first}_{other}_{function}(x) + {second}_{index}_{function}(y);\n{indent}    for (int i = 0; i < x; i++) {{\n{indent}        a += {first}_{index}_{function}(i) + {second}_{other}_{function}(a);\n{indent}    }}\n{indent}    if (a > {function}) {{\n{indent}        return a + {first}_{other}_{function}(a) + y;\n{indent}    }}\n{indent}    return a + {second}_{index}_{function}(y);\n{indent}}}\n"
+        );
+    }
+    let _ = writeln!(text, "{close}");
+    text
+}
+
 /// Removes a folder with everything below it; a folder that does not exist is no error.
 pub fn wipe(path: &Path) -> io::Result<()> {
     fs::remove_dir_all(path).or_else(|error| match error.kind() {
@@ -151,6 +194,27 @@ pub fn build_csharp_corpus(scratch: &Path) -> io::Result<PathBuf> {
         (scratch, "corpus-csharp"),
         |index| format!("Thing{index}.cs"),
         csharp_source,
+    )
+}
+
+/// A corpus of C files with about 100k lines; it measures the scan of the C family against the
+/// budget of 100k lines in one second.
+#[allow(dead_code, reason = "not every benchmark scans the C corpus")]
+pub fn build_c_corpus(scratch: &Path) -> io::Result<PathBuf> {
+    write_corpus(
+        (scratch, "corpus-c"),
+        |index| format!("thing{index}.c"),
+        |index, random| c_family_source(index, random, Flavor::C),
+    )
+}
+
+/// The same for C++: classes in namespaces.
+#[allow(dead_code, reason = "not every benchmark scans the C++ corpus")]
+pub fn build_cpp_corpus(scratch: &Path) -> io::Result<PathBuf> {
+    write_corpus(
+        (scratch, "corpus-cpp"),
+        |index| format!("thing{index}.cpp"),
+        |index, random| c_family_source(index, random, Flavor::Cpp),
     )
 }
 
