@@ -231,7 +231,7 @@ impl SymbolExplain {
         let items = self
             .ports
             .flow
-            .read(&detail.path, &file.lines.join(LINE_JOIN), first..=last)
+            .read(&detail.language, &file.lines.join(LINE_JOIN), first..=last)
             .ok_or_else(|| unreadable(stale))?;
         let graph = FlowGraph::build(&items);
         Ok(self.assemble(&detail, (first, last), &file.lines, (&graph, stale)))
