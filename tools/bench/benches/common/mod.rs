@@ -60,7 +60,7 @@ fn file_source(index: usize, random: &mut Lcg) -> String {
 
 /// Files that share the bodies of their methods, as copies of one function do in real projects.
 const DUPLICATE_GROUP: usize = 10;
-/// Methods per file of the duplicate corpus; a file has with the long function a file has about 240 lines.
+/// Methods per file of the duplicate corpus; with the long function a file has about 240 lines.
 const DUPLICATE_METHODS: usize = 8;
 /// Blocks of the long function of every file of the duplicate corpus.
 const LONG_BLOCKS: usize = 12;
