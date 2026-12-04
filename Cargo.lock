@@ -596,6 +596,7 @@ dependencies = [
  "codeskimr_codes",
  "codeskimr_domain",
  "process-wrap",
+ "serde_json",
  "sysinfo",
  "tempfile",
  "thiserror 2.0.21",

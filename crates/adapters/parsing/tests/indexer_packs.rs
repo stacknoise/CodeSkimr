@@ -172,7 +172,10 @@ mod tests {
     #[test]
     fn the_abap_indexer_runs_an_embedded_script_with_a_package_and_a_restricted_node() {
         let packs = LanguagePacks::load(&languages()).expect("packs load");
-        let pack = packs.iter().find(|pack| pack.id().to_string() == "abap").expect("abap");
+        let pack = packs
+            .iter()
+            .find(|pack| pack.id().to_string() == "abap")
+            .expect("abap");
         let spec = pack.indexer().expect("an indexer");
         assert_eq!(spec.indexer.program, "node");
         assert_eq!(spec.script, "abaplint-scip");

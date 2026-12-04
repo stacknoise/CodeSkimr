@@ -296,7 +296,7 @@ function main() {
     ),
   }));
   // `wx`: the index is a new file; an existing file or link at that place is an error.
-  fs.writeFileSync(output, index(PROJECT_ROOT_URI, TOOL_NAME, TOOL_VERSION, documents), { flag: "wx" });
+  fs.writeFileSync(output, index(PROJECT_ROOT_URI, TOOL_NAME, `${TOOL_VERSION}+abaplint-${core.Registry.abaplintVersion()}`, documents), { flag: "wx" });
 }
 
 module.exports = { index, varint, ROLE_DEFINITION, readProjectFile };

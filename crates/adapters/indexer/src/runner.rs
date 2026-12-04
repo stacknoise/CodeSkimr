@@ -19,7 +19,8 @@ use tempfile::TempDir;
 use crate::consts::{
     BYTES_PER_MB, EXCERPT_BYTES, HEAP_SHARE_PERCENT, HOME_DIR_NAME, INDEX_FILE_NAME, LOG_CODE,
     LOG_EXCERPT, LOG_INDEXER, NODE_PATH_ENV, OUTPUT_DIR_PREFIX, PATH_ENV, PERCENT,
-    PLACEHOLDER_HEAP_MB, SCRATCH_DIR_NAME, SURVIVED_CODE,
+    PERMISSION_GRANT_PREFIX, PERMISSION_LIST_MARKS, PERMISSION_PATH_REFUSED, PLACEHOLDER_HEAP_MB,
+    SCRATCH_DIR_NAME, SURVIVED_CODE,
 };
 use crate::env::{self, Environment, Folders};
 use crate::error::{FailureReason, IndexerError};
@@ -100,11 +101,13 @@ impl ProcessIndexRunner {
                 project_root: job.permit.project_root(),
             },
         );
+        let npm_home = env::real_home_variables(&self.source_env);
         let probe = Probe {
             env: &environment,
             redact: self.redact,
             neutral_dir: &output.scratch,
             project_root: job.permit.project_root(),
+            npm_home: &npm_home,
         };
         let (problems, _) = Self::examine(job.spec, &probe);
         if !problems.is_empty() {
@@ -292,14 +295,18 @@ fn installed_package(spec: &IndexerSpec, probe: &Probe<'_>) -> Option<Installed>
 }
 
 /// The arguments of the indexer with the placeholders filled in.
+///
+/// An argument that grants access to the file system (`--allow-fs-read=`, `--allow-fs-write=` of
+/// the permission model of Node.js) must name exactly the paths that were meant: Node reads a
+/// comma as the end of a path and `*` as a pattern, so a value with one of them is refused and the
+/// run does not start.
 fn args_of(
     workdir: &Path,
-    output: &OutputDir,
-    job: &IndexJob<'_>,
+    index: &Path,
+    args: &[String],
     made: &Prepared<'_>,
-) -> Vec<OsString> {
+) -> Result<Vec<OsString>, IndexerError> {
     let root = workdir.to_string_lossy();
-    let index = output.index();
     let index_text = index.to_string_lossy();
     let script = made
         .inputs
@@ -312,20 +319,31 @@ fn args_of(
         .installed
         .map(|found| found.folder.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let separator = std::path::MAIN_SEPARATOR_STR;
     let replacements = [
         (PLACEHOLDER_PROJECT, root.as_ref()),
         (PLACEHOLDER_OUTPUT, index_text.as_ref()),
         (PLACEHOLDER_SCRIPT, script.as_str()),
         (PLACEHOLDER_FILES, files.as_ref()),
         (PLACEHOLDER_PACKAGE, package.as_str()),
-        (PLACEHOLDER_SEPARATOR, separator),
+        (PLACEHOLDER_SEPARATOR, std::path::MAIN_SEPARATOR_STR),
     ];
-    job.spec
-        .args
-        .iter()
-        .map(|arg| OsString::from(substitute(arg, &replacements)))
+    args.iter()
+        .map(|arg| {
+            let text = substitute(arg, &replacements);
+            if grants_access(&text) && text.contains(PERMISSION_LIST_MARKS) {
+                return Err(failed(
+                    FailureReason::Inputs(PERMISSION_PATH_REFUSED.to_owned()),
+                    String::new(),
+                ));
+            }
+            Ok(OsString::from(text))
+        })
         .collect()
+}
+
+/// Whether an argument is a grant of the permission model.
+fn grants_access(arg: &str) -> bool {
+    arg.starts_with(PERMISSION_GRANT_PREFIX)
 }
 
 /// The environment of the run with `NODE_PATH` set to the folder of the global packages, if the
@@ -351,7 +369,7 @@ fn launch_of(
     let workdir = workdir_of(job)?;
     Ok(Launch {
         program: program_of(job, environment)?,
-        args: args_of(&workdir, output, job, made),
+        args: args_of(&workdir, &output.index(), &job.spec.args, made)?,
         env: with_package_path(with_memory_env(job, environment), made.installed),
         cwd: workdir,
         limits: Limits {
@@ -445,6 +463,7 @@ impl IndexRunner for ProcessIndexRunner {
             redact: self.redact,
             neutral_dir: &neutral,
             project_root: &root,
+            npm_home: &env::real_home_variables(&self.source_env),
         };
         let (problems, found) = Self::examine(spec, &probe);
         if problems.is_empty() {
@@ -547,9 +566,100 @@ fn project_file_near(wanted: &[String], root: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::ffi::OsString;
+    use std::path::{Path, PathBuf};
+
     use super::{
-        heap_mb, matches_project_file, outermost_project_folders, project_file_near, substitute,
+        Inputs, Installed, Prepared, args_of, heap_mb, matches_project_file,
+        outermost_project_folders, project_file_near, substitute, with_package_path,
     };
+
+    fn texts(args: &[OsString]) -> Vec<String> {
+        args.iter()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    fn prepared<'a>(inputs: &'a Inputs, installed: Option<&'a Installed>) -> Prepared<'a> {
+        Prepared { inputs, installed }
+    }
+
+    fn inputs() -> Inputs {
+        Inputs {
+            script: Some((PathBuf::from("/run/input/s.cjs"), "text")),
+            files: PathBuf::from("/run/input/files.txt"),
+        }
+    }
+
+    fn installed() -> Installed {
+        Installed {
+            root: PathBuf::from("/g/node_modules"),
+            folder: PathBuf::from("/g/node_modules/@abaplint/core"),
+            version: codeskimr_application::ports::ToolVersion::parse("2.0.0").unwrap(),
+        }
+    }
+
+    fn args(list: &[&str]) -> Vec<String> {
+        list.iter().map(|arg| (*arg).to_owned()).collect()
+    }
+
+    #[test]
+    fn every_placeholder_of_an_argument_is_replaced() {
+        let inputs = inputs();
+        let found = installed();
+        let made = prepared(&inputs, Some(&found));
+        let list = args(&[
+            "{script}",
+            "{files}",
+            "{package}{sep}",
+            "{project}",
+            "{output}",
+            "--allow-fs-read={project}{sep}",
+        ]);
+        let result = args_of(Path::new("/p"), Path::new("/run/index.scip"), &list, &made).unwrap();
+        let sep = std::path::MAIN_SEPARATOR;
+        assert_eq!(
+            texts(&result),
+            [
+                "/run/input/s.cjs".to_owned(),
+                "/run/input/files.txt".to_owned(),
+                format!("/g/node_modules/@abaplint/core{sep}"),
+                "/p".to_owned(),
+                "/run/index.scip".to_owned(),
+                format!("--allow-fs-read=/p{sep}"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_comma_or_an_asterisk_in_a_granted_path_stops_the_run() {
+        let inputs = inputs();
+        let made = prepared(&inputs, None);
+        let list = args(&["--allow-fs-read={project}{sep}"]);
+        for folder in ["/home/u/a,b", "/data/proj*"] {
+            let result = args_of(Path::new(folder), Path::new("/run/i"), &list, &made);
+            assert!(result.is_err(), "{folder}");
+        }
+        // The same folder in an argument that grants nothing is only text.
+        let plain = args(&["--project", "{project}"]);
+        assert!(args_of(Path::new("/home/u/a,b"), Path::new("/run/i"), &plain, &made).is_ok());
+    }
+
+    #[test]
+    fn node_path_is_replaced_in_any_spelling_and_not_doubled() {
+        let environment = vec![
+            (OsString::from("Node_Path"), OsString::from("/planted")),
+            (OsString::from("PATH"), OsString::from("/bin")),
+        ];
+        let found = installed();
+        let result = with_package_path(environment, Some(&found));
+        let node_paths: Vec<&OsString> = result
+            .iter()
+            .filter(|(name, _)| name.to_string_lossy().eq_ignore_ascii_case("NODE_PATH"))
+            .map(|(_, value)| value)
+            .collect();
+        assert_eq!(node_paths, [&OsString::from("/g/node_modules")]);
+    }
 
     fn wanted(names: &[&str]) -> Vec<String> {
         names.iter().map(|name| (*name).to_owned()).collect()

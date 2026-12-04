@@ -16,6 +16,7 @@ use crate::consts::{
     MAX_PACKAGE_JSON_BYTES, NPM_PROGRAM, NPM_ROOT_ARGS, PACKAGE_JSON, PACKAGE_VERSION_KEY,
     PROBE_MAX_MEMORY, PROBE_MAX_OUTPUT, PROBE_TIMEOUT,
 };
+use crate::env::Environment;
 use crate::process::{Launch, Limits, run_guarded};
 use crate::tools::{Probe, path_of, resolve};
 
@@ -76,7 +77,7 @@ fn global_root(probe: &Probe<'_>) -> Option<PathBuf> {
     let launch = Launch {
         program: npm,
         args: NPM_ROOT_ARGS.iter().map(OsString::from).collect(),
-        env: probe.env.clone(),
+        env: with_real_home(probe),
         cwd: probe.neutral_dir.to_path_buf(),
         limits: Limits {
             timeout: PROBE_TIMEOUT,
@@ -93,6 +94,19 @@ fn global_root(probe: &Probe<'_>) -> Option<PathBuf> {
     let text = finished.stdout_text();
     let line = text.lines().map(str::trim).find(|line| !line.is_empty())?;
     outside_project(Path::new(line), probe.project_root)
+}
+
+/// The environment of the probe with the variables of the real home in place of the empty one.
+fn with_real_home(probe: &Probe<'_>) -> Environment {
+    let mut env = probe.env.clone();
+    env.retain(|(name, _)| {
+        !probe
+            .npm_home
+            .iter()
+            .any(|(real, _)| real.eq_ignore_ascii_case(name))
+    });
+    env.extend(probe.npm_home.iter().cloned());
+    env
 }
 
 /// `root` if it is absolute, exists and does not lie inside the project.
@@ -120,9 +134,109 @@ fn read_package_json(folder: &Path) -> Option<String> {
     fs::read_to_string(file).ok()
 }
 
-/// The value of the key `"version"` in the text of a `package.json`.
+/// The top-level field `version` of a `package.json`.
 fn version_of(text: &str) -> Option<ToolVersion> {
-    let after = text.split_once(PACKAGE_VERSION_KEY)?.1;
-    let value = after.split('"').nth(1)?;
-    ToolVersion::parse(value)
+    let json: serde_json::Value = serde_json::from_str(text).ok()?;
+    ToolVersion::parse(json.get(PACKAGE_VERSION_KEY)?.as_str()?)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use super::{outside_project, package_folder, version_of};
+
+    #[test]
+    fn the_version_is_the_top_level_field_and_nothing_else() {
+        let text =
+            r#"{"description":"\"version\": \"9.9.9\"","version":"2.1.0","x":{"version":"7.0.0"}}"#;
+        assert_eq!(version_of(text).unwrap().to_string(), "2.1.0");
+        assert!(version_of("not json").is_none());
+        assert!(version_of(r#"{"name":"x"}"#).is_none());
+    }
+
+    #[test]
+    fn a_global_folder_inside_the_project_or_relative_is_not_used() {
+        let project = tempfile::tempdir().unwrap();
+        let inside = project.path().join("node_modules");
+        fs::create_dir(&inside).unwrap();
+        assert_eq!(outside_project(&inside, project.path()), None);
+        assert_eq!(
+            outside_project(std::path::Path::new("node_modules"), project.path()),
+            None
+        );
+        let elsewhere = tempfile::tempdir().unwrap();
+        assert!(outside_project(elsewhere.path(), project.path()).is_some());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_package_folder_that_leads_out_of_the_root_by_a_link_is_not_used() {
+        let root = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(outside.path(), root.path().join("evil")).unwrap();
+        fs::create_dir(root.path().join("good")).unwrap();
+        let real_root = fs::canonicalize(root.path()).unwrap();
+        assert_eq!(package_folder(&real_root, "evil"), None);
+        assert!(package_folder(&real_root, "good").is_some());
+    }
+
+    /// A fake `npm` in `bin` that prints `APPDATA`, and a package `pkg` of version 3.0.0 in the
+    /// folder that `APPDATA` will name.
+    #[cfg(unix)]
+    fn fake_npm_and_package(bin: &std::path::Path) -> std::path::PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+
+        let npm = bin.join("npm");
+        fs::write(&npm, "#!/bin/sh\necho \"$APPDATA\"\n").unwrap();
+        fs::set_permissions(&npm, fs::Permissions::from_mode(0o755)).unwrap();
+        let real = fs::canonicalize(tempfile::tempdir().unwrap().keep()).unwrap();
+        fs::create_dir(real.join("pkg")).unwrap();
+        fs::write(real.join("pkg/package.json"), r#"{"version":"3.0.0"}"#).unwrap();
+        real
+    }
+
+    /// npm finds its global folder through the real home: the probe gets it, the run does not.
+    #[cfg(unix)]
+    #[test]
+    fn the_npm_probe_sees_the_real_appdata_and_not_the_empty_one() {
+        use codeskimr_application::ports::{ToolSpec, ToolVersion};
+        use std::ffi::OsString;
+
+        use crate::tools::Probe;
+
+        let bin = tempfile::tempdir().unwrap();
+        let real = fake_npm_and_package(bin.path());
+        let empty = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        let env = vec![
+            (OsString::from("PATH"), bin.path().as_os_str().to_owned()),
+            (
+                OsString::from("APPDATA"),
+                empty.path().as_os_str().to_owned(),
+            ),
+        ];
+        let npm_home = vec![(OsString::from("APPDATA"), real.as_os_str().to_owned())];
+        let probe = Probe {
+            env: &env,
+            redact: str::to_owned,
+            neutral_dir: empty.path(),
+            project_root: project.path(),
+            npm_home: &npm_home,
+        };
+        let tool = ToolSpec {
+            program: "p".to_owned(),
+            version_args: Vec::new(),
+            min_version: ToolVersion::parse("2.0.0").unwrap(),
+            npm_package: "pkg".to_owned(),
+        };
+        let seen = super::check(&tool, &probe).expect("found through the real APPDATA");
+        assert_eq!(seen.version.to_string(), "3.0.0");
+        let too_old = ToolSpec {
+            min_version: ToolVersion::parse("4.0.0").unwrap(),
+            ..tool
+        };
+        assert!(super::check(&too_old, &probe).is_err());
+        let _ = fs::remove_dir_all(real);
+    }
 }

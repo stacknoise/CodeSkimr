@@ -147,7 +147,7 @@ pub const NODE_PATH_ENV: &str = "NODE_PATH";
 /// File of an npm package that names its version.
 pub const PACKAGE_JSON: &str = "package.json";
 /// The key of the version in it.
-pub const PACKAGE_VERSION_KEY: &str = "\"version\"";
+pub const PACKAGE_VERSION_KEY: &str = "version";
 /// Largest `package.json` that is read, in bytes.
 pub const MAX_PACKAGE_JSON_BYTES: u64 = 1_048_576;
 /// Folder of the run that holds the files the indexer reads: the script and the list of files.
@@ -166,3 +166,12 @@ pub const SCRIPTS: &[(&str, &str)] = &[(
 
 /// The separator of a project-relative path, which is `/` on every system.
 pub const PATH_SEPARATOR: char = '/';
+
+/// The start of an argument that grants a right of the permission model of Node.js.
+pub const PERMISSION_GRANT_PREFIX: &str = "--allow-";
+/// Characters that Node.js reads in a granted path as the end of the path (`,`) or as a pattern
+/// (`*`); a path that holds one cannot be granted exactly.
+pub const PERMISSION_LIST_MARKS: &[char] = &[',', '*'];
+/// What an error says when a granted path holds one of them.
+pub const PERMISSION_PATH_REFUSED: &str =
+    "a path of the permission grant holds a comma or an asterisk";

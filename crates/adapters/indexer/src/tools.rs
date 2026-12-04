@@ -41,6 +41,9 @@ pub struct Probe<'a> {
     pub neutral_dir: &'a Path,
     /// The project folder, which `PATH` must not lead into.
     pub project_root: &'a Path,
+    /// The variables of the real home, for the one probe that asks npm where its global packages
+    /// are (ADR 0180); no indexer gets them.
+    pub npm_home: &'a Environment,
 }
 
 /// Why `tool` is not usable, or the version it reported if it is installed and recent enough.
