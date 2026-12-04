@@ -68,7 +68,7 @@ fn lines_of(node: &Value) -> String {
     }
 }
 
-/// The ways out of the node at `index`: `yes 3, no 7`.
+/// The ways out of the node at `index`: `true 3, false 7`.
 fn ways(speak: &Speaker<'_>, edges: &[Value], index: usize) -> Result<String, I18nError> {
     let mut found = Vec::new();
     for edge in edges {

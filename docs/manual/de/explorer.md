@@ -54,7 +54,7 @@ Kästen und Zeilen sind verknüpft: Ein Klick auf einen Kasten markiert seine Ze
 
 **Darstellung wählen …** öffnet einen Dialog, wie der Code erklärt wird. Das Ablaufdiagramm ist der Standard. Pseudocode (lokal) und eine KI-Erklärung stehen in der Liste, sind aber ausgegraut, mit dem Grund als Tooltip, bis es sie gibt; die KI-Erklärung bräuchte eine eigene Einstellung und einen Anbieter und würde den Code der Methode wegschicken. Die gewählte Darstellung merkt sich der Browser. Die Grenze `explain.flow.max_nodes` lässt sich im Dialog „Parameter“ ändern (sie gilt ab dem nächsten Start des Programms).
 
-Auf der Konsole gibt `codeskimr explain <Symbol>` denselben Ablauf als Gliederung aus, eine Zeile je Knoten mit Art, Zeilen und Wegen hinaus (`yes 3, no 7`); `--json` gibt den REST-Befehl `symbols.explain`. Ein MCP-Werkzeug dafür gibt es nicht.
+Auf der Konsole gibt `codeskimr explain <Symbol>` denselben Ablauf als Gliederung aus, eine Zeile je Knoten mit Art, Zeilen und Wegen hinaus (`wahr 3, falsch 7`); `--json` gibt den REST-Befehl `symbols.explain`. Ein MCP-Werkzeug dafür gibt es nicht.
 
 ## Zwei Symbole vergleichen
 
