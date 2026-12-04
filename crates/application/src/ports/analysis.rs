@@ -1,6 +1,7 @@
 //! Understanding code (adapters: `codeskimr_parsing` and the metrics of `codeskimr_domain`).
 
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 use std::time::Duration;
 
 use codeskimr_domain::{
@@ -149,6 +150,14 @@ pub trait FileAnalyzer: Send + Sync {
     /// all files of the language again. The default knows no such language.
     fn resolves_imports_by_file(&self, _language: &LanguageId) -> bool {
         false
+    }
+
+    /// A fingerprint of the configuration files below `root` that decide what an import names
+    /// (the `tsconfig.json` files and what they extend, ADR 0146). It becomes part of the naming
+    /// rules of a scan, so an incremental scan after one of them changed is a full scan. The
+    /// default knows no such file.
+    fn module_config_state(&self, _root: &Path) -> String {
+        String::new()
     }
 
     /// Whether `path` is a test file of `language` (`test_patterns` of its pack). The resolver

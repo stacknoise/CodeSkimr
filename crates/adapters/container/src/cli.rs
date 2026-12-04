@@ -19,14 +19,15 @@ use codeskimr_application::ports::{
 
 use crate::consts::{
     COPY_COMMAND, COPY_CONTENTS_SUFFIX, COPY_PATH_SEPARATOR, COPY_SECONDS, COPY_TO_STDOUT,
-    ENGINE_ENV_ALLOW, EXITED_STATUS, IMAGE_INSPECT_ARGS, INFO_ARGS, KILL_ARGS, LABEL_FILTER,
-    LABEL_OPTION, LABEL_VALUE_SEPARATOR, LIST_CONTAINERS_ARGS, LIST_VOLUMES_ARGS,
-    MESSAGE_LIMIT_CHARS, NO_STATE_TEXT, NOT_FOUND_TEXT, NOT_STARTED_TEXT, OOM_TRUE,
-    OUTPUT_LIMIT_BYTES, POLL_MILLIS, QUICK_SECONDS, REMOVE_CONTAINERS_ARGS, REMOVE_VOLUMES_ARGS,
-    RUN_LABEL_KEY, START_ARGS, STATE_ARGS, VOLUME_CREATE_ARGS, VOLUME_EXISTS_TEXT,
-    VOLUME_INSPECT_ARGS, WINDOWS_PROGRAM_SUFFIX,
+    DOCKER_ENDPOINT_ARGS, ENGINE_ENV_ALLOW, EXITED_STATUS, IMAGE_INSPECT_ARGS, INFO_ARGS,
+    KILL_ARGS, LABEL_FILTER, LABEL_OPTION, LABEL_VALUE_SEPARATOR, LIST_CONTAINERS_ARGS,
+    LIST_VOLUMES_ARGS, MESSAGE_LIMIT_CHARS, NO_STATE_TEXT, NOT_FOUND_TEXT, NOT_STARTED_TEXT,
+    OOM_TRUE, OUTPUT_LIMIT_BYTES, POLL_MILLIS, QUICK_SECONDS, REMOVE_CONTAINERS_ARGS,
+    REMOVE_VOLUMES_ARGS, RUN_LABEL_KEY, START_ARGS, STATE_ARGS, VOLUME_CREATE_ARGS,
+    VOLUME_EXISTS_TEXT, VOLUME_INSPECT_ARGS, WINDOWS_PROGRAM_SUFFIX,
 };
 use crate::engine::Engine;
+use crate::info::{docker_endpoint_is_local, podman_service_is_local};
 use crate::staging::stage;
 use crate::tar::read_single_file;
 
@@ -168,10 +169,11 @@ fn label_filter(run_id: &str) -> String {
 /// The absolute path of `name` in the folders of `search_path`; relative entries (the working
 /// folder) and everything that lies inside `project_root`, also through a link, are never used.
 fn locate(name: &str, search_path: &OsStr, project_root: &Path) -> Option<PathBuf> {
-    let avoid = project_root.canonicalize().ok();
+    // Without a resolved project folder nothing can be told apart from it: no program is used.
+    let avoid = project_root.canonicalize().ok()?;
     let outside = |path: &Path| {
         path.canonicalize()
-            .is_ok_and(|real| avoid.as_ref().is_none_or(|root| !real.starts_with(root)))
+            .is_ok_and(|real| !real.starts_with(&avoid))
     };
     std::env::split_paths(search_path)
         .filter(|folder| folder.is_absolute() && outside(folder))
@@ -268,6 +270,15 @@ impl ContainerEngine for CliEngine {
 
     fn info(&self) -> Result<String, EngineFailure> {
         self.succeed(INFO_ARGS, &[])
+    }
+
+    fn is_local(&self) -> Result<bool, EngineFailure> {
+        Ok(match self.kind {
+            EngineKind::Docker => {
+                docker_endpoint_is_local(&self.succeed(DOCKER_ENDPOINT_ARGS, &[])?)
+            }
+            EngineKind::Podman => podman_service_is_local(&self.info()?),
+        })
     }
 
     fn has_image(&self, image: &str) -> Result<bool, EngineFailure> {
@@ -404,6 +415,17 @@ mod tests {
     }
 
     #[test]
+    fn without_a_resolved_project_folder_no_program_is_used() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(folder.path().join("docker"), "").unwrap();
+        let search = std::env::join_paths([folder.path()]).unwrap();
+        assert_eq!(
+            locate("docker", &search, Path::new("/nonexistent-project")),
+            None
+        );
+    }
+
+    #[test]
     fn messages_are_cut_to_one_short_line() {
         assert_eq!(shorten("first\nsecond"), "first");
         assert_eq!(shorten(&"x".repeat(1000)).len(), MESSAGE_LIMIT_CHARS);
@@ -412,6 +434,7 @@ mod tests {
     #[test]
     fn only_the_allow_list_of_the_environment_reaches_the_program() {
         let folder = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
         std::fs::write(folder.path().join("docker"), "").unwrap();
         let search = std::env::join_paths([folder.path()]).unwrap();
         let source: Vec<(OsString, OsString)> = [
@@ -429,7 +452,7 @@ mod tests {
         let engine = CliEngine::new(
             EngineKind::Docker,
             &search,
-            Path::new("/nonexistent-project"),
+            project.path(),
             folder.path().to_path_buf(),
             &source,
         )

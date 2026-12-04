@@ -101,9 +101,21 @@ Required before the runner is wired in (step 2b-2), from the reviews of step 2b-
 
 - The real-engine tests of `tests/engine` run in CI against Docker and against Podman (issue
   #1378). Until then they are ignored there and were run by hand.
-- `check` recognises a daemon that is not local, or the documentation says plainly that the
-  engine configuration of the user decides the daemon (issue #1377).
+- Done (issue #1377): `check` asks the engine whether the daemon is local. Docker: the endpoint of
+  the current context (`docker context inspect`) must be a Unix socket or a named pipe; Podman:
+  `host.serviceIsRemote` of `podman info` must be `false`. A TCP or SSH endpoint, a missing field
+  or no answer is "not local", and nothing is created or copied.
 - `inspect` of the container after `create` confirms the hardening (user, read-only root,
   capabilities, network) that the argument list asked for.
 - Podman, Docker Desktop on Windows and macOS (the modes of files that come from a Windows host)
   and rootless Docker are measured.
+
+Known residual risks of the engine adapter (accepted, written down on purpose):
+
+- Race at folder level: if someone who can write into the project folder replaces a folder inside
+  it by a link between the moment the folder is resolved and the moment a file is opened, the
+  comparison of inode and path goes through the same link and passes. The attacker needs write
+  access to the project folder at the same time as the scan.
+- On Windows `same_file` only checks "regular file"; it is no check of identity there.
+- The search of the engine program (`locate`) fails closed: if the project folder cannot be
+  resolved, no program is used.

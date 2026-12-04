@@ -111,6 +111,7 @@ mod rules;
 mod rules_baseline;
 #[cfg(test)]
 mod rules_baseline_tests;
+mod rules_coverage;
 mod rules_edit;
 #[cfg(test)]
 mod rules_edit_tests;
@@ -268,6 +269,7 @@ pub(crate) use retention::{RetentionLimits, RetentionPorts, console_retention};
 pub(crate) use rules::hold;
 use rules::{RulesHold, RulesShow};
 use rules_baseline::{RulesBaselineEdit, RulesBaselineEntries};
+use rules_coverage::RulesCoverage;
 use rules_edit::{RulesPreview, RulesSet};
 use scans::{
     ComparePorts, MarkdownPorts, ScanListPorts, ScansCompare, ScansImpact, ScansImpactMarkdown,
@@ -961,6 +963,7 @@ fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<LayersSet>()?;
     api.expose::<LayersSuggest>()?;
     api.expose::<RulesShow>()?;
+    api.expose::<RulesCoverage>()?;
     api.expose::<RulesHold>()?;
     api.expose::<RulesBaselineEntries>()?;
     api.expose::<RulesBaselineEdit>()?;
@@ -1492,12 +1495,7 @@ fn register_project_file(
             activity: Some(activity.clone()),
         },
     )?;
-    add(
-        registry,
-        RulesHold {
-            ports: Arc::clone(ports),
-        },
-    )?;
+    register_rules_state(registry, ports)?;
     register_held_state(registry, ports)?;
     add(
         registry,
@@ -1508,6 +1506,25 @@ fn register_project_file(
     register_bridges_edit(registry, ports)?;
     register_project_file_open(registry, ports)?;
     register_unused_marks(registry, ports)
+}
+
+/// The commands that count what the rules judge and hold the state of the rules.
+fn register_rules_state(
+    registry: &mut Registry,
+    ports: &Arc<ExplorerPorts>,
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        RulesCoverage {
+            ports: Arc::clone(ports),
+        },
+    )?;
+    add(
+        registry,
+        RulesHold {
+            ports: Arc::clone(ports),
+        },
+    )
 }
 
 /// The commands that keep an unused symbol out of the lists or lift that again.

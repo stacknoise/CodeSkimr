@@ -186,8 +186,9 @@
 ; computed, compared or returned still counts.
 ((string) @literal_exempt (#any-of? @literal_exempt "\"\"" "''"))
 ((template_string) @literal_exempt (#eq? @literal_exempt "``"))
-; A template of substitutions alone (`${a}${b}`) holds no text: it only joins the values.
-((template_string) @literal_exempt (#match? @literal_exempt "^`(\\$\\{[^}`]*\\})+`$"))
+; A template whose fixed parts hold no letter (`${a}${b}`, `${a} ${b}`, `${x}%`, `${a}-${b}`) holds
+; no text: it only joins the values (ADR 0135, addendum 2026-12-04).
+((template_string) @literal_exempt (#match? @literal_exempt "^`(\\$\\{[^}`]*\\}|[^`$\\\\\\p{L}])*`$"))
 ; A string key of an object literal names the property; the value is what counts (ADR 0149).
 (object (pair key: (string) @literal_exempt))
 ; The first string argument of a call is no literal when the project lists the call in

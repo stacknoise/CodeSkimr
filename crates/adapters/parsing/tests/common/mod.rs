@@ -3,7 +3,19 @@
 use codeskimr_application::ids::IdSequence;
 use codeskimr_application::ports::{AnalyzeRequest, DiscoveredFile, FileAnalyzer, FileFacts};
 use codeskimr_domain::{ContentHash, FolderPath, LanguageId, RelativePath, SnapshotId};
-use codeskimr_parsing::TreeSitterAnalyzer;
+use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
+use std::path::Path;
+use std::time::Duration;
+
+/// An analyzer with the language packs of the repository.
+#[allow(dead_code)] // only some of the test crates that share this module need it
+pub fn repository_analyzer() -> TreeSitterAnalyzer {
+    let languages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
+    TreeSitterAnalyzer::new(
+        LanguagePacks::load(&languages).expect("packs"),
+        Duration::from_secs(10),
+    )
+}
 
 /// Analyzes `file` (relative to `root`) as `language`; ids start at 1 for every call.
 pub fn analyze_file(

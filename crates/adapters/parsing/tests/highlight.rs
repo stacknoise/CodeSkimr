@@ -331,3 +331,16 @@ fn a_piece_that_is_coloured_or_has_no_colours_has_not_given_up() {
         assert!(!highlighter().colour(&path, &lines).gave_up, "{path}");
     }
 }
+
+#[test]
+fn a_piece_that_runs_out_of_time_gives_up_without_colours() {
+    let lines: Vec<String> = vec!["fn f(a: u32) -> u32 { a + 1 }".to_owned(); 3000];
+    let path = RelativePath::new("src/long.rs").expect("a relative path");
+    let patient = highlighter().colour(&path, &lines);
+    assert!(!patient.gave_up && !patient.spans.is_empty());
+    let hurried = highlighter()
+        .with_time_cap(std::time::Duration::ZERO)
+        .colour(&path, &lines);
+    assert!(hurried.gave_up, "no time, yet it did not give up");
+    assert_eq!(hurried.spans, Vec::new());
+}

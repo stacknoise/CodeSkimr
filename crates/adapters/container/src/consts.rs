@@ -133,6 +133,17 @@ pub const PODMAN_HOST_KEY: &str = "host";
 pub const PODMAN_SECURITY_KEY: &str = "security";
 /// Key of the rootless flag of `podman info`.
 pub const PODMAN_ROOTLESS_KEY: &str = "rootless";
+/// Key of the flag of `podman info`'s host that tells a daemon on another machine.
+pub const PODMAN_REMOTE_KEY: &str = "serviceIsRemote";
+/// The start of an endpoint of the daemon that is on this computer: a Unix socket or a named pipe.
+pub const LOCAL_ENDPOINT_PREFIXES: &[&str] = &["unix://", "npipe://"];
+/// The endpoint of the current context of Docker, which is where the engine CLI connects.
+pub const DOCKER_ENDPOINT_ARGS: &[&str] = &[
+    "context",
+    "inspect",
+    "--format",
+    "{{.Endpoints.docker.Host}}",
+];
 
 /// Network names that mean sharing the network of the host or of another container, or the
 /// default bridge, never an internal network of a run.
@@ -241,6 +252,8 @@ pub const OUTPUT_DIR_PREFIX: &str = "codeskimr-container-";
 pub const CONTAINER_SEPARATOR: char = '/';
 /// What the check says about a daemon that runs as root without the release of the owner.
 pub const ROOT_DAEMON_TEXT: &str = "the daemon runs as root and is not released";
+/// What the check says about a daemon that is not on this computer.
+pub const REMOTE_DAEMON_TEXT: &str = "the daemon is not on this computer";
 /// What the check says about an image that does not fit the rules.
 pub const BAD_IMAGE_TEXT: &str = "the image is not pinned by a digest";
 

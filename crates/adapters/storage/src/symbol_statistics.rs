@@ -10,7 +10,8 @@ use std::sync::PoisonError;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    CodeStatistics, RankedRows, RankingRequest, StatisticsSetup, StatisticsSummary, UnusedCounts,
+    CodeStatistics, LanguageReferences, RankedRows, RankingRequest, StatisticsSetup,
+    StatisticsSummary, UnusedCounts,
 };
 use codeskimr_domain::{
     Assessment, KindGroup, Ranking, RankingQuery, SnapshotId, SymbolFacts, UsageOrder, Visibility,
@@ -20,9 +21,9 @@ use rusqlite::{Connection, params};
 
 use crate::codec::column_int;
 use crate::consts::{
-    COUNT_ATTEMPTS, FACET_FLAGS, LOG_STATISTICS_NOT_STORED, NAME_SEPARATOR, PRAGMA_DATA_VERSION,
-    STATE_CERTAIN_COLUMN, STATE_PROBABLE_COLUMN, STATE_TEST_CERTAIN_COLUMN,
-    STATE_TEST_PROBABLE_COLUMN,
+    COUNT_ATTEMPTS, FACET_FLAGS, LANGUAGE_FIRST_SUM_COLUMN, LANGUAGE_SUMS,
+    LOG_STATISTICS_NOT_STORED, NAME_SEPARATOR, PRAGMA_DATA_VERSION, STATE_CERTAIN_COLUMN,
+    STATE_PROBABLE_COLUMN, STATE_TEST_CERTAIN_COLUMN, STATE_TEST_PROBABLE_COLUMN,
 };
 use crate::error::StorageResult;
 use crate::ranking_rows::{Filter, facts_of, filter_of};
@@ -203,12 +204,62 @@ type FacetKey = (
     [bool; FACET_FLAGS],
 );
 
+/// The references to a symbol in the order of the sums per language.
+fn reference_sums(fact: &SymbolFacts) -> [i64; LANGUAGE_SUMS] {
+    [
+        i64::from(fact.usage.certain),
+        i64::from(fact.usage.probable()),
+        i64::from(fact.test_usage.certain),
+        i64::from(fact.test_usage.probable()),
+    ]
+}
+
+/// The references per language of a snapshot; tests are added if `include_tests` asks.
+fn language_references(
+    conn: &Connection,
+    snapshot: i64,
+    include_tests: bool,
+) -> StorageResult<Vec<LanguageReferences>> {
+    let mut statement = conn.prepare_cached(sql::STATISTICS_LANGUAGES)?;
+    let rows = statement.query_map(params![snapshot], |row| {
+        let mut sums = [i64::default(); LANGUAGE_SUMS];
+        for (slot, column) in sums.iter_mut().zip(LANGUAGE_FIRST_SUM_COLUMN..) {
+            *slot = row.get(column)?;
+        }
+        Ok((row.get::<_, String>(0)?, sums))
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (language, [certain, probable, test_certain, test_probable]): (
+            String,
+            [i64; LANGUAGE_SUMS],
+        ) = row?;
+        let (certain, probable) = if include_tests {
+            (
+                certain.saturating_add(test_certain),
+                probable.saturating_add(test_probable),
+            )
+        } else {
+            (certain, probable)
+        };
+        out.push(LanguageReferences {
+            language,
+            certain: u64::try_from(certain).unwrap_or_default(),
+            probable: u64::try_from(probable).unwrap_or_default(),
+        });
+    }
+    Ok(out)
+}
+
 /// The counts per group that the questions of the overview read instead of counting rows.
 #[derive(Default)]
 struct Groups {
     facets: BTreeMap<FacetKey, i64>,
     /// The callables with a complexity per test code and complexity (its bits, to be a key).
     complexity: BTreeMap<(bool, u64), i64>,
+    /// The references to the symbols of each language: certain and probable, then the same from
+    /// test code.
+    languages: BTreeMap<String, [i64; LANGUAGE_SUMS]>,
 }
 
 impl Groups {
@@ -232,6 +283,10 @@ impl Groups {
             flags,
         );
         *self.facets.entry(key).or_default() += 1;
+        let sums = self.languages.entry(fact.language.to_string()).or_default();
+        for (sum, many) in sums.iter_mut().zip(reference_sums(fact)) {
+            *sum += many;
+        }
         if let (false, Some(complexity)) = (KindGroup::Types.holds(fact.kind), measures.complexity)
         {
             *self
@@ -248,6 +303,17 @@ impl Groups {
             facet.execute(params![
                 snapshot, is_type, language, visibility, test, used, idle, complexity, loc,
                 efferent, many, used_any, idle_any
+            ])?;
+        }
+        let mut sums = conn.prepare_cached(sql::STATISTICS_LANGUAGE_INSERT)?;
+        for (language, [certain, probable, test_certain, test_probable]) in &self.languages {
+            sums.execute(params![
+                snapshot,
+                language,
+                certain,
+                probable,
+                test_certain,
+                test_probable
             ])?;
         }
         let mut bars = conn.prepare_cached(sql::STATISTICS_COMPLEXITY_INSERT)?;
@@ -533,5 +599,6 @@ fn summary(
         certain_references: u64::try_from(certain).unwrap_or_default(),
         probable_references: u64::try_from(probable).unwrap_or_default(),
         histogram: complexity_bars(filter.complexity(conn)?),
+        languages: language_references(conn, raw, include_tests)?,
     })
 }

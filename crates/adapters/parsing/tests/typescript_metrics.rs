@@ -54,8 +54,9 @@ mod tests {
         assert_eq!(literals("clean"), Some(0));
         // 42 and 2.5; 0 and 1 are exceptions
         assert_eq!(literals("numbers"), Some(2));
-        // "x", 'y', the template with a hole and the plain template
-        assert_eq!(literals("strings"), Some(4));
+        // "x", 'y' and the plain template; a template whose fixed text has no letter is none
+        // (ADR 0135)
+        assert_eq!(literals("strings"), Some(3));
         // the literal types and the default value stand outside the value positions
         assert_eq!(literals("types"), Some(0));
         // a key is no value; true, false, null and undefined are no literals
@@ -142,6 +143,7 @@ mod tests {
         assert_eq!(literals("returning"), Some(1));
         // a template of substitutions alone only joins values; one with text still counts
         assert_eq!(literals("joined"), Some(0));
+        assert_eq!(literals("joinedWithSeparators"), Some(0));
         assert_eq!(literals("joinedWithText"), Some(1));
         assert_eq!(
             body(
