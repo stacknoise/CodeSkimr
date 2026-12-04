@@ -191,6 +191,7 @@ export const I18N_KEYS = {
   BRIDGES_SUGGEST_TITLE: "bridges-suggest-title",
   BRIDGES_SUGGEST_SOURCE: "bridges-suggest-source",
   BRIDGES_SUGGEST_CUT: "bridges-suggest-cut",
+  BRIDGES_SUGGEST_LEFT_OUT: "bridges-suggest-left-out",
   BRIDGES_ACCEPT: "bridges-accept",
   BRIDGES_ACCEPT_HINT: "bridges-accept-hint",
   BRIDGES_DIALOG_NEW: "bridges-dialog-new",
