@@ -69,6 +69,16 @@ function accuracy(row: ProjectRow, language: LanguageInfo): { text: string; tone
     : { text: t(I18N_KEYS.PROJECTS_ACCURACY_APPROXIMATE), tone: TONE.neutral };
 }
 
+const TIER_TEXT = {
+  full: I18N_KEYS.SCAN_TIER_FULL,
+  basic: I18N_KEYS.SCAN_TIER_BASIC,
+} as const;
+
+/** The tier of a language in words (what the pack of the language can do), a dash if unknown. */
+function tierText(language: LanguageInfo): string {
+  return language.tier === null ? t(I18N_KEYS.SCAN_UNAVAILABLE) : t(TIER_TEXT[language.tier]);
+}
+
 const columns = createTableColumns(
   OVERVIEW_LANGUAGE_TABLE_KEY,
   OVERVIEW_LANGUAGE_COLUMNS.map((column) => column.id),
@@ -85,6 +95,8 @@ function valueOf(row: ProjectRow, language: LanguageInfo, column: string): strin
       );
     case OVERVIEW_LANGUAGE_COLUMN.accuracy:
       return accuracy(row, language).text;
+    case OVERVIEW_LANGUAGE_COLUMN.tier:
+      return tierText(language);
     case OVERVIEW_LANGUAGE_COLUMN.files:
       return language.files;
     case OVERVIEW_LANGUAGE_COLUMN.lines:
@@ -96,7 +108,7 @@ function valueOf(row: ProjectRow, language: LanguageInfo, column: string): strin
   }
 }
 
-/** One language: share, accuracy in words, files, lines, symbols. */
+/** One language: share, accuracy in words, tier, files, lines, symbols. */
 function LanguageRow(props: { row: ProjectRow; language: LanguageInfo }) {
   const share = () =>
     languageShares(props.row.languages).find((item) => item.language === props.language.language);
@@ -110,6 +122,7 @@ function LanguageRow(props: { row: ProjectRow; language: LanguageInfo }) {
       <td>
         <Pill tone={look().tone}>{look().text}</Pill>
       </td>
+      <td>{tierText(props.language)}</td>
       <td class={styles.number}>{count(props.language.files, currentLanguage())}</td>
       <td class={styles.number}>{count(props.language.loc, currentLanguage())}</td>
       <td class={styles.number}>{count(props.language.symbols, currentLanguage())}</td>
