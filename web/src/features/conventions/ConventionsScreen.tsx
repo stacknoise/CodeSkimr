@@ -2,6 +2,7 @@ import { createEffect, createSignal, For, on, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { FoldSummary } from "../../shared/ui/FoldSummary";
 import { activeProject } from "../../shared/project/active";
 import { uiConfig } from "../../shared/settings/ui-config";
 import { createTableColumns } from "../../shared/table/columns";
@@ -196,7 +197,7 @@ function Sites(props: { project: number; finding: Finding }) {
   return (
     <Show when={lines().length > 0}>
       <details class={styles.sites}>
-        <summary>{t(I18N_KEYS.CONVENTIONS_SITES, { count: lines().length })}</summary>
+        <FoldSummary>{t(I18N_KEYS.CONVENTIONS_SITES, { count: lines().length })}</FoldSummary>
         <div class={styles.siteList}>
           <For each={lines()}>
             {(line) => (
@@ -350,7 +351,7 @@ function Gaps(props: { answer: ConventionsOut }) {
       </Show>
       <Show when={props.answer.unchecked.length > 0}>
         <details class={styles.note}>
-          <summary>{t(I18N_KEYS.CONVENTIONS_UNCHECKED_TITLE)}</summary>
+          <FoldSummary>{t(I18N_KEYS.CONVENTIONS_UNCHECKED_TITLE)}</FoldSummary>
           <For each={props.answer.unchecked}>
             {(file) => (
               <div class={styles.mono}>
