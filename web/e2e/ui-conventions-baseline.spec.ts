@@ -1,5 +1,6 @@
 // The baseline of known convention findings on the screen "Conventions" (ADR 0142, mock 65): the
-// dialog that writes it, the strip that counts the known findings and the switch that lists them.
+// dialog that writes it, the strip that counts the known findings, the switch that lists them and
+// the dialog that lists the entries (ADR 0176, mock 75 C).
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/conventions-baseline/ (`ui-*.png`).
 import path from "node:path";
 import { longSumSource, openAndCheck, THEMES } from "./conventions-page";
@@ -30,5 +31,14 @@ for (const theme of THEMES) {
       page.getByRole("table", FINDINGS).getByText("CHK-104", { exact: true }),
     ).toBeVisible();
     await shot(page, SHOTS, `ui-baseline-known-${theme}`, info);
+    await page.getByRole("button", { name: /View entries/ }).click();
+    const entries = page.getByRole("dialog", { name: "View and edit the baseline" });
+    await expect(entries.getByRole("table")).toBeVisible();
+    await entries.getByRole("button", { name: "Remove entry" }).first().click();
+    await expect(entries.getByText("will be removed").first()).toBeVisible();
+    await shot(page, SHOTS, `ui-baseline-entries-${theme}`, info);
+    await entries.getByRole("button", { name: "Save" }).click();
+    await expect(entries).toBeHidden();
+    await expect(page.getByText(/1 known finding is hidden by the baseline/)).toBeVisible();
   });
 }

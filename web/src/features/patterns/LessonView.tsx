@@ -2,7 +2,8 @@ import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
-import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
+import { ToggleGroup } from "../../shared/ui/ToggleGroup";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { CodeView } from "./CodeView";
 import { DiagramView } from "./DiagramView";
 import {
@@ -30,19 +31,12 @@ function Choice<Id extends string>(props: {
   onPick: (id: Id) => void;
 }) {
   return (
-    <div class={styles.choice} role="group" aria-label={props.label}>
-      <For each={props.options}>
-        {(option) => (
-          <BareButton
-            aria-pressed={props.current === option.id}
-            class={cx(styles.option, props.current === option.id && styles.on)}
-            onClick={() => props.onPick(option.id)}
-          >
-            {option.text}
-          </BareButton>
-        )}
-      </For>
-    </div>
+    <ToggleGroup
+      label={props.label}
+      options={props.options}
+      value={props.current}
+      onChange={props.onPick}
+    />
   );
 }
 
