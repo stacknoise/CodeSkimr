@@ -4,30 +4,31 @@
 #[cfg(test)]
 mod common;
 #[cfg(test)]
-#[path = "common/mapping.rs"]
-mod mapping;
-#[cfg(test)]
 #[path = "common/metrics.rs"]
 mod support;
 
 #[cfg(test)]
 mod tests {
-    use super::mapping::assert_plain_mapping;
+    use super::mapping::assert_plain_mappings;
     use super::support::{body, by_name, facts, highlights_compile};
 
     #[test]
-    fn a_function_that_only_builds_a_value_from_names_is_a_plain_mapping() {
+    fn a_csharp_method_that_only_creates_an_object_from_names_is_a_plain_mapping() {
         let found = by_name(&facts("csharp", "mapping.cs"));
-        // names only: a text as argument of a call is not plain
-        assert_plain_mapping(&found, "TextArgument", false);
-        assert_plain_mapping(&found, "Read", true);
-        assert_plain_mapping(&found, "Fill", true);
-        assert_plain_mapping(&found, "Arrow", true);
-        assert_plain_mapping(&found, "Computes", false);
-        assert_plain_mapping(&found, "Branches", false);
-        assert_plain_mapping(&found, "Lets", false);
-        assert_plain_mapping(&found, "Arithmetic", false);
-        assert_plain_mapping(&found, "Sum", false);
+        assert_plain_mappings(
+            &found,
+            &[
+                ("TextArgument", false),
+                ("Read", true),
+                ("Fill", true),
+                ("Arrow", true),
+                ("Computes", false),
+                ("Branches", false),
+                ("Lets", false),
+                ("Arithmetic", false),
+                ("Sum", false),
+            ],
+        );
     }
 
     #[test]
@@ -148,3 +149,7 @@ mod tests {
         highlights_compile("csharp", &tree_sitter_c_sharp::LANGUAGE.into());
     }
 }
+
+#[cfg(test)]
+#[path = "common/mapping.rs"]
+mod mapping;

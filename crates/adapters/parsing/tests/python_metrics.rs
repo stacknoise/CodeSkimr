@@ -4,30 +4,31 @@
 #[cfg(test)]
 mod common;
 #[cfg(test)]
-#[path = "common/mapping.rs"]
-mod mapping;
-#[cfg(test)]
 #[path = "common/metrics.rs"]
 mod support;
 
 #[cfg(test)]
 mod tests {
-    use super::mapping::assert_plain_mapping;
+    use super::mapping::assert_plain_mappings;
     use super::support::{body, by_name, facts, facts_with_calls, highlights_compile};
 
     #[test]
-    fn a_function_that_only_builds_a_value_from_names_is_a_plain_mapping() {
+    fn a_python_function_that_only_returns_a_call_of_names_is_a_plain_mapping() {
         let found = by_name(&facts("python", "mapping.py"));
-        // names only: a text as argument of a call is not plain
-        assert_plain_mapping(&found, "text_argument", false);
-        assert_plain_mapping(&found, "read", true);
-        assert_plain_mapping(&found, "positional", true);
-        assert_plain_mapping(&found, "as_dict", true);
-        assert_plain_mapping(&found, "computes", false);
-        assert_plain_mapping(&found, "branches", false);
-        assert_plain_mapping(&found, "lets", false);
-        assert_plain_mapping(&found, "arithmetic", false);
-        assert_plain_mapping(&found, "total", false);
+        assert_plain_mappings(
+            &found,
+            &[
+                ("text_argument", false),
+                ("read", true),
+                ("positional", true),
+                ("as_dict", true),
+                ("computes", false),
+                ("branches", false),
+                ("lets", false),
+                ("arithmetic", false),
+                ("total", false),
+            ],
+        );
     }
 
     #[test]
@@ -199,3 +200,7 @@ mod tests {
         highlights_compile("python", &tree_sitter_python::LANGUAGE.into());
     }
 }
+
+#[cfg(test)]
+#[path = "common/mapping.rs"]
+mod mapping;
