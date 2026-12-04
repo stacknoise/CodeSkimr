@@ -99,7 +99,8 @@ pub use source::{
 };
 pub use states::{SameName, SymbolState, SymbolStates};
 pub use statistics::{
-    CodeStatistics, RankedRows, RankingRequest, StatisticsSetup, StatisticsSummary, UnusedCounts,
+    CodeStatistics, LanguageReferences, RankedRows, RankingRequest, StatisticsSetup,
+    StatisticsSummary, UnusedCounts,
 };
 pub use storage::{
     Confirmation, Confirmed, CrateRoot, Level2Replacement, PreviousIndex, PreviousState,

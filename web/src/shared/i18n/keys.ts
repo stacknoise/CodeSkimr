@@ -2885,6 +2885,7 @@ export const I18N_KEYS = {
   PROJECTS_DB_ABOUT_FILE_SYNTAX_PROBLEMS: "projects-db-about-file-syntax-problems",
   PROJECTS_DB_ABOUT_STATISTICS_FACETS: "projects-db-about-statistics-facets",
   PROJECTS_DB_ABOUT_STATISTICS_COMPLEXITY: "projects-db-about-statistics-complexity",
+  PROJECTS_DB_ABOUT_STATISTICS_LANGUAGES: "projects-db-about-statistics-languages",
   PROJECTS_DB_ABOUT_SNAPSHOTS: "projects-db-about-snapshots",
   PROJECTS_DB_ABOUT_ALERT: "projects-db-about-alert",
   PROJECTS_DB_ABOUT_ANNOTATION: "projects-db-about-annotation",

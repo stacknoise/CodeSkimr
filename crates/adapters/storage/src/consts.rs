@@ -41,6 +41,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0037_instructions.sql"),
     include_str!("../migrations/0038_instruction_approved_by.sql"),
     include_str!("../migrations/0039_snapshot_expired.sql"),
+    include_str!("../migrations/0040_statistics_languages.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
@@ -286,6 +287,7 @@ pub const STATISTICS_TABLES: &[&str] = &[
     "symbol_statistics",
     "statistics_facets",
     "statistics_complexity",
+    "statistics_languages",
     "snapshot_statistics",
 ];
 /// How a table is created in the schema of the file, and how it is created as a temporary one.
