@@ -54,6 +54,12 @@ describe("openInExplorer", () => {
     expect(pendingFocus()).toEqual({ type: 3, member: 11, kind: "method" });
   });
 
+  it("takes the line of the place along", async () => {
+    symbolWith([{ id: 3, name: "Outer", kind: "class" }]);
+    await openInExplorer(1, { ...PLACE, line: 42 });
+    expect(pendingFocus()).toEqual({ type: 3, member: 11, kind: "method", line: 42 });
+  });
+
   it("opens a module as a row of its own", async () => {
     await openInExplorer(1, { ...PLACE, id: 2, kind: "module" });
     expect(pendingFocus()).toEqual({ type: 2, member: null, kind: null });

@@ -148,7 +148,9 @@ describe("the files with syntax errors", () => {
     expect((off as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("button", { name: "B" }).closest("td")?.title).toBe("Shop.B");
     fireEvent.click(screen.getByRole("button", { name: "B" }));
-    await waitFor(() => expect(pendingFocus()).toEqual({ type: 11, member: null, kind: null }));
+    await waitFor(() =>
+      expect(pendingFocus()).toEqual({ type: 11, member: null, kind: null, line: 4 }),
+    );
     expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("explorer.locate"))).toBe(
       false,
     );

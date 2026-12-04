@@ -89,7 +89,7 @@ function Row(props: { hit: Hit; place: Place; index: number }) {
       <span class={cx(styles.kind, props.hit.kind === REF.test && styles.test)}>
         {kindText(props.hit)}
       </span>
-      <Where place={props.place} />
+      <Where place={{ ...props.place, line: props.hit.line }} />
       <CodeText hit={props.hit} />
       <span class={styles.place}>{location(props.hit)}</span>
       <span

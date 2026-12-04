@@ -213,18 +213,28 @@ export function clearUsages(): void {
  * not as a row of its own, which the tree does not have. */
 const HOLDER_KINDS: readonly string[] = [...TYPE_KINDS, MODULE_KIND];
 
+/** The line of a place for the focus, nothing if it has none. */
+function lineOf(place: Place): { line: number } | Record<string, never> {
+  return place.line === undefined || place.line === null ? {} : { line: place.line };
+}
+
 /** Shows the symbol in the explorer: a type or a module itself, a member within the type or module
  * that holds it. The holder of a member comes from the breadcrumb of the symbol. */
 export async function openInExplorer(project: number, place: Place): Promise<void> {
   if (HOLDER_KINDS.includes(place.kind)) {
-    requestFocus({ type: place.id, member: null, kind: null });
+    requestFocus({ type: place.id, member: null, kind: null, ...lineOf(place) });
   } else {
     const info = await runCommand<SymbolInfo>(COMMAND.symbol, { project, symbol: place.id });
     const holder = [...info.breadcrumb]
       .reverse()
       .find((crumb) => HOLDER_KINDS.includes(crumb.kind));
     const owner = holder?.id ?? place.id;
-    requestFocus({ type: owner, member: owner === place.id ? null : place.id, kind: place.kind });
+    requestFocus({
+      type: owner,
+      member: owner === place.id ? null : place.id,
+      kind: place.kind,
+      ...lineOf(place),
+    });
   }
   navigate(EXPLORER_ROUTE.path);
 }

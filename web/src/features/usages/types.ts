@@ -5,6 +5,9 @@ export interface Place {
   qualified_name: string;
   kind: string;
   layer: string | null;
+  /** The line of the file (counted from 1) that the jump to the explorer shows, if the place
+   * comes with one. */
+  line?: number | null;
 }
 
 /** One place where the symbol is used. */

@@ -16,6 +16,8 @@ export const COPY_ICON = { idle: "copy", copied: "check", failed: "cross" } as c
 
 /** The key of `COPY_ICON` while nothing was tried lately. */
 export const COPY_IDLE = "idle";
+/** Where in the code box the marked line is put: the middle. */
+export const MARK_CENTRE = 0.5;
 
 /** The text of a status that has nothing to say. */
 export const NO_TEXT = "";

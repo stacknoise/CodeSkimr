@@ -9,6 +9,9 @@ export interface TypeFocus {
   member: number | null;
   /** Kind of the member, to open the group that holds it. */
   kind: string | null;
+  /** A line of the file (counted from 1) that the code view shows and marks, if the jump comes
+   * from a place with a line: a usage, a finding, a syntax error. */
+  line?: number | null;
 }
 
 /** A row of the tree above the types: a namespace (by its name, or by the start of it when the map

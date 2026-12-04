@@ -32,7 +32,7 @@ export function clearJump(): void {
  * failed call is reported by `jumpFailure`. */
 export async function showSymbolInExplorer(
   project: number,
-  symbol: { id: number; name: string; kind: string },
+  symbol: { id: number; name: string; kind: string; line?: number | null },
 ): Promise<void> {
   clearJump();
   try {
@@ -41,6 +41,7 @@ export async function showSymbolInExplorer(
       qualified_name: symbol.name,
       kind: symbol.kind,
       layer: null,
+      line: symbol.line ?? null,
     });
   } catch (error) {
     setFailure(failed(error));

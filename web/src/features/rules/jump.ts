@@ -2,7 +2,7 @@ import { EXPLORER_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import { requestFocus } from "../../shared/navigation/navigation";
 import { openInExplorer } from "../usages/usages";
-import { MODULE_KIND, NAMESPACE_KIND } from "../annotations/consts";
+import { NAMESPACE_KIND } from "../annotations/consts";
 import type { SymbolRef } from "./types";
 
 /** Shows the symbol of a violation in the explorer: a namespace or module as its row of the tree,
@@ -11,8 +11,9 @@ export async function showInExplorer(
   project: number,
   name: string,
   symbol: SymbolRef,
+  line: number | null = null,
 ): Promise<void> {
-  if (symbol.kind === NAMESPACE_KIND || symbol.kind === MODULE_KIND) {
+  if (symbol.kind === NAMESPACE_KIND) {
     requestFocus({ namespace: name });
     navigate(EXPLORER_ROUTE.path);
     return;
@@ -22,5 +23,6 @@ export async function showInExplorer(
     qualified_name: name,
     kind: symbol.kind,
     layer: null,
+    line,
   });
 }

@@ -39,12 +39,27 @@
 }
 
 .code {
+    --code-line: 20px;
+    --code-pad: 6px;
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow: auto;
     display: flex;
-    padding: 6px 0;
-    font: 12.5px/20px var(--font-mono);
+    padding: var(--code-pad) 0;
+    font: 12.5px/var(--code-line) var(--font-mono);
+}
+
+/* The line that a jump from another screen asked for: a band behind the code. */
+.mark {
+    position: absolute;
+    left: 0;
+    min-width: 100%;
+    top: calc(var(--code-pad) + var(--mark-index) * var(--code-line));
+    height: var(--code-line);
+    background: var(--accent-bg);
+    box-shadow: inset 3px 0 0 var(--accent);
+    pointer-events: none;
 }
 
 .gutter,

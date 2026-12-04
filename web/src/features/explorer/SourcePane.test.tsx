@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { focusSymbol } from "../../shared/navigation/navigation";
+import { focusSymbol, requestFocus } from "../../shared/navigation/navigation";
 import { openProject } from "../../shared/project/active";
 import { useClipboard } from "../../tests/clipboard";
 import { ICON_PATHS } from "../../shared/ui/consts";
@@ -108,6 +108,23 @@ describe("the source column", () => {
         "The file is shorter than at the last snapshot. Scan the project again.",
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("the line a jump asked for", () => {
+  it("is marked in the code of the symbol that was opened", async () => {
+    requestFocus({ type: 7, member: null, kind: null, line: 5 });
+    renderWith(() => answer(TYPE_SOURCE));
+    await screen.findByText("src/Order.cs");
+    const band = document.querySelector<HTMLElement>("div.mark");
+    expect(band?.style.getPropertyValue("--mark-index")).toBe("2");
+  });
+
+  it("is not marked when the line lies outside the shown lines", async () => {
+    requestFocus({ type: 7, member: null, kind: null, line: 99 });
+    renderWith(() => answer(TYPE_SOURCE));
+    await screen.findByText("src/Order.cs");
+    expect(document.querySelector("div.mark")).toBeNull();
   });
 });
 
