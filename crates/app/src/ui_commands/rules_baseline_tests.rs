@@ -5,7 +5,7 @@ use std::fs;
 use serde_json::{Value, json};
 
 use super::rules_tests::with_rules;
-use super::tests::Fixture;
+use super::tests::{Fixture, waits_for_the_file_lock};
 use crate::principal;
 
 const FORBID: &str = "[[rules.forbid]]\nfrom = \"Demo.Shop\"\nto = \"Demo.Calculator\"\n\n[[rules.forbid]]\nfrom = \"Demo.Calculator\"\nto = \"Demo.Shop\"\n";
@@ -82,4 +82,27 @@ fn editing_needs_the_right_to_manage_and_a_held_state() {
         .unwrap();
     let refused = fixture.call_as(principal::reader(), "rules.baseline_edit", none);
     assert!(refused.is_err());
+}
+
+#[test]
+fn an_edit_of_the_held_state_waits_for_the_lock_of_the_project_files() {
+    let (fixture, id) = with_rules(FORBID);
+    fixture
+        .call("rules.hold", json!({ "project": id }))
+        .unwrap();
+    let file = fixture
+        .root
+        .path()
+        .join("app")
+        .join(".codeskimr-baseline.toml");
+    let first = entries(&fixture, id)["entries"][0].clone();
+    let named = json!({ "rule": first["rule"], "from": first["from"], "to": first["to"] });
+    waits_for_the_file_lock(&file, || {
+        fixture
+            .call(
+                "rules.baseline_edit",
+                json!({ "project": id, "remove": [named] }),
+            )
+            .unwrap()
+    });
 }

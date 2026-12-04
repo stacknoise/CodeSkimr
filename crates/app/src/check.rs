@@ -19,6 +19,7 @@ use crate::config_files;
 use crate::consts::BASELINE_NEIGHBOUR_SUFFIX;
 use crate::locations::Locations;
 use crate::principal;
+use crate::project_file::lock_project_files;
 use crate::wiring::{Analysis, build_analysis};
 
 /// Checks the files named in `args` (everything if none) below `current_dir`.
@@ -77,6 +78,7 @@ pub struct Checked {
 /// # Errors
 /// `CFG-108` if the file cannot be written.
 pub(crate) fn write_baseline(root: &FolderPath, report: &CheckReport) -> Result<usize, CodedError> {
+    let _files = lock_project_files();
     let all: Vec<Finding> = report
         .known
         .iter()

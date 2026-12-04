@@ -1754,3 +1754,22 @@ fn the_signature_of_an_interface_method_is_coloured_as_a_method() {
         && token["end"] == 9
         && token["class"] == "function"));
 }
+
+/// Runs `edit` in a second thread while the lock of the project files is held here, and checks
+/// that it waits (the file at `path` stays as it was) and finishes once the lock is released.
+pub(super) fn waits_for_the_file_lock<T: Send>(
+    path: &std::path::Path,
+    edit: impl FnOnce() -> T + Send,
+) {
+    let before = std::fs::read_to_string(path).unwrap();
+    let held = crate::project_file::lock_project_files();
+    std::thread::scope(|scope| {
+        let running = scope.spawn(edit);
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        assert!(!running.is_finished());
+        assert_eq!(std::fs::read_to_string(path).unwrap(), before);
+        drop(held);
+        running.join().unwrap();
+    });
+    assert_ne!(std::fs::read_to_string(path).unwrap(), before);
+}

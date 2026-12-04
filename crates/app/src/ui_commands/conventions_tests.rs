@@ -5,7 +5,7 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use super::tests::{Fixture, run_as};
+use super::tests::{Fixture, run_as, waits_for_the_file_lock};
 use codeskimr_codes::{Coded, ErrorCode};
 
 use crate::principal;
@@ -287,4 +287,29 @@ fn a_note_that_is_too_long_is_refused() {
         )
         .unwrap_err();
     assert_eq!(error, "CFG-101");
+}
+
+#[test]
+fn an_edit_of_the_baseline_waits_for_the_lock_of_the_project_files() {
+    let (fixture, project, app) = with_long_method();
+    fixture
+        .call("conventions.baseline", json!({ "project": project }))
+        .unwrap();
+    let file = app.join(".codeskimr-conventions-baseline.toml");
+    let listed = fixture
+        .call(
+            "conventions.baseline_entries",
+            json!({ "project": project }),
+        )
+        .unwrap();
+    let entry = listed["entries"][0].clone();
+    let named = json!({ "rule": entry["rule"], "path": entry["path"], "symbol": entry["symbol"] });
+    waits_for_the_file_lock(&file, || {
+        fixture
+            .call(
+                "conventions.baseline_edit",
+                json!({ "project": project, "remove": [named] }),
+            )
+            .unwrap()
+    });
 }
