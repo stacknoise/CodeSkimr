@@ -119,3 +119,31 @@ Known residual risks of the engine adapter (accepted, written down on purpose):
 - On Windows `same_file` only checks "regular file"; it is no check of identity there.
 - The search of the engine program (`locate`) fails closed: if the project folder cannot be
   resolved, no program is used.
+
+## The egress proxy program (step 3a)
+
+`crates/egress` (`codeskimr_egress`) holds the rules of the proxy (`Allowlist`, `is_blocked_address`,
+moved here from the container crate, which re-exports them) and the program `codeskimr-egress-proxy`.
+It depends on no other crate of the workspace and uses only the standard library, so the image can be
+tiny.
+
+- Command line: `codeskimr-egress-proxy --listen <host:port> --allow <host>[,<host>...]`. The listen
+  address must resolve to exactly one specific address (a wildcard such as `0.0.0.0` is refused), so
+  the proxy listens on the side of the internal network only (ADR 0138, rule 13). The runner will
+  start it with the hostname of its container, attached to the internal network first and to the
+  normal network afterwards.
+- Protocol (rule 11): only `CONNECT host:443` with HTTP/1.x. Every other method, also a request
+  with an absolute URI (plain HTTP), is `405`; another port, a user info part, an IP literal, a
+  host that is not on the list is `403`. A head larger than 8 KiB is `431`, a head that does not
+  arrive within 10 seconds is dropped, and data sent before the tunnel is open is `400`: no byte
+  reaches a target before the target has passed every check.
+- Address block (rule 12): the proxy resolves the name itself, takes the first address that is not in
+  a blocked range, and connects to exactly that address (no second lookup). A name whose addresses
+  are all blocked (rebinding) is `403`.
+- Limits: 64 connections at the same time (more get `503`), a tunnel is closed after 120 seconds
+  without data. A refused target is written to the standard error as one line (`refused <target>`,
+  printable ASCII only, cut), which the runner can show in the scan report.
+- Tests: `crates/egress/tests/proxy` runs the proxy against a resolver and a connector of the test
+  (private, loopback, link-local, carrier-grade and IPv6 forms; wrong methods and ports; early data;
+  huge head; normalising of the name). The tests of the stand-in indexer against a real engine
+  (rules 6, 14 and 17) come with the runner integration (step 3b), the image with step 3c.
