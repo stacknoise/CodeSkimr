@@ -187,7 +187,7 @@ pub const SNAPSHOT_TOTALS: &str =
 /// Newest snapshot of a project other than the given one: project id, snapshot id.
 pub const PREVIOUS_SNAPSHOT: &str =
     "SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND id <> ?2";
-/// Deletes all but the newest snapshots of a project: project id, number to keep.
+/// Deletes one snapshot row, after its content is gone: snapshot id.
 pub const SNAPSHOT_PRUNE: &str = "DELETE FROM snapshots WHERE id = ?1";
 /// Hides the snapshots of a project that are older than the newest ones (ADR 0179): project id,
 /// number to keep. They are deleted afterwards by the sweep.
