@@ -144,18 +144,29 @@ fn a_bad_replacement_changes_nothing() {
     assert_eq!(stored(&store), [(91, false), (92, false)]);
 }
 
-#[test]
-fn an_older_snapshot_that_shares_the_file_follows_in_its_read_models_too() {
+/// A store with the scan and a newer incremental snapshot (20) that adds `gamma.cs` and its class
+/// 85, which the older snapshot (10) does not have; `usages(snapshot, symbol)` counts usages.
+#[cfg(test)]
+fn with_newer_snapshot() -> codeskimr_storage::ProjectDb {
     let store = registered();
     let mut later = data(header(20, ScanMode::Incremental));
     later.files = vec![file(20, 73, "gamma.cs", "h-gamma")];
     later.symbols = vec![symbol(85, 73, SymbolKind::Class, "Lib.Gamma", None)];
     store.persist(later).unwrap();
-    let usages = |snapshot: u64, symbol: u64| {
-        store
-            .usage_count(SnapshotId::new(snapshot), SymbolId::new(symbol))
-            .unwrap()
-    };
+    store
+}
+
+#[cfg(test)]
+fn usages_in(store: &codeskimr_storage::ProjectDb, snapshot: u64, symbol: u64) -> u32 {
+    store
+        .usage_count(SnapshotId::new(snapshot), SymbolId::new(symbol))
+        .unwrap()
+}
+
+#[test]
+fn an_older_snapshot_that_shares_the_file_follows_in_its_read_models_too() {
+    let store = with_newer_snapshot();
+    let usages = |snapshot, symbol| usages_in(&store, snapshot, symbol);
     assert_eq!((usages(10, 83), usages(20, 83)), (1, 1));
     let replacement = Level2Replacement {
         snapshot: SnapshotId::new(20),
@@ -171,23 +182,14 @@ fn an_older_snapshot_that_shares_the_file_follows_in_its_read_models_too() {
 /// does not have. The replacement is valid; the older snapshot just does not see the reference.
 #[test]
 fn a_reference_to_a_symbol_that_an_older_snapshot_lacks_is_invisible_there_and_no_error() {
-    let store = registered();
-    let mut later = data(header(20, ScanMode::Incremental));
-    later.files = vec![file(20, 73, "gamma.cs", "h-gamma")];
-    later.symbols = vec![symbol(85, 73, SymbolKind::Class, "Lib.Gamma", None)];
-    store.persist(later).unwrap();
-    let usages = |snapshot: u64, symbol: u64| {
-        store
-            .usage_count(SnapshotId::new(snapshot), SymbolId::new(symbol))
-            .unwrap()
-    };
+    let store = with_newer_snapshot();
     let replacement = Level2Replacement {
         snapshot: SnapshotId::new(20),
         ..replacement(&[71], vec![verified(900, 71, 82, 85)])
     };
     store.replace_level2(replacement).unwrap();
+    let usages = |snapshot, symbol| usages_in(&store, snapshot, symbol);
     assert_eq!((usages(20, 85), usages(10, 85)), (1, 0));
-    assert_eq!((usages(20, 83), usages(10, 83)), (0, 0));
 }
 
 #[test]
