@@ -402,9 +402,22 @@ impl codeskimr_application::ports::ConfirmationWindow for NoWindow {
 pub fn command_api_probing(
     global: &GlobalOptions,
     locations: &Locations,
-    (events, secrets): (EventBus, Arc<Secrets>),
+    secrets: (EventBus, Arc<Secrets>),
     run: (Option<Arc<dyn IndexRunner>>, RunningScans),
 ) -> Result<CommandApi, CodedError> {
+    command_api_with_catalog(global, locations, secrets, run).map(|(api, _catalog)| api)
+}
+
+/// [`command_api_probing`] that also gives back the catalog it opened, for a test server that
+/// changes the data besides the commands (the end-to-end server removes the projects between two
+/// screens).
+#[cfg(test)]
+pub fn command_api_with_catalog(
+    global: &GlobalOptions,
+    locations: &Locations,
+    (events, secrets): (EventBus, Arc<Secrets>),
+    run: (Option<Arc<dyn IndexRunner>>, RunningScans),
+) -> Result<(CommandApi, Arc<SqliteStore>), CodedError> {
     let config = crate::config_files::load(locations, global, None)?;
     let catalog = crate::wiring::open_store(locations, &config)?;
     let window = Window {
@@ -418,7 +431,7 @@ pub fn command_api_probing(
         (events, secrets),
         (run, window),
     )
-    .map(|(api, _desk)| api)
+    .map(|(api, _desk)| (api, catalog))
 }
 
 /// Like [`command_api_probing`], but over a `catalog` that the caller opened, so that the MCP
