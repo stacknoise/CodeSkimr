@@ -8,7 +8,8 @@ use std::path::Path;
 use codeskimr_application::ports::EngineFailure;
 
 use crate::consts::{
-    BAD_STREAM_TEXT, TAR_BLOCK, TAR_RADIX, TAR_REGULAR_FLAGS, TAR_SIZE_FIELD, TAR_TYPE_OFFSET,
+    BAD_STREAM_TEXT, TAR_BLOCK, TAR_FIELD_PADDING, TAR_RADIX, TAR_REGULAR_FLAGS, TAR_SIZE_FIELD,
+    TAR_TYPE_OFFSET,
 };
 
 fn bad() -> EngineFailure {
@@ -23,11 +24,7 @@ fn header_size(header: &[u8]) -> Option<u64> {
     }
     let field = header.get(TAR_SIZE_FIELD.0..TAR_SIZE_FIELD.1)?;
     let text = std::str::from_utf8(field).ok()?;
-    u64::from_str_radix(
-        text.trim_matches(|c: char| c == '\0' || c == ' '),
-        TAR_RADIX,
-    )
-    .ok()
+    u64::from_str_radix(text.trim_matches(TAR_FIELD_PADDING), TAR_RADIX).ok()
 }
 
 /// Writes the file of the stream to `to`, which is created anew and never reached through a

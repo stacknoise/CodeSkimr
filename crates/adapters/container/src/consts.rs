@@ -402,3 +402,6 @@ pub const MODE_MASK: u32 = 0o777;
 
 /// Mode bits of the staging folder itself: only the owner may enter it.
 pub const PRIVATE_DIR_MODE: u32 = 0o700;
+
+/// The characters that pad a numeric field of a tar header.
+pub const TAR_FIELD_PADDING: &[char] = &['\0', ' '];
