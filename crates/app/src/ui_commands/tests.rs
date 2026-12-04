@@ -528,6 +528,17 @@ fn a_symbol_comes_with_breadcrumb_and_members() {
     assert_eq!(shown["members"][0]["complexity"], 1.0);
     assert_eq!(shown["members"][0]["complexity_rating"], "good");
     assert_eq!(shown["breadcrumb"][1]["name"], "Demo");
+    assert_eq!(shown["module"], "Demo");
+    let member = fixture
+        .call(
+            "explorer.symbol",
+            json!({ "project": project, "symbol": shown["members"][0]["id"] }),
+        )
+        .unwrap();
+    assert_eq!(
+        member["module"], "Demo",
+        "a member sits in the module of its type"
+    );
 }
 
 #[test]

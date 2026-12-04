@@ -62,7 +62,7 @@ function MemberFacts(props: { info: SymbolInfo; member: MemberRow }) {
 /** The panel of a shown symbol: the tab Info holds the source of a type, or the facts of a member
  * (whose source has the middle column). */
 function Tabbed(props: { project: number; target: Target; info: SymbolInfo }) {
-  const place = () => placeOfSymbol(props.target.name, props.info.qualified_name, props.info.path);
+  const place = () => placeOfSymbol(props.target.name, props.info.module, props.info.path);
   const read = usePlace(() => props.project, place);
   return (
     <AnnotationPanel

@@ -305,9 +305,6 @@ export const TRANSFER_TITLE_ID = "instructions-transfer-title";
 export const DIALOG = { import: "import", export: "export" } as const;
 export type Dialog = (typeof DIALOG)[keyof typeof DIALOG];
 
-/** Separates the parts of a qualified name; the module of a symbol is its name without the last part. */
-export const NAME_SEPARATOR = ".";
-
 /** What another screen can ask the screen of the instructions to do when it opens. */
 export const REQUEST = {
   open: "open",
