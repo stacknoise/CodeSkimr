@@ -1,20 +1,44 @@
 //! Versions of external tools, read from their `--version` output.
 
+use std::cmp::Ordering;
 use std::fmt;
 
 use codeskimr_domain::Ceiling;
 
 use crate::consts::{
-    DATE_MIN_DIGITS, DATE_SEPARATORS, FEATURE_BAND_SIZE, VERSION_DECORATION, VERSION_SEPARATOR,
-    VERSION_WORD,
+    DATE_MIN_DIGITS, DATE_SEPARATORS, FEATURE_BAND_SIZE, PRERELEASE_MARK, PRERELEASE_STAGES,
+    VERSION_DECORATION, VERSION_SEPARATOR, VERSION_WORD,
 };
 
-/// A version of up to three numbers. Missing numbers are zero.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
+/// The prerelease part of a version such as `-preview.1`: the stage (position in
+/// `PRERELEASE_STAGES`, older first) and its number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Prerelease {
+    stage: usize,
+    number: u32,
+}
+
+/// A version of up to three numbers and an optional prerelease part. Missing numbers are zero.
+/// A prerelease is older than the release with the same numbers (ADR 0177).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ToolVersion {
     major: u32,
     minor: u32,
     patch: u32,
+    pre: Option<Prerelease>,
+}
+
+impl Ord for ToolVersion {
+    fn cmp(&self, other: &Self) -> Ordering {
+        let key = |v: &Self| (v.major, v.minor, v.patch, v.pre.is_none(), v.pre);
+        key(self).cmp(&key(other))
+    }
+}
+
+impl PartialOrd for ToolVersion {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
 }
 
 impl ToolVersion {
@@ -54,6 +78,12 @@ impl ToolVersion {
         }
     }
 
+    /// Whether this is a prerelease (`9.0.100-preview.1`).
+    #[must_use]
+    pub const fn is_prerelease(self) -> bool {
+        self.pre.is_some()
+    }
+
     /// The version a project requires, from the text of a file such as `.nvmrc` or `global.json`.
     /// Unlike [`Self::parse`] a single number is enough (`20`). `None` if the text does not start
     /// with a number (`stable`, `lts/*`, `pypy3.10`, `>=8`): that asks for nothing comparable.
@@ -79,8 +109,22 @@ impl ToolVersion {
             major,
             minor,
             patch,
+            pre: prerelease_of(trimmed),
         })
     }
+}
+
+/// The prerelease part after the first mark: `preview.1`, `rc.2`, `alpha` (number 0). A suffix
+/// whose stage is not in `PRERELEASE_STAGES` (`ea`, a build id) is not a prerelease.
+fn prerelease_of(text: &str) -> Option<Prerelease> {
+    let (_, suffix) = text.split_once(PRERELEASE_MARK)?;
+    let mut parts = suffix.split(VERSION_SEPARATOR);
+    let name = parts.next()?;
+    let stage = PRERELEASE_STAGES
+        .iter()
+        .position(|known| known.eq_ignore_ascii_case(name))?;
+    let number = parts.next().and_then(leading_number).unwrap_or_default();
+    Some(Prerelease { stage, number })
 }
 
 /// Whether a single word is a date or an id: digits, then a date separator and another digit, or
@@ -105,6 +149,16 @@ fn leading_number(part: &str) -> Option<u32> {
 impl fmt::Display for ToolVersion {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let sep = VERSION_SEPARATOR;
-        write!(f, "{}{sep}{}{sep}{}", self.major, self.minor, self.patch)
+        write!(f, "{}{sep}{}{sep}{}", self.major, self.minor, self.patch)?;
+        match self.pre {
+            Some(pre) => {
+                let name = PRERELEASE_STAGES
+                    .get(pre.stage)
+                    .copied()
+                    .unwrap_or_default();
+                write!(f, "{PRERELEASE_MARK}{name}{sep}{}", pre.number)
+            }
+            None => Ok(()),
+        }
     }
 }
