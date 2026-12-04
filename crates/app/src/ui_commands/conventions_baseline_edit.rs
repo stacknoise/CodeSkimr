@@ -23,6 +23,7 @@ use super::consts::{
 };
 use super::conventions::ConventionsPorts;
 use crate::check::store_baseline;
+use crate::project_file::lock_project_files;
 
 /// The input of `conventions.baseline_entries`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -182,6 +183,7 @@ impl Command for ConventionsBaselineEdit {
         }
         let root = self.ports.folder_of(input.project)?;
         let _run = self.ports.running.begin(input.project)?;
+        let _files = lock_project_files();
         let old = Baseline::load(&FolderText, &root)?;
         let remove: Vec<Identity> = input.remove.iter().map(Named::identity).collect();
         let notes: Vec<(Identity, String)> = input

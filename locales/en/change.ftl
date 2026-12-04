@@ -97,6 +97,7 @@ change-view-status-adapted = adapted in the change
 change-view-confidence-certain = sure
 change-view-confidence-probable = probable
 change-view-checklist-note = "Not touched" is the checklist: places that use the changed symbol but were not changed in this difference. A line that uses the symbol several times is listed once, with "×n"; the places are what is counted.
+change-view-lines-note = The lines of the usages belong to the older snapshot of { $time }. If a file changed since, the place is elsewhere in the current file or no longer exists.
 
 change-view-violations = { $count ->
     [one] { NUMBER($count) } new layer violation

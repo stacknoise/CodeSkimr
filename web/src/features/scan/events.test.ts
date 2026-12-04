@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listenToScans, parseEvent, resetRuns, scanRuns } from "./events";
+import { listenToScans, parseEvent, resetRuns, scanRuns, settleRuns } from "./events";
 
 class FakeSocket {
   static all: FakeSocket[] = [];
   onmessage: ((message: { data: unknown }) => void) | null = null;
+  onopen: (() => void) | null = null;
   onclose: (() => void) | null = null;
   closed = false;
   constructor(readonly url: string) {
@@ -106,6 +107,67 @@ describe("the events of a level 2 run", () => {
     });
     expect(level2RunOf(3)).toBeNull();
     expect(level2DoneOf(3)).toEqual({ checked: 1, skipped: 2, failed: 0 });
+    stop();
+  });
+});
+
+describe("settleRuns", () => {
+  const begin = (project: number) => {
+    const socket = FakeSocket.all[FakeSocket.all.length - 1];
+    socket?.onmessage?.({
+      data: `{"type":"scan_progressed","project":${project},"stage":"persist","done":1,"total":1}`,
+    });
+  };
+
+  it("closes a run that the list of projects no longer calls running, and only that", () => {
+    const stop = listenToScans();
+    begin(1);
+    begin(2);
+    const startedAt = scanRuns()[0]?.startedAt ?? 0;
+    // Project 2 still runs; project 1 lost its end event.
+    settleRuns(new Set([2]), startedAt + 60_000);
+    expect(scanRuns().map((run) => run.project)).toEqual([2]);
+    stop();
+  });
+
+  it("keeps a run that has just begun, whatever the list says", () => {
+    const stop = listenToScans();
+    begin(1);
+    const startedAt = scanRuns()[0]?.startedAt ?? 0;
+    settleRuns(new Set(), startedAt + 1000);
+    expect(scanRuns()).toHaveLength(1);
+    stop();
+  });
+
+  it("keeps the runs that ended", () => {
+    const stop = listenToScans();
+    begin(1);
+    FakeSocket.all[0]?.onmessage?.({
+      data: '{"type":"snapshot_created","project":1,"snapshot":2}',
+    });
+    settleRuns(new Set(), Date.now() + 60_000);
+    expect(scanRuns()[0]?.state).toBe("done");
+    stop();
+  });
+
+  it("asks the list again every few seconds while a scan runs", async () => {
+    const stop = listenToScans();
+    begin(1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    // The list says nothing runs (the stub answers an empty list): the run is closed.
+    expect(scanRuns()).toHaveLength(0);
+    stop();
+  });
+
+  it("closes nothing when the list could not be read", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("offline"))),
+    );
+    const stop = listenToScans();
+    begin(1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(scanRuns()).toHaveLength(1);
     stop();
   });
 });

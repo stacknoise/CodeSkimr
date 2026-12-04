@@ -48,6 +48,8 @@ pub struct LanguagePack {
     pub(crate) name_case: NameCase,
     /// Whether a name without receiver inside a function can mean a member of its type (ADR 0053).
     pub(crate) bare_names_reach_members: bool,
+    /// The escape mark of declared names; marks around names are taken off if set (ADR 0178).
+    pub(crate) name_escape: Option<char>,
     /// What is blanked out of the source before parsing (ADR 0094, ADR 0137).
     pub(crate) blank: Blanking,
     /// Which declarations are test code by what is written at them (ADR 0141).
@@ -141,8 +143,8 @@ impl LanguagePack {
         folder: &str,
     ) -> Result<Self, ParsingError> {
         let invalid = |reason: String| ParsingError::invalid(folder, reason);
-        let visibility = Visibilities::resolve(manifest.visibility).map_err(invalid)?;
         Ok(Self {
+            visibility: Visibilities::resolve(manifest.visibility).map_err(invalid)?,
             kinds_by_parent: parent_kinds(manifest.kinds_by_parent).map_err(invalid)?,
             family: manifest.family.unwrap_or_else(|| manifest.id.clone()),
             id: pack_id(&manifest.id, folder)?,
@@ -157,6 +159,7 @@ impl LanguagePack {
             namespace: manifest.namespace,
             name_case: manifest.name_case,
             bare_names_reach_members: manifest.bare_names_reach_members,
+            name_escape: manifest.name_escape,
             blank: manifest.blank,
             test_code: manifest.test_code,
             value_names: manifest.value_names,
@@ -175,7 +178,6 @@ impl LanguagePack {
             body_nodes: manifest.body_nodes.into_iter().collect(),
             identifier_nodes: manifest.identifier_nodes.into_iter().collect(),
             literal_nodes: manifest.literal_nodes.into_iter().collect(),
-            visibility,
             symbols,
             references,
             metrics,

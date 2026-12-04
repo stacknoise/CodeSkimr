@@ -97,6 +97,7 @@ change-view-status-adapted = in der Änderung angepasst
 change-view-confidence-certain = sicher
 change-view-confidence-probable = wahrscheinlich
 change-view-checklist-note = „Nicht angefasst“ ist die Prüfliste: Stellen, die das geänderte Symbol verwenden, aber in diesem Unterschied nicht geändert wurden. Eine Zeile, die das Symbol mehrmals verwendet, steht einmal da, mit „×n“; gezählt werden die Stellen.
+change-view-lines-note = Die Zeilen der Verwendungen gelten für den älteren Snapshot vom { $time }. Hat sich eine Datei seitdem geändert, steht die Stelle in der aktuellen Datei woanders oder gibt es sie nicht mehr.
 
 change-view-violations = { $count ->
     [one] { NUMBER($count) } neuer Schichtverstoß

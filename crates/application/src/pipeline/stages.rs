@@ -1027,6 +1027,7 @@ impl ResolveStage {
         let mut reach = Reach {
             test_files: self.test_files(files.iter().copied()),
             families: self.families(files.iter().copied()),
+            global_files: self.global_files(files.iter().copied()),
             ..Reach::default()
         };
         workspace.reach(files.iter().copied(), &mut reach);
@@ -1037,6 +1038,14 @@ impl ResolveStage {
     fn families<'a>(&self, files: impl Iterator<Item = &'a SourceFile>) -> HashMap<FileId, String> {
         files
             .map(|file| (file.id, self.analyzer.language_family(&file.language)))
+            .collect()
+    }
+
+    /// Ids of the files among `files` whose language sees its top-level names everywhere.
+    fn global_files<'a>(&self, files: impl Iterator<Item = &'a SourceFile>) -> HashSet<FileId> {
+        files
+            .filter(|file| self.analyzer.names_are_global(&file.language))
+            .map(|file| file.id)
             .collect()
     }
 

@@ -11,3 +11,8 @@ export const CERTAINTIES = [
   { id: CERTAINTY.verified, label: I18N_KEYS.CERTAINTY_VERIFIED },
   { id: CERTAINTY.unverified, label: I18N_KEYS.CERTAINTY_UNVERIFIED },
 ] as const;
+
+/** The command whose answer counts the certain and the presumed references of a scan. */
+export const JUDGED_COMMAND = "stats.overview";
+/** The most a share can be, in percent. */
+export const PERCENT_MAX = 100;

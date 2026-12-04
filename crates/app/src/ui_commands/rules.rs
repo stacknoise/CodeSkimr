@@ -27,6 +27,7 @@ use super::layers::write_project_file;
 use super::rules_symbols::attach_symbols;
 use super::tracked::Tracked;
 use crate::clock::SystemClock;
+use crate::project_file::lock_project_files;
 use crate::rules_check::{project_file_state, project_files};
 
 /// The input of `rules.show`.
@@ -433,6 +434,7 @@ pub(crate) fn hold(
     let answer = report(&files.rules, layers, None, references, snapshot)?;
     let held_on = now.iso_date();
     let state = Baseline::holding(&held_on, &answer.outcomes);
+    let _files = lock_project_files();
     write_project_file(
         &Path::new(folder.as_str()).join(BASELINE_FILE),
         &state.to_text()?,

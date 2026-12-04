@@ -1,16 +1,24 @@
 import { createSignal } from "solid-js";
 import { applyAlertsEvent, parseAlertsEvent } from "../alerts/store";
 import { noteLevel2Finished, noteLevel2Progress } from "../projects/level2run";
-import { noteScanReport, refreshProjects } from "../projects/projects";
+import {
+  noteScanReport,
+  projectsReadCount,
+  refreshProjects,
+  runningProjects,
+} from "../projects/projects";
 import {
   EVENT,
   EVENTS_PATH,
   LEVEL2_EVENT,
   RECONNECT_MS,
+  RESYNC_MS,
   SCHEME_SEPARATOR,
+  SETTLE_GRACE_MS,
   SOCKET_SCHEME,
   SOCKET_SCHEME_DEFAULT,
   STAGES,
+  STATE,
 } from "./consts";
 import { applyJobProgress, parseJobEvent, refreshJobs } from "./jobs";
 import { applyEvent } from "./run";
@@ -116,6 +124,29 @@ function handle(text: string): void {
   }
 }
 
+/** Drops the runs that the list of projects no longer calls running: an event that got lost (the
+ * stream was down for a moment) must not keep a scan on the screen that is long over. A run that
+ * has just begun stays: the list may be older than it. */
+export function settleRuns(running: ReadonlySet<number>, now: number): void {
+  setRuns((previous) => {
+    const open = (run: Run) =>
+      run.state !== STATE.running ||
+      running.has(run.project) ||
+      now - run.startedAt < SETTLE_GRACE_MS;
+    return previous.every(open) ? previous : previous.filter(open);
+  });
+}
+
+/** Reads the list of projects and closes the runs it does not know as running. A list that could
+ * not be read is as old as the last reading, so nothing is closed by it. */
+async function resync(): Promise<void> {
+  const reads = projectsReadCount();
+  await refreshProjects();
+  if (projectsReadCount() > reads) {
+    settleRuns(runningProjects(), Date.now());
+  }
+}
+
 function address(): string {
   const { protocol, host } = window.location;
   return `${SOCKET_SCHEME[protocol] ?? SOCKET_SCHEME_DEFAULT}${SCHEME_SEPARATOR}${host}${EVENTS_PATH}`;
@@ -127,8 +158,14 @@ export function listenToScans(): () => void {
   let socket: WebSocket | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
+  let lost = false;
   const open = () => {
     socket = new WebSocket(address());
+    socket.onopen = () => {
+      if (lost) {
+        void resync();
+      }
+    };
     socket.onmessage = (message: MessageEvent) => {
       if (typeof message.data === "string") {
         handle(message.data);
@@ -136,14 +173,21 @@ export function listenToScans(): () => void {
     };
     socket.onclose = () => {
       socket = null;
+      lost = true;
       if (!stopped) {
         timer = setTimeout(open, RECONNECT_MS);
       }
     };
   };
   open();
+  const resyncing = setInterval(() => {
+    if (runs().some((run) => run.state === STATE.running)) {
+      void resync();
+    }
+  }, RESYNC_MS);
   return () => {
     stopped = true;
+    clearInterval(resyncing);
     clearTimeout(timer);
     socket?.close();
   };
