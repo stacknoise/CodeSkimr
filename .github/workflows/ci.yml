@@ -1,4 +1,5 @@
-# CI pipeline (blueprint 17.3). Every job name below is a required check in the ruleset:
+# CI pipeline (blueprint 17.3). Every job name below is a required check in the ruleset, except
+# `container engine (docker)` and `container engine (podman)` (issue #1378, not required yet):
 # pr-title, fmt, clippy, test, deps, build (ubuntu-latest), build (windows-latest),
 # build (macos-latest), architecture, duplicates, literals, codegen, bench, e2e.
 # Never rename a job without telling the product owner; the ruleset matches by name.
@@ -306,6 +307,7 @@ jobs:
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
+          sudo apt-get update
           sudo apt-get install -y --no-install-recommends busybox-static
           root="$(mktemp -d)"
           mkdir -p "$root/bin"

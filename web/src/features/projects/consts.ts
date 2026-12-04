@@ -492,3 +492,9 @@ export const RADIO_ROLE = "radio";
 
 /** The name that gives the snippet for `config.toml` the colours of TOML. */
 export const LEVEL2_SNIPPET_PATH = "config.toml";
+
+/** The words of the container engine of a project (`level2.status`, ADR 0138). */
+export const CONTAINER_ENGINE_TEXT = {
+  docker: I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_ENGINE_DOCKER,
+  podman: I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_ENGINE_PODMAN,
+} as const;

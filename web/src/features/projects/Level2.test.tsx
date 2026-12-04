@@ -411,6 +411,49 @@ describe("the level 2 switch: states that cannot be switched on", () => {
     expect(screen.queryByRole("button", { name: "Switch on" })).toBeNull();
   });
 
+  it("shows the container choice greyed out, with the command as the tooltip", async () => {
+    fake({
+      state: "on",
+      confirmed: true,
+      launch: "window",
+      container_engine: "podman",
+      root_release: true,
+    });
+    render(() => <ProjectsScreen />);
+    await theSwitch();
+    const group = await screen.findByRole("group", { name: "Container" });
+    expect(group).toHaveTextContent("Podman");
+    expect(group).toHaveTextContent("released");
+    const changes = screen.getAllByRole("button", { name: "Change" });
+    expect(changes).toHaveLength(2);
+    for (const change of changes) {
+      expect(change).toBeDisabled();
+    }
+    expect(changes[0]).toHaveAttribute(
+      "title",
+      expect.stringContaining(`codeskimr level2 container ${ROW.id}`),
+    );
+    expect(changes[1]).toHaveAttribute(
+      "title",
+      expect.stringContaining(`codeskimr level2 container-root ${ROW.id}`),
+    );
+  });
+
+  it("says no engine is chosen and the root daemon is refused by default", async () => {
+    fake({
+      state: "off",
+      confirmed: false,
+      launch: "window",
+      container_engine: null,
+      root_release: false,
+    });
+    render(() => <ProjectsScreen />);
+    await theSwitch();
+    const group = await screen.findByRole("group", { name: "Container" });
+    expect(group).toHaveTextContent("not chosen");
+    expect(group).toHaveTextContent("not released");
+  });
+
   it("no language with a level 2: greyed out with the reason, nothing opens", async () => {
     const server = fake({ state: "no_language", confirmed: false, launch: "window" });
     render(() => <ProjectsScreen />);

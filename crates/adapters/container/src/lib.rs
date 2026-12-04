@@ -15,12 +15,13 @@ mod error;
 mod files;
 mod image;
 mod info;
+mod provider;
 mod runner;
 mod staging;
 mod tar;
 
 pub use args::{ArgsError, ContainerSpec, Network, create_args};
-pub use cli::CliEngine;
+pub use cli::{CliEngine, CliEngines};
 pub use codeskimr_egress::{Allowlist, Refusal, Target, is_blocked_address};
 pub use engine::Engine;
 pub use error::{ContainerRunError, Failure};
@@ -29,4 +30,5 @@ pub use image::{ImageError, ImageRef};
 pub use info::{
     Daemon, InfoError, classify_info, docker_endpoint_is_local, podman_service_is_local,
 };
+pub use provider::{EngineProvider, FixedEngine};
 pub use runner::ContainerIndexRunner;

@@ -11,7 +11,7 @@ use std::fs;
 use std::path::PathBuf;
 
 /// Names that only the allowed files may use, compared after all white space is removed.
-const FORBIDDEN: [&str; 7] = [
+const FORBIDDEN: [&str; 13] = [
     "level2::confirm",
     "level2::revoke",
     "level2::*",
@@ -19,9 +19,21 @@ const FORBIDDEN: [&str; 7] = [
     "store_consent",
     "ConsentGrant",
     "ConsentWriter",
+    "level2::choose_container",
+    "level2::release_root_daemon",
+    "level2::clear_container",
+    "store_container",
+    "ContainerGrant",
+    "ContainerWriter",
 ];
 /// The words a `use level2::{...}` may not import.
-const IMPORTS: [&str; 2] = ["confirm", "revoke"];
+const IMPORTS: [&str; 5] = [
+    "confirm",
+    "revoke",
+    "choose_container",
+    "release_root_daemon",
+    "clear_container",
+];
 /// The definitions, the re-exports, the storage adapter, the one interactive command and its
 /// tests (compiled only for tests), and the command `level2.revoke`.
 const ALLOWED: [&str; 8] = [
