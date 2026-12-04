@@ -154,4 +154,6 @@ export const ARIA_ROLE = {
   switch: "switch",
   menuitem: "menuitem",
 } as const;
+/** The role of a row of related buttons. */
+export const ARIA_ROLE_GROUP = "group";
 export const ARIA_POPUP = { dialog: "dialog", menu: "menu" } as const;

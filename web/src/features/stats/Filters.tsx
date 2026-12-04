@@ -2,9 +2,8 @@ import { For, Show, createMemo } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { cx } from "../../shared/ui/cx";
 import { languageName } from "../projects/format";
-import { KINDS, LANGUAGE_ALL, ORDERS, ROLE, TAB, UNUSED_FILTERS } from "./consts";
+import { KINDS, LANGUAGE_ALL, ORDERS, TAB, UNUSED_FILTERS } from "./consts";
 import {
   setStatsAssessment,
   setStatsKinds,
@@ -17,8 +16,8 @@ import {
 } from "./stats";
 import type { RankingName } from "./types";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
-import { BareButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
+import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import styles from "./Filters.module.css";
 
 /** A row of buttons of which one is pressed. */
@@ -31,19 +30,12 @@ function Choice<Id extends string | null>(props: {
   return (
     <div class={styles.field}>
       <span class={styles.label}>{t(props.label)}</span>
-      <div class={styles.group} role={ROLE.group} aria-label={t(props.label)}>
-        <For each={props.options}>
-          {(option) => (
-            <BareButton
-              class={cx(props.current === option.id && styles.on)}
-              aria-pressed={props.current === option.id}
-              onClick={() => props.onChoose(option.id)}
-            >
-              {t(option.label)}
-            </BareButton>
-          )}
-        </For>
-      </div>
+      <ToggleGroup
+        label={t(props.label)}
+        options={props.options.map((option) => ({ id: option.id, text: t(option.label) }))}
+        value={props.current}
+        onChange={props.onChoose}
+      />
     </div>
   );
 }
