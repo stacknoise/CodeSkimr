@@ -337,7 +337,6 @@ const fn node_label(kind: FlowKind) -> &'static str {
     }
 }
 
-// codeskimr: allow CHK-102 maps each kind of edge to its fixed label, as every such mapping does
 const fn edge_label(kind: FlowEdgeKind) -> &'static str {
     match kind {
         FlowEdgeKind::Next => EDGE_NEXT,
