@@ -137,7 +137,9 @@ mod tests {
             .current_dir(&layout.project)
             .output()
             .unwrap();
-        String::from_utf8_lossy(&output.stdout).into_owned()
+        // The error stream is part of what is shown when a line is missing.
+        let said = String::from_utf8_lossy(&output.stdout).into_owned();
+        said + &String::from_utf8_lossy(&output.stderr)
     }
 
     #[test]
