@@ -92,6 +92,38 @@ describe("LayersScreen", () => {
     expect(screen.getByText("Your unsaved draft from before is back.")).toBeInTheDocument();
   });
 
+  it("drops the unsaved draft when the project file changed meanwhile", async () => {
+    server();
+    const first = render(() => <LayersScreen />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Select Shop.Domain" }));
+    fireEvent.input(screen.getByLabelText("Name of the new layer"), {
+      target: { value: "domain" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create layer from selection" }));
+    first.unmount();
+    server({ file_version: "6" });
+    render(() => <LayersScreen />);
+    await screen.findByRole("checkbox", { name: "Select Shop.Domain" });
+    expect(screen.queryByLabelText("Name of the layer")).toBeNull();
+    expect(screen.queryByText("Your unsaved draft from before is back.")).toBeNull();
+  });
+
+  it("does not bring a draft back after it was saved", async () => {
+    server();
+    const first = render(() => <LayersScreen />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Select Shop.Domain" }));
+    fireEvent.input(screen.getByLabelText("Name of the new layer"), {
+      target: { value: "domain" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create layer from selection" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save and scan again" }));
+    await screen.findByText("Saved. The new scan is done.");
+    first.unmount();
+    render(() => <LayersScreen />);
+    await screen.findByLabelText("Name of the layer");
+    expect(screen.queryByText("Your unsaved draft from before is back.")).toBeNull();
+  });
+
   it("drops the unsaved draft when another project is opened", async () => {
     server();
     const first = render(() => <LayersScreen />);
