@@ -138,4 +138,23 @@ describe("the dot in the tree", () => {
       expect(within(one).queryByRole("img", { name: /Instructions/ })).toBeNull(),
     );
   });
+
+  it("shows a paler dot for a row below a module that has an approved instruction (#1179)", async () => {
+    renderExplorer([], 0, [
+      doc({ id: 3, scope: { kind: "module", name: "Shop.Domain" } }),
+      doc({ id: 4, status: "proposed", scope: { kind: "module", name: "Shop.Sales" } }),
+    ]);
+    await openOrder();
+    const row = (await screen.findAllByRole("treeitem", { name: /Order/ }))[0]!;
+    await waitFor(() =>
+      expect(
+        within(row).getByRole("img", {
+          name: "An instruction for a module above applies to this place",
+        }),
+      ),
+    );
+    expect(
+      within(row).queryByRole("img", { name: "Instructions are written down for this place" }),
+    ).toBeNull();
+  });
 });

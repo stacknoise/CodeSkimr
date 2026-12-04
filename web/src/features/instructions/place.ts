@@ -1,5 +1,5 @@
 import { runCommand } from "../../shared/api/commands";
-import { MODULE_KIND, NAMESPACE_KIND } from "../annotations/consts";
+import { MODULE_KIND, NAME_BOUNDARY, NAMESPACE_KIND } from "../annotations/consts";
 import { COMMAND, KEY_SEPARATOR, SCOPE_KIND, STATUS } from "./consts";
 import { instructions } from "./store";
 
@@ -23,19 +23,21 @@ function placeKey(kind: string, name: string): string {
   return `${kind}${KEY_SEPARATOR}${name}`;
 }
 
-let indexed: { rows: readonly Instruction[]; keys: Set<string> } | null = null;
+let indexed: { rows: readonly Instruction[]; keys: Set<string>; modules: string[] } | null = null;
 
 /** The places that an approved instruction is written for (a symbol or a module), as of the last
  * read of the list. Only an approved text counts: the dot says where something holds. */
-function writtenPlaces(): Set<string> {
+function writtenPlaces(): { keys: Set<string>; modules: string[] } {
   const rows = instructions();
   if (indexed === null || indexed.rows !== rows) {
-    const keys = rows
-      .filter((one) => one.status === STATUS.approved)
-      .map((one) => placeKey(one.scope.kind, one.scope.name));
-    indexed = { rows, keys: new Set(keys) };
+    const approved = rows.filter((one) => one.status === STATUS.approved);
+    const keys = approved.map((one) => placeKey(one.scope.kind, one.scope.name));
+    const modules = approved
+      .filter((one) => one.scope.kind === SCOPE_KIND.module)
+      .map((one) => one.scope.name);
+    indexed = { rows, keys: new Set(keys), modules };
   }
-  return indexed.keys;
+  return indexed;
 }
 
 /** Whether an approved instruction is written for exactly this row of the tree: a symbol row of
@@ -46,5 +48,17 @@ export function hasInstruction(row: { kind: string; name: string } | null): bool
     return false;
   }
   const scope = MODULE_ROW_KINDS.includes(row.kind) ? SCOPE_KIND.module : SCOPE_KIND.symbol;
-  return writtenPlaces().has(placeKey(scope, row.name));
+  return writtenPlaces().keys.has(placeKey(scope, row.name));
+}
+
+/** Whether an approved instruction for a module above the row applies to it (issue 1179): the
+ * name of the row continues the name of the module after a `.` or `:`. A row that has one of its
+ * own does not count here; the dot of a row shows its own first. */
+export function hasInstructionAbove(row: { kind: string; name: string } | null): boolean {
+  if (row === null) {
+    return false;
+  }
+  return writtenPlaces().modules.some(
+    (module) => row.name.startsWith(module) && NAME_BOUNDARY.test(row.name.slice(module.length)),
+  );
 }

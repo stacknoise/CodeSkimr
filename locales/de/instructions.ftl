@@ -215,4 +215,5 @@ instr-place-proposals =
 instr-place-review = Vorschläge prüfen
 instr-place-mark-hint = Der Punkt im Baum zeigt, wo etwas festgehalten ist. Die Gesamtliste steht weiter auf der Seite „Anweisungen“.
 instr-place-mark = Für diese Stelle sind Anweisungen festgehalten
+instr-place-mark-above = Eine Anweisung für ein Modul darüber gilt für diese Stelle
 instr-place-own = nur für dich

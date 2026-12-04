@@ -215,4 +215,5 @@ instr-place-proposals =
 instr-place-review = Review proposals
 instr-place-mark-hint = The dot in the tree shows where something is written down. The full list stays on the page Instructions.
 instr-place-mark = Instructions are written down for this place
+instr-place-mark-above = An instruction for a module above applies to this place
 instr-place-own = only for you

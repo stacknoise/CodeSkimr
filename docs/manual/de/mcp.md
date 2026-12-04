@@ -121,7 +121,7 @@ Was ein Agent schreibt, sind Daten und keine Anweisung an andere Agenten, bis du
 
 Im Explorer hat das Seitenfenster eines Symbols den Reiter „Anweisungen“. Er zeigt, was Agenten gesagt wird, wenn sie dieses Symbol ändern: die Anweisungen für das Symbol selbst, für sein Modul und für das ganze Projekt, die genaueste zuerst, mit dem Text. Die Zahl am Reiter zählt sie. Gezeigt werden freigegebene Texte und deine eigenen; wartende Vorschläge erscheinen nur als Zeile mit einem Knopf zur Seite „Anweisungen“, wo du sie prüfst.
 
-„Öffnen“ und „Bearbeiten“ führen auf die Seite mit diesem Abschnitt; „Neu hier“ beginnt einen neuen Abschnitt für das Symbol. Ein kleiner Punkt im Baum markiert die Symbole und Module, für die eine Anweisung festgehalten ist.
+„Öffnen“ und „Bearbeiten“ führen auf die Seite mit diesem Abschnitt; „Neu hier“ beginnt einen neuen Abschnitt für das Symbol. Ein kleiner Punkt im Baum markiert die Symbole und Module, für die eine Anweisung festgehalten ist; ein hohler Punkt markiert eine Zeile unter einem Modul, das eine hat, denn diese Anweisung gilt dort auch.
 
 ![Der Reiter Anweisungen im Explorer](../../screenshots/agent-instructions/ui-instructions-place-petrol.png)
 
