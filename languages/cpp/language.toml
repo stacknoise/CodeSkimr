@@ -1,13 +1,15 @@
 # C++ language pack, basic tier (blueprint 8.2, WP-66): types, namespaces and functions, spans,
-# lines, CC. Mapping: class -> class, struct -> struct, union -> union, enum -> enum,
+# lines, CC (ADR 0174 adds members, access, docs and references; `tier` stays basic until the last package). Mapping: class -> class, struct -> struct, union -> union, enum -> enum,
 # namespace -> namespace, function inside a class body -> method, any other function definition
 # (also `Class::name` outside the class) -> function. Constructors and destructors count as methods.
-# `.h` belongs to the C pack; C++ headers use the other extensions. No visibility.
+# `.h` belongs to the C pack; C++ headers use the other extensions.
 id = "cpp"
 # C and C++ use each other's symbols (resolver, `family`).
 family = "c"
 grammar = "cpp"
 tier = "basic"
+doc_before_declaration = []
+doc_prefixes = ["///", "//!"]
 extensions = ["cpp", "cc", "cxx", "hpp", "hh", "hxx"]
 separator = "::"
 comment_nodes = ["comment"]
@@ -46,3 +48,32 @@ callable_names = [
     "BOOST_AUTO_TEST_CASE",
     "BOOST_FIXTURE_TEST_CASE",
 ]
+
+# Doxygen blocks (ADR 0174).
+[doc_block]
+open = "/**"
+close = "*/"
+line_prefix = "*"
+stop_at = "@"
+
+[visibility]
+default = "public"
+# A namespace has no visibility.
+unrated_kinds = ["namespace"]
+
+# `class` members are private until an access specifier says otherwise, `struct` and `union` members
+# public. The closest access specifier before a member sets it (`sections`).
+[visibility.parent_defaults]
+class = "private"
+struct = "public"
+union = "public"
+enum = "public"
+
+[visibility.keywords]
+public = "public"
+protected = "protected"
+private = "private"
+
+[visibility.sections]
+container = "field_declaration_list"
+marker = "access_specifier"

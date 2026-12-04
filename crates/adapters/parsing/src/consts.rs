@@ -194,8 +194,7 @@ pub const GRAMMAR_ABAP: &str = "abap";
 pub const GRAMMAR_GO: &str = "go";
 /// Grammar name of C in `language.toml` (always built in, ADR 0174).
 pub const GRAMMAR_C: &str = "c";
-/// Grammar name of C++ in `language.toml` (basic tier).
-#[cfg(feature = "basic-grammars")]
+/// Grammar name of C++ in `language.toml` (always built in, ADR 0174).
 pub const GRAMMAR_CPP: &str = "cpp";
 /// Grammar name of Ruby in `language.toml` (basic tier).
 #[cfg(feature = "basic-grammars")]
