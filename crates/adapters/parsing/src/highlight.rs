@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::Instant;
 
-use codeskimr_application::ports::{SyntaxHighlighter, TokenClass, TokenSpan};
+use codeskimr_application::ports::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
 use codeskimr_domain::RelativePath;
 use tree_sitter::{ParseOptions, ParseState, Parser, Query, QueryCursor, StreamingIterator};
 
@@ -198,14 +198,20 @@ impl TreeSitterHighlighter {
 }
 
 impl SyntaxHighlighter for TreeSitterHighlighter {
-    fn highlight(&self, path: &RelativePath, lines: &[String]) -> Vec<TokenSpan> {
+    fn colour(&self, path: &RelativePath, lines: &[String]) -> Coloured {
         let Some((colours, frames)) = self.colours_of(path) else {
-            return Vec::new();
+            return Coloured::default();
         };
-        colours
-            .paint_lines(lines, frames)
-            .map(|bytes| runs(lines, &bytes))
-            .unwrap_or_default()
+        match colours.paint_lines(lines, frames) {
+            Some(bytes) => Coloured {
+                spans: runs(lines, &bytes),
+                gave_up: false,
+            },
+            None => Coloured {
+                spans: Vec::new(),
+                gave_up: true,
+            },
+        }
     }
 }
 

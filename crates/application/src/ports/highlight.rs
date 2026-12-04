@@ -56,11 +56,26 @@ pub struct TokenSpan {
     pub class: TokenClass,
 }
 
+/// The runs of a piece of code, and whether the highlighter gave up on it (#1386).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Coloured {
+    /// The runs, as `SyntaxHighlighter::highlight` gives them.
+    pub spans: Vec<TokenSpan>,
+    /// True when the language has colours but the piece was too long to parse in time, so that
+    /// the code is plain; false for a language without colours and for a piece that was coloured.
+    pub gave_up: bool,
+}
+
 /// Finds the syntax of lines of code. Whoever calls this has read the lines already.
 pub trait SyntaxHighlighter: Send + Sync {
     /// The runs of `lines` (the text of a file, or of a part of it) that have a class, in the
     /// order of the text, without overlaps. The language comes from the name of `path`. A language
     /// that has no `highlights.scm`, or a pack that is broken, gives no runs: the code is shown
     /// plain, never as a failure.
-    fn highlight(&self, path: &RelativePath, lines: &[String]) -> Vec<TokenSpan>;
+    fn highlight(&self, path: &RelativePath, lines: &[String]) -> Vec<TokenSpan> {
+        self.colour(path, lines).spans
+    }
+
+    /// Like `highlight`, and says whether the highlighter gave up because it ran out of time.
+    fn colour(&self, path: &RelativePath, lines: &[String]) -> Coloured;
 }
