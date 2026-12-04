@@ -250,9 +250,9 @@ function curve(a: Point, b: Point): string {
 /** The path of an edge that goes on: from the bottom of its start to the top of its end, through
  * the lanes of the rows it passes. The word stands beside the first curve near its start, on the
  * side it leans to, so the words of the two edges of a decision never meet. */
-function forwardPath(from: Box, to: Box, passing: readonly Point[]): Drawn {
+function forwardPath(from: Box, to: Box, passing: readonly Point[], shift: number): Drawn {
   const start = { x: from.x + from.width / HALF, y: from.y + from.height };
-  const end = { x: to.x + to.width / HALF, y: to.y };
+  const end = { x: to.x + to.width / HALF + shift, y: to.y };
   const points = [start, ...passing, end];
   const next = points[1] ?? end;
   const bend = Math.max((next.y - start.y) / HALF, GEOMETRY.rowGap / HALF);
@@ -285,6 +285,42 @@ function backPath(from: Box, to: Box, lane: number): Drawn {
   };
 }
 
+/** Where an edge comes from, seen from the box it arrives at: the last point before the end. */
+function approachX(from: Box, passing: readonly Point[] | undefined): number {
+  const last = passing === undefined ? undefined : passing[passing.length - 1];
+  return last?.x ?? from.x + from.width / HALF;
+}
+
+/** For every edge that goes on, how far its end moves from the middle of the top of its box. Edges
+ * that arrive at the same box get their own points side by side, in the order of where they come
+ * from, so two lines never run into the same arrowhead (#1204). */
+function arrivalShifts(
+  edges: readonly FlowEdge[],
+  boxes: readonly Box[],
+  vias: ReadonlyMap<number, Point[]>,
+): Map<number, number> {
+  const arriving = new Map<number, { index: number; x: number }[]>();
+  edges.forEach((edge, index) => {
+    const from = boxes[edge.from];
+    if (edge.kind !== "back" && from !== undefined) {
+      const list = arriving.get(edge.to) ?? [];
+      list.push({ index, x: approachX(from, vias.get(index)) });
+      arriving.set(edge.to, list);
+    }
+  });
+  const shifts = new Map<number, number>();
+  for (const [target, list] of arriving) {
+    const room = (boxes[target]?.width ?? 0) / HALF - GEOMETRY.arrivalMargin;
+    const step = Math.min(GEOMETRY.arrivalGap, (HALF * room) / Math.max(1, list.length - 1));
+    list
+      .sort((a, b) => a.x - b.x)
+      .forEach((entry, place) => {
+        shifts.set(entry.index, (place - (list.length - 1) / HALF) * step);
+      });
+  }
+  return shifts;
+}
+
 /** Moves the picture so that it starts at the margin. */
 function moved(placement: Placement): Placement {
   const lanes = [...placement.vias.values()].flat();
@@ -313,6 +349,7 @@ export function layoutFlow(nodes: readonly FlowNode[], edges: readonly FlowEdge[
     ...boxes.map((box) => box.x + box.width),
     ...[...vias.values()].flat().map((point) => point.x + GEOMETRY.laneWidth),
   );
+  const shifts = arrivalShifts(edges, boxes, vias);
   let lanes = 0;
   const arrows: Arrow[] = [];
   edges.forEach((edge, index) => {
@@ -325,7 +362,7 @@ export function layoutFlow(nodes: readonly FlowNode[], edges: readonly FlowEdge[
     const drawn =
       edge.kind === "back"
         ? backPath(from, to, right + GEOMETRY.loopLane * lanes)
-        : forwardPath(from, to, vias.get(index) ?? []);
+        : forwardPath(from, to, vias.get(index) ?? [], shifts.get(index) ?? 0);
     arrows.push({
       from: edge.from,
       to: edge.to,
