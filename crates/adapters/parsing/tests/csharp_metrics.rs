@@ -4,30 +4,30 @@
 #[cfg(test)]
 mod common;
 #[cfg(test)]
+#[path = "common/mapping.rs"]
+mod mapping;
+#[cfg(test)]
 #[path = "common/metrics.rs"]
 mod support;
 
 #[cfg(test)]
 mod tests {
+    use super::mapping::assert_plain_mapping;
     use super::support::{body, by_name, facts, highlights_compile};
 
     #[test]
     fn a_function_that_only_builds_a_value_from_names_is_a_plain_mapping() {
         let found = by_name(&facts("csharp", "mapping.cs"));
-        let plain = |name: &str| {
-            let counts = body(&found, name);
-            (counts.plain_body, counts.steps > 0)
-        };
         // names only: a text as argument of a call is not plain
-        assert_eq!(plain("TextArgument"), (Some(false), true));
-        assert_eq!(plain("Read"), (Some(true), true));
-        assert_eq!(plain("Fill"), (Some(true), true));
-        assert_eq!(plain("Arrow"), (Some(true), true));
-        assert_eq!(plain("Computes"), (Some(false), true));
-        assert_eq!(plain("Branches"), (Some(false), true));
-        assert_eq!(plain("Lets"), (Some(false), true));
-        assert_eq!(plain("Arithmetic"), (Some(false), true));
-        assert_eq!(plain("Sum"), (Some(false), true));
+        assert_plain_mapping(&found, "TextArgument", false);
+        assert_plain_mapping(&found, "Read", true);
+        assert_plain_mapping(&found, "Fill", true);
+        assert_plain_mapping(&found, "Arrow", true);
+        assert_plain_mapping(&found, "Computes", false);
+        assert_plain_mapping(&found, "Branches", false);
+        assert_plain_mapping(&found, "Lets", false);
+        assert_plain_mapping(&found, "Arithmetic", false);
+        assert_plain_mapping(&found, "Sum", false);
     }
 
     #[test]

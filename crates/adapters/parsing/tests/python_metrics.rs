@@ -4,30 +4,30 @@
 #[cfg(test)]
 mod common;
 #[cfg(test)]
+#[path = "common/mapping.rs"]
+mod mapping;
+#[cfg(test)]
 #[path = "common/metrics.rs"]
 mod support;
 
 #[cfg(test)]
 mod tests {
+    use super::mapping::assert_plain_mapping;
     use super::support::{body, by_name, facts, facts_with_calls, highlights_compile};
 
     #[test]
     fn a_function_that_only_builds_a_value_from_names_is_a_plain_mapping() {
         let found = by_name(&facts("python", "mapping.py"));
-        let plain = |name: &str| {
-            let counts = body(&found, name);
-            (counts.plain_body, counts.steps > 0)
-        };
         // names only: a text as argument of a call is not plain
-        assert_eq!(plain("text_argument"), (Some(false), true));
-        assert_eq!(plain("read"), (Some(true), true));
-        assert_eq!(plain("positional"), (Some(true), true));
-        assert_eq!(plain("as_dict"), (Some(true), true));
-        assert_eq!(plain("computes"), (Some(false), true));
-        assert_eq!(plain("branches"), (Some(false), true));
-        assert_eq!(plain("lets"), (Some(false), true));
-        assert_eq!(plain("arithmetic"), (Some(false), true));
-        assert_eq!(plain("total"), (Some(false), true));
+        assert_plain_mapping(&found, "text_argument", false);
+        assert_plain_mapping(&found, "read", true);
+        assert_plain_mapping(&found, "positional", true);
+        assert_plain_mapping(&found, "as_dict", true);
+        assert_plain_mapping(&found, "computes", false);
+        assert_plain_mapping(&found, "branches", false);
+        assert_plain_mapping(&found, "lets", false);
+        assert_plain_mapping(&found, "arithmetic", false);
+        assert_plain_mapping(&found, "total", false);
     }
 
     #[test]

@@ -4,11 +4,15 @@
 #[cfg(test)]
 mod common;
 #[cfg(test)]
+#[path = "common/mapping.rs"]
+mod mapping;
+#[cfg(test)]
 #[path = "common/metrics.rs"]
 mod support;
 
 #[cfg(test)]
 mod tests {
+    use super::mapping::assert_plain_mapping;
     use super::support::{body, by_name, facts, facts_with_calls, highlights_compile};
 
     #[test]
@@ -73,33 +77,28 @@ mod tests {
     #[test]
     fn a_function_that_only_builds_an_object_from_names_is_a_plain_mapping() {
         let found = by_name(&facts("typescript", "mapping.ts"));
-        let plain = |name: &str| {
-            let counts = body(&found, name);
-            (counts.plain_body, counts.steps > 0)
-        };
-        assert_eq!(plain("read"), (Some(true), true));
-        assert_eq!(plain("shorthand"), (Some(true), true));
-        assert_eq!(plain("arrow"), (Some(true), true));
-        assert_eq!(plain("convert"), (Some(true), true));
-        assert_eq!(plain("computes"), (Some(false), true));
-        assert_eq!(plain("branches"), (Some(false), true));
-        assert_eq!(plain("lets"), (Some(false), true));
-        assert_eq!(plain("arithmetic"), (Some(false), true));
-        assert_eq!(plain("sum"), (Some(false), true));
-        assert_eq!(plain("nested"), (Some(false), true));
+        assert_plain_mapping(&found, "read", true);
+        assert_plain_mapping(&found, "shorthand", true);
+        assert_plain_mapping(&found, "arrow", true);
+        assert_plain_mapping(&found, "convert", true);
+        assert_plain_mapping(&found, "computes", false);
+        assert_plain_mapping(&found, "branches", false);
+        assert_plain_mapping(&found, "lets", false);
+        assert_plain_mapping(&found, "arithmetic", false);
+        assert_plain_mapping(&found, "sum", false);
+        assert_plain_mapping(&found, "nested", false);
         // names only: a text as argument of a call is not plain
-        assert_eq!(plain("textArgument"), (Some(false), true));
+        assert_plain_mapping(&found, "textArgument", false);
     }
 
     #[test]
     fn the_tsx_pack_reads_plain_mappings_with_the_same_queries() {
         let found = by_name(&facts("tsx", "mapping.tsx"));
-        let plain = |name: &str| (body(&found, name).plain_body, body(&found, name).steps > 0);
-        assert_eq!(plain("props"), (Some(true), true));
-        assert_eq!(plain("arrow"), (Some(true), true));
-        assert_eq!(plain("textArgument"), (Some(false), true));
-        assert_eq!(plain("view"), (Some(false), true));
-        assert_eq!(plain("branches"), (Some(false), true));
+        assert_plain_mapping(&found, "props", true);
+        assert_plain_mapping(&found, "arrow", true);
+        assert_plain_mapping(&found, "textArgument", false);
+        assert_plain_mapping(&found, "view", false);
+        assert_plain_mapping(&found, "branches", false);
     }
 
     #[test]
