@@ -397,7 +397,7 @@ fn a_project_without_a_chosen_engine_starts_nothing() {
         code_of(fixture.run(&runner, &spec(), &CancelToken::new())),
         ErrorCode::IndexerUnavailable
     );
-    assert!(engine.calls().is_empty());
+    assert_eq!(engine.calls(), Vec::<String>::new());
 }
 
 #[test]
@@ -545,7 +545,7 @@ fn consent_withdrawn_before_the_run_starts_nothing() {
     .unwrap();
     let error = code_of(fixture.run(&runner, &spec(), &CancelToken::new()));
     assert_eq!(error, ErrorCode::IndexerNotConfirmed);
-    assert!(engine.calls().is_empty());
+    assert_eq!(engine.calls(), Vec::<String>::new());
 }
 
 #[test]
