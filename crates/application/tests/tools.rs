@@ -698,3 +698,12 @@ fn a_suffix_that_is_no_prerelease_stage_is_ignored() {
     assert!(!version.is_prerelease());
     assert_eq!(version.to_string(), "17.0.0");
 }
+
+#[test]
+fn a_prerelease_of_the_required_version_is_too_old() {
+    // global.json names 8.0.100; 8.0.100-rc.1 is older than that release (ADR 0177, point 4).
+    let (state, found, required) = dotnet_of(too_new_world("8.0.100-rc.1", None));
+    assert_eq!(state, ToolState::TooOld);
+    assert_eq!(found.as_deref(), Some("8.0.100-rc.1"));
+    assert_eq!(required.as_deref(), Some("8.0.100"));
+}

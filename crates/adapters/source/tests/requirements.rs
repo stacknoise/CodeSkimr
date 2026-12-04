@@ -319,3 +319,26 @@ fn the_prerelease_flag_comes_from_the_same_file_as_the_version() {
     let flags: Vec<_> = found.iter().map(|value| value.allow_prerelease).collect();
     assert_eq!(flags, [None, Some(false)]);
 }
+
+#[test]
+fn the_prerelease_flag_is_read_from_a_toml_file_too() {
+    let (_dir, source) = project(&[(
+        "tool.toml",
+        "[sdk]\nversion = \"9.0.100\"\nallow_prerelease = false\n",
+    )]);
+    let requirement = RequirementSpec {
+        roll_forward: Some(RollForwardSpec {
+            path: vec!["sdk".to_owned(), "policy".to_owned()],
+            default: Ceiling::SameBand,
+            values: BTreeMap::new(),
+            prerelease: Some(PrereleaseSpec {
+                path: vec!["sdk".to_owned(), "allow_prerelease".to_owned()],
+                default: true,
+            }),
+        }),
+        ..spec("tool.toml", RequirementFormat::Toml, &["sdk", "version"])
+    };
+    let found = reader(65_536).read_all(&source, &requirement);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].allow_prerelease, Some(false));
+}
