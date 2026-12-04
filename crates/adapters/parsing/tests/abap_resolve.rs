@@ -161,6 +161,16 @@ mod tests {
     }
 
     #[test]
+    fn a_static_call_of_a_class_outside_the_project_is_no_use_of_a_same_named_method() {
+        let found = resolved();
+        // `cl_outside=>get_title( )`: the class stands in the call, the name alone proves nothing.
+        let outside = at(&found, "zsend.prog.abap", 5, ReferenceKind::Call);
+        assert!(outside.is_empty(), "{outside:?}");
+        let inside = at(&found, "zsend.prog.abap", 6, ReferenceKind::Call);
+        assert_eq!(inside, set(&["zcl_other=>get_title:Certain"]));
+    }
+
+    #[test]
     fn a_function_module_is_found_by_the_name_in_the_quotes() {
         let found = resolved();
         let module = at(&found, "zcl_child.clas.abap", 20, ReferenceKind::Call);
