@@ -19,6 +19,10 @@
     font: 700 28px var(--font-mono);
 }
 
+.step {
+    font-weight: 600;
+}
+
 .caption {
     color: var(--muted);
 }

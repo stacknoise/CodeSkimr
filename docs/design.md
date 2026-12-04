@@ -38,6 +38,10 @@ Only `Button`, `PrimaryButton`, `DangerButton`, `DangerFilledButton`, `LinkButto
 
 They stay visible, greyed out, and the tooltip says why. During a scan every function that is not possible is locked the same way. check: review.
 
+## 5a. Folding areas
+
+A folded section of the tab "Scan" (`FoldSection`) shows an arrow in its head: a triangle that points right when it is folded and down when it is open (ADR 0173). The other native `details` areas (the credentials form, two on the conventions screen) do not have it yet: issue #1274. check: review.
+
 ## 6. Symbols and navigation
 
 In a list of symbols only a click on the symbol name opens the explorer (`ExplorerLink`); a click on a row selects it. Every list of symbols offers the jump. check: `shared/ui/explorerJump.test.ts`.

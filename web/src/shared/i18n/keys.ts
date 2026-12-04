@@ -3021,6 +3021,8 @@ export const I18N_KEYS = {
   SCAN_METRIC_MEMORY: "scan-metric-memory",
   SCAN_PROGRESS_LABEL: "scan-progress-label",
   SCAN_PIPELINE: "scan-pipeline",
+  SCAN_PROGRESS_STEP: "scan-progress-step",
+  SCAN_PARSE_LANGUAGES: "scan-parse-languages",
   SCAN_COLUMN_LANGUAGE: "scan-column-language",
   SCAN_COLUMN_TIER: "scan-column-tier",
   SCAN_COLUMN_FILES: "scan-column-files",
