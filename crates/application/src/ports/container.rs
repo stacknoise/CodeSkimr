@@ -85,6 +85,14 @@ pub trait ContainerEngine: Send + Sync {
     /// [`EngineFailure`] if the engine does not answer.
     fn info(&self) -> Result<String, EngineFailure>;
 
+    /// Whether the daemon runs on this computer, that is, the engine reaches it through a Unix
+    /// socket or a named pipe. A remote daemon (a TCP or SSH endpoint) would receive a copy of the
+    /// project on another machine, so a run must not start there. No answer means not local.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the engine does not answer.
+    fn is_local(&self) -> Result<bool, EngineFailure>;
+
     /// Whether `image` (named by its digest) is present locally. Never pulls.
     ///
     /// # Errors

@@ -27,5 +27,7 @@ pub use engine::Engine;
 pub use error::{ContainerRunError, Failure};
 pub use files::{FilesError, project_files};
 pub use image::{ImageError, ImageRef};
-pub use info::{Daemon, InfoError, classify_info};
+pub use info::{
+    Daemon, InfoError, classify_info, docker_endpoint_is_local, podman_service_is_local,
+};
 pub use runner::ContainerIndexRunner;

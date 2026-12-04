@@ -3,10 +3,11 @@
 
 use serde_json::Value;
 
+use crate::consts::LOCAL_ENDPOINT_PREFIXES;
 use crate::consts::{
     DOCKER_DESKTOP_OS, DOCKER_OPTION_SEPARATOR, DOCKER_OS_KEY, DOCKER_ROOTLESS_OPTION,
     DOCKER_SECURITY_KEY, INFO_ERROR_NOT_JSON, INFO_ERROR_UNKNOWN, PODMAN_HOST_KEY,
-    PODMAN_ROOTLESS_KEY, PODMAN_SECURITY_KEY,
+    PODMAN_REMOTE_KEY, PODMAN_ROOTLESS_KEY, PODMAN_SECURITY_KEY,
 };
 use crate::engine::Engine;
 
@@ -95,6 +96,26 @@ fn classify_podman(info: &Value) -> Result<Daemon, InfoError> {
     })
 }
 
+/// Whether the endpoint that Docker connects to is on this computer: a Unix socket or a named
+/// pipe. Anything else, also an empty answer, is not.
+#[must_use]
+pub fn docker_endpoint_is_local(endpoint: &str) -> bool {
+    let endpoint = endpoint.trim();
+    LOCAL_ENDPOINT_PREFIXES
+        .iter()
+        .any(|prefix| endpoint.starts_with(prefix))
+}
+
+/// Whether `podman info` says that the daemon is on this computer. A missing or odd field is no
+/// answer and counts as not local.
+#[must_use]
+pub fn podman_service_is_local(json: &str) -> bool {
+    serde_json::from_str::<Value>(json)
+        .ok()
+        .and_then(|info| info.get(PODMAN_HOST_KEY)?.get(PODMAN_REMOTE_KEY)?.as_bool())
+        .is_some_and(|remote| !remote)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -128,6 +149,27 @@ mod tests {
             Ok(Daemon::Rootless)
         );
         assert_eq!(classify_info(Engine::Podman, root), Ok(Daemon::Root));
+    }
+
+    #[test]
+    fn only_a_socket_or_a_pipe_is_local() {
+        assert!(docker_endpoint_is_local("unix:///var/run/docker.sock\n"));
+        assert!(docker_endpoint_is_local("npipe:////./pipe/docker_engine"));
+        assert!(!docker_endpoint_is_local("ssh://user@host"));
+        assert!(!docker_endpoint_is_local("tcp://10.0.0.1:2375"));
+        assert!(!docker_endpoint_is_local(""));
+    }
+
+    #[test]
+    fn podman_is_local_only_when_it_says_so() {
+        assert!(podman_service_is_local(
+            r#"{"host":{"serviceIsRemote":false}}"#
+        ));
+        assert!(!podman_service_is_local(
+            r#"{"host":{"serviceIsRemote":true}}"#
+        ));
+        assert!(!podman_service_is_local(r#"{"host":{}}"#));
+        assert!(!podman_service_is_local("not json"));
     }
 
     #[test]
