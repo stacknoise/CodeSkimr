@@ -167,6 +167,24 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_default_and_a_namespace_import_name_the_file_too() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "tsconfig.json", CONFIG);
+        write(root, "src/config/settings.ts", "export default 1;");
+        write(root, "src/lib/index.ts", "export const helper = 1;");
+        write(
+            root,
+            "src/main.ts",
+            "import settings from \"@/config/settings\";\nimport * as lib from \"~util\";\nimport react from \"react\";\n",
+        );
+        assert_eq!(
+            imported(root, "src/main.ts", "typescript"),
+            ["react", "src.config.settings", "src.lib.index"]
+        );
+    }
+
     /// The naming rules of a folder with only the TypeScript manifest, whose `index` is `index`.
     fn naming_rules_with(index: &str) -> String {
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages/typescript");
