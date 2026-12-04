@@ -4,15 +4,15 @@ category = "creation"
 
 [diagram]
 nodes = [
-  { id = "a", x = 20, y = 20, w = 140, title = "Caller A", sub = "needs the config", dashed = true },
-  { id = "b", x = 20, y = 160, w = 140, title = "Caller B", sub = "needs the config", dashed = true },
-  { id = "get", x = 230, y = 90, w = 150, title = "Config.get", sub = "the only way in" },
-  { id = "inst", x = 430, y = 90, w = 120, title = "Config", sub = "one instance" },
+  { id = "a", x = 33, y = 26, w = 114, title = "Caller A", sub = "needs the config", dashed = true },
+  { id = "b", x = 33, y = 166, w = 114, title = "Caller B", sub = "needs the config", dashed = true },
+  { id = "get", x = 251, y = 96, w = 108, title = "Config.get", sub = "the only way in" },
+  { id = "inst", x = 445, y = 96, w = 90, title = "Config", sub = "one instance" },
 ]
 edges = [
-  { id = "a", path = "M160 46L228 100" },
-  { id = "b", path = "M160 186L228 130" },
-  { id = "holds", path = "M380 116H428", label_x = 404, label_y = 106 },
+  { id = "a", path = "M147 46L249 100" },
+  { id = "b", path = "M147 186L249 130" },
+  { id = "holds", path = "M359 116H443", label_x = 404, label_y = 106 },
 ]
 
 [[steps]]

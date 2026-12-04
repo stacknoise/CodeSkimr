@@ -4,15 +4,15 @@ category = "behavior"
 
 [diagram]
 nodes = [
-  { id = "client", x = 20, y = 20, w = 150, title = "Caller", sub = "walks the songs", dashed = true },
-  { id = "iface", x = 370, y = 20, w = 170, title = "SongIterator", sub = "next_song()" },
-  { id = "list", x = 250, y = 160, w = 140, title = "ListIterator", sub = "in order" },
-  { id = "shuffle", x = 410, y = 160, w = 150, title = "ShuffleIterator", sub = "random order", dashed = true },
+  { id = "client", x = 41, y = 26, w = 108, title = "Caller", sub = "walks the songs", dashed = true },
+  { id = "iface", x = 403, y = 26, w = 104, title = "SongIterator", sub = "next_song()" },
+  { id = "list", x = 268, y = 166, w = 104, title = "ListIterator", sub = "in order" },
+  { id = "shuffle", x = 422, y = 166, w = 126, title = "ShuffleIterator", sub = "random order", dashed = true },
 ]
 edges = [
-  { id = "uses", path = "M170 46H368" },
-  { id = "is1", path = "M320 160L400 74" },
-  { id = "is2", path = "M485 160V74" },
+  { id = "uses", path = "M149 46H401" },
+  { id = "is1", path = "M320 166L409 68" },
+  { id = "is2", path = "M485 166V68" },
 ]
 
 [[steps]]

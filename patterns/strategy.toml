@@ -4,17 +4,17 @@ category = "behavior"
 
 [diagram]
 nodes = [
-  { id = "ctx", x = 20, y = 20, w = 170, title = "Checkout", sub = "price(order)" },
-  { id = "iface", x = 370, y = 20, w = 170, title = "PriceRule", sub = "apply(total)" },
-  { id = "flat", x = 250, y = 160, w = 140, title = "FlatRate", sub = "apply" },
-  { id = "sale", x = 410, y = 160, w = 140, title = "SaleRate", sub = "apply" },
-  { id = "caller", x = 20, y = 160, w = 190, title = "Caller", sub = "chooses the rule", dashed = true },
+  { id = "ctx", x = 60, y = 26, w = 90, title = "Checkout", sub = "price(order)" },
+  { id = "iface", x = 410, y = 26, w = 90, title = "PriceRule", sub = "apply(total)" },
+  { id = "flat", x = 282, y = 166, w = 76, title = "FlatRate", sub = "apply" },
+  { id = "sale", x = 442, y = 166, w = 76, title = "SaleRate", sub = "apply" },
+  { id = "caller", x = 58, y = 166, w = 114, title = "Caller", sub = "chooses the rule", dashed = true },
 ]
 edges = [
-  { id = "uses", path = "M190 46H368", label_x = 279, label_y = 38 },
-  { id = "flat", path = "M320 160V120H455V74" },
-  { id = "sale", path = "M480 160V74" },
-  { id = "picks", path = "M105 160V74" },
+  { id = "uses", path = "M150 46H408", label_x = 279, label_y = 38 },
+  { id = "flat", path = "M320 166V120H455V68" },
+  { id = "sale", path = "M480 166V68" },
+  { id = "picks", path = "M105 166V68" },
 ]
 
 [[steps]]

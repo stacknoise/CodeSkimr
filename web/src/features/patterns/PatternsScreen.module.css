@@ -161,7 +161,7 @@
 .diagram text.sub,
 .diagram text.word {
     fill: var(--muted);
-    font: 500 11px var(--font-mono);
+    font: 500 10px var(--font-mono);
 }
 .arrow {
     stroke: var(--muted);
