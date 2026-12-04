@@ -1435,6 +1435,7 @@ fn register_bridges_edit(
 }
 
 /// Registers the commands of the entries of the held state of the rules (ADR 0176).
+// codeskimr: allow CHK-102 lists the commands of one area, one entry per command
 fn register_held_state(
     registry: &mut Registry,
     ports: &Arc<ExplorerPorts>,
@@ -1648,6 +1649,7 @@ fn symbol_explain_ports(
 ///
 /// # Errors
 /// The codes of `symbols.explain`.
+// codeskimr: allow CHK-102 asks one command of the registry without a request, as its sibling for another command does
 pub(crate) fn explain_in_console(
     (store, config, locations): (&Arc<SqliteStore>, &Config, &Locations),
     principal: Principal,
@@ -1660,6 +1662,7 @@ pub(crate) fn explain_in_console(
 }
 
 /// The command that shows the flow diagram of a function (ADR 0158).
+// codeskimr: allow CHK-102 registers the one command of its area, as the sibling for another command does
 fn register_symbol_explain(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,

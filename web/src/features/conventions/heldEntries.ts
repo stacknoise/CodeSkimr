@@ -2,7 +2,8 @@ import { createMemo, createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import { failed, type Failure } from "../explorer/failure";
 import { COMMAND, ENTRY_KEY_SEPARATOR, ENTRY_STATE, type EntryState } from "./consts";
-import type { HeldEdited, HeldEntries, HeldEntry } from "./types";
+import { createEntryList } from "./entryList";
+import type { HeldEdited, HeldEntry } from "./types";
 
 /** What names a held violation: its rule and the two symbols. */
 export const heldKey = (entry: HeldEntry): string =>
@@ -29,20 +30,12 @@ async function saveHeld(project: number, marked: readonly HeldEntry[]): Promise<
 /** The held violations of one project with the removals that are not saved yet; nothing is
  * written before `save` (ADR 0176). */
 export function createHeldEdit(project: number) {
-  const [entries, setEntries] = createSignal<readonly HeldEntry[]>([]);
-  const [loaded, setLoaded] = createSignal(false);
-  const [failure, setFailure] = createSignal<Failure | null>(null);
+  const { entries, loaded, failure, load } = createEntryList<HeldEntry>(
+    COMMAND.heldEntries,
+    project,
+  );
   const [removed, setRemoved] = createSignal<ReadonlySet<string>>(new Set<string>());
   const marked = createMemo(() => entries().filter((entry) => removed().has(heldKey(entry))));
-  const load = async (): Promise<void> => {
-    try {
-      const answer = await runCommand<HeldEntries>(COMMAND.heldEntries, { project });
-      setEntries(answer.entries);
-    } catch (error) {
-      setFailure(failed(error));
-    }
-    setLoaded(true);
-  };
   const toggle = (entry: HeldEntry, remove: boolean): void => {
     const next = new Set(removed());
     if (remove) next.add(heldKey(entry));

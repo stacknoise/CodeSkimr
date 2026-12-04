@@ -105,27 +105,29 @@ mod tests {
         }
     }
 
+    /// Each text gives the names listed beside it, under the rules of the tests.
+    fn assert_names(cases: &[(&str, &[&str])]) {
+        for (text, expected) in cases {
+            assert_eq!(names_of(text, &rules()), *expected, "{text}");
+        }
+    }
+
     #[test]
     fn a_plain_value_is_a_name_or_a_dotted_name() {
-        assert_eq!(names_of("\"OnSave\"", &rules()), ["OnSave"]);
-        assert_eq!(
-            names_of("\"Demo.Pages.Main\"", &rules()),
-            ["Demo", "Pages", "Main"]
-        );
-        assert_eq!(
-            names_of("\"Save the file\"", &rules()),
-            Vec::<String>::new()
-        );
+        assert_names(&[
+            ("\"OnSave\"", &["OnSave"]),
+            ("\"Demo.Pages.Main\"", &["Demo", "Pages", "Main"]),
+            ("\"Save the file\"", &[]),
+        ]);
     }
 
     #[test]
     fn a_binding_gives_the_names_of_its_path() {
-        assert_eq!(
-            names_of("\"{x:Bind Model.Title, Mode=OneWay}\"", &rules()),
-            ["Model", "Title"]
-        );
-        assert_eq!(names_of("\"{Binding Path=Title}\"", &rules()), ["Title"]);
-        assert_eq!(names_of("\"{Binding}\"", &rules()), Vec::<String>::new());
+        assert_names(&[
+            ("\"{x:Bind Model.Title, Mode=OneWay}\"", &["Model", "Title"]),
+            ("\"{Binding Path=Title}\"", &["Title"]),
+            ("\"{Binding}\"", &[]),
+        ]);
     }
 
     #[test]

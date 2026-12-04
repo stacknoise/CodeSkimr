@@ -379,6 +379,7 @@ pub fn scan_finished(
 }
 
 /// The message that names a stage in words, the same text the scan screen shows.
+// codeskimr: allow CHK-102 maps each stage to its fixed message, as every such mapping does
 fn stage_message(kind: StageKind) -> &'static str {
     match kind {
         StageKind::Fetch => SCAN_STAGE_FETCH,
