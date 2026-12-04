@@ -1,0 +1,16 @@
+# Public C reference of CI (blueprint 17.2, ADR 0174). Updating the commit is a deliberate change
+# with new expected values. The product owner has no C project at hand, so ADR 0011 allows a
+# well-known permissively licensed one: `lua/lua` (MIT; the licence text stands at the end of
+# `lua.h`, the repository has no licence file), the interpreter sources at the top of the
+# repository. The test suite (`testes`) and the manual are skipped.
+
+[project]
+repository = "https://github.com/lua/lua"
+commit = "84f4a3763ce47e4a517e719d821275ce2625b20b"
+skip_folders = ["testes", "manual", "ltests", ".github"]
+language = "c"
+extensions = ["c", "h"]
+
+# Placeholder until the counts are measured (BLESS prints them) and checked against libclang.
+[counts]
+files = 0
