@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
 import { cx } from "../../shared/ui/cx";
+import { Button } from "../../shared/ui/Button";
 import { ignoreWhiteSpace, setIgnoreWhiteSpace } from "./compare";
 import type { CompareAnswer } from "./types";
 import styles from "./CompareScreen.module.css";
@@ -29,20 +30,12 @@ function Counts(props: { answer: CompareAnswer }) {
 function ViewSwitch(props: { marks: boolean; onMarks: (on: boolean) => void }) {
   return (
     <span class={styles.seg}>
-      <button
-        type="button"
-        class={cx(!props.marks && styles.on)}
-        onClick={() => props.onMarks(false)}
-      >
+      <Button class={cx(!props.marks && styles.on)} onClick={() => props.onMarks(false)}>
         {t(I18N_KEYS.SYMBOLCOMPARE_VIEW_SIDE)}
-      </button>
-      <button
-        type="button"
-        class={cx(props.marks && styles.on)}
-        onClick={() => props.onMarks(true)}
-      >
+      </Button>
+      <Button class={cx(props.marks && styles.on)} onClick={() => props.onMarks(true)}>
         {t(I18N_KEYS.SYMBOLCOMPARE_VIEW_MARKS)}
-      </button>
+      </Button>
     </span>
   );
 }
@@ -88,12 +81,12 @@ export function Summary(props: {
         />
         {t(I18N_KEYS.SYMBOLCOMPARE_IGNORE_WHITE_SPACE)}
       </label>
-      <button type="button" disabled={none()} title={stepTip()} onClick={() => props.onStep(true)}>
+      <Button disabled={none()} title={stepTip()} onClick={() => props.onStep(true)}>
         {t(I18N_KEYS.SYMBOLCOMPARE_PREVIOUS)}
-      </button>
-      <button type="button" disabled={none()} title={stepTip()} onClick={() => props.onStep(false)}>
+      </Button>
+      <Button disabled={none()} title={stepTip()} onClick={() => props.onStep(false)}>
         {t(I18N_KEYS.SYMBOLCOMPARE_NEXT)}
-      </button>
+      </Button>
     </div>
   );
 }

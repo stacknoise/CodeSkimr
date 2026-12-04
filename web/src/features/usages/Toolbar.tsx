@@ -2,16 +2,24 @@ import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { BareButton, Button } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import { DEPTH_ALL, ROLE, WAYS } from "./consts";
 import {
+  certaintyChoice,
   direction,
+  setCertaintyChoice,
   setDirection,
+  setSelectedHit,
   setTestsShown,
   setWalkDepth,
   testsShown,
   depthChoices,
   walkDepth,
 } from "./usages";
+import { NO_HIT } from "./consts";
+import { CertaintyFilter } from "../../shared/certainty/CertaintyFilter";
+import type { CertaintyCounts } from "../../shared/certainty/filter";
 import styles from "./Toolbar.module.css";
 
 function Directions() {
@@ -19,35 +27,47 @@ function Directions() {
     <div class={styles.group} role={ROLE.group} aria-label={t(I18N_KEYS.USAGES_DIRECTION_LABEL)}>
       <For each={WAYS}>
         {(way) => (
-          <button
-            type="button"
+          <BareButton
             class={cx(direction() === way.id && styles.on)}
             aria-pressed={direction() === way.id}
             onClick={() => setDirection(way.id)}
           >
             {t(way.label)}
-          </button>
+          </BareButton>
         )}
       </For>
     </div>
   );
 }
 
+/** The certainty filter of the list; a new choice clears the selected hit. */
+function Certainty(props: { counts: CertaintyCounts }) {
+  return (
+    <CertaintyFilter
+      counts={props.counts}
+      value={certaintyChoice()}
+      onChange={(choice) => {
+        setCertaintyChoice(choice);
+        setSelectedHit(NO_HIT);
+      }}
+    />
+  );
+}
+
 /** The toolbar of screen 6: the way back, direction, depth, tests and the key hint (mock 6). */
-export function Toolbar(props: { onBack: () => void }) {
+export function Toolbar(props: { onBack: () => void; counts: CertaintyCounts }) {
   return (
     <div class={styles.bar}>
       <div class={styles.group}>
-        <button type="button" onClick={props.onBack}>
-          {t(I18N_KEYS.USAGES_BACK)}
-        </button>
+        <Button onClick={props.onBack}>{t(I18N_KEYS.USAGES_BACK)}</Button>
       </div>
       <Directions />
+      <Certainty counts={props.counts} />
       <Show when={depthChoices().length > 1}>
         <label class={styles.field}>
           {t(I18N_KEYS.USAGES_DEPTH)}
           {/* dropdown-order: the depths are numbers in ascending order, "all" last */}
-          <select
+          <Select
             value={walkDepth()}
             onChange={(event) => setWalkDepth(Number(event.currentTarget.value))}
           >
@@ -58,7 +78,7 @@ export function Toolbar(props: { onBack: () => void }) {
                 </option>
               )}
             </For>
-          </select>
+          </Select>
         </label>
       </Show>
       <label class={styles.field}>

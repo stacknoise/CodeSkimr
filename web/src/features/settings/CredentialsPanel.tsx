@@ -1,4 +1,5 @@
 import { createSignal, For, onMount, Show } from "solid-js";
+import { Button } from "../../shared/ui/Button";
 import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
 import { t } from "../../shared/i18n/i18n";
@@ -18,14 +19,12 @@ function Row(props: { id: string; onRemove: (id: string) => void }) {
   return (
     <li class={styles.credential}>
       <span class={styles.mono}>{props.id}</span>
-      <button
-        type="button"
-        class={styles.field}
+      <Button
         aria-label={t(I18N_KEYS.SETTINGS_CREDENTIALS_REMOVE_NAMED, { name: props.id })}
         onClick={() => props.onRemove(props.id)}
       >
         {t(I18N_KEYS.SETTINGS_CREDENTIALS_REMOVE)}
-      </button>
+      </Button>
     </li>
   );
 }
@@ -39,12 +38,10 @@ function LoginLine(props: { row: LoginRow; onShow: (id: string) => void }) {
       <Pill tone={waiting() ? TONE.warn : TONE.neutral}>
         {waiting() ? t(I18N_KEYS.SETTINGS_LOGIN_IN_PROGRESS) : t(stateKey(props.row))}
       </Pill>
-      <button type="button" class={styles.field} onClick={() => props.onShow(props.row.id)}>
-        {t(I18N_KEYS.SETTINGS_LOGIN_SHOW)}
-      </button>
-      <button type="button" class={styles.field} onClick={() => void cancelLogin(props.row.id)}>
+      <Button onClick={() => props.onShow(props.row.id)}>{t(I18N_KEYS.SETTINGS_LOGIN_SHOW)}</Button>
+      <Button onClick={() => void cancelLogin(props.row.id)}>
         {waiting() ? t(I18N_KEYS.SETTINGS_LOGIN_CANCEL) : t(I18N_KEYS.SETTINGS_LOGIN_DISMISS)}
-      </button>
+      </Button>
     </li>
   );
 }
@@ -66,9 +63,9 @@ function LoginSection() {
   return (
     <>
       <div>
-        <button type="button" class={styles.field} onClick={() => setDialog({ track: null })}>
+        <Button onClick={() => setDialog({ track: null })}>
           {t(I18N_KEYS.SETTINGS_LOGIN_OPEN)}
-        </button>
+        </Button>
       </div>
       <Show when={logins().length > 0}>
         <h3>{t(I18N_KEYS.SETTINGS_LOGIN_LIST_TITLE)}</h3>

@@ -17,7 +17,7 @@ The report always lists the rules it did not check (`not_checked`), so a clean r
 
 ## Where it lives
 
-- `codeskimr_domain::similar_pairs` finds all similar pairs in a set of fingerprinted bodies. It works on an inverted index of the hashes, so bodies that share no hash are never compared; a hash that very many functions share still costs the square of that number (to be measured on a large project before it is capped). Its value is the same Jaccard similarity as `Fingerprints::similarity` (a test compares them), and it is the function `find_similar_code` will use as well (blueprint 10.4: one implementation).
+- `codeskimr_domain::similar_pairs` finds all similar pairs in a set of fingerprinted bodies. It works on an inverted index of the hashes, so bodies that share no hash are never compared; a hash that very many functions share still costs the square of that number (to be measured on a large project before it is capped). Its value is the same Jaccard similarity as `Fingerprints::similarity`, with repeated patterns counted (ADR 0168: a constructor with 9 stored parameters is not 100 % similar to one with 3) (a test compares them), and it is the function `find_similar_code` will use as well (blueprint 10.4: one implementation).
 - `codeskimr_application::conventions::ConventionChecker` is the use case. It takes the ports `FileDiscovery` and `FileAnalyzer` that a scan uses, so both see the same files (`scan.excluded_folders`, the installed language packs). It needs `read_source` (`AUTH-401` otherwise) and stores nothing.
 - `codeskimr_cli` renders the report (`check.rs`), `crates/app/src/check.rs` runs it.
 

@@ -343,8 +343,34 @@ pub const ACL_QUIET: &str = "/q";
 #[cfg(any(windows, test))]
 pub const ACL_FULL_RULE: &str = ":(OI)(CI)F";
 /// Environment variable with the name of the user on Windows.
-#[cfg(any(windows, test))]
 pub const ENV_USERNAME: &str = "USERNAME";
+/// Environment variable with the name of the user on Linux and macOS.
+pub const ENV_USER: &str = "USER";
+/// Environment variable with the login name, where `USER` is not set.
+pub const ENV_LOGNAME: &str = "LOGNAME";
+/// The most characters of the name of the person that are kept (ADR 0153).
+pub const PERSON_NAME_MAX_CHARS: usize = 64;
+/// Invisible formatting characters that could reorder or hide text: the soft hyphen, the Arabic
+/// letter mark, zero-width characters, the direction marks, overrides and isolates, the invisible
+/// operators, the variation selectors, the filler characters, the byte order mark and the tag
+/// characters. Rust has no property for this class, so the list is a choice, not complete.
+pub const PERSON_NAME_FORMAT_RANGES: &[(char, char)] = &[
+    ('\u{00AD}', '\u{00AD}'),
+    ('\u{034F}', '\u{034F}'),
+    ('\u{061C}', '\u{061C}'),
+    ('\u{17B4}', '\u{17B5}'),
+    ('\u{180E}', '\u{180E}'),
+    ('\u{200B}', '\u{200F}'),
+    ('\u{2028}', '\u{2029}'),
+    ('\u{202A}', '\u{202E}'),
+    ('\u{2060}', '\u{206F}'),
+    ('\u{3164}', '\u{3164}'),
+    ('\u{FE00}', '\u{FE0F}'),
+    ('\u{FEFF}', '\u{FEFF}'),
+    ('\u{FFA0}', '\u{FFA0}'),
+    ('\u{FFF9}', '\u{FFFB}'),
+    ('\u{E0000}', '\u{E007F}'),
+];
 /// Environment variable with the domain (or computer name) of the user on Windows.
 #[cfg(any(windows, test))]
 pub const ENV_USERDOMAIN: &str = "USERDOMAIN";
@@ -652,8 +678,9 @@ pub const UI_LIST_MAX_ENTRIES: usize = 200;
 /// Longest entry of a list the UI saves, in characters.
 pub const UI_LIST_MAX_ENTRY_CHARS: usize = 200;
 /// The tables the UI may save that the running program reads when it starts.
-pub const UI_EDIT_START_TABLES: [&str; 10] = [
+pub const UI_EDIT_START_TABLES: [&str; 11] = [
     "metrics",
+    "budgets",
     "mcp",
     "snapshots",
     "scans",
@@ -664,6 +691,24 @@ pub const UI_EDIT_START_TABLES: [&str; 10] = [
     "explain",
     "keys",
 ];
+
+/// The numbers of the table `level2` that the UI may save (ADR 0167); each run of level 2 reads them
+/// again, so they count from the next scan. The switch `level2.enabled` and the two pauses protect the
+/// owner from running project code and stay in the configuration file; the configuration caps every
+/// number here (`MAX_*_LIMIT`).
+pub const UI_EDIT_LEVEL2_KEYS: [&str; 7] = [
+    "level2.timeout_seconds",
+    "level2.max_memory_mb",
+    "level2.max_output_bytes",
+    "level2.max_index_bytes",
+    "level2.min_mapped",
+    "level2.min_project_uses",
+    "level2.max_created_symbols",
+];
+
+/// The number of level 2 runs at the same time (ADR 0167); the running program builds its gate
+/// from it when it starts, so a saved value counts from the next start. It only limits load.
+pub const UI_EDIT_LEVEL2_START_KEYS: [&str; 1] = ["level2.max_parallel_runs"];
 
 /// Values the UI never changes although they are numbers in an editable table: they delete kept
 /// data (old scans, dismissed alerts), so they stay with the configuration file (ADR 0118).

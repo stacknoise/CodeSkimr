@@ -1,9 +1,17 @@
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { TONE } from "../../shared/ui/consts";
+import { ARIA_ROLE, TONE } from "../../shared/ui/consts";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
+import { BareButton } from "../../shared/ui/Button";
 import { LEVEL2_PHASE, LEVEL2_STATE, LEVEL2_SWITCH_ID_PREFIX } from "./consts";
-import { askRevoke, escapeWaiting, level2Of, switchOn, type Level2View } from "./level2";
+import {
+  askRevoke,
+  escapeWaiting,
+  level2Of,
+  pauseSeconds,
+  switchOn,
+  type Level2View,
+} from "./level2";
 import type { ProjectRow } from "./types";
 import styles from "./Level2Switch.module.css";
 
@@ -56,9 +64,14 @@ export function isInactive(view: Level2View): boolean {
   return !offered || BUSY.includes(view.phase);
 }
 
+function pauseTitle(project: number): string | undefined {
+  const seconds = pauseSeconds(project);
+  return seconds > 0 ? t(I18N_KEYS.PROJECTS_LEVEL2_RETRY_WAIT, { seconds }) : undefined;
+}
+
 function press(project: number): void {
   const view = level2Of(project);
-  if (isInactive(view)) {
+  if (isInactive(view) || pauseSeconds(project) > 0) {
     return;
   }
   if (isChecked(view)) {
@@ -74,21 +87,24 @@ export function Level2Switch(props: { row: ProjectRow }) {
   const view = () => level2Of(props.row.id);
   return (
     <div class={styles.cell}>
-      <button
-        type="button"
-        role="switch"
+      <BareButton
+        role={ARIA_ROLE.switch}
         id={`${LEVEL2_SWITCH_ID_PREFIX}${props.row.id}`}
         class={styles.switch}
         aria-checked={isChecked(view())}
-        aria-disabled={isInactive(view())}
+        aria-disabled={isInactive(view()) || pauseSeconds(props.row.id) > 0}
         aria-busy={view().phase === LEVEL2_PHASE.opening}
         aria-label={t(I18N_KEYS.PROJECTS_LEVEL2_SWITCH_LABEL, { name: props.row.name })}
-        title={noLanguage(view()) ? t(I18N_KEYS.PROJECTS_LEVEL2_NO_LANGUAGE_HINT) : undefined}
+        title={
+          noLanguage(view())
+            ? t(I18N_KEYS.PROJECTS_LEVEL2_NO_LANGUAGE_HINT)
+            : pauseTitle(props.row.id)
+        }
         onClick={() => press(props.row.id)}
         onKeyDown={(event) => escapeWaiting(props.row.id, event)}
       >
         <span class={styles.thumb} />
-      </button>
+      </BareButton>
       <Pill tone={stateLook(view()).tone}>{t(stateLook(view()).text)}</Pill>
     </div>
   );

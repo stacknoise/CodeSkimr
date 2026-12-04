@@ -2,6 +2,7 @@ import { createEffect, createSignal, For, on, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { FoldSummary } from "../../shared/ui/FoldSummary";
 import { activeProject } from "../../shared/project/active";
 import { uiConfig } from "../../shared/settings/ui-config";
 import { createTableColumns } from "../../shared/table/columns";
@@ -23,6 +24,7 @@ import { projects } from "../projects/projects";
 import {
   COLUMN,
   CODE,
+  COMPARE_ICON,
   COLUMNS,
   CONVENTIONS_TABLE_KEY,
   DEFAULT_SORT,
@@ -48,6 +50,7 @@ import { CopyMarkdownButton, SaveSarifButton } from "./ExportButtons";
 import { shownTab, showTab } from "./tab";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
+import { Button, LinkButton, PrimaryButton } from "../../shared/ui/Button";
 import { measureText, siteLines } from "./measure";
 import { filterFindings, sortFindings } from "./order";
 import { FindingsFilter, findingFilter, setFindingFilter } from "./FindingsFilter";
@@ -113,29 +116,28 @@ function Heads() {
 function OpenButton(props: { project: number; finding: Finding }) {
   const ready = () => uiConfig() !== null;
   return (
-    <button
-      type="button"
-      class={styles.iconButton}
+    <Button
+      icon
       disabled={!ready()}
       aria-label={t(I18N_KEYS.CONVENTIONS_OPEN)}
       title={t(ready() ? I18N_KEYS.CONVENTIONS_OPEN_HINT : I18N_KEYS.CONVENTIONS_OPEN_UNAVAILABLE)}
       onClick={() => openPlaceInEditor(props.project, props.finding.path, props.finding.line)}
     >
       <Icon name={OPEN_ICON} />
-    </button>
+    </Button>
   );
 }
 
-/** The button "Compare" of a finding of duplicated code (CHK-102): it shows the place of the copy
- * and the place of the original side by side, without the search. Other findings have no second
- * place, so it is off for them and says why. */
+/** The icon button "Compare" of a finding of duplicated code (CHK-102): it shows the place of the
+ * copy and the place of the original side by side, without the search. Other findings have no
+ * second place, so it is off for them and says why. */
 function CompareButton(props: { finding: Finding }) {
   const original = () =>
     props.finding.code === CODE.duplicate ? props.finding.duplicate_of : null;
   return (
-    <button
-      type="button"
-      class={styles.small}
+    <Button
+      icon
+      aria-label={t(I18N_KEYS.CONVENTIONS_COMPARE)}
       disabled={original() === null}
       title={t(
         original() === null
@@ -156,8 +158,8 @@ function CompareButton(props: { finding: Finding }) {
         }
       }}
     >
-      {t(I18N_KEYS.CONVENTIONS_COMPARE)}
-    </button>
+      <Icon name={COMPARE_ICON} />
+    </Button>
   );
 }
 
@@ -167,8 +169,7 @@ function CompareButton(props: { finding: Finding }) {
 function SymbolLink(props: { project: number; finding: Finding }) {
   const symbol = () => props.finding.symbol_ref;
   return (
-    <button
-      type="button"
+    <LinkButton
       class={styles.nameLink}
       disabled={symbol() === null}
       title={t(
@@ -184,7 +185,7 @@ function SymbolLink(props: { project: number; finding: Finding }) {
       }}
     >
       {splitName(props.finding.symbol).short}
-    </button>
+    </LinkButton>
   );
 }
 
@@ -196,13 +197,12 @@ function Sites(props: { project: number; finding: Finding }) {
   return (
     <Show when={lines().length > 0}>
       <details class={styles.sites}>
-        <summary>{t(I18N_KEYS.CONVENTIONS_SITES, { count: lines().length })}</summary>
+        <FoldSummary>{t(I18N_KEYS.CONVENTIONS_SITES, { count: lines().length })}</FoldSummary>
         <div class={styles.siteList}>
           <For each={lines()}>
             {(line) => (
-              <button
-                type="button"
-                class={styles.small}
+              <Button
+                small
                 disabled={!ready()}
                 title={t(
                   ready()
@@ -213,7 +213,7 @@ function Sites(props: { project: number; finding: Finding }) {
                 onClick={() => openPlaceInEditor(props.project, props.finding.path, line)}
               >
                 {line}
-              </button>
+              </Button>
             )}
           </For>
         </div>
@@ -351,7 +351,7 @@ function Gaps(props: { answer: ConventionsOut }) {
       </Show>
       <Show when={props.answer.unchecked.length > 0}>
         <details class={styles.note}>
-          <summary>{t(I18N_KEYS.CONVENTIONS_UNCHECKED_TITLE)}</summary>
+          <FoldSummary>{t(I18N_KEYS.CONVENTIONS_UNCHECKED_TITLE)}</FoldSummary>
           <For each={props.answer.unchecked}>
             {(file) => (
               <div class={styles.mono}>
@@ -424,15 +424,13 @@ function Toolbar(props: { project: number }) {
   const reason = () => blockedReason();
   return (
     <div class={styles.toolbar}>
-      <button
-        type="button"
-        class={styles.primary}
+      <PrimaryButton
         disabled={conventionsRunning() || reason() !== null}
         title={t(reason() ?? I18N_KEYS.CONVENTIONS_RUN_HINT)}
         onClick={() => void runConventionsCheck(props.project)}
       >
         {t(conventionsRunning() ? I18N_KEYS.CONVENTIONS_RUNNING : I18N_KEYS.CONVENTIONS_RUN)}
-      </button>
+      </PrimaryButton>
       <Show when={shownProject()?.kind === SOURCE_KIND.folder ? shownProject() : undefined}>
         {(row) => (
           <span class={styles.folder}>

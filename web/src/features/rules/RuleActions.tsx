@@ -2,6 +2,7 @@ import { Show } from "solid-js";
 import { Icon } from "../../shared/ui/Icon";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { Button } from "../../shared/ui/Button";
 import { DIALOG, ICON, ICON_SIZE, KIND } from "./consts";
 import { indexOfRule } from "./edit";
 import { openDialog } from "./editor";
@@ -23,9 +24,8 @@ export function RuleActions(props: { project: number; data: RulesOut; rule: Rule
   return (
     <span class={styles.ruleActions}>
       <Show when={props.rule.kind !== KIND.cycles}>
-        <button
-          type="button"
-          class={styles.iconButton}
+        <Button
+          icon
           title={t(I18N_KEYS.RULES_EDIT)}
           aria-label={`${t(I18N_KEYS.RULES_EDIT)} ${props.rule.id}`}
           onClick={() =>
@@ -37,11 +37,10 @@ export function RuleActions(props: { project: number; data: RulesOut; rule: Rule
           }
         >
           <Icon name={ICON.pen} size={ICON_SIZE} />
-        </button>
+        </Button>
       </Show>
-      <button
-        type="button"
-        class={styles.iconButton}
+      <Button
+        icon
         title={t(I18N_KEYS.RULES_DELETE)}
         aria-label={`${t(I18N_KEYS.RULES_DELETE)} ${props.rule.id}`}
         onClick={() =>
@@ -49,7 +48,7 @@ export function RuleActions(props: { project: number; data: RulesOut; rule: Rule
         }
       >
         <Icon name={ICON.bin} size={ICON_SIZE} />
-      </button>
+      </Button>
     </span>
   );
 }

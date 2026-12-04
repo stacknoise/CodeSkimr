@@ -9,6 +9,7 @@ import { SortHeads } from "../../shared/table/SortHeads";
 import { splitName } from "../change/names";
 import { languageName } from "../projects/format";
 import { openInExplorer } from "../usages/usages";
+import { LinkButton } from "../../shared/ui/Button";
 import { LINK_COLUMNS, LINKS_TABLE_KEY, SORT_KEY } from "./consts";
 import type { LinkedSymbol, RuleOut } from "./types";
 import styles from "./BridgesScreen.module.css";
@@ -61,8 +62,7 @@ function Jump(props: { symbol: LinkedSymbol; language: string | null; running: b
   const project = () => activeProject();
   return (
     <>
-      <button
-        type="button"
+      <LinkButton
         class={styles.link}
         disabled={props.running || project() === null}
         title={
@@ -80,7 +80,7 @@ function Jump(props: { symbol: LinkedSymbol; language: string | null; running: b
         }
       >
         {splitName(props.symbol.qualified_name).short}
-      </button>
+      </LinkButton>
       <Show when={props.language}>
         {(language) => <span class={styles.language}>{languageName(language())}</span>}
       </Show>

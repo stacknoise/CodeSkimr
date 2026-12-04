@@ -2,18 +2,18 @@
     position: fixed;
     inset: 0;
     z-index: 40;
-    background: rgba(10, 14, 20, 0.42);
+    background: var(--backdrop-dialog);
 }
 
 .dialog {
+    composes: sized from "../../shared/ui/Dialog.module.css";
     position: fixed;
     z-index: 41;
-    top: 10vh;
+    --dialog-top: 10vh;
+    top: var(--dialog-top);
     left: 50%;
     transform: translateX(-50%);
     width: min(880px, calc(100vw - 2 * var(--space-16)));
-    max-height: 80vh;
-    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: var(--space-12);
@@ -22,7 +22,7 @@
     color: var(--ink);
     border: 1px solid var(--line);
     border-radius: var(--radius-dialog);
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+    box-shadow: var(--shadow-dialog);
 }
 
 .head {
@@ -152,20 +152,4 @@
     flex: 1;
     color: var(--muted);
     font-size: 12px;
-}
-
-.button {
-    height: 30px;
-    padding: 0 var(--space-12);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-    color: var(--ink);
-    font: 13px var(--font-sans);
-    cursor: pointer;
-}
-
-.button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
 }

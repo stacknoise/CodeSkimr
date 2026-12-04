@@ -4,9 +4,9 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     CLI_LEVEL2_REASON_CANCELLED, CLI_LEVEL2_REASON_FAILED, CLI_LEVEL2_REASON_NO_PROJECT_FILE,
     CLI_LEVEL2_REASON_NOT_CONFIRMED, CLI_LEVEL2_REASON_NOT_PERMITTED, CLI_LEVEL2_REASON_STALE,
-    CLI_LEVEL2_REASON_UNAVAILABLE, CLI_SCAN_LEVEL2_BUILD_FOLDERS, CLI_SCAN_LEVEL2_CHECKED,
-    CLI_SCAN_LEVEL2_FAILED_WORKSPACES, CLI_SCAN_LEVEL2_OUTSIDE_SCAN, CLI_SCAN_LEVEL2_PARTIAL,
-    CLI_SCAN_LEVEL2_SKIPPED,
+    CLI_LEVEL2_REASON_TOO_LITTLE_MATERIAL, CLI_LEVEL2_REASON_UNAVAILABLE,
+    CLI_SCAN_LEVEL2_BUILD_FOLDERS, CLI_SCAN_LEVEL2_CHECKED, CLI_SCAN_LEVEL2_FAILED_WORKSPACES,
+    CLI_SCAN_LEVEL2_OUTSIDE_SCAN, CLI_SCAN_LEVEL2_PARTIAL, CLI_SCAN_LEVEL2_SKIPPED,
 };
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use serde::Serialize;
@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 use crate::consts::{
     LEVEL2_CODE_CANCELLED, LEVEL2_CODE_FAILED, LEVEL2_CODE_NO_PROJECT_FILE,
     LEVEL2_CODE_NOT_CONFIRMED, LEVEL2_CODE_NOT_PERMITTED, LEVEL2_CODE_STALE,
-    LEVEL2_CODE_UNAVAILABLE, LINE_BREAK, NAME_LIST_SEPARATOR, arg,
+    LEVEL2_CODE_TOO_LITTLE_MATERIAL, LEVEL2_CODE_UNAVAILABLE, LINE_BREAK, NAME_LIST_SEPARATOR, arg,
 };
 
 /// Why level 2 did not check a language. Level 1 stays in every case.
@@ -34,6 +34,8 @@ pub enum Level2Reason {
     Stale,
     /// The scan was cancelled.
     Cancelled,
+    /// The index holds too few uses of project symbols for a verdict (ADR 0170).
+    TooLittleMaterial,
     /// The run, the import or the storage failed with this error code.
     Failed(String),
 }
@@ -83,6 +85,7 @@ impl Level2Reason {
             Self::NoProjectFile => LEVEL2_CODE_NO_PROJECT_FILE,
             Self::Stale => LEVEL2_CODE_STALE,
             Self::Cancelled => LEVEL2_CODE_CANCELLED,
+            Self::TooLittleMaterial => LEVEL2_CODE_TOO_LITTLE_MATERIAL,
             Self::Failed(_) => LEVEL2_CODE_FAILED,
         }
     }
@@ -184,6 +187,7 @@ fn reason_text(
         Level2Reason::NoProjectFile => CLI_LEVEL2_REASON_NO_PROJECT_FILE,
         Level2Reason::Stale => CLI_LEVEL2_REASON_STALE,
         Level2Reason::Cancelled => CLI_LEVEL2_REASON_CANCELLED,
+        Level2Reason::TooLittleMaterial => CLI_LEVEL2_REASON_TOO_LITTLE_MATERIAL,
         Level2Reason::Failed(code) => {
             args.set(arg::CODE, code.clone());
             args.set(arg::MESSAGE, error_text(messages, language, code)?);

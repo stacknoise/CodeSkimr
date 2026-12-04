@@ -5,6 +5,8 @@ import { cx } from "../../shared/ui/cx";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { languageName } from "../projects/format";
 import { projects } from "../projects/projects";
+import { BareButton, PrimaryButton } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import { LOOKUP_TAB, SIMILAR_MODE, SNIPPET_ROWS, type SimilarMode } from "./consts";
 import {
   findSimilar,
@@ -52,14 +54,13 @@ function ModeChoice() {
     <div class={styles.seg} role="group" aria-label={t(I18N_KEYS.LOOKUP_MODE_LABEL)}>
       <For each={MODES}>
         {(mode) => (
-          <button
-            type="button"
+          <BareButton
             aria-pressed={similarMode() === mode.id}
             class={cx(styles.segButton, similarMode() === mode.id && styles.on)}
             onClick={() => setSimilarMode(mode.id)}
           >
             {t(mode.label)}
-          </button>
+          </BareButton>
         )}
       </For>
     </div>
@@ -69,8 +70,7 @@ function ModeChoice() {
 /** The choice of the language of the pasted code: the languages of the project, alphabetical. */
 function LanguageChoice(props: { project: number }) {
   return (
-    <select
-      class={styles.select}
+    <Select
       aria-label={t(I18N_KEYS.LOOKUP_LANGUAGE_LABEL)}
       value={snippetLanguage()}
       onChange={(event) => setSnippetLanguage(event.currentTarget.value)}
@@ -83,7 +83,7 @@ function LanguageChoice(props: { project: number }) {
           </option>
         )}
       </For>
-    </select>
+    </Select>
   );
 }
 
@@ -154,9 +154,7 @@ export function SimilarTab(props: { project: number }) {
         <ModeChoice />
         <Subject project={props.project} />
         <div class={styles.row}>
-          <button
-            type="button"
-            class={styles.primary}
+          <PrimaryButton
             disabled={busy() || blockedReason() !== null}
             title={
               blockedReason() === null ? undefined : t(blockedReason() ?? I18N_KEYS.LOOKUP_FIND)
@@ -168,7 +166,7 @@ export function SimilarTab(props: { project: number }) {
                 ? I18N_KEYS.LOOKUP_FINDING
                 : I18N_KEYS.LOOKUP_FIND,
             )}
-          </button>
+          </PrimaryButton>
         </div>
       </div>
       <Result outcome={outcomeFor(similarOutcome(), props.project)}>

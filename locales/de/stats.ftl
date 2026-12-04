@@ -101,6 +101,7 @@ stats-approx-note = Die Verwendungen dieser Sprache sind eine Näherung.
 stats-open-explorer = Im Explorer öffnen
 stats-open-explorer-row = { $name } im Explorer öffnen
 stats-open-usages = Verwendungen ansehen
+stats-detail-title = Details der Zeile
 stats-select-hint = Wähle eine Zeile, um die Details zu sehen.
 stats-value-missing = –
 stats-left-out-title = Ausgenommen

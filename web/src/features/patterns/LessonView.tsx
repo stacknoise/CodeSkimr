@@ -2,6 +2,7 @@ import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
 import { CodeView } from "./CodeView";
 import { DiagramView } from "./DiagramView";
 import {
@@ -32,14 +33,13 @@ function Choice<Id extends string>(props: {
     <div class={styles.choice} role="group" aria-label={props.label}>
       <For each={props.options}>
         {(option) => (
-          <button
-            type="button"
+          <BareButton
             aria-pressed={props.current === option.id}
             class={cx(styles.option, props.current === option.id && styles.on)}
             onClick={() => props.onPick(option.id)}
           >
             {option.text}
-          </button>
+          </BareButton>
         )}
       </For>
     </div>
@@ -112,22 +112,18 @@ function CodeCard(props: { lesson: Lesson; step: LessonStep }) {
 function StepButtons(props: { count: number }) {
   return (
     <div class={styles.row}>
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         disabled={stepIndex() === 0}
         onClick={() => goToStep(stepIndex() + BACK, props.count)}
       >
         {t(I18N_KEYS.PATTERNS_BACK)}
-      </button>
-      <button
-        type="button"
-        class={cx(styles.button, styles.primary)}
+      </Button>
+      <PrimaryButton
         disabled={stepIndex() === props.count - NEXT}
         onClick={() => goToStep(stepIndex() + NEXT, props.count)}
       >
         {t(I18N_KEYS.PATTERNS_NEXT)}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }

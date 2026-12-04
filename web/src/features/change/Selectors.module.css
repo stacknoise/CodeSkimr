@@ -13,16 +13,6 @@
     gap: var(--space-4);
 }
 
-.select {
-    padding: var(--space-8) var(--space-10);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-card);
-    background: var(--bg);
-    color: var(--ink);
-    font: 13px var(--font-sans);
-}
-
-.select:focus-visible,
 .run:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;

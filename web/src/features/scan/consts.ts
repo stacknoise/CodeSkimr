@@ -361,3 +361,7 @@ export const COMMAND_RETENTION_GET = "retention.get";
 export const COMMAND_RETENTION_SET = "retention.set";
 /** Id of the command that sets how many last scans a project lists (ADR 0155). */
 export const COMMAND_RETENTION_SET_RECENT = "retention.set_recent";
+/** The ARIA role of an entry of the menu "New scan". */
+export const MENU_ITEM_ROLE = "menuitem";
+/** The kind of popup that the button "New scan" opens. */
+export const MENU_POPUP = "menu";

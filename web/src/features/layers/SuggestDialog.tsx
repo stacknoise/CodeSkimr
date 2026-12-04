@@ -13,6 +13,7 @@ import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { failed } from "../explorer/failure";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import {
   SUGGEST_CLOSE_KEY,
   SUGGEST_COLUMN,
@@ -141,21 +142,15 @@ function Foot(props: { project: number; found: Suggestion | undefined }) {
   };
   return (
     <div class={styles.foot}>
-      <button type="button" class={styles.secondary} onClick={closeSuggest}>
-        {t(I18N_KEYS.LAYERS_SUGGEST_CANCEL)}
-      </button>
-      <button
-        type="button"
-        class={styles.secondary}
+      <Button onClick={closeSuggest}>{t(I18N_KEYS.LAYERS_SUGGEST_CANCEL)}</Button>
+      <Button
         disabled={empty()}
         title={t(I18N_KEYS.LAYERS_SUGGEST_TAKE_TITLE)}
         onClick={() => props.found && takeOver(props.found)}
       >
         {t(I18N_KEYS.LAYERS_SUGGEST_TAKE)}
-      </button>
-      <button
-        type="button"
-        class={styles.primary}
+      </Button>
+      <PrimaryButton
         disabled={empty() || props.found?.editable !== true || layersSaving()}
         title={
           props.found?.editable === false ? t(I18N_KEYS.LAYERS_SUGGEST_WRITE_OFF_GIT) : undefined
@@ -163,7 +158,7 @@ function Foot(props: { project: number; found: Suggestion | undefined }) {
         onClick={() => void write()}
       >
         {layersSaving() ? t(I18N_KEYS.LAYERS_SUGGEST_WRITING) : t(I18N_KEYS.LAYERS_SUGGEST_WRITE)}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }

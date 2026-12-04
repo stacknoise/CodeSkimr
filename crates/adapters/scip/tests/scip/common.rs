@@ -245,6 +245,7 @@ pub fn request<'a>(
         max_index_bytes: LIMIT,
         max_file_bytes: LIMIT,
         min_mapped: 0.0,
+        min_project_uses: 0,
         symbol_kinds: &[],
         separator: "",
         library_root: "",

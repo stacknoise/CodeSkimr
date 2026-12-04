@@ -318,3 +318,6 @@ export const REQUEST = {
 
 /** Separates the parts of the key of a place. */
 export const KEY_SEPARATOR = "\u0001";
+
+/** The key under which the width of the side panel is remembered. */
+export const PANEL_PANE_KEY = "instructions.review-panel";

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-lib
 import { setLanguage } from "../../shared/i18n/i18n";
 import { activeProject, openProject } from "../../shared/project/active";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
+import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { currentPath } from "../../app/router";
 import { projectTab, selectProject } from "./page";
 import { ProjectsScreen } from "./ProjectsScreen";
@@ -413,6 +413,24 @@ describe("ProjectsScreen", () => {
     expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("projects.rescan"))).toBe(
       false,
     );
+  });
+
+  it("scans the highlighted project, not the one that is open", async () => {
+    serve({
+      "projects.list": () => answer([ROW, { ...ROW, id: 2, name: "zeta" }]),
+      "projects.rescan": () => answer(rescanned(2)),
+    });
+    // The tab Scan of the open project is shown; the page stays when the other one is chosen.
+    openProject(1);
+    selectProject(1, "scan");
+    render(() => <ProjectsScreen />);
+    await screen.findByText("zeta");
+    await screen.findByRole("button", { name: "New scan" });
+    fireEvent.click(await screen.findByRole("button", { name: /Open zeta/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "New scan" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Incremental/ }));
+    await rescanAsked();
+    expect(bodyOf("projects.rescan")).toMatchObject({ project: 2 });
   });
 
   it("has no scan button in the head of the page", async () => {

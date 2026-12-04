@@ -10,6 +10,7 @@ import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
 import { KindBadge } from "../explorer/KindBadge";
 import { count } from "../projects/format";
+import { LinkButton } from "../../shared/ui/Button";
 import {
   ASSESSMENTS,
   RANKING_COLUMNS,
@@ -116,9 +117,7 @@ function NameCell(props: { row: Row; onOpen: (row: Row) => void }) {
   return (
     <td class={styles.name}>
       <KindBadge kind={props.row.kind} />{" "}
-      <button
-        type="button"
-        class={styles.nameLink}
+      <LinkButton
         title={t(I18N_KEYS.STATS_OPEN_EXPLORER_ROW, { name: props.row.qualified_name })}
         onClick={(event) => {
           event.stopPropagation();
@@ -126,7 +125,7 @@ function NameCell(props: { row: Row; onOpen: (row: Row) => void }) {
         }}
       >
         {props.row.name}
-      </button>
+      </LinkButton>
     </td>
   );
 }

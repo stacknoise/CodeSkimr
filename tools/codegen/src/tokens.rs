@@ -144,6 +144,10 @@ pub struct Shared {
     pub radius: BTreeMap<String, u32>,
     /// Spacings in pixels.
     pub spacing: Vec<u32>,
+    /// Box shadows (CSS values), by use.
+    pub shadow: BTreeMap<String, String>,
+    /// Colours of the surface behind a dialog or a drawer (CSS values), by use.
+    pub backdrop: BTreeMap<String, String>,
 }
 
 /// The whole file.
@@ -155,6 +159,10 @@ pub struct Tokens {
     pub shared: Shared,
     /// One table of colours per theme.
     pub themes: BTreeMap<String, BTreeMap<String, String>>,
+    /// Values of `[shared]` that a theme draws otherwise, by theme and token (`shadow-popup`,
+    /// `backdrop-drawer`): a black shadow hardly shows on a dark surface.
+    #[serde(default)]
+    pub overrides: BTreeMap<String, BTreeMap<String, String>>,
 }
 
 impl Tokens {
@@ -198,6 +206,7 @@ impl Tokens {
         for name in self.themes.keys().filter(|n| !self.meta.themes.contains(n)) {
             problems.push(format!("themes.{name}: not listed in meta.themes"));
         }
+        problems.extend(self.override_problems());
         for name in &self.meta.themes {
             let Some(colors) = self.themes.get(name) else {
                 problems.push(format!("themes.{name}: missing"));
@@ -212,6 +221,35 @@ impl Tokens {
                 } else if rgb(value).is_none() {
                     problems.push(format!("themes.{name}.{token}: {value:?} is not #RRGGBB"));
                 }
+            }
+        }
+        problems
+    }
+
+    /// The names of the tokens of `[shared]` that a theme may draw otherwise.
+    fn shared_value_names(&self) -> Vec<String> {
+        let shadows = self
+            .shared
+            .shadow
+            .keys()
+            .map(|name| format!("shadow-{name}"));
+        let backdrops = self
+            .shared
+            .backdrop
+            .keys()
+            .map(|name| format!("backdrop-{name}"));
+        shadows.chain(backdrops).collect()
+    }
+
+    fn override_problems(&self) -> Vec<String> {
+        let known = self.shared_value_names();
+        let mut problems = Vec::new();
+        for (theme, values) in &self.overrides {
+            if !self.meta.themes.contains(theme) {
+                problems.push(format!("overrides.{theme}: not listed in meta.themes"));
+            }
+            for token in values.keys().filter(|token| !known.contains(token)) {
+                problems.push(format!("overrides.{theme}: unknown token {token}"));
             }
         }
         problems
@@ -334,6 +372,12 @@ pub fn render_css(tokens: &Tokens) -> String {
     for px in &tokens.shared.spacing {
         let _ = writeln!(out, "  --space-{px}: {px}px;");
     }
+    for (name, value) in &tokens.shared.shadow {
+        let _ = writeln!(out, "  --shadow-{name}: {value};");
+    }
+    for (name, value) in &tokens.shared.backdrop {
+        let _ = writeln!(out, "  --backdrop-{name}: {value};");
+    }
     out.push_str("}\n");
     for name in &tokens.meta.themes {
         let _ = write!(
@@ -341,14 +385,22 @@ pub fn render_css(tokens: &Tokens) -> String {
             "\n[data-theme=\"{name}\"] {{\n  color-scheme: {};\n",
             scheme(tokens, name)
         );
-        for token in Tokens::color_names() {
-            if let Some(value) = tokens.themes.get(name).and_then(|c| c.get(token)) {
-                let _ = writeln!(out, "  --{token}: {value};");
-            }
-        }
+        write_theme_values(&mut out, tokens, name);
         out.push_str("}\n");
     }
     out
+}
+
+/// The colours of a theme, then the shared values that it draws otherwise.
+fn write_theme_values(out: &mut String, tokens: &Tokens, theme: &str) {
+    for token in Tokens::color_names() {
+        if let Some(value) = tokens.themes.get(theme).and_then(|c| c.get(token)) {
+            let _ = writeln!(out, "  --{token}: {value};");
+        }
+    }
+    for (token, value) in tokens.overrides.get(theme).into_iter().flatten() {
+        let _ = writeln!(out, "  --{token}: {value};");
+    }
 }
 
 /// Whether a theme is drawn on a dark background, for the browser's own controls.

@@ -38,6 +38,10 @@ export const EDGE = {
   weak: "weak",
 } as const;
 
+/** The line type of the dashed lines of dependencies that only probable references show: the legend
+ * switches it like the kinds of `EDGE`. */
+export const PROBABLE_KIND = "probable";
+
 /** Colour variable, width, dash pattern and opacity of each kind of edge. */
 export const EDGE_STYLE = {
   out: { color: "var(--outgoing)", width: 2, dash: "", opacity: 1, marker: "graph-arrow-out" },
@@ -63,10 +67,19 @@ export const EDGE_STYLE = {
  * reads as a certain one (mock 68 A). */
 export const PROBABLE_STYLE = {
   color: "var(--warn)",
-  width: 2,
+  width: 1.5,
   dash: "7 5",
   marker: "graph-arrow-probable",
 } as const;
+/** Colour and arrow head of a probable edge that does not touch the selected box, or while nothing is selected: grey
+ * like every other edge then. */
+export const PROBABLE_QUIET = {
+  color: "var(--faint)",
+  width: 1,
+  marker: "graph-arrow-weak",
+} as const;
+/** Scrolls a row into view only as far as needed. */
+export const SCROLL_NEAREST: ScrollIntoViewOptions = { block: "nearest" };
 /** The sign before the number of places on a probable edge: the count is an approximation. */
 export const PROBABLE_SIGN = "≈ ";
 
@@ -90,8 +103,17 @@ export const MARKER_FILL: Record<(typeof MARKER_IDS)[number], string> = {
 export const URL_OPEN = "url(#";
 export const URL_CLOSE = ")";
 
-/** Where on the loop of two boxes in one row a label sits, as a share of the loop height. */
-export const LOOP_LABEL = 0.75;
+/** The middle weights of a cubic curve: three times the product of the shares before and behind the point. */
+export const TRIPLE = 3;
+/** When the numbers of two edges lie closer than `x` by `y`, they are moved apart along their curves, each by `step`
+ * (a share of the curve) from its neighbour. */
+export const LABEL_CLASH = { x: 44, y: 18, step: 0.14 } as const;
+/** The gap between two bands, in layout units (mock 3: bands are 8 px apart): each band gives up half of it on the
+ * top and on the bottom, so that the bands do not touch. */
+export const BAND_GAP = 8;
+/** How far the two directions of a pair of boxes are moved apart sideways, so that their lines and numbers do not lie
+ * on each other. It is wider than a number, so the two numbers never touch. */
+export const PAIR_SHIFT = 28;
 /** Height of the loop a dependency between two boxes of one row draws above them. */
 export const LOOP_HEIGHT = 34;
 /** Space around the picture when it is fitted to the view. */
@@ -159,9 +181,8 @@ export const PERCENT = 100;
 /** The sign between the modules of a cycle. */
 export const CYCLE_JOIN = " ⇄ ";
 
-/** The width of the side panel, and the key under which it is remembered. */
+/** The key under which the width of the side panel is remembered. */
 export const PANEL_PANE_KEY = "graph.panel";
-export const PANEL_PANE_BOUNDS = { initial: 320, min: 240, max: 720 } as const;
 /** The wider panel of the level "Modules", which holds a table, and the key it is remembered under. */
 export const MODULES_PANE_KEY = "graph.modules-panel";
 export const MODULES_PANE_BOUNDS = { initial: 540, min: 360, max: 900 } as const;

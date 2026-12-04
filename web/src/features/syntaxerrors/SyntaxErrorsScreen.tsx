@@ -27,6 +27,7 @@ import type { SyntaxErrorFile, SyntaxProblem } from "../scan/types";
 import { Icon } from "../../shared/ui/Icon";
 import { OPEN_ICON } from "../conventions/consts";
 import { Code } from "../../shared/code/Code";
+import { BareButton, Button } from "../../shared/ui/Button";
 import { problemText } from "./problemText";
 import { createSyntaxErrors } from "./syntaxList";
 import { sortSyntaxFiles } from "./syntaxOrder";
@@ -49,19 +50,13 @@ function JumpCell(props: { project: number; file: SyntaxErrorFile; running: bool
     <Show
       when={props.file.symbol}
       fallback={
-        <button
-          type="button"
-          class={styles.jump}
-          disabled
-          title={t(I18N_KEYS.SCAN_SYNTAX_NO_SYMBOL)}
-        >
+        <BareButton class={styles.jump} disabled title={t(I18N_KEYS.SCAN_SYNTAX_NO_SYMBOL)}>
           {t(I18N_KEYS.SCAN_UNAVAILABLE)}
-        </button>
+        </BareButton>
       }
     >
       {(symbol) => (
-        <button
-          type="button"
+        <BareButton
           class={styles.jump}
           disabled={props.running}
           title={t(props.running ? I18N_KEYS.SCAN_SYNTAX_RUNNING : I18N_KEYS.CHANGE_JUMP_OPEN, {
@@ -70,7 +65,7 @@ function JumpCell(props: { project: number; file: SyntaxErrorFile; running: bool
           onClick={() => void showSymbolInExplorer(props.project, symbol())}
         >
           {splitName(symbol().name).short}
-        </button>
+        </BareButton>
       )}
     </Show>
   );
@@ -81,9 +76,8 @@ function JumpCell(props: { project: number; file: SyntaxErrorFile; running: bool
 function EditorButton(props: { project: number; file: SyntaxErrorFile }) {
   const ready = () => uiConfig() !== null;
   return (
-    <button
-      type="button"
-      class={styles.iconButton}
+    <Button
+      icon
       disabled={!ready()}
       aria-label={t(I18N_KEYS.SCAN_SYNTAX_EDITOR)}
       title={t(
@@ -98,7 +92,7 @@ function EditorButton(props: { project: number; file: SyntaxErrorFile }) {
       }
     >
       <Icon name={OPEN_ICON} />
-    </button>
+    </Button>
   );
 }
 
@@ -138,9 +132,8 @@ function ProblemCells(props: {
 /** The button that shows the other problems of a file, or hides them again. */
 function MoreButton(props: { count: number; open: boolean; onToggle: () => void }) {
   return (
-    <button
-      type="button"
-      class={styles.small}
+    <Button
+      small
       title={t(I18N_KEYS.SCAN_SYNTAX_MORE_HINT)}
       aria-expanded={props.open}
       onClick={props.onToggle}
@@ -148,7 +141,7 @@ function MoreButton(props: { count: number; open: boolean; onToggle: () => void 
       {props.open
         ? t(I18N_KEYS.SCAN_SYNTAX_LESS)
         : t(I18N_KEYS.SCAN_SYNTAX_MORE, { count: props.count })}
-    </button>
+    </Button>
   );
 }
 

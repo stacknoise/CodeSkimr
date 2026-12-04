@@ -76,6 +76,12 @@ mod mcp_log;
 mod patterns;
 #[cfg(test)]
 mod patterns_tests;
+mod person;
+pub(crate) use person::current_person;
+#[cfg(test)]
+pub(crate) use person::person_name;
+#[cfg(test)]
+mod person_tests;
 mod preferences;
 mod project_file_open;
 #[cfg(test)]
@@ -200,7 +206,6 @@ use bridges_suggest::BridgesSuggest;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
 use codeskimr_storage::SqliteStore;
-use consts::LOCAL_AUTHOR;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
 use conventions::{ConventionsCheck, ConventionsPorts, Runs};
@@ -753,7 +758,7 @@ pub(crate) fn annotation_ports(
     config: &Config,
     events: &EventBus,
 ) -> Result<Arc<AnnotationPorts>, CodedError> {
-    let author = Author::new(LOCAL_AUTHOR).map_err(CodedError::caused_by)?;
+    let author = Author::new(current_person()).map_err(CodedError::caused_by)?;
     Ok(Arc::new(AnnotationPorts {
         store: store.clone(),
         projects: store.clone(),
@@ -806,6 +811,7 @@ pub(crate) fn instruction_ports(store: &Arc<SqliteStore>) -> Arc<InstructionPort
     Arc::new(InstructionPorts {
         service: crate::instruction_service::instruction_service(store),
         projects: store.clone(),
+        person: current_person(),
     })
 }
 

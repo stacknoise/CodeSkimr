@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
@@ -9,7 +9,8 @@ import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { count } from "../projects/format";
-import { panelStyle } from "../../shared/layout/panelStyle";
+import { SidePanel } from "../../shared/layout/SidePanel";
+import { BareButton } from "../../shared/ui/Button";
 import { modulesPanelWidth } from "./layout";
 import {
   CYCLE_JOIN,
@@ -24,6 +25,7 @@ import {
   STABILITY_DIGITS,
   STABILITY_ONE,
   type ModuleColumn,
+  SCROLL_NEAREST,
 } from "./consts";
 import { EdgePlaces } from "./ModulePlaces";
 import type { ModuleCycle, ModuleRow, ModulesInfo } from "./types";
@@ -71,17 +73,23 @@ function Badges(props: { row: ModuleRow }) {
 
 function Row(props: { row: ModuleRow; selected: boolean; onSelect: (name: string) => void }) {
   const language = () => currentLanguage();
+  let line: HTMLTableRowElement | undefined;
+  // A module picked on the map is marked here; the table scrolls to it when it lies out of sight.
+  createEffect(() => {
+    if (props.selected) {
+      line?.scrollIntoView?.(SCROLL_NEAREST);
+    }
+  });
   return (
-    <tr class={cx(props.selected && styles.on)}>
+    <tr ref={line} class={cx(props.selected && styles.on)}>
       <td>
-        <button
-          type="button"
+        <BareButton
           class={styles.name}
           aria-pressed={props.selected}
           onClick={() => props.onSelect(props.row.name)}
         >
           {props.row.name}
-        </button>
+        </BareButton>
         <div class={styles.badges}>
           <Badges row={props.row} />
         </div>
@@ -269,11 +277,7 @@ export function ModulesPanel(props: {
   onSelect: (name: string) => void;
 }) {
   return (
-    <aside
-      class={styles.panel}
-      style={panelStyle(modulesPanelWidth)}
-      aria-label={t(I18N_KEYS.GRAPH_MODULES_TABLE_TITLE)}
-    >
+    <SidePanel pane={modulesPanelWidth} label={t(I18N_KEYS.GRAPH_MODULES_TABLE_TITLE)}>
       <Table rows={props.info.modules} selected={props.selected} onSelect={props.onSelect} />
       <Show when={props.info.modules_more > 0}>
         <p class={styles.explain}>
@@ -283,6 +287,6 @@ export function ModulesPanel(props: {
       <Cycles project={props.project} info={props.info} />
       <Violations project={props.project} info={props.info} />
       <Risks info={props.info} />
-    </aside>
+    </SidePanel>
   );
 }

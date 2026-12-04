@@ -9,6 +9,7 @@ import { Highlight } from "../../shared/ui/Highlight";
 import { searchTerms } from "../../shared/ui/textMatch";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill } from "../../shared/ui/Pill";
+import { Button } from "../../shared/ui/Button";
 import {
   EFFECTIVE_COLUMN,
   EFFECTIVE_COLUMNS,
@@ -118,23 +119,22 @@ function RowActions(props: {
   const reason = () => lockReason(props.setting);
   return (
     <td class={styles.actions}>
-      <button
-        type="button"
-        class={styles.rowButton}
+      <Button
+        small
         disabled={reason() !== null}
         title={reason() ?? undefined}
         onClick={() => props.onChange(props.setting)}
       >
         {t(I18N_KEYS.SETTINGS_EFFECTIVE_CHANGE)}
-      </button>
+      </Button>
       <Show when={props.setting.origin === ORIGIN.ui || props.setting.pending !== null}>
-        <button
-          type="button"
+        <Button
+          small
           class={styles.rowButton}
           onClick={() => void saveSettingValue(props.setting.key, null)}
         >
           {t(I18N_KEYS.SETTINGS_EFFECTIVE_RESET)}
-        </button>
+        </Button>
       </Show>
     </td>
   );

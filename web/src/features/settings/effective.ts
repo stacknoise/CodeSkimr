@@ -40,6 +40,8 @@ export interface EffectiveSettings {
   user_file: { path: string; found: boolean } | null;
   overrides: string[];
   settings: EffectiveSetting[];
+  /** The installed memory of the computer in MB; `null` if the system cannot say. */
+  installed_memory_mb: number | null;
 }
 
 /** A table of the configuration with its settings. */

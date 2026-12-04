@@ -34,7 +34,7 @@ pub enum Violation {
     /// The value must be at least this much.
     MustReach(u32),
     /// The value must not be more than this.
-    MustNotPass(u32),
+    MustNotPass(u64),
     /// The value must lie between 0 and 1.
     MustBeShare,
     /// The value must lie between 0 and 100.

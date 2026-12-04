@@ -124,6 +124,7 @@ cli-level2-reason-not-confirmed = not enabled and confirmed for this project
 cli-level2-reason-unavailable = indexer or toolchain missing or too old
 cli-level2-reason-no-project-file = the project folder lacks the project file the indexer needs (such as Cargo.toml or a .sln)
 cli-level2-reason-stale = every file changed since the scan
+cli-level2-reason-too-little-material = too few uses of project symbols for a verdict (RES-305)
 cli-level2-reason-cancelled = scan cancelled
 cli-level2-reason-failed = failed, { $code }: { $message }
 cli-cmd-level2 = Allow or forbid level 2 (indexers) for a project
@@ -485,7 +486,10 @@ cli-cmd-compare-symbols = Show the code of two symbols, or of two places in file
 cli-arg-compare-left = The first side: id or qualified name of a symbol, or path:first-last
 cli-arg-compare-right = The second side: id or qualified name of a symbol, or path:first-last
 cli-arg-compare-ignore-whitespace = Lines that differ only in white space count as equal
-cli-compare-symbols-head = Compared { $left } with { $right }: { $removed } lines only on the left, { $added } only on the right, { $changed } changed
+cli-compare-symbols-head = Compared { $left } with { $right }: { $removed ->
+    [one] 1 line
+   *[other] { $removed } lines
+} only on the left, { $added } only on the right, { $changed } changed
 cli-compare-symbols-left = Left
 cli-compare-symbols-right = Right
 cli-compare-symbols-side = { $side }: { $name } ({ $place }) { $figures }

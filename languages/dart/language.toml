@@ -1,0 +1,41 @@
+# Dart language pack, basic tier (ADR 0175): types, functions, members, spans, lines, CC.
+# Mapping onto the language-neutral symbol kinds:
+#   class (also abstract, base, final, interface, sealed, mixin class, `class A = B with M`) -> class
+#   mixin -> trait            enum -> enum, its constants -> enum_member
+#   extension, extension type -> class (an unnamed extension is no symbol)
+#   typedef -> type_alias     function (also top-level) -> function, in a type -> method
+#   constructor (named, const, factory, redirecting) -> constructor, named `Type.name`
+#   getter -> property        `final`/`const` declarations with a value -> constant
+#   other fields -> field, other top-level variables -> property
+# A setter is no symbol of its own (it has the name of its getter). An operator `[]` or `[]=` has
+# no name node in the grammar and is left out. A name that starts with `_` is private to its
+# library, which is the file for nearly all code, so it is `private`; every other name is `public`.
+id = "dart"
+grammar = "dart"
+tier = "basic"
+extensions = ["dart"]
+separator = "."
+# Frames that let the highlighter read a lone signature (docs/language-packs.md).
+fragment_frames = [{ before = "class _ {\n", after = "\n}" }]
+comment_nodes = ["comment", "documentation_comment"]
+manifest_files = ["pubspec.yaml"]
+test_patterns = ["**/*_test.dart", "test/**/*.dart", "integration_test/**/*.dart"]
+# Syntax fingerprints: all names alike, literals by kind only.
+identifier_nodes = ["identifier", "type_identifier"]
+literal_nodes = [
+    "decimal_integer_literal",
+    "hex_integer_literal",
+    "decimal_floating_point_literal",
+    "string_literal",
+    "true",
+    "false",
+    "null_literal",
+]
+
+[visibility]
+default = "public"
+unrated_kinds = []
+
+[[visibility.name_rules]]
+prefix = "_"
+visibility = "private"
