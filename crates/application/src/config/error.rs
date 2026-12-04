@@ -68,6 +68,9 @@ pub enum Violation {
     MustBeGlob,
     /// An entry of `conventions.exempt_calls` must be a name, optionally with one `*` at its end.
     MustBeCallName,
+    /// The text must be `auto` or the id of a language: lower-case letters, digits, `+`, `-`,
+    /// `_`.
+    MustBeLanguageId,
     /// `conventions` must be a table.
     MustBeConventionsTable,
 }

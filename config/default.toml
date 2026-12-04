@@ -177,6 +177,8 @@ info_rules = []
 
 # Scanning.
 [scan]
+# Which language a `.h` header is read as (ADR 0174). `auto` decides by the project: C++ if the project has C++ files and no C files, else C. A language id from the language packs (`c` or `cpp`) fixes it for the whole project; set it in the `.codeskimr.toml` of a project that mixes both.
+header_language = "auto"
 # Folder names that are never scanned, at any depth. `.claude` holds the settings of coding agents and their Git worktrees: full copies of the project that would double every finding.
 excluded_folders = ["bin", "obj", ".git", ".claude", "node_modules", "target", "dist"]
 # Four limits protect the machine that scans (parse_timeout_ms, max_source_mb, max_candidates, max_memory_mb): the `.codeskimr.toml` of a scanned project may

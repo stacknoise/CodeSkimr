@@ -229,6 +229,8 @@ pub mod keys {
     pub const DEBOUNCE_MS: &str = "watcher.debounce_ms";
     /// `watcher.max_wait_ms`
     pub const MAX_WAIT_MS: &str = "watcher.max_wait_ms";
+    /// `scan.header_language`
+    pub const HEADER_LANGUAGE: &str = "scan.header_language";
     /// `scan.excluded_folders`
     pub const EXCLUDED_FOLDERS: &str = "scan.excluded_folders";
     /// `scan.parse_timeout_ms`
@@ -299,6 +301,8 @@ pub const URL_SCHEME_SEPARATOR: char = ':';
 pub const PLACEHOLDER_PATH: &str = "{path}";
 /// Characters besides lower-case letters and digits that a URL scheme may contain.
 pub const SCHEME_EXTRA_CHARS: [char; 3] = ['+', '-', '.'];
+/// The characters besides lower-case letters and digits that a language id may hold.
+pub const LANGUAGE_ID_EXTRA_CHARS: [char; 3] = ['+', '-', '_'];
 
 /// Tables of the project file that are never read: a scanned repository must not switch on
 /// running its own build scripts (`level2`, ADR 0033, decision 9), allow other URL schemes for
