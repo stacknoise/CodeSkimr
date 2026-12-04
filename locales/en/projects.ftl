@@ -432,6 +432,7 @@ projects-db-about-layer-namespaces = Which namespaces belong to which layer.
 projects-db-about-layer-uses = Which layers a layer may use.
 projects-db-about-layers = The layers of the project as the rules file sets them.
 projects-db-about-level2-consent = Whether the use of level 2 (checking with language tools) was allowed.
+projects-db-about-level2-container = Which container engine runs level 2 for the project, and whether a daemon that runs as root was released.
 projects-db-about-level2-languages = The languages that level 2 checked in the last scan.
 projects-db-about-level2-reports = What level 2 reported in the last scan.
 projects-db-about-parse-times = Times the scan measured for reading files.

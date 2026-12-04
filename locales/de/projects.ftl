@@ -432,6 +432,7 @@ projects-db-about-layer-namespaces = Welche Namensr채ume zu welcher Schicht geh�
 projects-db-about-layer-uses = Welche Schichten eine Schicht verwenden darf.
 projects-db-about-layers = Die Schichten des Projekts, wie die Regeldatei sie festlegt.
 projects-db-about-level2-consent = Ob die Nutzung von Stufe 2 (Pr체fung mit Sprachwerkzeugen) erlaubt wurde.
+projects-db-about-level2-container = Welche Container-Engine Stufe 2 f체r das Projekt ausf체hrt und ob ein Daemon, der als root l채uft, freigegeben wurde.
 projects-db-about-level2-languages = Die Sprachen, die Stufe 2 im letzten Scan gepr체ft hat.
 projects-db-about-level2-reports = Was Stufe 2 im letzten Scan gemeldet hat.
 projects-db-about-parse-times = Zeiten, die der Scan beim Lesen der Dateien gemessen hat.
