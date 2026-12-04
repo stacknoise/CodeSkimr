@@ -1,15 +1,18 @@
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use codeskimr_application::cancel::CancelToken;
-use codeskimr_application::config::{Config, ConfigLayer, LayerSource};
-use codeskimr_application::error::CodedError;
-use codeskimr_application::level2;
-use codeskimr_application::ports::{
-    ConsentGrant, ConsentRecord, ConsentStore, ContainerEngine, ContainerPlan, EngineExit,
-    EngineFailure, EngineKind, IndexJob, IndexLimits, IndexRunner, IndexerSpec, IndexerStatus,
-    RunPermit, ToolIssue, ToolSpec,
+use codeskimr_application::{
+    cancel::CancelToken,
+    config::{Config, ConfigLayer, LayerSource},
+    error::CodedError,
+    level2,
+    ports::{
+        ConsentGrant, ConsentRecord, ConsentStore, ContainerEngine, ContainerPlan, EngineExit,
+        EngineFailure, EngineKind, IndexJob, IndexLimits, IndexRunner, IndexerSpec, IndexerStatus,
+        RunPermit, ToolIssue, ToolSpec,
+    },
 };
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_container::ContainerIndexRunner;
@@ -143,18 +146,25 @@ impl ContainerEngine for FakeEngine {
     }
 }
 
+/// A consent store that keeps the two flags in memory.
 #[derive(Default)]
-struct Flags(Mutex<(bool, bool)>);
+struct Flags {
+    enabled: AtomicBool,
+    confirmed: AtomicBool,
+}
 
 impl ConsentStore for Flags {
     fn consent(&self, _: ProjectId) -> Result<ConsentRecord, CodedError> {
-        let (enabled, confirmed) = *self.0.lock().unwrap();
-        Ok(ConsentRecord { enabled, confirmed })
+        Ok(ConsentRecord {
+            enabled: self.enabled.load(Ordering::SeqCst),
+            confirmed: self.confirmed.load(Ordering::SeqCst),
+        })
     }
 
     fn store_consent(&self, grant: &ConsentGrant) -> Result<(), CodedError> {
-        let record = grant.record();
-        *self.0.lock().unwrap() = (record.enabled, record.confirmed);
+        self.enabled.store(grant.record().enabled, Ordering::SeqCst);
+        self.confirmed
+            .store(grant.record().confirmed, Ordering::SeqCst);
         Ok(())
     }
 }
@@ -264,6 +274,15 @@ fn spec() -> IndexerSpec {
         }),
         ..IndexerSpec::default()
     }
+}
+
+/// Runs once against `engine` and returns the engine and the code the run ended with.
+fn ends_with(engine: FakeEngine) -> (Arc<FakeEngine>, ErrorCode) {
+    let fixture = Fixture::new();
+    let engine = Arc::new(engine);
+    let runner = fixture.runner(&engine);
+    let code = code_of(fixture.run(&runner, &spec(), &CancelToken::new()));
+    (engine, code)
 }
 
 fn code_of(result: Result<codeskimr_application::ports::IndexArtifact, CodedError>) -> ErrorCode {
@@ -403,15 +422,10 @@ fn a_cancel_before_the_start_creates_nothing() {
 
 #[test]
 fn a_too_large_index_is_refused() {
-    let fixture = Fixture::new();
     let mut engine = FakeEngine::new();
     engine.index_bytes = 4096;
-    let engine = Arc::new(engine);
-    let runner = fixture.runner(&engine);
-    assert_eq!(
-        code_of(fixture.run(&runner, &spec(), &CancelToken::new())),
-        ErrorCode::IndexerOutputTooLarge
-    );
+    let (_, code) = ends_with(engine);
+    assert_eq!(code, ErrorCode::IndexerOutputTooLarge);
 }
 
 #[test]
@@ -442,15 +456,10 @@ fn only_the_regular_files_of_the_project_get_in_and_never_secrets_or_version_con
 
 #[test]
 fn an_existing_volume_is_refused_and_cleaned_up() {
-    let fixture = Fixture::new();
     let mut engine = FakeEngine::new();
     engine.volume_exists = true;
-    let engine = Arc::new(engine);
-    let runner = fixture.runner(&engine);
-    assert_eq!(
-        code_of(fixture.run(&runner, &spec(), &CancelToken::new())),
-        ErrorCode::IndexerFailed
-    );
+    let (engine, code) = ends_with(engine);
+    assert_eq!(code, ErrorCode::IndexerFailed);
     assert!(!engine.calls().contains(&"start".to_owned()));
     assert_eq!(engine.calls().last().unwrap(), "remove_run");
 }

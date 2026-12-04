@@ -53,13 +53,13 @@ pub enum Failure {
 impl Coded for ContainerRunError {
     fn code(&self) -> ErrorCode {
         match self {
-            Self::Unavailable(_) => ErrorCode::IndexerUnavailable,
-            Self::Timeout => ErrorCode::IndexerTimeout,
-            Self::OutputTooLarge => ErrorCode::IndexerOutputTooLarge,
-            Self::MemoryLimit => ErrorCode::IndexerMemoryLimit,
-            Self::Failed(_) => ErrorCode::IndexerFailed,
             Self::NotConfirmed(cause) => cause.code(),
             Self::Cancelled => ErrorCode::ScanCancelled,
+            Self::Failed(_) => ErrorCode::IndexerFailed,
+            Self::MemoryLimit => ErrorCode::IndexerMemoryLimit,
+            Self::OutputTooLarge => ErrorCode::IndexerOutputTooLarge,
+            Self::Timeout => ErrorCode::IndexerTimeout,
+            Self::Unavailable(_) => ErrorCode::IndexerUnavailable,
         }
     }
 }
