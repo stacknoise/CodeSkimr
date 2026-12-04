@@ -144,6 +144,13 @@ fn string_at(document: &serde_json::Value, path: &[String]) -> Option<String> {
     leaf.as_str().map(str::to_owned)
 }
 
+/// The boolean at `path` of a parsed document.
+fn bool_at(document: &serde_json::Value, path: &[String]) -> Option<bool> {
+    path.iter()
+        .try_fold(document, |node, key| node.get(key))?
+        .as_bool()
+}
+
 /// The first line that says something: not empty, not a comment.
 fn first_line(text: &str) -> Option<String> {
     text.lines()
@@ -172,10 +179,23 @@ impl ProjectRequirements {
         }
     }
 
+    /// The flag that allows or forbids prerelease tools, from the same file. Plain text has no keys.
+    fn prerelease_flag(requirement: &RequirementSpec, text: &str) -> Option<bool> {
+        let path = &requirement.roll_forward.as_ref()?.prerelease.as_ref()?.path;
+        match requirement.format {
+            RequirementFormat::Json => {
+                bool_at(&serde_json::from_str(&lenient_json(text)).ok()?, path)
+            }
+            RequirementFormat::Toml => bool_at(&toml::from_str(text).ok()?, path),
+            RequirementFormat::Text => None,
+        }
+    }
+
     fn values(requirement: &RequirementSpec, text: &str) -> Option<RequirementValue> {
         Some(RequirementValue {
             version: Self::value(requirement, text)?,
             policy: Self::policy(requirement, text),
+            allow_prerelease: Self::prerelease_flag(requirement, text),
         })
     }
 

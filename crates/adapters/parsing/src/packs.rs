@@ -132,6 +132,7 @@ pub struct PackSummary {
     id: LanguageId,
     tier: Tier,
     extensions: Vec<String>,
+    shared_extensions: Vec<String>,
     file_in_names: bool,
     namespace_from_folder: bool,
     global_names: bool,
@@ -217,6 +218,13 @@ impl PackSummary {
     pub fn extensions(&self) -> &[String] {
         &self.extensions
     }
+
+    /// Extensions that another pack owns and this pack takes in a project that holds files of
+    /// this pack and none of the other (ADR 0174).
+    #[must_use]
+    pub fn shared_extensions(&self) -> &[String] {
+        &self.shared_extensions
+    }
 }
 
 /// One installed pack. A pack is loaded when a file of its language is first analyzed (ADR 0059):
@@ -249,6 +257,7 @@ impl Slot {
                 .map_err(|e| ParsingError::invalid(folder(&dir), e.to_string()))?,
             tier: manifest.tier,
             extensions: manifest.extensions,
+            shared_extensions: manifest.shared_extensions,
             file_in_names: manifest.file_in_names,
             namespace_from_folder: manifest.namespace == NamespaceSource::Folder,
             global_names: manifest.global_names,

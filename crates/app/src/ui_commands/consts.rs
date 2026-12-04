@@ -264,8 +264,6 @@ pub const LOCATE_TITLE: &str = i18n::COMMAND_EXPLORER_LOCATE_TITLE;
 /// Description key of `explorer.locate`.
 pub const LOCATE_DESCRIPTION: &str = i18n::COMMAND_EXPLORER_LOCATE_DESCRIPTION;
 
-/// Lines are stored from 0, the screen counts from 1.
-pub const LINE_OFFSET: u32 = 1;
 /// Longest chain of enclosing symbols in the breadcrumb.
 pub const BREADCRUMB_DEPTH: usize = 8;
 
@@ -480,6 +478,19 @@ pub const RULES_HOLD: &str = "rules.hold";
 pub const RULES_HOLD_TITLE: &str = i18n::COMMAND_RULES_HOLD_TITLE;
 /// Description key of `rules.hold`.
 pub const RULES_HOLD_DESCRIPTION: &str = i18n::COMMAND_RULES_HOLD_DESCRIPTION;
+/// Id of the command that lists the entries of the held state of the rules (ADR 0176).
+pub const RULES_BASELINE_ENTRIES: &str = "rules.baseline_entries";
+/// Title key of `rules.baseline_entries`.
+pub const RULES_BASELINE_ENTRIES_TITLE: &str = i18n::COMMAND_RULES_BASELINE_ENTRIES_TITLE;
+/// Description key of `rules.baseline_entries`.
+pub const RULES_BASELINE_ENTRIES_DESCRIPTION: &str =
+    i18n::COMMAND_RULES_BASELINE_ENTRIES_DESCRIPTION;
+/// Id of the command that removes entries from the held state of the rules (ADR 0176).
+pub const RULES_BASELINE_EDIT: &str = "rules.baseline_edit";
+/// Title key of `rules.baseline_edit`.
+pub const RULES_BASELINE_EDIT_TITLE: &str = i18n::COMMAND_RULES_BASELINE_EDIT_TITLE;
+/// Description key of `rules.baseline_edit`.
+pub const RULES_BASELINE_EDIT_DESCRIPTION: &str = i18n::COMMAND_RULES_BASELINE_EDIT_DESCRIPTION;
 /// Most rules (bans and public interfaces together, or bridge rules) that one call of `rules.set`,
 /// `rules.preview`, `bridges.set` or `bridges.preview` takes.
 pub const MAX_RULES_PER_CALL: usize = 500;
@@ -1091,3 +1102,6 @@ pub const INSTRUCTION_IMPORT_DEPTH_MAX: usize = 8;
 pub const INSTRUCTION_EXPORT_MODE: u32 = 0o644;
 /// What stands between the parts of the path of an imported file.
 pub const INSTRUCTION_PATH_JOIN: &str = "/";
+
+/// Lines are stored from 0, the screen counts from 1 (one value for every crate, issue #784).
+pub use codeskimr_domain::LINE_OFFSET;

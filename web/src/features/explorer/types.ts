@@ -99,6 +99,8 @@ export interface SymbolInfo {
   /** The layer of the project that owns the symbol; `null` if none does. */
   layer: string | null;
   breadcrumb: Crumb[];
+  /** The module (namespace) the symbol sits in, left out if it has none. */
+  module?: string;
   metrics: MetricRow[];
   members: MemberRow[];
 }

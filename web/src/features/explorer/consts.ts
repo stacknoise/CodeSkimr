@@ -8,6 +8,9 @@ export const COMMAND = {
   source: "explorer.source",
 } as const;
 
+/** How many symbols a filter reads at the same time. */
+export const READ_PARALLEL = 4;
+
 /** The icons of the button to copy: ready, done and failed. */
 export const COPY_ICON = { idle: "copy", copied: "check", failed: "cross" } as const;
 

@@ -69,6 +69,7 @@ The complete list of codes with name, severity, whether retrying helps, the vers
 | `CFG-105` | level 2 is not enabled in the user configuration | put `[level2]` / `enabled = true` into your `config.toml`; CodeSkimr never does it for you |
 | `CFG-106` | the file `.codeskimr.toml` was changed (by hand, by `git pull`) while a dialog of the UI was open, so saving was refused | reload the page and make the change again |
 | `CFG-108` | the baseline file `.codeskimr-conventions-baseline.toml` could not be written by `codeskimr check --update-baseline` | make the project folder writable |
+| `CFG-109` | the layers in `.codeskimr.toml` are an inline array (`layers = [ ... ]`), which the layer editor cannot replace | write them as `[[layers]]` tables or remove the array |
 | `RES-*` | level 2 (indexers): tool missing or too old (`RES-201`), index too large, timeout, output or memory limit (`RES-501` to `RES-504`), indexer failed (`RES-601`), index corrupt (`RES-101`), too few occurrences map (`RES-302`); level 1 stays in every case | see [Language indexers](indexers.md#errors) |
 | `SEC-301`, `SEC-403` | level 2 is not enabled and confirmed, or the caller may not confirm it | enable it and run `codeskimr level2 confirm <project>` in a terminal |
 | `PRJ-303` | not an error: you cancelled the scan | start it again |

@@ -75,5 +75,8 @@ jobs:
           HEAD: ${{ needs.bench.outputs.head }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          # The outputs are empty when the run failed before the step that sets them.
+          head="${HEAD:0:7}"
+          base="${BASE:0:7}"
           tools/ci/open_issue.sh bench-regression "Nightly benchmark failed" \
-            "The nightly benchmark failed on main (${HEAD:0:7}) against ${BASE:0:7}: $RUN. Budgets and tolerance stay as they are (ADR 0165); find the commit in that range and fix or revert it."
+            "The nightly benchmark failed on main (${head:-unknown}) against ${base:-unknown}: $RUN. Budgets and tolerance stay as they are (ADR 0165); find the commit in that range and fix or revert it."

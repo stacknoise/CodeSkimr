@@ -1,23 +1,18 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { hasInstruction, moduleOfSymbol, placeOfSymbol } from "./place";
+import { hasInstruction, placeOfSymbol } from "./place";
 import { resetInstructions } from "./store";
 
 describe("the place of a symbol", () => {
-  it("takes the module as the name without its last part", () => {
-    expect(moduleOfSymbol("Shop.Orders.OrderService")).toBe("Shop.Orders");
-    expect(moduleOfSymbol("Service")).toBeUndefined();
-  });
-
-  it("names the symbol, its file and the module of the type it belongs to", () => {
-    expect(placeOfSymbol("A.B.T.Run", "A.B.T", "src/T.cs")).toEqual({
+  it("names the symbol, its file and the module the server named", () => {
+    expect(placeOfSymbol("A.B.T.Run", "A.B", "src/T.cs")).toEqual({
       symbol: "A.B.T.Run",
       path: "src/T.cs",
       module: "A.B",
     });
   });
 
-  it("leaves the module out for a name of one part", () => {
-    expect(placeOfSymbol("T", "T", "T.cs")).toEqual({ symbol: "T", path: "T.cs" });
+  it("leaves the module out for a symbol that has none", () => {
+    expect(placeOfSymbol("T", undefined, "T.cs")).toEqual({ symbol: "T", path: "T.cs" });
   });
 });
 

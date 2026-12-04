@@ -10,6 +10,7 @@ use codeskimr_codes::i18n::{
     CONVENTIONS_MEASURE_LINES, CONVENTIONS_MEASURE_LITERALS, CONVENTIONS_MEASURE_PARAMETERS,
 };
 use codeskimr_codes::{ErrorCode, Severity};
+use codeskimr_domain::LINE_OFFSET;
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use std::collections::BTreeMap;
 
@@ -87,7 +88,7 @@ fn place_text(location: &Location) -> String {
     format!(
         "{}{PLACE_SEPARATOR}{}",
         location.path,
-        location.span.start().line.saturating_add(1)
+        location.span.start().line.saturating_add(LINE_OFFSET)
     )
 }
 
@@ -354,7 +355,7 @@ fn result(
                     uri_base_id: SARIF_SRCROOT,
                 },
                 region: Region {
-                    start_line: start.line.saturating_add(1),
+                    start_line: start.line.saturating_add(LINE_OFFSET),
                 },
             },
         }],

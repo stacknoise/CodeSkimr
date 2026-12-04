@@ -105,6 +105,11 @@ pub struct SymbolOut {
     pub layer: Option<String>,
     /// Enclosing symbols, outermost first.
     pub breadcrumb: Vec<Crumb>,
+    /// The module (namespace) the symbol sits in: the first enclosing symbol that is no type, or
+    /// the qualified name of the outermost type without its last part. Left out of the answer for
+    /// a symbol without one (#1178).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub module: Option<String>,
     /// Measured values.
     pub metrics: Vec<MetricRow>,
     /// Member table in declaration order.
@@ -169,6 +174,29 @@ impl ExplorerPorts {
             .ok_or_else(|| CodedError::new(ErrorCode::SymbolNotFound))
     }
 
+    /// The module of `detail`: walks up through the types around it to the first symbol that is
+    /// no type; a type at the top gives its qualified name without the last part.
+    fn module_of(
+        &self,
+        snapshot: SnapshotId,
+        detail: &SymbolDetail,
+    ) -> Result<Option<String>, CodedError> {
+        let mut current = detail.clone();
+        while let Some(parent) = current.symbol.parent {
+            let up = self.lookup(snapshot, parent)?;
+            if !up.symbol.kind.is_type() {
+                return Ok(Some(up.symbol.qualified_name.to_string()));
+            }
+            current = up;
+        }
+        Ok(current
+            .symbol
+            .qualified_name
+            .enclosing()
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned))
+    }
+
     /// The enclosing symbols of `detail`, outermost first, at most `BREADCRUMB_DEPTH` of them.
     fn breadcrumb(
         &self,
@@ -189,9 +217,10 @@ impl ExplorerPorts {
     }
 }
 
-/// Where a symbol sits: its layer and the symbols around it.
+/// Where a symbol sits: its layer, its module and the symbols around it.
 struct Place {
     layer: Option<String>,
+    module: Option<String>,
     breadcrumb: Vec<Crumb>,
 }
 
@@ -220,6 +249,7 @@ fn answer(
         doc: symbol.doc.clone(),
         layer: place.layer,
         breadcrumb: place.breadcrumb,
+        module: place.module,
         metrics: detail
             .metrics
             .iter()
@@ -265,7 +295,12 @@ impl Command for ExplorerSymbol {
         let detail = ports.lookup(snapshot, id)?;
         let breadcrumb = ports.breadcrumb(snapshot, &detail)?;
         let layer = project.layer_name_of(detail.symbol.qualified_name.as_str());
-        let place = Place { layer, breadcrumb };
+        let module = ports.module_of(snapshot, &detail)?;
+        let place = Place {
+            layer,
+            module,
+            breadcrumb,
+        };
         let rows = ports.outline.member_rows(snapshot, id)?;
         Ok(answer(snapshot, &detail, place, &rows, &ports.thresholds))
     }

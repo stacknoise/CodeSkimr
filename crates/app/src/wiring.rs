@@ -249,16 +249,23 @@ pub struct Analysis {
     pub indexers: Vec<(LanguageId, IndexerSpec)>,
 }
 
-/// The extensions of the installed language packs.
+/// The extensions of the installed language packs; the ones a pack shares with the owner of the
+/// extension are candidates only (ADR 0174).
 fn language_map(packs: &LanguagePacks) -> LanguageMap {
-    packs
+    let mut map: LanguageMap = packs
         .iter()
         .flat_map(|pack| {
             pack.extensions()
                 .iter()
                 .map(|extension| (extension.as_str(), pack.id().clone()))
         })
-        .collect()
+        .collect();
+    for pack in packs.iter() {
+        for extension in pack.shared_extensions() {
+            map.insert_shared(extension, pack.id().clone());
+        }
+    }
+    map
 }
 
 /// What the scope page of a project needs besides the store: a listing of the folder and the

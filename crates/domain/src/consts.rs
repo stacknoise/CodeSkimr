@@ -577,3 +577,9 @@ pub const CERTAINTY_PROBABLE: &str = "probable";
 pub const HINT_IGNORED: char = '_';
 /// The most places one search for patterns returns (ADR 0152).
 pub const PATTERN_PLACE_LIMIT: usize = 10_000;
+
+/// Offset between a zero-based line of the index and the one-based line people read. The one
+/// place of this value for every crate (issue #784).
+pub const LINE_OFFSET: u32 = 1;
+/// Offset between a zero-based column of the index and the one-based column people read.
+pub const COLUMN_OFFSET: u32 = 1;

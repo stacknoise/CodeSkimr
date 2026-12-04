@@ -156,4 +156,14 @@ describe("layoutFlow", () => {
       (boxes[index]?.x ?? 0) + (boxes[index]?.width ?? 0) / 2;
     expect(centre(3)).toBeCloseTo(centre(1));
   });
+  it("lets two lines that reach the same box end at different points of its top", () => {
+    const nodes = [node("start"), node("decision"), node("step"), node("end")];
+    const edges = [edge(0, 1), edge(1, 2, "yes"), edge(1, 3, "no"), edge(2, 3)];
+    const { arrows } = layoutFlow(nodes, edges);
+    const ends = arrows
+      .filter((arrow) => arrow.to === 3)
+      .map((arrow) => arrow.path.match(/-?\d+(?:\.\d+)?/g)?.slice(-2)[0]);
+    expect(ends).toHaveLength(2);
+    expect(ends[0]).not.toBe(ends[1]);
+  });
 });

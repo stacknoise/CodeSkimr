@@ -72,7 +72,7 @@ fn raise(spec: &mut IndexerSpec, program: &str, asked: ToolVersion) {
 }
 
 /// The ceiling that one file sets, if it sets one: a file whose pack names no `rollForward`
-/// rule, or whose policy lets everything through, limits nothing.
+/// rule, or whose policy lets everything through (and allows prereleases), limits nothing.
 fn limit_of(
     requirement: &ToolRequirement,
     value: &RequirementValue,
@@ -80,10 +80,15 @@ fn limit_of(
 ) -> Option<ToolLimit> {
     let rule = requirement.file.roll_forward.as_ref()?;
     let ceiling = rule.ceiling_of(value.policy.as_deref());
-    (ceiling != Ceiling::Any).then(|| ToolLimit {
+    let prerelease_allowed = rule
+        .prerelease
+        .as_ref()
+        .is_none_or(|spec| spec.allows(value.allow_prerelease));
+    (ceiling != Ceiling::Any || !prerelease_allowed).then(|| ToolLimit {
         program: requirement.program.clone(),
         asked,
         ceiling,
+        prerelease_allowed,
     })
 }
 

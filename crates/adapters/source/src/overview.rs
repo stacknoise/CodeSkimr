@@ -6,7 +6,7 @@ use std::path::Path;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{FolderLister, ListedFile};
-use codeskimr_domain::{FolderPath, Scope};
+use codeskimr_domain::{FolderPath, LanguageId, Scope};
 
 use crate::discovery::{DiscoveryConfig, builder};
 use crate::error::SourceError;
@@ -48,7 +48,24 @@ impl FolderLister for WalkLister {
                 files.push(ListedFile { path, language });
             }
         }
+        settle_listed(&self.languages, &mut files);
         files.sort_by(|a, b| a.path.cmp(&b.path));
         Ok(files)
+    }
+}
+
+/// Gives the listed files with a shared extension (`.h`) the language of the project, like the
+/// scan does (ADR 0174).
+fn settle_listed(languages: &LanguageMap, files: &mut [ListedFile]) {
+    let present: Vec<LanguageId> = files
+        .iter()
+        .filter(|file| !languages.is_shared(Path::new(file.path.as_str())))
+        .filter_map(|file| file.language.clone())
+        .collect();
+    let present: Vec<&LanguageId> = present.iter().collect();
+    for file in files.iter_mut() {
+        if let Some(language) = languages.settle(Path::new(file.path.as_str()), &present) {
+            file.language = Some(language.clone());
+        }
     }
 }

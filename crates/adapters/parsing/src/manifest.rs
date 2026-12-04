@@ -296,6 +296,10 @@ pub struct PackManifest {
     pub tier: Tier,
     /// File extensions without the dot.
     pub extensions: Vec<String>,
+    /// Extensions another pack owns, which this pack takes when the project holds files of this
+    /// pack and none of the other (`h` in C++ projects, ADR 0174).
+    #[serde(default)]
+    pub shared_extensions: Vec<String>,
     /// Separator inside qualified names.
     pub separator: String,
     /// Whether the path of the file is the first part of every qualified name inside it. True

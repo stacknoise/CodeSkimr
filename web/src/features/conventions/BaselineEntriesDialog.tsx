@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, onMount, Show } from "solid-js";
+import { createMemo, createSignal, For, onMount, Show, type JSX } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -10,21 +10,20 @@ import { Select } from "../../shared/ui/Select";
 import { TabBar } from "../../shared/ui/TabBar";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
-import {
-  createBaselineEdit,
-  entryKey,
-  passes,
-  stateOf,
-  type BaselineEdit,
-} from "./baselineEntries";
+import { createBaselineEdit, entryKey, stateOf, type BaselineEdit } from "./baselineEntries";
 import { EntriesTable } from "./BaselineEntriesTable";
+import { HeldTable } from "./HeldEntriesTable";
+import { createHeldEdit, heldKey, heldState, type HeldEdit } from "./heldEntries";
+import type { Failure } from "../explorer/failure";
 import {
   CLOSE_KEY,
   ENTRIES_TAB,
   ENTRIES_TAB_PREFIX,
   ENTRIES_TITLE_ID,
+  ENTRY_KEY_SEPARATOR,
   ENTRY_STATE,
   RULE_ALL,
+  type EntriesTab,
   type EntryState,
 } from "./consts";
 import type { BaselineEntry, ConventionsOut } from "./types";
@@ -36,23 +35,27 @@ const STATES: readonly [EntryState, MessageKey][] = [
   [ENTRY_STATE.open, I18N_KEYS.CONVENTIONS_ENTRIES_STATE_OPEN],
 ];
 
-/** The two tabs: the conventions, and the rules of the architecture, which come later. */
-function Tabs(props: { count: number }) {
+/** The two tabs: the conventions and the rules of the architecture, each with its number. */
+function Tabs(props: {
+  tab: EntriesTab;
+  onTab: (tab: EntriesTab) => void;
+  counts: Record<EntriesTab, number>;
+}) {
   return (
     <TabBar
       idPrefix={ENTRIES_TAB_PREFIX}
-      current={ENTRIES_TAB.conventions}
-      onSelect={() => undefined}
+      current={props.tab}
+      onSelect={props.onTab}
       tabs={[
         {
           id: ENTRIES_TAB.conventions,
           label: t(I18N_KEYS.CONVENTIONS_ENTRIES_TAB_CONVENTIONS),
-          count: props.count,
+          count: props.counts.conventions,
         },
         {
           id: ENTRIES_TAB.rules,
           label: t(I18N_KEYS.CONVENTIONS_ENTRIES_TAB_RULES),
-          off: t(I18N_KEYS.CONVENTIONS_ENTRIES_TAB_RULES_OFF),
+          count: props.counts.rules,
         },
       ]}
     />
@@ -95,7 +98,7 @@ function StateChoice(props: { state: EntryState; onState: (value: EntryState) =>
 }
 
 /** The filters over the entries: rule, state and a text. */
-function Filters(props: { filters: Filter }) {
+function Filters(props: { filters: Filter; placeholder: MessageKey }) {
   return (
     <div class={styles.filters} role="search">
       <RuleChoice
@@ -107,8 +110,8 @@ function Filters(props: { filters: Filter }) {
       <input
         class={styles.search}
         type="search"
-        placeholder={t(I18N_KEYS.CONVENTIONS_ENTRIES_SEARCH)}
-        aria-label={t(I18N_KEYS.CONVENTIONS_ENTRIES_SEARCH)}
+        placeholder={t(props.placeholder)}
+        aria-label={t(props.placeholder)}
         value={props.filters.text()}
         onInput={(event) => props.filters.setText(event.currentTarget.value)}
       />
@@ -116,31 +119,55 @@ function Filters(props: { filters: Filter }) {
   );
 }
 
-/** The filters and the entries that pass them. */
-function createFilters(edit: BaselineEdit, answer: () => ConventionsOut) {
+/** The filters over a list of entries and the entries that pass them. */
+function createFilters<Entry>(
+  entries: () => readonly Entry[],
+  of: {
+    rule: (entry: Entry) => string;
+    text: (entry: Entry) => string;
+    state: (e: Entry) => EntryState;
+  },
+) {
   const [rule, setRule] = createSignal(RULE_ALL);
   const [state, setState] = createSignal<EntryState>(ENTRY_STATE.all);
   const [text, setText] = createSignal("");
   const rows = createMemo(() =>
-    edit
-      .entries()
-      .filter((entry) => passes(entry, state(), rule(), text(), stateOf(answer(), entry))),
+    entries().filter(
+      (entry) =>
+        (state() === ENTRY_STATE.all || state() === of.state(entry)) &&
+        (rule() === RULE_ALL || rule() === of.rule(entry)) &&
+        of.text(entry).toLowerCase().includes(text().trim().toLowerCase()),
+    ),
   );
-  const rules = createMemo(() => [...new Set(edit.entries().map((entry) => entry.rule))]);
+  const rules = createMemo(() => [...new Set(entries().map(of.rule))]);
   return { rule, setRule, state, setState, text, setText, rows, rules };
 }
-type Filter = ReturnType<typeof createFilters>;
+/** What the filter row needs of the filters. */
+interface Filter {
+  rules: () => readonly string[];
+  rule: () => string;
+  setRule: (value: string) => void;
+  state: () => EntryState;
+  setState: (value: EntryState) => void;
+  text: () => string;
+  setText: (value: string) => void;
+}
 
 /** What saving does, as the foot of the dialog says it. */
-function SaveSummary(props: { edit: BaselineEdit }) {
-  const removed = () => props.edit.removed().size;
-  const noted = () => props.edit.changedNotes().length;
+function SaveSummary(props: { removed: number; noted: number }) {
   return (
-    <span class={removed() > 0 ? styles.warn : styles.promise} role="status">
-      <Show when={removed() + noted() > 0} fallback={t(I18N_KEYS.CONVENTIONS_ENTRIES_NOTHING)}>
+    <span class={props.removed > 0 ? styles.warn : styles.promise} role="status">
+      <Show
+        when={props.removed + props.noted > 0}
+        fallback={t(I18N_KEYS.CONVENTIONS_ENTRIES_NOTHING)}
+      >
         {[
-          removed() > 0 ? t(I18N_KEYS.CONVENTIONS_ENTRIES_PENDING, { count: removed() }) : "",
-          noted() > 0 ? t(I18N_KEYS.CONVENTIONS_ENTRIES_NOTES_CHANGED, { count: noted() }) : "",
+          props.removed > 0
+            ? t(I18N_KEYS.CONVENTIONS_ENTRIES_PENDING, { count: props.removed })
+            : "",
+          props.noted > 0
+            ? t(I18N_KEYS.CONVENTIONS_ENTRIES_NOTES_CHANGED, { count: props.noted })
+            : "",
         ]
           .filter((text) => text !== "")
           .join(" ")}
@@ -158,43 +185,147 @@ function Failed(props: { code: ErrorCode | null; general: MessageKey }) {
   );
 }
 
-/** The dialog "View entries" (ADR 0176, mock 75 C): the entries of the baseline of known findings,
- * with filters; removing an entry or changing a note is only marked until "Save" writes the file. */
-export function BaselineEntriesDialog(props: {
-  project: number;
-  answer: ConventionsOut;
-  onClose: () => void;
-}) {
-  let dialog: HTMLDivElement | undefined;
-  const edit = createBaselineEdit(props.project);
-  const filters = createFilters(edit, () => props.answer);
-  useLayer(() => true);
-  useKeydown((event) => event.key === CLOSE_KEY && props.onClose());
-  useDialogFocus(() => dialog);
-  onMount(() => void edit.load());
-  const done = createMemo(() =>
-    edit.entries().filter((entry) => stateOf(props.answer, entry) === ENTRY_STATE.done),
-  );
+/** The text that stands where a table would be: loading, or why there is no row. */
+function Nothing(props: { loaded: boolean; none: boolean; empty: MessageKey }) {
+  const key = (): MessageKey =>
+    !props.loaded
+      ? I18N_KEYS.CONVENTIONS_ENTRIES_LOADING
+      : props.none
+        ? props.empty
+        : I18N_KEYS.CONVENTIONS_FILTER_NONE;
+  return <p class={styles.hint}>{t(key())}</p>;
+}
+
+/** The button that marks every done entry for removal; off, with the reason, if none is done. */
+function MarkDone(props: { disabled: boolean; count: number; onMark: () => void }) {
   return (
-    <Modal
-      labelledBy={ENTRIES_TITLE_ID}
-      onClose={props.onClose}
-      dialogRef={(el) => (dialog = el)}
-      boxClass={styles.dialog ?? ""}
-      scrimClass={styles.scrim ?? ""}
+    <Button
+      disabled={props.count === 0 || props.disabled}
+      title={t(
+        props.count === 0
+          ? I18N_KEYS.CONVENTIONS_ENTRIES_MARK_DONE_NONE
+          : I18N_KEYS.CONVENTIONS_ENTRIES_MARK_DONE_HINT,
+      )}
+      onClick={props.onMark}
     >
-      <Head count={edit.entries().length} />
-      <div class={styles.tools}>
-        <Filters filters={filters} />
-        <MarkDone edit={edit} done={done()} />
-      </div>
-      <Body {...props} edit={edit} rows={filters.rows()} />
-      <Foot edit={edit} onClose={props.onClose} />
-    </Modal>
+      {t(I18N_KEYS.CONVENTIONS_ENTRIES_MARK_DONE, { count: props.count })}
+    </Button>
   );
 }
 
-function Head(props: { count: number }) {
+/** What one tab needs besides its table: how its entries load and what is done. */
+interface PanelState {
+  filters: Filter & { rows: () => readonly unknown[] };
+  placeholder: MessageKey;
+  empty: MessageKey;
+  loaded: boolean;
+  total: number;
+  failure: Failure | null;
+  doneCount: number;
+  busy: boolean;
+  onMark: () => void;
+}
+
+/** A tab: filters and the button for the done entries over the table that `children` is. */
+function Panel(props: { state: PanelState; children: JSX.Element }) {
+  const state = () => props.state;
+  return (
+    <>
+      <div class={styles.tools}>
+        <Filters filters={state().filters} placeholder={state().placeholder} />
+        <MarkDone disabled={state().busy} count={state().doneCount} onMark={state().onMark} />
+      </div>
+      <div class={styles.body}>
+        <Show when={state().failure}>
+          {(failure) => (
+            <Failed code={failure().code} general={I18N_KEYS.CONVENTIONS_ENTRIES_FAILED} />
+          )}
+        </Show>
+        <Show
+          when={state().loaded && state().filters.rows().length > 0}
+          fallback={
+            <Nothing loaded={state().loaded} none={state().total === 0} empty={state().empty} />
+          }
+        >
+          {props.children}
+        </Show>
+      </div>
+    </>
+  );
+}
+
+/** The tab of the conventions. */
+function ConventionsPanel(props: { project: number; answer: ConventionsOut; edit: BaselineEdit }) {
+  const filters = createFilters(props.edit.entries, {
+    rule: (entry) => entry.rule,
+    text: (entry) => [entry.symbol, entry.path, entry.note].join(ENTRY_KEY_SEPARATOR),
+    state: (entry) => stateOf(props.answer, entry),
+  });
+  const done = createMemo(() =>
+    props.edit.entries().filter((entry) => stateOf(props.answer, entry) === ENTRY_STATE.done),
+  );
+  const state = (): PanelState => ({
+    filters,
+    placeholder: I18N_KEYS.CONVENTIONS_ENTRIES_SEARCH,
+    empty: I18N_KEYS.CONVENTIONS_ENTRIES_EMPTY,
+    loaded: props.edit.loaded(),
+    total: props.edit.entries().length,
+    failure: props.edit.failure(),
+    doneCount: done().length,
+    busy: props.edit.busy(),
+    onMark: () =>
+      props.edit.setRemovedAll(
+        new Set([...props.edit.removed(), ...done().map((entry) => entryKey(entry))]),
+      ),
+  });
+  return (
+    <Panel state={state()}>
+      <EntriesTable
+        project={props.project}
+        answer={props.answer}
+        edit={props.edit}
+        rows={filters.rows()}
+        saving={props.edit.busy()}
+      />
+    </Panel>
+  );
+}
+
+/** The tab of the rules: the same, over the held violations of the architecture rules. */
+function RulesPanel(props: { project: number; edit: HeldEdit }) {
+  const filters = createFilters(props.edit.entries, {
+    rule: (entry) => entry.rule,
+    text: (entry) => [entry.rule, entry.from, entry.to].join(ENTRY_KEY_SEPARATOR),
+    state: heldState,
+  });
+  const done = createMemo(() => props.edit.entries().filter((entry) => entry.done));
+  const state = (): PanelState => ({
+    filters,
+    placeholder: I18N_KEYS.CONVENTIONS_ENTRIES_HELD_SEARCH,
+    empty: I18N_KEYS.CONVENTIONS_ENTRIES_HELD_EMPTY,
+    loaded: props.edit.loaded(),
+    total: props.edit.entries().length,
+    failure: props.edit.failure(),
+    doneCount: done().length,
+    busy: false,
+    onMark: () =>
+      props.edit.setRemovedAll(
+        new Set([...props.edit.removed(), ...done().map((entry) => heldKey(entry))]),
+      ),
+  });
+  return (
+    <Panel state={state()}>
+      <HeldTable project={props.project} edit={props.edit} rows={filters.rows()} saving={false} />
+    </Panel>
+  );
+}
+
+/** The head of the dialog: title, the hint about the repository and the tabs. */
+function Head(props: { tab: EntriesTab; onTab: (tab: EntriesTab) => void; edits: Edits }) {
+  const counts = () => ({
+    conventions: props.edits.conventions.entries().length,
+    rules: props.edits.rules.entries().length,
+  });
   return (
     <div class={styles.head}>
       <h2 id={ENTRIES_TITLE_ID} class={styles.title}>
@@ -203,96 +334,90 @@ function Head(props: { count: number }) {
       <p class={styles.hint}>
         {t(I18N_KEYS.CONVENTIONS_ENTRIES_INTRO)} {t(I18N_KEYS.CONVENTIONS_ENTRIES_NOTE_PUBLIC)}
       </p>
-      <Tabs count={props.count} />
+      <Tabs tab={props.tab} onTab={props.onTab} counts={counts()} />
     </div>
   );
 }
 
-/** The button that marks every done entry for removal; off, with the reason, if none is done. */
-function MarkDone(props: { edit: BaselineEdit; done: readonly BaselineEntry[] }) {
-  return (
-    <Button
-      disabled={props.done.length === 0 || props.edit.busy()}
-      title={t(
-        props.done.length === 0
-          ? I18N_KEYS.CONVENTIONS_ENTRIES_MARK_DONE_NONE
-          : I18N_KEYS.CONVENTIONS_ENTRIES_MARK_DONE_HINT,
-      )}
-      onClick={() =>
-        props.edit.setRemovedAll(
-          new Set([...props.edit.removed(), ...props.done.map((entry) => entryKey(entry))]),
-        )
-      }
-    >
-      {t(I18N_KEYS.CONVENTIONS_ENTRIES_MARK_DONE, { count: props.done.length })}
-    </Button>
-  );
+/** Both lists of the dialog with what is marked in each. */
+interface Edits {
+  conventions: BaselineEdit;
+  rules: HeldEdit;
 }
 
-/** The text that stands where the table would be: loading, or why there is no row. */
-function Nothing(props: { loaded: boolean; none: boolean }) {
-  const key = (): MessageKey =>
-    !props.loaded
-      ? I18N_KEYS.CONVENTIONS_ENTRIES_LOADING
-      : props.none
-        ? I18N_KEYS.CONVENTIONS_ENTRIES_EMPTY
-        : I18N_KEYS.CONVENTIONS_FILTER_NONE;
-  return <p class={styles.hint}>{t(key())}</p>;
-}
-
-/** The body: the table, or why there is none. */
-function Body(props: {
-  project: number;
-  answer: ConventionsOut;
-  edit: BaselineEdit;
-  rows: readonly BaselineEntry[];
-}) {
-  return (
-    <div class={styles.body}>
-      <Show when={props.edit.failure()}>
-        {(failure) => (
-          <Failed code={failure().code} general={I18N_KEYS.CONVENTIONS_ENTRIES_FAILED} />
-        )}
-      </Show>
-      <Show
-        when={props.edit.loaded() && props.rows.length > 0}
-        fallback={<Nothing loaded={props.edit.loaded()} none={props.edit.entries().length === 0} />}
-      >
-        <EntriesTable
-          project={props.project}
-          answer={props.answer}
-          edit={props.edit}
-          rows={props.rows}
-          saving={props.edit.busy()}
-        />
-      </Show>
-    </div>
-  );
+/** Writes what is marked in both lists; the failure of the first that fails, `null` if all went
+ * well. */
+async function saveAll(edits: Edits): Promise<Failure | null> {
+  const first = await edits.conventions.save();
+  return first ?? (await edits.rules.save());
 }
 
 /** The foot: what saving does, the failure of the last attempt, and the buttons. */
-function Foot(props: { edit: BaselineEdit; onClose: () => void }) {
-  const dirty = () => props.edit.removed().size + props.edit.changedNotes().length > 0;
+function Foot(props: { edits: Edits; onClose: () => void }) {
+  const [busy, setBusy] = createSignal(false);
+  const [failure, setFailure] = createSignal<Failure | null>(null);
+  const removed = () => props.edits.conventions.removed().size + props.edits.rules.removed().size;
+  const noted = () => props.edits.conventions.changedNotes().length;
   const save = async () => {
-    if (await props.edit.save()) props.onClose();
+    setBusy(true);
+    setFailure(await saveAll(props.edits));
+    setBusy(false);
+    if (failure() === null) props.onClose();
   };
   return (
     <div class={styles.foot}>
-      <SaveSummary edit={props.edit} />
-      <Show when={props.edit.saveFailure()}>
-        {(failure) => (
-          <Failed code={failure().code} general={I18N_KEYS.CONVENTIONS_ENTRIES_SAVE_FAILED} />
+      <SaveSummary removed={removed()} noted={noted()} />
+      <Show when={failure()}>
+        {(found) => (
+          <Failed code={found().code} general={I18N_KEYS.CONVENTIONS_ENTRIES_SAVE_FAILED} />
         )}
       </Show>
       <span class={styles.spacer} />
       <Button onClick={props.onClose}>{t(I18N_KEYS.CONVENTIONS_BASELINE_CANCEL)}</Button>
-      <PrimaryButton disabled={!dirty() || props.edit.busy()} onClick={() => void save()}>
-        {t(
-          props.edit.busy()
-            ? I18N_KEYS.CONVENTIONS_ENTRIES_SAVING
-            : I18N_KEYS.CONVENTIONS_ENTRIES_SAVE,
-        )}
+      <PrimaryButton disabled={removed() + noted() === 0 || busy()} onClick={() => void save()}>
+        {t(busy() ? I18N_KEYS.CONVENTIONS_ENTRIES_SAVING : I18N_KEYS.CONVENTIONS_ENTRIES_SAVE)}
       </PrimaryButton>
     </div>
+  );
+}
+
+/** The dialog "View entries" (ADR 0176, mock 75 C): the entries of the baseline of known findings
+ * and the held violations of the rules, with filters; removing an entry or changing a note is only
+ * marked until "Save" writes the files. */
+export function BaselineEntriesDialog(props: {
+  project: number;
+  answer: ConventionsOut;
+  onClose: () => void;
+}) {
+  let dialog: HTMLDivElement | undefined;
+  const edits: Edits = {
+    conventions: createBaselineEdit(props.project),
+    rules: createHeldEdit(props.project),
+  };
+  const [tab, setTab] = createSignal<EntriesTab>(ENTRIES_TAB.conventions);
+  useLayer(() => true);
+  useKeydown((event) => event.key === CLOSE_KEY && props.onClose());
+  useDialogFocus(() => dialog);
+  onMount(() => {
+    void edits.conventions.load();
+    void edits.rules.load();
+  });
+  return (
+    <Modal
+      labelledBy={ENTRIES_TITLE_ID}
+      onClose={props.onClose}
+      dialogRef={(el) => (dialog = el)}
+      boxClass={styles.dialog ?? ""}
+      scrimClass={styles.scrim ?? ""}
+    >
+      <Head tab={tab()} onTab={setTab} edits={edits} />
+      <Show
+        when={tab() === ENTRIES_TAB.conventions}
+        fallback={<RulesPanel project={props.project} edit={edits.rules} />}
+      >
+        <ConventionsPanel project={props.project} answer={props.answer} edit={edits.conventions} />
+      </Show>
+      <Foot edits={edits} onClose={props.onClose} />
+    </Modal>
   );
 }

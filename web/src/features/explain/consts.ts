@@ -27,6 +27,8 @@ export const GEOMETRY = {
   labelDx: 8,
   labelAt: 0.3,
   laneWidth: 14,
+  arrivalGap: 14,
+  arrivalMargin: 14,
 } as const;
 
 /** The most relaxation rounds when the layers are found: one per node is enough for any graph

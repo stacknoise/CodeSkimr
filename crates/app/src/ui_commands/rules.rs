@@ -13,7 +13,8 @@ use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Req
 use codeskimr_application::rules::{BASELINE_FILE, Baseline, Outcome, Ring, RuleKind, report};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    JobKind, Layer, Permission, Project, ProjectSource, QualifiedName, SnapshotId, Timestamp,
+    COLUMN_OFFSET, JobKind, LINE_OFFSET, Layer, Permission, Project, ProjectSource, QualifiedName,
+    SnapshotId, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 
@@ -188,8 +189,8 @@ fn violations_of(outcome: &Outcome, layers: &[Layer]) -> Vec<ViolationOut> {
                 .iter()
                 .map(|place| PlaceOut {
                     path: place.path.to_string(),
-                    line: place.span.start().line + 1,
-                    column: place.span.start().column + 1,
+                    line: place.span.start().line + LINE_OFFSET,
+                    column: place.span.start().column + COLUMN_OFFSET,
                 })
                 .collect(),
         })

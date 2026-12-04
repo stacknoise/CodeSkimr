@@ -14,8 +14,12 @@ const [draft, setDraft] = createSignal<LayerEntry[]>([]);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [saving, setSaving] = createSignal(false);
 const [saved, setSaved] = createSignal(false);
+const [restored, setRestored] = createSignal(false);
 /** Counts the loads, so that an answer for a project that is no longer shown is dropped. */
 let latest = 0;
+/** The unsaved draft of the screen that was left, for the project and the file version it was
+ * made for (issue 486). */
+let kept: { project: number; fileVersion: string | undefined; layers: LayerEntry[] } | null = null;
 
 /** What the server said about the project: layers, namespaces, whether they can be written. */
 export const layersData = data;
@@ -29,6 +33,8 @@ export const layersFailure = failure;
 export const layersSaving = saving;
 /** Whether the last save went through. */
 export const layersSaved = saved;
+/** Whether the draft is the unsaved one of an earlier visit, which the screen shows again. */
+export const layersRestored = restored;
 
 /** The project the editor works on: the one that is open, else the first. */
 export const layersProject = createMemo(() => activeProject());
@@ -53,7 +59,9 @@ export async function loadLayers(project: number): Promise<void> {
     const read = await runCommand<LayersData>(COMMAND.get, { project });
     if (mine === latest) {
       setData(read);
-      setDraft(read.layers);
+      const again = takeKept(project, read.file_version);
+      setDraft(again ?? read.layers);
+      setRestored(again !== null);
     }
   } catch (error) {
     if (mine === latest) {
@@ -62,13 +70,39 @@ export async function loadLayers(project: number): Promise<void> {
   }
 }
 
-/** Forgets what was read, when the screen is left or the project changes. */
-export function resetLayers(): void {
+/** The kept draft if it was made for this project and this version of the project file. It is
+ * given out once. */
+function takeKept(project: number, fileVersion: string | undefined): LayerEntry[] | null {
+  const mine = kept;
+  kept = null;
+  return mine !== null && mine.project === project && mine.fileVersion === fileVersion
+    ? mine.layers
+    : null;
+}
+
+/** Forgets what was read, when the project changes. A kept draft stays for the next read. */
+export function clearLayers(): void {
   latest += 1;
   setData(null);
   setDraft([]);
   setFailure(null);
   setSaved(false);
+  setRestored(false);
+}
+
+/** Forgets what was read and the kept draft. */
+export function resetLayers(): void {
+  kept = null;
+  clearLayers();
+}
+
+/** Leaves the screen: an unsaved draft is kept until the same project is shown again. */
+export function leaveLayers(project: number | null): void {
+  kept =
+    project !== null && layersChanged()
+      ? { project, fileVersion: data()?.file_version, layers: draft() }
+      : null;
+  clearLayers();
 }
 
 /** Saves the draft into the project file, scans the project again so the layers apply, and
@@ -80,6 +114,7 @@ export async function saveLayers(project: number): Promise<void> {
   const layers = draft().map((layer) => ({ ...layer, name: layer.name.trim() }));
   try {
     await runCommand(COMMAND.set, { project, layers, file_version: data()?.file_version });
+    kept = null;
     await rescanProject(project);
     resetGraph();
     void loadOutline(project);
