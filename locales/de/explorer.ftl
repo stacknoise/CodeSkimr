@@ -84,6 +84,7 @@ explorer-source-failed = Der Quelltext konnte nicht gelesen werden.
 explorer-source-unavailable = Der Quelltext eines Git-Projekts wird hier noch nicht gezeigt.
 explorer-source-empty = Die Datei ist kürzer als beim letzten Snapshot. Scanne das Projekt neu.
 explorer-source-truncated = Zeigt die ersten { $count } Zeilen der Deklaration.
+explorer-source-cut = { $shown } von { $total } Zeilen gezeigt
 explorer-source-pick = Wähle einen Typ oder ein Member, um den Quelltext zu sehen.
 explorer-uses-open = Verwendungen anzeigen
 explorer-source-excluded = Der Quelltext ist nicht Teil dieses Exports.
