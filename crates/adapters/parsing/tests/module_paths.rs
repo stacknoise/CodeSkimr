@@ -15,7 +15,8 @@ mod tests {
     use codeskimr_domain::{Confidence, ReferenceKind};
 
     use codeskimr_application::ports::FileAnalyzer;
-    use codeskimr_parsing::LanguagePacks;
+    use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
+    use std::time::Duration;
 
     fn write(root: &Path, file: &str, text: &str) {
         let path = root.join(file);
