@@ -11,6 +11,19 @@ skip_folders = ["testes", "manual", "ltests", ".github"]
 language = "c"
 extensions = ["c", "h"]
 
-# Placeholder until the counts are measured (BLESS prints them) and checked against libclang.
+# Counts measured with the C pack on 2026-12-04 (`CODESKIMR_BLESS=1`, MEASURED line). They are NOT
+# yet checked against an independent parser: the product owner decided on 2026-12-04 to go on
+# without the clang check (no clang on his machine; `tools/accuracy/truth_cpp.py` is ready and
+# agrees with the pack on the golden files). They are a regression baseline, not a proof of the
+# accuracy target of blueprint 17.2.
 [counts]
-files = 0
+files = 63
+module = 63
+struct = 54
+union = 8
+enum = 5
+enum_member = 219
+type_alias = 86
+function = 1298
+field = 410
+constant = 566       # object-like macros with a value and `const` objects at file scope
