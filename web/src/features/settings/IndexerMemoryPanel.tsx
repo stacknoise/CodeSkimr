@@ -32,6 +32,13 @@ export function parseMegabytes(text: string): number | null {
   return value <= INDEXER_MEMORY_MAX ? value : null;
 }
 
+/** Whether the draft names more megabytes than the computer has: mostly a typing error. The value is
+ * still accepted, the note only warns. */
+function aboveInstalled(draft: string, installed: number | null): boolean {
+  const megabytes = parseMegabytes(draft);
+  return installed !== null && megabytes !== null && megabytes > installed;
+}
+
 /** The text that says what the indexer does at `0`, or the empty text for any other value. */
 function followsText(draft: string, general: string): string {
   return draft.trim() === "0"
@@ -39,12 +46,25 @@ function followsText(draft: string, general: string): string {
     : "";
 }
 
+/** The general limit as text and the installed memory in MB, which the rows compare with. */
+interface Limits {
+  general: string;
+  installed: number | null;
+}
+
 /** The words after the buttons of a row: what 0 means, the flag, and the result of the last
  * action. */
-function Notes(props: { state: RowState; byFlag: boolean; general: string }) {
+function Notes(props: { state: RowState; byFlag: boolean; limits: Limits }) {
   return (
     <>
-      <span class={styles.muted}>{followsText(props.state.draft(), props.general)}</span>
+      <Show when={aboveInstalled(props.state.draft(), props.limits.installed)}>
+        <span role="status" class={styles.warning}>
+          {t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_ABOVE_RAM, {
+            installed: props.limits.installed ?? 0,
+          })}
+        </span>
+      </Show>
+      <span class={styles.muted}>{followsText(props.state.draft(), props.limits.general)}</span>
       <Show when={props.byFlag}>
         <span class={styles.muted}>{t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_BY_FLAG)}</span>
       </Show>
@@ -126,7 +146,29 @@ function Buttons(props: { saved: boolean; byFlag: boolean; save: () => void; for
   );
 }
 
-function Row(props: { name: string; setting: EffectiveSetting | undefined; general: string }) {
+/** The text field for the megabytes of one indexer. */
+function MemoryField(props: {
+  id: string;
+  name: string;
+  value: string;
+  disabled: boolean;
+  onInput: (text: string) => void;
+}) {
+  return (
+    <input
+      id={props.id}
+      class={styles.field}
+      type="text"
+      inputmode="numeric"
+      aria-label={t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_FIELD, { name: props.name })}
+      value={props.value}
+      disabled={props.disabled}
+      onInput={(event) => props.onInput(event.currentTarget.value)}
+    />
+  );
+}
+
+function Row(props: { name: string; setting: EffectiveSetting | undefined; limits: Limits }) {
   const saved = () => uiSettings()?.indexer_memory_mb[props.name];
   const state = rowState(
     () => props.name,
@@ -139,15 +181,12 @@ function Row(props: { name: string; setting: EffectiveSetting | undefined; gener
       <label class={styles.name} for={id()}>
         {props.name}
       </label>
-      <input
+      <MemoryField
         id={id()}
-        class={styles.field}
-        type="text"
-        inputmode="numeric"
-        aria-label={t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_FIELD, { name: props.name })}
+        name={props.name}
         value={state.draft()}
         disabled={byFlag()}
-        onInput={(event) => state.type(event.currentTarget.value)}
+        onInput={state.type}
       />
       <div class={styles.actions}>
         <Buttons
@@ -156,7 +195,7 @@ function Row(props: { name: string; setting: EffectiveSetting | undefined; gener
           save={state.save}
           forget={state.forget}
         />
-        <Notes state={state} byFlag={byFlag()} general={props.general} />
+        <Notes state={state} byFlag={byFlag()} limits={props.limits} />
       </div>
     </li>
   );
@@ -182,6 +221,10 @@ export function IndexerMemoryPanel() {
   const general = () =>
     effectiveSettings()?.settings.find((setting) => setting.key === GENERAL_MEMORY_KEY)?.value ??
     "";
+  const limits = (): Limits => ({
+    general: general(),
+    installed: effectiveSettings()?.installed_memory_mb ?? null,
+  });
   return (
     <section class={styles.panel} aria-label={t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_TITLE)}>
       <div>
@@ -190,7 +233,7 @@ export function IndexerMemoryPanel() {
       </div>
       <ul class={styles.rows}>
         <For each={names()}>
-          {(name) => <Row name={name} setting={settingOf(name)} general={general()} />}
+          {(name) => <Row name={name} setting={settingOf(name)} limits={limits()} />}
         </For>
       </ul>
     </section>

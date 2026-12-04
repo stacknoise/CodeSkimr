@@ -87,7 +87,10 @@ describe("the tabs of the settings screen", () => {
   });
 
   it("shows the search field only on the tab Parameters", () => {
-    serve({ "settings.effective": () => answer({ user_file: null, overrides: [], settings: [] }) });
+    serve({
+      "settings.effective": () =>
+        answer({ user_file: null, overrides: [], settings: [], installed_memory_mb: null }),
+    });
     render(() => <SettingsScreen />);
     expect(screen.queryByLabelText("Search parameters …")).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Parameters" }));
@@ -97,7 +100,10 @@ describe("the tabs of the settings screen", () => {
   });
 
   it("clears the search text when another tab is chosen", () => {
-    serve({ "settings.effective": () => answer({ user_file: null, overrides: [], settings: [] }) });
+    serve({
+      "settings.effective": () =>
+        answer({ user_file: null, overrides: [], settings: [], installed_memory_mb: null }),
+    });
     render(() => <SettingsScreen />);
     fireEvent.click(screen.getByRole("tab", { name: "Parameters" }));
     fireEvent.input(screen.getByLabelText("Search parameters …"), { target: { value: "port" } });
@@ -107,7 +113,10 @@ describe("the tabs of the settings screen", () => {
   });
 
   it("keeps the configuration file and the error codes on the tab Info", async () => {
-    serve({ "settings.effective": () => answer({ user_file: null, overrides: [], settings: [] }) });
+    serve({
+      "settings.effective": () =>
+        answer({ user_file: null, overrides: [], settings: [], installed_memory_mb: null }),
+    });
     render(() => <SettingsScreen />);
     fireEvent.click(screen.getByRole("tab", { name: "Info" }));
     expect(screen.getByRole("button", { name: "Show error codes" })).toBeInTheDocument();
