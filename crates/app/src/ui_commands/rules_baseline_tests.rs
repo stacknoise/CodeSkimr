@@ -5,7 +5,7 @@ use std::fs;
 use serde_json::{Value, json};
 
 use super::rules_tests::with_rules;
-use super::tests::Fixture;
+use super::tests::{Fixture, waits_for_the_file_lock};
 use crate::principal;
 
 const FORBID: &str = "[[rules.forbid]]\nfrom = \"Demo.Shop\"\nto = \"Demo.Calculator\"\n\n[[rules.forbid]]\nfrom = \"Demo.Calculator\"\nto = \"Demo.Shop\"\n";
@@ -95,24 +95,14 @@ fn an_edit_of_the_held_state_waits_for_the_lock_of_the_project_files() {
         .path()
         .join("app")
         .join(".codeskimr-baseline.toml");
-    let before = fs::read_to_string(&file).unwrap();
     let first = entries(&fixture, id)["entries"][0].clone();
     let named = json!({ "rule": first["rule"], "from": first["from"], "to": first["to"] });
-    let held = crate::project_file::lock_project_files();
-    std::thread::scope(|scope| {
-        let edit = scope.spawn(|| {
-            fixture
-                .call(
-                    "rules.baseline_edit",
-                    json!({ "project": id, "remove": [named] }),
-                )
-                .unwrap()
-        });
-        std::thread::sleep(std::time::Duration::from_millis(300));
-        assert!(!edit.is_finished());
-        assert_eq!(fs::read_to_string(&file).unwrap(), before);
-        drop(held);
-        edit.join().unwrap();
+    waits_for_the_file_lock(&file, || {
+        fixture
+            .call(
+                "rules.baseline_edit",
+                json!({ "project": id, "remove": [named] }),
+            )
+            .unwrap()
     });
-    assert_ne!(fs::read_to_string(&file).unwrap(), before);
 }

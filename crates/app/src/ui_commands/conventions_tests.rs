@@ -5,7 +5,7 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use super::tests::{Fixture, run_as};
+use super::tests::{Fixture, run_as, waits_for_the_file_lock};
 use codeskimr_codes::{Coded, ErrorCode};
 
 use crate::principal;
@@ -296,7 +296,6 @@ fn an_edit_of_the_baseline_waits_for_the_lock_of_the_project_files() {
         .call("conventions.baseline", json!({ "project": project }))
         .unwrap();
     let file = app.join(".codeskimr-conventions-baseline.toml");
-    let before = fs::read_to_string(&file).unwrap();
     let listed = fixture
         .call(
             "conventions.baseline_entries",
@@ -305,21 +304,12 @@ fn an_edit_of_the_baseline_waits_for_the_lock_of_the_project_files() {
         .unwrap();
     let entry = listed["entries"][0].clone();
     let named = json!({ "rule": entry["rule"], "path": entry["path"], "symbol": entry["symbol"] });
-    let held = crate::project_file::lock_project_files();
-    std::thread::scope(|scope| {
-        let edit = scope.spawn(|| {
-            fixture
-                .call(
-                    "conventions.baseline_edit",
-                    json!({ "project": project, "remove": [named] }),
-                )
-                .unwrap()
-        });
-        std::thread::sleep(std::time::Duration::from_millis(300));
-        assert!(!edit.is_finished());
-        assert_eq!(fs::read_to_string(&file).unwrap(), before);
-        drop(held);
-        edit.join().unwrap();
+    waits_for_the_file_lock(&file, || {
+        fixture
+            .call(
+                "conventions.baseline_edit",
+                json!({ "project": project, "remove": [named] }),
+            )
+            .unwrap()
     });
-    assert_ne!(fs::read_to_string(&file).unwrap(), before);
 }
