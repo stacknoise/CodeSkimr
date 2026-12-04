@@ -1,0 +1,16 @@
+.row {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.field {
+    width: 100%;
+    max-width: 480px;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    padding: 0 var(--space-10);
+    background: var(--surface);
+    color: var(--ink);
+    font: 13px var(--font-sans);
+}
