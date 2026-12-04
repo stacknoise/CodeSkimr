@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 
-use crate::consts::{COMPACT_PAIRS_FROM, PERCENT_BASE};
+use crate::consts::{COMPACT_GROWTH, COMPACT_PAIRS_FROM, PERCENT_BASE};
 use crate::fingerprint::{Fingerprints, overlap_of, ratio};
 
 /// Two bodies whose similarity reached the minimum.
@@ -82,7 +82,7 @@ fn candidate_pairs(
         if candidates.len() >= compact_at {
             candidates.sort_unstable();
             candidates.dedup();
-            compact_at = compact_from.max(candidates.len().saturating_mul(2));
+            compact_at = compact_from.max(candidates.len().saturating_mul(COMPACT_GROWTH));
         }
     }
     candidates.sort_unstable();
