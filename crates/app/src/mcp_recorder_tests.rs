@@ -200,6 +200,27 @@ fn a_failure_that_is_no_lock_is_not_tried_again() {
     assert_eq!(log.written.load(Ordering::SeqCst), 0);
 }
 
+/// The methods of a fake log that no test looks at.
+macro_rules! idle_log_methods {
+    () => {
+        fn prune(&self, _: i64, _: &McpLogLimits, _: u64) -> Result<(), CodedError> {
+            Ok(())
+        }
+        fn list(&self, _: &McpLogFilter) -> Result<Vec<McpCallRow>, CodedError> {
+            Ok(Vec::new())
+        }
+        fn clear(&self) -> Result<u64, CodedError> {
+            Ok(0)
+        }
+        fn stats(&self) -> Result<McpLogStats, CodedError> {
+            Ok(McpLogStats::default())
+        }
+        fn set_state(&self, _: McpState) -> Result<(), CodedError> {
+            Ok(())
+        }
+    };
+}
+
 /// A log whose catalog is locked for the first two attempts to write.
 struct Locked {
     attempts: AtomicUsize,
@@ -232,23 +253,9 @@ impl McpLog for Locked {
         self.written.fetch_add(rows.len(), Ordering::SeqCst);
         Ok(())
     }
-    fn prune(&self, _: i64, _: &McpLogLimits, _: u64) -> Result<(), CodedError> {
-        Ok(())
-    }
-    fn list(&self, _: &McpLogFilter) -> Result<Vec<McpCallRow>, CodedError> {
-        Ok(Vec::new())
-    }
-    fn clear(&self) -> Result<u64, CodedError> {
-        Ok(0)
-    }
-    fn stats(&self) -> Result<McpLogStats, CodedError> {
-        Ok(McpLogStats::default())
-    }
+    idle_log_methods!();
     fn state(&self) -> Result<McpState, CodedError> {
         Ok(McpState::default())
-    }
-    fn set_state(&self, _: McpState) -> Result<(), CodedError> {
-        Ok(())
     }
 }
 
@@ -262,26 +269,12 @@ impl McpLog for SlowState {
     fn insert(&self, _: &[McpCall], _: u64) -> Result<(), CodedError> {
         Ok(())
     }
-    fn prune(&self, _: i64, _: &McpLogLimits, _: u64) -> Result<(), CodedError> {
-        Ok(())
-    }
-    fn list(&self, _: &McpLogFilter) -> Result<Vec<McpCallRow>, CodedError> {
-        Ok(Vec::new())
-    }
-    fn clear(&self) -> Result<u64, CodedError> {
-        Ok(0)
-    }
-    fn stats(&self) -> Result<McpLogStats, CodedError> {
-        Ok(McpLogStats::default())
-    }
+    idle_log_methods!();
     fn state(&self) -> Result<McpState, CodedError> {
         if self.reads.fetch_add(1, Ordering::SeqCst) > 0 {
             std::thread::sleep(Duration::from_millis(300));
         }
         Ok(McpState::default())
-    }
-    fn set_state(&self, _: McpState) -> Result<(), CodedError> {
-        Ok(())
     }
 }
 
