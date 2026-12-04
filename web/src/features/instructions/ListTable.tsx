@@ -15,10 +15,16 @@ export function ListTable(props: {
   sort: SortState | null;
   onSort: (next: SortState | null) => void;
   children: JSX.Element;
+  /** Classes of another screen that reuses this table, instead of the ones of this screen. */
+  classes?: { wrap: string; table: string };
 }) {
   return (
-    <div class={styles.wrap}>
-      <table class={styles.table} {...props.columns.attrs()} aria-label={props.label}>
+    <div class={props.classes?.wrap ?? styles.wrap}>
+      <table
+        class={props.classes?.table ?? styles.table}
+        {...props.columns.attrs()}
+        aria-label={props.label}
+      >
         <ColumnWidths columns={props.columns} />
         <thead>
           <SortHeads

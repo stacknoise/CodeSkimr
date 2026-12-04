@@ -130,3 +130,27 @@ export interface BaselineEdited {
   entries: number;
   removed: number;
 }
+
+/** One held violation of the architecture rules (`rules.baseline_entries`, ADR 0176). */
+export interface HeldEntry {
+  rule: string;
+  from: string;
+  to: string;
+  /** The newest scan has no such violation any more. */
+  done: boolean;
+  from_symbol: SymbolRef | null;
+  to_symbol: SymbolRef | null;
+}
+
+/** What `rules.baseline_entries` answers. */
+export interface HeldEntries {
+  held_on: string | null;
+  scanned: boolean;
+  entries: HeldEntry[];
+}
+
+/** What `rules.baseline_edit` answers. */
+export interface HeldEdited {
+  entries: number;
+  removed: number;
+}
