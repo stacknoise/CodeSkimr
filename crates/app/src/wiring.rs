@@ -39,8 +39,8 @@ use codeskimr_storage::{SqliteStore, StoreOptions};
 
 use crate::clock::SystemClock;
 use crate::consts::{
-    BYTES_PER_MB, HEADER_EXTENSION, HEADER_LANGUAGE_AUTO, REQUIREMENT_MAX_BYTES,
-    is_reserved_credential,
+    BYTES_PER_MB, HEADER_EXTENSION, HEADER_LANGUAGE_AUTO, LOG_HEADER_LANGUAGE_IGNORED,
+    REQUIREMENT_MAX_BYTES, is_reserved_credential,
 };
 use crate::locations::Locations;
 use crate::redact::redact;
@@ -269,9 +269,13 @@ fn language_map(packs: &LanguagePacks, config: &Config) -> LanguageMap {
         }
     }
     if config.scan.header_language != HEADER_LANGUAGE_AUTO
-        && let Ok(language) = LanguageId::new(&config.scan.header_language)
+        && !LanguageId::new(&config.scan.header_language)
+            .is_ok_and(|language| map.choose(HEADER_EXTENSION, &language))
     {
-        map.choose(HEADER_EXTENSION, &language);
+        tracing::warn!(
+            event = LOG_HEADER_LANGUAGE_IGNORED,
+            language = %config.scan.header_language
+        );
     }
     map
 }

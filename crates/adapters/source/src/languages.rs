@@ -44,8 +44,8 @@ impl LanguageMap {
 
     /// Fixes the language of the files with the shared `extension` whatever the project holds. A
     /// language that neither owns the extension nor is a candidate for it is ignored, so the
-    /// files are settled by the project as before.
-    pub fn choose(&mut self, extension: &str, language: &LanguageId) {
+    /// files are settled by the project as before; the result tells whether the choice counts.
+    pub fn choose(&mut self, extension: &str, language: &LanguageId) -> bool {
         let key = extension.to_lowercase();
         let owner = self.by_extension.get(&key);
         let possible = owner == Some(language)
@@ -56,6 +56,7 @@ impl LanguageMap {
         if possible {
             self.chosen.insert(key, language.clone());
         }
+        possible
     }
 
     /// The languages that may own the shared extension of `path`, in the order of registration;

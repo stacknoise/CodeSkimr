@@ -467,6 +467,8 @@ pub const MAX_SECRET_BYTES: u64 = 65_536;
 pub const LOG_TOOL_CHECK_FAILED: &str = "tool_check_failed";
 /// Log event: the settings saved in the app break a rule of the configuration and are left out.
 pub const LOG_SAVED_SETTINGS_IGNORED: &str = "saved_settings_ignored";
+/// Log event: `scan.header_language` names a language that cannot own `.h`, so it is ignored.
+pub const LOG_HEADER_LANGUAGE_IGNORED: &str = "header_language_ignored";
 
 /// Largest file that is read for the version a project requires (`global.json`, `.nvmrc` and so
 /// on), in bytes.
