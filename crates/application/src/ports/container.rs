@@ -8,6 +8,8 @@
 use std::path::Path;
 use std::time::Duration;
 
+use codeskimr_domain::RelativePath;
+
 use crate::cancel::CancelToken;
 
 /// Which engine answers.
@@ -29,6 +31,8 @@ pub enum EngineFailure {
     TimedOut,
     /// The caller cancelled; the container is stopped.
     Cancelled,
+    /// The file to copy out is larger than the limit; nothing of it is left on the host.
+    TooLarge,
     /// The engine refused the call or it ended with an error; the text is short.
     Failed(String),
 }
@@ -62,7 +66,9 @@ pub trait ContainerEngine: Send + Sync {
     /// Creates the volume `name` for the run `run_id` (it carries the run label).
     ///
     /// # Errors
-    /// [`EngineFailure`] if the volume cannot be created.
+    /// [`EngineFailure::Failed`] if a volume of that name already exists: `volume create` of the
+    /// engines would take the old one over silently, with the remains of another project in it.
+    /// Also if the volume cannot be created.
     fn create_volume(&self, name: &str, run_id: &str) -> Result<(), EngineFailure>;
 
     /// Creates a container from the arguments of `create` (made by the container crate).
@@ -71,12 +77,20 @@ pub trait ContainerEngine: Send + Sync {
     /// [`EngineFailure`] if it cannot be created.
     fn create(&self, args: &[String]) -> Result<(), EngineFailure>;
 
-    /// Copies the contents of the folder `from` of the host into the folder `to` of the container
-    /// `name` (created if it is missing).
+    /// Copies exactly the `files` (relative to `root`) into the folder `to` of the container
+    /// `name`, with the same relative paths. Only regular files: no link, no device, nothing
+    /// that is not in the list. The caller has left out `.git`, secrets and what the scan
+    /// excludes.
     ///
     /// # Errors
     /// [`EngineFailure`] if the copy fails.
-    fn copy_in(&self, name: &str, from: &Path, to: &str) -> Result<(), EngineFailure>;
+    fn copy_in(
+        &self,
+        name: &str,
+        root: &Path,
+        files: &[RelativePath],
+        to: &str,
+    ) -> Result<(), EngineFailure>;
 
     /// Starts the container and waits until it ends, at most `limit`.
     ///
@@ -90,11 +104,19 @@ pub trait ContainerEngine: Send + Sync {
         cancel: &CancelToken,
     ) -> Result<EngineExit, EngineFailure>;
 
-    /// Copies the file `from` of the container `name` to the file `to` of the host.
+    /// Copies the file `from` of the container `name` to the file `to` of the host, which the
+    /// adapter creates anew and never reaches through a link. It stops reading at `max_bytes`.
     ///
     /// # Errors
-    /// [`EngineFailure`] if the file does not exist or the copy fails.
-    fn copy_out(&self, name: &str, from: &str, to: &Path) -> Result<(), EngineFailure>;
+    /// [`EngineFailure::TooLarge`] if the file is larger than `max_bytes` (nothing is left at
+    /// `to`), otherwise [`EngineFailure`] if the file does not exist or the copy fails.
+    fn copy_out(
+        &self,
+        name: &str,
+        from: &str,
+        to: &Path,
+        max_bytes: u64,
+    ) -> Result<(), EngineFailure>;
 
     /// Kills and removes every container and volume with the label of the run `run_id`; best
     /// effort. `true` if nothing of the run is left.

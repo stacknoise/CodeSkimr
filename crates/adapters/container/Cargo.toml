@@ -15,7 +15,9 @@ workspace = true
 codeskimr_application = { path = "../../application" }
 codeskimr_codes = { path = "../../codes" }
 codeskimr_domain = { path = "../../domain" }
+getrandom = { workspace = true }
 tempfile = { workspace = true }
+tracing = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 

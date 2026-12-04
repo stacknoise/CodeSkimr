@@ -243,3 +243,41 @@ pub const CONTAINER_SEPARATOR: char = '/';
 pub const ROOT_DAEMON_TEXT: &str = "the daemon runs as root and is not released";
 /// What the check says about an image that does not fit the rules.
 pub const BAD_IMAGE_TEXT: &str = "the image is not pinned by a digest";
+
+/// Log field that names the run.
+pub const LOG_RUN: &str = "run";
+/// Log field that carries a code.
+pub const LOG_CODE: &str = "code";
+/// What the log says when the clean-up of a run left something behind.
+pub const LEFTOVER_CODE: &str = "container-run-leftover";
+
+/// Folders that never get into the container: version control, tools of agents, keys.
+pub const EXCLUDED_FOLDERS: &[&str] = &[
+    ".git",
+    ".hg",
+    ".svn",
+    ".claude",
+    ".codeskimr",
+    ".ssh",
+    ".gnupg",
+    ".aws",
+];
+/// File names that start with one of these never get into the container (secrets).
+pub const EXCLUDED_NAME_STARTS: &[&str] = &[
+    ".env",
+    "id_rsa",
+    "id_ed25519",
+    "id_ecdsa",
+    ".npmrc",
+    ".netrc",
+];
+/// File names that end with one of these never get into the container (keys, certificates).
+pub const EXCLUDED_NAME_ENDS: &[&str] = &[".pem", ".key", ".p12", ".pfx", ".keystore", ".jks"];
+/// Most bytes of the project that are copied into the container.
+pub const COPY_LIMIT_BYTES: u64 = 4_294_967_296;
+/// Most files of the project that are copied into the container.
+pub const COPY_LIMIT_FILES: usize = 500_000;
+/// Separator of the relative paths that the scan uses.
+pub const RELATIVE_SEPARATOR: &str = "/";
+/// Bytes of the random part of a run id (128 bit).
+pub const RUN_ID_RANDOM_BYTES: usize = 16;

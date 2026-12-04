@@ -7,7 +7,6 @@
 
 use std::path::Path;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
@@ -16,17 +15,17 @@ use codeskimr_application::ports::{
     IndexRunner, IndexerSpec, IndexerStatus, PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT, ToolIssue,
     ToolProblem,
 };
-use tempfile::TempDir;
 
 use crate::args::{ContainerSpec, Network, create_args};
 use crate::consts::{
     BAD_IMAGE_TEXT, BYTES_PER_MB, CONTAINER_CPUS, CONTAINER_INDEX_FILE, CONTAINER_PIDS,
-    CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, HOST_INDEX_FILE, NAME_JOIN,
-    NETWORK_NAME_PREFIX, OUTPUT_DIR_PREFIX, PROJECT_DIR, ROOT_DAEMON_TEXT, TEMP_DIR, VOLUME_SUFFIX,
-    WORK_DIR,
+    CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, HOST_INDEX_FILE, LEFTOVER_CODE,
+    LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX, OUTPUT_DIR_PREFIX, PROJECT_DIR,
+    ROOT_DAEMON_TEXT, RUN_ID_RANDOM_BYTES, TEMP_DIR, VOLUME_SUFFIX, WORK_DIR,
 };
 use crate::engine::Engine;
 use crate::error::{ContainerRunError, Failure};
+use crate::files::project_files;
 use crate::image::ImageRef;
 use crate::info::classify_info;
 
@@ -36,7 +35,6 @@ pub struct ContainerIndexRunner {
     engine: Arc<dyn ContainerEngine>,
     data_dir: std::path::PathBuf,
     root_released: bool,
-    runs: AtomicU64,
 }
 
 impl ContainerIndexRunner {
@@ -47,7 +45,6 @@ impl ContainerIndexRunner {
             engine,
             data_dir,
             root_released: false,
-            runs: AtomicU64::new(0),
         }
     }
 
@@ -112,7 +109,7 @@ impl ContainerIndexRunner {
         if !problems.is_empty() {
             return Err(ContainerRunError::Unavailable(problems));
         }
-        let run_id = self.next_run_id();
+        let run_id = Self::next_run_id()?;
         let _cleanup = Cleanup {
             engine: self.engine.as_ref(),
             run_id: &run_id,
@@ -121,9 +118,12 @@ impl ContainerIndexRunner {
         self.run_container(job, &spec, cancel)
     }
 
-    fn next_run_id(&self) -> String {
-        let number = self.runs.fetch_add(1, Ordering::Relaxed);
-        format!("{}{NAME_JOIN}{number}", std::process::id())
+    /// A new id of 128 random bits in hexadecimal: no other process, and no run left behind by
+    /// an earlier crash, can have the same name.
+    fn next_run_id() -> Result<String, ContainerRunError> {
+        let mut bytes = [0_u8; RUN_ID_RANDOM_BYTES];
+        getrandom::fill(&mut bytes).map_err(|error| failed(Failure::Io(error.to_string())))?;
+        Ok(format!("{:032x}", u128::from_be_bytes(bytes)))
     }
 
     fn run_container(
@@ -144,9 +144,14 @@ impl ContainerIndexRunner {
         self.engine
             .create(&args)
             .map_err(|failure| engine_failed(&failure))?;
+        let root = job.permit.project_root();
+        let files = project_files(root).map_err(|error| failed(Failure::Copy(error)))?;
         self.engine
-            .copy_in(&spec.name, job.permit.project_root(), PROJECT_DIR)
+            .copy_in(&spec.name, root, &files, PROJECT_DIR)
             .map_err(|failure| engine_failed(&failure))?;
+        if cancel.is_cancelled() {
+            return Err(ContainerRunError::Cancelled);
+        }
         // Consent is read again right before the container starts.
         job.permit
             .recheck()
@@ -171,20 +176,21 @@ impl ContainerIndexRunner {
             .map_err(|error| failed(Failure::Io(error.to_string())))?;
         let target = folder.path().join(HOST_INDEX_FILE);
         self.engine
-            .copy_out(name, CONTAINER_INDEX_FILE, &target)
-            .map_err(|_| failed(Failure::NoIndex))?;
-        let size = std::fs::metadata(&target)
-            .map_err(|_| failed(Failure::NoIndex))?
-            .len();
-        if size > largest {
+            .copy_out(name, CONTAINER_INDEX_FILE, &target, largest)
+            .map_err(|failure| match failure {
+                EngineFailure::TooLarge => ContainerRunError::OutputTooLarge,
+                _ => failed(Failure::NoIndex),
+            })?;
+        let found = std::fs::symlink_metadata(&target).map_err(|_| failed(Failure::NoIndex))?;
+        if !found.is_file() {
+            return Err(failed(Failure::NoIndex));
+        }
+        if found.len() > largest {
             return Err(ContainerRunError::OutputTooLarge);
         }
-        Ok(IndexArtifact::new(target, Box::new(TempFolder(folder))))
+        Ok(IndexArtifact::new(target, Box::new(folder)))
     }
 }
-
-/// Keeps the temporary folder of an index until the artifact is dropped.
-struct TempFolder(#[allow(dead_code)] TempDir);
 
 /// Removes everything of a run, also if the run ends early or panics.
 struct Cleanup<'a> {
@@ -194,7 +200,9 @@ struct Cleanup<'a> {
 
 impl Drop for Cleanup<'_> {
     fn drop(&mut self) {
-        let _gone = self.engine.remove_run(self.run_id);
+        if !self.engine.remove_run(self.run_id) {
+            tracing::warn!({ LOG_RUN } = %self.run_id, { LOG_CODE } = LEFTOVER_CODE);
+        }
     }
 }
 
@@ -263,7 +271,9 @@ fn started_failed(failure: EngineFailure) -> ContainerRunError {
 fn failure_text(failure: &EngineFailure) -> String {
     match failure {
         EngineFailure::Unavailable(text) | EngineFailure::Failed(text) => text.clone(),
-        EngineFailure::TimedOut | EngineFailure::Cancelled => String::new(),
+        EngineFailure::TimedOut | EngineFailure::Cancelled | EngineFailure::TooLarge => {
+            String::new()
+        }
     }
 }
 

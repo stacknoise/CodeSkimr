@@ -14,7 +14,7 @@ use codeskimr_application::ports::{
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_container::ContainerIndexRunner;
 use codeskimr_domain::{
-    FolderPath, LanguageId, Principal, Project, ProjectId, ProjectName, ProjectSource,
+    FolderPath, LanguageId, Principal, Project, ProjectId, ProjectName, ProjectSource, RelativePath,
 };
 use tempfile::TempDir;
 
@@ -34,6 +34,9 @@ struct FakeEngine {
     image_present: bool,
     behaviour: Behaviour,
     index_bytes: usize,
+    leftover: bool,
+    volume_exists: bool,
+    copied: Mutex<Vec<String>>,
     calls: Mutex<Vec<String>>,
     created: Mutex<Vec<String>>,
 }
@@ -48,6 +51,9 @@ impl FakeEngine {
                 out_of_memory: false,
             }),
             index_bytes: 8,
+            leftover: false,
+            volume_exists: false,
+            copied: Mutex::new(Vec::new()),
             calls: Mutex::new(Vec::new()),
             created: Mutex::new(Vec::new()),
         }
@@ -79,6 +85,9 @@ impl ContainerEngine for FakeEngine {
 
     fn create_volume(&self, _name: &str, _run_id: &str) -> Result<(), EngineFailure> {
         self.note("create_volume");
+        if self.volume_exists {
+            return Err(EngineFailure::Failed("the volume exists".to_owned()));
+        }
         Ok(())
     }
 
@@ -88,8 +97,15 @@ impl ContainerEngine for FakeEngine {
         Ok(())
     }
 
-    fn copy_in(&self, _name: &str, _from: &Path, to: &str) -> Result<(), EngineFailure> {
+    fn copy_in(
+        &self,
+        _name: &str,
+        _root: &Path,
+        files: &[RelativePath],
+        to: &str,
+    ) -> Result<(), EngineFailure> {
         self.note(&format!("copy_in {to}"));
+        *self.copied.lock().unwrap() = files.iter().map(|f| f.as_str().to_owned()).collect();
         Ok(())
     }
 
@@ -106,15 +122,24 @@ impl ContainerEngine for FakeEngine {
         }
     }
 
-    fn copy_out(&self, _name: &str, _from: &str, to: &Path) -> Result<(), EngineFailure> {
+    fn copy_out(
+        &self,
+        _name: &str,
+        _from: &str,
+        to: &Path,
+        max_bytes: u64,
+    ) -> Result<(), EngineFailure> {
         self.note("copy_out");
+        if self.index_bytes as u64 > max_bytes {
+            return Err(EngineFailure::TooLarge);
+        }
         std::fs::write(to, vec![7_u8; self.index_bytes])
             .map_err(|e| EngineFailure::Failed(e.to_string()))
     }
 
     fn remove_run(&self, _run_id: &str) -> bool {
         self.note("remove_run");
-        true
+        !self.leftover
     }
 }
 
@@ -145,6 +170,18 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let project = TempDir::new().unwrap();
+        for (path, text) in [
+            ("pom.xml", "<project/>"),
+            ("src/A.java", "class A {}"),
+            (".git/config", "[core]"),
+            (".env", "TOKEN=x"),
+            ("keys/server.pem", "key"),
+            (".claude/settings.json", "{}"),
+        ] {
+            let file = project.path().join(path);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, text).unwrap();
+        }
         let store: Arc<dyn ConsentStore> = Arc::new(Flags::default());
         level2::confirm(&Principal::local_owner(), store.as_ref(), ProjectId::new(1)).unwrap();
         let switch = ConfigLayer::parse(LayerSource::User, "[level2]\nenabled = true\n").unwrap();
@@ -381,4 +418,41 @@ fn withdrawn_consent_stops_the_run_before_the_container_starts() {
     assert_eq!(error, ErrorCode::IndexerNotConfirmed);
     assert!(!engine.calls().contains(&"start".to_owned()));
     assert_eq!(engine.calls().last().unwrap(), "remove_run");
+}
+
+#[test]
+fn only_the_regular_files_of_the_project_get_in_and_never_secrets_or_version_control() {
+    let fixture = Fixture::new();
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    fixture.run(&runner, &spec(), &CancelToken::new()).unwrap();
+    assert_eq!(*engine.copied.lock().unwrap(), ["pom.xml", "src/A.java"]);
+}
+
+#[test]
+fn an_existing_volume_is_refused_and_cleaned_up() {
+    let fixture = Fixture::new();
+    let mut engine = FakeEngine::new();
+    engine.volume_exists = true;
+    let engine = Arc::new(engine);
+    let runner = fixture.runner(&engine);
+    assert_eq!(
+        code_of(fixture.run(&runner, &spec(), &CancelToken::new())),
+        ErrorCode::IndexerFailed
+    );
+    assert!(!engine.calls().contains(&"start".to_owned()));
+    assert_eq!(engine.calls().last().unwrap(), "remove_run");
+}
+
+#[test]
+fn run_ids_are_random_and_a_leftover_after_the_clean_up_does_not_hide_the_result() {
+    let fixture = Fixture::new();
+    let mut engine = FakeEngine::new();
+    engine.leftover = true;
+    let engine = Arc::new(engine);
+    let runner = fixture.runner(&engine);
+    assert!(fixture.run(&runner, &spec(), &CancelToken::new()).is_ok());
+    let first = engine.created.lock().unwrap().join(" ");
+    assert!(fixture.run(&runner, &spec(), &CancelToken::new()).is_ok());
+    assert_ne!(first, engine.created.lock().unwrap().join(" "));
 }

@@ -5,6 +5,7 @@ use codeskimr_application::ports::ToolProblem;
 use codeskimr_codes::{Coded, ErrorCode};
 
 use crate::args::ArgsError;
+use crate::files::FilesError;
 
 /// Why the container run did not deliver an index. The index of level 1 stays in every case.
 #[derive(Debug, thiserror::Error)]
@@ -43,6 +44,8 @@ pub enum Failure {
     Exit(Option<i32>),
     /// The container ended well but wrote no index file.
     NoIndex,
+    /// The project cannot be copied: a folder is unreadable or the copy limit is exceeded.
+    Copy(FilesError),
     /// The temporary folder of the index could not be created or written.
     Io(String),
 }

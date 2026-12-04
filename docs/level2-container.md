@@ -27,10 +27,14 @@ with the next package. A run:
 1. `check`: the language pack has `[indexer.container]`, the image is pinned by digest, `info`
    says rootless or Docker Desktop (a root daemon only with the release of the owner), and the
    image is present locally. Nothing is pulled.
-2. The run gets a name from the process id and a counter. Container and volume carry the label
+2. The run gets a random id of 128 bits (hexadecimal); `create_volume` fails if a volume of that
+   name exists, so remains of an earlier crash are never taken over. Container and volume carry the label
    `codeskimr.run=<id>`; `remove_run` removes everything with that label when the run ends, also
    after an error or a panic.
-3. The project is copied into the named volume of the run (`/work/project`), never mounted. The
+3. Only the regular files of the project are copied into the named volume of the run
+   (`/work/project`), never mounted: no links, no `.git`, `.env`, key files or `.claude`, and not
+   more than the copy limit. Copying out stops at `level2.max_output_bytes` and the result must be
+   a regular file. The
    index is copied out of the volume (`/work/out/index.scip`) into a temporary folder in the data
    directory and checked against `level2.max_output_bytes`.
 4. The consent is read again right before the start. Timeout, cancel, memory kill and a non-zero
@@ -41,3 +45,9 @@ indexers that need no restore can run. No language pack names a container yet. N
 the limits of processors and processes come from constants, not from the configuration; the
 check that a `podman machine` with a root daemon needs the release; the files the engine
 needs to copy into a volume must be tested against both real engines (Linux CI).
+
+Before a language pack names a container (notes of the security review of step 2a): a size limit
+for the volume `/work` and for `/tmp`; the clean-up of objects with the label `codeskimr.run`
+left by an earlier process at start (rule 16); in the engine adapters the absolute program path,
+a neutral working folder, no `DOCKER_HOST`, `DOCKER_CONTEXT`, `CONTAINER_HOST` or
+`DOCKER_CONFIG`, argv only, and `copy_out` that creates its target anew and never follows a link.
