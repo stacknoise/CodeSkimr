@@ -327,7 +327,7 @@ fn finish_read_models(conn: &Connection, data: &SnapshotData) -> StorageResult<S
 }
 
 /// Hides all but the newest `keep` snapshots of the project: no list, history or comparison shows
-/// them any more, and `sweep_expired` deletes their rows afterwards (ADR 0177). The rows of their
+/// them any more, and `sweep_expired` deletes their rows afterwards (ADR 0179). The rows of their
 /// scans in the log go now, so the history does not show a scan whose snapshot is gone.
 fn expire(conn: &Connection, project: i64, keep: u32) -> StorageResult<()> {
     conn.execute(sql::SNAPSHOTS_EXPIRE, params![project, keep])?;

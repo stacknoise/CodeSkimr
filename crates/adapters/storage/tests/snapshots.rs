@@ -325,7 +325,7 @@ fn only_the_newest_snapshots_are_kept() {
             )
             .unwrap()
     };
-    // The retention only hides snapshot 10; the sweep deletes its rows (ADR 0177).
+    // The retention only hides snapshot 10; the sweep deletes its rows (ADR 0179).
     assert_eq!(
         kept(10),
         1,

@@ -1,4 +1,4 @@
-//! The sweep of the hidden snapshots, in the background after a scan (ADR 0177).
+//! The sweep of the hidden snapshots, in the background after a scan (ADR 0179).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};

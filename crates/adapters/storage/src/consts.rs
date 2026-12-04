@@ -322,9 +322,9 @@ pub const WHOLE_TABLE_SHARE: i64 = 2;
 
 /// Log event of one step of writing a snapshot.
 pub const LOG_PERSIST_STEP: &str = "persist_step";
-/// Log event of a hidden snapshot that was deleted by the sweep (ADR 0177).
+/// Log event of a hidden snapshot that was deleted by the sweep (ADR 0179).
 pub const LOG_SNAPSHOT_SWEPT: &str = "snapshot_swept";
-/// How many files of a hidden snapshot one write of the sweep takes the rows of (ADR 0177): small
+/// How many files of a hidden snapshot one write of the sweep takes the rows of (ADR 0179): small
 /// enough that another writer waits only a moment, large enough that the sweep does not crawl.
 pub const SWEEP_SLICE_FILES: i64 = 500;
 /// From this many references a scan is a large load, for which the write gets a larger page cache.

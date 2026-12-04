@@ -41,7 +41,7 @@ pub struct SqliteStore {
     open: Mutex<Vec<(ProjectId, Arc<ProjectDb>)>>,
     retention: NonZeroU32,
     options: StoreOptions,
-    /// The sweeps of hidden snapshots that run after a scan (ADR 0177).
+    /// The sweeps of hidden snapshots that run after a scan (ADR 0179).
     sweeps: Sweeps,
 }
 
@@ -52,7 +52,7 @@ impl Drop for SqliteStore {
 }
 
 impl SqliteStore {
-    /// Waits until the deletion of the snapshots that the last scans hid is done (ADR 0177). A
+    /// Waits until the deletion of the snapshots that the last scans hid is done (ADR 0179). A
     /// program that ends right after a scan calls it; the server does not, a sweep it leaves is
     /// finished by the next scan.
     pub fn finish_sweeps(&self) {

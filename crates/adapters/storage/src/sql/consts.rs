@@ -189,7 +189,7 @@ pub const PREVIOUS_SNAPSHOT: &str =
     "SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND id <> ?2";
 /// Deletes all but the newest snapshots of a project: project id, number to keep.
 pub const SNAPSHOT_PRUNE: &str = "DELETE FROM snapshots WHERE id = ?1";
-/// Hides the snapshots of a project that are older than the newest ones (ADR 0177): project id,
+/// Hides the snapshots of a project that are older than the newest ones (ADR 0179): project id,
 /// number to keep. They are deleted afterwards by the sweep.
 pub const SNAPSHOTS_EXPIRE: &str = "UPDATE snapshots SET expired = 1 WHERE project_id = ?1 \
     AND expired = 0 AND id NOT IN \

@@ -73,7 +73,7 @@ pub struct Session {
     analyzer: Arc<dyn FileAnalyzer>,
     tools: Arc<dyn ProjectToolCheck>,
     statistics: Arc<dyn CodeStatistics>,
-    /// The store, to wait for the deletion of the snapshots a scan hid (ADR 0177).
+    /// The store, to wait for the deletion of the snapshots a scan hid (ADR 0179).
     store: Arc<SqliteStore>,
     principal: Principal,
     project: Project,

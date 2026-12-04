@@ -197,7 +197,7 @@ fn pruned_snapshots_leave_no_rows_behind() {
     }
 }
 
-/// Deletes the snapshots that the retention hid (ADR 0177), as the sweep after a scan does.
+/// Deletes the snapshots that the retention hid (ADR 0179), as the sweep after a scan does.
 #[cfg(test)]
 fn sweep(store: &ProjectDb) {
     let finished = store

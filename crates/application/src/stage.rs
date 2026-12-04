@@ -80,7 +80,7 @@ pub enum PersistStep {
     Integrity,
     /// Build the read models and set the totals.
     ReadModels,
-    /// Hide the snapshots beyond the retention; the sweep deletes them after the commit (ADR 0177).
+    /// Hide the snapshots beyond the retention; the sweep deletes them after the commit (ADR 0179).
     Prune,
     /// Commit the transaction.
     Commit,

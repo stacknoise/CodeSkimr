@@ -1,4 +1,4 @@
-//! Deleting the snapshots that the retention gave up, after the commit of the scan (ADR 0177).
+//! Deleting the snapshots that the retention gave up, after the commit of the scan (ADR 0179).
 //!
 //! A scan only hides them (`expired`); this sweep deletes their rows in short writes of a slice of
 //! files each, so other writers get in between and the scan does not wait for minutes. A sweep that

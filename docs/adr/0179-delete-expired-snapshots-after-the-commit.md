@@ -1,4 +1,4 @@
-# 0177 – The snapshots beyond the retention are hidden by the scan and deleted after its commit
+# 0179 – The snapshots beyond the retention are hidden by the scan and deleted after its commit
 
 Status: accepted (the product owner chose option A, "after the commit, in chunks", on the decision card of 2026-12-04 for issue #808)
 
