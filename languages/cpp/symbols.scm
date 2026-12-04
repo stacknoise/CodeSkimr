@@ -4,6 +4,10 @@
 (struct_specifier name: (type_identifier) @name body: (_)) @symbol.struct
 (union_specifier name: (type_identifier) @name body: (_)) @symbol.union
 (enum_specifier name: (type_identifier) @name body: (_)) @symbol.enum
+; Partial and full specializations of a template (`class Box<T *> {…}`, `struct Traits<int> {…}`) are types of their own that carry the name of the template.
+(class_specifier name: (template_type name: (type_identifier) @name) body: (_)) @symbol.class
+(struct_specifier name: (template_type name: (type_identifier) @name) body: (_)) @symbol.struct
+(union_specifier name: (template_type name: (type_identifier) @name) body: (_)) @symbol.union
 
 ; Functions. A definition outside a class body is a free function (also as a template), `Class::name`
 ; a method; the ones inside a class body (also templates) are methods, constructors, destructors and
@@ -86,8 +90,19 @@
 (alias_declaration name: (type_identifier) @name) @symbol.type_alias
 (type_definition type: [(struct_specifier body: (_)) (union_specifier body: (_)) (enum_specifier body: (_)) (class_specifier body: (_))]
   declarator: (type_identifier) @name) @symbol.type_alias
-(type_definition type: [(type_identifier) (primitive_type) (sized_type_specifier) (qualified_identifier) (template_type)]
+(type_definition type: [(type_identifier) (primitive_type) (sized_type_specifier) (qualified_identifier) (template_type) (dependent_type)]
   declarator: (type_identifier) @name) @symbol.type_alias
+; A type that comes from a macro (`typedef REMOVE_REF_(T) Raw;`) leaves an error node in front of the name.
+(type_definition (ERROR) declarator: (type_identifier) @name) @symbol.type_alias
+; Pointers, references, arrays and function pointers: `typedef T *P;`, `typedef int (*Callback)(int);`.
+(type_definition declarator: [
+   (pointer_declarator declarator: (type_identifier) @name)
+   (pointer_declarator declarator: (pointer_declarator declarator: (type_identifier) @name))
+   (reference_declarator (type_identifier) @name)
+   (array_declarator declarator: (type_identifier) @name)
+   (function_declarator declarator: (type_identifier) @name)
+   (function_declarator declarator: (parenthesized_declarator (pointer_declarator declarator: (type_identifier) @name)))
+   (pointer_declarator declarator: (function_declarator declarator: (parenthesized_declarator (pointer_declarator declarator: (type_identifier) @name))))]) @symbol.type_alias
 
 ; Constants: `const` and `constexpr` objects at file or namespace scope, object-like macros with a value
 (translation_unit
@@ -96,4 +111,14 @@
   (declaration (type_qualifier ["const" "constexpr"]) declarator: (init_declarator declarator: (identifier) @name)) @symbol.constant)
 (translation_unit
   (declaration (storage_class_specifier) (type_qualifier ["const" "constexpr"]) declarator: (init_declarator declarator: (identifier) @name)) @symbol.constant)
+; Tables and constant pointers: `constexpr char kName[] = "x";`, `const char *const kText = "x";`,
+; `static const char *const kNames[] = {…};`.
+(translation_unit
+  (declaration (type_qualifier ["const" "constexpr"]) declarator: (init_declarator declarator: (array_declarator declarator: (identifier) @name))) @symbol.constant)
+(declaration_list
+  (declaration (type_qualifier ["const" "constexpr"]) declarator: (init_declarator declarator: (array_declarator declarator: (identifier) @name))) @symbol.constant)
+(translation_unit
+  (declaration declarator: (init_declarator declarator: (pointer_declarator (type_qualifier "const") declarator: [(identifier) @name (array_declarator declarator: (identifier) @name)]))) @symbol.constant)
+(declaration_list
+  (declaration declarator: (init_declarator declarator: (pointer_declarator (type_qualifier "const") declarator: [(identifier) @name (array_declarator declarator: (identifier) @name)]))) @symbol.constant)
 (preproc_def name: (identifier) @name value: (preproc_arg)) @symbol.constant

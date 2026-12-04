@@ -19,13 +19,18 @@ use codeskimr_domain::{
 };
 use tree_sitter::{ParseOptions, ParseState, Parser, Point, Tree};
 
+use crate::annotation_macro;
+use crate::conditional_directives;
 use crate::content_hash;
 use crate::encoding::decode;
 use crate::error::ParsingError;
 use crate::exempt_calls::ExemptCalls;
+use crate::export_macro;
 use crate::fingerprints::{self, FingerprintSettings};
 use crate::function_type_annotation;
 use crate::lines::classify;
+use crate::macro_line;
+use crate::manifest::CFamilyStep;
 use crate::metrics;
 use crate::metrics::Counted;
 use crate::modules::ModuleResolver;
@@ -243,17 +248,35 @@ impl SnippetFingerprinter for TreeSitterAnalyzer {
 
 /// The source as the grammar of the pack can parse it, in the same width (ADR 0094).
 fn prepared<'s>(pack: &LanguagePack, source: &'s str) -> Cow<'s, str> {
-    let first = if pack.blank.null_conditional_assignment {
-        null_conditional::prepare(source)
-    } else {
-        Cow::Borrowed(source)
-    };
-    if pack.blank.function_type_annotation
-        && let Cow::Owned(second) = function_type_annotation::prepare(&first)
-    {
-        return Cow::Owned(second);
+    let mut text = Cow::Borrowed(source);
+    if pack.blank.null_conditional_assignment {
+        text = own(text, null_conditional::prepare);
     }
-    first
+    if pack.blank.function_type_annotation {
+        text = own(text, function_type_annotation::prepare);
+    }
+    for step in &pack.blank.c_family {
+        text = own(text, c_family_step(*step));
+    }
+    text
+}
+
+/// The preparation that a step of the C family names.
+fn c_family_step(step: CFamilyStep) -> fn(&str) -> Cow<'_, str> {
+    match step {
+        CFamilyStep::ExportMacro => export_macro::prepare,
+        CFamilyStep::MacroLine => macro_line::prepare,
+        CFamilyStep::ConditionalDirectives => conditional_directives::prepare,
+        CFamilyStep::AnnotationMacro => annotation_macro::prepare,
+    }
+}
+
+/// `text` after `step`, which gives the text back unchanged if it has nothing to blank.
+fn own(text: Cow<'_, str>, step: fn(&str) -> Cow<'_, str>) -> Cow<'_, str> {
+    match step(&text) {
+        Cow::Owned(changed) => Cow::Owned(changed),
+        Cow::Borrowed(_) => text,
+    }
 }
 
 fn parse(pack: &LanguagePack, source: &str, timeout: Duration) -> Result<Tree, ParsingError> {

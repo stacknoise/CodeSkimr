@@ -8,6 +8,8 @@ id = "cpp"
 family = "c"
 grammar = "cpp"
 tier = "basic"
+# What the grammar cannot read is blanked out before parsing, in this order (ADR 0174): the lines of `#if`/`#else`/`#endif`, the export macro of `class API_MACRO Name`, a line with only a macro call without a semicolon, and an annotation macro between a parameter list and a body.
+blank = { c_family = ["conditional_directives", "export_macro", "macro_line", "annotation_macro"] }
 doc_before_declaration = []
 doc_prefixes = ["///", "//!"]
 extensions = ["cpp", "cc", "cxx", "hpp", "hh", "hxx"]

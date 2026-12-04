@@ -11,6 +11,15 @@
    declarator: (type_identifier) @name) @symbol.type_alias
 (type_definition type: [(type_identifier) (primitive_type) (sized_type_specifier) (struct_specifier !body) (union_specifier !body) (enum_specifier !body)]
    declarator: (type_identifier) @name) @symbol.type_alias
+; Pointers, arrays and function types: `typedef T *P;`, `typedef T A[2];`, `typedef int F(int);` and
+; the function pointer `typedef int (*Callback)(int);`.
+(type_definition declarator: [
+   (pointer_declarator declarator: (type_identifier) @name)
+   (pointer_declarator declarator: (pointer_declarator declarator: (type_identifier) @name))
+   (array_declarator declarator: (type_identifier) @name)
+   (function_declarator declarator: (type_identifier) @name)
+   (function_declarator declarator: (parenthesized_declarator (pointer_declarator declarator: (type_identifier) @name)))
+   (pointer_declarator declarator: (function_declarator declarator: (parenthesized_declarator (pointer_declarator declarator: (type_identifier) @name))))]) @symbol.type_alias
 
 ; Members: one symbol per declarator (`int a, *b;`), pointers, arrays and function pointers included.
 (enumerator name: (identifier) @name) @symbol.enum_member
@@ -21,7 +30,9 @@
       (pointer_declarator declarator: (field_identifier) @name)
       (pointer_declarator declarator: (pointer_declarator declarator: (field_identifier) @name))
       (array_declarator declarator: (field_identifier) @name)
+      (array_declarator declarator: (array_declarator declarator: (field_identifier) @name))
       (pointer_declarator declarator: (array_declarator declarator: (field_identifier) @name))
+      (pointer_declarator declarator: (array_declarator declarator: (array_declarator declarator: (field_identifier) @name)))
       (function_declarator declarator: (parenthesized_declarator (pointer_declarator declarator: (field_identifier) @name)))
       (function_declarator declarator: (field_identifier) @name)] . ";") @symbol.field)
 ; With several declarators (`int a, *b;`) each declarator is the symbol and has no documentation of its own.
@@ -31,7 +42,9 @@
       (pointer_declarator declarator: (field_identifier) @name)
       (pointer_declarator declarator: (pointer_declarator declarator: (field_identifier) @name))
       (array_declarator declarator: (field_identifier) @name)
+      (array_declarator declarator: (array_declarator declarator: (field_identifier) @name))
       (pointer_declarator declarator: (array_declarator declarator: (field_identifier) @name))
+      (pointer_declarator declarator: (array_declarator declarator: (array_declarator declarator: (field_identifier) @name)))
       (function_declarator declarator: (parenthesized_declarator (pointer_declarator declarator: (field_identifier) @name)))
       (function_declarator declarator: (field_identifier) @name)] @symbol.field))
 (field_declaration_list
@@ -40,7 +53,9 @@
       (pointer_declarator declarator: (field_identifier) @name)
       (pointer_declarator declarator: (pointer_declarator declarator: (field_identifier) @name))
       (array_declarator declarator: (field_identifier) @name)
+      (array_declarator declarator: (array_declarator declarator: (field_identifier) @name))
       (pointer_declarator declarator: (array_declarator declarator: (field_identifier) @name))
+      (pointer_declarator declarator: (array_declarator declarator: (array_declarator declarator: (field_identifier) @name)))
       (function_declarator declarator: (parenthesized_declarator (pointer_declarator declarator: (field_identifier) @name)))
       (function_declarator declarator: (field_identifier) @name)] @symbol.field . ","))
 
@@ -49,9 +64,16 @@
 (function_definition
    (storage_class_specifier "static" @modifier)?
    declarator: [
-     (function_declarator declarator: (identifier) @name)
-     (pointer_declarator declarator: (function_declarator declarator: (identifier) @name))
-     (pointer_declarator declarator: (pointer_declarator declarator: (function_declarator declarator: (identifier) @name)))
+     (function_declarator declarator: (identifier) @name . parameters: (parameter_list))
+     (pointer_declarator declarator: (function_declarator declarator: (identifier) @name . parameters: (parameter_list)))
+     (pointer_declarator declarator: (pointer_declarator declarator: (function_declarator declarator: (identifier) @name . parameters: (parameter_list))))
+     ; Two names in front of the parameters (`LUA_API int lua_f(...)` with an unknown macro for
+     ; the export): the parser puts the first in the declarator and the real name after it.
+     (function_declarator declarator: (identifier) . (ERROR (identifier) @name) . parameters: (parameter_list))
+     ; The name in parentheses (`LUALIB_API lua_State *(luaL_newstate) (void)`) keeps a function
+     ; from being taken for a macro call.
+     (function_declarator declarator: (parenthesized_declarator (identifier) @name))
+     (pointer_declarator declarator: (function_declarator declarator: (parenthesized_declarator (identifier) @name)))
      (function_declarator
        declarator: (parenthesized_declarator
          (pointer_declarator declarator: (function_declarator declarator: (identifier) @name))))
@@ -74,3 +96,15 @@
     (storage_class_specifier "static" @modifier)?
     declarator: (init_declarator
       declarator: (pointer_declarator (type_qualifier "const") declarator: (identifier) @name))) @symbol.constant)
+; Tables: `static const luaL_Reg funcs[] = {...};` and `static const char *const names[] = {...};`.
+(translation_unit
+  (declaration
+    (storage_class_specifier "static" @modifier)?
+    (type_qualifier "const")
+    declarator: (init_declarator declarator: (array_declarator declarator: (identifier) @name))) @symbol.constant)
+(translation_unit
+  (declaration
+    (storage_class_specifier "static" @modifier)?
+    declarator: (init_declarator
+      declarator: (pointer_declarator
+        (type_qualifier "const") declarator: (array_declarator declarator: (identifier) @name)))) @symbol.constant)

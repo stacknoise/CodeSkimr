@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 53,
+      "loc": 69,
       "operands": null,
       "operators": null,
       "symbol": "members"
@@ -187,9 +187,71 @@
         0
       ],
       "symbol": "members::geo::Mixed::inner"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "members::Traits"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "members::Traits"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "members::Traits"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "members::Exported"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "members::Checked"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "members::after_macro"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "members::after_macro::inside"
+    },
+    {
+      "decisions": null,
+      "loc": 7,
+      "operands": null,
+      "operators": null,
+      "symbol": "members::Aliases"
     }
   ],
-  "loc": 53,
+  "loc": 69,
   "references": [
     {
       "at": "30:10",
@@ -393,6 +455,27 @@
       "kind": "type_use",
       "receiver": null,
       "target": "T"
+    },
+    {
+      "at": "74:36",
+      "from": "members::Traits",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "86:43",
+      "from": "members::Aliases::Dependent",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Pair"
+    },
+    {
+      "at": "87:12",
+      "from": "members::Aliases::FromMacro",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "MACRO_TYPE_"
     }
   ],
   "symbols": [
@@ -402,7 +485,7 @@
       "name": "members",
       "parent": null,
       "signature": null,
-      "span": "0:0-71:0",
+      "span": "0:0-96:0",
       "static": false,
       "visibility": null
     },
@@ -755,6 +838,216 @@
       "span": "67:26-67:44",
       "static": false,
       "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "members::Traits",
+      "parent": "members",
+      "signature": null,
+      "span": "73:22-73:52",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "members::Traits::primary",
+      "parent": "members::Traits",
+      "signature": null,
+      "span": "73:38-73:50",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "members::Traits",
+      "parent": "members",
+      "signature": null,
+      "span": "74:22-74:57",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "members::Traits::pointer",
+      "parent": "members::Traits",
+      "signature": null,
+      "span": "74:43-74:55",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "members::Traits",
+      "parent": "members",
+      "signature": null,
+      "span": "75:12-75:47",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "members::Traits::integer",
+      "parent": "members::Traits",
+      "signature": null,
+      "span": "75:33-75:45",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "A class with an export macro and an attribute.",
+      "kind": "class",
+      "name": "members::Exported",
+      "parent": "members",
+      "signature": null,
+      "span": "78:0-78:48",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "members::Exported::shown",
+      "parent": "members::Exported",
+      "signature": null,
+      "span": "78:36-78:46",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "members::Checked",
+      "parent": "members",
+      "signature": null,
+      "span": "79:0-79:60",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "members::Checked::hidden",
+      "parent": "members::Checked",
+      "signature": null,
+      "span": "79:47-79:58",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "members::after_macro",
+      "parent": "members",
+      "signature": null,
+      "span": "82:0-82:52",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "members::after_macro::inside",
+      "parent": "members::after_macro",
+      "signature": "int inside()",
+      "span": "82:24-82:50",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "Aliases of every shape.",
+      "kind": "struct",
+      "name": "members::Aliases",
+      "parent": "members",
+      "signature": null,
+      "span": "85:0-91:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "members::Aliases::Dependent",
+      "parent": "members::Aliases",
+      "signature": null,
+      "span": "86:4-86:65",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "members::Aliases::FromMacro",
+      "parent": "members::Aliases",
+      "signature": null,
+      "span": "87:4-87:37",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "members::Aliases::Pointer",
+      "parent": "members::Aliases",
+      "signature": null,
+      "span": "88:4-88:25",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "members::Aliases::Callback",
+      "parent": "members::Aliases",
+      "signature": null,
+      "span": "89:4-89:34",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "members::Aliases::Using",
+      "parent": "members::Aliases",
+      "signature": null,
+      "span": "90:4-90:40",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "members::kTable",
+      "parent": "members",
+      "signature": "constexpr char kTable[] = \"x\";",
+      "span": "93:0-93:30",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "members::kText",
+      "parent": "members",
+      "signature": "const char *const kText = \"y\";",
+      "span": "94:0-94:30",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "members::kNames",
+      "parent": "members",
+      "signature": "static const char *const kNames[] = {\"a\", \"b\"};",
+      "span": "95:0-95:47",
+      "static": false,
+      "visibility": "public"
     }
   ]
 }

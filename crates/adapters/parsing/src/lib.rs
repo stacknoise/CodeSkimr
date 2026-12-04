@@ -21,7 +21,10 @@
 //! `visibility.parent_defaults` for the visibility of declarations without a keyword.
 
 mod analyzer;
+mod annotation_macro;
+mod blanking;
 mod captures;
+mod conditional_directives;
 mod consts;
 mod content_hash;
 mod digest;
@@ -29,6 +32,7 @@ mod encoding;
 mod entry_points;
 mod error;
 mod exempt_calls;
+mod export_macro;
 mod fingerprints;
 mod flow;
 mod function_type_annotation;
@@ -37,6 +41,7 @@ mod highlight;
 mod indexer;
 mod lines;
 mod location;
+mod macro_line;
 mod manifest;
 mod metrics;
 mod modules;

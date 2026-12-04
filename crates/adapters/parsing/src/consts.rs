@@ -384,6 +384,30 @@ pub const HIGHLIGHT_VARIABLE_BUILTIN: &str = "variable.builtin";
 pub const NULL_CONDITIONAL_MARK: char = '?';
 /// What replaces that question mark: a space is as wide and means nothing.
 pub const BLANK: char = ' ';
+/// The keywords that open the head of a type; an export macro may stand behind them.
+pub const TYPE_HEAD_KEYWORDS: [&str; 4] = ["class", "struct", "union", "enum"];
+/// The brace that opens a function body.
+pub const BODY_OPEN: char = '{';
+/// The words that may stand between a parameter list and the body of a function.
+pub const SIGNATURE_QUALIFIERS: [&str; 4] = ["const", "override", "final", "noexcept"];
+/// The sign that opens a preprocessor directive.
+pub const DIRECTIVE_MARK: char = '#';
+/// The backslash at the end of a line that goes on in the next one.
+pub const LINE_CONTINUATION: char = '\\';
+/// The directives that open, split or close a conditional block of the preprocessor.
+pub const CONDITIONAL_DIRECTIVES: [&str; 8] = [
+    "if", "ifdef", "ifndef", "elif", "elifdef", "elifndef", "else", "endif",
+];
+/// The parenthesis that opens the arguments of a call.
+pub const CALL_OPEN: char = '(';
+/// The parenthesis that closes the arguments of a call.
+pub const CALL_CLOSE: char = ')';
+/// The bracket that opens an attribute in a type head (`class API [[nodiscard]] Name`).
+pub const ATTRIBUTE_OPEN: char = '[';
+/// The characters that open a type body or a base list.
+pub const DEFINITION_OPENERS: [char; 2] = ['{', ':'];
+/// The word that may follow a type name in its head; it is no name of its own.
+pub const FINAL_KEYWORD: &str = "final";
 /// The dot of a member access.
 pub const MEMBER_DOT: char = '.';
 /// The bracket that opens an element access.
