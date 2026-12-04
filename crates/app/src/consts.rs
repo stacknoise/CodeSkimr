@@ -962,8 +962,10 @@ pub const MCP_LOG_QUEUE: usize = 256;
 pub const MCP_LOG_BUSY_MS: u64 = 50;
 /// The writer takes at most this many rows into one transaction.
 pub const MCP_LOG_BATCH: usize = 64;
-/// The rows that wait for a locked catalog; a row beyond this is dropped.
-pub const MCP_LOG_BACKLOG_MAX: usize = 10_000;
+/// The rows that wait for a locked catalog; a row beyond this is dropped. A row is at most a few
+/// KB (parameters up to 4 KB, three text fields up to `MCP_LOG_FIELD_MAX`), so the backlog holds
+/// about 10 MB at most.
+pub const MCP_LOG_BACKLOG_MAX: usize = 2_000;
 /// The writer waits this long before it tries a batch again.
 pub const MCP_LOG_RETRY_PAUSE: Duration = Duration::from_millis(250);
 /// The writer forgets old rows at most this often.

@@ -154,18 +154,37 @@ fn rows_wait_for_a_lock_of_any_length_and_are_written_in_order_when_it_goes() {
 }
 
 #[test]
-fn closing_does_not_wait_for_a_lock_that_stays() {
+fn closing_drops_the_whole_backlog_after_one_attempt_when_the_lock_stays() {
     let log = Arc::new(Locked::default());
     log.held.store(true, Ordering::SeqCst);
     let recorder = McpRecorder::start(log.clone());
-    for name in ["a::b", "a::c", "a::d"] {
-        recorder.record(call(name));
+    for round in 0..200 {
+        recorder.record(call(&format!("a::f{round}")));
     }
+    assert!(eventually(|| log.attempts.load(Ordering::SeqCst) >= 2));
+    let before = log.attempts.load(Ordering::SeqCst);
     let started = Instant::now();
     recorder.close();
-    // The writer does not wait for a lock that stays once the queue is closed.
-    assert!(started.elapsed() < Duration::from_secs(3));
+    // Four batches wait: one attempt (50 ms) for all of them, not one for each, and one that was
+    // already running.
+    assert!(started.elapsed() < Duration::from_millis(500));
+    assert!(log.attempts.load(Ordering::SeqCst) <= before + 2);
     assert_eq!(log.written.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn rows_beyond_the_backlog_are_counted_not_taken() {
+    let (sender, receiver) = sync_channel(8);
+    let mut backlog = Backlog::new();
+    for _ in 0..MCP_LOG_BACKLOG_MAX - 1 {
+        backlog.push_back(call("a::b"));
+    }
+    for _ in 0..4 {
+        sender.send(call("a::c")).unwrap();
+    }
+    let taken = take_queued(&mut backlog, &receiver, true);
+    assert!(taken.open);
+    assert_eq!((backlog.len(), taken.overflow), (MCP_LOG_BACKLOG_MAX, 3));
 }
 
 #[test]
