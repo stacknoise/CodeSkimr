@@ -147,13 +147,6 @@ pub(super) struct HandoutAnswer {
     unreviewed_cut: bool,
 }
 
-impl HandoutAnswer {
-    /// Whether approved text was left out for the budget or the limit.
-    pub(super) const fn is_cut(&self) -> bool {
-        self.approved_cut
-    }
-}
-
 /// One row of the list: no text.
 #[derive(Serialize)]
 struct ListItem {
