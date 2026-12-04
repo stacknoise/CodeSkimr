@@ -204,6 +204,7 @@ impl Tools {
             dependencies.is_cut(),
             files.is_cut(),
             notes.is_cut(),
+            rules.is_cut(),
         ];
         to_json(&Answer {
             snapshot: scope.info,
