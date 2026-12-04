@@ -1,0 +1,69 @@
+# Public Dart reference of CI (blueprint 17.2, ADR 0175). Updating the commit is a deliberate
+# change with new expected values. The product owner has no Dart project at hand, so ADR 0011
+# allows a well-known permissively licensed one: `dart-lang/collection` (BSD-3-Clause), the
+# library sources in `lib/` (29 files).
+
+[project]
+repository = "https://github.com/dart-lang/collection"
+commit = "96afcc2fce622ea7e75053af5b73f8db07491bc4"
+skip_folders = ["test", "example", "benchmark", "tool", ".dart_tool", "build"]
+language = "dart"
+extensions = ["dart"]
+
+[counts]
+files = 29
+module = 29
+class = 62           # classes, mixin classes and extensions; 61 counted in the text of the sources, `abstract /*mixin*/ class BoolList` found with the grammar
+constructor = 62
+function = 40
+method = 374
+property = 94        # getters
+field = 61
+constant = 14
+
+[[sample]]
+file = "lib/src/queue_list.dart"
+kind = "class"
+name = "QueueList"
+visibility = "public"
+parent = "queue_list"
+
+[[sample]]
+file = "lib/src/queue_list.dart"
+kind = "constructor"
+name = "from"
+visibility = "public"
+parent = "QueueList"
+
+[[sample]]
+file = "lib/src/queue_list.dart"
+kind = "constructor"
+name = "_"
+visibility = "private"
+parent = "QueueList"
+
+[[sample]]
+file = "lib/src/queue_list.dart"
+kind = "method"
+name = "add"
+visibility = "public"
+parent = "QueueList"
+
+[[sample]]
+file = "lib/src/equality.dart"
+kind = "class"
+name = "Equality"
+visibility = "public"
+parent = "equality"
+
+[[references]]
+file = "lib/src/queue_list.dart"
+kind = "call"
+target = "_add"
+line = 82
+
+[[references]]
+file = "lib/src/queue_list.dart"
+kind = "call"
+target = "_preGrow"
+line = 92
