@@ -6,10 +6,12 @@ import { languageName } from "../projects/format";
 import { KINDS, LANGUAGE_ALL, ORDERS, TAB, UNUSED_FILTERS } from "./consts";
 import {
   setStatsAssessment,
+  setStatsHideLeftOut,
   setStatsKinds,
   setStatsLanguage,
   setStatsOrder,
   statsAssessment,
+  statsHideLeftOut,
   statsKinds,
   statsLanguage,
   statsOrder,
@@ -83,6 +85,20 @@ function UnusedFilterField() {
   );
 }
 
+/** The switch that hides the symbols which the exception list leaves out; it is on by default. */
+function HideLeftOutField() {
+  return (
+    <label class={styles.field}>
+      <input
+        type="checkbox"
+        checked={statsHideLeftOut()}
+        onChange={(event) => setStatsHideLeftOut(event.currentTarget.checked)}
+      />
+      {t(I18N_KEYS.STATS_HIDE_LEFT_OUT)}
+    </label>
+  );
+}
+
 function LanguageField(props: { languages: string[] }) {
   return (
     <label class={styles.field}>
@@ -132,6 +148,7 @@ export function Filters(props: { ranking: RankingName; languages: string[] }) {
       </Show>
       <Show when={props.ranking === TAB.unused}>
         <UnusedFilterField />
+        <HideLeftOutField />
       </Show>
     </div>
   );

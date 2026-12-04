@@ -3601,6 +3601,7 @@ export const I18N_KEYS = {
   STATS_DETAIL_TITLE: "stats-detail-title",
   STATS_SELECT_HINT: "stats-select-hint",
   STATS_VALUE_MISSING: "stats-value-missing",
+  STATS_HIDE_LEFT_OUT: "stats-hide-left-out",
   STATS_LEFT_OUT_TITLE: "stats-left-out-title",
   STATS_LEFT_OUT_NOTE: "stats-left-out-note",
   STATS_LEFT_OUT_PILL: "stats-left-out-pill",

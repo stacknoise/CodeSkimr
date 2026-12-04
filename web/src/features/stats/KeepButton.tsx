@@ -2,6 +2,8 @@ import { createSignal, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
+import { Icon } from "../../shared/ui/Icon";
+import { ROW_ICON } from "./consts";
 import { keepSymbol } from "./keep";
 import styles from "./KeepButton.module.css";
 import type { Row } from "./types";
@@ -54,11 +56,12 @@ export function KeepButton(props: { row: Row; project: number; editable: boolean
         fallback={
           <Button
             disabled={!props.editable}
-            title={props.editable ? undefined : t(I18N_KEYS.STATS_KEEP_GIT)}
+            icon
+            title={props.editable ? t(I18N_KEYS.STATS_KEEP_BUTTON) : t(I18N_KEYS.STATS_KEEP_GIT)}
             aria-label={t(I18N_KEYS.STATS_KEEP_ROW, { name: props.row.name })}
             onClick={() => setOpen(true)}
           >
-            {t(I18N_KEYS.STATS_KEEP_BUTTON)}
+            <Icon name={ROW_ICON.keep} />
           </Button>
         }
       >
