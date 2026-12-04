@@ -118,7 +118,9 @@ pub mod ranges {
 }
 
 /// What `info` of Docker names for a rootless daemon in `SecurityOptions`.
-pub const DOCKER_ROOTLESS_OPTION: &str = "rootless";
+pub const DOCKER_ROOTLESS_OPTION: &str = "name=rootless";
+/// Separator of the parts inside one `SecurityOptions` entry.
+pub const DOCKER_OPTION_SEPARATOR: char = ',';
 /// What `info` of Docker says in `OperatingSystem` for Docker Desktop.
 pub const DOCKER_DESKTOP_OS: &str = "Docker Desktop";
 /// Key of the security options of `docker info`.
@@ -141,7 +143,11 @@ pub const RESERVED_NETWORKS: &[&str] = &[
     "container",
     "slirp4netns",
     "pasta",
+    "private",
+    "ns",
 ];
+/// Every internal network of a run is named from this prefix; any other name is refused.
+pub const NETWORK_NAME_PREFIX: &str = "codeskimr-";
 /// Text parts that would hand the engine itself to a container; no argument may hold one.
 pub const ENGINE_SOCKET_PARTS: &[&str] = &[
     "docker.sock",

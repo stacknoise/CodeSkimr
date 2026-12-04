@@ -4,8 +4,8 @@
 use serde_json::Value;
 
 use crate::consts::{
-    DOCKER_DESKTOP_OS, DOCKER_OS_KEY, DOCKER_ROOTLESS_OPTION, DOCKER_SECURITY_KEY, PODMAN_HOST_KEY,
-    PODMAN_ROOTLESS_KEY, PODMAN_SECURITY_KEY,
+    DOCKER_DESKTOP_OS, DOCKER_OPTION_SEPARATOR, DOCKER_OS_KEY, DOCKER_ROOTLESS_OPTION,
+    DOCKER_SECURITY_KEY, PODMAN_HOST_KEY, PODMAN_ROOTLESS_KEY, PODMAN_SECURITY_KEY,
 };
 use crate::engine::Engine;
 
@@ -62,10 +62,11 @@ fn classify_docker(info: &Value) -> Result<Daemon, InfoError> {
         .get(DOCKER_SECURITY_KEY)
         .and_then(Value::as_array)
         .ok_or(InfoError::Unknown)?;
-    let rootless = options
-        .iter()
-        .filter_map(Value::as_str)
-        .any(|option| option.contains(DOCKER_ROOTLESS_OPTION));
+    let rootless = options.iter().filter_map(Value::as_str).any(|option| {
+        option
+            .split(DOCKER_OPTION_SEPARATOR)
+            .any(|part| part == DOCKER_ROOTLESS_OPTION)
+    });
     let desktop = info
         .get(DOCKER_OS_KEY)
         .and_then(Value::as_str)
@@ -113,6 +114,8 @@ mod tests {
             Ok(Daemon::Rootless)
         );
         assert_eq!(classify_info(Engine::Docker, root), Ok(Daemon::Root));
+        let profile = r#"{"SecurityOptions":["name=seccomp,profile=/etc/docker/rootless-seccomp.json"],"OperatingSystem":"Ubuntu"}"#;
+        assert_eq!(classify_info(Engine::Docker, profile), Ok(Daemon::Root));
     }
 
     #[test]

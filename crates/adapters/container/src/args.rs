@@ -8,10 +8,11 @@
 use crate::consts::{
     APPLICATION_ENV_PREFIX, CPUS_OPTION, CREATE_COMMAND, ENGINE_SOCKET_PARTS, ENV_OPTION,
     ENV_SEPARATOR, FORBIDDEN_VALUE_CHARS, HARDENING_ARGS, LABEL_OPTION, MEGABYTE_SUFFIX,
-    MEMORY_OPTION, MEMORY_SWAP_OPTION, NAME_MAX_CHARS, NAME_OPTION, NAME_PUNCTUATION, NETWORK_NONE,
-    NETWORK_OPTION, PATH_FORBIDDEN_CHARS, PATH_ROOT, PIDS_OPTION, RESERVED_NETWORKS,
-    RUN_ID_MAX_CHARS, RUN_LABEL_KEY, SECRET_NAME_PARTS, TMPFS_OPTION, TMPFS_OPTIONS, UNDERSCORE,
-    USER_OPTION, USER_SEPARATOR, WORKDIR_OPTION, ZERO_DIGIT,
+    MEMORY_OPTION, MEMORY_SWAP_OPTION, NAME_MAX_CHARS, NAME_OPTION, NAME_PUNCTUATION,
+    NETWORK_NAME_PREFIX, NETWORK_NONE, NETWORK_OPTION, PATH_FORBIDDEN_CHARS, PATH_ROOT,
+    PIDS_OPTION, RESERVED_NETWORKS, RUN_ID_MAX_CHARS, RUN_LABEL_KEY, SECRET_NAME_PARTS,
+    TMPFS_OPTION, TMPFS_OPTIONS, UNDERSCORE, USER_OPTION, USER_SEPARATOR, WORKDIR_OPTION,
+    ZERO_DIGIT,
 };
 use crate::image::ImageRef;
 
@@ -137,7 +138,8 @@ fn validate(spec: &ContainerSpec) -> Result<(), ArgsError> {
     valid_identifier(&spec.run_id, RUN_ID_MAX_CHARS)?;
     if let Network::Internal(name) = &spec.network {
         valid_identifier(name, NAME_MAX_CHARS)?;
-        if RESERVED_NETWORKS.contains(&name.to_ascii_lowercase().as_str()) {
+        let reserved = RESERVED_NETWORKS.contains(&name.to_ascii_lowercase().as_str());
+        if reserved || !name.starts_with(NETWORK_NAME_PREFIX) {
             return Err(ArgsError::BadName);
         }
     }
@@ -166,23 +168,22 @@ fn valid_identifier(text: &str, longest: usize) -> Result<(), ArgsError> {
 }
 
 fn valid_limits(spec: &ContainerSpec) -> Result<(), ArgsError> {
-    let numbers = spec
-        .user
-        .split_once(USER_SEPARATOR)
-        .is_some_and(|(uid, gid)| numeric(uid) && numeric(gid));
     let not_root = spec
         .user
-        .split(USER_SEPARATOR)
-        .any(|part| part.bytes().any(|b| b != ZERO_DIGIT));
-    if numbers && not_root && spec.memory_mb > 0 && spec.cpus > 0 && spec.pids > 0 {
+        .split_once(USER_SEPARATOR)
+        .is_some_and(|(uid, gid)| non_zero_id(uid) && non_zero_id(gid));
+    if not_root && spec.memory_mb > 0 && spec.cpus > 0 && spec.pids > 0 {
         Ok(())
     } else {
         Err(ArgsError::BadLimit)
     }
 }
 
-fn numeric(text: &str) -> bool {
-    !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())
+/// A user or group id: only digits, and as a number never zero.
+fn non_zero_id(text: &str) -> bool {
+    !text.is_empty()
+        && text.bytes().all(|b| b.is_ascii_digit())
+        && text.bytes().any(|b| b != ZERO_DIGIT)
 }
 
 fn valid_path(path: &str) -> Result<(), ArgsError> {
@@ -309,7 +310,17 @@ mod tests {
 
     #[test]
     fn a_network_that_shares_the_host_is_refused() {
-        for name in ["host", "Host", "bridge", "container", "pasta"] {
+        for name in [
+            "host",
+            "Host",
+            "bridge",
+            "container",
+            "pasta",
+            "private",
+            "ns",
+            "podman",
+            "other-net",
+        ] {
             let mut spec = spec();
             spec.network = Network::Internal(name.to_owned());
             assert_eq!(create_args(&spec), Err(ArgsError::BadName), "{name}");
@@ -337,6 +348,10 @@ mod tests {
         for user in [
             "0:0",
             "00:0",
+            "0:1000",
+            "1000:0",
+            "00:5",
+            "5:00",
             "root",
             "1000",
             "1000:",
