@@ -145,6 +145,8 @@
 .split {
     display: flex;
     align-items: flex-start;
+    /* the handle of the panel stands in the middle of the two gaps, 16 px apart in all */
+    gap: var(--space-8);
 }
 
 .tableCard {
