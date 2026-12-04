@@ -19,7 +19,7 @@ Jede Änderung liest die Verwendungen neu.
 
 ![Der Bildschirm „Verwendungen“](../../screenshots/visual/usages-petrol.png)
 
-Links eine Spalte je Schritt der Aufrufer, in der Mitte das Symbol im Fokus (gelber Ring), rechts eine Spalte je Schritt der Aufgerufenen. Eine Karte zeigt Typ- und Membername, Art, Schicht und die Zahl der Stellen. Ein Klick auf eine Karte macht dieses Symbol zum Fokus. Linien sind blau (Aufrufe), orange (was der Fokus nutzt), violett (Tests) und grau gestrichelt (vermutet). Je Spalte werden höchstens 30 Karten gezeichnet; die Überschrift sagt, wie viele weitere es gibt. Ein Verweis, der einen Zyklus schließt, wird aufgelistet, aber nicht rückwärts gezeichnet.
+Links eine Spalte je Schritt der Aufrufer, in der Mitte das Symbol im Fokus (gelber Ring), rechts eine Spalte je Schritt der Aufgerufenen. Eine Karte zeigt Typ- und Membername, Art, Schicht und die Zahl der Stellen. Ein Klick auf eine Karte macht dieses Symbol zum Fokus. Linien sind blau (Aufrufe), orange (was der Fokus nutzt), violett (Tests) und grau gestrichelt (vermutet). Ein Klick auf einen Legendeneintrag blendet diese Linienart aus (der Eintrag wird grau und durchgestrichen), ein zweiter Klick blendet sie wieder ein. Die violetten Testlinien haben keinen Legendeneintrag und bleiben immer sichtbar. Je Spalte werden höchstens 30 Karten gezeichnet; die Überschrift sagt, wie viele weitere es gibt. Ein Verweis, der einen Zyklus schließt, wird aufgelistet, aber nicht rückwärts gezeichnet.
 
 ## Die Trefferliste
 
