@@ -41,6 +41,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0037_instructions.sql"),
     include_str!("../migrations/0038_instruction_approved_by.sql"),
     include_str!("../migrations/0039_snapshot_expired.sql"),
+    include_str!("../migrations/0040_level2_container.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
@@ -355,3 +356,8 @@ pub const PROGRAM_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Most ids that one statement removes when level 2 drops the references it contradicts (ADR 0182).
 pub const DISOWNED_CHUNK: usize = 10_000;
+
+/// The value of `level2_container.engine` for Docker.
+pub const CONTAINER_ENGINE_DOCKER: &str = "docker";
+/// The value of `level2_container.engine` for Podman.
+pub const CONTAINER_ENGINE_PODMAN: &str = "podman";

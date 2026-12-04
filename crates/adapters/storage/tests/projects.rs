@@ -5,8 +5,8 @@ mod common;
 
 use codeskimr_application::ports::{ProjectRepository, ScopeStore, SnapshotStore};
 use codeskimr_domain::{
-    BranchName, CredentialId, GitUrl, LanguageId, Principal, ProjectId, ProjectSource,
-    RelativePath, ScanMode, Scope,
+    BranchName, CredentialId, GitUrl, LanguageId, Permission, PermissionSet, Principal, ProjectId,
+    ProjectSource, RelativePath, ScanMode, Scope,
 };
 use common::{PROJECT, code_of, data, file, header, project, store};
 
@@ -195,6 +195,91 @@ fn a_confirmation_does_not_survive_a_change_of_the_projects_source() {
     };
     store.save_project(&git).unwrap();
     assert!(!store.consent(PROJECT).unwrap().confirmed);
+}
+
+#[test]
+fn the_container_choice_round_trips_and_is_bound_to_engine_and_source() {
+    use codeskimr_application::level2::{
+        ConsentStore, ContainerChoice, choose_container, clear_container, release_root_daemon,
+        revoke,
+    };
+    use codeskimr_application::ports::EngineKind;
+
+    let store = store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    let owner = Principal::local_owner();
+    assert_eq!(
+        store.container_choice(PROJECT).unwrap(),
+        ContainerChoice::default()
+    );
+    // A root release needs an engine first.
+    let error = release_root_daemon(&owner, &store, PROJECT).unwrap_err();
+    assert_eq!(code_of(&error), "SEC-301");
+    choose_container(&owner, &store, PROJECT, EngineKind::Docker).unwrap();
+    release_root_daemon(&owner, &store, PROJECT).unwrap();
+    let released = ContainerChoice {
+        engine: Some(EngineKind::Docker),
+        root_release: true,
+    };
+    assert_eq!(store.container_choice(PROJECT).unwrap(), released);
+    // The same engine again keeps the release, another engine drops it.
+    choose_container(&owner, &store, PROJECT, EngineKind::Docker).unwrap();
+    assert_eq!(store.container_choice(PROJECT).unwrap(), released);
+    choose_container(&owner, &store, PROJECT, EngineKind::Podman).unwrap();
+    assert_eq!(
+        store.container_choice(PROJECT).unwrap(),
+        ContainerChoice {
+            engine: Some(EngineKind::Podman),
+            root_release: false
+        }
+    );
+    // Revoking the consent drops a release and keeps the engine.
+    release_root_daemon(&owner, &store, PROJECT).unwrap();
+    revoke(&owner, &store, PROJECT).unwrap();
+    assert_eq!(
+        store.container_choice(PROJECT).unwrap(),
+        ContainerChoice {
+            engine: Some(EngineKind::Podman),
+            root_release: false
+        }
+    );
+    // Another place for the project: no choice any more.
+    store.save_project(&project(1, "/work/other", &[])).unwrap();
+    assert_eq!(
+        store.container_choice(PROJECT).unwrap(),
+        ContainerChoice::default()
+    );
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    choose_container(&owner, &store, PROJECT, EngineKind::Docker).unwrap();
+    clear_container(&owner, &store, PROJECT, true).unwrap();
+    assert_eq!(
+        store.container_choice(PROJECT).unwrap(),
+        ContainerChoice::default()
+    );
+}
+
+#[test]
+fn a_container_choice_needs_the_right_of_the_owner_and_a_project() {
+    use codeskimr_application::level2::{ConsentStore, ContainerChoice, choose_container};
+    use codeskimr_application::ports::EngineKind;
+
+    let store = store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    let restricted = Principal::limited(PermissionSet::from_iter([Permission::Read]));
+    let error = choose_container(&restricted, &store, PROJECT, EngineKind::Docker).unwrap_err();
+    assert_eq!(code_of(&error), "SEC-403");
+    assert_eq!(
+        store.container_choice(PROJECT).unwrap(),
+        ContainerChoice::default()
+    );
+    let missing = choose_container(
+        &Principal::local_owner(),
+        &store,
+        ProjectId::new(7),
+        EngineKind::Docker,
+    )
+    .unwrap_err();
+    assert_eq!(code_of(&missing), "PRJ-201");
 }
 
 #[test]

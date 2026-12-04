@@ -59,7 +59,9 @@ pub use catalog::{
 pub use clock::Clock;
 pub use compare::ComparisonSource;
 pub use confirmation::{ConfirmationWindow, Level2Coverage, Level2Switch, WindowOutcome};
-pub use consent::{ConsentGrant, ConsentRecord, ConsentStore, RunPermit};
+pub use consent::{
+    ConsentGrant, ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, RunPermit,
+};
 pub use container::{
     ContainerEngine, CopyIn, CopyOut, EngineExit, EngineFailure, EngineKind, RUN_OUTPUT_FOLDER,
     RUN_PROJECT_FOLDER,

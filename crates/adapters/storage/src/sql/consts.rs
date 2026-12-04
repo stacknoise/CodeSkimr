@@ -632,6 +632,22 @@ pub const CONSENT_UPSERT: &str = "INSERT INTO level2_consent \
     ON CONFLICT (project_id) DO UPDATE SET enabled = excluded.enabled, \
     confirmed = excluded.confirmed, source_kind = excluded.source_kind, \
     location = excluded.location, branch = excluded.branch";
+/// The container choice of a project: project id; yields engine and root release, only while the
+/// project still has the source it had when the owner wrote the choice.
+pub const CONTAINER_BY_PROJECT: &str = "SELECT c.engine, c.root_release \
+    FROM level2_container c JOIN projects p ON p.id = c.project_id \
+    WHERE c.project_id = ?1 AND c.source_kind = p.source_kind AND c.location = p.location \
+    AND c.branch = p.branch";
+/// Replaces the container choice of a project and binds it to the current source: project id,
+/// engine, root release. Inserts nothing for a project that does not exist.
+pub const CONTAINER_UPSERT: &str = "INSERT INTO level2_container \
+    (project_id, engine, root_release, source_kind, location, branch) \
+    SELECT id, ?2, ?3, source_kind, location, branch FROM projects WHERE id = ?1 \
+    ON CONFLICT (project_id) DO UPDATE SET engine = excluded.engine, \
+    root_release = excluded.root_release, source_kind = excluded.source_kind, \
+    location = excluded.location, branch = excluded.branch";
+/// Removes the container choice of a project: project id.
+pub const CONTAINER_DELETE: &str = "DELETE FROM level2_container WHERE project_id = ?1";
 /// The languages a project leaves out: project id.
 pub const SCOPE_LANGUAGES: &str =
     "SELECT language FROM scope_languages WHERE project_id = ?1 ORDER BY language";
