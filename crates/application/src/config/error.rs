@@ -99,6 +99,9 @@ pub enum ConfigError {
         #[source]
         cause: toml::de::Error,
     },
+    /// The layers are written as an inline array, which the editor cannot replace.
+    #[error("{}", ErrorCode::LayersNotReplaceable.description())]
+    LayersInline,
     /// A value is outside its allowed range.
     #[error("{}", ErrorCode::ConfigInvalidValue.description())]
     OutOfRange {
@@ -114,6 +117,7 @@ impl Coded for ConfigError {
         match self {
             Self::ParseFailed { .. } => ErrorCode::ConfigParseFailed,
             Self::UnknownKey { .. } => ErrorCode::ConfigUnknownKey,
+            Self::LayersInline => ErrorCode::LayersNotReplaceable,
             Self::WrongType { .. } | Self::OutOfRange { .. } => ErrorCode::ConfigInvalidValue,
         }
     }
