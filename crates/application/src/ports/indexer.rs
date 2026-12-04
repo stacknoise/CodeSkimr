@@ -16,7 +16,10 @@ use crate::error::CodedError;
 
 use super::{RunPermit, ToolVersion};
 
-pub use crate::consts::{PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT};
+pub use crate::consts::{
+    PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,
+    PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR,
+};
 
 /// One program the user has to install: the indexer itself or a tool of the language's toolchain.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -27,6 +30,11 @@ pub struct ToolSpec {
     pub version_args: Vec<String>,
     /// Oldest version that works.
     pub min_version: ToolVersion,
+    /// The name of an npm package that is installed globally instead of a program on the `PATH`
+    /// (`@abaplint/core`, ADR 0180): the check asks `npm root -g` for the folder and reads the
+    /// version from the `package.json` in it; `program` then only names the tool in messages.
+    /// Empty for an ordinary program.
+    pub npm_package: String,
 }
 
 /// How to run the indexer of one language, from `[indexer]` of the language pack.
@@ -71,6 +79,9 @@ pub struct IndexerSpec {
     /// mapped onto the symbol kinds of the model. Level 2 creates symbols only for these kinds
     /// (ADR 0055); a language without a table gets none.
     pub symbol_kinds: Vec<(String, SymbolKind)>,
+    /// The name of an embedded script that the runner writes into the folder of the run and that
+    /// `{script}` stands for (ADR 0180). Empty: the indexer is a program of the user.
+    pub script: String,
     /// The separator of qualified names of the language (`::` for Rust), which joins the name of
     /// a created symbol to the qualified name of its parent.
     pub separator: String,
@@ -140,6 +151,9 @@ pub struct IndexJob<'a> {
     /// The folder below the project root in which the indexer runs (a workspace, ADR 0100); `None`
     /// is the project root itself. The index names its files relative to this folder.
     pub workspace: Option<&'a RelativePath>,
+    /// The files of the language that the index is for, relative to the project root; written to
+    /// the file that `{files}` stands for.
+    pub files: &'a [RelativePath],
     /// Proof that consent and permission were checked, and the folder of the project the indexer
     /// runs in. The runner reads the consent once more before it starts the process.
     pub permit: &'a RunPermit,

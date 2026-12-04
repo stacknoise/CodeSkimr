@@ -181,6 +181,7 @@ mod tests {
             program: program.to_owned(),
             version_args: Vec::new(),
             min_version: ToolVersion::find_in("0.6.0").unwrap(),
+            npm_package: String::new(),
         }
     }
 
