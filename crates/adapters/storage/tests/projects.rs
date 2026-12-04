@@ -200,8 +200,7 @@ fn a_confirmation_does_not_survive_a_change_of_the_projects_source() {
 #[test]
 fn the_container_choice_round_trips_and_is_bound_to_engine_and_source() {
     use codeskimr_application::level2::{
-        ConsentStore, ContainerChoice, choose_container, clear_container, release_root_daemon,
-        revoke,
+        ConsentStore, ContainerChoice, choose_container, release_root_daemon,
     };
     use codeskimr_application::ports::EngineKind;
 
@@ -233,7 +232,19 @@ fn the_container_choice_round_trips_and_is_bound_to_engine_and_source() {
             root_release: false
         }
     );
-    // Revoking the consent drops a release and keeps the engine.
+}
+
+#[test]
+fn revoking_the_consent_drops_the_root_release_and_keeps_the_engine() {
+    use codeskimr_application::level2::{
+        ConsentStore, ContainerChoice, choose_container, release_root_daemon, revoke,
+    };
+    use codeskimr_application::ports::EngineKind;
+
+    let store = store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    let owner = Principal::local_owner();
+    choose_container(&owner, &store, PROJECT, EngineKind::Podman).unwrap();
     release_root_daemon(&owner, &store, PROJECT).unwrap();
     revoke(&owner, &store, PROJECT).unwrap();
     assert_eq!(
@@ -243,7 +254,19 @@ fn the_container_choice_round_trips_and_is_bound_to_engine_and_source() {
             root_release: false
         }
     );
-    // Another place for the project: no choice any more.
+}
+
+#[test]
+fn a_container_choice_does_not_survive_a_change_of_the_projects_source() {
+    use codeskimr_application::level2::{
+        ConsentStore, ContainerChoice, choose_container, clear_container,
+    };
+    use codeskimr_application::ports::EngineKind;
+
+    let store = store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    let owner = Principal::local_owner();
+    choose_container(&owner, &store, PROJECT, EngineKind::Docker).unwrap();
     store.save_project(&project(1, "/work/other", &[])).unwrap();
     assert_eq!(
         store.container_choice(PROJECT).unwrap(),

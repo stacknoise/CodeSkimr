@@ -79,14 +79,7 @@ impl ConsentStore for ProjectDb {
                     sql::CONTAINER_UPSERT,
                     params![id, name_of(engine), choice.root_release],
                 )?,
-                None => {
-                    tx.execute(sql::CONTAINER_DELETE, params![id])?;
-                    // Forgetting a choice that is not there is no failure, but the project must
-                    // exist.
-                    let count: i64 =
-                        tx.query_row(sql::PROJECT_EXISTS, params![id], |row| row.get(0))?;
-                    usize::from(count != i64::default())
-                }
+                None => forget_container(tx, id)?,
             };
             if written == 0 {
                 return Err(StorageError::ProjectNotFound);
@@ -95,6 +88,14 @@ impl ConsentStore for ProjectDb {
         })
         .map_err(CodedError::from)
     }
+}
+
+/// Removes the choice of a project. Forgetting a choice that is not there is no failure, but the
+/// project must exist: the answer is 1 for a project that exists, 0 otherwise.
+fn forget_container(tx: &rusqlite::Transaction<'_>, id: i64) -> Result<usize, StorageError> {
+    tx.execute(sql::CONTAINER_DELETE, params![id])?;
+    let count: i64 = tx.query_row(sql::PROJECT_EXISTS, params![id], |row| row.get(0))?;
+    Ok(usize::from(count != i64::default()))
 }
 
 const fn name_of(engine: EngineKind) -> &'static str {
