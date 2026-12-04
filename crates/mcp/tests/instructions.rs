@@ -371,3 +371,14 @@ fn the_context_hands_out_unreviewed_text_only_on_request_and_framed() {
         .unwrap();
     assert!(!other.to_string().contains("my note"));
 }
+
+#[test]
+fn a_cut_of_approved_instructions_is_named_in_the_notice_of_the_context() {
+    let world = world(AgentWrite::Off);
+    by_person(&world, &"Use tabs. ".repeat(3_000));
+    let mut args = context_args(false);
+    args.budget = Some("short".to_owned());
+    let answer = world.tools.get_context(&owner(), &args, "agent-a").unwrap();
+    assert_eq!(answer["instructions"]["approved_cut"], true);
+    assert!(!answer["notice"].is_null(), "the cut is not in the notice");
+}
