@@ -96,10 +96,6 @@ pub const TEXT_LANGUAGE: &str = "en";
 
 /// Smallest number of results a caller may ask for.
 pub const MIN_LIMIT: u32 = 1;
-/// Lines in domain spans are zero-based, in the answers one-based.
-pub const LINE_OFFSET: u32 = 1;
-/// Columns in domain spans are zero-based, in the answers one-based.
-pub const COLUMN_OFFSET: u32 = 1;
 
 /// Parameter of an error: the project id.
 pub const PARAM_PROJECT: &str = "project";
@@ -241,3 +237,6 @@ pub const RESULT_PROPOSED: &str = "proposed";
 pub const ARG_CERTAINTY: &str = "certainty";
 /// Argument name reported when its value is invalid: the pattern.
 pub const ARG_PATTERN: &str = "pattern";
+
+/// Zero-based lines and columns of the domain are one-based in the answers (one value for every crate, issue #784).
+pub use codeskimr_domain::{COLUMN_OFFSET, LINE_OFFSET};

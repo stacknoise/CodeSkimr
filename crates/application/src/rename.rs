@@ -8,18 +8,18 @@
 use std::collections::{BTreeMap, HashSet};
 
 use codeskimr_domain::{
-    Confidence, Direction, FolderPath, Permission, Principal, Project, ProjectSource, RelativePath,
-    SnapshotId, SymbolId, UsageQuery, Visibility,
+    Confidence, Direction, FolderPath, LINE_OFFSET, Permission, Principal, Project, ProjectSource,
+    RelativePath, SnapshotId, SymbolId, UsageQuery, Visibility,
 };
 
 use crate::access;
 use crate::consts::{
     RENAME_CODE_CHARS, RENAME_CODE_MAX_SPAN, RENAME_COMMENT_PREFIXES, RENAME_CONFIG_EXTENSIONS,
     RENAME_CONFLICT_SEARCH_LIMIT, RENAME_DOC_EXTENSIONS, RENAME_EXTENSION_SEPARATOR,
-    RENAME_LINE_OFFSET, RENAME_MAX_FILE_BYTES, RENAME_MAX_SITES, RENAME_NAMEOF,
-    RENAME_NO_EXTENSION, RENAME_QUOTE_PAIR, RENAME_QUOTES, RENAME_SITE_DECLARATION,
-    RENAME_SITE_USAGE, RENAME_TEXT_CODE, RENAME_TEXT_COMMENT, RENAME_TEXT_CONFIGURATION,
-    RENAME_TEXT_DOCUMENTATION, RENAME_TEXT_NAMEOF, RENAME_TEXT_STRING, RENAME_UNDERSCORE,
+    RENAME_MAX_FILE_BYTES, RENAME_MAX_SITES, RENAME_NAMEOF, RENAME_NO_EXTENSION, RENAME_QUOTE_PAIR,
+    RENAME_QUOTES, RENAME_SITE_DECLARATION, RENAME_SITE_USAGE, RENAME_TEXT_CODE,
+    RENAME_TEXT_COMMENT, RENAME_TEXT_CONFIGURATION, RENAME_TEXT_DOCUMENTATION, RENAME_TEXT_NAMEOF,
+    RENAME_TEXT_STRING, RENAME_UNDERSCORE,
 };
 use crate::error::CodedError;
 use crate::ports::{
@@ -516,7 +516,7 @@ fn with_code(ports: &RenamePorts<'_>, ask: &RenameAsk<'_>, mut sites: Vec<Site>)
     };
     let mut spans: BTreeMap<String, (u32, u32)> = BTreeMap::new();
     for site in &sites {
-        let line = site.line + RENAME_LINE_OFFSET;
+        let line = site.line + LINE_OFFSET;
         let span = spans.entry(site.path.clone()).or_insert((line, line));
         *span = (span.0.min(line), span.1.max(line));
     }
@@ -528,7 +528,7 @@ fn with_code(ports: &RenamePorts<'_>, ask: &RenameAsk<'_>, mut sites: Vec<Site>)
         })
         .collect();
     for site in &mut sites {
-        let line = site.line + RENAME_LINE_OFFSET;
+        let line = site.line + LINE_OFFSET;
         site.code = runs.get(&site.path).and_then(|(first, run)| {
             let index = usize::try_from(line - first).ok()?;
             run.get(index).cloned()

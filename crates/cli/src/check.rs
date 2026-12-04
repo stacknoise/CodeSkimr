@@ -8,6 +8,7 @@ use codeskimr_codes::i18n::{
     CLI_CHECK_NOT_CHECKED, CLI_CHECK_SITES, CLI_CHECK_SUMMARY, CLI_CHECK_TOO_COMPLEX,
     CLI_CHECK_TOO_LONG, CLI_CHECK_TOO_MANY_PARAMETERS, CLI_CHECK_UNCHECKED, CLI_CHECK_UNMATCHED,
 };
+use codeskimr_domain::LINE_OFFSET;
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use serde::Serialize;
 
@@ -111,7 +112,7 @@ fn say(messages: &Messages, language: &str, code: ErrorCode) -> Result<String, I
 }
 
 fn one_based(location: &Location) -> u32 {
-    location.span.start().line.saturating_add(1)
+    location.span.start().line.saturating_add(LINE_OFFSET)
 }
 
 fn finding_line(

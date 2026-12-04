@@ -264,8 +264,6 @@ pub const LOCATE_TITLE: &str = i18n::COMMAND_EXPLORER_LOCATE_TITLE;
 /// Description key of `explorer.locate`.
 pub const LOCATE_DESCRIPTION: &str = i18n::COMMAND_EXPLORER_LOCATE_DESCRIPTION;
 
-/// Lines are stored from 0, the screen counts from 1.
-pub const LINE_OFFSET: u32 = 1;
 /// Longest chain of enclosing symbols in the breadcrumb.
 pub const BREADCRUMB_DEPTH: usize = 8;
 
@@ -1091,3 +1089,6 @@ pub const INSTRUCTION_IMPORT_DEPTH_MAX: usize = 8;
 pub const INSTRUCTION_EXPORT_MODE: u32 = 0o644;
 /// What stands between the parts of the path of an imported file.
 pub const INSTRUCTION_PATH_JOIN: &str = "/";
+
+/// Lines are stored from 0, the screen counts from 1 (one value for every crate, issue #784).
+pub use codeskimr_domain::LINE_OFFSET;

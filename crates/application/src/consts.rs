@@ -298,10 +298,6 @@ pub const RENAME_TEXT_CODE: &str = "code";
 pub const RENAME_CODE_CHARS: usize = 240;
 /// Most lines one read of a file may span when the code lines of the places in it are read.
 pub const RENAME_CODE_MAX_SPAN: u32 = 5_000;
-/// Offset between a zero-based line of the index and the one-based line people read.
-pub const RENAME_LINE_OFFSET: u32 = 1;
-/// Offset between a zero-based column of the index and the one-based column people read.
-pub const RENAME_COLUMN_OFFSET: u32 = 1;
 
 /// Version of the JSON of a comparison, of the list of scans and of the impact (`"schema"`).
 pub const COMPARE_SCHEMA: u32 = 1;
@@ -325,9 +321,6 @@ pub const OUTCOME_REMOVED: &str = "removed";
 pub const OUTCOME_MOVED: &str = "moved";
 /// Outcome for a critical symbol that changed.
 pub const OUTCOME_CHANGED: &str = "changed";
-
-/// Lines of a place are counted from 1 when shown, the stored ones from 0.
-pub const PLACE_LINE_OFFSET: u32 = 1;
 
 /// Thousandths in one: the thresholds of instability are configured in thousandths (ADR 0114).
 pub const PERMILLE: f64 = 1000.0;

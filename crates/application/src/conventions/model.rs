@@ -2,10 +2,9 @@
 
 use codeskimr_codes::{ErrorCode, Severity};
 use codeskimr_domain::{
-    FolderPath, Layer, Principal, QualifiedName, RelativePath, SnapshotId, Span,
+    FolderPath, LINE_OFFSET, Layer, Principal, QualifiedName, RelativePath, SnapshotId, Span,
 };
 
-use crate::consts::PLACE_LINE_OFFSET;
 use crate::ports::{ReferenceSites, SimilarityIndex};
 
 /// One call of the check.
@@ -156,7 +155,7 @@ impl Measure<'_> {
     pub fn site_lines(&self) -> Vec<u32> {
         self.sites
             .iter()
-            .map(|line| line.saturating_add(PLACE_LINE_OFFSET))
+            .map(|line| line.saturating_add(LINE_OFFSET))
             .collect()
     }
 }

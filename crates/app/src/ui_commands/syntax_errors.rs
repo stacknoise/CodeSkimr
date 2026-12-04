@@ -9,7 +9,10 @@ use codeskimr_application::{
     ports::{ProjectCatalog, SyntaxErrorFile},
     registry::{Command, CommandDescriptor, CommandId, Request},
 };
-use codeskimr_domain::{Permission, ProjectId, SyntaxProblem, SyntaxProblemKind, in_test_folder};
+use codeskimr_domain::{
+    COLUMN_OFFSET, LINE_OFFSET, Permission, ProjectId, SyntaxProblem, SyntaxProblemKind,
+    in_test_folder,
+};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{SYNTAX_ERRORS, SYNTAX_ERRORS_DESCRIPTION, SYNTAX_ERRORS_TITLE};
@@ -91,8 +94,8 @@ fn problem_row(problem: SyntaxProblem) -> ProblemRow {
             SyntaxProblemKind::Unexpected => ProblemKind::Unexpected,
             SyntaxProblemKind::Missing => ProblemKind::Missing,
         },
-        line: problem.line.saturating_add(1),
-        column: problem.column.saturating_add(1),
+        line: problem.line.saturating_add(LINE_OFFSET),
+        column: problem.column.saturating_add(COLUMN_OFFSET),
         detail: problem.detail,
         snippet: problem.snippet,
     }

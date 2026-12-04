@@ -1,7 +1,7 @@
 //! The reasoned exceptions for pure functions: `CHK-102` for mapping functions (ADR 0070) and
 //! `CHK-106` for wiring (ADR 0150).
 
-use codeskimr_domain::FolderPath;
+use codeskimr_domain::{FolderPath, LINE_OFFSET};
 
 use super::length::Callable;
 use crate::consts::{CHECK_MARKER_LOOKBACK, CHECK_MARKER_MAX_FILE_BYTES, CHECK_MARKER_MIN_REASON};
@@ -21,7 +21,12 @@ pub(super) fn is_allowed(
     if callable.cognitive != Some(0) {
         return false;
     }
-    let declaration = callable.location.span.start().line.saturating_add(1);
+    let declaration = callable
+        .location
+        .span
+        .start()
+        .line
+        .saturating_add(LINE_OFFSET);
     let first = declaration.saturating_sub(CHECK_MARKER_LOOKBACK).max(1);
     let Ok(excerpt) = text.excerpt(
         root,
