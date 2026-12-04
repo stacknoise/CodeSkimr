@@ -47,9 +47,9 @@ describe("edges", () => {
     expect(edgeKind(link("core", "ui", 1, true), "ui")).toBe("violation");
   });
 
-  it("draws a cycle edge red only without a selection or when it touches the selection", () => {
+  it("draws a cycle edge red only when it touches the selection, never without one", () => {
     const cycle = { ...link("ui", "core"), in_cycle: true };
-    expect(edgeKind(cycle, null)).toBe("cycle");
+    expect(edgeKind(cycle, null)).toBe("weak");
     expect(edgeKind(cycle, "ui")).toBe("cycle");
     expect(edgeKind(cycle, "core")).toBe("cycle");
     expect(edgeKind(cycle, "db")).toBe("weak");
