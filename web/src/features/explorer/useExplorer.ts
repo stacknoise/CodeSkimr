@@ -1,4 +1,4 @@
-import { createEffect, createMemo } from "solid-js";
+import { createEffect, createMemo, untrack } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
@@ -8,6 +8,7 @@ import {
   currentType,
   expandedRows,
   loadSymbol,
+  loadSymbols,
   openRows,
   revealNested,
   setTreeCursor,
@@ -92,7 +93,7 @@ function useTree() {
     const outline = treeOutline();
     const project = activeProject();
     if (outline && project !== null && treeFilter().trim() !== "") {
-      heldIds(outline).forEach((id) => void loadSymbol(project, id));
+      untrack(() => void loadSymbols(project, heldIds(outline)));
     }
   });
   const reveal = () => {

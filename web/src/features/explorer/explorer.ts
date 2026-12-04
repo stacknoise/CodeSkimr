@@ -6,7 +6,7 @@ import {
   type RowFocus,
   type TypeFocus,
 } from "../../shared/navigation/navigation";
-import { CHIP, COMMAND, GROUP, NOT_FOUND, TYPE_KINDS, type ChipId } from "./consts";
+import { CHIP, COMMAND, GROUP, NOT_FOUND, READ_PARALLEL, TYPE_KINDS, type ChipId } from "./consts";
 import { failed, type Failure } from "./failure";
 import { expandOutline, type WireOutline } from "./outlineWire";
 import { INITIAL_SORT, tableRows, type MemberSort } from "./memberSort";
@@ -204,13 +204,26 @@ async function readOutline(project: number): Promise<void> {
   }
 }
 
-/** Reads a symbol unless it is known already. Returns it, or `null` if the read failed or the
- * project changed meanwhile. */
-export async function loadSymbol(project: number, id: number): Promise<SymbolInfo | null> {
+/** The reads of symbols that are under way, so a symbol asked for twice is read once. */
+const reading = new Map<number, Promise<SymbolInfo | null>>();
+
+/** Reads a symbol unless it is known already or being read. Returns it, or `null` if the read
+ * failed or the project changed meanwhile. */
+export function loadSymbol(project: number, id: number): Promise<SymbolInfo | null> {
   const known = details().get(id);
   if (known) {
-    return known;
+    return Promise.resolve(known);
   }
+  const running = reading.get(id);
+  if (running) {
+    return running;
+  }
+  const read = readSymbol(project, id).finally(() => reading.delete(id));
+  reading.set(id, read);
+  return read;
+}
+
+async function readSymbol(project: number, id: number): Promise<SymbolInfo | null> {
   const mine = generation;
   try {
     const info = await runCommand<SymbolInfo>(COMMAND.symbol, { project, symbol: id });
@@ -226,6 +239,17 @@ export async function loadSymbol(project: number, id: number): Promise<SymbolInf
     }
     return null;
   }
+}
+
+/** Reads the symbols that are not known yet, at most `READ_PARALLEL` at a time. */
+export async function loadSymbols(project: number, ids: readonly number[]): Promise<void> {
+  const queue = [...ids];
+  const worker = async () => {
+    for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
+      await loadSymbol(project, id);
+    }
+  };
+  await Promise.all(Array.from({ length: READ_PARALLEL }, worker));
 }
 
 /** Opens a row if it is closed, closes it if it is open. Returns whether it is open now. */
