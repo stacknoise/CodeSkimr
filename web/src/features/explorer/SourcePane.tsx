@@ -176,6 +176,9 @@ function Lines(props: { info: SourceInfo }) {
         <Show when={props.info.truncated}>
           <Note text={t(I18N_KEYS.EXPLORER_SOURCE_TRUNCATED, { count: props.info.lines.length })} />
         </Show>
+        <Show when={props.info.colours_gave_up}>
+          <Note text={t(I18N_KEYS.EXPLORER_SOURCE_NO_COLOURS)} />
+        </Show>
       </Match>
     </Switch>
   );

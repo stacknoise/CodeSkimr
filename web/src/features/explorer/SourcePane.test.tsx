@@ -101,6 +101,14 @@ describe("the source column", () => {
     expect(await screen.findByText(/4 of 8 lines shown/)).toBeTruthy();
   });
 
+  it("says when the highlighter gave up on a declaration that is too long (#1386)", async () => {
+    renderWith(() => answer({ ...TYPE_SOURCE, colours_gave_up: true }));
+    await openOrder();
+    expect(
+      await screen.findByText("Too long for syntax colours: the code is shown without colours."),
+    ).toBeTruthy();
+  });
+
   it("says when the file got shorter than the scan saw", async () => {
     renderWith(() => answer({ ...TYPE_SOURCE, lines: [] }));
     await openOrder();

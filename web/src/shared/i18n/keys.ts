@@ -1442,6 +1442,7 @@ export const I18N_KEYS = {
   EXPLORER_SOURCE_UNAVAILABLE: "explorer-source-unavailable",
   EXPLORER_SOURCE_EMPTY: "explorer-source-empty",
   EXPLORER_SOURCE_TRUNCATED: "explorer-source-truncated",
+  EXPLORER_SOURCE_NO_COLOURS: "explorer-source-no-colours",
   EXPLORER_SOURCE_CUT: "explorer-source-cut",
   EXPLORER_SOURCE_PICK: "explorer-source-pick",
   EXPLORER_USES_OPEN: "explorer-uses-open",

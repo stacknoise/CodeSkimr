@@ -64,7 +64,7 @@ pub use container::{ContainerEngine, EngineExit, EngineFailure, EngineKind};
 pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, LockedSecret};
 pub use digest::ContentDigest;
 pub use flow::FlowReader;
-pub use highlight::{SyntaxHighlighter, TokenClass, TokenSpan};
+pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
 pub use indexer::{
     ContainerPlan, ImportLimits, IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec,
     IndexerStatus, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,

@@ -322,3 +322,12 @@ fn a_whole_file_is_never_put_into_a_frame() {
     assert_eq!(types.first().map(String::as_str), Some("Alpha"));
     assert_eq!(types.len(), 21);
 }
+
+#[test]
+fn a_piece_that_is_coloured_or_has_no_colours_has_not_given_up() {
+    let lines = vec!["fn f() {}".to_owned()];
+    for path in ["src/a.rs", "notes/a.unknownext"] {
+        let path = RelativePath::new(path).expect("a relative path");
+        assert!(!highlighter().colour(&path, &lines).gave_up, "{path}");
+    }
+}
