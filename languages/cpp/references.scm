@@ -23,7 +23,7 @@
       (virtual_specifier))) @reference.override)
 
 ; Includes: `#include "x.h"` names a file of the project; `<x>` is external and stays out
-(preproc_include path: (string_literal (string_content) @name)) @reference.import
+(preproc_include path: (string_literal (string_content) @name @module)) @reference.import
 
 ; Type uses
 (_ type: [(type_identifier) @name

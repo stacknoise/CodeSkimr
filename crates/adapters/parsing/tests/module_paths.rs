@@ -187,3 +187,108 @@ mod tests {
         assert_ne!(naming_rules_with("index"), naming_rules_with("main"));
     }
 }
+
+/// `#include "x.h"` of C and C++ names a file of the project (ADR 0174).
+#[cfg(test)]
+mod includes {
+    use std::fs;
+    use std::path::Path;
+
+    use super::resolving::resolve_files;
+    use codeskimr_domain::{Confidence, ReferenceKind};
+
+    fn write(root: &Path, file: &str, text: &str) {
+        let path = root.join(file);
+        fs::create_dir_all(path.parent().expect("folder")).expect("folders");
+        fs::write(path, text).expect("file");
+    }
+
+    fn imported(root: &Path, file: &str, language: &str) -> Vec<String> {
+        let (facts, _) = resolve_files(&root.to_string_lossy(), language, &[file]);
+        let mut names: Vec<String> = facts
+            .iter()
+            .flat_map(|facts| facts.pending.iter())
+            .filter(|pending| pending.kind == ReferenceKind::Import)
+            .map(|pending| pending.target.to_string())
+            .collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn a_quoted_include_names_the_file_next_to_it_or_in_an_include_folder() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "src/util.h", "int util(void);\n");
+        write(root, "src/sub/deep.h", "int deep(void);\n");
+        write(root, "include/api.h", "int api(void);\n");
+        write(root, "top.h", "int top(void);\n");
+        write(
+            root,
+            "src/main.c",
+            "#include \"util.h\"\n#include \"sub/deep.h\"\n#include \"api.h\"\n#include \"top.h\"\n#include \"../include/api.h\"\n#include <stdio.h>\n#include \"missing.h\"\n",
+        );
+        assert_eq!(
+            imported(root, "src/main.c", "c"),
+            [
+                "include.api",
+                "include.api",
+                "missing.h",
+                "src.sub.deep",
+                "src.util",
+                "top"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_header_that_two_folders_have_is_found_through_the_file_that_includes_it() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "a/config.h", "#define LIMIT 10\n");
+        write(root, "b/config.h", "#define LIMIT 20\n");
+        write(
+            root,
+            "a/main.c",
+            "#include \"config.h\"\nint run(void) { return LIMIT; }\n",
+        );
+        let (facts, found) = resolve_files(
+            &root.to_string_lossy(),
+            "c",
+            &["a/config.h", "b/config.h", "a/main.c"],
+        );
+        let symbols: Vec<_> = facts
+            .iter()
+            .flat_map(|facts| facts.symbols.iter())
+            .collect();
+        let name_of = |id| {
+            symbols
+                .iter()
+                .find(|symbol| symbol.id == id)
+                .map(|symbol| symbol.qualified_name.to_string())
+                .unwrap_or_default()
+        };
+        let uses: Vec<(String, Confidence)> = found
+            .iter()
+            .filter(|found| found.kind == ReferenceKind::Read)
+            .map(|found| (name_of(found.to), found.confidence))
+            .collect();
+        assert_eq!(uses, [("a.config.LIMIT".to_owned(), Confidence::Certain)]);
+    }
+
+    #[test]
+    fn a_cpp_include_may_leave_out_the_extension() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "src/box.hpp", "struct Box {};\n");
+        write(
+            root,
+            "src/main.cpp",
+            "#include \"box\"\n#include \"box.hpp\"\n",
+        );
+        assert_eq!(
+            imported(root, "src/main.cpp", "cpp"),
+            ["src::box", "src::box"]
+        );
+    }
+}

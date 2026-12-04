@@ -24,12 +24,23 @@ use crate::consts::{
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ModulePaths {
-    /// File name of the configuration with the aliases, such as `tsconfig.json`.
+    /// File name of the configuration with the aliases, such as `tsconfig.json`; empty for a
+    /// language without one.
+    #[serde(default)]
     pub config: String,
     /// Extensions, without the dot, that an import may leave out; the first existing file wins.
     pub extensions: Vec<String>,
-    /// File stem of the file a folder stands for (`index`).
+    /// File stem of the file a folder stands for (`index`); empty if a folder stands for nothing.
+    #[serde(default)]
     pub index: String,
+    /// Whether a specifier without `./` is first a path from the folder of the importing file
+    /// (`#include "x.h"` in C).
+    #[serde(default)]
+    pub relative_first: bool,
+    /// Folders of the project, relative to its root and in this order, below which a specifier
+    /// that is no relative path is also looked for; an empty entry is the project folder itself.
+    #[serde(default)]
+    pub search_folders: Vec<String>,
 }
 
 /// The aliases one configuration file defines: `paths` entries and the folder they count from.
@@ -88,7 +99,20 @@ impl ModuleResolver {
         let candidates = if is_relative(specifier) {
             vec![join(&inside, specifier)?]
         } else {
-            self.aliased(rules, &project, &inside, specifier)
+            let mut found = rules
+                .relative_first
+                .then(|| join(&inside, specifier))
+                .flatten()
+                .into_iter()
+                .collect::<Vec<_>>();
+            found.extend(
+                rules
+                    .search_folders
+                    .iter()
+                    .filter_map(|folder| join(Path::new(folder), specifier)),
+            );
+            found.extend(self.aliased(rules, &project, &inside, specifier));
+            found
         };
         candidates
             .into_iter()
@@ -115,6 +139,9 @@ impl ModuleResolver {
         inside: &Path,
         specifier: &str,
     ) -> Vec<PathBuf> {
+        if rules.config.is_empty() {
+            return Vec::new();
+        }
         let Some(aliases) = self.nearest(rules, project, inside) else {
             return Vec::new();
         };
@@ -224,8 +251,10 @@ impl Project<'_> {
                 tries.push(candidate.with_extension(extension));
             }
         }
-        for extension in &rules.extensions {
-            tries.push(candidate.join(with_dot(&rules.index, extension)));
+        if !rules.index.is_empty() {
+            for extension in &rules.extensions {
+                tries.push(candidate.join(with_dot(&rules.index, extension)));
+            }
         }
         tries.into_iter().find(|file| self.is_file(file))
     }
