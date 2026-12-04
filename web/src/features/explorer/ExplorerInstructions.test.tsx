@@ -120,14 +120,19 @@ describe("the tab Instructions of the side panel", () => {
   });
 });
 
+/** The tree row of Order once the tree is open and the instructions are loaded. */
+async function orderRow(docs: ReturnType<typeof doc>[]) {
+  renderExplorer([], 0, docs);
+  await openOrder();
+  return (await screen.findAllByRole("treeitem", { name: /Order/ }))[0]!;
+}
+
 describe("the dot in the tree", () => {
   it("marks a symbol that an approved instruction is written for, and no other row", async () => {
-    renderExplorer([], 0, [
+    const row = await orderRow([
       doc({ id: 1 }),
       doc({ id: 2, status: "proposed", scope: { kind: "symbol", name: "Shop.Sales" } }),
     ]);
-    await openOrder();
-    const row = (await screen.findAllByRole("treeitem", { name: /Order/ }))[0]!;
     await waitFor(() =>
       expect(
         within(row).getByRole("img", { name: "Instructions are written down for this place" }),
@@ -140,12 +145,10 @@ describe("the dot in the tree", () => {
   });
 
   it("shows a paler dot for a row below a module that has an approved instruction (#1179)", async () => {
-    renderExplorer([], 0, [
+    const row = await orderRow([
       doc({ id: 3, scope: { kind: "module", name: "Shop.Domain" } }),
       doc({ id: 4, status: "proposed", scope: { kind: "module", name: "Shop.Sales" } }),
     ]);
-    await openOrder();
-    const row = (await screen.findAllByRole("treeitem", { name: /Order/ }))[0]!;
     await waitFor(() =>
       expect(
         within(row).getByRole("img", {
