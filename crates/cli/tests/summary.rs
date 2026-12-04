@@ -131,12 +131,12 @@ mod cases {
         let messages = Messages::load().unwrap();
         let en = scan_finished(&messages, "en", &with_stage_times()).unwrap();
         assert!(
-            en.contains("Steps: discover 15.25 s, resolve 120 s."),
+            en.contains("Steps: Find files 15.25 s, Resolve dependencies 120 s."),
             "{en}"
         );
         let de = scan_finished(&messages, "de", &with_stage_times()).unwrap();
         assert!(
-            de.contains("Schritte: discover 15.25 s, resolve 120 s."),
+            de.contains("Schritte: Dateien finden 15.25 s, Abhängigkeiten auflösen 120 s."),
             "{de}"
         );
         let json = scan_json(&with_stage_times(), (&messages, "en")).unwrap();

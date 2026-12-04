@@ -7,6 +7,7 @@ use std::path::Path;
 use codeskimr_application::ports::{
     CodeIndex, PreviousState, ProjectCatalog, ProjectRepository, SymbolKey,
 };
+use codeskimr_application::stage::StageKind;
 use codeskimr_cli::GlobalOptions;
 use codeskimr_domain::{ProjectId, ScanMode};
 use codeskimr_storage::SqliteStore;
@@ -1461,4 +1462,36 @@ fn removing_the_third_candidate_gives_the_place_back_to_the_unchanged_caller() {
             .count(),
         2
     );
+}
+
+/// The labels of the stages a scan reported, in the order the scan told them.
+fn stage_labels(summary: &codeskimr_cli::ScanSummary) -> Vec<&str> {
+    summary
+        .stages
+        .iter()
+        .map(|line| line.stage.as_str())
+        .collect()
+}
+
+#[test]
+fn a_scan_of_an_unchanged_project_reports_all_its_stages_in_order() {
+    let root = tempfile::tempdir().unwrap();
+    let folder = root.path().join("project");
+    write_project(&folder, BASE, &[]);
+    let data = locations(&root.path().join("data"));
+    let session = session(&folder, &data);
+    let full = session.scan_quick(ScanMode::Full).unwrap();
+    let unchanged = session.scan_quick(ScanMode::Incremental).unwrap();
+    assert_eq!(latest_mode(&data), ScanMode::Incremental);
+    let order: Vec<&str> = StageKind::ALL.iter().map(|stage| stage.label()).collect();
+    let in_order = |labels: &[&str]| {
+        let positions: Vec<usize> = labels
+            .iter()
+            .map(|label| order.iter().position(|known| known == label).unwrap())
+            .collect();
+        positions.windows(2).all(|pair| pair[0] < pair[1])
+    };
+    assert!(in_order(&stage_labels(&full)), "{:?}", stage_labels(&full));
+    assert!(in_order(&stage_labels(&unchanged)));
+    assert_eq!(stage_labels(&unchanged), order);
 }
