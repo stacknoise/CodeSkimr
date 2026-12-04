@@ -10,7 +10,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use codeskimr_application::cancel::CancelToken;
-use codeskimr_application::ports::{ToolIssue, ToolProblem, ToolSeen, ToolSpec, ToolVersion};
+use codeskimr_application::ports::ToolVersion;
+use codeskimr_application::ports::{ToolIssue, ToolProblem, ToolSeen, ToolSpec};
 
 use crate::consts::{
     DRIVE_COLON, MAX_PACKAGE_JSON_BYTES, NPM_PROGRAM, NPM_ROOT_ARGS, PACKAGE_JSON,
