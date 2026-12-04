@@ -53,21 +53,23 @@ pub fn run(
 }
 
 /// A number names a project by its id; anything else is the source it was scanned from (an
-/// existing folder or a Git URL), and what is neither is the display name of a project (issue
-/// #1333).
+/// existing folder or a Git URL). If no project carries that source, for instance because the
+/// folder of that name is not registered, the text is tried as a display name (issues #1333,
+/// #1366).
 ///
 /// # Errors
-/// `PRJ-201` if the source is not registered, `PRJ-106` if the name belongs to several projects,
+/// `PRJ-201` if the source is registered nowhere and no name matches, `PRJ-106` if the name belongs to several projects,
 /// `PRJ-101` if the text is none of the three.
 pub(crate) fn resolve(argument: &str, store: &SqliteStore) -> Result<u64, CodedError> {
     if let Ok(id) = argument.parse::<u64>() {
         return Ok(id);
     }
     match classify(argument, None) {
-        Ok(spec) => store
-            .project_by_source(&spec.source)?
-            .map(|project| project.id.get())
-            .ok_or_else(|| CodedError::new(ErrorCode::ProjectNotFound)),
+        Ok(spec) => match store.project_by_source(&spec.source)? {
+            Some(project) => Ok(project.id.get()),
+            None => match_name(argument, store)?
+                .ok_or_else(|| CodedError::new(ErrorCode::ProjectNotFound)),
+        },
         Err(not_a_source) => match_name(argument, store)?.ok_or_else(|| not_a_source.into()),
     }
 }
