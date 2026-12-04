@@ -21,7 +21,7 @@ use crate::consts::{
     BAD_IMAGE_TEXT, BYTES_PER_MB, CONTAINER_CPUS, CONTAINER_INDEX_FILE, CONTAINER_PIDS,
     CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, HOST_INDEX_FILE, LEFTOVER_CODE,
     LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX, OUTPUT_DIR_PREFIX, PROJECT_DIR,
-    ROOT_DAEMON_TEXT, RUN_ID_RANDOM_BYTES, TEMP_DIR, VOLUME_SUFFIX, WORK_DIR,
+    REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT, RUN_ID_RANDOM_BYTES, TEMP_DIR, VOLUME_SUFFIX, WORK_DIR,
 };
 use crate::engine::Engine;
 use crate::error::{ContainerRunError, Failure};
@@ -72,6 +72,11 @@ impl ContainerIndexRunner {
         };
         if ImageRef::parse(&plan.image).is_err() {
             return vec![unrunnable(BAD_IMAGE_TEXT.to_owned())];
+        }
+        match self.engine.is_local() {
+            Ok(true) => {}
+            Ok(false) => return vec![unrunnable(REMOTE_DAEMON_TEXT.to_owned())],
+            Err(failure) => return vec![unrunnable(failure_text(&failure))],
         }
         let info = match self.engine.info() {
             Ok(info) => info,

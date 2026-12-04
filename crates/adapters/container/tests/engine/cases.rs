@@ -11,17 +11,25 @@ fn image() -> String {
     std::env::var("CODESKIMR_TEST_IMAGE").expect("CODESKIMR_TEST_IMAGE names the image")
 }
 
+/// The engine under test: Docker, or Podman when `CODESKIMR_TEST_ENGINE` says `podman`.
+fn kind() -> EngineKind {
+    match std::env::var("CODESKIMR_TEST_ENGINE").as_deref() {
+        Ok("podman") => EngineKind::Podman,
+        _ => EngineKind::Docker,
+    }
+}
+
+fn info_engine() -> Engine {
+    match kind() {
+        EngineKind::Podman => Engine::Podman,
+        EngineKind::Docker => Engine::Docker,
+    }
+}
+
 fn engine(scratch: &Path) -> CliEngine {
     let source: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     let path = std::env::var_os("PATH").unwrap();
-    CliEngine::new(
-        EngineKind::Docker,
-        &path,
-        Path::new("/nonexistent-project"),
-        scratch.to_path_buf(),
-        &source,
-    )
-    .unwrap()
+    CliEngine::new(kind(), &path, scratch, scratch.to_path_buf(), &source).unwrap()
 }
 
 /// Arguments of `create` like those of `create_args`, but for an image without a digest.
@@ -70,11 +78,12 @@ fn the_engine_reports_itself_and_the_image() {
     let scratch = tempfile::tempdir().unwrap();
     let engine = engine(scratch.path());
     let info = engine.info().unwrap();
-    assert!(classify_info(Engine::Docker, &info).is_ok());
+    assert!(classify_info(info_engine(), &info).is_ok());
     assert!(matches!(
-        classify_info(Engine::Docker, &info),
+        classify_info(info_engine(), &info),
         Ok(Daemon::Root | Daemon::Rootless | Daemon::DesktopVm)
     ));
+    assert!(engine.is_local().unwrap());
     assert!(engine.has_image(&image()).unwrap());
     assert!(!engine.has_image("codeskimr-no-such-image").unwrap());
 }
