@@ -531,18 +531,6 @@ pub const SCOPE_RANK_FOLDER: u8 = 2;
 /// Rank of a project scope: the widest place an instruction applies to (ADR 0153).
 pub const SCOPE_RANK_PROJECT: u8 = 3;
 
-/// The languages whose packs give the facts that the pattern rules ask for (ADR 0152). A project
-/// in another language is not judged; the answer names it.
-pub const PATTERN_LANGUAGES: [&str; 7] = [
-    "rust",
-    "typescript",
-    "tsx",
-    "java",
-    "csharp",
-    "kotlin",
-    "python",
-];
-
 /// The kinds of symbol that are types for the rules.
 pub const TYPE_KINDS: [codeskimr_domain::SymbolKind; 5] = [
     codeskimr_domain::SymbolKind::Class,

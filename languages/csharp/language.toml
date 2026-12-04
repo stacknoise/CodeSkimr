@@ -123,3 +123,8 @@ decoration_kinds = ["attribute_list"]
 words = ["Fact", "Theory", "Test", "TestCase", "TestCaseSource", "TestMethod", "DataTestMethod", "TestFixture", "TestClass"]
 # Only the name of an annotation counts, not its arguments (`@Import(Test.class)` is no test).
 ignore_arguments = true
+
+# The pattern rules judge this language: it delivers inheritance, implementation and type-use
+# edges (ADR 0185).
+[patterns]
+judged = true

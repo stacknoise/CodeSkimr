@@ -83,13 +83,23 @@ mod cases {
         (symbols, references)
     }
 
+    fn judged(languages: &[&str]) -> std::collections::BTreeSet<String> {
+        languages
+            .iter()
+            .map(|language| (*language).to_owned())
+            .collect()
+    }
+
     #[test]
     fn a_parameter_of_a_method_counts_for_the_type_that_holds_the_method() {
         let (symbols, references) = observer_facts(Confidence::Certain);
         let out = patterns_of(
-            &symbols,
-            &[file(1, "src/bus.ts", "typescript")],
-            &references,
+            (
+                &symbols,
+                &[file(1, "src/bus.ts", "typescript")],
+                &references,
+            ),
+            &judged(&["typescript"]),
         );
         let observer: Vec<_> = out
             .places
@@ -110,9 +120,12 @@ mod cases {
     fn a_guessed_reference_makes_no_place() {
         let (symbols, references) = observer_facts(Confidence::Probable);
         let out = patterns_of(
-            &symbols,
-            &[file(1, "src/bus.ts", "typescript")],
-            &references,
+            (
+                &symbols,
+                &[file(1, "src/bus.ts", "typescript")],
+                &references,
+            ),
+            &judged(&["typescript"]),
         );
         assert_eq!(out.places, Vec::new());
     }
@@ -120,7 +133,10 @@ mod cases {
     #[test]
     fn a_language_without_the_facts_is_named_and_not_judged() {
         let (symbols, references) = observer_facts(Confidence::Certain);
-        let out = patterns_of(&symbols, &[file(1, "src/bus.abap", "abap")], &references);
+        let out = patterns_of(
+            (&symbols, &[file(1, "src/bus.abap", "abap")], &references),
+            &judged(&["typescript"]),
+        );
         assert_eq!(out.places, Vec::new());
         assert_eq!(out.not_judged, vec!["abap".to_string()]);
     }

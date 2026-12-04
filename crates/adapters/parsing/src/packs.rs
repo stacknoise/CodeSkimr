@@ -326,6 +326,22 @@ pub fn tiers(root: &Path) -> Result<Vec<(String, Tier)>, ParsingError> {
         .collect())
 }
 
+/// The ids of the packs below `root` that deliver the facts of the design pattern rules
+/// (`pattern_facts` in `language.toml`, ADR 0185), read from the manifests alone, in order.
+///
+/// # Errors
+/// [`ParsingError::Unreadable`] if `root` cannot be listed.
+pub(crate) fn pattern_languages(root: &Path) -> Result<Vec<String>, ParsingError> {
+    let mut ids: Vec<String> = pack_dirs(root)?
+        .iter()
+        .filter_map(|dir| PackManifest::read(dir).ok())
+        .filter(|manifest| manifest.patterns.judged)
+        .map(|manifest| manifest.id)
+        .collect();
+    ids.sort();
+    Ok(ids)
+}
+
 /// All language packs found below one folder, by language id.
 pub struct LanguagePacks {
     slots: HashMap<LanguageId, Slot>,
