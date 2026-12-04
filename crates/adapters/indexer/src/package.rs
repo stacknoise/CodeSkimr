@@ -213,9 +213,12 @@ mod tests {
     #[test]
     fn a_relative_root_or_package_folder_is_not_used() {
         use std::path::PathBuf;
-        assert!(absolute_pair(PathBuf::from("rel"), PathBuf::from("/a")).is_none());
-        assert!(absolute_pair(PathBuf::from("/a"), PathBuf::from("rel/x")).is_none());
-        assert!(absolute_pair(PathBuf::from("/a"), PathBuf::from("/a/x")).is_some());
+        // An absolute path has a drive on Windows, so it is built from a real folder.
+        let root = std::env::temp_dir();
+        let folder = root.join("x");
+        assert!(absolute_pair(PathBuf::from("rel"), folder.clone()).is_none());
+        assert!(absolute_pair(root.clone(), PathBuf::from("rel/x")).is_none());
+        assert!(absolute_pair(root, folder).is_some());
     }
 
     #[test]
