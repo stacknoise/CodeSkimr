@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use codeskimr_domain::{
-    FileId, FolderPath, Reference, RelativePath, SourceFile, Span, Symbol, SymbolKind,
+    FileId, FolderPath, Reference, ReferenceId, RelativePath, SourceFile, Span, Symbol, SymbolKind,
 };
 
 use crate::error::CodedError;
@@ -61,6 +61,9 @@ pub struct Imported {
     pub symbols: Vec<Symbol>,
     /// The level 2 references of those files; their ids are not final.
     pub references: Vec<Reference>,
+    /// The level 1 references (by id) that the index contradicts by naming another symbol at the
+    /// same place; they are removed with the replacement (ADR 0182).
+    pub disowned: Vec<ReferenceId>,
     /// Uses that became references.
     pub mapped: u64,
     /// Uses that were dropped: library symbols, symbols outside the scan and symbols the snapshot

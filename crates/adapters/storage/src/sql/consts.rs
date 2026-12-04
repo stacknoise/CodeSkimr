@@ -174,6 +174,13 @@ pub const VERIFIED_RANGES_OF_FILE: &str = "SELECT start_line, start_column, end_
 pub const UNVERIFIED_RANGES_OF_FILE: &str = "SELECT id, start_line, start_column, end_line, \
     end_column FROM symbol_references WHERE file_id = ?1 AND verified = 0";
 
+/// Removes the unchecked references that the index contradicts (ADR 0182): JSON list of reference
+/// ids, JSON list of the files of the replacement. A verified reference and one in another file
+/// stay.
+pub const DISOWNED_REFERENCES_DELETE: &str = "DELETE FROM symbol_references \
+    WHERE id IN (SELECT value FROM json_each(?1)) AND verified = 0 \
+    AND file_id IN (SELECT value FROM json_each(?2))";
+
 /// Adds a snapshot header: id, project, commit, created, mode, files, symbols, references.
 pub const SNAPSHOT_INSERT: &str = "INSERT INTO snapshots \
     (id, project_id, commit_hash, created, mode, files, symbols, refs) \

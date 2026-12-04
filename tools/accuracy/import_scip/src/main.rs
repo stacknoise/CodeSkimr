@@ -127,6 +127,7 @@ fn replace(
         files: outcome.covered,
         symbols,
         references,
+        disowned: outcome.disowned,
     };
     store
         .replace_level2(replacement)

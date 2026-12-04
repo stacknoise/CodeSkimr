@@ -249,11 +249,11 @@ fn a_partial_class_maps_to_the_symbol_of_each_file() {
     assert_eq!(outcome.stats.mapped, 1);
 }
 
-#[test]
-fn local_and_library_symbols_are_not_references() {
-    let (files, symbols) = service_world();
+/// An index with a local symbol, a library symbol, a parameter and a project method used in
+/// `src/b.cs`, one per line from 3 to 6 at column 12.
+fn local_and_library_index() -> Vec<u8> {
     let library = "scip-dotnet nuget System.Runtime 8.0.0 System/Console#WriteLine().";
-    let bytes = index(
+    index(
         "",
         &[
             document(
@@ -270,13 +270,41 @@ fn local_and_library_symbols_are_not_references() {
                 ],
             ),
         ],
-    );
+    )
+}
+
+#[test]
+fn local_and_library_symbols_are_not_references() {
+    let (files, symbols) = service_world();
+    let bytes = local_and_library_index();
     let outcome = run_with(&bytes, (&files, &symbols, &[]), 0.0).expect("imports");
     assert_eq!(targets_of(&outcome), [2]);
     assert_eq!(outcome.stats.ignored, 2);
     assert_eq!(outcome.stats.library, 1);
     assert_eq!(outcome.stats.unmapped, 0);
     assert_eq!(outcome.stats.mapped, 1);
+}
+
+#[test]
+fn a_guess_of_level_one_goes_where_the_index_names_a_symbol_outside_the_project() {
+    let (files, symbols) = service_world();
+    let bytes = local_and_library_index();
+    let guess = |id, line, column| level_one(id, (5, 2), 2, (line, column), ReferenceKind::Call);
+    let old = [
+        guess(7, 3, 12),
+        guess(8, 4, 12),
+        // A parameter is no other symbol of a property or method: the guess stays.
+        guess(9, 5, 12),
+        // The index answers with a project symbol here, so the guess is shadowed, not disowned.
+        guess(10, 6, 12),
+        // Starts before the occurrence: only overlaps it, so it stays.
+        guess(11, 4, 10),
+        // No occurrence at all.
+        guess(12, 8, 12),
+    ];
+    let outcome = run_with(&bytes, (&files, &symbols, &old), 0.0).expect("imports");
+    let ids: Vec<u64> = outcome.disowned.iter().map(|id| id.get()).collect();
+    assert_eq!(ids, [7, 8]);
 }
 
 #[test]

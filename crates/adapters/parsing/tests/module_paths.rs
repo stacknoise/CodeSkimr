@@ -34,6 +34,33 @@ mod tests {
         names
     }
 
+    /// The qualified names that the resolved references of the given kinds point at, with how
+    /// sure they are, for the `files` of one project.
+    fn resolved_uses(
+        root: &Path,
+        language: &str,
+        files: &[&str],
+        kinds: &[ReferenceKind],
+    ) -> Vec<(String, Confidence)> {
+        let (facts, found) = resolve_files(&root.to_string_lossy(), language, files);
+        let symbols: Vec<_> = facts
+            .iter()
+            .flat_map(|facts| facts.symbols.iter())
+            .collect();
+        let name_of = |id| {
+            symbols
+                .iter()
+                .find(|symbol| symbol.id == id)
+                .map(|symbol| symbol.qualified_name.to_string())
+                .unwrap_or_default()
+        };
+        found
+            .iter()
+            .filter(|found| kinds.contains(&found.kind))
+            .map(|found| (name_of(found.to), found.confidence))
+            .collect()
+    }
+
     /// Two files that declare `settings` and a third that imports one of them.
     fn write_decoys(root: &Path) {
         write(root, "tsconfig.json", CONFIG);
@@ -130,31 +157,16 @@ mod tests {
         let folder = tempfile::tempdir().expect("folder");
         let root = folder.path();
         write_decoys(root);
-        let (facts, found) = resolve_files(
-            &root.to_string_lossy(),
+        let uses = resolved_uses(
+            root,
             "typescript",
             &[
                 "src/config/settings.ts",
                 "src/other/settings.ts",
                 "src/main.ts",
             ],
+            &[ReferenceKind::Import, ReferenceKind::Call],
         );
-        let symbols: Vec<_> = facts
-            .iter()
-            .flat_map(|facts| facts.symbols.iter())
-            .collect();
-        let name_of = |id| {
-            symbols
-                .iter()
-                .find(|symbol| symbol.id == id)
-                .map(|symbol| symbol.qualified_name.to_string())
-                .unwrap_or_default()
-        };
-        let uses: Vec<(String, Confidence)> = found
-            .iter()
-            .filter(|found| matches!(found.kind, ReferenceKind::Import | ReferenceKind::Call))
-            .map(|found| (name_of(found.to), found.confidence))
-            .collect();
         assert_eq!(
             uses,
             [
@@ -185,5 +197,88 @@ mod tests {
     #[test]
     fn a_change_of_the_module_rules_makes_the_next_scan_a_full_one() {
         assert_ne!(naming_rules_with("index"), naming_rules_with("main"));
+    }
+
+    /// `#include "x.h"` of C and C++ names a file of the project (ADR 0174).
+    #[test]
+    fn a_quoted_include_names_the_file_next_to_it_or_in_an_include_folder() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "src/util.h", "int util(void);\n");
+        write(root, "src/sub/deep.h", "int deep(void);\n");
+        write(root, "include/api.h", "int api(void);\n");
+        write(root, "top.h", "int top(void);\n");
+        write(
+            root,
+            "src/main.c",
+            "#include \"util.h\"\n#include \"sub/deep.h\"\n#include \"api.h\"\n#include \"top.h\"\n#include \"../include/api.h\"\n#include <stdio.h>\n#include \"missing.h\"\n",
+        );
+        assert_eq!(
+            imported(root, "src/main.c", "c"),
+            [
+                "include.api",
+                "include.api",
+                "missing.h",
+                "src.sub.deep",
+                "src.util",
+                "top"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_header_that_two_folders_have_is_found_through_the_file_that_includes_it() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "a/config.h", "#define LIMIT 10\n");
+        write(root, "b/config.h", "#define LIMIT 20\n");
+        write(
+            root,
+            "a/main.c",
+            "#include \"config.h\"\nint run(void) { return LIMIT; }\n",
+        );
+        let files = ["a/config.h", "b/config.h", "a/main.c"];
+        let uses = resolved_uses(root, "c", &files, &[ReferenceKind::Read]);
+        assert_eq!(uses, [("a.config.LIMIT".to_owned(), Confidence::Certain)]);
+    }
+
+    /// What lies outside the project folder is never named: not by `..`, not by an absolute path,
+    /// not through a link (ADR 0146, S-05). The imports then stay plain names, as written.
+    #[test]
+    fn an_include_never_names_a_file_outside_the_project() {
+        let outer = tempfile::tempdir().expect("folder");
+        let root = outer.path().join("project");
+        write(outer.path(), "outside.h", "int outside(void);\n");
+        let absolute = outer.path().join("outside.h").display().to_string();
+        let text = format!(
+            "#include \"../../outside.h\"\n#include \"{absolute}\"\n#include \"escape/outside.h\"\n"
+        );
+        write(&root, "src/main.c", &text);
+        fs::create_dir_all(root.join("include")).expect("folder");
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(outer.path(), root.join("include/escape")).expect("link");
+        let mut wanted = vec![
+            "../../outside.h".to_owned(),
+            absolute,
+            "escape/outside.h".to_owned(),
+        ];
+        wanted.sort();
+        assert_eq!(imported(&root, "src/main.c", "c"), wanted);
+    }
+
+    #[test]
+    fn a_cpp_include_may_leave_out_the_extension() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "src/box.hpp", "struct Box {};\n");
+        write(
+            root,
+            "src/main.cpp",
+            "#include \"box\"\n#include \"box.hpp\"\n",
+        );
+        assert_eq!(
+            imported(root, "src/main.cpp", "cpp"),
+            ["src::box", "src::box"]
+        );
     }
 }

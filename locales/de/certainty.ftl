@@ -10,7 +10,7 @@ certainty-empty-unverified = Jede Stelle dieser Liste ist von Stufe 2 geprüft.
 
 # Die Karte „Wie sicher ist dieses Ergebnis?“ der Seiten Regeln und Schichten (ADR 0181).
 certainty-judged-title = Wie sicher ist dieses Ergebnis?
-certainty-judged-sentence = { $certain } von { $total } Verweisen ({ $percent } %) sind sicher. Die { $presumed } vermuteten werden nicht bewertet, „0 Verstöße“ heißt also: keiner unter den sicheren.
+certainty-judged-sentence = { $certain } von { $total } Verweisen ({ $percent } %) sind sicher. Die vermuteten ({ $presumed }) werden nicht bewertet, „0 Verstöße“ heißt also: keiner unter den sicheren.
 certainty-judged-all = Alle { $total } Verweise sind sicher, die Regeln bewerten alle.
 certainty-judged-none = Noch keine Verweise zu bewerten.
 certainty-judged-bar = Sichere Verweise: { $percent } %

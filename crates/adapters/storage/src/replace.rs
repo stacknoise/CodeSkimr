@@ -9,7 +9,8 @@ use codeskimr_domain::{
 };
 use rusqlite::{Connection, params};
 
-use crate::codec::{column_int, id_from};
+use crate::codec::{column_int, id_from, id_list};
+use crate::consts::DISOWNED_CHUNK;
 use crate::error::{StorageError, StorageResult};
 use crate::headers::{
     insert_metric, insert_reference, insert_symbol, latest_snapshot, set_totals, totals,
@@ -92,6 +93,27 @@ fn clear(conn: &Connection, files: &[FileId]) -> StorageResult<()> {
     Ok(())
 }
 
+/// Removes the level 1 references that the new ones answer or that the index contradicts.
+fn drop_contradicted(conn: &Connection, change: &Level2Replacement) -> StorageResult<()> {
+    drop_shadowed(conn, &change.files)?;
+    drop_disowned(conn, change)
+}
+
+/// Removes the level 1 references that the index contradicts (ADR 0182), only in the replaced
+/// files and only where no indexer checked them.
+fn drop_disowned(conn: &Connection, change: &Level2Replacement) -> StorageResult<()> {
+    if change.disowned.is_empty() {
+        return Ok(());
+    }
+    let files = id_list(change.files.iter().map(|file| file.get()))?;
+    let mut delete = conn.prepare_cached(sql::DISOWNED_REFERENCES_DELETE)?;
+    for chunk in change.disowned.chunks(DISOWNED_CHUNK) {
+        let ids = id_list(chunk.iter().map(|id| id.get()))?;
+        delete.execute(params![ids, files])?;
+    }
+    Ok(())
+}
+
 fn insert_symbols(conn: &Connection, symbols: &[Symbol]) -> StorageResult<()> {
     symbols
         .iter()
@@ -136,7 +158,7 @@ pub(crate) fn replace_level2(
             .unwrap_or(snapshot);
         insert_reference(&mut insert, first, reference)?;
     }
-    drop_shadowed(conn, &change.files)?;
+    drop_contradicted(conn, change)?;
     let mut stats = None;
     for affected in &holders.all {
         let refreshed = refresh(conn, *affected, project)?;

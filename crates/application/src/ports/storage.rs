@@ -216,6 +216,10 @@ pub struct Level2Replacement {
     /// The new references, all in those files, with ids no stored row has. They may point at
     /// `symbols`.
     pub references: Vec<Reference>,
+    /// Level 1 references of those files that are removed too: the index names a symbol outside
+    /// the project at their place (ADR 0182). A reference that is verified, or lies in another
+    /// file, is never removed by this.
+    pub disowned: Vec<ReferenceId>,
 }
 
 /// Reads registered projects and the state of their last snapshot.

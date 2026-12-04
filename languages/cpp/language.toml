@@ -79,3 +79,11 @@ private = "private"
 [visibility.sections]
 container = "field_declaration_list"
 marker = "access_specifier"
+
+# The file an `#include "x.h"` names (ADR 0174): first as a path from the folder of the including
+# file, then below the project folder and the usual include folders; the extension may be left
+# out. `#include <x.h>` is external and stays out.
+[module_paths]
+extensions = ["h", "hpp", "hh", "hxx"]
+relative_first = true
+search_folders = ["", "include", "inc", "src"]

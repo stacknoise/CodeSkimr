@@ -1,0 +1,260 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 26,
+      "operands": null,
+      "operators": null,
+      "symbol": "metrics"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "metrics.plain"
+    },
+    {
+      "decisions": 5,
+      "loc": 5,
+      "operands": [
+        5,
+        14
+      ],
+      "operators": [
+        8,
+        14
+      ],
+      "symbol": "metrics.branches"
+    },
+    {
+      "decisions": 3,
+      "loc": 5,
+      "operands": [
+        4,
+        8
+      ],
+      "operators": [
+        7,
+        7
+      ],
+      "symbol": "metrics.loops"
+    },
+    {
+      "decisions": 2,
+      "loc": 9,
+      "operands": [
+        5,
+        5
+      ],
+      "operators": [
+        3,
+        5
+      ],
+      "symbol": "metrics.cases"
+    },
+    {
+      "decisions": 0,
+      "loc": 5,
+      "operands": [
+        5,
+        9
+      ],
+      "operators": [
+        5,
+        5
+      ],
+      "symbol": "metrics.calls"
+    }
+  ],
+  "loc": 26,
+  "references": [
+    {
+      "at": "3:8",
+      "from": "metrics.branches",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "3:17",
+      "from": "metrics.branches",
+      "kind": "read",
+      "receiver": null,
+      "target": "b"
+    },
+    {
+      "at": "4:13",
+      "from": "metrics.branches",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "4:22",
+      "from": "metrics.branches",
+      "kind": "read",
+      "receiver": null,
+      "target": "b"
+    },
+    {
+      "at": "5:11",
+      "from": "metrics.branches",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "5:15",
+      "from": "metrics.branches",
+      "kind": "read",
+      "receiver": null,
+      "target": "b"
+    },
+    {
+      "at": "5:19",
+      "from": "metrics.branches",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "5:23",
+      "from": "metrics.branches",
+      "kind": "read",
+      "receiver": null,
+      "target": "b"
+    },
+    {
+      "at": "9:20",
+      "from": "metrics.loops",
+      "kind": "read",
+      "receiver": null,
+      "target": "i"
+    },
+    {
+      "at": "9:27",
+      "from": "metrics.loops",
+      "kind": "write",
+      "receiver": null,
+      "target": "i"
+    },
+    {
+      "at": "10:11",
+      "from": "metrics.loops",
+      "kind": "read",
+      "receiver": null,
+      "target": "n"
+    },
+    {
+      "at": "15:12",
+      "from": "metrics.cases",
+      "kind": "read",
+      "receiver": null,
+      "target": "k"
+    },
+    {
+      "at": "26:4",
+      "from": "metrics.calls",
+      "kind": "write",
+      "receiver": null,
+      "target": "total"
+    },
+    {
+      "at": "26:13",
+      "from": "metrics.calls",
+      "kind": "read",
+      "receiver": null,
+      "target": "p"
+    },
+    {
+      "at": "26:20",
+      "from": "metrics.calls",
+      "kind": "call",
+      "receiver": null,
+      "target": "helper"
+    },
+    {
+      "at": "26:27",
+      "from": "metrics.calls",
+      "kind": "read",
+      "receiver": null,
+      "target": "p"
+    },
+    {
+      "at": "27:11",
+      "from": "metrics.calls",
+      "kind": "read",
+      "receiver": null,
+      "target": "total"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "metrics",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-31:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "metrics.plain",
+      "parent": "metrics",
+      "signature": "int plain(void)",
+      "span": "0:0-0:29",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "metrics.branches",
+      "parent": "metrics",
+      "signature": "int branches(int a, int b)",
+      "span": "2:0-6:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "metrics.loops",
+      "parent": "metrics",
+      "signature": "void loops(int *xs, int n)",
+      "span": "8:0-12:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "metrics.cases",
+      "parent": "metrics",
+      "signature": "const char *cases(int k)",
+      "span": "14:0-22:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "metrics.calls",
+      "parent": "metrics",
+      "signature": "int calls(int *p)",
+      "span": "24:0-28:1",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

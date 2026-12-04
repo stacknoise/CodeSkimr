@@ -11,8 +11,8 @@
 (_ type: (union_specifier name: (type_identifier) @name !body)) @reference.type_use
 (_ type: (enum_specifier name: (type_identifier) @name !body)) @reference.type_use
 
-; Includes: `#include "x.h"` names a file of the project; `<x.h>` is external and stays out
-(preproc_include path: (string_literal (string_content) @name)) @reference.import
+; Includes: `#include "x.h"` names a file of the project (the adapter resolves it by `[module_paths]`, ADR 0174); `<x.h>` is external and stays out
+(preproc_include path: (string_literal (string_content) @name @module)) @reference.import
 
 ; Writes
 (assignment_expression left: (identifier) @name) @reference.write

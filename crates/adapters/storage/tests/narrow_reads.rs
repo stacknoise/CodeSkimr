@@ -118,6 +118,7 @@ fn verified_in_two() -> Level2Replacement {
             verified: true,
             ..reference(61, 32, 42, 43)
         }],
+        disowned: Vec::new(),
     }
 }
 
