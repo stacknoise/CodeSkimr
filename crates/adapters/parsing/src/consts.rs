@@ -72,9 +72,6 @@ pub const BODY_FIELD: &str = "body";
 /// Field that holds the value of a declaration (`const f = () => {}`).
 pub const VALUE_FIELD: &str = "value";
 
-/// The mark that ABAP writes before a parameter name (`!io_row`); it is no part of the name.
-pub const ESCAPE_MARK: char = '!';
-
 /// The brackets around the name of a value parameter (`VALUE(result)`) and of an inline
 /// declaration (`DATA(lo)`), which the grammar reads as one token.
 pub const OPEN_BRACKET: char = '(';

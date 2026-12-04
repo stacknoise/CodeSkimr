@@ -381,10 +381,11 @@ impl<'a> Context<'a> {
 
     /// Whether the symbol stands directly in the module of its file or has no parent.
     fn is_top_level(&self, symbol: &Symbol) -> bool {
-        symbol
-            .parent
-            .and_then(|parent| self.table.get(parent))
-            .is_none_or(|parent| matches!(parent.kind, SymbolKind::Module | SymbolKind::Namespace))
+        symbol.parent.is_none_or(|parent| {
+            self.table.get(parent).is_some_and(|parent| {
+                matches!(parent.kind, SymbolKind::Module | SymbolKind::Namespace)
+            })
+        })
     }
 
     fn visible_in(&self, container: &Symbol, named: &[&'a Symbol]) -> Vec<&'a Symbol> {

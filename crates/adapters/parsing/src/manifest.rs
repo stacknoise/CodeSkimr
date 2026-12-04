@@ -322,6 +322,12 @@ pub struct PackManifest {
     /// A name that only one such declaration bears is then `certain` without an import.
     #[serde(default)]
     pub global_names: bool,
+    /// The mark that the code puts before a declared name (ABAP: `!` in `!io_row`). A pack that
+    /// sets it also writes names in brackets (`VALUE(result)`) and in strings (`CALL FUNCTION
+    /// 'NAME'`): the adapter takes the marks off before names meet (ADR 0178). Other languages
+    /// read names as they stand.
+    #[serde(default)]
+    pub name_escape: Option<char>,
     /// Joins the name of a group and the name of a member (`c_style-width`): declarations written
     /// between a `@group.open` and a `@group.close` get the names of the open groups in front of
     /// their own, and a name in the code followed by this separator and another name is read as

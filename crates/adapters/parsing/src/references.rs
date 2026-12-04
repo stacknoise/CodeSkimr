@@ -14,9 +14,7 @@ use tree_sitter::{Node, QueryCursor, QueryMatch, StreamingIterator};
 
 use crate::captures::{Capture, ReceiverRole, Vocabulary};
 use crate::consts::PATH_SEPARATOR_TEXT;
-use crate::consts::{
-    CLOSE_BRACKET, ESCAPE_MARK, OPEN_BRACKET, QUOTE_MARKS, STRING_KIND_PART, VALUE_FIELD,
-};
+use crate::consts::{CLOSE_BRACKET, OPEN_BRACKET, QUOTE_MARKS, STRING_KIND_PART, VALUE_FIELD};
 use crate::error::ParsingError;
 use crate::location::{span_of, text_of};
 use crate::scopes::{Declared, RawDeclaration, Scopes};
@@ -221,7 +219,10 @@ impl<'t> Facts<'t> {
 /// ABAP puts before a parameter (`!io_row`) and without the brackets of `VALUE(result)`.
 fn declared_name(ctx: &SymbolContext<'_>, text: &str) -> String {
     let trimmed = text.trim();
-    let bare = trimmed.strip_prefix(ESCAPE_MARK).unwrap_or(trimmed);
+    let Some(escape) = ctx.pack.name_escape else {
+        return ctx.pack.fold_name(trimmed).into_owned();
+    };
+    let bare = trimmed.strip_prefix(escape).unwrap_or(trimmed);
     let inner = bare
         .strip_prefix(OPEN_BRACKET)
         .and_then(|rest| rest.strip_suffix(CLOSE_BRACKET))
@@ -404,7 +405,7 @@ fn pending_reference(
     let name = occurrence.text.as_deref().map_or_else(
         || {
             ctx.pack
-                .fold_name(unquoted(node, text_of(node, ctx.source).trim()))
+                .fold_name(unquoted(ctx, node, text_of(node, ctx.source).trim()))
         },
         Cow::Borrowed,
     );
@@ -437,8 +438,8 @@ fn pending_reference(
 
 /// The text of a name that the code writes as a string literal (`CALL FUNCTION 'NAME'`) without
 /// its quotes; any other name as it stands.
-fn unquoted<'s>(node: Node<'_>, text: &'s str) -> &'s str {
-    if !node.kind().contains(STRING_KIND_PART) {
+fn unquoted<'s>(ctx: &SymbolContext<'_>, node: Node<'_>, text: &'s str) -> &'s str {
+    if ctx.pack.name_escape.is_none() || !node.kind().contains(STRING_KIND_PART) {
         return text;
     }
     text.strip_prefix(QUOTE_MARKS)
