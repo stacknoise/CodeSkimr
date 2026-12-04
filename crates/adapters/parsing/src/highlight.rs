@@ -17,9 +17,10 @@ use tree_sitter::{ParseOptions, ParseState, Parser, Query, QueryCursor, Streamin
 
 use crate::consts::{
     CAPTURE_PART_SEPARATOR, FRAGMENT_MAX_LINES, HIGHLIGHT_ATTRIBUTE, HIGHLIGHT_COMMENT,
-    HIGHLIGHT_CONSTANT, HIGHLIGHT_FUNCTION, HIGHLIGHT_KEYWORD, HIGHLIGHT_LABEL, HIGHLIGHT_NUMBER,
-    HIGHLIGHT_QUERY_FILE, HIGHLIGHT_STRING, HIGHLIGHT_TAG, HIGHLIGHT_TIMEOUT, HIGHLIGHT_TYPE,
-    HIGHLIGHT_VARIABLE_BUILTIN, LINE_BREAK, PATH_DOT,
+    HIGHLIGHT_CONSTANT, HIGHLIGHT_FUNCTION, HIGHLIGHT_KEYWORD, HIGHLIGHT_LABEL,
+    HIGHLIGHT_LINES_PER_STEP, HIGHLIGHT_NUMBER, HIGHLIGHT_QUERY_FILE, HIGHLIGHT_STRING,
+    HIGHLIGHT_TAG, HIGHLIGHT_TIMEOUT, HIGHLIGHT_TIMEOUT_MAX, HIGHLIGHT_TIMEOUT_PER_STEP,
+    HIGHLIGHT_TYPE, HIGHLIGHT_VARIABLE_BUILTIN, LINE_BREAK, PATH_DOT,
 };
 use crate::grammar;
 use crate::manifest::{FragmentFrame, PackManifest};
@@ -44,6 +45,16 @@ fn class_of(capture: &str) -> Option<TokenClass> {
         HIGHLIGHT_ATTRIBUTE | HIGHLIGHT_LABEL => Some(TokenClass::Attribute),
         _ => None,
     }
+}
+
+/// How long the highlighter may take for `text`: a base time, plus a step for every block of
+/// lines, up to a maximum, so that a long declaration is coloured whole (#1340).
+fn time_limit(text: &str) -> std::time::Duration {
+    let lines = text.bytes().filter(|byte| *byte == b'\n').count();
+    let steps = u32::try_from(lines / HIGHLIGHT_LINES_PER_STEP).unwrap_or(u32::MAX);
+    HIGHLIGHT_TIMEOUT
+        .saturating_add(HIGHLIGHT_TIMEOUT_PER_STEP.saturating_mul(steps))
+        .min(HIGHLIGHT_TIMEOUT_MAX)
 }
 
 /// Grammar and compiled `highlights.scm` of one language.
@@ -76,9 +87,10 @@ impl Colours {
     fn paint(&self, text: &str) -> Option<Painted> {
         let mut parser = Parser::new();
         parser.set_language(&self.language).ok()?;
+        let limit = time_limit(text);
         let started = Instant::now();
         let mut late = |_: &ParseState| {
-            if started.elapsed() > HIGHLIGHT_TIMEOUT {
+            if started.elapsed() > limit {
                 ControlFlow::Break(())
             } else {
                 ControlFlow::Continue(())
@@ -251,4 +263,29 @@ fn runs_of(classes: &[Option<TokenClass>]) -> Vec<(u32, u32, TokenClass)> {
         }
     }
     found
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lines(count: usize) -> String {
+        "x\n".repeat(count)
+    }
+
+    #[test]
+    fn a_short_piece_gets_the_base_time() {
+        assert_eq!(time_limit(&lines(999)), HIGHLIGHT_TIMEOUT);
+    }
+
+    #[test]
+    fn every_block_of_lines_adds_a_step() {
+        let two = HIGHLIGHT_TIMEOUT + HIGHLIGHT_TIMEOUT_PER_STEP * 2;
+        assert_eq!(time_limit(&lines(2 * HIGHLIGHT_LINES_PER_STEP)), two);
+    }
+
+    #[test]
+    fn the_time_never_passes_the_maximum() {
+        assert_eq!(time_limit(&lines(1_000_000)), HIGHLIGHT_TIMEOUT_MAX);
+    }
 }

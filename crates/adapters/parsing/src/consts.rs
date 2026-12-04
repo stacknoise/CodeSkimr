@@ -346,8 +346,15 @@ pub const SIGNATURE_CUT: &str = "…";
 
 /// Tree-sitter query that colours the code of a language in the UI (blueprint 8.1); optional.
 pub const HIGHLIGHT_QUERY_FILE: &str = "highlights.scm";
-/// Longest time the highlighter may take to parse the code of one answer.
+/// Time the highlighter may take to parse a short piece of code (#1340).
 pub const HIGHLIGHT_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(200);
+/// Extra time for every full block of `HIGHLIGHT_LINES_PER_STEP` lines, so that a whole long
+/// declaration keeps its colours (#1340).
+pub const HIGHLIGHT_TIMEOUT_PER_STEP: std::time::Duration = std::time::Duration::from_millis(150);
+/// Number of lines that earn `HIGHLIGHT_TIMEOUT_PER_STEP`.
+pub const HIGHLIGHT_LINES_PER_STEP: usize = 1_000;
+/// The most time the highlighter ever takes for one answer, however long the code is.
+pub const HIGHLIGHT_TIMEOUT_MAX: std::time::Duration = std::time::Duration::from_secs(5);
 /// Separates the parts of a capture name (`function.call`).
 pub const CAPTURE_PART_SEPARATOR: char = '.';
 /// Joins lines into the text that is parsed.
