@@ -372,6 +372,7 @@ languages/csharp/
 - test file patterns
 - source preparation before parsing where the grammar lacks a syntax (`blank = { null_conditional_assignment = true }`, C# 14, ADR 0094; `blank = { function_type_annotation = true }`, Kotlin, ADR 0137)
 - the tier (`full` | `basic`)
+- whether the pack delivers the facts of the design pattern rules (`[patterns] judged = true`, ADR 0185)
 
 ### 8.2 Tiers
 

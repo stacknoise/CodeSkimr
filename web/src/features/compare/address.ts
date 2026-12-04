@@ -1,5 +1,5 @@
 import { readQuery, writeQuery } from "../../shared/navigation/screenState";
-import { ADDRESS, ADDRESS_ON, ADDRESS_RANGE, PLACE_SEPARATOR } from "./consts";
+import { ADDRESS, ADDRESS_ON, ADDRESS_RANGE, PLACE_SEPARATOR, SYMBOL_KEY } from "./consts";
 import type { SideRef } from "./types";
 
 /** What the address of the screen holds: the question the user asked (ADR 0157). */
@@ -14,7 +14,7 @@ export interface CompareAddress {
 
 /** A side as text: the id of a symbol, or `path:first-last`. */
 export function sideText(side: SideRef): string {
-  if ("symbol" in side) {
+  if (SYMBOL_KEY in side) {
     return String(side.symbol);
   }
   return `${side.path}${PLACE_SEPARATOR}${side.first_line}${ADDRESS_RANGE}${side.last_line}`;
@@ -65,7 +65,7 @@ export function readCompareAddress(query: URLSearchParams = readQuery()): Compar
 
 /** Whether a side is a symbol, whose id is only valid for the snapshot it was read from. */
 export function isSymbol(side: SideRef | null): boolean {
-  return side !== null && "symbol" in side;
+  return side !== null && SYMBOL_KEY in side;
 }
 
 /** Writes the question into the address; what has its default is left out. */

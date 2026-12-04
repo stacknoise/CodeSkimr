@@ -1,4 +1,5 @@
 import { Show } from "solid-js";
+import { TEXT_SPACE } from "../../shared/ui/consts";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { size } from "../projects/format";
@@ -11,7 +12,7 @@ export function ProposalLimits() {
     <Show when={instructionLimits()}>
       {(limits) => (
         <>
-          {" "}
+          {TEXT_SPACE}
           {t(I18N_KEYS.INSTR_REVIEW_LIMITS, {
             project: limits().proposals_per_project,
             author: limits().proposals_per_author,

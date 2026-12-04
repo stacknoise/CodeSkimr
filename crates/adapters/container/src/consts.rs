@@ -80,43 +80,6 @@ pub const SECRET_NAME_PARTS: &[&str] = &[
 /// A variable that starts with this belongs to the application and never reaches a container.
 pub const APPLICATION_ENV_PREFIX: &str = "CODESKIMR";
 
-/// Port of the only connections the egress proxy makes (HTTPS).
-pub const HTTPS_PORT: u16 = 443;
-/// Separates host and port in the target of a `CONNECT` request.
-pub const PORT_SEPARATOR: char = ':';
-/// Longest host name (RFC 1035) in characters.
-pub const HOST_MAX_CHARS: usize = 253;
-/// Longest label of a host name in characters.
-pub const HOST_LABEL_MAX_CHARS: usize = 63;
-/// Separates the labels of a host name.
-pub const HOST_LABEL_SEPARATOR: char = '.';
-/// Characters that make a target a user info part, a path or a bracketed address.
-pub const TARGET_FORBIDDEN_CHARS: &[char] = &['@', '/', '\\', '?', '#', '[', ']', '%'];
-
-/// Bit masks and prefixes of the address ranges that the proxy never connects to.
-pub mod ranges {
-    /// `0.0.0.0/8`.
-    pub const THIS_NETWORK_FIRST_OCTET: u8 = 0;
-    /// Carrier-grade NAT `100.64.0.0/10`: first octet and the mask on the second.
-    pub const CGNAT: (u8, u8, u8) = (100, 0b1100_0000, 0b0100_0000);
-    /// First octet from which `240.0.0.0/4` (reserved) and broadcast begin.
-    pub const RESERVED_FIRST_OCTET_FROM: u8 = 240;
-    /// Documentation, benchmarking and protocol assignments: first two octets.
-    pub const BENCHMARK: (u8, u8) = (198, 18);
-    /// The second octet of `198.18.0.0/15` is 18 or 19.
-    pub const BENCHMARK_SECOND_OCTET_LAST: u8 = 19;
-    /// IPv6 unique local `fc00::/7`: mask and value of the first byte.
-    pub const UNIQUE_LOCAL: (u8, u8) = (0b1111_1110, 0b1111_1100);
-    /// IPv6 link-local `fe80::/10`: mask and value of the first two bytes.
-    pub const LINK_LOCAL: (u16, u16) = (0xffc0, 0xfe80);
-    /// NAT64 `64:ff9b::/96`: the first six 16-bit segments.
-    pub const NAT64: [u16; 6] = [0x0064, 0xff9b, 0, 0, 0, 0];
-    /// 6to4 `2002::/16`: the first segment.
-    pub const SIX_TO_FOUR: u16 = 0x2002;
-    /// Teredo `2001::/32`: the first two segments.
-    pub const TEREDO: [u16; 2] = [0x2001, 0];
-}
-
 /// What `info` of Docker names for a rootless daemon in `SecurityOptions`.
 pub const DOCKER_ROOTLESS_OPTION: &str = "name=rootless";
 /// Separator of the parts inside one `SecurityOptions` entry.
@@ -180,11 +143,6 @@ pub const ZERO_DIGIT: u8 = b'0';
 pub const UNDERSCORE: char = '_';
 /// Characters that never belong in an argument value.
 pub const FORBIDDEN_VALUE_CHARS: &[char] = &['\0', '\n', '\r'];
-/// The prefix of a hexadecimal number in the form of an IPv4 address.
-pub const HEX_PREFIX: &str = "0x";
-/// The hyphen in a label of a host name.
-pub const HYPHEN: char = '-';
-
 /// Message of `args` error `BadName`.
 pub const ARGS_ERROR_BAD_NAME: &str = "a name in the container specification is not allowed";
 /// Message of `args` error `BadEnvironment`.
@@ -196,16 +154,6 @@ pub const ARGS_ERROR_BAD_PATH: &str = "a path in the container specification is 
 pub const ARGS_ERROR_BAD_LIMIT: &str = "a limit or the user of the container is not allowed";
 /// Message of `args` error `BadValue`.
 pub const ARGS_ERROR_BAD_VALUE: &str = "a value in the container specification is not allowed";
-/// Message of `egress` error `Malformed`.
-pub const EGRESS_ERROR_MALFORMED: &str = "the target is not a host and port";
-/// Message of `egress` error `Port`.
-pub const EGRESS_ERROR_PORT: &str = "only port 443 is allowed";
-/// Message of `egress` error `IpLiteral`.
-pub const EGRESS_ERROR_IP_LITERAL: &str = "the host is an IP address";
-/// Message of `egress` error `BadHost`.
-pub const EGRESS_ERROR_BAD_HOST: &str = "the host name is not valid";
-/// Message of `egress` error `NotListed`.
-pub const EGRESS_ERROR_NOT_LISTED: &str = "the host is not on the list";
 /// Message of `image` error `NotPinned`.
 pub const IMAGE_ERROR_NOT_PINNED: &str = "the image is not pinned by a digest";
 /// Message of `image` error `BadDigest`.

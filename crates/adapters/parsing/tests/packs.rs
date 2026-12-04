@@ -271,4 +271,21 @@ mod tests {
         assert!(LanguagePack::load(&dir).is_ok());
         remove(&dir);
     }
+
+    #[test]
+    fn the_packs_that_deliver_the_facts_of_the_pattern_rules_say_so_themselves() {
+        use codeskimr_application::ports::PatternLanguages;
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
+        let judged = codeskimr_parsing::PackPatternLanguages::new(&root).judged();
+        let expected = [
+            "csharp",
+            "java",
+            "kotlin",
+            "python",
+            "rust",
+            "tsx",
+            "typescript",
+        ];
+        assert_eq!(judged.into_iter().collect::<Vec<_>>(), expected);
+    }
 }

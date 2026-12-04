@@ -7,6 +7,7 @@ use std::hint::black_box;
 use std::process::ExitCode;
 
 use codeskimr_application::patterns::find_in_project;
+use codeskimr_application::ports::FixedPatternLanguages;
 use codeskimr_domain::{
     Confidence, FileId, Reference, ReferenceId, ReferenceKind, SymbolId, SymbolKind,
 };
@@ -102,9 +103,13 @@ fn store() -> Option<ProjectDb> {
     common::store(1, symbols, references, Vec::new(), Vec::new())
 }
 
+/// The language of the files the bench stores: the one the rules judge here.
+const BENCH_LANGUAGES: [&str; 1] = ["rust"];
+
 fn queries(c: &mut Criterion) -> Option<()> {
     let store = store()?;
-    let found = match find_in_project(&store, PROJECT) {
+    let languages = FixedPatternLanguages(BENCH_LANGUAGES.map(str::to_owned).into_iter().collect());
+    let found = match find_in_project((&store, &languages), PROJECT) {
         Ok(found) => found,
         Err(error) => {
             eprintln!("patterns failed: {error:?}");
@@ -114,7 +119,7 @@ fn queries(c: &mut Criterion) -> Option<()> {
     eprintln!("patterns: {} places", found.places.len());
     let mut group = c.benchmark_group("patterns");
     group.bench_function("find_100k_loc", |b| {
-        b.iter(|| black_box(find_in_project(&store, PROJECT)));
+        b.iter(|| black_box(find_in_project((&store, &languages), PROJECT)));
     });
     group.finish();
     Some(())

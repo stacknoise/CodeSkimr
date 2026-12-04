@@ -27,6 +27,7 @@ mod mcp_log;
 mod memory;
 mod mentions;
 mod outline;
+mod pattern_languages;
 mod query;
 mod references;
 mod report;
@@ -90,6 +91,7 @@ pub use mcp_log::{
 pub use memory::{MemoryGauge, MemoryLimit, MemoryWatch};
 pub use mentions::{Mention, MentionLimits, Mentions, NameMentions};
 pub use outline::{CodeOutline, MemberRow, OutlineNode};
+pub use pattern_languages::{FixedPatternLanguages, PatternLanguages};
 pub use query::{
     CodeIndex, CodeSpan, FileHit, MemberRef, ScanEntry, SearchHit, StepTime, SymbolDetail,
     SymbolKey, TypeFocus, TypeNeighbour,
