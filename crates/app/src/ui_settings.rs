@@ -483,6 +483,16 @@ mod tests {
         ] {
             assert!(editable(locked).is_none(), "{locked} must stay locked");
         }
+        for container in [
+            "level2.runtime",
+            "level2.container.engine",
+            "level2.container.allow_root_daemon",
+        ] {
+            assert!(
+                editable(container).is_none(),
+                "{container} must stay locked"
+            );
+        }
         assert!(editable("editor.url_template").is_none());
         assert!(editable("ui.default_theme").is_none());
     }

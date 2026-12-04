@@ -516,7 +516,7 @@ pub enum ContainerProgram {
 }
 
 /// `[level2.container]`: the container runtime of level 2 (ADR 0138). Read from the user config
-/// file, the values saved in the app and command line flags only, like the rest of `[level2]`.
+/// file and command line flags only: a project cannot set it and the app cannot save it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContainerSettings {

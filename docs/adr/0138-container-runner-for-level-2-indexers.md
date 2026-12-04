@@ -81,3 +81,12 @@ Decision (Anton, 2026-12-04, decision card, option "filter proxy in the internal
 17. **Tests of the stand-in indexer (in addition to point 6):** it must not reach IPv6 loopback, 169.254.169.254, an allowed name that points to a private address (rebinding fixture), an allowed host on another port, plain HTTP, a name outside the list by DNS (also a TXT query) and the proxy from the outside of the normal network; and it must reach an allowed name on port 443.
 
 Work packages: (b2) egress proxy and internal network in the runner, on top of (b); the Docker Desktop and Podman test of point 6 on the machines of the product owner. Not changed: the findings about writable folders, the cache volume and the copy into a volume (spike report) are separate packages.
+
+## Interim state 2026-12-04: settings of the wiring (step 2b-2)
+
+The first wiring (PR for step 2b-2) differs from points 2 and 4 in two ways, on purpose and for now:
+
+- `level2.runtime` and `level2.container.engine` are **global settings of the owner** (user configuration file and command line flags; a `[level2]` table of the project is ignored; not editable in the UI), not stored per project. The default is `native`, so nothing changes without the owner.
+- `level2.container.allow_root_daemon = false` is the **coarser, provisional form** of the release in point 4: one switch of the owner for all projects and daemons, off by default, instead of a confirmation per project bound to engine and daemon kind. It is stricter than nothing and weaker than point 4.
+
+The per-project choice and the per-project, daemon-bound confirmation of points 2 and 4 follow with the package that lets the first language pack name a container image; until a pack names an image, no container run is possible and the switches change nothing. If the product owner prefers the global form, this paragraph is replaced by his decision with date.

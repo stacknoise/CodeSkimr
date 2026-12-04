@@ -97,7 +97,7 @@ ignored in CI. Run them with `CODESKIMR_TEST_IMAGE=<image> cargo test -p codeski
 by `docker import` from a few host binaries. Not yet measured: Podman, Docker Desktop on Windows
 and macOS (the modes of files that come from a Windows host).
 
-Required before the runner is wired in (step 2b-2), from the reviews of step 2b-1:
+Required before the runner is wired in (all done except the last item; step 2b-2 is in), from the reviews of step 2b-1:
 
 - Done (issue #1378): the real-engine tests of `tests/engine` run in CI against Docker and against
   Podman (jobs `container engine (docker)` and `container engine (podman)`, rootless on ubuntu).
@@ -130,7 +130,7 @@ Known residual risks of the engine adapter (accepted, written down on purpose):
   moments. Whoever can change it in between already has the rights of the user; this is no
   finding, only noted.
 
-Still open before step 2b-2 (security review of #1375 and #1404): `inspect` of the container after
+Still open, to be done **before the first language pack names a container image** (security reviews of #1375, #1404 and #1410; issue #1413): `inspect` of the container after
 `create` confirms the hardening; a `--` before names in the argument lists; cleanup of leftovers of
 earlier processes by label at start (rule 16 of the ADR amendment).
 
