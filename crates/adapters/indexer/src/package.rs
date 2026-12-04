@@ -14,7 +14,7 @@ use codeskimr_application::ports::{ToolIssue, ToolProblem, ToolSeen, ToolSpec, T
 
 use crate::consts::{
     MAX_PACKAGE_JSON_BYTES, NPM_PROGRAM, NPM_ROOT_ARGS, PACKAGE_JSON, PACKAGE_VERSION_KEY,
-    PROBE_MAX_MEMORY, PROBE_MAX_OUTPUT, PROBE_TIMEOUT,
+    PROBE_MAX_MEMORY, PROBE_MAX_OUTPUT, PROBE_TIMEOUT, VERBATIM_PREFIX, VERBATIM_UNC,
 };
 use crate::env::Environment;
 use crate::process::{Launch, Limits, run_guarded};
@@ -63,11 +63,26 @@ pub fn locate(tool: &ToolSpec, probe: &Probe<'_>) -> Option<Installed> {
     let root = global_root(probe)?;
     let folder = package_folder(&root, &tool.npm_package)?;
     let version = version_of(&read_package_json(&folder)?)?;
+    // The paths go to Node.js as grants and as `NODE_PATH`: on Windows the verbatim form that
+    // `canonicalize` gives does not match the path that Node resolves a file to.
     Some(Installed {
-        root,
-        folder,
+        root: plain(root),
+        folder: plain(folder),
         version,
     })
+}
+
+/// `path` without the verbatim prefix (`\\?\C:\x` is `C:\x`) that `canonicalize` adds on Windows;
+/// a network path (`\\?\UNC\`) keeps it.
+fn plain(path: PathBuf) -> PathBuf {
+    let shortened = path
+        .to_str()
+        .and_then(|text| text.strip_prefix(VERBATIM_PREFIX))
+        .filter(|rest| !rest.starts_with(VERBATIM_UNC));
+    match shortened {
+        Some(rest) => PathBuf::from(rest),
+        None => path,
+    }
 }
 
 /// The folder of the global packages, from `npm root -g`.
@@ -144,7 +159,7 @@ fn version_of(text: &str) -> Option<ToolVersion> {
 mod tests {
     use std::fs;
 
-    use super::{outside_project, package_folder, version_of};
+    use super::{outside_project, package_folder, plain, version_of};
 
     #[test]
     fn the_version_is_the_top_level_field_and_nothing_else() {
@@ -153,6 +168,18 @@ mod tests {
         assert_eq!(version_of(text).unwrap().to_string(), "2.1.0");
         assert!(version_of("not json").is_none());
         assert!(version_of(r#"{"name":"x"}"#).is_none());
+    }
+
+    #[test]
+    fn the_verbatim_prefix_of_a_drive_path_is_taken_off() {
+        use std::path::PathBuf;
+        assert_eq!(
+            plain(PathBuf::from(r"\\?\C:\g\node_modules")),
+            PathBuf::from(r"C:\g\node_modules")
+        );
+        let network = PathBuf::from(r"\\?\UNC\host\share");
+        assert_eq!(plain(network.clone()), network);
+        assert_eq!(plain(PathBuf::from("/g/x")), PathBuf::from("/g/x"));
     }
 
     #[test]

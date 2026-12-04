@@ -175,3 +175,8 @@ pub const PERMISSION_LIST_MARKS: &[char] = &[',', '*'];
 /// What an error says when a granted path holds one of them.
 pub const PERMISSION_PATH_REFUSED: &str =
     "a path of the permission grant holds a comma or an asterisk";
+
+/// The prefix that `canonicalize` puts before a path on Windows.
+pub const VERBATIM_PREFIX: &str = r"\\?\";
+/// What follows it for a network path, which keeps the prefix.
+pub const VERBATIM_UNC: &str = r"UNC\";

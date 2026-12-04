@@ -69,7 +69,14 @@ mod tests {
 
     fn layout() -> Layout {
         let dir = tempfile::tempdir().unwrap();
-        let base = fs::canonicalize(dir.path()).unwrap();
+        // Node resolves to the plain form on Windows, so the grants must name that one.
+        let base = PathBuf::from(
+            fs::canonicalize(dir.path())
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .trim_start_matches(r"\\?\"),
+        );
         let project = base.join("project");
         let run = base.join("run");
         let root = base.join("global");
