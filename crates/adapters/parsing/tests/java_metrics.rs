@@ -140,6 +140,8 @@ mod tests {
         assert_eq!(literals("strings"), Some(4));
         // the value of a local final is an exception, the 2 and 50 of its sibling and the 7 are not
         assert_eq!(literals("local"), Some(3));
+        // the empty string is an exception
+        assert_eq!(literals("blank"), Some(0));
         // the annotation value is an exception; true, false and null are no literals; "a" is one
         assert_eq!(literals("flags"), Some(1));
         // the values of both annotations (also the array elements) are exceptions; the lambda counts
