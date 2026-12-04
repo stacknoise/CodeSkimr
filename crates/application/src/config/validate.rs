@@ -5,9 +5,10 @@ use std::collections::HashSet;
 use super::consts::{
     CALL_NAME_EXTRA, FORBIDDEN_EDITOR_SCHEMES, LANGUAGE_ID_EXTRA_CHARS, MAX_COMPARE_LINES_LIMIT,
     MAX_CREATED_SYMBOLS_LIMIT, MAX_INDEX_BYTES_LIMIT, MAX_INDEXER_MEMORY_MB,
-    MAX_OUTPUT_BYTES_LIMIT, MAX_PARALLEL_RUNS_LIMIT, MAX_TIMEOUT_SECONDS_LIMIT, PATH_SEPARATORS,
-    PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS, SEVERITY_CHECKS,
-    SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
+    MAX_OUTPUT_BYTES_LIMIT, MAX_PARALLEL_RUNS_LIMIT, MAX_TIMEOUT_SECONDS_LIMIT,
+    MAX_TSCONFIG_DEPTH_LIMIT, PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK,
+    SCHEME_EXTRA_CHARS, SEVERITY_CHECKS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX,
+    UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
@@ -63,6 +64,18 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     check_compare_lines(config.compare.max_lines)?;
     positive(keys::EXPLAIN_FLOW_MAX_NODES, config.explain.flow.max_nodes)?;
     check_metric_thresholds(&config.compare)
+}
+
+/// `scan.max_tsconfig_depth` must be positive and at most `MAX_TSCONFIG_DEPTH_LIMIT`.
+fn check_tsconfig_depth(depth: u32) -> Result<(), ConfigError> {
+    positive(keys::MAX_TSCONFIG_DEPTH, depth)?;
+    if depth > MAX_TSCONFIG_DEPTH_LIMIT {
+        return fail(
+            keys::MAX_TSCONFIG_DEPTH,
+            Violation::MustNotPass(u64::from(MAX_TSCONFIG_DEPTH_LIMIT)),
+        );
+    }
+    Ok(())
 }
 
 /// `compare.max_lines` must be positive and at most `MAX_COMPARE_LINES_LIMIT`.
@@ -521,7 +534,7 @@ fn check_scan(scan: &Scan) -> Result<(), ConfigError> {
     positive(keys::PARSE_TIMEOUT_MS, scan.parse_timeout_ms)?;
     positive(keys::MAX_SOURCE_MB, scan.max_source_mb)?;
     positive(keys::MAX_SIGNATURE_CHARS, scan.max_signature_chars)?;
-    positive(keys::MAX_TSCONFIG_DEPTH, scan.max_tsconfig_depth)?;
+    check_tsconfig_depth(scan.max_tsconfig_depth)?;
     positive(keys::MAX_CANDIDATES, scan.max_candidates)?;
     positive(keys::MAX_MEMORY_MB, scan.max_memory_mb)?;
     positive(keys::MAX_LEFT_OUT_LISTED, scan.max_left_out_listed)?;

@@ -346,6 +346,9 @@ impl Project<'_> {
     /// The aliases of the configuration `file` and of the ones it extends, at most `depth` deep;
     /// every file that was looked at is added to `seen`.
     fn read_aliases(&self, file: &Path, depth: usize, seen: &mut Vec<PathBuf>) -> Option<Aliases> {
+        if seen.iter().any(|known| known == file) {
+            return None;
+        }
         seen.push(file.to_path_buf());
         if !self.is_file(file) {
             return None;

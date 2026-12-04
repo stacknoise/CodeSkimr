@@ -102,6 +102,19 @@ fn a_longer_limit_follows_a_longer_chain_and_a_shorter_one_stops_sooner() {
 }
 
 #[test]
+fn files_that_extend_each_other_in_a_circle_end_the_chain_at_any_depth() {
+    let folder = tempfile::tempdir().expect("folder");
+    let root = folder.path();
+    write(root, "lib/x.ts", "");
+    write(root, "src/main.ts", "");
+    write(root, "a.json", "{ \"extends\": \"./b\" }");
+    write(root, "b.json", "{ \"extends\": \"./a\" }");
+    write(root, "tsconfig.json", "{ \"extends\": \"./a\" }");
+    let resolver = ModuleResolver::default().with_extends_depth(usize::MAX);
+    assert_eq!(resolve(&resolver, root, "src/main.ts", "#/x"), None);
+}
+
+#[test]
 fn two_projects_and_a_changed_configuration_do_not_share_aliases() {
     let (first, second) = (
         tempfile::tempdir().expect("folder"),

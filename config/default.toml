@@ -198,6 +198,7 @@ max_source_mb = 2048
 max_signature_chars = 400
 # Most configuration files (`tsconfig.json`) that a chain of `extends` may pass when the aliases of TypeScript and
 # JavaScript imports are read (ADR 0146). A longer chain gives no aliases, and its imports stay plain names.
+# At most 32: the chain is followed recursively. Files that extend each other in a circle end the chain at the first file seen twice.
 max_tsconfig_depth = 5
 # Level 1 gives up a place in the code whose name reaches more than this many symbols only through the name
 # alone (a property `id`, a call `dispose()` on a receiver of unknown type): such a place is no usage of any
