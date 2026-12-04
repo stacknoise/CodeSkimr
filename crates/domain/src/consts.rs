@@ -265,6 +265,10 @@ pub const PERMISSION_OPEN_CONFIRMATION: &str = "open_confirmation";
 /// Whole percent of a share of 1.0, for integer percent arithmetic.
 pub const PERCENT_BASE: usize = 100;
 
+/// The number of candidate pairs from which the search for similar bodies cleans its list of
+/// pairs that were found more than once (about 16 MB). Below it the list is cleaned once, at the end.
+pub(crate) const COMPACT_PAIRS_FROM: usize = 1 << 20;
+
 /// Label of `ToolRole::Indexer`.
 pub const TOOL_ROLE_INDEXER: &str = "indexer";
 /// Label of `ToolRole::Toolchain`.
