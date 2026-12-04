@@ -435,7 +435,7 @@ pub fn command_api_over(
     (events, secrets): (EventBus, Arc<Secrets>),
     ((runner, running), window): ((Option<Arc<dyn IndexRunner>>, RunningScans), Window),
 ) -> Result<(CommandApi, Arc<ConfirmationDesk>), CodedError> {
-    let runner = runner.unwrap_or_else(|| index_runner(locations));
+    let runner = runner.unwrap_or_else(|| index_runner(locations, &config.level2));
     let indexers = indexer_check(locations, runner.clone())?;
     let tools = tool_checker(catalog, (locations, runner))?;
     let context = Arc::new(Context {

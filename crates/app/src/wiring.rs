@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use crate::starting_folders::AbapGitStartingFolders;
 use codeskimr_application::alerts::AlertStep;
-use codeskimr_application::config::Config;
+use codeskimr_application::config::{Config, ContainerProgram, ContainerSettings, Level2, Runtime};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::ids::ProjectIds;
@@ -18,7 +18,7 @@ use codeskimr_application::level2::{Level2Pass, LimitSource};
 use codeskimr_application::metrics::StandardMetrics;
 use codeskimr_application::pipeline::ReportStep;
 use codeskimr_application::pipeline::{Scanner, ScannerPorts};
-use codeskimr_application::ports::{AuthError, Credential, CredentialStore};
+use codeskimr_application::ports::{AuthError, Credential, CredentialStore, EngineKind};
 use codeskimr_application::ports::{
     FileAnalyzer, FileDiscovery, FolderLister, IndexRunner, IndexerSpec, SnippetFingerprinter,
     SourceProvider,
@@ -26,6 +26,7 @@ use codeskimr_application::ports::{
 use codeskimr_application::resolve::ScopedResolver;
 use codeskimr_application::tools::{IndexerCheck, IndexerOverview, ToolCheckPorts, ToolChecker};
 use codeskimr_codes::ErrorCode;
+use codeskimr_container::{CliEngines, ContainerIndexRunner};
 use codeskimr_domain::{CredentialId, LanguageId};
 use codeskimr_indexer::ProcessIndexRunner;
 use codeskimr_parsing::{Blake3Digest, LanguagePacks, PackTools, TreeSitterAnalyzer};
@@ -40,7 +41,7 @@ use codeskimr_storage::{SqliteStore, StoreOptions};
 use crate::clock::SystemClock;
 use crate::consts::{
     BYTES_PER_MB, HEADER_EXTENSION, HEADER_LANGUAGE_AUTO, LOG_HEADER_LANGUAGE_IGNORED,
-    REQUIREMENT_MAX_BYTES, is_reserved_credential,
+    PATH_VARIABLE, REQUIREMENT_MAX_BYTES, is_reserved_credential,
 };
 use crate::locations::Locations;
 use crate::redact::redact;
@@ -119,7 +120,7 @@ pub fn scanner_over(
     let indexers = analysis.indexers.clone();
     let ids = shared_ids(locations.database());
     let pass = Level2Pass {
-        runner: index_runner(locations),
+        runner: index_runner(locations, &config.level2),
         importer: Arc::new(ScipImporter::new(Arc::new(FolderText))),
         consent: store.clone(),
         discovery: Arc::clone(&discovery),
@@ -177,11 +178,34 @@ fn alert_step(store: &Arc<SqliteStore>, events: EventBus) -> AlertStep {
     }
 }
 
-/// The runner that finds out which tools exist, for the check of ADR 0033: version queries only,
-/// in the data folder (never in a project), with the allow-listed environment of the indexer.
+/// The runner of level 2: the indexers as programs of the user, or in containers (ADR 0138), as
+/// `level2.runtime` says. For the check of ADR 0033 it asks which tools exist: version queries
+/// only, in the data folder (never in a project), with the allow-listed environment of the indexer.
 #[must_use]
-pub fn index_runner(locations: &Locations) -> Arc<dyn IndexRunner> {
-    Arc::new(ProcessIndexRunner::new(locations.data_dir.clone(), redact))
+pub fn index_runner(locations: &Locations, level2: &Level2) -> Arc<dyn IndexRunner> {
+    match level2.runtime {
+        Runtime::Native => Arc::new(ProcessIndexRunner::new(locations.data_dir.clone(), redact)),
+        Runtime::Container => container_runner(locations, &level2.container),
+    }
+}
+
+/// The runner that runs every indexer in a container of the program the owner chose. The program
+/// is searched on the `PATH` of the user and never inside the project of a run.
+fn container_runner(locations: &Locations, container: &ContainerSettings) -> Arc<dyn IndexRunner> {
+    let kind = match container.engine {
+        ContainerProgram::Docker => EngineKind::Docker,
+        ContainerProgram::Podman => EngineKind::Podman,
+    };
+    let engines = CliEngines::new(
+        kind,
+        std::env::var_os(PATH_VARIABLE).unwrap_or_default(),
+        locations.data_dir.clone(),
+        std::env::vars_os().collect(),
+    );
+    Arc::new(
+        ContainerIndexRunner::with_provider(Arc::new(engines), locations.data_dir.clone())
+            .with_root_release(container.allow_root_daemon),
+    )
 }
 
 /// Builds the check of the tools that level 2 needs, asking `runner` which tools exist.

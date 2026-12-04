@@ -1,6 +1,6 @@
 # Level 2 in a container: the building blocks (ADR 0138)
 
-`crates/adapters/container` (`codeskimr_container`) holds the parts of the container backend that decide what is allowed. They are plain functions, so tests pin each rule. The crate starts no process and has no workspace dependency; the runner that uses it (`ContainerIndexRunner` behind the `IndexRunner` port) and the egress proxy container come with the next packages. Nothing calls the crate yet, so the behaviour of a scan does not change.
+`crates/adapters/container` (`codeskimr_container`) holds the parts of the container backend that decide what is allowed. They are plain functions, so tests pin each rule. The crate starts no process and has no workspace dependency; the runner that uses it (`ContainerIndexRunner` behind the `IndexRunner` port) and the egress proxy container come with the next packages. Since step 2b-2 the app wires the runner in behind the setting `level2.runtime` (see "Wiring" below); it is `native` by default, so a scan behaves as before unless the owner switches it.
 
 ## What is here
 
@@ -99,8 +99,8 @@ and macOS (the modes of files that come from a Windows host).
 
 Required before the runner is wired in (step 2b-2), from the reviews of step 2b-1:
 
-- The real-engine tests of `tests/engine` run in CI against Docker and against Podman (issue
-  #1378). Until then they are ignored there and were run by hand.
+- Done (issue #1378): the real-engine tests of `tests/engine` run in CI against Docker and against
+  Podman (jobs `container engine (docker)` and `container engine (podman)`, rootless on ubuntu).
 - Done (issue #1377): `check` asks the engine whether the daemon is local. Docker: the endpoint of
   the current context (`docker context inspect`) must be a Unix socket or a named pipe; Podman:
   `host.serviceIsRemote` of `podman info` must be `false`. A TCP or SSH endpoint, a missing field
@@ -133,3 +133,22 @@ Known residual risks of the engine adapter (accepted, written down on purpose):
 Still open before step 2b-2 (security review of #1375 and #1404): `inspect` of the container after
 `create` confirms the hardening; a `--` before names in the argument lists; cleanup of leftovers of
 earlier processes by label at start (rule 16 of the ADR amendment).
+
+## Wiring (step 2b-2)
+
+- `level2.runtime = "native" | "container"` (default `native`) chooses where the indexers run. It is
+  read from the user config file and command line flags only: a `[level2]` table of a scanned
+  project is ignored, and the app does not offer it for editing (it decides where project code
+  runs).
+- `[level2.container]`: `engine = "docker" | "podman"` (default `docker`) names the program, and
+  `allow_root_daemon = false` is the release of the owner for a daemon that runs as root (ADR 0138,
+  point 4; rootless Docker, rootless Podman and Docker Desktop need none).
+- `wiring::index_runner(locations, level2)` builds the runner. With `container` it uses
+  `ContainerIndexRunner` with a `CliEngines` provider: the engine program is searched on the
+  `PATH` of the user for every check and run, never inside the project of the run (for a check
+  without a project: never inside the data folder).
+- A language whose pack has no `[indexer.container]` plan is `Unavailable` under the container
+  runtime, so level 1 stays. No pack names a container image yet; that needs the published images
+  (digest) and is the next step.
+- The container still has no network (`--network=none`); the egress proxy and the internal network
+  come in step 3 with their own security review.

@@ -487,6 +487,44 @@ pub struct Level2 {
     /// Most memory in megabytes per indexer, by the name of the indexer; `0` means the indexer
     /// follows `max_memory_mb` (ADR 0100).
     pub indexer_memory_mb: BTreeMap<String, u32>,
+    /// Where the indexers run: as programs of the user or in containers (ADR 0138).
+    pub runtime: Runtime,
+    /// The settings of the container runtime; used only if `runtime` is `container`.
+    pub container: ContainerSettings,
+}
+
+/// Where level 2 runs its indexers (ADR 0138).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Runtime {
+    /// The indexers run as programs of the user, as before.
+    #[default]
+    Native,
+    /// Every indexer runs in a container of Docker or Podman.
+    Container,
+}
+
+/// The program that runs the containers (ADR 0138).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ContainerProgram {
+    /// `docker` (Docker Engine or Docker Desktop).
+    #[default]
+    Docker,
+    /// `podman`.
+    Podman,
+}
+
+/// `[level2.container]`: the container runtime of level 2 (ADR 0138). Read from the user config
+/// file, the values saved in the app and command line flags only, like the rest of `[level2]`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContainerSettings {
+    /// The program that runs the containers.
+    pub engine: ContainerProgram,
+    /// Whether a daemon that runs as root may run a container. Off by default: a root daemon is a
+    /// way to root for whoever escapes from the container (ADR 0138, point 4).
+    pub allow_root_daemon: bool,
 }
 
 /// The local server (blueprint 10.3).

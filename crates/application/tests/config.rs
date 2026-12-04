@@ -1,7 +1,8 @@
 //! Tests of the configuration: defaults, override chain and validation (blueprint section 14).
 
 use codeskimr_application::config::{
-    BridgeKind, Config, ConfigError, ConfigLayer, CycleRule, LayerSource, Violation,
+    BridgeKind, Config, ConfigError, ConfigLayer, ContainerProgram, CycleRule, LayerSource,
+    Runtime, Violation,
 };
 use codeskimr_codes::{Coded, ErrorCode};
 
@@ -107,6 +108,33 @@ fn level2_defaults_are_256_mib_and_half() {
     assert_eq!(config.level2.max_index_bytes, 256 * 1024 * 1024);
     assert!((config.level2.min_mapped - 0.5).abs() < f64::EPSILON);
     assert_eq!(config.level2.max_created_symbols, 100_000);
+}
+
+/// Indexers run as programs of the user unless the owner chooses the container runtime, and a
+/// scanned project cannot choose it (ADR 0138).
+#[test]
+fn the_container_runtime_is_off_and_only_the_owner_turns_it_on() {
+    let defaults = Config::defaults().expect("shipped defaults are valid");
+    assert_eq!(defaults.level2.runtime, Runtime::Native);
+    assert_eq!(defaults.level2.container.engine, ContainerProgram::Docker);
+    assert!(!defaults.level2.container.allow_root_daemon);
+
+    let owner = Config::resolve(&[user(
+        "[level2]\nruntime = \"container\"\n[level2.container]\nengine = \"podman\"\nallow_root_daemon = true\n",
+    )])
+    .expect("valid owner settings");
+    assert_eq!(owner.level2.runtime, Runtime::Container);
+    assert_eq!(owner.level2.container.engine, ContainerProgram::Podman);
+    assert!(owner.level2.container.allow_root_daemon);
+
+    let hostile = Config::resolve(&[project(
+        "[level2]\nruntime = \"container\"\n[level2.container]\nallow_root_daemon = true\n",
+    )])
+    .expect("the project's level2 table is ignored, not an error");
+    assert_eq!(hostile.level2.runtime, Runtime::Native);
+    assert!(!hostile.level2.container.allow_root_daemon);
+
+    assert!(Config::resolve(&[user("[level2]\nruntime = \"vm\"\n")]).is_err());
 }
 
 #[test]

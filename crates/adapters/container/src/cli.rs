@@ -10,6 +10,7 @@ use std::ffi::{OsStr, OsString};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use codeskimr_application::cancel::CancelToken;
@@ -28,6 +29,7 @@ use crate::consts::{
 };
 use crate::engine::Engine;
 use crate::info::{docker_endpoint_is_local, podman_service_is_local};
+use crate::provider::EngineProvider;
 use crate::staging::stage;
 use crate::tar::read_single_file;
 
@@ -261,6 +263,48 @@ fn shorten(text: &str) -> String {
         .chars()
         .take(MESSAGE_LIMIT_CHARS)
         .collect()
+}
+
+/// Makes a [`CliEngine`] for every check or run, searching the program in `search_path` and never
+/// inside the folder it is told to avoid.
+pub struct CliEngines {
+    kind: EngineKind,
+    search_path: OsString,
+    scratch: PathBuf,
+    source_env: Vec<(OsString, OsString)>,
+}
+
+impl CliEngines {
+    /// A provider for the program of `kind`. `search_path` is the `PATH` of the user, `scratch` the
+    /// neutral working folder and `source_env` the environment of the application (only the allow
+    /// list reaches the program).
+    #[must_use]
+    pub fn new(
+        kind: EngineKind,
+        search_path: OsString,
+        scratch: PathBuf,
+        source_env: Vec<(OsString, OsString)>,
+    ) -> Self {
+        Self {
+            kind,
+            search_path,
+            scratch,
+            source_env,
+        }
+    }
+}
+
+impl EngineProvider for CliEngines {
+    fn engine(&self, avoid: &Path) -> Result<Arc<dyn ContainerEngine>, EngineFailure> {
+        let engine = CliEngine::new(
+            self.kind,
+            &self.search_path,
+            avoid,
+            self.scratch.clone(),
+            &self.source_env,
+        )?;
+        Ok(Arc::new(engine))
+    }
 }
 
 impl ContainerEngine for CliEngine {

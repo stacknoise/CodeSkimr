@@ -371,6 +371,34 @@ fn a_daemon_on_another_machine_starts_nothing_and_gets_no_project() {
     assert!(!calls.iter().any(|call| call.starts_with("copy_in")));
 }
 
+/// A provider whose engine program cannot be found.
+struct NoProgram;
+
+impl codeskimr_container::EngineProvider for NoProgram {
+    fn engine(&self, _avoid: &Path) -> Result<Arc<dyn ContainerEngine>, EngineFailure> {
+        Err(EngineFailure::Unavailable("not found".to_owned()))
+    }
+}
+
+#[test]
+fn an_engine_program_that_is_not_found_starts_nothing() {
+    let fixture = Fixture::new();
+    let runner = codeskimr_container::ContainerIndexRunner::with_provider(
+        Arc::new(NoProgram),
+        fixture.data.path().to_path_buf(),
+    );
+    match runner.check(&spec()) {
+        IndexerStatus::Unavailable { problems, .. } => {
+            assert!(matches!(problems[0].issue, ToolIssue::NotRunnable { .. }));
+        }
+        IndexerStatus::Ready { .. } => panic!("no engine program"),
+    }
+    assert_eq!(
+        code_of(fixture.run(&runner, &spec(), &CancelToken::new())),
+        ErrorCode::IndexerUnavailable
+    );
+}
+
 #[test]
 fn a_language_without_a_container_plan_or_with_a_tag_is_unavailable() {
     let fixture = Fixture::new();

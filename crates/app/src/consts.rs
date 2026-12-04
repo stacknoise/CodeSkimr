@@ -997,3 +997,6 @@ pub const MCP_SWITCH_THREAD_NAME: &str = "codeskimr-mcp-switch";
 
 /// Added to the name of the baseline file for the neighbour it is written to first (ADR 0142).
 pub const BASELINE_NEIGHBOUR_SUFFIX: &str = ".new";
+
+/// The environment variable that lists the folders where programs are searched.
+pub const PATH_VARIABLE: &str = "PATH";

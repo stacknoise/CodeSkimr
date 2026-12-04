@@ -100,7 +100,7 @@ pub(crate) fn project_tools(
     let wiring = Wiring {
         locations,
         messages: Arc::clone(messages),
-        runner: index_runner(locations),
+        runner: index_runner(locations, &config.level2),
         running: RunningScans::default(),
         limits: None,
     };
@@ -193,7 +193,7 @@ fn http_service_over(
     let wiring = Wiring {
         locations,
         messages: Arc::clone(&messages),
-        runner: runner.unwrap_or_else(|| index_runner(locations)),
+        runner: runner.unwrap_or_else(|| index_runner(locations, &config.level2)),
         running,
         limits,
     };
@@ -232,7 +232,7 @@ pub(crate) fn lookup_tools(
     let wiring = Wiring {
         locations,
         messages: Arc::new(Messages::load().map_err(CodedError::caused_by)?),
-        runner: index_runner(locations),
+        runner: index_runner(locations, &config.level2),
         running: RunningScans::default(),
         limits: None,
     };

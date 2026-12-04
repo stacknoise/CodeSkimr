@@ -28,11 +28,12 @@ use crate::error::{ContainerRunError, Failure};
 use crate::files::project_files;
 use crate::image::ImageRef;
 use crate::info::classify_info;
+use crate::provider::{EngineProvider, FixedEngine};
 
 /// Runs indexers in containers through a [`ContainerEngine`]. The temporary folder of every index
 /// lives inside `data_dir` and is removed when the returned [`IndexArtifact`] is dropped.
 pub struct ContainerIndexRunner {
-    engine: Arc<dyn ContainerEngine>,
+    engines: Arc<dyn EngineProvider>,
     data_dir: std::path::PathBuf,
     root_released: bool,
 }
@@ -41,8 +42,16 @@ impl ContainerIndexRunner {
     /// A runner that keeps its temporary folders in `data_dir`.
     #[must_use]
     pub fn new(engine: Arc<dyn ContainerEngine>, data_dir: std::path::PathBuf) -> Self {
+        Self::with_provider(Arc::new(FixedEngine(engine)), data_dir)
+    }
+
+    /// A runner that asks `engines` for its engine before every check and run, with the folder
+    /// that no program of the engine may come from (the project of the run, or `data_dir` for a
+    /// check).
+    #[must_use]
+    pub fn with_provider(engines: Arc<dyn EngineProvider>, data_dir: std::path::PathBuf) -> Self {
         Self {
-            engine,
+            engines,
             data_dir,
             root_released: false,
         }
@@ -56,16 +65,16 @@ impl ContainerIndexRunner {
         self
     }
 
-    fn kind(&self) -> Engine {
-        match self.engine.kind() {
+    fn kind_of(engine: &dyn ContainerEngine) -> Engine {
+        match engine.kind() {
             EngineKind::Docker => Engine::Docker,
             EngineKind::Podman => Engine::Podman,
         }
     }
 
     /// What is wrong with the engine, the daemon or the image; empty if the run may start.
-    fn problems(&self, plan: &ContainerPlan) -> Vec<ToolProblem> {
-        let program = self.kind().program();
+    fn problems(&self, engine: &dyn ContainerEngine, plan: &ContainerPlan) -> Vec<ToolProblem> {
+        let program = Self::kind_of(engine).program();
         let unrunnable = |output: String| ToolProblem {
             program: program.to_owned(),
             issue: ToolIssue::NotRunnable { output },
@@ -73,23 +82,23 @@ impl ContainerIndexRunner {
         if ImageRef::parse(&plan.image).is_err() {
             return vec![unrunnable(BAD_IMAGE_TEXT.to_owned())];
         }
-        match self.engine.is_local() {
+        match engine.is_local() {
             Ok(true) => {}
             Ok(false) => return vec![unrunnable(REMOTE_DAEMON_TEXT.to_owned())],
             Err(failure) => return vec![unrunnable(failure_text(&failure))],
         }
-        let info = match self.engine.info() {
+        let info = match engine.info() {
             Ok(info) => info,
             Err(failure) => return vec![unrunnable(failure_text(&failure))],
         };
-        match classify_info(self.kind(), &info) {
+        match classify_info(Self::kind_of(engine), &info) {
             Err(error) => return vec![unrunnable(error.to_string())],
             Ok(daemon) if !daemon.may_run(self.root_released) => {
                 return vec![unrunnable(ROOT_DAEMON_TEXT.to_owned())];
             }
             Ok(_) => {}
         }
-        match self.engine.has_image(&plan.image) {
+        match engine.has_image(&plan.image) {
             Ok(true) => Vec::new(),
             Ok(false) => vec![ToolProblem {
                 program: plan.image.clone(),
@@ -110,17 +119,22 @@ impl ContainerIndexRunner {
                 issue: ToolIssue::Missing,
             }]));
         };
-        let problems = self.problems(plan);
+        let engine = self
+            .engines
+            .engine(job.permit.project_root())
+            .map_err(|failure| unavailable_by(plan, &failure))?;
+        let engine = engine.as_ref();
+        let problems = self.problems(engine, plan);
         if !problems.is_empty() {
             return Err(ContainerRunError::Unavailable(problems));
         }
         let run_id = Self::next_run_id()?;
         let _cleanup = Cleanup {
-            engine: self.engine.as_ref(),
+            engine,
             run_id: &run_id,
         };
         let spec = container_spec(job, plan, &run_id)?;
-        self.run_container(job, &spec, cancel)
+        self.run_container(engine, job, &spec, cancel)
     }
 
     /// A new id of 128 random bits in hexadecimal: no other process, and no run left behind by
@@ -133,18 +147,18 @@ impl ContainerIndexRunner {
 
     /// Makes the volume and the container and copies the project in.
     fn prepare(
-        &self,
+        engine: &dyn ContainerEngine,
         job: &IndexJob<'_>,
         spec: &ContainerSpec,
         cancel: &CancelToken,
     ) -> Result<(), ContainerRunError> {
         let args = create_args(spec).map_err(|error| failed(Failure::Spec(error)))?;
         if let Some((volume, _)) = &spec.volume {
-            self.engine
+            engine
                 .create_volume(volume, &spec.run_id)
                 .map_err(|failure| engine_failed(&failure))?;
         }
-        self.engine
+        engine
             .create(&args)
             .map_err(|failure| engine_failed(&failure))?;
         let root = job.permit.project_root();
@@ -155,11 +169,12 @@ impl ContainerIndexRunner {
             files: &files,
             work: WORK_DIR,
         };
-        self.engine.copy_in(&copy, cancel).map_err(started_failed)
+        engine.copy_in(&copy, cancel).map_err(started_failed)
     }
 
     fn run_container(
         &self,
+        engine: &dyn ContainerEngine,
         job: &IndexJob<'_>,
         spec: &ContainerSpec,
         cancel: &CancelToken,
@@ -167,7 +182,7 @@ impl ContainerIndexRunner {
         if cancel.is_cancelled() {
             return Err(ContainerRunError::Cancelled);
         }
-        self.prepare(job, spec, cancel)?;
+        Self::prepare(engine, job, spec, cancel)?;
         if cancel.is_cancelled() {
             return Err(ContainerRunError::Cancelled);
         }
@@ -175,8 +190,7 @@ impl ContainerIndexRunner {
         job.permit
             .recheck()
             .map_err(ContainerRunError::NotConfirmed)?;
-        let exit = self
-            .engine
+        let exit = engine
             .start(&spec.name, job.limits.timeout, cancel)
             .map_err(started_failed)?;
         if exit.out_of_memory {
@@ -185,11 +199,12 @@ impl ContainerIndexRunner {
         if exit.code != Some(0) {
             return Err(failed(Failure::Exit(exit.code)));
         }
-        self.fetch_index(&spec.name, job.limits.max_output_bytes, cancel)
+        self.fetch_index(engine, &spec.name, job.limits.max_output_bytes, cancel)
     }
 
     fn fetch_index(
         &self,
+        engine: &dyn ContainerEngine,
         name: &str,
         largest: u64,
         cancel: &CancelToken,
@@ -199,7 +214,7 @@ impl ContainerIndexRunner {
             .tempdir_in(&self.data_dir)
             .map_err(|error| failed(Failure::Io(error.to_string())))?;
         let target = folder.path().join(HOST_INDEX_FILE);
-        self.engine
+        engine
             .copy_out(
                 &CopyOut {
                     container: name,
@@ -285,6 +300,20 @@ fn command(spec: &IndexerSpec) -> Vec<String> {
     command
 }
 
+/// The problem when no engine program can be started at all.
+fn not_runnable(plan: &ContainerPlan, failure: &EngineFailure) -> ToolProblem {
+    ToolProblem {
+        program: plan.image.clone(),
+        issue: ToolIssue::NotRunnable {
+            output: failure_text(failure),
+        },
+    }
+}
+
+fn unavailable_by(plan: &ContainerPlan, failure: &EngineFailure) -> ContainerRunError {
+    ContainerRunError::Unavailable(vec![not_runnable(plan, failure)])
+}
+
 fn failed(failure: Failure) -> ContainerRunError {
     ContainerRunError::Failed(failure)
 }
@@ -318,7 +347,10 @@ impl IndexRunner for ContainerIndexRunner {
                 issue: ToolIssue::Missing,
             }]);
         };
-        let problems = self.problems(plan);
+        let problems = match self.engines.engine(&self.data_dir) {
+            Ok(engine) => self.problems(engine.as_ref(), plan),
+            Err(failure) => vec![not_runnable(plan, &failure)],
+        };
         if problems.is_empty() {
             IndexerStatus::ready()
         } else {

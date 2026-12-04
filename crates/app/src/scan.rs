@@ -723,7 +723,7 @@ fn session(
         (events.clone(), secrets),
         None,
     );
-    let tools = tool_checker(store, (locations, index_runner(locations)))?;
+    let tools = tool_checker(store, (locations, index_runner(locations, &config.level2)))?;
     let build_folders = writes_folders(&analysis);
     Ok(Session {
         build_folders,
