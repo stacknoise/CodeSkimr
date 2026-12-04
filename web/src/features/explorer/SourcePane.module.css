@@ -50,7 +50,7 @@
     font: 12.5px/var(--code-line) var(--font-mono);
 }
 
-/* The line that a jump from another screen asked for: a band behind the code. */
+/* The line that a jump from another screen asked for: a band behind the code (gutter and text are positioned too, so they stay above it). */
 .mark {
     position: absolute;
     left: 0;
@@ -73,11 +73,13 @@
 }
 
 .text {
+    position: relative;
     margin: 0;
     font: inherit;
 }
 
 .gutter {
+    position: relative;
     margin: 0;
     font: inherit;
     flex: none;
