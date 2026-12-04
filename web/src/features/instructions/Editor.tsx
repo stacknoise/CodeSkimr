@@ -2,9 +2,9 @@ import { createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TabBar, type TabItem } from "../../shared/ui/TabBar";
-import { cx } from "../../shared/ui/cx";
+import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import type { Failure } from "../explorer/failure";
-import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { ConflictDialog } from "./ConflictDialog";
 import {
   EDIT_TAB,
@@ -52,19 +52,12 @@ function ScopeFields(props: { draft: Draft; change: (part: Partial<Draft>) => vo
     <div class={styles.field}>
       <span class={styles.fieldLabel}>{t(I18N_KEYS.INSTR_FIELD_SCOPE)}</span>
       <div class={styles.scopeRow}>
-        <div class={styles.segments} role="group" aria-label={t(I18N_KEYS.INSTR_FIELD_SCOPE)}>
-          <For each={SCOPE_KINDS}>
-            {(kind) => (
-              <BareButton
-                class={cx(styles.segment, props.draft.scopeKind === kind.id && styles.on)}
-                aria-pressed={props.draft.scopeKind === kind.id}
-                onClick={() => props.change({ scopeKind: kind.id, scopeName: "" })}
-              >
-                {t(kind.label)}
-              </BareButton>
-            )}
-          </For>
-        </div>
+        <ToggleGroup
+          label={t(I18N_KEYS.INSTR_FIELD_SCOPE)}
+          options={SCOPE_KINDS.map((kind) => ({ id: kind.id, text: t(kind.label) }))}
+          value={props.draft.scopeKind}
+          onChange={(scopeKind) => props.change({ scopeKind, scopeName: "" })}
+        />
         <Show when={NAME_HINTS[props.draft.scopeKind]}>
           {(hint) => (
             <input

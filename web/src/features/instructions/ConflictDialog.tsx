@@ -19,6 +19,7 @@ function Version(props: { label: string; text: string; other: string }) {
   return (
     <section class={styles.version}>
       <h3>{props.label}</h3>
+      {/* code-plain: the two versions of a text with the changed lines marked, no code. */}
       <pre class={styles.lines}>
         <For each={markLines(props.text, props.other)}>
           {(line) => <span class={cx(line.changed && styles.changed)}>{line.text}</span>}

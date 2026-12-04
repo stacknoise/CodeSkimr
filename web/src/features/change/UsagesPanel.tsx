@@ -3,15 +3,16 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
+import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import { Code } from "../../shared/code/Code";
 import { Pill } from "../../shared/ui/Pill";
 import { CERTAINTY } from "../../shared/certainty/consts";
 import { CertaintyFilter, PreliminaryChip } from "../../shared/certainty/CertaintyFilter";
 import { byCertainty, certaintyCounts, hiddenByFilter } from "../../shared/certainty/filter";
-import { BareButton } from "../../shared/ui/Button";
 import { ChangeName } from "./ChangeName";
 import {
   CAUSE,
+  OPEN_FILTER,
   CAUSE_MOVED,
   CONFIDENCE,
   COLUMN_JOIN,
@@ -188,22 +189,15 @@ function Group(props: UsageGroup) {
 /** The two buttons that switch the list between the places still open and all. */
 function Filter(props: { open: number; all: number }) {
   return (
-    <div class={styles.filter} role="group" aria-label={t(I18N_KEYS.CHANGE_VIEW_FILTER_LABEL)}>
-      <BareButton
-        class={cx(styles.toggle, changeOnlyOpen() && styles.on)}
-        aria-pressed={changeOnlyOpen()}
-        onClick={() => showOnlyOpen(true)}
-      >
-        {t(I18N_KEYS.CHANGE_VIEW_FILTER_OPEN, { count: props.open })}
-      </BareButton>
-      <BareButton
-        class={cx(styles.toggle, !changeOnlyOpen() && styles.on)}
-        aria-pressed={!changeOnlyOpen()}
-        onClick={() => showOnlyOpen(false)}
-      >
-        {t(I18N_KEYS.CHANGE_VIEW_FILTER_ALL, { count: props.all })}
-      </BareButton>
-    </div>
+    <ToggleGroup
+      label={t(I18N_KEYS.CHANGE_VIEW_FILTER_LABEL)}
+      options={[
+        { id: OPEN_FILTER.open, text: t(I18N_KEYS.CHANGE_VIEW_FILTER_OPEN, { count: props.open }) },
+        { id: OPEN_FILTER.all, text: t(I18N_KEYS.CHANGE_VIEW_FILTER_ALL, { count: props.all }) },
+      ]}
+      value={changeOnlyOpen() ? OPEN_FILTER.open : OPEN_FILTER.all}
+      onChange={(id) => showOnlyOpen(id === OPEN_FILTER.open)}
+    />
   );
 }
 
