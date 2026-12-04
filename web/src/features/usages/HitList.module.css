@@ -99,7 +99,7 @@
 .hit {
     min-width: max-content;
     display: grid;
-    align-items: center;
+    align-items: start;
     gap: var(--space-12);
     padding: var(--space-6) var(--space-16);
     border-bottom: 1px solid var(--line-soft);
@@ -167,10 +167,12 @@
     color: var(--muted);
 }
 
+/* A code line is never cut: it breaks inside its column and the row grows (design rule: code is not
+ * cut off); the tooltip still holds the whole line. */
 .code {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: pre;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
     font: 12px var(--font-mono);
     color: var(--ink-2);
 }
