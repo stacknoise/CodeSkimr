@@ -1,8 +1,22 @@
 import { createMemo, For, Show } from "solid-js";
+import { TEXT_SPACE } from "../../shared/ui/consts";
 import { type MessageKey, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
-import { ARROW, ARROW_HEAD, ARROW_ID, ATTRIBUTE, CORNER, GEOMETRY, HALF, NODE } from "./consts";
+import {
+  ARROW,
+  ARROW_HEAD,
+  ARROW_ID,
+  ARROW_URL,
+  ATTRIBUTE,
+  CORNER,
+  GEOMETRY,
+  HALF,
+  NODE,
+  PICK_KEYS,
+  POINT_SEPARATOR,
+  ROLE_BUTTON,
+} from "./consts";
 import { unfold, unfolded } from "./explain";
 import { type ShownNode, analyse, foldFlow } from "./fold";
 import { labelOf } from "./link";
@@ -50,8 +64,8 @@ function Shape(props: { box: Box }) {
       [b().x + slant, b().y + b().height],
       [b().x, b().y + b().height / HALF],
     ]
-      .map((point) => point.join(","))
-      .join(" ");
+      .map((point) => point.join(POINT_SEPARATOR))
+      .join(TEXT_SPACE);
   return (
     <Show
       when={b().kind === NODE.decision || b().kind === NODE.loop}
@@ -93,13 +107,13 @@ function Node(props: {
   return (
     <g
       class={cx(styles.node, styles[props.box.kind], props.marked && styles.marked)}
-      role={pickable() ? "button" : undefined}
+      role={pickable() ? ROLE_BUTTON : undefined}
       tabindex={pickable() ? 0 : undefined}
       aria-pressed={pickable() && props.node.owner === undefined ? props.marked : undefined}
       {...{ [ATTRIBUTE.node]: props.node.id }}
       onClick={() => pickable() && pick()}
       onKeyDown={(event) => {
-        if (pickable() && (event.key === "Enter" || event.key === " ")) {
+        if (pickable() && PICK_KEYS.includes(event.key)) {
           event.preventDefault();
           pick();
         }
@@ -124,7 +138,7 @@ function Edge(props: { arrow: Arrow }) {
   const word = () => EDGE_WORD[props.arrow.kind];
   return (
     <>
-      <path class={styles.edge} d={props.arrow.path} marker-end={`url(#${ARROW_ID})`} />
+      <path class={styles.edge} d={props.arrow.path} marker-end={ARROW_URL} />
       <Show when={word()}>
         {(key) => (
           <text

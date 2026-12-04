@@ -1,4 +1,5 @@
 import { Show } from "solid-js";
+import { TEXT_SPACE } from "../../shared/ui/consts";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
@@ -23,7 +24,7 @@ export function ScopeLink(props: { scope: Scope; onJump?: () => void }) {
     <>
       <span>{scopeWord(props.scope.kind)}</span>
       <Show when={props.scope.kind !== SCOPE_KIND.project}>
-        {" "}
+        {TEXT_SPACE}
         <Show when={linked()} fallback={<code class={styles.mono}>{props.scope.name}</code>}>
           <LinkButton
             title={t(I18N_KEYS.INSTR_SYMBOL_HINT)}

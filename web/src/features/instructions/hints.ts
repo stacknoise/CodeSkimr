@@ -2,6 +2,7 @@ import {
   CODE_POINT_END,
   CODE_POINT_START,
   HEX_BASE,
+  HEX_PAD,
   HEX_WIDTH,
   HINT_PATTERNS,
   INVISIBLE_PATTERN,
@@ -23,7 +24,7 @@ export function visible(line: string): string {
   return line.replace(
     INVISIBLE_PATTERN,
     (mark) =>
-      `${CODE_POINT_START}${(mark.codePointAt(0) ?? 0).toString(HEX_BASE).toUpperCase().padStart(HEX_WIDTH, "0")}${CODE_POINT_END}`,
+      `${CODE_POINT_START}${(mark.codePointAt(0) ?? 0).toString(HEX_BASE).toUpperCase().padStart(HEX_WIDTH, HEX_PAD)}${CODE_POINT_END}`,
   );
 }
 

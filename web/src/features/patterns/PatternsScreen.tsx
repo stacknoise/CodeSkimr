@@ -1,4 +1,5 @@
 import { For, type Resource, Show } from "solid-js";
+import { TEXT_SPACE } from "../../shared/ui/consts";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
@@ -42,7 +43,7 @@ function Count(props: { places: Places; pattern: string }) {
           >
             {count(found(), currentLanguage())}
             <Show when={experimentalIn(props.places, props.pattern)}>
-              {" "}
+              {TEXT_SPACE}
               {t(I18N_KEYS.PATTERNS_EXPERIMENTAL)}
             </Show>
           </BareButton>
