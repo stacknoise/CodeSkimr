@@ -163,8 +163,9 @@ impl ModuleResolver {
         })
     }
 
-    /// Runs `read` with the project at `root` and the configuration files found below it to `with`; the
-    /// default value when the pack names no configuration file or the folder cannot be resolved.
+    /// Hands the project at `root` and the configuration files found below it to `with` and returns
+    /// its result; the default value when the pack names no configuration file or the folder cannot
+    /// be resolved.
     fn with_configs<T: Default>(
         &self,
         rules: &ModulePaths,
