@@ -111,6 +111,7 @@ mod rules;
 mod rules_baseline;
 #[cfg(test)]
 mod rules_baseline_tests;
+mod rules_coverage;
 mod rules_edit;
 #[cfg(test)]
 mod rules_edit_tests;
@@ -268,6 +269,7 @@ pub(crate) use retention::{RetentionLimits, RetentionPorts, console_retention};
 pub(crate) use rules::hold;
 use rules::{RulesHold, RulesShow};
 use rules_baseline::{RulesBaselineEdit, RulesBaselineEntries};
+use rules_coverage::RulesCoverage;
 use rules_edit::{RulesPreview, RulesSet};
 use scans::{
     ComparePorts, MarkdownPorts, ScanListPorts, ScansCompare, ScansImpact, ScansImpactMarkdown,
@@ -948,6 +950,7 @@ fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<LayersSet>()?;
     api.expose::<LayersSuggest>()?;
     api.expose::<RulesShow>()?;
+    api.expose::<RulesCoverage>()?;
     api.expose::<RulesHold>()?;
     api.expose::<RulesBaselineEntries>()?;
     api.expose::<RulesBaselineEdit>()?;
@@ -1476,6 +1479,12 @@ fn register_project_file(
         RulesShow {
             ports: Arc::clone(ports),
             activity: Some(activity.clone()),
+        },
+    )?;
+    add(
+        registry,
+        RulesCoverage {
+            ports: Arc::clone(ports),
         },
     )?;
     add(

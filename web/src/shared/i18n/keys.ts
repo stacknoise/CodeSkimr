@@ -912,6 +912,8 @@ export const I18N_KEYS = {
   COMMAND_BRIDGES_SHOW_DESCRIPTION: "command-bridges-show-description",
   COMMAND_RULES_SHOW_TITLE: "command-rules-show-title",
   COMMAND_RULES_SHOW_DESCRIPTION: "command-rules-show-description",
+  COMMAND_RULES_COVERAGE_TITLE: "command-rules-coverage-title",
+  COMMAND_RULES_COVERAGE_DESCRIPTION: "command-rules-coverage-description",
   COMMAND_RULES_HOLD_TITLE: "command-rules-hold-title",
   COMMAND_RULES_HOLD_DESCRIPTION: "command-rules-hold-description",
   COMMAND_PROJECT_FILE_OPEN_TITLE: "command-project-file-open-title",

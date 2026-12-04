@@ -474,6 +474,12 @@ pub const RULES_SHOW: &str = "rules.show";
 pub const RULES_SHOW_TITLE: &str = i18n::COMMAND_RULES_SHOW_TITLE;
 /// Description key of `rules.show`.
 pub const RULES_SHOW_DESCRIPTION: &str = i18n::COMMAND_RULES_SHOW_DESCRIPTION;
+/// Id of the command that says how many references each rule is about and could judge.
+pub const RULES_COVERAGE: &str = "rules.coverage";
+/// Title key of `rules.coverage`.
+pub const RULES_COVERAGE_TITLE: &str = i18n::COMMAND_RULES_COVERAGE_TITLE;
+/// Description key of `rules.coverage`.
+pub const RULES_COVERAGE_DESCRIPTION: &str = i18n::COMMAND_RULES_COVERAGE_DESCRIPTION;
 /// Id of the command that opens the project file of a folder project.
 pub const PROJECT_FILE_OPEN: &str = "project_file.open";
 /// Title key of `project_file.open`.
