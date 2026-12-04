@@ -1,5 +1,6 @@
 //! Conversions between domain values and the integers and labels of the columns.
 
+use std::fmt::Write;
 use std::str::FromStr;
 
 use codeskimr_domain::{Position, SnapshotId, Span};
@@ -10,7 +11,7 @@ use rusqlite::types::FromSql;
 use rusqlite::{Connection, Row, params};
 
 use crate::consts::{
-    COLUMN_STEP, FIRST_COLUMN, FIRST_POSITION, JSON_LIST_CLOSE, JSON_LIST_OPEN,
+    COLUMN_STEP, FIRST_COLUMN, FIRST_POSITION, JSON_ESCAPE, JSON_LIST_CLOSE, JSON_LIST_OPEN,
     JSON_LIST_SEPARATOR, JSON_TEXT_QUOTE,
 };
 use crate::error::{StorageError, StorageResult};
@@ -131,16 +132,33 @@ pub(crate) fn json_list(values: impl Iterator<Item = i64>) -> String {
     )
 }
 
-/// A list of labels as the JSON text that `json_each` reads. The labels are the fixed names of
-/// kinds, which hold nothing that JSON would need to escape.
-pub(crate) fn json_labels<'label>(labels: impl Iterator<Item = &'label str>) -> String {
-    let items: Vec<String> = labels
-        .map(|label| format!("{JSON_TEXT_QUOTE}{label}{JSON_TEXT_QUOTE}"))
+/// Texts (labels, paths) as the JSON text that `json_each` reads; quotes, backslashes and control characters are
+/// escaped, so a path with any character comes back unchanged.
+pub(crate) fn json_labels<'text>(texts: impl Iterator<Item = &'text str>) -> String {
+    let items: Vec<String> = texts
+        .map(|text| format!("{JSON_TEXT_QUOTE}{}{JSON_TEXT_QUOTE}", escaped(text)))
         .collect();
     format!(
         "{JSON_LIST_OPEN}{}{JSON_LIST_CLOSE}",
         items.join(&JSON_LIST_SEPARATOR.to_string())
     )
+}
+
+/// `text` with what JSON text must escape.
+fn escaped(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for character in text.chars() {
+        if character == JSON_TEXT_QUOTE || character == JSON_ESCAPE {
+            out.push(JSON_ESCAPE);
+            out.push(character);
+        } else if character.is_control() {
+            // Writing into a `String` cannot fail.
+            let _ = write!(out, "{JSON_ESCAPE}u{:04x}", u32::from(character));
+        } else {
+            out.push(character);
+        }
+    }
+    out
 }
 
 /// Ids as the JSON text that `json_each` reads.

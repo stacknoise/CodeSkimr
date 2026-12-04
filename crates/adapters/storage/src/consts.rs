@@ -179,6 +179,8 @@ pub const JSON_LIST_CLOSE: char = ']';
 pub const JSON_LIST_SEPARATOR: char = ',';
 /// Around a text in a JSON list.
 pub const JSON_TEXT_QUOTE: char = '"';
+/// The character that starts an escape in JSON text.
+pub const JSON_ESCAPE: char = '\\';
 /// Containers that appear in the explorer tree next to the types of `TYPE_KINDS`.
 pub const CONTAINER_KINDS: &[codeskimr_domain::SymbolKind] = &[
     codeskimr_domain::SymbolKind::Namespace,
