@@ -38,6 +38,7 @@ layers-saving = Speichere und scanne …
 layers-reset = Änderungen verwerfen
 layers-invalid = Jede Schicht braucht einen eigenen Namen und mindestens einen Namensraum.
 layers-saved = Gespeichert. Der neue Scan ist fertig.
+layers-draft-kept = Dein ungespeicherter Entwurf von vorhin ist wieder da.
 layers-file-note = Beim Speichern werden nur die [[layers]]-Blöcke der Datei ersetzt; die Erlaubnisse „may_use“ bleiben für gleichnamige Schichten erhalten. Kommentare innerhalb der alten Blöcke gehen verloren.
 layers-hint-title = Noch keine Schichten festgelegt
 layers-hint-text = Ohne Schichten bleibt alles ungruppiert und die Abhängigkeitskarte ist leer.

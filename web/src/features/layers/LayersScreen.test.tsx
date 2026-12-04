@@ -78,6 +78,36 @@ describe("LayersScreen", () => {
     expect(calls.some((path) => path.endsWith("projects.rescan"))).toBe(true);
   });
 
+  it("shows an unsaved draft again when the screen is left and opened for the same project", async () => {
+    server();
+    const first = render(() => <LayersScreen />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Select Shop.Domain" }));
+    fireEvent.input(screen.getByLabelText("Name of the new layer"), {
+      target: { value: "domain" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create layer from selection" }));
+    first.unmount();
+    render(() => <LayersScreen />);
+    expect(await screen.findByLabelText("Name of the layer")).toHaveValue("domain");
+    expect(screen.getByText("Your unsaved draft from before is back.")).toBeInTheDocument();
+  });
+
+  it("drops the unsaved draft when another project is opened", async () => {
+    server();
+    const first = render(() => <LayersScreen />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Select Shop.Domain" }));
+    fireEvent.input(screen.getByLabelText("Name of the new layer"), {
+      target: { value: "domain" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create layer from selection" }));
+    openProject(2);
+    first.unmount();
+    openProject(1);
+    render(() => <LayersScreen />);
+    await screen.findByRole("checkbox", { name: "Select Shop.Domain" });
+    expect(screen.queryByLabelText("Name of the layer")).toBeNull();
+  });
+
   it("does not offer to save layers that are not valid", async () => {
     server({ layers: [{ name: "domain", namespaces: ["Shop.Domain"] }] });
     render(() => <LayersScreen />);
