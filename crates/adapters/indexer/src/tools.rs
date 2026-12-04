@@ -145,10 +145,8 @@ fn version_output(program: &Path, tool: &ToolSpec, probe: &Probe<'_>) -> Result<
 
 #[cfg(test)]
 mod tests {
-    use std::ffi::OsStr;
+    use std::ffi::{OsStr, OsString};
     use std::path::Path;
-
-    use std::ffi::OsString;
 
     use codeskimr_application::ports::{ToolIssue, ToolSpec, ToolVersion};
 
