@@ -223,6 +223,7 @@ mod home_dir_tests {
             program: "x".to_owned(),
             version_args: Vec::new(),
             min_version: codeskimr_application::ports::ToolVersion::parse("1.0.0").unwrap(),
+            npm_package: String::new(),
         };
         IndexerSpec {
             name: "x".to_owned(),

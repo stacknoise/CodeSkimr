@@ -2263,6 +2263,7 @@ fn rust_indexer() -> IndexerSpec {
         program: "rust-analyzer".to_owned(),
         version_args: Vec::new(),
         min_version: ToolVersion::default(),
+        npm_package: String::new(),
     };
     IndexerSpec {
         name: "rust-analyzer".to_owned(),

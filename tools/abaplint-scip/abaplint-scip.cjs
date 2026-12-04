@@ -295,7 +295,8 @@ function main() {
       (a, b) => a.range[0] - b.range[0] || a.range[1] - b.range[1] || a.role - b.role,
     ),
   }));
-  fs.writeFileSync(output, index(PROJECT_ROOT_URI, TOOL_NAME, TOOL_VERSION, documents));
+  // `wx`: the index is a new file; an existing file or link at that place is an error.
+  fs.writeFileSync(output, index(PROJECT_ROOT_URI, TOOL_NAME, TOOL_VERSION, documents), { flag: "wx" });
 }
 
 module.exports = { index, varint, ROLE_DEFINITION, readProjectFile };

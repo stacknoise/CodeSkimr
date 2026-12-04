@@ -8,8 +8,9 @@ use std::sync::OnceLock;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    IndexArtifact, IndexJob, IndexRunner, IndexerSpec, IndexerStatus, PLACEHOLDER_OUTPUT,
-    PLACEHOLDER_PROJECT, ToolProblem, ToolSeen, matches_project_file,
+    IndexArtifact, IndexJob, IndexRunner, IndexerSpec, IndexerStatus, PLACEHOLDER_FILES,
+    PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT, PLACEHOLDER_SCRIPT,
+    PLACEHOLDER_SEPARATOR, ToolProblem, ToolSeen, matches_project_file,
 };
 use codeskimr_codes::Coded;
 use codeskimr_domain::RelativePath;
@@ -17,12 +18,14 @@ use tempfile::TempDir;
 
 use crate::consts::{
     BYTES_PER_MB, EXCERPT_BYTES, HEAP_SHARE_PERCENT, HOME_DIR_NAME, INDEX_FILE_NAME, LOG_CODE,
-    LOG_EXCERPT, LOG_INDEXER, OUTPUT_DIR_PREFIX, PATH_ENV, PERCENT, PLACEHOLDER_HEAP_MB,
-    SCRATCH_DIR_NAME, SURVIVED_CODE,
+    LOG_EXCERPT, LOG_INDEXER, NODE_PATH_ENV, OUTPUT_DIR_PREFIX, PATH_ENV, PERCENT,
+    PLACEHOLDER_HEAP_MB, SCRATCH_DIR_NAME, SURVIVED_CODE,
 };
 use crate::env::{self, Environment, Folders};
 use crate::error::{FailureReason, IndexerError};
+use crate::inputs::{self, Inputs};
 use crate::orphans;
+use crate::package::{self, Installed};
 use crate::process::{Finished, Launch, Limits, RunError, Stop, run_guarded};
 use crate::redact::{Redact, excerpt};
 use crate::tools::{Probe, check_tool, resolve};
@@ -107,7 +110,19 @@ impl ProcessIndexRunner {
         if !problems.is_empty() {
             return Err(IndexerError::Unavailable(problems));
         }
-        let launch = launch_of(job, &environment, &output)?;
+        let inputs = inputs::write(output.dir.path(), job)?;
+        let installed = installed_package(job.spec, &probe);
+        let launch = launch_of(
+            job,
+            &environment,
+            &output,
+            &Prepared {
+                inputs: &inputs,
+                installed: installed.as_ref(),
+            },
+        )?;
+        // The script is compared with the embedded text once more, right before the start.
+        inputs.verify()?;
         // Consent is read again right before the process starts: it may have been withdrawn, or
         // the project pointed elsewhere, since the permit was issued.
         job.permit.recheck().map_err(IndexerError::NotConfirmed)?;
@@ -261,14 +276,50 @@ fn program_of(job: &IndexJob<'_>, environment: &Environment) -> Result<PathBuf, 
     })
 }
 
-/// The arguments of the indexer with the project folder and the index file filled in.
-fn args_of(workdir: &Path, output: &OutputDir, job: &IndexJob<'_>) -> Vec<OsString> {
+/// What the run prepared besides the output folder: the files it wrote and the npm package it
+/// found (ADR 0180).
+struct Prepared<'a> {
+    inputs: &'a Inputs,
+    installed: Option<&'a Installed>,
+}
+
+/// Where the npm package of the pack is installed, if the pack asks for one.
+fn installed_package(spec: &IndexerSpec, probe: &Probe<'_>) -> Option<Installed> {
+    std::iter::once(&spec.indexer)
+        .chain(&spec.toolchain)
+        .find(|tool| !tool.npm_package.is_empty())
+        .and_then(|tool| package::locate(tool, probe))
+}
+
+/// The arguments of the indexer with the placeholders filled in.
+fn args_of(
+    workdir: &Path,
+    output: &OutputDir,
+    job: &IndexJob<'_>,
+    made: &Prepared<'_>,
+) -> Vec<OsString> {
     let root = workdir.to_string_lossy();
     let index = output.index();
     let index_text = index.to_string_lossy();
+    let script = made
+        .inputs
+        .script
+        .as_ref()
+        .map(|(path, _)| path.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let files = made.inputs.files.to_string_lossy();
+    let package = made
+        .installed
+        .map(|found| found.folder.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let separator = std::path::MAIN_SEPARATOR_STR;
     let replacements = [
         (PLACEHOLDER_PROJECT, root.as_ref()),
         (PLACEHOLDER_OUTPUT, index_text.as_ref()),
+        (PLACEHOLDER_SCRIPT, script.as_str()),
+        (PLACEHOLDER_FILES, files.as_ref()),
+        (PLACEHOLDER_PACKAGE, package.as_str()),
+        (PLACEHOLDER_SEPARATOR, separator),
     ];
     job.spec
         .args
@@ -277,16 +328,31 @@ fn args_of(workdir: &Path, output: &OutputDir, job: &IndexJob<'_>) -> Vec<OsStri
         .collect()
 }
 
+/// The environment of the run with `NODE_PATH` set to the folder of the global packages, if the
+/// pack uses one.
+fn with_package_path(environment: Environment, installed: Option<&Installed>) -> Environment {
+    let mut result = environment;
+    if let Some(found) = installed {
+        result.retain(|(name, _)| !name.to_string_lossy().eq_ignore_ascii_case(NODE_PATH_ENV));
+        result.push((
+            OsString::from(NODE_PATH_ENV),
+            found.root.clone().into_os_string(),
+        ));
+    }
+    result
+}
+
 fn launch_of(
     job: &IndexJob<'_>,
     environment: &Environment,
     output: &OutputDir,
+    made: &Prepared<'_>,
 ) -> Result<Launch, IndexerError> {
     let workdir = workdir_of(job)?;
     Ok(Launch {
         program: program_of(job, environment)?,
-        args: args_of(&workdir, output, job),
-        env: with_memory_env(job, environment),
+        args: args_of(&workdir, output, job, made),
+        env: with_package_path(with_memory_env(job, environment), made.installed),
         cwd: workdir,
         limits: Limits {
             timeout: job.limits.timeout,

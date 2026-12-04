@@ -15,6 +15,7 @@ use crate::consts::{
     VERSION_EXCERPT_CHARS, WORD_SEPARATOR,
 };
 use crate::env::{Environment, safe_dirs};
+use crate::package;
 use crate::process::{Launch, Limits, run_guarded};
 use crate::redact::{Redact, excerpt};
 
@@ -47,6 +48,9 @@ pub struct Probe<'a> {
 /// # Errors
 /// The problem: the tool is missing, or its version is too old or cannot be read.
 pub fn check_tool(tool: &ToolSpec, probe: &Probe<'_>) -> Result<ToolSeen, ToolProblem> {
+    if !tool.npm_package.is_empty() {
+        return package::check(tool, probe);
+    }
     let problem = |issue| {
         Err(ToolProblem {
             program: tool.program.clone(),
@@ -82,7 +86,7 @@ pub fn check_tool(tool: &ToolSpec, probe: &Probe<'_>) -> Result<ToolSeen, ToolPr
     }
 }
 
-fn path_of(env: &Environment) -> Option<OsString> {
+pub(crate) fn path_of(env: &Environment) -> Option<OsString> {
     env.iter()
         .find(|(name, _)| name.to_string_lossy().eq_ignore_ascii_case(PATH_ENV))
         .map(|(_, value)| value.clone())

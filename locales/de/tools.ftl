@@ -12,6 +12,9 @@ tool-scip-typescript-install = Installation mit "npm install -g @sourcegraph/sci
 tool-node-purpose = Node.js führt den Indexer und die eigenen Werkzeuge des Projekts aus, in der Version, die das Projekt verlangt (.nvmrc).
 tool-node-install = Node.js von nodejs.org oder mit einem Versionsmanager installieren, in der Version, die .nvmrc nennt.
 
+tool-abaplint-purpose = abaplint löst ABAP-Code genau auf: zu welcher Klasse, Methode oder FORM ein Name gehört (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
+tool-abaplint-install = Installation mit "npm install --global --ignore-scripts @abaplint/core@2.120.132" (braucht Node.js 22.13 oder neuer). Eine neuere Version gilt als nicht geprüft, bis sie den Korpuslauf bestanden hat.
+
 tool-scip-python-purpose = scip-python liest die genauen Verwendungen von Python-Code aus dem Typprüfer (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
 tool-scip-python-install = Installation mit "npm install -g @sourcegraph/scip-python".
 

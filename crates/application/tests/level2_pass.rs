@@ -70,6 +70,7 @@ mod cases {
                 program: name.to_owned(),
                 version_args: Vec::new(),
                 min_version: ToolVersion::parse("1.0").unwrap(),
+                npm_package: String::new(),
             },
             ..IndexerSpec::default()
         }

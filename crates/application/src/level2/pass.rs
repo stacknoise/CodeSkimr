@@ -324,11 +324,13 @@ impl Level2Pass {
             return Err(Skipped::Cancelled);
         }
         let language = group.languages.first().copied().ok_or(Skipped::Stale)?;
+        let listed: Vec<RelativePath> = files.iter().map(|file| file.path.clone()).collect();
         let job = IndexJob {
             language,
             spec: group.spec,
             limits: self.limits_of(&group.spec.name),
             workspace,
+            files: &listed,
             permit,
         };
         self.announce(scan.snapshot, language, Level2Stage::Running);
