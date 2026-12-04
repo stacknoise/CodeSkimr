@@ -98,6 +98,9 @@ export const SHIELD_TICK_WIDTH = 2.2;
 export const NOTE_PATH = "M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h5";
 export const TASK_RECT = { x: 4, y: 4, width: 16, height: 16, rx: 3 } as const;
 export const TASK_TICK = "M8 12l3 3 5-6";
+/** Drawing of the instructions icon: an open book. */
+export const INSTRUCTION_PATH =
+  "M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z";
 export const ICON_BOX = "0 0 24 24";
 export const ICON_STROKE_WIDTH = 2;
 

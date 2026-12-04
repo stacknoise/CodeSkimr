@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 26,
+      "loc": 30,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -61,6 +61,19 @@
     },
     {
       "decisions": 0,
+      "loc": 4,
+      "operands": [
+        2,
+        3
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals::blank"
+    },
+    {
+      "decisions": 0,
       "loc": 5,
       "operands": [
         4,
@@ -86,7 +99,7 @@
       "symbol": "literals::words"
     }
   ],
-  "loc": 26,
+  "loc": 30,
   "references": [
     {
       "at": "3:11",
@@ -103,21 +116,21 @@
       "target": "a"
     },
     {
-      "at": "24:11",
+      "at": "29:11",
       "from": "literals::constant",
       "kind": "read",
       "receiver": null,
       "target": "LIMIT"
     },
     {
-      "at": "24:19",
+      "at": "29:19",
       "from": "literals::constant",
       "kind": "read",
       "receiver": null,
       "target": "other"
     },
     {
-      "at": "29:4",
+      "at": "34:4",
       "from": "literals::words",
       "kind": "write",
       "receiver": null,
@@ -131,7 +144,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-33:0",
+      "span": "0:0-38:0",
       "static": false,
       "visibility": null
     },
@@ -178,10 +191,20 @@
     {
       "doc": null,
       "kind": "function",
+      "name": "literals::blank",
+      "parent": "literals",
+      "signature": "char *blank(void)",
+      "span": "21:0-24:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
       "name": "literals::constant",
       "parent": "literals",
       "signature": "int constant(void)",
-      "span": "21:0-25:1",
+      "span": "26:0-30:1",
       "static": false,
       "visibility": "public"
     },
@@ -191,7 +214,7 @@
       "name": "literals::words",
       "parent": "literals",
       "signature": "int words()",
-      "span": "27:0-32:1",
+      "span": "32:0-37:1",
       "static": false,
       "visibility": "public"
     }

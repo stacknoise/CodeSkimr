@@ -131,6 +131,8 @@ mod tests {
             ("floats", 1),
             // "x" (a pointer to const is no const object), "z", 'y' and the concatenation once
             ("strings", 4),
+            // the empty string is an exception
+            ("blank", 0),
             // the value of a local `const` is an exception; 98 counts
             ("constant", 1),
         ];

@@ -516,7 +516,7 @@ The local commands run as the local owner without login. After 1.0 the team edit
 | `get_symbol` | symbol id or qualified name | signature, doc, members, metrics, layer, origin |
 | `find_usages` | symbol, direction, depth, include_tests | references with kind, location, confidence |
 | `impact_of_change` | symbol | affected symbols, layers, public interfaces |
-| `get_context` | symbol, budget? | signature, doc, callers (verified first), dependencies, affected files and annotations in one answer, cut by the budget (ADR 0099) |
+| `get_context` | symbol, budget? | signature, doc, callers (verified first), dependencies, affected files, annotations and the instructions for agents that cover the symbol in one answer, cut by the budget (ADR 0099, ADR 0153) |
 | `find_unused` | kind?, language?, assessment?, include_tests? | symbols without a usage with assessment and reason, and those the exception list of the project takes out (ADR 0101) |
 | `find_syntax_errors` | project?, limit? | the files of the newest scan that the parser read with syntax errors (warning `PRS-103`, ADR 0122) with path, language, lines and first symbol; symbols and usages after the error may be missing there |
 | `check_rules` | project?, limit? | the architecture rules of the project file with their violations (code, places) and the held state; old burdens are marked, only new violations fail the CI (ADR 0104) |
@@ -968,6 +968,7 @@ Reference: the budgets are meant for a mid-range developer laptop (class recorde
 | Usages query, depth 2 | < 20 ms |
 | Comparison of two snapshots with the usages of the changed symbols (benchmark `scan_compare/impact_20k`, 20,000 symbols, 100,000 references; ADR 0144) | < 250 ms |
 | Finding the design patterns of a project (benchmark `patterns/find_100k_loc`, 20,000 symbols, 100,000 references; ADR 0152) | < 1 s |
+| Convention check of a whole project of 100,000 lines (benchmark `conventions/check_100k_loc`, the real binary on the generated corpus; ADR 0183) | < 3 s |
 | Graph layout (≤ 200 nodes) | < 50 ms |
 | Full scan, 100k LOC (full tier) | < 1 s |
 | Incremental re-scan after saving one file | < 300 ms |

@@ -89,6 +89,8 @@ pub mod keys {
     pub const SCAN_COMPARE_MS: &str = "budgets.scan_compare_ms";
     /// `budgets.patterns_find_ms`
     pub const PATTERNS_FIND_MS: &str = "budgets.patterns_find_ms";
+    /// `budgets.conventions_check_ms`
+    pub const CONVENTIONS_CHECK_MS: &str = "budgets.conventions_check_ms";
     /// `budgets.idle_cpu_percent`
     pub const IDLE_CPU_PERCENT: &str = "budgets.idle_cpu_percent";
     /// `budgets.memory_1m_loc_mb`

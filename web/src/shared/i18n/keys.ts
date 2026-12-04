@@ -2161,6 +2161,7 @@ export const I18N_KEYS = {
   PARAMETER_BUDGETS_INCREMENTAL_RESCAN_MS: "parameter-budgets-incremental-rescan-ms",
   PARAMETER_BUDGETS_PACK_LOAD_MS: "parameter-budgets-pack-load-ms",
   PARAMETER_BUDGETS_STATISTICS_OVERVIEW_MS: "parameter-budgets-statistics-overview-ms",
+  PARAMETER_BUDGETS_CONVENTIONS_CHECK_MS: "parameter-budgets-conventions-check-ms",
   PARAMETER_BUDGETS_SCAN_COMPARE_MS: "parameter-budgets-scan-compare-ms",
   PARAMETER_BUDGETS_PATTERNS_FIND_MS: "parameter-budgets-patterns-find-ms",
   PARAMETER_BUDGETS_IDLE_CPU_PERCENT: "parameter-budgets-idle-cpu-percent",
