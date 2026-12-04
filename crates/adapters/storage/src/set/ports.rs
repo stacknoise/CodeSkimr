@@ -95,7 +95,11 @@ impl ProjectRepository for SqliteStore {
 
 impl SnapshotStore for SqliteStore {
     fn persist(&self, data: SnapshotData) -> Result<Snapshot, CodedError> {
-        self.persist_with_steps(data, &|_| {})
+        let project = data.snapshot.project;
+        let db = self.of_project(project)?;
+        let stored = SnapshotStore::persist(&*db, data)?;
+        self.sweeps.start(db, project);
+        Ok(stored)
     }
 
     fn persist_with_steps(
