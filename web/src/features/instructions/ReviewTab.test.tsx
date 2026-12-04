@@ -106,6 +106,38 @@ describe("the proposals that wait", () => {
     expect(within(table).getByText("Link")).toBeInTheDocument();
   });
 
+  it("names the limits of the server next to the proposals, and the text limit with a proposal", async () => {
+    serveReviews({
+      "instructions.limits": () =>
+        answer({
+          schema: 1,
+          body_bytes: 32768,
+          title_chars: 200,
+          reason_chars: 1000,
+          documents: 500,
+          agent_documents: 250,
+          agent_documents_per_author: 25,
+          proposals_per_author: 5,
+          proposals_per_project: 50,
+          writes_per_minute: 10,
+          writes_per_minute_all: 30,
+          unreviewed_bytes: 16384,
+        }),
+    });
+    await openReview();
+    expect(
+      await screen.findByText(/At most 50 proposals can wait in a project, 5 from one author/),
+    ).toBeTruthy();
+    fireEvent.click(await screen.findByText("Tests: no real mails"));
+    expect(await screen.findByText(/A text may have at most 32,768 bytes/)).toBeTruthy();
+  });
+
+  it("shows no limit when the server does not tell them", async () => {
+    serveReviews();
+    await openReview();
+    expect(screen.queryByText(/At most 50 proposals/)).toBeNull();
+  });
+
   it("sorts the column Change by the size of the change, the newest first by default", async () => {
     serveReviews();
     const table = await openReview();

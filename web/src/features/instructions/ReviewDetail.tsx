@@ -13,6 +13,7 @@ import { AuthorMark } from "./Marks";
 import { Problem } from "./Problem";
 import { ScopeLink } from "./Scope";
 import { startEditingProposal } from "./state";
+import { BodyLimit } from "./Limits";
 import { approveReview, rejectReview } from "./store";
 import { reviewPanelWidth } from "./layout";
 import type { MarkedLine, Review } from "./types";
@@ -199,6 +200,7 @@ export function ReviewDetail(props: {
       <RawText review={props.review} />
       <p class={styles.note}>
         {t(I18N_KEYS.INSTR_REVIEW_BYTES, { bytes: new Blob([props.review.text]).size })}
+        <BodyLimit />
       </p>
       <HintSummary review={props.review} />
       <Show when={props.failure}>

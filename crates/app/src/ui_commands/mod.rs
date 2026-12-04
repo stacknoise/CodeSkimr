@@ -54,6 +54,7 @@ mod instructions;
 mod instructions_files;
 #[cfg(test)]
 mod instructions_files_tests;
+mod instructions_limits;
 mod instructions_place;
 #[cfg(test)]
 mod instructions_tests;
@@ -234,6 +235,7 @@ use instructions::{
     InstructionsApprove, InstructionsDelete, InstructionsReject, InstructionsSettingsGet,
     InstructionsSettingsSet, InstructionsWrite,
 };
+use instructions_limits::InstructionsLimits;
 use instructions_place::InstructionsForPlace;
 use instructions_transfer::{InstructionsExport, InstructionsFiles, InstructionsImport};
 pub(crate) use instructions_wire::InstructionOut;
@@ -855,6 +857,7 @@ pub(crate) fn register_instructions(
     add(registry, InstructionsSettingsSet { ports: shared() })?;
     add(registry, InstructionsForPlace { ports: shared() })?;
     add(registry, InstructionsFiles { ports: shared() })?;
+    add(registry, InstructionsLimits { ports: shared() })?;
     add(registry, InstructionsImport { ports: shared() })?;
     add(registry, InstructionsExport { ports: shared() })
 }
@@ -1109,6 +1112,7 @@ fn expose_instructions(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<InstructionsSettingsSet>()?;
     api.expose::<InstructionsForPlace>()?;
     api.expose::<InstructionsFiles>()?;
+    api.expose::<InstructionsLimits>()?;
     api.expose::<InstructionsImport>()?;
     api.expose::<InstructionsExport>()?;
     Ok(())
