@@ -418,6 +418,9 @@ impl Conventions {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scan {
+    /// The language a `.h` header is read as: `auto` decides by the files of the project, a
+    /// language id fixes it (ADR 0174).
+    pub header_language: String,
     /// Folder names that are never scanned, at any depth.
     pub excluded_folders: Vec<String>,
     /// Time limit for parsing one file, in milliseconds.

@@ -12,7 +12,7 @@ import { SortHeads } from "../../shared/table/SortHeads";
 import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
 import { clearJump, jumpMissing, showInExplorer } from "../change/jump";
-import { clock, count, size } from "../projects/format";
+import { count, size, stamp } from "../projects/format";
 import { projects } from "../projects/projects";
 import { SETTINGS_TAB } from "../settings/consts";
 import { showSettingsTab } from "../settings/tab";
@@ -113,7 +113,7 @@ function Row(props: { call: McpCall }) {
       aria-selected={selected() === props.call.id}
       onClick={() => setSelected(props.call.id)}
     >
-      <td class={styles.mono}>{clock(props.call.at_ms, language())}</td>
+      <td class={styles.mono}>{stamp(props.call.at_ms, language())}</td>
       <td title={props.call.client}>{props.call.client}</td>
       <td class={styles.mono}>{props.call.tool}</td>
       <td>{props.call.project === null ? "" : projectName(props.call.project)}</td>

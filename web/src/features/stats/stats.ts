@@ -32,6 +32,7 @@ const [tests, setTests] = createSignal(false);
 const [kinds, setKinds] = createSignal<Kinds>(KINDS_ALL);
 const [language, setLanguage] = createSignal<string | null>(null);
 const [order, setOrder] = createSignal<Order>(ORDER_CERTAIN);
+const [hideLeftOut, setHideLeftOut] = createSignal(true);
 const [assessment, setAssessment] = createSignal<UnusedFilter | null>(null);
 const [overview, setOverview] = createSignal<Overview | null>(null);
 const [ranking, setRanking] = createSignal<RankingAnswer | null>(null);
@@ -69,6 +70,9 @@ export const setStatsOrder = setOrder;
 /** The assessment or reason the unused symbols are cut to, `null` for all. */
 export const statsAssessment = assessment;
 export const setStatsAssessment = setAssessment;
+/** Whether the symbols that the exception list leaves out stay out of the view; on by default. */
+export const statsHideLeftOut = hideLeftOut;
+export const setStatsHideLeftOut = setHideLeftOut;
 /** The overview that was loaded last, `null` until the first answer. */
 export const statsOverview = overview;
 /** The ranking that was loaded last, `null` until the first answer of a tab. */
@@ -107,7 +111,9 @@ export function showTab(next: Tab, wanted?: Kinds): void {
 
 /** The row that is selected, if the ranking still holds it. */
 export function currentRow(): Row | null {
-  return ranking()?.rows.find((row) => row.id === selected()) ?? null;
+  const answer = ranking();
+  const left = answer?.left_out.map((item) => item.row) ?? [];
+  return [...(answer?.rows ?? []), ...left].find((row) => row.id === selected()) ?? null;
 }
 
 /** The value of the filter of the unused symbols for one field of the request. */
@@ -227,6 +233,7 @@ export function applyStatsAddress(from: StatsAddress): void {
   setLanguage(from.language);
   setOrder(from.order);
   setAssessment(from.assessment);
+  setHideLeftOut(from.hideLeftOut);
   setTableSort(from.sort);
 }
 
@@ -239,6 +246,7 @@ export function statsAddress(): StatsAddress {
     language: language(),
     order: order(),
     assessment: assessment(),
+    hideLeftOut: hideLeftOut(),
     sort: tableSort(),
   };
 }
@@ -267,6 +275,7 @@ export function resetStats(): void {
   setLanguage(null);
   setOrder(ORDER_CERTAIN);
   setAssessment(null);
+  setHideLeftOut(true);
   setTableSort(null);
   setOverview(null);
   setRanking(null);

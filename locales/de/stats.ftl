@@ -104,6 +104,7 @@ stats-open-usages = Verwendungen ansehen
 stats-detail-title = Details der Zeile
 stats-select-hint = Wähle eine Zeile, um die Details zu sehen.
 stats-value-missing = –
+stats-hide-left-out = Ausgenommene ausblenden
 stats-left-out-title = Ausgenommen
 stats-left-out-note = { $count ->
     [one] 1 Symbol erscheint nicht in der Zahl oben: Die Projektdatei .codeskimr.toml nimmt es aus.

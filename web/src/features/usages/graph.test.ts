@@ -3,7 +3,7 @@ import { COLUMN, GRAPH, TONE } from "./consts";
 import { buildGraph } from "./graph";
 import { ANSWER, FOCUS, HANDLER, hit, place, PRICE, VIEW } from "../../tests/usages";
 import { nextHit } from "./keys";
-import { shortName } from "./names";
+import { cardNames, shortName } from "./names";
 
 describe("buildGraph", () => {
   const graph = buildGraph(ANSWER);
@@ -141,6 +141,17 @@ describe("buildGraph", () => {
     expect(shortName("Shop.Cart.Total")).toBe("Cart.Total");
     expect(shortName("shop::cart::total")).toBe("cart.total");
     expect(shortName("Total")).toBe("Total");
+  });
+
+  it("splits ABAP names at => so the card leads with the method", () => {
+    expect(shortName("not_cloud::zcl_excel_common=>convert_column2int")).toBe(
+      "zcl_excel_common.convert_column2int",
+    );
+    expect(cardNames("not_cloud::zcl_excel_common=>convert_column2int")).toEqual({
+      member: "convert_column2int",
+      owner: "zcl_excel_common",
+    });
+    expect(cardNames("zcl_x=>run")).toEqual({ member: "run", owner: "zcl_x" });
     expect(card(FOCUS.qualified_name).name).toBe("Cart.Total");
   });
 

@@ -16,6 +16,7 @@ use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Req
 use codeskimr_application::scope::{
     FolderEntry, LanguageEntry, OverviewLimits, ScopeView, checked_scope, overview, scope_view,
 };
+use codeskimr_cli::GlobalOptions;
 use codeskimr_domain::{Permission, ProjectId, ProjectSource, Scope};
 use codeskimr_storage::SqliteStore;
 use serde::{Deserialize, Serialize};
@@ -25,6 +26,7 @@ use super::consts::{
     SCOPE_INSPECT_TITLE, SCOPE_SET, SCOPE_SET_DESCRIPTION, SCOPE_SET_TITLE,
 };
 use super::folder_languages;
+use crate::config_files;
 use crate::locations::Locations;
 use crate::source_arg::classify;
 use crate::starting_folders::{read_config, read_text};
@@ -214,9 +216,25 @@ pub struct ScopeGet {
     pub(super) store: Arc<SqliteStore>,
     pub(super) config: Config,
     pub(super) locations: Locations,
+    pub(super) global: GlobalOptions,
 }
 
 impl ScopeGet {
+    /// The configuration that a scan of the project reads: the project's own `.codeskimr.toml`
+    /// counts for a folder project, so the overview names the files as the scan will. If the
+    /// project file cannot be read the global configuration stands in; the scan reports it.
+    fn project_config(&self, source: &ProjectSource) -> Config {
+        let ProjectSource::Folder(root) = source else {
+            return self.config.clone();
+        };
+        config_files::load(
+            &self.locations,
+            &self.global,
+            Some(Path::new(root.as_str())),
+        )
+        .unwrap_or_else(|_| self.config.clone())
+    }
+
     /// The files to count: the folder as it is now for a folder project, the files of the newest
     /// scan for a Git project. The second element tells which.
     fn files(
@@ -272,18 +290,19 @@ impl Command for ScopeGet {
         let id = ProjectId::new(request.input.project);
         let project = self.store.project(id)?;
         let scope = self.store.scope(id)?;
-        let tools = scope_tools(&self.config, &self.locations)?;
+        let config = self.project_config(&project.source);
+        let tools = scope_tools(&config, &self.locations)?;
         let (files, live) = self.files(id, &project.source, &tools, &CancelToken::new())?;
         let limits = OverviewLimits {
-            depth: self.config.scan.overview_depth,
-            max_folders: self.config.scan.overview_max_folders,
+            depth: config.scan.overview_depth,
+            max_folders: config.scan.overview_max_folders,
         };
         let counted = overview(&files, &tools.project_files, limits);
-        let config = match &project.source {
+        let abapgit_config = match &project.source {
             ProjectSource::Folder(root) => read_config(Path::new(root.as_str())),
             ProjectSource::Git { .. } => None,
         };
-        let abapgit = summarize(&files, config.as_ref());
+        let abapgit = summarize(&files, abapgit_config.as_ref());
         let unrecognised = abapgit.is_none() && self.has_folder_language(&files);
         Ok(answer(
             id,
