@@ -9,6 +9,7 @@ import type { EffectiveSettings } from "./effective";
 
 const LISTING: EffectiveSettings = {
   user_file: { path: "/home/me/config.toml", found: true },
+  installed_memory_mb: null,
   overrides: ["level2.timeout_seconds=1800"],
   settings: [
     {

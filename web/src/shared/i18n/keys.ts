@@ -3277,6 +3277,7 @@ export const I18N_KEYS = {
   SETTINGS_INDEXER_MEMORY_SAVED: "settings-indexer-memory-saved",
   SETTINGS_INDEXER_MEMORY_FAILED: "settings-indexer-memory-failed",
   SETTINGS_INDEXER_MEMORY_INVALID: "settings-indexer-memory-invalid",
+  SETTINGS_INDEXER_MEMORY_ABOVE_RAM: "settings-indexer-memory-above-ram",
   SETTINGS_INDEXER_MEMORY_BY_FLAG: "settings-indexer-memory-by-flag",
   SETTINGS_INDEXERS_FAILED: "settings-indexers-failed",
   SETTINGS_INDEXERS_COLUMN_TOOL: "settings-indexers-column-tool",
