@@ -141,6 +141,19 @@ function membersOf(
   return rows;
 }
 
+/** Whether a long edge goes round the boxes of its row on the left. The way out of a loop passes
+ * on the left: the way back runs on the right. */
+function passesLeft(
+  edge: FlowEdge,
+  members: readonly number[],
+  tails: ReadonlyMap<number, number[]>,
+): boolean {
+  return (
+    (edge.kind === WAY.no && tails.has(edge.from)) ||
+    members.indexOf(edge.from) < (members.length - 1) / HALF
+  );
+}
+
 /** The slots of every row: the boxes, and a lane at the outer side of each row that an edge
  * passes, so that a long edge goes round the boxes instead of through them. */
 function slotsOf(
@@ -160,11 +173,7 @@ function slotsOf(
     if (edge.kind === WAY.back || edge.to === edge.from) {
       return;
     }
-    const members = rows.get(layer[edge.from] ?? 0) ?? [];
-    // The way out of a loop passes on the left: the way back runs on the right.
-    const left =
-      (edge.kind === WAY.no && tails.has(edge.from)) ||
-      members.indexOf(edge.from) < (members.length - 1) / HALF;
+    const left = passesLeft(edge, rows.get(layer[edge.from] ?? 0) ?? [], tails);
     for (let row = (layer[edge.from] ?? 0) + 1; row < (layer[edge.to] ?? 0); row += 1) {
       const passing = slots.get(row) ?? [];
       slots.set(row, left ? [{ via }, ...passing] : [...passing, { via }]);
