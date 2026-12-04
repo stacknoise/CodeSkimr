@@ -14,7 +14,7 @@ mod tests {
     use codeskimr_storage::ProjectDb;
 
     use super::common::{
-        data, file, header, metric, project, reference, registered_store, store, symbol,
+        PROJECT, data, file, header, metric, project, reference, registered_store, store, symbol,
     };
 
     const FIRST: SnapshotId = SnapshotId::new(10);
@@ -181,6 +181,9 @@ mod tests {
         let mut third = data(header(30, ScanMode::Incremental));
         third.files = vec![file(30, 13, "src/c.cs", "hc")];
         store.persist(third).unwrap();
+        store
+            .sweep_expired(PROJECT, &std::sync::atomic::AtomicBool::new(false))
+            .unwrap();
         assert_eq!(store.comparison_facts(FIRST).unwrap().len(), 0);
         assert_eq!(store.snapshot_naming_rules(FIRST).unwrap(), None);
         assert_ne!(store.comparison_facts(SECOND).unwrap().len(), 0);

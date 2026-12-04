@@ -3,6 +3,8 @@
 #[cfg(test)]
 mod common;
 
+use std::sync::atomic::AtomicBool;
+
 use codeskimr_application::ports::{
     Confirmation, PreviousIndex, ProjectRepository, ScanEntry, ScanWarning, SkippedFile,
     SnapshotData, SnapshotStore, SymbolKey,
@@ -323,9 +325,52 @@ fn only_the_newest_snapshots_are_kept() {
             )
             .unwrap()
     };
+    // The retention only hides snapshot 10; the sweep deletes its rows (ADR 0179).
+    assert_eq!(
+        kept(10),
+        1,
+        "a hidden snapshot is still there until the sweep"
+    );
+    assert!(
+        store
+            .sweep_expired(PROJECT, &AtomicBool::new(false))
+            .unwrap()
+    );
     assert_eq!(kept(10), 0, "pruned snapshots lose their read models");
     assert_eq!(kept(20), 1);
     assert_eq!(kept(30), 1);
+}
+
+#[test]
+fn a_hidden_snapshot_is_not_in_the_history_and_a_stopped_sweep_is_finished_later() {
+    let store = common::store(1);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    for snapshot in [10, 20] {
+        store.persist(first_scan_with_ids(snapshot)).unwrap();
+    }
+    let history = store.scan_history(PROJECT).unwrap();
+    assert_eq!(
+        history.len(),
+        1,
+        "the scan of the hidden snapshot is not listed"
+    );
+    assert_eq!(history[0].snapshot, SnapshotId::new(20));
+    // A sweep that is told to stop at once deletes nothing and says so.
+    let stopped = store
+        .sweep_expired(PROJECT, &AtomicBool::new(true))
+        .unwrap();
+    assert!(!stopped);
+    // The next sweep finishes the work, and a third one has nothing to do.
+    assert!(
+        store
+            .sweep_expired(PROJECT, &AtomicBool::new(false))
+            .unwrap()
+    );
+    assert!(
+        store
+            .sweep_expired(PROJECT, &AtomicBool::new(false))
+            .unwrap()
+    );
 }
 
 #[cfg(test)]

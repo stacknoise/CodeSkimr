@@ -213,3 +213,8 @@ pub const INSTRUCTION_STATE_SET: &str =
 /// The settings of a project that goes.
 pub const INSTRUCTION_STATE_DELETE_PROJECT: &str =
     "DELETE FROM instruction_state WHERE project = ?1";
+
+/// Name of the thread that deletes hidden snapshots (ADR 0179).
+pub const SWEEP_THREAD_NAME: &str = "codeskimr-sweep";
+/// Log event of a sweep that failed; the next one finishes the work.
+pub const LOG_SWEEP_FAILED: &str = "sweep_failed";
