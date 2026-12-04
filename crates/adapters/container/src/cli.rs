@@ -171,8 +171,7 @@ fn locate(name: &str, search_path: &OsStr, project_root: &Path) -> Option<PathBu
     let avoid = project_root.canonicalize().ok();
     let outside = |path: &Path| {
         path.canonicalize()
-            .ok()
-            .is_some_and(|real| avoid.as_ref().is_none_or(|root| !real.starts_with(root)))
+            .is_ok_and(|real| avoid.as_ref().is_none_or(|root| !real.starts_with(root)))
     };
     std::env::split_paths(search_path)
         .filter(|folder| folder.is_absolute() && outside(folder))
