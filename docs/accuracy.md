@@ -244,3 +244,7 @@ Recall is back at the level before PR #133 (Python 80.6 %, TypeScript 60.5 %); p
 | Python after | 34.7 % | 33.9 % | 80.6 % |
 | TypeScript before | 21.3 % | 27.7 % | 60.5 % |
 | TypeScript after | 23.3 % | 58.1 % | 41.6 % |
+
+## ABAP (ADR 0178, 2026-12-04)
+
+No tool of the language answers where a symbol is used, so `tools/accuracy/abap_coverage.py` counts from the source text: the coverage of class and interface names and the receivers of `obj->m( )` on abap2xlsx. Before and after the work of ADR 0178 the figures are in `docs/acceptance/abapgit.md` (type uses 0 % to 100 %, `certain` calls on a known receiver 98 to 820).

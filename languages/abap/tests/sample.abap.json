@@ -111,11 +111,46 @@
   "loc": 46,
   "references": [
     {
+      "at": "10:15",
+      "from": "zcl_order",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "zif_shape"
+    },
+    {
+      "at": "18:9",
+      "from": "zcl_order=>constructor",
+      "kind": "override",
+      "receiver": null,
+      "target": "constructor"
+    },
+    {
       "at": "19:4",
       "from": "zcl_order=>constructor",
       "kind": "call",
       "receiver": null,
       "target": "helper"
+    },
+    {
+      "at": "22:9",
+      "from": "zcl_order=>area",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "zif_shape"
+    },
+    {
+      "at": "22:19",
+      "from": "zcl_order=>area",
+      "kind": "override",
+      "receiver": null,
+      "target": "area"
+    },
+    {
+      "at": "26:9",
+      "from": "zcl_order=>calculate",
+      "kind": "override",
+      "receiver": null,
+      "target": "calculate"
     },
     {
       "at": "34:16",
@@ -125,11 +160,32 @@
       "target": "add_item"
     },
     {
+      "at": "35:8",
+      "from": "zcl_order=>calculate",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "zcl_other"
+    },
+    {
       "at": "35:19",
       "from": "zcl_order=>calculate",
       "kind": "call",
-      "receiver": null,
+      "receiver": "named zcl_other",
       "target": "run"
+    },
+    {
+      "at": "40:9",
+      "from": "zcl_order=>helper",
+      "kind": "override",
+      "receiver": null,
+      "target": "helper"
+    },
+    {
+      "at": "44:33",
+      "from": "add_item",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "ty_item"
     }
   ],
   "symbols": [

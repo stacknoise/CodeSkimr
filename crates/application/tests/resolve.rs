@@ -476,6 +476,55 @@ mod tests {
         assert_eq!(targets, [component]);
     }
 
+    /// The confidences of the references to `zcl_box`, used from file 1, when the files do or do
+    /// not write their names in a flat namespace (ADR 0178).
+    fn flat_namespace_confidences(classes: &[u64], global: bool) -> Vec<Confidence> {
+        let mut table = Table::default();
+        let user = table.add(SymbolKind::Module, "zuse", None, 1);
+        for file in classes {
+            let module = table.add(SymbolKind::Module, &format!("module{file}"), None, *file);
+            table.add(SymbolKind::Class, "zcl_box", Some(module), *file);
+        }
+        let reach = Reach {
+            global_files: if global {
+                (1..=3).map(FileId::new).collect()
+            } else {
+                HashSet::new()
+            },
+            ..Reach::default()
+        };
+        ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                &[occurrence(user, 1, ReferenceKind::TypeUse, "zcl_box")],
+                &reach,
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves")
+            .references
+            .iter()
+            .map(|reference| reference.confidence)
+            .collect()
+    }
+
+    #[test]
+    fn a_flat_namespace_makes_the_only_top_level_name_certain() {
+        // Without the flat namespace a name that no scope reaches is the last resort.
+        assert_eq!(
+            flat_namespace_confidences(&[2], false),
+            [Confidence::Probable]
+        );
+        assert_eq!(
+            flat_namespace_confidences(&[2], true),
+            [Confidence::Certain]
+        );
+        // Two classes of that name: still a guess, and both are kept.
+        assert_eq!(
+            flat_namespace_confidences(&[2, 3], true),
+            [Confidence::Probable, Confidence::Probable]
+        );
+    }
+
     /// The targets of one occurrence when file 1 is in package 0, file 2 in package 1 and file 3 in
     /// package 2, and package 0 uses package 1 only.
     fn targets_in_packages(table: &Table, occurrence: &PendingReference) -> Vec<SymbolId> {

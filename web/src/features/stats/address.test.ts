@@ -12,6 +12,7 @@ describe("address of the screen Statistics (ADR 0157)", () => {
       language: null,
       order: ORDER_CERTAIN,
       assessment: null,
+      hideLeftOut: true,
       sort: null,
     });
   });
@@ -25,6 +26,7 @@ describe("address of the screen Statistics (ADR 0157)", () => {
       language: "csharp",
       order: "all",
       assessment: "private",
+      hideLeftOut: false,
       sort: { column: "name", direction: "descending" },
     } as const;
     writeStatsAddress(now);

@@ -363,14 +363,29 @@ impl<'a> Context<'a> {
             .copied()
             .filter(|symbol| self.is_imported(file, symbol))
             .collect();
-        if imported.is_empty() {
-            Found {
-                symbols: named.to_vec(),
-                global: true,
-            }
-        } else {
-            Found::near(imported)
+        if !imported.is_empty() {
+            return Found::near(imported);
         }
+        if let [only] = named
+            && self.has_global_names(file)
+            && self.is_top_level(only)
+        {
+            // A flat namespace (ABAP): the one top-level declaration of the name is the target.
+            return Found::near(vec![*only]);
+        }
+        Found {
+            symbols: named.to_vec(),
+            global: true,
+        }
+    }
+
+    /// Whether the symbol stands directly in the module of its file or has no parent.
+    fn is_top_level(&self, symbol: &Symbol) -> bool {
+        symbol.parent.is_none_or(|parent| {
+            self.table.get(parent).is_some_and(|parent| {
+                matches!(parent.kind, SymbolKind::Module | SymbolKind::Namespace)
+            })
+        })
     }
 
     fn visible_in(&self, container: &Symbol, named: &[&'a Symbol]) -> Vec<&'a Symbol> {
