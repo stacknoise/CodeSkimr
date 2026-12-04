@@ -95,9 +95,10 @@ describe("the source column", () => {
   });
 
   it("says when the declaration was cut", async () => {
-    renderWith(() => answer({ ...TYPE_SOURCE, truncated: true }));
+    renderWith(() => answer({ ...TYPE_SOURCE, last_line: 10, truncated: true }));
     await openOrder();
     expect(await screen.findByText("Shows the first 4 lines of the declaration.")).toBeTruthy();
+    expect(await screen.findByText(/4 of 8 lines shown/)).toBeTruthy();
   });
 
   it("says when the file got shorter than the scan saw", async () => {

@@ -147,6 +147,15 @@ function Head(props: { info: SourceInfo }) {
         {PILL_SEPARATOR}
         {lineRange(props.info.first_line, props.info.last_line)}
       </span>
+      <Show when={props.info.truncated}>
+        <span class={styles.cut}>
+          {PILL_SEPARATOR}
+          {t(I18N_KEYS.EXPLORER_SOURCE_CUT, {
+            shown: props.info.lines.length,
+            total: props.info.last_line - props.info.first_line + 1,
+          })}
+        </span>
+      </Show>
       <Show when={props.info.available && !props.info.excluded && props.info.lines.length > 0}>
         <CopyButton lines={props.info.lines} />
       </Show>
