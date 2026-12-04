@@ -1,8 +1,7 @@
 //! Tests of the configuration: defaults, override chain and validation (blueprint section 14).
 
 use codeskimr_application::config::{
-    BridgeKind, Config, ConfigError, ConfigLayer, ContainerProgram, CycleRule, LayerSource,
-    Runtime, Violation,
+    BridgeKind, Config, ConfigError, ConfigLayer, CycleRule, LayerSource, Runtime, Violation,
 };
 use codeskimr_codes::{Coded, ErrorCode};
 
@@ -116,25 +115,21 @@ fn level2_defaults_are_256_mib_and_half() {
 fn the_container_runtime_is_off_and_only_the_owner_turns_it_on() {
     let defaults = Config::defaults().expect("shipped defaults are valid");
     assert_eq!(defaults.level2.runtime, Runtime::Native);
-    assert_eq!(defaults.level2.container.engine, ContainerProgram::Docker);
-    assert!(!defaults.level2.container.allow_root_daemon);
 
-    let owner = Config::resolve(&[user(
-        "[level2]\nruntime = \"container\"\n[level2.container]\nengine = \"podman\"\nallow_root_daemon = true\n",
-    )])
-    .expect("valid owner settings");
+    let owner = Config::resolve(&[user("[level2]\nruntime = \"container\"\n")])
+        .expect("valid owner settings");
     assert_eq!(owner.level2.runtime, Runtime::Container);
-    assert_eq!(owner.level2.container.engine, ContainerProgram::Podman);
-    assert!(owner.level2.container.allow_root_daemon);
 
-    let hostile = Config::resolve(&[project(
-        "[level2]\nruntime = \"container\"\n[level2.container]\nallow_root_daemon = true\n",
-    )])
-    .expect("the project's level2 table is ignored, not an error");
+    let hostile = Config::resolve(&[project("[level2]\nruntime = \"container\"\n")])
+        .expect("the project's level2 table is ignored, not an error");
     assert_eq!(hostile.level2.runtime, Runtime::Native);
-    assert!(!hostile.level2.container.allow_root_daemon);
 
     assert!(Config::resolve(&[user("[level2]\nruntime = \"vm\"\n")]).is_err());
+    // The engine and the root release are a choice per project, not a setting.
+    assert!(
+        Config::resolve(&[user("[level2.container]\nengine = \"podman\"\n")]).is_err(),
+        "no engine setting in the configuration"
+    );
 }
 
 #[test]

@@ -9,9 +9,10 @@ use codeskimr_application::{
     error::CodedError,
     level2,
     ports::{
-        ConsentGrant, ConsentRecord, ConsentStore, ContainerEngine, ContainerPlan, CopyIn, CopyOut,
-        EngineExit, EngineFailure, EngineKind, IndexJob, IndexLimits, IndexRunner, IndexerSpec,
-        IndexerStatus, RunPermit, ToolIssue, ToolSpec,
+        ConsentGrant, ConsentRecord, ConsentStore, ContainerChoice, ContainerEngine,
+        ContainerGrant, ContainerPlan, CopyIn, CopyOut, EngineExit, EngineFailure, EngineKind,
+        IndexJob, IndexLimits, IndexRunner, IndexerSpec, IndexerStatus, RunPermit, ToolIssue,
+        ToolSpec,
     },
 };
 use codeskimr_codes::{Coded, ErrorCode};
@@ -47,6 +48,8 @@ struct FakeEngine {
     index_bytes: usize,
     leftover: bool,
     volume_exists: bool,
+    /// Runs when the project is copied in; a test withdraws the consent here.
+    on_copy_in: Option<Box<dyn Fn() + Send + Sync>>,
     copied: Mutex<Vec<String>>,
     calls: Mutex<Vec<String>>,
     created: Mutex<Vec<String>>,
@@ -65,6 +68,7 @@ impl FakeEngine {
             index_bytes: 8,
             leftover: false,
             volume_exists: false,
+            on_copy_in: None,
             copied: Mutex::new(Vec::new()),
             calls: Mutex::new(Vec::new()),
             created: Mutex::new(Vec::new()),
@@ -117,6 +121,9 @@ impl ContainerEngine for FakeEngine {
     fn copy_in(&self, job: &CopyIn<'_>, _cancel: &CancelToken) -> Result<(), EngineFailure> {
         self.note(&format!("copy_in {}", job.work));
         *self.copied.lock().unwrap() = job.files.iter().map(|f| f.as_str().to_owned()).collect();
+        if let Some(hook) = &self.on_copy_in {
+            hook();
+        }
         Ok(())
     }
 
@@ -148,11 +155,12 @@ impl ContainerEngine for FakeEngine {
     }
 }
 
-/// A consent store that keeps the two flags in memory.
+/// A consent store that keeps the two flags and the container choice in memory.
 #[derive(Default)]
 struct Flags {
     enabled: AtomicBool,
     confirmed: AtomicBool,
+    choice: Mutex<ContainerChoice>,
 }
 
 impl ConsentStore for Flags {
@@ -167,6 +175,15 @@ impl ConsentStore for Flags {
         self.enabled.store(grant.record().enabled, Ordering::SeqCst);
         self.confirmed
             .store(grant.record().confirmed, Ordering::SeqCst);
+        Ok(())
+    }
+
+    fn container_choice(&self, _: ProjectId) -> Result<ContainerChoice, CodedError> {
+        Ok(*self.choice.lock().unwrap())
+    }
+
+    fn store_container(&self, grant: &ContainerGrant) -> Result<(), CodedError> {
+        *self.choice.lock().unwrap() = grant.choice();
         Ok(())
     }
 }
@@ -203,7 +220,15 @@ impl Fixture {
         let project = TempDir::new().unwrap();
         write_project(project.path());
         let store: Arc<dyn ConsentStore> = Arc::new(Flags::default());
-        level2::confirm(&Principal::local_owner(), store.as_ref(), ProjectId::new(1)).unwrap();
+        let owner = Principal::local_owner();
+        level2::confirm(&owner, store.as_ref(), ProjectId::new(1)).unwrap();
+        level2::choose_container(
+            &owner,
+            store.as_ref(),
+            ProjectId::new(1),
+            EngineKind::Docker,
+        )
+        .unwrap();
         let switch = ConfigLayer::parse(LayerSource::User, "[level2]\nenabled = true\n").unwrap();
         let config = Config::resolve(&[switch]).unwrap();
         let record = Project {
@@ -317,7 +342,7 @@ fn a_run_copies_the_project_in_and_the_index_out_and_removes_everything() {
 }
 
 #[test]
-fn a_missing_image_or_a_root_daemon_starts_nothing() {
+fn a_missing_image_starts_nothing() {
     let fixture = Fixture::new();
     let mut missing = FakeEngine::new();
     missing.image_present = false;
@@ -334,7 +359,11 @@ fn a_missing_image_or_a_root_daemon_starts_nothing() {
         ErrorCode::IndexerUnavailable
     );
     assert!(!missing.calls().contains(&"create".to_owned()));
+}
 
+#[test]
+fn a_root_daemon_runs_only_with_the_release_of_the_owner_for_this_project() {
+    let fixture = Fixture::new();
     let mut root = FakeEngine::new();
     root.info = ROOT_INFO.to_owned();
     let root = Arc::new(root);
@@ -344,11 +373,31 @@ fn a_missing_image_or_a_root_daemon_starts_nothing() {
         ErrorCode::IndexerUnavailable
     );
     assert!(!root.calls().contains(&"create".to_owned()));
-    let released = fixture.runner(&root).with_root_release(true);
-    assert!(matches!(
-        released.check(&spec()),
-        IndexerStatus::Ready { .. }
-    ));
+    let owner = Principal::local_owner();
+    level2::release_root_daemon(&owner, fixture.store.as_ref(), ProjectId::new(1)).unwrap();
+    assert!(fixture.run(&runner, &spec(), &CancelToken::new()).is_ok());
+    // Taking the consent back takes the release back: the next run starts nothing again.
+    level2::revoke(&owner, fixture.store.as_ref(), ProjectId::new(1)).unwrap();
+    let before = root.calls().len();
+    assert_eq!(
+        code_of(fixture.run(&runner, &spec(), &CancelToken::new())),
+        ErrorCode::IndexerNotConfirmed
+    );
+    assert_eq!(root.calls().len(), before);
+}
+
+#[test]
+fn a_project_without_a_chosen_engine_starts_nothing() {
+    let fixture = Fixture::new();
+    let owner = Principal::local_owner();
+    level2::clear_container(&owner, fixture.store.as_ref(), ProjectId::new(1), true).unwrap();
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    assert_eq!(
+        code_of(fixture.run(&runner, &spec(), &CancelToken::new())),
+        ErrorCode::IndexerUnavailable
+    );
+    assert!(engine.calls().is_empty());
 }
 
 #[test]
@@ -357,7 +406,7 @@ fn a_daemon_on_another_machine_starts_nothing_and_gets_no_project() {
     let mut remote = FakeEngine::new();
     remote.place = Place::Elsewhere;
     let remote = Arc::new(remote);
-    let runner = fixture.runner(&remote).with_root_release(true);
+    let runner = fixture.runner(&remote);
     assert!(matches!(
         runner.check(&spec()),
         IndexerStatus::Unavailable { .. }
@@ -375,7 +424,11 @@ fn a_daemon_on_another_machine_starts_nothing_and_gets_no_project() {
 struct NoProgram;
 
 impl codeskimr_container::EngineProvider for NoProgram {
-    fn engine(&self, _avoid: &Path) -> Result<Arc<dyn ContainerEngine>, EngineFailure> {
+    fn engine(
+        &self,
+        _kind: EngineKind,
+        _avoid: &Path,
+    ) -> Result<Arc<dyn ContainerEngine>, EngineFailure> {
         Err(EngineFailure::Unavailable("not found".to_owned()))
     }
 }
@@ -480,7 +533,7 @@ fn a_too_large_index_is_refused() {
 }
 
 #[test]
-fn withdrawn_consent_stops_the_run_before_the_container_starts() {
+fn consent_withdrawn_before_the_run_starts_nothing() {
     let fixture = Fixture::new();
     let engine = Arc::new(FakeEngine::new());
     let runner = fixture.runner(&engine);
@@ -490,6 +543,21 @@ fn withdrawn_consent_stops_the_run_before_the_container_starts() {
         ProjectId::new(1),
     )
     .unwrap();
+    let error = code_of(fixture.run(&runner, &spec(), &CancelToken::new()));
+    assert_eq!(error, ErrorCode::IndexerNotConfirmed);
+    assert!(engine.calls().is_empty());
+}
+
+#[test]
+fn consent_withdrawn_while_the_project_is_copied_stops_the_run_before_the_container_starts() {
+    let fixture = Fixture::new();
+    let store = Arc::clone(&fixture.store);
+    let mut engine = FakeEngine::new();
+    engine.on_copy_in = Some(Box::new(move || {
+        level2::revoke(&Principal::local_owner(), store.as_ref(), ProjectId::new(1)).unwrap();
+    }));
+    let engine = Arc::new(engine);
+    let runner = fixture.runner(&engine);
     let error = code_of(fixture.run(&runner, &spec(), &CancelToken::new()));
     assert_eq!(error, ErrorCode::IndexerNotConfirmed);
     assert!(!engine.calls().contains(&"start".to_owned()));

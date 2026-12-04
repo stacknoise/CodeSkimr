@@ -268,25 +268,22 @@ fn shorten(text: &str) -> String {
 /// Makes a [`CliEngine`] for every check or run, searching the program in `search_path` and never
 /// inside the folder it is told to avoid.
 pub struct CliEngines {
-    kind: EngineKind,
     search_path: OsString,
     scratch: PathBuf,
     source_env: Vec<(OsString, OsString)>,
 }
 
 impl CliEngines {
-    /// A provider for the program of `kind`. `search_path` is the `PATH` of the user, `scratch` the
-    /// neutral working folder and `source_env` the environment of the application (only the allow
-    /// list reaches the program).
+    /// A provider for the programs of both engines. `search_path` is the `PATH` of the user,
+    /// `scratch` the neutral working folder and `source_env` the environment of the application
+    /// (only the allow list reaches the program).
     #[must_use]
     pub fn new(
-        kind: EngineKind,
         search_path: OsString,
         scratch: PathBuf,
         source_env: Vec<(OsString, OsString)>,
     ) -> Self {
         Self {
-            kind,
             search_path,
             scratch,
             source_env,
@@ -295,9 +292,13 @@ impl CliEngines {
 }
 
 impl EngineProvider for CliEngines {
-    fn engine(&self, avoid: &Path) -> Result<Arc<dyn ContainerEngine>, EngineFailure> {
+    fn engine(
+        &self,
+        kind: EngineKind,
+        avoid: &Path,
+    ) -> Result<Arc<dyn ContainerEngine>, EngineFailure> {
         let engine = CliEngine::new(
-            self.kind,
+            kind,
             &self.search_path,
             avoid,
             self.scratch.clone(),

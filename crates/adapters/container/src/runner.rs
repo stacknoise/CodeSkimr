@@ -20,8 +20,9 @@ use crate::args::{ContainerSpec, Network, create_args};
 use crate::consts::{
     BAD_IMAGE_TEXT, BYTES_PER_MB, CONTAINER_CPUS, CONTAINER_INDEX_FILE, CONTAINER_PIDS,
     CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, HOST_INDEX_FILE, LEFTOVER_CODE,
-    LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX, OUTPUT_DIR_PREFIX, PROJECT_DIR,
-    REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT, RUN_ID_RANDOM_BYTES, TEMP_DIR, VOLUME_SUFFIX, WORK_DIR,
+    LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX, NO_ENGINE_TEXT, OUTPUT_DIR_PREFIX,
+    PROJECT_DIR, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT, RUN_ID_RANDOM_BYTES, TEMP_DIR,
+    VOLUME_SUFFIX, WORK_DIR,
 };
 use crate::engine::Engine;
 use crate::error::{ContainerRunError, Failure};
@@ -35,7 +36,6 @@ use crate::provider::{EngineProvider, FixedEngine};
 pub struct ContainerIndexRunner {
     engines: Arc<dyn EngineProvider>,
     data_dir: std::path::PathBuf,
-    root_released: bool,
 }
 
 impl ContainerIndexRunner {
@@ -50,19 +50,7 @@ impl ContainerIndexRunner {
     /// check).
     #[must_use]
     pub fn with_provider(engines: Arc<dyn EngineProvider>, data_dir: std::path::PathBuf) -> Self {
-        Self {
-            engines,
-            data_dir,
-            root_released: false,
-        }
-    }
-
-    /// The same runner, with the explicit release of a root daemon by the owner (ADR 0138,
-    /// point 4). Without it a root daemon does not run anything.
-    #[must_use]
-    pub const fn with_root_release(mut self, released: bool) -> Self {
-        self.root_released = released;
-        self
+        Self { engines, data_dir }
     }
 
     fn kind_of(engine: &dyn ContainerEngine) -> Engine {
@@ -73,7 +61,12 @@ impl ContainerIndexRunner {
     }
 
     /// What is wrong with the engine, the daemon or the image; empty if the run may start.
-    fn problems(&self, engine: &dyn ContainerEngine, plan: &ContainerPlan) -> Vec<ToolProblem> {
+    /// `root_released` is the release of a root daemon that the owner gave for this project.
+    fn problems(
+        engine: &dyn ContainerEngine,
+        plan: &ContainerPlan,
+        root_released: bool,
+    ) -> Vec<ToolProblem> {
         let program = Self::kind_of(engine).program();
         let unrunnable = |output: String| ToolProblem {
             program: program.to_owned(),
@@ -93,7 +86,7 @@ impl ContainerIndexRunner {
         };
         match classify_info(Self::kind_of(engine), &info) {
             Err(error) => return vec![unrunnable(error.to_string())],
-            Ok(daemon) if !daemon.may_run(self.root_released) => {
+            Ok(daemon) if !daemon.may_run(root_released) => {
                 return vec![unrunnable(ROOT_DAEMON_TEXT.to_owned())];
             }
             Ok(_) => {}
@@ -119,12 +112,25 @@ impl ContainerIndexRunner {
                 issue: ToolIssue::Missing,
             }]));
         };
+        // The engine and the release of a root daemon are the owner's choice for this project.
+        let choice = job
+            .permit
+            .container_choice()
+            .map_err(ContainerRunError::NotConfirmed)?;
+        let Some(kind) = choice.engine else {
+            return Err(ContainerRunError::Unavailable(vec![ToolProblem {
+                program: plan.image.clone(),
+                issue: ToolIssue::NotRunnable {
+                    output: NO_ENGINE_TEXT.to_owned(),
+                },
+            }]));
+        };
         let engine = self
             .engines
-            .engine(job.permit.project_root())
+            .engine(kind, job.permit.project_root())
             .map_err(|failure| unavailable_by(plan, &failure))?;
         let engine = engine.as_ref();
-        let problems = self.problems(engine, plan);
+        let problems = Self::problems(engine, plan, choice.root_release);
         if !problems.is_empty() {
             return Err(ContainerRunError::Unavailable(problems));
         }
@@ -347,15 +353,21 @@ impl IndexRunner for ContainerIndexRunner {
                 issue: ToolIssue::Missing,
             }]);
         };
-        let problems = match self.engines.engine(&self.data_dir) {
-            Ok(engine) => self.problems(engine.as_ref(), plan),
-            Err(failure) => vec![not_runnable(plan, &failure)],
-        };
-        if problems.is_empty() {
-            IndexerStatus::ready()
-        } else {
-            IndexerStatus::unavailable(problems)
+        // A check has no project, so it cannot know the choice: the tool is ready if one of the
+        // engines could run it, and a root daemon counts as usable because the release is the
+        // owner's decision for each project. The run itself asks the choice again.
+        let mut problems = Vec::new();
+        for kind in [EngineKind::Docker, EngineKind::Podman] {
+            let found = match self.engines.engine(kind, &self.data_dir) {
+                Ok(engine) => Self::problems(engine.as_ref(), plan, true),
+                Err(failure) => vec![not_runnable(plan, &failure)],
+            };
+            if found.is_empty() {
+                return IndexerStatus::ready();
+            }
+            problems.extend(found);
         }
+        IndexerStatus::unavailable(problems)
     }
 
     fn has_project_file(&self, spec: &IndexerSpec, root: &Path) -> bool {

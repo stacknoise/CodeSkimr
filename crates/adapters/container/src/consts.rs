@@ -252,6 +252,8 @@ pub const OUTPUT_DIR_PREFIX: &str = "codeskimr-container-";
 pub const CONTAINER_SEPARATOR: char = '/';
 /// What the check says about a daemon that runs as root without the release of the owner.
 pub const ROOT_DAEMON_TEXT: &str = "the daemon runs as root and is not released";
+/// What a run says when the owner chose no engine for the project.
+pub const NO_ENGINE_TEXT: &str = "no container engine is chosen for this project";
 /// What the check says about a daemon that is not on this computer.
 pub const REMOTE_DAEMON_TEXT: &str = "the daemon is not on this computer";
 /// What the check says about an image that does not fit the rules.

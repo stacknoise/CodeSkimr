@@ -5,22 +5,30 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use codeskimr_application::ports::{ContainerEngine, EngineFailure};
+use codeskimr_application::ports::{ContainerEngine, EngineFailure, EngineKind};
 
 /// Makes the engine for one check or run.
 pub trait EngineProvider: Send + Sync {
-    /// The engine, which never uses a program that lies inside `avoid`.
+    /// The engine of `kind`, which never uses a program that lies inside `avoid`.
     ///
     /// # Errors
     /// [`EngineFailure::Unavailable`] if the engine program cannot be found or started.
-    fn engine(&self, avoid: &Path) -> Result<Arc<dyn ContainerEngine>, EngineFailure>;
+    fn engine(
+        &self,
+        kind: EngineKind,
+        avoid: &Path,
+    ) -> Result<Arc<dyn ContainerEngine>, EngineFailure>;
 }
 
 /// A provider that always gives the same engine; for tests and for engines that need no search.
 pub struct FixedEngine(pub Arc<dyn ContainerEngine>);
 
 impl EngineProvider for FixedEngine {
-    fn engine(&self, _avoid: &Path) -> Result<Arc<dyn ContainerEngine>, EngineFailure> {
+    fn engine(
+        &self,
+        _kind: EngineKind,
+        _avoid: &Path,
+    ) -> Result<Arc<dyn ContainerEngine>, EngineFailure> {
         Ok(Arc::clone(&self.0))
     }
 }
