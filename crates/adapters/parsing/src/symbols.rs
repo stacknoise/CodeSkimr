@@ -707,12 +707,14 @@ fn new_symbol(
         Some(last) => (span_between(node, last)?, last.end_byte()),
         None => (span_of(node)?, node.end_byte()),
     };
+    let pack = ctx.pack;
+    // The access section comes last: a keyword written at the declaration wins over it.
     let words: Vec<&str> = declaration
         .modifiers
         .iter()
         .map(|modifier| text_of(*modifier, ctx.source).trim())
+        .chain(pack.visibility.section_word(node, ctx.source))
         .collect();
-    let pack = ctx.pack;
     let kind = kind_of(pack, declaration, &words, parent);
     let visibility = pack.visibility.of(kind, &name, &words, parent);
     let is_test = is_test_declaration(ctx, declaration, kind, &name);
