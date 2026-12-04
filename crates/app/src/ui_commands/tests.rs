@@ -1042,6 +1042,25 @@ fn the_source_is_refused_for_an_unknown_symbol_a_missing_scan_and_a_vanished_fil
 }
 
 #[test]
+fn a_declaration_of_more_than_four_hundred_lines_is_returned_whole() {
+    let fixture = Fixture::new();
+    let method = "    public int M() => 1;\n";
+    let body = method.repeat(600);
+    let text = format!("namespace Demo;\n\npublic class Calculator\n{{\n{body}}}\n");
+    fs::write(fixture.root.path().join("app/Calculator.cs"), text).unwrap();
+    let project = added(&fixture);
+    let id = type_id(&fixture, project);
+    let shown = fixture
+        .call(
+            "explorer.source",
+            json!({ "project": project, "symbol": id }),
+        )
+        .unwrap();
+    assert_eq!(shown["lines"].as_array().unwrap().len(), 603);
+    assert_eq!(shown["truncated"], false);
+}
+
+#[test]
 fn the_source_of_a_project_without_a_scan_is_refused() {
     let fixture = Fixture::new();
     let project = fixture.register_unscanned();
