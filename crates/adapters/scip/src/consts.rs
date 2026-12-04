@@ -187,6 +187,11 @@ pub(crate) const MAX_OVERLOAD_TARGETS: usize = 64;
 pub(crate) const MAX_TARGETS_PER_SYMBOL: usize = 1024;
 /// Most same-named symbols of one line that are weighed up to find the one declared at a place.
 pub(crate) const MAX_LINE_CANDIDATES: usize = 16;
+/// Symbols of one line that are weighed behind a definition: two tell "one" from "several".
+pub(crate) const MAX_BEHIND_CANDIDATES: usize = 2;
+/// Distance in lines from a definition to where a function that starts behind its name may begin
+/// when the formatter broke the line after the `=`.
+pub(crate) const NEXT_LINE: u32 = 1;
 /// The first segment of a path that starts at the crate root.
 pub(crate) const ROOT_SEGMENT: &str = "crate";
 /// Segments of a path that are relative to the module of the block; they are not resolved.
