@@ -8,7 +8,7 @@ Registry command, read-only, permission `read_source` (it hands out source text)
 
 Input: `project`, the symbol as `symbol` (id) or `name` (qualified name; the one with the lowest id if several have it) and `mode`. Only `flow` exists so far and it is the default; `pseudo` and `ai` follow with their own packages and are refused until then.
 
-Answer: `mode`, `symbol`, `name`, `kind`, `language`, `stale`, `path`, `first_line` and `last_line` (counted from 1), `lines` (the code of the symbol, at most 400 lines, `truncated` says if it is longer), `tokens` (the colour runs of `lines`, as in `explorer.source`) and `flow`:
+Answer: `mode`, `symbol`, `name`, `kind`, `language`, `stale`, `path`, `first_line` and `last_line` (counted from 1), `lines` (the code of the symbol, at most 100,000 lines, `truncated` says if it is longer), `tokens` (the colour runs of `lines`, as in `explorer.source`) and `flow`:
 
 - `nodes`: `kind` (`start`, `step`, `decision`, `loop`, `guard`, `return`, `throw`, `end`) and the lines of the node in the file, `first_line` and `last_line` (`null` for `start` and `end`). The first node is the start, the last is the end.
 - `edges`: `from` and `to` (indexes into `nodes`) and `kind` (`next`, `yes`, `no`, `case`, `handler`, `back`).
