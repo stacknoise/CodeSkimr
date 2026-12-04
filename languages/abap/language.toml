@@ -19,6 +19,11 @@ name_case = "lower"
 namespace = "folder"
 # `BEGIN OF s ... END OF s` groups constants: a component is named `s-a`, as it is written (ADR 0129).
 group_separator = "-"
+# The repository is one flat namespace: a class, an interface or a program is reached by its name
+# from every file without an import (ADR 0178).
+global_names = true
+# `!io_row`, `VALUE(result)` and `CALL FUNCTION 'NAME'` carry marks that are no part of the name.
+name_escape = "!"
 # A bare name that is a constant of the same file is a read (ADR 0129).
 file_bound_kinds = ["constant"]
 comment_nodes = ["star_comment", "line_comment"]
