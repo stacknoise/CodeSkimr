@@ -315,7 +315,10 @@ fn a_missing_image_or_a_root_daemon_starts_nothing() {
     );
     assert!(!root.calls().contains(&"create".to_owned()));
     let released = fixture.runner(&root).with_root_release(true);
-    assert!(released.check(&spec()).problems().is_empty());
+    assert!(matches!(
+        released.check(&spec()),
+        IndexerStatus::Ready { .. }
+    ));
 }
 
 #[test]
