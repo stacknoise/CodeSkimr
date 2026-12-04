@@ -1,7 +1,7 @@
-/** The style files that still use a space outside the scale of `design/tokens.toml`, with the
- * declarations that do (docs/design.md, section 10). The list may only shrink: a file that is
- * clean leaves it, a new kind of deviation is refused. Generated once for ADR 0169. Simplification:
- * only the kind of deviation is recorded per file, not how often it occurs (issue #1251). */
+/** The files that still use a space outside the scale of `design/tokens.toml` (rem, em and percent
+ * count too), or set one in an inline `style`, with one entry for every such declaration
+ * (docs/design.md, section 10). The list may only shrink: a file that is clean leaves it, a new
+ * deviation, also a second one of a kind, is refused. Generated for ADR 0169, counted by #1251. */
 export const SPACING_LEGACY: Record<string, readonly string[]> = {
   "app/App.module.css": ["padding: 3px"],
   "features/alerts/Bell.module.css": ["padding: 1px", "padding: 5px"],
@@ -10,20 +10,28 @@ export const SPACING_LEGACY: Record<string, readonly string[]> = {
     "padding-top: 2px",
     "padding: 1px",
     "padding: 3px",
+    "padding: 3px",
   ],
   "features/annotations/BoardScreen.module.css": ["gap: 14px", "padding: 3px", "padding: 5px"],
   "features/annotations/Cards.module.css": ["margin: 1px"],
   "features/annotations/InlineText.module.css": ["padding: 46px"],
-  "features/annotations/Marks.module.css": ["gap: 3px", "padding: 1px", "padding: 7px"],
+  "features/annotations/Marks.module.css": [
+    "gap: 3px",
+    "gap: 3px",
+    "padding: 1px",
+    "padding: 1px",
+    "padding: 7px",
+  ],
   "features/bridges/BridgesScreen.module.css": ["padding: 1px"],
   "features/change/ChangeScreen.module.css": ["gap: 2px"],
-  "features/change/Parts.module.css": ["padding: 14px"],
-  "features/change/UsagesPanel.module.css": ["padding: 14px"],
+  "features/change/Parts.module.css": ["padding: 14px", "padding: 14px", "padding: 14px"],
+  "features/change/UsagesPanel.module.css": ["padding: 14px", "padding: 14px", "padding: 14px"],
   "features/compare/CompareScreen.module.css": ["margin-left: -3px", "padding-right: 14px"],
   "features/explain/Explain.module.css": ["padding: 1px"],
   "features/explorer/DetailPane.module.css": ["gap: 14px", "padding: 18px", "padding: 22px"],
   "features/explorer/MemberTable.module.css": ["padding: 1px"],
   "features/explorer/SourcePane.module.css": ["padding-right: 14px"],
+  "features/explorer/TreePane.tsx": ["inline padding-left"],
   "features/graph/Legend.module.css": ["gap: 14px"],
   "features/graph/ModulesPanel.module.css": ["gap: 2px", "margin-top: 2px"],
   "features/graph/SidePanel.module.css": ["gap: 2px"],
@@ -36,9 +44,11 @@ export const SPACING_LEGACY: Record<string, readonly string[]> = {
   "features/projects/ProjectList.module.css": ["margin-top: 5px"],
   "features/projects/ProjectTable.module.css": ["margin-top: 2px"],
   "features/projects/RemoveDialog.module.css": ["padding: 36px"],
+  "features/projects/ScopePanel.module.css": ["padding-inline-start: 1rem"],
   "features/rules/RulesScreen.module.css": ["margin: 30px", "padding: 1px"],
   "features/scan/Budgets.module.css": ["padding: 7px"],
   "features/scan/Lists.module.css": ["padding: 1px"],
+  "features/scan/Pipeline.module.css": ["margin-left: 32%", "margin-left: 65%"],
   "features/scan/ScanTab.module.css": ["padding: 5px"],
   "features/search/QuickSearch.module.css": ["padding-top: 96px", "padding: 5px"],
   "features/settings/ThemePreview.module.css": ["padding: 3px"],
@@ -49,6 +59,6 @@ export const SPACING_LEGACY: Record<string, readonly string[]> = {
   "features/usages/GraphView.module.css": ["gap: 3px"],
   "features/usages/HitList.module.css": ["padding: 1px"],
   "features/usages/Legend.module.css": ["gap: 14px"],
-  "features/usages/SidePanel.module.css": ["padding: 1px"],
+  "features/usages/SidePanel.module.css": ["padding: 1px", "padding: 1px"],
   "shared/ui/Pill.module.css": ["padding: 2px"],
 };
