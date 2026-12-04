@@ -8,7 +8,7 @@
 //! no longer is what was shown.
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::level2::{self, StoredCoverage};
+use codeskimr_application::level2::{self, ConsentStore, StoredCoverage};
 use codeskimr_application::ports::{EngineKind, ProjectRepository};
 use codeskimr_cli::{ContainerEngineArg, GlobalOptions, Level2Action};
 use codeskimr_codes::ErrorCode;
@@ -156,17 +156,22 @@ fn confirm(
     }
 }
 
+/// The name the command prints for a project: its own name, or the id if the name is disguised
+/// (control or direction characters), because such a name is never printed.
+fn printable_name(project: &Project, id: ProjectId) -> String {
+    if level2::is_disguised(project) {
+        id.get().to_string()
+    } else {
+        project.name.to_string()
+    }
+}
+
 fn revoke(store: &Store, owner: Principal, project: &str) -> Result<Done, CodedError> {
     let id = ProjectId::new(export::resolve(project, store)?);
     let project = store.project(id)?;
+    // Forbidding must always work, also for a disguised name.
     level2::revoke(&owner, store.as_ref(), id)?;
-    // Forbidding must always work, but a disguised name is never printed: the id stands in.
-    let shown = if level2::is_disguised(&project) {
-        id.get().to_string()
-    } else {
-        Target::of(&project, Purpose::Level2).name
-    };
-    Ok(Done::Revoked(shown))
+    Ok(Done::Revoked(printable_name(&project, id)))
 }
 
 /// Chooses or forgets the engine. Choosing needs no typed name: the engine alone allows nothing,
@@ -178,12 +183,7 @@ fn container(
     engine: Option<ContainerEngineArg>,
 ) -> Result<Done, CodedError> {
     let id = ProjectId::new(export::resolve(project, store)?);
-    let shown = store.project(id)?;
-    let name = if level2::is_disguised(&shown) {
-        id.get().to_string()
-    } else {
-        Target::of(&shown, Purpose::Level2).name
-    };
+    let name = printable_name(&store.project(id)?, id);
     let kind = engine.map(|engine| match engine {
         ContainerEngineArg::Docker => EngineKind::Docker,
         ContainerEngineArg::Podman => EngineKind::Podman,
@@ -204,11 +204,13 @@ fn root(
 ) -> Result<Done, CodedError> {
     let id = ProjectId::new(export::resolve(project, store)?);
     if withdraw {
-        let shown = store.project(id)?;
+        let name = printable_name(&store.project(id)?, id);
         level2::clear_container(&owner, store.as_ref(), id, false)?;
-        return Ok(Done::RootWithdrawn(
-            Target::of(&shown, Purpose::RootDaemon).name,
-        ));
+        return Ok(Done::RootWithdrawn(name));
+    }
+    // Without an engine there is nothing to release: say so before the warning is shown.
+    if store.container_choice(id)?.engine.is_none() {
+        return Err(CodedError::new(ErrorCode::IndexerNotConfirmed));
     }
     match asked(store, id, Purpose::RootDaemon, ask)? {
         Ok(name) => {

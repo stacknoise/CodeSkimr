@@ -215,6 +215,52 @@ mod cases {
         assert_eq!(fixture.consent(), ConsentRecord::default());
     }
 
+    /// A project with Docker chosen and a root daemon released for it.
+    fn with_released_root() -> Fixture {
+        use codeskimr_cli::ContainerEngineArg;
+
+        let fixture = Fixture::with(folder(FOLDER));
+        let choose = Level2Action::Container {
+            project: ID.to_string(),
+            engine: Some(ContainerEngineArg::Docker),
+        };
+        container_action(&fixture, &choose).unwrap();
+        container_action(&fixture, &root_action(false)).unwrap();
+        fixture
+    }
+
+    #[test]
+    fn the_container_commands_print_the_id_of_a_project_with_a_disguised_name() {
+        let fixture = with_released_root();
+        let mut renamed = project(folder(FOLDER));
+        renamed.name = ProjectName::new("a\u{202E}b").unwrap();
+        fixture.store().save_project(&renamed).unwrap();
+        let withdrawn = container_action(&fixture, &root_action(true));
+        assert_eq!(withdrawn.unwrap(), Done::RootWithdrawn(ID.to_string()));
+        let forgotten = Level2Action::Container {
+            project: ID.to_string(),
+            engine: None,
+        };
+        let done = container_action(&fixture, &forgotten);
+        assert_eq!(done.unwrap(), Done::Container(ID.to_string(), None));
+    }
+
+    #[test]
+    fn a_root_release_without_an_engine_fails_before_the_question() {
+        let fixture = Fixture::with(folder(FOLDER));
+        let never = |_: &Target| -> Result<String, codeskimr_application::error::CodedError> {
+            panic!("nobody is asked when there is nothing to release")
+        };
+        let action = root_action(false);
+        let error = run(
+            &action,
+            &GlobalOptions::default(),
+            &fixture.locations,
+            &never,
+        );
+        assert_eq!(error.unwrap_err().code(), ErrorCode::IndexerNotConfirmed);
+    }
+
     fn container_action(
         fixture: &Fixture,
         action: &Level2Action,
@@ -308,15 +354,7 @@ mod cases {
 
     #[test]
     fn taking_the_root_release_back_asks_nothing() {
-        use codeskimr_cli::ContainerEngineArg;
-
-        let fixture = Fixture::with(folder(FOLDER));
-        let choose = Level2Action::Container {
-            project: ID.to_string(),
-            engine: Some(ContainerEngineArg::Docker),
-        };
-        container_action(&fixture, &choose).unwrap();
-        container_action(&fixture, &root_action(false)).unwrap();
+        let fixture = with_released_root();
         let never = |_: &Target| -> Result<String, codeskimr_application::error::CodedError> {
             panic!("nothing is asked when a release is taken back")
         };
