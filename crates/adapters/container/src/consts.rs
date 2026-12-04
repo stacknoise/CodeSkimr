@@ -261,6 +261,9 @@ pub const EXCLUDED_FOLDERS: &[&str] = &[
     ".ssh",
     ".gnupg",
     ".aws",
+    ".docker",
+    ".kube",
+    ".m2",
 ];
 /// File names that start with one of these never get into the container (secrets).
 pub const EXCLUDED_NAME_STARTS: &[&str] = &[
@@ -270,9 +273,21 @@ pub const EXCLUDED_NAME_STARTS: &[&str] = &[
     "id_ecdsa",
     ".npmrc",
     ".netrc",
+    ".pypirc",
+    ".git-credentials",
 ];
+/// File names that never get into the container (secrets of build tools).
+pub const EXCLUDED_NAMES: &[&str] = &["gradle.properties", "credentials.json"];
 /// File names that end with one of these never get into the container (keys, certificates).
-pub const EXCLUDED_NAME_ENDS: &[&str] = &[".pem", ".key", ".p12", ".pfx", ".keystore", ".jks"];
+pub const EXCLUDED_NAME_ENDS: &[&str] = &[
+    ".pem",
+    ".key",
+    ".p12",
+    ".pfx",
+    ".keystore",
+    ".jks",
+    ".tfvars",
+];
 /// Most bytes of the project that are copied into the container.
 pub const COPY_LIMIT_BYTES: u64 = 4_294_967_296;
 /// Most files of the project that are copied into the container.

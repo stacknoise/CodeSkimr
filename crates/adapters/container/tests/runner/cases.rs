@@ -167,21 +167,29 @@ struct Fixture {
     language: LanguageId,
 }
 
+/// A project with source files, and with what must never reach the container.
+fn write_project(root: &Path) {
+    for (path, text) in [
+        ("pom.xml", "<project/>"),
+        ("src/A.java", "class A {}"),
+        (".git/config", "[core]"),
+        (".env", "TOKEN=x"),
+        (".M2/settings.xml", "x"),
+        ("gradle.properties", "x"),
+        ("prod.tfvars", "x"),
+        ("keys/server.pem", "key"),
+        (".claude/settings.json", "{}"),
+    ] {
+        let file = root.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
+    }
+}
+
 impl Fixture {
     fn new() -> Self {
         let project = TempDir::new().unwrap();
-        for (path, text) in [
-            ("pom.xml", "<project/>"),
-            ("src/A.java", "class A {}"),
-            (".git/config", "[core]"),
-            (".env", "TOKEN=x"),
-            ("keys/server.pem", "key"),
-            (".claude/settings.json", "{}"),
-        ] {
-            let file = project.path().join(path);
-            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-            std::fs::write(file, text).unwrap();
-        }
+        write_project(project.path());
         let store: Arc<dyn ConsentStore> = Arc::new(Flags::default());
         level2::confirm(&Principal::local_owner(), store.as_ref(), ProjectId::new(1)).unwrap();
         let switch = ConfigLayer::parse(LayerSource::User, "[level2]\nenabled = true\n").unwrap();

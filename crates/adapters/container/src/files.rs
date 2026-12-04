@@ -7,7 +7,7 @@ use codeskimr_domain::RelativePath;
 
 use crate::consts::{
     COPY_LIMIT_BYTES, COPY_LIMIT_FILES, EXCLUDED_FOLDERS, EXCLUDED_NAME_ENDS, EXCLUDED_NAME_STARTS,
-    RELATIVE_SEPARATOR,
+    EXCLUDED_NAMES, RELATIVE_SEPARATOR,
 };
 
 /// Why the project cannot be copied.
@@ -22,9 +22,10 @@ pub enum FilesError {
 /// Whether a file of this name stays out of the container.
 fn excluded_file(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
-    EXCLUDED_NAME_STARTS
-        .iter()
-        .any(|start| lower.starts_with(start))
+    EXCLUDED_NAMES.contains(&lower.as_str())
+        || EXCLUDED_NAME_STARTS
+            .iter()
+            .any(|start| lower.starts_with(start))
         || EXCLUDED_NAME_ENDS.iter().any(|end| lower.ends_with(end))
 }
 
@@ -45,7 +46,7 @@ pub fn project_files(root: &Path) -> Result<Vec<RelativePath>, FilesError> {
             };
             let kind = entry.file_type().map_err(|_| FilesError::Io)?;
             let relative = format!("{prefix}{name}");
-            if kind.is_dir() && !EXCLUDED_FOLDERS.contains(&name.as_str()) {
+            if kind.is_dir() && !EXCLUDED_FOLDERS.contains(&name.to_ascii_lowercase().as_str()) {
                 open.push((entry.path(), format!("{relative}{RELATIVE_SEPARATOR}")));
             } else if kind.is_file() && !excluded_file(&name) {
                 bytes += entry.metadata().map_err(|_| FilesError::Io)?.len();
