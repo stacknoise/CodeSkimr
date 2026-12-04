@@ -1,6 +1,7 @@
 //! The texts the commands print: scan summary and error line.
 
 use codeskimr_application::ids;
+use codeskimr_application::stage::StageKind;
 use codeskimr_application::tools::{ToolView, ToolsView};
 use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
@@ -10,7 +11,9 @@ use codeskimr_codes::i18n::{
     CLI_SCAN_TOOL_NOT_RUNNABLE, CLI_SCAN_TOOL_NOT_RUNNABLE_SILENT, CLI_SCAN_TOOL_TOO_NEW,
     CLI_SCAN_TOOL_TOO_OLD, CLI_SCAN_TOOL_UNKNOWN, CLI_SECRET_PROMPT, CLI_SERVE_LISTENING,
     CLI_START_KEEP_OPEN, CLI_START_TRAY, CLI_TRAY_LOG, CLI_TRAY_OPEN, CLI_TRAY_QUIT,
-    CLI_TRAY_TOOLTIP, CLI_WATCH_STARTED, CLI_WATCH_UPDATED,
+    CLI_TRAY_TOOLTIP, CLI_WATCH_STARTED, CLI_WATCH_UPDATED, SCAN_STAGE_ANALYZE,
+    SCAN_STAGE_DISCOVER, SCAN_STAGE_FETCH, SCAN_STAGE_MEASURE, SCAN_STAGE_PERSIST,
+    SCAN_STAGE_RESOLVE,
 };
 use codeskimr_domain::SnapshotId;
 use codeskimr_domain::ToolState;
@@ -375,6 +378,26 @@ pub fn scan_finished(
     Ok(lines.join(LINE_BREAK))
 }
 
+/// The message that names a stage in words, the same text the scan screen shows.
+fn stage_message(kind: StageKind) -> &'static str {
+    match kind {
+        StageKind::Fetch => SCAN_STAGE_FETCH,
+        StageKind::Discover => SCAN_STAGE_DISCOVER,
+        StageKind::Analyze => SCAN_STAGE_ANALYZE,
+        StageKind::Resolve => SCAN_STAGE_RESOLVE,
+        StageKind::Measure => SCAN_STAGE_MEASURE,
+        StageKind::Persist => SCAN_STAGE_PERSIST,
+    }
+}
+
+/// The name of a stage for display; a label this program does not know stays as it is. The labels
+/// in the JSON output are never translated.
+fn stage_name(messages: &Messages, language: &str, label: &str) -> String {
+    StageKind::from_label(label)
+        .and_then(|kind| messages.format(language, stage_message(kind), None).ok())
+        .unwrap_or_else(|| label.to_owned())
+}
+
 /// The line with the time of each stage, if the scan told them.
 fn stages_line(
     messages: &Messages,
@@ -387,7 +410,7 @@ fn stages_line(
     let mut parts = Vec::new();
     for stage in stages {
         let mut args = FluentArgs::new();
-        args.set(arg::STAGE, stage.stage.clone());
+        args.set(arg::STAGE, stage_name(messages, language, &stage.stage));
         args.set(arg::SECONDS, FluentValue::from(rounded(stage.seconds)));
         parts.push(messages.format(language, CLI_SCAN_STAGE, Some(&args))?);
     }
