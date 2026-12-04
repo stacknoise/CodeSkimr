@@ -4,6 +4,8 @@
 ; Known simplifications: the `else` of a loop is not drawn; `with` is a step-less wrapper of its
 ; body; `assert`, `yield` and `await` are plain steps; a lambda or a nested `def` inside a callable
 ; is one step of the callable around it; the `else` of a `try` follows its body.
+; A `try` with `except` and `else` matches twice (once with the handlers, once with the `else`
+; body); the reader merges the matches of one node, so the parts add up and are not doubled.
 
 ; The bodies of callables; the reader takes the outermost one of the symbol it is asked for.
 (function_definition body: (_) @body)
