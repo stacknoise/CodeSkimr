@@ -50,3 +50,22 @@ double use(const Circle &c) {
 }
 
 }
+
+namespace geo {
+
+// No access specifier: the members of a class are private.
+class Hidden {
+    int secret_;
+    void touch() {}
+};
+
+class Mixed {
+public:
+    void open() {}
+protected:
+    template <typename T> void tmpl(T v) {}
+private:
+    template <typename T> void inner(T v) {}
+};
+
+}
