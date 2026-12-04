@@ -265,6 +265,13 @@ pub const LOCATE_TITLE: &str = i18n::COMMAND_EXPLORER_LOCATE_TITLE;
 /// Description key of `explorer.locate`.
 pub const LOCATE_DESCRIPTION: &str = i18n::COMMAND_EXPLORER_LOCATE_DESCRIPTION;
 
+/// Id of the command that says who the caller is.
+pub const AUTH_ME: &str = "auth.me";
+/// Title key of `auth.me`.
+pub const AUTH_ME_TITLE: &str = i18n::COMMAND_AUTH_ME_TITLE;
+/// Description key of `auth.me`.
+pub const AUTH_ME_DESCRIPTION: &str = i18n::COMMAND_AUTH_ME_DESCRIPTION;
+
 /// Longest chain of enclosing symbols in the breadcrumb.
 pub const BREADCRUMB_DEPTH: usize = 8;
 
@@ -1068,6 +1075,12 @@ pub const INSTRUCTIONS_FOR_PLACE_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_FOR_PL
 /// Description key of `instructions.for_place`.
 pub const INSTRUCTIONS_FOR_PLACE_DESCRIPTION: &str =
     i18n::COMMAND_INSTRUCTIONS_FOR_PLACE_DESCRIPTION;
+/// Id of the command `instructions.limits`.
+pub const INSTRUCTIONS_LIMITS: &str = "instructions.limits";
+/// Title key of `instructions.limits`.
+pub const INSTRUCTIONS_LIMITS_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_LIMITS_TITLE;
+/// Description key of `instructions.limits`.
+pub const INSTRUCTIONS_LIMITS_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_LIMITS_DESCRIPTION;
 /// Id of the command `instructions.files`.
 pub const INSTRUCTIONS_FILES: &str = "instructions.files";
 /// Title key of `instructions.files`.

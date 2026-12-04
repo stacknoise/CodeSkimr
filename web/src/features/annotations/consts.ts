@@ -2,6 +2,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 
 /** Ids of the commands of the annotations (ADR 0068, crates/app/src/ui_commands). */
 export const COMMAND = {
+  me: "auth.me",
   list: "annotations.list",
   summary: "annotations.summary",
   create: "annotations.create",
@@ -29,6 +30,8 @@ export const MODULE_KIND = "module";
 /** Rows per call. The summary and the project-wide list are read page by page until the server
  * names no next page. */
 export const PAGE_SIZE = 500;
+/** Notes the board reads per call: it shows a page and reads the next one on "Show more" (#522). */
+export const NOTE_PAGE_SIZE = 100;
 /** Most pages that are read for one list, so a runaway answer cannot loop for ever. */
 export const MAX_PAGES = 100;
 
@@ -36,8 +39,6 @@ export const MAX_PAGES = 100;
 export const TARGET_SEPARATOR = "\u0001";
 /** Characters that follow the name of a container in the qualified name of a symbol inside it. */
 export const NAME_BOUNDARY = /^[.:]/;
-/** Separates the parts of a qualified name. */
-export const NAME_SEPARATOR = ".";
 
 /** The tabs of the side panel. */
 export const TAB = {
@@ -75,9 +76,6 @@ export type BoardView = (typeof VIEW)[keyof typeof VIEW];
 export const FILTER = { mine: "mine", critical: "critical", due: "due" } as const;
 /** The columns of the board, left to right (mock 16). */
 export const COLUMNS: readonly TaskStatus[] = [STATUS.open, STATUS.inProgress, STATUS.done];
-
-/** `localStorage` key of the name of the author of the last annotation made in this browser. */
-export const ME_KEY = "codeskimr.annotations.me";
 
 /** The keys of the actions (blueprint 15.4). */
 export const HOTKEY = { critical: "K", note: "N", task: "T" } as const;

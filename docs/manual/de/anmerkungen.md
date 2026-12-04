@@ -38,7 +38,7 @@ Die Schublade der Glocke hat die Reiter Offen, Geändert, Entfernt (verwaiste Zi
 
 ![Das Brett mit den Aufgaben](../../screenshots/visual/board-petrol.png)
 
-Der Bildschirm **Anmerkungen** zeigt alle Aufgaben des Projekts, je Status eine Spalte; eine Aufgabe wechselt die Spalte über die Statusliste ihrer Karte. Die Filter sind „Meine“, „Nur kritische“ und „Fällig“. „Meine“ funktioniert, sobald Sie in diesem Browser eine Anmerkung angelegt haben, denn daran lernt CodeSkimr Ihren Namen. Eine zweite Ansicht listet die Notizen.
+Der Bildschirm **Anmerkungen** zeigt alle Aufgaben des Projekts, je Status eine Spalte; eine Aufgabe wechselt die Spalte über die Statusliste ihrer Karte. Die Filter sind „Meine“, „Nur kritische“ und „Fällig“. „Meine“ zeigt die Aufgaben, die Ihrem Namen zugewiesen sind, dem Namen des Benutzers am Rechner, der auch als Autor bei dem steht, was Sie schreiben. Eine zweite Ansicht listet die Notizen.
 
 ## Auf der Kommandozeile
 

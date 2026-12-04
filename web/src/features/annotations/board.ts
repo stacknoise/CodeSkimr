@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { readKind } from "./api";
+import { readKind, readNotePage } from "./api";
 import { BOARD, KIND, STATUS, type BoardState } from "./consts";
 import { targetKey } from "./join";
 import type { Annotation, Target } from "./types";
@@ -18,6 +18,9 @@ const [tasks, setTasks] = createSignal<Annotation[]>([]);
 const [notes, setNotes] = createSignal<Annotation[]>([]);
 const [marked, setMarked] = createSignal<ReadonlySet<string>>(new Set());
 const [state, setState] = createSignal<BoardState>(BOARD.loading);
+const [noteTotal, setNoteTotal] = createSignal(0);
+const [noteNext, setNoteNext] = createSignal<number | null>(null);
+const [moreFailed, setMoreFailed] = createSignal(false);
 
 /** Counts the reads, so that the answer of an earlier one is dropped. */
 let generation = 0;
@@ -26,31 +29,64 @@ let generation = 0;
 export const boardTasks = tasks;
 export const boardNoteList = notes;
 export const boardState = state;
+/** How many notes the project has, of which the board holds the first ones (#522). */
+export const boardNoteTotal = noteTotal;
+/** Whether more notes can be read: the offset of the next page, `null` if all are held. */
+export const boardNotesNext = noteNext;
+/** Whether the last read of more notes failed. */
+export const boardNotesFailed = moreFailed;
 
 function keyOfTarget(target: Target): string {
   return targetKey(target.kind, target.name, target.parameters);
 }
 
-/** Reads what the board shows: the tasks, the notes and the critical symbols, in three calls
- * (page by page), never one call for each task. */
+/** Reads what the board shows: the tasks and the critical symbols page by page, and the first page
+ * of the notes with their number; more notes follow on request (`loadMoreNotes`, #522). Never one
+ * call for each task. */
 export async function loadBoard(project: number): Promise<void> {
   generation += 1;
   const mine = generation;
   try {
-    const [taskList, noteList, marks] = await Promise.all([
+    const [taskList, firstNotes, marks] = await Promise.all([
       readKind(project, KIND.task),
-      readKind(project, KIND.note),
+      readNotePage(project, 0),
       readKind(project, KIND.critical),
     ]);
     if (mine === generation) {
       setTasks(taskList);
-      setNotes(noteList);
+      setNotes(firstNotes.items);
+      setNoteTotal(firstNotes.total);
+      setNoteNext(firstNotes.next_offset);
+      setMoreFailed(false);
       setMarked(new Set<string>(marks.map((mark) => keyOfTarget(mark.target))));
       setState(BOARD.ready);
     }
   } catch {
     if (mine === generation) {
       setState(BOARD.failed);
+    }
+  }
+}
+
+/** Reads the next page of the notes and adds it to the held ones. A failed read is reported by
+ * `boardNotesFailed` and leaves what is held as it is. */
+export async function loadMoreNotes(project: number): Promise<void> {
+  const offset = noteNext();
+  if (offset === null) {
+    return;
+  }
+  const mine = generation;
+  try {
+    const page = await readNotePage(project, offset);
+    if (mine === generation) {
+      setNotes((held) => [...held, ...page.items]);
+      setNoteTotal(page.total);
+      setNoteNext(page.next_offset);
+      setMoreFailed(false);
+    }
+  } catch {
+    if (mine === generation) {
+      setMoreFailed(true);
     }
   }
 }
@@ -94,6 +130,9 @@ export function resetBoard(): void {
   generation += 1;
   setTasks([]);
   setNotes([]);
+  setNoteTotal(0);
+  setNoteNext(null);
+  setMoreFailed(false);
   setMarked(new Set<string>());
   setState(BOARD.loading);
 }

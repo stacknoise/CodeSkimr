@@ -72,4 +72,6 @@ export interface SuggestOut {
   already: number;
   truncated: boolean;
   search_cut: boolean;
+  /** Files left out because they are too big or nested too deep. */
+  left_out: number;
 }

@@ -44,7 +44,7 @@ Unter den Regeln listet die Seite **Vorschläge aus den Dateien des Projekts**, 
 - `.proto`-Dateien: jeder `rpc` eines `service`;
 - Routen-Attribute im Code: `[HttpGet("/orders")]` in C#, `@GetMapping("/orders")` in Java und Kotlin, `#[get("/orders")]` in Rust und `@app.get("/orders")` in Python.
 
-**Übernehmen** öffnet einen Vorschlag als neue Regel; die Sprachen und bei Routen die Seite des Nutzers wählen Sie noch, denn nur Sie wissen, wer die Route aufruft. Nichts verknüpft, bevor Sie speichern. Ein Vorschlag ist nur ein Angebot, und die Python-Form kann auch einen Dekorator treffen, der keine Route ist. Hat die Suche eine Grenze erreicht, sagt eine Zeile, dass weitere Dateien fehlen können.
+**Übernehmen** öffnet einen Vorschlag als neue Regel; die Sprachen und bei Routen die Seite des Nutzers wählen Sie noch, denn nur Sie wissen, wer die Route aufruft. Nichts verknüpft, bevor Sie speichern. Ein Vorschlag ist nur ein Angebot, und die Python-Form kann auch einen Dekorator treffen, der keine Route ist. Hat die Suche eine Grenze erreicht, sagt eine Zeile, dass weitere Dateien fehlen können. Dateien, die zu groß oder zu tief verschachtelt sind, werden nicht gelesen; eine zweite Zeile nennt ihre Zahl, damit Sie wissen, warum dazu kein Vorschlag erscheint. Quelldateien in älterer Kodierung (etwa Windows-1252) werden trotzdem gelesen.
 
 ### Wie ein Vorschlag zustande kommt
 
