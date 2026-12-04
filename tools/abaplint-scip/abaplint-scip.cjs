@@ -9,6 +9,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { index, ROLE_DEFINITION } = require("./scip-writer.cjs");
+const { resolveFile, readProjectFile } = require("./safe-files.cjs");
 
 const TOOL_NAME = "abaplint-scip";
 const TOOL_VERSION = "1";
@@ -17,6 +18,7 @@ const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 512 * 1024 * 1024;
 const MAX_FILES = 200000;
 const CONFIG_FILE = "abaplint.json";
+const MAX_CONFIG_BYTES = 1024 * 1024;
 const OBJECT_TYPES = ["Class", "Interface", "Program", "FunctionGroup"];
 const REFERENCE_TYPES = new Set(["Object", "Method", "Read From", "Write To", "Type", "Form"]);
 const MAIN_SUFFIXES = [".clas.abap", ".intf.abap", ".prog.abap"];
@@ -48,15 +50,9 @@ function listedFiles(root, listPath) {
   const files = [];
   let total = 0;
   for (const name of names) {
-    if (path.isAbsolute(name) || name.split("/").includes("..") || name.includes("\\")) {
-      throw new Error(`path outside the project: ${name}`);
-    }
-    const full = path.join(root, name);
-    const real = fs.realpathSync(full);
-    if (!real.startsWith(root + path.sep)) throw new Error(`path outside the project: ${name}`);
-    const size = fs.statSync(real).size;
+    const { real, size } = resolveFile(root, name, MAX_FILE_BYTES);
     total += size;
-    if (size > MAX_FILE_BYTES || total > MAX_TOTAL_BYTES) throw new Error("input too large");
+    if (total > MAX_TOTAL_BYTES) throw new Error("input too large");
     files.push({ name, text: fs.readFileSync(real, "utf8") });
   }
   return files;
@@ -64,10 +60,9 @@ function listedFiles(root, listPath) {
 
 /** Only the SAP release of `abaplint.json` is read, nothing else of it. */
 function configOf(core, root) {
-  const file = path.join(root, CONFIG_FILE);
   let version = core.defaultVersion;
   try {
-    const wanted = JSON.parse(fs.readFileSync(file, "utf8"))?.syntax?.version;
+    const wanted = JSON.parse(readProjectFile(root, CONFIG_FILE, MAX_CONFIG_BYTES))?.syntax?.version;
     if (typeof wanted === "string" && Object.values(core.Version).includes(wanted)) {
       version = wanted;
     }
@@ -148,7 +143,8 @@ function add(byFile, file, identifier, symbol, role) {
   const row = identifier.getStart().getRow() - 1;
   const range = [row, identifier.getStart().getCol() - 1, identifier.getEnd().getCol() - 1];
   const list = byFile.get(file) ?? new Map();
-  list.set(`${range.join(",")}|${symbol}`, { range, symbol, role });
+  const key = `${range.join(",")}|${symbol}`;
+  list.set(key, { range, symbol, role: Math.max(role, list.get(key)?.role ?? 0) });
   byFile.set(file, list);
 }
 
@@ -195,4 +191,9 @@ function main() {
   fs.writeFileSync(output, index(`file://${root}`, TOOL_NAME, TOOL_VERSION, documents));
 }
 
-main();
+try {
+  main();
+} catch (error) {
+  process.stderr.write(`${error.message}\n`);
+  process.exit(1);
+}
