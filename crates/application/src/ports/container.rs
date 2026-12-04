@@ -12,10 +12,7 @@ use codeskimr_domain::RelativePath;
 
 use crate::cancel::CancelToken;
 
-/// Folder of the copy of the project below the work folder of a run.
-pub const RUN_PROJECT_FOLDER: &str = "project";
-/// Folder for the index below the work folder of a run.
-pub const RUN_OUTPUT_FOLDER: &str = "output";
+pub use crate::consts::{RUN_OUTPUT_FOLDER, RUN_PROJECT_FOLDER};
 
 /// What `copy_in` puts into a container.
 #[derive(Debug, Clone, Copy)]
