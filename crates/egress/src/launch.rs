@@ -3,7 +3,8 @@
 use std::net::{SocketAddr, TcpListener, ToSocketAddrs};
 
 use crate::consts::{
-    ALLOW_SEPARATOR, ALLOW_TEXT, BIND_TEXT, LISTEN_TEXT, OPTION_ALLOW, OPTION_LISTEN, USAGE_TEXT,
+    ALLOW_SEPARATOR, ALLOW_TEXT, BIND_TEXT, LISTEN_TEXT, LOG_LINE_END, OPTION_ALLOW, OPTION_LISTEN,
+    USAGE_TEXT,
 };
 use crate::{Allowlist, Proxy, SystemConnector, SystemResolver};
 
@@ -62,6 +63,12 @@ pub fn run(args: impl IntoIterator<Item = String>) -> Result<(), &'static str> {
     let listener = TcpListener::bind(address).map_err(|_| BIND_TEXT)?;
     Proxy::new(allow, Box::new(SystemResolver), Box::new(SystemConnector)).serve(&listener);
     Ok(())
+}
+
+/// Writes the reason a start failed as one line to the standard error.
+pub fn report_failure(text: &str) {
+    let line = [text, LOG_LINE_END].concat();
+    let _ignored = std::io::Write::write_all(&mut std::io::stderr(), line.as_bytes());
 }
 
 #[cfg(test)]
