@@ -162,6 +162,10 @@ export const WHEN_FORMAT_LONG: Intl.DateTimeFormatOptions = {
 export const MARK_LENGTH = 1;
 /** The end of a line of a text. */
 export const NEWLINE = "\n";
+/** Most cells of the table of the line diff (lines of the approved text times lines of the
+ * proposal, after the lines that both start and end with are taken off). A bigger pair is compared
+ * as sets of lines, which ignores the order and repeated lines (#1147). */
+export const DIFF_MAX_CELLS = 4_000_000;
 
 /** The kinds of line of the text that the preview draws. */
 export const BLOCK = {
