@@ -63,6 +63,7 @@ pub use compare::{
     compare_symbols, compares_kind,
 };
 pub use compare_filter::{ChangeCause, ChangeFilter};
+pub use consts::{COLUMN_OFFSET, LINE_OFFSET};
 pub use coupling::{SymbolPair, coupling, coupling_with};
 pub use error::ModelError;
 pub use file::{

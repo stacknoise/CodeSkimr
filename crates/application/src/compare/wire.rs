@@ -6,7 +6,8 @@
 
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_domain::{
-    ChangeReason, CommitHash, ImpactCause, ImpactSubject, Matched, SymbolFact, Visibility,
+    COLUMN_OFFSET, ChangeReason, CommitHash, ImpactCause, ImpactSubject, LINE_OFFSET, Matched,
+    SymbolFact, Visibility,
 };
 use serde::Serialize;
 
@@ -20,9 +21,6 @@ use crate::consts::{
     REASON_CONTENT, REASON_SIGNATURE, REASON_VISIBILITY, STATUS_ADAPTED, STATUS_NOT_TOUCHED,
 };
 use crate::ports::{ScanEntry, StepTime, SymbolLabel};
-
-/// The lines of the editor start at one, the positions of the model at zero.
-const LINE_OFFSET: u32 = 1;
 
 /// One retained scan, as the list of scans and the head of a comparison show it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -275,7 +273,7 @@ impl From<&ImpactUsage> for UsageOut {
             from: HolderOut::from(&usage.from),
             path: usage.path.as_str().to_owned(),
             line: start.line + LINE_OFFSET,
-            column: start.column + LINE_OFFSET,
+            column: start.column + COLUMN_OFFSET,
             kind: usage.reference.kind.label(),
             confidence: usage.reference.confidence.label(),
             status: match usage.status {
