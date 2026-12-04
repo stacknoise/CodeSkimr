@@ -51,6 +51,7 @@ mod statistics;
 #[cfg(test)]
 mod step_clock_tests;
 mod store;
+mod sweep;
 mod symbol_statistics;
 mod syntax_problems;
 mod temporary_statistics;

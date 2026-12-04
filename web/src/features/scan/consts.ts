@@ -17,6 +17,7 @@ export const CLOCK_SECONDS_WIDTH = 2;
 /** The names of the steps of writing a snapshot (`PersistStep` in crates/application). */
 export const STEP_TEXT: Record<string, MessageKey> = {
   header: I18N_KEYS.SCAN_STEP_HEADER,
+  // No longer written (ADR 0177); scans stored by older versions still carry the step.
   prune_before_load: I18N_KEYS.SCAN_STEP_PRUNE_BEFORE_LOAD,
   facts: I18N_KEYS.SCAN_STEP_FACTS,
   references: I18N_KEYS.SCAN_STEP_REFERENCES,

@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 38));
+    assert_eq!((mode.as_str(), version), ("wal", 39));
 }
 
 #[test]
@@ -172,6 +172,7 @@ fn pruned_snapshots_leave_no_rows_behind() {
     let store = ProjectDb::open(&db.0, keep(1)).unwrap();
     store.save_project(&project(1, "/work/app", &[])).unwrap();
     persist_two_scans(&store);
+    sweep(&store);
     let conn = Connection::open(&db.0).unwrap();
     for (table, expected) in [
         ("snapshots", 1),
@@ -194,6 +195,15 @@ fn pruned_snapshots_leave_no_rows_behind() {
     ] {
         assert_eq!(rows_of(&conn, table), expected, "table {table}");
     }
+}
+
+/// Deletes the snapshots that the retention hid (ADR 0177), as the sweep after a scan does.
+#[cfg(test)]
+fn sweep(store: &ProjectDb) {
+    let finished = store
+        .sweep_expired(PROJECT, &std::sync::atomic::AtomicBool::new(false))
+        .unwrap();
+    assert!(finished);
 }
 
 /// Number of rows of a table.
@@ -253,6 +263,7 @@ fn pruning_keeps_the_shared_rows_another_snapshot_still_contains() {
     let store = ProjectDb::open(&db.0, keep(1)).unwrap();
     store.save_project(&project(1, "/work/app", &[])).unwrap();
     full_then_incremental(&store);
+    sweep(&store);
     let conn = Connection::open(&db.0).unwrap();
     // Only snapshot 20 is left: it still contains the carried file with its reference and
     // fingerprint.
@@ -261,6 +272,7 @@ fn pruning_keeps_the_shared_rows_another_snapshot_still_contains() {
     assert_eq!(rows_of(&conn, "fingerprints"), 1);
     assert_eq!(rows_of(&conn, "pending_references"), 1);
     store.persist(scan_with_every_table(30, 300)).unwrap();
+    sweep(&store);
     // A full scan shares nothing with the snapshot it replaces.
     assert_eq!(rows_of(&conn, "symbol_references"), 1);
     assert_eq!(rows_of(&conn, "pending_references"), 1);
@@ -379,6 +391,7 @@ fn pruning_right_after_a_migration_leaves_only_the_newest_snapshot() {
     version_three_database(&db);
     let store = ProjectDb::open(&db.0, keep(1)).unwrap();
     store.persist(scan_with_every_table(30, 300)).unwrap();
+    sweep(&store);
     let conn = Connection::open(&db.0).unwrap();
     for (table, expected) in [
         ("snapshots", 1),
@@ -604,6 +617,7 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
          DROP TABLE statistics_facets;
          DROP TABLE statistics_complexity;
          DROP INDEX references_verified;
+         ALTER TABLE snapshots DROP COLUMN expired;
          ALTER TABLE snapshots DROP COLUMN ambiguous_places;
                  DROP TABLE snapshot_left_out;
          DROP TABLE level2_languages;
@@ -741,12 +755,13 @@ fn a_bulk_load_of_references_keeps_the_indexes_totals_and_usage_counts() {
 }
 
 #[test]
-fn a_large_full_scan_removes_the_expired_snapshots_before_it_loads() {
+fn a_large_full_scan_removes_the_expired_snapshots_in_the_sweep() {
     let db = TempDb::new();
     let store = ProjectDb::open(&db.0, keep(1)).unwrap();
     store.save_project(&project(1, "/work/app", &[])).unwrap();
     let count = 25_000;
     persist_counted(&store, &[(10, 100), (20, 200), (30, 300)], count);
+    sweep(&store);
     let conn = Connection::open(&db.0).unwrap();
     assert_eq!(rows_of(&conn, "snapshots"), 1);
     assert_eq!(rows_of(&conn, "symbol_references"), 25_000);
@@ -784,6 +799,7 @@ fn a_large_full_scan_keeps_the_rows_a_retained_incremental_scan_shares() {
     store.save_project(&project(1, "/work/app", &[])).unwrap();
     full_then_incremental(&store);
     persist_counted(&store, &[(30, 300)], 25_000);
+    sweep(&store);
     let conn = Connection::open(&db.0).unwrap();
     assert_eq!(rows_of(&conn, "snapshots"), 2);
     // Snapshot 10 expired, but snapshot 20 still shares the file a.cs with it.
@@ -833,6 +849,7 @@ fn symbols_that_level_two_created_are_pruned_with_their_file() {
     assert_eq!(rows_of(&conn, "symbol_rows"), 3);
     assert_eq!(rows_of(&conn, "symbol_references"), 1);
     store.persist(scan_with_every_table(20, 200)).unwrap();
+    sweep(&store);
     // The first snapshot is pruned: its file, its symbols (also the created one) and the
     // references to them leave with it.
     assert_eq!(rows_of(&conn, "symbol_rows"), 2);

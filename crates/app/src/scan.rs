@@ -44,7 +44,7 @@ use crate::principal;
 use crate::running::ScanGuard;
 use crate::source_arg::{SourceError, SourceSpec, classify};
 use crate::wiring::{
-    Secrets, build_analysis, index_runner, open_store, scanner_over, tool_checker,
+    Analysis, Secrets, build_analysis, index_runner, open_store, scanner_over, tool_checker,
 };
 
 /// Checks the source argument before anything is scanned or printed.
@@ -73,6 +73,8 @@ pub struct Session {
     analyzer: Arc<dyn FileAnalyzer>,
     tools: Arc<dyn ProjectToolCheck>,
     statistics: Arc<dyn CodeStatistics>,
+    /// The store, to wait for the deletion of the snapshots a scan hid (ADR 0177).
+    store: Arc<SqliteStore>,
     principal: Principal,
     project: Project,
     config: Config,
@@ -136,6 +138,9 @@ impl Session {
         // the first question of the statistics screen counts and stores them, which collides
         // with a scan that runs then (`STO-302`).
         self.count_statistics_now(&ran.snapshot);
+        // The same for the snapshots that this scan hid: their deletion runs in the background and
+        // would end with the program, so the file would keep their rows until the next scan.
+        self.store.finish_sweeps();
         Ok(ran.summary)
     }
 
@@ -719,11 +724,7 @@ fn session(
         None,
     );
     let tools = tool_checker(store, (locations, index_runner(locations)))?;
-    let build_folders = analysis
-        .indexers
-        .iter()
-        .map(|(id, spec)| (id.clone(), spec.writes_folders.clone()))
-        .collect();
+    let build_folders = writes_folders(&analysis);
     Ok(Session {
         build_folders,
         watch_scans: Arc::default(),
@@ -731,12 +732,22 @@ fn session(
         analyzer: analysis.analyzer,
         tools,
         statistics: store.clone(),
+        store: Arc::clone(store),
         jobs: store.clone(),
         principal,
         project,
         config,
         events,
     })
+}
+
+/// The folders that the indexer of each language writes into.
+fn writes_folders(analysis: &Analysis) -> Vec<(LanguageId, Vec<String>)> {
+    analysis
+        .indexers
+        .iter()
+        .map(|(id, spec)| (id.clone(), spec.writes_folders.clone()))
+        .collect()
 }
 
 /// Registers the source and runs one full scan.

@@ -40,6 +40,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0036_symbol_is_entry.sql"),
     include_str!("../migrations/0037_instructions.sql"),
     include_str!("../migrations/0038_instruction_approved_by.sql"),
+    include_str!("../migrations/0039_snapshot_expired.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
@@ -321,6 +322,11 @@ pub const WHOLE_TABLE_SHARE: i64 = 2;
 
 /// Log event of one step of writing a snapshot.
 pub const LOG_PERSIST_STEP: &str = "persist_step";
+/// Log event of a hidden snapshot that was deleted by the sweep (ADR 0177).
+pub const LOG_SNAPSHOT_SWEPT: &str = "snapshot_swept";
+/// How many files of a hidden snapshot one write of the sweep takes the rows of (ADR 0177): small
+/// enough that another writer waits only a moment, large enough that the sweep does not crawl.
+pub const SWEEP_SLICE_FILES: i64 = 500;
 /// From this many references a scan is a large load, for which the write gets a larger page cache.
 pub const LARGE_LOAD_REFERENCES_MIN: usize = 500_000;
 /// Page cache of 1 GiB (a negative value is a size in KiB) while a large scan is written. On a

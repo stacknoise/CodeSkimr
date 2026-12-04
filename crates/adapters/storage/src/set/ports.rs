@@ -95,8 +95,7 @@ impl ProjectRepository for SqliteStore {
 
 impl SnapshotStore for SqliteStore {
     fn persist(&self, data: SnapshotData) -> Result<Snapshot, CodedError> {
-        let db = self.of_project(data.snapshot.project)?;
-        SnapshotStore::persist(&*db, data)
+        self.persist_with_steps(data, &|_| {})
     }
 
     fn persist_with_steps(
@@ -104,8 +103,11 @@ impl SnapshotStore for SqliteStore {
         data: SnapshotData,
         step: &dyn Fn(PersistStep),
     ) -> Result<Snapshot, CodedError> {
-        let db = self.of_project(data.snapshot.project)?;
-        SnapshotStore::persist_with_steps(&*db, data, step)
+        let project = data.snapshot.project;
+        let db = self.of_project(project)?;
+        let stored = SnapshotStore::persist_with_steps(&*db, data, step)?;
+        self.sweeps.start(db, project);
+        Ok(stored)
     }
 
     fn replace_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError> {
@@ -114,7 +116,10 @@ impl SnapshotStore for SqliteStore {
     }
 
     fn confirm(&self, scan: &Confirmation) -> Result<Option<Confirmed>, CodedError> {
-        SnapshotStore::confirm(&*self.of_project(scan.project)?, scan)
+        let db = self.of_project(scan.project)?;
+        let confirmed = SnapshotStore::confirm(&*db, scan)?;
+        self.sweeps.start(db, scan.project);
+        Ok(confirmed)
     }
 
     fn next_free_ids(&self, project: ProjectId) -> Result<(u64, u64), CodedError> {

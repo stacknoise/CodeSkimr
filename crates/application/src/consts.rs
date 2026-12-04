@@ -14,8 +14,6 @@ pub const STAGE_MEASURE: &str = "measure";
 pub const STAGE_PERSIST: &str = "persist";
 /// Label of `PersistStep::Header`, also the `step` of the log event of the write.
 pub const STEP_HEADER: &str = "header";
-/// Label of `PersistStep::PruneBeforeLoad`.
-pub const STEP_PRUNE_BEFORE: &str = "prune_before_load";
 /// Label of `PersistStep::Facts`.
 pub const STEP_FACTS: &str = "facts";
 /// Label of `PersistStep::References`.
