@@ -106,3 +106,25 @@ fn an_attribute_has_no_definition_and_no_use() {
     assert_ne!(symbols.len(), 0);
     assert!(symbols.iter().all(|symbol| !symbol.contains("mv_count")));
 }
+
+#[test]
+fn an_interface_method_is_defined_at_its_declaration_and_its_implementation_is_a_use() {
+    assert_eq!(
+        uses("src/pkg/zif_c.intf.abap", "zif_c#ping()."),
+        [(true, 1)]
+    );
+    // `METHOD zif_c~ping` is a use of the method of the interface, not a second definition (#1399).
+    assert_eq!(
+        uses("src/pkg/zcl_c.clas.abap", "zif_c#ping()."),
+        [(false, 6)]
+    );
+}
+
+#[test]
+fn the_class_and_its_method_implementation_name_the_interface() {
+    // `INTERFACES zif_c` and the `zif_c` of `METHOD zif_c~ping`.
+    assert_eq!(
+        uses("src/pkg/zcl_c.clas.abap", "zif_c#"),
+        [(false, 2), (false, 6)]
+    );
+}
