@@ -292,7 +292,7 @@ impl IndexerManifest {
 }
 
 /// The placeholders an argument may hold.
-const KNOWN_PLACEHOLDERS: [&str; 6] = [
+const KNOWN_PLACEHOLDERS: &[&str] = &[
     PLACEHOLDER_OUTPUT,
     PLACEHOLDER_PROJECT,
     PLACEHOLDER_SCRIPT,
