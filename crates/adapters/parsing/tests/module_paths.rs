@@ -11,7 +11,8 @@ mod tests {
     use std::fs;
     use std::path::Path;
 
-    use super::resolving::{repository_analyzer, resolve_files};
+    use super::common::repository_analyzer;
+    use super::resolving::resolve_files;
     use codeskimr_domain::{Confidence, ReferenceKind};
 
     use codeskimr_application::ports::FileAnalyzer;
