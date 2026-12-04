@@ -1,4 +1,4 @@
-import { FOLDABLE_KINDS, MIN_FOLDED, FOLDED_KIND, NEXT_KIND } from "./consts";
+import { FOLDABLE_KINDS, MIN_FOLDED, FOLDED_KIND, NEXT_KIND, NODE, WAY } from "./consts";
 import type { FlowEdge, FlowNode } from "./types";
 
 /** A node of the shown graph: a node of the answer (`id` is its index there), or a placeholder
@@ -20,7 +20,7 @@ export interface Shown {
 function waysOf(count: number, edges: readonly FlowEdge[], forward: boolean): number[][] {
   const ways: number[][] = Array.from({ length: count }, () => []);
   for (const edge of edges) {
-    if (edge.kind !== "back") {
+    if (edge.kind !== WAY.back) {
       ways[forward ? edge.from : edge.to]?.push(forward ? edge.to : edge.from);
     }
   }
@@ -103,8 +103,8 @@ export function analyse(
 ): Map<number, Set<number>> {
   const forward = waysOf(nodes.length, edges, true);
   const backward = waysOf(nodes.length, edges, false);
-  const start = nodes.findIndex((node) => node.kind === "start");
-  const end = nodes.findIndex((node) => node.kind === "end");
+  const start = nodes.findIndex((node) => node.kind === NODE.start);
+  const end = nodes.findIndex((node) => node.kind === NODE.end);
   const idom = dominators(start, forward, backward);
   const ipdom = dominators(end, backward, forward);
   const tree: number[][] = Array.from({ length: nodes.length }, () => []);
@@ -249,8 +249,8 @@ function rewire(edges: readonly FlowEdge[], moves: Moves): FlowEdge[] {
   const kept = new Map<string, FlowEdge>();
   const into = new Map<number, Set<FlowEdge["kind"]>>();
   for (const edge of edges) {
-    const from = moves.hidden.has(edge.from) ? moves.ownerOf(edge.from) : undefined;
-    const to = moves.hidden.has(edge.to) ? moves.ownerOf(edge.to) : undefined;
+    const from = hiddenOwner(edge.from, moves);
+    const to = hiddenOwner(edge.to, moves);
     if (from !== undefined && to === from) {
       continue;
     }
@@ -258,13 +258,28 @@ function rewire(edges: readonly FlowEdge[], moves: Moves): FlowEdge[] {
       into.set(to, new Set([...(into.get(to) ?? []), edge.kind]));
       continue;
     }
-    const start = from === undefined ? moves.position.get(edge.from) : moves.holder.get(from);
-    const end = moves.position.get(edge.to);
-    if (start !== undefined && end !== undefined) {
-      kept.set(`${start}>${end}>${edge.kind}`, { from: start, to: end, kind: edge.kind });
-    }
+    keep(kept, edge, [from, moves]);
   }
   return [...kept.values(), ...entries(into, moves)];
+}
+
+/** The node that holds the folded branch `node` is part of; `undefined` for a shown node. */
+function hiddenOwner(node: number, moves: Moves): number | undefined {
+  return moves.hidden.has(node) ? moves.ownerOf(node) : undefined;
+}
+
+/** Keeps `edge` between the shown places of its ends: from the placeholder if it starts in a
+ * folded branch (`from` names the owner). */
+function keep(
+  kept: Map<string, FlowEdge>,
+  edge: FlowEdge,
+  [from, moves]: [number | undefined, Moves],
+) {
+  const start = from === undefined ? moves.position.get(edge.from) : moves.holder.get(from);
+  const end = moves.position.get(edge.to);
+  if (start !== undefined && end !== undefined) {
+    kept.set(`${start}>${end}>${edge.kind}`, { from: start, to: end, kind: edge.kind });
+  }
 }
 
 /** The edges from the node that opens a folded branch to the placeholder of the branch. */

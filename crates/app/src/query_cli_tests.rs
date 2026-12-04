@@ -310,6 +310,16 @@ fn an_existing_folder_wins_over_a_project_that_carries_its_path_as_name() {
     assert_eq!(world.json(&context_of(&path))["budget"], "short");
 }
 
+#[test]
+fn an_unregistered_folder_falls_back_to_the_project_of_that_name() {
+    let world = World::new();
+    let plain = world.folder.with_file_name("plain-folder");
+    fs::create_dir_all(&plain).unwrap();
+    let name = plain.to_string_lossy().into_owned();
+    world.add_project("named", ("Target.cs", TARGET), &name);
+    assert_eq!(world.json(&context_of(&name))["budget"], "short");
+}
+
 fn unused(json: bool) -> QueryAction {
     QueryAction::Unused(UnusedQuery {
         kind: Some("functions".to_owned()),

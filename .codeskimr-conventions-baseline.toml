@@ -725,6 +725,12 @@ symbol = "crates::app::src::ui_commands::stats::UnusedReason::from"
 
 [[known]]
 rule = "CHK-102"
+path = "crates/app/src/ui_commands/symbol_explain.rs"
+symbol = "crates::app::src::ui_commands::symbol_explain::edge_label"
+note = "A match from one enum to its fixed label; the same shape as every such mapping, nothing to share."
+
+[[known]]
+rule = "CHK-102"
 path = "crates/app/src/ui_settings.rs"
 symbol = "crates::app::src::ui_settings::UiSettingsFile::read"
 
@@ -830,6 +836,12 @@ symbol = "crates::cli::src::query_text::text_hit_line"
 
 [[known]]
 rule = "CHK-102"
+path = "crates/cli/src/render.rs"
+symbol = "crates::cli::src::render::stage_message"
+note = "A match from one enum to its fixed message; the same shape as every such mapping, nothing to share."
+
+[[known]]
+rule = "CHK-102"
 path = "crates/cli/src/retention.rs"
 symbol = "crates::cli::src::retention::retention_command"
 
@@ -847,6 +859,12 @@ symbol = "crates::cli::src::scope::values"
 rule = "CHK-102"
 path = "crates/cli/src/snapshots_text.rs"
 symbol = "crates::cli::src::snapshots_text::languages_line"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/symbol_explain.rs"
+symbol = "crates::cli::src::symbol_explain::explain_command"
+note = "Defines the arguments of one console command; the sibling commands define theirs the same way and differ in the arguments."
 
 [[known]]
 rule = "CHK-102"
@@ -870,6 +888,12 @@ symbol = "crates::mcp::src::tools::rules::kind_label"
 
 [[known]]
 rule = "CHK-102"
+path = "crates/mcp/src/tools/rules.rs"
+symbol = "crates::mcp::src::tools::rules::ring"
+note = "The wire shape of a ring for the MCP tool; the UI has its own shape in another crate, and the two crates do not depend on each other."
+
+[[known]]
+rule = "CHK-102"
 path = "web/src/features/bridges/RuleDialog.tsx"
 symbol = "web.src.features.bridges.RuleDialog.GlobField"
 
@@ -885,6 +909,12 @@ symbol = "web.src.features.change.UsagesPanel.BridgedUse"
 
 [[known]]
 rule = "CHK-102"
+path = "web/src/features/conventions/BaselineEntriesDialog.tsx"
+symbol = "web.src.features.conventions.BaselineEntriesDialog.RulesPanel.state"
+note = "Fills the same panel state from the held rules as the tab of the conventions does from its entries; the fields differ."
+
+[[known]]
+rule = "CHK-102"
 path = "web/src/features/graph/ModulesPanel.tsx"
 symbol = "web.src.features.graph.ModulesPanel.Heads"
 
@@ -897,6 +927,12 @@ symbol = "web.src.features.graph.order.sortEdges"
 rule = "CHK-102"
 path = "web/src/features/graph/order.ts"
 symbol = "web.src.features.graph.order.sortRisks"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/instructions/Table.tsx"
+symbol = "web.src.features.instructions.Table.InstructionTable"
+note = "Puts the list table around its rows as the review table does; the columns, heads and rows differ."
 
 [[known]]
 rule = "CHK-102"

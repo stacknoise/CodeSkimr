@@ -563,3 +563,8 @@ pub const MEMBER_KINDS: [codeskimr_domain::SymbolKind; 5] = [
     codeskimr_domain::SymbolKind::Field,
     codeskimr_domain::SymbolKind::Function,
 ];
+
+/// Folder of the copy of the project below the work folder of a container run.
+pub const RUN_PROJECT_FOLDER: &str = "project";
+/// Folder for the index below the work folder of a container run.
+pub const RUN_OUTPUT_FOLDER: &str = "output";

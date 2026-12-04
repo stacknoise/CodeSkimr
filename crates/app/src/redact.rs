@@ -408,9 +408,16 @@ mod tests {
         }
     }
 
+    /// Text that holds no secret comes back as it is.
+    fn assert_kept(texts: &[&str]) {
+        for text in texts {
+            assert_eq!(redact(text), *text);
+        }
+    }
+
     #[test]
     fn keeps_ordinary_text() {
-        for text in [
+        assert_kept(&[
             "scanned 12 files, 3 tokens in the query",
             "risk-assessment-framework-for-everyone",
             "task-queue-management-system-ready",
@@ -419,23 +426,19 @@ mod tests {
             "short sk-abc and ghp_short",
             "no secrets here ünïcode",
             "",
-        ] {
-            assert_eq!(redact(text), text);
-        }
+        ]);
     }
 
     #[test]
     fn keeps_german_and_english_prose_around_key_words() {
-        for text in [
+        assert_kept(&[
             "Geheimnisse wie Token (auch Passwörter) werden nie ausgegeben.",
             "Der Secret (auch geheimer Schlüssel genannt) bleibt lokal.",
             "Das Passwort (auch Kennwort) wird nicht gespeichert, auch nicht im Log.",
             "Ein Credential (auch Zugangsdaten) gehört in den Schlüsselbund.",
             "Every token (also called access key) stays local; a secret (or password) too.",
             "Anmerkungen gelten auch für Signatur und Cookie (auch Sitzung).",
-        ] {
-            assert_eq!(redact(text), text);
-        }
+        ]);
     }
 
     #[test]
