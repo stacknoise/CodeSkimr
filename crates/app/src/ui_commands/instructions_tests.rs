@@ -219,3 +219,16 @@ fn an_unknown_project_is_not_found() {
     let answer = fixture.call("instructions.list", json!({ "project": 4242 }));
     assert_eq!(answer, Err("PRJ-201"));
 }
+
+#[test]
+fn the_limits_of_the_instructions_can_be_read() {
+    let fixture = Fixture::new();
+    let limits = fixture
+        .call("instructions.limits", Value::Null)
+        .expect("a read command");
+    assert_eq!(limits["body_bytes"], 32_768, "{limits}");
+    assert_eq!(limits["proposals_per_author"], 5);
+    assert_eq!(limits["proposals_per_project"], 50);
+    assert_eq!(limits["writes_per_minute"], 10);
+    assert_eq!(limits["documents"], 500);
+}

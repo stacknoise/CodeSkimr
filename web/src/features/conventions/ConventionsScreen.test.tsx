@@ -400,7 +400,7 @@ describe("the screen Conventions", () => {
     expect(off).toBeDisabled();
     expect(off?.getAttribute("title")).toMatch(/Scan again/);
     fireEvent.click(on as HTMLElement);
-    expect(pendingFocus()).toEqual({ type: 42, member: null, kind: null });
+    expect(pendingFocus()).toEqual({ type: 42, member: null, kind: null, line: 10 });
   });
 
   it("switches the open button off without an editor and says why", async () => {

@@ -38,7 +38,7 @@ export function Suggestions(props: { running: boolean }) {
   return (
     <Show when={suggestedData()}>
       {(found) => (
-        <Show when={found().suggestions.length > 0}>
+        <Show when={found().suggestions.length > 0 || found().left_out > 0}>
           <section class={styles.card} aria-label={t(I18N_KEYS.BRIDGES_SUGGEST_TITLE)}>
             <div class={styles.cardTitle}>
               {t(I18N_KEYS.BRIDGES_SUGGEST_TITLE)} · {found().suggestions.length}
@@ -48,6 +48,11 @@ export function Suggestions(props: { running: boolean }) {
             </For>
             <Show when={found().truncated || found().search_cut}>
               <div class={styles.foot}>{t(I18N_KEYS.BRIDGES_SUGGEST_CUT)}</div>
+            </Show>
+            <Show when={found().left_out > 0}>
+              <div class={styles.foot}>
+                {t(I18N_KEYS.BRIDGES_SUGGEST_LEFT_OUT, { count: found().left_out })}
+              </div>
             </Show>
           </section>
         </Show>

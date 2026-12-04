@@ -35,6 +35,7 @@ import {
   instructionsLoaded,
   loadAgentWrite,
   loadInstructions,
+  loadLimits,
   loadReviews,
   NO_FILTER,
 } from "./store";
@@ -204,6 +205,7 @@ export function InstructionsScreen() {
         void loadInstructions(project);
         void loadReviews(project);
         void loadAgentWrite(project);
+        void loadLimits();
         void applyRequest(project);
       }
     }),

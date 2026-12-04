@@ -20,11 +20,12 @@ error-CFG-106 = The file `.codeskimr.toml` was changed while you edited it, so n
 error-CFG-107 = A bridge rule of the project would link too many places, so it links none. Narrow its patterns in `.codeskimr.toml`.
 error-CFG-108 = The baseline file `.codeskimr-conventions-baseline.toml` in the project folder could not be written. Check that the folder is writable.
 error-CFG-109 = The layers in `.codeskimr.toml` are written as an inline array (`layers = [ ... ]`), which the editor cannot replace. Write them as `[[layers]]` tables or remove the array, then save again.
-error-PRJ-101 = The source is neither an existing folder nor a valid Git URL.
+error-PRJ-101 = The source is neither an existing folder nor a valid Git URL. A command for an existing project also takes its id or its name from the project list.
 error-PRJ-102 = The display name is empty, has control or invisible characters or is too long.
 error-PRJ-103 = The scope names a folder that is not inside the project, a language with an invalid name, or more entries than `scan.max_scope_entries` allows.
 error-PRJ-104 = The number of kept snapshots must be at least 1 and at most the limit (the larger of `snapshots.retention_max` and `snapshots.retention_count`).
 error-PRJ-105 = The number of last scans shown must be at least 1 and at most the limit (the larger of `scans.recent_max` and `scans.recent_count`).
+error-PRJ-106 = The name belongs to several projects. Give the id of one; the project list of the app shows it.
 error-PRJ-201 = The project is not registered. Scan its folder first with `codeskimr scan`.
 error-PRJ-301 = A project with the same source is already registered.
 error-PRJ-302 = A scan for this project is already running.

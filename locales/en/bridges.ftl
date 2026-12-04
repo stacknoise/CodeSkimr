@@ -36,6 +36,11 @@ bridges-links-foot = { $shown } of { $total } links shown. A click on the symbol
 bridges-suggest-title = Suggestions from the files of the project
 bridges-suggest-source = from { $file }
 bridges-suggest-cut = The search reached a limit; more files may be missing.
+bridges-suggest-left-out =
+    { $count ->
+        [one] One file was not read because it is too big or nested too deep.
+       *[other] { $count } files were not read because they are too big or nested too deep.
+    }
 bridges-accept = Accept
 bridges-accept-hint = Opens the suggestion as a new rule; you still choose the languages.
 bridges-dialog-new = Add rule

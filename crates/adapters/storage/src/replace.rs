@@ -9,7 +9,8 @@ use codeskimr_domain::{
 };
 use rusqlite::{Connection, params};
 
-use crate::codec::{column_int, id_from};
+use crate::codec::{column_int, id_from, id_list};
+use crate::consts::DISOWNED_CHUNK;
 use crate::error::{StorageError, StorageResult};
 use crate::headers::{
     insert_metric, insert_reference, insert_symbol, latest_snapshot, set_totals, totals,
@@ -18,6 +19,7 @@ use crate::previous::load_latest_index;
 use crate::projects::load_layers;
 use crate::read_models;
 use crate::references::id_set;
+use crate::shadowed::drop_shadowed;
 use crate::sql;
 use crate::symbol_statistics::forget as forget_statistics;
 
@@ -91,14 +93,23 @@ fn clear(conn: &Connection, files: &[FileId]) -> StorageResult<()> {
     Ok(())
 }
 
-/// Removes the level 1 references of the files that stand where a verified reference stands now.
-/// A level 1 reference where level 2 found nothing stays, shown as unchecked (ADR 0033).
-fn drop_shadowed(conn: &Connection, files: &[FileId]) -> StorageResult<()> {
-    for file in files {
-        conn.execute(
-            sql::SHADOWED_REFERENCES_DELETE,
-            params![column_int(file.get())?],
-        )?;
+/// Removes the level 1 references that the new ones answer or that the index contradicts.
+fn drop_contradicted(conn: &Connection, change: &Level2Replacement) -> StorageResult<()> {
+    drop_shadowed(conn, &change.files)?;
+    drop_disowned(conn, change)
+}
+
+/// Removes the level 1 references that the index contradicts (ADR 0182), only in the replaced
+/// files and only where no indexer checked them.
+fn drop_disowned(conn: &Connection, change: &Level2Replacement) -> StorageResult<()> {
+    if change.disowned.is_empty() {
+        return Ok(());
+    }
+    let files = id_list(change.files.iter().map(|file| file.get()))?;
+    let mut delete = conn.prepare_cached(sql::DISOWNED_REFERENCES_DELETE)?;
+    for chunk in change.disowned.chunks(DISOWNED_CHUNK) {
+        let ids = id_list(chunk.iter().map(|id| id.get()))?;
+        delete.execute(params![ids, files])?;
     }
     Ok(())
 }
@@ -147,7 +158,7 @@ pub(crate) fn replace_level2(
             .unwrap_or(snapshot);
         insert_reference(&mut insert, first, reference)?;
     }
-    drop_shadowed(conn, &change.files)?;
+    drop_contradicted(conn, change)?;
     let mut stats = None;
     for affected in &holders.all {
         let refreshed = refresh(conn, *affected, project)?;

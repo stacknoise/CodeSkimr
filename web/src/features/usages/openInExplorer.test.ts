@@ -36,6 +36,35 @@ describe("openInExplorer", () => {
     expect(pendingFocus()).toEqual({ type: 3, member: 11, kind: "method" });
   });
 
+  it("opens a function that has no type in the module that holds it", async () => {
+    symbolWith([
+      { id: 1, name: "pkg", kind: "namespace" },
+      { id: 2, name: "util", kind: "module" },
+    ]);
+    await openInExplorer(1, { ...PLACE, kind: "function" });
+    expect(pendingFocus()).toEqual({ type: 2, member: 11, kind: "function" });
+  });
+
+  it("opens a type of a module in the type, not in the module", async () => {
+    symbolWith([
+      { id: 2, name: "util", kind: "module" },
+      { id: 3, name: "Outer", kind: "class" },
+    ]);
+    await openInExplorer(1, PLACE);
+    expect(pendingFocus()).toEqual({ type: 3, member: 11, kind: "method" });
+  });
+
+  it("takes the line of the place along", async () => {
+    symbolWith([{ id: 3, name: "Outer", kind: "class" }]);
+    await openInExplorer(1, { ...PLACE, line: 42 });
+    expect(pendingFocus()).toEqual({ type: 3, member: 11, kind: "method", line: 42 });
+  });
+
+  it("opens a module as a row of its own", async () => {
+    await openInExplorer(1, { ...PLACE, id: 2, kind: "module" });
+    expect(pendingFocus()).toEqual({ type: 2, member: null, kind: null });
+  });
+
   it("opens the symbol itself when no type is in its path", async () => {
     symbolWith([{ id: 1, name: "A", kind: "namespace" }]);
     await openInExplorer(1, PLACE);

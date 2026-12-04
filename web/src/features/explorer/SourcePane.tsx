@@ -1,5 +1,5 @@
 // code-plain: the source view draws its own highlighted lines in two aligned columns
-import { createMemo, For, Match, Show, Switch } from "solid-js";
+import { createEffect, createMemo, For, Match, Show, Switch } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -8,11 +8,11 @@ import { showUsages } from "../../shared/navigation/navigation";
 import { COPY, ICON_SIZE_MEDIUM } from "../../shared/ui/consts";
 import { Icon, type IconName } from "../../shared/ui/Icon";
 import { createCopier } from "../../shared/ui/copier";
-import { COPY_ICON, COPY_IDLE, NO_TEXT, LINE_BREAK, PILL_SEPARATOR } from "./consts";
+import { COPY_ICON, COPY_IDLE, MARK_CENTRE, NO_TEXT, LINE_BREAK, PILL_SEPARATOR } from "./consts";
 import { sourceWidth } from "./layout";
 import { lineRange } from "./format";
 import { type Segment, segments } from "./segments";
-import { explorerPlace } from "./explorer";
+import { currentMember, currentType, explorerPlace, focusedLine } from "./explorer";
 import { sourceError, sourceInfo, sourceLoading } from "./source";
 import type { SourceInfo } from "./types";
 import { ErrorDetails } from "../../shared/ui/ErrorDetails";
@@ -74,9 +74,63 @@ function CopyButton(props: { lines: string[] }) {
   );
 }
 
+/** The line that a jump asked for, as the place in the lines shown (counted from 0); `null` if there
+ * is none or it lies outside the lines of the shown symbol. */
+function markedIndex(info: SourceInfo): number | null {
+  const mark = focusedLine();
+  const shown = currentMember() ?? currentType();
+  if (mark === null || mark.symbol !== shown) {
+    return null;
+  }
+  const index = mark.line - info.first_line;
+  return index >= 0 && index < info.lines.length ? index : null;
+}
+
+/** The marked line of the lines shown, and the refs of the box and the band that put it in view:
+ * the line is brought into the middle of the box once the lines are drawn. */
+function useMark(info: () => SourceInfo) {
+  let box: HTMLDivElement | undefined;
+  let band: HTMLDivElement | undefined;
+  const marked = createMemo(() => markedIndex(info()));
+  createEffect(() => {
+    if (marked() !== null && box !== undefined && band !== undefined) {
+      box.scrollTop =
+        band.offsetTop - box.clientHeight * MARK_CENTRE + band.offsetHeight * MARK_CENTRE;
+    }
+  });
+  return {
+    marked,
+    boxRef: (element: HTMLDivElement) => (box = element),
+    bandRef: (element: HTMLDivElement) => (band = element),
+  };
+}
+
+/** A piece of the code: plain, coloured, or the name of a symbol (alt+click opens its usages). */
+function Piece(props: { piece: Segment }) {
+  return (
+    <Show
+      when={props.piece.symbol !== null}
+      fallback={
+        <Show when={colourOf(props.piece)} fallback={props.piece.text}>
+          {(colour) => <span class={colour()}>{props.piece.text}</span>}
+        </Show>
+      }
+    >
+      <span
+        class={[styles.name, colourOf(props.piece)].filter(Boolean).join(" ")}
+        data-symbol={props.piece.symbol}
+        title={t(I18N_KEYS.EXPLORER_SOURCE_NAME_HINT)}
+      >
+        {props.piece.text}
+      </span>
+    </Show>
+  );
+}
+
 /** The line numbers and the code side by side. The line numbers are plain text; the code is
  * coloured by its syntax, and the names of symbols are small elements of their own. */
 function Code(props: { info: SourceInfo }) {
+  const { marked, boxRef, bandRef } = useMark(() => props.info);
   const numbers = createMemo(() =>
     props.info.lines.map((_, index) => props.info.first_line + index).join("\n"),
   );
@@ -84,32 +138,21 @@ function Code(props: { info: SourceInfo }) {
     segments(props.info.lines, props.info.spans ?? [], props.info.tokens ?? []),
   );
   return (
-    <div class={styles.code}>
+    <div class={styles.code} ref={boxRef}>
+      <Show when={marked() !== null}>
+        <div
+          ref={bandRef}
+          class={styles.mark}
+          style={{ "--mark-index": marked() ?? 0 }}
+          aria-hidden="true"
+        />
+      </Show>
       <pre class={styles.gutter} aria-hidden="true">
         {numbers()}
       </pre>
       <pre class={styles.text} onClick={onNameClick}>
         <code>
-          <For each={pieces()}>
-            {(piece) => (
-              <Show
-                when={piece.symbol !== null}
-                fallback={
-                  <Show when={colourOf(piece)} fallback={piece.text}>
-                    {(colour) => <span class={colour()}>{piece.text}</span>}
-                  </Show>
-                }
-              >
-                <span
-                  class={[styles.name, colourOf(piece)].filter(Boolean).join(" ")}
-                  data-symbol={piece.symbol}
-                  title={t(I18N_KEYS.EXPLORER_SOURCE_NAME_HINT)}
-                >
-                  {piece.text}
-                </span>
-              </Show>
-            )}
-          </For>
+          <For each={pieces()}>{(piece) => <Piece piece={piece} />}</For>
         </code>
       </pre>
     </div>

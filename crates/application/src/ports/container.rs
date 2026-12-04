@@ -1,0 +1,124 @@
+//! The container engine behind the container backend of level 2 (ADR 0138; adapter:
+//! `codeskimr_container`).
+//!
+//! The port knows no flags. Whoever implements it starts Podman or Docker as a program and keeps
+//! every engine specific option to itself. The arguments of `create` are made by the container
+//! crate from a typed specification and are only handed through here.
+
+use std::path::Path;
+use std::time::Duration;
+
+use codeskimr_domain::RelativePath;
+
+use crate::cancel::CancelToken;
+
+/// Which engine answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EngineKind {
+    /// Docker Engine or Docker Desktop.
+    Docker,
+    /// Podman, also with a `podman machine`.
+    Podman,
+}
+
+/// Why a call to the engine gave no answer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EngineFailure {
+    /// The program is missing, does not start or the daemon is gone; the text is short and
+    /// without the output of the project.
+    Unavailable(String),
+    /// The time limit of the call ran out; the container is stopped.
+    TimedOut,
+    /// The caller cancelled; the container is stopped.
+    Cancelled,
+    /// The file to copy out is larger than the limit; nothing of it is left on the host.
+    TooLarge,
+    /// The engine refused the call or it ended with an error; the text is short.
+    Failed(String),
+}
+
+/// How a started container ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EngineExit {
+    /// The exit code, absent if a signal ended it.
+    pub code: Option<i32>,
+    /// The engine says the memory limit killed it.
+    pub out_of_memory: bool,
+}
+
+/// Runs one container at a time per call. All methods are blocking.
+pub trait ContainerEngine: Send + Sync {
+    /// Which engine this is.
+    fn kind(&self) -> EngineKind;
+
+    /// The output of `info` as JSON text.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the engine does not answer.
+    fn info(&self) -> Result<String, EngineFailure>;
+
+    /// Whether `image` (named by its digest) is present locally. Never pulls.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the engine does not answer.
+    fn has_image(&self, image: &str) -> Result<bool, EngineFailure>;
+
+    /// Creates the volume `name` for the run `run_id` (it carries the run label).
+    ///
+    /// # Errors
+    /// [`EngineFailure::Failed`] if a volume of that name already exists: `volume create` of the
+    /// engines would take the old one over silently, with the remains of another project in it.
+    /// Also if the volume cannot be created.
+    fn create_volume(&self, name: &str, run_id: &str) -> Result<(), EngineFailure>;
+
+    /// Creates a container from the arguments of `create` (made by the container crate).
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if it cannot be created.
+    fn create(&self, args: &[String]) -> Result<(), EngineFailure>;
+
+    /// Copies exactly the `files` (relative to `root`) into the folder `to` of the container
+    /// `name`, with the same relative paths. Only regular files: no link, no device, nothing
+    /// that is not in the list. The caller has left out `.git`, secrets and what the scan
+    /// excludes.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the copy fails.
+    fn copy_in(
+        &self,
+        name: &str,
+        root: &Path,
+        files: &[RelativePath],
+        to: &str,
+    ) -> Result<(), EngineFailure>;
+
+    /// Starts the container and waits until it ends, at most `limit`.
+    ///
+    /// # Errors
+    /// [`EngineFailure::TimedOut`] or [`EngineFailure::Cancelled`] (the container is killed), or
+    /// another failure if it cannot be started or watched.
+    fn start(
+        &self,
+        name: &str,
+        limit: Duration,
+        cancel: &CancelToken,
+    ) -> Result<EngineExit, EngineFailure>;
+
+    /// Copies the file `from` of the container `name` to the file `to` of the host, which the
+    /// adapter creates anew and never reaches through a link. It stops reading at `max_bytes`.
+    ///
+    /// # Errors
+    /// [`EngineFailure::TooLarge`] if the file is larger than `max_bytes` (nothing is left at
+    /// `to`), otherwise [`EngineFailure`] if the file does not exist or the copy fails.
+    fn copy_out(
+        &self,
+        name: &str,
+        from: &str,
+        to: &Path,
+        max_bytes: u64,
+    ) -> Result<(), EngineFailure>;
+
+    /// Kills and removes every container and volume with the label of the run `run_id`; best
+    /// effort. `true` if nothing of the run is left.
+    fn remove_run(&self, run_id: &str) -> bool;
+}

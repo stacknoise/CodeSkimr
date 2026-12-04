@@ -23,6 +23,7 @@ import type {
   GetOut,
   Instruction,
   InstructionFilter,
+  LimitsOut,
   ListOut,
   Review,
   WriteOut,
@@ -33,6 +34,22 @@ const [loaded, setLoaded] = createSignal(false);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [agentWrite, setAgentWrite] = createSignal<AgentWriteOut | null>(null);
 const [settingFailure, setSettingFailure] = createSignal<Failure | null>(null);
+
+const [limits, setLimits] = createSignal<LimitsOut | null>(null);
+
+/** The limits of the server as it told them (issue 1146); `null` until it answered, and then the
+ * screen shows no limit. */
+export const instructionLimits = limits;
+
+/** Reads the limits of the server. They do not change while it runs, so a failed read only leaves
+ * the limits out of the page. */
+export async function loadLimits(): Promise<void> {
+  try {
+    setLimits(await runCommand<LimitsOut>(COMMAND.limits, {}));
+  } catch {
+    setLimits(null);
+  }
+}
 
 /** The instructions of the last read, without their text. */
 export const instructions = rows;
@@ -178,6 +195,7 @@ export function resetInstructions(): void {
   setFailure(null);
   setAgentWrite(null);
   setSettingFailure(null);
+  setLimits(null);
   resetReviews();
 }
 
