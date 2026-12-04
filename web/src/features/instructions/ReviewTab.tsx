@@ -6,6 +6,7 @@ import { Problem } from "./Problem";
 import styles from "./Instructions.module.css";
 import { ReviewDetail } from "./ReviewDetail";
 import { ReviewTable } from "./ReviewTable";
+import { ProposalLimits } from "./Limits";
 import { openReviews, reviewsAreLoaded, reviewsError } from "./store";
 
 const [chosen, setChosen] = createSignal<string | null>(null);
@@ -27,6 +28,7 @@ export function ReviewTab(props: { project: number }) {
       <Show when={reviewsError()}>{(failed) => <Problem failure={failed()} />}</Show>
       <p class={styles.banner} role="status">
         {t(I18N_KEYS.INSTR_REVIEW_WAITING, { count: openReviews().length })}
+        <ProposalLimits />
       </p>
       <Show
         when={openReviews().length > 0}

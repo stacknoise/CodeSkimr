@@ -157,6 +157,22 @@ export interface FilesOut {
   unreviewed_documents: number;
 }
 
+/** The answer of `instructions.limits`: what the server holds the instructions to. */
+export interface LimitsOut {
+  schema: number;
+  body_bytes: number;
+  title_chars: number;
+  reason_chars: number;
+  documents: number;
+  agent_documents: number;
+  agent_documents_per_author: number;
+  proposals_per_author: number;
+  proposals_per_project: number;
+  writes_per_minute: number;
+  writes_per_minute_all: number;
+  unreviewed_bytes: number;
+}
+
 /** The answer of `instructions.export`. */
 export interface ExportOut {
   file: string;

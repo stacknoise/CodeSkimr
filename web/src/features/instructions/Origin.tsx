@@ -7,6 +7,7 @@ import { APPROVAL, ORIGIN_LABELS, STATUS_LABELS, VISIBILITY } from "./consts";
 import { whenLong } from "./format";
 import { Author } from "./Marks";
 import { ScopeLink } from "./Scope";
+import { SizeLimit } from "./Limits";
 import type { Instruction } from "./types";
 import styles from "./Instructions.module.css";
 
@@ -85,7 +86,10 @@ function StateFacts(props: { row: Instruction }) {
           </Fact>
         )}
       </Show>
-      <Fact label={t(I18N_KEYS.INSTR_ORIGIN_SIZE)}>{size(props.row.text_bytes, language())}</Fact>
+      <Fact label={t(I18N_KEYS.INSTR_ORIGIN_SIZE)}>
+        {size(props.row.text_bytes, language())}
+        <SizeLimit />
+      </Fact>
       <Fact label={t(I18N_KEYS.INSTR_ORIGIN_REVISION)}>
         {t(I18N_KEYS.INSTR_ORIGIN_REVISION_NOTE, {
           revision: count(props.row.revision, language()),

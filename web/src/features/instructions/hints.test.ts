@@ -32,6 +32,26 @@ describe("the marks of a line", () => {
     ]);
   });
 
+  it("marks lines that were only moved or repeated as changes (a real line diff)", () => {
+    expect(changeOf("b\na", "a\nb")).toEqual({ added: 1, removed: 1 });
+    expect(changeOf("a\na\nb", "a\nb")).toEqual({ added: 1, removed: 0 });
+    expect(markedLines("a\na\nb", "a\nb").map((line) => line.added)).toEqual([false, true, false]);
+    expect(droppedLines("b\na", "a\nb")).toHaveLength(1);
+  });
+
+  it("compares very long texts as sets of lines instead of building a huge table", () => {
+    const many = (prefix: string) =>
+      Array.from({ length: 3000 }, (_, at) => `${prefix}${at}`).join("\n");
+    const started = Date.now();
+    expect(changeOf(many("n"), many("o"))).toEqual({ added: 3000, removed: 3000 });
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+
+  it("shows no change for equal texts and everything as new for a first text", () => {
+    expect(changeOf("a\nb", "a\nb")).toEqual({ added: 0, removed: 0 });
+    expect(changeOf("a\nb", "")).toEqual({ added: 2, removed: 0 });
+  });
+
   it("counts added and dropped lines and lists each kind once", () => {
     expect(changeOf("a\nb\nc", "a\nx")).toEqual({ added: 2, removed: 1 });
     expect(droppedLines("a", "a\nx")).toEqual(["x"]);

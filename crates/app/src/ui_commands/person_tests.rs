@@ -65,3 +65,10 @@ fn a_name_of_invisible_characters_only_is_local() {
     let read = env(&[(ENV_USERNAME, "\u{FE0F}\u{3164}\u{FFA0}\u{180E}\u{034F}")]);
     assert_eq!(person_name(read), "local");
 }
+
+#[test]
+fn auth_me_names_the_person_at_this_computer() {
+    let fixture = super::tests::Fixture::new();
+    let me = fixture.call("auth.me", serde_json::Value::Null).unwrap();
+    assert_eq!(me["name"], super::current_person());
+}

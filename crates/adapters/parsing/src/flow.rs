@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use codeskimr_application::ports::FlowReader;
-use codeskimr_domain::{FlowCase, FlowItem, LineRange, RelativePath};
+use codeskimr_domain::{FlowCase, FlowItem, LanguageId, LineRange};
 use tree_sitter::{Language, Node, Parser, Query, QueryCursor, StreamingIterator};
 
 use crate::consts::{
@@ -22,7 +22,7 @@ use crate::consts::{
     FLOW_LOOP_BODY_CAPTURE, FLOW_LOOP_CAPTURE, FLOW_MAX_DEPTH, FLOW_OTHERWISE_CAPTURE,
     FLOW_QUERY_FILE, FLOW_RETURN_CAPTURE, FLOW_SECTION_CAPTURE, FLOW_STATEMENT_CAPTURE,
     FLOW_SWITCH_CAPTURE, FLOW_THEN_CAPTURE, FLOW_THROW_CAPTURE, FLOW_TRANSPARENT_CAPTURE,
-    FLOW_TRY_BODY_CAPTURE, FLOW_TRY_CAPTURE, FLOW_VALUE_CAPTURE, PATH_DOT,
+    FLOW_TRY_BODY_CAPTURE, FLOW_TRY_CAPTURE, FLOW_VALUE_CAPTURE,
 };
 use crate::grammar;
 use crate::manifest::PackManifest;
@@ -347,8 +347,6 @@ struct Installed {
 /// Reads the flow of callables with the `flow.scm` of the packs below one folder.
 pub struct TreeSitterFlowReader {
     languages: HashMap<String, Installed>,
-    /// File extension to the id of the language.
-    by_extension: HashMap<String, String>,
 }
 
 impl TreeSitterFlowReader {
@@ -367,14 +365,8 @@ impl TreeSitterFlowReader {
             });
         let mut reader = Self {
             languages: HashMap::new(),
-            by_extension: HashMap::new(),
         };
         for (dir, manifest) in manifests {
-            for extension in &manifest.extensions {
-                reader
-                    .by_extension
-                    .insert(extension.to_lowercase(), manifest.id.clone());
-            }
             reader.languages.insert(
                 manifest.id,
                 Installed {
@@ -387,10 +379,8 @@ impl TreeSitterFlowReader {
         reader
     }
 
-    fn query_of(&self, path: &RelativePath) -> Option<&FlowQuery> {
-        let (_, extension) = path.as_str().rsplit_once(PATH_DOT)?;
-        let id = self.by_extension.get(&extension.to_lowercase())?;
-        let installed = self.languages.get(id)?;
+    fn query_of(&self, language: &LanguageId) -> Option<&FlowQuery> {
+        let installed = self.languages.get(language.as_str())?;
         installed
             .query
             .get_or_init(|| FlowQuery::load(&installed.grammar, &installed.dir))
@@ -401,10 +391,10 @@ impl TreeSitterFlowReader {
 impl FlowReader for TreeSitterFlowReader {
     fn read(
         &self,
-        path: &RelativePath,
+        language: &LanguageId,
         text: &str,
         lines: RangeInclusive<u32>,
     ) -> Option<Vec<FlowItem>> {
-        self.query_of(path)?.read(text, &lines)
+        self.query_of(language)?.read(text, &lines)
     }
 }

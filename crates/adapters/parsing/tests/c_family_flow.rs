@@ -15,7 +15,7 @@ mod tests {
     use codeskimr_domain::{FlowCase, FlowItem};
 
     use super::samples::total_items;
-    use super::support::{at, else_if_items, read_as, step};
+    use super::support::{at, else_if_items, read_as, read_in, step};
 
     /// The file names of a sample in each language; the extension names the language.
     const BOTH: [&str; 2] = ["order.c", "order.cpp"];
@@ -192,6 +192,26 @@ retry:
 }";
         let wanted = vec![FlowItem::Step(at(1, 4)), FlowItem::Return(at(5, 5))];
         assert_eq!(read_as("order.cpp", text, 0, 6), Some(wanted));
+    }
+
+    /// A `.h` file of a C++ project (ADR 0174) is read with the C++ query: the language comes from
+    /// the scan, not from the extension.
+    #[test]
+    fn a_header_of_a_cpp_project_is_read_as_cpp() {
+        let text = "inline int a(int x) {
+    try {
+        return x;
+    } catch (...) {
+        return 0;
+    }
+}";
+        let wanted = vec![FlowItem::Try {
+            body: vec![FlowItem::Return(at(2, 2))],
+            handlers: vec![vec![FlowItem::Return(at(4, 4))]],
+            finally: Vec::new(),
+        }];
+        assert_eq!(read_in("cpp", text, 0, 6), Some(wanted));
+        assert_ne!(read_in("c", text, 0, 6), read_in("cpp", text, 0, 6));
     }
 
     #[test]

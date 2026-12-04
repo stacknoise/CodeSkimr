@@ -44,7 +44,7 @@ Under the rules the screen lists **suggestions from the files of the project**, 
 - `.proto` files: every `rpc` of a `service`;
 - route attributes in the code: `[HttpGet("/orders")]` in C#, `@GetMapping("/orders")` in Java and Kotlin, `#[get("/orders")]` in Rust and `@app.get("/orders")` in Python.
 
-**Accept** opens a suggestion as a new rule; you still choose the languages and, for routes, the consumer side, because only you know who calls the route. Nothing links before you save. A suggestion is only a proposal, and the Python shape can also match a decorator that is no route. If the search reached a limit, a line says that more files may be missing.
+**Accept** opens a suggestion as a new rule; you still choose the languages and, for routes, the consumer side, because only you know who calls the route. Nothing links before you save. A suggestion is only a proposal, and the Python shape can also match a decorator that is no route. If the search reached a limit, a line says that more files may be missing. Files that are too big or nested too deep are not read; a second line gives their number, so you know why no suggestion appears for them. Source files in an older encoding (such as Windows-1252) are still read.
 
 ### How a suggestion comes about
 

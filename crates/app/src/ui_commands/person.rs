@@ -1,6 +1,12 @@
 //! The name under which the person at this computer writes and approves instructions.
 
-use super::consts::LOCAL_AUTHOR;
+use codeskimr_application::access;
+use codeskimr_application::error::CodedError;
+use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
+use codeskimr_domain::Permission;
+use serde::Serialize;
+
+use super::consts::{AUTH_ME, AUTH_ME_DESCRIPTION, AUTH_ME_TITLE, LOCAL_AUTHOR};
 use crate::consts::{
     ENV_LOGNAME, ENV_USER, ENV_USERNAME, PERSON_NAME_FORMAT_RANGES, PERSON_NAME_MAX_CHARS,
 };
@@ -46,4 +52,38 @@ fn clean(name: &str) -> String {
         .collect::<String>()
         .trim_end()
         .to_owned()
+}
+
+/// The answer of `auth.me`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct MeOut {
+    /// The name under which the caller writes annotations and instructions.
+    pub name: String,
+}
+
+/// Says under which name the person at this computer writes (issue 515): the screens show "Mine"
+/// from it, not from the author of the last annotation made in the browser.
+pub struct AuthMe;
+
+impl Command for AuthMe {
+    type Input = ();
+    type Output = MeOut;
+
+    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
+        id: CommandId::new(AUTH_ME),
+        title_key: AUTH_ME_TITLE,
+        description_key: AUTH_ME_DESCRIPTION,
+        shortcut: None,
+        read_only: true,
+        permission: Permission::Read,
+    };
+
+    /// # Errors
+    /// `AUTH-401` without the right to read.
+    fn execute(&self, request: Request<'_, Self>) -> Result<MeOut, CodedError> {
+        access::require(request.principal, Permission::Read)?;
+        Ok(MeOut {
+            name: current_person(),
+        })
+    }
 }

@@ -70,6 +70,7 @@ const SUGGESTED: SuggestOut = {
   already: 0,
   truncated: false,
   search_cut: false,
+  left_out: 0,
 };
 
 function serveAll() {
@@ -89,6 +90,18 @@ describe("BridgesScreen", () => {
     expect(screen.getByText("12 links")).toBeInTheDocument();
     expect(screen.getByText("CFG-107 · too wide, links nothing")).toBeInTheDocument();
     expect(await screen.findByText("api-listOrders")).toBeInTheDocument();
+  });
+
+  it("says how many files were not read, also when no draft was found", async () => {
+    serve({
+      "bridges.show": () => answer(SHOWN),
+      "bridges.suggest": () => answer({ ...SUGGESTED, files: [], suggestions: [], left_out: 2 }),
+      "bridges.preview": () => answer(SHOWN),
+    });
+    render(() => <BridgesScreen />);
+    expect(
+      await screen.findByText("2 files were not read because they are too big or nested too deep."),
+    ).toBeInTheDocument();
   });
 
   it("lists the links in a table and jumps to the explorer by the symbol name", async () => {
