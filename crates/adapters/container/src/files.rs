@@ -35,7 +35,7 @@ fn excluded_file(name: &str) -> bool {
 /// [`FilesError`] if a folder cannot be read or the copy limit is exceeded.
 pub fn project_files(root: &Path) -> Result<Vec<RelativePath>, FilesError> {
     let mut found: Vec<RelativePath> = Vec::new();
-    let mut bytes = 0_u64;
+    let mut bytes = u64::default();
     let mut open = vec![(root.to_path_buf(), String::new())];
     while let Some((folder, prefix)) = open.pop() {
         for entry in std::fs::read_dir(&folder).map_err(|_| FilesError::Io)? {

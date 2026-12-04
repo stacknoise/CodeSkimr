@@ -121,7 +121,7 @@ impl ContainerIndexRunner {
     /// A new id of 128 random bits in hexadecimal: no other process, and no run left behind by
     /// an earlier crash, can have the same name.
     fn next_run_id() -> Result<String, ContainerRunError> {
-        let mut bytes = [0_u8; RUN_ID_RANDOM_BYTES];
+        let mut bytes = [u8::default(); RUN_ID_RANDOM_BYTES];
         getrandom::fill(&mut bytes).map_err(|error| failed(Failure::Io(error.to_string())))?;
         Ok(format!("{:032x}", u128::from_be_bytes(bytes)))
     }
