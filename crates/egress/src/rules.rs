@@ -58,6 +58,12 @@ impl Allowlist {
         Self { hosts }
     }
 
+    /// Whether the list holds no host.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.hosts.is_empty()
+    }
+
     /// Checks the target of a `CONNECT` request (`host:port`).
     ///
     /// # Errors
