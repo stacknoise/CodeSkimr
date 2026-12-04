@@ -8,7 +8,7 @@
 //! similarity of a candidate pair is still computed from all hashes, repeats counted (ADR 0168),
 //! so it equals [`Fingerprints::similarity`]. The counts of a body are made once, not per pair.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use crate::consts::PERCENT_BASE;
 use crate::fingerprint::{Fingerprints, overlap_of, ratio};
@@ -38,19 +38,22 @@ pub fn similar_pairs(
     let counts: Vec<_> = bodies.iter().map(|body| body.counts()).collect();
     let mut owners: HashMap<u64, Vec<usize>> = HashMap::new();
     for (index, held) in counts.iter().enumerate() {
-        for hash in held.keys() {
+        for (hash, _) in held {
             owners.entry(*hash).or_default().push(index);
         }
     }
-    let mut candidates: HashSet<(usize, usize)> = HashSet::new();
+    let mut candidates: Vec<(usize, usize)> = Vec::new();
     for indexes in owners.values().filter(|owners| owners.len() <= max_owners) {
         for (at, first) in indexes.iter().enumerate() {
             for second in indexes.iter().skip(at + 1) {
-                candidates.insert((*first, *second));
+                candidates.push((*first, *second));
             }
         }
     }
-    let mut pairs: Vec<SimilarPair> = candidates
+    // Sorted and deduplicated: cheaper than a set, and it is the order of the result.
+    candidates.sort_unstable();
+    candidates.dedup();
+    let pairs: Vec<SimilarPair> = candidates
         .into_iter()
         .filter_map(|(first, second)| {
             let (common, total) = overlap_of(
@@ -66,7 +69,6 @@ pub fn similar_pairs(
         })
         .filter(|pair| pair.percent >= minimum_percent)
         .collect();
-    pairs.sort_by_key(|pair| (pair.first, pair.second));
     pairs
 }
 
