@@ -1,7 +1,7 @@
 .summary {
     display: flex;
     align-items: center;
-    gap: var(--space-8);
+    gap: var(--fold-gap, var(--space-8));
     cursor: pointer;
     list-style: none;
 }
