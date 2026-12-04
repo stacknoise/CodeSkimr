@@ -272,6 +272,15 @@ export const LEVEL2_ERROR = {
 } as const;
 /** Hours and minutes of a time of day. */
 export const CLOCK_OPTIONS: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" };
+/** Date and time of a moment: day, month, year and the hours, minutes and seconds. */
+export const STAMP_OPTIONS: Intl.DateTimeFormatOptions = {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+};
 
 /** The tabs of the project page, in the order they are shown (ADR 0096). */
 export const PROJECT_TAB = {

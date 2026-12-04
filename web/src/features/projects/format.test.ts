@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, count, languageName, languageShares, parseTime, seconds } from "./format";
+import { ago, count, languageName, languageShares, parseTime, seconds, stamp } from "./format";
 
 const NOW = 1_800_000_000_000;
 
@@ -66,5 +66,13 @@ describe("numbers", () => {
     expect(seconds(1.43, "de")).toBe("1,4");
     expect(parseTime(620_000, "de")).toBe("0,62 s");
     expect(parseTime(1_234_000, "en")).toBe("1.23 s");
+  });
+});
+
+describe("stamp", () => {
+  it("shows the day before the time, in the order of the language", () => {
+    const moment = Date.UTC(2026, 11, 4, 12, 30, 15);
+    expect(stamp(moment, "de-DE")).toMatch(/^0[3-5]\.12\.2026, \d{2}:\d{2}:\d{2}$/);
+    expect(stamp(moment, "en-US")).toMatch(/^12\/0[3-5]\/2026, \d{2}:\d{2}:\d{2}/);
   });
 });

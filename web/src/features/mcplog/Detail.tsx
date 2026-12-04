@@ -3,7 +3,7 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Code } from "../../shared/code/Code";
 import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
-import { clock, count, size } from "../projects/format";
+import { count, size, stamp } from "../projects/format";
 import { Button } from "../../shared/ui/Button";
 import { JSON_INDENT, JSON_PATH, TRANSPORT_LABELS } from "./consts";
 import { panelWidth } from "./layout";
@@ -45,7 +45,7 @@ function Facts(props: { call: McpCall }) {
   };
   return (
     <dl class={styles.facts}>
-      <Fact label={t(I18N_KEYS.MCP_LOG_COL_TIME)} value={clock(props.call.at_ms, language())} />
+      <Fact label={t(I18N_KEYS.MCP_LOG_COL_TIME)} value={stamp(props.call.at_ms, language())} />
       <Fact label={t(I18N_KEYS.MCP_LOG_COL_CLIENT)} value={props.call.client} />
       <Fact label={t(I18N_KEYS.MCP_LOG_DETAIL_TRANSPORT)} value={transport()} />
       <Fact label={t(I18N_KEYS.MCP_LOG_COL_TOOL)} value={props.call.tool} />

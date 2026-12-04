@@ -11,6 +11,7 @@ import {
   SECONDS_DECIMALS,
   TIME_UNITS,
   CLOCK_OPTIONS,
+  STAMP_OPTIONS,
   MEGABYTE_UNIT,
   SIZE_DECIMALS,
   SIZE_STEP,
@@ -89,6 +90,11 @@ export function parseTime(micros: number, language: string): string {
 /** The time of day of a moment (milliseconds since the epoch) in the language of the screen. */
 export function clock(moment: number, language: string): string {
   return new Date(moment).toLocaleTimeString(language, CLOCK_OPTIONS);
+}
+
+/** The date and the time of a moment (milliseconds since the epoch) in the language of the screen. */
+export function stamp(moment: number, language: string): string {
+  return new Date(moment).toLocaleString(language, STAMP_OPTIONS);
 }
 
 /** A size in bytes as "412 MB": the largest unit that leaves at least 1. */
