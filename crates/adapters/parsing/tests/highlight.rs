@@ -342,5 +342,5 @@ fn a_piece_that_runs_out_of_time_gives_up_without_colours() {
         .with_time_cap(std::time::Duration::ZERO)
         .colour(&path, &lines);
     assert!(hurried.gave_up, "no time, yet it did not give up");
-    assert!(hurried.spans.is_empty());
+    assert_eq!(hurried.spans, Vec::new());
 }
