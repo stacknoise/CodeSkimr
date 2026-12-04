@@ -154,7 +154,7 @@ fn the_files_of_excluded_paths_are_left_out_of_the_hits() {
     };
     assert_eq!(store.similar(FIRST, &query).unwrap(), Vec::new());
     // A path with a quote and a backslash in it is excluded as it is written, and fails nothing.
-    let odd = [RelativePath::new("we\\ird\"name.cs").unwrap()];
+    let odd = [RelativePath::new("we\\ird\"na\u{1}me.cs").unwrap()];
     let query = SimilarQuery {
         exclude_paths: &odd,
         ..query

@@ -1,6 +1,5 @@
 //! Conversions between domain values and the integers and labels of the columns.
 
-use std::fmt::Write;
 use std::str::FromStr;
 
 use codeskimr_domain::{Position, SnapshotId, Span};
@@ -11,8 +10,9 @@ use rusqlite::types::FromSql;
 use rusqlite::{Connection, Row, params};
 
 use crate::consts::{
-    COLUMN_STEP, FIRST_COLUMN, FIRST_POSITION, JSON_ESCAPE, JSON_LIST_CLOSE, JSON_LIST_OPEN,
-    JSON_LIST_SEPARATOR, JSON_TEXT_QUOTE,
+    COLUMN_STEP, FIRST_COLUMN, FIRST_POSITION, HEX_DIGIT_MASK, HEX_DIGIT_SHIFTS, HEX_RADIX,
+    JSON_ESCAPE, JSON_LIST_CLOSE, JSON_LIST_OPEN, JSON_LIST_SEPARATOR, JSON_TEXT_QUOTE,
+    JSON_UNICODE_MARKER,
 };
 use crate::error::{StorageError, StorageResult};
 
@@ -144,6 +144,16 @@ pub(crate) fn json_labels<'text>(texts: impl Iterator<Item = &'text str>) -> Str
     )
 }
 
+/// The escape of a control character: a backslash, `u` and its four hexadecimal digits.
+fn push_unicode_escape(out: &mut String, character: char) {
+    out.push(JSON_ESCAPE);
+    out.push(JSON_UNICODE_MARKER);
+    for shift in HEX_DIGIT_SHIFTS {
+        let digit = (u32::from(character) >> shift) & HEX_DIGIT_MASK;
+        out.extend(char::from_digit(digit, HEX_RADIX));
+    }
+}
+
 /// `text` with what JSON text must escape.
 fn escaped(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
@@ -152,8 +162,7 @@ fn escaped(text: &str) -> String {
             out.push(JSON_ESCAPE);
             out.push(character);
         } else if character.is_control() {
-            // Writing into a `String` cannot fail.
-            let _ = write!(out, "{JSON_ESCAPE}u{:04x}", u32::from(character));
+            push_unicode_escape(&mut out, character);
         } else {
             out.push(character);
         }
