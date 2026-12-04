@@ -1,4 +1,4 @@
-# 0179 – abaplint as the level 2 indexer for ABAP
+# 0180 – abaplint as the level 2 indexer for ABAP
 
 Status: proposed (the product owner chose "Ja, ADR und Umsetzung" on 2026-12-04; the ADR itself waits for his card)
 
