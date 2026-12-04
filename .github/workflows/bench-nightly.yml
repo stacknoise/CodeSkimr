@@ -32,7 +32,9 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: read
-      issues: write
+    outputs:
+      base: ${{ steps.base.outputs.sha }}
+      head: ${{ steps.base.outputs.head }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,14 +48,32 @@ jobs:
         id: base
         run: |
           echo "sha=$(git rev-list -1 --before='24 hours ago' HEAD)" >> "$GITHUB_OUTPUT"
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Benchmarks against base commit and budgets
         run: tools/bench/ci.sh "${{ steps.base.outputs.sha }}"
+
+  # The only job with write permission. It runs no build tool and no third party code, only the
+  # script of this repository (issue #1182).
+  issue:
+    name: issue
+    needs: bench
+    if: ${{ failure() && needs.bench.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
       - name: Open an issue
-        if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE: ${{ steps.base.outputs.sha }}
+          BASE: ${{ needs.bench.outputs.base }}
+          HEAD: ${{ needs.bench.outputs.head }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           tools/ci/open_issue.sh bench-regression "Nightly benchmark failed" \
-            "The nightly benchmark failed on main ($(git rev-parse --short HEAD)) against $(git rev-parse --short "$BASE"): $RUN. Budgets and tolerance stay as they are (ADR 0165); find the commit in that range and fix or revert it."
+            "The nightly benchmark failed on main (${HEAD:0:7}) against ${BASE:0:7}: $RUN. Budgets and tolerance stay as they are (ADR 0165); find the commit in that range and fix or revert it."
