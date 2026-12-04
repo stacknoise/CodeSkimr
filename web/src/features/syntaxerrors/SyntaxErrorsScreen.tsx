@@ -62,7 +62,12 @@ function JumpCell(props: { project: number; file: SyntaxErrorFile; running: bool
           title={t(props.running ? I18N_KEYS.SCAN_SYNTAX_RUNNING : I18N_KEYS.CHANGE_JUMP_OPEN, {
             name: symbol().name,
           })}
-          onClick={() => void showSymbolInExplorer(props.project, symbol())}
+          onClick={() =>
+            void showSymbolInExplorer(props.project, {
+              ...symbol(),
+              line: props.file.problems[0]?.line ?? null,
+            })
+          }
         >
           {splitName(symbol().name).short}
         </BareButton>

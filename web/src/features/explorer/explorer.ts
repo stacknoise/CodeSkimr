@@ -34,6 +34,7 @@ const [selectedMember, setSelectedMember] = createSignal<number | null>(null);
 const [fromTable, setFromTable] = createSignal(false);
 const [filter, setFilter] = createSignal("");
 const [cursor, setCursor] = createSignal<string | null>(null);
+const [markedLine, setMarkedLine] = createSignal<{ symbol: number; line: number } | null>(null);
 const [sort, setSort] = createSignal<MemberSort | null>(INITIAL_SORT);
 const [chip, setChip] = createSignal<ChipId>(CHIP.all);
 
@@ -67,6 +68,9 @@ export const expandedRows = expanded;
 export const currentType = selectedType;
 /** The member that is highlighted in the tree and in the table. */
 export const currentMember = selectedMember;
+/** The line that a jump from another screen asked for, with the symbol whose code holds it; the
+ * code view scrolls to it and marks it. `null` if the jump had no line. */
+export const focusedLine = markedLine;
 /** Whether the shown member was picked in the member table, so a way back to the table makes
  * sense; a member reached through the tree or by a key has none. */
 export const memberFromTable = fromTable;
@@ -350,6 +354,7 @@ export async function applyFocus(project: number, tree: Outline): Promise<void> 
     return;
   }
   requestFocus(null);
+  setMarkedLine(null);
   if (!("type" in target)) {
     applyRowFocus(tree, target);
     return;
@@ -357,13 +362,26 @@ export async function applyFocus(project: number, tree: Outline): Promise<void> 
   setFilter("");
   const group = target.kind === null ? null : groupOfKind(target.kind);
   const owners = await nestedOwners(project, target.type);
+  const way = revealKeys(tree, owners[0] ?? target.type);
   openRows([
-    ...revealKeys(tree, owners[0] ?? target.type),
+    ...way,
     ...owners.flatMap((owner) => [typeKey(owner), groupKey(owner, GROUP.nested)]),
     typeKey(target.type),
     ...(target.member !== null && group !== null ? [groupKey(target.type, group)] : []),
   ]);
-  setCursor(target.member === null ? typeKey(target.type) : memberKey(target.member));
+  // The row of a module is its namespace row, the last key of the way; a type has its own row.
+  const own = owners.length === 0 && way.length > 0 && !way.includes(typeKey(target.type));
+  setCursor(
+    target.member !== null
+      ? memberKey(target.member)
+      : own
+        ? (way[way.length - 1] ?? typeKey(target.type))
+        : typeKey(target.type),
+  );
+  const shown = target.member ?? target.type;
+  setMarkedLine(
+    target.line === undefined || target.line === null ? null : { symbol: shown, line: target.line },
+  );
   await selectType(project, target.type, target.member);
 }
 

@@ -410,6 +410,44 @@ describe("a navigation from another screen", () => {
   });
 });
 
+describe("a navigation to a function of a module", () => {
+  it("opens the rows down to the module and puts the cursor on the function", async () => {
+    const outline = {
+      ...OUTLINE,
+      layers: [
+        {
+          name: "",
+          namespaces: [
+            {
+              name: "pkg.util",
+              module: { id: 30, name: "util", kind: "module", members: 1 },
+              language: "python",
+            },
+          ],
+        },
+      ],
+    };
+    const module = {
+      ...ORDER,
+      id: 30,
+      name: "util",
+      qualified_name: "pkg.util",
+      kind: "module",
+      language: "python",
+      breadcrumb: [],
+      members: [{ ...ORDER.members[0]!, id: 31, name: "helper", kind: "function" }],
+    };
+    requestFocus({ type: 30, member: 31, kind: "function" });
+    openProject(1);
+    serve({ "explorer.outline": () => answer(outline), "explorer.symbol": () => answer(module) });
+    render(() => <ExplorerScreen />);
+    expect(await screen.findByRole("heading", { name: "helper" })).toBeTruthy();
+    const tree = screen.getByRole("tree");
+    const cursor = tree.getAttribute("aria-activedescendant") ?? "";
+    expect(document.getElementById(cursor)?.textContent).toContain("helper");
+  });
+});
+
 describe("a jump to the usages", () => {
   it("remembers the table of the members as the place to come back to", async () => {
     renderOrder();

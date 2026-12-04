@@ -180,7 +180,12 @@ function SymbolLink(props: { project: number; finding: Finding }) {
       onClick={() => {
         const found = symbol();
         if (found !== null) {
-          void showInExplorer(props.project, props.finding.symbol, found);
+          void showInExplorer(
+            props.project,
+            props.finding.symbol,
+            found,
+            props.finding.site_lines?.[0] ?? props.finding.line,
+          );
         }
       }}
     >

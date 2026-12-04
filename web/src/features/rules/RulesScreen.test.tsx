@@ -159,7 +159,7 @@ describe("RulesScreen", () => {
     serve();
     render(() => <RulesScreen />);
     fireEvent.click(await screen.findByRole("button", { name: "Shop.Reports.Job1.Run" }));
-    expect(pendingFocus()).toEqual({ type: 101, member: null, kind: null });
+    expect(pendingFocus()).toEqual({ type: 101, member: null, kind: null, line: 18 });
     const gone = screen.getAllByRole("button", { name: "Shop.Checkout.Cart.Total" })[0];
     expect(gone).toBeDisabled();
     expect(gone).toHaveAttribute("title", expect.stringContaining("Scan again"));
