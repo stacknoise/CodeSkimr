@@ -37,7 +37,7 @@ use serde_json::Value;
 use crate::annotations_cli::Surroundings;
 use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
-use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS};
+use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS, QUERY_CLI_CLIENT};
 use crate::mcp::project_tools;
 use crate::running::RunningScans;
 use crate::ui_commands::{
@@ -340,7 +340,9 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
         QueryAction::Symbols(query) => tools.search_symbols(&principal, &search_args(query)),
         QueryAction::Usages(query) => tools.find_usages(&principal, &usages_args(query)),
         QueryAction::Impact(query) => tools.impact_of_change(&principal, &impact_args(query)),
-        QueryAction::Context(query) => tools.get_context(&principal, &context_args(query)),
+        QueryAction::Context(query) => {
+            tools.get_context(&principal, &context_args(query), QUERY_CLI_CLIENT)
+        }
         QueryAction::Unused(query) => tools.find_unused(&principal, &unused_args(query)),
         QueryAction::Patterns(query) => tools.find_patterns(&principal, &patterns_args(query)),
         QueryAction::Rules(query) => tools.check_rules(&principal, &rules_args(query)),
@@ -466,6 +468,7 @@ fn context_args(query: &ContextQuery) -> ContextArgs {
     ContextArgs {
         symbol: query.symbol.clone(),
         budget: query.budget.clone(),
+        include_unreviewed: None,
         project: None,
     }
 }

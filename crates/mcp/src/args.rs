@@ -76,6 +76,9 @@ pub struct ContextArgs {
     /// How much room the answer may take: `short` (a few entries per list, no documentation),
     /// `medium` (the default) or `long`. The number of entries per budget is configured.
     pub budget: Option<String>,
+    /// Also hand out text of the instructions that nobody approved: your own text and your
+    /// proposals, each in a field of its own, marked unreviewed; `false` if left out.
+    pub include_unreviewed: Option<bool>,
     /// Id of the project; the project of this server if left out.
     pub project: Option<u64>,
 }
