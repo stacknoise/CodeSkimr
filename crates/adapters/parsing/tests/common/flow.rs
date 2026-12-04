@@ -3,14 +3,36 @@
 use std::path::Path;
 
 use codeskimr_application::ports::FlowReader;
-use codeskimr_domain::{FlowItem, LineRange, RelativePath};
+use codeskimr_domain::{FlowItem, LanguageId, LineRange};
 use codeskimr_parsing::TreeSitterFlowReader;
 
-/// Reads the callable of `file` whose body lies inside `first..=last` (rows, counted from 0).
+/// The language that the scan gives a file by its extension, for the samples of the tests.
+fn language_of(file: &str) -> &'static str {
+    match file.rsplit_once('.').map(|(_, extension)| extension) {
+        Some("rs") => "rust",
+        Some("py") => "python",
+        Some("java") => "java",
+        Some("cs") => "csharp",
+        Some("ts") => "typescript",
+        Some("tsx") => "tsx",
+        Some("js" | "jsx") => "javascript",
+        Some("c" | "h") => "c",
+        Some("cpp") => "cpp",
+        _ => "unknown",
+    }
+}
+
+/// Reads the callable of `file` whose body lies inside `first..=last` (rows, counted from 0); the
+/// language is the one the extension names.
 pub fn read_as(file: &str, text: &str, first: u32, last: u32) -> Option<Vec<FlowItem>> {
+    read_in(language_of(file), text, first, last)
+}
+
+/// Reads the callable of the language `language` whose body lies inside `first..=last`.
+pub fn read_in(language: &str, text: &str, first: u32, last: u32) -> Option<Vec<FlowItem>> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
-    let path = RelativePath::new(file).expect("path");
-    TreeSitterFlowReader::new(&root).read(&path, text, first..=last)
+    let language = LanguageId::new(language).expect("language");
+    TreeSitterFlowReader::new(&root).read(&language, text, first..=last)
 }
 
 /// The lines `first` to `last`.
