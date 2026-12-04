@@ -197,6 +197,23 @@ mod tests {
         );
     }
 
+    #[test]
+    fn the_three_import_forms_name_the_file_in_javascript_too() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "src/a.js", "export default 1;");
+        write(root, "src/b.js", "export const b = 1;");
+        write(
+            root,
+            "src/main.js",
+            "import a from \"./a\";\nimport * as all from \"./b.js\";\nimport { b } from \"./b\";\n",
+        );
+        assert_eq!(
+            imported(root, "src/main.js", "javascript"),
+            ["src.a", "src.b", "src.b"]
+        );
+    }
+
     /// The naming rules of a folder with only the TypeScript manifest, whose `index` is `index`.
     fn naming_rules_with(index: &str) -> String {
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages/typescript");
