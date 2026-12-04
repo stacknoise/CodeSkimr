@@ -294,8 +294,8 @@ approximate_languages = ["python", "csharp", "kotlin"]
 # Size of the box of one layer.
 node_width = 160
 node_height = 44
-# Space between two rows and between two boxes of a row.
-rank_gap = 60
+# Space between two rows (half of it also between two lines of a wrapped row) and between two boxes of a row.
+rank_gap = 96
 node_gap = 24
 # Effort of the layout: sweeps against crossing edges and passes that centre boxes between their neighbours.
 sweeps = 12
@@ -334,7 +334,7 @@ max_symbols = 200
 # Most usages listed per symbol whose usages a change can break; the total of its usages is still counted.
 max_usages = 50
 # Most lines one side of the comparison of two symbols (ADR 0154) may have for the lines to be compared one by one; a longer
-# side is shown without the marked differences.
+# side is shown without the marked differences. At most 10000: the line diff needs memory of lines times lines.
 max_lines = 2000
 # From which size a move of a metric counts as worse or better in the list of metric changes (ADR 0114); a smaller
 # move is noise and is not listed. Complexity and efferent coupling are counted in units, the maintainability index in

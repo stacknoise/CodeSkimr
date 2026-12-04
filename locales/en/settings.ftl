@@ -63,6 +63,7 @@ settings-indexer-memory-reset = Use the default
 settings-indexer-memory-saved = Saved. It counts from the next scan.
 settings-indexer-memory-failed = Could not be saved.
 settings-indexer-memory-invalid = Enter a whole number from 0 to { $max }.
+settings-indexer-memory-above-ram = More than the { $installed } MB of memory this computer has. The system would have to swap or stop the scan.
 settings-indexer-memory-by-flag = A command line flag sets this value; a saved value has no effect while it is used.
 settings-indexers-failed = The indexers could not be checked. Is CodeSkimr still running?
 settings-indexers-column-tool = Tool

@@ -5,6 +5,8 @@ import { answer, fetchMock, serve, useServerSession } from "../../tests/commands
 import type { EffectiveSettings } from "./effective";
 import { IndexerMemoryPanel, parseMegabytes } from "./IndexerMemoryPanel";
 
+const INSTALLED_MB = 16384;
+
 function effective(origin: "default" | "cli" = "default"): EffectiveSettings {
   const setting = (key: string, value: string, from: "default" | "cli" = "default") => ({
     key,
@@ -18,6 +20,7 @@ function effective(origin: "default" | "cli" = "default"): EffectiveSettings {
   return {
     user_file: null,
     overrides: [],
+    installed_memory_mb: INSTALLED_MB,
     settings: [
       setting("level2.max_memory_mb", "4096"),
       setting("level2.indexer_memory_mb.scip-java", "0"),
@@ -121,5 +124,13 @@ describe("the megabytes of a text", () => {
     for (const bad of ["", "1048577", "-1", "1.5", "1e3", "ten"]) {
       expect(parseMegabytes(bad)).toBeNull();
     }
+  });
+
+  it("warns, without blocking, about a limit above the installed memory", async () => {
+    const field = await showPanel();
+    fireEvent.input(field, { target: { value: "163840" } });
+    expect(await screen.findByText(/More than the 16,384 MB of memory/)).toBeInTheDocument();
+    fireEvent.input(field, { target: { value: "8192" } });
+    expect(screen.queryByText(/More than the 16,384 MB of memory/)).not.toBeInTheDocument();
   });
 });

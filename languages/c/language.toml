@@ -1,7 +1,9 @@
-# C language pack, basic tier (blueprint 8.2, WP-66): types and functions, spans, lines, CC.
-# Mapping: struct -> struct, union -> union, enum -> enum, function definition -> function.
+# C language pack (ADR 0174): the symbols and references of the full tier are in, `tier` stays basic until metrics, flow and the measurement of the last package are done.
+# Mapping: struct -> struct, union -> union, enum -> enum, enumerator -> enum_member, member of a
+# struct or union -> field, typedef -> type_alias, function definition -> function, `const` object at
+# file scope and object-like macro with a value -> constant.
 # Only definitions with a body are symbols, a plain `struct x;` or a prototype is not. C has no
-# visibility keywords in the sense of the domain, so symbols carry no visibility.
+# visibility keywords: `static` at file scope is `private` (internal to the file), all else is public.
 id = "c"
 # C and C++ use each other's symbols (resolver, `family`).
 family = "c"
@@ -22,3 +24,20 @@ literal_nodes = [
     "false",
     "null",
 ]
+static_keywords = []
+
+# Doxygen: `///`, `//!` and `/** */` directly above a declaration.
+doc_before_declaration = []
+doc_prefixes = ["///", "//!"]
+
+[doc_block]
+open = "/**"
+close = "*/"
+line_prefix = "*"
+stop_at = "@"
+
+[visibility]
+default = "public"
+
+[visibility.keywords]
+static = "private"

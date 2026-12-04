@@ -19,6 +19,8 @@ scan-metric-cores = Cores active
 scan-metric-memory = Memory
 scan-progress-label = Progress of the scan
 scan-pipeline = Pipeline
+scan-progress-step = Step { $number } of { $of }: { $name }
+scan-parse-languages = Parse time per language (last full scan)
 scan-column-language = Language
 scan-column-tier = Tier
 scan-column-files = Files
@@ -188,7 +190,7 @@ scan-jobs-count = { $count ->
 }
 scan-jobs-hint = Console, watch mode or agent in the last 24 hours
 scan-performance-title = Performance
-scan-performance-hint = Pipeline, languages and parse times
+scan-performance-hint = Languages and parse times
 scan-jobs-note = Scans that ran lately in a console or through an agent, kept for 24 hours. A scan without a sign of life for 10 seconds counts as ended.
 scan-jobs-table-label = Scans of other programs
 scan-jobs-empty = No scan of another program lately.

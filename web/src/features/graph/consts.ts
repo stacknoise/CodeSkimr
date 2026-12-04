@@ -78,6 +78,8 @@ export const PROBABLE_QUIET = {
   width: 1,
   marker: "graph-arrow-weak",
 } as const;
+/** Scrolls a row into view only as far as needed. */
+export const SCROLL_NEAREST: ScrollIntoViewOptions = { block: "nearest" };
 /** The sign before the number of places on a probable edge: the count is an approximation. */
 export const PROBABLE_SIGN = "≈ ";
 

@@ -60,4 +60,4 @@ reason = "only for dotnet ef"
 
 ## Complexity
 
-The histogram shows how many functions have each complexity; the bars above the limit (10 by default, `metrics.cyclomatic_medium_max`) are marked. The picture "Hotspots" puts the most complex functions against their usages: a function at the upper right is complex and much used, so a change there is risky. The dot stands at the certain usages, the line reaches up to the upper bound.
+The charts keep a fixed maximum width and the text "Above the limit" stands left of the limit line. The histogram shows how many functions have each complexity; the bars above the limit (10 by default, `metrics.cyclomatic_medium_max`) are marked. The picture "Hotspots" puts the most complex functions against their usages: a function at the upper right is complex and much used, so a change there is risky. The dot stands at the certain usages, the line reaches up to the upper bound.

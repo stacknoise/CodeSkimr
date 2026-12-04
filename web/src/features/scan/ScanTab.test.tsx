@@ -738,7 +738,7 @@ describe("the tab Scan", () => {
       "62",
     );
     expect(screen.getByText("2,364 of 3,812 files", { exact: false })).toBeInTheDocument();
-    const pipeline = screen.getByText("Pipeline").parentElement as HTMLElement;
+    const pipeline = screen.getByRole("group", { name: "Pipeline" });
     expect(within(pipeline).getByText("Fetch source")).toBeInTheDocument();
     expect(
       within(pipeline).getByText(/Tree-sitter, in parallel · 2,364 \/ 3,812/),
@@ -778,7 +778,7 @@ describe("the tab Scan", () => {
     FakeSocket.last?.send({ ...RUNNING, stage: "fetch", done: 1, total: 1 });
     FakeSocket.last?.send({ ...RUNNING, stage: "analyze", done: 100, total: 100 });
     FakeSocket.last?.send({ ...RUNNING, stage: "resolve", done: 0, total: 5000 });
-    const pipeline = (await screen.findByText("Pipeline")).parentElement as HTMLElement;
+    const pipeline = await screen.findByRole("group", { name: "Pipeline" });
     expect(within(pipeline).getAllByText("100 %")).toHaveLength(2);
     const resolving = within(pipeline).getByRole("progressbar", { name: "Resolve dependencies" });
     expect(resolving).not.toHaveAttribute("aria-valuenow");
@@ -816,7 +816,7 @@ describe("the tab Scan", () => {
     const stop = await shown();
     FakeSocket.last?.send({ ...RUNNING, stage: "fetch", done: 1, total: 1, elapsed_ms: 1200 });
     FakeSocket.last?.send({ ...RUNNING, stage: "analyze", elapsed_ms: 40 });
-    const pipeline = (await screen.findByText("Pipeline")).parentElement as HTMLElement;
+    const pipeline = await screen.findByRole("group", { name: "Pipeline" });
     expect(within(pipeline).getByText("1.2 s")).toBeInTheDocument();
     stop();
   });

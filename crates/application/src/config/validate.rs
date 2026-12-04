@@ -3,8 +3,8 @@
 use std::collections::HashSet;
 
 use super::consts::{
-    CALL_NAME_EXTRA, FORBIDDEN_EDITOR_SCHEMES, MAX_CREATED_SYMBOLS_LIMIT, MAX_INDEX_BYTES_LIMIT,
-    MAX_INDEXER_MEMORY_MB, MAX_OUTPUT_BYTES_LIMIT, MAX_PARALLEL_RUNS_LIMIT,
+    CALL_NAME_EXTRA, FORBIDDEN_EDITOR_SCHEMES, MAX_COMPARE_LINES_LIMIT, MAX_CREATED_SYMBOLS_LIMIT,
+    MAX_INDEX_BYTES_LIMIT, MAX_INDEXER_MEMORY_MB, MAX_OUTPUT_BYTES_LIMIT, MAX_PARALLEL_RUNS_LIMIT,
     MAX_TIMEOUT_SECONDS_LIMIT, PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK,
     SCHEME_EXTRA_CHARS, SEVERITY_CHECKS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX,
     UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
@@ -60,9 +60,21 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     positive(keys::EXPORT_MAX_REFERENCES, config.export.max_references)?;
     positive(keys::COMPARE_MAX_SYMBOLS, config.compare.max_symbols)?;
     positive(keys::COMPARE_MAX_USAGES, config.compare.max_usages)?;
-    positive(keys::COMPARE_MAX_LINES, config.compare.max_lines)?;
+    check_compare_lines(config.compare.max_lines)?;
     positive(keys::EXPLAIN_FLOW_MAX_NODES, config.explain.flow.max_nodes)?;
     check_metric_thresholds(&config.compare)
+}
+
+/// `compare.max_lines` must be positive and at most `MAX_COMPARE_LINES_LIMIT`.
+fn check_compare_lines(max_lines: u32) -> Result<(), ConfigError> {
+    positive(keys::COMPARE_MAX_LINES, max_lines)?;
+    if max_lines > MAX_COMPARE_LINES_LIMIT {
+        return fail(
+            keys::COMPARE_MAX_LINES,
+            Violation::MustNotPass(u64::from(MAX_COMPARE_LINES_LIMIT)),
+        );
+    }
+    Ok(())
 }
 
 /// The sizes and limits of the dependency map must be positive.

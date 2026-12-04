@@ -405,3 +405,10 @@ export const SORT_KEY = { parameters: "sort-parameters", indexers: "sort-indexer
 
 /** The role of a tab in the tab bar of the settings. */
 export const TAB_ROLE = "tab";
+
+/** A text of digits only: a whole number of megabytes. */
+export const WHOLE_NUMBER = /^\d+$/;
+
+/** The settings that are a number of megabytes of memory; the dialog warns about a value above the
+ * installed memory (#1212). */
+export const MEMORY_LIMIT_KEYS: readonly string[] = ["scan.max_memory_mb", GENERAL_MEMORY_KEY];

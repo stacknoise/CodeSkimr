@@ -1,6 +1,6 @@
 # 0175 – Dart in the basic tier
 
-Status: proposed (waiting for the decision of the product owner)
+Status: accepted (decision of Anton of 2026-12-04, card "ADR 0175 annehmen")
 
 ## Context
 

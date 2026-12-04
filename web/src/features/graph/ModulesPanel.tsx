@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
@@ -25,6 +25,7 @@ import {
   STABILITY_DIGITS,
   STABILITY_ONE,
   type ModuleColumn,
+  SCROLL_NEAREST,
 } from "./consts";
 import { EdgePlaces } from "./ModulePlaces";
 import type { ModuleCycle, ModuleRow, ModulesInfo } from "./types";
@@ -72,8 +73,15 @@ function Badges(props: { row: ModuleRow }) {
 
 function Row(props: { row: ModuleRow; selected: boolean; onSelect: (name: string) => void }) {
   const language = () => currentLanguage();
+  let line: HTMLTableRowElement | undefined;
+  // A module picked on the map is marked here; the table scrolls to it when it lies out of sight.
+  createEffect(() => {
+    if (props.selected) {
+      line?.scrollIntoView?.(SCROLL_NEAREST);
+    }
+  });
   return (
-    <tr class={cx(props.selected && styles.on)}>
+    <tr ref={line} class={cx(props.selected && styles.on)}>
       <td>
         <BareButton
           class={styles.name}

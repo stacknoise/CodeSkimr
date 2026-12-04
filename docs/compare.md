@@ -65,5 +65,5 @@ The registered command `symbols.compare` (permission `read_source`) shows the co
 - The lines come from the project folder as it is now; a Git source has none, so the command fails with `CMP-402`, like it does for lines that do not exist.
 - Both sides naming the same symbol or the same lines is `CMP-401`.
 - The line comparison is a longest common subsequence in `codeskimr_domain::diff_lines`; a run of removed lines followed by added lines is paired line by line as `changed`. `ignore_whitespace` makes lines that differ only in white space equal.
-- A side with more than `compare.max_lines` lines (default 2000) is not compared line by line: `rows_skipped` is true and the code is shown without rows.
+- A side with more than `compare.max_lines` lines (default 2000, at most 10000: the line diff needs memory of lines times lines) is not compared line by line: `rows_skipped` is true and the code is shown without rows.
 - The console counterpart and the screen follow in the next work packages of ADR 0154.

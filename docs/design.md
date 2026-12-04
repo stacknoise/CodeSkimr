@@ -38,6 +38,10 @@ Only `Button`, `PrimaryButton`, `DangerButton`, `DangerFilledButton`, `LinkButto
 
 They stay visible, greyed out, and the tooltip says why. During a scan every function that is not possible is locked the same way. check: review.
 
+## 5a. Folding areas
+
+A folded section of the tab "Scan" (`FoldSection`) shows an arrow in its head: a triangle that points right when it is folded and down when it is open (ADR 0173). The other native `details` areas (the credentials form, two on the conventions screen) use `shared/ui/FoldSummary` for the same arrow; a new `details` area takes it too. check: review.
+
 ## 6. Symbols and navigation
 
 In a list of symbols only a click on the symbol name opens the explorer (`ExplorerLink`); a click on a row selects it. Every list of symbols offers the jump. check: `shared/ui/explorerJump.test.ts`.
@@ -56,7 +60,7 @@ Hell, Petrol (default) and Dunkel. Components use the variables of `design/token
 
 ## 10. Spacing
 
-Only the steps of `design/tokens.toml` are used (4, 6, 8, 10, 12, 16, 24, 32 px); gaps between cards 16 px, inside a card 12 px, between a label and its control 6 px; radii 4/6/8/10/14 px as in the tokens. check: `shared/theme/spacing.test.ts` (#1225) refuses a `gap`, `padding` or `margin` off the scale; 46 older style files are on a list (`spacing.legacy.ts`) that only shrinks, each file leaves it when it is cleaned. The test sees pixel values in CSS files only, not `rem`, `em`, percentages or inline styles in `.tsx`, and it records the kind of deviation per file, not its count (#1251). A test, not stylelint, so no new dependency.
+Only the steps of `design/tokens.toml` are used (4, 6, 8, 10, 12, 16, 24, 32 px); gaps between cards 16 px, inside a card 12 px, between a label and its control 6 px; radii 4/6/8/10/14 px as in the tokens. check: `shared/theme/spacing.test.ts` (#1225) refuses a `gap`, `padding` or `margin` off the scale, also in `rem`, `em` or percent, and a space in an inline `style` of a component; 46 older files are on a list (`spacing.legacy.ts`) with one entry for every deviation, so a second one of the same kind is noticed. The list only shrinks, each entry leaves it when it is cleaned (#1251). A test, not stylelint, so no new dependency.
 
 ## 11. Diagram legends
 

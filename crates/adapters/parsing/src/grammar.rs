@@ -4,8 +4,8 @@
 use tree_sitter::Language;
 
 use crate::consts::{
-    GRAMMAR_CSHARP, GRAMMAR_JAVA, GRAMMAR_JAVASCRIPT, GRAMMAR_KOTLIN, GRAMMAR_PYTHON, GRAMMAR_RUST,
-    GRAMMAR_TSX, GRAMMAR_TYPESCRIPT, GRAMMAR_XML,
+    GRAMMAR_C, GRAMMAR_CSHARP, GRAMMAR_JAVA, GRAMMAR_JAVASCRIPT, GRAMMAR_KOTLIN, GRAMMAR_PYTHON,
+    GRAMMAR_RUST, GRAMMAR_TSX, GRAMMAR_TYPESCRIPT, GRAMMAR_XML,
 };
 
 /// The built-in grammar called `name`, if there is one.
@@ -13,6 +13,7 @@ use crate::consts::{
 pub fn builtin(name: &str) -> Option<Language> {
     match name {
         GRAMMAR_RUST => Some(tree_sitter_rust::LANGUAGE.into()),
+        GRAMMAR_C => Some(tree_sitter_c::LANGUAGE.into()),
         GRAMMAR_CSHARP => Some(tree_sitter_c_sharp::LANGUAGE.into()),
         GRAMMAR_TYPESCRIPT => Some(tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()),
         GRAMMAR_TSX => Some(tree_sitter_typescript::LANGUAGE_TSX.into()),
@@ -27,13 +28,16 @@ pub fn builtin(name: &str) -> Option<Language> {
 
 #[cfg(feature = "basic-grammars")]
 fn basic(name: &str) -> Option<Language> {
+<<<<<<< HEAD
     use crate::consts::{
         GRAMMAR_ABAP, GRAMMAR_C, GRAMMAR_CPP, GRAMMAR_DART, GRAMMAR_GO, GRAMMAR_PHP, GRAMMAR_RUBY,
     };
+=======
+    use crate::consts::{GRAMMAR_ABAP, GRAMMAR_CPP, GRAMMAR_GO, GRAMMAR_PHP, GRAMMAR_RUBY};
+>>>>>>> origin/main
     match name {
         GRAMMAR_ABAP => Some(codeskimr_grammar_abap::LANGUAGE.into()),
         GRAMMAR_GO => Some(tree_sitter_go::LANGUAGE.into()),
-        GRAMMAR_C => Some(tree_sitter_c::LANGUAGE.into()),
         GRAMMAR_CPP => Some(tree_sitter_cpp::LANGUAGE.into()),
         GRAMMAR_RUBY => Some(tree_sitter_ruby::LANGUAGE.into()),
         GRAMMAR_PHP => Some(tree_sitter_php::LANGUAGE_PHP.into()),
