@@ -7,13 +7,17 @@ mod nested;
 #[cfg(test)]
 #[path = "common/flow.rs"]
 mod support;
+#[cfg(test)]
+#[path = "common/flow_switch.rs"]
+mod switch_items;
 
 #[cfg(test)]
 mod tests {
-    use codeskimr_domain::{FlowCase, FlowItem};
+    use codeskimr_domain::FlowItem;
 
     use super::nested::check_nested;
     use super::support::{at, else_if_items, read_as, step};
+    use super::switch_items::default_switch;
 
     const FILE: &str = "order.rs";
 
@@ -65,21 +69,7 @@ mod tests {
 
     #[test]
     fn match_loops_and_the_exits_are_told_apart() {
-        let switch = FlowItem::Switch {
-            head: at(2, 2),
-            cases: vec![
-                FlowCase {
-                    items: vec![step(4), FlowItem::Continue],
-                },
-                FlowCase {
-                    items: vec![FlowItem::Break],
-                },
-                FlowCase {
-                    items: vec![FlowItem::Return(at(8, 8))],
-                },
-            ],
-            has_default: true,
-        };
+        let switch = default_switch(8);
         let wanted = vec![
             FlowItem::Loop {
                 head: at(1, 1),
