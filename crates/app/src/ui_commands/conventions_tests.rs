@@ -288,3 +288,38 @@ fn a_note_that_is_too_long_is_refused() {
         .unwrap_err();
     assert_eq!(error, "CFG-101");
 }
+
+#[test]
+fn an_edit_of_the_baseline_waits_for_the_lock_of_the_project_files() {
+    let (fixture, project, app) = with_long_method();
+    fixture
+        .call("conventions.baseline", json!({ "project": project }))
+        .unwrap();
+    let file = app.join(".codeskimr-conventions-baseline.toml");
+    let before = fs::read_to_string(&file).unwrap();
+    let listed = fixture
+        .call(
+            "conventions.baseline_entries",
+            json!({ "project": project }),
+        )
+        .unwrap();
+    let entry = listed["entries"][0].clone();
+    let named = json!({ "rule": entry["rule"], "path": entry["path"], "symbol": entry["symbol"] });
+    let held = crate::project_file::lock_project_files();
+    std::thread::scope(|scope| {
+        let edit = scope.spawn(|| {
+            fixture
+                .call(
+                    "conventions.baseline_edit",
+                    json!({ "project": project, "remove": [named] }),
+                )
+                .unwrap()
+        });
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        assert!(!edit.is_finished());
+        assert_eq!(fs::read_to_string(&file).unwrap(), before);
+        drop(held);
+        edit.join().unwrap();
+    });
+    assert_ne!(fs::read_to_string(&file).unwrap(), before);
+}

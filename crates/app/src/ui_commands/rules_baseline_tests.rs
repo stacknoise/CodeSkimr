@@ -83,3 +83,36 @@ fn editing_needs_the_right_to_manage_and_a_held_state() {
     let refused = fixture.call_as(principal::reader(), "rules.baseline_edit", none);
     assert!(refused.is_err());
 }
+
+#[test]
+fn an_edit_of_the_held_state_waits_for_the_lock_of_the_project_files() {
+    let (fixture, id) = with_rules(FORBID);
+    fixture
+        .call("rules.hold", json!({ "project": id }))
+        .unwrap();
+    let file = fixture
+        .root
+        .path()
+        .join("app")
+        .join(".codeskimr-baseline.toml");
+    let before = fs::read_to_string(&file).unwrap();
+    let first = entries(&fixture, id)["entries"][0].clone();
+    let named = json!({ "rule": first["rule"], "from": first["from"], "to": first["to"] });
+    let held = crate::project_file::lock_project_files();
+    std::thread::scope(|scope| {
+        let edit = scope.spawn(|| {
+            fixture
+                .call(
+                    "rules.baseline_edit",
+                    json!({ "project": id, "remove": [named] }),
+                )
+                .unwrap()
+        });
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        assert!(!edit.is_finished());
+        assert_eq!(fs::read_to_string(&file).unwrap(), before);
+        drop(held);
+        edit.join().unwrap();
+    });
+    assert_ne!(fs::read_to_string(&file).unwrap(), before);
+}
