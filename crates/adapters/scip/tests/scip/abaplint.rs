@@ -56,6 +56,6 @@ fn a_class_outside_the_project_has_no_occurrence() {
         .flat_map(|document| &document.occurrences)
         .filter_map(|occurrence| index.symbol(occurrence.symbol))
         .collect();
-    assert!(!names.is_empty());
+    assert_ne!(names.len(), 0);
     assert!(names.iter().all(|symbol| !symbol.contains("cl_outside")));
 }
