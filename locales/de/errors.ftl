@@ -20,11 +20,12 @@ error-CFG-106 = Die Datei `.codeskimr.toml` wurde geändert, während du sie bea
 error-CFG-107 = Eine Brücken-Regel des Projekts würde zu viele Stellen verknüpfen und verknüpft deshalb nichts. Fasse ihre Muster in `.codeskimr.toml` enger.
 error-CFG-108 = Die Datei `.codeskimr-conventions-baseline.toml` im Projektordner konnte nicht geschrieben werden. Prüfe, ob der Ordner beschreibbar ist.
 error-CFG-109 = Die Schichten in `.codeskimr.toml` stehen als Inline-Array (`layers = [ ... ]`), das der Editor nicht ersetzen kann. Schreibe sie als `[[layers]]`-Tabellen oder entferne das Array und speichere dann erneut.
-error-PRJ-101 = Die Quelle ist weder ein vorhandener Ordner noch eine gültige Git-Adresse.
+error-PRJ-101 = Die Quelle ist weder ein vorhandener Ordner noch eine gültige Git-Adresse. Ein Befehl für ein vorhandenes Projekt nimmt auch dessen Id oder dessen Namen aus der Projektliste.
 error-PRJ-102 = Der Anzeigename ist leer, enthält Steuer- oder unsichtbare Zeichen oder ist zu lang.
 error-PRJ-103 = Der Umfang nennt einen Ordner, der nicht im Projekt liegt, eine Sprache mit ungültigem Namen oder mehr Einträge, als `scan.max_scope_entries` erlaubt.
 error-PRJ-104 = Die Zahl der behaltenen Snapshots muss mindestens 1 sein und darf die Grenze nicht überschreiten (der größere Wert aus `snapshots.retention_max` und `snapshots.retention_count`).
 error-PRJ-105 = Die Zahl der angezeigten letzten Scans muss mindestens 1 sein und darf die Grenze nicht überschreiten (der größere Wert aus `scans.recent_max` und `scans.recent_count`).
+error-PRJ-106 = Der Name gehört zu mehreren Projekten. Gib die Id eines Projekts an; die Projektliste der App zeigt sie.
 error-PRJ-201 = Das Projekt ist nicht registriert. Scanne den Ordner zuerst mit `codeskimr scan`.
 error-PRJ-301 = Ein Projekt mit derselben Quelle ist bereits angelegt.
 error-PRJ-302 = Für dieses Projekt läuft bereits ein Scan.
