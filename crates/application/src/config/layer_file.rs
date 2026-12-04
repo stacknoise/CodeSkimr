@@ -271,7 +271,10 @@ mod tests {
         let text = "layers = [{ name = \"a\", namespaces = [\"x\"] }]\n";
         let error = with_layers(text, vec![rule("b", &["z"])]).unwrap_err();
         assert!(matches!(error, ConfigError::LayersInline));
-        assert_eq!(error.code(), codeskimr_codes::ErrorCode::LayersNotReplaceable);
+        assert_eq!(
+            error.code(),
+            codeskimr_codes::ErrorCode::LayersNotReplaceable
+        );
     }
 
     #[test]
