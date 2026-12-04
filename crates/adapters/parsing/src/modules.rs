@@ -133,7 +133,7 @@ impl ModuleResolver {
         };
         let project = Project { root, real };
         let mut configs = Vec::new();
-        find_named(root, Path::new(""), &rules.config, &mut configs);
+        find_named(root, Path::new(ROOT_RELATIVE), &rules.config, &mut configs);
         configs.sort();
         configs
             .into_iter()
