@@ -86,6 +86,9 @@ pub struct ImportOutcome {
     pub references: Vec<Reference>,
     /// The files whose level 1 references were replaced, in id order.
     pub covered: Vec<FileId>,
+    /// The level 1 references (by id) that the index contradicts: it names a symbol outside the
+    /// project at the very place (ADR 0182). They are dropped with the replacement.
+    pub disowned: Vec<ReferenceId>,
     /// The counters.
     pub stats: ImportStats,
 }
@@ -93,6 +96,8 @@ pub struct ImportOutcome {
 /// What one occurrence leads to.
 enum Fate {
     Ignore,
+    /// A local symbol of the index that no project symbol stands for.
+    Local,
     Library,
     OutsideScan,
     Unmapped,
@@ -259,6 +264,8 @@ struct Importer<'a> {
     superclass: HashMap<SymbolId, Vec<SymbolRef>>,
     trait_members: HashSet<SymbolId>,
     stats: ImportStats,
+    /// The level 1 references that the index contradicts (ADR 0182).
+    disowned: Vec<ReferenceId>,
     next_id: u64,
     /// Where level 1 read the name of an import, by file and line: a use inside such a range is no
     /// usage (issue #250).
@@ -301,6 +308,7 @@ impl<'a> Importer<'a> {
             locals: HashMap::new(),
             frozen: HashMap::new(),
             stats: ImportStats::default(),
+            disowned: Vec::new(),
             next_id: highest.map_or(0, |id| id.saturating_add(1)),
             import_sites: HashMap::new(),
         }
@@ -625,7 +633,7 @@ impl<'a> Importer<'a> {
                 return self
                     .locals
                     .get(&symbol)
-                    .map_or(Fate::Ignore, |targets| Fate::Map(Rc::clone(targets)));
+                    .map_or(Fate::Local, |targets| Fate::Map(Rc::clone(targets)));
             }
             Shape::Malformed => return Fate::Unmapped,
         };
@@ -711,6 +719,18 @@ impl<'a> Importer<'a> {
             })
     }
 
+    /// The index names a symbol outside the project at `range`: the level 1 references that lie
+    /// inside that range and that no indexer checked are guesses it contradicts (ADR 0182). A
+    /// reference that only overlaps the range, because it starts earlier or ends later, is left.
+    fn disown(&mut self, file: FileId, range: Span, level_one: &LevelOne<'_>) {
+        let guesses = level_one
+            .starting_at(file, range)
+            .iter()
+            .filter(|reference| !reference.verified && reference.span.end() <= range.end())
+            .map(|reference| reference.id);
+        self.disowned.extend(guesses);
+    }
+
     /// Step (c): the references of one occurrence, one per target; empty if it is dropped.
     fn place(
         &mut self,
@@ -724,8 +744,18 @@ impl<'a> Importer<'a> {
         }
         let targets = match self.fate(file, occurrence.symbol) {
             Fate::Ignore => return self.count(Count::Ignored),
-            Fate::Library => return self.count(Count::Library),
-            Fate::OutsideScan => return self.count(Count::OutsideScan),
+            Fate::Local => {
+                self.disown(file, occurrence.range, level_one);
+                return self.count(Count::Ignored);
+            }
+            Fate::Library => {
+                self.disown(file, occurrence.range, level_one);
+                return self.count(Count::Library);
+            }
+            Fate::OutsideScan => {
+                self.disown(file, occurrence.range, level_one);
+                return self.count(Count::OutsideScan);
+            }
             Fate::Unmapped => return self.count(Count::Unmapped),
             Fate::Map(targets) => targets,
         };
@@ -1113,10 +1143,14 @@ fn place_references(
     references.extend(fresh);
     let mut covered: Vec<FileId> = covered_files.into_iter().collect();
     covered.sort_unstable();
+    let mut disowned = std::mem::take(&mut importer.disowned);
+    disowned.sort_unstable();
+    disowned.dedup();
     Ok(ImportOutcome {
         symbols: Vec::new(),
         references,
         covered,
+        disowned,
         stats: importer.stats,
     })
 }

@@ -106,6 +106,7 @@ impl ReferenceImporter for ScipImporter {
             files: outcome.covered,
             symbols: outcome.symbols,
             references,
+            disowned: outcome.disowned,
             mapped: outcome.stats.mapped,
             dropped: outcome.stats.dropped(),
             outside_scan: outcome.stats.outside_scan,

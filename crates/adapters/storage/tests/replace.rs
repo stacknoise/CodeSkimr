@@ -7,8 +7,8 @@ use codeskimr_application::ports::{
     Level2Replacement, ProjectRepository, SnapshotData, SnapshotStore, SymbolKey, UsageIndex,
 };
 use codeskimr_domain::{
-    Direction, FileId, MetricKind, Position, Reference, ScanMode, SnapshotId, Span, Symbol,
-    SymbolId, SymbolKind, SymbolOrigin, UsageQuery,
+    Direction, FileId, MetricKind, Position, Reference, ReferenceId, ScanMode, SnapshotId, Span,
+    Symbol, SymbolId, SymbolKind, SymbolOrigin, UsageQuery,
 };
 use common::{
     PROJECT, code_of, data, file, header, metric, project, reference, span, store, symbol,
@@ -64,6 +64,7 @@ fn replacement(files: &[u64], references: Vec<Reference>) -> Level2Replacement {
         files: files.iter().copied().map(FileId::new).collect(),
         symbols: Vec::new(),
         references,
+        disowned: Vec::new(),
     }
 }
 
@@ -129,6 +130,28 @@ fn a_level_one_reference_stays_where_level_two_finds_nothing_and_goes_where_it_a
         .replace_level2(replacement(&[71], vec![verified(901, 71, 82, 84)]))
         .unwrap();
     assert_eq!(stored(&store), [(92, false), (901, true)]);
+}
+
+#[test]
+fn a_level_one_reference_that_the_index_contradicts_goes_but_only_in_a_replaced_file() {
+    let store = registered();
+    let contradicting = |files: &[u64], disowned: &[u64]| Level2Replacement {
+        disowned: disowned.iter().copied().map(ReferenceId::new).collect(),
+        ..replacement(files, Vec::new())
+    };
+    // Reference 91 lies in file 71, which is not replaced here: it stays.
+    store.replace_level2(contradicting(&[72], &[91])).unwrap();
+    assert_eq!(stored(&store), [(91, false), (92, false)]);
+    store.replace_level2(contradicting(&[71], &[91])).unwrap();
+    assert_eq!(stored(&store), [(92, false)]);
+    // A verified reference is never removed this way.
+    store
+        .replace_level2(Level2Replacement {
+            disowned: vec![ReferenceId::new(900)],
+            ..replacement(&[71], vec![verified(900, 71, 82, 84)])
+        })
+        .unwrap();
+    assert_eq!(stored(&store), [(92, false), (900, true)]);
 }
 
 #[test]

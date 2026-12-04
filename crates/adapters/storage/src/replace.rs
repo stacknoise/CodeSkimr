@@ -103,6 +103,31 @@ fn drop_shadowed(conn: &Connection, files: &[FileId]) -> StorageResult<()> {
     Ok(())
 }
 
+/// Removes the level 1 references that the new ones answer or that the index contradicts.
+fn drop_contradicted(conn: &Connection, change: &Level2Replacement) -> StorageResult<()> {
+    drop_shadowed(conn, &change.files)?;
+    drop_disowned(conn, change)
+}
+
+/// Removes the level 1 references that the index contradicts (ADR 0182), only in the replaced
+/// files and only where no indexer checked them.
+fn drop_disowned(conn: &Connection, change: &Level2Replacement) -> StorageResult<()> {
+    if change.disowned.is_empty() {
+        return Ok(());
+    }
+    let files: Vec<String> = change
+        .files
+        .iter()
+        .map(|file| file.get().to_string())
+        .collect();
+    let files = format!("[{}]", files.join(","));
+    let mut delete = conn.prepare_cached(sql::DISOWNED_REFERENCE_DELETE)?;
+    for id in &change.disowned {
+        delete.execute(params![column_int(id.get())?, files])?;
+    }
+    Ok(())
+}
+
 fn insert_symbols(conn: &Connection, symbols: &[Symbol]) -> StorageResult<()> {
     symbols
         .iter()
@@ -147,7 +172,7 @@ pub(crate) fn replace_level2(
             .unwrap_or(snapshot);
         insert_reference(&mut insert, first, reference)?;
     }
-    drop_shadowed(conn, &change.files)?;
+    drop_contradicted(conn, change)?;
     let mut stats = None;
     for affected in &holders.all {
         let refreshed = refresh(conn, *affected, project)?;
