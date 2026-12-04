@@ -42,6 +42,7 @@ fn the_budget_of_loading_the_language_packs_is_in_the_defaults() {
     assert_eq!(config.budgets.statistics_overview_ms, 20);
     assert_eq!(config.budgets.scan_compare_ms, 250);
     assert_eq!(config.budgets.patterns_find_ms, 1000);
+    assert_eq!(config.budgets.conventions_check_ms, 3000);
 }
 
 #[test]
