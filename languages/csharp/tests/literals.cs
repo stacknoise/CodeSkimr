@@ -17,6 +17,12 @@ public class Literals
         return $"{name}!{count + 2}" + label + @"raw";
     }
 
+    public string Blank()
+    {
+        var none = "";
+        return none + @"";
+    }
+
     public decimal Suffixed(decimal? value) => (value ?? 0m) + 1m + 0.0 + 1.0f + 0L + 1u + 2m;
 
     public int Local()

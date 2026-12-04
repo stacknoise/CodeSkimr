@@ -133,6 +133,8 @@
 ; parts of `2 * 50` still count).
 [(integer_literal) (real_literal) (string_literal) (verbatim_string_literal) (raw_string_literal) (character_literal) (interpolated_string_expression)] @literal
 ([(integer_literal) (real_literal)] @literal_exempt (#match? @literal_exempt "^[01](\\.0+)?([uU]?[lL]|[lL]?[uU]|[mMfFdD])?$"))
+; The empty string holds no value (ADR 0135).
+([(string_literal) (verbatim_string_literal)] @literal_exempt (#match? @literal_exempt "^@?\"\"$"))
 (local_declaration_statement (modifier "const") (variable_declaration (variable_declarator (_) @literal_exempt)))
 (attribute_argument (_) @literal_exempt)
 

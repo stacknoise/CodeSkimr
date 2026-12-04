@@ -130,6 +130,8 @@
 ; `60 * 1000`; deeper expressions are a known gap).
 [(decimal_integer_literal) (hex_integer_literal) (octal_integer_literal) (binary_integer_literal) (decimal_floating_point_literal) (hex_floating_point_literal) (string_literal) (character_literal)] @literal
 ([(decimal_integer_literal) (decimal_floating_point_literal)] @literal_exempt (#match? @literal_exempt "^[01](\\.0+)?[lLfFdD]?$"))
+; The empty string holds no value (ADR 0135).
+((string_literal) @literal_exempt (#eq? @literal_exempt "\"\""))
 (local_variable_declaration (modifiers "final") (variable_declarator value: (_) @literal_exempt))
 (annotation_argument_list (_) @literal_exempt)
 (element_value_pair value: (_) @literal_exempt)

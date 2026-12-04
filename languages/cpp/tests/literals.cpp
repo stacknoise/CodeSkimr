@@ -19,6 +19,11 @@ const char *strings(void) {
     return "ab" "cd";
 }
 
+char *blank(void) {
+    char *none = "";
+    return "";
+}
+
 int constant(void) {
     const int LIMIT = 99;
     int other = 98;
