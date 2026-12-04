@@ -15,7 +15,7 @@ The architecture rules and the layer dependencies are judged only over reference
 
 ## Not decided here
 
-- The bar per language and per rule (Mock 73 A shows both); they need the share per language and per rule from the server and come as the next step.
+- The bar per language and per rule (Mock 73 A shows both); they need the share per language and per rule from the server and come with ADR 0183.
 - Starting level 2 from the card ("Start level 2 for TypeScript ..."): level 2 as the standard way is still open (ADR 0171).
 - Resolving TypeScript path aliases in level 1 (issue #1057, second half).
 

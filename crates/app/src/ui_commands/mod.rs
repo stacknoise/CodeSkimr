@@ -1481,6 +1481,24 @@ fn register_project_file(
             activity: Some(activity.clone()),
         },
     )?;
+    register_rules_state(registry, ports)?;
+    register_held_state(registry, ports)?;
+    add(
+        registry,
+        BridgesShow {
+            ports: Arc::clone(ports),
+        },
+    )?;
+    register_bridges_edit(registry, ports)?;
+    register_project_file_open(registry, ports)?;
+    register_unused_marks(registry, ports)
+}
+
+/// The commands that count what the rules judge and hold the state of the rules.
+fn register_rules_state(
+    registry: &mut Registry,
+    ports: &Arc<ExplorerPorts>,
+) -> Result<(), CodedError> {
     add(
         registry,
         RulesCoverage {
@@ -1492,17 +1510,7 @@ fn register_project_file(
         RulesHold {
             ports: Arc::clone(ports),
         },
-    )?;
-    register_held_state(registry, ports)?;
-    add(
-        registry,
-        BridgesShow {
-            ports: Arc::clone(ports),
-        },
-    )?;
-    register_bridges_edit(registry, ports)?;
-    register_project_file_open(registry, ports)?;
-    register_unused_marks(registry, ports)
+    )
 }
 
 /// The commands that keep an unused symbol out of the lists or lift that again.

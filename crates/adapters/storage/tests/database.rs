@@ -615,8 +615,7 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
          DROP TABLE symbol_statistics;
          DROP TABLE snapshot_statistics;
          DROP TABLE statistics_facets;
-         DROP TABLE statistics_complexity;
-         DROP TABLE statistics_languages;
+         DROP TABLE statistics_complexity; DROP TABLE statistics_languages;
          DROP INDEX references_verified;
          ALTER TABLE snapshots DROP COLUMN expired;
          ALTER TABLE snapshots DROP COLUMN ambiguous_places;

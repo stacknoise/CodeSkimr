@@ -13,8 +13,8 @@ use codeskimr_application::activity::Activity;
 use codeskimr_application::config::{MetricThresholds, UnusedIgnore};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    CodeIndex, CodeStatistics, ProjectRepository, RankedRows, RankingRequest, StatisticsSetup,
-    UnusedCounts,
+    CodeIndex, CodeStatistics, LanguageReferences, ProjectRepository, RankedRows, RankingRequest,
+    StatisticsSetup, UnusedCounts,
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::{
@@ -661,6 +661,18 @@ impl Command for StatsRanking {
     }
 }
 
+/// The references per language as the overview answers them.
+fn languages_out(languages: Vec<LanguageReferences>) -> Vec<LanguageShareOut> {
+    languages
+        .into_iter()
+        .map(|share| LanguageShareOut {
+            language: share.language,
+            certain: share.certain,
+            probable: share.probable,
+        })
+        .collect()
+}
+
 /// Summarises the newest scan of a project for the cards of the statistics screen.
 pub struct StatsOverview {
     pub(super) ports: Arc<StatsPorts>,
@@ -701,15 +713,7 @@ impl StatsOverview {
                 certain: sums.certain_references,
                 probable: sums.probable_references,
             },
-            languages: sums
-                .languages
-                .into_iter()
-                .map(|share| LanguageShareOut {
-                    language: share.language,
-                    certain: share.certain,
-                    probable: share.probable,
-                })
-                .collect(),
+            languages: languages_out(sums.languages),
             unused,
             complexity: self.complexity_out(sums.histogram),
             top: TopOut {

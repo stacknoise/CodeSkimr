@@ -8,15 +8,30 @@ export interface Judged {
   presumed: number;
 }
 
+/** The references to the symbols of one language. */
+export interface LanguageJudged extends Judged {
+  language: string;
+}
+
+/** The references of a scan, as a whole and per language (ADR 0183). */
+export interface JudgedScan extends Judged {
+  languages: LanguageJudged[];
+}
+
 /** What the answer of `stats.overview` holds that the card needs. */
 interface OverviewReferences {
   snapshot: number | null;
   references: { certain: number; probable: number };
+  /** Absent in the answer of an older server and empty for a scan counted before ADR 0183. */
+  languages?: { language: string; certain: number; probable: number }[];
 }
 
 /** Reads the references of the newest scan of a project; `null` if it has no scan or the answer
  * is not available (the card then says nothing instead of a wrong number). */
-export async function readJudged(project: number, signal?: AbortSignal): Promise<Judged | null> {
+export async function readJudged(
+  project: number,
+  signal?: AbortSignal,
+): Promise<JudgedScan | null> {
   try {
     const answer = await runCommand<OverviewReferences>(
       JUDGED_COMMAND,
@@ -26,7 +41,15 @@ export async function readJudged(project: number, signal?: AbortSignal): Promise
     if (answer.snapshot === null) {
       return null;
     }
-    return { certain: answer.references.certain, presumed: answer.references.probable };
+    return {
+      certain: answer.references.certain,
+      presumed: answer.references.probable,
+      languages: (answer.languages ?? []).map((share) => ({
+        language: share.language,
+        certain: share.certain,
+        presumed: share.probable,
+      })),
+    };
   } catch {
     return null;
   }
