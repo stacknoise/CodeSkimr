@@ -1,6 +1,6 @@
 # 0178 – ABAP resolution: type uses, receivers, declared types and a flat namespace
 
-Status: proposed (the product owner asked on 2026-12-04 to raise the quality of the ABAP resolution; the design awaits his decision). Labelled `blueprint-change`.
+Status: accepted (decision card of the product owner on 2026-12-04, option "accept the switch global_names"). Labelled `blueprint-change`.
 
 ## Context
 
