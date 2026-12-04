@@ -90,20 +90,35 @@ function start(): Promise<{ child: ChildProcessWithoutNullStreams; harness: Harn
   });
 }
 
-/** The spec file whose test ran last on this worker: a new file starts without the projects of the
- * one before, so that the status bar of its screens does not count what other screens left. */
+/** The spec file whose test ran last on this worker: when the screens of the manual are written
+ * (`UPDATE_SCREENSHOTS=1`), a new file starts without the projects of the one before, so that the
+ * status bar of its screens does not count what other screens left. A normal run keeps them: some
+ * specs rely on them (#1207). */
 let lastSpecFile = "";
 
+/** Whether the first test of `file` starts without projects: only a spec that writes screens does. */
+function startsClean(file: string): boolean {
+  return (
+    process.env["UPDATE_SCREENSHOTS"] === "1" &&
+    file !== lastSpecFile &&
+    readFileSync(file, "utf8").includes(SCREENS_FOLDER)
+  );
+}
+
+/** The folder of the manual's screens, which the specs that write them name. */
+const SCREENS_FOLDER = "docs/screenshots";
+
 export const test = base.extend<{ freshInstallation: void }, { harness: Harness }>({
-  // Every test starts without stored preferences, as the first start of a new installation, and the
-  // first test of a spec file starts without projects (the tests of one file may build on each other).
+  // Every test starts without stored preferences, as the first start of a new installation; when
+  // screens are written, the first test of a spec file starts without projects (the tests of one
+  // file may build on each other).
   freshInstallation: [
     async ({ harness }, use, testInfo) => {
       await harness.resetPreferences();
-      if (testInfo.file !== lastSpecFile) {
-        lastSpecFile = testInfo.file;
+      if (startsClean(testInfo.file)) {
         await harness.wipeProjects();
       }
+      lastSpecFile = testInfo.file;
       await use();
     },
     { auto: true },
