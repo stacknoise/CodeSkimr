@@ -3,7 +3,7 @@ import { EXPLORER_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import { runCommand } from "../../shared/api/commands";
 import { requestFocus } from "../../shared/navigation/navigation";
-import { MODULE_KIND, NAMESPACE_KIND } from "../annotations/consts";
+import { NAMESPACE_KIND } from "../annotations/consts";
 import { failed, type Failure } from "../explorer/failure";
 import { openInExplorer } from "../usages/usages";
 import { COMMAND } from "./consts";
@@ -52,7 +52,7 @@ export async function showSymbolInExplorer(
  * reported by `jumpMissing`, a failed call by `jumpFailure`. A namespace or module is a row of the tree. */
 export async function showInExplorer(project: number, name: string, kind: string): Promise<void> {
   clearJump();
-  if (kind === NAMESPACE_KIND || kind === MODULE_KIND) {
+  if (kind === NAMESPACE_KIND) {
     requestFocus({ namespace: name });
     navigate(EXPLORER_ROUTE.path);
     return;

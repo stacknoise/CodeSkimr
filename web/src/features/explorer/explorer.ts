@@ -357,13 +357,22 @@ export async function applyFocus(project: number, tree: Outline): Promise<void> 
   setFilter("");
   const group = target.kind === null ? null : groupOfKind(target.kind);
   const owners = await nestedOwners(project, target.type);
+  const way = revealKeys(tree, owners[0] ?? target.type);
   openRows([
-    ...revealKeys(tree, owners[0] ?? target.type),
+    ...way,
     ...owners.flatMap((owner) => [typeKey(owner), groupKey(owner, GROUP.nested)]),
     typeKey(target.type),
     ...(target.member !== null && group !== null ? [groupKey(target.type, group)] : []),
   ]);
-  setCursor(target.member === null ? typeKey(target.type) : memberKey(target.member));
+  // The row of a module is its namespace row, the last key of the way; a type has its own row.
+  const own = owners.length === 0 && way.length > 0 && !way.includes(typeKey(target.type));
+  setCursor(
+    target.member !== null
+      ? memberKey(target.member)
+      : own
+        ? (way[way.length - 1] ?? typeKey(target.type))
+        : typeKey(target.type),
+  );
   await selectType(project, target.type, target.member);
 }
 
