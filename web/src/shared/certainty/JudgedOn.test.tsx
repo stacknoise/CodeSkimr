@@ -25,7 +25,7 @@ describe("JudgedOn", () => {
     render(() => <JudgedOn project={1} />);
     const card = await screen.findByRole("region", { name: "How sure is this result?" });
     expect(card).toHaveTextContent("3,120 of 4,160 references (75 %) are certain");
-    expect(card).toHaveTextContent("The 1,040 presumed ones are not judged");
+    expect(card).toHaveTextContent("The presumed ones (1,040) are not judged");
     expect(screen.getByRole("img", { name: "Certain references: 75 %" })).toBeInTheDocument();
   });
 
