@@ -1,4 +1,4 @@
-import { createMemo } from "solid-js";
+import { createEffect, createMemo } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
@@ -19,7 +19,7 @@ import {
   treeFilter,
   treeOutline,
 } from "./explorer";
-import { buildRows, revealKeys, typeKey, type TreeLabels, type TreeRow } from "./tree";
+import { buildRows, heldIds, revealKeys, typeKey, type TreeLabels, type TreeRow } from "./tree";
 import type { MemberRow } from "./types";
 
 function labels(): TreeLabels {
@@ -86,6 +86,14 @@ function useTree() {
     return outline
       ? buildRows(outline, expandedRows(), symbolDetails(), treeFilter(), labels())
       : [];
+  });
+  // A filter finds functions and constants by name, so the symbols that hold them are read.
+  createEffect(() => {
+    const outline = treeOutline();
+    const project = activeProject();
+    if (outline && project !== null && treeFilter().trim() !== "") {
+      heldIds(outline).forEach((id) => void loadSymbol(project, id));
+    }
   });
   const reveal = () => {
     const outline = treeOutline();
