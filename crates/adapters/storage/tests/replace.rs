@@ -155,6 +155,21 @@ fn a_level_one_reference_that_the_index_contradicts_goes_but_only_in_a_replaced_
 }
 
 #[test]
+fn more_contradicted_references_than_one_statement_takes_are_all_removed() {
+    let store = registered();
+    // Reference 92 stands in the last piece of the list; the ids before it name nothing stored.
+    let ids: Vec<ReferenceId> = (1_000..11_001).chain([92]).map(ReferenceId::new).collect();
+    assert!(ids.len() > 10_000);
+    store
+        .replace_level2(Level2Replacement {
+            disowned: ids,
+            ..replacement(&[72], Vec::new())
+        })
+        .unwrap();
+    assert_eq!(stored(&store), [(91, false)]);
+}
+
+#[test]
 fn a_bad_replacement_changes_nothing() {
     let store = registered();
     let wrong_file = replacement(&[71], vec![verified(900, 72, 82, 84)]);

@@ -177,10 +177,12 @@ pub const SHADOWED_REFERENCES_DELETE: &str = "DELETE FROM symbol_references WHER
     AND (symbol_references.start_line, symbol_references.start_column) \
         <= (checked.end_line, checked.end_column))";
 
-/// Removes an unchecked reference that the index contradicts (ADR 0182): reference id, JSON list
-/// of the files of the replacement. A verified reference and one in another file stay.
-pub const DISOWNED_REFERENCE_DELETE: &str = "DELETE FROM symbol_references WHERE id = ?1 \
-    AND verified = 0 AND file_id IN (SELECT value FROM json_each(?2))";
+/// Removes the unchecked references that the index contradicts (ADR 0182): JSON list of reference
+/// ids, JSON list of the files of the replacement. A verified reference and one in another file
+/// stay.
+pub const DISOWNED_REFERENCES_DELETE: &str = "DELETE FROM symbol_references \
+    WHERE id IN (SELECT value FROM json_each(?1)) AND verified = 0 \
+    AND file_id IN (SELECT value FROM json_each(?2))";
 
 /// Adds a snapshot header: id, project, commit, created, mode, files, symbols, references.
 pub const SNAPSHOT_INSERT: &str = "INSERT INTO snapshots \

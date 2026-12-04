@@ -9,7 +9,8 @@ use codeskimr_domain::{
 };
 use rusqlite::{Connection, params};
 
-use crate::codec::{column_int, id_from};
+use crate::codec::{column_int, id_from, id_list};
+use crate::consts::DISOWNED_CHUNK;
 use crate::error::{StorageError, StorageResult};
 use crate::headers::{
     insert_metric, insert_reference, insert_symbol, latest_snapshot, set_totals, totals,
@@ -115,15 +116,11 @@ fn drop_disowned(conn: &Connection, change: &Level2Replacement) -> StorageResult
     if change.disowned.is_empty() {
         return Ok(());
     }
-    let files: Vec<String> = change
-        .files
-        .iter()
-        .map(|file| file.get().to_string())
-        .collect();
-    let files = format!("[{}]", files.join(","));
-    let mut delete = conn.prepare_cached(sql::DISOWNED_REFERENCE_DELETE)?;
-    for id in &change.disowned {
-        delete.execute(params![column_int(id.get())?, files])?;
+    let files = id_list(change.files.iter().map(|file| file.get()))?;
+    let mut delete = conn.prepare_cached(sql::DISOWNED_REFERENCES_DELETE)?;
+    for chunk in change.disowned.chunks(DISOWNED_CHUNK) {
+        let ids = id_list(chunk.iter().map(|id| id.get()))?;
+        delete.execute(params![ids, files])?;
     }
     Ok(())
 }

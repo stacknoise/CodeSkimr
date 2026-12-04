@@ -249,11 +249,11 @@ fn a_partial_class_maps_to_the_symbol_of_each_file() {
     assert_eq!(outcome.stats.mapped, 1);
 }
 
-#[test]
-fn local_and_library_symbols_are_not_references() {
-    let (files, symbols) = service_world();
+/// An index with a local symbol, a library symbol, a parameter and a project method used in
+/// `src/b.cs`, one per line from 3 to 6 at column 12.
+fn local_and_library_index() -> Vec<u8> {
     let library = "scip-dotnet nuget System.Runtime 8.0.0 System/Console#WriteLine().";
-    let bytes = index(
+    index(
         "",
         &[
             document(
@@ -270,7 +270,13 @@ fn local_and_library_symbols_are_not_references() {
                 ],
             ),
         ],
-    );
+    )
+}
+
+#[test]
+fn local_and_library_symbols_are_not_references() {
+    let (files, symbols) = service_world();
+    let bytes = local_and_library_index();
     let outcome = run_with(&bytes, (&files, &symbols, &[]), 0.0).expect("imports");
     assert_eq!(targets_of(&outcome), [2]);
     assert_eq!(outcome.stats.ignored, 2);
@@ -282,25 +288,7 @@ fn local_and_library_symbols_are_not_references() {
 #[test]
 fn a_guess_of_level_one_goes_where_the_index_names_a_symbol_outside_the_project() {
     let (files, symbols) = service_world();
-    let library = "scip-dotnet nuget System.Runtime 8.0.0 System/Console#WriteLine().";
-    let bytes = index(
-        "",
-        &[
-            document(
-                "src/a.cs",
-                &[definition(&[2, 16, 19], &scip("ns/Svc#Run()."))],
-            ),
-            document(
-                "src/b.cs",
-                &[
-                    usage(&[3, 12, 15], "local 4"),
-                    usage(&[4, 12, 15], library),
-                    usage(&[5, 12, 15], &scip("ns/Svc#Run().(count)")),
-                    usage(&[6, 12, 15], &scip("ns/Svc#Run().")),
-                ],
-            ),
-        ],
-    );
+    let bytes = local_and_library_index();
     let guess = |id, line, column| level_one(id, (5, 2), 2, (line, column), ReferenceKind::Call);
     let old = [
         guess(7, 3, 12),
