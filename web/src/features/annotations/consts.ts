@@ -36,8 +36,6 @@ export const MAX_PAGES = 100;
 export const TARGET_SEPARATOR = "\u0001";
 /** Characters that follow the name of a container in the qualified name of a symbol inside it. */
 export const NAME_BOUNDARY = /^[.:]/;
-/** Separates the parts of a qualified name. */
-export const NAME_SEPARATOR = ".";
 
 /** The tabs of the side panel. */
 export const TAB = {
