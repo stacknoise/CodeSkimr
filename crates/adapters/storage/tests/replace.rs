@@ -167,6 +167,29 @@ fn an_older_snapshot_that_shares_the_file_follows_in_its_read_models_too() {
     }
 }
 
+/// Issue #232: a new reference may point at a symbol that an older snapshot sharing the file
+/// does not have. The replacement is valid; the older snapshot just does not see the reference.
+#[test]
+fn a_reference_to_a_symbol_that_an_older_snapshot_lacks_is_invisible_there_and_no_error() {
+    let store = registered();
+    let mut later = data(header(20, ScanMode::Incremental));
+    later.files = vec![file(20, 73, "gamma.cs", "h-gamma")];
+    later.symbols = vec![symbol(85, 73, SymbolKind::Class, "Lib.Gamma", None)];
+    store.persist(later).unwrap();
+    let usages = |snapshot: u64, symbol: u64| {
+        store
+            .usage_count(SnapshotId::new(snapshot), SymbolId::new(symbol))
+            .unwrap()
+    };
+    let replacement = Level2Replacement {
+        snapshot: SnapshotId::new(20),
+        ..replacement(&[71], vec![verified(900, 71, 82, 85)])
+    };
+    store.replace_level2(replacement).unwrap();
+    assert_eq!((usages(20, 85), usages(10, 85)), (1, 0));
+    assert_eq!((usages(20, 83), usages(10, 83)), (0, 0));
+}
+
 #[test]
 fn only_the_newest_snapshot_may_be_changed() {
     let store = registered();

@@ -39,6 +39,25 @@ fn a_function_that_starts_behind_its_name_is_found_by_its_line() {
     assert_eq!(target(&outcome), [(2, 1, ReferenceKind::Call)]);
 }
 
+/// `export const isObj =\n  (v) => (w) => ...`: the formatter moved the function to the line after the name.
+#[test]
+fn a_function_on_the_next_line_after_the_equals_sign_is_found() {
+    let name = scip("src/a.ts/isObj.");
+    let symbols = vec![
+        symbol(1, 1, SymbolKind::Function, "isObj", ((3, 2), (4, 20))),
+        symbol(2, 1, SymbolKind::Function, "use", ((6, 0), (9, 1))),
+    ];
+    let bytes = index(
+        "",
+        &[document(
+            "src/a.ts",
+            &[definition(&[2, 13, 18], &name), usage(&[7, 4, 9], &name)],
+        )],
+    );
+    let outcome = run(&bytes, &one_file(), &symbols, &[]);
+    assert_eq!(target(&outcome), [(2, 1, ReferenceKind::Call)]);
+}
+
 /// Imports an index whose only definition of `isObj` is at `range`; it must be refused, because
 /// nothing maps and so the definition has not been guessed.
 fn refused(symbols: &[Symbol], range: [u32; 3]) -> bool {
@@ -67,8 +86,8 @@ fn two_symbols_of_that_name_behind_the_definition_are_not_told_apart() {
 }
 
 #[test]
-fn a_function_on_another_line_is_not_taken_for_the_definition() {
-    assert!(refused(&arrow_world(), [1, 7, 12]));
+fn a_function_two_lines_away_is_not_taken_for_the_definition() {
+    assert!(refused(&arrow_world(), [0, 7, 12]));
 }
 
 #[test]
