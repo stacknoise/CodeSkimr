@@ -5,7 +5,7 @@
 //! The configuration is read, never run. Only files inside the project folder are opened, and a
 //! link that leads out of it is not followed.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
@@ -14,10 +14,12 @@ use std::time::SystemTime;
 use serde_json::Value;
 
 use crate::consts::{
-    COMMENT_MARK_LEN, EXTENDS_DEPTH, JSON_BACKSLASH, JSON_CLOSERS, JSON_COMMA, JSON_NEWLINE,
-    JSON_QUOTE, JSON_SLASH, JSON_STAR, MODULE_BASE_URL_KEY, MODULE_CONFIG_MAX_BYTES, MODULE_DOT,
+    COMMENT_MARK_LEN, EXTENDS_DEPTH, HIDDEN_FOLDER_PREFIX, JSON_BACKSLASH, JSON_CLOSERS,
+    JSON_COMMA, JSON_NEWLINE, JSON_QUOTE, JSON_SLASH, JSON_STAR, MODULE_BASE_URL_KEY,
+    MODULE_CONFIG_MAX_BYTES, MODULE_CONFIG_SKIPPED_FOLDERS, MODULE_CONFIG_UNREADABLE, MODULE_DOT,
     MODULE_EXTENDS_KEY, MODULE_JSON_EXTENSION, MODULE_OPTIONS_KEY, MODULE_PARENT, MODULE_PATHS_KEY,
     MODULE_RELATIVE_PREFIXES, MODULE_WILDCARD, NO_EXTENSION, NO_STAR_TEXT, PATH_SEPARATOR_TEXT,
+    ROOT_RELATIVE,
 };
 
 /// How a pack names the files of its imports (`[module_paths]` of `language.toml`).
@@ -118,6 +120,37 @@ impl ModuleResolver {
             .into_iter()
             .find_map(|candidate| project.existing(rules, &candidate))
             .map(|file| without_extension(&file))
+    }
+
+    /// A fingerprint of every configuration file below `root` and of the files they extend: it
+    /// changes when one of them is edited, added or removed, because the aliases (and with them
+    /// what an import names) can then differ although no source file did (ADR 0146). Empty for a
+    /// pack without a configuration file or a project without one.
+    pub fn config_state(&self, rules: &ModulePaths, root: &Path) -> String {
+        if rules.config.is_empty() {
+            return String::new();
+        }
+        let Some(real) = self.real_root(root) else {
+            return String::new();
+        };
+        let project = Project { root, real };
+        let mut configs = Vec::new();
+        find_named(root, Path::new(ROOT_RELATIVE), &rules.config, &mut configs);
+        let mut files = BTreeSet::new();
+        for config in configs {
+            let mut seen = Vec::new();
+            project.read_aliases(&config, EXTENDS_DEPTH, &mut seen);
+            files.extend(seen);
+        }
+        if files.is_empty() {
+            return String::new();
+        }
+        let mut hasher = blake3::Hasher::new();
+        for file in &files {
+            hasher.update(file.to_string_lossy().as_bytes());
+            hasher.update(&state_of(&root.join(file)));
+        }
+        hasher.finalize().to_hex().to_string()
     }
 
     /// The real place of the project folder `root`; looked up once per folder.
@@ -282,6 +315,45 @@ impl Project<'_> {
             _ => Aliases::default(),
         };
         Some(own_aliases(&json, &folder, inherited))
+    }
+}
+
+/// What a configuration file adds to the fingerprint: its content, or only its size and change
+/// time if it is over the limit that is read for the aliases, or a mark if it cannot be read.
+fn state_of(place: &Path) -> Vec<u8> {
+    let Ok(meta) = fs::metadata(place) else {
+        return MODULE_CONFIG_UNREADABLE.to_vec();
+    };
+    if meta.len() > MODULE_CONFIG_MAX_BYTES {
+        let changed = meta
+            .modified()
+            .ok()
+            .and_then(|time| time.duration_since(SystemTime::UNIX_EPOCH).ok());
+        return format!("{}{:?}", meta.len(), changed).into_bytes();
+    }
+    fs::read(place).unwrap_or_else(|_| MODULE_CONFIG_UNREADABLE.to_vec())
+}
+
+/// Adds the paths (relative to `root`) of the files called `name` below `inside` to `found`. A
+/// hidden folder, a package folder and a link to a folder are not entered.
+fn find_named(root: &Path, inside: &Path, name: &str, found: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(root.join(inside)) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let (file_name, Ok(kind)) = (entry.file_name(), entry.file_type()) else {
+            continue;
+        };
+        let text = file_name.to_string_lossy();
+        let relative = inside.join(&file_name);
+        if kind.is_file() && text == name {
+            found.push(relative);
+        } else if kind.is_dir()
+            && !text.starts_with(HIDDEN_FOLDER_PREFIX)
+            && !MODULE_CONFIG_SKIPPED_FOLDERS.contains(&text.as_ref())
+        {
+            find_named(root, &relative, name, found);
+        }
     }
 }
 
