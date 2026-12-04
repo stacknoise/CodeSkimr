@@ -12,6 +12,23 @@ mod tests {
     use super::support::{body, by_name, facts, facts_with_calls, highlights_compile};
 
     #[test]
+    fn a_function_that_only_builds_a_value_from_names_is_a_plain_mapping() {
+        let found = by_name(&facts("python", "mapping.py"));
+        let plain = |name: &str| {
+            let counts = body(&found, name);
+            (counts.plain_body, counts.steps > 0)
+        };
+        assert_eq!(plain("read"), (Some(true), true));
+        assert_eq!(plain("positional"), (Some(true), true));
+        assert_eq!(plain("as_dict"), (Some(true), true));
+        assert_eq!(plain("computes"), (Some(false), true));
+        assert_eq!(plain("branches"), (Some(false), true));
+        assert_eq!(plain("lets"), (Some(false), true));
+        assert_eq!(plain("arithmetic"), (Some(false), true));
+        assert_eq!(plain("total"), (Some(false), true));
+    }
+
+    #[test]
     fn the_first_string_of_a_listed_call_is_not_counted() {
         let literals = |calls: &[&str]| {
             let found = by_name(&facts_with_calls("python", "literals.py", calls));

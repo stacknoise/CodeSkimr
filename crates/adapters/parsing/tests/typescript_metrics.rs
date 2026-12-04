@@ -71,6 +71,25 @@ mod tests {
     }
 
     #[test]
+    fn a_function_that_only_builds_an_object_from_names_is_a_plain_mapping() {
+        let found = by_name(&facts("typescript", "mapping.ts"));
+        let plain = |name: &str| {
+            let counts = body(&found, name);
+            (counts.plain_body, counts.steps > 0)
+        };
+        assert_eq!(plain("read"), (Some(true), true));
+        assert_eq!(plain("shorthand"), (Some(true), true));
+        assert_eq!(plain("arrow"), (Some(true), true));
+        assert_eq!(plain("convert"), (Some(true), true));
+        assert_eq!(plain("computes"), (Some(false), true));
+        assert_eq!(plain("branches"), (Some(false), true));
+        assert_eq!(plain("lets"), (Some(false), true));
+        assert_eq!(plain("arithmetic"), (Some(false), true));
+        assert_eq!(plain("sum"), (Some(false), true));
+        assert_eq!(plain("nested"), (Some(false), true));
+    }
+
+    #[test]
     fn the_first_string_of_a_listed_call_is_not_counted() {
         let literals = |calls: &[&str]| {
             let found = by_name(&facts_with_calls("typescript", "literals.ts", calls));
