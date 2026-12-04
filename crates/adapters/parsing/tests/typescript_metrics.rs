@@ -9,6 +9,7 @@ mod support;
 
 #[cfg(test)]
 mod tests {
+    use super::mapping::assert_plain_mappings;
     use super::support::{body, by_name, facts, facts_with_calls, highlights_compile};
 
     #[test]
@@ -68,6 +69,35 @@ mod tests {
         // the string keys and the texts of a typeof test describe; only the 2 counts (ADR 0149)
         assert_eq!(literals("describingKeys"), Some(1));
         assert_eq!(literals("typeTests"), Some(0));
+    }
+
+    #[test]
+    fn a_function_that_only_builds_an_object_from_names_is_a_plain_mapping() {
+        let found = by_name(&facts("typescript", "mapping.ts"));
+        assert_plain_mappings(
+            &found,
+            &[
+                ("read", true),
+                ("shorthand", true),
+                ("arrow", true),
+                ("convert", true),
+                ("computes", false),
+                ("branches", false),
+                ("lets", false),
+                ("arithmetic", false),
+                ("sum", false),
+                ("nested", false),
+                ("textArgument", false),
+            ],
+        );
+    }
+
+    #[test]
+    fn the_tsx_pack_reads_plain_mappings_with_the_same_queries() {
+        let found = by_name(&facts("tsx", "mapping.tsx"));
+        let cases = [("props", true), ("arrow", true), ("textArgument", false)];
+        assert_plain_mappings(&found, &cases);
+        assert_plain_mappings(&found, &[("view", false), ("branches", false)]);
     }
 
     #[test]
@@ -248,3 +278,7 @@ mod tests {
         highlights_compile("javascript", &tree_sitter_javascript::LANGUAGE.into());
     }
 }
+
+#[cfg(test)]
+#[path = "common/mapping.rs"]
+mod mapping;

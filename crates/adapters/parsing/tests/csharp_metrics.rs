@@ -9,7 +9,27 @@ mod support;
 
 #[cfg(test)]
 mod tests {
+    use super::mapping::assert_plain_mappings;
     use super::support::{body, by_name, facts, highlights_compile};
+
+    #[test]
+    fn a_csharp_method_that_only_creates_an_object_from_names_is_a_plain_mapping() {
+        let found = by_name(&facts("csharp", "mapping.cs"));
+        assert_plain_mappings(
+            &found,
+            &[
+                ("TextArgument", false),
+                ("Read", true),
+                ("Fill", true),
+                ("Arrow", true),
+                ("Computes", false),
+                ("Branches", false),
+                ("Lets", false),
+                ("Arithmetic", false),
+                ("Sum", false),
+            ],
+        );
+    }
 
     #[test]
     fn decision_points_follow_the_counting_rules() {
@@ -129,3 +149,7 @@ mod tests {
         highlights_compile("csharp", &tree_sitter_c_sharp::LANGUAGE.into());
     }
 }
+
+#[cfg(test)]
+#[path = "common/mapping.rs"]
+mod mapping;

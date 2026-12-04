@@ -9,7 +9,26 @@ mod support;
 
 #[cfg(test)]
 mod tests {
+    use super::mapping::assert_plain_mappings;
     use super::support::{body, by_name, facts, highlights_compile};
+
+    #[test]
+    fn a_java_method_that_only_builds_a_record_from_names_is_a_plain_mapping() {
+        let found = by_name(&facts("java", "Mapping.java"));
+        assert_plain_mappings(
+            &found,
+            &[
+                ("textArgument", false),
+                ("read", true),
+                ("shorthand", true),
+                ("computes", false),
+                ("branches", false),
+                ("lets", false),
+                ("arithmetic", false),
+                ("sum", false),
+            ],
+        );
+    }
 
     #[test]
     fn decision_points_follow_the_counting_rules() {
@@ -135,3 +154,7 @@ mod tests {
         highlights_compile("java", &tree_sitter_java::LANGUAGE.into());
     }
 }
+
+#[cfg(test)]
+#[path = "common/mapping.rs"]
+mod mapping;
