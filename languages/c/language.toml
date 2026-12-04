@@ -41,3 +41,11 @@ default = "public"
 
 [visibility.keywords]
 static = "private"
+
+# The file an `#include "x.h"` names (ADR 0174): first as a path from the folder of the including
+# file, then below the project folder and the usual include folders; the extension may be left
+# out. `#include <x.h>` is external and stays out.
+[module_paths]
+extensions = ["h"]
+relative_first = true
+search_folders = ["", "include", "inc", "src"]

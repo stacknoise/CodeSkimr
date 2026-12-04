@@ -32,12 +32,12 @@
       "decisions": 3,
       "loc": 8,
       "operands": [
-        0,
-        0
+        6,
+        13
       ],
       "operators": [
-        0,
-        0
+        10,
+        12
       ],
       "symbol": "sample.find"
     },
@@ -45,12 +45,12 @@
       "decisions": 1,
       "loc": 3,
       "operands": [
-        0,
-        0
+        3,
+        5
       ],
       "operators": [
-        0,
-        0
+        4,
+        4
       ],
       "symbol": "sample.main"
     },
@@ -58,12 +58,12 @@
       "decisions": 0,
       "loc": 3,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "sample.getcb"
     },
@@ -71,12 +71,12 @@
       "decisions": 0,
       "loc": 3,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "sample.getname"
     }

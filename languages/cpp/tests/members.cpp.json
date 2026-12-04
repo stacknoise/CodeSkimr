@@ -67,12 +67,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        2
       ],
       "operators": [
-        0,
-        0
+        2,
+        2
       ],
       "symbol": "members::geo::Circle::area"
     },
@@ -80,12 +80,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        4,
+        6
       ],
       "operators": [
-        0,
-        0
+        4,
+        5
       ],
       "symbol": "members::geo::Circle::grow"
     },
@@ -93,12 +93,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "members::geo::helper"
     },
@@ -106,12 +106,12 @@
       "decisions": 1,
       "loc": 5,
       "operands": [
-        0,
-        0
+        5,
+        7
       ],
       "operators": [
-        0,
-        0
+        8,
+        10
       ],
       "symbol": "members::geo::use"
     },

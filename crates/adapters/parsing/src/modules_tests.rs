@@ -11,6 +11,8 @@ fn rules() -> ModulePaths {
         config: "tsconfig.json".to_owned(),
         extensions: ["ts", "tsx", "d.ts"].map(str::to_owned).to_vec(),
         index: "index".to_owned(),
+        relative_first: false,
+        search_folders: Vec::new(),
     }
 }
 
