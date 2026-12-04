@@ -33,6 +33,9 @@ conventions-col-measure = Gemessen
 conventions-col-measure-hint = Der Messwert und was die Regel erlaubt
 conventions-open = Öffnen
 conventions-open-hint = Öffnet die Datei an dieser Zeile im Editor aus den Einstellungen.
+conventions-compare = Vergleichen
+conventions-compare-hint = Zeigt beide Stellen dieses Funds nebeneinander, Unterschiede markiert.
+conventions-compare-only-duplicates = Nur bei Funden zu doppeltem Code (CHK-102) möglich.
 conventions-explorer-gone = Nicht im letzten Snapshot, der Explorer kann es nicht zeigen. Neu scannen.
 conventions-explorer-hint = Zeigt die Funktion im Explorer, wie der letzte Snapshot sie hat.
 conventions-open-unavailable = Der Editor aus den Einstellungen ist nicht verfügbar, darum lässt sich die Datei von hier nicht öffnen.
@@ -155,3 +158,44 @@ conventions-severity-info = Hinweis
 conventions-figure-errors = Fehler
 conventions-figure-warnings = Warnungen
 conventions-figure-notes = Hinweise
+
+conventions-entries-open = Einträge ansehen …
+conventions-entries-open-hint = Zeigt die Einträge der Baseline und lässt einzelne entfernen.
+conventions-entries-title = Baseline ansehen und bearbeiten
+conventions-entries-intro = Nichts wird geschrieben, bis du „Speichern“ drückst.
+conventions-entries-tab-conventions = Konventionen
+conventions-entries-tab-rules = Regeln
+conventions-entries-tab-rules-off = Die Architekturregeln folgen in einem späteren Schritt (ADR 0176).
+conventions-entries-col-state = Zustand
+conventions-entries-col-note = Notiz
+conventions-entries-state-label = Zustand
+conventions-entries-state-all = alle
+conventions-entries-state-open = Fund noch da
+conventions-entries-state-done = erledigt
+conventions-entries-state-removed = wird entfernt
+conventions-entries-search = Symbol, Pfad oder Notiz suchen
+conventions-entries-remove = Eintrag entfernen
+conventions-entries-undo = Rückgängig
+conventions-entries-mark-done = Erledigte vormerken ({ $count })
+conventions-entries-mark-done-none = Kein Eintrag ist erledigt.
+conventions-entries-mark-done-hint = Merkt alle erledigten Einträge zum Entfernen vor.
+conventions-entries-note-hint = Doppelklick, um die Notiz zu bearbeiten.
+conventions-entries-note-placeholder = Grund, zum Beispiel eine Ticketnummer
+conventions-entries-note-label = Notiz zu { $symbol }
+conventions-entries-pending = { $count ->
+    [one] 1 Eintrag wird entfernt: der Fund erscheint danach wieder als neu.
+   *[other] { $count } Einträge werden entfernt: ihre Funde erscheinen danach wieder als neu.
+}
+conventions-entries-notes-changed = { $count ->
+    [one] 1 Notiz geändert.
+   *[other] { $count } Notizen geändert.
+}
+conventions-entries-nothing = Nichts geändert.
+conventions-entries-empty = Die Baseline hat keine Einträge.
+conventions-entries-loading = Lade die Einträge …
+conventions-entries-failed = Die Einträge der Baseline konnten nicht geladen werden.
+conventions-entries-save = Speichern
+conventions-entries-saving = Schreibe …
+conventions-entries-save-failed = Die Baseline konnte nicht geändert werden.
+conventions-entries-table-label = Einträge der Baseline
+conventions-entries-note-public = Notizen stehen in der Datei im Projektordner und damit im Repository, auch in einem öffentlichen. Schreibe keine Geheimnisse hinein.

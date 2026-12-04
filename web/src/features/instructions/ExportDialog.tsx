@@ -7,6 +7,7 @@ import { exportFile, readFiles } from "./store";
 import { CloseButton, NoFolder, TransferDialog } from "./TransferDialog";
 import type { ExportableFile, ExportOut, FilesOut } from "./types";
 import shell from "./Conflict.module.css";
+import { PrimaryButton } from "../../shared/ui/Button";
 import styles from "./Transfer.module.css";
 
 /** The choice of the file; a file that exists says so, because the export replaces it. */
@@ -150,9 +151,7 @@ export function ExportDialog(props: { project: number; onClose: () => void }) {
       actions={
         <>
           <CloseButton label={t(I18N_KEYS.INSTR_TRANSFER_CANCEL)} onClick={props.onClose} />
-          <button
-            type="button"
-            class={shell.primary}
+          <PrimaryButton
             disabled={!state.ready()}
             title={
               state.empty() && state.files() ? t(I18N_KEYS.INSTR_EXPORT_EMPTY_HINT) : undefined
@@ -160,7 +159,7 @@ export function ExportDialog(props: { project: number; onClose: () => void }) {
             onClick={() => void state.run()}
           >
             {t(I18N_KEYS.INSTR_EXPORT_SUBMIT)}
-          </button>
+          </PrimaryButton>
         </>
       }
     >

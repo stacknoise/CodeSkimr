@@ -4,15 +4,15 @@ category = "structure"
 
 [diagram]
 nodes = [
-  { id = "client", x = 20, y = 90, w = 130, title = "Caller", sub = "run", dashed = true },
-  { id = "facade", x = 200, y = 90, w = 150, title = "VideoFacade", sub = "watch(file)" },
-  { id = "decoder", x = 430, y = 20, w = 130, title = "Decoder", sub = "decode" },
-  { id = "player", x = 430, y = 160, w = 130, title = "Player", sub = "play" },
+  { id = "client", x = 47, y = 96, w = 76, title = "Caller", sub = "run", dashed = true },
+  { id = "facade", x = 227, y = 96, w = 96, title = "VideoFacade", sub = "watch(file)" },
+  { id = "decoder", x = 457, y = 26, w = 76, title = "Decoder", sub = "decode" },
+  { id = "player", x = 457, y = 166, w = 76, title = "Player", sub = "play" },
 ]
 edges = [
-  { id = "calls", path = "M150 116H198" },
-  { id = "d", path = "M350 100L428 46" },
-  { id = "p", path = "M350 132L428 186" },
+  { id = "calls", path = "M123 116H225" },
+  { id = "d", path = "M323 100L455 46" },
+  { id = "p", path = "M323 132L455 186" },
 ]
 
 [[steps]]

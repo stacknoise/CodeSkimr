@@ -14,10 +14,13 @@ import { cancelScan } from "../scan/cancel";
 import { cancelJob, runsElsewhere, stopAsked, stopFailed, stoppableJobOf } from "../scan/jobs";
 import { elsewhereText } from "../scan/jobsView";
 import { ScanTab, useCancelKey, useScanOf } from "../scan/ScanTab";
+import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
+import { ARIA_ROLE } from "../../shared/ui/consts";
 import {
   AT_SIGN,
   PANEL_ID,
   TAB_ID,
+  UNSAVED_MARK,
   TAB_IN,
   TAB_OUT,
   TAB_STEP,
@@ -38,6 +41,7 @@ import { interruptedNow, removingNow } from "./removing";
 import { RenameButton, RenameField } from "./RenameForm";
 import { ScanPanel } from "./ScanPanel";
 import { ScopePanel } from "./ScopePanel";
+import { scopeDraftOf } from "./scopeDraft";
 import { stateOf } from "./state";
 import { ToolsPanel } from "./ToolsPanel";
 import type { ProjectRow } from "./types";
@@ -106,9 +110,7 @@ export function CancelButton(props: { row: ProjectRow }) {
   };
   return (
     <>
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         disabled={stuck() || asked()}
         title={
           stuck()
@@ -123,7 +125,7 @@ export function CancelButton(props: { row: ProjectRow }) {
           {" "}
           <kbd class={styles.kbd}>{t(I18N_KEYS.SCAN_CANCEL_KEY)}</kbd>
         </Show>
-      </button>
+      </Button>
       <StopFailure />
     </>
   );
@@ -137,16 +139,14 @@ function Actions(props: { row: ProjectRow; running: boolean }) {
         <Show when={props.running}>
           <CancelButton row={props.row} />
         </Show>
-        <button
-          type="button"
-          class={cx(styles.button, styles.primary)}
+        <PrimaryButton
           onClick={() => {
             openProject(props.row.id);
             navigate(EXPLORER_ROUTE.path);
           }}
         >
           {t(I18N_KEYS.PROJECTS_OPEN_EXPLORER)}
-        </button>
+        </PrimaryButton>
       </Show>
     </>
   );
@@ -179,8 +179,23 @@ function Head(props: {
   );
 }
 
+/** The mark after the name of the tab "Scope" while a choice on it is not saved. */
+function UnsavedMark(props: { show: boolean }) {
+  return (
+    <Show when={props.show}>
+      <span
+        title={t(I18N_KEYS.PROJECTS_TAB_SCOPE_UNSAVED)}
+        aria-label={t(I18N_KEYS.PROJECTS_TAB_SCOPE_UNSAVED)}
+      >
+        {UNSAVED_MARK}
+      </span>
+    </Show>
+  );
+}
+
 /** The tabs: `tablist` with the arrow keys moving between them. */
-function Tabs() {
+function Tabs(props: { project: number }) {
+  const unsaved = () => scopeDraftOf(props.project) !== undefined;
   const move = (event: KeyboardEvent, index: number) => {
     const step = TAB_STEP[event.key] ?? 0;
     const next = PROJECT_TABS[(index + step + PROJECT_TABS.length) % PROJECT_TABS.length];
@@ -195,9 +210,8 @@ function Tabs() {
     <div class={styles.tabs} role="tablist" aria-label={t(I18N_KEYS.PROJECTS_TABS_LABEL)}>
       <For each={PROJECT_TABS}>
         {(tab, index) => (
-          <button
-            type="button"
-            role="tab"
+          <BareButton
+            role={ARIA_ROLE.tab}
             id={`${TAB_ID}${tab.id}`}
             aria-controls={`${PANEL_ID}${tab.id}`}
             aria-selected={projectTab() === tab.id}
@@ -207,7 +221,8 @@ function Tabs() {
             onKeyDown={(event) => move(event, index())}
           >
             {t(tab.label)}
-          </button>
+            <UnsavedMark show={tab.id === PROJECT_TAB.scope && unsaved()} />
+          </BareButton>
         )}
       </For>
     </div>
@@ -268,7 +283,7 @@ export function ProjectPage(props: {
     <section class={styles.page} aria-label={props.row.name}>
       <Head row={props.row} running={running()} onRemove={props.onRemove} />
       <div class={styles.card}>
-        <Tabs />
+        <Tabs project={props.row.id} />
         <div class={styles.body}>
           <Panel row={props.row} tab={projectTab()} />
         </div>

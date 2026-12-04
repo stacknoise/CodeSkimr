@@ -1,7 +1,9 @@
+import { ARIA_ROLE } from "../../shared/ui/consts";
 import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
 import { KIND } from "./consts";
 import { isOn, reset, result, run, togglePart } from "./patterns";
 import { nothingRuns } from "./runner";
@@ -17,9 +19,8 @@ function PartRow(props: { lesson: Lesson; part: LessonPart }) {
     });
   return (
     <li class={styles.row}>
-      <button
-        type="button"
-        role="switch"
+      <BareButton
+        role={ARIA_ROLE.switch}
         aria-checked={on()}
         aria-label={label()}
         class={cx(styles.switch, on() && styles.on)}
@@ -42,16 +43,10 @@ export function Tryout(props: { lesson: Lesson }) {
         <span class={styles.hint}>
           {t(I18N_KEYS.PATTERNS_TRYOUT_EVENT, { event: props.lesson.tryout.event })}
         </span>
-        <button
-          type="button"
-          class={cx(styles.button, styles.primary)}
-          onClick={() => run(props.lesson)}
-        >
+        <PrimaryButton onClick={() => run(props.lesson)}>
           {t(I18N_KEYS.PATTERNS_TRYOUT_RUN)}
-        </button>
-        <button type="button" class={styles.button} onClick={() => reset(props.lesson)}>
-          {t(I18N_KEYS.PATTERNS_TRYOUT_RESET)}
-        </button>
+        </PrimaryButton>
+        <Button onClick={() => reset(props.lesson)}>{t(I18N_KEYS.PATTERNS_TRYOUT_RESET)}</Button>
       </header>
       <p class={styles.hint}>{t(I18N_KEYS.PATTERNS_TRYOUT_HINT)}</p>
       <ul class={styles.parts}>

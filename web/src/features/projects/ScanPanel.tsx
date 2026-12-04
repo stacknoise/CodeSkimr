@@ -11,6 +11,7 @@ import { cx } from "../../shared/ui/cx";
 import { cancelScan } from "../scan/cancel";
 import { runsElsewhere } from "../scan/jobs";
 import { elsewhereText } from "../scan/jobsView";
+import { Button, LinkButton } from "../../shared/ui/Button";
 import {
   LEVEL2_START,
   PROJECT_TAB,
@@ -77,9 +78,9 @@ function Running(props: { row: ProjectRow }) {
       <Show when={run()}>
         <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_BUILD_NOTE)}</p>
         <div class={styles.buttons}>
-          <button type="button" class={styles.button} onClick={() => void cancelScan(props.row.id)}>
+          <Button onClick={() => void cancelScan(props.row.id)}>
             {t(I18N_KEYS.PROJECTS_LEVEL2_CANCEL)}
-          </button>
+          </Button>
           <span class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_CANCEL_NOTE)}</span>
         </div>
       </Show>
@@ -111,18 +112,16 @@ export function ScanMessages(props: { row: ProjectRow }) {
 function RowAction(props: { row: ProjectRow; action: ReportRow["action"]; language: string }) {
   const busy = () => props.row.running || projectsScanning().has(props.row.id);
   return props.action === REPORT_ACTION.tools ? (
-    <button type="button" class={styles.link} onClick={() => showTab(PROJECT_TAB.tools)}>
+    <LinkButton onClick={() => showTab(PROJECT_TAB.tools)}>
       {t(I18N_KEYS.PROJECTS_REPORT_ACTION_TOOLS)}
-    </button>
+    </LinkButton>
   ) : (
-    <button
-      type="button"
-      class={styles.link}
+    <LinkButton
       disabled={busy()}
       onClick={() => void rescanProject(props.row.id, true, false, props.language)}
     >
       {t(I18N_KEYS.PROJECTS_REPORT_ACTION_RESCAN)}
-    </button>
+    </LinkButton>
   );
 }
 

@@ -434,7 +434,7 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("shows the budgets with the measured start time, the languages and recent scans when idle", async () => {
+  it("shows the budgets with the measured start time and recent scans when idle", async () => {
     setLanguage("en");
     const stop = await shown();
     expect(await screen.findByText("No scan running")).toBeInTheDocument();
@@ -442,8 +442,6 @@ describe("the tab Scan", () => {
     expect(screen.getByText("Program start")).toBeInTheDocument();
     expect(screen.getAllByText("Target < 300 ms")).toHaveLength(2);
     expect(screen.getByText("180 ms")).toBeInTheDocument();
-    expect(screen.getByText("C#")).toBeInTheDocument();
-    expect(screen.getByText("38,000")).toBeInTheDocument();
     stop();
   });
 
@@ -500,7 +498,7 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("lists tier, files, lines and symbols per language and the place of the scan", async () => {
+  it("shows the place of the scan", async () => {
     setLanguage("en");
     serve({
       "projects.list": () =>
@@ -534,14 +532,6 @@ describe("the tab Scan", () => {
     });
     const stop = await shown();
     expect(await screen.findByText("shop · main @ e07c4a1 · full")).toBeInTheDocument();
-    const table = screen.getByRole("table");
-    expect(within(table).getByText("Tier")).toBeInTheDocument();
-    expect(within(table).getByText("Symbols")).toBeInTheDocument();
-    expect(within(table).getByText("full")).toBeInTheDocument();
-    expect(within(table).getByText("basic")).toBeInTheDocument();
-    expect(within(table).getByText("9,120")).toBeInTheDocument();
-    expect(within(table).getByText("Parse time")).toBeInTheDocument();
-    expect(within(table).getByText("0.62 s")).toBeInTheDocument();
     stop();
   });
 
@@ -738,7 +728,7 @@ describe("the tab Scan", () => {
       "62",
     );
     expect(screen.getByText("2,364 of 3,812 files", { exact: false })).toBeInTheDocument();
-    const pipeline = screen.getByText("Pipeline").parentElement as HTMLElement;
+    const pipeline = screen.getByRole("group", { name: "Pipeline" });
     expect(within(pipeline).getByText("Fetch source")).toBeInTheDocument();
     expect(
       within(pipeline).getByText(/Tree-sitter, in parallel · 2,364 \/ 3,812/),
@@ -778,7 +768,7 @@ describe("the tab Scan", () => {
     FakeSocket.last?.send({ ...RUNNING, stage: "fetch", done: 1, total: 1 });
     FakeSocket.last?.send({ ...RUNNING, stage: "analyze", done: 100, total: 100 });
     FakeSocket.last?.send({ ...RUNNING, stage: "resolve", done: 0, total: 5000 });
-    const pipeline = (await screen.findByText("Pipeline")).parentElement as HTMLElement;
+    const pipeline = await screen.findByRole("group", { name: "Pipeline" });
     expect(within(pipeline).getAllByText("100 %")).toHaveLength(2);
     const resolving = within(pipeline).getByRole("progressbar", { name: "Resolve dependencies" });
     expect(resolving).not.toHaveAttribute("aria-valuenow");
@@ -816,7 +806,7 @@ describe("the tab Scan", () => {
     const stop = await shown();
     FakeSocket.last?.send({ ...RUNNING, stage: "fetch", done: 1, total: 1, elapsed_ms: 1200 });
     FakeSocket.last?.send({ ...RUNNING, stage: "analyze", elapsed_ms: 40 });
-    const pipeline = (await screen.findByText("Pipeline")).parentElement as HTMLElement;
+    const pipeline = await screen.findByRole("group", { name: "Pipeline" });
     expect(within(pipeline).getByText("1.2 s")).toBeInTheDocument();
     stop();
   });

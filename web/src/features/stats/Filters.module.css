@@ -19,45 +19,6 @@
     letter-spacing: 0.04em;
 }
 
-.group {
-    display: flex;
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    overflow: hidden;
-}
-
-.group button {
-    height: 28px;
-    padding: 0 var(--space-12);
-    border: 0;
-    border-left: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink-2);
-    font: 12.5px var(--font-sans);
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.group button:first-child {
-    border-left: 0;
-}
-
-.group button.on {
-    background: var(--accent-bg);
-    color: var(--accent);
-    font-weight: 500;
-}
-
-.field select {
-    height: 28px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-    color: var(--ink);
-    font: 12.5px var(--font-sans);
-    padding: 0 var(--space-8);
-}
-
 .legend {
     margin-left: auto;
     display: inline-flex;

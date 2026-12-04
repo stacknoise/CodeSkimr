@@ -1,3 +1,5 @@
+import type { FlowNode } from "./types";
+
 /** The command of the tab (crates/app/src/ui_commands/consts.rs). */
 export const COMMAND = { explain: "symbols.explain" } as const;
 
@@ -22,8 +24,9 @@ export const GEOMETRY = {
   rowGap: 38,
   margin: 24,
   loopLane: 22,
-  labelDx: 6,
-  labelDy: 14,
+  labelDx: 8,
+  labelAt: 0.3,
+  laneWidth: 14,
 } as const;
 
 /** The most relaxation rounds when the layers are found: one per node is enough for any graph
@@ -65,3 +68,39 @@ export const MOVE_KEYS: Record<string, number | undefined> = {
 };
 /** The options that can be chosen. */
 export const RADIO_SELECTOR = "[role='radio']:not([aria-disabled='true'])";
+
+/** The factor of the middle terms of a cubic curve, and the power of its end terms. */
+export const CUBIC_FACTOR = 3;
+export const CUBIC_POWER = 3;
+
+/** The key and bounds of the width of the column "Source" next to the diagram. */
+export const EXPLAIN_PANE_KEY = "explain.source";
+export const EXPLAIN_PANE_BOUNDS = { initial: 300, min: 200, max: 1200 } as const;
+/** The custom property that carries the pane width into the style sheet. */
+export const PANE_WIDTH_VAR = "--pane-width";
+
+/** The sides of a label word and the text anchors that go with them. */
+export const LABEL_SIDE = 1;
+export const ANCHOR = { start: "start", end: "end" } as const;
+
+/** The exponent of the middle terms of a cubic curve. */
+export const CUBIC_SQUARE = 2;
+
+/** The sides of a node among its siblings: the way out of a loop stands before its body. */
+export const BIAS = { before: -1, none: 0 } as const;
+
+/** The nodes that open a branch which can be folded, the kind of the placeholder of a folded
+ * branch and the kind of an edge that only goes on. */
+export const FOLDABLE_KINDS: ReadonlySet<FlowNode["kind"]> = new Set(["decision", "loop", "guard"]);
+export const FOLDED_KIND = "folded";
+export const NEXT_KIND = "next";
+
+/** The fewest nodes that a folded branch hides: folding one node would save nothing. */
+export const MIN_FOLDED = 2;
+/** The role of a view in the dialog "Choose view": one of a group of radio buttons. */
+export const RADIO_ROLE = "radio";
+
+/** Where the chosen view is kept in the browser, and the views that can be chosen so far: the others
+ * are greyed out in the dialog until they exist (ADR 0158). */
+export const VIEW_STORAGE_KEY = "codeskimr.explain.view";
+export const CHOOSABLE_VIEWS: readonly View[] = [VIEW.flow];

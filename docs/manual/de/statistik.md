@@ -60,4 +60,4 @@ reason = "nur für dotnet ef"
 
 ## Komplexität
 
-Das Histogramm zeigt, wie viele Funktionen welche Komplexität haben; die Balken über dem Grenzwert (standardmäßig 10, `metrics.cyclomatic_medium_max`) sind markiert. Das Bild „Hotspots“ stellt die komplexesten Funktionen ihren Verwendungen gegenüber: Eine Funktion oben rechts ist komplex und viel verwendet, eine Änderung dort ist riskant. Der Punkt steht bei den sicheren Verwendungen, der Strich reicht bis zur Obergrenze.
+Die Diagramme haben eine feste Höchstbreite, und der Text „Über dem Grenzwert“ steht links neben der Grenzlinie. Das Histogramm zeigt, wie viele Funktionen welche Komplexität haben; die Balken über dem Grenzwert (standardmäßig 10, `metrics.cyclomatic_medium_max`) sind markiert. Das Bild „Hotspots“ stellt die komplexesten Funktionen ihren Verwendungen gegenüber: Eine Funktion oben rechts ist komplex und viel verwendet, eine Änderung dort ist riskant. Der Punkt steht bei den sicheren Verwendungen, der Strich reicht bis zur Obergrenze.

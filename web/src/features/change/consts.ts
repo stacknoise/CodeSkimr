@@ -13,9 +13,6 @@ export const COMMAND = {
   locate: "explorer.locate",
 } as const;
 
-/** The error of a comparison between scans that used different naming rules: only a full scan helps. */
-export const NAMING_RULES_DIFFER = "CMP-301";
-
 /** The two views of the screen (ADR 0097). */
 export const TAB = { impact: "impact", compare: "compare", metrics: "metrics" } as const;
 
@@ -329,3 +326,6 @@ export const ADDRESS_ON = "1";
 export const VIEW_NAME = "change";
 /** The keys of the boxes that scroll; the position of each is kept. */
 export const SCROLL_KEY = { symbols: "symbols", compare: "compare" } as const;
+
+/** The two choices of the filter of the usages list: the places still open and all. */
+export const OPEN_FILTER = { open: "open", all: "all" } as const;

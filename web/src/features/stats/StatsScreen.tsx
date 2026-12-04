@@ -12,6 +12,7 @@ import { count } from "../projects/format";
 import { SOURCE_KIND } from "../projects/consts";
 import { projectBusy } from "../projects/busy";
 import { projects, refreshProjects } from "../projects/projects";
+import { BareButton } from "../../shared/ui/Button";
 import { Histogram, Hotspots } from "./Charts";
 import {
   COUNTER_TONE,
@@ -30,6 +31,7 @@ import { RankingTable } from "./RankingTable";
 import { SidePanel } from "./SidePanel";
 import {
   currentRow,
+  applyStatsAddress,
   enterProject,
   loadStats,
   moveSelection,
@@ -44,6 +46,7 @@ import {
   statsKinds,
   statsLanguage,
   statsOrder,
+  statsAddress,
   statsOverview,
   statsRanking,
   statsSort,
@@ -54,6 +57,7 @@ import { keepFailure } from "./keep";
 import { LeftOutList } from "./LeftOut";
 import type { RankingAnswer, RankingName, Row, Tab, UnusedCounts } from "./types";
 import { HatchPattern } from "./UsageBar";
+import { readStatsAddress, writeStatsAddress } from "./address";
 import styles from "./StatsScreen.module.css";
 
 const TAB_IDS = TABS.map((tab) => tab.id);
@@ -73,8 +77,7 @@ function Tabs() {
     >
       <For each={TABS}>
         {(tab) => (
-          <button
-            type="button"
+          <BareButton
             id={`${TAB_ID_PREFIX}${tab.id}`}
             role={ROLE.tab}
             class={cx(styles.tab, statsTab() === tab.id && styles.on)}
@@ -87,7 +90,7 @@ function Tabs() {
             <Show when={tab.id === TAB.unused && unused() !== null}>
               <span class={styles.counter}>{count(unused() ?? 0, currentLanguage())}</span>
             </Show>
-          </button>
+          </BareButton>
         )}
       </For>
     </div>
@@ -345,14 +348,13 @@ function Head(props: { name: string | undefined }) {
     <div class={styles.head}>
       <h1>{t(I18N_KEYS.STATS_TITLE)}</h1>
       <span class={styles.meta}>{props.name}</span>
-      <button
-        type="button"
+      <BareButton
         class={cx(styles.toggle, statsTests() && styles.toggleOn)}
         aria-pressed={statsTests()}
         onClick={() => setStatsTests(!statsTests())}
       >
         {t(I18N_KEYS.STATS_TESTS_TOGGLE)}
-      </button>
+      </BareButton>
     </div>
   );
 }
@@ -395,6 +397,8 @@ function Body(props: { project: number; tab: Tab }) {
 /** The statistics of the open project (ADR 0081): an overview of cards, and one tab per ranking.
  * Every row leads into the explorer. */
 export function StatsScreen() {
+  applyStatsAddress(readStatsAddress());
+  createEffect(() => writeStatsAddress(statsAddress()));
   onMount(() => void refreshProjects());
   const project = createMemo(() => activeProject());
   const name = () => projects().find((row) => row.id === project())?.name;

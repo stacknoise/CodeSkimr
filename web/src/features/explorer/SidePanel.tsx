@@ -1,5 +1,5 @@
 // explorer-jump: the explorer itself
-import { For, Show } from "solid-js";
+import { Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
@@ -17,6 +17,7 @@ import { SourcePane } from "./SourcePane";
 import type { Target } from "../annotations/types";
 import type { MemberRow, SymbolInfo } from "./types";
 import { Code } from "../../shared/code/Code";
+import { Facts } from "../../shared/ui/Facts";
 import styles from "./SidePanel.module.css";
 
 /** One fact of the first tab. */
@@ -50,22 +51,12 @@ function factsOf(info: SymbolInfo, member: MemberRow): Fact[] {
 
 /** The first tab of a selected member (its source has the middle column). */
 function MemberFacts(props: { info: SymbolInfo; member: MemberRow }) {
-  return (
-    <dl class={styles.facts}>
-      <For each={factsOf(props.info, props.member)}>
-        {(fact) => (
-          <>
-            <dt>{fact.label}</dt>
-            <dd>
-              <Show when={fact.codeOf} fallback={fact.value}>
-                {(path) => <Code path={path()} text={fact.value} />}
-              </Show>
-            </dd>
-          </>
-        )}
-      </For>
-    </dl>
-  );
+  const items = () =>
+    factsOf(props.info, props.member).map((fact) => ({
+      label: fact.label,
+      value: fact.codeOf === undefined ? fact.value : <Code path={fact.codeOf} text={fact.value} />,
+    }));
+  return <Facts items={items()} />;
 }
 
 /** The panel of a shown symbol: the tab Info holds the source of a type, or the facts of a member

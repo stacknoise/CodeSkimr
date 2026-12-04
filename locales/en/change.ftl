@@ -5,8 +5,6 @@ change-view-title = Change
 change-view-subtitle = What does this change hit?
 change-view-no-project = Pick a project first, the one whose snapshots you want to compare.
 change-view-load-failed = The comparison could not be read.
-change-view-full-scan = Start full scan
-change-view-full-scan-hint = Reads every file again with the current naming rules. Then compare the snapshots again.
 change-view-reading = Comparing the snapshots …
 change-view-too-few = The project has fewer than two snapshots, so there is nothing to compare yet.
 change-view-tabs-label = Views of the change
@@ -81,6 +79,7 @@ change-view-usages-count = { $count ->
    *[other] { NUMBER($count) } usages
 }
 change-view-usages-certain = { $count } sure
+change-view-certainty-tip = Level 2 has not checked these places: they are found by name only and may be wrong or incomplete.
 change-view-usages-probable = { $count } probable
 change-view-usages-cut = { $shown } of { $total } usages are listed.
 change-view-usages-all-adapted = No place is still open: every usage was adapted in the change.

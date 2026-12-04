@@ -4,17 +4,17 @@ category = "creation"
 
 [diagram]
 nodes = [
-  { id = "caller", x = 20, y = 20, w = 170, title = "Caller", sub = "asks for a report", dashed = true },
-  { id = "factory", x = 370, y = 20, w = 170, title = "make_report", sub = "chooses the class" },
-  { id = "iface", x = 195, y = 160, w = 170, title = "Report", sub = "render()" },
-  { id = "csv", x = 20, y = 160, w = 140, title = "CsvReport", sub = "render" },
-  { id = "pdf", x = 410, y = 160, w = 140, title = "PdfReport", sub = "render" },
+  { id = "caller", x = 45, y = 26, w = 120, title = "Caller", sub = "asks for a report", dashed = true },
+  { id = "factory", x = 395, y = 26, w = 120, title = "make_report", sub = "chooses the class" },
+  { id = "iface", x = 242, y = 166, w = 76, title = "Report", sub = "render()" },
+  { id = "csv", x = 49, y = 166, w = 82, title = "CsvReport", sub = "render" },
+  { id = "pdf", x = 439, y = 166, w = 82, title = "PdfReport", sub = "render" },
 ]
 edges = [
-  { id = "asks", path = "M190 46H368", label_x = 279, label_y = 38 },
-  { id = "returns", path = "M455 72V120H280V158", label_x = 368, label_y = 112 },
-  { id = "csv", path = "M90 160V130H195V186" },
-  { id = "pdf", path = "M410 186H367" },
+  { id = "asks", path = "M165 46H393", label_x = 279, label_y = 38 },
+  { id = "returns", path = "M455 66V120H280V164", label_x = 368, label_y = 112 },
+  { id = "csv", path = "M131 186H240" },
+  { id = "pdf", path = "M439 186H320" },
 ]
 
 [[steps]]

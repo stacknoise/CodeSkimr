@@ -1,0 +1,60 @@
+# ADR 0166: whether a screen of the manual is older than the e2e test that writes it is checked here
+# every night on main (and in the release workflow), not in every pull request. A failure opens an
+# issue with the label `screens-stale`; the refresh pull request of the manual refers to it (siehe #nnn), and the issue is closed by hand.
+name: screens-nightly
+
+on:
+  schedule:
+    - cron: "31 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  screens:
+    name: screens of the manual (age)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          # The check compares commit times.
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: No screen older than its test
+        run: node tools/manual/check-screens.mjs --age
+
+  # The only job with write permission. It runs no build tool and no third party code, only the
+  # script of this repository (issue #1182).
+  issue:
+    name: issue
+    needs: screens
+    if: ${{ failure() && needs.screens.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Open an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          tools/ci/open_issue.sh screens-stale "Screens of the manual are out of date" \
+            "The nightly check found screens of the manual that are older than their e2e test (or missing): $RUN. Refresh the manual in one pull request (texts and screens, ADR 0166): run the named tests with UPDATE_SCREENSHOTS=1 and commit the screens. It must be merged before the next RC. Close this issue by hand after the merge."

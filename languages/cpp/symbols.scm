@@ -44,3 +44,56 @@
       (function_declarator declarator: (qualified_identifier scope: [(namespace_identifier) @owner (template_type name: (type_identifier) @owner)] name: [(identifier) (destructor_name) (operator_name)] @name))
       (pointer_declarator (function_declarator declarator: (qualified_identifier scope: [(namespace_identifier) @owner (template_type name: (type_identifier) @owner)] name: [(identifier) (destructor_name) (operator_name)] @name)))
       (reference_declarator (function_declarator declarator: (qualified_identifier scope: [(namespace_identifier) @owner (template_type name: (type_identifier) @owner)] name: [(identifier) (destructor_name) (operator_name)] @name)))]) @symbol.method
+
+; Full tier (ADR 0174). A comment directly above a declaration is its documentation
+; (`doc_before_declaration`). Declarations of methods without a body are no symbols (the definition
+; is the symbol, and an out-of-line definition names its class), except pure virtual ones, which
+; have no definition at all.
+
+; Data members: a declaration with one declarator is the symbol itself (so the comment above it is
+; its documentation), with several each declarator is. A `static` member keeps its kind.
+(field_declaration_list
+  (field_declaration type: (_) . declarator: [
+      (field_identifier) @name
+      (pointer_declarator declarator: (field_identifier) @name)
+      (reference_declarator (field_identifier) @name)
+      (array_declarator declarator: (field_identifier) @name)
+      (pointer_declarator declarator: (pointer_declarator declarator: (field_identifier) @name))] . ";") @symbol.field)
+(field_declaration_list
+  (field_declaration "," declarator: [
+      (field_identifier) @name
+      (pointer_declarator declarator: (field_identifier) @name)
+      (reference_declarator (field_identifier) @name)
+      (array_declarator declarator: (field_identifier) @name)] @symbol.field))
+(field_declaration_list
+  (field_declaration declarator: [
+      (field_identifier) @name
+      (pointer_declarator declarator: (field_identifier) @name)
+      (reference_declarator (field_identifier) @name)
+      (array_declarator declarator: (field_identifier) @name)] @symbol.field . ","))
+; Fields with a default value: `int n = 0;`, `static const int N = 3;`
+(field_declaration_list
+  (field_declaration declarator: (field_identifier) @name default_value: (_)) @symbol.field)
+
+; Pure virtual methods
+(field_declaration_list
+  (field_declaration declarator: (function_declarator declarator: (field_identifier) @name) default_value: (number_literal)) @symbol.method)
+
+; Enumerators, `enum class` too
+(enumerator name: (identifier) @name) @symbol.enum_member
+
+; Aliases: `using X = Y;` and `typedef`
+(alias_declaration name: (type_identifier) @name) @symbol.type_alias
+(type_definition type: [(struct_specifier body: (_)) (union_specifier body: (_)) (enum_specifier body: (_)) (class_specifier body: (_))]
+  declarator: (type_identifier) @name) @symbol.type_alias
+(type_definition type: [(type_identifier) (primitive_type) (sized_type_specifier) (qualified_identifier) (template_type)]
+  declarator: (type_identifier) @name) @symbol.type_alias
+
+; Constants: `const` and `constexpr` objects at file or namespace scope, object-like macros with a value
+(translation_unit
+  (declaration (type_qualifier ["const" "constexpr"]) declarator: (init_declarator declarator: (identifier) @name)) @symbol.constant)
+(declaration_list
+  (declaration (type_qualifier ["const" "constexpr"]) declarator: (init_declarator declarator: (identifier) @name)) @symbol.constant)
+(translation_unit
+  (declaration (storage_class_specifier) (type_qualifier ["const" "constexpr"]) declarator: (init_declarator declarator: (identifier) @name)) @symbol.constant)
+(preproc_def name: (identifier) @name value: (preproc_arg)) @symbol.constant

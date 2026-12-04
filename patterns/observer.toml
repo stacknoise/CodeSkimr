@@ -5,17 +5,17 @@ category = "behavior"
 
 [diagram]
 nodes = [
-  { id = "bus", x = 20, y = 20, w = 170, title = "EventBus", sub = "subscribe, publish" },
-  { id = "iface", x = 370, y = 20, w = 170, title = "Observer", sub = "update(event)" },
-  { id = "mail", x = 250, y = 160, w = 140, title = "MailObserver", sub = "update" },
-  { id = "stock", x = 410, y = 160, w = 140, title = "StockObserver", sub = "update" },
-  { id = "order", x = 20, y = 160, w = 190, title = "Order", sub = "raises the event", dashed = true },
+  { id = "bus", x = 42, y = 26, w = 126, title = "EventBus", sub = "subscribe, publish" },
+  { id = "iface", x = 407, y = 26, w = 96, title = "Observer", sub = "update(event)" },
+  { id = "mail", x = 268, y = 166, w = 104, title = "MailObserver", sub = "update" },
+  { id = "stock", x = 425, y = 166, w = 110, title = "StockObserver", sub = "update" },
+  { id = "order", x = 58, y = 166, w = 114, title = "Order", sub = "raises the event", dashed = true },
 ]
 edges = [
-  { id = "holds", path = "M190 46H368", label_x = 279, label_y = 38 },
-  { id = "mail", path = "M320 160V120H455V74" },
-  { id = "stock", path = "M480 160V74" },
-  { id = "raises", path = "M105 160V74" },
+  { id = "holds", path = "M168 46H405", label_x = 279, label_y = 38 },
+  { id = "mail", path = "M320 166V120H455V68" },
+  { id = "stock", path = "M480 166V68" },
+  { id = "raises", path = "M105 166V68" },
 ]
 
 [[steps]]

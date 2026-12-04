@@ -7,6 +7,8 @@ export const COMMAND = {
   set: "conventions.set",
   preview: "conventions.preview",
   baseline: "conventions.baseline",
+  baselineEntries: "conventions.baseline_entries",
+  baselineEdit: "conventions.baseline_edit",
   markdown: "conventions.markdown",
   sarif: "conventions.sarif",
 } as const;
@@ -69,6 +71,8 @@ export const PLACE_SEPARATOR = ":";
 
 /** The icon of the button that opens the file of a finding in the editor. */
 export const OPEN_ICON = "pen";
+/** The icon of the button that compares the two places of a finding of duplicated code. */
+export const COMPARE_ICON = "compare";
 
 /** The key under which the column widths of the table of rules are kept. */
 export const RULES_TABLE_KEY = "conventions-rules";
@@ -116,3 +120,51 @@ export const BASELINE_DIALOG_TITLE_ID = "conventions-baseline-title";
 export const WHOLE_NUMBER = /^\d+$/;
 /** The code of the rule that follows the layers. */
 export const LAYER_RULE_CODE = "CHK-103";
+
+/** The parts of the query of the address of the screen (ADR 0157); a part that has its default
+ * value is left out. */
+export const ADDRESS = {
+  tab: "tab",
+  text: "q",
+  rule: "rule",
+  sort: "sort",
+  rulesSort: "rsort",
+} as const;
+
+/** The key under which the column widths of the table of baseline entries are kept (ADR 0176). */
+export const ENTRIES_TABLE_KEY = "conventions-baseline";
+/** Id of the title of the dialog "View entries". */
+export const ENTRIES_TITLE_ID = "conventions-entries-title";
+/** The columns of the table of baseline entries. */
+export const ENTRY_COLUMN = {
+  rule: "rule",
+  symbol: "symbol",
+  path: "path",
+  state: "state",
+  note: "note",
+} as const;
+export type EntryColumn = (typeof ENTRY_COLUMN)[keyof typeof ENTRY_COLUMN];
+/** The columns in their order. */
+export const ENTRY_COLUMNS: readonly EntryColumn[] = [
+  ENTRY_COLUMN.rule,
+  ENTRY_COLUMN.symbol,
+  ENTRY_COLUMN.path,
+  ENTRY_COLUMN.state,
+  ENTRY_COLUMN.note,
+];
+/** Whether the finding of an entry is still there. */
+export const ENTRY_STATE = { all: "", open: "open", done: "done" } as const;
+export type EntryState = (typeof ENTRY_STATE)[keyof typeof ENTRY_STATE];
+/** The tabs of the dialog: the rules come with a later step. */
+export const ENTRIES_TAB = { conventions: "conventions", rules: "rules" } as const;
+export type EntriesTab = (typeof ENTRIES_TAB)[keyof typeof ENTRIES_TAB];
+/** Id prefix of the tab buttons of the dialog. */
+export const ENTRIES_TAB_PREFIX = "conventions-entries-tab-";
+/** Separates rule, path and symbol in the key of an entry. */
+export const ENTRY_KEY_SEPARATOR = "\u0000";
+/** The longest note, as the server accepts it. */
+export const NOTE_LIMIT = 500;
+/** The icon of the button that marks an entry of the baseline for removal. */
+export const REMOVE_ICON = "bin";
+/** The keys of the note field. */
+export const KEY = { enter: "Enter", escape: "Escape" } as const;

@@ -30,7 +30,7 @@ import { refreshJobs, runsElsewhere } from "./jobs";
 import { originText } from "./jobsView";
 import { LeftOut } from "./LeftOut";
 import { SyntaxNotice } from "./SyntaxNotice";
-import { ScanPerformance } from "./ScanPerformance";
+import { PipelineSection } from "./Pipeline";
 import { Progress } from "./Progress";
 import { latestRun } from "./run";
 import type { Run } from "./types";
@@ -213,11 +213,14 @@ export function ScanTab(props: { row: ProjectRow }) {
       <ScanMessages row={props.row} />
       <Show when={shown()} fallback={<Idle hasProjects={true} starting={starting()} />}>
         {(current) => (
-          <Progress
-            run={current()}
-            linesPerSecond={linesPerSecond(props.row, current())}
-            measured={!runsElsewhere(props.row.running_in)}
-          />
+          <>
+            <Progress
+              run={current()}
+              linesPerSecond={linesPerSecond(props.row, current())}
+              measured={!runsElsewhere(props.row.running_in)}
+            />
+            <PipelineSection run={current()} languages={props.row.languages} running={running()} />
+          </>
         )}
       </Show>
       <Indexer project={props.row.id} />
@@ -227,7 +230,6 @@ export function ScanTab(props: { row: ProjectRow }) {
       <Retention row={props.row} />
       <RecentScans row={props.row} />
       <Snapshots row={props.row} />
-      <ScanPerformance row={props.row} run={shown()} running={running()} />
     </div>
   );
 }

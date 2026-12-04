@@ -3,7 +3,7 @@
 .dim {
     position: fixed;
     inset: 48px 430px 28px 0;
-    background: rgb(0 0 0 / 0.12);
+    background: var(--backdrop-drawer);
     z-index: 40;
 }
 
@@ -18,7 +18,7 @@
     flex-direction: column;
     background: var(--surface);
     border-left: 1px solid var(--line);
-    box-shadow: -8px 0 24px rgb(0 0 0 / 0.12);
+    box-shadow: var(--shadow-drawer);
     z-index: 41;
     outline: none;
 }
@@ -47,20 +47,6 @@
 
 .fill {
     flex: 1;
-}
-
-.btn {
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    padding: 5px var(--space-10);
-    background: var(--surface);
-    color: var(--ink-2);
-    font: 12px var(--font-sans);
-    cursor: pointer;
-}
-
-.btn:hover {
-    background: var(--bg);
 }
 
 .ask {
@@ -209,16 +195,6 @@
     margin-top: var(--space-4);
 }
 
-.link {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--accent);
-    font: 12px var(--font-sans);
-    text-decoration: underline;
-    cursor: pointer;
-}
-
 .x {
     align-self: flex-start;
     padding: var(--space-4) var(--space-6);
@@ -256,10 +232,8 @@
     font-size: 12px;
 }
 
-.btn:focus-visible,
 .tab:focus-visible,
 .x:focus-visible,
-.link:focus-visible,
 .name:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 1px;

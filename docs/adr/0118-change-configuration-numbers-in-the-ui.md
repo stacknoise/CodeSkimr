@@ -1,6 +1,6 @@
 # 0118 – Change numbers and switches of the configuration in the UI
 
-Status: accepted (card of the product owner on 2026-11-28: gap "Einstellungen bearbeiten (E)" and "Variante A" of mock 45; follow-up of ADR 0092 and ADR 0103)
+Status: accepted (card of the product owner on 2026-11-28: gap "Einstellungen bearbeiten (E)" and "Variante A" of mock 45; follow-up of ADR 0092 and ADR 0103; decision 1 partly changed by ADR 0167)
 
 ## Context
 
@@ -18,7 +18,7 @@ Two kinds of value are different from the rest. Values that open a door (`level2
 
 Option 1.
 
-1. **Which values.** Only a number (whole or with a fraction) or a switch whose shipped default is a number or a switch, in one of these tables: `scan`, `conventions`, `similarity`, `export` (these count from the next scan or check) and `metrics`, `mcp`, `snapshots`, `watcher`, `annotations`, `graph`, `compare`, `keys` (read when the program starts). Two numbers of these tables stay locked because they delete kept data: `snapshots.retention_count` (old scans) and `annotations.dismissed_retention_days` (dismissed alerts). Everything else is not editable here: `level2`, `server`, `editor`, `ui`, `budgets` and `layers`, every text, list, path and secret. The allowlist is code (`ui_settings::editable`); a new table needs a decision of its own.
+1. **Which values.** Only a number (whole or with a fraction) or a switch whose shipped default is a number or a switch, in one of these tables: `scan`, `conventions`, `similarity`, `export` (these count from the next scan or check) and `metrics`, `mcp`, `snapshots`, `watcher`, `annotations`, `graph`, `compare`, `explain`, `keys` (read when the program starts). Two numbers of these tables stay locked because they delete kept data: `snapshots.retention_count` (old scans) and `annotations.dismissed_retention_days` (dismissed alerts). Everything else is not editable here: `level2`, `server`, `editor`, `ui`, `budgets` and `layers`, every text, list, path and secret. The allowlist is code (`ui_settings::editable`); a new table needs a decision of its own.
 2. **The file.** `ui-settings.json` gets a second member `values`, a flat map `"table.key": number | switch`, written and read like the rest of the file (ADR 0103 decision 1). When the file is read, an entry that is no longer editable or whose kind does not fit the default is dropped, so no file can keep the program from starting. The size limit of the file stays; the layer `ui` of the override chain is built from the file as TOML text.
 3. **Command.** `ui_settings.set_value` (permission `manage`, input `key` and `value`, where `null` forgets the saved value). A key outside the allowlist or a value of another kind is `API-101`. The configuration with the new value must resolve (`Config::resolve`, so a value out of range or a default above its maximum is `CFG-101`) before anything is written, so a saved value can never make the next start fail. If the file cannot be written: `APP-201`.
 4. **When it counts.** The values of the tables read per scan or check count from the next scan (the layers are read again at every call, as for the memory limit, ADR 0103 decision 4). The values read at the start of the program keep their running value; `settings.effective` shows the running value and names the saved one as `pending`, with the note that it counts from the next start.
@@ -38,3 +38,7 @@ Option 1.
 ## Update 2026-11-28
 
 On the wish of the product owner the tab "Effective settings" is called "Parameters" (de: "Parameter") and the dialog shows a short explanation of what the parameter does. The texts live in `locales/{de,en}/parameters.ftl`, one per editable key; a test fails if an editable key has none.
+
+## Update 2026-12-03
+
+Decision 1 is partly changed by ADR 0167: single numbers of `level2` (`timeout_seconds`, `max_memory_mb`, `max_output_bytes`, `max_index_bytes`, `min_mapped`, `max_created_symbols`, `max_parallel_runs`) and the whole table `budgets` may now be saved in the UI. `level2.enabled`, the two cooldowns, `server`, `editor`, `ui` and `layers` stay closed.

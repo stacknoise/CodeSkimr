@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { Button } from "../../shared/ui/Button";
 import { suggestedData } from "./bridges";
 import { openDialog } from "./dialog";
 import { inputOf } from "./edit";
@@ -20,15 +21,13 @@ function Draft(props: { draft: SuggestedRule; running: boolean }) {
           {sideText(props.draft.provider)}
         </div>
       </div>
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         disabled={props.running}
         title={t(props.running ? I18N_KEYS.BRIDGES_RUNNING : I18N_KEYS.BRIDGES_ACCEPT_HINT)}
         onClick={() => openDialog({ index: null, draft: inputOf(props.draft), remove: false })}
       >
         {t(I18N_KEYS.BRIDGES_ACCEPT)}
-      </button>
+      </Button>
     </div>
   );
 }

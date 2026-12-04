@@ -3,6 +3,8 @@ import { type MessageKey, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { ARROW, ARROW_HEAD, ARROW_ID, ATTRIBUTE, CORNER, GEOMETRY, HALF } from "./consts";
+import { unfold, unfolded } from "./explain";
+import { type ShownNode, analyse, foldFlow } from "./fold";
 import { labelOf } from "./link";
 import { type Arrow, type Box, layoutFlow } from "./layout";
 import type { ExplainAnswer, FlowEdge } from "./types";
@@ -17,10 +19,9 @@ const EDGE_WORD: Partial<Record<FlowEdge["kind"], MessageKey>> = {
 };
 
 /** The text of a box: Start and End are words, the others the first line of their code. */
-function textOf(box: Box, answer: ExplainAnswer): string {
-  const node = answer.flow.nodes[box.index];
-  if (node === undefined) {
-    return "";
+function textOf(node: ShownNode, answer: ExplainAnswer): string {
+  if (node.kind === "folded") {
+    return t(I18N_KEYS.EXPLAIN_NODE_FOLDED, { count: node.hidden ?? 0 });
   }
   if (node.kind === "start") {
     return t(I18N_KEYS.EXPLAIN_NODE_START);
@@ -69,27 +70,38 @@ function Shape(props: { box: Box }) {
   );
 }
 
-/** One box with its text; a click or Enter marks it and its lines. */
+/** A click on a box marks its lines; a click on a folded one opens the branch it hides. */
+function pickNode(node: ShownNode, mark: (index: number) => void): void {
+  if (node.owner === undefined) {
+    mark(node.id);
+  } else {
+    unfold(node.owner);
+  }
+}
+
+/** One box with its text; a click or Enter marks it and its lines, and opens it if it is folded. */
 function Node(props: {
   box: Box;
+  node: ShownNode;
   answer: ExplainAnswer;
   marked: boolean;
   onPick: (index: number) => void;
 }) {
-  const text = () => textOf(props.box, props.answer);
+  const text = () => textOf(props.node, props.answer);
   const pickable = () => props.box.kind !== "start" && props.box.kind !== "end";
+  const pick = () => pickNode(props.node, props.onPick);
   return (
     <g
       class={cx(styles.node, styles[props.box.kind], props.marked && styles.marked)}
       role={pickable() ? "button" : undefined}
       tabindex={pickable() ? 0 : undefined}
-      aria-pressed={pickable() ? props.marked : undefined}
-      {...{ [ATTRIBUTE.node]: props.box.index }}
-      onClick={() => pickable() && props.onPick(props.box.index)}
+      aria-pressed={pickable() && props.node.owner === undefined ? props.marked : undefined}
+      {...{ [ATTRIBUTE.node]: props.node.id }}
+      onClick={() => pickable() && pick()}
       onKeyDown={(event) => {
         if (pickable() && (event.key === "Enter" || event.key === " ")) {
           event.preventDefault();
-          props.onPick(props.box.index);
+          pick();
         }
       }}
     >
@@ -115,7 +127,13 @@ function Edge(props: { arrow: Arrow }) {
       <path class={styles.edge} d={props.arrow.path} marker-end={`url(#${ARROW_ID})`} />
       <Show when={word()}>
         {(key) => (
-          <text class={styles.edgeWord} x={props.arrow.labelX} y={props.arrow.labelY}>
+          <text
+            class={styles.edgeWord}
+            x={props.arrow.labelX}
+            y={props.arrow.labelY}
+            text-anchor={props.arrow.labelAnchor}
+            dominant-baseline="central"
+          >
             {t(key())}
           </text>
         )}
@@ -149,7 +167,9 @@ export function FlowDiagram(props: {
   marked: number | null;
   onPick: (index: number) => void;
 }) {
-  const picture = createMemo(() => layoutFlow(props.answer.flow.nodes, props.answer.flow.edges));
+  const found = createMemo(() => analyse(props.answer.flow.nodes, props.answer.flow.edges));
+  const shown = createMemo(() => foldFlow(props.answer.flow, unfolded(), found()));
+  const picture = createMemo(() => layoutFlow(shown().nodes, shown().edges));
   return (
     <svg
       class={styles.diagram}
@@ -165,8 +185,9 @@ export function FlowDiagram(props: {
         {(box) => (
           <Node
             box={box}
+            node={shown().nodes[box.index] as ShownNode}
             answer={props.answer}
-            marked={props.marked === box.index}
+            marked={props.marked === shown().nodes[box.index]?.id}
             onPick={props.onPick}
           />
         )}

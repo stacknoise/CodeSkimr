@@ -2,8 +2,9 @@ import { createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TabBar, type TabItem } from "../../shared/ui/TabBar";
-import { cx } from "../../shared/ui/cx";
+import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import type { Failure } from "../explorer/failure";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { ConflictDialog } from "./ConflictDialog";
 import {
   EDIT_TAB,
@@ -23,7 +24,7 @@ import type { Conflict, Draft, Instruction } from "./types";
 import styles from "./Instructions.module.css";
 
 /** The draft that the editor starts with: the section as it is, or an empty one. */
-function startDraft(base: Instruction | null): Draft {
+export function startDraft(base: Instruction | null): Draft {
   const scope = newSectionScope();
   if (base === null) {
     return scope === null
@@ -40,7 +41,7 @@ function startDraft(base: Instruction | null): Draft {
 }
 
 /** Whether a draft can be saved: it has a title, and a scope that names a place has its name. */
-function complete(draft: Draft): boolean {
+export function complete(draft: Draft): boolean {
   const named = draft.scopeKind === SCOPE_KIND.project || draft.scopeName.trim() !== "";
   return draft.title.trim() !== "" && named;
 }
@@ -51,20 +52,12 @@ function ScopeFields(props: { draft: Draft; change: (part: Partial<Draft>) => vo
     <div class={styles.field}>
       <span class={styles.fieldLabel}>{t(I18N_KEYS.INSTR_FIELD_SCOPE)}</span>
       <div class={styles.scopeRow}>
-        <div class={styles.segments} role="group" aria-label={t(I18N_KEYS.INSTR_FIELD_SCOPE)}>
-          <For each={SCOPE_KINDS}>
-            {(kind) => (
-              <button
-                type="button"
-                class={cx(styles.segment, props.draft.scopeKind === kind.id && styles.on)}
-                aria-pressed={props.draft.scopeKind === kind.id}
-                onClick={() => props.change({ scopeKind: kind.id, scopeName: "" })}
-              >
-                {t(kind.label)}
-              </button>
-            )}
-          </For>
-        </div>
+        <ToggleGroup
+          label={t(I18N_KEYS.INSTR_FIELD_SCOPE)}
+          options={SCOPE_KINDS.map((kind) => ({ id: kind.id, text: t(kind.label) }))}
+          value={props.draft.scopeKind}
+          onChange={(scopeKind) => props.change({ scopeKind, scopeName: "" })}
+        />
         <Show when={NAME_HINTS[props.draft.scopeKind]}>
           {(hint) => (
             <input
@@ -129,7 +122,7 @@ function TextFields(props: { draft: Draft; change: (part: Partial<Draft>) => voi
 }
 
 /** The fields of the form: title, scope, text and the reason of the change. */
-function Fields(props: { draft: Draft; change: (part: Partial<Draft>) => void }) {
+export function Fields(props: { draft: Draft; change: (part: Partial<Draft>) => void }) {
   return (
     <>
       <label class={styles.field}>
@@ -157,7 +150,7 @@ function Fields(props: { draft: Draft; change: (part: Partial<Draft>) => void })
 }
 
 /** The state of saving: the draft, whether a save runs, its failure and the open conflict. */
-function createSaving(project: () => number, initial: Draft) {
+export function createSaving(project: () => number, initial: Draft) {
   const [draft, setDraft] = createSignal<Draft>(initial);
   const [saving, setSaving] = createSignal(false);
   const [failure, setFailure] = createSignal<Failure | null>(null);
@@ -177,7 +170,36 @@ function createSaving(project: () => number, initial: Draft) {
     }
   };
   const change = (part: Partial<Draft>) => setDraft((now) => ({ ...now, ...part }));
-  return { draft, change, saving, failure, conflict, setConflict, save };
+  const dirty = () =>
+    (Object.keys(initial) as (keyof Draft)[]).some((key) => draft()[key] !== initial[key]);
+  const reset = () => {
+    setDraft(initial);
+    setFailure(null);
+  };
+  return { draft, change, saving, failure, conflict, setConflict, save, dirty, reset };
+}
+
+/** The state of saving that the editor and the popup share. */
+export type Saving = ReturnType<typeof createSaving>;
+
+/** The conflict dialog of a save, if one is open (mock 57 b). */
+export function ConflictHost(props: { state: Saving }) {
+  return (
+    <Show when={props.state.conflict()}>
+      {(open) => (
+        <ConflictDialog
+          conflict={open()}
+          busy={props.state.saving()}
+          onCancel={() => props.state.setConflict(null)}
+          onTake={() => {
+            props.state.setConflict(null);
+            showSaved(open().theirs);
+          }}
+          onKeep={() => void props.state.save(open().theirs)}
+        />
+      )}
+    </Show>
+  );
 }
 
 /** The editor of a section (mock 56 d): the text is Markdown with a preview, and saving replaces
@@ -192,34 +214,17 @@ export function Editor(props: { project: number; base: Instruction | null }) {
         <Fields draft={state.draft()} change={state.change} />
         <Show when={state.failure()}>{(failed) => <Problem failure={failed()} />}</Show>
         <div class={styles.actions}>
-          <button type="button" class={styles.secondary} onClick={backToReading}>
-            {t(I18N_KEYS.INSTR_DISCARD)}
-          </button>
-          <button
-            type="button"
-            class={styles.primary}
+          <Button onClick={backToReading}>{t(I18N_KEYS.INSTR_DISCARD)}</Button>
+          <PrimaryButton
             disabled={state.saving() || !complete(state.draft())}
             onClick={() => void state.save(props.base)}
           >
             {state.saving() ? t(I18N_KEYS.INSTR_SAVING) : t(I18N_KEYS.INSTR_SAVE)}
-          </button>
+          </PrimaryButton>
         </div>
       </div>
       <p class={styles.note}>{t(I18N_KEYS.INSTR_EDIT_NOTE)}</p>
-      <Show when={state.conflict()}>
-        {(open) => (
-          <ConflictDialog
-            conflict={open()}
-            busy={state.saving()}
-            onCancel={() => state.setConflict(null)}
-            onTake={() => {
-              state.setConflict(null);
-              showSaved(open().theirs);
-            }}
-            onKeep={() => void state.save(open().theirs)}
-          />
-        )}
-      </Show>
+      <ConflictHost state={state} />
     </section>
   );
 }

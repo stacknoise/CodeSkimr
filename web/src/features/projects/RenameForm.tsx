@@ -2,6 +2,7 @@ import { Show } from "solid-js";
 import { Icon } from "../../shared/ui/Icon";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { BareButton, Button } from "../../shared/ui/Button";
 import { busyReason, projectBusy } from "./busy";
 import { RENAME_ICON, RENAME_ICON_SIZE } from "./consts";
 import {
@@ -36,17 +37,12 @@ export function RenameField(props: { id: number; name: string }) {
           spellcheck={false}
           autocomplete="off"
         />
-        <button
-          type="submit"
-          class={styles.action}
-          disabled={renameSaving()}
-          aria-busy={renameSaving()}
-        >
+        <Button small type="submit" disabled={renameSaving()} aria-busy={renameSaving()}>
           {renameSaving() ? t(I18N_KEYS.PROJECTS_RENAME_SAVING) : t(I18N_KEYS.PROJECTS_RENAME_SAVE)}
-        </button>
-        <button type="button" class={styles.action} onClick={cancelRename}>
+        </Button>
+        <Button small onClick={cancelRename}>
           {t(I18N_KEYS.PROJECTS_RENAME_CANCEL)}
-        </button>
+        </Button>
       </form>
     </Show>
   );
@@ -56,8 +52,7 @@ export function RenameField(props: { id: number; name: string }) {
 export function RenameButton(props: { id: number; name: string }) {
   return (
     <Show when={renamingProject()?.id !== props.id}>
-      <button
-        type="button"
+      <BareButton
         class={styles.pencil}
         aria-label={t(I18N_KEYS.PROJECTS_RENAME, { name: props.name })}
         title={busyReason(props.id) ?? t(I18N_KEYS.PROJECTS_RENAME_BUTTON)}
@@ -68,7 +63,7 @@ export function RenameButton(props: { id: number; name: string }) {
         }}
       >
         <Icon name={RENAME_ICON} size={RENAME_ICON_SIZE} />
-      </button>
+      </BareButton>
     </Show>
   );
 }

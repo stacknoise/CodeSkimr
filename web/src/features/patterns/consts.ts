@@ -39,16 +39,16 @@ export const FIRST_STEP = 0;
 export const STEP_MOVE = { ArrowLeft: -1, ArrowRight: 1 } as const;
 
 /** The size of the diagram: the same viewBox for every lesson. */
-export const DIAGRAM_VIEW_BOX = "0 0 560 240";
+export const DIAGRAM_VIEW_BOX = "0 0 600 240";
 export const ARROW_ID = "patterns-arrow";
 export const ARROW_VIEW_BOX = "0 0 10 10";
 export const ARROW_SIZE = 7;
 export const ARROW_REF = { x: 9, y: 5 } as const;
 export const ARROW_SHAPE = "M0 0L10 5L0 10z";
-export const BOX_HEIGHT = 52;
+export const BOX_HEIGHT = 40;
 export const BOX_RADIUS = 8;
-export const TITLE_OFFSET = 22;
-export const SUB_OFFSET = 40;
+export const TITLE_OFFSET = 17;
+export const SUB_OFFSET = 32;
 export const TEXT_MIDDLE = "middle";
 
 /** The first lesson of the list, and the id of the page when there is none. */
@@ -66,11 +66,6 @@ export const HALF = 2;
 
 /** Id of the command that finds the patterns in the newest scan (ADR 0152). */
 export const COMMAND_PATTERNS_FIND = "patterns.find";
-/** The tabs of the page, and the prefix of the ids of their buttons. */
-export const TAB = { catalogue: "catalogue", project: "project" } as const;
-export type PatternsTab = (typeof TAB)[keyof typeof TAB];
-export const TAB_ID_PREFIX = "patterns-tab-";
-export const TAB_PANEL_ID = "patterns-panel";
 /** The roles and certainties of a place, with the text of each. */
 export const ROLE_LABEL: Record<string, MessageKey> = {
   base: I18N_KEYS.PATTERNS_ROLE_BASE,
@@ -104,3 +99,9 @@ export const PLACE_COLUMNS = [
 ] as const;
 /** The separator of a list of languages in the note. */
 export const LANGUAGE_JOIN = ", ";
+
+/** The line break of the code of a lesson. */
+export const LINE_BREAK = "\n";
+
+/** The key under which the width of the side panel with the roles of a place is remembered. */
+export const PANEL_PANE_KEY = "patterns.panel";

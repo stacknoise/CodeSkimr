@@ -1,7 +1,8 @@
 # design/tokens.toml - design tokens of the UI (blueprint 15.3, ADR 0021, ADR 0028).
 # tools/codegen turns this file into web/src/shared/theme/tokens.css, tokens.ts and
-# web/public/theme-init.js. Every theme defines every token; the job `codegen` fails if one is
-# missing or if a text/background pair is below 4.5:1 (blueprint 15.3, "Rules").
+# web/public/theme-init.js. Every theme defines every colour token (the values of [shared] are the
+# same in all themes); the job `codegen` fails if one is missing or if a text/background pair is
+# below 4.5:1 (blueprint 15.3, "Rules").
 # A theme is a table below [themes]; its display name is in locales/*/settings.ftl.
 
 [meta]
@@ -20,6 +21,22 @@ font_sans = "Inter"
 font_mono = "JetBrains Mono"
 radius = { badge = 4, button = 6, card = 8, panel = 10, dialog = 14 }
 spacing = [4, 6, 8, 10, 12, 16, 24, 32]
+# Shadows by use: a dialog over a scrim, a popup or menu that opens beside its button, a drawer
+# that slides in from the right.
+shadow = { dialog = "0 18px 50px rgb(0 0 0 / 0.28)", popup = "0 12px 32px rgb(0 0 0 / 0.25)", drawer = "-8px 0 24px rgb(0 0 0 / 0.12)" }
+# The dark surface behind a dialog (a scrim) and behind a drawer, by use.
+backdrop = { dialog = "rgb(10 14 20 / 0.42)", drawer = "rgb(0 0 0 / 0.12)" }
+
+# What a theme draws otherwise than [shared]: a black shadow hardly shows on the dark theme, so it
+# gets a stronger one with a faint light edge, and a darker surface behind dialogs and drawers.
+# The light edge (1px, white at 6 %) is repeated in each shadow on purpose: a token holds one whole
+# shadow value, so there is no shared part to reference.
+[overrides.dunkel]
+shadow-dialog = "0 18px 50px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.06)"
+shadow-popup = "0 12px 32px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.06)"
+shadow-drawer = "-8px 0 24px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.06)"
+backdrop-dialog = "rgb(0 0 0 / 0.6)"
+backdrop-drawer = "rgb(0 0 0 / 0.35)"
 
 [themes.hell]
 bg = "#F6F7F9"

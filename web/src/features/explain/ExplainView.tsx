@@ -2,6 +2,8 @@ import { createEffect, createMemo, For, type JSX, Show } from "solid-js";
 import syntax from "../../shared/code/Syntax.module.css";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { ORIENTATION, SIDE } from "../../shared/layout/consts";
+import { Splitter } from "../../shared/layout/Splitter";
 import { activeProject } from "../../shared/project/active";
 import { cx } from "../../shared/ui/cx";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
@@ -9,8 +11,17 @@ import { TabBar, type TabItem } from "../../shared/ui/TabBar";
 import { projectBusy } from "../projects/busy";
 import { languageName } from "../projects/format";
 import type { Segment } from "../explorer/segments";
+import { Button } from "../../shared/ui/Button";
 import { ChooseView } from "./ChooseView";
-import { ATTRIBUTE, CALLABLE_KINDS, PART, PART_ID_PREFIX, type Part } from "./consts";
+import {
+  ATTRIBUTE,
+  CALLABLE_KINDS,
+  PANE_WIDTH_VAR,
+  PART,
+  PART_ID_PREFIX,
+  type Part,
+} from "./consts";
+import { explainWidth } from "./panes";
 import {
   choosingView,
   explainFailure,
@@ -93,13 +104,16 @@ function Notes(props: { answer: ExplainAnswer }) {
 
 function Columns(props: { answer: ExplainAnswer }) {
   return (
-    <div class={styles.columns}>
-      <section class={styles.column}>
+    <div class={styles.columns} style={{ [PANE_WIDTH_VAR]: `${explainWidth.size()}px` }}>
+      <section class={cx(styles.column, styles.first)}>
         <h4>
           {t(I18N_KEYS.EXPLAIN_SOURCE_HEADING, { language: languageName(props.answer.language) })}
         </h4>
         <Code answer={props.answer} />
       </section>
+      <div class={styles.handle}>
+        <Splitter pane={explainWidth} orientation={ORIENTATION.vertical} side={SIDE.before} />
+      </div>
       <section class={styles.column}>
         <h4>
           {t(I18N_KEYS.EXPLAIN_FLOW_HEADING)}
@@ -121,13 +135,9 @@ function ViewBar() {
     <div class={styles.bar}>
       <span class={styles.dim}>{t(I18N_KEYS.EXPLAIN_VIEW_LABEL)}</span>
       <span class={styles.current}>{t(I18N_KEYS.EXPLAIN_VIEW_FLOW)}</span>
-      <button
-        type="button"
-        title={t(I18N_KEYS.EXPLAIN_CHOOSE_TIP)}
-        onClick={() => setChoosingView(true)}
-      >
+      <Button title={t(I18N_KEYS.EXPLAIN_CHOOSE_TIP)} onClick={() => setChoosingView(true)}>
         {t(I18N_KEYS.EXPLAIN_CHOOSE)}
-      </button>
+      </Button>
     </div>
   );
 }

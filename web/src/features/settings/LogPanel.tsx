@@ -1,3 +1,4 @@
+// code-plain: lines of a log, no code
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { errorCodeOf } from "../../shared/api/client";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
@@ -5,6 +6,8 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { size } from "../projects/format";
+import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
+import { ARIA_ROLE } from "../../shared/ui/consts";
 import {
   COPIED_MS,
   LOG_LEVEL_TEXTS,
@@ -57,16 +60,15 @@ function Levels(props: { status: LogStatus; onFailure: (error: unknown) => void 
     <div class={styles.levels} role="radiogroup" aria-label={t(I18N_KEYS.SETTINGS_LOG_LEVEL)}>
       <For each={props.status.levels}>
         {(level) => (
-          <button
-            type="button"
-            role="radio"
+          <BareButton
+            role={ARIA_ROLE.radio}
             class={styles.level}
             aria-checked={props.status.level === level}
             disabled={!props.status.adjustable}
             onClick={() => choose(level)}
           >
             {levelText(level)}
-          </button>
+          </BareButton>
         )}
       </For>
     </div>
@@ -103,23 +105,21 @@ function Actions(props: { status: LogStatus; onFailure: (error: unknown) => void
   };
   return (
     <div class={styles.row}>
-      <button type="button" class={`${styles.button} ${styles.primary}`} onClick={copy}>
+      <PrimaryButton onClick={copy}>
         {note() === NOTE.copied ? t(I18N_KEYS.SETTINGS_LOG_COPIED) : t(I18N_KEYS.SETTINGS_LOG_COPY)}
-      </button>
-      <button
-        type="button"
-        class={styles.button}
+      </PrimaryButton>
+      <Button
         disabled={!props.status.can_open_folder}
         title={props.status.can_open_folder ? undefined : t(I18N_KEYS.SETTINGS_LOG_FOLDER_OFF)}
         onClick={() => void openLogFolder().catch(props.onFailure)}
       >
         {t(I18N_KEYS.SETTINGS_LOG_OPEN_FOLDER)}
-      </button>
-      <button type="button" class={styles.button} onClick={clear}>
+      </Button>
+      <Button onClick={clear}>
         {note() === NOTE.cleared
           ? t(I18N_KEYS.SETTINGS_LOG_CLEARED)
           : t(I18N_KEYS.SETTINGS_LOG_CLEAR)}
-      </button>
+      </Button>
       <span class={styles.muted}>{t(I18N_KEYS.SETTINGS_LOG_COPY_HINT)}</span>
       <Show when={note() === NOTE.copyFailed}>
         <ErrorNote

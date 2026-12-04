@@ -316,6 +316,9 @@ pub const EXPORT_ID: &str = "id";
 /// The gap between two rows is divided by this to get the space a layer band adds above and
 /// below its boxes.
 pub const BAND_PAD_DIVISOR: u32 = 2;
+/// The gap between two rows is divided by this to get the vertical gap between two lines of one
+/// wrapped row.
+pub const LINE_GAP_DIVISOR: u32 = 2;
 /// A line of a wrapped row is centred: the free space is divided by this and put on the left.
 pub const CENTRE_DIVISOR: u32 = 2;
 /// The fewest boxes in a line of a row, whatever the configuration says.
@@ -537,7 +540,7 @@ pub const SHORTCUT_CRITICAL: &str = "K";
 pub const SHORTCUT_NOTE: &str = "N";
 /// Default shortcut of `annotations.add_task`.
 pub const SHORTCUT_TASK: &str = "T";
-/// The author of every annotation until the team edition has accounts (ADR 0068).
+/// The name for a person when the environment names none (ADR 0068, ADR 0153).
 pub const LOCAL_AUTHOR: &str = "local";
 
 /// `Level2Answer::state` when a background task runs level 2.
@@ -913,6 +916,25 @@ pub const CONVENTIONS_BASELINE: &str = "conventions.baseline";
 pub const CONVENTIONS_BASELINE_TITLE: &str = i18n::COMMAND_CONVENTIONS_BASELINE_TITLE;
 /// Description key of `conventions.baseline`.
 pub const CONVENTIONS_BASELINE_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_BASELINE_DESCRIPTION;
+/// Id of the command that lists the entries of the baseline of known findings (ADR 0176).
+pub const CONVENTIONS_BASELINE_ENTRIES: &str = "conventions.baseline_entries";
+/// Title key of `conventions.baseline_entries`.
+pub const CONVENTIONS_BASELINE_ENTRIES_TITLE: &str =
+    i18n::COMMAND_CONVENTIONS_BASELINE_ENTRIES_TITLE;
+/// Description key of `conventions.baseline_entries`.
+pub const CONVENTIONS_BASELINE_ENTRIES_DESCRIPTION: &str =
+    i18n::COMMAND_CONVENTIONS_BASELINE_ENTRIES_DESCRIPTION;
+/// Id of the command that removes entries of the baseline and sets their notes (ADR 0176).
+pub const CONVENTIONS_BASELINE_EDIT: &str = "conventions.baseline_edit";
+/// Title key of `conventions.baseline_edit`.
+pub const CONVENTIONS_BASELINE_EDIT_TITLE: &str = i18n::COMMAND_CONVENTIONS_BASELINE_EDIT_TITLE;
+/// Description key of `conventions.baseline_edit`.
+pub const CONVENTIONS_BASELINE_EDIT_DESCRIPTION: &str =
+    i18n::COMMAND_CONVENTIONS_BASELINE_EDIT_DESCRIPTION;
+/// How many entries one call of `conventions.baseline_edit` may remove or annotate.
+pub const MAX_BASELINE_EDITS: usize = 10_000;
+/// How long the note of an entry may be, in characters.
+pub const MAX_BASELINE_NOTE_CHARS: usize = 500;
 /// Id of the command that switches convention rules and changes their limits.
 pub const CONVENTIONS_SET: &str = "conventions.set";
 /// Title key of `conventions.set`.

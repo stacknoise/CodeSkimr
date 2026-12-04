@@ -8,8 +8,6 @@ import { pendingFocus } from "../../shared/navigation/navigation";
 import { compareWithCurrent, resetChange, showChangeTab } from "./change";
 import { ChangeScreen } from "./ChangeScreen";
 import { TAB } from "./consts";
-import { projectRow } from "../../tests/projectRow";
-import { refreshProjects } from "../projects/projects";
 import type { ChangeAnswer, MetricsAnswer, SymbolOut, UsageOut } from "./types";
 
 /** Opens the screen on a view the way an address with `?tab=` does (ADR 0157). */
@@ -30,7 +28,13 @@ function symbol(id: number, name: string, signature: string, visibility = "publi
   };
 }
 
-function usage(path: string, line: number, status: string, confidence = "certain"): UsageOut {
+function usage(
+  path: string,
+  line: number,
+  status: string,
+  confidence = "certain",
+  verified = false,
+): UsageOut {
   return {
     from: { id: line, kind: "method", qualified_name: `Shop.Checkout.Flow${line}` },
     path,
@@ -38,6 +42,7 @@ function usage(path: string, line: number, status: string, confidence = "certain
     column: 5,
     kind: "call",
     confidence,
+    verified,
     status,
   };
 }
@@ -140,7 +145,7 @@ const ANSWER: ChangeAnswer = {
           total: 3,
           is_cut: false,
           items: [
-            usage("Checkout/Flow.cs", 118, "not_touched"),
+            usage("Checkout/Flow.cs", 118, "not_touched", "certain", true),
             usage("Checkout/Flow.cs", 164, "not_touched", "probable"),
             usage("Orders/Service.cs", 88, "adapted"),
           ],
@@ -198,6 +203,28 @@ describe("ChangeScreen, view Impact", () => {
     const panel = within(screen.getByRole("region", { name: "Usages of the selected symbol" }));
     expect(panel.getByText("Changed signature")).toBeInTheDocument();
     expect(panel.getByText(/Only direct usages are known/)).toBeInTheDocument();
+  });
+
+  it("narrows the usages to the verified or the presumed ones and starts again at all for another symbol (ADR 0171)", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    const grid = await screen.findByRole("grid", { name: "Symbols the change touches" });
+    const panel = () =>
+      within(screen.getByRole("region", { name: "Usages of the selected symbol" }));
+    expect(
+      await screen.findByText("Preliminary: 2 of 3 places are not verified"),
+    ).toBeInTheDocument();
+    fireEvent.click(panel().getByRole("button", { name: "Verified only 1" }));
+    expect(panel().getByText("118")).toBeInTheDocument();
+    expect(panel().queryByText("164")).toBeNull();
+    fireEvent.click(panel().getByRole("button", { name: "Presumed only 2" }));
+    expect(panel().queryByText("118")).toBeNull();
+    fireEvent.click(panel().getByRole("button", { name: "All 3" }));
+    fireEvent.click(panel().getByRole("button", { name: "Verified only 1" }));
+    grid.focus();
+    fireEvent.keyDown(grid, { key: "ArrowUp" });
+    const certainty = within(panel().getByRole("group", { name: "Certainty" }));
+    expect(certainty.getByRole("button", { name: /^All/ })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("selects a row with the arrow keys and lists only the open places until 'All' is pressed", async () => {
@@ -858,7 +885,7 @@ describe("ChangeScreen, without an answer", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("CMP-301");
   });
 
-  it("offers a full scan, next to the copy button, when the naming rules differ", async () => {
+  it("offers no full scan button when the naming rules differ, only the copy button", async () => {
     serveChange({
       "scans.impact": () => answer({ code: "CMP-301" }, 409),
       "projects.rescan": () => answer({}),
@@ -867,34 +894,8 @@ describe("ChangeScreen, without an answer", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("CMP-301");
     expect(within(alert).getByRole("button", { name: "Copy details" })).toBeInTheDocument();
-    fireEvent.click(within(alert).getByRole("button", { name: "Start full scan" }));
-    await vi.waitFor(() => expect(bodiesOf("projects.rescan")).toHaveLength(1));
-    expect(bodiesOf("projects.rescan")[0]).toMatchObject({ project: 1, full: true });
-  });
-
-  it("greys out the full scan with the reason while a scan runs", async () => {
-    serveChange({
-      "scans.impact": () => answer({ code: "CMP-301" }, 409),
-      "projects.list": () => answer([projectRow({ id: 1, running: true })]),
-    });
-    await refreshProjects();
-    render(() => <ChangeScreen />);
-    const button = await screen.findByRole("button", { name: "Start full scan" });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute("title", "Not possible while a scan is running.");
-  });
-
-  it("names the other program in the reason and starts nothing on a click", async () => {
-    serveChange({
-      "scans.impact": () => answer({ code: "CMP-301" }, 409),
-      "projects.list": () => answer([projectRow({ id: 1, running: true, running_in: "terminal" })]),
-    });
-    await refreshProjects();
-    render(() => <ChangeScreen />);
-    const button = await screen.findByRole("button", { name: "Start full scan" });
-    expect(button).toBeDisabled();
-    expect(button.getAttribute("title")).toMatch(/runs/);
-    fireEvent.click(button);
+    expect(screen.queryByRole("button", { name: "Start full scan" })).toBeNull();
+    expect(alert).toHaveTextContent('On the tab "Scan" of the project, start a full scan');
     expect(bodiesOf("projects.rescan")).toHaveLength(0);
   });
 

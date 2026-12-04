@@ -3,8 +3,10 @@ import { CHIP_SEPARATOR } from "../../app/consts";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
 import { REVIEW_CHANGED_CODE, HINT_LABELS, SIGN } from "./consts";
 import type { Failure } from "../explorer/failure";
+import { Button, DangerButton, PrimaryButton } from "../../shared/ui/Button";
 import { droppedLines, hintKinds, markedLines } from "./hints";
 import { whenLong } from "./format";
 import { AuthorMark } from "./Marks";
@@ -12,6 +14,7 @@ import { Problem } from "./Problem";
 import { ScopeLink } from "./Scope";
 import { startEditingProposal } from "./state";
 import { approveReview, rejectReview } from "./store";
+import { reviewPanelWidth } from "./layout";
 import type { MarkedLine, Review } from "./types";
 import styles from "./Instructions.module.css";
 
@@ -41,6 +44,7 @@ function Line(props: { line: MarkedLine }) {
 function RawText(props: { review: Review }) {
   const dropped = () => droppedLines(props.review.text, props.review.approved);
   return (
+    // code-plain: the raw text of a proposal with the marks of the checks, no code.
     <pre class={styles.raw} aria-label={t(I18N_KEYS.INSTR_REVIEW_RAW)}>
       <For each={markedLines(props.review.text, props.review.approved)}>
         {(line) => <Line line={line} />}
@@ -121,31 +125,19 @@ function DecisionButtons(props: {
 }) {
   return (
     <div class={styles.actions}>
-      <button
-        type="button"
-        class={styles.primary}
+      <PrimaryButton
         disabled={!props.confirmed || props.busy}
         title={props.confirmed ? undefined : t(I18N_KEYS.INSTR_REVIEW_APPROVE_HINT)}
         onClick={() => props.onDecide(approveReview)}
       >
         {t(I18N_KEYS.INSTR_REVIEW_APPROVE)}
-      </button>
-      <button
-        type="button"
-        class={styles.secondary}
-        disabled={props.busy}
-        onClick={() => editProposal(props.review)}
-      >
+      </PrimaryButton>
+      <Button disabled={props.busy} onClick={() => editProposal(props.review)}>
         {t(I18N_KEYS.INSTR_REVIEW_EDIT)}
-      </button>
-      <button
-        type="button"
-        class={styles.danger}
-        disabled={props.busy}
-        onClick={() => props.onDecide(rejectReview)}
-      >
+      </Button>
+      <DangerButton disabled={props.busy} onClick={() => props.onDecide(rejectReview)}>
         {t(I18N_KEYS.INSTR_REVIEW_REJECT)}
-      </button>
+      </DangerButton>
     </div>
   );
 }
@@ -193,8 +185,8 @@ export function ReviewDetail(props: {
   onFailed: (failure: Failure | null) => void;
 }) {
   return (
-    <aside class={styles.detail} aria-label={props.review.title}>
-      <h2>{props.review.title}</h2>
+    <SidePanel pane={reviewPanelWidth} label={props.review.title}>
+      <SidePanelHead title={props.review.title} />
       <p class={styles.meta}>
         {t(I18N_KEYS.INSTR_APPLIES_TO)} <ScopeLink scope={props.review.instruction.scope} />
       </p>
@@ -222,6 +214,6 @@ export function ReviewDetail(props: {
         )}
       </Show>
       <Decision project={props.project} review={props.review} onFailed={props.onFailed} />
-    </aside>
+    </SidePanel>
   );
 }

@@ -1,0 +1,36 @@
+/* A row of buttons of which one is pressed: the direction choice of the usages, the certainty
+ * filter and the choices of the statistics (issue #1259, docs/design.md rule 4). */
+.group {
+    display: flex;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    overflow: hidden;
+}
+
+.group button {
+    height: 32px;
+    padding: 0 var(--space-12);
+    border: 0;
+    border-left: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-2);
+    font: 12.5px var(--font-sans);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.group button:first-child {
+    border-left: 0;
+}
+
+.group button.on {
+    background: var(--accent-bg);
+    color: var(--accent);
+    font-weight: 500;
+}
+
+.group button:disabled {
+    color: var(--faint);
+    background: var(--bg);
+    cursor: not-allowed;
+}

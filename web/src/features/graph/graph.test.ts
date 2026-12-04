@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { LEVEL } from "./consts";
 import { graphLevel, resetGraph, setGraphFocus, setGraphLevel } from "./graph";
-import { arrowInset, edgeKind, edgePath, relatedTo, shown } from "./geometry";
+import {
+  arrowInset,
+  bandPlace,
+  edgeKind,
+  edgeLabelAt,
+  edgePath,
+  pairShift,
+  probableOpacity,
+  probableTouches,
+  relatedTo,
+  shown,
+} from "./geometry";
 import { neighboursOf, violations } from "./neighbours";
 import type { LayerBox, LayerLink } from "./types";
 import { fit, pan, zoomAt } from "./viewport";
@@ -36,9 +47,9 @@ describe("edges", () => {
     expect(edgeKind(link("core", "ui", 1, true), "ui")).toBe("violation");
   });
 
-  it("draws a cycle edge red only without a selection or when it touches the selection", () => {
+  it("draws a cycle edge red only when it touches the selection, never without one", () => {
     const cycle = { ...link("ui", "core"), in_cycle: true };
-    expect(edgeKind(cycle, null)).toBe("cycle");
+    expect(edgeKind(cycle, null)).toBe("weak");
     expect(edgeKind(cycle, "ui")).toBe("cycle");
     expect(edgeKind(cycle, "core")).toBe("cycle");
     expect(edgeKind(cycle, "db")).toBe("weak");
@@ -69,6 +80,50 @@ describe("edges", () => {
     expect(edgePath(box("a", 0, 100), box("b", 200, 100), inset)).toBe(
       "M50 100 C50 66 250 66 250 86",
     );
+  });
+});
+
+describe("the two directions of a pair", () => {
+  const pair = [link("a", "b"), link("b", "a"), link("a", "c")];
+
+  it("moves a link with a counterpart sideways, in opposite ways, and leaves the others alone", () => {
+    expect(pairShift(pair[0]!, pair)).toBe(28);
+    expect(pairShift(pair[1]!, pair)).toBe(-28);
+    expect(pairShift(pair[2]!, pair)).toBe(0);
+  });
+
+  it("draws the path and puts the number on the same side, so the numbers do not overlap", () => {
+    const a = box("a", 0, 0);
+    const b = box("b", 200, 100);
+    expect(edgePath(a, b, 0, 28)).toBe("M78 40 C78 70 278 70 278 100");
+    expect(edgePath(b, a, 0, -28)).toBe("M222 100 C222 70 22 70 22 40");
+    expect(edgeLabelAt(a, b, 28).x).toBe(178);
+    expect(edgeLabelAt(b, a, -28).x).toBe(122);
+  });
+});
+
+describe("bands", () => {
+  it("are drawn 8 units apart: each gives up half of the gap at the top and at the bottom", () => {
+    expect(bandPlace({ y: 0, height: 60 })).toEqual({ y: 4, height: 52 });
+    expect(bandPlace({ y: 60, height: 60 })).toEqual({ y: 64, height: 52 });
+    expect(bandPlace({ y: 0, height: 6 }).height).toBe(0);
+  });
+});
+
+describe("probable edges", () => {
+  const edge = { from: "a", to: "b" };
+
+  it("are drawn in colour only where they touch the selection", () => {
+    expect(probableTouches(edge, null)).toBe(false);
+    expect(probableTouches(edge, "a")).toBe(true);
+    expect(probableTouches(edge, "c")).toBe(false);
+  });
+
+  it("are full at rest and where they touch, and step back apart from the selection with 'weak' on", () => {
+    expect(probableOpacity(edge, null, true)).toBe(1);
+    expect(probableOpacity(edge, "a", true)).toBe(1);
+    expect(probableOpacity(edge, "c", false)).toBe(1);
+    expect(probableOpacity(edge, "c", true)).toBe(0.35);
   });
 });
 

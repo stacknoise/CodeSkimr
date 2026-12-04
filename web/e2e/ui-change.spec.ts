@@ -208,6 +208,18 @@ function manyClasses(changed: boolean): string {
   return `${lines.join("\n")}\n`;
 }
 
+/** Adds a project with MANY classes in two scans and opens the screen Change on its list. */
+async function openManyChange(page: Page, harness: Harness, name: string) {
+  await addTwiceScanned(page, harness, name, {
+    before: manyClasses(false),
+    after: manyClasses(true),
+  });
+  await page.getByRole("link", { name: "Change", exact: true }).click();
+  const grid = page.getByRole("grid", { name: "Symbols the change touches" });
+  await expect(grid).toBeVisible({ timeout: SCAN_MS });
+  return grid;
+}
+
 /** The numbers of the count over the list: "12 of 120" (or "12 of 120 listed (130 in all)"). */
 async function counts(page: Page): Promise<{ shown: number; listed: number }> {
   const text =
@@ -228,13 +240,7 @@ function scroller(page: Page, role: "grid" | "table", name: string) {
 inEachTheme(
   "a long list scrolls in its own box, the page keeps its height, and the filter narrows it",
   async (page, harness, info, theme) => {
-    await addTwiceScanned(page, harness, `changemany${theme}`, {
-      before: manyClasses(false),
-      after: manyClasses(true),
-    });
-    await page.getByRole("link", { name: "Change", exact: true }).click();
-    const grid = page.getByRole("grid", { name: "Symbols the change touches" });
-    await expect(grid).toBeVisible({ timeout: SCAN_MS });
+    const grid = await openManyChange(page, harness, `changemany${theme}`);
 
     // The page does not grow: the window holds, the list has its own scrollbar.
     const heights = await page.evaluate(() => ({
@@ -385,4 +391,55 @@ test("the button column of the stored snapshots is a column of its own and every
 
   // A snapshot names how many files it holds.
   await expect(region.locator("tbody tr").first().locator("td").nth(3)).not.toHaveText("—");
+});
+
+test("Back from another screen finds the filter, the sort, the row and the scroll of Change (ADR 0157)", async ({
+  page,
+  harness,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const grid = await openManyChange(page, harness, "changeback");
+
+  const search = page.getByRole("searchbox", { name: "Search by qualified name" });
+  await search.fill("Item0");
+  await grid.getByRole("button", { name: "Symbol" }).click();
+  await expect(grid.getByRole("columnheader", { name: /Symbol/ })).toHaveAttribute(
+    "aria-sort",
+    "ascending",
+  );
+  // A press on a cell that is no link selects the row; then the list is scrolled.
+  await grid.locator("tbody tr").nth(3).locator("td").last().click();
+  const selected = await grid.locator("tr[aria-selected='true']").getAttribute("id");
+  expect(selected).not.toBeNull();
+  const list = scroller(page, "grid", "Symbols the change touches");
+  await list.evaluate((el) => el.scrollTo(0, 300));
+  const scrolled = await list.evaluate((el) => el.scrollTop);
+  expect(scrolled).toBeGreaterThan(0);
+  // The filter and the sort are in the address; the scroll is written a moment after the last move.
+  await expect.poll(() => page.url()).toContain("q=Item0");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (history.state as { views?: { change?: { data?: { scrolls?: { symbols?: number } } } } })
+            ?.views?.change?.data?.scrolls?.symbols ?? 0,
+      ),
+    )
+    .toBe(scrolled);
+
+  // Another screen has an address without the query of Change.
+  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  expect(page.url()).not.toContain("q=Item0");
+  await page.goBack();
+
+  await expect(page.getByRole("searchbox", { name: "Search by qualified name" })).toHaveValue(
+    "Item0",
+  );
+  const back = page.getByRole("grid", { name: "Symbols the change touches" });
+  await expect(back.getByRole("columnheader", { name: /Symbol/ })).toHaveAttribute(
+    "aria-sort",
+    "ascending",
+  );
+  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(scrolled);
+  await expect(back.locator("tr[aria-selected='true']")).toHaveAttribute("id", selected ?? "");
 });

@@ -4,17 +4,17 @@ category = "creation"
 
 [diagram]
 nodes = [
-  { id = "client", x = 20, y = 20, w = 140, title = "Caller", sub = "needs a button", dashed = true },
-  { id = "iface", x = 215, y = 20, w = 160, title = "WidgetFactory", sub = "button()" },
-  { id = "dark", x = 430, y = 20, w = 130, title = "DarkFactory", sub = "button" },
-  { id = "button", x = 215, y = 160, w = 140, title = "Button", sub = "draw()" },
-  { id = "dbtn", x = 430, y = 160, w = 130, title = "DarkButton", sub = "draw" },
+  { id = "client", x = 39, y = 26, w = 102, title = "Caller", sub = "needs a button", dashed = true },
+  { id = "iface", x = 240, y = 26, w = 110, title = "WidgetFactory", sub = "button()" },
+  { id = "dark", x = 447, y = 26, w = 96, title = "DarkFactory", sub = "button" },
+  { id = "button", x = 247, y = 166, w = 76, title = "Button", sub = "draw()" },
+  { id = "dbtn", x = 450, y = 166, w = 90, title = "DarkButton", sub = "draw" },
 ]
 edges = [
-  { id = "uses", path = "M160 46H213" },
-  { id = "is", path = "M430 46H377" },
-  { id = "makes", path = "M495 72V158", label_x = 500, label_y = 118 },
-  { id = "isb", path = "M430 186H357" },
+  { id = "uses", path = "M141 46H238" },
+  { id = "is", path = "M447 46H352" },
+  { id = "makes", path = "M495 66V164", label_x = 500, label_y = 118 },
+  { id = "isb", path = "M450 186H325" },
 ]
 
 [[steps]]

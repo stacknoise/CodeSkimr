@@ -2,12 +2,15 @@ import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { ToggleGroup } from "../../shared/ui/ToggleGroup";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { CodeView } from "./CodeView";
 import { DiagramView } from "./DiagramView";
 import {
   LANGUAGE_LABEL,
   LANGUAGES,
   LESSON_REGION_ID,
+  LINE_BREAK,
   VIEW,
   type CodeView as CodeViewId,
 } from "./consts";
@@ -28,17 +31,35 @@ function Choice<Id extends string>(props: {
   onPick: (id: Id) => void;
 }) {
   return (
-    <div class={styles.choice} role="group" aria-label={props.label}>
-      <For each={props.options}>
-        {(option) => (
-          <button
-            type="button"
-            aria-pressed={props.current === option.id}
-            class={cx(styles.option, props.current === option.id && styles.on)}
-            onClick={() => props.onPick(option.id)}
+    <ToggleGroup
+      label={props.label}
+      options={props.options}
+      value={props.current}
+      onChange={props.onPick}
+    />
+  );
+}
+
+/** The most lines of any code of the lesson, so that the box of the code keeps one height. */
+function tallest(lesson: Lesson): number {
+  const lines = Object.values(lesson.code).flatMap((c) => [c.before, c.after]);
+  return Math.max(...lines.map((text) => text.split(LINE_BREAK).length));
+}
+
+/** The title and text of every step in one cell of a grid, only the current one visible, so the
+ * card keeps the height of the longest text and nothing below it moves. */
+function StepTexts(props: { lesson: Lesson }) {
+  return (
+    <div class={styles.stack}>
+      <For each={props.lesson.steps}>
+        {(step, index) => (
+          <div
+            class={cx(styles.slot, index() !== stepIndex() && styles.hidden)}
+            aria-hidden={index() !== stepIndex()}
           >
-            {option.text}
-          </button>
+            <h3>{t(step.title)}</h3>
+            <p>{t(step.text)}</p>
+          </div>
         )}
       </For>
     </div>
@@ -75,6 +96,7 @@ function CodeCard(props: { lesson: Lesson; step: LessonStep }) {
         text={view() === VIEW.without ? code().before : code().after}
         language={language()}
         marked={marked()}
+        rows={tallest(props.lesson)}
       />
     </section>
   );
@@ -84,22 +106,18 @@ function CodeCard(props: { lesson: Lesson; step: LessonStep }) {
 function StepButtons(props: { count: number }) {
   return (
     <div class={styles.row}>
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         disabled={stepIndex() === 0}
         onClick={() => goToStep(stepIndex() + BACK, props.count)}
       >
         {t(I18N_KEYS.PATTERNS_BACK)}
-      </button>
-      <button
-        type="button"
-        class={cx(styles.button, styles.primary)}
+      </Button>
+      <PrimaryButton
         disabled={stepIndex() === props.count - NEXT}
         onClick={() => goToStep(stepIndex() + NEXT, props.count)}
       >
         {t(I18N_KEYS.PATTERNS_NEXT)}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }
@@ -141,8 +159,7 @@ export function LessonView(props: { lesson: Lesson }) {
         {(current) => (
           <div class={styles.grid}>
             <section class={styles.card}>
-              <h3>{t(current().title)}</h3>
-              <p>{t(current().text)}</p>
+              <StepTexts lesson={props.lesson} />
               <DiagramView lesson={props.lesson} step={current()} />
             </section>
             <CodeCard lesson={props.lesson} step={current()} />

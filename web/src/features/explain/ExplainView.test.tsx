@@ -68,6 +68,50 @@ describe("the tab Explanation", () => {
     expect(screen.getByRole("group").querySelectorAll("[data-node]").length).toBe(4);
   });
 
+  it("has a handle between the two columns that carries the width", async () => {
+    shown("method");
+    fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
+    await screen.findAllByText("return sum;");
+    const handle = screen.getByRole("separator");
+    expect(handle.getAttribute("aria-orientation")).toBe("vertical");
+    const columns = handle.closest("[class*='columns']") as HTMLElement;
+    expect(columns.style.getPropertyValue("--pane-width")).toMatch(/^\d+px$/);
+  });
+
+  it("folds the inner branch of a big function and opens it on a click", async () => {
+    const big: ExplainAnswer = {
+      ...ANSWER,
+      flow: {
+        nodes: [
+          ...ANSWER.flow.nodes.slice(0, 2),
+          ...Array.from({ length: 3 }, () => ({
+            kind: "step" as const,
+            first_line: 13,
+            last_line: 13,
+          })),
+          ...ANSWER.flow.nodes.slice(-1),
+        ],
+        edges: [
+          { from: 0, to: 1, kind: "next" },
+          { from: 1, to: 2, kind: "yes" },
+          { from: 2, to: 3, kind: "next" },
+          { from: 3, to: 4, kind: "next" },
+          { from: 1, to: 4, kind: "no" },
+          { from: 4, to: 5, kind: "next" },
+        ],
+        max_nodes: 5,
+      },
+    };
+    shown("method", big);
+    fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
+    await screen.findByText("2 steps folded", { selector: "text" });
+    expect(screen.getByRole("group").querySelectorAll("[data-node]").length).toBe(5);
+    fireEvent.click(screen.getByRole("button", { name: "2 steps folded" }));
+    await waitFor(() =>
+      expect(screen.getByRole("group").querySelectorAll("[data-node]").length).toBe(6),
+    );
+  });
+
   it("marks the lines of a box that is clicked", async () => {
     shown("method");
     fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));

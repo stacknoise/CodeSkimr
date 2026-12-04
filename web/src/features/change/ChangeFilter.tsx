@@ -6,6 +6,8 @@ import { KIND_LETTER, KIND_LETTER_OTHER } from "../explorer/consts";
 import { CAUSE_CHOICES, FILTER_ALL, FILTER_FIELD_ID, KIND_JOIN } from "./consts";
 import { changeFilter, isFiltering, patchFilter, resetFilter } from "./filter";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { BareButton, Button } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import styles from "./ChangeFilter.module.css";
 
 /** The numbers under the filter: the rows that pass, the rows the screen holds and, if the answer
@@ -32,8 +34,7 @@ function Toggle(props: {
   unavailable?: string | undefined;
 }) {
   return (
-    <button
-      type="button"
+    <BareButton
       class={cx(styles.toggle, props.on && styles.on)}
       aria-pressed={props.on}
       disabled={props.unavailable !== undefined}
@@ -41,7 +42,7 @@ function Toggle(props: {
       onClick={() => props.onToggle(!props.on)}
     >
       {props.label}
-    </button>
+    </BareButton>
   );
 }
 
@@ -54,8 +55,7 @@ function kindText(kind: string): string {
 function Choices(props: { kinds: readonly string[] }) {
   return (
     <>
-      <select
-        class={styles.select}
+      <Select
         aria-label={t(I18N_KEYS.CHANGE_VIEW_FILTER_CAUSE_LABEL)}
         value={changeFilter().cause}
         onChange={(event) => patchFilter({ cause: event.currentTarget.value })}
@@ -68,9 +68,8 @@ function Choices(props: { kinds: readonly string[] }) {
             </option>
           )}
         </For>
-      </select>
-      <select
-        class={styles.select}
+      </Select>
+      <Select
         aria-label={t(I18N_KEYS.CHANGE_VIEW_FILTER_KIND_LABEL)}
         value={changeFilter().kind}
         onChange={(event) => patchFilter({ kind: event.currentTarget.value })}
@@ -83,7 +82,7 @@ function Choices(props: { kinds: readonly string[] }) {
             </option>
           )}
         </For>
-      </select>
+      </Select>
     </>
   );
 }
@@ -103,9 +102,7 @@ function Toggles(props: { withOpen: boolean }) {
         onToggle={(onlyOpen) => patchFilter({ onlyOpen })}
         unavailable={props.withOpen ? undefined : t(I18N_KEYS.CHANGE_VIEW_FILTER_ONLY_OPEN_OFF)}
       />
-      <button
-        type="button"
-        class={styles.toggle}
+      <Button
         disabled={!isFiltering(changeFilter(), props.withOpen)}
         title={
           isFiltering(changeFilter(), props.withOpen)
@@ -115,7 +112,7 @@ function Toggles(props: { withOpen: boolean }) {
         onClick={resetFilter}
       >
         {t(I18N_KEYS.CHANGE_VIEW_FILTER_RESET)}
-      </button>
+      </Button>
     </>
   );
 }

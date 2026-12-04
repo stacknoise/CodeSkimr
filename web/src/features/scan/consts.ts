@@ -228,25 +228,6 @@ export const LAST_RUNNING_PERCENT = 99;
 /** Start of the id of the note under a stage that cannot say how far it has come. */
 export const NOTE_ID_PREFIX = "scan-stage-note-";
 
-/** The columns of the language table by id, with their head texts, and the key the widths are kept under. */
-export const LANGUAGE_TABLE_KEY = "languages";
-export const LANGUAGE_COLUMN = {
-  language: "language",
-  tier: "tier",
-  files: "files",
-  lines: "lines",
-  symbols: "symbols",
-  parseTime: "parseTime",
-} as const;
-export const LANGUAGE_COLUMNS = [
-  { id: LANGUAGE_COLUMN.language, label: I18N_KEYS.SCAN_COLUMN_LANGUAGE, number: false },
-  { id: LANGUAGE_COLUMN.tier, label: I18N_KEYS.SCAN_COLUMN_TIER, number: false },
-  { id: LANGUAGE_COLUMN.files, label: I18N_KEYS.SCAN_COLUMN_FILES, number: true },
-  { id: LANGUAGE_COLUMN.lines, label: I18N_KEYS.SCAN_COLUMN_LINES, number: true },
-  { id: LANGUAGE_COLUMN.symbols, label: I18N_KEYS.SCAN_COLUMN_SYMBOLS, number: true },
-  { id: LANGUAGE_COLUMN.parseTime, label: I18N_KEYS.SCAN_COLUMN_PARSE_TIME, number: true },
-] as const;
-
 /** Id of the command that lists the last scans of a project (ADR 0097). */
 export const COMMAND_SCANS_LIST = "scans.list";
 
@@ -361,3 +342,7 @@ export const COMMAND_RETENTION_GET = "retention.get";
 export const COMMAND_RETENTION_SET = "retention.set";
 /** Id of the command that sets how many last scans a project lists (ADR 0155). */
 export const COMMAND_RETENTION_SET_RECENT = "retention.set_recent";
+/** The ARIA role of an entry of the menu "New scan". */
+export const MENU_ITEM_ROLE = "menuitem";
+/** The kind of popup that the button "New scan" opens. */
+export const MENU_POPUP = "menu";

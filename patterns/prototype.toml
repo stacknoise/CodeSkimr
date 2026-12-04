@@ -4,15 +4,15 @@ category = "creation"
 
 [diagram]
 nodes = [
-  { id = "client", x = 20, y = 20, w = 140, title = "Caller", sub = "duplicate", dashed = true },
-  { id = "iface", x = 215, y = 20, w = 150, title = "Shape", sub = "clone()" },
-  { id = "circle", x = 430, y = 20, w = 130, title = "Circle", sub = "clone" },
-  { id = "copy", x = 430, y = 160, w = 130, title = "Circle (copy)", sub = "a new object" },
+  { id = "client", x = 52, y = 26, w = 76, title = "Caller", sub = "duplicate", dashed = true },
+  { id = "iface", x = 252, y = 26, w = 76, title = "Shape", sub = "clone()" },
+  { id = "circle", x = 457, y = 26, w = 76, title = "Circle", sub = "clone" },
+  { id = "copy", x = 440, y = 166, w = 110, title = "Circle (copy)", sub = "a new object" },
 ]
 edges = [
-  { id = "asks", path = "M160 46H213" },
-  { id = "is", path = "M430 46H367" },
-  { id = "makes", path = "M495 72V158", label_x = 500, label_y = 118 },
+  { id = "asks", path = "M128 46H250" },
+  { id = "is", path = "M457 46H330" },
+  { id = "makes", path = "M495 66V164", label_x = 500, label_y = 118 },
 ]
 
 [[steps]]

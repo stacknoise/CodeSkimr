@@ -16,6 +16,11 @@
   --space-16: 16px;
   --space-24: 24px;
   --space-32: 32px;
+  --shadow-dialog: 0 18px 50px rgb(0 0 0 / 0.28);
+  --shadow-drawer: -8px 0 24px rgb(0 0 0 / 0.12);
+  --shadow-popup: 0 12px 32px rgb(0 0 0 / 0.25);
+  --backdrop-dialog: rgb(10 14 20 / 0.42);
+  --backdrop-drawer: rgb(0 0 0 / 0.12);
 }
 
 [data-theme="hell"] {
@@ -151,4 +156,9 @@
   --syn-type: #67E8F9;
   --syn-function: #93C5FD;
   --syn-attribute: #F9A8D4;
+  --backdrop-dialog: rgb(0 0 0 / 0.6);
+  --backdrop-drawer: rgb(0 0 0 / 0.35);
+  --shadow-dialog: 0 18px 50px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-drawer: -8px 0 24px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-popup: 0 12px 32px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.06);
 }

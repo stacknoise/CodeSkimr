@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { readStatsAddress, writeStatsAddress } from "./address";
+import { KINDS_ALL, ORDER_CERTAIN, TAB } from "./consts";
+
+describe("address of the screen Statistics (ADR 0157)", () => {
+  it("reads the defaults from an empty query", () => {
+    const address = readStatsAddress(new URLSearchParams());
+    expect(address).toEqual({
+      tab: TAB.overview,
+      tests: false,
+      kinds: KINDS_ALL,
+      language: null,
+      order: ORDER_CERTAIN,
+      assessment: null,
+      sort: null,
+    });
+  });
+
+  it("writes what differs from the default and reads it back", () => {
+    window.history.replaceState(null, "", "/stats");
+    const now = {
+      tab: TAB.unused,
+      tests: true,
+      kinds: "types",
+      language: "csharp",
+      order: "all",
+      assessment: "private",
+      sort: { column: "name", direction: "descending" },
+    } as const;
+    writeStatsAddress(now);
+    expect(readStatsAddress()).toEqual(now);
+  });
+
+  it("drops what it does not know", () => {
+    const address = readStatsAddress(
+      new URLSearchParams("tab=x&kinds=y&order=z&filter=w&sort=a.up"),
+    );
+    expect(address.tab).toBe(TAB.overview);
+    expect(address.kinds).toBe(KINDS_ALL);
+    expect(address.sort).toBeNull();
+  });
+});

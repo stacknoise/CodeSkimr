@@ -143,8 +143,8 @@ export const HATCH = {
 /** The histogram of the complexity, in the units of its drawing. */
 export const HISTOGRAM = {
   width: 520,
-  height: 200,
-  viewBox: "0 0 520 200",
+  height: 160,
+  viewBox: "0 0 520 160",
   top: 18,
   bottom: 22,
   gap: 4,
@@ -163,8 +163,8 @@ export const RANGE_TEXT = { dash: "–", open: "+" } as const;
 /** The picture of the hotspots, in the units of its drawing. */
 export const HOTSPOTS = {
   width: 520,
-  height: 220,
-  viewBox: "0 0 520 220",
+  height: 180,
+  viewBox: "0 0 520 180",
   left: 44,
   right: 12,
   top: 28,
@@ -252,3 +252,20 @@ export const RANKING_COLUMNS = {
     { id: STATS_COLUMN.afferent, label: I18N_KEYS.STATS_COLUMN_AFFERENT, number: true },
   ],
 } as const;
+
+/** The parts of the query of the address of the screen (ADR 0157); a part that has its default
+ * value is left out. */
+export const ADDRESS = {
+  tab: "tab",
+  tests: "tests",
+  kinds: "kinds",
+  language: "language",
+  order: "order",
+  filter: "filter",
+  sort: "sort",
+} as const;
+/** The text of a switch that is on in the address. */
+export const ADDRESS_ON = "1";
+
+/** The key under which the width of the side panel is remembered. */
+export const PANEL_PANE_KEY = "stats.panel";

@@ -70,7 +70,11 @@ for (const theme of THEMES) {
       await page.getByRole("tab", { name: "All instructions" }).click();
       await expect(page.getByText("Discounts are doubled on purpose")).toBeVisible();
       // A person approved it in the UI: the list says who, and the origin stays "agent".
-      await expect(page.getByText("approved by local")).toBeVisible();
+      // The name is the one of the user of the operating system, which the server read from the same
+      // environment as this test.
+      const user =
+        process.env["USERNAME"] || process.env["USER"] || process.env["LOGNAME"] || "local";
+      await expect(page.getByText(`approved by ${user}`)).toBeVisible();
     });
 
     test(`shows the chip while agents write directly, ${theme}`, async ({
@@ -85,6 +89,15 @@ for (const theme of THEMES) {
         .getByRole("contentinfo")
         .getByRole("button", { name: /Agents write directly/ });
       await expect(chip).toBeVisible();
+      // The warning stands on one line with the dropdown: same bottom edge, same top edge.
+      const select = await page.getByLabel("Agents may write").boundingBox();
+      const warning = await page.getByText(/without your review/).boundingBox();
+      expect(
+        Math.abs(
+          (warning?.y ?? 0) + (warning?.height ?? 0) - ((select?.y ?? 0) + (select?.height ?? 0)),
+        ),
+      ).toBeLessThanOrEqual(1);
+      expect(Math.abs((warning?.y ?? 0) - (select?.y ?? 0))).toBeLessThanOrEqual(1);
       await shot(page, SHOTS, `ui-instructions-direct-${theme}`, info);
       await page.getByLabel("Agents may write").selectOption("proposal");
       await expect(chip).toBeHidden();

@@ -100,6 +100,20 @@ pub struct IndexLimits {
     pub max_output_bytes: u64,
 }
 
+/// Limits of the import of one index, from `level2.*` of the configuration (ADR 0167).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ImportLimits {
+    /// Largest index file that is read, in bytes.
+    pub max_index_bytes: u64,
+    /// Smallest share of mapped uses among the uses of project symbols, from 0 to 1.
+    pub min_mapped: f64,
+    /// Fewest uses of project symbols an index must hold for a verdict; fewer is the hint
+    /// `RES-305` (ADR 0170). 0 asks for none.
+    pub min_project_uses: u32,
+    /// Most symbols the import may create.
+    pub max_created_symbols: u32,
+}
+
 /// What to run for one language of one project.
 #[derive(Debug, Clone, Copy)]
 pub struct IndexJob<'a> {

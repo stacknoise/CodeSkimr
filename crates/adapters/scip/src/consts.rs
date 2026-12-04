@@ -277,3 +277,20 @@ pub(crate) const MAX_ROOTS_PER_SYMBOL: usize = 64;
 pub(crate) const ROOT_FOLDER: &str = "";
 /// The library root of a pack that names none: the folders alone decide between several roots.
 pub(crate) const NO_LIBRARY_ROOT: &str = "";
+
+/// Label of the mapped occurrences in the log text of `RES-302`.
+pub(crate) const MAPPED_LABEL: &str = "mapped";
+/// Label of the occurrences of project symbols (mapped or not) in the log text of `RES-302`.
+pub(crate) const COUNTED_LABEL: &str = "of project symbols";
+/// Label of the occurrences that stay out of the share in the log text of `RES-302`.
+pub(crate) const LEFT_OUT_LABEL: &str = "left out (libraries, skipped folders, ignored)";
+/// Label of the documents of the index that matched a file of the snapshot in the log text of `RES-302`.
+pub(crate) const MATCHED_LABEL: &str = "documents matching a file";
+/// Between a label and its count in the log text of `RES-302`.
+pub(crate) const COUNT_SEPARATOR: &str = ": ";
+/// Between two counts in the log text of `RES-302`.
+pub(crate) const COUNTS_JOINER: &str = ", ";
+/// Opens the counts after the description in the log text of `RES-302`.
+pub(crate) const COUNTS_OPEN: &str = " (";
+/// Closes the counts in the log text of `RES-302`.
+pub(crate) const COUNTS_CLOSE: &str = ")";

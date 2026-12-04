@@ -31,6 +31,9 @@ pub struct ImportRequest<'a> {
     pub max_file_bytes: u64,
     /// Smallest share of mapped uses among the uses of project symbols, from 0 to 1.
     pub min_mapped: f64,
+    /// Fewest uses of project symbols that an index must hold for a verdict; fewer is
+    /// `RES-305` and no failure (ADR 0170). 0 asks for none.
+    pub min_project_uses: u64,
     /// What the index says a definition is, by the name of its SCIP kind (`SymbolInformation.kind`),
     /// from the language pack. A kind that is not here creates no symbol, and a language without
     /// any table creates none at all (ADR 0055, decision 7).

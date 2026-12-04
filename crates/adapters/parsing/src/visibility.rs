@@ -4,9 +4,11 @@ use std::collections::{HashMap, HashSet};
 use std::str::FromStr;
 
 use codeskimr_domain::{SymbolKind, Visibility};
+use tree_sitter::Node;
 
 use crate::consts::KEYWORD_SEPARATOR;
-use crate::manifest::{NameRule, VisibilityRules};
+use crate::location::text_of;
+use crate::manifest::{NameRule, VisibilityRules, VisibilitySections};
 
 /// How keywords and the place of a declaration decide its visibility.
 pub struct Visibilities {
@@ -16,6 +18,7 @@ pub struct Visibilities {
     kind_defaults: HashMap<SymbolKind, Visibility>,
     unrated: HashSet<SymbolKind>,
     name_rules: Vec<(NameRule, Visibility)>,
+    sections: Option<VisibilitySections>,
 }
 
 impl Visibilities {
@@ -60,6 +63,7 @@ impl Visibilities {
             kind_defaults,
             unrated,
             name_rules,
+            sections: rules.sections,
         })
     }
 
@@ -95,6 +99,26 @@ impl Visibilities {
             .or_else(|| parent.and_then(|kind| self.parent_defaults.get(&kind)))
             .or(self.default.as_ref())
             .copied()
+    }
+
+    /// The text of the closest marker before the declaration `node` in the block that holds it (the
+    /// access specifier of a C++ class), if the pack has sections; a template around the
+    /// declaration is looked through (one level). `None` outside such a block or before the first marker.
+    #[must_use]
+    pub fn section_word<'s>(&self, node: Node<'_>, source: &'s str) -> Option<&'s str> {
+        let sections = self.sections.as_ref()?;
+        // The declaration stands in the block itself or, as a template, one level below it.
+        let parent = node.parent()?;
+        let member = if parent.kind() == sections.container {
+            node
+        } else if parent.parent()?.kind() == sections.container {
+            parent
+        } else {
+            return None;
+        };
+        std::iter::successors(member.prev_sibling(), Node::prev_sibling)
+            .find(|candidate| candidate.kind() == sections.marker)
+            .map(|marker| text_of(marker, source).trim())
     }
 
     fn by_name(&self, name: &str) -> Option<&Visibility> {

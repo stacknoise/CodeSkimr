@@ -2,6 +2,7 @@ import { For } from "solid-js";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { Select } from "../../shared/ui/Select";
 import { ALL, ORIGIN_LABELS, SCOPE_KINDS, SEARCH_ID, STATUS_LABELS } from "./consts";
 import type { InstructionFilter } from "./types";
 import styles from "./Instructions.module.css";
@@ -16,12 +17,12 @@ function Choice(props: {
   return (
     <label class={styles.choice}>
       <span>{t(props.label)}</span>
-      <select value={props.value} onChange={(event) => props.onChange(event.currentTarget.value)}>
+      <Select value={props.value} onChange={(event) => props.onChange(event.currentTarget.value)}>
         <option value={ALL}>{t(I18N_KEYS.INSTR_FILTER_ALL)}</option>
         <For each={sortedOptions(props.options, (option) => t(option.label))}>
           {(option) => <option value={option.id}>{t(option.label)}</option>}
         </For>
-      </select>
+      </Select>
     </label>
   );
 }

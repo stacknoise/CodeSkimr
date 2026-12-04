@@ -14,6 +14,7 @@ import { COUNT_SEPARATOR, LANGUAGE_LABELS, STATUS_POLL_MS } from "./consts";
 import { openJobs, showJobs } from "../jobs/store";
 import { loadMcpSettings } from "../mcplog/store";
 import { loadAgentWrite, resetAgentWrite } from "../instructions/store";
+import { BareButton } from "../../shared/ui/Button";
 import { InstructionsChip } from "./InstructionsChip";
 import { McpChip } from "./McpChip";
 import { Performance } from "./Performance";
@@ -80,11 +81,11 @@ function ReferenceIndex() {
 function Background() {
   const count = () => openJobs().length;
   return (
-    <button type="button" class={styles.jobs} onClick={showJobs}>
+    <BareButton class={styles.jobs} onClick={showJobs}>
       {count() > 0
         ? t(I18N_KEYS.JOBS_STATUS_RUNNING, { count: count() })
         : t(I18N_KEYS.JOBS_STATUS_NONE)}
-    </button>
+    </BareButton>
   );
 }
 
@@ -111,14 +112,13 @@ function LanguageSwitch() {
     <div class={styles.language} role="group" aria-label={t(I18N_KEYS.APP_LANGUAGE)}>
       <For each={LANGUAGES}>
         {(language) => (
-          <button
-            type="button"
+          <BareButton
             class={cx(styles.choice, currentLanguage() === language && styles.on)}
             aria-pressed={currentLanguage() === language}
             onClick={() => isLanguage(language) && setLanguage(language)}
           >
             {LANGUAGE_LABELS[language]}
-          </button>
+          </BareButton>
         )}
       </For>
     </div>

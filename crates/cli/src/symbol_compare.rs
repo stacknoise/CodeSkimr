@@ -109,16 +109,21 @@ fn place(side: &Value) -> String {
     .concat()
 }
 
+/// The value of a figure with one decimal, like the screen shows it; a value that is no number is
+/// printed as it is.
+fn figure_value(metric: &Value) -> String {
+    match metric.get(field::VALUE).and_then(Value::as_f64) {
+        Some(value) => format!("{value:.1}"),
+        None => field_text(metric, field::VALUE),
+    }
+}
+
 /// The measured values of a side, such as `loc 12, cognitive 3`.
 fn figures(side: &Value) -> String {
     entries(side, field::METRICS)
         .iter()
         .map(|metric| {
-            [
-                field_text(metric, field::KIND),
-                field_text(metric, field::VALUE),
-            ]
-            .join(FIGURE_NAME_SEPARATOR)
+            [field_text(metric, field::KIND), figure_value(metric)].join(FIGURE_NAME_SEPARATOR)
         })
         .collect::<Vec<_>>()
         .join(FIGURE_SEPARATOR)
@@ -237,3 +242,7 @@ pub(crate) fn compare_symbols_lines(
     lines.extend(row_lines(answer));
     Ok(lines)
 }
+
+#[cfg(test)]
+#[path = "symbol_compare_tests.rs"]
+mod tests;

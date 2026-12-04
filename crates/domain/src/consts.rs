@@ -133,6 +133,8 @@ pub const SKIP_TOOLS_UNAVAILABLE: &str = "tools_unavailable";
 pub const SKIP_NO_PROJECT_FILE: &str = "no_project_file";
 /// Label of `SkipReason::Stale`.
 pub const SKIP_STALE: &str = "stale";
+/// Label of `SkipReason::TooLittleMaterial`.
+pub const SKIP_TOO_LITTLE_MATERIAL: &str = "too_little_material";
 /// Label of `SkipReason::Cancelled`.
 pub const SKIP_CANCELLED: &str = "cancelled";
 /// Label of `Level2Stage::Running`.

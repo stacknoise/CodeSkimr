@@ -65,6 +65,59 @@ fn branches_and_loops_become_decisions_and_loop_heads() {
     assert_eq!(shown["last_line"], 14);
 }
 
+/// A TypeScript module with a function and an arrow function that branch.
+const ORDER_TS: &str = "export function total(prices: number[]): number {\n  let sum = 0;\n  for (const price of prices) {\n    if (price < 0) { return -1; }\n    sum += price;\n  }\n  return sum;\n}\n\nexport const double = (x: number): number => {\n  if (x < 0) { return 0; }\n  return x * 2;\n};\n";
+
+#[test]
+fn a_typescript_function_and_an_arrow_function_are_drawn_too() {
+    let fixture = Fixture::new();
+    fs::write(fixture.root.path().join("app/order.ts"), ORDER_TS).unwrap();
+    let project = added(&fixture);
+    for (name, first, last, returns) in [("order.total", 1, 8, 2), ("order.double", 10, 13, 2)] {
+        let shown = fixture
+            .call(
+                "symbols.explain",
+                json!({ "project": project, "name": name }),
+            )
+            .unwrap();
+        assert_eq!(shown["language"], "typescript", "{name}");
+        assert_eq!(shown["first_line"], first, "{name}");
+        assert_eq!(shown["last_line"], last, "{name}");
+        let nodes = kinds(&shown["flow"], "nodes");
+        assert!(nodes.contains(&"decision".to_owned()), "{name}");
+        assert_eq!(
+            nodes.iter().filter(|kind| *kind == "return").count(),
+            returns,
+            "{name}"
+        );
+    }
+}
+
+/// A Rust function and a Java method that branch and return early.
+const SIGN_RS: &str =
+    "pub fn sign(x: i32) -> i32 {\n    if x < 0 {\n        return -1;\n    }\n    1\n}\n";
+const SIGN_JAVA: &str = "package demo;\n\npublic class Sign {\n    public int sign(int x) {\n        if (x < 0) {\n            return -1;\n        }\n        return 1;\n    }\n}\n";
+
+#[test]
+fn a_rust_function_and_a_java_method_are_drawn_too() {
+    let fixture = Fixture::new();
+    fs::write(fixture.root.path().join("app/sign.rs"), SIGN_RS).unwrap();
+    fs::write(fixture.root.path().join("app/Sign.java"), SIGN_JAVA).unwrap();
+    let project = added(&fixture);
+    for (name, language) in [("sign::sign", "rust"), ("demo.Sign.sign", "java")] {
+        let shown = fixture
+            .call(
+                "symbols.explain",
+                json!({ "project": project, "name": name }),
+            )
+            .unwrap();
+        assert_eq!(shown["language"], language, "{name}");
+        let nodes = kinds(&shown["flow"], "nodes");
+        assert!(nodes.contains(&"decision".to_owned()), "{name}");
+        assert!(nodes.contains(&"return".to_owned()), "{name}");
+    }
+}
+
 #[test]
 fn a_type_has_no_body_to_explain() {
     let fixture = Fixture::new();

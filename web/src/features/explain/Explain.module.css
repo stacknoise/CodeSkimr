@@ -21,10 +21,32 @@
 }
 
 .columns {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    display: flex;
+    align-items: stretch;
     gap: var(--space-12);
+    min-width: 0;
     min-height: 0;
+}
+
+.columns > * {
+    min-width: 0;
+}
+
+.columns > :last-child {
+    flex: 1;
+}
+
+.first {
+    flex: none;
+    width: var(--pane-width, 300px);
+    max-width: 100%;
+}
+
+/* The handle between the two columns takes no room: it undoes the gap that follows it. */
+.handle {
+    display: flex;
+    flex: none;
+    margin-left: calc(-1 * var(--space-12));
 }
 
 .column {
@@ -139,6 +161,17 @@
     stroke: var(--warn);
 }
 
+.folded rect {
+    fill: var(--surface);
+    stroke: var(--muted);
+    stroke-dasharray: 5 3;
+}
+
+.folded text {
+    fill: var(--ink-2);
+    font-style: italic;
+}
+
 .return rect,
 .throw rect {
     stroke: var(--bad);
@@ -170,9 +203,15 @@
     fill: var(--muted);
 }
 
+/* The halo in the colour of the canvas keeps the word readable where a line runs behind it. */
 .edgeWord {
-    fill: var(--muted);
-    font-size: 11px;
+    fill: var(--ink-2);
+    font-size: 12px;
+    font-weight: 600;
+    paint-order: stroke;
+    stroke: var(--surface);
+    stroke-width: 4px;
+    stroke-linejoin: round;
 }
 
 .note {
@@ -193,13 +232,15 @@
     position: fixed;
     inset: 0;
     z-index: 40;
-    background: rgba(10, 14, 20, 0.42);
+    background: var(--backdrop-dialog);
 }
 
 .dialog {
+    composes: sized from "../../shared/ui/Dialog.module.css";
     position: fixed;
     z-index: 41;
-    top: 12vh;
+    --dialog-top: 12vh;
+    top: var(--dialog-top);
     left: 50%;
     transform: translateX(-50%);
     width: min(560px, calc(100vw - 2 * var(--space-16)));
@@ -211,7 +252,7 @@
     color: var(--ink);
     border: 1px solid var(--line);
     border-radius: var(--radius-dialog);
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+    box-shadow: var(--shadow-dialog);
 }
 
 .dialogTitle {

@@ -8,6 +8,7 @@ import { SHIELD } from "../annotations/consts";
 import { Shield } from "../annotations/Marks";
 import { CLOSE_MARK, KIND, KIND_TEXT, MS_PER_SECOND, STATE } from "./consts";
 import { whileScanning } from "../projects/busy";
+import { BareButton, LinkButton } from "../../shared/ui/Button";
 import { changeMark, dismiss, hideDrawer } from "./store";
 import { metaOf, sentenceOf, whenText } from "./text";
 import type { Alert } from "./types";
@@ -20,9 +21,7 @@ function OrphanActions(props: { project: number; alert: Alert }) {
     <div class={styles.actions}>
       <Show when={closest()}>
         {(name) => (
-          <button
-            type="button"
-            class={styles.link}
+          <LinkButton
             {...whileScanning(() => props.project)}
             onClick={() =>
               void changeMark(props.project, () =>
@@ -33,12 +32,10 @@ function OrphanActions(props: { project: number; alert: Alert }) {
             }
           >
             {t(I18N_KEYS.ALERTS_REASSIGN)}
-          </button>
+          </LinkButton>
         )}
       </Show>
-      <button
-        type="button"
-        class={styles.link}
+      <LinkButton
         {...whileScanning(() => props.project)}
         onClick={() =>
           void changeMark(props.project, () =>
@@ -47,7 +44,7 @@ function OrphanActions(props: { project: number; alert: Alert }) {
         }
       >
         {t(I18N_KEYS.ALERTS_REMOVE_MARK)}
-      </button>
+      </LinkButton>
     </div>
   );
 }
@@ -62,29 +59,28 @@ function Name(props: { project: number; alert: Alert }) {
     });
   };
   return (
-    <button type="button" class={styles.name} onClick={jump}>
+    <BareButton class={styles.name} onClick={jump}>
       <span
         class={cx(styles.tag, props.alert.kind === KIND.changed ? styles.changed : styles.gone)}
       >
         {t(KIND_TEXT[props.alert.kind])}
       </span>
       <b class={styles.symbol}>{props.alert.target.name}</b>
-    </button>
+    </BareButton>
   );
 }
 
 /** The cross that dismisses an alert; off while a scan of the project runs. */
 function DismissButton(props: { project: number; alert: Alert }) {
   return (
-    <button
-      type="button"
+    <BareButton
       class={styles.x}
       aria-label={t(I18N_KEYS.ALERTS_DISMISS, { name: props.alert.target.name })}
       {...whileScanning(() => props.project)}
       onClick={() => void dismiss(props.project, props.alert.id)}
     >
       {CLOSE_MARK}
-    </button>
+    </BareButton>
   );
 }
 

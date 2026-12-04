@@ -12,6 +12,8 @@ import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { SOURCE_KIND } from "../projects/consts";
 import { projects } from "../projects/projects";
+import { BareButton } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import {
   LIMIT_UNIT,
   OPEN_ICON,
@@ -33,10 +35,10 @@ import {
 } from "./ruleSettings";
 import { SEVERITIES, SEVERITY_LABEL } from "./severity";
 import type { RuleSetting, RuleSettingsOut, Severity } from "./types";
+import { sortOfRules, sortRulesBy } from "./view";
 import styles from "./ConventionsScreen.module.css";
 
 const columns = createTableColumns(RULES_TABLE_KEY, RULE_COLUMNS);
-const [sort, setSort] = createSignal<SortState | null>(null);
 
 /** The value of a rule in a column, for sorting. */
 function valueOf(rule: RuleSetting, column: string): string | number | null {
@@ -55,7 +57,7 @@ function valueOf(rule: RuleSetting, column: string): string | number | null {
 }
 
 function sorted(rules: readonly RuleSetting[]): RuleSetting[] {
-  const by = sort();
+  const by = sortOfRules();
   if (by === null) return [...rules];
   return [...rules].sort((a, b) =>
     compareValues(valueOf(a, by.column), valueOf(b, by.column), by.direction, currentLanguage()),
@@ -80,9 +82,9 @@ function Heads() {
               columns={columns}
               id={column}
               label={t(LABELS[column])}
-              sort={sort()}
+              sort={sortOfRules()}
               numeric={RULE_NUMBER_COLUMNS.includes(column)}
-              onSort={setSort}
+              onSort={sortRulesBy}
             />
           )}
         </For>
@@ -143,8 +145,7 @@ function SwitchCell(props: { project: number; rule: RuleSetting; locked: Message
 function SeverityCell(props: { project: number; rule: RuleSetting; git: boolean }) {
   const choices = () => sortedOptions([...SEVERITIES], (severity) => t(SEVERITY_LABEL[severity]));
   return (
-    <select
-      class={styles.severity}
+    <Select
       disabled={props.git}
       title={props.git ? t(I18N_KEYS.CONVENTIONS_RULES_GIT) : undefined}
       aria-label={t(I18N_KEYS.CONVENTIONS_RULES_SEVERITY, { code: nameOf(props.rule) })}
@@ -165,7 +166,7 @@ function SeverityCell(props: { project: number; rule: RuleSetting; git: boolean 
           </option>
         )}
       </For>
-    </select>
+    </Select>
   );
 }
 
@@ -175,8 +176,7 @@ function EditButton(props: { rule: RuleSetting; locked: MessageKey | null; onEdi
     props.locked ??
     (props.rule.unit === LIMIT_UNIT.none ? I18N_KEYS.CONVENTIONS_RULES_NO_LIMIT : null);
   return (
-    <button
-      type="button"
+    <BareButton
       class={styles.iconButton}
       disabled={reason() !== null}
       aria-label={t(I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: nameOf(props.rule) })}
@@ -184,7 +184,7 @@ function EditButton(props: { rule: RuleSetting; locked: MessageKey | null; onEdi
       onClick={props.onEdit}
     >
       <Icon name={OPEN_ICON} />
-    </button>
+    </BareButton>
   );
 }
 

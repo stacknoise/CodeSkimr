@@ -26,18 +26,30 @@ inEachTheme(
     const { copy } = keepLaunchFile(await harness.launchFile());
     await page.goto(`file://${copy}`);
     await submitFolder(page, folder);
-    await page.getByRole("link", { name: "Design patterns", exact: true }).click();
-    const tab = page.getByRole("tab", { name: "Patterns in the project" });
-    await expect(tab).not.toHaveAttribute("aria-disabled", "true", { timeout: SCAN_MS });
-    await tab.click();
+    const link = page.getByRole("link", { name: "Patterns in the project", exact: true });
+    await expect(link).not.toHaveAttribute("aria-disabled", "true", { timeout: SCAN_MS });
+    await link.click();
+    await expect(
+      page.getByRole("heading", { name: "Patterns in the project", level: 1 }),
+    ).toBeVisible();
     const table = page.getByRole("table");
     await expect(table).toContainText("EventBus");
     await expect(table).toContainText("MilkDecorator");
     await expect(table).toContainText("certain");
+    // The filter is the shared dropdown of the program (shared/ui/Select.tsx: 32 px high, 13 px text, 1 px border).
+    const filter = page.getByRole("combobox", { name: /Pattern/ });
+    await expect(filter).toHaveCSS("height", "32px");
+    await expect(filter).toHaveCSS("font-size", "13px");
+    await expect(filter).toHaveCSS("border-top-width", "1px");
     await table.getByRole("button", { name: "Observer" }).first().click();
-    await expect(page.getByRole("complementary", { name: "Roles in this place" })).toContainText(
-      "OrderObserver",
-    );
+    const roles = page.getByRole("complementary", { name: "Roles in this place" });
+    await expect(roles).toContainText("OrderObserver");
+    // Like the side panel of the explorer: a column over the full height, with a border at its left
+    // and the roles as label and value in rows.
+    const box = await roles.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThan(700);
+    await expect(roles).toHaveCSS("border-left-width", "1px");
+    await expect(roles.locator("dt").first()).toBeVisible();
     await shot(page, SHOTS, `ui-patterns-places-${theme}`, info);
     await table.getByRole("button", { name: "MilkDecorator", exact: true }).click();
     await expect(page).toHaveURL(/explorer/);

@@ -19,6 +19,7 @@ mod bridges_tests;
 mod consts;
 mod conventions;
 mod conventions_baseline;
+mod conventions_baseline_edit;
 mod conventions_export;
 mod conventions_rules;
 #[cfg(test)]
@@ -76,6 +77,12 @@ mod mcp_log;
 mod patterns;
 #[cfg(test)]
 mod patterns_tests;
+mod person;
+pub(crate) use person::current_person;
+#[cfg(test)]
+pub(crate) use person::person_name;
+#[cfg(test)]
+mod person_tests;
 mod preferences;
 mod project_file_open;
 #[cfg(test)]
@@ -200,11 +207,11 @@ use bridges_suggest::BridgesSuggest;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
 use codeskimr_storage::SqliteStore;
-use consts::LOCAL_AUTHOR;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
 use conventions::{ConventionsCheck, ConventionsPorts, Runs};
 use conventions_baseline::ConventionsBaseline;
+use conventions_baseline_edit::{ConventionsBaselineEdit, ConventionsBaselineEntries};
 use conventions_export::{ConventionsMarkdown, ConventionsSarif, ExportPorts};
 use conventions_rules::{ConventionsPreview, ConventionsRules, ConventionsSet};
 use credential_login::{CancelLogin, ListLogins, StartLogin};
@@ -601,13 +608,33 @@ fn register_conventions(
             ports: Arc::clone(&ports),
         },
     )?;
+    register_baseline(registry, &ports)?;
+    add(registry, ConventionsPreview { ports })
+}
+
+/// Registers the commands of the baseline of known findings (ADR 0142, ADR 0176).
+fn register_baseline(
+    registry: &mut Registry,
+    ports: &Arc<ConventionsPorts>,
+) -> Result<(), CodedError> {
     add(
         registry,
         ConventionsBaseline {
-            ports: Arc::clone(&ports),
+            ports: Arc::clone(ports),
         },
     )?;
-    add(registry, ConventionsPreview { ports })
+    add(
+        registry,
+        ConventionsBaselineEntries {
+            ports: Arc::clone(ports),
+        },
+    )?;
+    add(
+        registry,
+        ConventionsBaselineEdit {
+            ports: Arc::clone(ports),
+        },
+    )
 }
 
 /// The list of the jobs of this process: it follows the events of the scans and shows them.
@@ -753,7 +780,7 @@ pub(crate) fn annotation_ports(
     config: &Config,
     events: &EventBus,
 ) -> Result<Arc<AnnotationPorts>, CodedError> {
-    let author = Author::new(LOCAL_AUTHOR).map_err(CodedError::caused_by)?;
+    let author = Author::new(current_person()).map_err(CodedError::caused_by)?;
     Ok(Arc::new(AnnotationPorts {
         store: store.clone(),
         projects: store.clone(),
@@ -806,6 +833,7 @@ pub(crate) fn instruction_ports(store: &Arc<SqliteStore>) -> Arc<InstructionPort
     Arc::new(InstructionPorts {
         service: crate::instruction_service::instruction_service(store),
         projects: store.clone(),
+        person: current_person(),
     })
 }
 
@@ -919,6 +947,8 @@ fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ConventionsRules>()?;
     api.expose::<ConventionsSet>()?;
     api.expose::<ConventionsBaseline>()?;
+    api.expose::<ConventionsBaselineEntries>()?;
+    api.expose::<ConventionsBaselineEdit>()?;
     api.expose::<ConventionsPreview>()?;
     api.expose::<RulesPreview>()?;
     api.expose::<ProjectFileOpen>()?;

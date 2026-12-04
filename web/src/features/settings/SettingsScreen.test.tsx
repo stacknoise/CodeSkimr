@@ -18,6 +18,14 @@ beforeEach(() => {
   setEffectiveSearch("");
 });
 
+/** Serves an empty list of effective settings. */
+function serveEmptySettings() {
+  serve({
+    "settings.effective": () =>
+      answer({ user_file: null, overrides: [], settings: [], installed_memory_mb: null }),
+  });
+}
+
 describe("SettingsScreen", () => {
   it("offers the three themes with a preview each and marks the active one", () => {
     render(() => <SettingsScreen />);
@@ -86,27 +94,28 @@ describe("the tabs of the settings screen", () => {
     expect(settingsTab()).toBe(SETTINGS_TAB.diagnosis);
   });
 
-  it("shows the parameters when the search is used on another tab", () => {
-    serve({ "settings.effective": () => answer({ user_file: null, overrides: [], settings: [] }) });
+  it("shows the search field only on the tab Parameters", () => {
+    serveEmptySettings();
     render(() => <SettingsScreen />);
-    fireEvent.input(screen.getByLabelText("Search parameters …"), { target: { value: "port" } });
-    expect(settingsTab()).toBe(SETTINGS_TAB.effective);
-    expect(screen.getByRole("tab", { name: "Parameters" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.queryByLabelText("Search parameters …")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Parameters" }));
+    expect(screen.getByLabelText("Search parameters …")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Info" }));
+    expect(screen.queryByLabelText("Search parameters …")).toBeNull();
   });
 
   it("clears the search text when another tab is chosen", () => {
-    serve({ "settings.effective": () => answer({ user_file: null, overrides: [], settings: [] }) });
+    serveEmptySettings();
     render(() => <SettingsScreen />);
+    fireEvent.click(screen.getByRole("tab", { name: "Parameters" }));
     fireEvent.input(screen.getByLabelText("Search parameters …"), { target: { value: "port" } });
     fireEvent.click(screen.getByRole("tab", { name: "Appearance" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Parameters" }));
     expect(screen.getByLabelText("Search parameters …")).toHaveValue("");
   });
 
   it("keeps the configuration file and the error codes on the tab Info", async () => {
-    serve({ "settings.effective": () => answer({ user_file: null, overrides: [], settings: [] }) });
+    serveEmptySettings();
     render(() => <SettingsScreen />);
     fireEvent.click(screen.getByRole("tab", { name: "Info" }));
     expect(screen.getByRole("button", { name: "Show error codes" })).toBeInTheDocument();

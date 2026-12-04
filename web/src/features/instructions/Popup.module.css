@@ -1,0 +1,81 @@
+.scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--backdrop-dialog);
+}
+
+.dialog {
+    composes: sized from "../../shared/ui/Dialog.module.css";
+    position: fixed;
+    z-index: 41;
+    --dialog-top: 8vh;
+    top: var(--dialog-top);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(760px, calc(100vw - 2 * var(--space-16)));
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-dialog);
+    box-shadow: var(--shadow-dialog);
+}
+
+.head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-12);
+    padding: var(--space-16) var(--space-16) var(--space-8);
+}
+
+.title {
+    flex: 1;
+    min-width: 0;
+}
+
+.title h2,
+.head > h2 {
+    margin: 0;
+    font-size: 19px;
+}
+
+.tabs {
+    padding: 0 var(--space-16);
+}
+
+.body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: var(--space-16);
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+}
+
+.form[hidden] {
+    display: none;
+}
+
+.foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-12) var(--space-16);
+    border-top: 1px solid var(--line);
+}
+
+.grow {
+    flex: 1;
+}
+
+/* The cross keeps its size in the head row. */
+.cross {
+    flex: none;
+}

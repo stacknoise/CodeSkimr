@@ -30,6 +30,18 @@ pub const UI_COOLDOWN_MIN_SECONDS: u32 = 10;
 pub const MEMORY_FOLLOWS_GLOBAL: u32 = 0;
 /// Most memory in megabytes that `level2.indexer_memory_mb.<indexer>` may name (1 TiB).
 pub const MAX_INDEXER_MEMORY_MB: u32 = 1_048_576;
+/// Most bytes `level2.max_index_bytes` may name (4 GiB): the index is read into the memory of the
+/// program as a whole.
+pub const MAX_INDEX_BYTES_LIMIT: u64 = 4_294_967_296;
+/// Most bytes `level2.max_output_bytes` may name (16 GiB): an indexer writes them to the disk.
+pub const MAX_OUTPUT_BYTES_LIMIT: u64 = 17_179_869_184;
+/// Most lines `compare.max_lines` may name: the line diff of the comparison needs memory of lines
+/// times lines.
+pub const MAX_COMPARE_LINES_LIMIT: u32 = 10_000;
+/// Most symbols `level2.max_created_symbols` may name.
+pub const MAX_CREATED_SYMBOLS_LIMIT: u32 = 10_000_000;
+/// Longest run `level2.timeout_seconds` may name (12 hours).
+pub const MAX_TIMEOUT_SECONDS_LIMIT: u32 = 43_200;
 /// The name that stands for no indexer in particular (the global limits).
 pub const NO_INDEXER: &str = "";
 /// Most level 2 runs at the same time that the configuration may allow.

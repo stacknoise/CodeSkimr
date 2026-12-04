@@ -24,3 +24,14 @@ describe("what to do about a failed indexer", () => {
     );
   });
 });
+
+describe("a language with too little material", () => {
+  const row = reportRow({ language: "python", outcome: "skipped", reason: "too_little_material" });
+
+  it("is a hint that explains itself and sends to the scope, not a failure", () => {
+    expect(row.code).toBeNull();
+    expect(row.text).toMatch(/too few uses of project symbols/);
+    expect(row.todo).toMatch(/Nothing to do/);
+    expect(row.todo).toMatch(/Scope/);
+  });
+});

@@ -14,6 +14,8 @@ import {
   shownTab,
 } from "./bridges";
 import { TabBar } from "../../shared/ui/TabBar";
+import { PrimaryButton } from "../../shared/ui/Button";
+import { readBridgesTab, writeBridgesTab } from "./address";
 import { TAB, TAB_ID_PREFIX } from "./consts";
 import { closeDialog, dialogTarget, openDialog } from "./dialog";
 import { LinksTable } from "./LinksTable";
@@ -87,15 +89,13 @@ function Header(props: { loaded: boolean; file: boolean }) {
         <h1>{t(I18N_KEYS.BRIDGES_TITLE)}</h1>
         <p class={styles.sub}>{t(I18N_KEYS.BRIDGES_SUBTITLE)}</p>
       </div>
-      <button
-        type="button"
-        class={`${styles.button} ${styles.primary}`}
+      <PrimaryButton
         disabled={!props.loaded || !props.file}
         title={reason()}
         onClick={() => openDialog({ index: null, draft: null, remove: false })}
       >
         {t(I18N_KEYS.BRIDGES_ADD)}
-      </button>
+      </PrimaryButton>
     </header>
   );
 }
@@ -103,9 +103,13 @@ function Header(props: { loaded: boolean; file: boolean }) {
 /** The screen "Bridges": the rules that link symbols over the borders of languages, with what they
  * link in the newest scan, and the drafts the files of the project suggest (ADR 0126). */
 export function BridgesScreen() {
+  const started = readBridgesTab();
+  createEffect(() => writeBridgesTab(shownTab()));
   createEffect(
-    on(activeProject, (id) => {
+    on(activeProject, (id, before) => {
       resetBridges();
+      // Only the first start takes the tab of the address; another project starts on the rules.
+      if (before === undefined) showTab(started);
       if (id !== null) {
         void loadBridges(id).then(() => loadSuggestions(id));
       }

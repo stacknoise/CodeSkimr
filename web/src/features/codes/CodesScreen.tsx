@@ -27,6 +27,8 @@ import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedHead } from "../../shared/table/SortedHead";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { BareButton } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import styles from "./CodesScreen.module.css";
 
 const retryText = (code: ErrorCodeInfo) =>
@@ -82,14 +84,13 @@ function Row(props: { code: ErrorCodeInfo; open: boolean; onToggle: () => void }
   return (
     <tr class={cx(props.open && styles.selected)}>
       <td>
-        <button
-          type="button"
+        <BareButton
           class={`${styles.id} ${styles.mono}`}
           aria-expanded={props.open}
           onClick={props.onToggle}
         >
           {code().id}
-        </button>
+        </BareButton>
       </td>
       <td>{errorText(code().id)}</td>
       <td class={styles.mono}>{code().group}</td>
@@ -120,9 +121,8 @@ type Filter = ReturnType<typeof useFilter>;
 /** The choice of one group of codes. */
 function GroupSelect(props: { filter: Filter }) {
   return (
-    <select
+    <Select
       id={GROUP_FIELD_ID}
-      class={styles.field}
       aria-label={t(I18N_KEYS.CODES_GROUP_LABEL)}
       value={props.filter.group()}
       onChange={(event) => props.filter.setGroup(event.currentTarget.value)}
@@ -131,7 +131,7 @@ function GroupSelect(props: { filter: Filter }) {
       <For each={sortedOptions(groupsOf(props.filter.codes), (prefix) => prefix)}>
         {(prefix) => <option value={prefix}>{prefix}</option>}
       </For>
-    </select>
+    </Select>
   );
 }
 
@@ -139,14 +139,13 @@ function GroupSelect(props: { filter: Filter }) {
 function Tools(props: { filter: Filter }) {
   const filter = () => props.filter;
   const severityButton = (value: string, label: string) => (
-    <button
-      type="button"
+    <BareButton
       class={styles.chip}
       aria-pressed={filter().severity() === value}
       onClick={() => filter().setSeverity(value)}
     >
       {label}
-    </button>
+    </BareButton>
   );
   return (
     <div class={styles.tools}>
@@ -162,13 +161,12 @@ function Tools(props: { filter: Filter }) {
       {severityButton(SEVERITY_ALL, t(I18N_KEYS.CODES_SEVERITY_ALL))}
       <For each={SEVERITIES}>{(value) => severityButton(value, t(SEVERITY_KEY[value]))}</For>
       <GroupSelect filter={filter()} />
-      <button
-        type="button"
+      <BareButton
         class={cx(styles.chip, styles.back)}
         onClick={() => navigate(SETTINGS_ROUTE.path)}
       >
         {t(I18N_KEYS.CODES_BACK)}
-      </button>
+      </BareButton>
     </div>
   );
 }
