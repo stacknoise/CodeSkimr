@@ -119,3 +119,17 @@ Known residual risks of the engine adapter (accepted, written down on purpose):
 - On Windows `same_file` only checks "regular file"; it is no check of identity there.
 - The search of the engine program (`locate`) fails closed: if the project folder cannot be
   resolved, no program is used.
+- A Unix socket that the user forwards to another machine (`ssh -L`, `socat`) looks local and
+  cannot be told apart at the endpoint. The user sets this up on purpose; it is a known residual
+  risk.
+- Podman Machine (macOS, Windows) reports `serviceIsRemote = true` although the virtual machine is
+  on this computer, so it is refused as "not local". That is conservative and fine for now; the
+  text of the refusal ("the daemon is not on this computer") should say "the engine talks to a
+  remote service" when the text is touched next.
+- The check of the daemon and the later calls read the configuration of the user at different
+  moments. Whoever can change it in between already has the rights of the user; this is no
+  finding, only noted.
+
+Still open before step 2b-2 (security review of #1375 and #1404): `inspect` of the container after
+`create` confirms the hardening; a `--` before names in the argument lists; cleanup of leftovers of
+earlier processes by label at start (rule 16 of the ADR amendment).
