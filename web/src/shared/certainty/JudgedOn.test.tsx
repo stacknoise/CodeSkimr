@@ -1,6 +1,7 @@
 import { render, screen } from "@solidjs/testing-library";
+import { createSignal } from "solid-js";
 import { describe, expect, it } from "vitest";
-import { answer, serve, useServerSession } from "../../tests/commands";
+import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { JUDGED_COMMAND } from "./consts";
 import { certainPercent } from "./judged";
 import { JudgedOn } from "./JudgedOn";
@@ -41,5 +42,28 @@ describe("JudgedOn", () => {
     render(() => <JudgedOn project={1} />);
     await Promise.resolve();
     expect(screen.queryByRole("region")).toBeNull();
+  });
+
+  it("shows the numbers of the project that is shown now, not those of a slow earlier one", async () => {
+    const answers: Record<number, () => void> = {};
+    fetchMock.mockImplementation(
+      (_path: string, init: { body: string }) =>
+        new Promise<Response>((resolve) => {
+          const { project } = JSON.parse(init.body) as { project: number };
+          const certain = project === 1 ? 10 : 90;
+          answers[project] = () =>
+            resolve(answer({ snapshot: 3, references: { certain, probable: 0 } }));
+        }),
+    );
+    const [project, setProject] = createSignal(1);
+    render(() => <JudgedOn project={project()} />);
+    setProject(2);
+    answers[2]?.();
+    expect(await screen.findByText(/All 90 references are certain/)).toBeInTheDocument();
+    answers[1]?.();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(screen.queryByText(/All 10 references/)).toBeNull();
+    expect(screen.getByText(/All 90 references are certain/)).toBeInTheDocument();
   });
 });

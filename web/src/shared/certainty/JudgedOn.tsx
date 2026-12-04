@@ -41,19 +41,25 @@ function Bar(props: { judged: Judged }) {
  * the certain references say how many of them there are. Absent without a scan. */
 export function JudgedOn(props: { project: number | null }) {
   const [judged, setJudged] = createSignal<Judged | null>(null);
-  const abort = new AbortController();
   createEffect(
     on(
       () => props.project,
       (project) => {
         setJudged(null);
-        if (project !== null) {
-          void readJudged(project, abort.signal).then(setJudged);
+        if (project === null) {
+          return;
         }
+        // One controller per run: a project that is no longer shown never writes its numbers.
+        const abort = new AbortController();
+        onCleanup(() => abort.abort());
+        void readJudged(project, abort.signal).then((read) => {
+          if (!abort.signal.aborted) {
+            setJudged(read);
+          }
+        });
       },
     ),
   );
-  onCleanup(() => abort.abort());
   return (
     <Show when={judged()}>
       {(value) => (
