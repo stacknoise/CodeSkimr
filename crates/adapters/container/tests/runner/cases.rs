@@ -249,6 +249,7 @@ impl Fixture {
                 max_output_bytes: 1024,
             },
             workspace: None,
+            files: &[],
             permit: &self.permit,
         };
         runner.run(&job, cancel)

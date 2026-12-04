@@ -102,6 +102,16 @@ pub const VERSION_DECORATION: &[char] = &['"', '\'', 'v', 'V', '(', ')', ',', ';
 pub const PLACEHOLDER_PROJECT: &str = "{project}";
 /// Placeholder of an indexer argument for the index file the indexer writes.
 pub const PLACEHOLDER_OUTPUT: &str = "{output}";
+/// Placeholder in `args` for the copy of the embedded script of the pack (ADR 0180).
+pub const PLACEHOLDER_SCRIPT: &str = "{script}";
+/// Placeholder in `args` for the file with the list of the files of the language, one project
+/// relative path per line (ADR 0180).
+pub const PLACEHOLDER_FILES: &str = "{files}";
+/// Placeholder in `args` for the folder of the npm package that the pack asks for (ADR 0180).
+pub const PLACEHOLDER_PACKAGE: &str = "{package}";
+/// Placeholder in `args` for the separator of folders of the system, to name a folder with all
+/// that is below it (`--allow-fs-read={project}{sep}` of the permission model of Node.js).
+pub const PLACEHOLDER_SEPARATOR: &str = "{sep}";
 /// The character that starts the prerelease part of a version (`9.0.100-preview.1`).
 pub const PRERELEASE_MARK: char = '-';
 

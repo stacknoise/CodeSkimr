@@ -35,6 +35,7 @@ fn tool(program: &str, min: &str) -> ToolSpec {
         program: program.to_owned(),
         version_args: vec!["--version".to_owned()],
         min_version: version(min),
+        npm_package: String::new(),
     }
 }
 

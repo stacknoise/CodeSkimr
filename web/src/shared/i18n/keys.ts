@@ -3706,6 +3706,8 @@ export const I18N_KEYS = {
   TOOL_SCIP_TYPESCRIPT_INSTALL: "tool-scip-typescript-install",
   TOOL_NODE_PURPOSE: "tool-node-purpose",
   TOOL_NODE_INSTALL: "tool-node-install",
+  TOOL_ABAPLINT_PURPOSE: "tool-abaplint-purpose",
+  TOOL_ABAPLINT_INSTALL: "tool-abaplint-install",
   TOOL_SCIP_PYTHON_PURPOSE: "tool-scip-python-purpose",
   TOOL_SCIP_PYTHON_INSTALL: "tool-scip-python-install",
   TOOL_RUST_ANALYZER_PURPOSE: "tool-rust-analyzer-purpose",

@@ -67,8 +67,9 @@ pub use flow::FlowReader;
 pub use highlight::{SyntaxHighlighter, TokenClass, TokenSpan};
 pub use indexer::{
     ContainerPlan, ImportLimits, IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec,
-    IndexerStatus, PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT, ToolIssue, ToolProblem, ToolSeen,
-    ToolSpec, matches_project_file,
+    IndexerStatus, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,
+    PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR, ToolIssue, ToolProblem, ToolSeen, ToolSpec,
+    matches_project_file,
 };
 pub use instructions::{
     Changed, Decision, InstructionCreation, InstructionSettings, InstructionStore, ProposalPut,

@@ -70,6 +70,24 @@ pub fn build(
     result
 }
 
+/// The variables that name the real home and its settings folders (`HOME`, `USERPROFILE`,
+/// `APPDATA`, `LOCALAPPDATA`), as the application sees them. Only the probe that asks `npm root -g`
+/// gets them: npm finds its global folder through them (`%APPDATA%\npm` on Windows, a `prefix` in
+/// the `.npmrc` of the user). The indexer itself keeps the empty home.
+#[must_use]
+pub fn real_home_variables(source: &[(OsString, OsString)]) -> Environment {
+    source
+        .iter()
+        .filter(|(name, _)| {
+            HOME_ENV
+                .iter()
+                .chain(HOME_SETTINGS_ENV.iter().map(|(setting, _)| setting))
+                .any(|known| same_name(name, known))
+        })
+        .cloned()
+        .collect()
+}
+
 /// The real home of the user, as the application sees it.
 fn real_home(source: &Environment) -> Option<PathBuf> {
     HOME_ENV.iter().find_map(|home| {
@@ -223,6 +241,7 @@ mod home_dir_tests {
             program: "x".to_owned(),
             version_args: Vec::new(),
             min_version: codeskimr_application::ports::ToolVersion::parse("1.0.0").unwrap(),
+            npm_package: String::new(),
         };
         IndexerSpec {
             name: "x".to_owned(),
