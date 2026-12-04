@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import {
   ARROW_ID,
+  ARROW_URL,
   ARROW_REF,
   ARROW_SHAPE,
   ARROW_SIZE,
@@ -42,7 +43,7 @@ function EdgeView(props: { edge: LessonEdge; on: boolean }) {
     <>
       <path
         d={props.edge.path}
-        marker-end={`url(#${ARROW_ID})`}
+        marker-end={ARROW_URL}
         class={cx(styles.arrow, props.on && styles.active)}
       />
       <Show when={props.edge.label}>

@@ -105,3 +105,6 @@ export const LINE_BREAK = "\n";
 
 /** The key under which the width of the side panel with the roles of a place is remembered. */
 export const PANEL_PANE_KEY = "patterns.panel";
+
+/** The reference to the arrow head marker, as the `marker-end` attribute wants it. */
+export const ARROW_URL = `url(#${ARROW_ID})`;

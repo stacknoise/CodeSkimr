@@ -117,7 +117,7 @@ function Piece(props: { piece: Segment }) {
       }
     >
       <span
-        class={[styles.name, colourOf(props.piece)].filter(Boolean).join(" ")}
+        class={cx(styles.name, colourOf(props.piece))}
         data-symbol={props.piece.symbol}
         title={t(I18N_KEYS.EXPLORER_SOURCE_NAME_HINT)}
       >

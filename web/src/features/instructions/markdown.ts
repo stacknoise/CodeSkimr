@@ -1,4 +1,4 @@
-import { BLOCK, FENCE, HEADING_PATTERN, ITEM_PATTERN, NEWLINE } from "./consts";
+import { BLOCK, FENCE, HEADING_GROUP, HEADING_PATTERN, ITEM_PATTERN, NEWLINE } from "./consts";
 
 /** A block of a text of an instruction, as the preview draws it. */
 export type Block =
@@ -56,8 +56,8 @@ function blockAt(lines: readonly string[], at: number): { block: Block | null; n
     return { block: { kind: BLOCK.code, text: code.text }, next: code.next };
   }
   if (heading !== null) {
-    const level = (heading.groups?.["marks"] ?? "").length;
-    const text = heading.groups?.["text"] ?? "";
+    const level = (heading.groups?.[HEADING_GROUP.marks] ?? "").length;
+    const text = heading.groups?.[HEADING_GROUP.text] ?? "";
     return { block: { kind: BLOCK.heading, level, text }, next: at + 1 };
   }
   if (ITEM_PATTERN.test(line)) {

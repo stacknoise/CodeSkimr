@@ -96,6 +96,9 @@ export const ICON_PATHS = {
 /** Separates class names in the `class` attribute. */
 export const CLASS_SEPARATOR = " ";
 
+/** A space between two inline elements (the JSX text `{" "}`) or two joined words. */
+export const TEXT_SPACE = " ";
+
 /** Tone of a pill that has none. */
 export const NEUTRAL_TONE = "neutral";
 
