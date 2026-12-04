@@ -36,7 +36,7 @@ Code is shown in more places than the source column: signatures in the member ta
 
 ## Addendum: size of the answer (2026-12-04, #1338)
 
-The 400 line limit of `explorer.source` is gone: the explorer shows a declaration whole. The size of the answer is now bounded by the file limit of 16 MiB (ADR 0035, addendum of issue #1339) and by `SOURCE_MAX_LINES` (100,000 lines); one run per token stays within that.
+The 400 line limit of `explorer.source` is gone: the explorer shows a declaration whole. The size of the answer is now bounded by the file limit of 4 MiB and by `SOURCE_MAX_LINES` (100,000 lines); one run per token stays within that.
 
 ## Addendum: a note when the highlighter gives up (2026-12-04, #1386)
 
