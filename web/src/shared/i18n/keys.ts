@@ -1798,6 +1798,7 @@ export const I18N_KEYS = {
   LAYERS_RESET: "layers-reset",
   LAYERS_INVALID: "layers-invalid",
   LAYERS_SAVED: "layers-saved",
+  LAYERS_DRAFT_KEPT: "layers-draft-kept",
   LAYERS_FILE_NOTE: "layers-file-note",
   LAYERS_HINT_TITLE: "layers-hint-title",
   LAYERS_HINT_TEXT: "layers-hint-text",

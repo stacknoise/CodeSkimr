@@ -530,6 +530,55 @@ fn a_symbol_comes_with_breadcrumb_and_members() {
     assert_eq!(shown["members"][0]["complexity"], 1.0);
     assert_eq!(shown["members"][0]["complexity_rating"], "good");
     assert_eq!(shown["breadcrumb"][1]["name"], "Demo");
+    assert_eq!(shown["module"], "Demo");
+    let member = fixture
+        .call(
+            "explorer.symbol",
+            json!({ "project": project, "symbol": shown["members"][0]["id"] }),
+        )
+        .unwrap();
+    assert_eq!(
+        member["module"], "Demo",
+        "a member sits in the module of its type"
+    );
+}
+
+const NESTED: &str = "namespace Demo;\n\npublic class Outer\n{\n    public class Inner\n    {\n        public int Go() { return 1; }\n    }\n}\n";
+
+/// The answer of `explorer.symbol` for `symbol`.
+fn symbol_answer(fixture: &Fixture, project: u64, symbol: &Value) -> Value {
+    fixture
+        .call(
+            "explorer.symbol",
+            json!({ "project": project, "symbol": symbol }),
+        )
+        .unwrap()
+}
+
+#[test]
+fn the_module_of_a_nested_type_and_of_its_members_is_the_namespace() {
+    let fixture = Fixture::new();
+    fs::write(fixture.root.path().join("app/Outer.cs"), NESTED).unwrap();
+    let project = added(&fixture);
+    let outline = fixture
+        .call("explorer.outline", json!({ "project": project }))
+        .unwrap();
+    let types = outline["layers"][0]["namespaces"][0]["types"]
+        .as_array()
+        .unwrap();
+    let outer = types.iter().find(|node| node["name"] == "Outer").unwrap();
+    let outer = symbol_answer(&fixture, project, &outer["id"]);
+    let inner = outer["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|member| member["name"] == "Inner")
+        .expect("the nested type is a member of its outer type");
+    let inner = symbol_answer(&fixture, project, &inner["id"]);
+    assert_eq!(outer["module"], "Demo");
+    assert_eq!(inner["module"], "Demo", "not Demo.Outer");
+    let go = inner["members"][0]["id"].clone();
+    assert_eq!(symbol_answer(&fixture, project, &go)["module"], "Demo");
 }
 
 #[test]

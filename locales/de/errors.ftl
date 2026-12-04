@@ -19,6 +19,7 @@ error-CFG-105 = Stufe 2 ist in deiner Konfigurationsdatei nicht eingeschaltet. C
 error-CFG-106 = Die Datei `.codeskimr.toml` wurde geändert, während du sie bearbeitet hast, deshalb wurde nichts gespeichert. Lade die Seite neu und mache deine Änderung noch einmal.
 error-CFG-107 = Eine Brücken-Regel des Projekts würde zu viele Stellen verknüpfen und verknüpft deshalb nichts. Fasse ihre Muster in `.codeskimr.toml` enger.
 error-CFG-108 = Die Datei `.codeskimr-conventions-baseline.toml` im Projektordner konnte nicht geschrieben werden. Prüfe, ob der Ordner beschreibbar ist.
+error-CFG-109 = Die Schichten in `.codeskimr.toml` stehen als Inline-Array (`layers = [ ... ]`), das der Editor nicht ersetzen kann. Schreibe sie als `[[layers]]`-Tabellen oder entferne das Array und speichere dann erneut.
 error-PRJ-101 = Die Quelle ist weder ein vorhandener Ordner noch eine gültige Git-Adresse.
 error-PRJ-102 = Der Anzeigename ist leer, enthält Steuer- oder unsichtbare Zeichen oder ist zu lang.
 error-PRJ-103 = Der Umfang nennt einen Ordner, der nicht im Projekt liegt, eine Sprache mit ungültigem Namen oder mehr Einträge, als `scan.max_scope_entries` erlaubt.

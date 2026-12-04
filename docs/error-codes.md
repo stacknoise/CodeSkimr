@@ -36,6 +36,7 @@ Owner: `codeskimr_application`
 | CFG-106 | `project_file_changed` | error | no | 1.1.0 | The project file `.codeskimr.toml` changed after the screen read it, so saving would overwrite that change. |
 | CFG-107 | `bridge_rule_too_wide` | warning | no | 1.1.0 | A bridge rule of the project would link more places than `bridges.max_links` allows, so it links none; narrow its patterns (ADR 0126). |
 | CFG-108 | `baseline_not_writable` | error | no | 1.1.0 | The baseline file `.codeskimr-conventions-baseline.toml` of the project could not be written (ADR 0142). |
+| CFG-109 | `layers_not_replaceable` | error | no | 1.1.0 | The project file `.codeskimr.toml` writes `layers` as an inline array, which the layer editor cannot replace; write them as `[[layers]]` tables (issue 487). |
 
 ## PRJ – Projects and snapshots
 

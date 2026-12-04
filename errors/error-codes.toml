@@ -251,6 +251,14 @@ description = "The baseline file `.codeskimr-conventions-baseline.toml` of the p
 since = "1.1.0"
 
 [[codes]]
+id = "CFG-109"
+name = "layers_not_replaceable"
+severity = "error"
+retryable = false
+description = "The project file `.codeskimr.toml` writes `layers` as an inline array, which the layer editor cannot replace; write them as `[[layers]]` tables (issue 487)."
+since = "1.1.0"
+
+[[codes]]
 id = "PRJ-101"
 name = "project_source_invalid"
 severity = "error"

@@ -1,23 +1,15 @@
 import { runCommand } from "../../shared/api/commands";
 import { MODULE_KIND, NAMESPACE_KIND } from "../annotations/consts";
-import { COMMAND, KEY_SEPARATOR, NAME_SEPARATOR, SCOPE_KIND, STATUS } from "./consts";
+import { COMMAND, KEY_SEPARATOR, SCOPE_KIND, STATUS } from "./consts";
 import { instructions } from "./store";
 
 /** Kinds of a row of the tree that name a module: an instruction for a module is written for it. */
 const MODULE_ROW_KINDS: readonly string[] = [MODULE_KIND, NAMESPACE_KIND];
 import type { Instruction, PlaceAsk, PlaceOut } from "./types";
 
-/** The module of a symbol: its qualified name without the last part, `undefined` for a name that
- * has only one part. */
-export function moduleOfSymbol(qualifiedName: string): string | undefined {
-  const cut = qualifiedName.lastIndexOf(NAME_SEPARATOR);
-  return cut > 0 ? qualifiedName.slice(0, cut) : undefined;
-}
-
-/** The place of a symbol of the explorer: its name, the module of the type it is or belongs to
- * (`typeName`) and the file of that type. */
-export function placeOfSymbol(symbol: string, typeName: string, path: string): PlaceAsk {
-  const module = moduleOfSymbol(typeName);
+/** The place of a symbol of the explorer: its name, the module the server named for it (none
+ * if it has no module) and the file it is declared in. */
+export function placeOfSymbol(symbol: string, module: string | undefined, path: string): PlaceAsk {
   return { symbol, path, ...(module === undefined ? {} : { module }) };
 }
 

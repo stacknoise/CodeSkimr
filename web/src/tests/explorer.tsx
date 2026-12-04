@@ -50,6 +50,7 @@ export const ORDER: SymbolInfo = {
   doc: "An order of a customer.",
   layer: null,
   breadcrumb: [{ id: 6, name: "Shop.Domain", kind: "namespace" }],
+  module: "Shop.Domain",
   metrics: [
     { kind: "loc", value: 188, rating: null },
     { kind: "mi", value: 25, rating: "poor" },

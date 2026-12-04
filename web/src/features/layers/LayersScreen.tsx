@@ -23,7 +23,9 @@ import {
   layersSaved,
   layersSaving,
   loadLayers,
-  resetLayers,
+  clearLayers,
+  leaveLayers,
+  layersRestored,
   saveLayers,
   setLayersDraft,
 } from "./layers";
@@ -167,6 +169,11 @@ function SaveRow(props: { project: number }) {
       <Show when={layersChanged() && !layersSavable() && !layersSaving()}>
         <span class={styles.note}>{t(I18N_KEYS.LAYERS_INVALID)}</span>
       </Show>
+      <Show when={layersRestored() && layersChanged()}>
+        <span class={styles.note} role="status">
+          {t(I18N_KEYS.LAYERS_DRAFT_KEPT)}
+        </span>
+      </Show>
       <Show when={layersSaved() && !layersChanged()}>
         <span class={styles.note} role="status">
           {t(I18N_KEYS.LAYERS_SAVED)}
@@ -205,13 +212,13 @@ function ProjectView(props: { project: number }) {
 export function LayersScreen() {
   createEffect(
     on(layersProject, (id) => {
-      resetLayers();
+      clearLayers();
       if (id !== null) {
         void loadLayers(id);
       }
     }),
   );
-  onCleanup(resetLayers);
+  onCleanup(() => leaveLayers(layersProject()));
   void refreshProjects();
   return (
     <>

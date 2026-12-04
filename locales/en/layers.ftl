@@ -38,6 +38,7 @@ layers-saving = Saving and scanning …
 layers-reset = Discard changes
 layers-invalid = Every layer needs a name of its own and at least one namespace.
 layers-saved = Saved. The new scan is done.
+layers-draft-kept = Your unsaved draft from before is back.
 layers-file-note = Saving only replaces the [[layers]] blocks of the file; the "may_use" permissions stay for layers of the same name. Comments inside the old blocks are lost.
 layers-hint-title = No layers set yet
 layers-hint-text = Without layers everything stays ungrouped and the dependency map is empty.
