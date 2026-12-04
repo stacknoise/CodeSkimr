@@ -72,6 +72,10 @@ Ein Projekt, das die Prüfung neu einsetzt, hat meist Funde, die es kennt und vo
 
 ![Bekannte Funde mit dem Schalter „Bekannte zeigen“](../../screenshots/conventions-baseline/ui-baseline-known-petrol.png)
 
+**Einzelne Einträge ansehen und ändern (ADR 0176).** Der Knopf **Einträge ansehen …** öffnet einen Dialog mit jedem Eintrag der Baseline: Regel, Symbol, Pfad, Zustand und Notiz. Der Zustand ist *Fund noch da* oder *erledigt* (nichts passt mehr zum Eintrag), nach der letzten Prüfung; ein erledigter Eintrag fällt beim nächsten Aktualisieren ohnehin weg, und **Erledigte vormerken** merkt alle auf einmal zum Entfernen vor. Du kannst nach Regel, Zustand oder Text filtern, nach jeder Spalte sortieren und die Spalten verbreitern. Nur der Name eines Symbols führt in den Explorer. Das Kreuz am Zeilenende **merkt** den Eintrag nur zum Entfernen **vor** (die Zeile zeigt „wird entfernt“, **Rückgängig** nimmt es zurück); per Doppelklick auf eine Notiz schreibst du den Grund, zum Beispiel eine Ticketnummer (sie steht als `note` im Eintrag und bleibt beim Aktualisieren der Baseline erhalten). Geschrieben wird erst mit **Speichern**; **Abbrechen** und `Esc` verwerfen die Änderungen. Der Fund eines entfernten Eintrags gilt danach wieder als neu. Du brauchst das Recht zu verwalten; der Knopf ist ausgegraut, mit dem Grund als Tooltip, bei einem Projekt von einer Git-Adresse, während eine Prüfung läuft und solange die Baseline keine Einträge hat. Die Architekturregeln (`.codeskimr-baseline.toml`) folgen später im selben Dialog.
+
+![Der Dialog „Einträge ansehen“](../../screenshots/conventions-baseline/ui-baseline-entries-petrol.png)
+
 **Anlegen und Aktualisieren auf der Konsole.** Was die Seite tut, kann auch die Konsole:
 
 ```

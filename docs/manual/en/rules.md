@@ -55,7 +55,7 @@ Both are saved in the file `.codeskimr.toml` of the project, so everyone who get
 
 A project that starts to use the check usually has findings that it knows and lives with for now. The **baseline** remembers them, so that the check reports only what a change adds (ADR 0142). The same holds for the console (`codeskimr check`), the screen and the MCP tool `check_conventions`, because all three use the same check.
 
-**What it is.** A project folder may have a file `.codeskimr-conventions-baseline.toml` next to `.codeskimr.toml`. It has one entry `[[known]]` per known finding, with the rule, the path and the symbol, for example `rule = "CHK-104"`, `path = "src/Shop/Order.cs"`, `symbol = "Shop.Order.Total"`. Lines are not part of an entry, so moving code does not turn a known finding into a new one. The file is plain text. Commit it with the project, so everyone who gets the project from Git has the same baseline, and shrinking it is a change that is reviewed like any other. (The held state of the architecture rules, `.codeskimr-baseline.toml`, is another file; the two do not read or write each other.)
+**What it is.** A project folder may have a file `.codeskimr-conventions-baseline.toml` next to `.codeskimr.toml`. It has one entry `[[known]]` per known finding, with the rule, the path and the symbol (and, optionally, a `note` with the reason), for example `rule = "CHK-104"`, `path = "src/Shop/Order.cs"`, `symbol = "Shop.Order.Total"`. Lines are not part of an entry, so moving code does not turn a known finding into a new one. The file is plain text. Commit it with the project, so everyone who gets the project from Git has the same baseline, and shrinking it is a change that is reviewed like any other. (The held state of the architecture rules, `.codeskimr-baseline.toml`, is another file; the two do not read or write each other.)
 
 **What it hides.** An entry hides the findings of one rule at one symbol and nothing else:
 
@@ -71,6 +71,10 @@ A project that starts to use the check usually has findings that it knows and li
 ![The dialog "Update baseline"](../../screenshots/conventions-baseline/ui-baseline-dialog-petrol.png)
 
 ![Known findings listed with the switch "Show known"](../../screenshots/conventions-baseline/ui-baseline-known-petrol.png)
+
+**Seeing and changing single entries (ADR 0176).** The button **View entries …** opens a dialog with every entry of the baseline: rule, symbol, path, state and note. The state is *Finding still there* or *done* (nothing matches the entry any more), taken from the last check; a done entry drops out at the next update anyway, and **Mark done ones** marks them all for removal at once. Filter by rule, state or text, sort by any column, widen the columns. Only the name of a symbol leads into the explorer. The cross at the end of a row only **marks** the entry for removal (the row shows "will be removed", **Undo** takes the mark back); a double click on a note lets you write the reason, for example an issue number (it is saved as `note` of the entry and stays when you update the baseline). Nothing is written until you press **Save**; **Cancel** and `Esc` drop the changes. A removed entry's finding is reported as new again. You need the right to manage; the button is off, with the reason as tooltip, for a project from a Git address, while a check runs and while the baseline has no entries. The architecture rules (`.codeskimr-baseline.toml`) follow in the same dialog in a later step.
+
+![The dialog "View entries"](../../screenshots/conventions-baseline/ui-baseline-entries-petrol.png)
 
 **Creating and updating it on the console.** What the screen does, the console does too:
 

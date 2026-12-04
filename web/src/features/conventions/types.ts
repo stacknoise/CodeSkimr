@@ -110,3 +110,23 @@ export interface LimitPreview {
 export interface ExportAnswer {
   text: string;
 }
+
+/** One entry of the baseline (`conventions.baseline_entries`, ADR 0176). */
+export interface BaselineEntry {
+  rule: string;
+  path: string;
+  symbol: string;
+  /** Why the finding is known; empty if nobody said. */
+  note: string;
+}
+
+/** What `conventions.baseline_entries` answers. */
+export interface BaselineEntries {
+  entries: BaselineEntry[];
+}
+
+/** What `conventions.baseline_edit` answers. */
+export interface BaselineEdited {
+  entries: number;
+  removed: number;
+}

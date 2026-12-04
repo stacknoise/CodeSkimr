@@ -555,6 +555,42 @@ mod tests {
         assert_eq!(BASELINE_FILE, ".codeskimr-conventions-baseline.toml");
     }
 
+    #[test]
+    fn a_note_does_not_change_what_an_entry_hides_and_editing_never_adds_entries() {
+        let all = with_baseline(None).expect("checked");
+        let first = Baseline::of(&all.findings);
+        let identity = first.entries()[0].identity();
+        let noted = first
+            .clone()
+            .edited(&[], &[(identity.clone(), " ticket 7 ".to_owned())]);
+        assert_eq!(noted.entries()[0].note.as_deref(), Some("ticket 7"));
+        let text = noted.render().expect("written");
+        let report = with_baseline(Some(text.clone())).expect("checked");
+        assert_eq!(report.known.len(), 2);
+        let again =
+            Baseline::of(&all.findings).keeping_notes_of(&Baseline::parse(&text).expect("read"));
+        assert_eq!(again, noted);
+        let cleared = noted.edited(&[], &[(identity.clone(), String::new())]);
+        assert_eq!(cleared.entries()[0].note, None);
+        let ghost = ("CHK-999".to_owned(), "x".to_owned(), "y".to_owned());
+        let removed = cleared.edited(&[identity], &[(ghost, "n".to_owned())]);
+        assert_eq!(removed.len(), 1);
+    }
+
+    #[test]
+    fn a_hostile_note_stays_text_and_adds_no_entry() {
+        let all = with_baseline(None).expect("checked");
+        let first = Baseline::of(&all.findings);
+        let identity = first.entries()[0].identity();
+        let hostile =
+            "say \"hi\"\n[[known]]\nrule = \"CHK-999\"\npath = \"x\"\nsymbol = \"y\" # \\ \u{0}";
+        let noted = first.edited(&[], &[(identity, hostile.to_owned())]);
+        let again = Baseline::parse(&noted.render().expect("written")).expect("read");
+        assert_eq!(again, noted);
+        assert_eq!(again.len(), 2);
+        assert_eq!(again.entries()[0].note.as_deref(), Some(hostile));
+    }
+
     /// The codes of the findings for the sample files under `limits`.
     fn codes_with(limits: Conventions) -> Vec<ErrorCode> {
         let report = run(
