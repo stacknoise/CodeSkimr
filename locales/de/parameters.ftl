@@ -92,6 +92,7 @@ parameter-budgets-full-scan-100k-loc-ms = Ziel für einen vollständigen Scan ei
 parameter-budgets-incremental-rescan-ms = Ziel für das erneute Scannen nach einigen geänderten Dateien, in Millisekunden.
 parameter-budgets-pack-load-ms = Ziel für das Laden der Sprachpakete beim ersten Scan, in Millisekunden.
 parameter-budgets-statistics-overview-ms = Ziel für die Abfragen einer Statistik-Übersicht bei einem Projekt mit 20.000 Symbolen, in Millisekunden.
+parameter-budgets-conventions-check-ms = Ziel für die Konventionsprüfung eines ganzen Projekts von 100.000 Zeilen, in Millisekunden.
 parameter-budgets-scan-compare-ms = Ziel für den Vergleich zweier Scans samt Verwendungen der geänderten Symbole, in Millisekunden.
 parameter-budgets-patterns-find-ms = Ziel für das Finden der Entwurfsmuster in einem Projekt mit 100.000 Zeilen, in Millisekunden.
 parameter-budgets-idle-cpu-percent = Ziel für die Prozessorlast des Programms im Leerlauf, in Prozent.

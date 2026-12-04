@@ -294,6 +294,8 @@ pub struct Budgets {
     pub scan_compare_ms: u32,
     /// Finding the design patterns of a project of 100,000 lines, in milliseconds (ADR 0152).
     pub patterns_find_ms: u32,
+    /// Checking the conventions of a whole project of 100,000 lines, in milliseconds (ADR 0183).
+    pub conventions_check_ms: u32,
     /// Idle CPU load in percent.
     pub idle_cpu_percent: u32,
     /// Memory for 1M lines of code, in megabytes.
