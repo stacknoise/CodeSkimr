@@ -114,7 +114,10 @@ describe("ProjectsScreen", () => {
     await waitFor(() => expect(tiers()).toHaveLength(3));
     expect([...tiers()].sort()).toEqual(["basic", "full", "—"]);
     fireEvent.click(within(table).getByRole("button", { name: "Tier" }));
-    expect([...tiers()].sort()).toEqual(["basic", "full", "—"]);
+    // Ascending by the shown text; a language without a tier comes last.
+    expect(tiers()).toEqual(["basic", "full", "—"]);
+    fireEvent.click(within(table).getByRole("button", { name: "Tier" }));
+    expect(tiers()).toEqual(["full", "basic", "—"]);
   });
 
   it("shows the state of a project by words, not only by the colour of its dot", async () => {

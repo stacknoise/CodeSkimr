@@ -86,7 +86,7 @@ const columns = createTableColumns(
 
 /** The value of a language in a column: the share and the counts are numbers, the name and the
  * accuracy the texts the user reads. */
-function valueOf(row: ProjectRow, language: LanguageInfo, column: string): string | number {
+function valueOf(row: ProjectRow, language: LanguageInfo, column: string): string | number | null {
   switch (column) {
     case OVERVIEW_LANGUAGE_COLUMN.share:
       return (
@@ -96,7 +96,7 @@ function valueOf(row: ProjectRow, language: LanguageInfo, column: string): strin
     case OVERVIEW_LANGUAGE_COLUMN.accuracy:
       return accuracy(row, language).text;
     case OVERVIEW_LANGUAGE_COLUMN.tier:
-      return tierText(language);
+      return language.tier === null ? null : tierText(language);
     case OVERVIEW_LANGUAGE_COLUMN.files:
       return language.files;
     case OVERVIEW_LANGUAGE_COLUMN.lines:
