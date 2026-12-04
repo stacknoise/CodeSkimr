@@ -138,6 +138,23 @@ fn a_call_that_meets_a_lock_of_the_catalog_is_written_when_the_lock_is_gone() {
 }
 
 #[test]
+fn closing_does_not_wait_for_a_lock_that_stays() {
+    let log = Arc::new(Locked {
+        always: true,
+        ..Locked::default()
+    });
+    let recorder = McpRecorder::start(log.clone());
+    for name in ["a::b", "a::c", "a::d"] {
+        recorder.record(call(name));
+    }
+    let started = Instant::now();
+    recorder.close();
+    // Without the signal the writer would wait out 40 pauses for each batch.
+    assert!(started.elapsed() < Duration::from_secs(3));
+    assert_eq!(log.written.load(Ordering::SeqCst), 0);
+}
+
+#[test]
 fn a_failure_that_is_no_lock_is_not_tried_again() {
     let log = Arc::new(Locked {
         fails: ErrorCode::DatabaseFailed,
@@ -155,6 +172,8 @@ struct Locked {
     attempts: AtomicUsize,
     written: AtomicUsize,
     fails: ErrorCode,
+    /// The lock never goes.
+    always: bool,
 }
 
 impl Default for Locked {
@@ -163,6 +182,7 @@ impl Default for Locked {
             attempts: AtomicUsize::new(0),
             written: AtomicUsize::new(0),
             fails: ErrorCode::TransactionConflict,
+            always: false,
         }
     }
 }
@@ -170,7 +190,7 @@ impl Default for Locked {
 impl McpLog for Locked {
     fn insert(&self, rows: &[McpCall], _: u64) -> Result<(), CodedError> {
         let attempt = self.attempts.fetch_add(1, Ordering::SeqCst) + 1;
-        if attempt < 3 || self.fails != ErrorCode::TransactionConflict {
+        if self.always || attempt < 3 || self.fails != ErrorCode::TransactionConflict {
             return Err(CodedError::new(self.fails));
         }
         self.written.fetch_add(rows.len(), Ordering::SeqCst);

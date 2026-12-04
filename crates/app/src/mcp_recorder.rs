@@ -6,6 +6,7 @@
 //! is read from the catalog at most once per second and cached, so a change reaches a running
 //! client within a second.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{
     Receiver, RecvTimeoutError, Sender, SyncSender, TryRecvError, channel, sync_channel,
 };
@@ -62,6 +63,8 @@ pub struct McpRecorder {
     state: Arc<Mutex<McpState>>,
     reader: Mutex<Option<(Sender<()>, JoinHandle<()>)>>,
     warnings: Throttle,
+    /// Set by `close`: the writer then tries every batch once and does not wait for a lock.
+    closing: Arc<AtomicBool>,
 }
 
 impl McpRecorder {
@@ -75,9 +78,11 @@ impl McpRecorder {
     pub fn start_with(log: Arc<dyn McpLog>, cache_for: Duration) -> Arc<Self> {
         let (sender, receiver) = sync_channel(MCP_LOG_QUEUE);
         let writer_log = Arc::clone(&log);
+        let closing = Arc::new(AtomicBool::new(false));
+        let writer_closing = Arc::clone(&closing);
         let writer = std::thread::Builder::new()
             .name(MCP_LOG_THREAD_NAME.to_owned())
-            .spawn(move || write_rows(writer_log.as_ref(), &receiver))
+            .spawn(move || write_rows(writer_log.as_ref(), &receiver, &writer_closing))
             .ok();
         let state = Arc::new(Mutex::new(log.state().unwrap_or_default()));
         let reader = spawn_reader(log, Arc::clone(&state), cache_for);
@@ -87,6 +92,7 @@ impl McpRecorder {
             state,
             reader: Mutex::new(reader),
             warnings: Throttle::new(MCP_LOG_WARN_INTERVAL),
+            closing,
         })
     }
 
@@ -94,6 +100,7 @@ impl McpRecorder {
     /// its last call calls it, so that the last rows are not lost. Calls that come later are
     /// dropped.
     pub fn close(&self) {
+        self.closing.store(true, Ordering::SeqCst);
         drop(
             self.sender
                 .lock()
@@ -222,17 +229,19 @@ fn shorten(mut text: String) -> String {
 
 /// Writes `batch`; a lock of the catalog (a scan or the pruning holds it for seconds) is waited out
 /// by trying again every `pause`, so a call that came while the catalog was busy is not lost. Any
-/// other failure ends the attempt at once.
+/// other failure ends the attempt at once, and so does `closing`: a process that ends does not wait.
 fn insert_with_retries(
     log: &dyn McpLog,
     batch: &[McpCall],
-    pause: Duration,
+    (pause, closing): (Duration, &AtomicBool),
 ) -> Result<(), CodedError> {
     let mut tried = 0;
     loop {
         match log.insert(batch, MCP_LOG_BUSY_MS) {
             Err(error)
-                if error.code() == ErrorCode::TransactionConflict && tried < MCP_LOG_RETRIES =>
+                if error.code() == ErrorCode::TransactionConflict
+                    && tried < MCP_LOG_RETRIES
+                    && !closing.load(Ordering::SeqCst) =>
             {
                 tried += 1;
                 std::thread::sleep(pause);
@@ -243,7 +252,7 @@ fn insert_with_retries(
 }
 
 /// The writer: takes the queued rows in batches, writes them, and forgets old rows now and then.
-fn write_rows(log: &dyn McpLog, receiver: &Receiver<McpCall>) {
+fn write_rows(log: &dyn McpLog, receiver: &Receiver<McpCall>, closing: &AtomicBool) {
     let warnings = Throttle::new(MCP_LOG_WARN_INTERVAL);
     let mut pruned: Option<Instant> = None;
     while let Ok(first) = receiver.recv() {
@@ -254,7 +263,7 @@ fn write_rows(log: &dyn McpLog, receiver: &Receiver<McpCall>) {
                 Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
             }
         }
-        let failed = insert_with_retries(log, &batch, MCP_LOG_RETRY_PAUSE).err();
+        let failed = insert_with_retries(log, &batch, (MCP_LOG_RETRY_PAUSE, closing)).err();
         if let Some(error) = failed.filter(|_| warnings.due()) {
             tracing::warn!(event = LOG_MCP_LOG_DROPPED, code = error.code().id());
         }
