@@ -305,6 +305,7 @@ export const I18N_KEYS = {
   CHANGE_VIEW_CONFIDENCE_CERTAIN: "change-view-confidence-certain",
   CHANGE_VIEW_CONFIDENCE_PROBABLE: "change-view-confidence-probable",
   CHANGE_VIEW_CHECKLIST_NOTE: "change-view-checklist-note",
+  CHANGE_VIEW_LINES_NOTE: "change-view-lines-note",
   CHANGE_VIEW_VIOLATIONS: "change-view-violations",
   CHANGE_VIEW_CYCLES: "change-view-cycles",
   CHANGE_VIEW_EDGE: "change-view-edge",
