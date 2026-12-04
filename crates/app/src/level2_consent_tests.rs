@@ -16,7 +16,7 @@ mod cases {
     use codeskimr_storage::SqliteStore;
     use tempfile::TempDir;
 
-    use crate::level2_consent::{Done, Target, run};
+    use crate::level2_consent::{Done, Purpose, Target, run};
     use crate::locations::Locations;
     use crate::principal;
 
@@ -128,6 +128,7 @@ mod cases {
                 name: NAME.to_owned(),
                 place: REPOSITORY.to_owned(),
                 branch: Some(BRANCH.to_owned()),
+                purpose: Purpose::Level2,
             })
         );
         assert!(fixture.consent().confirmed);
@@ -212,5 +213,120 @@ mod cases {
         );
         assert_eq!(done.unwrap(), Done::Revoked(ID.to_string()));
         assert_eq!(fixture.consent(), ConsentRecord::default());
+    }
+
+    fn container_action(
+        fixture: &Fixture,
+        action: &Level2Action,
+    ) -> Result<Done, codeskimr_application::error::CodedError> {
+        run(
+            action,
+            &GlobalOptions::default(),
+            &fixture.locations,
+            &|_| Ok(NAME.to_owned()),
+        )
+    }
+
+    #[test]
+    fn the_engine_is_chosen_without_a_question_and_forgotten_again() {
+        use codeskimr_application::ports::EngineKind;
+        use codeskimr_cli::ContainerEngineArg;
+
+        let fixture = Fixture::with(folder(FOLDER));
+        let choose = |engine| Level2Action::Container {
+            project: ID.to_string(),
+            engine,
+        };
+        let done = container_action(&fixture, &choose(Some(ContainerEngineArg::Podman)));
+        assert_eq!(
+            done.unwrap(),
+            Done::Container(NAME.to_owned(), Some(EngineKind::Podman))
+        );
+        let stored = fixture
+            .store()
+            .container_choice(ProjectId::new(ID))
+            .unwrap();
+        assert_eq!(stored.engine, Some(EngineKind::Podman));
+        let done = container_action(&fixture, &choose(None));
+        assert_eq!(done.unwrap(), Done::Container(NAME.to_owned(), None));
+        assert_eq!(
+            fixture
+                .store()
+                .container_choice(ProjectId::new(ID))
+                .unwrap()
+                .engine,
+            None
+        );
+    }
+
+    fn root_action(withdraw: bool) -> Level2Action {
+        Level2Action::ContainerRoot {
+            project: ID.to_string(),
+            withdraw,
+        }
+    }
+
+    fn released(fixture: &Fixture) -> bool {
+        fixture
+            .store()
+            .container_choice(ProjectId::new(ID))
+            .unwrap()
+            .root_release
+    }
+
+    #[test]
+    fn a_root_daemon_needs_a_chosen_engine_and_the_typed_name() {
+        use codeskimr_cli::ContainerEngineArg;
+
+        let fixture = Fixture::with(folder(FOLDER));
+        // No engine yet: nothing to release.
+        let refused = container_action(&fixture, &root_action(false)).unwrap_err();
+        assert_eq!(refused.code(), ErrorCode::IndexerNotConfirmed);
+        let choose = Level2Action::Container {
+            project: ID.to_string(),
+            engine: Some(ContainerEngineArg::Docker),
+        };
+        container_action(&fixture, &choose).unwrap();
+        let shown = RefCell::new(None);
+        let ask = |target: &Target| {
+            shown.replace(Some(target.purpose));
+            Ok("yes".to_owned())
+        };
+        let declined = run(
+            &root_action(false),
+            &GlobalOptions::default(),
+            &fixture.locations,
+            &ask,
+        );
+        assert_eq!(declined.unwrap(), Done::RootDeclined(NAME.to_owned()));
+        assert_eq!(shown.take(), Some(Purpose::RootDaemon));
+        assert!(!released(&fixture));
+        let done = container_action(&fixture, &root_action(false));
+        assert_eq!(done.unwrap(), Done::RootReleased(NAME.to_owned()));
+        assert!(released(&fixture));
+    }
+
+    #[test]
+    fn taking_the_root_release_back_asks_nothing() {
+        use codeskimr_cli::ContainerEngineArg;
+
+        let fixture = Fixture::with(folder(FOLDER));
+        let choose = Level2Action::Container {
+            project: ID.to_string(),
+            engine: Some(ContainerEngineArg::Docker),
+        };
+        container_action(&fixture, &choose).unwrap();
+        container_action(&fixture, &root_action(false)).unwrap();
+        let never = |_: &Target| -> Result<String, codeskimr_application::error::CodedError> {
+            panic!("nothing is asked when a release is taken back")
+        };
+        let done = run(
+            &root_action(true),
+            &GlobalOptions::default(),
+            &fixture.locations,
+            &never,
+        );
+        assert_eq!(done.unwrap(), Done::RootWithdrawn(NAME.to_owned()));
+        assert!(!released(&fixture));
     }
 }
