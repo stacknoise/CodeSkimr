@@ -58,8 +58,8 @@ pub fn run(
 /// #1366).
 ///
 /// # Errors
-/// `PRJ-201` if the source is registered nowhere and no name matches, `PRJ-106` if the name belongs to several projects,
-/// `PRJ-101` if the text is none of the three.
+/// `PRJ-201` if the source is registered nowhere and no name matches, `PRJ-106` if the name
+/// belongs to several projects, `PRJ-101` if the text is none of the three.
 pub(crate) fn resolve(argument: &str, store: &SqliteStore) -> Result<u64, CodedError> {
     if let Ok(id) = argument.parse::<u64>() {
         return Ok(id);
