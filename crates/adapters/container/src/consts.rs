@@ -1,0 +1,169 @@
+//! Fixed values of the container building blocks.
+
+/// The Docker program.
+pub const DOCKER_PROGRAM: &str = "docker";
+/// The Podman program.
+pub const PODMAN_PROGRAM: &str = "podman";
+
+/// Separates the name of an image from its digest.
+pub const DIGEST_SEPARATOR: char = '@';
+/// The only digest algorithm that an image may be named by.
+pub const SHA256_PREFIX: &str = "sha256:";
+/// Hexadecimal characters of a SHA-256 digest.
+pub const DIGEST_HEX_LEN: usize = 64;
+/// Characters besides lower case letters and digits that the name of an image may hold.
+pub const IMAGE_NAME_PUNCTUATION: &str = "./-_";
+/// A path segment that never belongs in the name of an image.
+pub const PARENT_SEGMENT: &str = "..";
+
+/// Arguments that every container gets, whatever it runs (ADR 0138, point 3). The engine pulls
+/// nothing, the container owns no privilege and cannot gain one, and its root file system is
+/// read only.
+pub const HARDENING_ARGS: &[&str] = &[
+    "--pull=never",
+    "--cap-drop=all",
+    "--security-opt=no-new-privileges",
+    "--read-only",
+];
+/// The sub command that creates a container without starting it.
+pub const CREATE_COMMAND: &str = "create";
+/// The label that marks every object of a run, so the clean-up touches nothing else.
+pub const RUN_LABEL_KEY: &str = "codeskimr.run";
+/// The most characters of the id of a run in a name or label.
+pub const RUN_ID_MAX_CHARS: usize = 64;
+/// The network option that cuts the container off completely.
+pub const NETWORK_NONE: &str = "none";
+/// Options and their values, in the form `--name=value`.
+pub const NAME_OPTION: &str = "--name=";
+/// Option for a label.
+pub const LABEL_OPTION: &str = "--label=";
+/// Option for the network.
+pub const NETWORK_OPTION: &str = "--network=";
+/// Option for the memory limit; the value ends in `m` (megabytes).
+pub const MEMORY_OPTION: &str = "--memory=";
+/// Option for the memory plus swap limit: the same value, so there is no swap.
+pub const MEMORY_SWAP_OPTION: &str = "--memory-swap=";
+/// Unit of the memory limit.
+pub const MEGABYTE_SUFFIX: &str = "m";
+/// Option for the processor limit.
+pub const CPUS_OPTION: &str = "--cpus=";
+/// Option for the process limit.
+pub const PIDS_OPTION: &str = "--pids-limit=";
+/// Option for the user the container runs as.
+pub const USER_OPTION: &str = "--user=";
+/// Option for the working folder.
+pub const WORKDIR_OPTION: &str = "--workdir=";
+/// Option for an environment variable.
+pub const ENV_OPTION: &str = "--env=";
+/// Option for a writable memory file system (the root is read only).
+pub const TMPFS_OPTION: &str = "--tmpfs=";
+/// Separates a variable name from its value.
+pub const ENV_SEPARATOR: char = '=';
+/// What a writable memory file system gets as options: no programs, no devices, no set-uid.
+pub const TMPFS_OPTIONS: &str = ":rw,noexec,nosuid,nodev";
+/// Most characters of a name that is used in an argument (container, network, label value).
+pub const NAME_MAX_CHARS: usize = 128;
+
+/// A variable whose name contains one of these parts never reaches a container (the same rule
+/// as for the native runner, compared without regard to case).
+pub const SECRET_NAME_PARTS: &[&str] = &[
+    "TOKEN",
+    "SECRET",
+    "PASSWORD",
+    "PASSWD",
+    "CREDENTIAL",
+    "API_KEY",
+    "APIKEY",
+    "PRIVATE_KEY",
+    "AUTH",
+];
+/// A variable that starts with this belongs to the application and never reaches a container.
+pub const APPLICATION_ENV_PREFIX: &str = "CODESKIMR";
+
+/// Port of the only connections the egress proxy makes (HTTPS).
+pub const HTTPS_PORT: u16 = 443;
+/// Separates host and port in the target of a `CONNECT` request.
+pub const PORT_SEPARATOR: char = ':';
+/// Longest host name (RFC 1035) in characters.
+pub const HOST_MAX_CHARS: usize = 253;
+/// Longest label of a host name in characters.
+pub const HOST_LABEL_MAX_CHARS: usize = 63;
+/// Separates the labels of a host name.
+pub const HOST_LABEL_SEPARATOR: char = '.';
+/// Characters that make a target a user info part, a path or a bracketed address.
+pub const TARGET_FORBIDDEN_CHARS: &[char] = &['@', '/', '\\', '?', '#', '[', ']', '%'];
+
+/// Bit masks and prefixes of the address ranges that the proxy never connects to.
+pub mod ranges {
+    /// `0.0.0.0/8`.
+    pub const THIS_NETWORK_FIRST_OCTET: u8 = 0;
+    /// Carrier-grade NAT `100.64.0.0/10`: first octet and the mask on the second.
+    pub const CGNAT: (u8, u8, u8) = (100, 0b1100_0000, 0b0100_0000);
+    /// First octet from which `240.0.0.0/4` (reserved) and broadcast begin.
+    pub const RESERVED_FIRST_OCTET_FROM: u8 = 240;
+    /// Documentation, benchmarking and protocol assignments: first two octets.
+    pub const BENCHMARK: (u8, u8) = (198, 18);
+    /// The second octet of `198.18.0.0/15` is 18 or 19.
+    pub const BENCHMARK_SECOND_OCTET_LAST: u8 = 19;
+    /// IPv6 unique local `fc00::/7`: mask and value of the first byte.
+    pub const UNIQUE_LOCAL: (u8, u8) = (0b1111_1110, 0b1111_1100);
+    /// IPv6 link-local `fe80::/10`: mask and value of the first two bytes.
+    pub const LINK_LOCAL: (u16, u16) = (0xffc0, 0xfe80);
+    /// NAT64 `64:ff9b::/96`: the first six 16-bit segments.
+    pub const NAT64: [u16; 6] = [0x0064, 0xff9b, 0, 0, 0, 0];
+    /// 6to4 `2002::/16`: the first segment.
+    pub const SIX_TO_FOUR: u16 = 0x2002;
+    /// Teredo `2001::/32`: the first two segments.
+    pub const TEREDO: [u16; 2] = [0x2001, 0];
+}
+
+/// What `info` of Docker names for a rootless daemon in `SecurityOptions`.
+pub const DOCKER_ROOTLESS_OPTION: &str = "rootless";
+/// What `info` of Docker says in `OperatingSystem` for Docker Desktop.
+pub const DOCKER_DESKTOP_OS: &str = "Docker Desktop";
+/// Key of the security options of `docker info`.
+pub const DOCKER_SECURITY_KEY: &str = "SecurityOptions";
+/// Key of the operating system of `docker info`.
+pub const DOCKER_OS_KEY: &str = "OperatingSystem";
+/// Key of the host section of `podman info`.
+pub const PODMAN_HOST_KEY: &str = "host";
+/// Key of the security section of `podman info`'s host.
+pub const PODMAN_SECURITY_KEY: &str = "security";
+/// Key of the rootless flag of `podman info`.
+pub const PODMAN_ROOTLESS_KEY: &str = "rootless";
+
+/// Network names that mean sharing the network of the host or of another container, or the
+/// default bridge, never an internal network of a run.
+pub const RESERVED_NETWORKS: &[&str] = &[
+    "host",
+    "bridge",
+    "default",
+    "container",
+    "slirp4netns",
+    "pasta",
+];
+/// Text parts that would hand the engine itself to a container; no argument may hold one.
+pub const ENGINE_SOCKET_PARTS: &[&str] = &[
+    "docker.sock",
+    "podman.sock",
+    "containerd.sock",
+    "docker_engine",
+];
+/// The character that makes a path absolute.
+pub const PATH_ROOT: char = '/';
+/// Characters that cannot be part of a path in an option value (`:` and `,` split the option).
+pub const PATH_FORBIDDEN_CHARS: &[char] = &[':', ',', '='];
+/// The part of an identifier name that is a valid separator besides letters and digits.
+pub const NAME_PUNCTUATION: &str = "_.-";
+/// Separates the user from the group in `--user`.
+pub const USER_SEPARATOR: char = ':';
+/// The digit that, alone in user and group, means root.
+pub const ZERO_DIGIT: u8 = b'0';
+/// The underscore in a variable name.
+pub const UNDERSCORE: char = '_';
+/// Characters that never belong in an argument value.
+pub const FORBIDDEN_VALUE_CHARS: &[char] = &['\0', '\n', '\r'];
+/// The prefix of a hexadecimal number in the form of an IPv4 address.
+pub const HEX_PREFIX: &str = "0x";
+/// The hyphen in a label of a host name.
+pub const HYPHEN: char = '-';
