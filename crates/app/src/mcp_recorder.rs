@@ -6,7 +6,7 @@
 //! is read from the catalog at most once per second and cached, so a change reaches a running
 //! client within a second.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::collections::VecDeque;
 use std::sync::mpsc::{
     Receiver, RecvTimeoutError, Sender, SyncSender, TryRecvError, channel, sync_channel,
 };
@@ -21,8 +21,8 @@ use codeskimr_mcp::{LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 use serde_json::{Map, Value};
 
 use crate::consts::{
-    LOG_MCP_LOG_DROPPED, LOG_MCP_SWITCH_UNREAD, MCP_LOG_BATCH, MCP_LOG_BUSY_MS, MCP_LOG_FIELD_MAX,
-    MCP_LOG_PRUNE_INTERVAL, MCP_LOG_QUEUE, MCP_LOG_RETRIES, MCP_LOG_RETRY_PAUSE,
+    LOG_MCP_LOG_DROPPED, LOG_MCP_SWITCH_UNREAD, MCP_LOG_BACKLOG_MAX, MCP_LOG_BATCH,
+    MCP_LOG_BUSY_MS, MCP_LOG_FIELD_MAX, MCP_LOG_PRUNE_INTERVAL, MCP_LOG_QUEUE, MCP_LOG_RETRY_PAUSE,
     MCP_LOG_THREAD_NAME, MCP_LOG_WARN_INTERVAL, MCP_SWITCH_CACHE, MCP_SWITCH_THREAD_NAME,
 };
 use crate::job_mirror::now_ms;
@@ -63,8 +63,6 @@ pub struct McpRecorder {
     state: Arc<Mutex<McpState>>,
     reader: Mutex<Option<(Sender<()>, JoinHandle<()>)>>,
     warnings: Throttle,
-    /// Set by `close`: the writer then tries every batch once and does not wait for a lock.
-    closing: Arc<AtomicBool>,
 }
 
 impl McpRecorder {
@@ -78,11 +76,9 @@ impl McpRecorder {
     pub fn start_with(log: Arc<dyn McpLog>, cache_for: Duration) -> Arc<Self> {
         let (sender, receiver) = sync_channel(MCP_LOG_QUEUE);
         let writer_log = Arc::clone(&log);
-        let closing = Arc::new(AtomicBool::new(false));
-        let writer_closing = Arc::clone(&closing);
         let writer = std::thread::Builder::new()
             .name(MCP_LOG_THREAD_NAME.to_owned())
-            .spawn(move || write_rows(writer_log.as_ref(), &receiver, &writer_closing))
+            .spawn(move || write_rows(writer_log.as_ref(), &receiver))
             .ok();
         let state = Arc::new(Mutex::new(log.state().unwrap_or_default()));
         let reader = spawn_reader(log, Arc::clone(&state), cache_for);
@@ -92,7 +88,6 @@ impl McpRecorder {
             state,
             reader: Mutex::new(reader),
             warnings: Throttle::new(MCP_LOG_WARN_INTERVAL),
-            closing,
         })
     }
 
@@ -100,7 +95,6 @@ impl McpRecorder {
     /// its last call calls it, so that the last rows are not lost. Calls that come later are
     /// dropped.
     pub fn close(&self) {
-        self.closing.store(true, Ordering::SeqCst);
         drop(
             self.sender
                 .lock()
@@ -227,52 +221,74 @@ fn shorten(mut text: String) -> String {
     text
 }
 
-/// Writes `batch`; a lock of the catalog (a scan or the pruning holds it for seconds) is waited out
-/// by trying again every `pause`, so a call that came while the catalog was busy is not lost. Any
-/// other failure ends the attempt at once, and so does `closing`: a process that ends does not wait.
-fn insert_with_retries(
-    log: &dyn McpLog,
-    batch: &[McpCall],
-    (pause, closing): (Duration, &AtomicBool),
-) -> Result<(), CodedError> {
-    let mut tried = 0;
-    loop {
-        match log.insert(batch, MCP_LOG_BUSY_MS) {
-            Err(error)
-                if error.code() == ErrorCode::TransactionConflict
-                    && tried < MCP_LOG_RETRIES
-                    && !closing.load(Ordering::SeqCst) =>
-            {
-                tried += 1;
-                std::thread::sleep(pause);
-            }
-            other => return other,
+/// The rows that wait for the catalog: the queue is taken into it, so a lock that stays (a scan
+/// writes its register for minutes) costs memory and no row, up to `MCP_LOG_BACKLOG_MAX` rows.
+type Backlog = VecDeque<McpCall>;
+
+/// Takes the queued rows into `backlog` and tells whether the queue is still open. With nothing
+/// waiting it blocks for the next row; with a lock in the way (`locked`) it waits one pause for
+/// one, and a closed queue ends the wait at once.
+fn take_queued(backlog: &mut Backlog, receiver: &Receiver<McpCall>, locked: bool) -> bool {
+    let first = match (locked, backlog.is_empty()) {
+        (true, _) => receiver.recv_timeout(MCP_LOG_RETRY_PAUSE),
+        (false, true) => receiver.recv().map_err(|_| RecvTimeoutError::Disconnected),
+        (false, false) => Err(RecvTimeoutError::Timeout),
+    };
+    let mut open = !matches!(first, Err(RecvTimeoutError::Disconnected));
+    let mut next = first.ok();
+    while let Some(call) = next.take() {
+        if backlog.len() < MCP_LOG_BACKLOG_MAX {
+            backlog.push_back(call);
         }
+        next = match receiver.try_recv() {
+            Ok(call) => Some(call),
+            Err(TryRecvError::Empty) => None,
+            Err(TryRecvError::Disconnected) => {
+                open = false;
+                None
+            }
+        };
     }
+    open
 }
 
-/// The writer: takes the queued rows in batches, writes them, and forgets old rows now and then.
-fn write_rows(log: &dyn McpLog, receiver: &Receiver<McpCall>, closing: &AtomicBool) {
+/// The writer: writes the waiting rows in batches and forgets old rows now and then. A batch that
+/// meets a lock of the catalog stays and is tried again after a pause, while new rows queue up
+/// behind it; a failure that is no lock drops the batch, and so does a queue that is closed (the
+/// process ends and does not wait).
+fn write_rows(log: &dyn McpLog, receiver: &Receiver<McpCall>) {
     let warnings = Throttle::new(MCP_LOG_WARN_INTERVAL);
     let mut pruned: Option<Instant> = None;
-    while let Ok(first) = receiver.recv() {
-        let mut batch = vec![first];
-        while batch.len() < MCP_LOG_BATCH {
-            match receiver.try_recv() {
-                Ok(call) => batch.push(call),
-                Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
-            }
+    let mut backlog = Backlog::new();
+    let mut open = true;
+    let mut locked = false;
+    while open || !backlog.is_empty() {
+        if open {
+            open = take_queued(&mut backlog, receiver, locked);
         }
-        let failed = insert_with_retries(log, &batch, (MCP_LOG_RETRY_PAUSE, closing)).err();
+        let batch: Vec<McpCall> = backlog.iter().take(MCP_LOG_BATCH).cloned().collect();
+        if batch.is_empty() {
+            continue;
+        }
+        let failed = log.insert(&batch, MCP_LOG_BUSY_MS).err();
+        locked = open && failed.as_ref().is_some_and(is_lock);
+        if !locked {
+            backlog.drain(..batch.len());
+        }
         if let Some(error) = failed.filter(|_| warnings.due()) {
             tracing::warn!(event = LOG_MCP_LOG_DROPPED, code = error.code().id());
         }
-        if pruned.is_none_or(|at| at.elapsed() >= MCP_LOG_PRUNE_INTERVAL) {
+        if !locked && pruned.is_none_or(|at| at.elapsed() >= MCP_LOG_PRUNE_INTERVAL) {
             pruned = Some(Instant::now());
             // Forgetting rows is a courtesy; a lock that stays is tried again next time.
             let _ = log.prune(now_ms(), &McpLogLimits::STANDARD, MCP_LOG_BUSY_MS);
         }
     }
+}
+
+/// Whether the catalog was locked by another writer: the batch can be tried again.
+fn is_lock(error: &CodedError) -> bool {
+    error.code() == ErrorCode::TransactionConflict
 }
 
 #[cfg(test)]

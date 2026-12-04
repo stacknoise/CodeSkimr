@@ -1,6 +1,6 @@
 use std::num::NonZeroU32;
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
@@ -138,18 +138,32 @@ fn a_call_that_meets_a_lock_of_the_catalog_is_written_when_the_lock_is_gone() {
 }
 
 #[test]
+fn rows_wait_for_a_lock_of_any_length_and_are_written_in_order_when_it_goes() {
+    let log = Arc::new(Locked::default());
+    log.held.store(true, Ordering::SeqCst);
+    let recorder = McpRecorder::start(log.clone());
+    recorder.record(call("a::b"));
+    // More than one pause: the writer holds the row and tries again.
+    assert!(eventually(|| log.attempts.load(Ordering::SeqCst) >= 3));
+    recorder.record(call("a::c"));
+    recorder.record(call("a::d"));
+    assert_eq!(log.written.load(Ordering::SeqCst), 0);
+    log.held.store(false, Ordering::SeqCst);
+    assert!(eventually(|| log.written.load(Ordering::SeqCst) == 3));
+    recorder.close();
+}
+
+#[test]
 fn closing_does_not_wait_for_a_lock_that_stays() {
-    let log = Arc::new(Locked {
-        always: true,
-        ..Locked::default()
-    });
+    let log = Arc::new(Locked::default());
+    log.held.store(true, Ordering::SeqCst);
     let recorder = McpRecorder::start(log.clone());
     for name in ["a::b", "a::c", "a::d"] {
         recorder.record(call(name));
     }
     let started = Instant::now();
     recorder.close();
-    // Without the signal the writer would wait out 40 pauses for each batch.
+    // The writer does not wait for a lock that stays once the queue is closed.
     assert!(started.elapsed() < Duration::from_secs(3));
     assert_eq!(log.written.load(Ordering::SeqCst), 0);
 }
@@ -172,8 +186,8 @@ struct Locked {
     attempts: AtomicUsize,
     written: AtomicUsize,
     fails: ErrorCode,
-    /// The lock never goes.
-    always: bool,
+    /// The lock stays as long as this is set.
+    held: AtomicBool,
 }
 
 impl Default for Locked {
@@ -182,7 +196,7 @@ impl Default for Locked {
             attempts: AtomicUsize::new(0),
             written: AtomicUsize::new(0),
             fails: ErrorCode::TransactionConflict,
-            always: false,
+            held: AtomicBool::new(false),
         }
     }
 }
@@ -190,7 +204,10 @@ impl Default for Locked {
 impl McpLog for Locked {
     fn insert(&self, rows: &[McpCall], _: u64) -> Result<(), CodedError> {
         let attempt = self.attempts.fetch_add(1, Ordering::SeqCst) + 1;
-        if self.always || attempt < 3 || self.fails != ErrorCode::TransactionConflict {
+        if self.held.load(Ordering::SeqCst)
+            || attempt < 3
+            || self.fails != ErrorCode::TransactionConflict
+        {
             return Err(CodedError::new(self.fails));
         }
         self.written.fetch_add(rows.len(), Ordering::SeqCst);
