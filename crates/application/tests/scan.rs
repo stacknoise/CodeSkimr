@@ -81,6 +81,8 @@ struct World {
     folder_pack: Option<&'static str>,
     /// The state of the configuration files of imports (ADR 0146); empty for a project without.
     module_configs: &'static str,
+    /// The configuration files of imports that cannot be read.
+    config_problems: Vec<&'static str>,
     /// The starting folder each analysed file was given.
     given_folders: Mutex<Vec<Option<String>>>,
     persisted: Mutex<Vec<SnapshotData>>,
@@ -244,6 +246,13 @@ impl FileAnalyzer for World {
 
     fn module_config_state(&self, _: &Path) -> String {
         self.module_configs.to_owned()
+    }
+
+    fn module_config_problems(&self, _: &Path) -> Vec<RelativePath> {
+        self.config_problems
+            .iter()
+            .filter_map(|path| RelativePath::new(*path).ok())
+            .collect()
     }
 
     fn analyze(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, CodedError> {
@@ -3052,5 +3061,31 @@ fn an_unchanged_configuration_of_imports_keeps_the_scan_incremental() -> Result<
         panic!("scan did not finish");
     };
     assert_eq!(job.snapshot().mode, ScanMode::Incremental);
+    Ok(())
+}
+
+#[test]
+fn a_configuration_of_imports_that_cannot_be_read_is_left_out_and_kept() -> Result<(), CodedError> {
+    let world = Arc::new(World {
+        found: Some(vec![("a.rs", false), ("b.rs", true)]),
+        previous: previous_snapshot()?,
+        config_problems: vec!["web/tsconfig.json"],
+        ..World::default()
+    });
+    let (result, _) = run(&world, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)), "the scan goes on");
+    let persisted = world.last_persisted()?;
+    let [entry] = persisted.left_out.as_slice() else {
+        panic!("one entry: {:?}", persisted.left_out);
+    };
+    assert_eq!(entry.path.as_str(), "web/tsconfig.json");
+    assert_eq!(entry.code, ErrorCode::TsconfigUnreadable);
+    assert!(entry.kept, "the files stay as they were");
+    assert!(
+        persisted
+            .warnings
+            .iter()
+            .any(|warning| warning.code == ErrorCode::TsconfigUnreadable && warning.count == 1)
+    );
     Ok(())
 }

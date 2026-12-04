@@ -605,6 +605,10 @@ impl Stage for AnalyzeStage {
         let for_good = skipped_for_good(&out.run.paths_report.left_out, &files);
         let carried = out.run.skipped.iter().map(still_left_out);
         out.run.paths_report.left_out.extend(carried);
+        out.run
+            .paths_report
+            .left_out
+            .extend(self.config_problems(&out.run));
         out.run.skipped.extend(for_good);
         Ok(out)
     }
@@ -728,6 +732,20 @@ fn count_u64<T>(items: &[T]) -> u64 {
 }
 
 impl AnalyzeStage {
+    /// The configuration files of imports that could not be read, as entries of the list of files
+    /// left out: their aliases are ignored. Each stays as the previous scan saw it (ADR 0146).
+    fn config_problems(&self, run: &ScanRun) -> Vec<LeftOut> {
+        self.analyzer
+            .module_config_problems(Path::new(run.root.as_str()))
+            .into_iter()
+            .map(|path| LeftOut {
+                path,
+                code: ErrorCode::TsconfigUnreadable,
+                kept: true,
+            })
+            .collect()
+    }
+
     /// Decides what the snapshot shows of the files that were left out, and fails the scan if it
     /// would show no file at all: a project in which nothing can be analysed (every file in an
     /// encoding that is not read, say) must not look like a scan that worked.

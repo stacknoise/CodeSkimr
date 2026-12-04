@@ -268,6 +268,28 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_configuration_that_cannot_be_read_is_named_as_a_problem() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        let problems = |root: &Path| {
+            let languages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
+            TreeSitterAnalyzer::new(
+                LanguagePacks::load(&languages).expect("packs"),
+                Duration::from_secs(10),
+            )
+            .module_config_problems(root)
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+        };
+        write(root, "good/tsconfig.json", "{ \"compilerOptions\": {} }");
+        assert!(problems(root).is_empty(), "a valid file is no problem");
+        write(root, "broken/tsconfig.json", "{ not json");
+        write(root, "app/tsconfig.json", "{ \"extends\": \"../missing\" }");
+        assert_eq!(problems(root), ["broken/tsconfig.json"]);
+    }
+
     /// The naming rules of a folder with only the TypeScript manifest, whose `index` is `index`.
     fn naming_rules_with(index: &str) -> String {
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages/typescript");

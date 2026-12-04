@@ -59,6 +59,7 @@ The complete list of codes with name, severity, whether retrying helps, the vers
 | `SRC-501` | the source or a file is too large | raise `scan.max_source_mb` or exclude folders (`scan.excluded_folders`) |
 | `PRS-201` | no language pack for a file type | the files of that type are not analysed; install the pack |
 | `PRS-103` | the parser read a file with syntax errors; symbols and usages after the error may be missing (warning only; the file stays in the result) | fix the syntax error and scan again |
+| `PRS-104` | a `tsconfig.json` that decides which file an import in TypeScript names could not be read or is invalid; its aliases are ignored and those imports stay plain names; the scan goes on | repair the file (valid JSON, at most 1 MiB) and scan again |
 | `PRS-501` | a file took too long to parse and was left out; the scan goes on | raise `scan.parse_timeout_ms` if the file is legitimate |
 | `PRS-101` | a file is not valid UTF-8 or UTF-16 and is missing in the result; the scan goes on. If that holds for every file, the scan fails with this code | save the named file as UTF-8 |
 | `PRS-102` | a file was gone or locked during the scan and was left out; the scan goes on | scan again once the file can be read |

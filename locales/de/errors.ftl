@@ -46,6 +46,7 @@ error-SRC-602 = Die Dateiüberwachung konnte nicht gestartet werden oder wurde u
 error-PRS-101 = Eine Quelldatei ist nicht gültig als UTF-8 oder UTF-16 kodiert und wurde übersprungen.
 error-PRS-102 = Eine Quelldatei konnte während des Scans nicht gelesen werden (sie ist weg oder gesperrt) und wurde übersprungen.
 error-PRS-103 = Der Parser hat eine Quelldatei mit Syntaxfehlern gelesen. Symbole und Verwendungen nach dem Fehler können fehlen.
+error-PRS-104 = Eine tsconfig.json, die bestimmt, welche Datei ein Import in TypeScript meint, war nicht lesbar oder ungültig; ihre Aliase werden ignoriert, die Importe bleiben einfache Namen.
 error-PRS-201 = Für diesen Dateityp ist kein Sprachpaket installiert.
 error-PRS-301 = Die TOML- oder Query-Dateien eines Sprachpakets sind ungültig.
 error-PRS-501 = Das Parsen einer Datei hat das eingestellte Zeitlimit überschritten.

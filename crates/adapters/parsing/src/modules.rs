@@ -121,6 +121,30 @@ impl ModuleResolver {
             .map(|file| without_extension(&file))
     }
 
+    /// The configuration files below `root`, relative to it, that cannot be read or are not valid
+    /// (too large, not JSON): their aliases are ignored and the imports stay plain names.
+    pub fn config_problems(&self, rules: &ModulePaths, root: &Path) -> Vec<String> {
+        if rules.config.is_empty() {
+            return Vec::new();
+        }
+        let Some(real) = self.real_root(root) else {
+            return Vec::new();
+        };
+        let project = Project { root, real };
+        let mut configs = Vec::new();
+        find_named(root, Path::new(""), &rules.config, &mut configs);
+        configs.sort();
+        configs
+            .into_iter()
+            .filter(|config| {
+                project
+                    .read_aliases(config, EXTENDS_DEPTH, &mut Vec::new())
+                    .is_none()
+            })
+            .map(|config| slash_path(&config))
+            .collect()
+    }
+
     /// A fingerprint of every configuration file below `root` and of the files they extend: it
     /// changes when one of them is edited, added or removed, because the aliases (and with them
     /// what an import names) can then differ although no source file did (ADR 0146). Empty for a
@@ -438,8 +462,12 @@ fn with_dot(stem: &str, extension: &str) -> String {
 
 /// The path of `file` with `/` and without its extension: the start of the qualified names in it.
 fn without_extension(file: &Path) -> String {
-    let parts: Vec<String> = file
-        .with_extension(NO_EXTENSION)
+    slash_path(&file.with_extension(NO_EXTENSION))
+}
+
+/// `path` written with `/` between its parts, whatever the system uses.
+fn slash_path(path: &Path) -> String {
+    let parts: Vec<String> = path
         .components()
         .map(|part| part.as_os_str().to_string_lossy().into_owned())
         .collect();
