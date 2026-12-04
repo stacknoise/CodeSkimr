@@ -6,6 +6,7 @@ import { activeProject } from "../../shared/project/active";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { SlowLoad } from "../../shared/ui/SlowLoad";
 import { Button } from "../../shared/ui/Button";
+import { JudgedOn } from "../../shared/certainty/JudgedOn";
 import {
   heldNow,
   holdFailed,
@@ -85,6 +86,7 @@ function Answer(props: { data: RulesOut; project: number | null }) {
         when={props.data.rules.length > 0}
         fallback={<p class={styles.note}>{t(I18N_KEYS.RULES_NONE)}</p>}
       >
+        <JudgedOn project={props.project} />
         <Summary data={props.data} />
         <For each={props.data.rules}>
           {(rule) => (
