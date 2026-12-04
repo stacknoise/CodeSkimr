@@ -278,6 +278,8 @@ const COMMAND_IDS: [&str; 124] = [
     "retention.get",
     "retention.set",
     "retention.set_recent",
+    "rules.baseline_edit",
+    "rules.baseline_entries",
     "rules.hold",
     "rules.preview",
     "rules.set",

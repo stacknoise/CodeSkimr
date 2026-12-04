@@ -179,6 +179,16 @@ pub const JSON_LIST_CLOSE: char = ']';
 pub const JSON_LIST_SEPARATOR: char = ',';
 /// Around a text in a JSON list.
 pub const JSON_TEXT_QUOTE: char = '"';
+/// The letter after the escape that starts a four-digit hexadecimal code in JSON text.
+pub const JSON_UNICODE_MARKER: char = 'u';
+/// The shifts that pick the four hexadecimal digits of a code, highest first.
+pub const HEX_DIGIT_SHIFTS: [u32; 4] = [12, 8, 4, 0];
+/// The base of the hexadecimal digits.
+pub const HEX_RADIX: u32 = 16;
+/// The value of one hexadecimal digit, as a mask.
+pub const HEX_DIGIT_MASK: u32 = 0xF;
+/// The character that starts an escape in JSON text.
+pub const JSON_ESCAPE: char = '\\';
 /// Containers that appear in the explorer tree next to the types of `TYPE_KINDS`.
 pub const CONTAINER_KINDS: &[codeskimr_domain::SymbolKind] = &[
     codeskimr_domain::SymbolKind::Namespace,

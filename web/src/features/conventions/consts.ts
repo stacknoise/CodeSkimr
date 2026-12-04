@@ -9,6 +9,8 @@ export const COMMAND = {
   baseline: "conventions.baseline",
   baselineEntries: "conventions.baseline_entries",
   baselineEdit: "conventions.baseline_edit",
+  heldEntries: "rules.baseline_entries",
+  heldEdit: "rules.baseline_edit",
   markdown: "conventions.markdown",
   sarif: "conventions.sarif",
 } as const;
@@ -168,3 +170,16 @@ export const NOTE_LIMIT = 500;
 export const REMOVE_ICON = "bin";
 /** The keys of the note field. */
 export const KEY = { enter: "Enter", escape: "Escape" } as const;
+
+/** The key under which the column widths of the table of held violations are kept. */
+export const HELD_TABLE_KEY = "conventions-held";
+/** The columns of the table of held violations. */
+export const HELD_COLUMN = { rule: "rule", from: "from", to: "to", state: "state" } as const;
+export type HeldColumn = (typeof HELD_COLUMN)[keyof typeof HELD_COLUMN];
+/** The columns in their order. */
+export const HELD_COLUMNS: readonly HeldColumn[] = [
+  HELD_COLUMN.rule,
+  HELD_COLUMN.from,
+  HELD_COLUMN.to,
+  HELD_COLUMN.state,
+];

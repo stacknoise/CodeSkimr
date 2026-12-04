@@ -48,14 +48,41 @@ const ANSWER: ConventionsOut = {
 const edits = () =>
   fetchMock.mock.calls.filter(([path]) => String(path).endsWith("conventions.baseline_edit"));
 
+const HELD = {
+  held_on: "2026-12-01",
+  scanned: true,
+  entries: [
+    {
+      rule: "forbid:A>B",
+      from: "A.Run",
+      to: "B.Add",
+      done: false,
+      from_symbol: null,
+      to_symbol: null,
+    },
+    {
+      rule: "forbid:A>B",
+      from: "A.Old",
+      to: "B.Add",
+      done: true,
+      from_symbol: null,
+      to_symbol: null,
+    },
+  ],
+};
+
+const heldEdits = () =>
+  fetchMock.mock.calls.filter(([path]) => String(path).endsWith("rules.baseline_edit"));
+
 function serve() {
-  fetchMock.mockImplementation((path: string) =>
-    Promise.resolve(
-      String(path).endsWith("conventions.baseline_entries")
-        ? answer(ENTRIES)
-        : answer(String(path).endsWith("conventions.check") ? ANSWER : { entries: 1, removed: 1 }),
-    ),
-  );
+  fetchMock.mockImplementation((path: string) => {
+    const id = String(path);
+    if (id.endsWith("conventions.baseline_entries")) return Promise.resolve(answer(ENTRIES));
+    if (id.endsWith("rules.baseline_entries")) return Promise.resolve(answer(HELD));
+    return Promise.resolve(
+      answer(id.endsWith("conventions.check") ? ANSWER : { entries: 1, removed: 1 }),
+    );
+  });
 }
 
 async function open() {
@@ -130,5 +157,20 @@ describe("the dialog View entries", () => {
     });
     expect(screen.queryByText("split later")).not.toBeInTheDocument();
     expect(screen.getByText("src/b.rs")).toBeInTheDocument();
+  });
+
+  it("lists the held violations of the rules on the second tab and saves a removal there", async () => {
+    const onClose = await open();
+    fireEvent.click(screen.getByRole("tab", { name: /Rules/ }));
+    await screen.findByText("Run");
+    expect(screen.getByText("Old")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Mark done ones (1)" }));
+    expect(screen.getByText("will be removed")).toBeInTheDocument();
+    expect(heldEdits()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    const body = JSON.parse(String((heldEdits()[0]?.[1] as { body: string }).body));
+    expect(body.remove).toEqual([{ rule: "forbid:A>B", from: "A.Old", to: "B.Add" }]);
+    expect(edits()).toHaveLength(0);
   });
 });

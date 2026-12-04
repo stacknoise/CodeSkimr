@@ -1,18 +1,11 @@
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
-import { ColumnWidths } from "../../shared/table/ResizableHead";
-import type { SortState } from "../../shared/table/sort";
-import { SortHead } from "../../shared/table/SortHead";
-import { Button, LinkButton } from "../../shared/ui/Button";
-import { Icon } from "../../shared/ui/Icon";
-import { Pill } from "../../shared/ui/Pill";
-import { TONE } from "../../shared/ui/consts";
 import { splitName } from "../change/names";
-import { showInExplorer } from "../rules/jump";
 import type { BaselineEdit } from "./baselineEntries";
+import { EntriesShell, ActionCell, StateCell, SymbolName } from "./EntriesShared";
 import { entryKey, findingOf, stateOf } from "./baselineEntries";
 import {
   ENTRIES_TABLE_KEY,
@@ -21,7 +14,6 @@ import {
   ENTRY_STATE,
   KEY,
   NOTE_LIMIT,
-  REMOVE_ICON,
   type EntryColumn,
 } from "./consts";
 import type { BaselineEntry, ConventionsOut } from "./types";
@@ -29,33 +21,19 @@ import styles from "./BaselineEntries.module.css";
 
 const columns = createTableColumns(ENTRIES_TABLE_KEY, ENTRY_COLUMNS, true);
 
-const HEADS: readonly (readonly [EntryColumn, MessageKey])[] = [
-  [ENTRY_COLUMN.rule, I18N_KEYS.CONVENTIONS_COL_RULE],
-  [ENTRY_COLUMN.symbol, I18N_KEYS.CONVENTIONS_COL_SYMBOL],
-  [ENTRY_COLUMN.path, I18N_KEYS.CONVENTIONS_COL_PATH],
-  [ENTRY_COLUMN.state, I18N_KEYS.CONVENTIONS_ENTRIES_COL_STATE],
-  [ENTRY_COLUMN.note, I18N_KEYS.CONVENTIONS_ENTRIES_COL_NOTE],
+const HEADS: readonly { id: string; label: MessageKey }[] = [
+  { id: ENTRY_COLUMN.rule, label: I18N_KEYS.CONVENTIONS_COL_RULE },
+  { id: ENTRY_COLUMN.symbol, label: I18N_KEYS.CONVENTIONS_COL_SYMBOL },
+  { id: ENTRY_COLUMN.path, label: I18N_KEYS.CONVENTIONS_COL_PATH },
+  { id: ENTRY_COLUMN.state, label: I18N_KEYS.CONVENTIONS_ENTRIES_COL_STATE },
+  { id: ENTRY_COLUMN.note, label: I18N_KEYS.CONVENTIONS_ENTRIES_COL_NOTE },
 ];
 
 /** The name of the function of an entry: a link into the explorer while the last check still
- * finds it and the scan knows the function, plain text otherwise (only the name leads there). */
+ * finds it and the scan knows the function. */
 function Name(props: { project: number; answer: ConventionsOut; entry: BaselineEntry }) {
-  const finding = () => findingOf(props.answer, props.entry);
-  const ref = () => finding()?.symbol_ref ?? null;
-  const short = () => splitName(props.entry.symbol).short;
-  return (
-    <Show when={ref()} fallback={<span title={props.entry.symbol}>{short()}</span>}>
-      {(found) => (
-        <LinkButton
-          class={styles.nameLink}
-          title={t(I18N_KEYS.CONVENTIONS_EXPLORER_HINT)}
-          onClick={() => void showInExplorer(props.project, props.entry.symbol, found())}
-        >
-          {short()}
-        </LinkButton>
-      )}
-    </Show>
-  );
+  const ref = () => findingOf(props.answer, props.entry)?.symbol_ref ?? null;
+  return <SymbolName project={props.project} name={props.entry.symbol} symbol={ref()} />;
 }
 
 /** The note of an entry: text, and an input after a double click that keeps the text on Enter or
@@ -99,47 +77,6 @@ function Note(props: { edit: BaselineEdit; entry: BaselineEntry; saving: boolean
   );
 }
 
-/** The button of a row: mark it for removal, or take the mark back. */
-function RowButton(props: { edit: BaselineEdit; entry: BaselineEntry; saving: boolean }) {
-  const marked = () => props.edit.removed().has(entryKey(props.entry));
-  return (
-    <Show
-      when={marked()}
-      fallback={
-        <Button
-          icon
-          disabled={props.saving}
-          aria-label={t(I18N_KEYS.CONVENTIONS_ENTRIES_REMOVE)}
-          title={t(I18N_KEYS.CONVENTIONS_ENTRIES_REMOVE)}
-          onClick={() => props.edit.toggle(props.entry, true)}
-        >
-          <Icon name={REMOVE_ICON} />
-        </Button>
-      }
-    >
-      <Button small disabled={props.saving} onClick={() => props.edit.toggle(props.entry, false)}>
-        {t(I18N_KEYS.CONVENTIONS_ENTRIES_UNDO)}
-      </Button>
-    </Show>
-  );
-}
-
-/** The pill of the state of an entry. */
-function StatePill(props: { marked: boolean; done: boolean }) {
-  const key = (): MessageKey =>
-    props.marked
-      ? I18N_KEYS.CONVENTIONS_ENTRIES_STATE_REMOVED
-      : props.done
-        ? I18N_KEYS.CONVENTIONS_ENTRIES_STATE_DONE
-        : I18N_KEYS.CONVENTIONS_ENTRIES_STATE_OPEN;
-  const tone = () => (props.marked ? TONE.bad : props.done ? TONE.good : TONE.warn);
-  return (
-    <Pill tone={tone()} compact>
-      {t(key())}
-    </Pill>
-  );
-}
-
 function Row(props: {
   project: number;
   answer: ConventionsOut;
@@ -157,40 +94,15 @@ function Row(props: {
       <td class={styles.path} title={props.entry.path}>
         {props.entry.path}
       </td>
-      <td>
-        <StatePill
-          marked={marked()}
-          done={stateOf(props.answer, props.entry) === ENTRY_STATE.done}
-        />
-      </td>
+      <StateCell marked={marked()} done={stateOf(props.answer, props.entry) === ENTRY_STATE.done} />
       <td>
         <Note edit={props.edit} entry={props.entry} saving={props.saving} />
       </td>
-      <td class={styles.actionCell}>
-        <RowButton edit={props.edit} entry={props.entry} saving={props.saving} />
-      </td>
-    </tr>
-  );
-}
-
-/** The head row: every column sorts when pressed and has a handle for its width. */
-function Heads(props: {
-  sorting: { sort: () => SortState | null; setSort: (next: SortState | null) => void };
-}) {
-  return (
-    <tr>
-      <For each={HEADS}>
-        {([id, label]) => (
-          <SortHead
-            columns={columns}
-            id={id}
-            label={t(label)}
-            sort={props.sorting.sort()}
-            numeric={false}
-            onSort={props.sorting.setSort}
-          />
-        )}
-      </For>
+      <ActionCell
+        marked={marked()}
+        saving={props.saving}
+        onToggle={(mark) => props.edit.toggle(props.entry, mark)}
+      />
     </tr>
   );
 }
@@ -209,31 +121,21 @@ export function EntriesTable(props: {
     ENTRIES_TABLE_KEY,
   );
   return (
-    <div class={styles.wrap}>
-      <table
-        class={styles.table}
-        {...columns.attrs()}
-        aria-label={t(I18N_KEYS.CONVENTIONS_ENTRIES_TABLE_LABEL)}
-      >
-        <ColumnWidths columns={columns} />
-        <thead>
-          <Heads sorting={sorting} />
-        </thead>
-        <tbody>
-          <For each={sorting.sorted()}>
-            {(entry) => (
-              <Row
-                project={props.project}
-                answer={props.answer}
-                edit={props.edit}
-                entry={entry}
-                saving={props.saving}
-              />
-            )}
-          </For>
-        </tbody>
-      </table>
-    </div>
+    <EntriesShell
+      columns={columns}
+      heads={HEADS}
+      label={t(I18N_KEYS.CONVENTIONS_ENTRIES_TABLE_LABEL)}
+      sorting={sorting}
+      row={(entry) => (
+        <Row
+          project={props.project}
+          answer={props.answer}
+          edit={props.edit}
+          entry={entry}
+          saving={props.saving}
+        />
+      )}
+    />
   );
 }
 

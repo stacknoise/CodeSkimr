@@ -337,13 +337,18 @@ pub const FINGERPRINTS_OF: &str = "SELECT position, hash FROM fingerprints \
 /// from common ones): list, cap.
 pub const FINGERPRINT_FREQUENCIES: &str = "SELECT j.value, (SELECT COUNT(*) FROM \
     (SELECT 1 FROM fingerprints WHERE hash = j.value LIMIT ?2)) FROM json_each(?1) j";
+/// The ids of the files of a JSON list of paths: snapshot, list.
+pub const FILE_IDS_OF_PATHS: &str =
+    "SELECT id FROM files WHERE snapshot_id = ?1 AND path IN (SELECT value FROM json_each(?2))";
 /// Per symbol and hash of a JSON list, how often the symbol holds the hash, for the symbols that
 /// hold one of the hashes of the prefix list (a function that holds none of them cannot reach the
-/// similarity asked for): snapshot, prefix list, list.
+/// similarity asked for), without the symbols of the files of a JSON list of file ids: snapshot,
+/// prefix list, list, excluded file ids.
 pub const FINGERPRINTS_SHARED: &str = "SELECT p.symbol_id, p.hash, COUNT(*) FROM fingerprints p \
     WHERE p.symbol_id IN (SELECT DISTINCT q.symbol_id FROM json_each(?2) j \
     JOIN fingerprints q ON q.hash = j.value \
-    JOIN symbols s ON s.id = q.symbol_id AND s.snapshot_id = ?1) \
+    JOIN symbols s ON s.id = q.symbol_id AND s.snapshot_id = ?1 \
+    WHERE s.file_id NOT IN (SELECT value FROM json_each(?4))) \
     AND p.hash IN (SELECT value FROM json_each(?3)) \
     GROUP BY p.symbol_id, p.hash";
 /// Per symbol of a JSON list, how many fingerprints it holds, at least the given number:
@@ -351,6 +356,11 @@ pub const FINGERPRINTS_SHARED: &str = "SELECT p.symbol_id, p.hash, COUNT(*) FROM
 pub const FINGERPRINTS_SIZES: &str = "SELECT symbol_id, COUNT(*) FROM fingerprints \
     WHERE symbol_id IN (SELECT value FROM json_each(?2)) \
     GROUP BY symbol_id HAVING COUNT(*) >= ?3";
+/// The path and language of the files that hold a symbol with fingerprints: snapshot.
+pub const FINGERPRINTED_FILES: &str = "SELECT f.path, f.language FROM files f \
+    WHERE f.snapshot_id = ?1 AND EXISTS (SELECT 1 FROM symbols s \
+    WHERE s.snapshot_id = f.snapshot_id AND s.file_id = f.id \
+    AND EXISTS (SELECT 1 FROM fingerprints p WHERE p.symbol_id = s.id))";
 /// The label of the symbols of a JSON list: snapshot, list.
 pub const SIMILAR_LABELS: &str = "SELECT s.id, s.qualified_name, s.kind, f.path, s.start_line, \
     s.start_column, s.end_line, s.end_column FROM symbols s \

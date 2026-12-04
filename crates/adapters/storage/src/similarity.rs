@@ -9,12 +9,14 @@ use std::collections::HashMap;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{SimilarHit, SimilarQuery, SimilarityIndex, SymbolFingerprints};
 use codeskimr_domain::{
-    Fingerprint, Fingerprints, QualifiedName, RelativePath, SnapshotId, SymbolId,
+    Fingerprint, Fingerprints, LanguageId, QualifiedName, RelativePath, SnapshotId, SymbolId,
 };
 use rusqlite::types::ToSql;
 use rusqlite::{Connection, params};
 
-use crate::codec::{Cols, SpanColumns, column_int, id_from, json_list, label_from, small_from};
+use crate::codec::{
+    Cols, SpanColumns, column_int, id_from, json_labels, json_list, label_from, small_from,
+};
 use crate::consts::{FREQUENCY_CAP, HASH_BYTES, NO_MINIMUM, PERCENT_BASE};
 use crate::error::StorageResult;
 use crate::sql;
@@ -83,21 +85,73 @@ fn symbol_counts(
     Ok(found)
 }
 
-/// The hashes of the query, the ones that are stored least often first.
-fn by_rarity(conn: &Connection, hashes: &[i64]) -> StorageResult<Vec<i64>> {
-    let mut prepared = conn.prepare_cached(sql::FINGERPRINT_FREQUENCIES)?;
-    let rows = prepared.query_map(
-        params![json_list(hashes.iter().copied()), FREQUENCY_CAP],
-        |row| {
-            let cols = Cols::new(row);
-            Ok((cols.take::<i64>()?, cols.take::<i64>()?))
-        },
-    )?;
-    let mut frequencies = Vec::new();
-    for row in rows {
-        let (hash, frequency) = row?;
-        frequencies.push((frequency, hash));
+/// How often a hash is stored (counted up to a cap), remembered across the queries of one batch:
+/// the hashes of one project repeat from function to function.
+type Frequencies = HashMap<i64, i64>;
+
+/// What the queries of one batch share: how often hashes are stored and the ids of the excluded
+/// files (looked up again only when the excluded paths change).
+#[derive(Default)]
+struct Batch {
+    frequencies: Frequencies,
+    excluded: Option<(Vec<RelativePath>, String)>,
+}
+
+impl Batch {
+    /// The JSON list of the ids of the files of `paths` in the snapshot.
+    fn excluded_ids(
+        &mut self,
+        conn: &Connection,
+        snapshot: i64,
+        paths: &[RelativePath],
+    ) -> StorageResult<String> {
+        let remembered = self.excluded.as_ref().filter(|(known, _)| known == paths);
+        if let Some((_, ids)) = remembered {
+            return Ok(ids.clone());
+        }
+        let mut prepared = conn.prepare_cached(sql::FILE_IDS_OF_PATHS)?;
+        let rows = prepared.query_map(
+            params![
+                snapshot,
+                json_labels(paths.iter().map(RelativePath::as_str))
+            ],
+            |row| row.get::<_, i64>(0),
+        )?;
+        let ids = json_list(rows.collect::<Result<Vec<i64>, _>>()?.into_iter());
+        self.excluded = Some((paths.to_vec(), ids.clone()));
+        Ok(ids)
     }
+}
+
+/// The hashes of the query, the ones that are stored least often first.
+fn by_rarity(
+    conn: &Connection,
+    hashes: &[i64],
+    known: &mut Frequencies,
+) -> StorageResult<Vec<i64>> {
+    let unknown: Vec<i64> = hashes
+        .iter()
+        .copied()
+        .filter(|hash| !known.contains_key(hash))
+        .collect();
+    if !unknown.is_empty() {
+        let mut prepared = conn.prepare_cached(sql::FINGERPRINT_FREQUENCIES)?;
+        let rows = prepared.query_map(
+            params![json_list(unknown.iter().copied()), FREQUENCY_CAP],
+            |row| {
+                let cols = Cols::new(row);
+                Ok((cols.take::<i64>()?, cols.take::<i64>()?))
+            },
+        )?;
+        for row in rows {
+            let (hash, frequency) = row?;
+            known.insert(hash, frequency);
+        }
+    }
+    let mut frequencies: Vec<(i64, i64)> = hashes
+        .iter()
+        .map(|hash| (known.get(hash).copied().unwrap_or(0), *hash))
+        .collect();
     frequencies.sort_unstable();
     Ok(frequencies.into_iter().map(|(_, hash)| hash).collect())
 }
@@ -124,13 +178,14 @@ fn shared_counts(
     conn: &Connection,
     snapshot: i64,
     query: &HashMap<i64, usize>,
-    smallest: usize,
+    (smallest, excluded): (usize, &str),
+    known: &mut Frequencies,
 ) -> StorageResult<HashMap<i64, u64>> {
     let hashes: Vec<i64> = query.keys().copied().collect();
-    let first = json_list(prefix(&by_rarity(conn, &hashes)?, query, smallest).into_iter());
+    let first = json_list(prefix(&by_rarity(conn, &hashes, known)?, query, smallest).into_iter());
     let mut prepared = conn.prepare_cached(sql::FINGERPRINTS_SHARED)?;
     let rows = prepared.query_map(
-        params![snapshot, first, json_list(hashes.iter().copied())],
+        params![snapshot, first, json_list(hashes.iter().copied()), excluded],
         |row| {
             let cols = Cols::new(row);
             Ok((
@@ -213,24 +268,33 @@ fn hit(symbol: i64, percent: u32, label: &Label) -> StorageResult<SimilarHit> {
     })
 }
 
+/// With `common` shared fingerprints the percent is at most `common * 100 / size`, so a function
+/// that shares fewer than this many cannot reach the minimum.
+fn smallest_shared(minimum_percent: u32, size: u64) -> usize {
+    let smallest = (u64::from(minimum_percent) * size)
+        .div_ceil(PERCENT_BASE)
+        .max(1);
+    usize::try_from(smallest).unwrap_or(usize::MAX)
+}
+
 fn similar(
     conn: &Connection,
     snapshot: SnapshotId,
     query: &SimilarQuery<'_>,
+    batch: &mut Batch,
 ) -> StorageResult<Vec<SimilarHit>> {
     let snapshot = column_int(snapshot.get())?;
-    let prints = query.fingerprints;
-    let counts = query_counts(prints);
-    let size = u64::try_from(prints.entries().len()).unwrap_or(u64::MAX);
-    // With `common` shared fingerprints the percent is at most `common * 100 / size`, so a function
-    // that shares fewer than this many cannot reach the minimum.
-    let smallest = usize::try_from(
-        (u64::from(query.minimum_percent) * size)
-            .div_ceil(PERCENT_BASE)
-            .max(1),
-    )
-    .unwrap_or(usize::MAX);
-    let mut shared = shared_counts(conn, snapshot, &counts, smallest)?;
+    let excluded = batch.excluded_ids(conn, snapshot, query.exclude_paths)?;
+    let counts = query_counts(query.fingerprints);
+    let size = u64::try_from(query.fingerprints.entries().len()).unwrap_or(u64::MAX);
+    let smallest = smallest_shared(query.minimum_percent, size);
+    let mut shared = shared_counts(
+        conn,
+        snapshot,
+        &counts,
+        (smallest, &excluded),
+        &mut batch.frequencies,
+    )?;
     // The bound above is proven: a function that shares fewer fingerprints cannot reach the minimum.
     let least = u64::try_from(smallest).unwrap_or(u64::MAX);
     shared.retain(|_, common| *common >= least);
@@ -253,6 +317,24 @@ fn similar(
         .iter()
         .filter_map(|(symbol, percent)| Some(hit(*symbol, *percent, found.get(symbol)?)))
         .collect()
+}
+
+/// The files of a snapshot that hold stored fingerprints, with their language.
+fn fingerprinted_files(
+    conn: &Connection,
+    snapshot: SnapshotId,
+) -> StorageResult<Vec<(RelativePath, LanguageId)>> {
+    let mut statement = conn.prepare_cached(sql::FINGERPRINTED_FILES)?;
+    let rows = statement.query_map(params![column_int(snapshot.get())?], |row| {
+        let cols = Cols::new(row);
+        Ok((cols.take::<String>()?, cols.take::<String>()?))
+    })?;
+    let mut files = Vec::new();
+    for row in rows {
+        let (path, language) = row?;
+        files.push((RelativePath::new(path)?, label_from(&language)?));
+    }
+    Ok(files)
 }
 
 /// How often each hash of a query is selected, as column values.
@@ -282,7 +364,31 @@ impl SimilarityIndex for ProjectDb {
         snapshot: SnapshotId,
         query: &SimilarQuery<'_>,
     ) -> Result<Vec<SimilarHit>, CodedError> {
-        self.read(|conn| similar(conn, snapshot, query))
+        self.read(|conn| similar(conn, snapshot, query, &mut Batch::default()))
+            .map_err(CodedError::from)
+    }
+
+    fn similar_each(
+        &self,
+        snapshot: SnapshotId,
+        queries: &[SimilarQuery<'_>],
+    ) -> Result<Vec<Vec<SimilarHit>>, CodedError> {
+        self.read(|conn| {
+            let mut batch = Batch::default();
+            queries
+                .iter()
+                .map(|query| similar(conn, snapshot, query, &mut batch))
+                .collect()
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn fingerprinted_files(
+        &self,
+        snapshot: SnapshotId,
+    ) -> Result<Option<Vec<(RelativePath, LanguageId)>>, CodedError> {
+        self.read(|conn| fingerprinted_files(conn, snapshot))
+            .map(Some)
             .map_err(CodedError::from)
     }
 }

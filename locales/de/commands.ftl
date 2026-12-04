@@ -248,3 +248,7 @@ command-conventions-baseline-entries-title = Einträge der Baseline anzeigen
 command-conventions-baseline-entries-description = Listet die Einträge der Baseline bekannter Funde (.codeskimr-conventions-baseline.toml) eines Ordnerprojekts mit Regel, Pfad, Symbol und Notiz. Braucht das Recht, Quelltext zu lesen.
 command-conventions-baseline-edit-title = Einträge der Baseline ändern
 command-conventions-baseline-edit-description = Entfernt einzelne Einträge aus der Baseline bekannter Funde und setzt Notizen; fügt nie einen Eintrag hinzu. Der Fund eines entfernten Eintrags gilt danach wieder als neu. Braucht das Recht zu verwalten.
+command-rules-baseline-entries-title = Einträge des gehaltenen Stands der Regeln anzeigen
+command-rules-baseline-entries-description = Listet die gehaltenen Verstöße in .codeskimr-baseline.toml eines Ordnerprojekts mit Regel, Von und Nach und sagt, ob der Verstoß im neuesten Scan noch vorkommt. Braucht das Recht zu lesen.
+command-rules-baseline-edit-title = Einträge des gehaltenen Stands der Regeln entfernen
+command-rules-baseline-edit-description = Entfernt einzelne gehaltene Verstöße aus .codeskimr-baseline.toml; fügt nie einen hinzu. Ein entfernter Verstoß gilt danach wieder als neu. Braucht das Recht zu verwalten.

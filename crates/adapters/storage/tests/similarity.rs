@@ -7,7 +7,8 @@ use codeskimr_application::ports::{
     SimilarQuery, SimilarityIndex, SnapshotStore, SymbolFingerprints,
 };
 use codeskimr_domain::{
-    Fingerprint, Fingerprints, ScanMode, SnapshotId, SymbolId, SymbolKind, similarity_percent,
+    Fingerprint, Fingerprints, RelativePath, ScanMode, SnapshotId, SymbolId, SymbolKind,
+    similarity_percent,
 };
 use common::{PROJECT, data, file, header, project, store, symbol};
 
@@ -83,6 +84,7 @@ fn ask_with(
         fingerprints: &fingerprints,
         minimum_percent,
         exclude,
+        exclude_paths: &[],
         limit,
     };
     store.similar(snapshot, &query).unwrap()
@@ -136,6 +138,66 @@ fn the_excluded_symbol_and_the_limit_are_honoured() {
         ask_with(&store, FIRST, &[1, 2, 3, 4], (1, None, 1)).len(),
         1
     );
+}
+
+#[test]
+fn the_files_of_excluded_paths_are_left_out_of_the_hits() {
+    let store = registered();
+    let fingerprints = prints(&[1, 2, 3, 4]);
+    let excluded = [RelativePath::new("a.cs").unwrap()];
+    let query = SimilarQuery {
+        fingerprints: &fingerprints,
+        minimum_percent: 1,
+        exclude: None,
+        exclude_paths: &excluded,
+        limit: 10,
+    };
+    assert_eq!(store.similar(FIRST, &query).unwrap(), Vec::new());
+    // A path with a quote and a backslash in it is excluded as it is written, and fails nothing.
+    let odd = [RelativePath::new("we\\ird\"na\u{1}me.cs").unwrap()];
+    let query = SimilarQuery {
+        exclude_paths: &odd,
+        ..query
+    };
+    assert_eq!(store.similar(FIRST, &query).unwrap().len(), 2);
+}
+
+#[test]
+fn a_batch_answers_each_query_as_it_would_alone() {
+    let store = registered();
+    let first = prints(&[1, 2, 3, 4]);
+    let second = prints(&[7, 8, 9]);
+    let query = |fingerprints| SimilarQuery {
+        fingerprints,
+        minimum_percent: 1,
+        exclude: None,
+        exclude_paths: &[],
+        limit: 10,
+    };
+    let queries = [query(&first), query(&second), query(&first)];
+    let together = store.similar_each(FIRST, &queries).unwrap();
+    let alone: Vec<_> = queries
+        .iter()
+        .map(|each| store.similar(FIRST, each).unwrap())
+        .collect();
+    assert_eq!(together, alone);
+    assert_eq!(together[0], together[2]);
+}
+
+#[test]
+fn the_files_with_fingerprints_are_listed_with_their_language() {
+    let store = registered();
+    let mut files: Vec<String> = store
+        .fingerprinted_files(FIRST)
+        .unwrap()
+        .unwrap()
+        .into_iter()
+        .map(|(path, language)| format!("{path} {language}"))
+        .collect();
+    files.sort();
+    assert_eq!(files.len(), 2);
+    assert!(files[0].starts_with("a.cs "));
+    assert!(files[1].starts_with("b.cs "));
 }
 
 #[test]

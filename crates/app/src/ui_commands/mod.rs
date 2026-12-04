@@ -108,6 +108,9 @@ mod retention;
 #[cfg(test)]
 mod retention_tests;
 mod rules;
+mod rules_baseline;
+#[cfg(test)]
+mod rules_baseline_tests;
 mod rules_edit;
 #[cfg(test)]
 mod rules_edit_tests;
@@ -264,6 +267,7 @@ use retention::{RetentionGet, RetentionSet, RetentionSetRecent};
 pub(crate) use retention::{RetentionLimits, RetentionPorts, console_retention};
 pub(crate) use rules::hold;
 use rules::{RulesHold, RulesShow};
+use rules_baseline::{RulesBaselineEdit, RulesBaselineEntries};
 use rules_edit::{RulesPreview, RulesSet};
 use scans::{
     ComparePorts, MarkdownPorts, ScanListPorts, ScansCompare, ScansImpact, ScansImpactMarkdown,
@@ -945,6 +949,8 @@ fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<LayersSuggest>()?;
     api.expose::<RulesShow>()?;
     api.expose::<RulesHold>()?;
+    api.expose::<RulesBaselineEntries>()?;
+    api.expose::<RulesBaselineEdit>()?;
     api.expose::<RulesSet>()?;
     api.expose::<ConventionsCheck>()?;
     api.expose::<ConventionsMarkdown>()?;
@@ -1423,6 +1429,25 @@ fn register_bridges_edit(
     )
 }
 
+/// Registers the commands of the entries of the held state of the rules (ADR 0176).
+fn register_held_state(
+    registry: &mut Registry,
+    ports: &Arc<ExplorerPorts>,
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        RulesBaselineEntries {
+            ports: Arc::clone(ports),
+        },
+    )?;
+    add(
+        registry,
+        RulesBaselineEdit {
+            ports: Arc::clone(ports),
+        },
+    )
+}
+
 /// The commands of the project file, see [`expose_project_file`].
 fn register_project_file(
     registry: &mut Registry,
@@ -1454,6 +1479,7 @@ fn register_project_file(
             ports: Arc::clone(ports),
         },
     )?;
+    register_held_state(registry, ports)?;
     add(
         registry,
         BridgesShow {

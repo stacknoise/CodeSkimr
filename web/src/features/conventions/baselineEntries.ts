@@ -33,23 +33,6 @@ export function findingOf(answer: ConventionsOut, entry: BaselineEntry): Finding
 export const stateOf = (answer: ConventionsOut, entry: BaselineEntry): EntryState =>
   findingOf(answer, entry) === undefined ? ENTRY_STATE.done : ENTRY_STATE.open;
 
-/** Whether an entry passes the filters: state, rule and a text in symbol, path or note. */
-export function passes(
-  entry: BaselineEntry,
-  state: EntryState,
-  rule: string,
-  text: string,
-  entryState: EntryState,
-): boolean {
-  const needle = text.trim().toLowerCase();
-  const hay = [entry.symbol, entry.path, entry.note].join(ENTRY_KEY_SEPARATOR).toLowerCase();
-  return (
-    (state === ENTRY_STATE.all || state === entryState) &&
-    (rule === "" || rule === entry.rule) &&
-    hay.includes(needle)
-  );
-}
-
 /** The entries of the baseline of one project as the server lists them. */
 function createEntryList(project: number) {
   const [entries, setEntries] = createSignal<readonly BaselineEntry[]>([]);
@@ -98,7 +81,8 @@ export function createBaselineEdit(project: number) {
         (entry) => marks.noteOf(entry) !== entry.note && !marks.removed().has(entryKey(entry)),
       ),
   );
-  const save = async (): Promise<boolean> => {
+  const save = async (): Promise<Failure | null> => {
+    if (marks.removed().size + changedNotes().length === 0) return null;
     setBusy(true);
     setSaveFailure(null);
     const done = await write(project, {
@@ -111,7 +95,7 @@ export function createBaselineEdit(project: number) {
     setSaveFailure(done);
     if (done === null) await runConventionsCheck(project);
     setBusy(false);
-    return done === null;
+    return done;
   };
   return { ...list, ...marks, changedNotes, busy, saveFailure, save };
 }
