@@ -97,6 +97,7 @@ impl SymbolKind {
     }
 
     /// Whether the symbol is a type that holds members.
+    // codeskimr: allow CHK-102 lists the kinds that match, as every such predicate does
     #[must_use]
     pub const fn is_type(self) -> bool {
         matches!(

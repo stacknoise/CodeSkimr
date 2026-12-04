@@ -257,6 +257,7 @@ fn file_hash(
 }
 
 impl CodeIndex for ProjectDb {
+    // codeskimr: allow CHK-102 forwards one port method to its read on the project file, as its neighbours do
     fn file_hash(
         &self,
         snapshot: SnapshotId,
