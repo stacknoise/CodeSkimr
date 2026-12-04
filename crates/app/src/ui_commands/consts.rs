@@ -318,6 +318,9 @@ pub const EXPORT_ID: &str = "id";
 /// The gap between two rows is divided by this to get the space a layer band adds above and
 /// below its boxes.
 pub const BAND_PAD_DIVISOR: u32 = 2;
+/// The gap between two rows is divided by this to get the vertical gap between two lines of one
+/// wrapped row.
+pub const LINE_GAP_DIVISOR: u32 = 2;
 /// A line of a wrapped row is centred: the free space is divided by this and put on the left.
 pub const CENTRE_DIVISOR: u32 = 2;
 /// The fewest boxes in a line of a row, whatever the configuration says.
