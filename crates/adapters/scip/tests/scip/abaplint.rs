@@ -83,3 +83,31 @@ fn every_symbol_has_the_four_header_fields_of_scip() {
         assert!(!fields[4].contains(' '), "{symbol}");
     }
 }
+
+/// Level 1 has a class method at its implementation, not at the declaration in the definition part;
+/// the index defines it in the same place, or the importer cannot map the definition.
+#[test]
+fn a_class_method_is_defined_at_its_implementation() {
+    assert_eq!(
+        uses("src/pkg/zcl_a.clas.abap", "zcl_a#create()."),
+        [(true, 9)]
+    );
+    assert_eq!(
+        uses("src/pkg/zcl_a.clas.abap", "zcl_a#run()."),
+        [(true, 12)]
+    );
+}
+
+/// Level 1 has no symbol for an attribute (`DATA`), so the index neither defines it nor uses it.
+#[test]
+fn an_attribute_has_no_definition_and_no_use() {
+    let index = decode_index(FIXTURE, LIMIT).expect("decodes");
+    let symbols: Vec<&str> = index
+        .documents
+        .iter()
+        .flat_map(|document| &document.occurrences)
+        .filter_map(|occurrence| index.symbol(occurrence.symbol))
+        .collect();
+    assert_ne!(symbols.len(), 0);
+    assert!(symbols.iter().all(|symbol| !symbol.contains("mv_count")));
+}
