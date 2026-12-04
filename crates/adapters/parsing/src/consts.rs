@@ -441,6 +441,13 @@ pub const WORD_JOINER: char = '_';
 pub const COMMENT_MARK_LEN: usize = 2;
 /// What the `*` of an alias pattern without star stands for.
 pub const NO_STAR_TEXT: &str = "";
+/// Folders the search for configuration files of imports does not enter: what a package manager
+/// puts there is not part of the project (ADR 0146).
+pub const MODULE_CONFIG_SKIPPED_FOLDERS: &[&str] = &["node_modules"];
+/// A folder whose name starts with this is hidden; the search for configuration files skips it.
+pub const HIDDEN_FOLDER_PREFIX: char = '.';
+/// What the fingerprint of the configuration files holds for a file that cannot be read.
+pub const MODULE_CONFIG_UNREADABLE: &[u8] = &[0];
 /// How deep a configuration file may extend others when the aliases of imports are read (ADR 0146).
 pub const EXTENDS_DEPTH: usize = 5;
 /// The largest configuration file (`tsconfig.json`) that is read: 1 MiB; a larger one is treated as

@@ -13,7 +13,10 @@ mod tests {
 
     use super::resolving::resolve_files;
     use codeskimr_domain::{Confidence, ReferenceKind};
-    use codeskimr_parsing::LanguagePacks;
+    use std::time::Duration;
+
+    use codeskimr_application::ports::FileAnalyzer;
+    use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
 
     fn write(root: &Path, file: &str, text: &str) {
         let path = root.join(file);
@@ -211,6 +214,57 @@ mod tests {
         assert_eq!(
             imported(root, "src/main.js", "javascript"),
             ["src.a", "src.b", "src.b"]
+        );
+    }
+
+    /// The fingerprint of the configuration files of the project `root`.
+    fn config_state(root: &Path) -> String {
+        let languages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
+        let analyzer = TreeSitterAnalyzer::new(
+            LanguagePacks::load(&languages).expect("packs"),
+            Duration::from_secs(10),
+        );
+        analyzer.module_config_state(root)
+    }
+
+    #[test]
+    fn the_state_of_the_configuration_files_changes_with_them_and_with_nothing_else() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        assert_eq!(config_state(root), "", "no configuration, no state");
+        write(
+            root,
+            "base.json",
+            r#"{ "compilerOptions": { "baseUrl": "." } }"#,
+        );
+        write(root, "app/tsconfig.json", r#"{ "extends": "../base" }"#);
+        write(root, "node_modules/pkg/tsconfig.json", "{}");
+        let first = config_state(root);
+        assert_ne!(first, "");
+        write(root, "app/main.ts", "export const x = 1;");
+        assert_eq!(
+            config_state(root),
+            first,
+            "a source file is not a configuration"
+        );
+        write(
+            root,
+            "base.json",
+            r#"{ "compilerOptions": { "baseUrl": "src" } }"#,
+        );
+        let second = config_state(root);
+        assert_ne!(second, first, "a file that is extended counts");
+        write(root, "node_modules/pkg/tsconfig.json", r#"{ "x": 1 }"#);
+        assert_eq!(
+            config_state(root),
+            second,
+            "a package folder is not entered"
+        );
+        write(root, "app/tsconfig.json", "{ broken");
+        assert_ne!(
+            config_state(root),
+            second,
+            "an unreadable file still counts"
         );
     }
 

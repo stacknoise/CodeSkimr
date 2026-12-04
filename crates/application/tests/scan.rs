@@ -1,6 +1,7 @@
 //! Tests of the scan pipeline, the scanner, the job typestate and the event bus with fake ports.
 
 use std::collections::{BTreeSet, HashSet};
+use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -78,6 +79,8 @@ struct World {
     rules: (&'static str, Option<&'static str>),
     /// An installed pack names symbols after folders, and the starting folder the project has.
     folder_pack: Option<&'static str>,
+    /// The state of the configuration files of imports (ADR 0146); empty for a project without.
+    module_configs: &'static str,
     /// The starting folder each analysed file was given.
     given_folders: Mutex<Vec<Option<String>>>,
     persisted: Mutex<Vec<SnapshotData>>,
@@ -237,6 +240,10 @@ impl FileAnalyzer for World {
 
     fn names_by_folder(&self) -> bool {
         self.folder_pack.is_some()
+    }
+
+    fn module_config_state(&self, _: &Path) -> String {
+        self.module_configs.to_owned()
     }
 
     fn analyze(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, CodedError> {
@@ -3006,5 +3013,43 @@ fn without_a_folder_pack_the_naming_rules_stay_as_they_are() -> Result<(), Coded
         .lock()
         .unwrap_or_else(PoisonError::into_inner);
     assert_eq!(*given, [None]);
+    Ok(())
+}
+
+fn config_world(now: &'static str, kept: &'static str) -> Result<Arc<World>, CodedError> {
+    Ok(Arc::new(World {
+        found: Some(vec![("a.rs", false), ("b.rs", true)]),
+        previous: previous_snapshot()?,
+        rules: ("csharp=namespace", Some(kept)),
+        module_configs: now,
+        ..World::default()
+    }))
+}
+
+#[test]
+fn a_changed_configuration_of_imports_makes_the_scan_a_full_scan() -> Result<(), CodedError> {
+    for kept in ["csharp=namespace;module_configs=old", "csharp=namespace"] {
+        let world = config_world("new", kept)?;
+        let (result, _) = run(&world, ScanMode::Incremental);
+        let JobResult::Finished(job) = result else {
+            panic!("scan did not finish");
+        };
+        assert_eq!(job.snapshot().mode, ScanMode::Full, "kept: {kept}");
+        assert_eq!(
+            world.last_persisted()?.naming_rules,
+            "csharp=namespace;module_configs=new"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn an_unchanged_configuration_of_imports_keeps_the_scan_incremental() -> Result<(), CodedError> {
+    let world = config_world("same", "csharp=namespace;module_configs=same")?;
+    let (result, _) = run(&world, ScanMode::Incremental);
+    let JobResult::Finished(job) = result else {
+        panic!("scan did not finish");
+    };
+    assert_eq!(job.snapshot().mode, ScanMode::Incremental);
     Ok(())
 }
