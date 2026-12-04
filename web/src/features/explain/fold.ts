@@ -1,4 +1,4 @@
-import { FOLDABLE_KINDS, MIN_FOLDED, FOLDED_KIND, NEXT_KIND } from "./consts";
+import { FOLDABLE_KINDS, MIN_FOLDED, FOLDED_KIND, NEXT_KIND, NODE, WAY } from "./consts";
 import type { FlowEdge, FlowNode } from "./types";
 
 /** A node of the shown graph: a node of the answer (`id` is its index there), or a placeholder
@@ -20,7 +20,7 @@ export interface Shown {
 function waysOf(count: number, edges: readonly FlowEdge[], forward: boolean): number[][] {
   const ways: number[][] = Array.from({ length: count }, () => []);
   for (const edge of edges) {
-    if (edge.kind !== "back") {
+    if (edge.kind !== WAY.back) {
       ways[forward ? edge.from : edge.to]?.push(forward ? edge.to : edge.from);
     }
   }
@@ -103,8 +103,8 @@ export function analyse(
 ): Map<number, Set<number>> {
   const forward = waysOf(nodes.length, edges, true);
   const backward = waysOf(nodes.length, edges, false);
-  const start = nodes.findIndex((node) => node.kind === "start");
-  const end = nodes.findIndex((node) => node.kind === "end");
+  const start = nodes.findIndex((node) => node.kind === NODE.start);
+  const end = nodes.findIndex((node) => node.kind === NODE.end);
   const idom = dominators(start, forward, backward);
   const ipdom = dominators(end, backward, forward);
   const tree: number[][] = Array.from({ length: nodes.length }, () => []);
