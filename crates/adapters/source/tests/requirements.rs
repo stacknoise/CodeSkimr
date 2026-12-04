@@ -7,7 +7,8 @@ use std::path::Path;
 
 use codeskimr_application::ports::{RequirementReader, RequirementValue};
 use codeskimr_domain::{
-    Ceiling, FolderPath, ProjectSource, RequirementFormat, RequirementSpec, RollForwardSpec,
+    Ceiling, FolderPath, PrereleaseSpec, ProjectSource, RequirementFormat, RequirementSpec,
+    RollForwardSpec,
 };
 use codeskimr_source::{GitCache, ProjectRequirements};
 
@@ -267,6 +268,10 @@ fn sdk_with_policy(file: &str) -> RequirementSpec {
             path: vec!["sdk".to_owned(), "rollForward".to_owned()],
             default: Ceiling::SameBand,
             values: BTreeMap::new(),
+            prerelease: Some(PrereleaseSpec {
+                path: vec!["sdk".to_owned(), "allowPrerelease".to_owned()],
+                default: true,
+            }),
         }),
         ..sdk(file)
     }
@@ -298,4 +303,19 @@ fn a_requirement_without_a_policy_rule_reads_no_policy() {
     )]);
     let found = reader(65_536).read_all(&source, &sdk("global.json"));
     assert_eq!(found.first().map(|value| value.policy.clone()), Some(None));
+}
+
+#[test]
+fn the_prerelease_flag_comes_from_the_same_file_as_the_version() {
+    let (_dir, source) = project(&[
+        (
+            "global.json",
+            r#"{"sdk":{"version":"9.0.100","allowPrerelease":false}}"#,
+        ),
+        ("api/global.json", r#"{"sdk":{"version":"9.0.100"}}"#),
+    ]);
+    let mut found = reader(65_536).read_all(&source, &sdk_with_policy("global.json"));
+    found.sort_by_key(|a| a.allow_prerelease);
+    let flags: Vec<_> = found.iter().map(|value| value.allow_prerelease).collect();
+    assert_eq!(flags, [None, Some(false)]);
 }

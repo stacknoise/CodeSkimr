@@ -104,6 +104,13 @@ pub const VERSION_DECORATION: &[char] = &['"', '\'', 'v', 'V', '(', ')', ',', ';
 pub const PLACEHOLDER_PROJECT: &str = "{project}";
 /// Placeholder of an indexer argument for the index file the indexer writes.
 pub const PLACEHOLDER_OUTPUT: &str = "{output}";
+/// The character that starts the prerelease part of a version (`9.0.100-preview.1`).
+pub const PRERELEASE_MARK: char = '-';
+
+/// The names of prerelease stages in the order of their age, oldest first (ADR 0177). Any other
+/// suffix is not read as a prerelease.
+pub const PRERELEASE_STAGES: &[&str] = &["alpha", "beta", "preview", "rc"];
+
 /// The word before the version in the output of `java -version`.
 pub const VERSION_WORD: &str = "version";
 

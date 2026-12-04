@@ -6,7 +6,9 @@ use codeskimr_application::ports::ToolVersion;
 use codeskimr_application::ports::{
     IndexerSpec, PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT, ToolRequirement, ToolSpec,
 };
-use codeskimr_domain::{Ceiling, RequirementFormat, RequirementSpec, RollForwardSpec, SymbolKind};
+use codeskimr_domain::{
+    Ceiling, PrereleaseSpec, RequirementFormat, RequirementSpec, RollForwardSpec, SymbolKind,
+};
 use std::collections::BTreeMap;
 use std::path::{Component, Path};
 
@@ -46,6 +48,19 @@ pub struct RollForwardManifest {
     pub default: String,
     /// The ceiling of each policy value of the file.
     pub values: BTreeMap<String, String>,
+    /// Where the same file allows or forbids prerelease tools, if it can.
+    #[serde(default)]
+    pub allow_prerelease: Option<PrereleaseManifest>,
+}
+
+/// `allow_prerelease` of a `roll_forward`: the key of the boolean flag and what counts without it.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrereleaseManifest {
+    /// The keys down to the flag.
+    pub path: Vec<String>,
+    /// Whether a prerelease tool is allowed if the file holds no flag.
+    pub default: bool,
 }
 
 impl RollForwardManifest {
@@ -59,6 +74,10 @@ impl RollForwardManifest {
                 .iter()
                 .map(|(policy, text)| Ok((policy.clone(), ceiling(text)?)))
                 .collect::<Result<_, String>>()?,
+            prerelease: self.allow_prerelease.as_ref().map(|flag| PrereleaseSpec {
+                path: flag.path.clone(),
+                default: flag.default,
+            }),
         })
     }
 }
