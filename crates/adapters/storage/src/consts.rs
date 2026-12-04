@@ -306,6 +306,11 @@ pub const MEASURES: usize = 5;
 /// How many yes/no facts tell the groups of the counts apart: used, idle, has a complexity, has
 /// a size, has a coupling, and used and idle with the usages from test code.
 pub const FACET_FLAGS: usize = 7;
+/// How many sums are kept per language: certain and probable references, then the same from test
+/// code.
+pub const LANGUAGE_SUMS: usize = 4;
+/// The column of the first sum in the query of the references per language (after the language).
+pub const LANGUAGE_FIRST_SUM_COLUMN: usize = 1;
 /// The columns of `snapshot_statistics`, as the state query returns them.
 pub const STATE_CERTAIN_COLUMN: usize = 1;
 /// The probable references in the state query.

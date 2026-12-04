@@ -21,9 +21,9 @@ use rusqlite::{Connection, params};
 
 use crate::codec::column_int;
 use crate::consts::{
-    COUNT_ATTEMPTS, FACET_FLAGS, LOG_STATISTICS_NOT_STORED, NAME_SEPARATOR, PRAGMA_DATA_VERSION,
-    STATE_CERTAIN_COLUMN, STATE_PROBABLE_COLUMN, STATE_TEST_CERTAIN_COLUMN,
-    STATE_TEST_PROBABLE_COLUMN,
+    COUNT_ATTEMPTS, FACET_FLAGS, LANGUAGE_FIRST_SUM_COLUMN, LANGUAGE_SUMS,
+    LOG_STATISTICS_NOT_STORED, NAME_SEPARATOR, PRAGMA_DATA_VERSION, STATE_CERTAIN_COLUMN,
+    STATE_PROBABLE_COLUMN, STATE_TEST_CERTAIN_COLUMN, STATE_TEST_PROBABLE_COLUMN,
 };
 use crate::error::StorageResult;
 use crate::ranking_rows::{Filter, facts_of, filter_of};
@@ -204,10 +204,6 @@ type FacetKey = (
     [bool; FACET_FLAGS],
 );
 
-/// How many sums are kept per language: certain and probable references, then the same from test
-/// code.
-const LANGUAGE_SUMS: usize = 4;
-
 /// The references to a symbol in the order of the sums per language.
 fn reference_sums(fact: &SymbolFacts) -> [i64; LANGUAGE_SUMS] {
     [
@@ -226,14 +222,18 @@ fn language_references(
 ) -> StorageResult<Vec<LanguageReferences>> {
     let mut statement = conn.prepare_cached(sql::STATISTICS_LANGUAGES)?;
     let rows = statement.query_map(params![snapshot], |row| {
-        Ok((
-            row.get::<_, String>(0)?,
-            [row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?],
-        ))
+        let mut sums = [0_i64; LANGUAGE_SUMS];
+        for (slot, column) in sums.iter_mut().zip(LANGUAGE_FIRST_SUM_COLUMN..) {
+            *slot = row.get(column)?;
+        }
+        Ok((row.get::<_, String>(0)?, sums))
     })?;
     let mut out = Vec::new();
     for row in rows {
-        let (language, [certain, probable, test_certain, test_probable]): (String, [i64; 4]) = row?;
+        let (language, [certain, probable, test_certain, test_probable]): (
+            String,
+            [i64; LANGUAGE_SUMS],
+        ) = row?;
         let (certain, probable) = if include_tests {
             (
                 certain.saturating_add(test_certain),
