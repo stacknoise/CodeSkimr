@@ -28,7 +28,7 @@ use crate::function_type_annotation;
 use crate::lines::classify;
 use crate::metrics;
 use crate::metrics::Counted;
-use crate::modules::ModuleResolver;
+use crate::modules::{ModulePaths, ModuleResolver};
 use crate::null_conditional;
 use crate::pack::LanguagePack;
 use crate::package::package_of;
@@ -195,6 +195,19 @@ impl FileAnalyzer for TreeSitterAnalyzer {
         self.packs
             .iter()
             .any(|pack| pack.id() == language && pack.resolves_imports_by_file())
+    }
+
+    fn module_config_state(&self, root: &Path) -> String {
+        let mut configs: Vec<&ModulePaths> = Vec::new();
+        for rules in self.packs.iter().filter_map(PackSummary::module_paths) {
+            if !rules.config.is_empty() && !configs.iter().any(|seen| seen.config == rules.config) {
+                configs.push(rules);
+            }
+        }
+        configs
+            .into_iter()
+            .map(|rules| self.modules.config_state(rules, root))
+            .collect()
     }
 
     fn pack_load_time(&self) -> Duration {

@@ -225,6 +225,7 @@ pub const SNAPSHOT_CONTENT_DELETE: &[&str] = &[
     "DELETE FROM symbol_statistics WHERE snapshot_id = ?1",
     "DELETE FROM statistics_facets WHERE snapshot_id = ?1",
     "DELETE FROM statistics_complexity WHERE snapshot_id = ?1",
+    "DELETE FROM statistics_languages WHERE snapshot_id = ?1",
     "DELETE FROM snapshot_statistics WHERE snapshot_id = ?1",
     "DELETE FROM files WHERE snapshot_id = ?1",
 ];
@@ -1018,6 +1019,7 @@ pub const STATISTICS_DELETE: &[&str] = &[
     "DELETE FROM symbol_statistics WHERE snapshot_id = ?1",
     "DELETE FROM statistics_facets WHERE snapshot_id = ?1",
     "DELETE FROM statistics_complexity WHERE snapshot_id = ?1",
+    "DELETE FROM statistics_languages WHERE snapshot_id = ?1",
     "DELETE FROM snapshot_statistics WHERE snapshot_id = ?1",
 ];
 /// The statements that create a table of the file and its indexes: table name. Tables first.
@@ -1042,6 +1044,14 @@ pub const STATISTICS_STATE: &str = "SELECT test_key, certain_references, probabl
 /// usages from test code.
 pub const STATISTICS_FACET_INSERT: &str =
     "INSERT INTO statistics_facets VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)";
+/// One row of `statistics_languages`: snapshot, language, certain and probable references to its
+/// symbols from production code, then from test code.
+pub const STATISTICS_LANGUAGE_INSERT: &str =
+    "INSERT INTO statistics_languages VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+/// The sums per language of a snapshot, ordered by language: language, certain, probable, then the
+/// same from test code.
+pub const STATISTICS_LANGUAGES: &str = "SELECT language, certain, probable, test_certain, \
+    test_probable FROM statistics_languages WHERE snapshot_id = ?1 ORDER BY language";
 /// One row of `statistics_complexity`: snapshot, test, complexity, n.
 pub const STATISTICS_COMPLEXITY_INSERT: &str =
     "INSERT INTO statistics_complexity VALUES (?1, ?2, ?3, ?4)";

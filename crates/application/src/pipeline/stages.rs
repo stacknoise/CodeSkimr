@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::num::NonZeroUsize;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
@@ -20,7 +21,7 @@ use super::flow::{Interruption, Stage, StageContext};
 use super::workspace::Workspace;
 use crate::consts::{
     AMBIGUOUS_NAMES_LISTED, DONE_STEP, FILE_ID_BLOCK, FIRST_INDEX, INDEX_STEP, LEFT_OUT_STEP,
-    LOG_FILE_SKIPPED, LOG_SCAN_WARNING, LOG_VERIFIED_DISCARDED, MIN_WORKERS,
+    LOG_FILE_SKIPPED, LOG_SCAN_WARNING, LOG_VERIFIED_DISCARDED, MIN_WORKERS, NAMING_MODULE_CONFIGS,
     NAMING_RULES_SEPARATOR, NAMING_STARTING_FOLDER, NONE_DONE, PER_MILLE_BASE,
 };
 use crate::error::CodedError;
@@ -281,6 +282,7 @@ impl DiscoverStage {
             ]
             .concat();
         }
+        run.naming_rules = self.with_module_configs(run.naming_rules.clone(), &run.root);
         let kept = self.projects.latest_naming_rules(run.project.id)?;
         run.naming_changed = kept.unwrap_or_default() != run.naming_rules;
         if run.naming_changed && run.mode == ScanMode::Incremental {
@@ -291,6 +293,22 @@ impl DiscoverStage {
 }
 
 impl DiscoverStage {
+    /// The naming rules with the state of the configuration files that decide what an import
+    /// names: after one of them changed, the files must be analysed again (ADR 0146).
+    fn with_module_configs(&self, rules: String, root: &FolderPath) -> String {
+        let state = self.analyzer.module_config_state(Path::new(root.as_str()));
+        if state.is_empty() {
+            return rules;
+        }
+        [
+            rules.as_str(),
+            NAMING_RULES_SEPARATOR,
+            NAMING_MODULE_CONFIGS,
+            &state,
+        ]
+        .concat()
+    }
+
     /// What an import names depends on the files that exist: if one came or went in such a
     /// language, all files of it are analysed again, because they may name something else now.
     fn analyse_again_if_imports_move(

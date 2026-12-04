@@ -123,8 +123,8 @@ pub const SOURCE_DESCRIPTION: &str = i18n::COMMAND_EXPLORER_SOURCE_DESCRIPTION;
 /// Most lines of one declaration that `explorer.source` returns: a safety cap far above any real
 /// declaration, so the code is not cut in practice (#1337).
 pub const SOURCE_MAX_LINES: u32 = 100_000;
-/// Largest file that `explorer.source` reads, in bytes.
-pub const SOURCE_MAX_BYTES: u64 = 4_194_304;
+/// Largest file that `explorer.source` reads, in bytes: 16 MiB (#1339).
+pub const SOURCE_MAX_BYTES: u64 = 16_777_216;
 /// The most places in a declaration where a symbol is named that the source column gets.
 pub const SOURCE_MAX_SPANS: usize = 4_000;
 
@@ -474,6 +474,12 @@ pub const RULES_SHOW: &str = "rules.show";
 pub const RULES_SHOW_TITLE: &str = i18n::COMMAND_RULES_SHOW_TITLE;
 /// Description key of `rules.show`.
 pub const RULES_SHOW_DESCRIPTION: &str = i18n::COMMAND_RULES_SHOW_DESCRIPTION;
+/// Id of the command that says how many references each rule is about and could judge.
+pub const RULES_COVERAGE: &str = "rules.coverage";
+/// Title key of `rules.coverage`.
+pub const RULES_COVERAGE_TITLE: &str = i18n::COMMAND_RULES_COVERAGE_TITLE;
+/// Description key of `rules.coverage`.
+pub const RULES_COVERAGE_DESCRIPTION: &str = i18n::COMMAND_RULES_COVERAGE_DESCRIPTION;
 /// Id of the command that opens the project file of a folder project.
 pub const PROJECT_FILE_OPEN: &str = "project_file.open";
 /// Title key of `project_file.open`.

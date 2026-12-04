@@ -13,8 +13,8 @@ use codeskimr_application::activity::Activity;
 use codeskimr_application::config::{MetricThresholds, UnusedIgnore};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    CodeIndex, CodeStatistics, ProjectRepository, RankedRows, RankingRequest, StatisticsSetup,
-    UnusedCounts,
+    CodeIndex, CodeStatistics, LanguageReferences, ProjectRepository, RankedRows, RankingRequest,
+    StatisticsSetup, UnusedCounts,
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::{
@@ -282,6 +282,17 @@ pub struct ReferencesOut {
     pub probable: u64,
 }
 
+/// The references to the symbols of one language (ADR 0184).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LanguageShareOut {
+    /// The id of the language.
+    pub language: String,
+    /// References that are certain.
+    pub certain: u64,
+    /// References that are only probable.
+    pub probable: u64,
+}
+
 /// One bar of the complexity histogram.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct BarOut {
@@ -328,6 +339,8 @@ pub struct OverviewOut {
     pub ranked: u32,
     /// The usages of all symbols.
     pub references: ReferencesOut,
+    /// The same per language, by language; empty for a snapshot counted before ADR 0184.
+    pub languages: Vec<LanguageShareOut>,
     /// The symbols without usages per assessment.
     pub unused: UnusedOut,
     /// The complexity of the callables.
@@ -648,6 +661,18 @@ impl Command for StatsRanking {
     }
 }
 
+/// The references per language as the overview answers them.
+fn languages_out(languages: Vec<LanguageReferences>) -> Vec<LanguageShareOut> {
+    languages
+        .into_iter()
+        .map(|share| LanguageShareOut {
+            language: share.language,
+            certain: share.certain,
+            probable: share.probable,
+        })
+        .collect()
+}
+
 /// Summarises the newest scan of a project for the cards of the statistics screen.
 pub struct StatsOverview {
     pub(super) ports: Arc<StatsPorts>,
@@ -688,6 +713,7 @@ impl StatsOverview {
                 certain: sums.certain_references,
                 probable: sums.probable_references,
             },
+            languages: languages_out(sums.languages),
             unused,
             complexity: self.complexity_out(sums.histogram),
             top: TopOut {

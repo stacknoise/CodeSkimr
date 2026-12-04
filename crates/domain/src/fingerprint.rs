@@ -10,7 +10,8 @@
 //! `thiserror` (blueprint 4.2), and the values must stay stable across releases because storage
 //! keeps them.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::cmp::Ordering;
+use std::collections::{HashSet, VecDeque};
 use std::num::NonZeroUsize;
 
 use crate::ModelError;
@@ -116,10 +117,16 @@ impl Fingerprints {
     }
 
     /// How often each hash was selected (ADR 0168): a pattern that repeats counts every time.
-    pub(crate) fn counts(&self) -> HashMap<u64, usize> {
-        let mut counts = HashMap::new();
-        for entry in &self.0 {
-            *counts.entry(entry.hash).or_insert(0) += 1;
+    /// Ordered by hash, so two bodies are compared with one walk instead of lookups.
+    pub(crate) fn counts(&self) -> Vec<(u64, usize)> {
+        let mut hashes: Vec<u64> = self.0.iter().map(|entry| entry.hash).collect();
+        hashes.sort_unstable();
+        let mut counts: Vec<(u64, usize)> = Vec::new();
+        for hash in hashes {
+            match counts.last_mut() {
+                Some((last, count)) if *last == hash => *count += 1,
+                _ => counts.push((hash, 1)),
+            }
         }
         counts
     }
@@ -151,21 +158,30 @@ impl Fingerprints {
     }
 }
 
-/// The overlap of two bodies from their counts and sizes (`counts`, number of selected hashes):
-/// the shared hashes and the hashes of both together (ADR 0168). The smaller map is walked.
+/// The overlap of two bodies from their counts and sizes (`counts` ordered by hash, number of
+/// selected hashes): the shared hashes and the hashes of both together (ADR 0168). One walk over
+/// both lists, no hashing.
 pub(crate) fn overlap_of(
-    first: (&HashMap<u64, usize>, usize),
-    second: (&HashMap<u64, usize>, usize),
+    first: (&[(u64, usize)], usize),
+    second: (&[(u64, usize)], usize),
 ) -> (usize, usize) {
-    let (small, large) = if first.0.len() <= second.0.len() {
-        (first.0, second.0)
-    } else {
-        (second.0, first.0)
-    };
-    let common: usize = small
-        .iter()
-        .map(|(hash, count)| (*count).min(large.get(hash).copied().unwrap_or(0)))
-        .sum();
+    let (mut mine, mut theirs) = (first.0.iter().peekable(), second.0.iter().peekable());
+    let mut common = 0;
+    while let (Some(left), Some(right)) = (mine.peek(), theirs.peek()) {
+        match left.0.cmp(&right.0) {
+            Ordering::Less => {
+                mine.next();
+            }
+            Ordering::Greater => {
+                theirs.next();
+            }
+            Ordering::Equal => {
+                common += left.1.min(right.1);
+                mine.next();
+                theirs.next();
+            }
+        }
+    }
     (common, first.1 + second.1 - common)
 }
 

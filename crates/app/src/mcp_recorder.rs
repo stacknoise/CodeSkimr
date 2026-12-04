@@ -274,44 +274,80 @@ fn warn_lost(warnings: &Throttle, rows: usize, code: Option<&CodedError>) {
     }
 }
 
+/// The state of the writer thread: the waiting rows and what the last write found.
+struct Writer<'a> {
+    log: &'a dyn McpLog,
+    warnings: Throttle,
+    pruned: Option<Instant>,
+    backlog: Backlog,
+    open: bool,
+    locked: bool,
+}
+
+impl Writer<'_> {
+    /// One round: takes new rows, then writes the first batch of the backlog.
+    fn round(&mut self, receiver: &Receiver<McpCall>) {
+        if self.open {
+            let taken = take_queued(&mut self.backlog, receiver, self.locked);
+            self.open = taken.open;
+            warn_lost(&self.warnings, taken.overflow, None);
+        }
+        let batch: Vec<McpCall> = self.backlog.iter().take(MCP_LOG_BATCH).cloned().collect();
+        if batch.is_empty() {
+            return;
+        }
+        let failed = self.log.insert(&batch, MCP_LOG_BUSY_MS).err();
+        self.locked = self.open && failed.as_ref().is_some_and(is_lock);
+        if !self.locked {
+            self.settle(batch.len(), failed.as_ref());
+        }
+    }
+
+    /// Takes a written or lost batch off the backlog, says what was lost and prunes when due.
+    fn settle(&mut self, batch: usize, failed: Option<&CodedError>) {
+        let gone = if failed.is_some_and(is_lock) {
+            // The queue is closed and the catalog is locked: the process does not wait for it.
+            std::mem::take(&mut self.backlog).len()
+        } else {
+            let rows = self.backlog.drain(..batch).count();
+            if failed.is_some() { rows } else { 0 }
+        };
+        warn_lost(&self.warnings, gone, failed);
+        if failed.is_none() {
+            self.prune_when_due();
+        }
+    }
+
+    /// Forgets old rows if the last time is longer ago than the prune interval.
+    fn prune_when_due(&mut self) {
+        if self
+            .pruned
+            .is_none_or(|at| at.elapsed() >= MCP_LOG_PRUNE_INTERVAL)
+        {
+            self.pruned = Some(Instant::now());
+            // Forgetting rows is a courtesy; a lock that stays is tried again next time.
+            let _ = self
+                .log
+                .prune(now_ms(), &McpLogLimits::STANDARD, MCP_LOG_BUSY_MS);
+        }
+    }
+}
+
 /// The writer: writes the waiting rows in batches and forgets old rows now and then. A batch that
 /// meets a lock of the catalog stays and is tried again after a pause, while new rows queue up
 /// behind it; a failure that is no lock drops the batch. When the queue is closed (the process
 /// ends) a lock drops everything that waits, so ending never waits for the catalog.
 fn write_rows(log: &dyn McpLog, receiver: &Receiver<McpCall>) {
-    let warnings = Throttle::new(MCP_LOG_WARN_INTERVAL);
-    let mut pruned: Option<Instant> = None;
-    let mut backlog = Backlog::new();
-    let mut open = true;
-    let mut locked = false;
-    while open || !backlog.is_empty() {
-        if open {
-            let taken = take_queued(&mut backlog, receiver, locked);
-            open = taken.open;
-            warn_lost(&warnings, taken.overflow, None);
-        }
-        let batch: Vec<McpCall> = backlog.iter().take(MCP_LOG_BATCH).cloned().collect();
-        if batch.is_empty() {
-            continue;
-        }
-        let failed = log.insert(&batch, MCP_LOG_BUSY_MS).err();
-        locked = open && failed.as_ref().is_some_and(is_lock);
-        if locked {
-            continue;
-        }
-        let gone = if failed.as_ref().is_some_and(is_lock) {
-            // The queue is closed and the catalog is locked: the process does not wait for it.
-            std::mem::take(&mut backlog).len()
-        } else {
-            let rows = backlog.drain(..batch.len()).count();
-            if failed.is_some() { rows } else { 0 }
-        };
-        warn_lost(&warnings, gone, failed.as_ref());
-        if failed.is_none() && pruned.is_none_or(|at| at.elapsed() >= MCP_LOG_PRUNE_INTERVAL) {
-            pruned = Some(Instant::now());
-            // Forgetting rows is a courtesy; a lock that stays is tried again next time.
-            let _ = log.prune(now_ms(), &McpLogLimits::STANDARD, MCP_LOG_BUSY_MS);
-        }
+    let mut writer = Writer {
+        log,
+        warnings: Throttle::new(MCP_LOG_WARN_INTERVAL),
+        pruned: None,
+        backlog: Backlog::new(),
+        open: true,
+        locked: false,
+    };
+    while writer.open || !writer.backlog.is_empty() {
+        writer.round(receiver);
     }
 }
 

@@ -14,5 +14,6 @@ certainty-judged-sentence = { $certain } von { $total } Verweisen ({ $percent } 
 certainty-judged-all = Alle { $total } Verweise sind sicher, die Regeln bewerten alle.
 certainty-judged-none = Noch keine Verweise zu bewerten.
 certainty-judged-bar = Sichere Verweise: { $percent } %
+certainty-judged-language = { $percent } % sicher
 certainty-judged-legend-certain = sicher (bewertet)
 certainty-judged-legend-presumed = vermutet (nicht bewertet)

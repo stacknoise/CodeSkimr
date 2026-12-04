@@ -20,6 +20,8 @@ export interface Harness {
   launchFile(): Promise<string>;
   /** Forgets the theme and language the server stored, so that a test starts as a new installation. */
   resetPreferences(): Promise<void>;
+  /** Removes every project the server holds, so that a screen starts with an empty data folder. */
+  wipeProjects(): Promise<void>;
 }
 
 const REPO = path.resolve(import.meta.dirname, "../..");
@@ -42,7 +44,7 @@ function harnessOf(
   child: ChildProcessWithoutNullStreams,
   url: string,
   waiting: ((file: string) => void)[],
-  resets: (() => void)[],
+  queues: { resets: (() => void)[]; wipes: (() => void)[] },
 ): Harness {
   return {
     url,
@@ -53,8 +55,13 @@ function harnessOf(
       }),
     resetPreferences: () =>
       new Promise((done) => {
-        resets.push(done);
+        queues.resets.push(done);
         child.stdin.write("reset\n");
+      }),
+    wipeProjects: () =>
+      new Promise((done) => {
+        queues.wipes.push(done);
+        child.stdin.write("wipe\n");
       }),
   };
 }
@@ -62,7 +69,7 @@ function harnessOf(
 function start(): Promise<{ child: ChildProcessWithoutNullStreams; harness: Harness }> {
   const child = spawnServer();
   const waiting: ((file: string) => void)[] = [];
-  const resets: (() => void)[] = [];
+  const queues = { resets: [] as (() => void)[], wipes: [] as (() => void)[] };
   return new Promise((resolve, reject) => {
     child.on("error", reject);
     child.on("exit", (code) => reject(new Error(`the test server stopped (${code})`)));
@@ -71,9 +78,11 @@ function start(): Promise<{ child: ChildProcessWithoutNullStreams; harness: Harn
       const url = /E2E_URL=(\S+)/.exec(line)?.[1];
       const file = /E2E_LAUNCH_FILE=(.+)$/.exec(line)?.[1];
       if (line.includes("E2E_RESET=done")) {
-        resets.shift()?.();
+        queues.resets.shift()?.();
+      } else if (line.includes("E2E_WIPE=done")) {
+        queues.wipes.shift()?.();
       } else if (url !== undefined) {
-        resolve({ child, harness: harnessOf(child, url, waiting, resets) });
+        resolve({ child, harness: harnessOf(child, url, waiting, queues) });
       } else if (file !== undefined) {
         waiting.shift()?.(file);
       }
@@ -81,11 +90,35 @@ function start(): Promise<{ child: ChildProcessWithoutNullStreams; harness: Harn
   });
 }
 
+/** The spec file whose test ran last on this worker: when the screens of the manual are written
+ * (`UPDATE_SCREENSHOTS=1`), a new file starts without the projects of the one before, so that the
+ * status bar of its screens does not count what other screens left. A normal run keeps them: some
+ * specs rely on them (#1207). */
+let lastSpecFile = "";
+
+/** Whether the first test of `file` starts without projects: only a spec that writes screens does. */
+function startsClean(file: string): boolean {
+  return (
+    process.env["UPDATE_SCREENSHOTS"] === "1" &&
+    file !== lastSpecFile &&
+    readFileSync(file, "utf8").includes(SCREENS_FOLDER)
+  );
+}
+
+/** The folder of the manual's screens, which the specs that write them name. */
+const SCREENS_FOLDER = "docs/screenshots";
+
 export const test = base.extend<{ freshInstallation: void }, { harness: Harness }>({
-  // Every test starts without stored preferences, as the first start of a new installation.
+  // Every test starts without stored preferences, as the first start of a new installation; when
+  // screens are written, the first test of a spec file starts without projects (the tests of one
+  // file may build on each other).
   freshInstallation: [
-    async ({ harness }, use) => {
+    async ({ harness }, use, testInfo) => {
       await harness.resetPreferences();
+      if (startsClean(testInfo.file)) {
+        await harness.wipeProjects();
+      }
+      lastSpecFile = testInfo.file;
       await use();
     },
     { auto: true },

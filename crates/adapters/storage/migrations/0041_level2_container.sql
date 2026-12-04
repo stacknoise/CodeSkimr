@@ -1,4 +1,4 @@
--- Schema version 40: what the owner chose for the container of level 2 in one project
+-- Schema version 41: what the owner chose for the container of level 2 in one project
 -- (ADR 0138, points 2 and 4).
 --
 -- A project without a row has no engine chosen, so no container run. `root_release` says the owner
