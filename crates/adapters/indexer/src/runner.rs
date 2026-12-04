@@ -72,7 +72,13 @@ impl ProcessIndexRunner {
         let mut problems = Vec::new();
         let mut found = Vec::new();
         for tool in std::iter::once(&spec.indexer).chain(&spec.toolchain) {
-            match check_tool(tool, probe) {
+            // A tool that is an npm package is looked up by its package, not on the `PATH`.
+            let checked = if tool.npm_package.is_empty() {
+                check_tool(tool, probe)
+            } else {
+                package::check(tool, probe)
+            };
+            match checked {
                 Ok(seen) => found.push(seen),
                 Err(problem) => problems.push(problem),
             }
