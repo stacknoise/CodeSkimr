@@ -13,11 +13,15 @@
 
 ; Imports: the imported names (`import X`, `import { X as Y }`, `import * as X`). A named import
 ; also says the module it comes from, which the adapter resolves to a file (ADR 0146).
-(import_clause (identifier) @name) @reference.import
+(import_statement
+  (import_clause (identifier) @name) @reference.import
+  source: (string (string_fragment) @module))
 (import_statement
   (import_clause (named_imports (import_specifier name: (identifier) @name) @reference.import))
   source: (string (string_fragment) @module))
-(namespace_import (identifier) @name) @reference.import
+(import_statement
+  (import_clause (namespace_import (identifier) @name) @reference.import)
+  source: (string (string_fragment) @module))
 
 ; JSX: a component (capitalised tag) is a type use of the component.
 ((jsx_opening_element name: (identifier) @name) @reference.type_use

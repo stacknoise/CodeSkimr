@@ -78,6 +78,20 @@ pub struct IndexerSpec {
     /// files of a package and the folders do not decide (`lib.rs` for Rust, ADR 0061); empty if
     /// the pack names none.
     pub library_root: String,
+    /// How to run it in a container; `None`: the language has no container run.
+    pub container: Option<ContainerPlan>,
+}
+
+/// How the indexer runs in a container, from `[indexer.container]` of the language pack
+/// (ADR 0138). Without it the language has no container run.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ContainerPlan {
+    /// The image, named by its digest (`name@sha256:<64 hex>`).
+    pub image: String,
+    /// Variables set in the container, such as `JVM_VERSION`.
+    pub env: Vec<(String, String)>,
+    /// Hosts the egress proxy lets through for the restore of dependencies (port 443 only).
+    pub allowed_hosts: Vec<String>,
 }
 
 /// Whether the file name `name` is the one `wanted` names; `*` at the start of `wanted` matches

@@ -279,6 +279,12 @@ pub const INDEXER_BAD_VERSION: &str = "indexer version cannot be read: ";
 pub const INDEXER_UNKNOWN_PLACEHOLDER: &str = "indexer argument has an unknown placeholder: ";
 /// Reason: a `home_dirs` entry of an `[indexer]` is empty, absolute or leaves the home.
 pub const INDEXER_BAD_HOME_DIR: &str = "indexer home_dirs must name a folder below the home: ";
+/// Reason: the image of an `[indexer.container]` is not named by a sha256 digest.
+pub const INDEXER_BAD_IMAGE: &str = "indexer container image must be pinned by sha256 digest: ";
+/// What precedes the hexadecimal digest in an image name.
+pub const IMAGE_DIGEST_MARK: &str = "@sha256:";
+/// Length of a sha256 digest in hexadecimal characters.
+pub const IMAGE_DIGEST_HEX_CHARS: usize = 64;
 /// Reason: a kind of `[indexer.symbol_kinds]` is not a symbol kind of the model.
 pub const INDEXER_BAD_SYMBOL_KIND: &str = "indexer symbol_kinds names an unknown symbol kind: ";
 /// Reason: no argument of an `[indexer]` names the index file.
