@@ -480,6 +480,19 @@ pub const RULES_HOLD: &str = "rules.hold";
 pub const RULES_HOLD_TITLE: &str = i18n::COMMAND_RULES_HOLD_TITLE;
 /// Description key of `rules.hold`.
 pub const RULES_HOLD_DESCRIPTION: &str = i18n::COMMAND_RULES_HOLD_DESCRIPTION;
+/// Id of the command that lists the entries of the held state of the rules (ADR 0176).
+pub const RULES_BASELINE_ENTRIES: &str = "rules.baseline_entries";
+/// Title key of `rules.baseline_entries`.
+pub const RULES_BASELINE_ENTRIES_TITLE: &str = i18n::COMMAND_RULES_BASELINE_ENTRIES_TITLE;
+/// Description key of `rules.baseline_entries`.
+pub const RULES_BASELINE_ENTRIES_DESCRIPTION: &str =
+    i18n::COMMAND_RULES_BASELINE_ENTRIES_DESCRIPTION;
+/// Id of the command that removes entries from the held state of the rules (ADR 0176).
+pub const RULES_BASELINE_EDIT: &str = "rules.baseline_edit";
+/// Title key of `rules.baseline_edit`.
+pub const RULES_BASELINE_EDIT_TITLE: &str = i18n::COMMAND_RULES_BASELINE_EDIT_TITLE;
+/// Description key of `rules.baseline_edit`.
+pub const RULES_BASELINE_EDIT_DESCRIPTION: &str = i18n::COMMAND_RULES_BASELINE_EDIT_DESCRIPTION;
 /// Most rules (bans and public interfaces together, or bridge rules) that one call of `rules.set`,
 /// `rules.preview`, `bridges.set` or `bridges.preview` takes.
 pub const MAX_RULES_PER_CALL: usize = 500;
