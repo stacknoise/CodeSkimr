@@ -217,29 +217,6 @@
 .text {
     font: inherit;
 }
-.choice {
-    display: inline-flex;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    overflow: hidden;
-}
-.option {
-    border: 0;
-    border-right: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink-2);
-    padding: var(--space-6) var(--space-12);
-    font: 12px var(--font-sans);
-    cursor: pointer;
-}
-.option:last-child {
-    border-right: 0;
-}
-.option.on {
-    background: var(--accent);
-    color: var(--accent-fg);
-    font-weight: 600;
-}
 .parts {
     list-style: none;
     margin: 0;

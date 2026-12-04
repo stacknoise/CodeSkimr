@@ -1,11 +1,11 @@
 import { createEffect, For, Show } from "solid-js";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { cx } from "../../shared/ui/cx";
+import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { languageName } from "../projects/format";
 import { projects } from "../projects/projects";
-import { BareButton, PrimaryButton } from "../../shared/ui/Button";
+import { PrimaryButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import { LOOKUP_TAB, SIMILAR_MODE, SNIPPET_ROWS, type SimilarMode } from "./consts";
 import {
@@ -51,19 +51,12 @@ function blockedReason(): MessageKey | null {
 /** The choice between code that is pasted and a function of the project. */
 function ModeChoice() {
   return (
-    <div class={styles.seg} role="group" aria-label={t(I18N_KEYS.LOOKUP_MODE_LABEL)}>
-      <For each={MODES}>
-        {(mode) => (
-          <BareButton
-            aria-pressed={similarMode() === mode.id}
-            class={cx(styles.segButton, similarMode() === mode.id && styles.on)}
-            onClick={() => setSimilarMode(mode.id)}
-          >
-            {t(mode.label)}
-          </BareButton>
-        )}
-      </For>
-    </div>
+    <ToggleGroup
+      label={t(I18N_KEYS.LOOKUP_MODE_LABEL)}
+      options={MODES.map((mode) => ({ id: mode.id, text: t(mode.label) }))}
+      value={similarMode()}
+      onChange={setSimilarMode}
+    />
   );
 }
 
