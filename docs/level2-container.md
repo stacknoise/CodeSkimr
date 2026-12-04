@@ -16,7 +16,7 @@
 
 ## Still to do (ADR 0138, work packages b and b2)
 
-The runner, the language pack field `[indexer.container]` (image with digest, variables, allowed hosts), the settings `level2.runtime` and `level2.container.*`, the engine adapters that run the commands, the proxy container with the internal network, the check that DNS is no way out (point 14) and the tests with the stand-in indexer on every engine. New error codes are registered when the runner maps its failures.
+The runner, the language pack field `[indexer.container]` (image with digest, variables, allowed hosts), the setting `level2.runtime` and the choice per project, the engine adapters that run the commands, the proxy container with the internal network, the check that DNS is no way out (point 14) and the tests with the stand-in indexer on every engine. New error codes are registered when the runner maps its failures.
 
 ## The runner (step 2a)
 
@@ -140,9 +140,12 @@ earlier processes by label at start (rule 16 of the ADR amendment).
   read from the user config file and command line flags only: a `[level2]` table of a scanned
   project is ignored, and the app does not offer it for editing (it decides where project code
   runs).
-- `[level2.container]`: `engine = "docker" | "podman"` (default `docker`) names the program, and
-  `allow_root_daemon = false` is the release of the owner for a daemon that runs as root (ADR 0138,
-  point 4; rootless Docker, rootless Podman and Docker Desktop need none).
+- The engine and the release of a root daemon are **not settings**: the owner chooses them per
+  project with `codeskimr level2 container <project> docker|podman|none` and releases a root daemon
+  with `codeskimr level2 container-root <project>` (typed project name, terminal only; `--withdraw`
+  takes it back). They are kept in the file of the project (`level2_container`), bound to its
+  source, and the runner reads them again for every run (ADR 0138, points 2 and 4, decided
+  2026-12-04). The level 2 panel shows them, greyed out, with the command as tooltip.
 - `wiring::index_runner(locations, level2)` builds the runner. With `container` it uses
   `ContainerIndexRunner` with a `CliEngines` provider: the engine program is searched on the
   `PATH` of the user for every check and run, never inside the project of the run (for a check
