@@ -59,3 +59,22 @@ fn a_class_outside_the_project_has_no_occurrence() {
     assert_ne!(names.len(), 0);
     assert!(names.iter().all(|symbol| !symbol.contains("cl_outside")));
 }
+
+#[test]
+fn an_interface_method_is_defined_at_its_declaration_only() {
+    assert_eq!(
+        uses("src/pkg/zif_c.intf.abap", "zif_c#ping()."),
+        [(true, 1)]
+    );
+    assert_eq!(uses("src/pkg/zcl_c.clas.abap", "zif_c#ping()."), []);
+}
+
+#[test]
+fn the_implementation_of_an_interface_method_is_a_use_of_the_interface() {
+    // `INTERFACES zif_c` and `METHOD zif_c~ping` both name the interface; the second line gives
+    // no definition of its own and no use of the method itself (a limit of the resolver, #1399).
+    assert_eq!(
+        uses("src/pkg/zcl_c.clas.abap", "zif_c#"),
+        [(false, 2), (false, 6)]
+    );
+}
