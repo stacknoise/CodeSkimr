@@ -95,6 +95,28 @@ describe("ProjectsScreen", () => {
     expect(screen.getByText(/Enter opens/)).toBeInTheDocument();
   });
 
+  it("shows the tier of each language in the table of the overview, and sorts by it", async () => {
+    const languages = [
+      { language: "csharp", files: 3, loc: 38_000, symbols: 10, parse_micros: null, tier: "full" },
+      { language: "go", files: 2, loc: 900, symbols: 4, parse_micros: null, tier: "basic" },
+      { language: "xaml", files: 1, loc: 3_208, symbols: 10, parse_micros: null, tier: null },
+    ] as const;
+    serve({ "projects.list": () => answer([{ ...ROW, languages: [...languages] }]) });
+    render(() => <ProjectsScreen />);
+    const section = await screen.findByRole("region", { name: "Languages" });
+    const table = within(section).getByRole("table");
+    expect(within(table).getByRole("button", { name: "Tier" })).toBeInTheDocument();
+    const tiers = () =>
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[2]?.textContent);
+    await waitFor(() => expect(tiers()).toHaveLength(3));
+    expect([...tiers()].sort()).toEqual(["basic", "full", "—"]);
+    fireEvent.click(within(table).getByRole("button", { name: "Tier" }));
+    expect([...tiers()].sort()).toEqual(["basic", "full", "—"]);
+  });
+
   it("shows the state of a project by words, not only by the colour of its dot", async () => {
     serve({
       "projects.list": () =>
