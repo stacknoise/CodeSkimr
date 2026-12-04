@@ -108,6 +108,17 @@ pub(super) struct ProjectCheck {
 }
 
 impl ConventionsPorts {
+    /// The folder of a folder project.
+    ///
+    /// # Errors
+    /// `PRJ-201` for an unknown project, `PRJ-101` for a Git project.
+    pub(super) fn folder_of(&self, project: u64) -> Result<FolderPath, CodedError> {
+        match self.projects.project(ProjectId::new(project))?.source {
+            ProjectSource::Folder(root) => Ok(root),
+            ProjectSource::Git { .. } => Err(CodedError::new(ErrorCode::ProjectSourceInvalid)),
+        }
+    }
+
     /// Checks the whole folder of a project, with one run per project at a time.
     ///
     /// # Errors

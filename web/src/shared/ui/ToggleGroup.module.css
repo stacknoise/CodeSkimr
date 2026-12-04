@@ -28,3 +28,9 @@
     color: var(--accent);
     font-weight: 500;
 }
+
+.group button:disabled {
+    color: var(--faint);
+    background: var(--bg);
+    cursor: not-allowed;
+}

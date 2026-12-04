@@ -16,7 +16,7 @@ mod preview;
 mod stored;
 
 pub use crate::consts::BASELINE_FILE;
-pub use baseline::{Baseline, Known};
+pub use baseline::{Baseline, Identity, Known};
 pub use checker::ConventionChecker;
 pub use model::{
     CheckReport, CheckRequest, Detail, Finding, Location, Measure, RuleSeverities, StoredProject,

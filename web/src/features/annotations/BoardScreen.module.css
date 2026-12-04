@@ -141,34 +141,6 @@
     font-size: 11px;
 }
 
-.views {
-    display: flex;
-    gap: var(--space-6);
-}
-
-.view {
-    border: 1px solid var(--line);
-    border-radius: var(--radius-badge);
-    padding: 3px var(--space-10);
-    background: var(--surface);
-    color: var(--muted);
-    font: 12px var(--font-mono);
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.view.on {
-    border-color: var(--accent);
-    background: var(--accent-bg);
-    color: var(--accent);
-    font-weight: 600;
-}
-
-.view:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-}
-
 .notes {
     max-width: 720px;
 }
