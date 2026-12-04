@@ -178,3 +178,8 @@ pub const PERMISSION_PATH_REFUSED: &str =
 
 /// The prefix that `canonicalize` puts before a path on Windows.
 pub const VERBATIM_PREFIX: &str = r"\\?\";
+
+/// The character after the drive letter of a Windows path.
+pub const DRIVE_COLON: char = ':';
+/// The separator of a Windows path.
+pub const WINDOWS_SEPARATOR: char = '\\';

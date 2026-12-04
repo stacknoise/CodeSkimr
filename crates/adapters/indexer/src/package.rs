@@ -13,8 +13,9 @@ use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::ports::{ToolIssue, ToolProblem, ToolSeen, ToolSpec, ToolVersion};
 
 use crate::consts::{
-    MAX_PACKAGE_JSON_BYTES, NPM_PROGRAM, NPM_ROOT_ARGS, PACKAGE_JSON, PACKAGE_VERSION_KEY,
-    PROBE_MAX_MEMORY, PROBE_MAX_OUTPUT, PROBE_TIMEOUT, VERBATIM_PREFIX,
+    DRIVE_COLON, MAX_PACKAGE_JSON_BYTES, NPM_PROGRAM, NPM_ROOT_ARGS, PACKAGE_JSON,
+    PACKAGE_VERSION_KEY, PROBE_MAX_MEMORY, PROBE_MAX_OUTPUT, PROBE_TIMEOUT, VERBATIM_PREFIX,
+    WINDOWS_SEPARATOR,
 };
 use crate::env::Environment;
 use crate::process::{Launch, Limits, run_guarded};
@@ -65,9 +66,10 @@ pub fn locate(tool: &ToolSpec, probe: &Probe<'_>) -> Option<Installed> {
     let version = version_of(&read_package_json(&folder)?)?;
     // The paths go to Node.js as grants and as `NODE_PATH`: on Windows the verbatim form that
     // `canonicalize` gives does not match the path that Node resolves a file to.
+    let (root, folder) = absolute_pair(plain(root), plain(folder))?;
     Some(Installed {
-        root: plain(root),
-        folder: plain(folder),
+        root,
+        folder,
         version,
     })
 }
@@ -85,14 +87,21 @@ fn plain(path: PathBuf) -> PathBuf {
     }
 }
 
-/// Whether a path starts with a drive letter and a colon (`C:`); any other verbatim form
+/// The two paths if both are absolute, `None` otherwise: a grant or a `NODE_PATH` that is relative
+/// would mean something else in every folder the process is started in.
+fn absolute_pair(root: PathBuf, folder: PathBuf) -> Option<(PathBuf, PathBuf)> {
+    (root.is_absolute() && folder.is_absolute()).then_some((root, folder))
+}
+
+/// Whether a path starts with a drive letter, a colon and a backslash (`C:\`); any other verbatim form
 /// (`UNC\`, `Volume{...}\`) keeps its prefix.
 fn starts_with_drive(text: &str) -> bool {
     let mut chars = text.chars();
     chars
         .next()
         .is_some_and(|letter| letter.is_ascii_alphabetic())
-        && chars.next() == Some(':')
+        && chars.next() == Some(DRIVE_COLON)
+        && chars.next() == Some(WINDOWS_SEPARATOR)
 }
 
 /// The folder of the global packages, from `npm root -g`.
@@ -169,7 +178,7 @@ fn version_of(text: &str) -> Option<ToolVersion> {
 mod tests {
     use std::fs;
 
-    use super::{outside_project, package_folder, plain, version_of};
+    use super::{absolute_pair, outside_project, package_folder, plain, version_of};
 
     #[test]
     fn the_version_is_the_top_level_field_and_nothing_else() {
@@ -189,9 +198,24 @@ mod tests {
         );
         let network = PathBuf::from(r"\\?\UNC\host\share");
         assert_eq!(plain(network.clone()), network);
-        let volume = PathBuf::from(r"\\?\Volume{1}\x");
-        assert_eq!(plain(volume.clone()), volume);
+        for other in [
+            r"\\?\Volume{1}\x",
+            r"\\?\GLOBALROOT\Device\x",
+            r"\\?\C:x",
+            r"\\?\C",
+            r"\\?\",
+        ] {
+            assert_eq!(plain(PathBuf::from(other)), PathBuf::from(other), "{other}");
+        }
         assert_eq!(plain(PathBuf::from("/g/x")), PathBuf::from("/g/x"));
+    }
+
+    #[test]
+    fn a_relative_root_or_package_folder_is_not_used() {
+        use std::path::PathBuf;
+        assert!(absolute_pair(PathBuf::from("rel"), PathBuf::from("/a")).is_none());
+        assert!(absolute_pair(PathBuf::from("/a"), PathBuf::from("rel/x")).is_none());
+        assert!(absolute_pair(PathBuf::from("/a"), PathBuf::from("/a/x")).is_some());
     }
 
     #[test]
