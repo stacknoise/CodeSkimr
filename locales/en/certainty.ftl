@@ -14,5 +14,6 @@ certainty-judged-sentence = { $certain } of { $total } references ({ $percent } 
 certainty-judged-all = All { $total } references are certain, so the rules judge all of them.
 certainty-judged-none = No references to judge yet.
 certainty-judged-bar = Certain references: { $percent } %
+certainty-judged-language = { $percent } % certain
 certainty-judged-legend-certain = certain (judged)
 certainty-judged-legend-presumed = presumed (not judged)

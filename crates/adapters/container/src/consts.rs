@@ -133,6 +133,17 @@ pub const PODMAN_HOST_KEY: &str = "host";
 pub const PODMAN_SECURITY_KEY: &str = "security";
 /// Key of the rootless flag of `podman info`.
 pub const PODMAN_ROOTLESS_KEY: &str = "rootless";
+/// Key of the flag of `podman info`'s host that tells a daemon on another machine.
+pub const PODMAN_REMOTE_KEY: &str = "serviceIsRemote";
+/// The start of an endpoint of the daemon that is on this computer: a Unix socket or a named pipe.
+pub const LOCAL_ENDPOINT_PREFIXES: &[&str] = &["unix://", "npipe://"];
+/// The endpoint of the current context of Docker, which is where the engine CLI connects.
+pub const DOCKER_ENDPOINT_ARGS: &[&str] = &[
+    "context",
+    "inspect",
+    "--format",
+    "{{.Endpoints.docker.Host}}",
+];
 
 /// Network names that mean sharing the network of the host or of another container, or the
 /// default bridge, never an internal network of a run.
@@ -216,7 +227,7 @@ pub const WORK_DIR: &str = "/work";
 /// The copy of the project in the container.
 pub const PROJECT_DIR: &str = "/work/project";
 /// The file the indexer writes its index to in the container.
-pub const CONTAINER_INDEX_FILE: &str = "/work/out/index.scip";
+pub const CONTAINER_INDEX_FILE: &str = "/work/output/index.scip";
 /// The name of the index file on the host.
 pub const HOST_INDEX_FILE: &str = "index.scip";
 /// The writable memory file system for temporary files.
@@ -241,6 +252,8 @@ pub const OUTPUT_DIR_PREFIX: &str = "codeskimr-container-";
 pub const CONTAINER_SEPARATOR: char = '/';
 /// What the check says about a daemon that runs as root without the release of the owner.
 pub const ROOT_DAEMON_TEXT: &str = "the daemon runs as root and is not released";
+/// What the check says about a daemon that is not on this computer.
+pub const REMOTE_DAEMON_TEXT: &str = "the daemon is not on this computer";
 /// What the check says about an image that does not fit the rules.
 pub const BAD_IMAGE_TEXT: &str = "the image is not pinned by a digest";
 
@@ -296,3 +309,112 @@ pub const COPY_LIMIT_FILES: usize = 500_000;
 pub const RELATIVE_SEPARATOR: &str = "/";
 /// Bytes of the random part of a run id (128 bit).
 pub const RUN_ID_RANDOM_BYTES: usize = 16;
+
+/// `info` with the whole answer as JSON.
+pub const INFO_ARGS: &[&str] = &["info", "--format", "{{json .}}"];
+/// Subcommands and options of the engine CLI.
+pub const IMAGE_INSPECT_ARGS: &[&str] = &["image", "inspect", "--format", "{{.Id}}"];
+/// `volume inspect`, to see whether a volume exists.
+pub const VOLUME_INSPECT_ARGS: &[&str] = &["volume", "inspect", "--format", "{{.Name}}"];
+/// `volume create` with the run label.
+pub const VOLUME_CREATE_ARGS: &[&str] = &["volume", "create"];
+/// Start the container and wait for its end.
+pub const START_ARGS: &[&str] = &["start", "--attach"];
+/// Kill a container.
+pub const KILL_ARGS: &[&str] = &["kill"];
+/// The state of a container: exit code and whether the memory limit killed it.
+pub const STATE_ARGS: &[&str] = &[
+    "inspect",
+    "--format",
+    "{{.State.ExitCode}} {{.State.OOMKilled}} {{.State.Status}}",
+];
+/// Containers of a run, by label, ids only.
+pub const LIST_CONTAINERS_ARGS: &[&str] = &["ps", "--all", "--quiet", "--filter"];
+/// Volumes of a run, by label, names only.
+pub const LIST_VOLUMES_ARGS: &[&str] = &["volume", "ls", "--quiet", "--filter"];
+/// Remove containers, also running ones.
+pub const REMOVE_CONTAINERS_ARGS: &[&str] = &["rm", "--force", "--volumes"];
+/// Remove volumes.
+pub const REMOVE_VOLUMES_ARGS: &[&str] = &["volume", "rm", "--force"];
+/// The copy command.
+pub const COPY_COMMAND: &str = "cp";
+/// Copy the contents of a folder, not the folder itself.
+pub const COPY_CONTENTS_SUFFIX: &str = "/.";
+/// Copy to the standard output as a tar stream.
+pub const COPY_TO_STDOUT: &str = "-";
+/// Separates the container from the path in `cp`.
+pub const COPY_PATH_SEPARATOR: char = ':';
+/// Label filter prefix.
+pub const LABEL_FILTER: &str = "label=";
+/// Separates label key and value.
+pub const LABEL_VALUE_SEPARATOR: char = '=';
+/// Prints `true` in the state output when the memory limit killed the container.
+pub const OOM_TRUE: &str = "true";
+/// Seconds a quick call (info, inspect, list, remove) may take.
+pub const QUICK_SECONDS: u64 = 60;
+/// Seconds a copy may take.
+pub const COPY_SECONDS: u64 = 1800;
+/// Milliseconds between two looks at a running call.
+pub const POLL_MILLIS: u64 = 25;
+/// Most bytes read from the output of a call that is not a copy.
+pub const OUTPUT_LIMIT_BYTES: u64 = 4_194_304;
+/// Most characters of an engine message that go into an error.
+pub const MESSAGE_LIMIT_CHARS: usize = 160;
+/// Start of the name of the folder that stages the copy in on the host.
+pub const STAGING_PREFIX: &str = "codeskimr-stage-";
+/// Mode bits of a staged folder (writable for every user).
+pub const STAGED_DIR_MODE: u32 = 0o777;
+/// Variables of the user that the engine program needs; nothing else is passed on.
+pub const ENGINE_ENV_ALLOW: &[&str] = &[
+    "PATH",
+    "HOME",
+    "USERPROFILE",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+    "XDG_RUNTIME_DIR",
+    "XDG_CONFIG_HOME",
+    "XDG_DATA_HOME",
+];
+/// Suffix of a program on Windows.
+pub const WINDOWS_PROGRAM_SUFFIX: &str = ".exe";
+/// Size of a tar block.
+pub const TAR_BLOCK: usize = 512;
+/// Where the size field of a tar header starts and ends.
+pub const TAR_SIZE_FIELD: (usize, usize) = (124, 136);
+/// Where the type flag of a tar header is.
+pub const TAR_TYPE_OFFSET: usize = 156;
+/// Type flags of a regular file in a tar header.
+pub const TAR_REGULAR_FLAGS: &[u8] = &[b'0', 0];
+/// Base of the numbers of a tar header.
+pub const TAR_RADIX: u32 = 8;
+/// What the engine says in an error when a program cannot start.
+pub const NOT_STARTED_TEXT: &str = "the engine program did not start";
+/// What the error says when the engine program is not found.
+pub const NOT_FOUND_TEXT: &str = "the engine program is not on the search path";
+/// What the error says when a volume exists already.
+pub const VOLUME_EXISTS_TEXT: &str = "the volume exists already";
+/// What the error says when a copy source is not allowed.
+pub const BAD_FILE_TEXT: &str = "a file of the project cannot be copied";
+/// What the error says when the copy-out stream is not a regular file.
+pub const BAD_STREAM_TEXT: &str = "the copy from the container is not one regular file";
+/// What the error says when a call gave no usable state.
+pub const NO_STATE_TEXT: &str = "the engine gave no state of the container";
+
+/// Bits that make a file writable for every user (added to the mode of a staged file).
+pub const WRITABLE_BITS: u32 = 0o666;
+/// What the error says when the folder for staging cannot be made.
+pub const STAGING_FAILED_TEXT: &str = "the files cannot be staged for the copy";
+
+/// The state of a container that has ended; only then are the exit code and the kill flag final.
+pub const EXITED_STATUS: &str = "exited";
+/// Mode bits that may be set on a staged file: no setuid, setgid or sticky bit.
+pub const MODE_MASK: u32 = 0o777;
+
+/// Mode bits of the staging folder itself: only the owner may enter it.
+pub const PRIVATE_DIR_MODE: u32 = 0o700;
+
+/// The characters that pad a numeric field of a tar header.
+pub const TAR_FIELD_PADDING: &[char] = &['\0', ' '];

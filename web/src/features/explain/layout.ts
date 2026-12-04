@@ -9,6 +9,8 @@ import {
   HALF,
   LABEL_SIDE,
   MAX_ROUNDS_FACTOR,
+  NODE,
+  WAY,
 } from "./consts";
 import type { FlowEdge, FlowNode } from "./types";
 
@@ -44,17 +46,17 @@ export interface Picture {
 
 /** The width of the box of a kind of node. */
 function widthOf(kind: FlowNode["kind"]): number {
-  if (kind === "decision" || kind === "loop") {
+  if (kind === NODE.decision || kind === NODE.loop) {
     return GEOMETRY.decisionWidth;
   }
-  return kind === "start" || kind === "end" ? GEOMETRY.endWidth : GEOMETRY.boxWidth;
+  return kind === NODE.start || kind === NODE.end ? GEOMETRY.endWidth : GEOMETRY.boxWidth;
 }
 
 /** For every loop head, the nodes that return to it along a `back` edge. */
 function tailsOf(edges: readonly FlowEdge[]): Map<number, number[]> {
   const tails = new Map<number, number[]>();
   for (const edge of edges) {
-    if (edge.kind === "back") {
+    if (edge.kind === WAY.back) {
       tails.set(edge.to, [...(tails.get(edge.to) ?? []), edge.from]);
     }
   }
@@ -71,12 +73,13 @@ function loopEnd(head: number, layer: readonly number[], tails: Map<number, numb
  * node lies below everything that leads to it. `back` edges do not count; they return upwards. */
 export function layersOf(count: number, edges: readonly FlowEdge[]): number[] {
   const layer: number[] = Array.from({ length: count }, () => 0);
-  const forward = edges.filter((edge) => edge.kind !== "back");
+  const forward = edges.filter((edge) => edge.kind !== WAY.back);
   const tails = tailsOf(edges);
   for (let round = 0; round < count * MAX_ROUNDS_FACTOR; round += 1) {
     let changed = false;
     for (const edge of forward) {
-      const base = edge.kind === "no" ? loopEnd(edge.from, layer, tails) : (layer[edge.from] ?? 0);
+      const base =
+        edge.kind === WAY.no ? loopEnd(edge.from, layer, tails) : (layer[edge.from] ?? 0);
       const wanted = base + 1;
       if (edge.to !== edge.from && wanted > (layer[edge.to] ?? 0)) {
         layer[edge.to] = wanted;
@@ -113,12 +116,12 @@ interface Placement {
  * the arrow back from the body does not run through anything. */
 function biasOf(index: number, nodes: readonly FlowNode[], edges: readonly FlowEdge[]): number {
   const way = edges.find(
-    (edge) => edge.to === index && edge.kind !== "back" && nodes[edge.from]?.kind === "loop",
+    (edge) => edge.to === index && edge.kind !== WAY.back && nodes[edge.from]?.kind === NODE.loop,
   );
   if (way === undefined) {
     return BIAS.none;
   }
-  return way.kind === "no" ? BIAS.before : BIAS.none;
+  return way.kind === WAY.no ? BIAS.before : BIAS.none;
 }
 
 /** The nodes of every row, in the order of the graph (the exits of loops first). */
@@ -138,6 +141,19 @@ function membersOf(
   return rows;
 }
 
+/** Whether a long edge goes round the boxes of its row on the left. The way out of a loop passes
+ * on the left: the way back runs on the right. */
+function passesLeft(
+  edge: FlowEdge,
+  members: readonly number[],
+  tails: ReadonlyMap<number, number[]>,
+): boolean {
+  return (
+    (edge.kind === WAY.no && tails.has(edge.from)) ||
+    members.indexOf(edge.from) < (members.length - 1) / HALF
+  );
+}
+
 /** The slots of every row: the boxes, and a lane at the outer side of each row that an edge
  * passes, so that a long edge goes round the boxes instead of through them. */
 function slotsOf(
@@ -154,14 +170,10 @@ function slotsOf(
   }
   const tails = tailsOf(edges);
   edges.forEach((edge, via) => {
-    if (edge.kind === "back" || edge.to === edge.from) {
+    if (edge.kind === WAY.back || edge.to === edge.from) {
       return;
     }
-    const members = rows.get(layer[edge.from] ?? 0) ?? [];
-    // The way out of a loop passes on the left: the way back runs on the right.
-    const left =
-      (edge.kind === "no" && tails.has(edge.from)) ||
-      members.indexOf(edge.from) < (members.length - 1) / HALF;
+    const left = passesLeft(edge, rows.get(layer[edge.from] ?? 0) ?? [], tails);
     for (let row = (layer[edge.from] ?? 0) + 1; row < (layer[edge.to] ?? 0); row += 1) {
       const passing = slots.get(row) ?? [];
       slots.set(row, left ? [{ via }, ...passing] : [...passing, { via }]);
@@ -302,7 +314,7 @@ function arrivalShifts(
   const arriving = new Map<number, { index: number; x: number }[]>();
   edges.forEach((edge, index) => {
     const from = boxes[edge.from];
-    if (edge.kind !== "back" && from !== undefined) {
+    if (edge.kind !== WAY.back && from !== undefined) {
       const list = arriving.get(edge.to) ?? [];
       list.push({ index, x: approachX(from, vias.get(index)) });
       arriving.set(edge.to, list);
@@ -358,9 +370,9 @@ export function layoutFlow(nodes: readonly FlowNode[], edges: readonly FlowEdge[
     if (from === undefined || to === undefined) {
       return;
     }
-    lanes += edge.kind === "back" ? 1 : 0;
+    lanes += edge.kind === WAY.back ? 1 : 0;
     const drawn =
-      edge.kind === "back"
+      edge.kind === WAY.back
         ? backPath(from, to, right + GEOMETRY.loopLane * lanes)
         : forwardPath(from, to, vias.get(index) ?? [], shifts.get(index) ?? 0);
     arrows.push({

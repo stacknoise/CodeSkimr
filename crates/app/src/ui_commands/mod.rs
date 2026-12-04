@@ -111,6 +111,7 @@ mod rules;
 mod rules_baseline;
 #[cfg(test)]
 mod rules_baseline_tests;
+mod rules_coverage;
 mod rules_edit;
 #[cfg(test)]
 mod rules_edit_tests;
@@ -268,6 +269,7 @@ pub(crate) use retention::{RetentionLimits, RetentionPorts, console_retention};
 pub(crate) use rules::hold;
 use rules::{RulesHold, RulesShow};
 use rules_baseline::{RulesBaselineEdit, RulesBaselineEntries};
+use rules_coverage::RulesCoverage;
 use rules_edit::{RulesPreview, RulesSet};
 use scans::{
     ComparePorts, MarkdownPorts, ScanListPorts, ScansCompare, ScansImpact, ScansImpactMarkdown,
@@ -402,9 +404,22 @@ impl codeskimr_application::ports::ConfirmationWindow for NoWindow {
 pub fn command_api_probing(
     global: &GlobalOptions,
     locations: &Locations,
-    (events, secrets): (EventBus, Arc<Secrets>),
+    secrets: (EventBus, Arc<Secrets>),
     run: (Option<Arc<dyn IndexRunner>>, RunningScans),
 ) -> Result<CommandApi, CodedError> {
+    command_api_with_catalog(global, locations, secrets, run).map(|(api, _catalog)| api)
+}
+
+/// [`command_api_probing`] that also gives back the catalog it opened, for a test server that
+/// changes the data besides the commands (the end-to-end server removes the projects between two
+/// screens).
+#[cfg(test)]
+pub fn command_api_with_catalog(
+    global: &GlobalOptions,
+    locations: &Locations,
+    (events, secrets): (EventBus, Arc<Secrets>),
+    run: (Option<Arc<dyn IndexRunner>>, RunningScans),
+) -> Result<(CommandApi, Arc<SqliteStore>), CodedError> {
     let config = crate::config_files::load(locations, global, None)?;
     let catalog = crate::wiring::open_store(locations, &config)?;
     let window = Window {
@@ -418,7 +433,7 @@ pub fn command_api_probing(
         (events, secrets),
         (run, window),
     )
-    .map(|(api, _desk)| api)
+    .map(|(api, _desk)| (api, catalog))
 }
 
 /// Like [`command_api_probing`], but over a `catalog` that the caller opened, so that the MCP
@@ -948,6 +963,7 @@ fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<LayersSet>()?;
     api.expose::<LayersSuggest>()?;
     api.expose::<RulesShow>()?;
+    api.expose::<RulesCoverage>()?;
     api.expose::<RulesHold>()?;
     api.expose::<RulesBaselineEntries>()?;
     api.expose::<RulesBaselineEdit>()?;
@@ -1435,6 +1451,7 @@ fn register_bridges_edit(
 }
 
 /// Registers the commands of the entries of the held state of the rules (ADR 0176).
+// codeskimr: allow CHK-102 lists the commands of one area, one entry per command
 fn register_held_state(
     registry: &mut Registry,
     ports: &Arc<ExplorerPorts>,
@@ -1478,12 +1495,7 @@ fn register_project_file(
             activity: Some(activity.clone()),
         },
     )?;
-    add(
-        registry,
-        RulesHold {
-            ports: Arc::clone(ports),
-        },
-    )?;
+    register_rules_state(registry, ports)?;
     register_held_state(registry, ports)?;
     add(
         registry,
@@ -1494,6 +1506,25 @@ fn register_project_file(
     register_bridges_edit(registry, ports)?;
     register_project_file_open(registry, ports)?;
     register_unused_marks(registry, ports)
+}
+
+/// The commands that count what the rules judge and hold the state of the rules.
+fn register_rules_state(
+    registry: &mut Registry,
+    ports: &Arc<ExplorerPorts>,
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        RulesCoverage {
+            ports: Arc::clone(ports),
+        },
+    )?;
+    add(
+        registry,
+        RulesHold {
+            ports: Arc::clone(ports),
+        },
+    )
 }
 
 /// The commands that keep an unused symbol out of the lists or lift that again.
@@ -1648,6 +1679,7 @@ fn symbol_explain_ports(
 ///
 /// # Errors
 /// The codes of `symbols.explain`.
+// codeskimr: allow CHK-102 asks one command of the registry without a request, as its sibling for another command does
 pub(crate) fn explain_in_console(
     (store, config, locations): (&Arc<SqliteStore>, &Config, &Locations),
     principal: Principal,
@@ -1660,6 +1692,7 @@ pub(crate) fn explain_in_console(
 }
 
 /// The command that shows the flow diagram of a function (ADR 0158).
+// codeskimr: allow CHK-102 registers the one command of its area, as the sibling for another command does
 fn register_symbol_explain(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,

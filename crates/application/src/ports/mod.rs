@@ -60,11 +60,14 @@ pub use clock::Clock;
 pub use compare::ComparisonSource;
 pub use confirmation::{ConfirmationWindow, Level2Coverage, Level2Switch, WindowOutcome};
 pub use consent::{ConsentGrant, ConsentRecord, ConsentStore, RunPermit};
-pub use container::{ContainerEngine, EngineExit, EngineFailure, EngineKind};
+pub use container::{
+    ContainerEngine, CopyIn, CopyOut, EngineExit, EngineFailure, EngineKind, RUN_OUTPUT_FOLDER,
+    RUN_PROJECT_FOLDER,
+};
 pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, LockedSecret};
 pub use digest::ContentDigest;
 pub use flow::FlowReader;
-pub use highlight::{SyntaxHighlighter, TokenClass, TokenSpan};
+pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
 pub use indexer::{
     ContainerPlan, ImportLimits, IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec,
     IndexerStatus, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,
@@ -102,7 +105,8 @@ pub use source::{
 };
 pub use states::{SameName, SymbolState, SymbolStates};
 pub use statistics::{
-    CodeStatistics, RankedRows, RankingRequest, StatisticsSetup, StatisticsSummary, UnusedCounts,
+    CodeStatistics, LanguageReferences, RankedRows, RankingRequest, StatisticsSetup,
+    StatisticsSummary, UnusedCounts,
 };
 pub use storage::{
     Confirmation, Confirmed, CrateRoot, Level2Replacement, PreviousIndex, PreviousState,

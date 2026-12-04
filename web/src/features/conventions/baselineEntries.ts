@@ -3,13 +3,8 @@ import { runCommand } from "../../shared/api/commands";
 import { failed, type Failure } from "../explorer/failure";
 import { COMMAND, ENTRY_KEY_SEPARATOR, ENTRY_STATE, type EntryState } from "./consts";
 import { runConventionsCheck } from "./conventions";
-import type {
-  BaselineEdited,
-  BaselineEntries,
-  BaselineEntry,
-  ConventionsOut,
-  Finding,
-} from "./types";
+import { createEntryList } from "./entryList";
+import type { BaselineEdited, BaselineEntry, ConventionsOut, Finding } from "./types";
 
 /** What names an entry: its rule, path and symbol. */
 export const entryKey = (entry: { rule: string; path: string; symbol: string }): string =>
@@ -34,21 +29,8 @@ export const stateOf = (answer: ConventionsOut, entry: BaselineEntry): EntryStat
   findingOf(answer, entry) === undefined ? ENTRY_STATE.done : ENTRY_STATE.open;
 
 /** The entries of the baseline of one project as the server lists them. */
-function createEntryList(project: number) {
-  const [entries, setEntries] = createSignal<readonly BaselineEntry[]>([]);
-  const [loaded, setLoaded] = createSignal(false);
-  const [failure, setFailure] = createSignal<Failure | null>(null);
-  const load = async (): Promise<void> => {
-    try {
-      const answer = await runCommand<BaselineEntries>(COMMAND.baselineEntries, { project });
-      setEntries(answer.entries);
-    } catch (error) {
-      setFailure(failed(error));
-    }
-    setLoaded(true);
-  };
-  return { entries, loaded, failure, load };
-}
+const createBaselineList = (project: number) =>
+  createEntryList<BaselineEntry>(COMMAND.baselineEntries, project);
 
 /** The changes that are not saved yet: entries marked for removal and new notes. */
 function createMarks() {
@@ -70,7 +52,7 @@ function createMarks() {
 /** The entries of the baseline of one project, with the changes that are not saved yet. Nothing is
  * written before `save` (ADR 0176). */
 export function createBaselineEdit(project: number) {
-  const list = createEntryList(project);
+  const list = createBaselineList(project);
   const marks = createMarks();
   const [busy, setBusy] = createSignal(false);
   const [saveFailure, setSaveFailure] = createSignal<Failure | null>(null);

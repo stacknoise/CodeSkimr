@@ -239,3 +239,29 @@ fn a_violation_names_the_symbols_the_explorer_can_open() {
     assert!(violation["from_symbol"]["id"].is_u64(), "{violation}");
     assert_eq!(violation["to_symbol"]["kind"], "method", "{violation}");
 }
+
+#[test]
+fn the_coverage_names_every_rule_of_the_screen_with_what_it_is_about() {
+    let (fixture, id) = with_rules(FORBID);
+    let shown = show(&fixture, id);
+    let ids: Vec<&Value> = shown["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|rule| &rule["id"])
+        .collect();
+    let answer = fixture
+        .call("rules.coverage", json!({ "project": id }))
+        .unwrap();
+    let covered: Vec<&Value> = answer["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|rule| &rule["id"])
+        .collect();
+    assert_eq!(covered, ids, "{answer}");
+    assert!(
+        answer["rules"][0]["checked"].as_u64().unwrap() > 0,
+        "{answer}"
+    );
+}

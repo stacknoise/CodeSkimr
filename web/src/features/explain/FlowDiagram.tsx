@@ -2,7 +2,7 @@ import { createMemo, For, Show } from "solid-js";
 import { type MessageKey, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
-import { ARROW, ARROW_HEAD, ARROW_ID, ATTRIBUTE, CORNER, GEOMETRY, HALF } from "./consts";
+import { ARROW, ARROW_HEAD, ARROW_ID, ATTRIBUTE, CORNER, GEOMETRY, HALF, NODE } from "./consts";
 import { unfold, unfolded } from "./explain";
 import { type ShownNode, analyse, foldFlow } from "./fold";
 import { labelOf } from "./link";
@@ -20,20 +20,20 @@ const EDGE_WORD: Partial<Record<FlowEdge["kind"], MessageKey>> = {
 
 /** The text of a box: Start and End are words, the others the first line of their code. */
 function textOf(node: ShownNode, answer: ExplainAnswer): string {
-  if (node.kind === "folded") {
+  if (node.kind === NODE.folded) {
     return t(I18N_KEYS.EXPLAIN_NODE_FOLDED, { count: node.hidden ?? 0 });
   }
-  if (node.kind === "start") {
+  if (node.kind === NODE.start) {
     return t(I18N_KEYS.EXPLAIN_NODE_START);
   }
-  if (node.kind === "end") {
+  if (node.kind === NODE.end) {
     return t(I18N_KEYS.EXPLAIN_NODE_END);
   }
   const text = labelOf(node, answer.lines, answer.first_line);
   if (text !== "") {
     return text;
   }
-  return node.kind === "guard" ? t(I18N_KEYS.EXPLAIN_NODE_TRY) : t(I18N_KEYS.EXPLAIN_NODE_EMPTY);
+  return node.kind === NODE.guard ? t(I18N_KEYS.EXPLAIN_NODE_TRY) : t(I18N_KEYS.EXPLAIN_NODE_EMPTY);
 }
 
 /** The outline of a box: a pill for the start and the end, a hexagon for a decision or a loop head,
@@ -54,14 +54,14 @@ function Shape(props: { box: Box }) {
       .join(" ");
   return (
     <Show
-      when={b().kind === "decision" || b().kind === "loop"}
+      when={b().kind === NODE.decision || b().kind === NODE.loop}
       fallback={
         <rect
           x={b().x}
           y={b().y}
           width={b().width}
           height={b().height}
-          rx={b().kind === "start" || b().kind === "end" ? slant : CORNER}
+          rx={b().kind === NODE.start || b().kind === NODE.end ? slant : CORNER}
         />
       }
     >
@@ -88,7 +88,7 @@ function Node(props: {
   onPick: (index: number) => void;
 }) {
   const text = () => textOf(props.node, props.answer);
-  const pickable = () => props.box.kind !== "start" && props.box.kind !== "end";
+  const pickable = () => props.box.kind !== NODE.start && props.box.kind !== NODE.end;
   const pick = () => pickNode(props.node, props.onPick);
   return (
     <g

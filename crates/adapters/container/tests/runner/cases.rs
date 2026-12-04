@@ -9,15 +9,15 @@ use codeskimr_application::{
     error::CodedError,
     level2,
     ports::{
-        ConsentGrant, ConsentRecord, ConsentStore, ContainerEngine, ContainerPlan, EngineExit,
-        EngineFailure, EngineKind, IndexJob, IndexLimits, IndexRunner, IndexerSpec, IndexerStatus,
-        RunPermit, ToolIssue, ToolSpec,
+        ConsentGrant, ConsentRecord, ConsentStore, ContainerEngine, ContainerPlan, CopyIn, CopyOut,
+        EngineExit, EngineFailure, EngineKind, IndexJob, IndexLimits, IndexRunner, IndexerSpec,
+        IndexerStatus, RunPermit, ToolIssue, ToolSpec,
     },
 };
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_container::ContainerIndexRunner;
 use codeskimr_domain::{
-    FolderPath, LanguageId, Principal, Project, ProjectId, ProjectName, ProjectSource, RelativePath,
+    FolderPath, LanguageId, Principal, Project, ProjectId, ProjectName, ProjectSource,
 };
 use tempfile::TempDir;
 
@@ -32,8 +32,16 @@ enum Behaviour {
     Fail(EngineFailure),
 }
 
+/// Where the daemon of the fake runs.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Place {
+    Here,
+    Elsewhere,
+}
+
 struct FakeEngine {
     info: String,
+    place: Place,
     image_present: bool,
     behaviour: Behaviour,
     index_bytes: usize,
@@ -48,6 +56,7 @@ impl FakeEngine {
     fn new() -> Self {
         Self {
             info: ROOTLESS_INFO.to_owned(),
+            place: Place::Here,
             image_present: true,
             behaviour: Behaviour::Exit(EngineExit {
                 code: Some(0),
@@ -81,6 +90,11 @@ impl ContainerEngine for FakeEngine {
         Ok(self.info.clone())
     }
 
+    fn is_local(&self) -> Result<bool, EngineFailure> {
+        self.note("is_local");
+        Ok(self.place == Place::Here)
+    }
+
     fn has_image(&self, _image: &str) -> Result<bool, EngineFailure> {
         self.note("has_image");
         Ok(self.image_present)
@@ -100,15 +114,9 @@ impl ContainerEngine for FakeEngine {
         Ok(())
     }
 
-    fn copy_in(
-        &self,
-        _name: &str,
-        _root: &Path,
-        files: &[RelativePath],
-        to: &str,
-    ) -> Result<(), EngineFailure> {
-        self.note(&format!("copy_in {to}"));
-        *self.copied.lock().unwrap() = files.iter().map(|f| f.as_str().to_owned()).collect();
+    fn copy_in(&self, job: &CopyIn<'_>, _cancel: &CancelToken) -> Result<(), EngineFailure> {
+        self.note(&format!("copy_in {}", job.work));
+        *self.copied.lock().unwrap() = job.files.iter().map(|f| f.as_str().to_owned()).collect();
         Ok(())
     }
 
@@ -125,18 +133,12 @@ impl ContainerEngine for FakeEngine {
         }
     }
 
-    fn copy_out(
-        &self,
-        _name: &str,
-        _from: &str,
-        to: &Path,
-        max_bytes: u64,
-    ) -> Result<(), EngineFailure> {
+    fn copy_out(&self, job: &CopyOut<'_>, _cancel: &CancelToken) -> Result<(), EngineFailure> {
         self.note("copy_out");
-        if self.index_bytes as u64 > max_bytes {
+        if self.index_bytes as u64 > job.max_bytes {
             return Err(EngineFailure::TooLarge);
         }
-        std::fs::write(to, vec![7_u8; self.index_bytes])
+        std::fs::write(job.to, vec![7_u8; self.index_bytes])
             .map_err(|e| EngineFailure::Failed(e.to_string()))
     }
 
@@ -302,7 +304,7 @@ fn a_run_copies_the_project_in_and_the_index_out_and_removes_everything() {
     for call in [
         "create_volume",
         "create",
-        "copy_in /work/project",
+        "copy_in /work",
         "start",
         "copy_out",
     ] {
@@ -311,7 +313,7 @@ fn a_run_copies_the_project_in_and_the_index_out_and_removes_everything() {
     let args = engine.created.lock().unwrap().join(" ");
     assert!(args.contains("--network=none"));
     assert!(args.contains("--volume=codeskimr-"));
-    assert!(args.contains("scip-java index --output /work/out/index.scip /work/project"));
+    assert!(args.contains("scip-java index --output /work/output/index.scip /work/project"));
 }
 
 #[test]
@@ -347,6 +349,26 @@ fn a_missing_image_or_a_root_daemon_starts_nothing() {
         released.check(&spec()),
         IndexerStatus::Ready { .. }
     ));
+}
+
+#[test]
+fn a_daemon_on_another_machine_starts_nothing_and_gets_no_project() {
+    let fixture = Fixture::new();
+    let mut remote = FakeEngine::new();
+    remote.place = Place::Elsewhere;
+    let remote = Arc::new(remote);
+    let runner = fixture.runner(&remote).with_root_release(true);
+    assert!(matches!(
+        runner.check(&spec()),
+        IndexerStatus::Unavailable { .. }
+    ));
+    assert_eq!(
+        code_of(fixture.run(&runner, &spec(), &CancelToken::new())),
+        ErrorCode::IndexerUnavailable
+    );
+    let calls = remote.calls();
+    assert!(!calls.contains(&"create".to_owned()));
+    assert!(!calls.iter().any(|call| call.starts_with("copy_in")));
 }
 
 #[test]

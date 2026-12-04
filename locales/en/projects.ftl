@@ -409,6 +409,7 @@ projects-db-about-type-summary = A prepared summary of each type for the diagram
 projects-db-about-file-syntax-problems = Files with syntax errors and what the problem is.
 projects-db-about-statistics-facets = Counts per group for the filters of the statistics.
 projects-db-about-statistics-complexity = Counts per complexity class for the statistics.
+projects-db-about-statistics-languages = Sums of the references per language for the statistics.
 projects-db-about-snapshots = One row per kept snapshot: time, mode and totals.
 projects-db-about-alert = Alerts of the project; they do not depend on the kept snapshots.
 projects-db-about-annotation = Notes that users wrote on symbols; they belong to the project, not to a scan.
