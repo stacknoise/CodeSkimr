@@ -77,6 +77,8 @@ pub const PASSWORD_SEPARATOR: char = ':';
 pub const AUTHORITY_END: [char; 3] = ['/', '?', '#'];
 /// Stands for the scheme of an address that has none.
 pub const NO_SCHEME: &str = "";
+/// The name under which the console asks for the instructions of `query context`.
+pub const QUERY_CLI_CLIENT: &str = "cli";
 /// Where tokens hide in a URL: query and fragment.
 pub const QUERY_MARKERS: [char; 2] = ['?', '#'];
 /// Prefix of a Windows verbatim path.

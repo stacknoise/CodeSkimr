@@ -6,6 +6,7 @@ import {
   CHIP_ICON_SIZE,
   ICON_BOX,
   ICON_STROKE_WIDTH,
+  INSTRUCTION_PATH,
   NOTE_PATH,
   SHIELD,
   SHIELD_PATH,
@@ -102,6 +103,15 @@ export function NoteIcon(props: { size?: number }) {
   return (
     <OutlineIcon size={props.size}>
       <path d={NOTE_PATH} />
+    </OutlineIcon>
+  );
+}
+
+/** The icon of the instructions tab. */
+export function InstructionIcon(props: { size?: number }) {
+  return (
+    <OutlineIcon size={props.size}>
+      <path d={INSTRUCTION_PATH} />
     </OutlineIcon>
   );
 }

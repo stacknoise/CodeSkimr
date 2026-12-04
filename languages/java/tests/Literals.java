@@ -29,6 +29,11 @@ public class Literals {
         return name + count + label + block + "tail";
     }
 
+    public String blank() {
+        String none = "";
+        return none + "";
+    }
+
     public int local() {
         final int limit = 99;
         final int sum = 2 * 50;

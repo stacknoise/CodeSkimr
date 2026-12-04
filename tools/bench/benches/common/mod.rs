@@ -58,6 +58,118 @@ fn file_source(index: usize, random: &mut Lcg) -> String {
     text
 }
 
+/// Files that share the bodies of their methods, as copies of one function do in real projects.
+const DUPLICATE_GROUP: usize = 10;
+/// Methods per file of the duplicate corpus; with the long function a file has about 240 lines.
+const DUPLICATE_METHODS: usize = 8;
+/// Blocks of the long function of every file of the duplicate corpus.
+const LONG_BLOCKS: usize = 12;
+/// Syntaxes of a statement of the duplicate corpus, and the assignment operators they combine with.
+const SYNTAXES: usize = 6;
+const ASSIGNMENTS: [&str; 5] = ["+=", "-=", "*=", "^=", "|="];
+/// The binary operators of the expression of a statement; two of them make 64 expressions.
+const BINARY: [&str; 8] = ["+", "-", "*", "/", "%", "^", "|", "&"];
+/// Different statements: syntax, assignment operator and the two operators of the expression.
+const STATEMENT_KINDS: usize = SYNTAXES * ASSIGNMENTS.len() * BINARY.len() * BINARY.len();
+/// Statements per method of the duplicate corpus.
+const STATEMENTS: usize = 5;
+/// Variants of the one constant that differs between the copies of a body.
+const TWEAKS: usize = 3;
+
+/// The item number `index` of a list of operators, counted around the list.
+fn pick(list: &[&'static str], index: usize) -> &'static str {
+    list.get(index % list.len()).copied().unwrap_or_default()
+}
+
+/// A statement of the duplicate corpus: `kind` picks a syntax, an assignment operator and the two
+/// operators of its expression, so a statement is shared by few methods and the places where two
+/// statements meet differ widely (a hash that more functions share than
+/// `conventions.duplicate_max_owners` does not count for the duplicate check).
+fn statement(kind: usize, limit: usize) -> String {
+    let op = pick(&ASSIGNMENTS, kind / SYNTAXES);
+    let rest = kind / (SYNTAXES * ASSIGNMENTS.len());
+    let value = format!(
+        "total {} {limit} {} step",
+        pick(&BINARY, rest),
+        pick(&BINARY, rest / BINARY.len())
+    );
+    match kind % SYNTAXES {
+        0 => format!(
+            "        if total % {limit} == 0 {{\n            total {op} {value};\n        }} else {{\n            total {op} 1;\n        }}\n"
+        ),
+        1 => format!(
+            "        for step in 0..{limit} {{\n            total {op} {value};\n        }}\n"
+        ),
+        2 => format!(
+            "        while total > {limit} {{\n            total {op} {value};\n        }}\n"
+        ),
+        3 => format!(
+            "        match total % {limit} {{\n            0 => total {op} 1,\n            _ => total {op} {value},\n        }}\n"
+        ),
+        4 => format!(
+            "        loop {{\n            total {op} {value};\n            if total > {limit} {{\n                break;\n            }}\n        }}\n"
+        ),
+        _ => format!("        let step = {limit};\n        total {op} {value};\n"),
+    }
+}
+
+/// A method of file `index`. Its shape (the statements, drawn from the number `shape` of the group
+/// and the method) is the same in every file of the group, so a shape has as many owners as a group
+/// has files, not all of them. One number differs per file: the copies are near copies.
+fn duplicate_method(index: usize, shape: usize, method: usize, tweak: usize) -> String {
+    let mut text = format!(
+        "    /// Method {method}.\n    pub fn method_{index}_{method}(&self, x: u64) -> u64 {{\n        let mut total = x;\n"
+    );
+    let mut random = Lcg::new(shape as u64 + 1);
+    for _ in 0..STATEMENTS {
+        text.push_str(&statement(random.below(STATEMENT_KINDS), shape % 7 + 2));
+    }
+    let _ = writeln!(
+        text,
+        "        total + self.value{index} + {tweak}\n    }}\n"
+    );
+    text
+}
+
+/// The long function of file `index`: many branches, so the length and the complexity checks have
+/// a finding to report.
+fn long_function(index: usize) -> String {
+    let mut text = format!(
+        "    /// The long function of the module.\n    pub fn long_{index}(&self, x: u64) -> u64 {{\n        let mut y = x;\n"
+    );
+    for block in 0..LONG_BLOCKS {
+        let _ = writeln!(
+            text,
+            "        if y % {modulus} == 0 {{\n            y += {block};\n        }} else if y > {block} {{\n            y -= 1;\n        }}",
+            modulus = block + 2,
+        );
+    }
+    text.push_str("        y\n    }\n");
+    text
+}
+
+/// The source of file `index` of the duplicate corpus: the methods of the files of a group have
+/// the same body but for one constant, so the duplicate check finds groups of near copies, and
+/// every file has one long function.
+fn duplicate_source(index: usize, random: &mut Lcg) -> String {
+    let group = index / DUPLICATE_GROUP;
+    let mut text = format!(
+        "//! Generated module {index}.\n\n/// The type of module {index}.\npub struct Thing{index} {{\n    value{index}: u64,\n}}\n\nimpl Thing{index} {{\n"
+    );
+    for method in 0..DUPLICATE_METHODS {
+        let shape = group * DUPLICATE_METHODS + method;
+        text.push_str(&duplicate_method(
+            index,
+            shape,
+            method,
+            random.below(TWEAKS),
+        ));
+    }
+    text.push_str(&long_function(index));
+    text.push_str("}\n");
+    text
+}
+
 /// Method names that every C# type of the corpus shares, so that a call has many candidates, as in
 /// real projects whose types all have `Read`, `Write` or `Get`.
 const SHARED_METHODS: [&str; 10] = [
@@ -183,6 +295,17 @@ pub fn build_corpus(scratch: &Path) -> io::Result<PathBuf> {
         (scratch, "corpus"),
         |index| format!("thing{index}.rs"),
         file_source,
+    )
+}
+
+/// A corpus of Rust files with about 100k lines in which the bodies of methods are near copies and
+/// every file has one long function: what the convention check works hardest on.
+#[allow(dead_code, reason = "not every benchmark checks the duplicate corpus")]
+pub fn build_duplicate_corpus(scratch: &Path) -> io::Result<PathBuf> {
+    write_corpus(
+        (scratch, "corpus-duplicates"),
+        |index| format!("thing{index}.rs"),
+        duplicate_source,
     )
 }
 

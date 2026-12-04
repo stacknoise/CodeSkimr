@@ -75,7 +75,19 @@ impl ProjectDb {
     /// and kept.
     fn walked(&self, snapshot: SnapshotId, query: &UsageQuery) -> StorageResult<Arc<ReverseIndex>> {
         let raw = column_int(snapshot.get())?;
-        let read = || self.read_apart(|conn| answers::walked_references(conn, raw, query));
+        self.walked_by(snapshot, query, || {
+            self.read_apart(|conn| answers::walked_references(conn, raw, query))
+        })
+    }
+
+    /// [`Self::walked`] with the way the references are read given: a write that comes in while
+    /// `read` runs keeps the walk from being kept.
+    fn walked_by(
+        &self,
+        snapshot: SnapshotId,
+        query: &UsageQuery,
+        read: impl FnOnce() -> StorageResult<ReverseIndex>,
+    ) -> StorageResult<Arc<ReverseIndex>> {
         let written = self.write_count();
         let Some(version) = self.version_if_free()? else {
             return read().map(Arc::new);
@@ -285,9 +297,11 @@ mod tests {
     use std::cell::Cell;
     use std::num::NonZeroU32;
 
-    use codeskimr_domain::SnapshotId;
+    use codeskimr_domain::{Direction, ReverseIndex, SnapshotId, SymbolId, TypeOwners, UsageQuery};
 
-    use super::{Build, NamespaceGraph, ProjectDb};
+    use std::sync::Arc;
+
+    use super::{Build, Kept, NamespaceGraph, ProjectDb};
 
     const SNAPSHOT: u64 = 7;
     const RETENTION: u32 = 3;
@@ -295,37 +309,86 @@ mod tests {
     const AT_THE_GATE: std::time::Duration = std::time::Duration::from_secs(10);
     const GATE_HOLDERS: usize = 3;
 
-    /// Asks for the graph twice; `write_meanwhile` says whether a write comes in during the build.
-    /// Returns how often the graph was built.
-    fn builds_of_two_asks(write_meanwhile: bool) -> u32 {
+    /// Which build, and where its result is kept.
+    type Kind<T> = (Build, fn(&ProjectDb) -> &Kept<T>);
+
+    /// Asks for what `what` builds twice, kept in `pick(store)`; `write_meanwhile` says whether a
+    /// write comes in during the build. Returns how often it was built.
+    fn builds_of_two_asks<T: Clone>(
+        (what, pick): Kind<T>,
+        value: &T,
+        write_meanwhile: bool,
+    ) -> u32 {
         let store = ProjectDb::open_in_memory(NonZeroU32::new(RETENTION).unwrap()).unwrap();
         let builds = Cell::new(0);
         for _ in 0..2 {
             store
-                .built(
-                    (&store.graphs, Build::Graph),
-                    SnapshotId::new(SNAPSHOT),
-                    |_, _| {
-                        builds.set(builds.get() + 1);
-                        if write_meanwhile {
-                            store.forget_builds();
-                        }
-                        Ok(NamespaceGraph::default())
-                    },
-                )
+                .built((pick(&store), what), SnapshotId::new(SNAPSHOT), |_, _| {
+                    builds.set(builds.get() + 1);
+                    if write_meanwhile {
+                        store.forget_builds();
+                    }
+                    Ok(value.clone())
+                })
                 .unwrap();
         }
         builds.get()
     }
 
+    fn graph_builds(write_meanwhile: bool) -> u32 {
+        let kind: Kind<NamespaceGraph> = (Build::Graph, |store| &store.graphs);
+        builds_of_two_asks(kind, &NamespaceGraph::default(), write_meanwhile)
+    }
+
+    fn owner_builds(write_meanwhile: bool) -> u32 {
+        let kind: Kind<Arc<TypeOwners>> = (Build::Owners, |store| &store.owners);
+        builds_of_two_asks(kind, &Arc::new(TypeOwners::default()), write_meanwhile)
+    }
+
+    /// Asks for the walk of one query twice; returns how often the references were read.
+    fn walk_reads_of_two_asks(write_meanwhile: bool) -> u32 {
+        let store = ProjectDb::open_in_memory(NonZeroU32::new(RETENTION).unwrap()).unwrap();
+        let reads = Cell::new(0);
+        let query = UsageQuery {
+            symbol: SymbolId::new(1),
+            direction: Direction::Incoming,
+            depth: 2,
+            include_tests: true,
+        };
+        for _ in 0..2 {
+            store
+                .walked_by(SnapshotId::new(SNAPSHOT), &query, || {
+                    reads.set(reads.get() + 1);
+                    if write_meanwhile {
+                        store.forget_builds();
+                    }
+                    Ok(ReverseIndex::default())
+                })
+                .unwrap();
+        }
+        reads.get()
+    }
+
+    #[test]
+    fn the_owning_types_are_kept_unless_a_write_came_in_during_their_build() {
+        assert_eq!(owner_builds(false), 1);
+        assert_eq!(owner_builds(true), 2);
+    }
+
+    #[test]
+    fn a_walk_is_kept_unless_a_write_came_in_while_its_references_were_read() {
+        assert_eq!(walk_reads_of_two_asks(false), 1);
+        assert_eq!(walk_reads_of_two_asks(true), 2);
+    }
+
     #[test]
     fn what_was_built_is_kept_when_no_write_came_in_meanwhile() {
-        assert_eq!(builds_of_two_asks(false), 1);
+        assert_eq!(graph_builds(false), 1);
     }
 
     #[test]
     fn what_was_built_during_a_write_is_not_kept() {
-        assert_eq!(builds_of_two_asks(true), 2);
+        assert_eq!(graph_builds(true), 2);
     }
 
     /// A build that waits at the gate while a write drops the kept ones reads next to that write

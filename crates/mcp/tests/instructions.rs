@@ -14,7 +14,8 @@ use codeskimr_domain::{
     AgentWrite, InstructionContent, InstructionVisibility, Permission, PermissionSet, Principal,
 };
 use codeskimr_mcp::{
-    InstructionArgs, InstructionListArgs, InstructionsArgs, ScopeArgs, Tools, WriteInstructionArgs,
+    ContextArgs, InstructionArgs, InstructionListArgs, InstructionsArgs, ScopeArgs, Tools,
+    WriteInstructionArgs,
 };
 use common::{FakeAnnotations, PROJECT, instruction_service, tools_over};
 use serde_json::Value;
@@ -322,4 +323,51 @@ fn bad_arguments_are_refused() {
             .code(),
         ErrorCode::ToolArgumentsInvalid
     );
+}
+
+#[cfg(test)]
+fn context_args(include_unreviewed: bool) -> ContextArgs {
+    ContextArgs {
+        symbol: "1".to_owned(),
+        budget: None,
+        include_unreviewed: Some(include_unreviewed),
+        project: None,
+    }
+}
+
+#[test]
+fn the_context_of_a_symbol_holds_the_approved_instructions_and_nothing_else() {
+    let world = world_with_unreviewed();
+    let answer = world
+        .tools
+        .get_context(&owner(), &context_args(false), "agent-a")
+        .unwrap();
+    let handed = &answer["instructions"];
+    assert_eq!(texts(&handed["approved"]), ["Use tabs."]);
+    assert!(handed.get("unreviewed").is_none());
+    assert!(!answer.to_string().contains(INJECTION));
+}
+
+#[test]
+fn the_context_hands_out_unreviewed_text_only_on_request_and_framed() {
+    let world = world_with_unreviewed();
+    let answer = world
+        .tools
+        .get_context(&owner(), &context_args(true), "agent-a")
+        .unwrap();
+    let unreviewed = answer["instructions"]["unreviewed"].as_array().unwrap();
+    assert_eq!(unreviewed.len(), 2);
+    for found in unreviewed {
+        assert!(
+            found["frame"]
+                .as_str()
+                .unwrap()
+                .starts_with("UNREVIEWED TEXT")
+        );
+    }
+    let other = world
+        .tools
+        .get_context(&owner(), &context_args(true), "agent-b")
+        .unwrap();
+    assert!(!other.to_string().contains("my note"));
 }

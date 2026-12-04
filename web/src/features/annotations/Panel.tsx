@@ -21,7 +21,7 @@ import {
   type TabId,
 } from "./consts";
 import { countersOf } from "./join";
-import { NoteIcon, Shield, TaskIcon } from "./Marks";
+import { InstructionIcon, NoteIcon, Shield, TaskIcon } from "./Marks";
 import { NotesTab } from "./NotesTab";
 import { activeTab, clearNotice, panelNotice, selectTab } from "./panelState";
 import { annotationIndex } from "./store";
@@ -81,6 +81,9 @@ function TabIcon(props: { id: TabId; marked: boolean }) {
       <Match when={props.id === TAB.tasks}>
         <TaskIcon size={SHIELD.tab} />
       </Match>
+      <Match when={props.id === TAB.instructions}>
+        <InstructionIcon size={SHIELD.tab} />
+      </Match>
     </Switch>
   );
 }
@@ -93,11 +96,7 @@ function TabButton(props: { id: TabId; counters: Counters | undefined; instructi
     <BareButton
       role={ARIA_ROLE.tab}
       id={`${TAB_ID_PREFIX}${props.id}`}
-      class={cx(
-        styles.tab,
-        on() && styles.on,
-        (props.id === TAB.info || props.id === TAB.instructions) && styles.iconless,
-      )}
+      class={cx(styles.tab, on() && styles.on, props.id === TAB.info && styles.iconless)}
       aria-selected={on()}
       aria-controls={PANEL_ID}
       title={label()}

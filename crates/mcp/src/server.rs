@@ -263,7 +263,9 @@ impl McpServer {
             }
             TOOL_IMPACT_OF_DIFF => call(arguments, |args| tools.impact_of_diff(&principal, &args)),
             TOOL_LIST_SNAPSHOTS => call(arguments, |args| tools.list_snapshots(&principal, &args)),
-            TOOL_GET_CONTEXT => call(arguments, |args| tools.get_context(&principal, &args)),
+            TOOL_GET_CONTEXT => call(arguments, |args| {
+                tools.get_context(&principal, &args, client)
+            }),
             TOOL_GET_DEPENDENCIES => {
                 call(arguments, |args| tools.get_dependencies(&principal, &args))
             }

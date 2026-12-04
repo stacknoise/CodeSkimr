@@ -17,7 +17,9 @@ use codeskimr_domain::{
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{Tools, optional_label, to_json};
+use codeskimr_application::ports::SymbolDetail;
+
+use super::{Scope, Tools, optional_label, to_json};
 use crate::args::{InstructionArgs, InstructionListArgs, InstructionsArgs, WriteInstructionArgs};
 use crate::consts::{
     ARG_BUDGET, ARG_KIND, ARG_ORIGIN, ARG_STATUS, ARG_VISIBILITY, BUDGET_LONG, BUDGET_MEDIUM,
@@ -131,8 +133,9 @@ const fn source_label(source: Source) -> &'static str {
     }
 }
 
+/// What an agent is handed for a place: approved text, and unreviewed text only if asked for.
 #[derive(Serialize)]
-struct HandoutAnswer {
+pub(super) struct HandoutAnswer {
     /// How many approved documents cover the place.
     total: usize,
     approved: Vec<Doc>,
@@ -236,7 +239,7 @@ struct WriteAnswer {
 }
 
 /// The budget a caller named.
-fn budget_of(text: Option<&str>) -> Result<Budget, McpError> {
+pub(super) fn budget_of(text: Option<&str>) -> Result<Budget, McpError> {
     match text {
         None | Some(BUDGET_MEDIUM) => Ok(Budget::Medium),
         Some(BUDGET_SHORT) => Ok(Budget::Short),
@@ -266,17 +269,47 @@ impl Tools {
             limit: usize::try_from(self.apply_limit(args.limit).value).unwrap_or(usize::MAX),
             include_unreviewed: args.include_unreviewed.unwrap_or_default(),
         };
+        to_json(&self.handed(project, client, &place, ask)?)
+    }
+
+    /// What the agent `client` is handed for `place` of the project.
+    fn handed(
+        &self,
+        project: codeskimr_domain::ProjectId,
+        client: &str,
+        place: &OwnedPlace,
+        ask: HandoutAsk,
+    ) -> Result<HandoutAnswer, McpError> {
         let agent = self.instructions().agent_name(client);
         let handed = self
             .instructions()
             .handout(project, &agent, (&place.as_place(), ask))?;
-        to_json(&HandoutAnswer {
+        Ok(HandoutAnswer {
             total: handed.approved_total,
             approved: handed.approved.iter().map(Doc::whole).collect(),
             approved_cut: handed.approved_cut,
             unreviewed: handed.unreviewed.iter().map(Framed::of).collect(),
             unreviewed_cut: handed.unreviewed_omitted > 0,
         })
+    }
+
+    /// The instructions for a symbol that a call of `get_context` found: its own place, the
+    /// module it lies in and the folder of its file. `room` is the budget and the number of
+    /// approved documents, `own` whether the unreviewed text of the caller comes along.
+    pub(super) fn instructions_of_symbol(
+        &self,
+        found: (&Scope, &SymbolDetail),
+        client: &str,
+        (room, own): ((Budget, usize), bool),
+    ) -> Result<HandoutAnswer, McpError> {
+        let (scope, detail) = found;
+        let ask = HandoutAsk {
+            budget: room.0.bytes(),
+            limit: room.1,
+            include_unreviewed: own,
+        };
+        let place = symbol_place(detail, (None, None));
+        self.handed(scope.project.id, client, &place, ask)
     }
 
     /// The instructions the caller may see, without their text.
@@ -423,7 +456,7 @@ fn write_request(args: &WriteInstructionArgs) -> Result<WriteRequest, McpError> 
 }
 
 /// The place of a call of `get_instructions`, owned.
-struct OwnedPlace {
+pub(super) struct OwnedPlace {
     symbol: Option<String>,
     module: Option<String>,
     path: Option<String>,
@@ -457,15 +490,21 @@ impl Tools {
         };
         let scope = self.scope(args.project)?;
         let found = self.find_symbol(&scope, text)?;
-        let name = found.symbol.qualified_name.as_str().to_owned();
-        let place = OwnedPlace {
-            module: args.module.clone().or_else(|| Some(name.clone())),
-            path: args
-                .path
-                .clone()
-                .or_else(|| Some(found.path.as_str().to_owned())),
-            symbol: Some(name),
-        };
+        let place = symbol_place(&found, (args.module.clone(), args.path.clone()));
         Ok((scope.project.id, place))
+    }
+}
+
+/// The place of a symbol: its qualified name, and unless named otherwise the module of that name
+/// and the folder of its file.
+fn symbol_place(
+    found: &SymbolDetail,
+    (module, path): (Option<String>, Option<String>),
+) -> OwnedPlace {
+    let name = found.symbol.qualified_name.as_str().to_owned();
+    OwnedPlace {
+        module: module.or_else(|| Some(name.clone())),
+        path: path.or_else(|| Some(found.path.as_str().to_owned())),
+        symbol: Some(name),
     }
 }

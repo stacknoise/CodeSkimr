@@ -365,6 +365,7 @@ fn check_budgets(budgets: &Budgets) -> Result<(), ConfigError> {
         (keys::STATISTICS_OVERVIEW_MS, budgets.statistics_overview_ms),
         (keys::SCAN_COMPARE_MS, budgets.scan_compare_ms),
         (keys::PATTERNS_FIND_MS, budgets.patterns_find_ms),
+        (keys::CONVENTIONS_CHECK_MS, budgets.conventions_check_ms),
         (keys::MEMORY_MB, budgets.memory_1m_loc_mb),
         (keys::BINARY_SIZE_MB, budgets.binary_size_mb),
     ];
