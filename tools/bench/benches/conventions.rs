@@ -13,7 +13,7 @@ use criterion::Criterion;
 
 mod common;
 
-use common::{SCRATCH, build_binary, build_corpus, measure, root};
+use common::{SCRATCH, build_binary, build_corpus, build_duplicate_corpus, measure, root};
 
 const SAMPLES: usize = 10;
 const MEASUREMENT_SECONDS: u64 = 30;
@@ -38,17 +38,33 @@ fn check_once(binary: &Path, corpus: &Path, data: &Path) -> io::Result<Duration>
     }
 }
 
+/// Measures the check of one corpus under the name `name` of the group `conventions`.
+fn check_corpus(criterion: &mut Criterion, binary: &Path, corpus: &Path, name: &str) {
+    let data = root().join(SCRATCH).join(DATA_FOLDER);
+    measure(
+        criterion,
+        ("conventions", name),
+        (SAMPLES, MEASUREMENT_SECONDS),
+        || check_once(binary, corpus, &data),
+    );
+}
+
 fn main() -> io::Result<()> {
     let scratch = root().join(SCRATCH);
     let binary = build_binary()?;
-    let corpus = build_corpus(&scratch)?;
-    let data = scratch.join(DATA_FOLDER);
     let mut criterion = Criterion::default().configure_from_args();
-    measure(
+    check_corpus(
         &mut criterion,
-        ("conventions", "check_100k_loc"),
-        (SAMPLES, MEASUREMENT_SECONDS),
-        || check_once(&binary, &corpus, &data),
+        &binary,
+        &build_corpus(&scratch)?,
+        "check_100k_loc",
+    );
+    // Near copies and long functions: the duplicate check and the findings have real work.
+    check_corpus(
+        &mut criterion,
+        &binary,
+        &build_duplicate_corpus(&scratch)?,
+        "check_duplicates_100k_loc",
     );
     criterion.final_summary();
     Ok(())
