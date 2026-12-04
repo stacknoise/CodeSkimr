@@ -9,15 +9,15 @@ use codeskimr_application::{
     error::CodedError,
     level2,
     ports::{
-        ConsentGrant, ConsentRecord, ConsentStore, ContainerEngine, ContainerPlan, EngineExit,
-        EngineFailure, EngineKind, IndexJob, IndexLimits, IndexRunner, IndexerSpec, IndexerStatus,
-        RunPermit, ToolIssue, ToolSpec,
+        ConsentGrant, ConsentRecord, ConsentStore, ContainerEngine, ContainerPlan, CopyIn, CopyOut,
+        EngineExit, EngineFailure, EngineKind, IndexJob, IndexLimits, IndexRunner, IndexerSpec,
+        IndexerStatus, RunPermit, ToolIssue, ToolSpec,
     },
 };
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_container::ContainerIndexRunner;
 use codeskimr_domain::{
-    FolderPath, LanguageId, Principal, Project, ProjectId, ProjectName, ProjectSource, RelativePath,
+    FolderPath, LanguageId, Principal, Project, ProjectId, ProjectName, ProjectSource,
 };
 use tempfile::TempDir;
 
@@ -100,15 +100,9 @@ impl ContainerEngine for FakeEngine {
         Ok(())
     }
 
-    fn copy_in(
-        &self,
-        _name: &str,
-        _root: &Path,
-        files: &[RelativePath],
-        to: &str,
-    ) -> Result<(), EngineFailure> {
-        self.note(&format!("copy_in {to}"));
-        *self.copied.lock().unwrap() = files.iter().map(|f| f.as_str().to_owned()).collect();
+    fn copy_in(&self, job: &CopyIn<'_>, _cancel: &CancelToken) -> Result<(), EngineFailure> {
+        self.note(&format!("copy_in {}", job.work));
+        *self.copied.lock().unwrap() = job.files.iter().map(|f| f.as_str().to_owned()).collect();
         Ok(())
     }
 
@@ -125,18 +119,12 @@ impl ContainerEngine for FakeEngine {
         }
     }
 
-    fn copy_out(
-        &self,
-        _name: &str,
-        _from: &str,
-        to: &Path,
-        max_bytes: u64,
-    ) -> Result<(), EngineFailure> {
+    fn copy_out(&self, job: &CopyOut<'_>, _cancel: &CancelToken) -> Result<(), EngineFailure> {
         self.note("copy_out");
-        if self.index_bytes as u64 > max_bytes {
+        if self.index_bytes as u64 > job.max_bytes {
             return Err(EngineFailure::TooLarge);
         }
-        std::fs::write(to, vec![7_u8; self.index_bytes])
+        std::fs::write(job.to, vec![7_u8; self.index_bytes])
             .map_err(|e| EngineFailure::Failed(e.to_string()))
     }
 
@@ -302,7 +290,7 @@ fn a_run_copies_the_project_in_and_the_index_out_and_removes_everything() {
     for call in [
         "create_volume",
         "create",
-        "copy_in /work/project",
+        "copy_in /work",
         "start",
         "copy_out",
     ] {
@@ -311,7 +299,7 @@ fn a_run_copies_the_project_in_and_the_index_out_and_removes_everything() {
     let args = engine.created.lock().unwrap().join(" ");
     assert!(args.contains("--network=none"));
     assert!(args.contains("--volume=codeskimr-"));
-    assert!(args.contains("scip-java index --output /work/out/index.scip /work/project"));
+    assert!(args.contains("scip-java index --output /work/output/index.scip /work/project"));
 }
 
 #[test]
