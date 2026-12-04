@@ -11,12 +11,12 @@ mod tests {
     use std::fs;
     use std::path::Path;
 
-    use super::resolving::{repository_analyzer, resolve_files};
+    use super::common::repository_analyzer;
+    use super::resolving::resolve_files;
     use codeskimr_domain::{Confidence, ReferenceKind};
 
     use codeskimr_application::ports::FileAnalyzer;
-    use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
-    use std::time::Duration;
+    use codeskimr_parsing::LanguagePacks;
 
     fn write(root: &Path, file: &str, text: &str) {
         let path = root.join(file);
@@ -268,15 +268,11 @@ mod tests {
         let folder = tempfile::tempdir().expect("folder");
         let root = folder.path();
         let problems = |root: &Path| {
-            let languages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
-            TreeSitterAnalyzer::new(
-                LanguagePacks::load(&languages).expect("packs"),
-                Duration::from_secs(10),
-            )
-            .module_config_problems(root)
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
+            repository_analyzer()
+                .module_config_problems(root)
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
         };
         write(root, "good/tsconfig.json", "{ \"compilerOptions\": {} }");
         assert!(problems(root).is_empty(), "a valid file is no problem");
