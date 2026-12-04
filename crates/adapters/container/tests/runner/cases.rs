@@ -301,7 +301,7 @@ fn a_run_copies_the_project_in_and_the_index_out_and_removes_everything() {
     for call in [
         "create_volume",
         "create",
-        "copy_in /work/project",
+        "copy_in /work",
         "start",
         "copy_out",
     ] {
@@ -310,7 +310,7 @@ fn a_run_copies_the_project_in_and_the_index_out_and_removes_everything() {
     let args = engine.created.lock().unwrap().join(" ");
     assert!(args.contains("--network=none"));
     assert!(args.contains("--volume=codeskimr-"));
-    assert!(args.contains("scip-java index --output /work/out/index.scip /work/project"));
+    assert!(args.contains("scip-java index --output /work/output/index.scip /work/project"));
 }
 
 #[test]

@@ -12,6 +12,11 @@ use codeskimr_domain::RelativePath;
 
 use crate::cancel::CancelToken;
 
+/// Folder of the copy of the project below the work folder of a run.
+pub const RUN_PROJECT_FOLDER: &str = "project";
+/// Folder for the index below the work folder of a run.
+pub const RUN_OUTPUT_FOLDER: &str = "output";
+
 /// Which engine answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EngineKind {
@@ -77,10 +82,12 @@ pub trait ContainerEngine: Send + Sync {
     /// [`EngineFailure`] if it cannot be created.
     fn create(&self, args: &[String]) -> Result<(), EngineFailure>;
 
-    /// Copies exactly the `files` (relative to `root`) into the folder `to` of the container
-    /// `name`, with the same relative paths. Only regular files: no link, no device, nothing
-    /// that is not in the list. The caller has left out `.git`, secrets and what the scan
-    /// excludes.
+    /// Puts the run folder into the container `name`: the `files` (relative to `root`) below
+    /// `<work>/project` with the same relative paths, and an empty folder `<work>/output` for the
+    /// index. Only regular files: no link, no device, nothing that is not in the list. The caller
+    /// has left out `.git`, secrets and what the scan excludes. The indexer runs as a user that
+    /// is not root and has to write into both folders (build folders, the index), so the adapter
+    /// makes the copied folders and files writable for every user.
     ///
     /// # Errors
     /// [`EngineFailure`] if the copy fails.
@@ -89,7 +96,7 @@ pub trait ContainerEngine: Send + Sync {
         name: &str,
         root: &Path,
         files: &[RelativePath],
-        to: &str,
+        work: &str,
     ) -> Result<(), EngineFailure>;
 
     /// Starts the container and waits until it ends, at most `limit`.

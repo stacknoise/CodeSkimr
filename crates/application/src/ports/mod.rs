@@ -60,7 +60,9 @@ pub use clock::Clock;
 pub use compare::ComparisonSource;
 pub use confirmation::{ConfirmationWindow, Level2Coverage, Level2Switch, WindowOutcome};
 pub use consent::{ConsentGrant, ConsentRecord, ConsentStore, RunPermit};
-pub use container::{ContainerEngine, EngineExit, EngineFailure, EngineKind};
+pub use container::{
+    ContainerEngine, EngineExit, EngineFailure, EngineKind, RUN_OUTPUT_FOLDER, RUN_PROJECT_FOLDER,
+};
 pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, LockedSecret};
 pub use digest::ContentDigest;
 pub use flow::FlowReader;

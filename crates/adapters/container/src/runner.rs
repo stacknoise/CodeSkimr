@@ -147,7 +147,7 @@ impl ContainerIndexRunner {
         let root = job.permit.project_root();
         let files = project_files(root).map_err(|error| failed(Failure::Copy(error)))?;
         self.engine
-            .copy_in(&spec.name, root, &files, PROJECT_DIR)
+            .copy_in(&spec.name, root, &files, WORK_DIR)
             .map_err(|failure| engine_failed(&failure))?;
         if cancel.is_cancelled() {
             return Err(ContainerRunError::Cancelled);
