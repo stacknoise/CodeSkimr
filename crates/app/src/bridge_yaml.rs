@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 use yaml_rust2::parser::{Event, MarkedEventReceiver, Parser};
 use yaml_rust2::scanner::Marker;
 
-use crate::bridge_suggest::{Drafted, FileDrafts, drafts_from_document};
+use crate::bridge_suggest::{Drafted, drafts_from_document};
 use crate::consts::{SUGGEST_YAML_MAX_DEPTH, SUGGEST_YAML_MAX_NODES};
 
 /// A list or a map that is being read.
@@ -200,7 +200,7 @@ pub(crate) fn read_yaml(text: &str) -> Drafted {
 
 /// The drafts of an `OpenAPI` or Swagger document in YAML; `None` if `text` is no such document.
 #[cfg(test)]
-pub(crate) fn drafts_from_yaml(text: &str) -> Option<FileDrafts> {
+pub(crate) fn drafts_from_yaml(text: &str) -> Option<crate::bridge_suggest::FileDrafts> {
     match read_yaml(text) {
         Drafted::Drafts(found) => Some(found),
         Drafted::TooBig | Drafted::No => None,
