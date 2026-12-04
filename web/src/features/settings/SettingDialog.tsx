@@ -26,6 +26,7 @@ import {
   VALUE_KIND,
   VALUE_REFUSED_CODE,
 } from "./consts";
+import { SettingMemoryNote } from "./AboveRamNote";
 import { displayValue, saveSettingValue, type EffectiveSetting } from "./effective";
 import { createListPreview } from "./listPreview";
 import { ListPreviewPanel } from "./ListPreviewPanel";
@@ -207,6 +208,7 @@ function FieldRow(props: {
           <PreviewColumn settingKey={props.setting.key} text={state().text} />
         </div>
       </Show>
+      <SettingMemoryNote settingKey={props.setting.key} draft={state().text()} />
       <span class={styles.hint}>
         {state().kind() === VALUE_KIND.list
           ? t(I18N_KEYS.SETTINGS_SETTING_LIST_HINT)

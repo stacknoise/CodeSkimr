@@ -11,7 +11,9 @@ import {
   INDEXER_MEMORY_MAX,
   INDEXER_MEMORY_PREFIX,
   ORIGIN,
+  WHOLE_NUMBER,
 } from "./consts";
+import { AboveRamNote } from "./AboveRamNote";
 import { effectiveSettings, loadEffectiveSettings, type EffectiveSetting } from "./effective";
 import { loadUiSettings, saveIndexerMemory, uiSettings } from "./indexerMemory";
 import styles from "./IndexerMemoryPanel.module.css";
@@ -19,8 +21,6 @@ import styles from "./IndexerMemoryPanel.module.css";
 /** What a row says below its buttons after the last action. */
 const NOTE = { none: "none", saved: "saved", failed: "failed", invalid: "invalid" } as const;
 type Note = (typeof NOTE)[keyof typeof NOTE];
-
-const WHOLE_NUMBER = /^\d+$/;
 
 /** The megabytes in a text, or `null` if the text is not a whole number the server accepts. */
 export function parseMegabytes(text: string): number | null {
@@ -30,13 +30,6 @@ export function parseMegabytes(text: string): number | null {
   }
   const value = Number(trimmed);
   return value <= INDEXER_MEMORY_MAX ? value : null;
-}
-
-/** Whether the draft names more megabytes than the computer has: mostly a typing error. The value is
- * still accepted, the note only warns. */
-function aboveInstalled(draft: string, installed: number | null): boolean {
-  const megabytes = parseMegabytes(draft);
-  return installed !== null && megabytes !== null && megabytes > installed;
 }
 
 /** The text that says what the indexer does at `0`, or the empty text for any other value. */
@@ -57,13 +50,7 @@ interface Limits {
 function Notes(props: { state: RowState; byFlag: boolean; limits: Limits }) {
   return (
     <>
-      <Show when={aboveInstalled(props.state.draft(), props.limits.installed)}>
-        <span role="status" class={styles.warning}>
-          {t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_ABOVE_RAM, {
-            installed: props.limits.installed ?? 0,
-          })}
-        </span>
-      </Show>
+      <AboveRamNote draft={props.state.draft()} installed={props.limits.installed} />
       <span class={styles.muted}>{followsText(props.state.draft(), props.limits.general)}</span>
       <Show when={props.byFlag}>
         <span class={styles.muted}>{t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_BY_FLAG)}</span>
