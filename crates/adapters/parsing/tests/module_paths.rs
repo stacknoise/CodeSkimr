@@ -276,6 +276,30 @@ mod includes {
         assert_eq!(uses, [("a.config.LIMIT".to_owned(), Confidence::Certain)]);
     }
 
+    /// What lies outside the project folder is never named: not by `..`, not by an absolute path,
+    /// not through a link (ADR 0146, S-05). The imports then stay plain names, as written.
+    #[test]
+    fn an_include_never_names_a_file_outside_the_project() {
+        let outer = tempfile::tempdir().expect("folder");
+        let root = outer.path().join("project");
+        write(outer.path(), "outside.h", "int outside(void);\n");
+        let absolute = outer.path().join("outside.h").display().to_string();
+        let text = format!(
+            "#include \"../../outside.h\"\n#include \"{absolute}\"\n#include \"escape/outside.h\"\n"
+        );
+        write(&root, "src/main.c", &text);
+        fs::create_dir_all(root.join("include")).expect("folder");
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(outer.path(), root.join("include/escape")).expect("link");
+        let mut wanted = vec![
+            "../../outside.h".to_owned(),
+            absolute,
+            "escape/outside.h".to_owned(),
+        ];
+        wanted.sort();
+        assert_eq!(imported(&root, "src/main.c", "c"), wanted);
+    }
+
     #[test]
     fn a_cpp_include_may_leave_out_the_extension() {
         let folder = tempfile::tempdir().expect("folder");
