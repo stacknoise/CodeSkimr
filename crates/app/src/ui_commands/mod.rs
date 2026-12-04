@@ -1200,7 +1200,11 @@ fn register_projects(
         },
     )?;
     add(registry, SuggestName)?;
-    register_scope(registry, catalog, (config, &context.locations))?;
+    register_scope(
+        registry,
+        catalog,
+        (config, &context.locations, &context.global),
+    )?;
     register_folder_dialog(registry)?;
     register_scans(registry, catalog, context)
 }
@@ -1210,7 +1214,7 @@ fn register_projects(
 pub(crate) fn register_scope(
     registry: &mut Registry,
     catalog: &Arc<SqliteStore>,
-    (config, locations): (&Config, &Locations),
+    (config, locations, global): (&Config, &Locations, &GlobalOptions),
 ) -> Result<(), CodedError> {
     add(
         registry,
@@ -1230,6 +1234,7 @@ pub(crate) fn register_scope(
             store: catalog.clone(),
             config: config.clone(),
             locations: locations.clone(),
+            global: global.clone(),
         },
     )?;
     add(

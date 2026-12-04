@@ -450,3 +450,38 @@ fn the_explorer_names_a_package_by_the_description_of_its_file() {
     let root = spaces.iter().find(|space| space["name"] == "").unwrap();
     assert!(root.get("description").is_none());
 }
+
+/// The files of `language` that the scope page counts for the project.
+fn counted(answer: &Value, language: &str) -> u64 {
+    answer["languages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["language"] == language)
+        .map_or(0, |row| row["files"].as_u64().unwrap())
+}
+
+/// The page counts a `.h` header as the scan will read it: the setting of the project file counts
+/// (ADR 0174).
+#[test]
+fn the_page_counts_headers_by_the_header_language_of_the_project() {
+    let fixture = Fixture::installed(None);
+    let app = fixture.root.path().join("app");
+    fs::write(app.join("a.h"), "int a(void);\n").unwrap();
+    fs::write(app.join("b.cpp"), "int b() { return 1; }\n").unwrap();
+    fs::write(app.join("c.c"), "int c(void) { return 1; }\n").unwrap();
+    let project = fixture.scanned();
+    let auto = fixture
+        .call("scope.get", json!({ "project": project }))
+        .unwrap();
+    assert_eq!((counted(&auto, "c"), counted(&auto, "cpp")), (2, 1));
+    fs::write(
+        app.join(".codeskimr.toml"),
+        "[scan]\nheader_language = \"cpp\"\n",
+    )
+    .unwrap();
+    let fixed = fixture
+        .call("scope.get", json!({ "project": project }))
+        .unwrap();
+    assert_eq!((counted(&fixed, "c"), counted(&fixed, "cpp")), (1, 2));
+}

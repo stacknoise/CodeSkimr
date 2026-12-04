@@ -157,6 +157,12 @@ pub trait FileAnalyzer: Send + Sync {
         false
     }
 
+    /// Whether the names of the top-level declarations of `language` are visible from every file
+    /// of the project (`global_names` of the pack, ADR 0178). The default says no.
+    fn names_are_global(&self, _language: &LanguageId) -> bool {
+        false
+    }
+
     /// The family of `language`: names of one family may refer to each other, names of different
     /// families never do (`family` of the pack). The default is the language itself.
     fn language_family(&self, language: &LanguageId) -> String {
@@ -193,6 +199,9 @@ pub struct Reach {
     /// The language family of each file: names of one family may refer to each other (`family` of
     /// the pack); a file without an entry belongs to no family and reaches everything.
     pub families: HashMap<FileId, String>,
+    /// Files of a language whose top-level names are visible from every file (ADR 0178): a name
+    /// that only one top-level declaration of the project bears is no last resort there.
+    pub global_files: HashSet<FileId>,
     /// The package (workspace crate) of each file, by index into `units`.
     pub package_of: HashMap<FileId, usize>,
     /// For each package the packages whose symbols its files may use: itself, its dependencies and

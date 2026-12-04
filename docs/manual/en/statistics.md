@@ -44,7 +44,7 @@ Check before you delete.
 
 ### Keeping symbols on purpose (exception list)
 
-The button "Keep on purpose" in a row asks for a reason and writes the symbol into the exception list; "Lift" in the group "Left out" takes the entry out again. The button writes an entry with the qualified name and the reason, followed by the date, so that the list reads like a record. A symbol whose name holds `*` or `?` cannot be kept by button (the entry would cover more); write such an entry by hand. What should stay can also go into the `.codeskimr.toml` of the project directly, so that the whole team sees the same:
+The pin button ("Keep on purpose") in a row asks for a reason and writes the symbol into the exception list. The symbols of the list stay out of the ranking and are hidden by default; the switch "Hide left-out symbols" above the table brings them back as the first rows of the table, marked "left out", with the rule as text. Two icon buttons in such a row show the rule (eye) and lift the entry again (arrow). The button writes an entry with the qualified name and the reason, followed by the date, so that the list reads like a record. A symbol whose name holds `*` or `?` cannot be kept by button (the entry would cover more); write such an entry by hand. What should stay can also go into the `.codeskimr.toml` of the project directly, so that the whole team sees the same:
 
 ```toml
 [[unused.ignore]]
@@ -56,7 +56,7 @@ symbols = ["*.DesignTimeFactory"]
 reason = "only for dotnet ef"
 ```
 
-`paths` are patterns on the file path, `symbols` patterns on the qualified name (`*` stands for any run of characters, `?` for exactly one). If an entry has both lists, both must match. The reason is mandatory. Such symbols are no longer in the number and the list; they stand below, in the group "Left out", with the rule to look at. This holds for folder projects; a Git project has no project file.
+`paths` are patterns on the file path, `symbols` patterns on the qualified name (`*` stands for any run of characters, `?` for exactly one). If an entry has both lists, both must match. The reason is mandatory. Such symbols are no longer in the number and the list; they show only when "Hide left-out symbols" is cleared, at the top of the table, with the rule to look at. This holds for folder projects; a Git project has no project file.
 
 ## Complexity
 

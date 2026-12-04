@@ -120,6 +120,11 @@ pub const BRANCH_SEPARATOR: char = '/';
 /// Marks a transport helper in a Git address (`ext::command`), which would run a program.
 pub const TRANSPORT_HELPER_MARKER: &str = "::";
 
+/// The value of `scan.header_language` that lets the project decide (ADR 0174).
+pub const HEADER_LANGUAGE_AUTO: &str = "auto";
+/// The extension whose language `scan.header_language` fixes (ADR 0174).
+pub const HEADER_EXTENSION: &str = "h";
+
 /// Bytes in a megabyte, for the size limit of a source.
 pub const BYTES_PER_MB: u64 = 1_048_576;
 /// How often a running scan checks its memory, in milliseconds (ADR 0087).
@@ -462,6 +467,8 @@ pub const MAX_SECRET_BYTES: u64 = 65_536;
 pub const LOG_TOOL_CHECK_FAILED: &str = "tool_check_failed";
 /// Log event: the settings saved in the app break a rule of the configuration and are left out.
 pub const LOG_SAVED_SETTINGS_IGNORED: &str = "saved_settings_ignored";
+/// Log event: `scan.header_language` names a language that cannot own `.h`, so it is ignored.
+pub const LOG_HEADER_LANGUAGE_IGNORED: &str = "header_language_ignored";
 
 /// Largest file that is read for the version a project requires (`global.json`, `.nvmrc` and so
 /// on), in bytes.
@@ -962,6 +969,12 @@ pub const MCP_LOG_QUEUE: usize = 256;
 pub const MCP_LOG_BUSY_MS: u64 = 50;
 /// The writer takes at most this many rows into one transaction.
 pub const MCP_LOG_BATCH: usize = 64;
+/// The rows that wait for a locked catalog; a row beyond this is dropped. A row is at most a few
+/// KB (parameters up to 4 KB, three text fields up to `MCP_LOG_FIELD_MAX`), so the backlog holds
+/// about 10 MB at most.
+pub const MCP_LOG_BACKLOG_MAX: usize = 2_000;
+/// The writer waits this long before it tries a batch again.
+pub const MCP_LOG_RETRY_PAUSE: Duration = Duration::from_millis(250);
 /// The writer forgets old rows at most this often.
 pub const MCP_LOG_PRUNE_INTERVAL: Duration = Duration::from_secs(60);
 /// A failure of the MCP log is logged at most this often.

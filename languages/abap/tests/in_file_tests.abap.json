@@ -58,9 +58,30 @@
   "loc": 22,
   "references": [
     {
+      "at": "8:9",
+      "from": "zcl_order=>total",
+      "kind": "override",
+      "receiver": null,
+      "target": "total"
+    },
+    {
+      "at": "20:9",
+      "from": "ltc_order=>checks_total",
+      "kind": "override",
+      "receiver": null,
+      "target": "checks_total"
+    },
+    {
       "at": "21:4",
       "from": "ltc_order=>checks_total",
       "kind": "call",
+      "receiver": null,
+      "target": "build_order"
+    },
+    {
+      "at": "24:9",
+      "from": "ltc_order=>build_order",
+      "kind": "override",
       "receiver": null,
       "target": "build_order"
     }

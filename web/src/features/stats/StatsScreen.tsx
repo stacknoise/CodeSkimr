@@ -51,10 +51,11 @@ import {
   statsRanking,
   statsSort,
   statsTab,
+  statsHideLeftOut,
   statsTests,
 } from "./stats";
 import { keepFailure } from "./keep";
-import { LeftOutList } from "./LeftOut";
+import { LeftOutRows } from "./LeftOut";
 import type { RankingAnswer, RankingName, Row, Tab, UnusedCounts } from "./types";
 import { HatchPattern } from "./UsageBar";
 import { readStatsAddress, writeStatsAddress } from "./address";
@@ -174,40 +175,95 @@ function KeepFailure() {
   );
 }
 
+/** The notes below the table of the unused symbols about the ones the exception list leaves out. */
+function LeftOutNotes(props: { shown: number; total: number }) {
+  return (
+    <Show when={props.total > 0}>
+      <p class={styles.shown}>{t(I18N_KEYS.STATS_LEFT_OUT_NOTE, { count: props.total })}</p>
+      <Show when={props.shown > 0 && props.total > props.shown}>
+        <p class={styles.shown}>
+          {t(I18N_KEYS.STATS_ROWS_SHOWN, { shown: props.shown, total: props.total })}
+        </p>
+      </Show>
+    </Show>
+  );
+}
+
+/** What is written below the table: how many rows are shown, the note on a partial sort and the
+ * notes on the left-out symbols. */
+function TableFooter(props: { answer: RankingAnswer; leftOutShown: number }) {
+  const leftOutTotal = () => props.answer.unused?.left_out ?? props.answer.left_out.length;
+  return (
+    <>
+      <p class={styles.shown}>
+        {t(I18N_KEYS.STATS_ROWS_SHOWN, {
+          shown: props.answer.rows.length,
+          total: props.answer.total,
+        })}
+      </p>
+      <Show when={statsSort() !== null && props.answer.total > props.answer.rows.length}>
+        <p class={styles.shown} role="status">
+          {t(I18N_KEYS.STATS_SORTED_PARTIAL, {
+            shown: props.answer.rows.length,
+            total: props.answer.total,
+          })}
+        </p>
+      </Show>
+      <LeftOutNotes shown={props.leftOutShown} total={leftOutTotal()} />
+    </>
+  );
+}
+
+/** What the table says when it has no row: nothing found, and how many symbols the exception list
+ * leaves out of that. */
+function EmptyTable(props: { answer: RankingAnswer }) {
+  return (
+    <>
+      <p class={styles.empty}>{t(I18N_KEYS.STATS_EMPTY)}</p>
+      <LeftOutNotes
+        shown={0}
+        total={props.answer.unused?.left_out ?? props.answer.left_out.length}
+      />
+    </>
+  );
+}
+
 function TableCard(props: {
   ranking: RankingName;
   answer: RankingAnswer;
   project: number;
   editable: boolean;
 }) {
+  /** The symbols the exception list leaves out stand on top, unless the switch hides them. */
+  const leftOut = () =>
+    props.ranking === TAB.unused && !statsHideLeftOut() ? props.answer.left_out : [];
   return (
     <div class={styles.tableCard}>
       <Show
-        when={props.answer.rows.length > 0}
-        fallback={<p class={styles.empty}>{t(I18N_KEYS.STATS_EMPTY)}</p>}
+        when={props.answer.rows.length > 0 || leftOut().length > 0}
+        fallback={<EmptyTable answer={props.answer} />}
       >
         <RankingTable
           ranking={props.ranking}
           rows={props.answer.rows}
           selected={selectedRow()}
           keep={{ project: props.project, editable: props.editable }}
+          leading={
+            <LeftOutRows
+              items={leftOut()}
+              target={{
+                project: props.project,
+                editable: props.editable,
+                selected: selectedRow(),
+                onSelect: selectRow,
+                onOpen: (item) => openRow(props.project, item.row),
+              }}
+            />
+          }
           onSelect={(row) => selectRow(row.id)}
           onOpen={(row) => openRow(props.project, row)}
         />
-        <p class={styles.shown}>
-          {t(I18N_KEYS.STATS_ROWS_SHOWN, {
-            shown: props.answer.rows.length,
-            total: props.answer.total,
-          })}
-        </p>
-        <Show when={statsSort() !== null && props.answer.total > props.answer.rows.length}>
-          <p class={styles.shown} role="status">
-            {t(I18N_KEYS.STATS_SORTED_PARTIAL, {
-              shown: props.answer.rows.length,
-              total: props.answer.total,
-            })}
-          </p>
-        </Show>
+        <TableFooter answer={props.answer} leftOutShown={leftOut().length} />
       </Show>
     </div>
   );
@@ -249,14 +305,6 @@ function RankingView(props: { ranking: RankingName; answer: RankingAnswer; proje
           onUsages={openRowUsages}
         />
       </div>
-      <Show when={props.ranking === TAB.unused && props.answer.left_out.length > 0}>
-        <LeftOutList
-          items={props.answer.left_out}
-          total={props.answer.unused?.left_out ?? props.answer.left_out.length}
-          project={props.project}
-          editable={editable()}
-        />
-      </Show>
     </>
   );
 }

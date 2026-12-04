@@ -17,6 +17,7 @@ export const CLOCK_SECONDS_WIDTH = 2;
 /** The names of the steps of writing a snapshot (`PersistStep` in crates/application). */
 export const STEP_TEXT: Record<string, MessageKey> = {
   header: I18N_KEYS.SCAN_STEP_HEADER,
+  // No longer written (ADR 0179); scans stored by older versions still carry the step.
   prune_before_load: I18N_KEYS.SCAN_STEP_PRUNE_BEFORE_LOAD,
   facts: I18N_KEYS.SCAN_STEP_FACTS,
   references: I18N_KEYS.SCAN_STEP_REFERENCES,
@@ -167,6 +168,11 @@ export const SOCKET_SCHEME_DEFAULT = "ws:";
 export const SCHEME_SEPARATOR = "//";
 /** Wait before the stream is opened again after it was lost, in milliseconds. */
 export const RECONNECT_MS = 2000;
+/** While a scan runs, the page asks the list of projects this often whether it still does, so that
+ * a lost event does not leave a run open for good. */
+export const RESYNC_MS = 10_000;
+/** A run younger than this is not closed by the list: the server may not have marked it yet. */
+export const SETTLE_GRACE_MS = 5000;
 /** Runs that are remembered, newest last. */
 export const MAX_RUNS = 20;
 

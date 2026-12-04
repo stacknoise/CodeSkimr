@@ -1044,6 +1044,25 @@ fn the_source_is_refused_for_an_unknown_symbol_a_missing_scan_and_a_vanished_fil
 }
 
 #[test]
+fn a_declaration_of_more_than_four_hundred_lines_is_returned_whole() {
+    let fixture = Fixture::new();
+    let method = "    public int M() => 1;\n";
+    let body = method.repeat(600);
+    let text = format!("namespace Demo;\n\npublic class Calculator\n{{\n{body}}}\n");
+    fs::write(fixture.root.path().join("app/Calculator.cs"), text).unwrap();
+    let project = added(&fixture);
+    let id = type_id(&fixture, project);
+    let shown = fixture
+        .call(
+            "explorer.source",
+            json!({ "project": project, "symbol": id }),
+        )
+        .unwrap();
+    assert_eq!(shown["lines"].as_array().unwrap().len(), 603);
+    assert_eq!(shown["truncated"], false);
+}
+
+#[test]
 fn the_source_of_a_project_without_a_scan_is_refused() {
     let fixture = Fixture::new();
     let project = fixture.register_unscanned();
@@ -1736,4 +1755,23 @@ fn the_signature_of_an_interface_method_is_coloured_as_a_method() {
         && token["start"] == 5
         && token["end"] == 9
         && token["class"] == "function"));
+}
+
+/// Runs `edit` in a second thread while the lock of the project files is held here, and checks
+/// that it waits (the file at `path` stays as it was) and finishes once the lock is released.
+pub(super) fn waits_for_the_file_lock<T: Send>(
+    path: &std::path::Path,
+    edit: impl FnOnce() -> T + Send,
+) {
+    let before = std::fs::read_to_string(path).unwrap();
+    let held = crate::project_file::lock_project_files();
+    std::thread::scope(|scope| {
+        let running = scope.spawn(edit);
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        assert!(!running.is_finished());
+        assert_eq!(std::fs::read_to_string(path).unwrap(), before);
+        drop(held);
+        running.join().unwrap();
+    });
+    assert_ne!(std::fs::read_to_string(path).unwrap(), before);
 }

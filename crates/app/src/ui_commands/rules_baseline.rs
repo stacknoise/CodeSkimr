@@ -23,6 +23,7 @@ use super::explorer::ExplorerPorts;
 use super::layers::write_project_file;
 use super::rules::{ShowInput, SymbolRef};
 use super::rules_symbols::resolve;
+use crate::project_file::lock_project_files;
 use crate::rules_check::{project_file_state, project_files};
 
 /// One held violation as the dialog shows it.
@@ -206,6 +207,7 @@ impl Command for RulesBaselineEdit {
         let ProjectSource::Folder(folder) = &project.source else {
             return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
         };
+        let _files = lock_project_files();
         project_file_state(&project.source)?;
         let held = project_files(&project.source)?
             .baseline

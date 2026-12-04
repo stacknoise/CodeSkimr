@@ -9,7 +9,27 @@ mod support;
 
 #[cfg(test)]
 mod tests {
+    use super::mapping::assert_plain_mappings;
     use super::support::{body, by_name, facts, facts_with_calls, highlights_compile};
+
+    #[test]
+    fn a_python_function_that_only_returns_a_call_of_names_is_a_plain_mapping() {
+        let found = by_name(&facts("python", "mapping.py"));
+        assert_plain_mappings(
+            &found,
+            &[
+                ("text_argument", false),
+                ("read", true),
+                ("positional", true),
+                ("as_dict", true),
+                ("computes", false),
+                ("branches", false),
+                ("lets", false),
+                ("arithmetic", false),
+                ("total", false),
+            ],
+        );
+    }
 
     #[test]
     fn the_first_string_of_a_listed_call_is_not_counted() {
@@ -180,3 +200,7 @@ mod tests {
         highlights_compile("python", &tree_sitter_python::LANGUAGE.into());
     }
 }
+
+#[cfg(test)]
+#[path = "common/mapping.rs"]
+mod mapping;

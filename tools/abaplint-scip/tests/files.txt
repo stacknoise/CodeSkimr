@@ -1,0 +1,4 @@
+src/pkg/zcl_a.clas.abap
+src/pkg/zcl_a.clas.xml
+src/pkg/zcl_b.clas.abap
+src/pkg/zcl_b.clas.xml

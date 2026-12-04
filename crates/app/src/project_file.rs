@@ -6,11 +6,25 @@ use std::fs;
 use std::hash::{Hash, Hasher};
 use std::io::{ErrorKind, Read};
 use std::path::Path;
+use std::sync::{Mutex, MutexGuard};
 
 use codeskimr_application::error::CodedError;
 use codeskimr_codes::ErrorCode;
 
 use crate::consts::PROJECT_FILE_MAX_BYTES;
+
+/// Held while a project file or a baseline file is read, changed and written, so that two edits
+/// at the same time (two tabs, a dialog and a layer editor) do not overwrite each other without
+/// a trace.
+static PROJECT_FILE_LOCK: Mutex<()> = Mutex::new(());
+
+/// Takes the process-wide lock of the project files (ADR 0112). It is not reentrant: a caller
+/// that holds the guard must not call a function that takes it again.
+pub(crate) fn lock_project_files() -> MutexGuard<'static, ()> {
+    PROJECT_FILE_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
 
 /// The text of the project file; empty if there is none. A link or anything but a file is
 /// refused, and no more than the limit is read, however the file grows while it is read.

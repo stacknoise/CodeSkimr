@@ -60,7 +60,8 @@ mod tests {
             .iter()
             .map(|reference| reference.target.as_str())
             .collect();
-        assert_eq!(targets, ["helper", "do_it"]);
+        // The method `run` names itself once as a possible override of a method of a base class.
+        assert_eq!(targets, ["run", "helper", "do_it"]);
     }
 
     #[test]

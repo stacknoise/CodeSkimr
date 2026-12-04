@@ -22,6 +22,11 @@
     white-space: nowrap;
 }
 
+/* The head says that the code below is cut, so that nobody has to scroll to the end to see it. */
+.cut {
+    color: var(--warn);
+}
+
 /* Only for screen readers: the text of the status stays out of the picture. */
 .srOnly {
     position: absolute;

@@ -1,5 +1,5 @@
 // explorer-jump: a row opens the symbol in the explorer through onOpen of the screen
-import { createEffect, For, Match, Show, Switch } from "solid-js";
+import { createEffect, For, type JSX, Match, Show, Switch } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { MessageKey } from "../../shared/i18n/i18n";
@@ -113,7 +113,7 @@ function useInView(selected: () => boolean): (row: HTMLTableRowElement) => void 
 
 /** The cell of the symbol: its kind and its short name as a button that opens it in the explorer
  * (UI principle: the name of a symbol leads there; the file is the next column). */
-function NameCell(props: { row: Row; onOpen: (row: Row) => void }) {
+export function NameCell(props: { row: Row; onOpen: (row: Row) => void }) {
   return (
     <td class={styles.name}>
       <KindBadge kind={props.row.kind} />{" "}
@@ -227,6 +227,8 @@ export function RankingTable(props: {
   rows: Row[];
   selected: number | null;
   keep: KeepTarget;
+  /** Rows that stand above the ranked ones (the left-out symbols). */
+  leading?: JSX.Element;
   onSelect: (row: Row) => void;
   onOpen: (row: Row) => void;
 }) {
@@ -238,6 +240,7 @@ export function RankingTable(props: {
       <ColumnWidths columns={columns()} />
       <Head ranking={props.ranking} />
       <tbody>
+        {props.leading}
         <For each={shown()}>
           {(row) => (
             <TableRow
