@@ -11,12 +11,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "in_file_tests::production"
     },
@@ -24,12 +24,12 @@
       "decisions": 0,
       "loc": 3,
       "operands": [
-        0,
-        0
+        2,
+        2
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "in_file_tests::TEST"
     },
@@ -37,8 +37,8 @@
       "decisions": 0,
       "loc": 3,
       "operands": [
-        0,
-        0
+        2,
+        2
       ],
       "operators": [
         0,
@@ -50,8 +50,8 @@
       "decisions": 0,
       "loc": 3,
       "operands": [
-        0,
-        0
+        2,
+        2
       ],
       "operators": [
         0,
@@ -76,8 +76,8 @@
       "decisions": 0,
       "loc": 3,
       "operands": [
-        0,
-        0
+        2,
+        2
       ],
       "operators": [
         0,
@@ -89,12 +89,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "in_file_tests::TEST_ENABLED"
     },
@@ -102,12 +102,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "in_file_tests::TESTED_VALUE"
     }

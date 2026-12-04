@@ -25,8 +25,8 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
         0,
@@ -38,12 +38,12 @@
       "decisions": 1,
       "loc": 1,
       "operands": [
-        0,
-        0
+        2,
+        4
       ],
       "operators": [
-        0,
-        0
+        4,
+        4
       ],
       "symbol": "sample::shop::Order::total"
     },
@@ -64,12 +64,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "sample::shop::Order::self"
     },
@@ -77,12 +77,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        2,
+        3
       ],
       "operators": [
-        0,
-        0
+        3,
+        3
       ],
       "symbol": "sample::shop::Order::operator=="
     },
@@ -117,12 +117,12 @@
       "decisions": 1,
       "loc": 3,
       "operands": [
-        0,
-        0
+        2,
+        3
       ],
       "operators": [
-        0,
-        0
+        3,
+        3
       ],
       "symbol": "sample::shop::Order::add"
     },
@@ -130,12 +130,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        2
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "sample::shop::Order::make"
     },
@@ -150,12 +150,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        2,
+        2
       ],
       "symbol": "sample::shop::Box::get"
     },
@@ -183,12 +183,12 @@
       "decisions": 1,
       "loc": 3,
       "operands": [
-        0,
-        0
+        3,
+        3
       ],
       "operators": [
-        0,
-        0
+        5,
+        6
       ],
       "symbol": "sample::shop::price"
     },
@@ -196,12 +196,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        2
       ],
       "operators": [
-        0,
-        0
+        2,
+        2
       ],
       "symbol": "sample::shop::twice"
     },
