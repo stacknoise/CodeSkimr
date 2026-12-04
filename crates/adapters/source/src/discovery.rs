@@ -1,10 +1,10 @@
 //! Walking a folder: ignore rules, language detection, hashing (blueprint section 7, "Discover").
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc;
+use std::sync::{Mutex, PoisonError, mpsc};
 
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
@@ -68,6 +68,9 @@ struct Shared<'a> {
     limit_bytes: u64,
     too_large: AtomicBool,
     unreadable: AtomicBool,
+    /// The languages of the files without a shared extension, whatever the scope leaves out: the
+    /// language of a project does not depend on the scope (ADR 0174).
+    present: Mutex<HashSet<LanguageId>>,
 }
 
 impl FileDiscovery for WalkDiscovery {
@@ -103,8 +106,10 @@ impl FileDiscovery for WalkDiscovery {
             limit_bytes: self.config.max_total_bytes,
             too_large: AtomicBool::new(false),
             unreadable: AtomicBool::new(false),
+            present: Mutex::new(HashSet::new()),
         };
         let mut files = walk(&shared, &self.config.excluded_folders);
+        settle_shared(&shared, &mut files);
         if shared.too_large.load(Ordering::Acquire) {
             return Err(SourceError::TooLarge {
                 limit_bytes: self.config.max_total_bytes,
@@ -222,6 +227,51 @@ fn is_left_out(entry: &DirEntry, root: &Path, scope: &Scope) -> bool {
         && relative_path(root, entry.path()).is_some_and(|folder| !scope.covers_folder(&folder))
 }
 
+/// Whether the scope covers the language of a file; a file with a shared extension counts if the
+/// scope covers any language that may own it (it is settled after the walk).
+fn covers_file(shared: &Shared<'_>, path: &Path, language: &LanguageId) -> bool {
+    shared.scope.covers_language(language)
+        || shared
+            .languages
+            .candidates(path)
+            .iter()
+            .any(|candidate| shared.scope.covers_language(candidate))
+}
+
+/// Gives the files with a shared extension (`.h`) the language of the project: the owner of the
+/// extension if the project holds files of it, else the first other candidate that it holds
+/// files of (ADR 0174). A file whose settled language the scope leaves out is dropped.
+fn settle_shared(shared: &Shared<'_>, files: &mut Vec<DiscoveredFile>) {
+    let present = shared
+        .present
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    let present: Vec<&LanguageId> = present.iter().collect();
+    for file in files.iter_mut() {
+        let path = Path::new(file.path.as_str());
+        let Some(language) = shared.languages.settle(path, &present) else {
+            continue;
+        };
+        if *language != file.language {
+            file.language = language.clone();
+            file.changed = shared.previous.get(file.path.as_str())
+                != Some(&(&file.content_hash, &file.language));
+        }
+    }
+    files.retain(|file| shared.scope.covers_language(&file.language));
+}
+
+/// Remembers the language of a file without a shared extension for [`settle_shared`].
+fn note_language(shared: &Shared<'_>, path: &Path, language: &LanguageId) {
+    if !shared.languages.is_shared(path) {
+        shared
+            .present
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(language.clone());
+    }
+}
+
 /// Turns a walked entry into a discovered file, `Ok(None)` if it is not one of ours.
 ///
 /// The size limit is checked on the file size before the content is read.
@@ -232,7 +282,8 @@ fn inspect(shared: &Shared<'_>, entry: &DirEntry) -> Result<Option<DiscoveredFil
     let Some(language) = shared.languages.detect(entry.path()) else {
         return Ok(None);
     };
-    if !shared.scope.covers_language(language) {
+    note_language(shared, entry.path(), language);
+    if !covers_file(shared, entry.path(), language) {
         return Ok(None);
     }
     let Some(path) = relative_path(shared.root, entry.path()) else {

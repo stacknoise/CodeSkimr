@@ -2,7 +2,7 @@
 # lines, CC (ADR 0174 adds members, access, docs and references; `tier` stays basic until the last package). Mapping: class -> class, struct -> struct, union -> union, enum -> enum,
 # namespace -> namespace, function inside a class body -> method, any other function definition
 # (also `Class::name` outside the class) -> function. Constructors and destructors count as methods.
-# `.h` belongs to the C pack; C++ headers use the other extensions.
+# `.h` belongs to the C pack unless the project is C++ only (`shared_extensions`).
 id = "cpp"
 # C and C++ use each other's symbols (resolver, `family`).
 family = "c"
@@ -11,6 +11,8 @@ tier = "basic"
 doc_before_declaration = []
 doc_prefixes = ["///", "//!"]
 extensions = ["cpp", "cc", "cxx", "hpp", "hh", "hxx"]
+# `.h` is owned by C; a project with C++ files and no C files reads it as C++ (ADR 0174).
+shared_extensions = ["h"]
 separator = "::"
 comment_nodes = ["comment"]
 manifest_files = ["CMakeLists.txt", "Makefile", "meson.build", "conanfile.txt", "vcpkg.json"]
