@@ -198,3 +198,4 @@ conventions-entries-save = Speichern
 conventions-entries-saving = Schreibe …
 conventions-entries-save-failed = Die Baseline konnte nicht geändert werden.
 conventions-entries-table-label = Einträge der Baseline
+conventions-entries-note-public = Notizen stehen in der Datei im Projektordner und damit im Repository, auch in einem öffentlichen. Schreibe keine Geheimnisse hinein.

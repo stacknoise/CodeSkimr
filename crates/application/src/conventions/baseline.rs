@@ -1,6 +1,8 @@
 //! The baseline of known convention findings (ADR 0142): findings the project has agreed to live
 //! with for now, so that the check reports what a change adds.
 
+use std::collections::{HashMap, HashSet};
+
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FolderPath, RelativePath};
 use serde::{Deserialize, Serialize};
@@ -113,19 +115,20 @@ impl Baseline {
     /// (an empty note clears it). Entries are never added (ADR 0176).
     #[must_use]
     pub fn edited(self, remove: &[Identity], notes: &[(Identity, String)]) -> Self {
+        let remove: HashSet<&Identity> = remove.iter().collect();
+        let notes: HashMap<&Identity, &String> =
+            notes.iter().map(|(id, note)| (id, note)).collect();
         let known = self
             .known
             .into_iter()
             .filter(|entry| !remove.contains(&entry.identity()))
-            .map(
-                |entry| match notes.iter().find(|(id, _)| *id == entry.identity()) {
-                    Some((_, note)) => Known {
-                        note: Some(note.trim().to_owned()).filter(|text| !text.is_empty()),
-                        ..entry
-                    },
-                    None => entry,
+            .map(|entry| match notes.get(&entry.identity()) {
+                Some(note) => Known {
+                    note: Some(note.trim().to_owned()).filter(|text| !text.is_empty()),
+                    ..entry
                 },
-            )
+                None => entry,
+            })
             .collect();
         Self { known }
     }

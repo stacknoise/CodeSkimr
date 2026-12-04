@@ -1309,6 +1309,7 @@ export const I18N_KEYS = {
   CONVENTIONS_ENTRIES_SAVING: "conventions-entries-saving",
   CONVENTIONS_ENTRIES_SAVE_FAILED: "conventions-entries-save-failed",
   CONVENTIONS_ENTRIES_TABLE_LABEL: "conventions-entries-table-label",
+  CONVENTIONS_ENTRIES_NOTE_PUBLIC: "conventions-entries-note-public",
   EXPLAIN_TAB_SOURCE: "explain-tab-source",
   EXPLAIN_TAB_EXPLAIN: "explain-tab-explain",
   EXPLAIN_TABS_LABEL: "explain-tabs-label",

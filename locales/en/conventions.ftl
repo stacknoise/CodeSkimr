@@ -198,3 +198,4 @@ conventions-entries-save = Save
 conventions-entries-saving = Writing …
 conventions-entries-save-failed = The baseline could not be changed.
 conventions-entries-table-label = Entries of the baseline
+conventions-entries-note-public = Notes are written to the file in the project folder and so end up in the repository, a public one too. Do not write secrets into them.

@@ -93,7 +93,7 @@ describe("the dialog View entries", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     const body = JSON.parse(String((edits()[0]?.[1] as { body: string }).body));
     expect(body.project).toBe(7);
-    expect(body.remove).toHaveLength(1);
+    expect(body.remove).toEqual([{ rule: STILL.rule, path: STILL.path, symbol: STILL.symbol }]);
   });
 
   it("takes the mark back with Undo and Cancel writes nothing", async () => {

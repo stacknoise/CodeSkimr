@@ -37,5 +37,8 @@ for (const theme of THEMES) {
     await entries.getByRole("button", { name: "Remove entry" }).first().click();
     await expect(entries.getByText("will be removed").first()).toBeVisible();
     await shot(page, SHOTS, `ui-baseline-entries-${theme}`, info);
+    await entries.getByRole("button", { name: "Save" }).click();
+    await expect(entries).toBeHidden();
+    await expect(page.getByText(/1 known finding is hidden by the baseline/)).toBeVisible();
   });
 }

@@ -15,6 +15,10 @@ import type {
 export const entryKey = (entry: { rule: string; path: string; symbol: string }): string =>
   [entry.rule, entry.path, entry.symbol].join(ENTRY_KEY_SEPARATOR);
 
+/** What the server takes to name an entry: nothing but rule, path and symbol. */
+type Named = { rule: string; path: string; symbol: string };
+const named = ({ rule, path, symbol }: Named): Named => ({ rule, path, symbol });
+
 /** Whether a finding of the last check matches the entry: then the finding is still there. */
 export function findingOf(answer: ConventionsOut, entry: BaselineEntry): Finding | undefined {
   const key = entryKey(entry);
@@ -98,8 +102,11 @@ export function createBaselineEdit(project: number) {
     setBusy(true);
     setSaveFailure(null);
     const done = await write(project, {
-      remove: list.entries().filter((entry) => marks.removed().has(entryKey(entry))),
-      notes: changedNotes().map((entry) => ({ ...entry, note: marks.noteOf(entry) })),
+      remove: list
+        .entries()
+        .filter((entry) => marks.removed().has(entryKey(entry)))
+        .map(named),
+      notes: changedNotes().map((entry) => ({ ...named(entry), note: marks.noteOf(entry) })),
     });
     setSaveFailure(done);
     if (done === null) await runConventionsCheck(project);
@@ -113,7 +120,7 @@ export type BaselineEdit = ReturnType<typeof createBaselineEdit>;
 /** Sends the changes to the server; the failure, or `null` if it worked. */
 async function write(
   project: number,
-  changes: { remove: BaselineEntry[]; notes: BaselineEntry[] },
+  changes: { remove: Named[]; notes: (Named & { note: string })[] },
 ): Promise<Failure | null> {
   try {
     await runCommand<BaselineEdited>(COMMAND.baselineEdit, { project, ...changes });

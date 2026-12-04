@@ -132,7 +132,7 @@ function createFilters(edit: BaselineEdit, answer: () => ConventionsOut) {
 type Filter = ReturnType<typeof createFilters>;
 
 /** What saving does, as the foot of the dialog says it. */
-function Promise(props: { edit: BaselineEdit }) {
+function SaveSummary(props: { edit: BaselineEdit }) {
   const removed = () => props.edit.removed().size;
   const noted = () => props.edit.changedNotes().length;
   return (
@@ -200,7 +200,9 @@ function Head(props: { count: number }) {
       <h2 id={ENTRIES_TITLE_ID} class={styles.title}>
         {t(I18N_KEYS.CONVENTIONS_ENTRIES_TITLE)}
       </h2>
-      <p class={styles.hint}>{t(I18N_KEYS.CONVENTIONS_ENTRIES_INTRO)}</p>
+      <p class={styles.hint}>
+        {t(I18N_KEYS.CONVENTIONS_ENTRIES_INTRO)} {t(I18N_KEYS.CONVENTIONS_ENTRIES_NOTE_PUBLIC)}
+      </p>
       <Tabs count={props.count} />
     </div>
   );
@@ -276,7 +278,7 @@ function Foot(props: { edit: BaselineEdit; onClose: () => void }) {
   };
   return (
     <div class={styles.foot}>
-      <Promise edit={props.edit} />
+      <SaveSummary edit={props.edit} />
       <Show when={props.edit.saveFailure()}>
         {(failure) => (
           <Failed code={failure().code} general={I18N_KEYS.CONVENTIONS_ENTRIES_SAVE_FAILED} />
