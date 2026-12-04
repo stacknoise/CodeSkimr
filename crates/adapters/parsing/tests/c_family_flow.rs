@@ -1,6 +1,11 @@
-//! Golden test of `languages/cpp/flow.scm` (ADR 0158, ADR 0174): the statements of a function and
-//! what kind each one is, read through the port that the explanation uses.
+//! Golden test of `languages/c/flow.scm` and `languages/cpp/flow.scm` (ADR 0158, ADR 0174): the
+//! statements of a function and what kind each one is, read through the port that the
+//! explanation uses. What both languages read the same is checked for both.
 
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "common/flow_samples.rs"]
+mod samples;
 #[cfg(test)]
 #[path = "common/flow.rs"]
 mod support;
@@ -9,12 +14,14 @@ mod support;
 mod tests {
     use codeskimr_domain::{FlowCase, FlowItem};
 
+    use super::samples::total_items;
     use super::support::{at, else_if_items, read_as, step};
 
-    const FILE: &str = "order.cpp";
+    /// The file names of a sample in each language; the extension names the language.
+    const BOTH: [&str; 2] = ["order.c", "order.cpp"];
 
     const TOTAL: &str = "#define MAX(a, b) ((a) > (b) ? (a) : (b))
-int total(const line *lines, int n, const discount *d) {
+int total(struct line *lines, int n, struct discount *d) {
     int sum = 0;
     for (int i = 0; i < n; i++)
         sum += lines[i].price;
@@ -25,10 +32,31 @@ int total(const line *lines, int n, const discount *d) {
     return MAX(sum, 0);
 }";
 
-    const RUN: &str = "#include <stdlib.h>
-void run(int x) {
-    while (x > 0) {
-        switch (x) {
+    /// The `switch` inside the loop of the samples below, as both languages read it.
+    fn switch_in_loop() -> FlowItem {
+        let case = |items| FlowCase { items };
+        let switch = FlowItem::Switch {
+            head: at(3, 3),
+            cases: vec![
+                case(vec![step(5), FlowItem::Continue]),
+                case(vec![FlowItem::Break]),
+                case(vec![FlowItem::Return(at(10, 10))]),
+            ],
+            has_default: true,
+        };
+        FlowItem::Loop {
+            head: at(2, 2),
+            body: vec![switch],
+        }
+    }
+
+    /// A loop around a switch with a default, then what `tail` is.
+    fn run_sample(tail: &str) -> String {
+        format!(
+            "#include <stdlib.h>
+void run(int x) {{
+    while (x > 0) {{
+        switch (x) {{
         case 1:
             x--;
             continue;
@@ -36,56 +64,34 @@ void run(int x) {
             break;
         default:
             return;
-        }
-    }
-    try { go(); } catch (const E &e) { fix(); } catch (...) { fix(); }
-    throw 1;
-}";
-
-    /// A step, a loop, a branch and a return after them.
-    fn total_items() -> Vec<FlowItem> {
-        vec![
-            step(2),
-            FlowItem::Loop {
-                head: at(3, 3),
-                body: vec![step(4)],
-            },
-            FlowItem::Branch {
-                condition: at(5, 5),
-                then: vec![step(7)],
-                otherwise: Vec::new(),
-            },
-            FlowItem::Return(at(9, 9)),
-        ]
+        }}
+    }}
+{tail}
+}}"
+        )
     }
 
     #[test]
     fn a_loop_a_branch_and_a_return_read_as_the_pack_describes_them() {
-        assert_eq!(read_as(FILE, TOTAL, 1, 10), Some(total_items()));
+        for file in BOTH {
+            assert_eq!(read_as(file, TOTAL, 1, 10), Some(total_items()), "{file}");
+        }
     }
 
     #[test]
     fn a_switch_inside_a_loop_reads_with_its_cases_and_its_default() {
-        let switch = FlowItem::Switch {
-            head: at(3, 3),
-            cases: vec![
-                FlowCase {
-                    items: vec![step(5), FlowItem::Continue],
-                },
-                FlowCase {
-                    items: vec![FlowItem::Break],
-                },
-                FlowCase {
-                    items: vec![FlowItem::Return(at(10, 10))],
-                },
-            ],
-            has_default: true,
-        };
+        let wanted = vec![switch_in_loop(), step(13)];
+        let text = run_sample("    abort();");
+        assert_eq!(read_as("order.c", &text, 1, 14), Some(wanted));
+    }
+
+    #[test]
+    fn a_cpp_try_reads_with_its_handlers_and_a_throw_is_an_exit() {
+        let text = run_sample(
+            "    try { go(); } catch (const E &e) { fix(); } catch (...) { fix(); }\n    throw 1;",
+        );
         let wanted = vec![
-            FlowItem::Loop {
-                head: at(2, 2),
-                body: vec![switch],
-            },
+            switch_in_loop(),
             FlowItem::Try {
                 body: vec![step(13)],
                 handlers: vec![vec![step(13)], vec![step(13)]],
@@ -93,7 +99,7 @@ void run(int x) {
             },
             FlowItem::Throw(at(14, 14)),
         ];
-        assert_eq!(read_as(FILE, RUN, 1, 15), Some(wanted));
+        assert_eq!(read_as("order.cpp", &text, 1, 15), Some(wanted));
     }
 
     #[test]
@@ -106,7 +112,9 @@ void run(int x) {
     else
         other();
 }";
-        assert_eq!(read_as(FILE, text, 0, 7), Some(else_if_items(1)));
+        for file in BOTH {
+            assert_eq!(read_as(file, text, 0, 7), Some(else_if_items(1)), "{file}");
+        }
     }
 
     #[test]
@@ -134,7 +142,9 @@ retry:
             },
             FlowItem::Return(at(8, 8)),
         ];
-        assert_eq!(read_as(FILE, text, 0, 9), Some(wanted));
+        for file in BOTH {
+            assert_eq!(read_as(file, text, 0, 9), Some(wanted.clone()), "{file}");
+        }
     }
 
     #[test]
@@ -146,7 +156,9 @@ retry:
     return x;
 }";
         let wanted = vec![step(2), step(3), FlowItem::Return(at(4, 4))];
-        assert_eq!(read_as(FILE, text, 0, 5), Some(wanted));
+        for file in BOTH {
+            assert_eq!(read_as(file, text, 0, 5), Some(wanted.clone()), "{file}");
+        }
     }
 
     #[test]
@@ -166,7 +178,7 @@ retry:
             },
             FlowItem::Return(at(5, 5)),
         ];
-        assert_eq!(read_as(FILE, text, 0, 6), Some(wanted));
+        assert_eq!(read_as("order.cpp", text, 0, 6), Some(wanted));
     }
 
     #[test]
@@ -179,11 +191,13 @@ retry:
     return f(1);
 }";
         let wanted = vec![FlowItem::Step(at(1, 4)), FlowItem::Return(at(5, 5))];
-        assert_eq!(read_as(FILE, text, 0, 6), Some(wanted));
+        assert_eq!(read_as("order.cpp", text, 0, 6), Some(wanted));
     }
 
     #[test]
     fn no_body_inside_the_lines_gives_nothing() {
-        assert_eq!(read_as(FILE, TOTAL, 11, 11), None);
+        for file in BOTH {
+            assert_eq!(read_as(file, TOTAL, 11, 11), None, "{file}");
+        }
     }
 }

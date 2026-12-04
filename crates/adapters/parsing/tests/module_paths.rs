@@ -34,6 +34,33 @@ mod tests {
         names
     }
 
+    /// The qualified names that the resolved references of the given kinds point at, with how
+    /// sure they are, for the `files` of one project.
+    fn resolved_uses(
+        root: &Path,
+        language: &str,
+        files: &[&str],
+        kinds: &[ReferenceKind],
+    ) -> Vec<(String, Confidence)> {
+        let (facts, found) = resolve_files(&root.to_string_lossy(), language, files);
+        let symbols: Vec<_> = facts
+            .iter()
+            .flat_map(|facts| facts.symbols.iter())
+            .collect();
+        let name_of = |id| {
+            symbols
+                .iter()
+                .find(|symbol| symbol.id == id)
+                .map(|symbol| symbol.qualified_name.to_string())
+                .unwrap_or_default()
+        };
+        found
+            .iter()
+            .filter(|found| kinds.contains(&found.kind))
+            .map(|found| (name_of(found.to), found.confidence))
+            .collect()
+    }
+
     /// Two files that declare `settings` and a third that imports one of them.
     fn write_decoys(root: &Path) {
         write(root, "tsconfig.json", CONFIG);
@@ -130,31 +157,16 @@ mod tests {
         let folder = tempfile::tempdir().expect("folder");
         let root = folder.path();
         write_decoys(root);
-        let (facts, found) = resolve_files(
-            &root.to_string_lossy(),
+        let uses = resolved_uses(
+            root,
             "typescript",
             &[
                 "src/config/settings.ts",
                 "src/other/settings.ts",
                 "src/main.ts",
             ],
+            &[ReferenceKind::Import, ReferenceKind::Call],
         );
-        let symbols: Vec<_> = facts
-            .iter()
-            .flat_map(|facts| facts.symbols.iter())
-            .collect();
-        let name_of = |id| {
-            symbols
-                .iter()
-                .find(|symbol| symbol.id == id)
-                .map(|symbol| symbol.qualified_name.to_string())
-                .unwrap_or_default()
-        };
-        let uses: Vec<(String, Confidence)> = found
-            .iter()
-            .filter(|found| matches!(found.kind, ReferenceKind::Import | ReferenceKind::Call))
-            .map(|found| (name_of(found.to), found.confidence))
-            .collect();
         assert_eq!(
             uses,
             [
@@ -186,35 +198,8 @@ mod tests {
     fn a_change_of_the_module_rules_makes_the_next_scan_a_full_one() {
         assert_ne!(naming_rules_with("index"), naming_rules_with("main"));
     }
-}
 
-/// `#include "x.h"` of C and C++ names a file of the project (ADR 0174).
-#[cfg(test)]
-mod includes {
-    use std::fs;
-    use std::path::Path;
-
-    use super::resolving::resolve_files;
-    use codeskimr_domain::{Confidence, ReferenceKind};
-
-    fn write(root: &Path, file: &str, text: &str) {
-        let path = root.join(file);
-        fs::create_dir_all(path.parent().expect("folder")).expect("folders");
-        fs::write(path, text).expect("file");
-    }
-
-    fn imported(root: &Path, file: &str, language: &str) -> Vec<String> {
-        let (facts, _) = resolve_files(&root.to_string_lossy(), language, &[file]);
-        let mut names: Vec<String> = facts
-            .iter()
-            .flat_map(|facts| facts.pending.iter())
-            .filter(|pending| pending.kind == ReferenceKind::Import)
-            .map(|pending| pending.target.to_string())
-            .collect();
-        names.sort();
-        names
-    }
-
+    /// `#include "x.h"` of C and C++ names a file of the project (ADR 0174).
     #[test]
     fn a_quoted_include_names_the_file_next_to_it_or_in_an_include_folder() {
         let folder = tempfile::tempdir().expect("folder");
@@ -252,27 +237,8 @@ mod includes {
             "a/main.c",
             "#include \"config.h\"\nint run(void) { return LIMIT; }\n",
         );
-        let (facts, found) = resolve_files(
-            &root.to_string_lossy(),
-            "c",
-            &["a/config.h", "b/config.h", "a/main.c"],
-        );
-        let symbols: Vec<_> = facts
-            .iter()
-            .flat_map(|facts| facts.symbols.iter())
-            .collect();
-        let name_of = |id| {
-            symbols
-                .iter()
-                .find(|symbol| symbol.id == id)
-                .map(|symbol| symbol.qualified_name.to_string())
-                .unwrap_or_default()
-        };
-        let uses: Vec<(String, Confidence)> = found
-            .iter()
-            .filter(|found| found.kind == ReferenceKind::Read)
-            .map(|found| (name_of(found.to), found.confidence))
-            .collect();
+        let files = ["a/config.h", "b/config.h", "a/main.c"];
+        let uses = resolved_uses(root, "c", &files, &[ReferenceKind::Read]);
         assert_eq!(uses, [("a.config.LIMIT".to_owned(), Confidence::Certain)]);
     }
 
