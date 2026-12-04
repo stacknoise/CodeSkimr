@@ -11,15 +11,25 @@ import { componentFiles, SRC } from "../../tests/sourceFiles";
 
 const PLAIN = /<pre[\s>]/;
 const MARKER = "code-plain:";
-const SHARED = "<Code";
+// `<Code` followed by a space, `/` or `>`: a name like `<CodeBlock` is no use of the component.
+const SHARED = /<Code[\s/>]/;
 const OWN_FOLDER = "shared/code/";
 const KNOWN_GAPS: string[] = [];
 
 const relative = (file: string) => file.slice(SRC.length + 1).replaceAll("\\", "/");
 const plainBlock = (code: string) =>
-  PLAIN.test(code) && !code.includes(MARKER) && !code.includes(SHARED);
+  PLAIN.test(code) && !code.includes(MARKER) && !SHARED.test(code);
 
 describe("code blocks", () => {
+  it("counts only the component Code as the shared one, not a name that starts with it", () => {
+    const pre = "<pre>x</pre>";
+    expect(plainBlock(`${pre}<Code text={x} />`)).toBe(false);
+    expect(plainBlock(`${pre}<Code>`)).toBe(false);
+    expect(plainBlock(`${pre}<Code\n text={x} />`)).toBe(false);
+    expect(plainBlock(`${pre}<CodeBlock text={x} />`)).toBe(true);
+    expect(plainBlock(`${pre}<CodeLine>`)).toBe(true);
+  });
+
   it("use the shared Code component, or name why not, file by file", () => {
     const plain = componentFiles()
       .filter((file) => !relative(file).startsWith(OWN_FOLDER))
