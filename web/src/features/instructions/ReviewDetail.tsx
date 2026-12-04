@@ -44,6 +44,7 @@ function Line(props: { line: MarkedLine }) {
 function RawText(props: { review: Review }) {
   const dropped = () => droppedLines(props.review.text, props.review.approved);
   return (
+    // code-plain: the raw text of a proposal with the marks of the checks, no code.
     <pre class={styles.raw} aria-label={t(I18N_KEYS.INSTR_REVIEW_RAW)}>
       <For each={markedLines(props.review.text, props.review.approved)}>
         {(line) => <Line line={line} />}

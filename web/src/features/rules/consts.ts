@@ -77,3 +77,6 @@ export const ICON = { pen: "pen", bin: "bin" } as const;
 export const ICON_SIZE = 16;
 /** How many lines the field for the inside of a module shows. */
 export const INSIDE_ROWS = 3;
+
+/** The name that gives the text of a rule entry the colours of TOML. */
+export const RULE_TOML_PATH = "rule.toml";
