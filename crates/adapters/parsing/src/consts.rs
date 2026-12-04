@@ -397,6 +397,14 @@ pub const TYPE_HEAD_KEYWORDS: [&str; 4] = ["class", "struct", "union", "enum"];
 pub const BODY_OPEN: char = '{';
 /// The words that may stand between a parameter list and the body of a function.
 pub const SIGNATURE_QUALIFIERS: [&str; 4] = ["const", "override", "final", "noexcept"];
+/// The character that ends a line.
+pub const LINE_FEED: char = '\n';
+/// The character that may precede it.
+pub const CARRIAGE_RETURN: char = '\r';
+/// The words looked at together in a type head: keyword, name and the word after it.
+pub const TYPE_HEAD_WORDS: usize = 3;
+/// The comma that separates the items of a list.
+pub const LIST_SEPARATOR: char = ',';
 /// The sign that opens a preprocessor directive.
 pub const DIRECTIVE_MARK: char = '#';
 /// The backslash at the end of a line that goes on in the next one.

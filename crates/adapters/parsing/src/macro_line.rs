@@ -15,7 +15,9 @@ use std::borrow::Cow;
 use std::ops::Range;
 
 use crate::blanking::{blank, is_in_capitals};
-use crate::consts::{CALL_CLOSE, CALL_OPEN, DEFINITION_OPENERS, STATEMENT_END};
+use crate::consts::{
+    CALL_CLOSE, CALL_OPEN, DEFINITION_OPENERS, LINE_FEED, LIST_SEPARATOR, STATEMENT_END,
+};
 
 /// The source with every line that holds only a macro call without a semicolon blanked out; the
 /// source itself if there is none.
@@ -27,7 +29,7 @@ pub fn prepare(source: &str) -> Cow<'_, str> {
 fn macro_lines(source: &str) -> Vec<Range<usize>> {
     let mut found = Vec::new();
     let mut offset = 0;
-    for line in source.split_inclusive('\n') {
+    for line in source.split_inclusive(LINE_FEED) {
         let trimmed = line.trim();
         if is_macro_call(without_end(line, trimmed))
             && !continues_the_call(&source[offset + line.len()..])
@@ -80,7 +82,7 @@ fn is_balanced(text: &str) -> bool {
 /// (`TEST(Suite, Name)` and then `{`) or an initializer list.
 fn continues_the_call(rest: &str) -> bool {
     let next = rest.trim_start().chars().next();
-    next.is_some_and(|c| DEFINITION_OPENERS.contains(&c) || c == CALL_OPEN || c == ',')
+    next.is_some_and(|c| DEFINITION_OPENERS.contains(&c) || c == CALL_OPEN || c == LIST_SEPARATOR)
 }
 
 #[cfg(test)]

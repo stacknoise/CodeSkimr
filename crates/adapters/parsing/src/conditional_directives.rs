@@ -12,7 +12,10 @@ use std::borrow::Cow;
 use std::ops::Range;
 
 use crate::blanking::blank;
-use crate::consts::{CONDITIONAL_DIRECTIVES, DIRECTIVE_MARK, LINE_CONTINUATION, NAME_JOINER};
+use crate::consts::{
+    CARRIAGE_RETURN, CONDITIONAL_DIRECTIVES, DIRECTIVE_MARK, LINE_CONTINUATION, LINE_FEED,
+    NAME_JOINER,
+};
 
 /// The source with the lines of the conditional directives blanked out; the source itself if there
 /// is none.
@@ -26,8 +29,8 @@ fn directive_lines(source: &str) -> Vec<Range<usize>> {
     let mut found = Vec::new();
     let mut offset = 0;
     let mut continued = false;
-    for line in source.split_inclusive('\n') {
-        let text = line.trim_end_matches(['\n', '\r']);
+    for line in source.split_inclusive(LINE_FEED) {
+        let text = line.trim_end_matches([LINE_FEED, CARRIAGE_RETURN]);
         if continued || is_conditional(text) {
             found.push(offset..offset + text.len());
             continued = text.ends_with(LINE_CONTINUATION);

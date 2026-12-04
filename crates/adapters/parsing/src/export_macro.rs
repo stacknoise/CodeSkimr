@@ -9,14 +9,16 @@ use std::borrow::Cow;
 use std::ops::Range;
 
 use crate::blanking::{blank, is_blank, is_in_capitals, words_of};
-use crate::consts::{ATTRIBUTE_OPEN, DEFINITION_OPENERS, FINAL_KEYWORD, TYPE_HEAD_KEYWORDS};
+use crate::consts::{
+    ATTRIBUTE_OPEN, DEFINITION_OPENERS, FINAL_KEYWORD, TYPE_HEAD_KEYWORDS, TYPE_HEAD_WORDS,
+};
 
 /// The source with the export macro of every type head blanked out; the source itself if there is
 /// none.
 pub fn prepare(source: &str) -> Cow<'_, str> {
     let words = words_of(source);
     let spans = words
-        .windows(3)
+        .windows(TYPE_HEAD_WORDS)
         .filter(|three| is_macro_in_type_head(source, three))
         .filter_map(|three| three.get(1).cloned())
         .collect();
