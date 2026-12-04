@@ -14,7 +14,9 @@ use tree_sitter::{Node, QueryCursor, QueryMatch, StreamingIterator};
 
 use crate::captures::{Capture, ReceiverRole, Vocabulary};
 use crate::consts::PATH_SEPARATOR_TEXT;
-use crate::consts::VALUE_FIELD;
+use crate::consts::{
+    CLOSE_BRACKET, ESCAPE_MARK, OPEN_BRACKET, QUOTE_MARKS, STRING_KIND_PART, VALUE_FIELD,
+};
 use crate::error::ParsingError;
 use crate::location::{span_of, text_of};
 use crate::scopes::{Declared, RawDeclaration, Scopes};
@@ -140,9 +142,9 @@ impl<'t> Facts<'t> {
         if let Some((node, local)) = declared {
             let declared_type = roles
                 .declared_type
-                .map(|node| text_of(node, ctx.source).trim().to_owned());
+                .map(|node| declared_name(ctx, text_of(node, ctx.source)));
             self.declarations.push(RawDeclaration {
-                name: text_of(node, ctx.source).trim().to_owned(),
+                name: declared_name(ctx, text_of(node, ctx.source)),
                 declared_type,
                 at: node.start_byte(),
                 visible_from: visible_from(node),
@@ -196,7 +198,7 @@ impl<'t> Facts<'t> {
         role: ReceiverRole,
         node: Node<'_>,
     ) {
-        let text = text_of(node, ctx.source).trim().to_owned();
+        let text = declared_name(ctx, text_of(node, ctx.source));
         let seen = match role {
             ReceiverRole::Name => Seen::Name(text, node.start_byte()),
             ReceiverRole::Type => Seen::Type(text),
@@ -212,6 +214,19 @@ impl<'t> Facts<'t> {
             *entry = seen;
         }
     }
+}
+
+/// A name as the file declares and uses it, so that a declaration and a use of the same name meet:
+/// folded as the pack folds names (ABAP does not tell cases apart), without the escape mark that
+/// ABAP puts before a parameter (`!io_row`) and without the brackets of `VALUE(result)`.
+fn declared_name(ctx: &SymbolContext<'_>, text: &str) -> String {
+    let trimmed = text.trim();
+    let bare = trimmed.strip_prefix(ESCAPE_MARK).unwrap_or(trimmed);
+    let inner = bare
+        .strip_prefix(OPEN_BRACKET)
+        .and_then(|rest| rest.strip_suffix(CLOSE_BRACKET))
+        .unwrap_or(bare);
+    ctx.pack.fold_name(inner).into_owned()
 }
 
 /// Where a declared name becomes visible: after the value that initialises it (`let a = a();`),
@@ -387,7 +402,10 @@ fn pending_reference(
 ) -> Result<Option<PendingReference>, ParsingError> {
     let node = occurrence.name;
     let name = occurrence.text.as_deref().map_or_else(
-        || ctx.pack.fold_name(text_of(node, ctx.source).trim()),
+        || {
+            ctx.pack
+                .fold_name(unquoted(node, text_of(node, ctx.source).trim()))
+        },
         Cow::Borrowed,
     );
     let imported = imported_module(ctx, occurrence);
@@ -415,6 +433,17 @@ fn pending_reference(
             None => free_receiver(ctx, from.kind, occurrence.kind),
         },
     }))
+}
+
+/// The text of a name that the code writes as a string literal (`CALL FUNCTION 'NAME'`) without
+/// its quotes; any other name as it stands.
+fn unquoted<'s>(node: Node<'_>, text: &'s str) -> &'s str {
+    if !node.kind().contains(STRING_KIND_PART) {
+        return text;
+    }
+    text.strip_prefix(QUOTE_MARKS)
+        .and_then(|rest| rest.strip_suffix(QUOTE_MARKS))
+        .unwrap_or(text)
 }
 
 /// The qualified name of the module that an import comes from, when the module is a file of the

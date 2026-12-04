@@ -72,6 +72,23 @@ pub const BODY_FIELD: &str = "body";
 /// Field that holds the value of a declaration (`const f = () => {}`).
 pub const VALUE_FIELD: &str = "value";
 
+/// The mark that ABAP writes before a parameter name (`!io_row`); it is no part of the name.
+pub const ESCAPE_MARK: char = '!';
+
+/// The brackets around the name of a value parameter (`VALUE(result)`) and of an inline
+/// declaration (`DATA(lo)`), which the grammar reads as one token.
+pub const OPEN_BRACKET: char = '(';
+
+/// Part of the node kind of a string literal in the grammars (`string`, `backtick_string`).
+pub const STRING_KIND_PART: &str = "string";
+
+/// The marks that enclose a string literal: a name written in one (`CALL FUNCTION 'NAME'`) is the
+/// text between them.
+pub const QUOTE_MARKS: [char; 3] = ['\'', '"', '`'];
+
+/// See [`OPEN_BRACKET`].
+pub const CLOSE_BRACKET: char = ')';
+
 /// Part of the node kind of every comment in the grammars (`comment`, `line_comment`, ...).
 pub const COMMENT_KIND: &str = "comment";
 
@@ -299,6 +316,12 @@ pub const NAMING_PATTERN_SEPARATOR: &str = ",";
 pub const NAMING_TEST_CODE: &str = "+test_code:";
 /// Marks the module path rules (ADR 0146) of a pack in the naming rules.
 pub const NAMING_MODULE_PATHS: &str = "+module_paths:";
+/// Marks the flag `global_names` of a pack in the naming rules (ADR 0178).
+pub const NAMING_GLOBAL_NAMES: &str = "+global_names";
+
+/// Stands for a flag that a pack does not set, in the naming rules.
+pub const NAMING_NOTHING: &str = "";
+
 /// Marks the entry point rules of a pack in the naming rules (ADR 0151).
 pub const NAMING_ENTRY_POINTS: &str = "+entry_points:";
 

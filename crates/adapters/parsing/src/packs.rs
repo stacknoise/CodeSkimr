@@ -14,8 +14,9 @@ use codeskimr_domain::LanguageId;
 
 use crate::consts::{
     ID_MISMATCH, LOAD_PANICKED, MANIFEST_FILE, MIN_LOAD_THREADS, NAMING_ENTRY_POINTS,
-    NAMING_FILE_IN_NAMES, NAMING_MODULE_PATHS, NAMING_NAMESPACED, NAMING_PATTERN_SEPARATOR,
-    NAMING_REVISION, NAMING_RULE_SEPARATOR, NAMING_RULES_SEPARATOR, NAMING_TEST_CODE, NAMING_TESTS,
+    NAMING_FILE_IN_NAMES, NAMING_GLOBAL_NAMES, NAMING_MODULE_PATHS, NAMING_NAMESPACED,
+    NAMING_NOTHING, NAMING_PATTERN_SEPARATOR, NAMING_REVISION, NAMING_RULE_SEPARATOR,
+    NAMING_RULES_SEPARATOR, NAMING_TEST_CODE, NAMING_TESTS,
 };
 use crate::error::ParsingError;
 use crate::manifest::{
@@ -133,6 +134,7 @@ pub struct PackSummary {
     extensions: Vec<String>,
     file_in_names: bool,
     namespace_from_folder: bool,
+    global_names: bool,
     test_patterns: Vec<String>,
     indexer: Option<IndexerSpec>,
     workspace: Option<WorkspaceRules>,
@@ -158,6 +160,12 @@ impl PackSummary {
     #[must_use]
     pub const fn indexer(&self) -> Option<&IndexerSpec> {
         self.indexer.as_ref()
+    }
+
+    /// Whether the names of the top-level declarations are visible from every file (ADR 0178).
+    #[must_use]
+    pub const fn global_names(&self) -> bool {
+        self.global_names
     }
 
     /// The `test_patterns` of the pack: which files are test files.
@@ -243,6 +251,7 @@ impl Slot {
             extensions: manifest.extensions,
             file_in_names: manifest.file_in_names,
             namespace_from_folder: manifest.namespace == NamespaceSource::Folder,
+            global_names: manifest.global_names,
             test_patterns: manifest.test_patterns,
             indexer,
             workspace: manifest.workspace,
@@ -367,6 +376,12 @@ impl LanguagePacks {
                     format!("{:?}", pack.module_paths).as_str(),
                     NAMING_ENTRY_POINTS,
                     format!("{:?}", pack.entry_points).as_str(),
+                    // Only a pack with global names says so, the rules of the others stay as they were.
+                    if pack.global_names() {
+                        NAMING_GLOBAL_NAMES
+                    } else {
+                        NAMING_NOTHING
+                    },
                 ]
                 .concat()
             })

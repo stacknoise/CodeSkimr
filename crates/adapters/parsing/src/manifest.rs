@@ -317,6 +317,11 @@ pub struct PackManifest {
     /// receiver (Python: `self.count`), so the name there is a local or an outer name (ADR 0053).
     #[serde(default = "bare_names_default")]
     pub bare_names_reach_members: bool,
+    /// Whether the names of the top-level declarations are visible from every file of the project
+    /// (ABAP: the repository is one flat namespace of classes, interfaces and programs, ADR 0178).
+    /// A name that only one such declaration bears is then `certain` without an import.
+    #[serde(default)]
+    pub global_names: bool,
     /// Joins the name of a group and the name of a member (`c_style-width`): declarations written
     /// between a `@group.open` and a `@group.close` get the names of the open groups in front of
     /// their own, and a name in the code followed by this separator and another name is read as
