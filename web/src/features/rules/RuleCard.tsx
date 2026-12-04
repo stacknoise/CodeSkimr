@@ -19,6 +19,9 @@ import {
   VISIBLE_PLACES,
   VISIBLE_VIOLATIONS,
 } from "./consts";
+import { certainPercent, type Judged, totalOf } from "../../shared/certainty/judged";
+import { ShareBar } from "../../shared/certainty/ShareBar";
+import { ruleShares } from "./coverage";
 import { DisclosureButton } from "../../shared/ui/DisclosureButton";
 import { BareButton, Button, LinkButton } from "../../shared/ui/Button";
 import type { PlaceOut, RingOut, RuleOut, SymbolRef, ViolationOut } from "./types";
@@ -281,6 +284,32 @@ function Badges(props: { rule: RuleOut }) {
   );
 }
 
+/** How much the rule stood on: a bar of the references it is about, certain and presumed (ADR 0184).
+ * Absent while the server counts, and for a rule it is about nothing. */
+function Share(props: { rule: RuleOut }) {
+  const share = () => ruleShares()[props.rule.id];
+  return (
+    <Show when={share()?.certain !== undefined && totalOf(share() as Judged) > 0}>
+      <span
+        class={styles.share}
+        title={t(I18N_KEYS.RULES_SHARE_HINT, { checked: share()?.certain ?? 0 })}
+      >
+        <ShareBar
+          thin
+          shares={share() as Judged}
+          label={t(I18N_KEYS.CERTAINTY_JUDGED_BAR, { percent: certainPercent(share() as Judged) })}
+        />
+        <span class={styles.shareText}>
+          {t(share()?.presumed === 0 ? I18N_KEYS.RULES_SHARE_ALL : I18N_KEYS.RULES_SHARE, {
+            checked: share()?.certain ?? 0,
+            presumed: share()?.presumed ?? 0,
+          })}
+        </span>
+      </span>
+    </Show>
+  );
+}
+
 /** The violations of a rule, the first few at first and a button for the rest. */
 function Violations(props: { rule: RuleOut }) {
   const [all, setAll] = createSignal(false);
@@ -315,6 +344,7 @@ export function RuleCard(props: { rule: RuleOut; actions?: JSX.Element }) {
           {broken() ? MARK.broken : MARK.kept}
         </span>
         <Heading rule={props.rule} />
+        <Share rule={props.rule} />
         <Badges rule={props.rule} />
         {props.actions}
       </div>

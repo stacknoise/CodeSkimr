@@ -12,10 +12,8 @@ node abaplint-scip.cjs --project <dir> --files <list> --output <file>
   the SAP release only.
 - `@abaplint/core` is found through `NODE_PATH` (CodeSkimr sets it from the tool check, ADR 0180).
 - One file, no dependencies of its own (it writes the protobuf by hand); the project root in the index is the fixed text `file:///project`, never a real path.
-- Covered: classes, interfaces, their methods, attributes and constants, forms. Not covered yet:
-  function modules, `TYPES` outside classes and interfaces, local variables, and the implementation
-  of an interface method (`METHOD zif_c~ping`), which abaplint reports as a use of the interface, not
-  of the method (the fixture tests this limit).
+- Defined in the index, where level 1 has a symbol (the importer maps definitions by place and name): classes and interfaces at their definition, methods of interfaces at their declaration, methods of classes at their implementation, constants, forms. Instance and static attributes are not defined (level 1 has no symbol), so a use of one is dropped. Uses are written for everything that is defined, an implementation of an interface method (`zif_x~m`) is a use of that method. Not covered yet: function modules, `TYPES` outside classes and interfaces, local variables, components of a `CONSTANTS BEGIN OF` structure (a use is a use of the structure).
+- The symbols have the four header fields of SCIP (`scip-abap abapgit abapgit v1`) and the folders of the file as namespaces.
 
 Tests: `node --test tools/abaplint-scip/abaplint-scip.test.cjs` (writer, safe file reading, no network or process in the source). The fixture index `tests/expected.scip` is read
 by the decoder in `crates/adapters/scip/tests/scip/abaplint.rs`. To regenerate it after a change

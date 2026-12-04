@@ -52,3 +52,7 @@ Run on a C# project, the check showed the same kinds of false alarms, and the nu
 ## Addendum (2026-12-04): the empty string in every pack, siehe #970
 
 Anton decided on the card for #970: the empty string is no literal, and a template of substitutions alone is none either. Python, TypeScript, TSX and JavaScript had both since this ADR and the addendum of 2026-11-30. What was missing: Java, C#, C and C++ still counted `""`. Their packs now exempt it as well (Java `""`, C# `""` and `@""`, C and C++ `""`); an interpolated C# string (`$""`) and a C++ raw string stay literals. No new setting. Not done on purpose: other fixed texts of a template (`-`, `%`, a space) still count, as ADR 0149 decided; the fixtures `literals.*` in the packs show the cases.
+
+## Addendum (2026-12-04, second decision): no letter, no literal, siehe #1380
+
+Anton decided on a second card: a template whose fixed text has no letter is no literal. This replaces the sentence "other fixed texts of a template still count" of the addendum above. Python f-strings and TypeScript, TSX and JavaScript templates now stay exempt when their fixed parts consist only of characters that are no letters (space, `-`, `%`, `:`, digits and the like); a letter anywhere in the fixed part keeps it a literal. Text in a substitution still counts on its own. This matches the rule for tagged `html` templates of ADR 0149. The fixtures `literals.py` and `literals.ts` cover the cases.

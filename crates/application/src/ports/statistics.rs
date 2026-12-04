@@ -50,6 +50,17 @@ pub struct UnusedCounts {
     pub tests_hidden: u32,
 }
 
+/// The references to the symbols of one language, as the rules and layers judge them (ADR 0184).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LanguageReferences {
+    /// The language of the symbols the references point to.
+    pub language: String,
+    /// References that are certain.
+    pub certain: u64,
+    /// References that are only probable.
+    pub probable: u64,
+}
+
 /// What the cards of the overview sum up over the whole snapshot.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct StatisticsSummary {
@@ -61,6 +72,8 @@ pub struct StatisticsSummary {
     pub probable_references: u64,
     /// The callables per cyclomatic complexity, by rising complexity.
     pub histogram: Vec<(u32, u32)>,
+    /// The references per language, by language; empty for a snapshot counted before ADR 0184.
+    pub languages: Vec<LanguageReferences>,
 }
 
 /// Answers the questions of the statistics screen from stored numbers (ADR 0091). They are counted

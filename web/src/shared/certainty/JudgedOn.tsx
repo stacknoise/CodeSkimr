@@ -1,7 +1,9 @@
-import { createEffect, createSignal, on, onCleanup, Show } from "solid-js";
+import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
 import { t } from "../i18n/i18n";
 import { I18N_KEYS } from "../i18n/keys";
-import { certainPercent, type Judged, readJudged, totalOf } from "./judged";
+import { languageName } from "../../features/projects/format";
+import { certainPercent, type Judged, type JudgedScan, readJudged, totalOf } from "./judged";
+import { ShareBar } from "./ShareBar";
 import styles from "./JudgedOn.module.css";
 
 /** The sentence under the title: how many references are certain and that only those are judged. */
@@ -22,25 +24,65 @@ function Sentence(props: { judged: Judged }) {
   );
 }
 
-/** The bar of the two shares: certain filled, presumed hatched. */
-function Bar(props: { judged: Judged }) {
-  const percent = () => certainPercent(props.judged);
+/** One bar per language of the scan, so that a language whose references are all presumed
+ * (TypeScript without an indexer) does not hide behind the good numbers of the others. */
+function Languages(props: { languages: JudgedScan["languages"] }) {
   return (
-    <div
-      class={styles.bar}
-      role="img"
-      aria-label={t(I18N_KEYS.CERTAINTY_JUDGED_BAR, { percent: percent() })}
-    >
-      <span class={styles.certain} style={{ width: `${percent()}%` }} />
-      <span class={styles.presumed} />
-    </div>
+    <Show when={props.languages.some((share) => totalOf(share) > 0)}>
+      <ul class={styles.languages}>
+        <For each={props.languages.filter((share) => totalOf(share) > 0)}>
+          {(share) => (
+            <li class={styles.language}>
+              <span class={styles.languageName}>{languageName(share.language)}</span>
+              <ShareBar
+                shares={share}
+                label={t(I18N_KEYS.CERTAINTY_JUDGED_BAR, { percent: certainPercent(share) })}
+              />
+              <span class={styles.languageShare}>
+                {t(I18N_KEYS.CERTAINTY_JUDGED_LANGUAGE, { percent: certainPercent(share) })}
+              </span>
+            </li>
+          )}
+        </For>
+      </ul>
+    </Show>
+  );
+}
+
+/** The bar, its legend and the bars per language, for a scan that has references. */
+function Shares(props: { judged: JudgedScan }) {
+  return (
+    <>
+      <ShareBar
+        shares={props.judged}
+        label={t(I18N_KEYS.CERTAINTY_JUDGED_BAR, { percent: certainPercent(props.judged) })}
+      />
+      <p class={styles.legend}>
+        <span class={styles.keyCertain}>{t(I18N_KEYS.CERTAINTY_JUDGED_LEGEND_CERTAIN)}</span>
+        <span class={styles.keyPresumed}>{t(I18N_KEYS.CERTAINTY_JUDGED_LEGEND_PRESUMED)}</span>
+      </p>
+      <Languages languages={props.judged.languages} />
+    </>
+  );
+}
+
+/** The card itself: title, sentence and, if there are references, the bars. */
+function Card(props: { judged: JudgedScan }) {
+  return (
+    <section class={styles.card} aria-label={t(I18N_KEYS.CERTAINTY_JUDGED_TITLE)}>
+      <h2 class={styles.title}>{t(I18N_KEYS.CERTAINTY_JUDGED_TITLE)}</h2>
+      <Sentence judged={props.judged} />
+      <Show when={totalOf(props.judged) > 0}>
+        <Shares judged={props.judged} />
+      </Show>
+    </section>
   );
 }
 
 /** The card "How sure is this result?" (ADR 0181, Mock 73 A): the screens whose rules judge only
  * the certain references say how many of them there are. Absent without a scan. */
 export function JudgedOn(props: { project: number | null }) {
-  const [judged, setJudged] = createSignal<Judged | null>(null);
+  const [judged, setJudged] = createSignal<JudgedScan | null>(null);
   createEffect(
     on(
       () => props.project,
@@ -60,23 +102,5 @@ export function JudgedOn(props: { project: number | null }) {
       },
     ),
   );
-  return (
-    <Show when={judged()}>
-      {(value) => (
-        <section class={styles.card} aria-label={t(I18N_KEYS.CERTAINTY_JUDGED_TITLE)}>
-          <h2 class={styles.title}>{t(I18N_KEYS.CERTAINTY_JUDGED_TITLE)}</h2>
-          <Sentence judged={value()} />
-          <Show when={totalOf(value()) > 0}>
-            <Bar judged={value()} />
-            <p class={styles.legend}>
-              <span class={styles.keyCertain}>{t(I18N_KEYS.CERTAINTY_JUDGED_LEGEND_CERTAIN)}</span>
-              <span class={styles.keyPresumed}>
-                {t(I18N_KEYS.CERTAINTY_JUDGED_LEGEND_PRESUMED)}
-              </span>
-            </p>
-          </Show>
-        </section>
-      )}
-    </Show>
-  );
+  return <Show when={judged()}>{(value) => <Card judged={value()} />}</Show>;
 }
