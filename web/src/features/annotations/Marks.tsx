@@ -5,8 +5,8 @@ import { cx } from "../../shared/ui/cx";
 import {
   CHIP_ICON_SIZE,
   ICON_BOX,
-  INSTRUCTION_PATH,
   ICON_STROKE_WIDTH,
+  INSTRUCTION_PATH,
   NOTE_PATH,
   SHIELD,
   SHIELD_PATH,
