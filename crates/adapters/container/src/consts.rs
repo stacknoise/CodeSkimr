@@ -173,3 +173,35 @@ pub const FORBIDDEN_VALUE_CHARS: &[char] = &['\0', '\n', '\r'];
 pub const HEX_PREFIX: &str = "0x";
 /// The hyphen in a label of a host name.
 pub const HYPHEN: char = '-';
+
+/// Message of `args` error `BadName`.
+pub const ARGS_ERROR_BAD_NAME: &str = "a name in the container specification is not allowed";
+/// Message of `args` error `BadEnvironment`.
+pub const ARGS_ERROR_BAD_ENVIRONMENT: &str =
+    "an environment variable of the container is not allowed";
+/// Message of `args` error `BadPath`.
+pub const ARGS_ERROR_BAD_PATH: &str = "a path in the container specification is not allowed";
+/// Message of `args` error `BadLimit`.
+pub const ARGS_ERROR_BAD_LIMIT: &str = "a limit or the user of the container is not allowed";
+/// Message of `args` error `BadValue`.
+pub const ARGS_ERROR_BAD_VALUE: &str = "a value in the container specification is not allowed";
+/// Message of `egress` error `Malformed`.
+pub const EGRESS_ERROR_MALFORMED: &str = "the target is not a host and port";
+/// Message of `egress` error `Port`.
+pub const EGRESS_ERROR_PORT: &str = "only port 443 is allowed";
+/// Message of `egress` error `IpLiteral`.
+pub const EGRESS_ERROR_IP_LITERAL: &str = "the host is an IP address";
+/// Message of `egress` error `BadHost`.
+pub const EGRESS_ERROR_BAD_HOST: &str = "the host name is not valid";
+/// Message of `egress` error `NotListed`.
+pub const EGRESS_ERROR_NOT_LISTED: &str = "the host is not on the list";
+/// Message of `image` error `NotPinned`.
+pub const IMAGE_ERROR_NOT_PINNED: &str = "the image is not pinned by a digest";
+/// Message of `image` error `BadDigest`.
+pub const IMAGE_ERROR_BAD_DIGEST: &str = "the digest of the image is malformed";
+/// Message of `image` error `BadName`.
+pub const IMAGE_ERROR_BAD_NAME: &str = "the name of the image is malformed";
+/// Message of `info` error `NotJson`.
+pub const INFO_ERROR_NOT_JSON: &str = "the output of info is not JSON";
+/// Message of `info` error `Unknown`.
+pub const INFO_ERROR_UNKNOWN: &str = "the output of info does not tell the kind of the daemon";

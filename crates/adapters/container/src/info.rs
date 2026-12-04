@@ -5,7 +5,8 @@ use serde_json::Value;
 
 use crate::consts::{
     DOCKER_DESKTOP_OS, DOCKER_OPTION_SEPARATOR, DOCKER_OS_KEY, DOCKER_ROOTLESS_OPTION,
-    DOCKER_SECURITY_KEY, PODMAN_HOST_KEY, PODMAN_ROOTLESS_KEY, PODMAN_SECURITY_KEY,
+    DOCKER_SECURITY_KEY, INFO_ERROR_NOT_JSON, INFO_ERROR_UNKNOWN, PODMAN_HOST_KEY,
+    PODMAN_ROOTLESS_KEY, PODMAN_SECURITY_KEY,
 };
 use crate::engine::Engine;
 
@@ -37,10 +38,10 @@ impl Daemon {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum InfoError {
     /// The output is not JSON.
-    #[error("the output of info is not JSON")]
+    #[error("{}", INFO_ERROR_NOT_JSON)]
     NotJson,
     /// The field that tells the kind of daemon is missing or not of the expected type.
-    #[error("the output of info does not tell the kind of the daemon")]
+    #[error("{}", INFO_ERROR_UNKNOWN)]
     Unknown,
 }
 

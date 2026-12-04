@@ -7,27 +7,29 @@
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use crate::consts::{
-    HEX_PREFIX, HOST_LABEL_MAX_CHARS, HOST_LABEL_SEPARATOR, HOST_MAX_CHARS, HTTPS_PORT, HYPHEN,
-    PORT_SEPARATOR, TARGET_FORBIDDEN_CHARS, ranges,
+    EGRESS_ERROR_BAD_HOST, EGRESS_ERROR_IP_LITERAL, EGRESS_ERROR_MALFORMED,
+    EGRESS_ERROR_NOT_LISTED, EGRESS_ERROR_PORT, HEX_PREFIX, HOST_LABEL_MAX_CHARS,
+    HOST_LABEL_SEPARATOR, HOST_MAX_CHARS, HTTPS_PORT, HYPHEN, PORT_SEPARATOR,
+    TARGET_FORBIDDEN_CHARS, ranges,
 };
 
 /// Why the proxy refuses a target.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {
     /// The target is not `host:443`, or it holds a user info part, a path or a bracket.
-    #[error("the target is not a host and port")]
+    #[error("{}", EGRESS_ERROR_MALFORMED)]
     Malformed,
     /// Only port 443 is allowed.
-    #[error("only port 443 is allowed")]
+    #[error("{}", EGRESS_ERROR_PORT)]
     Port,
     /// The host is an IP address, which the list never holds.
-    #[error("the host is an IP address")]
+    #[error("{}", EGRESS_ERROR_IP_LITERAL)]
     IpLiteral,
     /// The host holds a character that a host name of the list cannot hold (also non-ASCII).
-    #[error("the host name is not valid")]
+    #[error("{}", EGRESS_ERROR_BAD_HOST)]
     BadHost,
     /// The host is not on the list.
-    #[error("the host is not on the list")]
+    #[error("{}", EGRESS_ERROR_NOT_LISTED)]
     NotListed,
 }
 

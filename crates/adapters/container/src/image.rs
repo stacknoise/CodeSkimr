@@ -1,18 +1,21 @@
 //! The reference of an image: only a digest, never a tag (ADR 0138, point 3).
 
-use crate::consts::{DIGEST_HEX_LEN, DIGEST_SEPARATOR, SHA256_PREFIX};
+use crate::consts::{
+    DIGEST_HEX_LEN, DIGEST_SEPARATOR, IMAGE_ERROR_BAD_DIGEST, IMAGE_ERROR_BAD_NAME,
+    IMAGE_ERROR_NOT_PINNED, SHA256_PREFIX,
+};
 
 /// Why a text is not an image reference that may be used.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ImageError {
     /// There is no `@sha256:<digest>` at the end: a tag would let the engine pull another image.
-    #[error("the image is not pinned by a digest")]
+    #[error("{}", IMAGE_ERROR_NOT_PINNED)]
     NotPinned,
     /// The digest is not 64 hexadecimal characters.
-    #[error("the digest of the image is malformed")]
+    #[error("{}", IMAGE_ERROR_BAD_DIGEST)]
     BadDigest,
     /// The name before the digest is empty or holds a character that is not allowed.
-    #[error("the name of the image is malformed")]
+    #[error("{}", IMAGE_ERROR_BAD_NAME)]
     BadName,
 }
 
