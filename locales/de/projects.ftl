@@ -409,6 +409,7 @@ projects-db-about-type-summary = Eine aufbereitete Zusammenfassung jedes Typs f�
 projects-db-about-file-syntax-problems = Dateien mit Syntaxfehlern und was das Problem ist.
 projects-db-about-statistics-facets = Zahlen je Gruppe für die Filter der Statistik.
 projects-db-about-statistics-complexity = Zahlen je Komplexitätsklasse für die Statistik.
+projects-db-about-statistics-languages = Summen der Verweise je Sprache für die Statistik.
 projects-db-about-snapshots = Eine Zeile je behaltenem Snapshot: Zeit, Art und Summen.
 projects-db-about-alert = Warnungen des Projekts; sie hängen nicht von den behaltenen Snapshots ab.
 projects-db-about-annotation = Anmerkungen, die Nutzer an Symbole geschrieben haben; sie gehören zum Projekt, nicht zu einem Scan.

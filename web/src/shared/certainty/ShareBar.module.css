@@ -1,0 +1,23 @@
+.bar,
+.thin {
+    display: flex;
+    height: 10px;
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--line-soft);
+}
+
+.thin {
+    flex: 0 0 120px;
+    height: 8px;
+    border-radius: 4px;
+}
+
+.certain {
+    background: var(--good);
+}
+
+.presumed {
+    flex: 1;
+    background: repeating-linear-gradient(45deg, var(--warn) 0 3px, var(--warn-bg) 3px 6px);
+}

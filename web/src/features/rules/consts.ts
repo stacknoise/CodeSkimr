@@ -8,6 +8,7 @@ export const COMMAND = {
   set: "rules.set",
   preview: "rules.preview",
   layers: "layers.get",
+  coverage: "rules.coverage",
 } as const;
 
 /** The kinds of dialog the rules screen opens to change the rules (ADR 0112). */
