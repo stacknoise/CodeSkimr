@@ -147,10 +147,7 @@ impl ModuleResolver {
         let mut hasher = blake3::Hasher::new();
         for file in &files {
             hasher.update(file.to_string_lossy().as_bytes());
-            match fs::read(root.join(file)) {
-                Ok(content) => hasher.update(&content),
-                Err(_) => hasher.update(MODULE_CONFIG_UNREADABLE),
-            };
+            hasher.update(&state_of(&root.join(file)));
         }
         hasher.finalize().to_hex().to_string()
     }
@@ -318,6 +315,22 @@ impl Project<'_> {
         };
         Some(own_aliases(&json, &folder, inherited))
     }
+}
+
+/// What a configuration file adds to the fingerprint: its content, or only its size and change
+/// time if it is over the limit that is read for the aliases, or a mark if it cannot be read.
+fn state_of(place: &Path) -> Vec<u8> {
+    let Ok(meta) = fs::metadata(place) else {
+        return MODULE_CONFIG_UNREADABLE.to_vec();
+    };
+    if meta.len() > MODULE_CONFIG_MAX_BYTES {
+        let changed = meta
+            .modified()
+            .ok()
+            .and_then(|time| time.duration_since(SystemTime::UNIX_EPOCH).ok());
+        return format!("{}{:?}", meta.len(), changed).into_bytes();
+    }
+    fs::read(place).unwrap_or_else(|_| MODULE_CONFIG_UNREADABLE.to_vec())
 }
 
 /// Adds the paths (relative to `root`) of the files called `name` below `inside` to `found`. A
