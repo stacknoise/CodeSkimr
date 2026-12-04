@@ -51,7 +51,7 @@ fn class_of(capture: &str) -> Option<TokenClass> {
 /// How long the highlighter may take for `text`: a base time, plus a step for every block of
 /// lines, up to a maximum, so that a long declaration is coloured whole (#1340).
 fn time_limit(text: &str) -> std::time::Duration {
-    let lines = text.bytes().filter(|byte| *byte == b'\n').count();
+    let lines = text.matches(LINE_BREAK).count();
     let steps = u32::try_from(lines / HIGHLIGHT_LINES_PER_STEP).unwrap_or(u32::MAX);
     HIGHLIGHT_TIMEOUT
         .saturating_add(HIGHLIGHT_TIMEOUT_PER_STEP.saturating_mul(steps))
