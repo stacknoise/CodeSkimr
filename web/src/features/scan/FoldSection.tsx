@@ -1,5 +1,6 @@
 import { createSignal, type JSX, Show } from "solid-js";
 import { cx } from "../../shared/ui/cx";
+import { FoldSummary } from "../../shared/ui/FoldSummary";
 import { Pill } from "../../shared/ui/Pill";
 import styles from "./FoldSection.module.css";
 
@@ -29,14 +30,13 @@ export function FoldSection(props: {
         }
       }}
     >
-      <summary class={styles.head}>
-        <span class={styles.chevron} aria-hidden="true" />
+      <FoldSummary class={styles.head}>
         <b>{props.title}</b>
         <Show when={props.count !== undefined}>
           <Pill>{props.count}</Pill>
         </Show>
         <Show when={props.hint}>{(hint) => <span class={styles.hint}>{hint()}</span>}</Show>
-      </summary>
+      </FoldSummary>
       <div class={cx(styles.body, props.flush && styles.flush)}>{props.children}</div>
     </details>
   );

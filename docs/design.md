@@ -40,7 +40,7 @@ They stay visible, greyed out, and the tooltip says why. During a scan every fun
 
 ## 5a. Folding areas
 
-A folded section of the tab "Scan" (`FoldSection`) shows an arrow in its head: a triangle that points right when it is folded and down when it is open (ADR 0173). The other native `details` areas (the credentials form, two on the conventions screen) do not have it yet: issue #1274. check: review.
+A folded section of the tab "Scan" (`FoldSection`) shows an arrow in its head: a triangle that points right when it is folded and down when it is open (ADR 0173). The other native `details` areas (the credentials form, two on the conventions screen) use `shared/ui/FoldSummary` for the same arrow; a new `details` area takes it too. check: review.
 
 ## 6. Symbols and navigation
 
