@@ -54,4 +54,7 @@ public class Mapper
     {
         return a + b;
     }
+
+    // A text as argument of a call is not plain (names only, as in the Rust pack).
+    public Row TextArgument(Source row) => new Row(row.Get("id"), row.Name);
 }

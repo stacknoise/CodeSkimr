@@ -4,7 +4,7 @@
 
 def read(row, owner):
     # Names, fields, a subscript and a method call with names.
-    return Row(id=row[0], name=owner.name, extra=row.get("x"))
+    return Row(id=row[0], name=owner.name, extra=row.get(key))
 
 
 def positional(row, owner):
@@ -34,3 +34,7 @@ def arithmetic(row):
 
 def total(a, b):
     return a + b
+
+
+def text_argument(row):
+    return Row(id=row.get("id"), name=row.name)

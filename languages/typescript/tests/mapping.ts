@@ -58,3 +58,8 @@ export function sum(a: number, b: number): number {
 export function nested(row: Source) {
   return { inner: { id: row.id } };
 }
+
+// A text as argument of a call is not plain (names only).
+export function textArgument(row: Source) {
+  return { id: row.get("id"), name: row.name };
+}

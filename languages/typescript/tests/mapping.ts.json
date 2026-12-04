@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 37,
+      "loc": 40,
       "operands": null,
       "operators": null,
       "symbol": "mapping"
@@ -150,9 +150,22 @@
         2
       ],
       "symbol": "mapping.nested"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        4,
+        5
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "mapping.textArgument"
     }
   ],
-  "loc": 37,
+  "loc": 40,
   "references": [
     {
       "at": "9:26",
@@ -370,6 +383,27 @@
       "kind": "read",
       "receiver": "typed Source",
       "target": "id"
+    },
+    {
+      "at": "62:34",
+      "from": "mapping.textArgument",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "63:19",
+      "from": "mapping.textArgument",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "get"
+    },
+    {
+      "at": "63:40",
+      "from": "mapping.textArgument",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "name"
     }
   ],
   "symbols": [
@@ -379,7 +413,7 @@
       "name": "mapping",
       "parent": null,
       "signature": null,
-      "span": "0:0-60:0",
+      "span": "0:0-65:0",
       "static": false,
       "visibility": null
     },
@@ -520,6 +554,16 @@
       "parent": "mapping",
       "signature": "function nested(row: Source)",
       "span": "57:7-59:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.textArgument",
+      "parent": "mapping",
+      "signature": "function textArgument(row: Source)",
+      "span": "62:7-64:1",
       "static": false,
       "visibility": "public"
     }

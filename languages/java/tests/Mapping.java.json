@@ -2,21 +2,21 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 26,
+      "loc": 29,
       "operands": null,
       "operators": null,
       "symbol": "Mapping.java"
     },
     {
       "decisions": null,
-      "loc": 26,
+      "loc": 29,
       "operands": null,
       "operators": null,
       "symbol": "mapping"
     },
     {
       "decisions": null,
-      "loc": 25,
+      "loc": 28,
       "operands": null,
       "operators": null,
       "symbol": "mapping.Mapping"
@@ -118,9 +118,22 @@
         2
       ],
       "symbol": "mapping.Mapping.sum"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        4,
+        5
+      ],
+      "operators": [
+        4,
+        6
+      ],
+      "symbol": "mapping.Mapping.textArgument"
     }
   ],
-  "loc": 26,
+  "loc": 29,
   "references": [
     {
       "at": "5:23",
@@ -331,6 +344,41 @@
       "kind": "call",
       "receiver": "typed Source",
       "target": "name"
+    },
+    {
+      "at": "44:4",
+      "from": "mapping.Mapping.textArgument",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "44:21",
+      "from": "mapping.Mapping.textArgument",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "45:19",
+      "from": "mapping.Mapping.textArgument",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "45:27",
+      "from": "mapping.Mapping.textArgument",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "get"
+    },
+    {
+      "at": "45:42",
+      "from": "mapping.Mapping.textArgument",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "name"
     }
   ],
   "symbols": [
@@ -340,7 +388,7 @@
       "name": "Mapping.java",
       "parent": null,
       "signature": null,
-      "span": "0:0-43:0",
+      "span": "0:0-48:0",
       "static": false,
       "visibility": null
     },
@@ -350,7 +398,7 @@
       "name": "mapping",
       "parent": "Mapping.java",
       "signature": null,
-      "span": "2:0-43:0",
+      "span": "2:0-48:0",
       "static": false,
       "visibility": null
     },
@@ -360,7 +408,7 @@
       "name": "mapping.Mapping",
       "parent": "mapping",
       "signature": null,
-      "span": "4:0-42:1",
+      "span": "4:0-47:1",
       "static": false,
       "visibility": "public"
     },
@@ -461,6 +509,16 @@
       "parent": "mapping.Mapping",
       "signature": "int sum(int a, int b)",
       "span": "39:4-41:5",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "mapping.Mapping.textArgument",
+      "parent": "mapping.Mapping",
+      "signature": "Row textArgument(Source row)",
+      "span": "44:4-46:5",
       "static": false,
       "visibility": "internal"
     }

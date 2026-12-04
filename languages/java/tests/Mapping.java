@@ -40,4 +40,9 @@ public class Mapping {
     int sum(int a, int b) {
         return a + b;
     }
+
+    // A text as argument of a call is not plain (names only, as in the Rust pack).
+    Row textArgument(Source row) {
+        return new Row(row.get("id"), row.name());
+    }
 }

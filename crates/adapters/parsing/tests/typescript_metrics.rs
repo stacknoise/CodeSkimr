@@ -87,6 +87,19 @@ mod tests {
         assert_eq!(plain("arithmetic"), (Some(false), true));
         assert_eq!(plain("sum"), (Some(false), true));
         assert_eq!(plain("nested"), (Some(false), true));
+        // names only: a text as argument of a call is not plain
+        assert_eq!(plain("textArgument"), (Some(false), true));
+    }
+
+    #[test]
+    fn the_tsx_pack_reads_plain_mappings_with_the_same_queries() {
+        let found = by_name(&facts("tsx", "mapping.tsx"));
+        let plain = |name: &str| (body(&found, name).plain_body, body(&found, name).steps > 0);
+        assert_eq!(plain("props"), (Some(true), true));
+        assert_eq!(plain("arrow"), (Some(true), true));
+        assert_eq!(plain("textArgument"), (Some(false), true));
+        assert_eq!(plain("view"), (Some(false), true));
+        assert_eq!(plain("branches"), (Some(false), true));
     }
 
     #[test]

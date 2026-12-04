@@ -2,14 +2,14 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 37,
+      "loc": 38,
       "operands": null,
       "operators": null,
       "symbol": "mapping.cs"
     },
     {
       "decisions": null,
-      "loc": 37,
+      "loc": 38,
       "operands": null,
       "operators": null,
       "symbol": "Mapping"
@@ -30,7 +30,7 @@
     },
     {
       "decisions": null,
-      "loc": 30,
+      "loc": 31,
       "operands": null,
       "operators": null,
       "symbol": "Mapping.Mapper"
@@ -138,9 +138,22 @@
         2
       ],
       "symbol": "Mapping.Mapper.Sum"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        4,
+        5
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "Mapping.Mapper.TextArgument"
     }
   ],
-  "loc": 37,
+  "loc": 38,
   "references": [
     {
       "at": "15:11",
@@ -414,6 +427,41 @@
       "kind": "read",
       "receiver": "typed Source",
       "target": "Name"
+    },
+    {
+      "at": "58:11",
+      "from": "Mapping.Mapper.TextArgument",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "58:28",
+      "from": "Mapping.Mapper.TextArgument",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "58:47",
+      "from": "Mapping.Mapper.TextArgument",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "58:55",
+      "from": "Mapping.Mapper.TextArgument",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "Get"
+    },
+    {
+      "at": "58:70",
+      "from": "Mapping.Mapper.TextArgument",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "Name"
     }
   ],
   "symbols": [
@@ -423,7 +471,7 @@
       "name": "mapping.cs",
       "parent": null,
       "signature": null,
-      "span": "0:0-57:0",
+      "span": "0:0-60:0",
       "static": false,
       "visibility": null
     },
@@ -433,7 +481,7 @@
       "name": "Mapping",
       "parent": "mapping.cs",
       "signature": null,
-      "span": "2:0-57:0",
+      "span": "2:0-60:0",
       "static": false,
       "visibility": null
     },
@@ -503,7 +551,7 @@
       "name": "Mapping.Mapper",
       "parent": "Mapping",
       "signature": null,
-      "span": "12:0-56:1",
+      "span": "12:0-59:1",
       "static": false,
       "visibility": "public"
     },
@@ -584,6 +632,16 @@
       "parent": "Mapping.Mapper",
       "signature": "public int Sum(int a, int b)",
       "span": "52:4-55:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Mapping.Mapper.TextArgument",
+      "parent": "Mapping.Mapper",
+      "signature": "public Row TextArgument(Source row)",
+      "span": "58:4-58:76",
       "static": false,
       "visibility": "public"
     }

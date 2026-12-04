@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 17,
+      "loc": 19,
       "operands": null,
       "operators": null,
       "symbol": "mapping"
@@ -110,9 +110,22 @@
         2
       ],
       "symbol": "mapping.total"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        5,
+        6
+      ],
+      "operators": [
+        3,
+        5
+      ],
+      "symbol": "mapping.text_argument"
     }
   ],
-  "loc": 17,
+  "loc": 19,
   "references": [
     {
       "at": "6:11",
@@ -127,6 +140,13 @@
       "kind": "call",
       "receiver": "unknown",
       "target": "get"
+    },
+    {
+      "at": "6:57",
+      "from": "mapping.read",
+      "kind": "read",
+      "receiver": "free",
+      "target": "key"
     },
     {
       "at": "10:11",
@@ -197,6 +217,20 @@
       "kind": "call",
       "receiver": "free",
       "target": "Row"
+    },
+    {
+      "at": "39:11",
+      "from": "mapping.text_argument",
+      "kind": "call",
+      "receiver": "free",
+      "target": "Row"
+    },
+    {
+      "at": "39:22",
+      "from": "mapping.text_argument",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "get"
     }
   ],
   "symbols": [
@@ -206,7 +240,7 @@
       "name": "mapping",
       "parent": null,
       "signature": null,
-      "span": "0:0-36:0",
+      "span": "0:0-40:0",
       "static": false,
       "visibility": null
     },
@@ -287,6 +321,16 @@
       "parent": "mapping",
       "signature": "def total(a, b):",
       "span": "34:0-35:16",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.text_argument",
+      "parent": "mapping",
+      "signature": "def text_argument(row):",
+      "span": "38:0-39:47",
       "static": false,
       "visibility": "public"
     }

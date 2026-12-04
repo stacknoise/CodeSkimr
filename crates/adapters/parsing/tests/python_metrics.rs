@@ -18,6 +18,8 @@ mod tests {
             let counts = body(&found, name);
             (counts.plain_body, counts.steps > 0)
         };
+        // names only: a text as argument of a call is not plain
+        assert_eq!(plain("text_argument"), (Some(false), true));
         assert_eq!(plain("read"), (Some(true), true));
         assert_eq!(plain("positional"), (Some(true), true));
         assert_eq!(plain("as_dict"), (Some(true), true));
