@@ -918,6 +918,25 @@ pub const CONVENTIONS_BASELINE: &str = "conventions.baseline";
 pub const CONVENTIONS_BASELINE_TITLE: &str = i18n::COMMAND_CONVENTIONS_BASELINE_TITLE;
 /// Description key of `conventions.baseline`.
 pub const CONVENTIONS_BASELINE_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_BASELINE_DESCRIPTION;
+/// Id of the command that lists the entries of the baseline of known findings (ADR 0176).
+pub const CONVENTIONS_BASELINE_ENTRIES: &str = "conventions.baseline_entries";
+/// Title key of `conventions.baseline_entries`.
+pub const CONVENTIONS_BASELINE_ENTRIES_TITLE: &str =
+    i18n::COMMAND_CONVENTIONS_BASELINE_ENTRIES_TITLE;
+/// Description key of `conventions.baseline_entries`.
+pub const CONVENTIONS_BASELINE_ENTRIES_DESCRIPTION: &str =
+    i18n::COMMAND_CONVENTIONS_BASELINE_ENTRIES_DESCRIPTION;
+/// Id of the command that removes entries of the baseline and sets their notes (ADR 0176).
+pub const CONVENTIONS_BASELINE_EDIT: &str = "conventions.baseline_edit";
+/// Title key of `conventions.baseline_edit`.
+pub const CONVENTIONS_BASELINE_EDIT_TITLE: &str = i18n::COMMAND_CONVENTIONS_BASELINE_EDIT_TITLE;
+/// Description key of `conventions.baseline_edit`.
+pub const CONVENTIONS_BASELINE_EDIT_DESCRIPTION: &str =
+    i18n::COMMAND_CONVENTIONS_BASELINE_EDIT_DESCRIPTION;
+/// How many entries one call of `conventions.baseline_edit` may remove or annotate.
+pub const MAX_BASELINE_EDITS: usize = 10_000;
+/// How long the note of an entry may be, in characters.
+pub const MAX_BASELINE_NOTE_CHARS: usize = 500;
 /// Id of the command that switches convention rules and changes their limits.
 pub const CONVENTIONS_SET: &str = "conventions.set";
 /// Title key of `conventions.set`.

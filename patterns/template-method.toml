@@ -4,15 +4,15 @@ category = "behavior"
 
 [diagram]
 nodes = [
-  { id = "client", x = 20, y = 20, w = 130, title = "Caller", sub = "render()", dashed = true },
-  { id = "base", x = 200, y = 20, w = 190, title = "Report", sub = "render(): fixed order" },
-  { id = "sales", x = 200, y = 160, w = 140, title = "SalesReport", sub = "body()" },
-  { id = "stock", x = 410, y = 160, w = 150, title = "StockReport", sub = "body()", dashed = true },
+  { id = "client", x = 47, y = 26, w = 76, title = "Caller", sub = "render()", dashed = true },
+  { id = "base", x = 223, y = 26, w = 144, title = "Report", sub = "render(): fixed order" },
+  { id = "sales", x = 222, y = 166, w = 96, title = "SalesReport", sub = "body()" },
+  { id = "stock", x = 437, y = 166, w = 96, title = "StockReport", sub = "body()", dashed = true },
 ]
 edges = [
-  { id = "calls", path = "M150 46H198" },
-  { id = "is1", path = "M270 160V74" },
-  { id = "is2", path = "M470 160L360 74" },
+  { id = "calls", path = "M123 46H221" },
+  { id = "is1", path = "M270 166V68" },
+  { id = "is2", path = "M470 166L360 68" },
 ]
 
 [[steps]]

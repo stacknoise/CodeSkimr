@@ -4,16 +4,16 @@ category = "structure"
 
 [diagram]
 nodes = [
-  { id = "client", x = 20, y = 20, w = 140, title = "Caller", sub = "show()", dashed = true },
-  { id = "iface", x = 215, y = 20, w = 140, title = "Image", sub = "show()" },
-  { id = "proxy", x = 410, y = 20, w = 150, title = "LazyImage", sub = "loads on first show" },
-  { id = "real", x = 215, y = 160, w = 140, title = "RealImage", sub = "show, loads the file" },
+  { id = "client", x = 52, y = 26, w = 76, title = "Caller", sub = "show()", dashed = true },
+  { id = "iface", x = 247, y = 26, w = 76, title = "Image", sub = "show()" },
+  { id = "proxy", x = 419, y = 26, w = 132, title = "LazyImage", sub = "loads on first show" },
+  { id = "real", x = 216, y = 166, w = 138, title = "RealImage", sub = "show, loads the file" },
 ]
 edges = [
-  { id = "calls", path = "M160 46H213" },
-  { id = "stands", path = "M410 46H357" },
-  { id = "inner", path = "M485 72V186H357" },
-  { id = "is", path = "M285 160V74" },
+  { id = "calls", path = "M128 46H245" },
+  { id = "stands", path = "M419 46H325" },
+  { id = "inner", path = "M485 66V186H356" },
+  { id = "is", path = "M285 166V68" },
 ]
 
 [[steps]]

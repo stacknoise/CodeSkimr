@@ -98,6 +98,43 @@ describe("the scope of a project", () => {
     expect(screen.getByText(/A project of its own is not needed/)).toBeInTheDocument();
   });
 
+  it("narrows the folder tree by the search and keeps the folders above a hit", async () => {
+    await openScope();
+    fireEvent.input(screen.getByRole("searchbox", { name: "Search folders …" }), {
+      target: { value: "lib" },
+    });
+    expect(screen.queryByRole("checkbox", { name: /cli$/ })).toBeNull();
+    expect(screen.getByRole("checkbox", { name: /vendor$/ })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /lib$/ })).toBeInTheDocument();
+    fireEvent.input(screen.getByRole("searchbox", { name: "Search folders …" }), {
+      target: { value: "nothing" },
+    });
+    expect(screen.getByText("No folder matches the search.")).toBeInTheDocument();
+  });
+
+  it("folds one folder and all folders shut and open again", async () => {
+    await openScope();
+    fireEvent.input(screen.getByRole("searchbox", { name: "Search folders …" }), {
+      target: { value: "lib" },
+    });
+    expect(screen.getByRole("button", { name: "Collapse all" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Expand all" })).toHaveAttribute(
+      "title",
+      "During a search the tree is always open.",
+    );
+    fireEvent.input(screen.getByRole("searchbox", { name: "Search folders …" }), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Collapse folder" }));
+    expect(screen.queryByRole("checkbox", { name: /lib$/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Expand folder" }));
+    expect(screen.getByRole("checkbox", { name: /lib$/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
+    expect(screen.queryByRole("checkbox", { name: /lib$/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
+    expect(screen.getByRole("checkbox", { name: /lib$/ })).toBeInTheDocument();
+  });
+
   it("shows the card of an abapGit repository with the objects by type", async () => {
     await openScope({
       ...SCOPE,

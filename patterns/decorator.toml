@@ -4,16 +4,16 @@ category = "structure"
 
 [diagram]
 nodes = [
-  { id = "caller", x = 20, y = 20, w = 140, title = "Caller", sub = "send(msg)", dashed = true },
-  { id = "iface", x = 215, y = 20, w = 140, title = "Notifier", sub = "send(msg)" },
-  { id = "logging", x = 410, y = 20, w = 140, title = "Logging", sub = "wraps a Notifier" },
-  { id = "email", x = 215, y = 160, w = 140, title = "Email", sub = "send" },
+  { id = "caller", x = 52, y = 26, w = 76, title = "Caller", sub = "send(msg)", dashed = true },
+  { id = "iface", x = 247, y = 26, w = 76, title = "Notifier", sub = "send(msg)" },
+  { id = "logging", x = 423, y = 26, w = 114, title = "Logging", sub = "wraps a Notifier" },
+  { id = "email", x = 247, y = 166, w = 76, title = "Email", sub = "send" },
 ]
 edges = [
-  { id = "calls", path = "M160 46H213" },
-  { id = "wraps", path = "M410 46H357", label_x = 384, label_y = 38 },
-  { id = "inner", path = "M480 72V186H357" },
-  { id = "is", path = "M285 160V74" },
+  { id = "calls", path = "M128 46H245" },
+  { id = "wraps", path = "M423 46H325", label_x = 384, label_y = 38 },
+  { id = "inner", path = "M480 66V186H325" },
+  { id = "is", path = "M285 166V68" },
 ]
 
 [[steps]]

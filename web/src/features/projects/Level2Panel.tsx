@@ -1,6 +1,7 @@
 import { createSignal, onMount, Show } from "solid-js";
 import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { Code } from "../../shared/code/Code";
 import {
   COPIED_MS,
   ESCAPE_KEY,
@@ -8,6 +9,7 @@ import {
   LEVEL2_CONFIG_SNIPPET,
   LEVEL2_ERROR,
   LEVEL2_PANEL_ID_PREFIX,
+  LEVEL2_SNIPPET_PATH,
   LEVEL2_PHASE,
   LEVEL2_STATE,
 } from "./consts";
@@ -89,7 +91,9 @@ function Explain(props: { view: Level2View }) {
             </Show>
             <Show when={known().state === LEVEL2_STATE.notEnabled}>
               <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_EXPLAIN_NOT_ENABLED)}</p>
-              <pre class={styles.snippet}>{LEVEL2_CONFIG_SNIPPET}</pre>
+              <pre class={styles.snippet}>
+                <Code path={LEVEL2_SNIPPET_PATH} text={LEVEL2_CONFIG_SNIPPET} />
+              </pre>
               <p class={styles.path}>{t(I18N_KEYS.PROJECTS_LEVEL2_CONFIG_FILE)}</p>
             </Show>
           </>

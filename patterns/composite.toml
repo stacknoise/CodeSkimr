@@ -4,16 +4,16 @@ category = "structure"
 
 [diagram]
 nodes = [
-  { id = "client", x = 20, y = 20, w = 140, title = "Caller", sub = "size()", dashed = true },
-  { id = "iface", x = 215, y = 20, w = 140, title = "Node", sub = "size()" },
-  { id = "file", x = 215, y = 160, w = 140, title = "File", sub = "size" },
-  { id = "folder", x = 410, y = 20, w = 150, title = "Folder", sub = "sums its children" },
+  { id = "client", x = 52, y = 26, w = 76, title = "Caller", sub = "size()", dashed = true },
+  { id = "iface", x = 247, y = 26, w = 76, title = "Node", sub = "size()" },
+  { id = "file", x = 247, y = 166, w = 76, title = "File", sub = "size" },
+  { id = "folder", x = 425, y = 26, w = 120, title = "Folder", sub = "sums its children" },
 ]
 edges = [
-  { id = "calls", path = "M160 46H213" },
-  { id = "isleaf", path = "M285 160V74" },
-  { id = "isgroup", path = "M410 46H357" },
-  { id = "holds", path = "M485 72V186H357", label_x = 490, label_y = 130 },
+  { id = "calls", path = "M128 46H245" },
+  { id = "isleaf", path = "M285 166V68" },
+  { id = "isgroup", path = "M425 46H325" },
+  { id = "holds", path = "M485 66V186H325", label_x = 490, label_y = 130 },
 ]
 
 [[steps]]

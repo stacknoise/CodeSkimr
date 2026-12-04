@@ -45,10 +45,10 @@ export const ARROW_VIEW_BOX = "0 0 10 10";
 export const ARROW_SIZE = 7;
 export const ARROW_REF = { x: 9, y: 5 } as const;
 export const ARROW_SHAPE = "M0 0L10 5L0 10z";
-export const BOX_HEIGHT = 52;
+export const BOX_HEIGHT = 40;
 export const BOX_RADIUS = 8;
-export const TITLE_OFFSET = 22;
-export const SUB_OFFSET = 40;
+export const TITLE_OFFSET = 17;
+export const SUB_OFFSET = 32;
 export const TEXT_MIDDLE = "middle";
 
 /** The first lesson of the list, and the id of the page when there is none. */
