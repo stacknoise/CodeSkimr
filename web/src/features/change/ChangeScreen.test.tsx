@@ -250,6 +250,17 @@ describe("ChangeScreen, view Impact", () => {
     expect(panel.getByText("adapted in the change")).toBeInTheDocument();
   });
 
+  it("says under the usages that their lines belong to the older snapshot", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    const panel = within(
+      await screen.findByRole("region", { name: "Usages of the selected symbol" }),
+    );
+    expect(
+      panel.getByText(/^The lines of the usages belong to the older snapshot of .+\./),
+    ).toBeInTheDocument();
+  });
+
   it("moves between the views with the arrow keys of the tab list", async () => {
     serveChange();
     render(() => <ChangeScreen />);

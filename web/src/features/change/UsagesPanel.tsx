@@ -9,6 +9,8 @@ import { Pill } from "../../shared/ui/Pill";
 import { CERTAINTY } from "../../shared/certainty/consts";
 import { CertaintyFilter, PreliminaryChip } from "../../shared/certainty/CertaintyFilter";
 import { byCertainty, certaintyCounts, hiddenByFilter } from "../../shared/certainty/filter";
+import { moment } from "../scan/moment";
+import type { ScanEntry } from "../scan/types";
 import { ChangeName } from "./ChangeName";
 import {
   CAUSE,
@@ -267,7 +269,7 @@ function Usages(props: { impact: SymbolImpactOut }) {
 
 /** The panel on the right of the impact: what changed in the selected symbol and the usages the
  * change can break, with the checklist of the places that were not touched (mock erw-auswirkung). */
-export function UsagesPanel(props: { row: ImpactRow }) {
+export function UsagesPanel(props: { row: ImpactRow; base: ScanEntry }) {
   return (
     <section
       class={cx(parts.card, styles.panel)}
@@ -291,6 +293,9 @@ export function UsagesPanel(props: { row: ImpactRow }) {
       </Show>
       <div class={parts.notes}>
         <p class={styles.footer}>{t(I18N_KEYS.CHANGE_VIEW_CHECKLIST_NOTE)}</p>
+        <p class={styles.footer}>
+          {t(I18N_KEYS.CHANGE_VIEW_LINES_NOTE, { time: moment(props.base.created) })}
+        </p>
         <p class={styles.footer}>{t(I18N_KEYS.COMPARE_DIRECT_ONLY_NOTE)}</p>
       </div>
     </section>
