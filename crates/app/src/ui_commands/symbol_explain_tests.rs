@@ -134,14 +134,14 @@ fn a_type_has_no_body_to_explain() {
 fn a_language_without_a_flow_description_is_not_covered() {
     let fixture = Fixture::new();
     fs::write(
-        fixture.root.path().join("app/tool.py"),
-        "def total(prices):\n    return sum(prices)\n",
+        fixture.root.path().join("app/Tool.kt"),
+        "fun total(prices: List<Int>): Int {\n    return prices.sum()\n}\n",
     )
     .unwrap();
     let project = added(&fixture);
     let refused = fixture.call(
         "symbols.explain",
-        json!({ "project": project, "name": "tool.total" }),
+        json!({ "project": project, "name": "total" }),
     );
     assert_eq!(refused.unwrap_err(), "XPL-202");
 }
