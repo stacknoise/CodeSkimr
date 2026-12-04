@@ -64,21 +64,30 @@ a neutral working folder, no `DOCKER_HOST`, `DOCKER_CONTEXT`, `CONTAINER_HOST` o
 `CliEngine` implements `ContainerEngine` by starting the program of Docker or Podman.
 
 - The program is found by its absolute path in the search path of the user; relative entries
-  (the working folder, the project) are never searched. It runs with a neutral working folder,
+  (the working folder) and folders inside the project, also through a link, are never used. It runs with a neutral working folder,
   its input closed, and arguments as an argument vector, never through a shell.
 - Its environment is an allow list (`PATH`, the home and profile folders, `XDG_RUNTIME_DIR` and a
   few more). `DOCKER_HOST`, `DOCKER_CONTEXT`, `CONTAINER_HOST` and `DOCKER_CONFIG` are not passed
-  on, so a variable in the environment cannot point the run at another daemon.
+  on, so a variable in the environment cannot point the run at another daemon. The configuration
+  files of the user stay readable (the engine needs its connections), so a remote daemon that
+  the user has set as the default there is still used: see the required points below.
 - What the program prints is cut to one short line before it goes into an error.
 - `copy_in` stages exactly the listed regular files in a new folder of the scratch directory
-  (`project/` with the files, an empty `output/`), makes the folders and files writable for every
-  user (the indexer runs as a user that is not root and the copy is owned by root), and copies
-  that folder into the work folder with `cp`. Links are refused.
+  (`project/` with the files, an empty `output/`) and copies that folder into the work folder
+  with `cp`. The folder of a file is resolved and must lie inside the resolved project folder,
+  the file must not be a link, and it is opened once and copied from that handle (on Unix it must
+  be the file that was checked). `project/` and `output/` are made writable for every user, with
+  no setuid, setgid or sticky bit, because the indexer runs as a user that is not root and the
+  copy is owned by root; the staging folder above them stays at mode 0700. The call ends on
+  cancel and after a time limit.
 - `copy_out` reads the tar stream of `cp container:path -`. Only one regular file is accepted,
   it is created anew (never over an existing file or through a link), and reading stops when the
-  file is larger than the limit; nothing is left behind then.
+  file is larger than the limit; nothing is left behind then. It ends on cancel and after a time
+  limit.
 - `start` waits for the end of `start --attach`; at the time limit or on cancel the container is
-  killed. The exit code and the memory-kill flag come from `inspect`.
+  killed. Console output is read to the end and thrown away after 4 MiB, because closing the pipe
+  would end the program while the container goes on. The exit code and the memory-kill flag come
+  from `inspect` and count only if the state is `exited`.
 - `remove_run` removes containers and volumes by the label `codeskimr.run=<id>` and checks by
   listing that nothing is left; if a listing fails it does not claim that nothing is left.
 
@@ -87,3 +96,14 @@ ignored in CI. Run them with `CODESKIMR_TEST_IMAGE=<image> cargo test -p codeski
 --test engine -- --ignored`. They were run against Docker Engine 29 on Linux with an image made
 by `docker import` from a few host binaries. Not yet measured: Podman, Docker Desktop on Windows
 and macOS (the modes of files that come from a Windows host).
+
+Required before the runner is wired in (step 2b-2), from the reviews of step 2b-1:
+
+- The real-engine tests of `tests/engine` run in CI against Docker and against Podman (issue
+  #1378). Until then they are ignored there and were run by hand.
+- `check` recognises a daemon that is not local, or the documentation says plainly that the
+  engine configuration of the user decides the daemon (issue #1377).
+- `inspect` of the container after `create` confirms the hardening (user, read-only root,
+  capabilities, network) that the argument list asked for.
+- Podman, Docker Desktop on Windows and macOS (the modes of files that come from a Windows host)
+  and rootless Docker are measured.

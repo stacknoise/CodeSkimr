@@ -3,7 +3,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use codeskimr_application::cancel::CancelToken;
-use codeskimr_application::ports::{ContainerEngine, EngineFailure, EngineKind};
+use codeskimr_application::ports::{ContainerEngine, CopyIn, CopyOut, EngineFailure, EngineKind};
 use codeskimr_container::{CliEngine, Daemon, Engine, classify_info};
 use codeskimr_domain::RelativePath;
 
@@ -14,7 +14,14 @@ fn image() -> String {
 fn engine(scratch: &Path) -> CliEngine {
     let source: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     let path = std::env::var_os("PATH").unwrap();
-    CliEngine::new(EngineKind::Docker, &path, scratch.to_path_buf(), &source).unwrap()
+    CliEngine::new(
+        EngineKind::Docker,
+        &path,
+        Path::new("/nonexistent-project"),
+        scratch.to_path_buf(),
+        &source,
+    )
+    .unwrap()
 }
 
 /// Arguments of `create` like those of `create_args`, but for an image without a digest.
@@ -72,26 +79,27 @@ fn the_engine_reports_itself_and_the_image() {
     assert!(!engine.has_image("codeskimr-no-such-image").unwrap());
 }
 
+fn out_job<'a>(container: &'a str, to: &'a Path, max_bytes: u64) -> CopyOut<'a> {
+    CopyOut {
+        container,
+        from: "/work/output/index.scip",
+        to,
+        max_bytes,
+    }
+}
+
 fn check_copy_out(engine: &CliEngine, run: &str, scratch: &Path) {
     let out = scratch.join("index.scip");
+    let small = scratch.join("small");
+    let name = format!("codeskimr-{run}-indexer");
     engine
-        .copy_out(
-            &format!("codeskimr-{run}-indexer"),
-            "/work/output/index.scip",
-            &out,
-            1024,
-        )
+        .copy_out(&out_job(&name, &out, 1024), &CancelToken::new())
         .unwrap();
     let listing = std::fs::read_to_string(&out).unwrap();
     assert!(listing.contains("pom.xml") && listing.contains("src"));
     assert!(!listing.contains(".env"));
     assert_eq!(
-        engine.copy_out(
-            &format!("codeskimr-{run}-indexer"),
-            "/work/output/index.scip",
-            &scratch.join("small"),
-            1
-        ),
+        engine.copy_out(&out_job(&name, &small, 1), &CancelToken::new()),
         Err(EngineFailure::TooLarge)
     );
     assert!(!scratch.join("small").exists());
@@ -119,10 +127,13 @@ fn a_run_copies_in_runs_as_a_plain_user_copies_out_and_leaves_nothing() {
     let root = project();
     engine
         .copy_in(
-            &format!("codeskimr-{run}-indexer"),
-            root.path(),
-            &files(),
-            "/work",
+            &CopyIn {
+                container: &format!("codeskimr-{run}-indexer"),
+                root: root.path(),
+                files: &files(),
+                work: "/work",
+            },
+            &CancelToken::new(),
         )
         .unwrap();
     let exit = engine
@@ -166,4 +177,30 @@ fn a_run_that_takes_too_long_or_is_cancelled_is_killed_and_removed() {
         assert_eq!(result, Err(expected));
         assert!(engine.remove_run(run));
     }
+}
+
+#[test]
+#[ignore = "needs a local container engine"]
+fn a_run_with_a_lot_of_output_is_still_waited_for() {
+    let scratch = tempfile::tempdir().unwrap();
+    let engine = engine(scratch.path());
+    let run = "it4";
+    let name = format!("codeskimr-{run}-indexer");
+    // More than 8 MiB on the standard output, then a pause, then the exit with code 3.
+    let script = "i=0; while [ $i -lt 90 ]; do cat /bin/sh /bin/ls; i=$((i+1)); done; exit 3";
+    engine
+        .create_volume(&format!("codeskimr-{run}-work"), run)
+        .unwrap();
+    engine
+        .create(&create_args(run, &["sh", "-c", script]))
+        .unwrap();
+    let exit = engine
+        .start(&name, Duration::from_secs(120), &CancelToken::new())
+        .unwrap();
+    assert_eq!(
+        exit.code,
+        Some(3),
+        "the container had ended when the call returned"
+    );
+    assert!(engine.remove_run(run));
 }

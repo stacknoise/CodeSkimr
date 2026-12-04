@@ -313,7 +313,7 @@ pub const KILL_ARGS: &[&str] = &["kill"];
 pub const STATE_ARGS: &[&str] = &[
     "inspect",
     "--format",
-    "{{.State.ExitCode}} {{.State.OOMKilled}}",
+    "{{.State.ExitCode}} {{.State.OOMKilled}} {{.State.Status}}",
 ];
 /// Containers of a run, by label, ids only.
 pub const LIST_CONTAINERS_ARGS: &[&str] = &["ps", "--all", "--quiet", "--filter"];
@@ -394,3 +394,11 @@ pub const NO_STATE_TEXT: &str = "the engine gave no state of the container";
 pub const WRITABLE_BITS: u32 = 0o666;
 /// What the error says when the folder for staging cannot be made.
 pub const STAGING_FAILED_TEXT: &str = "the files cannot be staged for the copy";
+
+/// The state of a container that has ended; only then are the exit code and the kill flag final.
+pub const EXITED_STATUS: &str = "exited";
+/// Mode bits that may be set on a staged file: no setuid, setgid or sticky bit.
+pub const MODE_MASK: u32 = 0o777;
+
+/// Mode bits of the staging folder itself: only the owner may enter it.
+pub const PRIVATE_DIR_MODE: u32 = 0o700;

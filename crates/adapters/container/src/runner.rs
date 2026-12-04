@@ -11,9 +11,9 @@ use std::sync::Arc;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    ContainerEngine, ContainerPlan, EngineFailure, EngineKind, IndexArtifact, IndexJob,
-    IndexRunner, IndexerSpec, IndexerStatus, PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT, ToolIssue,
-    ToolProblem,
+    ContainerEngine, ContainerPlan, CopyIn, CopyOut, EngineFailure, EngineKind, IndexArtifact,
+    IndexJob, IndexRunner, IndexerSpec, IndexerStatus, PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT,
+    ToolIssue, ToolProblem,
 };
 
 use crate::args::{ContainerSpec, Network, create_args};
@@ -126,15 +126,13 @@ impl ContainerIndexRunner {
         Ok(format!("{:032x}", u128::from_be_bytes(bytes)))
     }
 
-    fn run_container(
+    /// Makes the volume and the container and copies the project in.
+    fn prepare(
         &self,
         job: &IndexJob<'_>,
         spec: &ContainerSpec,
         cancel: &CancelToken,
-    ) -> Result<IndexArtifact, ContainerRunError> {
-        if cancel.is_cancelled() {
-            return Err(ContainerRunError::Cancelled);
-        }
+    ) -> Result<(), ContainerRunError> {
         let args = create_args(spec).map_err(|error| failed(Failure::Spec(error)))?;
         if let Some((volume, _)) = &spec.volume {
             self.engine
@@ -146,9 +144,25 @@ impl ContainerIndexRunner {
             .map_err(|failure| engine_failed(&failure))?;
         let root = job.permit.project_root();
         let files = project_files(root).map_err(|error| failed(Failure::Copy(error)))?;
-        self.engine
-            .copy_in(&spec.name, root, &files, WORK_DIR)
-            .map_err(|failure| engine_failed(&failure))?;
+        let copy = CopyIn {
+            container: &spec.name,
+            root,
+            files: &files,
+            work: WORK_DIR,
+        };
+        self.engine.copy_in(&copy, cancel).map_err(started_failed)
+    }
+
+    fn run_container(
+        &self,
+        job: &IndexJob<'_>,
+        spec: &ContainerSpec,
+        cancel: &CancelToken,
+    ) -> Result<IndexArtifact, ContainerRunError> {
+        if cancel.is_cancelled() {
+            return Err(ContainerRunError::Cancelled);
+        }
+        self.prepare(job, spec, cancel)?;
         if cancel.is_cancelled() {
             return Err(ContainerRunError::Cancelled);
         }
@@ -166,19 +180,33 @@ impl ContainerIndexRunner {
         if exit.code != Some(0) {
             return Err(failed(Failure::Exit(exit.code)));
         }
-        self.fetch_index(&spec.name, job.limits.max_output_bytes)
+        self.fetch_index(&spec.name, job.limits.max_output_bytes, cancel)
     }
 
-    fn fetch_index(&self, name: &str, largest: u64) -> Result<IndexArtifact, ContainerRunError> {
+    fn fetch_index(
+        &self,
+        name: &str,
+        largest: u64,
+        cancel: &CancelToken,
+    ) -> Result<IndexArtifact, ContainerRunError> {
         let folder = tempfile::Builder::new()
             .prefix(OUTPUT_DIR_PREFIX)
             .tempdir_in(&self.data_dir)
             .map_err(|error| failed(Failure::Io(error.to_string())))?;
         let target = folder.path().join(HOST_INDEX_FILE);
         self.engine
-            .copy_out(name, CONTAINER_INDEX_FILE, &target, largest)
+            .copy_out(
+                &CopyOut {
+                    container: name,
+                    from: CONTAINER_INDEX_FILE,
+                    to: &target,
+                    max_bytes: largest,
+                },
+                cancel,
+            )
             .map_err(|failure| match failure {
                 EngineFailure::TooLarge => ContainerRunError::OutputTooLarge,
+                EngineFailure::Cancelled | EngineFailure::TimedOut => started_failed(failure),
                 _ => failed(Failure::NoIndex),
             })?;
         let found = std::fs::symlink_metadata(&target).map_err(|_| failed(Failure::NoIndex))?;

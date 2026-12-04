@@ -13,11 +13,13 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use codeskimr_application::cancel::CancelToken;
-use codeskimr_application::ports::{ContainerEngine, EngineExit, EngineFailure, EngineKind};
+use codeskimr_application::ports::{
+    ContainerEngine, CopyIn, CopyOut, EngineExit, EngineFailure, EngineKind,
+};
 
 use crate::consts::{
     COPY_COMMAND, COPY_CONTENTS_SUFFIX, COPY_PATH_SEPARATOR, COPY_SECONDS, COPY_TO_STDOUT,
-    ENGINE_ENV_ALLOW, IMAGE_INSPECT_ARGS, INFO_ARGS, KILL_ARGS, LABEL_FILTER,
+    ENGINE_ENV_ALLOW, EXITED_STATUS, IMAGE_INSPECT_ARGS, INFO_ARGS, KILL_ARGS, LABEL_FILTER,
     LABEL_VALUE_SEPARATOR, LIST_CONTAINERS_ARGS, LIST_VOLUMES_ARGS, MESSAGE_LIMIT_CHARS,
     NO_STATE_TEXT, NOT_FOUND_TEXT, NOT_STARTED_TEXT, OOM_TRUE, OUTPUT_LIMIT_BYTES, POLL_MILLIS,
     QUICK_SECONDS, REMOVE_CONTAINERS_ARGS, REMOVE_VOLUMES_ARGS, RUN_LABEL_KEY, START_ARGS,
@@ -44,19 +46,22 @@ pub struct CliEngine {
 }
 
 impl CliEngine {
-    /// The engine `kind`, found by its absolute path in `search_path`. `scratch` is the neutral
-    /// working folder of the program and the place where files are staged for a copy. `source_env`
-    /// is the environment of the application; only the allow list is taken from it.
+    /// The engine `kind`, found by its absolute path in `search_path`. A folder of the search
+    /// path that lies inside `project_root` is skipped, and so is a program that resolves into it.
+    /// `scratch` is the neutral working folder of the program and the place where files are
+    /// staged for a copy. `source_env` is the environment of the application; only the allow list
+    /// is taken from it.
     ///
     /// # Errors
     /// [`EngineFailure::Unavailable`] if the program is not found.
     pub fn new(
         kind: EngineKind,
         search_path: &OsStr,
+        project_root: &Path,
         scratch: PathBuf,
         source_env: &[(OsString, OsString)],
     ) -> Result<Self, EngineFailure> {
-        let program = locate(program_name(kind), search_path)
+        let program = locate(program_name(kind), search_path, project_root)
             .ok_or_else(|| EngineFailure::Unavailable(NOT_FOUND_TEXT.to_owned()))?;
         let env = source_env
             .iter()
@@ -161,25 +166,34 @@ fn label_filter(run_id: &str) -> String {
 }
 
 /// The absolute path of `name` in the folders of `search_path`; relative entries (the working
-/// folder) are never searched.
-fn locate(name: &str, search_path: &OsStr) -> Option<PathBuf> {
+/// folder) and everything that lies inside `project_root`, also through a link, are never used.
+fn locate(name: &str, search_path: &OsStr, project_root: &Path) -> Option<PathBuf> {
+    let avoid = project_root.canonicalize().ok();
+    let outside = |path: &Path| {
+        path.canonicalize()
+            .ok()
+            .is_some_and(|real| avoid.as_ref().is_none_or(|root| !real.starts_with(root)))
+    };
     std::env::split_paths(search_path)
-        .filter(|folder| folder.is_absolute())
+        .filter(|folder| folder.is_absolute() && outside(folder))
         .flat_map(|folder| {
             [
                 folder.join(name),
                 folder.join(format!("{name}{WINDOWS_PROGRAM_SUFFIX}")),
             ]
         })
-        .find(|candidate| candidate.is_file())
+        .find(|candidate| candidate.is_file() && outside(candidate))
 }
 
-/// Reads the output of a call in a thread, so a full pipe never blocks the call.
+/// Reads the output of a call in a thread, so a full pipe never blocks the call. What comes after
+/// the limit is read and thrown away: closing the pipe would end the program with an error while
+/// the container goes on.
 fn reader<R: Read + Send + 'static>(pipe: Option<R>) -> std::thread::JoinHandle<Vec<u8>> {
     std::thread::spawn(move || {
         let mut bytes = Vec::new();
-        if let Some(pipe) = pipe {
-            let _read = pipe.take(OUTPUT_LIMIT_BYTES).read_to_end(&mut bytes);
+        if let Some(mut pipe) = pipe {
+            let _read = (&mut pipe).take(OUTPUT_LIMIT_BYTES).read_to_end(&mut bytes);
+            let _rest = std::io::copy(&mut pipe, &mut std::io::sink());
         }
         bytes
     })
@@ -211,6 +225,30 @@ fn wait(
             return Err(failure);
         }
         std::thread::sleep(Duration::from_millis(POLL_MILLIS));
+    }
+}
+
+/// Waits for the result of the reading thread; a time limit or a raised cancel ends the wait.
+fn await_copy(
+    result: &std::sync::mpsc::Receiver<Result<(), EngineFailure>>,
+    limit: Duration,
+    cancel: &CancelToken,
+) -> Result<(), EngineFailure> {
+    let deadline = Instant::now() + limit;
+    loop {
+        match result.recv_timeout(Duration::from_millis(POLL_MILLIS)) {
+            Ok(done) => return done,
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                return Err(EngineFailure::Failed(NOT_STARTED_TEXT.to_owned()));
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+        }
+        if cancel.is_cancelled() {
+            return Err(EngineFailure::Cancelled);
+        }
+        if Instant::now() >= deadline {
+            return Err(EngineFailure::TimedOut);
+        }
     }
 }
 
@@ -251,18 +289,12 @@ impl ContainerEngine for CliEngine {
         self.succeed(&args, &[]).map(drop)
     }
 
-    fn copy_in(
-        &self,
-        name: &str,
-        root: &Path,
-        files: &[codeskimr_domain::RelativePath],
-        work: &str,
-    ) -> Result<(), EngineFailure> {
-        let staged = stage(&self.scratch, root, files)?;
+    fn copy_in(&self, job: &CopyIn<'_>, cancel: &CancelToken) -> Result<(), EngineFailure> {
+        let staged = stage(&self.scratch, job.root, job.files, cancel)?;
         let source = format!("{}{COPY_CONTENTS_SUFFIX}", staged.path().display());
-        let target = format!("{name}{COPY_PATH_SEPARATOR}{work}");
+        let target = format!("{}{COPY_PATH_SEPARATOR}{}", job.container, job.work);
         let limit = Duration::from_secs(COPY_SECONDS);
-        let done = self.exec(&[COPY_COMMAND, &source, &target], &[], limit, None)?;
+        let done = self.exec(&[COPY_COMMAND, &source, &target], &[], limit, Some(cancel))?;
         if done.code == Some(0) {
             Ok(())
         } else {
@@ -285,32 +317,39 @@ impl ContainerEngine for CliEngine {
         let state = self.succeed(STATE_ARGS, &[name])?;
         let mut parts = state.split_whitespace();
         let code = parts.next().and_then(|text| text.parse::<i32>().ok());
-        let killed = parts
-            .next()
-            .ok_or_else(|| EngineFailure::Failed(NO_STATE_TEXT.to_owned()))?;
+        let killed = parts.next();
+        let status = parts.next();
+        if killed.is_none() || status != Some(EXITED_STATUS) {
+            return Err(EngineFailure::Failed(NO_STATE_TEXT.to_owned()));
+        }
         Ok(EngineExit {
             code,
-            out_of_memory: killed == OOM_TRUE,
+            out_of_memory: killed == Some(OOM_TRUE),
         })
     }
 
-    fn copy_out(
-        &self,
-        name: &str,
-        from: &str,
-        to: &Path,
-        max_bytes: u64,
-    ) -> Result<(), EngineFailure> {
-        let source = format!("{name}{COPY_PATH_SEPARATOR}{from}");
+    fn copy_out(&self, job: &CopyOut<'_>, cancel: &CancelToken) -> Result<(), EngineFailure> {
+        let source = format!("{}{COPY_PATH_SEPARATOR}{}", job.container, job.from);
         let mut child = self
             .command(&[COPY_COMMAND, &source, COPY_TO_STDOUT], &[])
             .spawn()
             .map_err(|_| EngineFailure::Unavailable(NOT_STARTED_TEXT.to_owned()))?;
-        let stdout = child.stdout.take();
-        let result = stdout.map_or(Ok(()), |pipe| read_single_file(pipe, to, max_bytes));
+        let Some(pipe) = child.stdout.take() else {
+            return Err(EngineFailure::Unavailable(NOT_STARTED_TEXT.to_owned()));
+        };
+        let (target, max_bytes) = (job.to.to_path_buf(), job.max_bytes);
+        let (done, result) = std::sync::mpsc::channel();
+        let reading = std::thread::spawn(move || {
+            let _sent = done.send(read_single_file(pipe, &target, max_bytes));
+        });
+        let outcome = await_copy(&result, Duration::from_secs(COPY_SECONDS), cancel);
         let _stopped = child.kill();
         let _waited = child.wait();
-        result
+        let _joined = reading.join();
+        if outcome.is_err() {
+            let _removed = std::fs::remove_file(job.to);
+        }
+        outcome
     }
 
     fn remove_run(&self, run_id: &str) -> bool {
@@ -333,15 +372,37 @@ mod tests {
     #[test]
     fn the_program_is_found_only_by_an_absolute_folder() {
         let folder = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
         std::fs::write(folder.path().join("docker"), "").unwrap();
         let absolute = std::env::join_paths([folder.path()]).unwrap();
         assert_eq!(
-            locate("docker", &absolute),
+            locate("docker", &absolute, project.path()),
             Some(folder.path().join("docker"))
         );
         let relative = std::env::join_paths([".", ""]).unwrap();
-        assert_eq!(locate("docker", &relative), None);
-        assert_eq!(locate("podman", &absolute), None);
+        assert_eq!(locate("docker", &relative, project.path()), None);
+        assert_eq!(locate("podman", &absolute, project.path()), None);
+    }
+
+    #[test]
+    fn a_program_inside_the_project_is_never_used() {
+        let project = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(project.path().join("bin")).unwrap();
+        std::fs::write(project.path().join("bin/docker"), "").unwrap();
+        let search = std::env::join_paths([project.path().join("bin")]).unwrap();
+        assert_eq!(locate("docker", &search, project.path()), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_program_that_links_into_the_project_is_never_used() {
+        let project = tempfile::tempdir().unwrap();
+        std::fs::write(project.path().join("docker"), "").unwrap();
+        let folder = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(project.path().join("docker"), folder.path().join("docker"))
+            .unwrap();
+        let search = std::env::join_paths([folder.path()]).unwrap();
+        assert_eq!(locate("docker", &search, project.path()), None);
     }
 
     #[test]
@@ -370,6 +431,7 @@ mod tests {
         let engine = CliEngine::new(
             EngineKind::Docker,
             &search,
+            Path::new("/nonexistent-project"),
             folder.path().to_path_buf(),
             &source,
         )
