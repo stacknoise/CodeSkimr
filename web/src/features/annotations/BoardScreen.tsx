@@ -3,6 +3,8 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { cx } from "../../shared/ui/cx";
+import { BareButton } from "../../shared/ui/Button";
+import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import { deleteAnnotation, updateAnnotation } from "./api";
 import {
   boardNoteList,
@@ -38,7 +40,6 @@ import { annotationChanges, change } from "./store";
 import type { Annotation } from "./types";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { whileScanning } from "../projects/busy";
-import { BareButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import { InProject } from "./InProject";
 import styles from "./BoardScreen.module.css";
@@ -199,19 +200,6 @@ function Column(props: { project: number; status: TaskStatus; tasks: Annotation[
   );
 }
 
-/** A switch of the head that shows tasks or notes, with the number of what it shows. */
-function ViewButton(props: { label: string; on: boolean; onPick: () => void }) {
-  return (
-    <BareButton
-      class={cx(styles.view, props.on && styles.on)}
-      aria-pressed={props.on}
-      onClick={props.onPick}
-    >
-      {props.label}
-    </BareButton>
-  );
-}
-
 /** The filters of the tasks: they make no sense for notes. */
 function TaskFilters(props: { filters: Filters; onChange: (next: Filters) => void }) {
   const set = (key: keyof Filters) =>
@@ -249,18 +237,21 @@ function Head(props: {
   return (
     <div class={styles.bar}>
       <h1 class={styles.title}>{t(I18N_KEYS.BOARD_TITLE)}</h1>
-      <div class={styles.views} role="group" aria-label={t(I18N_KEYS.BOARD_VIEW_LABEL)}>
-        <ViewButton
-          label={t(I18N_KEYS.BOARD_CHIP_TASKS, { count: openTasks(boardTasks()) })}
-          on={props.view === VIEW.tasks}
-          onPick={() => props.onView(VIEW.tasks)}
-        />
-        <ViewButton
-          label={t(I18N_KEYS.BOARD_CHIP_NOTES, { count: boardNoteList().length })}
-          on={props.view === VIEW.notes}
-          onPick={() => props.onView(VIEW.notes)}
-        />
-      </div>
+      <ToggleGroup
+        label={t(I18N_KEYS.BOARD_VIEW_LABEL)}
+        options={[
+          {
+            id: VIEW.tasks,
+            text: t(I18N_KEYS.BOARD_CHIP_TASKS, { count: openTasks(boardTasks()) }),
+          },
+          {
+            id: VIEW.notes,
+            text: t(I18N_KEYS.BOARD_CHIP_NOTES, { count: boardNoteList().length }),
+          },
+        ]}
+        value={props.view}
+        onChange={props.onView}
+      />
       <span class={styles.fill} />
       <Show when={props.view === VIEW.tasks}>
         <TaskFilters filters={props.filters} onChange={props.onChange} />

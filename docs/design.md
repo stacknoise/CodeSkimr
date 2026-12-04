@@ -48,7 +48,7 @@ In a list of symbols only a click on the symbol name opens the explorer (`Explor
 
 ## 7. Code
 
-Code is shown with `shared/code/Code` (syntax colours, clean formatting, fixed-width font, no ligatures), never as plain text in a `<pre>`. check: `shared/code/codePlain.test.ts` (#1224): a plain `<pre>` outside `shared/code` names its reason with the marker `code-plain:`; seven files that still show code or data in a plain block are on a list that only shrinks (#1249). A test, not ESLint, like the other guards of this page.
+Code is shown with `shared/code/Code` (syntax colours, clean formatting, fixed-width font, no ligatures), never as plain text in a `<pre>`. check: `shared/code/codePlain.test.ts` (#1224): a plain `<pre>` outside `shared/code` either holds a `<Code>` (the `<pre>` is the frame) or names its reason with the marker `code-plain:`; the list of known gaps is empty (#1249). A test, not ESLint, like the other guards of this page.
 
 ## 8. Themes, colours, type
 

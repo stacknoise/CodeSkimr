@@ -318,3 +318,6 @@ export const KEY_SEPARATOR = "\u0001";
 
 /** The key under which the width of the side panel is remembered. */
 export const PANEL_PANE_KEY = "instructions.review-panel";
+
+/** The name of a code block of an instruction: its language is not known, so it shows plain. */
+export const MARKDOWN_CODE_PATH = "block.txt";

@@ -480,3 +480,6 @@ export const DB_AUTOINDEX_PREFIX = "sqlite_autoindex_";
 
 /** The role of a choice in a group of radio buttons (the kind of source). */
 export const RADIO_ROLE = "radio";
+
+/** The name that gives the snippet for `config.toml` the colours of TOML. */
+export const LEVEL2_SNIPPET_PATH = "config.toml";

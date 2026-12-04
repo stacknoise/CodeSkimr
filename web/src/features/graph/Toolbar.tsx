@@ -1,8 +1,8 @@
 import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { cx } from "../../shared/ui/cx";
-import { BareButton, Button } from "../../shared/ui/Button";
+import { Button } from "../../shared/ui/Button";
+import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import { DEPTHS, LEVEL } from "./consts";
 import type { Level } from "./types";
 import styles from "./Toolbar.module.css";
@@ -32,71 +32,35 @@ export interface CriticalSwitches {
   onOnly: (on: boolean) => void;
 }
 
-/** One button of a group of exclusive choices. */
-function Choice(props: {
-  on: boolean;
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  title?: string | undefined;
-}) {
-  return (
-    <BareButton
-      class={cx(styles.level, props.on && styles.on)}
-      aria-pressed={props.on}
-      disabled={props.disabled}
-      title={props.title}
-      onClick={props.onClick}
-    >
-      {props.label}
-    </BareButton>
-  );
-}
-
 /** The three levels of the map. */
 function Levels(props: ToolbarProps) {
+  const off = props.focusable ? undefined : t(I18N_KEYS.GRAPH_TYPES_PICK);
+  const choose = (level: Level) =>
+    level === LEVEL.types ? props.onTypeFocus() : props.onLevel(level);
   return (
-    <div class={styles.levels} role="group" aria-label={t(I18N_KEYS.GRAPH_LEVEL_LABEL)}>
-      <Choice
-        on={props.level === LEVEL.layers}
-        label={t(I18N_KEYS.GRAPH_MODE_LAYERS)}
-        onClick={() => props.onLevel(LEVEL.layers)}
-      />
-      <Choice
-        on={props.level === LEVEL.namespaces}
-        label={t(I18N_KEYS.GRAPH_MODE_NAMESPACES)}
-        onClick={() => props.onLevel(LEVEL.namespaces)}
-      />
-      <Choice
-        on={props.level === LEVEL.modules}
-        label={t(I18N_KEYS.GRAPH_MODE_MODULES)}
-        onClick={() => props.onLevel(LEVEL.modules)}
-      />
-      <Choice
-        on={props.level === LEVEL.types}
-        label={t(I18N_KEYS.GRAPH_MODE_TYPE_FOCUS)}
-        disabled={!props.focusable}
-        title={props.focusable ? undefined : t(I18N_KEYS.GRAPH_TYPES_PICK)}
-        onClick={props.onTypeFocus}
-      />
-    </div>
+    <ToggleGroup
+      label={t(I18N_KEYS.GRAPH_LEVEL_LABEL)}
+      options={[
+        { id: LEVEL.layers, text: t(I18N_KEYS.GRAPH_MODE_LAYERS) },
+        { id: LEVEL.namespaces, text: t(I18N_KEYS.GRAPH_MODE_NAMESPACES) },
+        { id: LEVEL.modules, text: t(I18N_KEYS.GRAPH_MODE_MODULES) },
+        { id: LEVEL.types, text: t(I18N_KEYS.GRAPH_MODE_TYPE_FOCUS), off },
+      ]}
+      value={props.level}
+      onChange={choose}
+    />
   );
 }
 
 /** The depth of the namespace level. */
 function Depths(props: ToolbarProps) {
   return (
-    <div class={styles.levels} role="group" aria-label={t(I18N_KEYS.GRAPH_DEPTH_LABEL)}>
-      <For each={DEPTHS}>
-        {(item) => (
-          <Choice
-            on={props.depth === item.value}
-            label={t(item.label)}
-            onClick={() => props.onDepth(item.value)}
-          />
-        )}
-      </For>
-    </div>
+    <ToggleGroup
+      label={t(I18N_KEYS.GRAPH_DEPTH_LABEL)}
+      options={DEPTHS.map((item) => ({ id: String(item.value), text: t(item.label) }))}
+      value={String(props.depth)}
+      onChange={(id) => props.onDepth(Number(id))}
+    />
   );
 }
 

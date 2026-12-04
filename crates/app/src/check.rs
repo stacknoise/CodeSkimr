@@ -83,11 +83,20 @@ pub(crate) fn write_baseline(root: &FolderPath, report: &CheckReport) -> Result<
         .chain(&report.findings)
         .cloned()
         .collect();
-    let baseline = Baseline::of(&all);
+    let baseline =
+        Baseline::of(&all).keeping_notes_of(&Baseline::load(&FolderText, root).unwrap_or_default());
+    store_baseline(root, &baseline)?;
+    Ok(baseline.len())
+}
+
+/// Writes `baseline` as the baseline file of the project at `root`.
+///
+/// # Errors
+/// `CFG-108` if the file cannot be written.
+pub(crate) fn store_baseline(root: &FolderPath, baseline: &Baseline) -> Result<(), CodedError> {
     let text = baseline.render()?;
     write_whole(&Path::new(root.as_str()).join(BASELINE_FILE), &text)
-        .map_err(|_| CodedError::new(ErrorCode::BaselineNotWritable))?;
-    Ok(baseline.len())
+        .map_err(|_| CodedError::new(ErrorCode::BaselineNotWritable))
 }
 
 /// The result of `check_folder`, with the largest number of results the configuration lets an
