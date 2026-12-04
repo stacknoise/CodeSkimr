@@ -9,7 +9,7 @@ mod support;
 
 #[cfg(test)]
 mod tests {
-    use super::support::{body, by_name, facts};
+    use super::support::{body, by_name, facts, highlights_compile};
 
     #[test]
     fn decision_points_follow_the_counting_rules() {
@@ -104,5 +104,10 @@ mod tests {
         assert_eq!(literals("constant"), Some(1));
         // 7; `nullptr` is no literal here
         assert_eq!(literals("words"), Some(1));
+    }
+
+    #[test]
+    fn highlights_compile_against_the_grammar() {
+        highlights_compile("cpp", &tree_sitter_cpp::LANGUAGE.into());
     }
 }

@@ -9,7 +9,7 @@ mod support;
 
 #[cfg(test)]
 mod tests {
-    use super::support::{body, by_name, facts};
+    use super::support::{body, by_name, facts, highlights_compile};
 
     #[test]
     fn decision_points_follow_the_counting_rules() {
@@ -82,5 +82,10 @@ mod tests {
         assert_eq!(literals("strings"), Some(4));
         // the value of a local `const` is an exception; 98 counts
         assert_eq!(literals("constant"), Some(1));
+    }
+
+    #[test]
+    fn highlights_compile_against_the_grammar() {
+        highlights_compile("c", &tree_sitter_c::LANGUAGE.into());
     }
 }

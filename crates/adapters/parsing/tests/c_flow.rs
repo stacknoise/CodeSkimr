@@ -2,9 +2,6 @@
 //! what kind each one is, read through the port that the explanation uses.
 
 #[cfg(test)]
-#[path = "common/flow_samples.rs"]
-mod samples;
-#[cfg(test)]
 #[path = "common/flow.rs"]
 mod support;
 
@@ -12,7 +9,6 @@ mod support;
 mod tests {
     use codeskimr_domain::{FlowCase, FlowItem};
 
-    use super::samples::total_items;
     use super::support::{at, else_if_items, read_as, step};
 
     const FILE: &str = "order.c";
@@ -44,6 +40,23 @@ void run(int x) {
     }
     abort();
 }";
+
+    /// A step, a loop, a branch and a return after them.
+    fn total_items() -> Vec<FlowItem> {
+        vec![
+            step(2),
+            FlowItem::Loop {
+                head: at(3, 3),
+                body: vec![step(4)],
+            },
+            FlowItem::Branch {
+                condition: at(5, 5),
+                then: vec![step(7)],
+                otherwise: Vec::new(),
+            },
+            FlowItem::Return(at(9, 9)),
+        ]
+    }
 
     #[test]
     fn a_loop_a_branch_and_a_return_read_as_the_pack_describes_them() {
