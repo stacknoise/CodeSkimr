@@ -4,12 +4,16 @@
 #[cfg(test)]
 #[path = "common/flow.rs"]
 mod support;
+#[cfg(test)]
+#[path = "common/flow_switch.rs"]
+mod switch_items;
 
 #[cfg(test)]
 mod tests {
-    use codeskimr_domain::{FlowCase, FlowItem};
+    use codeskimr_domain::FlowItem;
 
     use super::support::{at, else_if_items, read_as, step};
+    use super::switch_items::default_switch;
 
     const FILE: &str = "order.py";
 
@@ -60,21 +64,7 @@ mod tests {
 
     #[test]
     fn a_loop_a_match_a_try_and_a_raise_read_as_their_kinds() {
-        let switch = FlowItem::Switch {
-            head: at(2, 2),
-            cases: vec![
-                FlowCase {
-                    items: vec![step(4), FlowItem::Continue],
-                },
-                FlowCase {
-                    items: vec![FlowItem::Break],
-                },
-                FlowCase {
-                    items: vec![FlowItem::Return(at(9, 9))],
-                },
-            ],
-            has_default: true,
-        };
+        let switch = default_switch(9);
         let wanted = vec![
             FlowItem::Loop {
                 head: at(1, 1),
