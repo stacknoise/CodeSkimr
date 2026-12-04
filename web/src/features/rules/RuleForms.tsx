@@ -1,7 +1,16 @@
 import { createSignal, For, type JSX } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { INSIDE_ROWS, KIND, LINE_BREAK, NAMESPACES_LIST_ID, SELF, TICK } from "./consts";
+import { Code } from "../../shared/code/Code";
+import {
+  INSIDE_ROWS,
+  KIND,
+  LINE_BREAK,
+  NAMESPACES_LIST_ID,
+  RULE_TOML_PATH,
+  SELF,
+  TICK,
+} from "./consts";
 import {
   drop,
   forbidEntry,
@@ -67,7 +76,9 @@ function Toml(props: { text: string }) {
   return (
     <>
       <span class={styles.label}>{t(I18N_KEYS.RULES_TOML_LABEL)}</span>
-      <pre class={styles.toml}>{props.text}</pre>
+      <pre class={styles.toml}>
+        <Code path={RULE_TOML_PATH} text={props.text} />
+      </pre>
     </>
   );
 }

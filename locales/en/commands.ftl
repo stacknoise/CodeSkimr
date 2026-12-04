@@ -240,3 +240,7 @@ command-instructions-import-title = Import a file as a proposal
 command-instructions-import-description = Reads a text file inside the project folder (no link, no path that leaves the folder, at most 32 KiB, UTF-8) and stores it as a proposal for a new instruction with the origin import. It is never approved by the import: a person reads it and approves it. Secrets in the text are masked. Only the UI can do this.
 command-instructions-export-title = Export the approved instructions to a file
 command-instructions-export-description = Writes the approved instructions for all agents into CLAUDE.md or AGENTS.md at the root of the project folder. Proposals, own text and text that nobody approved are never written. A file that exists is replaced only if the call says so; a link is never followed. Other tools read these files as instructions, and the text can end in a public repository. Only the UI can do this.
+command-conventions-baseline-entries-title = List the baseline entries
+command-conventions-baseline-entries-description = Lists the entries of the baseline of known findings (.codeskimr-conventions-baseline.toml) of a folder project with rule, path, symbol and note. Needs the right to read source.
+command-conventions-baseline-edit-title = Change the baseline entries
+command-conventions-baseline-edit-description = Removes single entries from the baseline of known findings and sets notes; never adds an entry. The finding of a removed entry counts as new again. Needs the right to manage.

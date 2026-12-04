@@ -12,7 +12,7 @@ export const SPACING_LEGACY: Record<string, readonly string[]> = {
     "padding: 3px",
     "padding: 3px",
   ],
-  "features/annotations/BoardScreen.module.css": ["gap: 14px", "padding: 3px", "padding: 5px"],
+  "features/annotations/BoardScreen.module.css": ["gap: 14px", "padding: 5px"],
   "features/annotations/Cards.module.css": ["margin: 1px"],
   "features/annotations/InlineText.module.css": ["padding: 46px"],
   "features/annotations/Marks.module.css": [

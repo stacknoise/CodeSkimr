@@ -1,9 +1,19 @@
 import { For, Match, Switch } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { RichText } from "../annotations/RichText";
-import { BLOCK, HEADING_BASE, HEADING_MAX, HEADING_TAG } from "./consts";
+import { Code } from "../../shared/code/Code";
+import { BLOCK, HEADING_BASE, HEADING_MAX, HEADING_TAG, MARKDOWN_CODE_PATH } from "./consts";
 import { parseBlocks, type Block } from "./markdown";
 import styles from "./Instructions.module.css";
+
+/** A fenced code block: the frame is a `<pre>`, the text is drawn by the shared code component. */
+function CodeBlock(props: { text: string }) {
+  return (
+    <pre class={styles.pre}>
+      <Code path={MARKDOWN_CODE_PATH} text={props.text} />
+    </pre>
+  );
+}
 
 /** One block of the text. */
 function BlockView(props: { block: Block }) {
@@ -19,7 +29,7 @@ function BlockView(props: { block: Block }) {
         )}
       </Match>
       <Match when={props.block.kind === BLOCK.code && props.block}>
-        {(code) => <pre class={styles.pre}>{code().text}</pre>}
+        {(code) => <CodeBlock text={code().text} />}
       </Match>
       <Match when={props.block.kind === BLOCK.list && props.block}>
         {(list) => (
