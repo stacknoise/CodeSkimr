@@ -28,13 +28,9 @@ pub fn builtin(name: &str) -> Option<Language> {
 
 #[cfg(feature = "basic-grammars")]
 fn basic(name: &str) -> Option<Language> {
-<<<<<<< HEAD
     use crate::consts::{
-        GRAMMAR_ABAP, GRAMMAR_C, GRAMMAR_CPP, GRAMMAR_DART, GRAMMAR_GO, GRAMMAR_PHP, GRAMMAR_RUBY,
+        GRAMMAR_ABAP, GRAMMAR_CPP, GRAMMAR_DART, GRAMMAR_GO, GRAMMAR_PHP, GRAMMAR_RUBY,
     };
-=======
-    use crate::consts::{GRAMMAR_ABAP, GRAMMAR_CPP, GRAMMAR_GO, GRAMMAR_PHP, GRAMMAR_RUBY};
->>>>>>> origin/main
     match name {
         GRAMMAR_ABAP => Some(codeskimr_grammar_abap::LANGUAGE.into()),
         GRAMMAR_GO => Some(tree_sitter_go::LANGUAGE.into()),
