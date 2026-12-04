@@ -84,6 +84,13 @@ describe("the tab Instructions of the side panel", () => {
     });
   });
 
+  it("carries its own icon, like the tabs Notes and Tasks (#1180)", async () => {
+    renderExplorer([], 0, []);
+    await openOrder();
+    const tab = await screen.findByRole("tab", { name: "Instructions" });
+    expect(tab.querySelector("svg")).toBeTruthy();
+  });
+
   it("shows waiting proposals only as a hint that leads to the page of proposals", async () => {
     renderExplorer(HERE, 2);
     await openOrder();

@@ -71,7 +71,8 @@
     color: var(--critical);
 }
 
-/* The tab Info has no symbol, so it keeps its name: without it nothing of the tab would be left. */
+/* The tab Info has no symbol, so it keeps its name: without it nothing of the tab would be left
+ * (the tab Instructions has the book icon, #1180). */
 @container (max-width: 380px) {
     .tab:not(.on):not(.iconless) .name {
         display: none;
