@@ -150,6 +150,7 @@ export const I18N_KEYS = {
   APP_RESIZE_WIDTH: "app-resize-width",
   APP_RESIZE_HEIGHT: "app-resize-height",
   TABLE_COL_RESIZE: "table-col-resize",
+  TABLE_COL_FIT_TIP: "table-col-fit-tip",
   TABLE_COL_RESET_TIP: "table-col-reset-tip",
   APP_ERROR_TITLE: "app-error-title",
   APP_ERROR_COPY: "app-error-copy",
