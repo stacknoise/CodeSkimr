@@ -1,6 +1,6 @@
 # 0180 – abaplint as the level 2 indexer for ABAP
 
-Status: proposed (the product owner chose "Ja, ADR und Umsetzung" on 2026-12-04; the ADR itself waits for his card)
+Status: accepted (decision card of the product owner on 2026-12-04, option "Annehmen")
 
 ## Context
 
