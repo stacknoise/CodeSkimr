@@ -14,17 +14,17 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_ABSTRACT_FACTORY_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "client", x: 20, y: 20, w: 140, title: "Caller", sub: "needs a button", dashed: true },
-        { id: "iface", x: 215, y: 20, w: 160, title: "WidgetFactory", sub: "button()", dashed: false },
-        { id: "dark", x: 430, y: 20, w: 130, title: "DarkFactory", sub: "button", dashed: false },
-        { id: "button", x: 215, y: 160, w: 140, title: "Button", sub: "draw()", dashed: false },
-        { id: "dbtn", x: 430, y: 160, w: 130, title: "DarkButton", sub: "draw", dashed: false },
+        { id: "client", x: 39, y: 26, w: 102, title: "Caller", sub: "needs a button", dashed: true },
+        { id: "iface", x: 240, y: 26, w: 110, title: "WidgetFactory", sub: "button()", dashed: false },
+        { id: "dark", x: 447, y: 26, w: 96, title: "DarkFactory", sub: "button", dashed: false },
+        { id: "button", x: 247, y: 166, w: 76, title: "Button", sub: "draw()", dashed: false },
+        { id: "dbtn", x: 450, y: 166, w: 90, title: "DarkButton", sub: "draw", dashed: false },
       ],
       edges: [
-        { id: "uses", path: "M160 46H213", label: null },
-        { id: "is", path: "M430 46H377", label: null },
-        { id: "makes", path: "M495 72V158", label: { x: 500, y: 118, key: I18N_KEYS.PATTERNS_ABSTRACT_FACTORY_EDGE_MAKES } },
-        { id: "isb", path: "M430 186H357", label: null },
+        { id: "uses", path: "M141 46H238", label: null },
+        { id: "is", path: "M447 46H352", label: null },
+        { id: "makes", path: "M495 66V164", label: { x: 500, y: 118, key: I18N_KEYS.PATTERNS_ABSTRACT_FACTORY_EDGE_MAKES } },
+        { id: "isb", path: "M450 186H325", label: null },
       ],
     },
     steps: [
@@ -57,15 +57,15 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_ADAPTER_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "client", x: 20, y: 20, w: 140, title: "Caller", sub: "log(msg)", dashed: true },
-        { id: "iface", x: 215, y: 20, w: 140, title: "Logger", sub: "log(msg)", dashed: false },
-        { id: "adapter", x: 410, y: 20, w: 160, title: "PrinterAdapter", sub: "log, calls print_text", dashed: false },
-        { id: "legacy", x: 410, y: 160, w: 160, title: "LegacyPrinter", sub: "print_text(text)", dashed: false },
+        { id: "client", x: 52, y: 26, w: 76, title: "Caller", sub: "log(msg)", dashed: true },
+        { id: "iface", x: 247, y: 26, w: 76, title: "Logger", sub: "log(msg)", dashed: false },
+        { id: "adapter", x: 418, y: 26, w: 144, title: "PrinterAdapter", sub: "log, calls print_text", dashed: false },
+        { id: "legacy", x: 433, y: 166, w: 114, title: "LegacyPrinter", sub: "print_text(text)", dashed: false },
       ],
       edges: [
-        { id: "calls", path: "M160 46H213", label: null },
-        { id: "is", path: "M410 46H357", label: null },
-        { id: "wraps", path: "M490 72V158", label: { x: 495, y: 118, key: I18N_KEYS.PATTERNS_ADAPTER_EDGE_WRAPS } },
+        { id: "calls", path: "M128 46H245", label: null },
+        { id: "is", path: "M418 46H325", label: null },
+        { id: "wraps", path: "M490 66V164", label: { x: 495, y: 118, key: I18N_KEYS.PATTERNS_ADAPTER_EDGE_WRAPS } },
       ],
     },
     steps: [
@@ -98,13 +98,13 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_BUILDER_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "client", x: 20, y: 20, w: 120, title: "Caller", sub: "send()", dashed: true },
-        { id: "builder", x: 225, y: 20, w: 160, title: "RequestBuilder", sub: "url, method, build()", dashed: false },
-        { id: "product", x: 470, y: 20, w: 110, title: "Request", sub: "built once", dashed: false },
+        { id: "client", x: 42, y: 26, w: 76, title: "Caller", sub: "send()", dashed: true },
+        { id: "builder", x: 236, y: 26, w: 138, title: "RequestBuilder", sub: "url, method, build()", dashed: false },
+        { id: "product", x: 486, y: 26, w: 78, title: "Request", sub: "built once", dashed: false },
       ],
       edges: [
-        { id: "calls", path: "M140 46H223", label: { x: 182, y: 38, key: I18N_KEYS.PATTERNS_BUILDER_EDGE_CALLS } },
-        { id: "builds", path: "M385 46H468", label: { x: 426, y: 38, key: I18N_KEYS.PATTERNS_BUILDER_EDGE_BUILDS } },
+        { id: "calls", path: "M118 46H234", label: { x: 182, y: 38, key: I18N_KEYS.PATTERNS_BUILDER_EDGE_CALLS } },
+        { id: "builds", path: "M374 46H484", label: { x: 426, y: 38, key: I18N_KEYS.PATTERNS_BUILDER_EDGE_BUILDS } },
       ],
     },
     steps: [
@@ -137,15 +137,15 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_COMMAND_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "button", x: 20, y: 20, w: 170, title: "Button", sub: "press()", dashed: true },
-        { id: "iface", x: 370, y: 20, w: 170, title: "Command", sub: "execute()", dashed: false },
-        { id: "save", x: 250, y: 160, w: 140, title: "SaveCommand", sub: "execute", dashed: false },
-        { id: "del", x: 410, y: 160, w: 150, title: "DeleteCommand", sub: "execute", dashed: false },
+        { id: "button", x: 67, y: 26, w: 76, title: "Button", sub: "press()", dashed: true },
+        { id: "iface", x: 417, y: 26, w: 76, title: "Command", sub: "execute()", dashed: false },
+        { id: "save", x: 272, y: 166, w: 96, title: "SaveCommand", sub: "execute", dashed: false },
+        { id: "del", x: 430, y: 166, w: 110, title: "DeleteCommand", sub: "execute", dashed: false },
       ],
       edges: [
-        { id: "holds", path: "M190 46H368", label: { x: 279, y: 38, key: I18N_KEYS.PATTERNS_COMMAND_EDGE_HOLDS } },
-        { id: "is1", path: "M320 160L400 74", label: null },
-        { id: "is2", path: "M485 160V74", label: null },
+        { id: "holds", path: "M143 46H415", label: { x: 279, y: 38, key: I18N_KEYS.PATTERNS_COMMAND_EDGE_HOLDS } },
+        { id: "is1", path: "M320 166L423 68", label: null },
+        { id: "is2", path: "M485 166V68", label: null },
       ],
     },
     steps: [
@@ -178,16 +178,16 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_COMPOSITE_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "client", x: 20, y: 20, w: 140, title: "Caller", sub: "size()", dashed: true },
-        { id: "iface", x: 215, y: 20, w: 140, title: "Node", sub: "size()", dashed: false },
-        { id: "file", x: 215, y: 160, w: 140, title: "File", sub: "size", dashed: false },
-        { id: "folder", x: 410, y: 20, w: 150, title: "Folder", sub: "sums its children", dashed: false },
+        { id: "client", x: 52, y: 26, w: 76, title: "Caller", sub: "size()", dashed: true },
+        { id: "iface", x: 247, y: 26, w: 76, title: "Node", sub: "size()", dashed: false },
+        { id: "file", x: 247, y: 166, w: 76, title: "File", sub: "size", dashed: false },
+        { id: "folder", x: 425, y: 26, w: 120, title: "Folder", sub: "sums its children", dashed: false },
       ],
       edges: [
-        { id: "calls", path: "M160 46H213", label: null },
-        { id: "isleaf", path: "M285 160V74", label: null },
-        { id: "isgroup", path: "M410 46H357", label: null },
-        { id: "holds", path: "M485 72V186H357", label: { x: 490, y: 130, key: I18N_KEYS.PATTERNS_COMPOSITE_EDGE_HOLDS } },
+        { id: "calls", path: "M128 46H245", label: null },
+        { id: "isleaf", path: "M285 166V68", label: null },
+        { id: "isgroup", path: "M425 46H325", label: null },
+        { id: "holds", path: "M485 66V186H325", label: { x: 490, y: 130, key: I18N_KEYS.PATTERNS_COMPOSITE_EDGE_HOLDS } },
       ],
     },
     steps: [
@@ -220,16 +220,16 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_DECORATOR_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "caller", x: 20, y: 20, w: 140, title: "Caller", sub: "send(msg)", dashed: true },
-        { id: "iface", x: 215, y: 20, w: 140, title: "Notifier", sub: "send(msg)", dashed: false },
-        { id: "logging", x: 410, y: 20, w: 140, title: "Logging", sub: "wraps a Notifier", dashed: false },
-        { id: "email", x: 215, y: 160, w: 140, title: "Email", sub: "send", dashed: false },
+        { id: "caller", x: 52, y: 26, w: 76, title: "Caller", sub: "send(msg)", dashed: true },
+        { id: "iface", x: 247, y: 26, w: 76, title: "Notifier", sub: "send(msg)", dashed: false },
+        { id: "logging", x: 423, y: 26, w: 114, title: "Logging", sub: "wraps a Notifier", dashed: false },
+        { id: "email", x: 247, y: 166, w: 76, title: "Email", sub: "send", dashed: false },
       ],
       edges: [
-        { id: "calls", path: "M160 46H213", label: null },
-        { id: "wraps", path: "M410 46H357", label: { x: 384, y: 38, key: I18N_KEYS.PATTERNS_DECORATOR_EDGE_WRAPS } },
-        { id: "inner", path: "M480 72V186H357", label: null },
-        { id: "is", path: "M285 160V74", label: null },
+        { id: "calls", path: "M128 46H245", label: null },
+        { id: "wraps", path: "M423 46H325", label: { x: 384, y: 38, key: I18N_KEYS.PATTERNS_DECORATOR_EDGE_WRAPS } },
+        { id: "inner", path: "M480 66V186H325", label: null },
+        { id: "is", path: "M285 166V68", label: null },
       ],
     },
     steps: [
@@ -262,15 +262,15 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_FACADE_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "client", x: 20, y: 90, w: 130, title: "Caller", sub: "run", dashed: true },
-        { id: "facade", x: 200, y: 90, w: 150, title: "VideoFacade", sub: "watch(file)", dashed: false },
-        { id: "decoder", x: 430, y: 20, w: 130, title: "Decoder", sub: "decode", dashed: false },
-        { id: "player", x: 430, y: 160, w: 130, title: "Player", sub: "play", dashed: false },
+        { id: "client", x: 47, y: 96, w: 76, title: "Caller", sub: "run", dashed: true },
+        { id: "facade", x: 227, y: 96, w: 96, title: "VideoFacade", sub: "watch(file)", dashed: false },
+        { id: "decoder", x: 457, y: 26, w: 76, title: "Decoder", sub: "decode", dashed: false },
+        { id: "player", x: 457, y: 166, w: 76, title: "Player", sub: "play", dashed: false },
       ],
       edges: [
-        { id: "calls", path: "M150 116H198", label: null },
-        { id: "d", path: "M350 100L428 46", label: null },
-        { id: "p", path: "M350 132L428 186", label: null },
+        { id: "calls", path: "M123 116H225", label: null },
+        { id: "d", path: "M323 100L455 46", label: null },
+        { id: "p", path: "M323 132L455 186", label: null },
       ],
     },
     steps: [
@@ -303,17 +303,17 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_FACTORY_METHOD_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "caller", x: 20, y: 20, w: 170, title: "Caller", sub: "asks for a report", dashed: true },
-        { id: "factory", x: 370, y: 20, w: 170, title: "make_report", sub: "chooses the class", dashed: false },
-        { id: "iface", x: 195, y: 160, w: 170, title: "Report", sub: "render()", dashed: false },
-        { id: "csv", x: 20, y: 160, w: 140, title: "CsvReport", sub: "render", dashed: false },
-        { id: "pdf", x: 410, y: 160, w: 140, title: "PdfReport", sub: "render", dashed: false },
+        { id: "caller", x: 45, y: 26, w: 120, title: "Caller", sub: "asks for a report", dashed: true },
+        { id: "factory", x: 395, y: 26, w: 120, title: "make_report", sub: "chooses the class", dashed: false },
+        { id: "iface", x: 242, y: 166, w: 76, title: "Report", sub: "render()", dashed: false },
+        { id: "csv", x: 49, y: 166, w: 82, title: "CsvReport", sub: "render", dashed: false },
+        { id: "pdf", x: 439, y: 166, w: 82, title: "PdfReport", sub: "render", dashed: false },
       ],
       edges: [
-        { id: "asks", path: "M190 46H368", label: { x: 279, y: 38, key: I18N_KEYS.PATTERNS_FACTORY_METHOD_EDGE_ASKS } },
-        { id: "returns", path: "M455 72V120H280V158", label: { x: 368, y: 112, key: I18N_KEYS.PATTERNS_FACTORY_METHOD_EDGE_RETURNS } },
-        { id: "csv", path: "M90 160V130H195V186", label: null },
-        { id: "pdf", path: "M410 186H367", label: null },
+        { id: "asks", path: "M165 46H393", label: { x: 279, y: 38, key: I18N_KEYS.PATTERNS_FACTORY_METHOD_EDGE_ASKS } },
+        { id: "returns", path: "M455 66V120H280V164", label: { x: 368, y: 112, key: I18N_KEYS.PATTERNS_FACTORY_METHOD_EDGE_RETURNS } },
+        { id: "csv", path: "M131 186H240", label: null },
+        { id: "pdf", path: "M439 186H320", label: null },
       ],
     },
     steps: [
@@ -345,15 +345,15 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_ITERATOR_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "client", x: 20, y: 20, w: 150, title: "Caller", sub: "walks the songs", dashed: true },
-        { id: "iface", x: 370, y: 20, w: 170, title: "SongIterator", sub: "next_song()", dashed: false },
-        { id: "list", x: 250, y: 160, w: 140, title: "ListIterator", sub: "in order", dashed: false },
-        { id: "shuffle", x: 410, y: 160, w: 150, title: "ShuffleIterator", sub: "random order", dashed: true },
+        { id: "client", x: 41, y: 26, w: 108, title: "Caller", sub: "walks the songs", dashed: true },
+        { id: "iface", x: 403, y: 26, w: 104, title: "SongIterator", sub: "next_song()", dashed: false },
+        { id: "list", x: 268, y: 166, w: 104, title: "ListIterator", sub: "in order", dashed: false },
+        { id: "shuffle", x: 422, y: 166, w: 126, title: "ShuffleIterator", sub: "random order", dashed: true },
       ],
       edges: [
-        { id: "uses", path: "M170 46H368", label: null },
-        { id: "is1", path: "M320 160L400 74", label: null },
-        { id: "is2", path: "M485 160V74", label: null },
+        { id: "uses", path: "M149 46H401", label: null },
+        { id: "is1", path: "M320 166L409 68", label: null },
+        { id: "is2", path: "M485 166V68", label: null },
       ],
     },
     steps: [
@@ -386,17 +386,17 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_OBSERVER_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "bus", x: 20, y: 20, w: 170, title: "EventBus", sub: "subscribe, publish", dashed: false },
-        { id: "iface", x: 370, y: 20, w: 170, title: "Observer", sub: "update(event)", dashed: false },
-        { id: "mail", x: 250, y: 160, w: 140, title: "MailObserver", sub: "update", dashed: false },
-        { id: "stock", x: 410, y: 160, w: 140, title: "StockObserver", sub: "update", dashed: false },
-        { id: "order", x: 20, y: 160, w: 190, title: "Order", sub: "raises the event", dashed: true },
+        { id: "bus", x: 42, y: 26, w: 126, title: "EventBus", sub: "subscribe, publish", dashed: false },
+        { id: "iface", x: 407, y: 26, w: 96, title: "Observer", sub: "update(event)", dashed: false },
+        { id: "mail", x: 268, y: 166, w: 104, title: "MailObserver", sub: "update", dashed: false },
+        { id: "stock", x: 425, y: 166, w: 110, title: "StockObserver", sub: "update", dashed: false },
+        { id: "order", x: 58, y: 166, w: 114, title: "Order", sub: "raises the event", dashed: true },
       ],
       edges: [
-        { id: "holds", path: "M190 46H368", label: { x: 279, y: 38, key: I18N_KEYS.PATTERNS_OBSERVER_EDGE_HOLDS } },
-        { id: "mail", path: "M320 160V120H455V74", label: null },
-        { id: "stock", path: "M480 160V74", label: null },
-        { id: "raises", path: "M105 160V74", label: null },
+        { id: "holds", path: "M168 46H405", label: { x: 279, y: 38, key: I18N_KEYS.PATTERNS_OBSERVER_EDGE_HOLDS } },
+        { id: "mail", path: "M320 166V120H455V68", label: null },
+        { id: "stock", path: "M480 166V68", label: null },
+        { id: "raises", path: "M105 166V68", label: null },
       ],
     },
     steps: [
@@ -429,15 +429,15 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_PROTOTYPE_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "client", x: 20, y: 20, w: 140, title: "Caller", sub: "duplicate", dashed: true },
-        { id: "iface", x: 215, y: 20, w: 150, title: "Shape", sub: "clone()", dashed: false },
-        { id: "circle", x: 430, y: 20, w: 130, title: "Circle", sub: "clone", dashed: false },
-        { id: "copy", x: 430, y: 160, w: 130, title: "Circle (copy)", sub: "a new object", dashed: false },
+        { id: "client", x: 52, y: 26, w: 76, title: "Caller", sub: "duplicate", dashed: true },
+        { id: "iface", x: 252, y: 26, w: 76, title: "Shape", sub: "clone()", dashed: false },
+        { id: "circle", x: 457, y: 26, w: 76, title: "Circle", sub: "clone", dashed: false },
+        { id: "copy", x: 440, y: 166, w: 110, title: "Circle (copy)", sub: "a new object", dashed: false },
       ],
       edges: [
-        { id: "asks", path: "M160 46H213", label: null },
-        { id: "is", path: "M430 46H367", label: null },
-        { id: "makes", path: "M495 72V158", label: { x: 500, y: 118, key: I18N_KEYS.PATTERNS_PROTOTYPE_EDGE_MAKES } },
+        { id: "asks", path: "M128 46H250", label: null },
+        { id: "is", path: "M457 46H330", label: null },
+        { id: "makes", path: "M495 66V164", label: { x: 500, y: 118, key: I18N_KEYS.PATTERNS_PROTOTYPE_EDGE_MAKES } },
       ],
     },
     steps: [
@@ -470,16 +470,16 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_PROXY_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "client", x: 20, y: 20, w: 140, title: "Caller", sub: "show()", dashed: true },
-        { id: "iface", x: 215, y: 20, w: 140, title: "Image", sub: "show()", dashed: false },
-        { id: "proxy", x: 410, y: 20, w: 150, title: "LazyImage", sub: "loads on first show", dashed: false },
-        { id: "real", x: 215, y: 160, w: 140, title: "RealImage", sub: "show, loads the file", dashed: false },
+        { id: "client", x: 52, y: 26, w: 76, title: "Caller", sub: "show()", dashed: true },
+        { id: "iface", x: 247, y: 26, w: 76, title: "Image", sub: "show()", dashed: false },
+        { id: "proxy", x: 419, y: 26, w: 132, title: "LazyImage", sub: "loads on first show", dashed: false },
+        { id: "real", x: 216, y: 166, w: 138, title: "RealImage", sub: "show, loads the file", dashed: false },
       ],
       edges: [
-        { id: "calls", path: "M160 46H213", label: null },
-        { id: "stands", path: "M410 46H357", label: null },
-        { id: "inner", path: "M485 72V186H357", label: null },
-        { id: "is", path: "M285 160V74", label: null },
+        { id: "calls", path: "M128 46H245", label: null },
+        { id: "stands", path: "M419 46H325", label: null },
+        { id: "inner", path: "M485 66V186H356", label: null },
+        { id: "is", path: "M285 166V68", label: null },
       ],
     },
     steps: [
@@ -512,15 +512,15 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_SINGLETON_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "a", x: 20, y: 20, w: 140, title: "Caller A", sub: "needs the config", dashed: true },
-        { id: "b", x: 20, y: 160, w: 140, title: "Caller B", sub: "needs the config", dashed: true },
-        { id: "get", x: 230, y: 90, w: 150, title: "Config.get", sub: "the only way in", dashed: false },
-        { id: "inst", x: 430, y: 90, w: 120, title: "Config", sub: "one instance", dashed: false },
+        { id: "a", x: 33, y: 26, w: 114, title: "Caller A", sub: "needs the config", dashed: true },
+        { id: "b", x: 33, y: 166, w: 114, title: "Caller B", sub: "needs the config", dashed: true },
+        { id: "get", x: 251, y: 96, w: 108, title: "Config.get", sub: "the only way in", dashed: false },
+        { id: "inst", x: 445, y: 96, w: 90, title: "Config", sub: "one instance", dashed: false },
       ],
       edges: [
-        { id: "a", path: "M160 46L228 100", label: null },
-        { id: "b", path: "M160 186L228 130", label: null },
-        { id: "holds", path: "M380 116H428", label: { x: 404, y: 106, key: I18N_KEYS.PATTERNS_SINGLETON_EDGE_HOLDS } },
+        { id: "a", path: "M147 46L249 100", label: null },
+        { id: "b", path: "M147 186L249 130", label: null },
+        { id: "holds", path: "M359 116H443", label: { x: 404, y: 106, key: I18N_KEYS.PATTERNS_SINGLETON_EDGE_HOLDS } },
       ],
     },
     steps: [
@@ -553,15 +553,15 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_STATE_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "player", x: 20, y: 20, w: 170, title: "Player", sub: "press()", dashed: true },
-        { id: "iface", x: 370, y: 20, w: 170, title: "State", sub: "press()", dashed: false },
-        { id: "playing", x: 250, y: 160, w: 140, title: "Playing", sub: "press -> Paused", dashed: false },
-        { id: "paused", x: 410, y: 160, w: 150, title: "Paused", sub: "press -> Playing", dashed: false },
+        { id: "player", x: 67, y: 26, w: 76, title: "Player", sub: "press()", dashed: true },
+        { id: "iface", x: 417, y: 26, w: 76, title: "State", sub: "press()", dashed: false },
+        { id: "playing", x: 266, y: 166, w: 108, title: "Playing", sub: "press -> Paused", dashed: false },
+        { id: "paused", x: 428, y: 166, w: 114, title: "Paused", sub: "press -> Playing", dashed: false },
       ],
       edges: [
-        { id: "holds", path: "M190 46H368", label: { x: 279, y: 38, key: I18N_KEYS.PATTERNS_STATE_EDGE_HOLDS } },
-        { id: "is1", path: "M320 160L400 74", label: null },
-        { id: "is2", path: "M485 160V74", label: null },
+        { id: "holds", path: "M143 46H415", label: { x: 279, y: 38, key: I18N_KEYS.PATTERNS_STATE_EDGE_HOLDS } },
+        { id: "is1", path: "M320 166L423 68", label: null },
+        { id: "is2", path: "M485 166V68", label: null },
       ],
     },
     steps: [
@@ -594,17 +594,17 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_STRATEGY_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "ctx", x: 20, y: 20, w: 170, title: "Checkout", sub: "price(order)", dashed: false },
-        { id: "iface", x: 370, y: 20, w: 170, title: "PriceRule", sub: "apply(total)", dashed: false },
-        { id: "flat", x: 250, y: 160, w: 140, title: "FlatRate", sub: "apply", dashed: false },
-        { id: "sale", x: 410, y: 160, w: 140, title: "SaleRate", sub: "apply", dashed: false },
-        { id: "caller", x: 20, y: 160, w: 190, title: "Caller", sub: "chooses the rule", dashed: true },
+        { id: "ctx", x: 60, y: 26, w: 90, title: "Checkout", sub: "price(order)", dashed: false },
+        { id: "iface", x: 410, y: 26, w: 90, title: "PriceRule", sub: "apply(total)", dashed: false },
+        { id: "flat", x: 282, y: 166, w: 76, title: "FlatRate", sub: "apply", dashed: false },
+        { id: "sale", x: 442, y: 166, w: 76, title: "SaleRate", sub: "apply", dashed: false },
+        { id: "caller", x: 58, y: 166, w: 114, title: "Caller", sub: "chooses the rule", dashed: true },
       ],
       edges: [
-        { id: "uses", path: "M190 46H368", label: { x: 279, y: 38, key: I18N_KEYS.PATTERNS_STRATEGY_EDGE_USES } },
-        { id: "flat", path: "M320 160V120H455V74", label: null },
-        { id: "sale", path: "M480 160V74", label: null },
-        { id: "picks", path: "M105 160V74", label: null },
+        { id: "uses", path: "M150 46H408", label: { x: 279, y: 38, key: I18N_KEYS.PATTERNS_STRATEGY_EDGE_USES } },
+        { id: "flat", path: "M320 166V120H455V68", label: null },
+        { id: "sale", path: "M480 166V68", label: null },
+        { id: "picks", path: "M105 166V68", label: null },
       ],
     },
     steps: [
@@ -636,15 +636,15 @@ export const LESSONS: readonly Lesson[] = [
     whenNot: I18N_KEYS.PATTERNS_TEMPLATE_METHOD_WHEN_NOT,
     diagram: {
       nodes: [
-        { id: "client", x: 20, y: 20, w: 130, title: "Caller", sub: "render()", dashed: true },
-        { id: "base", x: 200, y: 20, w: 190, title: "Report", sub: "render(): fixed order", dashed: false },
-        { id: "sales", x: 200, y: 160, w: 140, title: "SalesReport", sub: "body()", dashed: false },
-        { id: "stock", x: 410, y: 160, w: 150, title: "StockReport", sub: "body()", dashed: true },
+        { id: "client", x: 47, y: 26, w: 76, title: "Caller", sub: "render()", dashed: true },
+        { id: "base", x: 223, y: 26, w: 144, title: "Report", sub: "render(): fixed order", dashed: false },
+        { id: "sales", x: 222, y: 166, w: 96, title: "SalesReport", sub: "body()", dashed: false },
+        { id: "stock", x: 437, y: 166, w: 96, title: "StockReport", sub: "body()", dashed: true },
       ],
       edges: [
-        { id: "calls", path: "M150 46H198", label: null },
-        { id: "is1", path: "M270 160V74", label: null },
-        { id: "is2", path: "M470 160L360 74", label: null },
+        { id: "calls", path: "M123 46H221", label: null },
+        { id: "is1", path: "M270 166V68", label: null },
+        { id: "is2", path: "M470 166L360 68", label: null },
       ],
     },
     steps: [

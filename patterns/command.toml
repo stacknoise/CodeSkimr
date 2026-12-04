@@ -4,15 +4,15 @@ category = "behavior"
 
 [diagram]
 nodes = [
-  { id = "button", x = 20, y = 20, w = 170, title = "Button", sub = "press()", dashed = true },
-  { id = "iface", x = 370, y = 20, w = 170, title = "Command", sub = "execute()" },
-  { id = "save", x = 250, y = 160, w = 140, title = "SaveCommand", sub = "execute" },
-  { id = "del", x = 410, y = 160, w = 150, title = "DeleteCommand", sub = "execute" },
+  { id = "button", x = 67, y = 26, w = 76, title = "Button", sub = "press()", dashed = true },
+  { id = "iface", x = 417, y = 26, w = 76, title = "Command", sub = "execute()" },
+  { id = "save", x = 272, y = 166, w = 96, title = "SaveCommand", sub = "execute" },
+  { id = "del", x = 430, y = 166, w = 110, title = "DeleteCommand", sub = "execute" },
 ]
 edges = [
-  { id = "holds", path = "M190 46H368", label_x = 279, label_y = 38 },
-  { id = "is1", path = "M320 160L400 74" },
-  { id = "is2", path = "M485 160V74" },
+  { id = "holds", path = "M143 46H415", label_x = 279, label_y = 38 },
+  { id = "is1", path = "M320 166L423 68" },
+  { id = "is2", path = "M485 166V68" },
 ]
 
 [[steps]]

@@ -4,15 +4,15 @@ category = "structure"
 
 [diagram]
 nodes = [
-  { id = "client", x = 20, y = 20, w = 140, title = "Caller", sub = "log(msg)", dashed = true },
-  { id = "iface", x = 215, y = 20, w = 140, title = "Logger", sub = "log(msg)" },
-  { id = "adapter", x = 410, y = 20, w = 160, title = "PrinterAdapter", sub = "log, calls print_text" },
-  { id = "legacy", x = 410, y = 160, w = 160, title = "LegacyPrinter", sub = "print_text(text)" },
+  { id = "client", x = 52, y = 26, w = 76, title = "Caller", sub = "log(msg)", dashed = true },
+  { id = "iface", x = 247, y = 26, w = 76, title = "Logger", sub = "log(msg)" },
+  { id = "adapter", x = 418, y = 26, w = 144, title = "PrinterAdapter", sub = "log, calls print_text" },
+  { id = "legacy", x = 433, y = 166, w = 114, title = "LegacyPrinter", sub = "print_text(text)" },
 ]
 edges = [
-  { id = "calls", path = "M160 46H213" },
-  { id = "is", path = "M410 46H357" },
-  { id = "wraps", path = "M490 72V158", label_x = 495, label_y = 118 },
+  { id = "calls", path = "M128 46H245" },
+  { id = "is", path = "M418 46H325" },
+  { id = "wraps", path = "M490 66V164", label_x = 495, label_y = 118 },
 ]
 
 [[steps]]
