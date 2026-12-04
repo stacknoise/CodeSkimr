@@ -85,24 +85,20 @@ impl Baseline {
     /// writing it afresh keeps the reasons people gave.
     #[must_use]
     pub fn keeping_notes_of(self, old: &Self) -> Self {
+        let notes: HashMap<Identity, &String> = old
+            .known
+            .iter()
+            .filter_map(|entry| Some((entry.identity(), entry.note.as_ref()?)))
+            .collect();
         let known = self
             .known
             .into_iter()
             .map(|entry| Known {
-                note: old.note_of(&entry.identity()),
+                note: notes.get(&entry.identity()).map(|note| (*note).clone()),
                 ..entry
             })
             .collect();
         Self { known }
-    }
-
-    /// The note of the entry `identity`, if it has one.
-    fn note_of(&self, identity: &Identity) -> Option<String> {
-        let (rule, path, symbol) = identity;
-        self.known
-            .iter()
-            .find(|entry| entry.key() == (rule.as_str(), path.as_str(), symbol.as_str()))
-            .and_then(|entry| entry.note.clone())
     }
 
     /// The entries in order.
