@@ -150,8 +150,9 @@
 ; exceptions like the integers 0 and 1.
 ((float) @literal_exempt (#any-of? @literal_exempt "0.0" "1.0"))
 ((string) @literal_exempt (#any-of? @literal_exempt "\"\"" "''"))
-; An f-string of substitutions alone (f"{a}{b}") holds no text: it only joins the values (ADR 0135).
-((string) @literal_exempt (#match? @literal_exempt "^([rR]?[fF]|[fF][rR])(\"|')(\\{[^{}\"']*\\})+(\"|')$"))
+; An f-string whose fixed parts hold no letter (f"{a}{b}", f"{a} {b}", f"{x}%") holds no text: it
+; only joins the values (ADR 0135, addendum 2026-12-04).
+((string) @literal_exempt (#match? @literal_exempt "^([rR]?[fF]|[fF][rR])(\"|')(\\{[^{}\"']*\\}|[^{}\"'\\\\\\p{L}])*(\"|')$"))
 ; A string key of a dict literal names the entry; the value is what counts (ADR 0149).
 (dictionary (pair key: (string) @literal_exempt))
 ; The first string argument of a call is no literal when the project lists the call in
