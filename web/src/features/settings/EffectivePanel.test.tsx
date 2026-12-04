@@ -324,6 +324,26 @@ describe("EffectivePanel", () => {
     ).toBeInTheDocument();
   });
 
+  it("warns in the dialog of a memory limit above the installed memory, and only there", async () => {
+    const memory = { ...LISTING.settings[0]!, key: "scan.max_memory_mb", value: "2048" };
+    serve({
+      "settings.effective": () =>
+        answer({
+          ...LISTING,
+          installed_memory_mb: 16384,
+          settings: [memory, LISTING.settings[0]!],
+        }),
+    });
+    render(() => <EffectivePanel />);
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Change" })).toHaveLength(2));
+    const row = screen.getByText("scan.max_memory_mb").closest("tr")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Change" }));
+    const note = /More than the 16,384 MB of memory/;
+    expect(screen.queryByText(note)).toBeNull();
+    fireEvent.input(screen.getByLabelText("New value"), { target: { value: "204800" } });
+    expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
   it("refuses an entry that is no whole number without asking the server", async () => {
     await shown();
     fireEvent.click(screen.getAllByRole("button", { name: "Change" })[0]!);
