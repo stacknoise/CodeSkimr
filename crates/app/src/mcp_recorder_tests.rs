@@ -1,11 +1,12 @@
 use std::num::NonZeroU32;
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     McpCallRow, McpLogFilter, McpLogLevel, McpLogLimits, McpLogStats, McpTransport,
 };
+use codeskimr_codes::ErrorCode;
 use codeskimr_mcp::{LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 use codeskimr_storage::SqliteStore;
 
@@ -125,6 +126,139 @@ fn a_slow_read_of_the_switch_does_not_hold_up_a_call() {
     recorder.close();
 }
 
+#[test]
+fn a_call_that_meets_a_lock_of_the_catalog_is_written_when_the_lock_is_gone() {
+    let log = Arc::new(Locked::default());
+    let recorder = McpRecorder::start(log.clone());
+    recorder.record(call("a::b"));
+    assert!(eventually(|| log.written.load(Ordering::SeqCst) == 1));
+    // Two attempts met the lock, the third one wrote the row.
+    assert_eq!(log.attempts.load(Ordering::SeqCst), 3);
+    recorder.close();
+}
+
+#[test]
+fn rows_wait_for_a_lock_of_any_length_and_are_written_in_order_when_it_goes() {
+    let log = Arc::new(Locked::default());
+    log.held.store(true, Ordering::SeqCst);
+    let recorder = McpRecorder::start(log.clone());
+    recorder.record(call("a::b"));
+    // More than one pause: the writer holds the row and tries again.
+    assert!(eventually(|| log.attempts.load(Ordering::SeqCst) >= 3));
+    recorder.record(call("a::c"));
+    recorder.record(call("a::d"));
+    assert_eq!(log.written.load(Ordering::SeqCst), 0);
+    log.held.store(false, Ordering::SeqCst);
+    assert!(eventually(|| log.written.load(Ordering::SeqCst) == 3));
+    recorder.close();
+}
+
+#[test]
+fn closing_drops_the_whole_backlog_after_one_attempt_when_the_lock_stays() {
+    let log = Arc::new(Locked::default());
+    log.held.store(true, Ordering::SeqCst);
+    let recorder = McpRecorder::start(log.clone());
+    for round in 0..200 {
+        recorder.record(call(&format!("a::f{round}")));
+    }
+    assert!(eventually(|| log.attempts.load(Ordering::SeqCst) >= 2));
+    let before = log.attempts.load(Ordering::SeqCst);
+    let started = Instant::now();
+    recorder.close();
+    // Four batches wait: one attempt (50 ms) for all of them, not one for each, and one that was
+    // already running.
+    assert!(started.elapsed() < Duration::from_millis(500));
+    assert!(log.attempts.load(Ordering::SeqCst) <= before + 2);
+    assert_eq!(log.written.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn rows_beyond_the_backlog_are_counted_not_taken() {
+    let (sender, receiver) = sync_channel(8);
+    let mut backlog = Backlog::new();
+    for _ in 0..MCP_LOG_BACKLOG_MAX - 1 {
+        backlog.push_back(call("a::b"));
+    }
+    for _ in 0..4 {
+        sender.send(call("a::c")).unwrap();
+    }
+    let taken = take_queued(&mut backlog, &receiver, true);
+    assert!(taken.open);
+    assert_eq!((backlog.len(), taken.overflow), (MCP_LOG_BACKLOG_MAX, 3));
+}
+
+#[test]
+fn a_failure_that_is_no_lock_is_not_tried_again() {
+    let log = Arc::new(Locked {
+        fails: ErrorCode::DatabaseFailed,
+        ..Locked::default()
+    });
+    let recorder = McpRecorder::start(log.clone());
+    recorder.record(call("a::b"));
+    recorder.close();
+    assert_eq!(log.attempts.load(Ordering::SeqCst), 1);
+    assert_eq!(log.written.load(Ordering::SeqCst), 0);
+}
+
+/// The methods of a fake log that no test looks at.
+macro_rules! idle_log_methods {
+    () => {
+        fn prune(&self, _: i64, _: &McpLogLimits, _: u64) -> Result<(), CodedError> {
+            Ok(())
+        }
+        fn list(&self, _: &McpLogFilter) -> Result<Vec<McpCallRow>, CodedError> {
+            Ok(Vec::new())
+        }
+        fn clear(&self) -> Result<u64, CodedError> {
+            Ok(0)
+        }
+        fn stats(&self) -> Result<McpLogStats, CodedError> {
+            Ok(McpLogStats::default())
+        }
+        fn set_state(&self, _: McpState) -> Result<(), CodedError> {
+            Ok(())
+        }
+    };
+}
+
+/// A log whose catalog is locked for the first two attempts to write.
+struct Locked {
+    attempts: AtomicUsize,
+    written: AtomicUsize,
+    fails: ErrorCode,
+    /// The lock stays as long as this is set.
+    held: AtomicBool,
+}
+
+impl Default for Locked {
+    fn default() -> Self {
+        Self {
+            attempts: AtomicUsize::new(0),
+            written: AtomicUsize::new(0),
+            fails: ErrorCode::TransactionConflict,
+            held: AtomicBool::new(false),
+        }
+    }
+}
+
+impl McpLog for Locked {
+    fn insert(&self, rows: &[McpCall], _: u64) -> Result<(), CodedError> {
+        let attempt = self.attempts.fetch_add(1, Ordering::SeqCst) + 1;
+        if self.held.load(Ordering::SeqCst)
+            || attempt < 3
+            || self.fails != ErrorCode::TransactionConflict
+        {
+            return Err(CodedError::new(self.fails));
+        }
+        self.written.fetch_add(rows.len(), Ordering::SeqCst);
+        Ok(())
+    }
+    idle_log_methods!();
+    fn state(&self) -> Result<McpState, CodedError> {
+        Ok(McpState::default())
+    }
+}
+
 /// A log whose switch takes long to read, as a catalog does that a scan or the pruning holds.
 #[derive(Default)]
 struct SlowState {
@@ -135,26 +269,12 @@ impl McpLog for SlowState {
     fn insert(&self, _: &[McpCall], _: u64) -> Result<(), CodedError> {
         Ok(())
     }
-    fn prune(&self, _: i64, _: &McpLogLimits, _: u64) -> Result<(), CodedError> {
-        Ok(())
-    }
-    fn list(&self, _: &McpLogFilter) -> Result<Vec<McpCallRow>, CodedError> {
-        Ok(Vec::new())
-    }
-    fn clear(&self) -> Result<u64, CodedError> {
-        Ok(0)
-    }
-    fn stats(&self) -> Result<McpLogStats, CodedError> {
-        Ok(McpLogStats::default())
-    }
+    idle_log_methods!();
     fn state(&self) -> Result<McpState, CodedError> {
         if self.reads.fetch_add(1, Ordering::SeqCst) > 0 {
             std::thread::sleep(Duration::from_millis(300));
         }
         Ok(McpState::default())
-    }
-    fn set_state(&self, _: McpState) -> Result<(), CodedError> {
-        Ok(())
     }
 }
 
