@@ -8,7 +8,7 @@ use codeskimr_application::ports::PatternLanguages;
 
 use crate::packs::pattern_languages;
 
-/// Reads `pattern_facts` of every `language.toml` below one folder, once. A folder that cannot
+/// Reads `[patterns] judged` of every `language.toml` below one folder, once. A folder that cannot
 /// be read gives the empty set and is tried again at the next call, so the page names every
 /// language as not judged instead of failing.
 pub struct PackPatternLanguages {

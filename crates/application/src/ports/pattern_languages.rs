@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 /// Names the languages the design pattern rules judge. Language knowledge lives in the packs
-/// (`pattern_facts` in `language.toml`), so the core asks instead of keeping a list.
+/// (`[patterns] judged` in `language.toml`), so the core asks instead of keeping a list.
 pub trait PatternLanguages: Send + Sync {
     /// The ids of the languages that the rules judge; empty if the packs cannot be read.
     fn judged(&self) -> BTreeSet<String>;

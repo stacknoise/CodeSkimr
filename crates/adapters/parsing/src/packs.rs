@@ -327,7 +327,7 @@ pub fn tiers(root: &Path) -> Result<Vec<(String, Tier)>, ParsingError> {
 }
 
 /// The ids of the packs below `root` that deliver the facts of the design pattern rules
-/// (`pattern_facts` in `language.toml`, ADR 0185), read from the manifests alone, in order.
+/// (`[patterns] judged` in `language.toml`, ADR 0185), read from the manifests alone, in order.
 ///
 /// # Errors
 /// [`ParsingError::Unreadable`] if `root` cannot be listed.

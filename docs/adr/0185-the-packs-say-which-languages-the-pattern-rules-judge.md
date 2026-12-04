@@ -1,6 +1,6 @@
 # 0185 – The language packs say which languages the pattern rules judge
 
-Status: proposed (#1132, follow-up of ADR 0152); the product owner decides. It adds an optional table to `language.toml` (`docs/language-packs.md`); the blueprint does not list the keys of `language.toml`, so it needs no change.
+Status: proposed (#1132, follow-up of ADR 0152); the product owner decides. Label `blueprint-change`: it adds an optional table to `language.toml` (`docs/language-packs.md`) and one line to the list of its contents in blueprint 8.1.
 
 ## Context
 
