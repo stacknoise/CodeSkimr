@@ -120,6 +120,11 @@ pub const BRANCH_SEPARATOR: char = '/';
 /// Marks a transport helper in a Git address (`ext::command`), which would run a program.
 pub const TRANSPORT_HELPER_MARKER: &str = "::";
 
+/// The value of `scan.header_language` that lets the project decide (ADR 0174).
+pub const HEADER_LANGUAGE_AUTO: &str = "auto";
+/// The extension whose language `scan.header_language` fixes (ADR 0174).
+pub const HEADER_EXTENSION: &str = "h";
+
 /// Bytes in a megabyte, for the size limit of a source.
 pub const BYTES_PER_MB: u64 = 1_048_576;
 /// How often a running scan checks its memory, in milliseconds (ADR 0087).

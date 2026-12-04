@@ -3,11 +3,11 @@
 use std::collections::HashSet;
 
 use super::consts::{
-    CALL_NAME_EXTRA, FORBIDDEN_EDITOR_SCHEMES, MAX_COMPARE_LINES_LIMIT, MAX_CREATED_SYMBOLS_LIMIT,
-    MAX_INDEX_BYTES_LIMIT, MAX_INDEXER_MEMORY_MB, MAX_OUTPUT_BYTES_LIMIT, MAX_PARALLEL_RUNS_LIMIT,
-    MAX_TIMEOUT_SECONDS_LIMIT, PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK,
-    SCHEME_EXTRA_CHARS, SEVERITY_CHECKS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX,
-    UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
+    CALL_NAME_EXTRA, FORBIDDEN_EDITOR_SCHEMES, LANGUAGE_ID_EXTRA_CHARS, MAX_COMPARE_LINES_LIMIT,
+    MAX_CREATED_SYMBOLS_LIMIT, MAX_INDEX_BYTES_LIMIT, MAX_INDEXER_MEMORY_MB,
+    MAX_OUTPUT_BYTES_LIMIT, MAX_PARALLEL_RUNS_LIMIT, MAX_TIMEOUT_SECONDS_LIMIT, PATH_SEPARATORS,
+    PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS, SEVERITY_CHECKS,
+    SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
@@ -526,6 +526,9 @@ fn check_scan(scan: &Scan) -> Result<(), ConfigError> {
     positive(keys::MAX_SCOPE_ENTRIES, scan.max_scope_entries)?;
     positive(keys::OVERVIEW_DEPTH, scan.overview_depth)?;
     positive(keys::OVERVIEW_MAX_FOLDERS, scan.overview_max_folders)?;
+    if !is_language_choice(&scan.header_language) {
+        return fail(keys::HEADER_LANGUAGE, Violation::MustBeLanguageId);
+    }
     if scan.excluded_folders.is_empty() {
         return fail(keys::EXCLUDED_FOLDERS, Violation::MustNotBeEmpty);
     }
@@ -534,6 +537,16 @@ fn check_scan(scan: &Scan) -> Result<(), ConfigError> {
         return fail(keys::EXCLUDED_FOLDERS, Violation::MustBeFolderName);
     }
     Ok(())
+}
+
+/// Whether the text is `auto` or the id of a language: a lower-case letter, then lower-case
+/// letters, digits and the characters of [`LANGUAGE_ID_EXTRA_CHARS`].
+fn is_language_choice(text: &str) -> bool {
+    let mut chars = text.chars();
+    chars.next().is_some_and(|first| first.is_ascii_lowercase())
+        && chars.all(|c| {
+            c.is_ascii_lowercase() || c.is_ascii_digit() || LANGUAGE_ID_EXTRA_CHARS.contains(&c)
+        })
 }
 
 /// A URL scheme in the form the allow-list needs: a lower-case letter, then lower-case letters,

@@ -38,7 +38,10 @@ use codeskimr_source::{
 use codeskimr_storage::{SqliteStore, StoreOptions};
 
 use crate::clock::SystemClock;
-use crate::consts::{BYTES_PER_MB, REQUIREMENT_MAX_BYTES, is_reserved_credential};
+use crate::consts::{
+    BYTES_PER_MB, HEADER_EXTENSION, HEADER_LANGUAGE_AUTO, REQUIREMENT_MAX_BYTES,
+    is_reserved_credential,
+};
 use crate::locations::Locations;
 use crate::redact::redact;
 use crate::refresh::{Refresher, RefreshingSource};
@@ -251,7 +254,7 @@ pub struct Analysis {
 
 /// The extensions of the installed language packs; the ones a pack shares with the owner of the
 /// extension are candidates only (ADR 0174).
-fn language_map(packs: &LanguagePacks) -> LanguageMap {
+fn language_map(packs: &LanguagePacks, config: &Config) -> LanguageMap {
     let mut map: LanguageMap = packs
         .iter()
         .flat_map(|pack| {
@@ -264,6 +267,11 @@ fn language_map(packs: &LanguagePacks) -> LanguageMap {
         for extension in pack.shared_extensions() {
             map.insert_shared(extension, pack.id().clone());
         }
+    }
+    if config.scan.header_language != HEADER_LANGUAGE_AUTO
+        && let Ok(language) = LanguageId::new(&config.scan.header_language)
+    {
+        map.choose(HEADER_EXTENSION, &language);
     }
     map
 }
@@ -288,7 +296,7 @@ pub fn scope_tools(config: &Config, locations: &Locations) -> Result<ScopeTools,
         .filter_map(|summary| summary.indexer())
         .flat_map(|spec| spec.project_files.iter().cloned())
         .collect();
-    let lister = WalkLister::new(discovery_config(config), language_map(&packs));
+    let lister = WalkLister::new(discovery_config(config), language_map(&packs, config));
     Ok(ScopeTools {
         lister: Arc::new(lister),
         project_files,
@@ -309,7 +317,7 @@ fn discovery_config(config: &Config) -> DiscoveryConfig {
 /// `PRS` failures if the language packs cannot be loaded.
 pub fn build_analysis(config: &Config, locations: &Locations) -> Result<Analysis, CodedError> {
     let packs = LanguagePacks::load(&locations.languages_dir).map_err(CodedError::caused_by)?;
-    let languages = language_map(&packs);
+    let languages = language_map(&packs, config);
     let indexers = packs
         .iter()
         .filter_map(|summary| Some((summary.id().clone(), summary.indexer()?.clone())))

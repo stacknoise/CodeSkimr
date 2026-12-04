@@ -14,6 +14,28 @@ fn project(text: &str) -> ConfigLayer {
 }
 
 #[test]
+fn the_header_language_is_auto_and_a_project_may_fix_it() {
+    let config = Config::defaults().expect("shipped defaults are valid");
+    assert_eq!(config.scan.header_language, "auto");
+    let layer = project("[scan]\nheader_language = \"cpp\"\n");
+    let config = Config::resolve(&[layer]).expect("valid");
+    assert_eq!(config.scan.header_language, "cpp");
+}
+
+#[test]
+fn a_header_language_must_be_auto_or_a_language_id() {
+    let layer = project("[scan]\nheader_language = \"C++\"\n");
+    let error = Config::resolve(&[layer]).expect_err("not a language id");
+    assert!(matches!(
+        error,
+        ConfigError::OutOfRange {
+            key: "scan.header_language",
+            violation: Violation::MustBeLanguageId,
+        }
+    ));
+}
+
+#[test]
 fn the_budget_of_loading_the_language_packs_is_in_the_defaults() {
     let config = Config::defaults().expect("shipped defaults are valid");
     assert_eq!(config.budgets.pack_load_ms, 1500);
