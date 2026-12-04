@@ -6,6 +6,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     McpCallRow, McpLogFilter, McpLogLevel, McpLogLimits, McpLogStats, McpTransport,
 };
+use codeskimr_codes::ErrorCode;
 use codeskimr_mcp::{LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 use codeskimr_storage::SqliteStore;
 
@@ -123,6 +124,76 @@ fn a_slow_read_of_the_switch_does_not_hold_up_a_call() {
     }
     assert!(started.elapsed() < Duration::from_millis(500));
     recorder.close();
+}
+
+#[test]
+fn a_call_that_meets_a_lock_of_the_catalog_is_written_when_the_lock_is_gone() {
+    let log = Arc::new(Locked::default());
+    let recorder = McpRecorder::start(log.clone());
+    recorder.record(call("a::b"));
+    assert!(eventually(|| log.written.load(Ordering::SeqCst) == 1));
+    // Two attempts met the lock, the third one wrote the row.
+    assert_eq!(log.attempts.load(Ordering::SeqCst), 3);
+    recorder.close();
+}
+
+#[test]
+fn a_failure_that_is_no_lock_is_not_tried_again() {
+    let log = Arc::new(Locked {
+        fails: ErrorCode::DatabaseFailed,
+        ..Locked::default()
+    });
+    let recorder = McpRecorder::start(log.clone());
+    recorder.record(call("a::b"));
+    recorder.close();
+    assert_eq!(log.attempts.load(Ordering::SeqCst), 1);
+    assert_eq!(log.written.load(Ordering::SeqCst), 0);
+}
+
+/// A log whose catalog is locked for the first two attempts to write.
+struct Locked {
+    attempts: AtomicUsize,
+    written: AtomicUsize,
+    fails: ErrorCode,
+}
+
+impl Default for Locked {
+    fn default() -> Self {
+        Self {
+            attempts: AtomicUsize::new(0),
+            written: AtomicUsize::new(0),
+            fails: ErrorCode::TransactionConflict,
+        }
+    }
+}
+
+impl McpLog for Locked {
+    fn insert(&self, rows: &[McpCall], _: u64) -> Result<(), CodedError> {
+        let attempt = self.attempts.fetch_add(1, Ordering::SeqCst) + 1;
+        if attempt < 3 || self.fails != ErrorCode::TransactionConflict {
+            return Err(CodedError::new(self.fails));
+        }
+        self.written.fetch_add(rows.len(), Ordering::SeqCst);
+        Ok(())
+    }
+    fn prune(&self, _: i64, _: &McpLogLimits, _: u64) -> Result<(), CodedError> {
+        Ok(())
+    }
+    fn list(&self, _: &McpLogFilter) -> Result<Vec<McpCallRow>, CodedError> {
+        Ok(Vec::new())
+    }
+    fn clear(&self) -> Result<u64, CodedError> {
+        Ok(0)
+    }
+    fn stats(&self) -> Result<McpLogStats, CodedError> {
+        Ok(McpLogStats::default())
+    }
+    fn state(&self) -> Result<McpState, CodedError> {
+        Ok(McpState::default())
+    }
+    fn set_state(&self, _: McpState) -> Result<(), CodedError> {
+        Ok(())
+    }
 }
 
 /// A log whose switch takes long to read, as a catalog does that a scan or the pruning holds.

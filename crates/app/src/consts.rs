@@ -962,6 +962,11 @@ pub const MCP_LOG_QUEUE: usize = 256;
 pub const MCP_LOG_BUSY_MS: u64 = 50;
 /// The writer takes at most this many rows into one transaction.
 pub const MCP_LOG_BATCH: usize = 64;
+/// A batch that met a lock of the catalog is tried again this many times before its rows are
+/// dropped.
+pub const MCP_LOG_RETRIES: u32 = 40;
+/// The writer waits this long before it tries a batch again.
+pub const MCP_LOG_RETRY_PAUSE: Duration = Duration::from_millis(250);
 /// The writer forgets old rows at most this often.
 pub const MCP_LOG_PRUNE_INTERVAL: Duration = Duration::from_secs(60);
 /// A failure of the MCP log is logged at most this often.

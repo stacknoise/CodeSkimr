@@ -36,3 +36,5 @@ Option 2.
 - A call takes no extra time for the log: the row goes to a queue, the writer inserts it with a 50 ms timeout and drops it on a lock. The switch costs at most one cached read per second per process. A bench entry for the call path with the log on keeps this honest.
 - All limits live in `consts` (`MCP_LOG_*`), none in the code.
 - Two pull requests follow: (1) recording, settings and the switch (store, writer in `crates/mcp`, `MCP-204`, commands), (2) the page and the settings tab.
+
+- Addendum (2026-12-04): a batch that meets a lock of the catalog (`STO-302`) is tried again by the writer every 250 ms, at most 40 times (`MCP_LOG_RETRIES`, `MCP_LOG_RETRY_PAUSE`), before its rows are dropped. The call still never waits: only the writer thread does. Seen when calls of an agent were missing in the log while the catalog was busy; the 50 ms timeout dropped them at the first lock. Other failures end the attempt at once, as before.

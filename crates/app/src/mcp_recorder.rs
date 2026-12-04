@@ -13,15 +13,16 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{McpCall, McpLog, McpLogLimits, McpObserver, McpState};
-use codeskimr_codes::Coded;
+use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_mcp::{LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 use serde_json::{Map, Value};
 
 use crate::consts::{
     LOG_MCP_LOG_DROPPED, LOG_MCP_SWITCH_UNREAD, MCP_LOG_BATCH, MCP_LOG_BUSY_MS, MCP_LOG_FIELD_MAX,
-    MCP_LOG_PRUNE_INTERVAL, MCP_LOG_QUEUE, MCP_LOG_THREAD_NAME, MCP_LOG_WARN_INTERVAL,
-    MCP_SWITCH_CACHE, MCP_SWITCH_THREAD_NAME,
+    MCP_LOG_PRUNE_INTERVAL, MCP_LOG_QUEUE, MCP_LOG_RETRIES, MCP_LOG_RETRY_PAUSE,
+    MCP_LOG_THREAD_NAME, MCP_LOG_WARN_INTERVAL, MCP_SWITCH_CACHE, MCP_SWITCH_THREAD_NAME,
 };
 use crate::job_mirror::now_ms;
 use crate::redact::redact;
@@ -219,6 +220,28 @@ fn shorten(mut text: String) -> String {
     text
 }
 
+/// Writes `batch`; a lock of the catalog (a scan or the pruning holds it for seconds) is waited out
+/// by trying again every `pause`, so a call that came while the catalog was busy is not lost. Any
+/// other failure ends the attempt at once.
+fn insert_with_retries(
+    log: &dyn McpLog,
+    batch: &[McpCall],
+    pause: Duration,
+) -> Result<(), CodedError> {
+    let mut tried = 0;
+    loop {
+        match log.insert(batch, MCP_LOG_BUSY_MS) {
+            Err(error)
+                if error.code() == ErrorCode::TransactionConflict && tried < MCP_LOG_RETRIES =>
+            {
+                tried += 1;
+                std::thread::sleep(pause);
+            }
+            other => return other,
+        }
+    }
+}
+
 /// The writer: takes the queued rows in batches, writes them, and forgets old rows now and then.
 fn write_rows(log: &dyn McpLog, receiver: &Receiver<McpCall>) {
     let warnings = Throttle::new(MCP_LOG_WARN_INTERVAL);
@@ -231,7 +254,7 @@ fn write_rows(log: &dyn McpLog, receiver: &Receiver<McpCall>) {
                 Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
             }
         }
-        let failed = log.insert(&batch, MCP_LOG_BUSY_MS).err();
+        let failed = insert_with_retries(log, &batch, MCP_LOG_RETRY_PAUSE).err();
         if let Some(error) = failed.filter(|_| warnings.due()) {
             tracing::warn!(event = LOG_MCP_LOG_DROPPED, code = error.code().id());
         }
