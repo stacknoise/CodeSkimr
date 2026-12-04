@@ -524,6 +524,11 @@ fn the_limits_of_level_2_have_ceilings() {
             Violation::MustNotPass(17_179_869_184),
         ),
         (
+            "[compare]\nmax_lines = 10001\n",
+            "compare.max_lines",
+            Violation::MustNotPass(10_000),
+        ),
+        (
             "[level2]\nmax_memory_mb = 1048577\n",
             "level2.max_memory_mb",
             Violation::MustNotPass(1_048_576),

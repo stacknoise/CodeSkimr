@@ -35,6 +35,9 @@ pub const MAX_INDEXER_MEMORY_MB: u32 = 1_048_576;
 pub const MAX_INDEX_BYTES_LIMIT: u64 = 4_294_967_296;
 /// Most bytes `level2.max_output_bytes` may name (16 GiB): an indexer writes them to the disk.
 pub const MAX_OUTPUT_BYTES_LIMIT: u64 = 17_179_869_184;
+/// Most lines `compare.max_lines` may name: the line diff of the comparison needs memory of lines
+/// times lines.
+pub const MAX_COMPARE_LINES_LIMIT: u32 = 10_000;
 /// Most symbols `level2.max_created_symbols` may name.
 pub const MAX_CREATED_SYMBOLS_LIMIT: u32 = 10_000_000;
 /// Longest run `level2.timeout_seconds` may name (12 hours).
