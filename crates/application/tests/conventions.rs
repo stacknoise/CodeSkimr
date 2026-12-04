@@ -1168,6 +1168,75 @@ mod tests {
         assert_eq!(none, []);
     }
 
+    /// A stored project that lists its files with fingerprints and counts the queries it gets.
+    struct Listed {
+        files: Vec<&'static str>,
+        asked: std::sync::atomic::AtomicUsize,
+    }
+
+    impl SimilarityIndex for Listed {
+        fn fingerprints_of(
+            &self,
+            _: SnapshotId,
+            _: SymbolId,
+        ) -> Result<Option<codeskimr_domain::Fingerprints>, CodedError> {
+            Ok(None)
+        }
+
+        fn similar(
+            &self,
+            _: SnapshotId,
+            _: &SimilarQuery<'_>,
+        ) -> Result<Vec<SimilarHit>, CodedError> {
+            self.asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Ok(vec![hit("old/x.rs", 91)])
+        }
+
+        fn fingerprinted_files(
+            &self,
+            _: SnapshotId,
+        ) -> Result<Option<Vec<(RelativePath, LanguageId)>>, CodedError> {
+            let language = LanguageId::new("rust").expect("language");
+            Ok(Some(
+                self.files
+                    .iter()
+                    .map(|path| (RelativePath::new(*path).expect("path"), language.clone()))
+                    .collect(),
+            ))
+        }
+    }
+
+    /// How many queries the checker asks the index for one short function in `a.rs`.
+    fn queries_with(files: Vec<&'static str>) -> usize {
+        let stored = Listed {
+            files,
+            asked: std::sync::atomic::AtomicUsize::new(0),
+        };
+        let request = CheckRequest {
+            principal: &Principal::local_owner(),
+            root: &root(),
+            paths: &[],
+            stored: Some(StoredProject {
+                index: &stored,
+                references: &NoReferences,
+                layers: &[],
+                snapshot: SnapshotId::new(1),
+            }),
+        };
+        only(vec![("a.rs", short(0))])
+            .check(&request)
+            .expect("checked");
+        stored.asked.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    #[test]
+    fn nothing_is_asked_when_every_stored_file_is_checked_or_a_test() {
+        // The older version of a.rs is checked now, the other one lies in a test folder.
+        assert_eq!(queries_with(vec!["a.rs", "spec/t.rs"]), 0);
+        // A stored file outside the check can hold an original: the function is asked for.
+        assert_eq!(queries_with(vec!["a.rs", "lib/y.rs"]), 1);
+    }
+
     #[test]
     fn the_stored_version_of_a_checked_file_without_functions_is_no_original() {
         // A function moved from empty-now.rs to a.rs: the stored copy lies in a checked file.

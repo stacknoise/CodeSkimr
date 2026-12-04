@@ -23,10 +23,10 @@ use codeskimr_application::ports::{
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
     AcceptedLoss, Alert, AlertId, Annotation, AnnotationId, ContentHash, CrateUses, FileId,
-    Fingerprints, Instruction, InstructionId, Layer, LayerEdge, MetricFact, NamespaceGraph,
-    ProbableEdge, Project, ProjectId, Proposal, QualifiedName, RankingQuery, Reference,
-    RelativePath, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolBaseline, SymbolFact,
-    SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport, UsageQuery,
+    Fingerprints, Instruction, InstructionId, LanguageId, Layer, LayerEdge, MetricFact,
+    NamespaceGraph, ProbableEdge, Project, ProjectId, Proposal, QualifiedName, RankingQuery,
+    Reference, RelativePath, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolBaseline,
+    SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport, UsageQuery,
 };
 
 use super::SqliteStore;
@@ -179,6 +179,8 @@ impl SimilarityIndex for SqliteStore {
     forward! { SimilarityIndex via of_snapshot:
         fn fingerprints_of(&self, snapshot: SnapshotId, symbol: SymbolId) -> Result<Option<Fingerprints>, CodedError>;
         fn similar(&self, snapshot: SnapshotId, query: &SimilarQuery<'_>) -> Result<Vec<SimilarHit>, CodedError>;
+        fn similar_each(&self, snapshot: SnapshotId, queries: &[SimilarQuery<'_>]) -> Result<Vec<Vec<SimilarHit>>, CodedError>;
+        fn fingerprinted_files(&self, snapshot: SnapshotId) -> Result<Option<Vec<(RelativePath, LanguageId)>>, CodedError>;
     }
 }
 

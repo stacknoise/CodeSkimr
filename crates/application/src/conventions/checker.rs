@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{FolderPath, Permission, RelativePath, SnapshotId};
+use codeskimr_domain::{FolderPath, LanguageId, Permission, RelativePath, SnapshotId};
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 
 use super::allowed::is_allowed;
@@ -33,6 +33,7 @@ use crate::selection::Selection;
 /// A file after analysis, with the callables it declares.
 struct Analysed {
     path: RelativePath,
+    language: LanguageId,
     callables: Vec<Callable>,
     facts: FileFacts,
 }
@@ -158,6 +159,7 @@ impl ConventionChecker {
         }
         Ok(Analysed {
             path: file.path.clone(),
+            language: file.language.clone(),
             callables,
             facts,
         })
@@ -250,7 +252,16 @@ impl ConventionChecker {
         let checked: HashSet<RelativePath> =
             analysed.iter().map(|done| done.path.clone()).collect();
         let folders = &self.limits.test_folders;
-        let is_test = |path: &RelativePath| in_test_folder(path, folders);
+        // The test patterns of a language pack are asked only for the languages of the checked
+        // files: asking for another language would load its pack just for this question.
+        let languages: HashSet<&LanguageId> = analysed.iter().map(|done| &done.language).collect();
+        let is_test = |path: &RelativePath, language: Option<&LanguageId>| {
+            in_test_folder(path, folders)
+                || self.test_patterns.is_match(path.as_str())
+                || language.is_some_and(|language| {
+                    languages.contains(language) && self.analyzer.is_test_file(language, path)
+                })
+        };
         let rules = Rules {
             minimum_percent: self.limits.duplicate_similarity_percent,
             minimum_lines: self.limits.duplicate_min_lines,
