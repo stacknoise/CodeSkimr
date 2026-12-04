@@ -843,6 +843,7 @@ fn symbols_that_level_two_created_are_pruned_with_their_file() {
                 verified: true,
                 ..reference(151, 100, 102, 150)
             }],
+            disowned: Vec::new(),
         })
         .unwrap();
     let conn = Connection::open(&db.0).unwrap();

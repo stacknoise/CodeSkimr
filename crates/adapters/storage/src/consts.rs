@@ -352,3 +352,6 @@ pub const CRATE_USES_PLACES_COLUMN: usize = 2;
 
 /// The version of the program that writes the scans; it goes with every row of the scan log.
 pub const PROGRAM_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Most ids that one statement removes when level 2 drops the references it contradicts (ADR 0182).
+pub const DISOWNED_CHUNK: usize = 10_000;
