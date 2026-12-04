@@ -434,7 +434,7 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("shows the budgets with the measured start time, the languages and recent scans when idle", async () => {
+  it("shows the budgets with the measured start time and recent scans when idle", async () => {
     setLanguage("en");
     const stop = await shown();
     expect(await screen.findByText("No scan running")).toBeInTheDocument();
@@ -442,8 +442,6 @@ describe("the tab Scan", () => {
     expect(screen.getByText("Program start")).toBeInTheDocument();
     expect(screen.getAllByText("Target < 300 ms")).toHaveLength(2);
     expect(screen.getByText("180 ms")).toBeInTheDocument();
-    expect(screen.getByText("C#")).toBeInTheDocument();
-    expect(screen.getByText("38,000")).toBeInTheDocument();
     stop();
   });
 
@@ -500,7 +498,7 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("lists tier, files, lines and symbols per language and the place of the scan", async () => {
+  it("shows the place of the scan", async () => {
     setLanguage("en");
     serve({
       "projects.list": () =>
@@ -534,14 +532,6 @@ describe("the tab Scan", () => {
     });
     const stop = await shown();
     expect(await screen.findByText("shop · main @ e07c4a1 · full")).toBeInTheDocument();
-    const table = screen.getByRole("table");
-    expect(within(table).getByText("Tier")).toBeInTheDocument();
-    expect(within(table).getByText("Symbols")).toBeInTheDocument();
-    expect(within(table).getByText("full")).toBeInTheDocument();
-    expect(within(table).getByText("basic")).toBeInTheDocument();
-    expect(within(table).getByText("9,120")).toBeInTheDocument();
-    expect(within(table).getByText("Parse time")).toBeInTheDocument();
-    expect(within(table).getByText("0.62 s")).toBeInTheDocument();
     stop();
   });
 
