@@ -318,6 +318,7 @@ impl Writer<'_> {
         }
     }
 
+    /// Forgets old rows if the last time is longer ago than the prune interval.
     fn prune_when_due(&mut self) {
         if self
             .pruned
