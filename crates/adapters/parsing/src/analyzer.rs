@@ -79,6 +79,15 @@ impl TreeSitterAnalyzer {
         self
     }
 
+    /// Follows at most `depth` configuration files of a chain of `extends` when it reads the aliases
+    /// of imports (`scan.max_tsconfig_depth`, ADR 0146); a longer chain gives no aliases.
+    #[must_use]
+    pub fn with_extends_depth(mut self, depth: u32) -> Self {
+        let depth = usize::try_from(depth).unwrap_or(usize::MAX);
+        self.modules = ModuleResolver::default().with_extends_depth(depth);
+        self
+    }
+
     /// Turns on syntax fingerprints for callables, as configured in the `[similarity]` section.
     /// Without it `FileFacts::fingerprints` stays empty.
     ///

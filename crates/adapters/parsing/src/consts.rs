@@ -448,8 +448,9 @@ pub const MODULE_CONFIG_SKIPPED_FOLDERS: &[&str] = &["node_modules"];
 pub const HIDDEN_FOLDER_PREFIX: char = '.';
 /// What the fingerprint of the configuration files holds for a file that cannot be read.
 pub const MODULE_CONFIG_UNREADABLE: &[u8] = &[0];
-/// How deep a configuration file may extend others when the aliases of imports are read (ADR 0146).
-pub const EXTENDS_DEPTH: usize = 5;
+/// How deep a configuration file may extend others when the aliases of imports are read (ADR 0146)
+/// until `scan.max_tsconfig_depth` is given to the analyzer; the same as `config/default.toml`.
+pub const EXTENDS_DEPTH_DEFAULT: usize = 5;
 
 /// The folder, relative to the project root, where the search for configuration files starts.
 pub const ROOT_RELATIVE: &str = "";

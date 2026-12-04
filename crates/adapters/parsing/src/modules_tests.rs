@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use crate::consts::{EXTENDS_DEPTH, MODULE_CONFIG_MAX_BYTES};
+use crate::consts::{EXTENDS_DEPTH_DEFAULT, MODULE_CONFIG_MAX_BYTES};
 use crate::modules::{ModulePaths, ModuleResolver};
 
 fn rules() -> ModulePaths {
@@ -62,24 +62,43 @@ fn a_folder_stands_for_its_index_and_a_declaration_file_counts() {
     );
 }
 
-#[test]
-fn a_chain_of_extends_longer_than_the_limit_gives_no_aliases() {
+/// A project whose `tsconfig.json` reaches the aliases through `links` files that extend each other.
+fn project_with_chain(links: usize) -> tempfile::TempDir {
     let folder = tempfile::tempdir().expect("folder");
     let root = folder.path();
     write(root, "lib/x.ts", "");
     write(root, "src/main.ts", "");
     write(root, "c0.json", ALIAS);
-    for step in 1..=EXTENDS_DEPTH + 1 {
+    for step in 1..=links {
         let parent = format!("{{ \"extends\": \"./c{}\" }}", step - 1);
         write(root, &format!("c{step}.json"), &parent);
     }
     write(
         root,
         "tsconfig.json",
-        &format!("{{ \"extends\": \"./c{}\" }}", EXTENDS_DEPTH + 1),
+        &format!("{{ \"extends\": \"./c{links}\" }}"),
     );
+    folder
+}
+
+#[test]
+fn a_chain_of_extends_longer_than_the_limit_gives_no_aliases() {
+    let folder = project_with_chain(EXTENDS_DEPTH_DEFAULT + 1);
     let resolver = ModuleResolver::default();
-    assert_eq!(resolve(&resolver, root, "src/main.ts", "#/x"), None);
+    assert_eq!(
+        resolve(&resolver, folder.path(), "src/main.ts", "#/x"),
+        None
+    );
+}
+
+#[test]
+fn a_longer_limit_follows_a_longer_chain_and_a_shorter_one_stops_sooner() {
+    let folder = project_with_chain(EXTENDS_DEPTH_DEFAULT + 1);
+    let longer = ModuleResolver::default().with_extends_depth(EXTENDS_DEPTH_DEFAULT + 2);
+    assert!(resolve(&longer, folder.path(), "src/main.ts", "#/x").is_some());
+    let short = project_with_chain(2);
+    let shorter = ModuleResolver::default().with_extends_depth(1);
+    assert_eq!(resolve(&shorter, short.path(), "src/main.ts", "#/x"), None);
 }
 
 #[test]

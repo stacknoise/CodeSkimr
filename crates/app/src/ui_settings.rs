@@ -334,6 +334,7 @@ mod tests {
                 "scan.max_scope_entries",
                 "scan.max_signature_chars",
                 "scan.max_source_mb",
+                "scan.max_tsconfig_depth",
                 "scan.max_workers",
                 "scan.parse_timeout_ms",
             ]

@@ -241,6 +241,8 @@ pub mod keys {
     pub const MAX_SOURCE_MB: &str = "scan.max_source_mb";
     /// `scan.max_signature_chars`
     pub const MAX_SIGNATURE_CHARS: &str = "scan.max_signature_chars";
+    /// `scan.max_tsconfig_depth`
+    pub const MAX_TSCONFIG_DEPTH: &str = "scan.max_tsconfig_depth";
     /// `scan.max_candidates`
     pub const MAX_CANDIDATES: &str = "scan.max_candidates";
     /// `scan.max_memory_mb`

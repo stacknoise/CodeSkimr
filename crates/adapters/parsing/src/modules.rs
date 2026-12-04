@@ -14,7 +14,7 @@ use std::time::SystemTime;
 use serde_json::Value;
 
 use crate::consts::{
-    COMMENT_MARK_LEN, EXTENDS_DEPTH, HIDDEN_FOLDER_PREFIX, JSON_BACKSLASH, JSON_CLOSERS,
+    COMMENT_MARK_LEN, EXTENDS_DEPTH_DEFAULT, HIDDEN_FOLDER_PREFIX, JSON_BACKSLASH, JSON_CLOSERS,
     JSON_COMMA, JSON_NEWLINE, JSON_QUOTE, JSON_SLASH, JSON_STAR, MODULE_BASE_URL_KEY,
     MODULE_CONFIG_MAX_BYTES, MODULE_CONFIG_SKIPPED_FOLDERS, MODULE_CONFIG_UNREADABLE, MODULE_DOT,
     MODULE_EXTENDS_KEY, MODULE_JSON_EXTENSION, MODULE_OPTIONS_KEY, MODULE_PARENT, MODULE_PATHS_KEY,
@@ -75,15 +75,35 @@ struct Cached {
 }
 
 /// Resolves the module of an import to a file of the project.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct ModuleResolver {
+    /// How many configuration files a chain of `extends` may pass (`scan.max_tsconfig_depth`).
+    extends_depth: usize,
     /// What was read per project folder and configuration file (relative path).
     read: Mutex<HashMap<(PathBuf, PathBuf), Cached>>,
     /// The real place of every project folder that was asked about, so that it is looked up once.
     roots: Mutex<HashMap<PathBuf, PathBuf>>,
 }
 
+impl Default for ModuleResolver {
+    fn default() -> Self {
+        Self {
+            extends_depth: EXTENDS_DEPTH_DEFAULT,
+            read: Mutex::default(),
+            roots: Mutex::default(),
+        }
+    }
+}
+
 impl ModuleResolver {
+    /// A resolver that follows at most `depth` configuration files of a chain of `extends`
+    /// (`scan.max_tsconfig_depth`); a longer chain gives no aliases.
+    #[must_use]
+    pub fn with_extends_depth(mut self, depth: usize) -> Self {
+        self.extends_depth = depth;
+        self
+    }
+
     /// The file that `specifier`, written in the file `from`, names, as a path relative to
     /// `root` with `/` as separator and without its extension; `None` if no file of the project
     /// answers to it (a package, a file that is not there).
@@ -131,7 +151,7 @@ impl ModuleResolver {
                 .into_iter()
                 .filter(|config| {
                     project
-                        .read_aliases(config, EXTENDS_DEPTH, &mut Vec::new())
+                        .read_aliases(config, self.extends_depth, &mut Vec::new())
                         .is_none()
                 })
                 .map(|config| slash_path(&config))
@@ -148,13 +168,14 @@ impl ModuleResolver {
             let mut files = BTreeSet::new();
             for config in configs {
                 let mut seen = Vec::new();
-                project.read_aliases(&config, EXTENDS_DEPTH, &mut seen);
+                project.read_aliases(&config, self.extends_depth, &mut seen);
                 files.extend(seen);
             }
             if files.is_empty() {
                 return String::new();
             }
             let mut hasher = blake3::Hasher::new();
+            hasher.update(&self.extends_depth.to_le_bytes());
             for file in &files {
                 hasher.update(file.to_string_lossy().as_bytes());
                 hasher.update(&state_of(&root.join(file)));
@@ -256,7 +277,7 @@ impl ModuleResolver {
             return known.aliases;
         }
         let mut files = Vec::new();
-        let aliases = project.read_aliases(file, EXTENDS_DEPTH, &mut files);
+        let aliases = project.read_aliases(file, self.extends_depth, &mut files);
         let files = files
             .into_iter()
             .map(|path| {
