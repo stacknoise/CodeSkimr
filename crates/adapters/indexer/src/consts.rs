@@ -178,5 +178,3 @@ pub const PERMISSION_PATH_REFUSED: &str =
 
 /// The prefix that `canonicalize` puts before a path on Windows.
 pub const VERBATIM_PREFIX: &str = r"\\?\";
-/// What follows it for a network path, which keeps the prefix.
-pub const VERBATIM_UNC: &str = r"UNC\";

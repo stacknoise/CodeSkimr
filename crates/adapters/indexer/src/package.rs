@@ -14,7 +14,7 @@ use codeskimr_application::ports::{ToolIssue, ToolProblem, ToolSeen, ToolSpec, T
 
 use crate::consts::{
     MAX_PACKAGE_JSON_BYTES, NPM_PROGRAM, NPM_ROOT_ARGS, PACKAGE_JSON, PACKAGE_VERSION_KEY,
-    PROBE_MAX_MEMORY, PROBE_MAX_OUTPUT, PROBE_TIMEOUT, VERBATIM_PREFIX, VERBATIM_UNC,
+    PROBE_MAX_MEMORY, PROBE_MAX_OUTPUT, PROBE_TIMEOUT, VERBATIM_PREFIX,
 };
 use crate::env::Environment;
 use crate::process::{Launch, Limits, run_guarded};
@@ -73,16 +73,26 @@ pub fn locate(tool: &ToolSpec, probe: &Probe<'_>) -> Option<Installed> {
 }
 
 /// `path` without the verbatim prefix (`\\?\C:\x` is `C:\x`) that `canonicalize` adds on Windows;
-/// a network path (`\\?\UNC\`) keeps it.
+/// only the form with a drive letter is shortened, every other one keeps it.
 fn plain(path: PathBuf) -> PathBuf {
     let shortened = path
         .to_str()
         .and_then(|text| text.strip_prefix(VERBATIM_PREFIX))
-        .filter(|rest| !rest.starts_with(VERBATIM_UNC));
+        .filter(|rest| starts_with_drive(rest));
     match shortened {
         Some(rest) => PathBuf::from(rest),
         None => path,
     }
+}
+
+/// Whether a path starts with a drive letter and a colon (`C:`); any other verbatim form
+/// (`UNC\`, `Volume{...}\`) keeps its prefix.
+fn starts_with_drive(text: &str) -> bool {
+    let mut chars = text.chars();
+    chars
+        .next()
+        .is_some_and(|letter| letter.is_ascii_alphabetic())
+        && chars.next() == Some(':')
 }
 
 /// The folder of the global packages, from `npm root -g`.
@@ -179,6 +189,8 @@ mod tests {
         );
         let network = PathBuf::from(r"\\?\UNC\host\share");
         assert_eq!(plain(network.clone()), network);
+        let volume = PathBuf::from(r"\\?\Volume{1}\x");
+        assert_eq!(plain(volume.clone()), volume);
         assert_eq!(plain(PathBuf::from("/g/x")), PathBuf::from("/g/x"));
     }
 
