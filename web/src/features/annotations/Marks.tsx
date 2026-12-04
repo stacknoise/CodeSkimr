@@ -5,6 +5,7 @@ import { cx } from "../../shared/ui/cx";
 import {
   CHIP_ICON_SIZE,
   ICON_BOX,
+  INSTRUCTION_PATH,
   ICON_STROKE_WIDTH,
   NOTE_PATH,
   SHIELD,
@@ -102,6 +103,15 @@ export function NoteIcon(props: { size?: number }) {
   return (
     <OutlineIcon size={props.size}>
       <path d={NOTE_PATH} />
+    </OutlineIcon>
+  );
+}
+
+/** The icon of the instructions tab. */
+export function InstructionIcon(props: { size?: number }) {
+  return (
+    <OutlineIcon size={props.size}>
+      <path d={INSTRUCTION_PATH} />
     </OutlineIcon>
   );
 }
