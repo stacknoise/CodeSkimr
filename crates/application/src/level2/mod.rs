@@ -34,7 +34,8 @@ pub use pass::{Level2Pass, LimitSource};
 pub use renumber::renumbered;
 pub use report::{LanguageReport, Level2Outcome, Level2Result, Skipped};
 pub use window::{
-    ConfirmationDesk, DeskParts, Launch, Opened, State, Status, open_confirmation, status,
+    ConfirmationDesk, DeskParts, EngineName, Launch, Opened, State, Status, open_confirmation,
+    status,
 };
 
 /// Enables level 2 for `project` and records the confirmation. The caller (an interactive screen
