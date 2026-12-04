@@ -243,6 +243,58 @@ fn the_project_can_be_named_by_id_or_by_folder() {
     }
 }
 
+fn context_of(project: &str) -> QueryAction {
+    QueryAction::Context(ContextQuery {
+        symbol: SYMBOL.to_owned(),
+        budget: Some("short".to_owned()),
+        target: QueryTarget {
+            project: Some(project.to_owned()),
+            json: true,
+        },
+    })
+}
+
+#[test]
+fn the_project_can_be_named_by_its_display_name() {
+    let world = World::new();
+    // The folder is called `project`, so that is the name of the project, in any letter case.
+    for name in ["project", "PROJECT"] {
+        assert_eq!(world.json(&context_of(name))["budget"], "short");
+    }
+}
+
+#[test]
+fn a_text_that_is_no_project_fails_with_the_hint_and_a_shared_name_asks_for_the_id() {
+    let world = World::new();
+    let failure = world
+        .run(&context_of("No Such Project"), "en")
+        .err()
+        .unwrap();
+    assert_eq!(failure.code(), ErrorCode::ProjectSourceInvalid);
+    // A second project with the same display name makes the name ambiguous.
+    let other = world.folder.with_file_name("second");
+    fs::create_dir_all(&other).unwrap();
+    fs::write(other.join("Target.cs"), TARGET).unwrap();
+    let args = codeskimr_cli::ScanArgs {
+        source: other.to_string_lossy().into_owned(),
+        branch: None,
+        credential: None,
+        json: false,
+        watch: false,
+        name: Some("project".to_owned()),
+    };
+    let second = crate::scan::open(
+        crate::scan::prepare(&args).unwrap(),
+        &world.global,
+        &world.data,
+        &crate::memory_keystore::secrets(),
+    )
+    .unwrap();
+    second.scan_quick(codeskimr_domain::ScanMode::Full).unwrap();
+    let failure = world.run(&context_of("project"), "en").err().unwrap();
+    assert_eq!(failure.code(), ErrorCode::ProjectNameAmbiguous);
+}
+
 fn unused(json: bool) -> QueryAction {
     QueryAction::Unused(UnusedQuery {
         kind: Some("functions".to_owned()),

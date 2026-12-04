@@ -263,7 +263,7 @@ id = "PRJ-101"
 name = "project_source_invalid"
 severity = "error"
 retryable = false
-description = "The given source is neither an existing folder nor a valid Git URL."
+description = "The given source is neither an existing folder nor a valid Git URL. A command for an existing project also takes its id or its display name."
 since = "0.1.0"
 
 [[codes]]
@@ -296,6 +296,14 @@ name = "project_recent_scans_invalid"
 severity = "error"
 retryable = false
 description = "The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-106"
+name = "project_name_ambiguous"
+severity = "error"
+retryable = false
+description = "The display name belongs to several registered projects; give the id of one from the project list (issue 1333)."
 since = "1.1.0"
 
 [[codes]]
