@@ -192,11 +192,23 @@ pub const SNAPSHOT_TOTALS: &str =
 /// Newest snapshot of a project other than the given one: project id, snapshot id.
 pub const PREVIOUS_SNAPSHOT: &str =
     "SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND id <> ?2";
-/// Deletes all but the newest snapshots of a project: project id, number to keep.
+/// Deletes one snapshot row, after its content is gone: snapshot id.
 pub const SNAPSHOT_PRUNE: &str = "DELETE FROM snapshots WHERE id = ?1";
-/// The snapshots of a project that are older than the newest ones: project id, number to keep.
-pub const SNAPSHOTS_EXPIRED: &str = "SELECT id FROM snapshots WHERE project_id = ?1 AND id NOT IN \
-    (SELECT id FROM snapshots WHERE project_id = ?1 ORDER BY id DESC LIMIT ?2)";
+/// Hides the snapshots of a project that are older than the newest ones (ADR 0179): project id,
+/// number to keep. They are deleted afterwards by the sweep.
+pub const SNAPSHOTS_EXPIRE: &str = "UPDATE snapshots SET expired = 1 WHERE project_id = ?1 \
+    AND expired = 0 AND id NOT IN \
+    (SELECT id FROM snapshots WHERE project_id = ?1 AND expired = 0 ORDER BY id DESC LIMIT ?2)";
+/// Removes the rows of the log of the scans of the snapshots that were hidden; the times of their
+/// steps go with them (cascade): project id.
+pub const SCAN_LOG_OF_EXPIRED_DELETE: &str = "DELETE FROM scan_log WHERE snapshot_id IN \
+    (SELECT id FROM snapshots WHERE project_id = ?1 AND expired = 1)";
+/// The oldest snapshot that is waiting for its deletion: project id.
+pub const SNAPSHOT_EXPIRED_OLDEST: &str =
+    "SELECT MIN(id) FROM snapshots WHERE project_id = ?1 AND expired = 1";
+/// The next files of a snapshot after a file id, lowest first: snapshot, after, number.
+pub const FILE_IDS_AFTER: &str =
+    "SELECT id FROM files WHERE snapshot_id = ?1 AND id > ?2 ORDER BY id LIMIT ?3";
 /// What a snapshot owns alone, children before parents: each takes the snapshot id. Deleting them
 /// one table at a time is much faster than the cascade of the foreign keys, which looks up the
 /// children of every single row (issue #108). References and fingerprints are shared and are
@@ -289,19 +301,6 @@ pub const REFERENCE_INDEXES_CREATE: &[&str] = &[
     "CREATE INDEX references_by_target ON symbol_references (to_symbol)",
     "CREATE INDEX references_by_source ON symbol_references (from_symbol)",
     "CREATE INDEX references_by_file ON symbol_references (file_id)",
-];
-/// Drops the indexes of `pending_references` that migration 0011 creates, before the snapshots
-/// beyond the retention are deleted: every deleted row also leaves two indexes in random places,
-/// which made this the slowest table of the delete (12 s of 28 s on 3 million rows, 2 s without).
-pub const PENDING_INDEXES_DROP: &[&str] = &[
-    "DROP INDEX IF EXISTS pending_references_by_file",
-    "DROP INDEX IF EXISTS pending_references_bases",
-];
-/// Builds them again (the same ones migration 0011 creates); a no-op when they exist.
-pub const PENDING_INDEXES_CREATE: &[&str] = &[
-    "CREATE INDEX IF NOT EXISTS pending_references_by_file ON pending_references (file_id, from_symbol)",
-    "CREATE INDEX IF NOT EXISTS pending_references_bases ON pending_references (file_id) \
-        WHERE kind IN ('inherit', 'implement')",
 ];
 /// Number of stored fingerprints, over all snapshots.
 pub const FINGERPRINT_COUNT: &str = "SELECT COUNT(*) FROM fingerprints";

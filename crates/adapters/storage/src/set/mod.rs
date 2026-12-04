@@ -15,6 +15,7 @@ mod mcp_log_tests;
 mod ports;
 mod registry;
 mod removal;
+mod sweeps;
 
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
@@ -26,6 +27,7 @@ use codeskimr_domain::{Project, ProjectId, ProjectName, ProjectSource};
 
 use self::consts::{LOG_PROJECT_UNREADABLE, OPEN_FILES_MAX};
 use self::registry::{Entry, Registry};
+use self::sweeps::Sweeps;
 use crate::error::{StorageError, StorageResult};
 use crate::store::{ProjectDb, StoreOptions};
 
@@ -39,9 +41,24 @@ pub struct SqliteStore {
     open: Mutex<Vec<(ProjectId, Arc<ProjectDb>)>>,
     retention: NonZeroU32,
     options: StoreOptions,
+    /// The sweeps of hidden snapshots that run after a scan (ADR 0179).
+    sweeps: Sweeps,
+}
+
+impl Drop for SqliteStore {
+    fn drop(&mut self) {
+        self.sweeps.halt();
+    }
 }
 
 impl SqliteStore {
+    /// Waits until the deletion of the snapshots that the last scans hid is done (ADR 0179). A
+    /// program that ends right after a scan calls it; the server does not, a sweep it leaves is
+    /// finished by the next scan.
+    pub fn finish_sweeps(&self) {
+        self.sweeps.finish();
+    }
+
     /// Opens the catalog at `catalog`, creating it and its folder if needed, finishes the
     /// removals that were interrupted and leaves the files of other installations alone.
     /// `retention` is the number of snapshots kept per project.
@@ -67,6 +84,7 @@ impl SqliteStore {
             open: Mutex::new(Vec::new()),
             retention,
             options,
+            sweeps: Sweeps::default(),
         };
         Self::note_old_database(catalog);
         store.finish_removals();
@@ -85,6 +103,7 @@ impl SqliteStore {
             open: Mutex::new(Vec::new()),
             retention,
             options: StoreOptions::default(),
+            sweeps: Sweeps::default(),
         })
     }
 
