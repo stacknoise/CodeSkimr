@@ -4,8 +4,8 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 export const USAGES_COMMAND = "usages.query";
 /** Command that reads the code line of each hit; it needs the right to read source. */
 export const USAGES_CODE_COMMAND = "usages.code";
-/** Separates the parts of a qualified name: `.` and `::`. */
-export const NAME_SEPARATOR = /[.:]+/;
+/** Separates the parts of a qualified name: `.`, `::` and ABAP's `=>`. */
+export const NAME_SEPARATOR = /[.:]+|=>/;
 
 /** The directions of the toolbar, named as the command names them. */
 export const WAY = { both: "both", incoming: "incoming", outgoing: "outgoing" } as const;
@@ -79,7 +79,7 @@ export const COLUMN = { callers: "callers", focus: "focus", callees: "callees" }
 export type ColumnKind = (typeof COLUMN)[keyof typeof COLUMN];
 
 /** Where a qualified name is cut into its parts, and how the last parts are joined. */
-export const NAME_SEPARATORS = ["::", "."] as const;
+export const NAME_SEPARATORS = ["::", "=>", "."] as const;
 export const NAME_JOIN = ".";
 /** Parts of a qualified name that a card shows: the type and the member. */
 export const NAME_PARTS = 2;
