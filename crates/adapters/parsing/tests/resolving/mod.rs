@@ -10,6 +10,15 @@ use codeskimr_application::resolve::ScopedResolver;
 use codeskimr_domain::{FolderPath, Reference};
 use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
 
+/// An analyzer with the language packs of the repository.
+pub fn repository_analyzer() -> TreeSitterAnalyzer {
+    let languages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
+    TreeSitterAnalyzer::new(
+        LanguagePacks::load(&languages).expect("packs"),
+        Duration::from_secs(10),
+    )
+}
+
 /// Analyzes the `files` below `root` as `language` with the packs of the repository and resolves
 /// their references together; returns the facts of every file and the resolved references.
 pub fn resolve_files(
@@ -17,11 +26,7 @@ pub fn resolve_files(
     language: &str,
     files: &[&str],
 ) -> (Vec<FileFacts>, Vec<Reference>) {
-    let languages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
-    let analyzer = TreeSitterAnalyzer::new(
-        LanguagePacks::load(&languages).expect("packs"),
-        Duration::from_secs(10),
-    );
+    let analyzer = repository_analyzer();
     let root = FolderPath::new(root).expect("root");
     let ids = IdSequence::starting_at(1);
     let facts: Vec<FileFacts> = files

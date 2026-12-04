@@ -19,6 +19,7 @@ use crate::consts::{
     MODULE_CONFIG_MAX_BYTES, MODULE_CONFIG_SKIPPED_FOLDERS, MODULE_CONFIG_UNREADABLE, MODULE_DOT,
     MODULE_EXTENDS_KEY, MODULE_JSON_EXTENSION, MODULE_OPTIONS_KEY, MODULE_PARENT, MODULE_PATHS_KEY,
     MODULE_RELATIVE_PREFIXES, MODULE_WILDCARD, NO_EXTENSION, NO_STAR_TEXT, PATH_SEPARATOR_TEXT,
+    ROOT_RELATIVE,
 };
 
 /// How a pack names the files of its imports (`[module_paths]` of `language.toml`).
@@ -134,7 +135,7 @@ impl ModuleResolver {
         };
         let project = Project { root, real };
         let mut configs = Vec::new();
-        find_named(root, Path::new(""), &rules.config, &mut configs);
+        find_named(root, Path::new(ROOT_RELATIVE), &rules.config, &mut configs);
         let mut files = BTreeSet::new();
         for config in configs {
             let mut seen = Vec::new();
