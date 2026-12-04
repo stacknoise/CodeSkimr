@@ -15,8 +15,7 @@ fn an_annotation_in_front_of_a_body_becomes_spaces_of_the_same_width() {
 
 #[test]
 fn calls_that_are_no_annotations_stay_as_they_are() {
-    let source =
-        "if (x) LOG(a);\nint v = F(1);\nvoid g() PLAIN(1);\nCHECK(a) << \"x\";\nfoo(1) {}";
+    let source = "if (x) LOG(a);\nint v = F(1);\nvoid g() PLAIN(1);\nCHECK(a) << \"x\";\nfoo(1) {}";
     assert!(matches!(prepare(source), Cow::Borrowed(_)));
 }
 
