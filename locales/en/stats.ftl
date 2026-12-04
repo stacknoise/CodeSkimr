@@ -104,6 +104,7 @@ stats-open-usages = Show usages
 stats-detail-title = Details of the row
 stats-select-hint = Select a row to see its details.
 stats-value-missing = –
+stats-hide-left-out = Hide left-out symbols
 stats-left-out-title = Left out
 stats-left-out-note = { $count ->
     [one] 1 symbol does not appear in the number above: the project file .codeskimr.toml leaves it out.

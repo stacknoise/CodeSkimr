@@ -21,6 +21,8 @@ export interface StatsAddress {
   language: string | null;
   order: Order;
   assessment: UnusedFilter | null;
+  /** Whether the symbols of the exception list are hidden (the default). */
+  hideLeftOut: boolean;
   sort: SortState | null;
 }
 
@@ -33,6 +35,7 @@ export function readStatsAddress(query: URLSearchParams = readQuery()): StatsAdd
     language: query.get(ADDRESS.language),
     order: ORDERS.find((each) => each.id === query.get(ADDRESS.order))?.id ?? ORDER_CERTAIN,
     assessment: UNUSED_FILTERS.find((each) => each.id === query.get(ADDRESS.filter))?.id ?? null,
+    hideLeftOut: query.get(ADDRESS.leftOut) !== ADDRESS_ON,
     sort: sortOf(query.get(ADDRESS.sort)),
   };
 }
@@ -46,6 +49,7 @@ export function writeStatsAddress(now: StatsAddress): void {
     [ADDRESS.language]: now.language,
     [ADDRESS.order]: now.order === ORDER_CERTAIN ? null : now.order,
     [ADDRESS.filter]: now.assessment,
+    [ADDRESS.leftOut]: now.hideLeftOut ? null : ADDRESS_ON,
     [ADDRESS.sort]: sortText(now.sort),
   });
 }

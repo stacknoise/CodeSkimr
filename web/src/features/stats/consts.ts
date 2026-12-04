@@ -263,9 +263,15 @@ export const ADDRESS = {
   order: "order",
   filter: "filter",
   sort: "sort",
+  leftOut: "left_out",
 } as const;
 /** The text of a switch that is on in the address. */
 export const ADDRESS_ON = "1";
 
 /** The key under which the width of the side panel is remembered. */
 export const PANEL_PANE_KEY = "stats.panel";
+
+/** The icons of the buttons in the rows of the unused symbols. */
+export const ROW_ICON = { keep: "pin", rule: "eye", lift: "undo" } as const;
+/** The columns of the table of a ranking beside the ones of the ranking itself: rank and actions. */
+export const FRAME_COLUMNS = 2;

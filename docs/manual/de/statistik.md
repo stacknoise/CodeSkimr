@@ -44,7 +44,7 @@ Prüfen Sie, bevor Sie löschen.
 
 ### Symbole bewusst behalten (Ausnahmeliste)
 
-Der Knopf „Bewusst behalten“ in einer Zeile fragt nach einem Grund und schreibt das Symbol in die Ausnahmeliste; „Aufheben“ in der Gruppe „Ausgenommen“ nimmt den Eintrag wieder heraus. Der Knopf schreibt einen Eintrag mit dem qualifizierten Namen und dem Grund, gefolgt vom Datum, damit die Liste wie ein Protokoll liest. Ein Symbol, dessen Name `*` oder `?` enthält, lässt sich nicht per Knopf behalten (der Eintrag würde mehr abdecken); einen solchen Eintrag schreiben Sie von Hand. Was bleiben soll, können Sie auch direkt in der `.codeskimr.toml` des Projekts eintragen, damit alle im Team dasselbe sehen:
+Der Knopf mit der Pinnadel („Bewusst behalten“) in einer Zeile fragt nach einem Grund und schreibt das Symbol in die Ausnahmeliste. Die Symbole der Liste bleiben aus der Rangliste heraus und sind standardmäßig ausgeblendet; die Auswahl „Ausgenommene ausblenden“ über der Tabelle holt sie als erste Zeilen der Tabelle zurück, mit der Marke „ausgenommen“ und der Regel als Text. Zwei Symbolknöpfe in so einer Zeile zeigen die Regel (Auge) und heben den Eintrag wieder auf (Pfeil). Der Knopf schreibt einen Eintrag mit dem qualifizierten Namen und dem Grund, gefolgt vom Datum, damit die Liste wie ein Protokoll liest. Ein Symbol, dessen Name `*` oder `?` enthält, lässt sich nicht per Knopf behalten (der Eintrag würde mehr abdecken); einen solchen Eintrag schreiben Sie von Hand. Was bleiben soll, können Sie auch direkt in der `.codeskimr.toml` des Projekts eintragen, damit alle im Team dasselbe sehen:
 
 ```toml
 [[unused.ignore]]
@@ -56,7 +56,7 @@ symbols = ["*.DesignTimeFactory"]
 reason = "nur für dotnet ef"
 ```
 
-`paths` sind Muster auf den Dateipfad, `symbols` Muster auf den qualifizierten Namen (`*` steht für beliebig viele Zeichen, `?` für genau eins). Mit beiden Listen müssen beide passen. Der Grund ist Pflicht. Solche Symbole stehen nicht mehr in der Zahl und der Liste, sondern darunter im Bereich „Ausgenommen“, mit der Regel zum Ansehen. Das gilt für Ordner-Projekte; ein Git-Projekt hat keine Projektdatei.
+`paths` sind Muster auf den Dateipfad, `symbols` Muster auf den qualifizierten Namen (`*` steht für beliebig viele Zeichen, `?` für genau eins). Mit beiden Listen müssen beide passen. Der Grund ist Pflicht. Solche Symbole stehen nicht mehr in der Zahl und der Liste; sie erscheinen nur, wenn „Ausgenommene ausblenden“ abgewählt ist, ganz oben in der Tabelle, mit der Regel zum Ansehen. Das gilt für Ordner-Projekte; ein Git-Projekt hat keine Projektdatei.
 
 ## Komplexität
 
