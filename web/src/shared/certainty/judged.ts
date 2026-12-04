@@ -13,7 +13,7 @@ export interface LanguageJudged extends Judged {
   language: string;
 }
 
-/** The references of a scan, as a whole and per language (ADR 0183). */
+/** The references of a scan, as a whole and per language (ADR 0184). */
 export interface JudgedScan extends Judged {
   languages: LanguageJudged[];
 }
@@ -22,7 +22,7 @@ export interface JudgedScan extends Judged {
 interface OverviewReferences {
   snapshot: number | null;
   references: { certain: number; probable: number };
-  /** Absent in the answer of an older server and empty for a scan counted before ADR 0183. */
+  /** Absent in the answer of an older server and empty for a scan counted before ADR 0184. */
   languages?: { language: string; certain: number; probable: number }[];
 }
 

@@ -1,5 +1,5 @@
 //! The command behind the bars of the screen "Rules": how many references each rule is about
-//! and how many of them are certain, so that "0 violations" says how much it stands on (ADR 0183).
+//! and how many of them are certain, so that "0 violations" says how much it stands on (ADR 0184).
 
 use std::sync::Arc;
 

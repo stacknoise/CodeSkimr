@@ -43,7 +43,7 @@ impl Rule<'_> {
     }
 
     /// Whether a reference from `from` is one the rule is about, whatever it points to: the
-    /// references the rule can only judge when they are certain (the share bars of ADR 0183).
+    /// references the rule can only judge when they are certain (the share bars of ADR 0184).
     fn concerns(&self, from: &str) -> bool {
         match self {
             Self::Layers(layers) => layers.iter().any(|layer| layer.owns(from)),
@@ -195,7 +195,7 @@ pub struct Coverage {
     pub narrowed: u64,
 }
 
-/// How many references one rule is about and how many of them it could judge (ADR 0183).
+/// How many references one rule is about and how many of them it could judge (ADR 0184).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuleCoverage {
     /// The id of the rule, as in its outcome.

@@ -1,4 +1,4 @@
--- Schema version 40: the statistics keep the references per language (ADR 0183).
+-- Schema version 40: the statistics keep the references per language (ADR 0184).
 --
 -- The screens Rules and Layers say how much of the result stands on certain references, and for
 -- which language. The sums per language are counted with the other numbers of a snapshot; a

@@ -50,7 +50,7 @@ pub struct UnusedCounts {
     pub tests_hidden: u32,
 }
 
-/// The references to the symbols of one language, as the rules and layers judge them (ADR 0183).
+/// The references to the symbols of one language, as the rules and layers judge them (ADR 0184).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LanguageReferences {
     /// The language of the symbols the references point to.
@@ -72,7 +72,7 @@ pub struct StatisticsSummary {
     pub probable_references: u64,
     /// The callables per cyclomatic complexity, by rising complexity.
     pub histogram: Vec<(u32, u32)>,
-    /// The references per language, by language; empty for a snapshot counted before ADR 0183.
+    /// The references per language, by language; empty for a snapshot counted before ADR 0184.
     pub languages: Vec<LanguageReferences>,
 }
 

@@ -282,7 +282,7 @@ pub struct ReferencesOut {
     pub probable: u64,
 }
 
-/// The references to the symbols of one language (ADR 0183).
+/// The references to the symbols of one language (ADR 0184).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LanguageShareOut {
     /// The id of the language.
@@ -339,7 +339,7 @@ pub struct OverviewOut {
     pub ranked: u32,
     /// The usages of all symbols.
     pub references: ReferencesOut,
-    /// The same per language, by language; empty for a snapshot counted before ADR 0183.
+    /// The same per language, by language; empty for a snapshot counted before ADR 0184.
     pub languages: Vec<LanguageShareOut>,
     /// The symbols without usages per assessment.
     pub unused: UnusedOut,

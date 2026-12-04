@@ -68,7 +68,7 @@ export interface RulesOut {
   new: number;
 }
 
-/** The references one rule is about (`rules.coverage`, ADR 0183): the certain ones it judges and
+/** The references one rule is about (`rules.coverage`, ADR 0184): the certain ones it judges and
  * the presumed ones it leaves out. */
 export interface RuleShareOut {
   id: string;

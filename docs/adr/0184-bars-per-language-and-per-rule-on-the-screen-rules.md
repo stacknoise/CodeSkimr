@@ -1,4 +1,4 @@
-# 0183 – Bars per language and per rule: how much each result stands on, the third step of "from guesses to sure results"
+# 0184 – Bars per language and per rule: how much each result stands on, the third step of "from guesses to sure results"
 
 Status: accepted (the product owner chose this step on 2026-12-04 from a decision card: "Only bars per language and rule"; Mock 73 A). Label `blueprint-change`: it adds a command (`rules.coverage`), a table of the project database (`statistics_languages`, schema version 40) and elements to the screens Rules and Layers (blueprint B.6 family).
 

@@ -25,7 +25,7 @@ pub struct RulesReport {
     /// How much the rules looked at and how much they left out; `None` if the answer was made
     /// without the second pass (`report`).
     pub coverage: Option<Coverage>,
-    /// The same for each rule (ADR 0183); empty without the second pass.
+    /// The same for each rule (ADR 0184); empty without the second pass.
     pub by_rule: Vec<RuleCoverage>,
 }
 

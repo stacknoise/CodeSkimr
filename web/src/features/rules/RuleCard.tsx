@@ -284,7 +284,7 @@ function Badges(props: { rule: RuleOut }) {
   );
 }
 
-/** How much the rule stood on: a bar of the references it is about, certain and presumed (ADR 0183).
+/** How much the rule stood on: a bar of the references it is about, certain and presumed (ADR 0184).
  * Absent while the server counts, and for a rule it is about nothing. */
 function Share(props: { rule: RuleOut }) {
   const share = () => ruleShares()[props.rule.id];
