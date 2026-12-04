@@ -30,7 +30,6 @@ import { refreshJobs, runsElsewhere } from "./jobs";
 import { originText } from "./jobsView";
 import { LeftOut } from "./LeftOut";
 import { SyntaxNotice } from "./SyntaxNotice";
-import { ScanPerformance } from "./ScanPerformance";
 import { PipelineSection } from "./Pipeline";
 import { Progress } from "./Progress";
 import { latestRun } from "./run";
@@ -231,7 +230,6 @@ export function ScanTab(props: { row: ProjectRow }) {
       <Retention row={props.row} />
       <RecentScans row={props.row} />
       <Snapshots row={props.row} />
-      <ScanPerformance row={props.row} running={running()} />
     </div>
   );
 }

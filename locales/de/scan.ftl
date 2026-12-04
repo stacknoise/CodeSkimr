@@ -25,7 +25,6 @@ scan-column-language = Sprache
 scan-column-tier = Stufe
 scan-column-files = Dateien
 scan-column-symbols = Symbole
-scan-column-parse-time = Parsezeit
 scan-budgets-title = Leistungsziele
 scan-budgets-hint = Gemessen bei jedem Build; „—“ heißt: in dieser Sitzung noch nicht gemessen
 scan-recent-title = Letzte Scans
@@ -189,8 +188,6 @@ scan-jobs-count = { $count ->
    *[other] { NUMBER($count) } Scans
 }
 scan-jobs-hint = Konsole, Watch-Modus oder Agent in den letzten 24 Stunden
-scan-performance-title = Leistung
-scan-performance-hint = Sprachen und Parsezeiten
 scan-jobs-note = Scans, die zuletzt in einer Konsole oder durch einen Agenten liefen, 24 Stunden lang aufbewahrt. Ein Scan ohne Lebenszeichen seit 10 Sekunden gilt als beendet.
 scan-jobs-table-label = Scans anderer Programme
 scan-jobs-empty = Zuletzt lief kein Scan eines anderen Programms.
