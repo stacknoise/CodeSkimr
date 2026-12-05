@@ -39,6 +39,7 @@ mod function_export_macro;
 mod function_type_annotation;
 mod grammar;
 mod highlight;
+mod import_filter;
 mod indexer;
 mod lines;
 mod location;
