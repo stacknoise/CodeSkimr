@@ -26,7 +26,10 @@ pub fn prepare(source: &str) -> Cow<'_, str> {
             words
                 .windows(ATTRIBUTE_HEAD_WORDS)
                 .filter(|four| is_macro_behind_attribute(source, four))
-                .filter_map(|four| four.get(2).cloned()),
+                .filter_map(|four| match four {
+                    [_, _, name, _] => Some(name.clone()),
+                    _ => None,
+                }),
         )
         .collect();
     blank(source, spans)
