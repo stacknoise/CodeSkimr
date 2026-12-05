@@ -2,14 +2,14 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 35,
+      "loc": 47,
       "operands": null,
       "operators": null,
       "symbol": "members"
     },
     {
       "decisions": null,
-      "loc": 6,
+      "loc": 8,
       "operands": null,
       "operators": null,
       "symbol": "members.node"
@@ -59,9 +59,48 @@
         14
       ],
       "symbol": "members.total"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "members.exported_one"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "members.exported_two"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "members.exported_three"
     }
   ],
-  "loc": 35,
+  "loc": 47,
   "references": [
     {
       "at": "14:11",
@@ -71,214 +110,284 @@
       "target": "node"
     },
     {
-      "at": "16:24",
+      "at": "18:24",
       "from": "members.node.visit",
       "kind": "type_use",
       "receiver": null,
       "target": "node"
     },
     {
-      "at": "28:15",
+      "at": "30:15",
       "from": "members.node_t",
       "kind": "type_use",
       "receiver": null,
       "target": "node"
     },
     {
-      "at": "31:24",
+      "at": "33:24",
       "from": "members.count",
       "kind": "type_use",
       "receiver": null,
       "target": "node"
     },
     {
-      "at": "32:11",
+      "at": "34:11",
       "from": "members.count",
       "kind": "read",
       "receiver": null,
       "target": "n"
     },
     {
-      "at": "32:19",
+      "at": "34:19",
       "from": "members.count",
       "kind": "call",
       "receiver": null,
       "target": "count"
     },
     {
-      "at": "32:25",
+      "at": "34:25",
       "from": "members.count",
       "kind": "read",
       "receiver": null,
       "target": "n"
     },
     {
-      "at": "32:28",
+      "at": "34:28",
       "from": "members.count",
       "kind": "read",
       "receiver": null,
       "target": "next"
     },
     {
-      "at": "35:17",
+      "at": "37:17",
       "from": "members",
       "kind": "type_use",
       "receiver": null,
       "target": "node"
     },
     {
-      "at": "37:16",
+      "at": "39:16",
       "from": "members.walk",
       "kind": "type_use",
       "receiver": null,
       "target": "node"
     },
     {
-      "at": "38:11",
+      "at": "40:11",
       "from": "members.walk",
       "kind": "read",
       "receiver": null,
       "target": "n"
     },
     {
-      "at": "38:14",
+      "at": "40:14",
       "from": "members.walk",
       "kind": "call",
       "receiver": null,
       "target": "visit"
     },
     {
-      "at": "38:20",
+      "at": "40:20",
       "from": "members.walk",
       "kind": "read",
       "receiver": null,
       "target": "n"
     },
     {
-      "at": "41:10",
+      "at": "43:10",
       "from": "members",
       "kind": "import",
       "receiver": null,
       "target": "members.h"
     },
     {
-      "at": "44:24",
+      "at": "46:24",
       "from": "members.total",
       "kind": "type_use",
       "receiver": null,
       "target": "node"
     },
     {
-      "at": "44:36",
+      "at": "46:36",
       "from": "members.total",
       "kind": "type_use",
       "receiver": null,
       "target": "node_t"
     },
     {
-      "at": "45:14",
+      "at": "47:14",
       "from": "members.total",
       "kind": "read",
       "receiver": null,
       "target": "LIMIT"
     },
     {
-      "at": "46:4",
+      "at": "48:4",
       "from": "members.total",
       "kind": "type_use",
       "receiver": null,
       "target": "uint_t"
     },
     {
-      "at": "46:16",
+      "at": "48:16",
       "from": "members.total",
       "kind": "type_use",
       "receiver": null,
       "target": "uint_t"
     },
     {
-      "at": "46:37",
+      "at": "48:37",
       "from": "members.total",
       "kind": "type_use",
       "receiver": null,
       "target": "node"
     },
     {
-      "at": "47:4",
+      "at": "49:4",
       "from": "members.total",
       "kind": "read",
       "receiver": null,
       "target": "head"
     },
     {
-      "at": "47:10",
+      "at": "49:10",
       "from": "members.total",
       "kind": "write",
       "receiver": null,
       "target": "value"
     },
     {
-      "at": "48:4",
+      "at": "50:4",
       "from": "members.total",
       "kind": "write",
       "receiver": null,
       "target": "sum"
     },
     {
-      "at": "48:10",
+      "at": "50:10",
       "from": "members.total",
       "kind": "read",
       "receiver": null,
       "target": "sum"
     },
     {
-      "at": "48:16",
+      "at": "50:16",
       "from": "members.total",
       "kind": "read",
       "receiver": null,
       "target": "head"
     },
     {
-      "at": "48:22",
+      "at": "50:22",
       "from": "members.total",
       "kind": "read",
       "receiver": null,
       "target": "value"
     },
     {
-      "at": "49:11",
+      "at": "51:11",
       "from": "members.total",
       "kind": "call",
       "receiver": null,
       "target": "count"
     },
     {
-      "at": "49:17",
+      "at": "51:17",
       "from": "members.total",
       "kind": "read",
       "receiver": null,
       "target": "head"
     },
     {
-      "at": "49:25",
+      "at": "51:25",
       "from": "members.total",
       "kind": "read",
       "receiver": null,
       "target": "sum"
     },
     {
-      "at": "49:31",
+      "at": "51:31",
       "from": "members.total",
       "kind": "read",
       "receiver": null,
       "target": "n"
     },
     {
-      "at": "49:41",
+      "at": "51:41",
       "from": "members.total",
       "kind": "read",
       "receiver": null,
       "target": "spare"
+    },
+    {
+      "at": "55:0",
+      "from": "members.exported_one",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "EXPORT_API"
+    },
+    {
+      "at": "55:36",
+      "from": "members.exported_one",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "state"
+    },
+    {
+      "at": "55:46",
+      "from": "members.exported_one",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "callback_t"
+    },
+    {
+      "at": "55:70",
+      "from": "members.exported_one",
+      "kind": "read",
+      "receiver": null,
+      "target": "cb"
+    },
+    {
+      "at": "56:0",
+      "from": "members.exported_two",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "EXPORT_API"
+    },
+    {
+      "at": "57:0",
+      "from": "members.exported_three",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "EXPORT_API"
+    },
+    {
+      "at": "57:34",
+      "from": "members.exported_three",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "state"
+    },
+    {
+      "at": "59:29",
+      "from": "members.callback_type",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "state"
+    },
+    {
+      "at": "60:8",
+      "from": "members.state_pointer",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "state"
+    },
+    {
+      "at": "65:13",
+      "from": "members.table_functions",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "luaL_Reg"
     }
   ],
   "symbols": [
@@ -288,7 +397,7 @@
       "name": "members",
       "parent": null,
       "signature": null,
-      "span": "0:0-51:0",
+      "span": "0:0-67:0",
       "static": false,
       "visibility": null
     },
@@ -328,7 +437,7 @@
       "name": "members.node",
       "parent": "members",
       "signature": null,
-      "span": "11:0-17:1",
+      "span": "11:0-19:1",
       "static": false,
       "visibility": "public"
     },
@@ -375,10 +484,30 @@
     {
       "doc": null,
       "kind": "field",
+      "name": "members.node.grid",
+      "parent": "members.node",
+      "signature": null,
+      "span": "16:4-16:20",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "members.node.cache",
+      "parent": "members.node",
+      "signature": null,
+      "span": "17:4-17:22",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
       "name": "members.node.visit",
       "parent": "members.node",
       "signature": null,
-      "span": "16:4-16:32",
+      "span": "18:4-18:32",
       "static": false,
       "visibility": "public"
     },
@@ -388,7 +517,7 @@
       "name": "members.color",
       "parent": "members",
       "signature": null,
-      "span": "20:0-25:1",
+      "span": "22:0-27:1",
       "static": false,
       "visibility": "public"
     },
@@ -398,7 +527,7 @@
       "name": "members.color.RED",
       "parent": "members.color",
       "signature": null,
-      "span": "22:4-22:7",
+      "span": "24:4-24:7",
       "static": false,
       "visibility": "public"
     },
@@ -408,7 +537,7 @@
       "name": "members.color.GREEN",
       "parent": "members.color",
       "signature": null,
-      "span": "23:4-23:13",
+      "span": "25:4-25:13",
       "static": false,
       "visibility": "public"
     },
@@ -418,7 +547,7 @@
       "name": "members.color.BLUE",
       "parent": "members.color",
       "signature": null,
-      "span": "24:4-24:8",
+      "span": "26:4-26:8",
       "static": false,
       "visibility": "public"
     },
@@ -428,7 +557,7 @@
       "name": "members.uint_t",
       "parent": "members",
       "signature": null,
-      "span": "27:0-27:28",
+      "span": "29:0-29:28",
       "static": false,
       "visibility": "public"
     },
@@ -438,7 +567,7 @@
       "name": "members.node_t",
       "parent": "members",
       "signature": null,
-      "span": "28:0-28:27",
+      "span": "30:0-30:27",
       "static": false,
       "visibility": "public"
     },
@@ -448,7 +577,7 @@
       "name": "members.count",
       "parent": "members",
       "signature": "static int count(struct node *n)",
-      "span": "31:0-33:1",
+      "span": "33:0-35:1",
       "static": false,
       "visibility": "private"
     },
@@ -458,7 +587,7 @@
       "name": "members.walk",
       "parent": "members",
       "signature": "int walk(struct node *n)",
-      "span": "37:0-39:1",
+      "span": "39:0-41:1",
       "static": false,
       "visibility": "public"
     },
@@ -468,7 +597,107 @@
       "name": "members.total",
       "parent": "members",
       "signature": "static int total(struct node *head, node_t *spare)",
-      "span": "44:0-50:1",
+      "span": "46:0-52:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "members.exported_one",
+      "parent": "members",
+      "signature": "EXPORT_API callback_t exported_one (state *L, callback_t cb)",
+      "span": "55:0-55:75",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "members.exported_two",
+      "parent": "members",
+      "signature": "EXPORT_API state *(exported_two) (void)",
+      "span": "56:0-56:53",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "members.exported_three",
+      "parent": "members",
+      "signature": "EXPORT_API size_t exported_three (state *L)",
+      "span": "57:0-57:57",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "members.callback_type",
+      "parent": "members",
+      "signature": null,
+      "span": "59:0-59:39",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "members.state_pointer",
+      "parent": "members",
+      "signature": null,
+      "span": "60:0-60:29",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "members.rows_type",
+      "parent": "members",
+      "signature": null,
+      "span": "61:0-61:25",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "members.hook_type",
+      "parent": "members",
+      "signature": null,
+      "span": "62:0-62:28",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "members.allocator_type",
+      "parent": "members",
+      "signature": null,
+      "span": "63:0-63:55",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "members.table_functions",
+      "parent": "members",
+      "signature": "static const luaL_Reg table_functions[] = { {\"a\", 0}, {0, 0} };",
+      "span": "65:0-65:63",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "members.table_names",
+      "parent": "members",
+      "signature": "static const char *const table_names[] = { \"x\", \"y\" };",
+      "span": "66:0-66:54",
       "static": false,
       "visibility": "private"
     }

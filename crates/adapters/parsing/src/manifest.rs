@@ -217,7 +217,7 @@ pub struct EntryPointRules {
 
 /// The source preparations of a pack (`blank = { ... }` in `language.toml`): each one replaces a
 /// part the grammar cannot read by spaces of the same width.
-#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Blanking {
     /// The question mark of a null-conditional assignment (`a?.B = x`, C# 14, ADR 0094).
@@ -226,6 +226,23 @@ pub struct Blanking {
     /// The annotation name of a function type, `@Name () -> T` (Kotlin, ADR 0137).
     #[serde(default)]
     pub function_type_annotation: bool,
+    /// What the grammar of C and C++ cannot read (ADR 0174).
+    #[serde(default)]
+    pub c_family: Vec<CFamilyStep>,
+}
+
+/// One preparation of C and C++ source for the grammar (ADR 0174).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CFamilyStep {
+    /// The export macro in the head of a type, `class API_MACRO Name`.
+    ExportMacro,
+    /// A line that holds only a macro call without a semicolon.
+    MacroLine,
+    /// The lines of `#if`, `#else`, `#endif` and their relatives.
+    ConditionalDirectives,
+    /// The annotation macro between a parameter list and the body of a function.
+    AnnotationMacro,
 }
 
 /// Visibility rules of a language.

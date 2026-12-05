@@ -69,3 +69,28 @@ private:
 };
 
 }
+
+/// The template and its specializations.
+template <typename T> struct Traits { int primary; };
+template <typename T> struct Traits<T *> { int pointer; };
+template <> struct Traits<int> { int integer; };
+
+/// A class with an export macro and an attribute.
+class EXPORT_API Exported { public: int shown; };
+class EXPORT_API [[nodiscard]] Checked final { int hidden; };
+
+STATEMENT_MACRO_PUSH(4100)
+namespace after_macro { int inside() { return 1; } }
+
+/// Aliases of every shape.
+struct Aliases {
+    typedef typename std::tuple_element<1, Pair>::type Dependent;
+    typedef MACRO_TYPE_(T) FromMacro;
+    typedef int *Pointer;
+    typedef void (*Callback)(int);
+    using Using = typename Pair::Result;
+};
+
+constexpr char kTable[] = "x";
+const char *const kText = "y";
+static const char *const kNames[] = {"a", "b"};

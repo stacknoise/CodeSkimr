@@ -248,3 +248,19 @@ Recall is back at the level before PR #133 (Python 80.6 %, TypeScript 60.5 %); p
 ## ABAP (ADR 0178, 2026-12-04)
 
 No tool of the language answers where a symbol is used, so `tools/accuracy/abap_coverage.py` counts from the source text: the coverage of class and interface names and the receivers of `obj->m( )` on abap2xlsx. Before and after the work of ADR 0178 the figures are in `docs/acceptance/abapgit.md` (type uses 0 % to 100 %, `certain` calls on a known receiver 98 to 820).
+
+
+## C and C++: symbols against clang (ADR 0174, 2026-12-04)
+
+The counts of `corpus/c` (Lua) and `corpus/cpp` (googletest) were compared with clang 18 (`tools/accuracy/truth_cpp.py`: `-ast-dump=json` per file and `-E -dD` for macros; googletest with `-std=c++17` and its include folders). The comparison is by name and file, not by count: for every kind the names that only one side has are listed. Run it with the checkouts at the commits of the corpus files.
+
+| Corpus | Places clang sees | Missing in the pack | Share found |
+|---|---|---|---|
+| C (Lua) | about 2,460 | about 22 (18 fields that a macro declares, 4 constants) | about 99 % |
+| C++ (googletest) | 4,082 | 142 | 96.5 % |
+
+What is still missing in C++: conversion operators (`operator bool`), nested namespaces (`namespace a::b`: the pack makes one namespace, clang two places), fields and constants that macros declare, and some aliases and types in templates. A few entries of clang are no symbols of the code: names that a macro builds with `##` (`GMOCK_INTERNAL_DETECT_*`). The pack has more than clang in both corpora: code in `#if` branches that the compiler did not read in the configuration of the run, and whole files such as `ltests.c` of Lua. They are code of the project, so they count (ADR 0174, section 2); they are no mistake of the pack, and they are why "pack only" is not a precision figure.
+
+How the packs read what the grammar cannot: `blank.c_family` in `language.toml` (docs/language-packs.md) replaces the lines of `#if`/`#else`/`#endif`, export macros in a type head, lines with only a macro call and annotation macros behind a signature by spaces of the same width before parsing.
+
+The target of blueprint 17.2 (symbols 99 %) is reached for C and not yet for C++.

@@ -14,6 +14,8 @@ struct node {
     int value;
     struct node *next, *prev;
     char label[8];
+    char grid[2][3];
+    char *cache[2][3];
     int (*visit)(struct node *);
 };
 
@@ -49,3 +51,17 @@ static int total(struct node *head, node_t *spare) {
     sum = sum + head->value;
     return count(head) + sum + n + (int)(spare != 0);
 }
+
+/* An export macro in front of the type and a name in parentheses. */
+EXPORT_API callback_t exported_one (state *L, callback_t cb) { return cb; }
+EXPORT_API state *(exported_two) (void) { return 0; }
+EXPORT_API size_t exported_three (state *L) { return 1; }
+
+typedef int (*callback_type)(state *L);
+typedef state *state_pointer;
+typedef int rows_type[4];
+typedef void hook_type(int);
+typedef void *(*allocator_type)(void *ud, size_t size);
+
+static const luaL_Reg table_functions[] = { {"a", 0}, {0, 0} };
+static const char *const table_names[] = { "x", "y" };
