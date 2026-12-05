@@ -9,6 +9,7 @@ mod launch;
 mod proxy;
 mod rules;
 
+pub use consts::READY_LINE;
 pub use launch::{report_failure, run};
 pub use proxy::{Connector, Proxy, Resolver, SystemConnector, SystemResolver};
 pub use rules::{Allowlist, Refusal, Target, is_blocked_address};

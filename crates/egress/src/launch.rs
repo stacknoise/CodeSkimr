@@ -4,7 +4,7 @@ use std::net::{SocketAddr, TcpListener, ToSocketAddrs};
 
 use crate::consts::{
     ALLOW_SEPARATOR, ALLOW_TEXT, BIND_TEXT, LISTEN_TEXT, LOG_LINE_END, OPTION_ALLOW, OPTION_LISTEN,
-    USAGE_TEXT,
+    READY_LINE, USAGE_TEXT,
 };
 use crate::{Allowlist, Proxy, SystemConnector, SystemResolver};
 
@@ -61,6 +61,7 @@ pub fn run(args: impl IntoIterator<Item = String>) -> Result<(), &'static str> {
     }
     let address = listen_address(&request.listen)?;
     let listener = TcpListener::bind(address).map_err(|_| BIND_TEXT)?;
+    report_failure(READY_LINE);
     Proxy::new(allow, Box::new(SystemResolver), Box::new(SystemConnector)).serve(&listener);
     Ok(())
 }

@@ -20,12 +20,16 @@ use codeskimr_application::ports::{
 
 use crate::consts::{
     COPY_COMMAND, COPY_CONTENTS_SUFFIX, COPY_PATH_SEPARATOR, COPY_SECONDS, COPY_TO_STDOUT,
-    DOCKER_ENDPOINT_ARGS, ENGINE_ENV_ALLOW, EXITED_STATUS, IMAGE_INSPECT_ARGS, INFO_ARGS,
-    KILL_ARGS, LABEL_FILTER, LABEL_OPTION, LABEL_VALUE_SEPARATOR, LIST_CONTAINERS_ARGS,
-    LIST_VOLUMES_ARGS, MESSAGE_LIMIT_CHARS, NO_STATE_TEXT, NOT_FOUND_TEXT, NOT_STARTED_TEXT,
-    OOM_TRUE, OUTPUT_LIMIT_BYTES, POLL_MILLIS, QUICK_SECONDS, REMOVE_CONTAINERS_ARGS,
-    REMOVE_VOLUMES_ARGS, RUN_LABEL_KEY, START_ARGS, STATE_ARGS, VOLUME_CREATE_ARGS,
-    VOLUME_EXISTS_TEXT, VOLUME_INSPECT_ARGS, WINDOWS_PROGRAM_SUFFIX,
+    DOCKER_ENDPOINT_ARGS, DOCKER_OUTSIDE_NETWORK, ENGINE_ENV_ALLOW, ERROR_LINE_START,
+    EXITED_STATUS, IMAGE_INSPECT_ARGS, INFO_ARGS, KILL_ARGS, LABEL_FILTER, LABEL_OPTION,
+    LABEL_VALUE_SEPARATOR, LIST_CONTAINERS_ARGS, LIST_NETWORKS_ARGS, LIST_VOLUMES_ARGS, LOGS_ARGS,
+    MESSAGE_LIMIT_CHARS, NETWORK_CONNECT_ARGS, NETWORK_CREATE_ARGS, NETWORK_EXISTS_TEXT,
+    NETWORK_INSPECT_ARGS, NO_STATE_TEXT, NOT_FOUND_TEXT, NOT_STARTED_TEXT, OOM_TRUE,
+    OUTPUT_LIMIT_BYTES, PODMAN_OUTSIDE_NETWORK, POLL_MILLIS, QUICK_SECONDS, REMOVE_CONTAINERS_ARGS,
+    REMOVE_NETWORKS_ARGS, REMOVE_VOLUMES_ARGS, RUN_LABEL_KEY, RUNNING_ARGS, START_ARGS,
+    START_BACKGROUND_ARGS, STATE_ARGS, STEP_ENDED, STEP_FAILED, STEP_JOIN, STEP_LEFT,
+    STEP_LISTING_FAILED, SUBNET_OPTION, TRUE_TEXT, VOLUME_CREATE_ARGS, VOLUME_EXISTS_TEXT,
+    VOLUME_INSPECT_ARGS, WINDOWS_PROGRAM_SUFFIX,
 };
 use crate::engine::Engine;
 use crate::info::{docker_endpoint_is_local, podman_service_is_local};
@@ -38,6 +42,9 @@ struct Exec {
     code: Option<i32>,
     stdout: Vec<u8>,
     stderr: String,
+    /// The whole standard error, not shortened: `logs` returns the standard error of the
+    /// container there.
+    stderr_full: String,
 }
 
 /// Docker or Podman, run as a program.
@@ -114,11 +121,13 @@ impl CliEngine {
         let stderr = reader(child.stderr.take());
         let outcome = wait(&mut child, limit, cancel);
         let stdout = stdout.join().unwrap_or_default();
-        let stderr = shorten(&String::from_utf8_lossy(&stderr.join().unwrap_or_default()));
+        let stderr_full = String::from_utf8_lossy(&stderr.join().unwrap_or_default()).into_owned();
+        let stderr = shorten(&stderr_full);
         outcome.map(|code| Exec {
             code,
             stdout,
             stderr,
+            stderr_full,
         })
     }
 
@@ -144,16 +153,55 @@ impl CliEngine {
         Some(text.split_whitespace().map(str::to_owned).collect())
     }
 
-    /// Removes what `list` finds for the run with `remove`; `true` if the call succeeded.
-    fn remove_listed(&self, list: &[&str], remove: &[&str], run_id: &str) -> bool {
+    /// Removes what `list` finds for the run with `remove`.
+    fn remove_listed(&self, list: &[&str], remove: &[&str], run_id: &str) -> Result<(), String> {
         let Some(found) = self.listed(list, run_id) else {
-            return false;
+            return Err([STEP_LISTING_FAILED, &list.join(STEP_JOIN)].concat());
         };
         let names: Vec<&str> = found.iter().map(String::as_str).collect();
-        names.is_empty()
-            || self
-                .quick(remove, &names)
-                .is_ok_and(|done| done.code == Some(0))
+        if names.is_empty() {
+            return Ok(());
+        }
+        match self.quick(remove, &names) {
+            Ok(done) if done.code == Some(0) => Ok(()),
+            Ok(done) => Err([
+                STEP_ENDED,
+                &remove.join(STEP_JOIN),
+                STEP_JOIN,
+                &done.code.map_or_else(String::new, |code| code.to_string()),
+                STEP_JOIN,
+                &done.stderr_full,
+            ]
+            .concat()),
+            Err(_) => Err([STEP_FAILED, &remove.join(STEP_JOIN)].concat()),
+        }
+    }
+
+    /// Removes everything with the label of the run and checks that nothing is left; the error
+    /// says which step failed (for the tests of the engines, the port only needs a yes or no).
+    ///
+    /// The reason holds the whole error text of the engine and is only for the tests of the
+    /// engines: it never goes into a text for the user or into a log (the port method
+    /// `remove_run` returns a yes or no only).
+    ///
+    /// # Errors
+    /// The first step that failed, with the text of the engine.
+    pub fn remove_run_checked(&self, run_id: &str) -> Result<(), String> {
+        let containers = self.remove_listed(LIST_CONTAINERS_ARGS, REMOVE_CONTAINERS_ARGS, run_id);
+        // Networks only after their containers are gone, volumes last.
+        let networks = self.remove_listed(LIST_NETWORKS_ARGS, REMOVE_NETWORKS_ARGS, run_id);
+        let volumes = self.remove_listed(LIST_VOLUMES_ARGS, REMOVE_VOLUMES_ARGS, run_id);
+        // What counts is that nothing of the run is left: a removal that ends with an error but
+        // leaves nothing behind (Podman reports a failed clean-up of the network helper of a
+        // rootless user this way) is no failure.
+        let mut leftover = Ok(());
+        for list in [LIST_CONTAINERS_ARGS, LIST_NETWORKS_ARGS, LIST_VOLUMES_ARGS] {
+            match self.listed(list, run_id) {
+                Some(left) if left.is_empty() => {}
+                _ => leftover = Err([STEP_LEFT, &list.join(STEP_JOIN)].concat()),
+            }
+        }
+        leftover.or_else(|left: String| containers.and(networks).and(volumes).and(Err(left)))
     }
 }
 
@@ -255,10 +303,14 @@ fn await_copy(
     }
 }
 
-/// The first line of a message, cut to a short length.
+/// The line of a message that says what failed, cut to a short length: the line that starts with
+/// `Error` (Podman and Docker print it last, after log lines of their own), or else the first.
 fn shorten(text: &str) -> String {
-    text.lines()
-        .next()
+    let error = text
+        .lines()
+        .find(|line| line.trim_start().starts_with(ERROR_LINE_START));
+    error
+        .or_else(|| text.lines().next())
         .unwrap_or_default()
         .chars()
         .take(MESSAGE_LIMIT_CHARS)
@@ -338,6 +390,46 @@ impl ContainerEngine for CliEngine {
         self.succeed(VOLUME_CREATE_ARGS, &[&label, name]).map(drop)
     }
 
+    fn create_network(&self, name: &str, run_id: &str, subnet: &str) -> Result<(), EngineFailure> {
+        if self.quick(NETWORK_INSPECT_ARGS, &[name])?.code == Some(0) {
+            return Err(EngineFailure::Failed(NETWORK_EXISTS_TEXT.to_owned()));
+        }
+        let label = format!("{LABEL_OPTION}{RUN_LABEL_KEY}{LABEL_VALUE_SEPARATOR}{run_id}");
+        let range = format!("{SUBNET_OPTION}{subnet}");
+        self.succeed(NETWORK_CREATE_ARGS, &[&label, &range, name])
+            .map(drop)
+    }
+
+    fn attach_outside(&self, name: &str) -> Result<(), EngineFailure> {
+        let outside = match self.kind {
+            EngineKind::Docker => DOCKER_OUTSIDE_NETWORK,
+            EngineKind::Podman => PODMAN_OUTSIDE_NETWORK,
+        };
+        self.succeed(NETWORK_CONNECT_ARGS, &[outside, name])
+            .map(drop)
+    }
+
+    fn start_background(&self, name: &str) -> Result<(), EngineFailure> {
+        self.succeed(START_BACKGROUND_ARGS, &[name]).map(drop)
+    }
+
+    fn is_running(&self, name: &str) -> Result<bool, EngineFailure> {
+        Ok(self.succeed(RUNNING_ARGS, &[name])?.trim() == TRUE_TEXT)
+    }
+
+    fn logs(&self, name: &str) -> Result<String, EngineFailure> {
+        let done = self.quick(LOGS_ARGS, &[name])?;
+        if done.code != Some(0) {
+            return Err(EngineFailure::Failed(done.stderr));
+        }
+        // The engine CLI prints the standard output of the container to its own standard output
+        // and the standard error of the container to its own standard error (the proxy writes to
+        // the latter), so both are returned.
+        let mut text = String::from_utf8_lossy(&done.stdout).into_owned();
+        text.push_str(&done.stderr_full);
+        Ok(text)
+    }
+
     fn create(&self, args: &[String]) -> Result<(), EngineFailure> {
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
         self.succeed(&args, &[]).map(drop)
@@ -407,15 +499,7 @@ impl ContainerEngine for CliEngine {
     }
 
     fn remove_run(&self, run_id: &str) -> bool {
-        let containers = self.remove_listed(LIST_CONTAINERS_ARGS, REMOVE_CONTAINERS_ARGS, run_id);
-        let volumes = self.remove_listed(LIST_VOLUMES_ARGS, REMOVE_VOLUMES_ARGS, run_id);
-        let none_left = [LIST_CONTAINERS_ARGS, LIST_VOLUMES_ARGS]
-            .iter()
-            .all(|list| {
-                self.listed(list, run_id)
-                    .is_some_and(|left| left.is_empty())
-            });
-        containers && volumes && none_left
+        self.remove_run_checked(run_id).is_ok()
     }
 }
 
@@ -473,6 +557,10 @@ mod tests {
     #[test]
     fn messages_are_cut_to_one_short_line() {
         assert_eq!(shorten("first\nsecond"), "first");
+        assert_eq!(
+            shorten("level=error msg=x\nError: the reason"),
+            "Error: the reason"
+        );
         assert_eq!(shorten(&"x".repeat(1000)).len(), MESSAGE_LIMIT_CHARS);
     }
 
