@@ -66,6 +66,13 @@ export const symbolDetails = details;
 export const expandedRows = expanded;
 /** The type that the middle column shows. */
 export const currentType = selectedType;
+/** The project the selected type was chosen in. */
+let selectedIn: number | null = null;
+/** The type of the explorer, but only if it was chosen in `project`; the id of a type of another
+ * project means nothing here and would end in `MCP-202`. */
+export function typeChosenIn(project: number | null): number | null {
+  return project !== null && selectedIn === project ? selectedType() : null;
+}
 /** The member that is highlighted in the tree and in the table. */
 export const currentMember = selectedMember;
 /** The line that a jump from another screen asked for, with the symbol whose code holds it; the
@@ -290,6 +297,7 @@ export async function selectType(
   picked = false,
 ): Promise<void> {
   setSelectedType(id);
+  selectedIn = project;
   setSelectedMember(member);
   setFromTable(picked && member !== null);
   setSymbolFailure(null);

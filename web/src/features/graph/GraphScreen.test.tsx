@@ -238,6 +238,31 @@ describe("GraphScreen", () => {
     );
   });
 
+  it("keeps the type focus off for a type that was chosen in another project", async () => {
+    served(GRAPH);
+    await selectType(2, 77);
+    render(() => <GraphScreen />);
+    await screen.findByRole("button", { name: "Domain" });
+    expect((screen.getByRole("button", { name: "Type focus" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
+
+  it("goes back to the layers if the type is not in the snapshot any more", async () => {
+    serve({
+      "projects.list": () => answer([ROW]),
+      "graph.layers": () =>
+        graphLevel() === LEVEL.types ? answer({ code: "MCP-202" }, 404) : answer(GRAPH),
+    });
+    await selectType(1, 77);
+    render(() => <GraphScreen />);
+    await screen.findByRole("button", { name: "Domain" });
+    fireEvent.click(screen.getByRole("button", { name: "Type focus" }));
+    await waitFor(() => expect(graphLevel()).toBe(LEVEL.layers));
+    expect(graphFocus()).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("asks for the type level with the type of the explorer as focus", async () => {
     served(GRAPH);
     await selectType(1, 77);
