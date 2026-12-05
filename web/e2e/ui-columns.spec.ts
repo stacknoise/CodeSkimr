@@ -27,8 +27,13 @@ const grip = (page: Page, name: string) => columnGrip(page, name);
 const drag = (page: Page, name: string, dx: number) => dragColumn(page, grip(page, name), dx);
 
 /** Opens the member table of the class Calculator in the explorer of a new project. */
-async function openMembers(page: Page, harness: Harness, name: string): Promise<void> {
-  const row = await addScannedProject(page, harness, name, SOURCE);
+async function openMembers(
+  page: Page,
+  harness: Harness,
+  name: string,
+  source: string = SOURCE,
+): Promise<void> {
+  const row = await addScannedProject(page, harness, name, source);
   await row.click();
   await openInExplorer(page);
   await page.getByText("Demo", { exact: true }).click();
@@ -109,11 +114,7 @@ test("Enter on the handle of the hit list fits its column to the longest code li
   await page.setViewportSize({ width: 1440, height: 900 });
   const long = `return c.Add(1, 2) + ${Array.from({ length: 12 }, (_, i) => 1000 + i).join(" + ")};`;
   const source = SOURCE.replace("return c.Add(1, 2);", long);
-  const row = await addScannedProject(page, harness as Harness, "columnsfit", source);
-  await row.click();
-  await openInExplorer(page);
-  await page.getByText("Demo", { exact: true }).click();
-  await page.getByText("Calculator", { exact: true }).click();
+  await openMembers(page, harness as Harness, "columnsfit", source);
   await openHits(page);
   const handle = grip(page, "Code");
   const before = await handle

@@ -1,10 +1,9 @@
 // A jump from a list of usages lands on the line of the hit: the explorer marks it with a band.
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/explorer-line/.
 import path from "node:path";
-import { addScannedProject, expect, selectAdd, shot, test, type Harness } from "./fixtures";
+import { addScannedProject, expect, inEachTheme, selectAdd, shot } from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/explorer-line");
-const THEMES = ["hell", "petrol", "dunkel"];
 const SOURCE = [
   "namespace Demo;",
   "",
@@ -32,14 +31,10 @@ const SOURCE = [
   "",
 ].join("\n");
 
-for (const theme of THEMES) {
-  test(`marks the line of a hit after a jump from the usages (${theme})`, async ({
-    page,
-    harness,
-  }, info) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.addInitScript((name) => localStorage.setItem("codeskimr.theme", name), theme);
-    const row = await addScannedProject(page, harness as Harness, `explorerline${theme}`, SOURCE);
+inEachTheme(
+  "marks the line of a hit after a jump from the usages",
+  async (page, harness, info, theme) => {
+    const row = await addScannedProject(page, harness, `explorerline${theme}`, SOURCE);
     await selectAdd(page, row, "Demo");
     await page.keyboard.press("u");
     await expect(page.getByText("Hits 2")).toBeVisible();
@@ -58,5 +53,5 @@ for (const theme of THEMES) {
       .poll(() => band.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--mark-index")))
       .toBe("5");
     await shot(page, SHOTS, `line-band-${theme}`, info);
-  });
-}
+  },
+);
