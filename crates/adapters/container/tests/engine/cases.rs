@@ -271,7 +271,7 @@ fn removed(engine: &CliEngine, run: &str) {
 }
 
 /// The calls whose answers show what the engine still holds of the run of the network test.
-fn diagnostic_calls() -> Vec<Vec<&'static str>> {
+fn calls_that_show_what_is_left() -> Vec<Vec<&'static str>> {
     let label = "label=codeskimr.run=netcase1";
     vec![
         vec!["ps", "--all", "--format", "{{.ID}} {{.Names}} {{.Labels}}"],
@@ -291,7 +291,7 @@ fn what_is_left() -> String {
         EngineKind::Docker => "docker",
     };
     let mut text = String::new();
-    for args in diagnostic_calls() {
+    for args in calls_that_show_what_is_left() {
         let out = std::process::Command::new(program).args(&args).output();
         let shown = out.map_or_else(
             |error| error.to_string(),

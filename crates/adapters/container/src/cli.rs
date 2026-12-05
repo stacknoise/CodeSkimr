@@ -180,8 +180,12 @@ impl CliEngine {
     /// Removes everything with the label of the run and checks that nothing is left; the error
     /// says which step failed (for the tests of the engines, the port only needs a yes or no).
     ///
+    /// The reason holds the whole error text of the engine and is only for the tests of the
+    /// engines: it never goes into a text for the user or into a log (the port method
+    /// `remove_run` returns a yes or no only).
+    ///
     /// # Errors
-    /// The first step that failed, with the short text of the engine.
+    /// The first step that failed, with the text of the engine.
     pub fn remove_run_checked(&self, run_id: &str) -> Result<(), String> {
         let containers = self.remove_listed(LIST_CONTAINERS_ARGS, REMOVE_CONTAINERS_ARGS, run_id);
         // Networks only after their containers are gone, volumes last.
