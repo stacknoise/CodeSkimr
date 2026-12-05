@@ -249,10 +249,7 @@ impl Scanner {
         job: Job<Running>,
         (persisted, trigger, loading_before): (Persisted, AlertTrigger, Duration),
     ) -> JobResult {
-        let loading = self
-            .analyzer
-            .pack_load_time()
-            .saturating_sub(loading_before);
+        let loading = self.analyzer.pack_load_time_since(loading_before);
         self.created(&persisted.snapshot, (loading, persisted.unchanged));
         self.check_alerts(&persisted.snapshot, trigger);
         let (snapshot, level2) = self.second_pass(

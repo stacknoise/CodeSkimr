@@ -4,7 +4,8 @@
 
 use codeskimr_application::ports::ToolVersion;
 use codeskimr_application::ports::{
-    ContainerPlan, IndexerSpec, PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT, ToolRequirement, ToolSpec,
+    ContainerPlan, IndexerSpec, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE,
+    PLACEHOLDER_PROJECT, PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR, ToolRequirement, ToolSpec,
 };
 use codeskimr_domain::{
     Ceiling, PrereleaseSpec, RequirementFormat, RequirementSpec, RollForwardSpec, SymbolKind,
@@ -118,6 +119,10 @@ pub struct ToolManifest {
     /// does not).
     #[serde(default)]
     pub requirement: Option<RequirementManifest>,
+    /// The name of an npm package that is installed globally in place of a program on the `PATH`
+    /// (ADR 0180); `program` then only names the tool in messages.
+    #[serde(default)]
+    pub npm_package: String,
 }
 
 /// `[indexer]` of `language.toml`.
@@ -146,8 +151,13 @@ pub struct IndexerManifest {
     /// What else has to be installed.
     #[serde(default)]
     pub toolchain: Vec<ToolManifest>,
-    /// Arguments of the indexer; `{project}` and `{output}` are replaced.
+    /// Arguments of the indexer; `{project}`, `{output}`, `{script}`, `{files}`, `{package}` and
+    /// `{sep}` are replaced.
     pub args: Vec<String>,
+    /// The name of an embedded script that the runner writes into the folder of the run; the
+    /// placeholder `{script}` is its path (ADR 0180).
+    #[serde(default)]
+    pub script: String,
     /// Environment variables the indexer needs besides the base list.
     #[serde(default)]
     pub env_allow: Vec<String>,
@@ -215,6 +225,7 @@ impl ToolManifest {
             program: self.program.clone(),
             version_args: self.version_args.clone(),
             min_version,
+            npm_package: self.npm_package.clone(),
         })
     }
 }
@@ -280,9 +291,9 @@ impl IndexerManifest {
         let mut writes_output = false;
         for arg in &self.args {
             writes_output |= arg.contains(PLACEHOLDER_OUTPUT);
-            let rest = arg
-                .replace(PLACEHOLDER_OUTPUT, NOTHING)
-                .replace(PLACEHOLDER_PROJECT, NOTHING);
+            let rest = KNOWN_PLACEHOLDERS
+                .iter()
+                .fold(arg.clone(), |text, known| text.replace(known, NOTHING));
             if rest.contains(PLACEHOLDER_OPEN) || rest.contains(PLACEHOLDER_CLOSE) {
                 return Err([INDEXER_UNKNOWN_PLACEHOLDER, arg.as_str()].concat());
             }
@@ -308,6 +319,7 @@ impl IndexerManifest {
             writes_folders: self.writes_folders.clone(),
             install_hint: self.install_hint.clone(),
             symbol_kinds: self.symbol_kinds()?,
+            script: self.script.clone(),
             separator: separator.to_owned(),
             library_root: self.library_root.clone(),
             container: self
@@ -318,6 +330,16 @@ impl IndexerManifest {
         })
     }
 }
+
+/// The placeholders an argument may hold.
+const KNOWN_PLACEHOLDERS: &[&str] = &[
+    PLACEHOLDER_OUTPUT,
+    PLACEHOLDER_PROJECT,
+    PLACEHOLDER_SCRIPT,
+    PLACEHOLDER_FILES,
+    PLACEHOLDER_PACKAGE,
+    PLACEHOLDER_SEPARATOR,
+];
 
 /// The entries of a table as pairs, in the order of the names.
 fn pairs(table: &BTreeMap<String, String>) -> Vec<(String, String)> {

@@ -86,3 +86,6 @@ export const ADDRESS = {
 export const ADDRESS_ON = "1";
 /** Between the first and the last line of a place in the address. */
 export const ADDRESS_RANGE = "-";
+
+/** The key that tells a side given by a symbol from one given by a place. */
+export const SYMBOL_KEY = "symbol";

@@ -5,7 +5,9 @@ mod common;
 
 #[cfg(test)]
 mod tests {
-    use codeskimr_application::ports::{CodeStatistics, RankingRequest, StatisticsSetup};
+    use codeskimr_application::ports::{
+        CodeStatistics, LanguageReferences, RankingRequest, StatisticsSetup,
+    };
     use codeskimr_domain::{
         Assessment, Confidence, KindGroup, MetricKind, Ranking, RankingQuery, ReferenceKind,
         SnapshotId, SymbolFacts, SymbolId, SymbolKind, UsageOrder, UsageTally,
@@ -336,6 +338,11 @@ mod tests {
             };
             assert_eq!(summary.certain_references, sum(|tally| tally.certain));
             assert_eq!(summary.probable_references, sum(UsageTally::probable));
+            let by_language = |part: fn(&LanguageReferences) -> u64| -> u64 {
+                summary.languages.iter().map(part).sum()
+            };
+            assert_eq!(by_language(|l| l.certain), summary.certain_references);
+            assert_eq!(by_language(|l| l.probable), summary.probable_references);
         }
     }
 

@@ -36,4 +36,8 @@ Code is shown in more places than the source column: signatures in the member ta
 
 ## Addendum: size of the answer (2026-12-04, #1338)
 
-The 400 line limit of `explorer.source` is gone: the explorer shows a declaration whole. The size of the answer is now bounded by the file limit of 4 MiB and by `SOURCE_MAX_LINES` (100,000 lines); one run per token stays within that.
+The 400 line limit of `explorer.source` is gone: the explorer shows a declaration whole. The size of the answer is now bounded by the file limit of 16 MiB (ADR 0035, addendum of issue #1339) and by `SOURCE_MAX_LINES` (100,000 lines); one run per token stays within that.
+
+## Addendum: a note when the highlighter gives up (2026-12-04, #1386)
+
+`explorer.source` also returns `colours_gave_up`: `true` only when the language has colours but the parse of the declaration ran into the time limit (200 ms plus 150 ms per 1 000 lines, at most 5 s, #1340), so that the code is plain; `false` for a language without `highlights.scm`, for a coloured piece and for a grammar that cannot be set. The source column then shows a note above the code ("Too long for syntax colours: the code is shown without colours."). The code itself is still shown whole. The port `SyntaxHighlighter` got `colour`, which answers the runs and this flag; `highlight` stays as the short form that returns the runs only. No new ADR and no blueprint entry are needed, because the blueprint does not list the fields of `explorer.source`.

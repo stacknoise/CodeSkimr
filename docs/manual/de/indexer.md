@@ -21,8 +21,9 @@ CodeSkimr **lädt nie einen Indexer herunter oder installiert ihn** und führt n
 | Python | `scip-python` (`npm install --global @sourcegraph/scip-python`) | Node.js, die Python-Umgebung des Projekts |
 | Rust | `rust-analyzer` (`rustup component add rust-analyzer`) | Cargo und die Werkzeugkette, die das Projekt verlangt (`rust-toolchain.toml`) |
 | Java, Kotlin | `scip-java` (siehe seine Installationsanleitung) | ein JDK, der Maven- oder Gradle-Build des Projekts |
+| ABAP | `abaplint` (`npm install --global --ignore-scripts @abaplint/core@2.120.132`; CodeSkimr startet es mit einem eigenen kleinen Skript) | Node.js 22.13 oder neuer; vom Projekt wird nichts gebaut oder wiederhergestellt |
 
-Go, C, C++, PHP und Ruby (Basis-Stufe) haben keine Ebene 2; ihre Verwendungen bleiben ungeprüft. Jeder Indexer hat eine Mindestversion, die die Prüfung unten meldet.
+Go, C, C++, PHP und Ruby (Basis-Stufe) haben keine Ebene 2; ihre Verwendungen bleiben ungeprüft. ABAP nutzt abaplint, das die Dateien liest und keinen Code des Projekts ausführt; Node.js startet mit seinem Berechtigungsmodell (Projekt lesen, den Index schreiben, kein Kindprozess), das Netz ist aber nicht eingeschränkt. Jeder Indexer hat eine Mindestversion, die die Prüfung unten meldet.
 
 Der Indexer wird im `PATH` Ihres Benutzers gesucht. Ordner innerhalb des Projekts werden aus dem `PATH` entfernt, ein Repository kann sich also kein eigenes `dotnet` oder `node` unterschieben. Eine virtuelle Umgebung im Projekt (`.venv`) wird deshalb für `scip-python` **nicht** gefunden: Aktivieren Sie sie außerhalb des Projekts oder installieren Sie die Werkzeuge global.
 
@@ -105,6 +106,15 @@ Manche Indexer brauchen eine Projektdatei in ihrem Arbeitsordner (`Cargo.toml` f
 ## Nach einer Änderung
 
 Ein Index gilt für eine Datei nur, solange ihr Inhalt der zum Zeitpunkt der Indizierung ist. Nach einem Lauf vergleicht CodeSkimr die Dateien noch einmal mit der Platte; Dateien, die Sie inzwischen geändert haben, behalten Ebene 1 und werden als geändert gemeldet. Eine Datei, die Sie später bearbeiten, fällt auf Ebene 1 (ungeprüft) zurück, bis Ebene 2 wieder läuft, mit dem nächsten `codeskimr scan`.
+
+## Container (optional, je Projekt)
+
+Ebene 2 kann in einem Container statt auf Ihrem Rechner laufen (ADR 0138). Die globale Einstellung `level2.runtime` schaltet es nur ein (Standard ist `native`); noch benennt kein Sprachpaket ein Container-Image, es läuft also derzeit nichts im Container. Die Engine und die Freigabe eines Root-Daemons wählen Sie **je Projekt**:
+
+- `codeskimr level2 container <Projekt> docker|podman|none` wählt die Engine für das Projekt, mit `none` wird die Wahl vergessen. Ohne Wahl startet kein Container-Lauf.
+- `codeskimr level2 container-root <Projekt>` gibt einen Daemon frei, der als Root läuft (das übliche Docker Engine). Der Befehl braucht ein Terminal, zeigt eine Warnung und startet nur, wenn Sie den Namen des Projekts eintippen. `--withdraw` nimmt die Freigabe sofort zurück. Rootless Docker, rootless Podman und Docker Desktop brauchen keine Freigabe.
+
+Wahl und Freigabe sind an Quelle, Ort und Branch des Projekts gebunden und enden, wenn das Projekt umgehängt wird. Siehe `docs/cli.md` und `docs/level2-container.md`.
 
 ## Fehler
 

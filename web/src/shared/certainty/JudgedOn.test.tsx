@@ -29,6 +29,25 @@ describe("JudgedOn", () => {
     expect(screen.getByRole("img", { name: "Certain references: 75 %" })).toBeInTheDocument();
   });
 
+  it("shows a bar per language, so that a language of presumed references does not hide", async () => {
+    serve({
+      [JUDGED_COMMAND]: () =>
+        answer({
+          snapshot: 3,
+          references: { certain: 100, probable: 100 },
+          languages: [
+            { language: "csharp", certain: 100, probable: 0 },
+            { language: "typescript", certain: 0, probable: 100 },
+          ],
+        }),
+    });
+    render(() => <JudgedOn project={1} />);
+    expect(await screen.findByText("C#")).toBeInTheDocument();
+    expect(screen.getByText("TypeScript")).toBeInTheDocument();
+    expect(screen.getByText("100 % certain")).toBeInTheDocument();
+    expect(screen.getByText("0 % certain")).toBeInTheDocument();
+  });
+
   it("says that all references are judged when none is presumed", async () => {
     overview(50, 0);
     render(() => <JudgedOn project={1} />);

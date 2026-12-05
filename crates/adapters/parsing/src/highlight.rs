@@ -4,6 +4,7 @@
 //! reference or metric queries, so asking for colours does not pay the load time that ADR 0063
 //! budgets. A language is prepared when a file of it is first coloured.
 
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::fs;
 use std::ops::ControlFlow;
@@ -11,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::Instant;
 
-use codeskimr_application::ports::{SyntaxHighlighter, TokenClass, TokenSpan};
+use codeskimr_application::ports::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
 use codeskimr_domain::RelativePath;
 use tree_sitter::{ParseOptions, ParseState, Parser, Query, QueryCursor, StreamingIterator};
 
@@ -48,13 +49,13 @@ fn class_of(capture: &str) -> Option<TokenClass> {
 }
 
 /// How long the highlighter may take for `text`: a base time, plus a step for every block of
-/// lines, up to a maximum, so that a long declaration is coloured whole (#1340).
-fn time_limit(text: &str) -> std::time::Duration {
+/// lines, up to the cap, so that a long declaration is coloured whole (#1340).
+fn time_limit(text: &str, cap: std::time::Duration) -> std::time::Duration {
     let lines = text.matches(LINE_BREAK).count();
     let steps = u32::try_from(lines / HIGHLIGHT_LINES_PER_STEP).unwrap_or(u32::MAX);
     HIGHLIGHT_TIMEOUT
         .saturating_add(HIGHLIGHT_TIMEOUT_PER_STEP.saturating_mul(steps))
-        .min(HIGHLIGHT_TIMEOUT_MAX)
+        .min(cap)
 }
 
 /// Grammar and compiled `highlights.scm` of one language.
@@ -84,13 +85,17 @@ impl Colours {
 
     /// The class of every byte of `text`; where captures overlap, the later one (the more
     /// specific, as it lies inside the earlier) wins.
-    fn paint(&self, text: &str) -> Option<Painted> {
+    fn paint(&self, text: &str, cap: std::time::Duration) -> Result<Painted, Stop> {
         let mut parser = Parser::new();
-        parser.set_language(&self.language).ok()?;
-        let limit = time_limit(text);
+        parser
+            .set_language(&self.language)
+            .map_err(|_| Stop::Failed)?;
+        let timed_out = Cell::new(false);
+        let limit = time_limit(text, cap);
         let started = Instant::now();
         let mut late = |_: &ParseState| {
             if started.elapsed() > limit {
+                timed_out.set(true);
                 ControlFlow::Break(())
             } else {
                 ControlFlow::Continue(())
@@ -99,7 +104,13 @@ impl Colours {
         let mut input =
             |at: usize, _: tree_sitter::Point| text.as_bytes().get(at..).unwrap_or_default();
         let options = ParseOptions::new().progress_callback(&mut late);
-        let tree = parser.parse_with_options(&mut input, None, Some(options))?;
+        let tree = parser
+            .parse_with_options(&mut input, None, Some(options))
+            .ok_or(if timed_out.get() {
+                Stop::TimedOut
+            } else {
+                Stop::Failed
+            })?;
         let clean = !tree.root_node().has_error();
         let mut bytes = vec![None; text.len()];
         let mut cursor = QueryCursor::new();
@@ -113,7 +124,7 @@ impl Colours {
                 slice.fill(class);
             }
         }
-        Some(Painted { bytes, clean })
+        Ok(Painted { bytes, clean })
     }
 
     /// The class of every byte of `lines`. A short piece (a fragment) is tried first inside the
@@ -125,7 +136,8 @@ impl Colours {
         &self,
         lines: &[String],
         frames: &[FragmentFrame],
-    ) -> Option<Vec<Option<TokenClass>>> {
+        cap: std::time::Duration,
+    ) -> Result<Vec<Option<TokenClass>>, Stop> {
         let piece = lines.join(LINE_BREAK);
         let tried = if lines.len() <= FRAGMENT_MAX_LINES {
             frames
@@ -134,13 +146,25 @@ impl Colours {
         };
         for frame in tried {
             let text = format!("{}{piece}{}", frame.before, frame.after);
-            if let Some(found) = self.paint(&text).filter(|found| found.clean) {
+            if let Some(found) = self.paint(&text, cap).ok().filter(|found| found.clean) {
                 let from = frame.before.len();
-                return found.bytes.get(from..from + piece.len()).map(<[_]>::to_vec);
+                return found
+                    .bytes
+                    .get(from..from + piece.len())
+                    .map(<[_]>::to_vec)
+                    .ok_or(Stop::Failed);
             }
         }
-        self.paint(&piece).map(|alone| alone.bytes)
+        self.paint(&piece, cap).map(|alone| alone.bytes)
     }
+}
+
+/// Why a piece got no colours.
+enum Stop {
+    /// The parse took longer than the time limit (#1386).
+    TimedOut,
+    /// The grammar could not be set or the parser gave nothing.
+    Failed,
 }
 
 /// The class of every byte of a text, and whether the grammar parsed it without a syntax error.
@@ -162,6 +186,9 @@ pub struct TreeSitterHighlighter {
     languages: HashMap<String, Language>,
     /// File extension to the id of the language.
     by_extension: HashMap<String, String>,
+    /// The most time one piece may take, however long it is; `HIGHLIGHT_TIMEOUT_MAX` unless a
+    /// test sets less (#1390).
+    cap: std::time::Duration,
 }
 
 impl TreeSitterHighlighter {
@@ -194,7 +221,16 @@ impl TreeSitterHighlighter {
         Self {
             languages,
             by_extension,
+            cap: HIGHLIGHT_TIMEOUT_MAX,
         }
+    }
+
+    /// The same highlighter with a lower most time per piece. Meant for tests of the case that the
+    /// highlighter gives up (#1390); a value above `HIGHLIGHT_TIMEOUT_MAX` is cut to it.
+    #[must_use]
+    pub fn with_time_cap(mut self, cap: std::time::Duration) -> Self {
+        self.cap = cap.min(HIGHLIGHT_TIMEOUT_MAX);
+        self
     }
 
     fn colours_of(&self, path: &RelativePath) -> Option<(&Colours, &[FragmentFrame])> {
@@ -210,14 +246,20 @@ impl TreeSitterHighlighter {
 }
 
 impl SyntaxHighlighter for TreeSitterHighlighter {
-    fn highlight(&self, path: &RelativePath, lines: &[String]) -> Vec<TokenSpan> {
+    fn colour(&self, path: &RelativePath, lines: &[String]) -> Coloured {
         let Some((colours, frames)) = self.colours_of(path) else {
-            return Vec::new();
+            return Coloured::default();
         };
-        colours
-            .paint_lines(lines, frames)
-            .map(|bytes| runs(lines, &bytes))
-            .unwrap_or_default()
+        match colours.paint_lines(lines, frames, self.cap) {
+            Ok(bytes) => Coloured {
+                spans: runs(lines, &bytes),
+                gave_up: false,
+            },
+            Err(stop) => Coloured {
+                spans: Vec::new(),
+                gave_up: matches!(stop, Stop::TimedOut),
+            },
+        }
     }
 }
 
@@ -269,17 +311,32 @@ mod tests {
 
     #[test]
     fn a_short_piece_gets_the_base_time() {
-        assert_eq!(time_limit(&lines(999)), HIGHLIGHT_TIMEOUT);
+        assert_eq!(
+            time_limit(&lines(999), HIGHLIGHT_TIMEOUT_MAX),
+            HIGHLIGHT_TIMEOUT
+        );
     }
 
     #[test]
     fn every_block_of_lines_adds_a_step() {
         let two = HIGHLIGHT_TIMEOUT + HIGHLIGHT_TIMEOUT_PER_STEP * 2;
-        assert_eq!(time_limit(&lines(2 * HIGHLIGHT_LINES_PER_STEP)), two);
+        assert_eq!(
+            time_limit(&lines(2 * HIGHLIGHT_LINES_PER_STEP), HIGHLIGHT_TIMEOUT_MAX),
+            two
+        );
+    }
+
+    #[test]
+    fn a_lower_cap_wins_over_the_steps() {
+        let cap = std::time::Duration::from_millis(1);
+        assert_eq!(time_limit(&lines(5 * HIGHLIGHT_LINES_PER_STEP), cap), cap);
     }
 
     #[test]
     fn the_time_never_passes_the_maximum() {
-        assert_eq!(time_limit(&lines(1_000_000)), HIGHLIGHT_TIMEOUT_MAX);
+        assert_eq!(
+            time_limit(&lines(1_000_000), HIGHLIGHT_TIMEOUT_MAX),
+            HIGHLIGHT_TIMEOUT_MAX
+        );
     }
 }

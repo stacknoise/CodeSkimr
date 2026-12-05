@@ -33,6 +33,17 @@ pub enum NamespaceSource {
     Folder,
 }
 
+/// The `[patterns]` table of `language.toml` (ADR 0185).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PatternFacts {
+    /// Whether the pack delivers the facts that the pattern rules ask for: inheritance,
+    /// implementation and type-use edges. A project in a language without them is not judged;
+    /// the answer names the language.
+    #[serde(default)]
+    pub judged: bool,
+}
+
 /// How much a language pack delivers (blueprint 8.2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -338,6 +349,9 @@ pub struct PackManifest {
     /// receiver (Python: `self.count`), so the name there is a local or an outer name (ADR 0053).
     #[serde(default = "bare_names_default")]
     pub bare_names_reach_members: bool,
+    /// What the pack gives the design pattern rules (ADR 0185).
+    #[serde(default)]
+    pub patterns: PatternFacts,
     /// Whether the names of the top-level declarations are visible from every file of the project
     /// (ABAP: the repository is one flat namespace of classes, interfaces and programs, ADR 0178).
     /// A name that only one such declaration bears is then `certain` without an import.

@@ -6,6 +6,7 @@ import { runCommand } from "../../shared/api/commands";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { failed, type Failure } from "../explorer/failure";
 import { COMMAND } from "./consts";
+import { loadCoverage, resetCoverage } from "./coverage";
 import type { HeldOut, OpenedOut, RulesOut } from "./types";
 
 const [data, setData] = createSignal<RulesOut | null>(null);
@@ -36,6 +37,9 @@ export async function loadRules(project: number): Promise<void> {
     const read = await runCommand<RulesOut>(COMMAND.show, { project });
     if (mine === latest) {
       setData(read);
+      if (read.scanned) {
+        void loadCoverage(project);
+      }
     }
   } catch (error) {
     if (mine === latest) {
@@ -89,6 +93,7 @@ export async function openProjectFile(project: number): Promise<void> {
 /** Forgets what was read, when the screen is left. */
 export function resetRules(): void {
   latest += 1;
+  resetCoverage();
   setData(null);
   setFailure(null);
   setHeld(null);

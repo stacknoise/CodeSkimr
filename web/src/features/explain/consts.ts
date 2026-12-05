@@ -1,4 +1,5 @@
-import type { FlowNode } from "./types";
+import type { FlowEdge, FlowNode } from "./types";
+import { svgRef } from "../../shared/ui/svgRef";
 
 /** The command of the tab (crates/app/src/ui_commands/consts.rs). */
 export const COMMAND = { explain: "symbols.explain" } as const;
@@ -95,6 +96,29 @@ export const BIAS = { before: -1, none: 0 } as const;
  * branch and the kind of an edge that only goes on. */
 export const FOLDABLE_KINDS: ReadonlySet<FlowNode["kind"]> = new Set(["decision", "loop", "guard"]);
 export const FOLDED_KIND = "folded";
+
+/** The kinds of a node of the flow graph, as the answer names them. */
+export const NODE = {
+  start: "start",
+  step: "step",
+  decision: "decision",
+  loop: "loop",
+  guard: "guard",
+  return: "return",
+  throw: "throw",
+  end: "end",
+  folded: "folded",
+} as const satisfies Record<FlowNode["kind"], FlowNode["kind"]>;
+
+/** The kinds of an edge of the flow graph, as the answer names them. */
+export const WAY = {
+  next: "next",
+  yes: "yes",
+  no: "no",
+  case: "case",
+  handler: "handler",
+  back: "back",
+} as const satisfies Record<FlowEdge["kind"], FlowEdge["kind"]>;
 export const NEXT_KIND = "next";
 
 /** The fewest nodes that a folded branch hides: folding one node would save nothing. */
@@ -106,3 +130,16 @@ export const RADIO_ROLE = "radio";
  * are greyed out in the dialog until they exist (ADR 0158). */
 export const VIEW_STORAGE_KEY = "codeskimr.explain.view";
 export const CHOOSABLE_VIEWS: readonly View[] = [VIEW.flow];
+
+/** The reference to the arrow head marker, as the `marker-end` attribute wants it. */
+export const ARROW_URL = svgRef(ARROW_ID);
+/** Separates the two coordinates of a point in a `points` attribute. */
+export const POINT_SEPARATOR = ",";
+/** The role of a node that can be picked. */
+export const ROLE_BUTTON = "button";
+/** The keys that pick a node. */
+export const PICK_KEYS: readonly string[] = ["Enter", " "];
+/** The commands of an SVG path. */
+export const PATH_COMMAND = { move: "M", curve: "C" } as const;
+/** The unit of a pane width. */
+export const PIXEL_UNIT = "px";

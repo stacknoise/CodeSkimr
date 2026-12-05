@@ -169,7 +169,7 @@
 .table td {
     padding: var(--space-8) var(--space-12);
     border-top: 1px solid var(--line-soft);
-    vertical-align: middle;
+    vertical-align: top;
 }
 
 .path,
@@ -185,15 +185,15 @@
 
 .codeCell {
     width: 100%;
-    max-width: 0;
-    overflow: hidden;
 }
 
+/* A code line is never cut: it breaks inside its column and the row grows (design rule: code is not
+ * cut off); the tooltip still holds the whole line. */
 .code {
     display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: pre;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
 }
 
 .line {

@@ -102,6 +102,16 @@ pub const VERSION_DECORATION: &[char] = &['"', '\'', 'v', 'V', '(', ')', ',', ';
 pub const PLACEHOLDER_PROJECT: &str = "{project}";
 /// Placeholder of an indexer argument for the index file the indexer writes.
 pub const PLACEHOLDER_OUTPUT: &str = "{output}";
+/// Placeholder in `args` for the copy of the embedded script of the pack (ADR 0180).
+pub const PLACEHOLDER_SCRIPT: &str = "{script}";
+/// Placeholder in `args` for the file with the list of the files of the language, one project
+/// relative path per line (ADR 0180).
+pub const PLACEHOLDER_FILES: &str = "{files}";
+/// Placeholder in `args` for the folder of the npm package that the pack asks for (ADR 0180).
+pub const PLACEHOLDER_PACKAGE: &str = "{package}";
+/// Placeholder in `args` for the separator of folders of the system, to name a folder with all
+/// that is below it (`--allow-fs-read={project}{sep}` of the permission model of Node.js).
+pub const PLACEHOLDER_SEPARATOR: &str = "{sep}";
 /// The character that starts the prerelease part of a version (`9.0.100-preview.1`).
 pub const PRERELEASE_MARK: char = '-';
 
@@ -142,6 +152,9 @@ pub const NAMING_RULES_SEPARATOR: &str = ";";
 /// Names the starting folder of the packages of a folder language in the record of the naming
 /// rules (ADR 0119).
 pub const NAMING_STARTING_FOLDER: &str = "starting_folder=";
+/// Names the fingerprint of the configuration files of imports in the record of the naming rules
+/// (ADR 0146).
+pub const NAMING_MODULE_CONFIGS: &str = "module_configs=";
 
 /// The event name of the log line for a warning of a scan.
 pub const LOG_SCAN_WARNING: &str = "scan_warning";
@@ -521,18 +534,6 @@ pub const SCOPE_RANK_FOLDER: u8 = 2;
 /// Rank of a project scope: the widest place an instruction applies to (ADR 0153).
 pub const SCOPE_RANK_PROJECT: u8 = 3;
 
-/// The languages whose packs give the facts that the pattern rules ask for (ADR 0152). A project
-/// in another language is not judged; the answer names it.
-pub const PATTERN_LANGUAGES: [&str; 7] = [
-    "rust",
-    "typescript",
-    "tsx",
-    "java",
-    "csharp",
-    "kotlin",
-    "python",
-];
-
 /// The kinds of symbol that are types for the rules.
 pub const TYPE_KINDS: [codeskimr_domain::SymbolKind; 5] = [
     codeskimr_domain::SymbolKind::Class,
@@ -550,3 +551,8 @@ pub const MEMBER_KINDS: [codeskimr_domain::SymbolKind; 5] = [
     codeskimr_domain::SymbolKind::Field,
     codeskimr_domain::SymbolKind::Function,
 ];
+
+/// Folder of the copy of the project below the work folder of a container run.
+pub const RUN_PROJECT_FOLDER: &str = "project";
+/// Folder for the index below the work folder of a container run.
+pub const RUN_OUTPUT_FOLDER: &str = "output";

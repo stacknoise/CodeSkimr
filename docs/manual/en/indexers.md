@@ -19,8 +19,9 @@ CodeSkimr **never downloads or installs** an indexer and never runs a package fr
 | Python | `scip-python` (`npm install --global @sourcegraph/scip-python`) | Node.js, the Python environment of the project |
 | Rust | `rust-analyzer` (`rustup component add rust-analyzer`) | Cargo and the toolchain the project asks for (`rust-toolchain.toml`) |
 | Java, Kotlin | `scip-java` (see its installation guide) | a JDK, the Maven or Gradle build of the project |
+| ABAP | `abaplint` (`npm install --global --ignore-scripts @abaplint/core@2.120.132`; CodeSkimr runs it with its own small script) | Node.js 22.13 or newer; nothing of the project is built or restored |
 
-Go, C, C++, PHP and Ruby (basic tier) have no level 2; their usages stay unchecked. Every indexer has a minimum version, which the check below reports.
+Go, C, C++, PHP and Ruby (basic tier) have no level 2; their usages stay unchecked. ABAP runs abaplint, which reads the files and runs no code of the project; Node.js starts with its permission model (read the project, write the index, no child process), but the network is not restricted. Every indexer has a minimum version, which the check below reports.
 
 The indexer is found on the `PATH` of your user. Folders inside the project are dropped from the `PATH`, so a repository cannot plant its own `dotnet` or `node`. A virtual environment inside the project (`.venv`) is therefore **not** found for `scip-python`: activate it outside the project or install the tools globally.
 
@@ -103,6 +104,15 @@ Some indexers need a project file in their working folder (`Cargo.toml` for rust
 ## After a change
 
 An index counts for a file only while its content is the one at indexing time. After a run CodeSkimr compares the files with the disk again; files you changed in the meantime keep level 1 and are reported as changed. A file you edit later falls back to level 1 (unchecked) until level 2 runs again, with the next `codeskimr scan`.
+
+## Containers (optional, per project)
+
+Level 2 can run in a container instead of on your machine (ADR 0138). The global setting `level2.runtime` only turns it on (`native` is the default); no language pack names a container image yet, so nothing runs in a container today. The engine and the release of a root daemon are chosen **per project**:
+
+- `codeskimr level2 container <project> docker|podman|none` chooses the engine for the project, or forgets the choice with `none`. Without a choice no container run starts.
+- `codeskimr level2 container-root <project>` releases a daemon that runs as root (the usual Docker Engine). It needs a terminal, prints a warning and starts only if you type the name of the project. `--withdraw` takes the release back at once. Rootless Docker, rootless Podman and Docker Desktop need no release.
+
+The choice and the release are bound to the source, location and branch of the project and end when the project is pointed elsewhere. See `docs/cli.md` and `docs/level2-container.md`.
 
 ## Errors
 

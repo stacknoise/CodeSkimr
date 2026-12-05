@@ -116,3 +116,8 @@ requirement = { file = ".nvmrc", format = "text" }
 config = "tsconfig.json"
 extensions = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "d.ts"]
 index = "index"
+
+# The pattern rules judge this language: it delivers inheritance, implementation and type-use
+# edges (ADR 0185).
+[patterns]
+judged = true

@@ -225,6 +225,7 @@ pub const SNAPSHOT_CONTENT_DELETE: &[&str] = &[
     "DELETE FROM symbol_statistics WHERE snapshot_id = ?1",
     "DELETE FROM statistics_facets WHERE snapshot_id = ?1",
     "DELETE FROM statistics_complexity WHERE snapshot_id = ?1",
+    "DELETE FROM statistics_languages WHERE snapshot_id = ?1",
     "DELETE FROM snapshot_statistics WHERE snapshot_id = ?1",
     "DELETE FROM files WHERE snapshot_id = ?1",
 ];
@@ -632,6 +633,22 @@ pub const CONSENT_UPSERT: &str = "INSERT INTO level2_consent \
     ON CONFLICT (project_id) DO UPDATE SET enabled = excluded.enabled, \
     confirmed = excluded.confirmed, source_kind = excluded.source_kind, \
     location = excluded.location, branch = excluded.branch";
+/// The container choice of a project: project id; yields engine and root release, only while the
+/// project still has the source it had when the owner wrote the choice.
+pub const CONTAINER_BY_PROJECT: &str = "SELECT c.engine, c.root_release \
+    FROM level2_container c JOIN projects p ON p.id = c.project_id \
+    WHERE c.project_id = ?1 AND c.source_kind = p.source_kind AND c.location = p.location \
+    AND c.branch = p.branch";
+/// Replaces the container choice of a project and binds it to the current source: project id,
+/// engine, root release. Inserts nothing for a project that does not exist.
+pub const CONTAINER_UPSERT: &str = "INSERT INTO level2_container \
+    (project_id, engine, root_release, source_kind, location, branch) \
+    SELECT id, ?2, ?3, source_kind, location, branch FROM projects WHERE id = ?1 \
+    ON CONFLICT (project_id) DO UPDATE SET engine = excluded.engine, \
+    root_release = excluded.root_release, source_kind = excluded.source_kind, \
+    location = excluded.location, branch = excluded.branch";
+/// Removes the container choice of a project: project id.
+pub const CONTAINER_DELETE: &str = "DELETE FROM level2_container WHERE project_id = ?1";
 /// The languages a project leaves out: project id.
 pub const SCOPE_LANGUAGES: &str =
     "SELECT language FROM scope_languages WHERE project_id = ?1 ORDER BY language";
@@ -1002,6 +1019,7 @@ pub const STATISTICS_DELETE: &[&str] = &[
     "DELETE FROM symbol_statistics WHERE snapshot_id = ?1",
     "DELETE FROM statistics_facets WHERE snapshot_id = ?1",
     "DELETE FROM statistics_complexity WHERE snapshot_id = ?1",
+    "DELETE FROM statistics_languages WHERE snapshot_id = ?1",
     "DELETE FROM snapshot_statistics WHERE snapshot_id = ?1",
 ];
 /// The statements that create a table of the file and its indexes: table name. Tables first.
@@ -1026,6 +1044,14 @@ pub const STATISTICS_STATE: &str = "SELECT test_key, certain_references, probabl
 /// usages from test code.
 pub const STATISTICS_FACET_INSERT: &str =
     "INSERT INTO statistics_facets VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)";
+/// One row of `statistics_languages`: snapshot, language, certain and probable references to its
+/// symbols from production code, then from test code.
+pub const STATISTICS_LANGUAGE_INSERT: &str =
+    "INSERT INTO statistics_languages VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+/// The sums per language of a snapshot, ordered by language: language, certain, probable, then the
+/// same from test code.
+pub const STATISTICS_LANGUAGES: &str = "SELECT language, certain, probable, test_certain, \
+    test_probable FROM statistics_languages WHERE snapshot_id = ?1 ORDER BY language";
 /// One row of `statistics_complexity`: snapshot, test, complexity, n.
 pub const STATISTICS_COMPLEXITY_INSERT: &str =
     "INSERT INTO statistics_complexity VALUES (?1, ?2, ?3, ?4)";

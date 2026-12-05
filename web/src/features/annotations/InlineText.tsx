@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { CheckboxLabel } from "../../shared/ui/CheckboxLabel";
 import { BOX_DONE, BOX_OPEN, KIND, STATUS } from "./consts";
 import { dueDate, shortDate } from "./format";
 import { RichText } from "./RichText";
@@ -54,13 +55,12 @@ export function InlineText(props: { items: readonly Annotation[] }) {
 /** The switch "Show annotations": the text of notes and tasks under their rows. */
 export function ShowTextSwitch() {
   return (
-    <label class={styles.switch}>
-      <input
-        type="checkbox"
-        checked={showAnnotationText()}
-        onChange={(event) => setShowAnnotationText(event.currentTarget.checked)}
-      />
+    <CheckboxLabel
+      class={styles.switch}
+      checked={showAnnotationText()}
+      onChange={setShowAnnotationText}
+    >
       {t(I18N_KEYS.ANNOTATIONS_SHOW_TEXT)}
-    </label>
+    </CheckboxLabel>
   );
 }

@@ -36,6 +36,20 @@ pub const COMMAND_LEVEL2: &str = "level2";
 pub const COMMAND_LEVEL2_CONFIRM: &str = "confirm";
 /// Sub-command of `level2` that forbids them.
 pub const COMMAND_LEVEL2_REVOKE: &str = "revoke";
+/// Sub-command of `level2` that chooses the container engine of a project (ADR 0138).
+pub const COMMAND_LEVEL2_CONTAINER: &str = "container";
+/// Sub-command of `level2` that releases a root daemon for the containers of a project.
+pub const COMMAND_LEVEL2_CONTAINER_ROOT: &str = "container-root";
+/// Argument id of the engine of `level2 container`.
+pub const ARG_LEVEL2_ENGINE: &str = "level2-engine";
+/// Argument id and long flag of `level2 container-root` that takes the release back.
+pub const ARG_LEVEL2_WITHDRAW: &str = "withdraw";
+/// The engine names `level2 container` accepts; `none` forgets the choice.
+pub const LEVEL2_ENGINE_VALUES: [&str; 3] = [LEVEL2_ENGINE_DOCKER, LEVEL2_ENGINE_PODMAN, "none"];
+/// The name of Docker in `level2 container`.
+pub const LEVEL2_ENGINE_DOCKER: &str = "docker";
+/// The name of Podman in `level2 container`.
+pub const LEVEL2_ENGINE_PODMAN: &str = "podman";
 /// Argument id of the project of `level2`.
 pub const ARG_LEVEL2_PROJECT: &str = "level2-project";
 /// Flag of `level2 confirm` that marks a window the server opened for the page in the browser
@@ -271,6 +285,8 @@ pub mod arg {
     pub const PLACE: &str = "place";
     /// `{ $branch }`: the Git branch of a project.
     pub const BRANCH: &str = "branch";
+    /// `{ $engine }`: the container engine of a project, `docker` or `podman`.
+    pub const ENGINE: &str = "engine";
     /// `{ $project }`: the project a message is about.
     pub const PROJECT: &str = "project";
     /// `{ $language }`: name of a language.

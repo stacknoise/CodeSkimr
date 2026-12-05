@@ -436,10 +436,7 @@ impl Session {
         match self.scanner.run(&self.principal, job) {
             JobResult::Finished(job) => {
                 let snapshot = job.snapshot();
-                let loading = self
-                    .analyzer
-                    .pack_load_time()
-                    .saturating_sub(loading_before);
+                let loading = self.analyzer.pack_load_time_since(loading_before);
                 let seconds = without_loading(started.elapsed(), loading);
                 let summary = ScanSummary {
                     project: self.project.name.to_string(),
@@ -723,7 +720,7 @@ fn session(
         (events.clone(), secrets),
         None,
     );
-    let tools = tool_checker(store, (locations, index_runner(locations)))?;
+    let tools = tool_checker(store, (locations, index_runner(locations, &config.level2)))?;
     let build_folders = writes_folders(&analysis);
     Ok(Session {
         build_folders,

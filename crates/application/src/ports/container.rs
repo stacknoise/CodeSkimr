@@ -12,6 +12,34 @@ use codeskimr_domain::RelativePath;
 
 use crate::cancel::CancelToken;
 
+pub use crate::consts::{RUN_OUTPUT_FOLDER, RUN_PROJECT_FOLDER};
+
+/// What `copy_in` puts into a container.
+#[derive(Debug, Clone, Copy)]
+pub struct CopyIn<'a> {
+    /// The name of the container.
+    pub container: &'a str,
+    /// The project folder on the host.
+    pub root: &'a Path,
+    /// The files to copy, relative to `root`.
+    pub files: &'a [RelativePath],
+    /// The work folder in the container.
+    pub work: &'a str,
+}
+
+/// What `copy_out` takes out of a container.
+#[derive(Debug, Clone, Copy)]
+pub struct CopyOut<'a> {
+    /// The name of the container.
+    pub container: &'a str,
+    /// The file in the container.
+    pub from: &'a str,
+    /// The file on the host; it must not exist.
+    pub to: &'a Path,
+    /// The largest size in bytes.
+    pub max_bytes: u64,
+}
+
 /// Which engine answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EngineKind {
@@ -57,6 +85,14 @@ pub trait ContainerEngine: Send + Sync {
     /// [`EngineFailure`] if the engine does not answer.
     fn info(&self) -> Result<String, EngineFailure>;
 
+    /// Whether the daemon runs on this computer, that is, the engine reaches it through a Unix
+    /// socket or a named pipe. A remote daemon (a TCP or SSH endpoint) would receive a copy of the
+    /// project on another machine, so a run must not start there. No answer means not local.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the engine does not answer.
+    fn is_local(&self) -> Result<bool, EngineFailure>;
+
     /// Whether `image` (named by its digest) is present locally. Never pulls.
     ///
     /// # Errors
@@ -77,20 +113,18 @@ pub trait ContainerEngine: Send + Sync {
     /// [`EngineFailure`] if it cannot be created.
     fn create(&self, args: &[String]) -> Result<(), EngineFailure>;
 
-    /// Copies exactly the `files` (relative to `root`) into the folder `to` of the container
-    /// `name`, with the same relative paths. Only regular files: no link, no device, nothing
-    /// that is not in the list. The caller has left out `.git`, secrets and what the scan
-    /// excludes.
+    /// Puts the run folder into the container `name`: the `files` (relative to `root`) below
+    /// `<work>/project` with the same relative paths, and an empty folder `<work>/output` for the
+    /// index. Only regular files: no link, no device, nothing that is not in the list. The caller
+    /// has left out `.git`, secrets and what the scan excludes. The indexer runs as a user that
+    /// is not root and has to write into both folders (build folders, the index), so the adapter
+    /// makes the copied folders and files writable for every user. The call ends when `cancel`
+    /// is raised or after a time limit of its own.
     ///
     /// # Errors
-    /// [`EngineFailure`] if the copy fails.
-    fn copy_in(
-        &self,
-        name: &str,
-        root: &Path,
-        files: &[RelativePath],
-        to: &str,
-    ) -> Result<(), EngineFailure>;
+    /// [`EngineFailure::Cancelled`] or [`EngineFailure::TimedOut`] (nothing of the copy is left
+    /// on the host), otherwise [`EngineFailure`] if the copy fails.
+    fn copy_in(&self, job: &CopyIn<'_>, cancel: &CancelToken) -> Result<(), EngineFailure>;
 
     /// Starts the container and waits until it ends, at most `limit`.
     ///
@@ -105,18 +139,14 @@ pub trait ContainerEngine: Send + Sync {
     ) -> Result<EngineExit, EngineFailure>;
 
     /// Copies the file `from` of the container `name` to the file `to` of the host, which the
-    /// adapter creates anew and never reaches through a link. It stops reading at `max_bytes`.
+    /// adapter creates anew and never reaches through a link. It stops reading at `max_bytes`,
+    /// when `cancel` is raised, and after a time limit of its own.
     ///
     /// # Errors
     /// [`EngineFailure::TooLarge`] if the file is larger than `max_bytes` (nothing is left at
-    /// `to`), otherwise [`EngineFailure`] if the file does not exist or the copy fails.
-    fn copy_out(
-        &self,
-        name: &str,
-        from: &str,
-        to: &Path,
-        max_bytes: u64,
-    ) -> Result<(), EngineFailure>;
+    /// `to`), [`EngineFailure::Cancelled`] or [`EngineFailure::TimedOut`], otherwise
+    /// [`EngineFailure`] if the file does not exist or the copy fails.
+    fn copy_out(&self, job: &CopyOut<'_>, cancel: &CancelToken) -> Result<(), EngineFailure>;
 
     /// Kills and removes every container and volume with the label of the run `run_id`; best
     /// effort. `true` if nothing of the run is left.

@@ -45,6 +45,9 @@ pub enum FailureReason {
     Io(String),
     /// The output folder could not be created; the text is the operating system's.
     OutputDir(String),
+    /// The script or the list of files of the run could not be written or no longer is what was
+    /// written; the text is the operating system's or names the script.
+    Inputs(String),
     /// The process ended with an error; the code is absent if a signal ended it.
     Exit(Option<i32>),
     /// The process ended well but wrote no index file.

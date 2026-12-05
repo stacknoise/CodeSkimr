@@ -11,8 +11,11 @@ mod tests {
     use std::fs;
     use std::path::Path;
 
+    use super::common::repository_analyzer;
     use super::resolving::resolve_files;
     use codeskimr_domain::{Confidence, ReferenceKind};
+
+    use codeskimr_application::ports::FileAnalyzer;
     use codeskimr_parsing::LanguagePacks;
 
     fn write(root: &Path, file: &str, text: &str) {
@@ -194,6 +197,94 @@ mod tests {
         assert_eq!(
             imported(root, "src/main.ts", "typescript"),
             ["react", "src.config.settings", "src.lib.index"]
+        );
+    }
+
+    #[test]
+    fn the_three_import_forms_name_the_file_in_javascript_too() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "src/a.js", "export default 1;");
+        write(root, "src/b.js", "export const b = 1;");
+        write(
+            root,
+            "src/main.js",
+            "import a from \"./a\";\nimport * as all from \"./b.js\";\nimport { b } from \"./b\";\n",
+        );
+        assert_eq!(
+            imported(root, "src/main.js", "javascript"),
+            ["src.a", "src.b", "src.b"]
+        );
+    }
+
+    /// The fingerprint of the configuration files of the project `root`.
+    fn config_state(root: &Path) -> String {
+        repository_analyzer().module_config_state(root)
+    }
+
+    #[test]
+    fn the_state_of_the_configuration_files_changes_with_them_and_with_nothing_else() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        assert_eq!(config_state(root), "", "no configuration, no state");
+        write(
+            root,
+            "base.json",
+            r#"{ "compilerOptions": { "baseUrl": "." } }"#,
+        );
+        write(root, "app/tsconfig.json", r#"{ "extends": "../base" }"#);
+        write(root, "node_modules/pkg/tsconfig.json", "{}");
+        let first = config_state(root);
+        assert_ne!(first, "");
+        write(root, "app/main.ts", "export const x = 1;");
+        assert_eq!(
+            config_state(root),
+            first,
+            "a source file is not a configuration"
+        );
+        write(
+            root,
+            "base.json",
+            r#"{ "compilerOptions": { "baseUrl": "src" } }"#,
+        );
+        let second = config_state(root);
+        assert_ne!(second, first, "a file that is extended counts");
+        write(root, "node_modules/pkg/tsconfig.json", r#"{ "x": 1 }"#);
+        assert_eq!(
+            config_state(root),
+            second,
+            "a package folder is not entered"
+        );
+        write(root, "app/tsconfig.json", "{ broken");
+        assert_ne!(
+            config_state(root),
+            second,
+            "an unreadable file still counts"
+        );
+    }
+
+    #[test]
+    fn an_excluded_folder_is_not_searched_for_configuration_files() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "app/tsconfig.json", "{}");
+        write(root, "generated/tsconfig.json", "{}");
+        let excluded = vec!["generated".to_owned()];
+        let analyzer = repository_analyzer().with_excluded_folders(&excluded);
+        let before = analyzer.module_config_state(root);
+        assert_ne!(before, "");
+        write(root, "generated/tsconfig.json", r#"{ "x": 1 }"#);
+        assert_eq!(
+            analyzer.module_config_state(root),
+            before,
+            "a file in an excluded folder does not count"
+        );
+        assert_ne!(
+            repository_analyzer().module_config_state(root),
+            repository_analyzer()
+                .with_excluded_folders(&excluded)
+                .module_config_state(root),
+            "without the exclusion it does"
         );
     }
 

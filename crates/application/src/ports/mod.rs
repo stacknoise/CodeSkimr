@@ -27,6 +27,7 @@ mod mcp_log;
 mod memory;
 mod mentions;
 mod outline;
+mod pattern_languages;
 mod query;
 mod references;
 mod report;
@@ -59,16 +60,22 @@ pub use catalog::{
 pub use clock::Clock;
 pub use compare::ComparisonSource;
 pub use confirmation::{ConfirmationWindow, Level2Coverage, Level2Switch, WindowOutcome};
-pub use consent::{ConsentGrant, ConsentRecord, ConsentStore, RunPermit};
-pub use container::{ContainerEngine, EngineExit, EngineFailure, EngineKind};
+pub use consent::{
+    ConsentGrant, ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, RunPermit,
+};
+pub use container::{
+    ContainerEngine, CopyIn, CopyOut, EngineExit, EngineFailure, EngineKind, RUN_OUTPUT_FOLDER,
+    RUN_PROJECT_FOLDER,
+};
 pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, LockedSecret};
 pub use digest::ContentDigest;
 pub use flow::FlowReader;
-pub use highlight::{SyntaxHighlighter, TokenClass, TokenSpan};
+pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
 pub use indexer::{
     ContainerPlan, ImportLimits, IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec,
-    IndexerStatus, PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT, ToolIssue, ToolProblem, ToolSeen,
-    ToolSpec, matches_project_file,
+    IndexerStatus, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,
+    PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR, ToolIssue, ToolProblem, ToolSeen, ToolSpec,
+    matches_project_file,
 };
 pub use instructions::{
     Changed, Decision, InstructionCreation, InstructionSettings, InstructionStore, ProposalPut,
@@ -84,6 +91,7 @@ pub use mcp_log::{
 pub use memory::{MemoryGauge, MemoryLimit, MemoryWatch};
 pub use mentions::{Mention, MentionLimits, Mentions, NameMentions};
 pub use outline::{CodeOutline, MemberRow, OutlineNode};
+pub use pattern_languages::{FixedPatternLanguages, PatternLanguages};
 pub use query::{
     CodeIndex, CodeSpan, FileHit, MemberRef, ScanEntry, SearchHit, StepTime, SymbolDetail,
     SymbolKey, TypeFocus, TypeNeighbour,
@@ -101,7 +109,8 @@ pub use source::{
 };
 pub use states::{SameName, SymbolState, SymbolStates};
 pub use statistics::{
-    CodeStatistics, RankedRows, RankingRequest, StatisticsSetup, StatisticsSummary, UnusedCounts,
+    CodeStatistics, LanguageReferences, RankedRows, RankingRequest, StatisticsSetup,
+    StatisticsSummary, UnusedCounts,
 };
 pub use storage::{
     Confirmation, Confirmed, CrateRoot, Level2Replacement, PreviousIndex, PreviousState,

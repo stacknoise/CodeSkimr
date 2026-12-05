@@ -200,6 +200,12 @@ impl PackSummary {
         self.test_code.as_ref()
     }
 
+    /// How the pack names the files of its imports, if it does (ADR 0146).
+    #[must_use]
+    pub const fn module_paths(&self) -> Option<&ModulePaths> {
+        self.module_paths.as_ref()
+    }
+
     /// Whether the pack resolves the module of an import to a file of the project (ADR 0146).
     #[must_use]
     pub const fn resolves_imports_by_file(&self) -> bool {
@@ -324,6 +330,22 @@ pub fn tiers(root: &Path) -> Result<Vec<(String, Tier)>, ParsingError> {
         .filter_map(|dir| PackManifest::read(dir).ok())
         .map(|manifest| (manifest.id, manifest.tier))
         .collect())
+}
+
+/// The ids of the packs below `root` that deliver the facts of the design pattern rules
+/// (`[patterns] judged` in `language.toml`, ADR 0185), read from the manifests alone, in order.
+///
+/// # Errors
+/// [`ParsingError::Unreadable`] if `root` cannot be listed.
+pub(crate) fn pattern_languages(root: &Path) -> Result<Vec<String>, ParsingError> {
+    let mut ids: Vec<String> = pack_dirs(root)?
+        .iter()
+        .filter_map(|dir| PackManifest::read(dir).ok())
+        .filter(|manifest| manifest.patterns.judged)
+        .map(|manifest| manifest.id)
+        .collect();
+    ids.sort();
+    Ok(ids)
 }
 
 /// All language packs found below one folder, by language id.

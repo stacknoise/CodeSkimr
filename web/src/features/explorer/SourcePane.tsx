@@ -117,7 +117,7 @@ function Piece(props: { piece: Segment }) {
       }
     >
       <span
-        class={[styles.name, colourOf(props.piece)].filter(Boolean).join(" ")}
+        class={cx(styles.name, colourOf(props.piece))}
         data-symbol={props.piece.symbol}
         title={t(I18N_KEYS.EXPLORER_SOURCE_NAME_HINT)}
       >
@@ -175,6 +175,9 @@ function Lines(props: { info: SourceInfo }) {
         <Code info={props.info} />
         <Show when={props.info.truncated}>
           <Note text={t(I18N_KEYS.EXPLORER_SOURCE_TRUNCATED, { count: props.info.lines.length })} />
+        </Show>
+        <Show when={props.info.colours_gave_up}>
+          <Note text={t(I18N_KEYS.EXPLORER_SOURCE_NO_COLOURS)} />
         </Show>
       </Match>
     </Switch>

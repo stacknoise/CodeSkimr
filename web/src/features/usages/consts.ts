@@ -163,3 +163,10 @@ export const WORD_SEPARATOR = /\s+/;
 export const LEFTOVER_COLUMN_WIDTH = "minmax(0, 1fr)";
 export const PIXEL_UNIT = "px";
 export const COLUMN_JOIN = " ";
+
+/** Marks the box of the hit list, within which a handle measures the cells of its column. */
+export const HIT_LIST_ATTRIBUTE = "data-hit-list";
+/** Marks the row of a hit (a bridge row has other cells and is not measured). */
+export const HIT_ROW_ATTRIBUTE = "data-hit-row";
+/** Room that a fitted column keeps beside its longest content, in pixels. */
+export const FIT_SLACK_PX = 2;

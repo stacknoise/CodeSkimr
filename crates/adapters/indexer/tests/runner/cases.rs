@@ -41,6 +41,7 @@ fn spec(mode: &str) -> IndexerSpec {
             program: "fake_indexer".to_owned(),
             version_args: vec!["--version".to_owned()],
             min_version: ToolVersion::parse("1.0.0").unwrap(),
+            npm_package: String::new(),
         },
         args: vec![
             mode.to_owned(),
@@ -204,6 +205,7 @@ impl Fixture {
             spec,
             limits,
             workspace,
+            files: &[],
             permit: &self.permit,
         };
         self.runner.run(&job, cancel)

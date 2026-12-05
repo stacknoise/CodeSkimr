@@ -33,7 +33,7 @@ use crate::macro_line;
 use crate::manifest::CFamilyStep;
 use crate::metrics;
 use crate::metrics::Counted;
-use crate::modules::ModuleResolver;
+use crate::modules::{ModulePaths, ModuleResolver};
 use crate::null_conditional;
 use crate::pack::LanguagePack;
 use crate::package::package_of;
@@ -51,6 +51,7 @@ pub struct TreeSitterAnalyzer {
     signature_limit: usize,
     exempt_calls: ExemptCalls,
     modules: ModuleResolver,
+    excluded_folders: Vec<String>,
 }
 
 impl TreeSitterAnalyzer {
@@ -65,7 +66,16 @@ impl TreeSitterAnalyzer {
             signature_limit: usize::MAX,
             exempt_calls: ExemptCalls::default(),
             modules: ModuleResolver::default(),
+            excluded_folders: Vec::new(),
         }
+    }
+
+    /// Names the folders the search for configuration files of imports does not enter, as a scan
+    /// does not (`scan.excluded_folders`); without it only hidden and package folders are skipped.
+    #[must_use]
+    pub fn with_excluded_folders(mut self, folders: &[String]) -> Self {
+        self.excluded_folders = folders.to_vec();
+        self
     }
 
     /// Names the calls whose first string argument is no literal (`conventions.exempt_calls`,
@@ -200,6 +210,22 @@ impl FileAnalyzer for TreeSitterAnalyzer {
         self.packs
             .iter()
             .any(|pack| pack.id() == language && pack.resolves_imports_by_file())
+    }
+
+    fn module_config_state(&self, root: &Path) -> String {
+        let mut configs: Vec<&ModulePaths> = Vec::new();
+        for rules in self.packs.iter().filter_map(PackSummary::module_paths) {
+            if !rules.config.is_empty() && !configs.iter().any(|seen| seen.config == rules.config) {
+                configs.push(rules);
+            }
+        }
+        configs
+            .into_iter()
+            .map(|rules| {
+                self.modules
+                    .config_state(rules, root, &self.excluded_folders)
+            })
+            .collect()
     }
 
     fn pack_load_time(&self) -> Duration {

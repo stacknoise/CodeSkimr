@@ -41,6 +41,8 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0037_instructions.sql"),
     include_str!("../migrations/0038_instruction_approved_by.sql"),
     include_str!("../migrations/0039_snapshot_expired.sql"),
+    include_str!("../migrations/0040_statistics_languages.sql"),
+    include_str!("../migrations/0041_level2_container.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
@@ -286,6 +288,7 @@ pub const STATISTICS_TABLES: &[&str] = &[
     "symbol_statistics",
     "statistics_facets",
     "statistics_complexity",
+    "statistics_languages",
     "snapshot_statistics",
 ];
 /// How a table is created in the schema of the file, and how it is created as a temporary one.
@@ -304,6 +307,11 @@ pub const MEASURES: usize = 5;
 /// How many yes/no facts tell the groups of the counts apart: used, idle, has a complexity, has
 /// a size, has a coupling, and used and idle with the usages from test code.
 pub const FACET_FLAGS: usize = 7;
+/// How many sums are kept per language: certain and probable references, then the same from test
+/// code.
+pub const LANGUAGE_SUMS: usize = 4;
+/// The column of the first sum in the query of the references per language (after the language).
+pub const LANGUAGE_FIRST_SUM_COLUMN: usize = 1;
 /// The columns of `snapshot_statistics`, as the state query returns them.
 pub const STATE_CERTAIN_COLUMN: usize = 1;
 /// The probable references in the state query.
@@ -355,3 +363,8 @@ pub const PROGRAM_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Most ids that one statement removes when level 2 drops the references it contradicts (ADR 0182).
 pub const DISOWNED_CHUNK: usize = 10_000;
+
+/// The value of `level2_container.engine` for Docker.
+pub const CONTAINER_ENGINE_DOCKER: &str = "docker";
+/// The value of `level2_container.engine` for Podman.
+pub const CONTAINER_ENGINE_PODMAN: &str = "podman";

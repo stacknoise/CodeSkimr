@@ -326,3 +326,8 @@ export const PANEL_PANE_KEY = "instructions.review-panel";
 
 /** The name of a code block of an instruction: its language is not known, so it shows plain. */
 export const MARKDOWN_CODE_PATH = "block.txt";
+
+/** The digit that pads a code point to its width. */
+export const HEX_PAD = "0";
+/** The names of the groups of {@link HEADING_PATTERN}. */
+export const HEADING_GROUP = { marks: "marks", text: "text" } as const;

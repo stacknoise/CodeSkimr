@@ -1,0 +1,215 @@
+use std::ffi::OsString;
+use std::path::Path;
+use std::time::Duration;
+
+use codeskimr_application::cancel::CancelToken;
+use codeskimr_application::ports::{ContainerEngine, CopyIn, CopyOut, EngineFailure, EngineKind};
+use codeskimr_container::{CliEngine, Daemon, Engine, classify_info};
+use codeskimr_domain::RelativePath;
+
+fn image() -> String {
+    std::env::var("CODESKIMR_TEST_IMAGE").expect("CODESKIMR_TEST_IMAGE names the image")
+}
+
+/// The engine under test: Docker, or Podman when `CODESKIMR_TEST_ENGINE` says `podman`.
+fn kind() -> EngineKind {
+    match std::env::var("CODESKIMR_TEST_ENGINE").as_deref() {
+        Ok("podman") => EngineKind::Podman,
+        _ => EngineKind::Docker,
+    }
+}
+
+fn info_engine() -> Engine {
+    match kind() {
+        EngineKind::Podman => Engine::Podman,
+        EngineKind::Docker => Engine::Docker,
+    }
+}
+
+fn engine(scratch: &Path) -> CliEngine {
+    let source: Vec<(OsString, OsString)> = std::env::vars_os().collect();
+    let path = std::env::var_os("PATH").unwrap();
+    CliEngine::new(kind(), &path, scratch, scratch.to_path_buf(), &source).unwrap()
+}
+
+/// Arguments of `create` like those of `create_args`, but for an image without a digest.
+fn create_args(run: &str, command: &[&str]) -> Vec<String> {
+    let mut args: Vec<String> = [
+        "create",
+        "--pull=never",
+        "--cap-drop=all",
+        "--security-opt=no-new-privileges",
+        "--read-only",
+        "--network=none",
+        "--user=10001:10001",
+        "--workdir=/work/project",
+        "--tmpfs=/tmp",
+    ]
+    .iter()
+    .map(|arg| (*arg).to_owned())
+    .collect();
+    args.push(format!("--name=codeskimr-{run}-indexer"));
+    args.push(format!("--label=codeskimr.run={run}"));
+    args.push(format!("--volume=codeskimr-{run}-work:/work"));
+    args.push(image());
+    args.extend(command.iter().map(|arg| (*arg).to_owned()));
+    args
+}
+
+fn project() -> tempfile::TempDir {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(root.path().join("src")).unwrap();
+    std::fs::write(root.path().join("pom.xml"), "<project/>").unwrap();
+    std::fs::write(root.path().join("src/A.java"), "class A {}").unwrap();
+    std::fs::write(root.path().join(".env"), "SECRET").unwrap();
+    root
+}
+
+fn files() -> Vec<RelativePath> {
+    ["pom.xml", "src/A.java"]
+        .iter()
+        .map(|path| RelativePath::new(*path).unwrap())
+        .collect()
+}
+
+#[test]
+#[ignore = "needs a local container engine"]
+fn the_engine_reports_itself_and_the_image() {
+    let scratch = tempfile::tempdir().unwrap();
+    let engine = engine(scratch.path());
+    let info = engine.info().unwrap();
+    assert!(classify_info(info_engine(), &info).is_ok());
+    assert!(matches!(
+        classify_info(info_engine(), &info),
+        Ok(Daemon::Root | Daemon::Rootless | Daemon::DesktopVm)
+    ));
+    assert!(engine.is_local().unwrap());
+    assert!(engine.has_image(&image()).unwrap());
+    assert!(!engine.has_image("codeskimr-no-such-image").unwrap());
+}
+
+fn out_job<'a>(container: &'a str, to: &'a Path, max_bytes: u64) -> CopyOut<'a> {
+    CopyOut {
+        container,
+        from: "/work/output/index.scip",
+        to,
+        max_bytes,
+    }
+}
+
+fn check_copy_out(engine: &CliEngine, run: &str, scratch: &Path) {
+    let out = scratch.join("index.scip");
+    let small = scratch.join("small");
+    let name = format!("codeskimr-{run}-indexer");
+    engine
+        .copy_out(&out_job(&name, &out, 1024), &CancelToken::new())
+        .unwrap();
+    let listing = std::fs::read_to_string(&out).unwrap();
+    assert!(listing.contains("pom.xml") && listing.contains("src"));
+    assert!(!listing.contains(".env"));
+    assert_eq!(
+        engine.copy_out(&out_job(&name, &small, 1), &CancelToken::new()),
+        Err(EngineFailure::TooLarge)
+    );
+    assert!(!scratch.join("small").exists());
+}
+
+#[test]
+#[ignore = "needs a local container engine"]
+fn a_run_copies_in_runs_as_a_plain_user_copies_out_and_leaves_nothing() {
+    let scratch = tempfile::tempdir().unwrap();
+    let engine = engine(scratch.path());
+    let run = "it1";
+    let script = "mkdir /work/project/target && touch /work/project/target/x \
+                  && ls /work/project > /work/output/index.scip";
+    engine
+        .create_volume(&format!("codeskimr-{run}-work"), run)
+        .unwrap();
+    assert!(
+        engine
+            .create_volume(&format!("codeskimr-{run}-work"), run)
+            .is_err()
+    );
+    engine
+        .create(&create_args(run, &["sh", "-c", script]))
+        .unwrap();
+    let root = project();
+    engine
+        .copy_in(
+            &CopyIn {
+                container: &format!("codeskimr-{run}-indexer"),
+                root: root.path(),
+                files: &files(),
+                work: "/work",
+            },
+            &CancelToken::new(),
+        )
+        .unwrap();
+    let exit = engine
+        .start(
+            &format!("codeskimr-{run}-indexer"),
+            Duration::from_secs(60),
+            &CancelToken::new(),
+        )
+        .unwrap();
+    assert_eq!(exit.code, Some(0));
+    assert!(!exit.out_of_memory);
+    check_copy_out(&engine, run, scratch.path());
+    assert!(engine.remove_run(run));
+    assert!(engine.has_image(&image()).unwrap());
+}
+
+#[test]
+#[ignore = "needs a local container engine"]
+fn a_run_that_takes_too_long_or_is_cancelled_is_killed_and_removed() {
+    let scratch = tempfile::tempdir().unwrap();
+    let engine = engine(scratch.path());
+    for (run, cancel) in [("it2", false), ("it3", true)] {
+        let name = format!("codeskimr-{run}-indexer");
+        engine
+            .create_volume(&format!("codeskimr-{run}-work"), run)
+            .unwrap();
+        engine
+            .create(&create_args(run, &["sh", "-c", "while true; do :; done"]))
+            .unwrap();
+        let token = CancelToken::new();
+        if cancel {
+            token.cancel();
+        }
+        let limit = Duration::from_secs(if cancel { 60 } else { 2 });
+        let result = engine.start(&name, limit, &token);
+        let expected = if cancel {
+            EngineFailure::Cancelled
+        } else {
+            EngineFailure::TimedOut
+        };
+        assert_eq!(result, Err(expected));
+        assert!(engine.remove_run(run));
+    }
+}
+
+#[test]
+#[ignore = "needs a local container engine"]
+fn a_run_with_a_lot_of_output_is_still_waited_for() {
+    let scratch = tempfile::tempdir().unwrap();
+    let engine = engine(scratch.path());
+    let run = "it4";
+    let name = format!("codeskimr-{run}-indexer");
+    // More than 8 MiB on the standard output, then a pause, then the exit with code 3.
+    let script = "i=0; while [ $i -lt 90 ]; do cat /bin/sh /bin/ls; i=$((i+1)); done; exit 3";
+    engine
+        .create_volume(&format!("codeskimr-{run}-work"), run)
+        .unwrap();
+    engine
+        .create(&create_args(run, &["sh", "-c", script]))
+        .unwrap();
+    let exit = engine
+        .start(&name, Duration::from_secs(120), &CancelToken::new())
+        .unwrap();
+    assert_eq!(
+        exit.code,
+        Some(3),
+        "the container had ended when the call returned"
+    );
+    assert!(engine.remove_run(run));
+}

@@ -40,12 +40,17 @@ pub struct Probe<'a> {
     pub neutral_dir: &'a Path,
     /// The project folder, which `PATH` must not lead into.
     pub project_root: &'a Path,
+    /// The variables of the real home, for the one probe that asks npm where its global packages
+    /// are (ADR 0180); no indexer gets them.
+    pub npm_home: &'a Environment,
 }
 
 /// Why `tool` is not usable, or the version it reported if it is installed and recent enough.
 ///
 /// # Errors
-/// The problem: the tool is missing, or its version is too old or cannot be read.
+/// The problem: the tool is missing, or its version is too old or cannot be read. A tool that is
+/// an npm package is always missing here: it is looked up by its package, never on the `PATH`
+/// (see `package::check`).
 pub fn check_tool(tool: &ToolSpec, probe: &Probe<'_>) -> Result<ToolSeen, ToolProblem> {
     let problem = |issue| {
         Err(ToolProblem {
@@ -53,6 +58,9 @@ pub fn check_tool(tool: &ToolSpec, probe: &Probe<'_>) -> Result<ToolSeen, ToolPr
             issue,
         })
     };
+    if !tool.npm_package.is_empty() {
+        return problem(ToolIssue::Missing);
+    }
     let Some(path) = path_of(probe.env) else {
         return problem(ToolIssue::Missing);
     };
@@ -82,7 +90,7 @@ pub fn check_tool(tool: &ToolSpec, probe: &Probe<'_>) -> Result<ToolSeen, ToolPr
     }
 }
 
-fn path_of(env: &Environment) -> Option<OsString> {
+pub(crate) fn path_of(env: &Environment) -> Option<OsString> {
     env.iter()
         .find(|(name, _)| name.to_string_lossy().eq_ignore_ascii_case(PATH_ENV))
         .map(|(_, value)| value.clone())
@@ -137,10 +145,40 @@ fn version_output(program: &Path, tool: &ToolSpec, probe: &Probe<'_>) -> Result<
 
 #[cfg(test)]
 mod tests {
-    use std::ffi::OsStr;
+    use std::ffi::{OsStr, OsString};
     use std::path::Path;
 
-    use super::{error_line, resolve};
+    use codeskimr_application::ports::{ToolIssue, ToolSpec, ToolVersion};
+
+    use super::{Probe, check_tool, error_line, resolve};
+
+    /// A tool with `npm_package` is not looked up on the `PATH`, even if a program of its name is
+    /// there (#1368): `cargo` runs this test, so it is on the `PATH` and would pass.
+    #[test]
+    fn a_tool_that_is_an_npm_package_is_not_found_on_the_path() {
+        let env = vec![(
+            OsString::from("PATH"),
+            std::env::var_os("PATH").unwrap_or_default(),
+        )];
+        let folder = std::env::temp_dir();
+        let probe = Probe {
+            env: &env,
+            redact: str::to_owned,
+            neutral_dir: &folder,
+            project_root: &folder,
+            npm_home: &env,
+        };
+        let mut tool = ToolSpec {
+            program: "cargo".to_owned(),
+            version_args: vec!["--version".to_owned()],
+            min_version: ToolVersion::parse("0.0.1").unwrap(),
+            npm_package: String::new(),
+        };
+        assert!(check_tool(&tool, &probe).is_ok());
+        tool.npm_package = "pkg".to_owned();
+        let problem = check_tool(&tool, &probe).unwrap_err();
+        assert!(matches!(problem.issue, ToolIssue::Missing));
+    }
 
     /// A file of the folder the tests run in must not be found through an empty or relative path.
     #[test]
