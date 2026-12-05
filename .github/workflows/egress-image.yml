@@ -10,6 +10,7 @@ on:
     paths:
       - "crates/egress/**"
       - "containers/egress/**"
+      - "tools/ci/egress-smoke.sh"
       - ".github/workflows/egress-image.yml"
   workflow_dispatch:
     inputs:
@@ -52,20 +53,8 @@ jobs:
           cp containers/egress/Dockerfile build/
       - name: Build the image
         run: docker build --tag codeskimr-egress:ci build
-      # The proxy has to start in an image without a shell, say that it listens, refuse a host
-      # that is not on its list with 403, and refuse a start without a list.
       - name: Smoke test
-        run: |
-          if docker run --rm codeskimr-egress:ci; then echo "started without arguments"; exit 1; fi
-          docker run -d --name proxy --network host codeskimr-egress:ci \
-            --listen 127.0.0.1:3128 --allow allowed.example
-          sleep 2
-          answer="$(curl -sS --proxytunnel -x http://127.0.0.1:3128 https://blocked.example/ 2>&1 || true)"
-          echo "$answer"
-          grep -q "403" <<<"$answer"
-          docker logs proxy 2>&1 | grep -q "^listening$"
-          docker logs proxy 2>&1 | grep -q "refused blocked.example"
-          docker rm -f proxy
+        run: tools/ci/egress-smoke.sh codeskimr-egress:ci
 
   # The only job with write permission. It runs on a manual start only, from the branch that the
   # person who starts it chose, and builds the same image again before it pushes it.
@@ -92,6 +81,9 @@ jobs:
           cp "target/$TARGET/release/codeskimr-egress-proxy" build/
           cp containers/egress/Dockerfile build/
           docker build --tag codeskimr-egress:ci build
+      # The image that is pushed is the one that passed this test: same build, same job.
+      - name: Smoke test of the image that is published
+        run: tools/ci/egress-smoke.sh codeskimr-egress:ci
       - name: Publish the image and print its digest
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
