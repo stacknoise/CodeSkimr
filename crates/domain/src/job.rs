@@ -5,8 +5,8 @@ use std::str::FromStr;
 
 use crate::consts::{
     JOB_CANCELLED, JOB_FAILED, JOB_FINISHED, JOB_KIND_COMPACT, JOB_KIND_EXPORT, JOB_KIND_LEVEL2,
-    JOB_KIND_RULES, JOB_KIND_SCAN, JOB_KIND_STATS, JOB_LOST, JOB_REF_REGISTER, JOB_REF_SERVER,
-    JOB_REF_ZERO, JOB_REF_ZERO_DIGIT, JOB_RUNNING, JOB_WAITING,
+    JOB_KIND_RULES, JOB_KIND_SCAN, JOB_KIND_STATS, JOB_KIND_SWEEP, JOB_LOST, JOB_REF_REGISTER,
+    JOB_REF_SERVER, JOB_REF_ZERO, JOB_REF_ZERO_DIGIT, JOB_RUNNING, JOB_SKIPPED, JOB_WAITING,
 };
 use crate::error::ModelError;
 use crate::vocabulary::{id_type, labeled_enum};
@@ -31,6 +31,8 @@ labeled_enum!(
         Cancelled => JOB_CANCELLED,
         /// Its process ended without closing it (a crash, a closed window, a power cut).
         Lost => JOB_LOST,
+        /// It did not start, for a reason (stage 2 that was refused, ADR 0123).
+        Skipped => JOB_SKIPPED,
     }
 );
 
@@ -63,6 +65,8 @@ labeled_enum!(
         Rules => JOB_KIND_RULES,
         /// A shrinking of the file of a project in the console, which frees the space of removed scans.
         Compact => JOB_KIND_COMPACT,
+        /// The deletion of the snapshots that a scan hid, after its commit (ADR 0179).
+        Sweep => JOB_KIND_SWEEP,
     }
 );
 

@@ -25,10 +25,34 @@ struct Slot {
 
 type Slots = Arc<Mutex<HashMap<ProjectId, Slot>>>;
 
+/// Told when the sweep of a project starts (`true`) and when it ends (`false`), so a screen can
+/// show that work is going on in the file (ADR 0123).
+pub type SweepObserver = Arc<dyn Fn(ProjectId, bool) + Send + Sync>;
+
+/// The observer behind a lock; the closure has no `Debug` of its own.
+#[derive(Default)]
+struct Watch(Option<SweepObserver>);
+
+impl std::fmt::Debug for Watch {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.debug_struct("Watch").finish_non_exhaustive()
+    }
+}
+
+type Observer = Arc<Mutex<Watch>>;
+
+fn tell(observer: &Observer, project: ProjectId, running: bool) {
+    let seen = locked(observer).0.clone();
+    if let Some(seen) = seen {
+        seen(project, running);
+    }
+}
+
 /// The sweeps of a store: one thread at most for each project.
 #[derive(Debug, Default)]
 pub(super) struct Sweeps {
     slots: Slots,
+    observer: Observer,
     threads: Mutex<Vec<JoinHandle<()>>>,
 }
 
@@ -37,6 +61,11 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Sweeps {
+    /// Sets who is told when a sweep starts and ends.
+    pub(super) fn observe(&self, observer: SweepObserver) {
+        locked(&self.observer).0 = Some(observer);
+    }
+
     /// Starts a sweep of the hidden snapshots of `project` in a thread of its own, so the scan that
     /// hid them is over at once. Where one runs already, it looks again when it is done instead
     /// of a second thread starting. A failure is logged: the next sweep finds the rest.
@@ -77,15 +106,18 @@ impl Sweeps {
             Arc::clone(&slot.stop)
         };
         let slots = Arc::clone(&self.slots);
+        let observer = Arc::clone(&self.observer);
+        tell(&observer, project, true);
         let spawned = thread::Builder::new()
             .name(SWEEP_THREAD_NAME.to_owned())
-            .spawn(move || run(&slots, project, &stop, &*job));
+            .spawn(move || run(&slots, &observer, (project, &stop), &*job));
         let mut threads = locked(&self.threads);
         threads.retain(|handle| !handle.is_finished());
         match spawned {
             Ok(handle) => threads.push(handle),
             Err(cause) => {
                 locked(&self.slots).entry(project).or_default().running = false;
+                tell(&self.observer, project, false);
                 tracing::warn!(event = LOG_SWEEP_FAILED, %cause);
             }
         }
@@ -122,8 +154,8 @@ impl Sweeps {
 /// The thread of one project: sweeps, and sweeps again for each scan that came meanwhile.
 fn run(
     slots: &Slots,
-    project: ProjectId,
-    stop: &AtomicBool,
+    observer: &Observer,
+    (project, stop): (ProjectId, &AtomicBool),
     job: &(dyn Fn(&AtomicBool) + Send + Sync),
 ) {
     loop {
@@ -137,6 +169,8 @@ fn run(
             continue;
         }
         slot.running = false;
+        // Told under the lock, so a start that follows is told after this end.
+        tell(observer, project, false);
         return;
     }
 }
@@ -186,6 +220,19 @@ mod tests {
             "one look more, not one for each start"
         );
         assert_eq!(locked(&sweeps.threads).len(), 0);
+    }
+
+    #[test]
+    fn the_observer_hears_the_start_and_the_end_of_a_sweep_in_that_order() {
+        let sweeps = Sweeps::default();
+        let heard = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&heard);
+        sweeps.observe(Arc::new(move |project, running| {
+            locked(&sink).push((project, running));
+        }));
+        sweeps.start_job(project(), Arc::new(|_| {}));
+        sweeps.finish();
+        assert_eq!(*locked(&heard), [(project(), true), (project(), false)]);
     }
 
     #[test]

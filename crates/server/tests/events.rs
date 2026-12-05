@@ -193,6 +193,7 @@ async fn the_two_level_2_events_carry_ids_counts_and_labels_only() {
             checked: 1,
             skipped: 2,
             failed: 0,
+            reason: Some(codeskimr_domain::SkipReason::Paused),
         }));
     let (first, second) = two_frames(&mut stream).await;
     assert_eq!(
@@ -201,7 +202,7 @@ async fn the_two_level_2_events_carry_ids_counts_and_labels_only() {
     );
     assert_eq!(
         second,
-        serde_json::json!({"type":"level2_finished","project":7,"snapshot":3,"checked":1,"skipped":2,"failed":0})
+        serde_json::json!({"type":"level2_finished","project":7,"snapshot":3,"checked":1,"skipped":2,"failed":0,"reason":"paused"})
     );
 }
 
