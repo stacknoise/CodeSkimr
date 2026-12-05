@@ -194,8 +194,8 @@ impl Fixture {
     }
 
     /// The error of a run of `spec` that must fail.
-    fn run_marked(&self, spec: IndexerSpec) -> CodedError {
-        self.run_with(&spec, limits(), &CancelToken::new())
+    fn run_marked(&self, spec: &IndexerSpec) -> CodedError {
+        self.run_with(spec, limits(), &CancelToken::new())
             .unwrap_err()
     }
 
@@ -537,7 +537,7 @@ fn a_failing_indexer_is_reported_with_its_redacted_output() {
 #[test]
 fn a_failed_run_whose_output_names_a_memory_marker_is_a_memory_limit() {
     let fixture = Fixture::new();
-    let error = fixture.run_marked(IndexerSpec {
+    let error = fixture.run_marked(&IndexerSpec {
         memory_markers: vec!["restore failed".to_owned()],
         ..spec("fail")
     });
@@ -556,7 +556,7 @@ fn a_failed_run_whose_output_names_a_memory_marker_is_a_memory_limit() {
 #[test]
 fn a_failed_run_whose_output_says_nothing_to_index_is_a_hint_not_a_failure() {
     let fixture = Fixture::new();
-    let error = fixture.run_marked(IndexerSpec {
+    let error = fixture.run_marked(&IndexerSpec {
         empty_markers: vec!["restore failed".to_owned()],
         ..spec("fail")
     });
