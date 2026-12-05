@@ -99,6 +99,24 @@ inEachTheme(
   },
 );
 
+test("a usage of the list shows its line in the explorer, marked and in view", async ({
+  page,
+  harness,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await addTwiceScanned(page, harness, "changeline");
+  await page.getByRole("link", { name: "Change", exact: true }).click();
+  const detail = page.getByRole("region", { name: "Usages of the selected symbol" });
+  await expect(detail).toContainText("Changed signature", { timeout: SCAN_MS });
+  // The usage sits on line 5 of its file: its holder opens the explorer at that line.
+  const usage = detail
+    .locator("div[class*=usage]", { has: page.getByText("5", { exact: true }) })
+    .first();
+  await usage.getByRole("button", { name: "Total" }).click();
+  await expect(page.getByRole("tree")).toBeVisible();
+  await expect(page.locator("div[class*=mark]")).toBeInViewport();
+});
+
 test("'Compare with current' of the tab Scan opens the view Comparison with that scan as base", async ({
   page,
   harness,
@@ -173,13 +191,18 @@ test("a project keeps the number of scans it was set to, at once, and the next s
   await addTwiceScanned(page, harness, "keepone");
   const rows = snapshotRows(page);
   await expect(rows).toHaveCount(2);
-  const card = page.getByRole("region", { name: "Kept snapshots" });
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const card = dialog.getByRole("region", { name: "Kept snapshots" });
   const kept = card.getByRole("group", { name: "Keep this many snapshots" });
   await kept.getByRole("spinbutton").fill("1");
   await kept.getByRole("button", { name: "Save", exact: true }).click();
   await expect(card.getByText("1 older snapshot is deleted by the next scan.")).toBeVisible();
-  await expect(rows).toHaveCount(2);
   await expect(card.getByText(/Number of this project/)).toBeVisible();
+  // The warning stays on the tab when the window is closed.
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByText("1 older snapshot is deleted by the next scan.")).toBeVisible();
+  await expect(rows).toHaveCount(2);
   await startScan(page);
   // The scan found nothing changed, and it still deleted the first snapshot: what is left is the
   // newest one (1 file changed), confirmed by that scan.

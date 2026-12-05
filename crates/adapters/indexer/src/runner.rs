@@ -10,7 +10,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     IndexArtifact, IndexJob, IndexRunner, IndexerSpec, IndexerStatus, PLACEHOLDER_FILES,
     PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT, PLACEHOLDER_SCRIPT,
-    PLACEHOLDER_SEPARATOR, ToolProblem, ToolSeen, matches_project_file,
+    PLACEHOLDER_SEPARATOR, ToolProblem, ToolSeen, ToolSpec, matches_project_file,
 };
 use codeskimr_codes::Coded;
 use codeskimr_domain::RelativePath;
@@ -65,6 +65,32 @@ impl ProcessIndexRunner {
 
     fn environment(&self, spec: &IndexerSpec, folders: &Folders<'_>) -> Environment {
         env::build(self.source_env.iter().cloned(), spec, folders)
+    }
+
+    /// Runs `ask` with a probe that looks outside every project: in the environment of `spec`, from
+    /// the data folder.
+    fn with_neutral_probe<T>(&self, spec: &IndexerSpec, ask: impl FnOnce(&Probe<'_>) -> T) -> T {
+        let neutral = if self.data_dir.is_dir() {
+            self.data_dir.clone()
+        } else {
+            std::env::temp_dir()
+        };
+        let root = neutral.clone();
+        let environment = self.environment(
+            spec,
+            &Folders {
+                scratch: &neutral,
+                home: &neutral,
+                project_root: &root,
+            },
+        );
+        ask(&Probe {
+            env: &environment,
+            redact: self.redact,
+            neutral_dir: &neutral,
+            project_root: &root,
+            npm_home: &env::real_home_variables(&self.source_env),
+        })
     }
 
     /// Asks every tool of `spec` once: what is wrong, and the version of every tool that is fine.
@@ -179,6 +205,11 @@ impl ProcessIndexRunner {
                     excerpt: self.excerpt(finished),
                 });
             }
+            if says_nothing_to_index(spec, finished) {
+                return Err(IndexerError::NothingToIndex {
+                    excerpt: self.excerpt(finished),
+                });
+            }
             return Err(failed(
                 FailureReason::Exit(finished.code),
                 self.excerpt(finished),
@@ -193,9 +224,9 @@ impl ProcessIndexRunner {
 
     fn log(spec: &IndexerSpec, error: &IndexerError) {
         let excerpt = match error {
-            IndexerError::Failed { excerpt, .. } | IndexerError::MemoryLimit { excerpt } => {
-                excerpt.as_str()
-            }
+            IndexerError::Failed { excerpt, .. }
+            | IndexerError::MemoryLimit { excerpt }
+            | IndexerError::NothingToIndex { excerpt } => excerpt.as_str(),
             _ => Default::default(),
         };
         // A cancel by the user or a missing tool is routine, not a warning.
@@ -208,6 +239,14 @@ impl ProcessIndexRunner {
         }
         tracing::warn!({ LOG_INDEXER } = %spec.name, { LOG_CODE } = error.code().id(), { LOG_EXCERPT } = %excerpt);
     }
+}
+
+/// Whether the console of a failed run says that the indexer found nothing to index.
+fn says_nothing_to_index(spec: &IndexerSpec, finished: &Finished) -> bool {
+    let console = [finished.stdout_text(), finished.stderr_text()].concat();
+    spec.empty_markers
+        .iter()
+        .any(|marker| console.contains(marker.as_str()))
 }
 
 /// Whether the console of a failed run says that the indexer used up its own memory budget.
@@ -450,33 +489,20 @@ fn substitute(arg: &str, replacements: &[(&str, &str)]) -> String {
 
 impl IndexRunner for ProcessIndexRunner {
     fn check(&self, spec: &IndexerSpec) -> IndexerStatus {
-        let neutral = if self.data_dir.is_dir() {
-            self.data_dir.clone()
-        } else {
-            std::env::temp_dir()
-        };
-        let root = neutral.clone();
-        let environment = self.environment(
-            spec,
-            &Folders {
-                scratch: &neutral,
-                home: &neutral,
-                project_root: &root,
-            },
-        );
-        let probe = Probe {
-            env: &environment,
-            redact: self.redact,
-            neutral_dir: &neutral,
-            project_root: &root,
-            npm_home: &env::real_home_variables(&self.source_env),
-        };
-        let (problems, found) = Self::examine(spec, &probe);
+        let (problems, found) = self.with_neutral_probe(spec, |probe| Self::examine(spec, probe));
         if problems.is_empty() {
             IndexerStatus::Ready { found }
         } else {
             IndexerStatus::Unavailable { problems, found }
         }
+    }
+
+    fn locate_tool(&self, spec: &IndexerSpec, tool: &ToolSpec) -> Option<String> {
+        if tool.npm_package.is_empty() {
+            return self.locate(&tool.program);
+        }
+        self.with_neutral_probe(spec, |probe| package::locate(tool, probe))
+            .map(|installed| installed.folder.to_string_lossy().into_owned())
     }
 
     fn locate(&self, program: &str) -> Option<String> {

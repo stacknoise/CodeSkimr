@@ -81,6 +81,8 @@ struct World {
     folder_pack: Option<&'static str>,
     /// The state of the configuration files of imports (ADR 0146); empty for a project without.
     module_configs: &'static str,
+    /// Whether the fake language names files in its imports, and the file that its imports name.
+    imports_by_file: Option<&'static str>,
     /// The configuration files of imports that cannot be read.
     config_problems: Vec<&'static str>,
     /// The starting folder each analysed file was given.
@@ -168,7 +170,11 @@ fn discovered(path: &str, changed: bool) -> Result<DiscoveredFile, CodedError> {
     let hash = if changed { "h" } else { "old" };
     Ok(DiscoveredFile {
         path: model(RelativePath::new(path))?,
-        language: model(LanguageId::new("rust"))?,
+        language: model(LanguageId::new(if path.starts_with("util") {
+            "typescript"
+        } else {
+            "rust"
+        }))?,
         content_hash: model(ContentHash::new(hash))?,
         changed,
     })
@@ -246,6 +252,24 @@ impl FileAnalyzer for World {
 
     fn module_config_state(&self, _: &Path) -> String {
         self.module_configs.to_owned()
+    }
+
+    fn resolves_imports_by_file(&self, _: &LanguageId) -> bool {
+        self.imports_by_file.is_some()
+    }
+
+    fn files_naming_moved(
+        &self,
+        _: &Path,
+        _: &LanguageId,
+        _: &[RelativePath],
+        candidates: &[RelativePath],
+    ) -> Vec<RelativePath> {
+        candidates
+            .iter()
+            .filter(|file| Some(file.as_str()) == self.imports_by_file)
+            .cloned()
+            .collect()
     }
 
     fn module_config_problems(&self, _: &Path) -> Vec<RelativePath> {
@@ -1028,6 +1052,54 @@ fn a_unchanged_b_changed() -> Result<Arc<World>, CodedError> {
         found: Some(vec![("a.rs", false), ("b.rs", true)]),
         ..World::default()
     }))
+}
+
+/// `a.rs` unchanged, `b.rs` changed and `c.rs` gone, in a language whose imports name files; only
+/// `named` imports the gone file (ADR 0146, addendum).
+fn analysed_when_a_file_went(named: &'static str) -> Result<Vec<String>, CodedError> {
+    let world = Arc::new(World {
+        previous: previous_snapshot()?,
+        found: Some(vec![("a.rs", false), ("b.rs", true)]),
+        imports_by_file: Some(named),
+        ..World::default()
+    });
+    let (result, _) = run(&world, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)));
+    let persisted = world.last_persisted()?;
+    Ok(persisted
+        .files
+        .iter()
+        .map(|file| file.path.as_str().to_owned())
+        .collect())
+}
+
+#[test]
+fn a_file_that_went_makes_only_the_files_that_could_import_it_analysed_again()
+-> Result<(), CodedError> {
+    assert_eq!(analysed_when_a_file_went("nobody.rs")?, ["b.rs"]);
+    assert_eq!(analysed_when_a_file_went("a.rs")?, ["a.rs", "b.rs"]);
+    Ok(())
+}
+
+#[test]
+fn a_file_that_came_reaches_the_importers_of_another_language() -> Result<(), CodedError> {
+    let world = Arc::new(World {
+        previous: previous_snapshot()?,
+        found: Some(vec![
+            ("a.rs", false),
+            ("b.rs", false),
+            ("c.rs", false),
+            ("util.tsx", true),
+        ]),
+        imports_by_file: Some("a.rs"),
+        ..World::default()
+    });
+    let (result, _) = run(&world, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)));
+    let persisted = world.last_persisted()?;
+    let paths: Vec<_> = persisted.files.iter().map(|f| f.path.as_str()).collect();
+    assert_eq!(paths, ["a.rs", "util.tsx"]);
+    Ok(())
 }
 
 #[test]

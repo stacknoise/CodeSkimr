@@ -27,7 +27,9 @@ use crate::error::ParsingError;
 use crate::exempt_calls::ExemptCalls;
 use crate::export_macro;
 use crate::fingerprints::{self, FingerprintSettings};
+use crate::function_export_macro;
 use crate::function_type_annotation;
+use crate::import_filter;
 use crate::lines::classify;
 use crate::macro_line;
 use crate::manifest::CFamilyStep;
@@ -221,6 +223,34 @@ impl FileAnalyzer for TreeSitterAnalyzer {
             .any(|pack| pack.id() == language && pack.resolves_imports_by_file())
     }
 
+    fn files_naming_moved(
+        &self,
+        root: &Path,
+        language: &LanguageId,
+        moved: &[RelativePath],
+        candidates: &[RelativePath],
+    ) -> Vec<RelativePath> {
+        let words = self
+            .packs
+            .iter()
+            .find(|pack| pack.id() == language)
+            .and_then(PackSummary::module_paths)
+            .and_then(|rules| {
+                let moved: Vec<String> =
+                    moved.iter().map(|file| file.as_str().to_owned()).collect();
+                self.modules
+                    .import_needles(rules, root, &self.excluded_folders, &moved)
+            });
+        let Some(words) = words else {
+            return candidates.to_vec();
+        };
+        candidates
+            .iter()
+            .filter(|file| import_filter::mentions(root, file.as_str(), &words))
+            .cloned()
+            .collect()
+    }
+
     fn module_config_state(&self, root: &Path) -> String {
         let mut configs: Vec<&ModulePaths> = Vec::new();
         for rules in self.packs.iter().filter_map(PackSummary::module_paths) {
@@ -318,6 +348,7 @@ fn prepared<'s>(pack: &LanguagePack, source: &'s str) -> Cow<'s, str> {
 fn c_family_step(step: CFamilyStep) -> fn(&str) -> Cow<'_, str> {
     match step {
         CFamilyStep::ExportMacro => export_macro::prepare,
+        CFamilyStep::FunctionExportMacro => function_export_macro::prepare,
         CFamilyStep::MacroLine => macro_line::prepare,
         CFamilyStep::ConditionalDirectives => conditional_directives::prepare,
         CFamilyStep::AnnotationMacro => annotation_macro::prepare,

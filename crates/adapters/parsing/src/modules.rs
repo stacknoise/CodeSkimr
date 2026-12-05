@@ -189,6 +189,49 @@ impl ModuleResolver {
         })
     }
 
+    /// The words of which one must stand in a file that imports one of the `moved` files (paths
+    /// relative to `root`): the name of the moved file without its extension and every alias without a star, all in lower
+    /// case. `None` if the aliases cannot be told in words (a target that does not end in the star
+    /// of its pattern, a moved index file or a moved file whose extension the pack does not know): every file may
+    /// then import it (ADR 0146, addendum).
+    pub fn import_needles(
+        &self,
+        rules: &ModulePaths,
+        root: &Path,
+        excluded: &[String],
+        moved: &[String],
+    ) -> Option<Vec<String>> {
+        let mut needles = moved
+            .iter()
+            .map(|file| moved_word(rules, file))
+            .collect::<Option<Vec<String>>>()?;
+        if !rules.config.is_empty() {
+            let keys = self.with_configs(rules, root, excluded, |project, configs| {
+                self.alias_words(project, configs)
+            })?;
+            needles.extend(keys);
+        }
+        Some(needles)
+    }
+
+    /// The aliases without a star of the configuration files `configs`, in lower case; `None` if
+    /// an alias with a star has a target that does not end in the star (its file name is then not
+    /// in the import).
+    fn alias_words(&self, project: &Project<'_>, configs: Vec<PathBuf>) -> Option<Vec<String>> {
+        let mut words = Vec::new();
+        for config in configs {
+            let read = project.read_aliases(&config, self.extends_depth, &mut Vec::new());
+            for (pattern, targets) in read.map(|aliases| aliases.paths).unwrap_or_default() {
+                if !pattern.contains(MODULE_WILDCARD) {
+                    words.push(pattern.to_lowercase());
+                } else if targets.iter().any(|target| !ends_in_star(target)) {
+                    return None;
+                }
+            }
+        }
+        Some(words)
+    }
+
     /// Hands the project at `root` and the configuration files found below it to `with` and returns
     /// its result; the default value when the pack names no configuration file or the folder cannot
     /// be resolved.
@@ -476,6 +519,30 @@ fn strings(value: &Value) -> Vec<String> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// Whether the last part of the alias target `target` is the star of its pattern.
+fn ends_in_star(target: &str) -> bool {
+    let last = target.rsplit(JSON_SLASH).next().unwrap_or_default();
+    last.chars().eq(std::iter::once(MODULE_WILDCARD))
+}
+
+/// The word an import of `file` (relative to the project) contains: its name without the
+/// extension that the pack lets an import leave out, in lower case. `None` for a name without such an
+/// extension and for an index file:
+/// besides its folder (`"./ui"`) an import of only dots (`".."`) names it, and that has no word.
+fn moved_word(rules: &ModulePaths, file: &str) -> Option<String> {
+    let path = Path::new(file);
+    let name = path.file_name()?.to_str()?;
+    let stem = rules
+        .extensions
+        .iter()
+        .filter_map(|extension| name.strip_suffix(&with_dot(NO_STAR_TEXT, extension)))
+        .min_by_key(|stem| stem.len())?;
+    if !rules.index.is_empty() && stem == rules.index {
+        return None;
+    }
+    Some(stem.to_lowercase())
 }
 
 /// Whether the specifier names a file next to the importing one.

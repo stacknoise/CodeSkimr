@@ -107,6 +107,40 @@ pub trait ContainerEngine: Send + Sync {
     /// Also if the volume cannot be created.
     fn create_volume(&self, name: &str, run_id: &str) -> Result<(), EngineFailure>;
 
+    /// Creates the internal network `name` for the run `run_id` (it carries the run label), with
+    /// the address range `subnet` (CIDR). The network has no route out: neither to the internet
+    /// nor to the host (`--internal`).
+    ///
+    /// # Errors
+    /// [`EngineFailure::Failed`] if a network of that name exists, the range is taken or the
+    /// network cannot be created.
+    fn create_network(&self, name: &str, run_id: &str, subnet: &str) -> Result<(), EngineFailure>;
+
+    /// Attaches the created container `name` to the normal network of the engine as well, so it
+    /// has a way out. Only the egress proxy gets one.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the container cannot be attached.
+    fn attach_outside(&self, name: &str) -> Result<(), EngineFailure>;
+
+    /// Starts the container `name` and returns at once, without waiting for its end.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if it cannot be started.
+    fn start_background(&self, name: &str) -> Result<(), EngineFailure>;
+
+    /// Whether the container `name` is running now.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the engine does not answer.
+    fn is_running(&self, name: &str) -> Result<bool, EngineFailure>;
+
+    /// What the container `name` wrote to its standard output and error, cut to a short size.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the engine does not answer.
+    fn logs(&self, name: &str) -> Result<String, EngineFailure>;
+
     /// Creates a container from the arguments of `create` (made by the container crate).
     ///
     /// # Errors
@@ -148,7 +182,7 @@ pub trait ContainerEngine: Send + Sync {
     /// [`EngineFailure`] if the file does not exist or the copy fails.
     fn copy_out(&self, job: &CopyOut<'_>, cancel: &CancelToken) -> Result<(), EngineFailure>;
 
-    /// Kills and removes every container and volume with the label of the run `run_id`; best
+    /// Kills and removes every container, network and volume with the label of the run `run_id`; best
     /// effort. `true` if nothing of the run is left.
     fn remove_run(&self, run_id: &str) -> bool;
 }

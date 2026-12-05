@@ -80,6 +80,8 @@ Decision (Anton, 2026-12-04, decision card, option "filter proxy in the internal
 16. **Clean-up by label.** Networks and containers get the label `codeskimr.run=<id>`; the removal at the next start touches only objects with that label, never by name pattern alone, so no network of the user is removed.
 17. **Tests of the stand-in indexer (in addition to point 6):** it must not reach IPv6 loopback, 169.254.169.254, an allowed name that points to a private address (rebinding fixture), an allowed host on another port, plain HTTP, a name outside the list by DNS (also a TXT query) and the proxy from the outside of the normal network; and it must reach an allowed name on port 443.
 
+Gate (review of #1440): no language pack may name a container image together with `allowed_hosts` before the tests of the stand-in indexer against the real proxy and engines (rules 6, 14 and 17) are green on Docker and Podman. Until then rule 14 (DNS) is shown only by the argument `--dns` with an address without a route, not by behaviour.
+
 Work packages: (b2) egress proxy and internal network in the runner, on top of (b); the Docker Desktop and Podman test of point 6 on the machines of the product owner. Not changed: the findings about writable folders, the cache volume and the copy into a volume (spike report) are separate packages.
 
 ## Settings of the wiring (step 2b-2, decided 2026-12-04)

@@ -154,9 +154,23 @@ pub trait FileAnalyzer: Send + Sync {
     /// Whether the analysis of a file of `language` depends on which other files exist, because
     /// the pack resolves the module of an import to a file (ADR 0146). A file that comes or goes
     /// then changes what the files that import it name, so an incremental scan that sees one analyses
-    /// all files of the language again. The default knows no such language.
+    /// the files of the language whose imports could name it again ([`Self::files_naming_moved`]). The
+    /// default knows no such language.
     fn resolves_imports_by_file(&self, _language: &LanguageId) -> bool {
         false
+    }
+
+    /// Of the `candidates` (files of `language`, paths relative to `root`) those whose imports
+    /// could name one of the `moved` files, which came or went since the last scan (ADR 0146,
+    /// addendum). It may name too many, never too few. The default names all of them.
+    fn files_naming_moved(
+        &self,
+        _root: &Path,
+        _language: &LanguageId,
+        _moved: &[RelativePath],
+        candidates: &[RelativePath],
+    ) -> Vec<RelativePath> {
+        candidates.to_vec()
     }
 
     /// A fingerprint of the configuration files below `root` that decide what an import names

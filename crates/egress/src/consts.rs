@@ -115,3 +115,5 @@ pub const BIND_TEXT: &str = "cannot listen on the address";
 pub const ACCEPT_ERROR_PAUSE_MS: u64 = 100;
 /// Seconds a write to the client or the target may take before the connection is dropped.
 pub const WRITE_SECONDS: u64 = 30;
+/// The line the proxy writes to the standard error once it listens; the runner waits for it.
+pub const READY_LINE: &str = "listening";

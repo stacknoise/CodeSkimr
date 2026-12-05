@@ -213,6 +213,36 @@ describe("the languages of the report", () => {
   });
 });
 
+describe("a language that only waits", () => {
+  it("is not listed as a missing prerequisite", async () => {
+    const waiting: ScanReport = {
+      ...REPORT,
+      level2: {
+        ...REPORT.level2!,
+        languages: [{ language: "javascript", outcome: "skipped", reason: "paused" }],
+      },
+    };
+    const panel = await selected({ ...ROW, report: waiting });
+    expect(within(panel).queryByText(/a requirement is missing/)).toBeNull();
+    expect(within(panel).getByText(/1 language, not started again/)).toBeVisible();
+  });
+});
+
+describe("a language that waits for another run", () => {
+  it("is grouped with the waiting ones", async () => {
+    const busy: ScanReport = {
+      ...REPORT,
+      level2: {
+        ...REPORT.level2!,
+        languages: [{ language: "javascript", outcome: "skipped", reason: "busy" }],
+      },
+    };
+    const panel = await selected({ ...ROW, report: busy });
+    expect(within(panel).queryByText(/a requirement is missing/)).toBeNull();
+    expect(within(panel).getByText(/1 language, not started again/)).toBeVisible();
+  });
+});
+
 describe("the button of a row of the report", () => {
   it("checks only the language of its row again", async () => {
     const panel = await selected();
