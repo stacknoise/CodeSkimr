@@ -468,3 +468,5 @@ pub const NO_SUBNET_TEXT: &str = "no free address range for the internal network
 pub const SUBNET_RANDOM_BYTES: usize = 2;
 /// Separates an address from its prefix length.
 pub const SUBNET_SEPARATOR: char = '/';
+/// The engines start the line that says what failed with this word.
+pub const ERROR_LINE_START: &str = "Error";

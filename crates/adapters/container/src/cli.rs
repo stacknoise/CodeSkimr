@@ -20,12 +20,12 @@ use codeskimr_application::ports::{
 
 use crate::consts::{
     COPY_COMMAND, COPY_CONTENTS_SUFFIX, COPY_PATH_SEPARATOR, COPY_SECONDS, COPY_TO_STDOUT,
-    DOCKER_ENDPOINT_ARGS, DOCKER_OUTSIDE_NETWORK, ENGINE_ENV_ALLOW, EXITED_STATUS,
-    IMAGE_INSPECT_ARGS, INFO_ARGS, KILL_ARGS, LABEL_FILTER, LABEL_OPTION, LABEL_VALUE_SEPARATOR,
-    LIST_CONTAINERS_ARGS, LIST_NETWORKS_ARGS, LIST_VOLUMES_ARGS, LOGS_ARGS, MESSAGE_LIMIT_CHARS,
-    NETWORK_CONNECT_ARGS, NETWORK_CREATE_ARGS, NETWORK_EXISTS_TEXT, NETWORK_INSPECT_ARGS,
-    NO_STATE_TEXT, NOT_FOUND_TEXT, NOT_STARTED_TEXT, OOM_TRUE, OUTPUT_LIMIT_BYTES,
-    PODMAN_OUTSIDE_NETWORK, POLL_MILLIS, QUICK_SECONDS, REMOVE_CONTAINERS_ARGS,
+    DOCKER_ENDPOINT_ARGS, DOCKER_OUTSIDE_NETWORK, ENGINE_ENV_ALLOW, ERROR_LINE_START,
+    EXITED_STATUS, IMAGE_INSPECT_ARGS, INFO_ARGS, KILL_ARGS, LABEL_FILTER, LABEL_OPTION,
+    LABEL_VALUE_SEPARATOR, LIST_CONTAINERS_ARGS, LIST_NETWORKS_ARGS, LIST_VOLUMES_ARGS, LOGS_ARGS,
+    MESSAGE_LIMIT_CHARS, NETWORK_CONNECT_ARGS, NETWORK_CREATE_ARGS, NETWORK_EXISTS_TEXT,
+    NETWORK_INSPECT_ARGS, NO_STATE_TEXT, NOT_FOUND_TEXT, NOT_STARTED_TEXT, OOM_TRUE,
+    OUTPUT_LIMIT_BYTES, PODMAN_OUTSIDE_NETWORK, POLL_MILLIS, QUICK_SECONDS, REMOVE_CONTAINERS_ARGS,
     REMOVE_NETWORKS_ARGS, REMOVE_VOLUMES_ARGS, RUN_LABEL_KEY, RUNNING_ARGS, START_ARGS,
     START_BACKGROUND_ARGS, STATE_ARGS, SUBNET_OPTION, TRUE_TEXT, VOLUME_CREATE_ARGS,
     VOLUME_EXISTS_TEXT, VOLUME_INSPECT_ARGS, WINDOWS_PROGRAM_SUFFIX,
@@ -263,10 +263,14 @@ fn await_copy(
     }
 }
 
-/// The first line of a message, cut to a short length.
+/// The line of a message that says what failed, cut to a short length: the line that starts with
+/// `Error` (Podman and Docker print it last, after log lines of their own), or else the first.
 fn shorten(text: &str) -> String {
-    text.lines()
-        .next()
+    let error = text
+        .lines()
+        .find(|line| line.trim_start().starts_with(ERROR_LINE_START));
+    error
+        .or_else(|| text.lines().next())
         .unwrap_or_default()
         .chars()
         .take(MESSAGE_LIMIT_CHARS)
@@ -523,6 +527,10 @@ mod tests {
     #[test]
     fn messages_are_cut_to_one_short_line() {
         assert_eq!(shorten("first\nsecond"), "first");
+        assert_eq!(
+            shorten("level=error msg=x\nError: the reason"),
+            "Error: the reason"
+        );
         assert_eq!(shorten(&"x".repeat(1000)).len(), MESSAGE_LIMIT_CHARS);
     }
 
