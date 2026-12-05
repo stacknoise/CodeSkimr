@@ -19,6 +19,8 @@ export const FIXED_LAYOUT = "fixed" as const;
 export const FIXED_ATTRIBUTE = "data-fixed";
 /** The width of a table with fixed columns: the box it is in (an empty column behind the last one takes what is left). */
 export const FULL_WIDTH = "100%";
+/** The width of a table that sizes itself: no wider than the longest contents of its columns. */
+export const CONTENT_WIDTH = "max-content";
 /** What marks a head cell, so that the widths can be read from the rendered table. */
 export const COLUMN_ATTRIBUTE = "data-column";
 export const COLUMN_SELECTOR = "th[data-column]";

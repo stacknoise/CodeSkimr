@@ -8,6 +8,7 @@ Status: accepted, ADR 0169 (Anton, 2026-12-03). These rules bind every UI pull r
 |---|---|---|---|
 | Every table sorts by a press on the head. | 2026-11-27 | `shared/table` `createSorting`, `SortedHead` | `table/tables.test.ts` (marker `table-plain:`) |
 | Every column has a drag handle; the handle changes only the column on its left, the other columns keep their width, the table scrolls sideways (overflow principle). Each column has a `min-width`. | 2026-11-27, 2026-12-01 | `ResizableHead`, `columns.attrs()` | `tables.test.ts` |
+| A column gets its first width from its longest content (a column of one icon button is as wide as the button); the table is no wider than that until a handle fixes the widths. | 2026-12-05 | `columns.attrs()` (`width: max-content`) | `table/table.test.tsx` |
 | Heads and values are left aligned, numbers too. Only a column of action buttons may sit on the right. | 2026-11-30 | CSS | `table/alignment.test.ts` |
 | Symbol name and place (path, owner) are separate columns; the place is grey. | 2026-11-28 | `ExplorerLink` | review |
 | A table lies in a box that scrolls sideways; a page never scrolls sideways. | 2026-12-01, blueprint 15.2 | `shared/table` | review |
