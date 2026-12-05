@@ -59,6 +59,7 @@ Die vollständige Liste der Codes mit Name, Schweregrad, ob ein Wiederholen hilf
 | `SRC-501` | die Quelle oder eine Datei ist zu groß | `scan.max_source_mb` erhöhen oder Ordner ausschließen (`scan.excluded_folders`) |
 | `PRS-201` | kein Sprachpaket für einen Dateityp | die Dateien dieses Typs werden nicht analysiert; Paket installieren |
 | `PRS-103` | der Parser hat eine Datei mit Syntaxfehlern gelesen; Symbole und Verwendungen nach dem Fehler können fehlen (nur Warnung; die Datei bleibt im Ergebnis) | den Syntaxfehler beheben und erneut scannen |
+| `PRS-104` | eine `tsconfig.json`, die bestimmt, welche Datei ein Import in TypeScript meint, war nicht lesbar oder ungültig; ihre Aliase werden ignoriert, die Importe bleiben einfache Namen; der Scan läuft weiter | die Datei reparieren (gültiges JSON, höchstens 1 MiB) und erneut scannen |
 | `PRS-501` | eine Datei brauchte zu lange zum Parsen und wurde ausgelassen; der Scan läuft weiter | `scan.parse_timeout_ms` erhöhen, wenn die Datei in Ordnung ist |
 | `PRS-101` | eine Datei ist kein gültiges UTF-8 oder UTF-16 und fehlt im Ergebnis; der Scan läuft weiter. Gilt das für alle Dateien, scheitert der Scan mit diesem Code | die genannte Datei als UTF-8 speichern |
 | `PRS-102` | eine Datei war während des Scans weg oder gesperrt und wurde ausgelassen; der Scan läuft weiter | erneut scannen, wenn die Datei wieder lesbar ist |

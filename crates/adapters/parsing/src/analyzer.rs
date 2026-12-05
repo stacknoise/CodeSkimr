@@ -223,6 +223,24 @@ impl FileAnalyzer for TreeSitterAnalyzer {
             .collect()
     }
 
+    fn module_config_problems(&self, root: &Path) -> Vec<RelativePath> {
+        let mut seen: Vec<&str> = Vec::new();
+        let mut problems = Vec::new();
+        for rules in self.packs.iter().filter_map(PackSummary::module_paths) {
+            if rules.config.is_empty() || seen.contains(&rules.config.as_str()) {
+                continue;
+            }
+            seen.push(&rules.config);
+            problems.extend(
+                self.modules
+                    .config_problems(rules, root, &self.excluded_folders)
+                    .into_iter()
+                    .filter_map(|path| RelativePath::new(&path).ok()),
+            );
+        }
+        problems
+    }
+
     fn pack_load_time(&self) -> Duration {
         self.packs.load_time()
     }

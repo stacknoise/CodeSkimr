@@ -264,6 +264,38 @@ mod tests {
     }
 
     #[test]
+    fn a_configuration_that_cannot_be_read_is_named_as_a_problem() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        let problems = |root: &Path| {
+            repository_analyzer()
+                .module_config_problems(root)
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+        };
+        write(root, "good/tsconfig.json", "{ \"compilerOptions\": {} }");
+        assert!(problems(root).is_empty(), "a valid file is no problem");
+        write(root, "broken/tsconfig.json", "{ not json");
+        write(root, "app/tsconfig.json", "{ \"extends\": \"../missing\" }");
+        assert_eq!(problems(root), ["broken/tsconfig.json"]);
+    }
+
+    #[test]
+    fn a_broken_configuration_in_an_excluded_folder_is_not_named_as_a_problem() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "app/tsconfig.json", "{ not json");
+        write(root, "generated/tsconfig.json", "{ not json");
+        let excluded = vec!["generated".to_owned()];
+        let found = repository_analyzer()
+            .with_excluded_folders(&excluded)
+            .module_config_problems(root);
+        let found: Vec<String> = found.iter().map(ToString::to_string).collect();
+        assert_eq!(found, ["app/tsconfig.json"]);
+    }
+
+    #[test]
     fn an_excluded_folder_is_not_searched_for_configuration_files() {
         let folder = tempfile::tempdir().expect("folder");
         let root = folder.path();

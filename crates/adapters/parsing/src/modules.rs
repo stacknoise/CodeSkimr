@@ -122,16 +122,67 @@ impl ModuleResolver {
             .map(|file| without_extension(&file))
     }
 
+    /// The configuration files below `root`, relative to it, that cannot be read or are not valid
+    /// (too large, not JSON): their aliases are ignored and the imports stay plain names.
+    pub fn config_problems(
+        &self,
+        rules: &ModulePaths,
+        root: &Path,
+        excluded: &[String],
+    ) -> Vec<String> {
+        self.with_configs(rules, root, excluded, |project, mut configs| {
+            configs.sort();
+            configs
+                .into_iter()
+                .filter(|config| {
+                    project
+                        .read_aliases(config, EXTENDS_DEPTH, &mut Vec::new())
+                        .is_none()
+                })
+                .map(|config| slash_path(&config))
+                .collect()
+        })
+    }
+
     /// A fingerprint of every configuration file below `root` and of the files they extend: it
     /// changes when one of them is edited, added or removed, because the aliases (and with them
     /// what an import names) can then differ although no source file did (ADR 0146). Empty for a
     /// pack without a configuration file or a project without one.
     pub fn config_state(&self, rules: &ModulePaths, root: &Path, excluded: &[String]) -> String {
+        self.with_configs(rules, root, excluded, |project, configs| {
+            let mut files = BTreeSet::new();
+            for config in configs {
+                let mut seen = Vec::new();
+                project.read_aliases(&config, EXTENDS_DEPTH, &mut seen);
+                files.extend(seen);
+            }
+            if files.is_empty() {
+                return String::new();
+            }
+            let mut hasher = blake3::Hasher::new();
+            for file in &files {
+                hasher.update(file.to_string_lossy().as_bytes());
+                hasher.update(&state_of(&root.join(file)));
+            }
+            hasher.finalize().to_hex().to_string()
+        })
+    }
+
+    /// Hands the project at `root` and the configuration files found below it to `with` and returns
+    /// its result; the default value when the pack names no configuration file or the folder cannot
+    /// be resolved.
+    fn with_configs<T: Default>(
+        &self,
+        rules: &ModulePaths,
+        root: &Path,
+        excluded: &[String],
+        with: impl FnOnce(&Project, Vec<PathBuf>) -> T,
+    ) -> T {
         if rules.config.is_empty() {
-            return String::new();
+            return T::default();
         }
         let Some(real) = self.real_root(root) else {
-            return String::new();
+            return T::default();
         };
         let project = Project { root, real };
         let mut configs = Vec::new();
@@ -141,21 +192,7 @@ impl ModuleResolver {
             excluded,
         };
         find_named(&search, Path::new(ROOT_RELATIVE), &mut configs);
-        let mut files = BTreeSet::new();
-        for config in configs {
-            let mut seen = Vec::new();
-            project.read_aliases(&config, EXTENDS_DEPTH, &mut seen);
-            files.extend(seen);
-        }
-        if files.is_empty() {
-            return String::new();
-        }
-        let mut hasher = blake3::Hasher::new();
-        for file in &files {
-            hasher.update(file.to_string_lossy().as_bytes());
-            hasher.update(&state_of(&root.join(file)));
-        }
-        hasher.finalize().to_hex().to_string()
+        with(&project, configs)
     }
 
     /// The real place of the project folder `root`; looked up once per folder.
@@ -461,8 +498,12 @@ fn with_dot(stem: &str, extension: &str) -> String {
 
 /// The path of `file` with `/` and without its extension: the start of the qualified names in it.
 fn without_extension(file: &Path) -> String {
-    let parts: Vec<String> = file
-        .with_extension(NO_EXTENSION)
+    slash_path(&file.with_extension(NO_EXTENSION))
+}
+
+/// `path` written with `/` between its parts, whatever the system uses.
+fn slash_path(path: &Path) -> String {
+    let parts: Vec<String> = path
         .components()
         .map(|part| part.as_os_str().to_string_lossy().into_owned())
         .collect();

@@ -167,6 +167,13 @@ pub trait FileAnalyzer: Send + Sync {
         String::new()
     }
 
+    /// The configuration files below `root` (see [`Self::module_config_state`]) that could not be
+    /// read or are invalid, so that their aliases are ignored (ADR 0146). The scan names them in
+    /// the list of files left out. The default knows none.
+    fn module_config_problems(&self, _root: &Path) -> Vec<RelativePath> {
+        Vec::new()
+    }
+
     /// Whether `path` is a test file of `language` (`test_patterns` of its pack). The resolver
     /// reports a use from a test file with the kind `test`. The default knows no test file.
     fn is_test_file(&self, _language: &LanguageId, _path: &RelativePath) -> bool {
