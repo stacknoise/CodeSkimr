@@ -81,4 +81,4 @@ The check showed that the Tree-sitter grammars of C and C++ lose whole regions o
 
 ## Amendment of 2026-12-05 (fourth): C moves to the full tier, C++ stays basic
 
-C reaches the 99 % of blueprint 17.2 against clang; C++ is at 96.5 % (`docs/accuracy.md`). The product owner decided on 2026-12-05 to switch only C now: `tier = "full"` for `c`, blueprint 8.2 and 17.2, the README and the manual name C as full tier. C++ keeps `tier = "basic"` until its gaps (conversion operators, nested namespaces, fields that macros declare) are closed. Level 2 stays out of this ADR (decision 4).
+C reaches the 99 % of blueprint 17.2 against clang; C++ is at 96.5 % (`docs/accuracy.md`). The product owner decided on 2026-12-05 to switch only C now: `tier = "full"` for `c`, blueprint 8.2 (scope and tier table), the README and the manual name C as full tier. C++ keeps `tier = "basic"` until its gaps (conversion operators, nested namespaces, fields that macros declare) are closed. Level 2 stays out of this ADR (decision 4).
