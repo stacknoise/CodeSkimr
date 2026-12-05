@@ -107,6 +107,15 @@ Manche Indexer brauchen eine Projektdatei in ihrem Arbeitsordner (`Cargo.toml` f
 
 Ein Index gilt für eine Datei nur, solange ihr Inhalt der zum Zeitpunkt der Indizierung ist. Nach einem Lauf vergleicht CodeSkimr die Dateien noch einmal mit der Platte; Dateien, die Sie inzwischen geändert haben, behalten Ebene 1 und werden als geändert gemeldet. Eine Datei, die Sie später bearbeiten, fällt auf Ebene 1 (ungeprüft) zurück, bis Ebene 2 wieder läuft, mit dem nächsten `codeskimr scan`.
 
+## Container (optional, je Projekt)
+
+Ebene 2 kann in einem Container statt auf Ihrem Rechner laufen (ADR 0138). Die globale Einstellung `level2.runtime` schaltet es nur ein (Standard ist `native`); noch benennt kein Sprachpaket ein Container-Image, es läuft also derzeit nichts im Container. Die Engine und die Freigabe eines Root-Daemons wählen Sie **je Projekt**:
+
+- `codeskimr level2 container <Projekt> docker|podman|none` wählt die Engine für das Projekt, mit `none` wird die Wahl vergessen. Ohne Wahl startet kein Container-Lauf.
+- `codeskimr level2 container-root <Projekt>` gibt einen Daemon frei, der als Root läuft (das übliche Docker Engine). Der Befehl braucht ein Terminal, zeigt eine Warnung und startet nur, wenn Sie den Namen des Projekts eintippen. `--withdraw` nimmt die Freigabe sofort zurück. Rootless Docker, rootless Podman und Docker Desktop brauchen keine Freigabe.
+
+Wahl und Freigabe sind an Quelle, Ort und Branch des Projekts gebunden und enden, wenn das Projekt umgehängt wird. Siehe `docs/cli.md` und `docs/level2-container.md`.
+
 ## Fehler
 
 `RES-201` Indexer oder Werkzeugkette fehlt oder ist zu alt, `RES-501` Index zu groß, `RES-502` Zeitlimit, `RES-503` Ausgabe zu groß, `RES-504` Speichergrenze, `RES-601` der Indexer konnte nicht gestartet werden oder ist fehlgeschlagen, `RES-101` der Index ist beschädigt, `RES-303` Ebene 2 würde zu viele eigene Symbole anlegen, `RES-302` zu wenige Vorkommen lassen sich Ihren Symbolen zuordnen, `SEC-301` Ebene 2 ist nicht eingeschaltet und bestätigt, `SEC-403` der Aufrufer darf Indexer nicht bestätigen oder starten, `PRJ-303` der Scan wurde abgebrochen. In allen bleibt Ebene 1 bestehen. Siehe [Fehlercodes](fehler.md).
