@@ -207,6 +207,22 @@ async fn the_two_level_2_events_carry_ids_counts_and_labels_only() {
 }
 
 #[tokio::test]
+async fn a_level_2_start_carries_the_project_only() {
+    let server = start(owner()).await;
+    let (mut stream, _status) = open(&server, "").await;
+    server.events.publish(&Event::Level2Started(
+        codeskimr_application::events::Level2Started {
+            project: ProjectId::new(7),
+        },
+    ));
+    let frame: serde_json::Value = serde_json::from_str(&frame(&mut stream).await).unwrap();
+    assert_eq!(
+        frame,
+        serde_json::json!({"type":"level2_started","project":7})
+    );
+}
+
+#[tokio::test]
 async fn a_job_of_another_process_carries_ids_and_labels_and_a_failure_its_code() {
     use codeskimr_domain::{JobId, JobKind, JobRef, JobStatus, ScanOrigin, SnapshotId};
     let server = start(owner()).await;

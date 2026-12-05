@@ -1,6 +1,6 @@
 # Hintergrundprozesse
 
-Manche Arbeit dauert: ein Scan, die Prüfung der Stufe 2, das Laden der Statistik, ein Export, die Prüfung der Regeln. Das Panel **Hintergrundprozesse** zeigt alles an einer Stelle, egal wer es gestartet hat: der Browser, die Konsole (`codeskimr scan`), deren Watch-Modus oder ein Agent über MCP.
+Manche Arbeit dauert: ein Scan, die Prüfung der Stufe 2, das Laden der Statistik, ein Export, die Prüfung der Regeln, das Löschen alter Snapshots nach einem Scan. Das Panel **Hintergrundprozesse** zeigt alles an einer Stelle, egal wer es gestartet hat: der Browser, die Konsole (`codeskimr scan`), deren Watch-Modus oder ein Agent über MCP.
 
 ## Das Panel öffnen
 
@@ -13,7 +13,9 @@ Der Knopf mit dem drehenden Symbol sitzt in der Kopfzeile, links von der Glocke.
 Zwei Reiter:
 
 - **Laufend** enthält, was läuft oder wartet. Jede Zeile zeigt die Art der Arbeit, den Zustand, das Projekt, die aktuelle Stufe, einen Balken (ein wandernder Streifen, solange die Gesamtmenge noch nicht bekannt ist), wie lange es läuft und wie weit es ist.
-- **Beendet** enthält, was fertig ist: abgeschlossen, fehlgeschlagen, abgebrochen oder verloren (ein Programm, das sang- und klanglos beendet wurde). Bei einem Fehler steht der Fehlercode in der Zeile; siehe [Fehlercodes](fehler.md).
+- **Beendet** enthält, was fertig ist: abgeschlossen, übersprungen, fehlgeschlagen, abgebrochen oder verloren (ein Programm, das sang- und klanglos beendet wurde). Bei einem Fehler steht der Fehlercode in der Zeile; siehe [Fehlercodes](fehler.md).
+
+„Übersprungen“ erscheint bei der Prüfung der Stufe 2, wenn sie nicht gestartet wurde, zum Beispiel wegen der Pause nach dem letzten Lauf; die Zeile nennt den Grund. Das Löschen alter Snapshots läuft nach einem Scan im Hintergrund und hält die Projektdatei beschäftigt; andere Schreibvorgänge auf das Projekt können in dieser Zeit mit dem Fehler `STO-302` abgewiesen werden und lassen sich danach wiederholen.
 
 Den Verlauf der Scans eines Projekts (was gescannt wurde, mit welchem Ergebnis) finden Sie weiterhin im Reiter „Scan“ des Projekts.
 

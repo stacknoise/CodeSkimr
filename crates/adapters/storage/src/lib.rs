@@ -61,5 +61,5 @@ mod usages;
 
 pub use codeskimr_application::ports::SearchHit;
 pub use queries::TypeSummary;
-pub use set::{SqliteStore, SweepObserver};
+pub use set::{SqliteStore, SweepEvent, SweepObserver};
 pub use store::{ProjectDb, StoreOptions};

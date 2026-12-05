@@ -27,8 +27,8 @@ use codeskimr_domain::{Project, ProjectId, ProjectName, ProjectSource};
 
 use self::consts::{LOG_PROJECT_UNREADABLE, OPEN_FILES_MAX};
 use self::registry::{Entry, Registry};
-pub use self::sweeps::SweepObserver;
 use self::sweeps::Sweeps;
+pub use self::sweeps::{SweepEvent, SweepObserver};
 use crate::error::{StorageError, StorageResult};
 use crate::store::{ProjectDb, StoreOptions};
 

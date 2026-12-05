@@ -380,7 +380,6 @@ fn forget_oldest(state: &mut State) {
     }
 }
 
-/// A statistics query or an export that ended well, and fast: nothing to look at afterwards.
 /// The row of a job that has just started.
 fn running_row(
     (id, kind, project): (u64, JobKind, ProjectId),
@@ -405,6 +404,7 @@ fn running_row(
     }
 }
 
+/// A statistics query or an export that ended well, and fast: nothing to look at afterwards.
 fn is_quick(row: &ActivityRow) -> bool {
     matches!(
         row.kind,
