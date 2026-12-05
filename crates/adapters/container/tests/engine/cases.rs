@@ -254,11 +254,33 @@ fn an_internal_network_with_a_container_that_also_has_a_way_out_is_removed_with_
             .lines()
             .any(|line| line == "listening")
     );
-    assert!(engine.remove_run(run));
+    assert!(engine.remove_run(run), "{}", what_is_left());
     assert!(
         engine
             .create_network(&network, run, "10.250.77.0/28")
             .is_ok()
     );
     assert!(engine.remove_run(run));
+}
+
+/// What the engine still lists after a clean-up that did not succeed, for the message of a failure.
+fn what_is_left() -> String {
+    let program = match kind() {
+        EngineKind::Podman => "podman",
+        EngineKind::Docker => "docker",
+    };
+    let mut text = String::new();
+    for args in [
+        ["ps", "--all", "--format", "{{.ID}} {{.Names}} {{.Labels}}"],
+        ["network", "ls", "--format", "{{.Name}} {{.Labels}}"],
+        ["volume", "ls", "--format", "{{.Name}} {{.Labels}}"],
+    ] {
+        let out = std::process::Command::new(program).args(args).output();
+        let shown = out.map_or_else(
+            |error| error.to_string(),
+            |done| String::from_utf8_lossy(&[done.stdout, done.stderr].concat()).into_owned(),
+        );
+        text = [text, format!("{args:?}: {shown}\n")].concat();
+    }
+    text
 }
