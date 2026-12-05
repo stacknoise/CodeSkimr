@@ -282,6 +282,21 @@ impl UiSettingsFile {
 mod tests {
     use super::*;
 
+    /// The settings of the AI explanation decide whether source text leaves the machine, so none of
+    /// them can be saved through the dialog or `ui_settings.set_value` (ADR 0187).
+    #[test]
+    fn no_setting_of_the_ai_explanation_is_editable() {
+        let keys: Vec<_> = Config::effective(&[])
+            .unwrap()
+            .into_iter()
+            .filter(|setting| setting.key.starts_with("explain.ai."))
+            .collect();
+        assert!(keys.len() >= 8);
+        for setting in keys {
+            assert!(editable(&setting.key).is_none(), "{}", setting.key);
+        }
+    }
+
     /// Every key the dialog can change has an explanation in both languages and an entry in the
     /// table of the web UI that points to it (ADR 0118): a missing one would show nothing.
     #[test]

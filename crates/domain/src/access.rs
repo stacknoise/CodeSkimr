@@ -6,8 +6,8 @@
 //! authenticator without changing the signatures that carry them.
 
 use crate::consts::{
-    PERMISSION_ADMIN, PERMISSION_ANNOTATE, PERMISSION_CONFIRM_INDEXER, PERMISSION_MANAGE,
-    PERMISSION_OPEN_CONFIRMATION, PERMISSION_READ, PERMISSION_READ_SOURCE,
+    PERMISSION_ADMIN, PERMISSION_ANNOTATE, PERMISSION_CONFIRM_INDEXER, PERMISSION_EXPLAIN_AI,
+    PERMISSION_MANAGE, PERMISSION_OPEN_CONFIRMATION, PERMISSION_READ, PERMISSION_READ_SOURCE,
     PERMISSION_REGISTER_PROJECT, PERMISSION_REVOKE_INDEXER, PERMISSION_RUN_INDEXER,
     PERMISSION_SCAN,
 };
@@ -46,6 +46,10 @@ labeled_enum!(
         /// The window is where the owner confirms; asking for it never confirms anything. REST
         /// clients hold it, an MCP tool never uses it because the route is not a tool.
         OpenConfirmation => PERMISSION_OPEN_CONFIRMATION,
+        /// Send the source text of one symbol to an AI provider to have it explained (ADR 0187).
+        /// Only the browser of the owner holds it; MCP clients never do, so no agent can make the
+        /// program send source text away with `read_source` alone.
+        ExplainAi => PERMISSION_EXPLAIN_AI,
     }
 );
 
@@ -85,6 +89,7 @@ impl PermissionSet {
             .with(Permission::RunIndexer)
             .with(Permission::RevokeIndexer)
             .with(Permission::OpenConfirmation)
+            .with(Permission::ExplainAi)
     }
 
     /// This set plus `permission`.

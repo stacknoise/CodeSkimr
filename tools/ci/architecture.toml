@@ -29,6 +29,7 @@ codeskimr_indexer = ["codeskimr_application", "codeskimr_domain", "codeskimr_cod
 codeskimr_egress = []
 codeskimr_container = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_egress"]
 codeskimr_secrets = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes"]
+codeskimr_explain_ai = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes"]
 codeskimr_server = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n"]
 codeskimr_cli = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n"]
 codeskimr_mcp = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n"]

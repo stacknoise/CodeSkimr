@@ -23,6 +23,7 @@ codeskimr_scip = { path = "../adapters/scip" }
 codeskimr_fsguard = { path = "../adapters/fsguard" }
 codeskimr_source = { path = "../adapters/source" }
 codeskimr_secrets = { path = "../adapters/secrets" }
+codeskimr_explain_ai = { path = "../adapters/explain_ai" }
 codeskimr_i18n = { path = "../adapters/i18n" }
 codeskimr_server = { path = "../server" }
 codeskimr_cli = { path = "../cli" }

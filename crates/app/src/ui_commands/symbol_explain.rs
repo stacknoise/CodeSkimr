@@ -135,6 +135,30 @@ pub struct ExplainOut {
     pub flow: FlowOut,
 }
 
+/// A symbol with a body and the lines of the file it lies in.
+pub(super) struct SymbolCode {
+    /// The symbol.
+    pub(super) detail: SymbolDetail,
+    /// First and last line of the symbol, counted from 0.
+    pub(super) span: (u32, u32),
+    /// The lines of the whole file.
+    pub(super) file: Vec<String>,
+    /// Whether the file changed since the newest scan.
+    pub(super) stale: Option<bool>,
+}
+
+impl SymbolCode {
+    /// The lines of the symbol alone, joined into one text.
+    pub(super) fn text(&self) -> String {
+        let from = usize::try_from(self.span.0).unwrap_or(usize::MAX);
+        let to = usize::try_from(self.span.1).map_or(usize::MAX, |last| last.saturating_add(1));
+        self.file
+            .get(from..to.min(self.file.len()))
+            .unwrap_or_default()
+            .join(LINE_JOIN)
+    }
+}
+
 /// What the command reads.
 pub struct SymbolExplainPorts {
     pub(super) explorer: Arc<ExplorerPorts>,
@@ -203,6 +227,28 @@ impl SymbolExplain {
         principal: Principal,
         input: &ExplainInput,
     ) -> Result<ExplainOut, CodedError> {
+        let code = self.read_symbol(principal, input)?;
+        let (first, last) = code.span;
+        let items = self
+            .ports
+            .flow
+            .read(
+                &code.detail.language,
+                &code.file.join(LINE_JOIN),
+                first..=last,
+            )
+            .ok_or_else(|| unreadable(code.stale))?;
+        let graph = FlowGraph::build(&items);
+        Ok(self.assemble(&code.detail, code.span, &code.file, (&graph, code.stale)))
+    }
+
+    /// The symbol that the input names and the lines of its file, as the files lie now. It needs
+    /// `read_source`; the AI explanation reads its text the same way.
+    pub(super) fn read_symbol(
+        &self,
+        principal: Principal,
+        input: &ExplainInput,
+    ) -> Result<SymbolCode, CodedError> {
         access::require(&principal, Permission::ReadSource)?;
         let explorer = &self.ports.explorer;
         let project = explorer.projects.project(ProjectId::new(input.project))?;
@@ -228,13 +274,12 @@ impl SymbolExplain {
             &detail,
             explorer.index.file_hash(snapshot, &detail.path)?,
         );
-        let items = self
-            .ports
-            .flow
-            .read(&detail.language, &file.lines.join(LINE_JOIN), first..=last)
-            .ok_or_else(|| unreadable(stale))?;
-        let graph = FlowGraph::build(&items);
-        Ok(self.assemble(&detail, (first, last), &file.lines, (&graph, stale)))
+        Ok(SymbolCode {
+            detail,
+            span: (first, last),
+            file: file.lines,
+            stale,
+        })
     }
 
     /// The symbol that the input names.

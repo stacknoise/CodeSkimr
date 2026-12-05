@@ -721,7 +721,12 @@ pub const UI_EDIT_LEVEL2_START_KEYS: [&str; 1] = ["level2.max_parallel_runs"];
 
 /// Values the UI never changes although they are numbers in an editable table: they delete kept
 /// data (old scans, dismissed alerts), so they stay with the configuration file (ADR 0118).
-pub const UI_EDIT_LOCKED_KEYS: [&str; 3] = [
+pub const UI_EDIT_LOCKED_KEYS: [&str; 7] = [
+    // The AI explanation sends source text out; only its own command (ADR 0187) may change these.
+    "explain.ai.enabled",
+    "explain.ai.max_chars",
+    "explain.ai.max_output_tokens",
+    "explain.ai.timeout_seconds",
     "snapshots.retention_count",
     "snapshots.retention_max",
     "annotations.dismissed_retention_days",

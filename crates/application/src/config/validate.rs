@@ -12,7 +12,7 @@ use super::consts::{
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
-    Annotations, Budgets, Compare, Config, Conventions, Editor, Graph, KeySources, Level2,
+    Annotations, Budgets, Compare, Config, Conventions, Editor, Explain, Graph, KeySources, Level2,
     McpLimits, MetricThresholds, Scan, Ui,
 };
 
@@ -62,8 +62,19 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     positive(keys::COMPARE_MAX_SYMBOLS, config.compare.max_symbols)?;
     positive(keys::COMPARE_MAX_USAGES, config.compare.max_usages)?;
     check_compare_lines(config.compare.max_lines)?;
-    positive(keys::EXPLAIN_FLOW_MAX_NODES, config.explain.flow.max_nodes)?;
+    check_explain(&config.explain)?;
     check_metric_thresholds(&config.compare)
+}
+
+/// The limits of the explanation of code must be positive.
+fn check_explain(explain: &Explain) -> Result<(), ConfigError> {
+    positive(keys::EXPLAIN_FLOW_MAX_NODES, explain.flow.max_nodes)?;
+    positive(keys::EXPLAIN_AI_MAX_CHARS, explain.ai.max_chars)?;
+    positive(
+        keys::EXPLAIN_AI_MAX_OUTPUT_TOKENS,
+        explain.ai.max_output_tokens,
+    )?;
+    positive(keys::EXPLAIN_AI_TIMEOUT_SECONDS, explain.ai.timeout_seconds)
 }
 
 /// `scan.max_tsconfig_depth` must be positive and at most `MAX_TSCONFIG_DEPTH_LIMIT`.

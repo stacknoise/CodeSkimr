@@ -894,6 +894,24 @@ fn a_project_file_cannot_change_the_editor_or_the_ui() {
 }
 
 #[test]
+fn a_project_file_cannot_switch_on_the_ai_explanation_but_the_user_file_can() {
+    let text = "[explain.ai]\nenabled = true\nprovider = \"local\"\nlocal_endpoint = \"http://127.0.0.1:1\"\nmax_chars = 999999\n[explain.flow]\nmax_nodes = 7\n";
+    let from_project = Config::resolve(&[project(text)]).expect("the table is dropped");
+    let defaults = Config::defaults().expect("defaults");
+    assert_eq!(from_project.explain.ai, defaults.explain.ai);
+    assert!(!from_project.explain.ai.enabled);
+    assert_eq!(from_project.explain.flow.max_nodes, 7);
+    let from_user =
+        Config::resolve(&[user("[explain.ai]\nenabled = true\nprovider = \"local\"\n")])
+            .expect("valid");
+    assert!(from_user.explain.ai.enabled);
+    assert_eq!(
+        from_user.explain.ai.provider,
+        codeskimr_application::config::AiProvider::Local
+    );
+}
+
+#[test]
 fn schemes_that_run_code_or_read_files_are_never_editor_schemes() {
     assert_rejected(&[
         (

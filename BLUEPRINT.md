@@ -175,6 +175,7 @@ codeskimr/
 │  │  ├─ source/               codeskimr_source        file system, Git, file watcher
 │  │  ├─ fsguard/              codeskimr_fsguard       opens files without following links or waiting on pipes (ADR 0033)
 │  │  ├─ secrets/              codeskimr_secrets       credential store, vault (later)
+│  │  ├─ explain_ai/           codeskimr_explain_ai    asks an AI provider to explain one symbol; the only crate that sends source text out (ADR 0187)
 │  │  ├─ indexer/              codeskimr_indexer       starts the indexers of level 2 under limits (ADR 0033)
 │  │  ├─ scip/                 codeskimr_scip          decodes SCIP indexes, maps them to references (ADR 0033)
 │  │  ├─ auth/                 codeskimr_auth          users, login, tokens (after 1.0, ADR 0019)
@@ -206,7 +207,7 @@ codeskimr/
 | `parsing`, `storage`, `i18n` | `application`, `domain`, `codes` |
 | `source` | `application`, `domain`, `codes`, `fsguard` |
 | `fsguard` | no workspace crate; opens files without following links or waiting on pipes (ADR 0033) |
-| `secrets`, `indexer` | `application`, `domain`, `codes` – and **no** other adapter |
+| `secrets`, `indexer`, `explain_ai` | `application`, `domain`, `codes` – and **no** other adapter |
 | `scip` | `application`, `domain`, `codes`, `fsguard` – and **no** other adapter; it reads source lines through the `SourceText` port |
 | `auth` (after 1.0) | `application`, `domain`, `codes` – and **no** other adapter; password hashing and OIDC libraries stay inside it |
 | `server`, `cli` | `application`, `domain`, `codes`, `i18n` |
@@ -452,7 +453,7 @@ Every user-facing action is a `Command` with:
 - input and output types
 - a default keyboard shortcut (optional)
 - a flag saying whether it is read-only
-- the `Permission` a caller needs (`read`, `read_source`, `scan`, `annotate` (ADR 0068), `manage`, `register_project`, `admin`, and for level 2 `confirm_indexer`, `run_indexer`, `revoke_indexer` and `open_confirmation`, ADR 0033 and ADR 0071). Two client principals exist in single-user mode (ADR 0072): the commands of the HTTP layer run as `browser_client` (the rights of the MCP client plus `run_indexer`, `revoke_indexer` and `open_confirmation`), every MCP channel (`codeskimr mcp` and `/mcp`) runs as `remote_client` (none of the four level 2 rights); neither holds `confirm_indexer`. `ScanOrigin` (`terminal`, `browser`, `watch`, `mcp`) follows from the channel that received the request, never from a field of it
+- the `Permission` a caller needs (`read`, `read_source`, `scan`, `annotate` (ADR 0068), `manage`, `register_project`, `admin`, and for level 2 `confirm_indexer`, `run_indexer`, `revoke_indexer` and `open_confirmation`, ADR 0033 and ADR 0071, and `explain_ai`, ADR 0187). Two client principals exist in single-user mode (ADR 0072): the commands of the HTTP layer run as `browser_client` (the rights of the MCP client plus `run_indexer`, `revoke_indexer`, `open_confirmation` and `explain_ai`), every MCP channel (`codeskimr mcp` and `/mcp`) runs as `remote_client` (none of the four level 2 rights and not `explain_ai`); neither holds `confirm_indexer`. `ScanOrigin` (`terminal`, `browser`, `watch`, `mcp`) follows from the channel that received the request, never from a field of it
 
 The registry generates:
 
