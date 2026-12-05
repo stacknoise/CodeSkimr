@@ -109,7 +109,9 @@ test("a usage of the list shows its line in the explorer, marked and in view", a
   const detail = page.getByRole("region", { name: "Usages of the selected symbol" });
   await expect(detail).toContainText("Changed signature", { timeout: SCAN_MS });
   // The usage sits on line 5 of its file: its holder opens the explorer at that line.
-  const usage = detail.locator("div[class*=usage]", { has: page.getByText("5", { exact: true }) }).first();
+  const usage = detail
+    .locator("div[class*=usage]", { has: page.getByText("5", { exact: true }) })
+    .first();
   await usage.getByRole("button", { name: "Total" }).click();
   await expect(page.getByRole("tree")).toBeVisible();
   await expect(page.locator("div[class*=mark]")).toBeInViewport();
