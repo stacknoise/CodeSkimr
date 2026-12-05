@@ -343,14 +343,33 @@ mod tests {
         let root = folder.path();
         write(root, "src/a.ts", r#"import { x } from "./Settings";"#);
         write(root, "src/b.ts", r#"import { y } from "./other";"#);
-        write(root, "src/c.ts", r#"import { z } from "../ui";"#);
+        write(root, "src/c.ts", r#"import { z } from "./foo.service";"#);
         let files = ["src/a.ts", "src/b.ts", "src/c.ts"];
         assert_eq!(naming(root, "src/settings.ts", &files), ["src/a.ts"]);
+        assert_eq!(naming(root, "src/foo.service.ts", &files), ["src/c.ts"]);
         assert_eq!(
-            naming(root, "src/ui/index.tsx", &files),
-            ["src/c.ts"],
-            "an index file is named by its folder"
+            naming(root, "src/settings.d.ts", &files),
+            ["src/a.ts"],
+            "a declaration file is named without `.d`"
         );
+    }
+
+    #[test]
+    fn an_index_file_that_comes_or_goes_names_every_file() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "src/ui/sub/a.ts", r#"import { x } from "..";"#);
+        write(root, "src/b.ts", "const b = 1;");
+        let files = ["src/ui/sub/a.ts", "src/b.ts"];
+        assert_eq!(naming(root, "src/ui/index.ts", &files), files);
+    }
+
+    #[test]
+    fn a_file_of_a_kind_the_pack_does_not_know_names_every_file() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "src/a.ts", "const a = 1;");
+        assert_eq!(naming(root, "src/data.json", &["src/a.ts"]), ["src/a.ts"]);
     }
 
     #[test]

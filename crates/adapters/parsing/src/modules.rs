@@ -190,11 +190,10 @@ impl ModuleResolver {
     }
 
     /// The words of which one must stand in a file that imports one of the `moved` files (paths
-    /// relative to `root`): the name of the moved file without its extension (the name of the
-    /// folder for the index file of a folder) and every alias without a star, all in lower
+    /// relative to `root`): the name of the moved file without its extension and every alias without a star, all in lower
     /// case. `None` if the aliases cannot be told in words (a target that does not end in the star
-    /// of its pattern, a moved file that stands for the project folder): every file may then
-    /// import it (ADR 0146, addendum).
+    /// of its pattern, a moved index file or a moved file whose extension the pack does not know): every file may
+    /// then import it (ADR 0146, addendum).
     pub fn import_needles(
         &self,
         rules: &ModulePaths,
@@ -529,8 +528,9 @@ fn ends_in_star(target: &str) -> bool {
 }
 
 /// The word an import of `file` (relative to the project) contains: its name without the
-/// extension that the pack lets an import leave out, or the name of its folder if it is the index
-/// file of a folder; in lower case. `None` for an index file at the root of the project.
+/// extension that the pack lets an import leave out, in lower case. `None` for a name without such an
+/// extension and for an index file:
+/// besides its folder (`"./ui"`) an import of only dots (`".."`) names it, and that has no word.
 fn moved_word(rules: &ModulePaths, file: &str) -> Option<String> {
     let path = Path::new(file);
     let name = path.file_name()?.to_str()?;
@@ -538,10 +538,9 @@ fn moved_word(rules: &ModulePaths, file: &str) -> Option<String> {
         .extensions
         .iter()
         .filter_map(|extension| name.strip_suffix(&with_dot(NO_STAR_TEXT, extension)))
-        .min_by_key(|stem| stem.len())
-        .unwrap_or(name);
+        .min_by_key(|stem| stem.len())?;
     if !rules.index.is_empty() && stem == rules.index {
-        return path.parent()?.file_name()?.to_str().map(str::to_lowercase);
+        return None;
     }
     Some(stem.to_lowercase())
 }

@@ -170,7 +170,11 @@ fn discovered(path: &str, changed: bool) -> Result<DiscoveredFile, CodedError> {
     let hash = if changed { "h" } else { "old" };
     Ok(DiscoveredFile {
         path: model(RelativePath::new(path))?,
-        language: model(LanguageId::new("rust"))?,
+        language: model(LanguageId::new(if path.ends_with(".tsx") {
+            "typescript"
+        } else {
+            "rust"
+        }))?,
         content_hash: model(ContentHash::new(hash))?,
         changed,
     })
@@ -1074,6 +1078,27 @@ fn a_file_that_went_makes_only_the_files_that_could_import_it_analysed_again()
 -> Result<(), CodedError> {
     assert_eq!(analysed_when_a_file_went("nobody.rs")?, ["b.rs"]);
     assert_eq!(analysed_when_a_file_went("a.rs")?, ["a.rs", "b.rs"]);
+    Ok(())
+}
+
+#[test]
+fn a_file_that_came_reaches_the_importers_of_another_language() -> Result<(), CodedError> {
+    let world = Arc::new(World {
+        previous: previous_snapshot()?,
+        found: Some(vec![
+            ("a.rs", false),
+            ("b.rs", false),
+            ("c.rs", false),
+            ("util.tsx", true),
+        ]),
+        imports_by_file: Some("a.rs"),
+        ..World::default()
+    });
+    let (result, _) = run(&world, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)));
+    let persisted = world.last_persisted()?;
+    let paths: Vec<_> = persisted.files.iter().map(|f| f.path.as_str()).collect();
+    assert_eq!(paths, ["a.rs", "util.tsx"]);
     Ok(())
 }
 

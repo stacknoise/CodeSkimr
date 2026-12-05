@@ -309,16 +309,26 @@ impl DiscoverStage {
         .concat()
     }
 
-    /// What an import names depends on the files that exist: if one came or went in such a
-    /// language, the files whose imports could name it are analysed again, because they may name
-    /// something else now (ADR 0146, addendum); the other files of the language are not.
+    /// What an import names depends on the files that exist: if one came or went in a language
+    /// whose imports name files, the files of such languages whose imports could name it are
+    /// analysed again, because they may name something else now (ADR 0146, addendum); the other
+    /// files are not. The languages count together: `./util` in a `.tsx` file names `util.ts`.
     fn analyse_again_if_imports_move(
         &self,
         root: &FolderPath,
         files: &mut [DiscoveredFile],
         previous: &PreviousState,
     ) {
-        for (language, moved) in self.moved_by_language(files, previous) {
+        let moved = self.moved_files(files, previous);
+        if moved.is_empty() {
+            return;
+        }
+        let importers: HashSet<LanguageId> = files
+            .iter()
+            .map(|file| file.language.clone())
+            .filter(|language| self.analyzer.resolves_imports_by_file(language))
+            .collect();
+        for language in importers {
             let candidates: Vec<RelativePath> = files
                 .iter()
                 .filter(|file| file.language == language && !file.changed)
@@ -335,33 +345,21 @@ impl DiscoverStage {
         }
     }
 
-    /// The files that came or went since the last scan, per language whose imports name files
-    /// (ADR 0146).
-    fn moved_by_language(
-        &self,
-        files: &[DiscoveredFile],
-        previous: &PreviousState,
-    ) -> HashMap<LanguageId, Vec<RelativePath>> {
+    /// The files that came or went since the last scan, of the languages whose imports name
+    /// files (ADR 0146).
+    fn moved_files(&self, files: &[DiscoveredFile], previous: &PreviousState) -> Vec<RelativePath> {
         let now: HashSet<&RelativePath> = files.iter().map(|file| &file.path).collect();
         let before: HashSet<&RelativePath> = previous.files.iter().map(|file| &file.path).collect();
-        let mut moved: HashMap<LanguageId, Vec<RelativePath>> = HashMap::new();
         let came = files.iter().map(|file| (&file.path, &file.language));
         let went = previous
             .files
             .iter()
             .map(|file| (&file.path, &file.language));
-        for (path, language) in came
-            .filter(|(path, _)| !before.contains(path))
+        came.filter(|(path, _)| !before.contains(path))
             .chain(went.filter(|(path, _)| !now.contains(path)))
-        {
-            if self.analyzer.resolves_imports_by_file(language) {
-                moved
-                    .entry(language.clone())
-                    .or_default()
-                    .push(path.clone());
-            }
-        }
-        moved
+            .filter(|(_, language)| self.analyzer.resolves_imports_by_file(language))
+            .map(|(path, _)| path.clone())
+            .collect()
     }
 }
 

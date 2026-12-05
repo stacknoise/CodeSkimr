@@ -575,5 +575,6 @@ pub const FLOW_BREAK_CAPTURE: &str = "break";
 pub const FLOW_CONTINUE_CAPTURE: &str = "continue";
 
 /// The largest file that the look for imports of a file that came or went reads (ADR 0146,
-/// addendum); a larger one counts as importing it.
+/// addendum); a larger one counts as importing it. The scan leaves out such a file anyway
+/// (`scan.max_source_mb`), so reading it would only cost time.
 pub const IMPORT_FILTER_MAX_BYTES: u64 = 8 * 1024 * 1024;
