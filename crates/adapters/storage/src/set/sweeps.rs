@@ -288,38 +288,40 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_failed_sweep_ends_with_its_code() {
+    type Heard = Arc<Mutex<Vec<SweepEvent>>>;
+
+    /// A set of sweeps and the events its observer hears.
+    fn observed() -> (Sweeps, Heard) {
         let sweeps = Sweeps::default();
-        let heard = Arc::new(Mutex::new(Vec::new()));
+        let heard: Heard = Arc::default();
         let sink = Arc::clone(&heard);
         sweeps.observe(Arc::new(move |_, event| locked(&sink).push(event)));
-        sweeps.start_job(
-            project(),
-            Arc::new(|_| Some(ErrorCode::UnexpectedInternalError)),
-        );
+        (sweeps, heard)
+    }
+
+    fn last_end(heard: &Heard) -> Option<SweepEvent> {
+        locked(heard).last().copied()
+    }
+
+    #[test]
+    fn a_failed_sweep_ends_with_its_code() {
+        let (sweeps, heard) = observed();
+        let code = Some(ErrorCode::UnexpectedInternalError);
+        sweeps.start_job(project(), Arc::new(move |_| code));
         sweeps.finish();
-        assert_eq!(
-            locked(&heard).last(),
-            Some(&SweepEvent::Ended(Some(ErrorCode::UnexpectedInternalError)))
-        );
+        assert_eq!(last_end(&heard), Some(SweepEvent::Ended(code)));
     }
 
     #[test]
     fn a_job_that_panics_ends_its_row_and_lets_a_new_sweep_start() {
-        let sweeps = Sweeps::default();
-        let heard = Arc::new(Mutex::new(Vec::new()));
-        let sink = Arc::clone(&heard);
-        sweeps.observe(Arc::new(move |_, event| locked(&sink).push(event)));
+        let (sweeps, heard) = observed();
         sweeps.start_job(project(), Arc::new(|_| panic!("the sweep broke")));
         sweeps.finish();
-        assert_eq!(
-            locked(&heard).last(),
-            Some(&SweepEvent::Ended(Some(ErrorCode::UnexpectedInternalError)))
-        );
+        let code = Some(ErrorCode::UnexpectedInternalError);
+        assert_eq!(last_end(&heard), Some(SweepEvent::Ended(code)));
         sweeps.start_job(project(), Arc::new(|_| None));
         sweeps.finish();
-        assert_eq!(locked(&heard).last(), Some(&SweepEvent::Ended(None)));
+        assert_eq!(last_end(&heard), Some(SweepEvent::Ended(None)));
         assert_eq!(locked(&heard).len(), 4, "start, end, start, end");
     }
 
