@@ -87,7 +87,7 @@ impl FakeEngine {
             created: Mutex::new(Vec::new()),
             all_created: Mutex::new(Vec::new()),
             egress: EgressFault::None,
-            proxy_log: String::new(),
+            proxy_log: "listening\n".to_owned(),
         }
     }
 
@@ -782,7 +782,7 @@ fn a_network_that_cannot_be_made_stops_the_run_without_a_direct_connection() {
 fn the_refused_targets_of_the_proxy_are_read_after_the_run() {
     let fixture = Fixture::new();
     let mut engine = FakeEngine::new();
-    engine.proxy_log = "refused evil.example:443\n".to_owned();
+    engine.proxy_log = "listening\nrefused evil.example:443\n".to_owned();
     let engine = Arc::new(engine);
     let runner = fixture.runner(&engine);
     fixture

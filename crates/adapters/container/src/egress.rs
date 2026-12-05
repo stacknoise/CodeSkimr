@@ -13,14 +13,16 @@ use std::time::Duration;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::ports::{ContainerEngine, EngineFailure};
 
+use codeskimr_egress::READY_LINE;
+
 use crate::args::{ContainerSpec, Network, create_args};
 use crate::consts::{
     EGRESS_ALLOW_OPTION, EGRESS_HOST_SEPARATOR, EGRESS_LISTEN_OPTION, EGRESS_PORT,
     EGRESS_PROXY_IMAGE, EGRESS_PROXY_PROGRAM, HOST_PORT_SEPARATOR, LOG_CODE, LOG_REFUSED_TARGETS,
     LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX, NETWORK_SUFFIX, NO_SUBNET_TEXT, PROXY_CPUS,
-    PROXY_DOWN_TEXT, PROXY_HOST_NUMBER, PROXY_MEMORY_MB, PROXY_PIDS, PROXY_SETTLE_MILLIS,
-    PROXY_SUFFIX, PROXY_USER, PROXY_WORKDIR, REFUSED_CODE, REFUSED_LINE_START, SUBNET_FIRST_OCTET,
-    SUBNET_PREFIX, SUBNET_SECOND_OCTET_MIN, SUBNET_TRIES, TEMP_DIR,
+    PROXY_DOWN_TEXT, PROXY_HOST_NUMBER, PROXY_MEMORY_MB, PROXY_PIDS, PROXY_POLL_MILLIS,
+    PROXY_POLL_TRIES, PROXY_SUFFIX, PROXY_USER, PROXY_WORKDIR, REFUSED_CODE, REFUSED_LINE_START,
+    SUBNET_FIRST_OCTET, SUBNET_PREFIX, SUBNET_SECOND_OCTET_MIN, SUBNET_TRIES, TEMP_DIR,
 };
 use crate::error::{ContainerRunError, Failure};
 use crate::image::ImageRef;
@@ -86,18 +88,37 @@ pub(crate) fn start(
     engine
         .start_background(&proxy_name)
         .map_err(|f| failed(&f))?;
-    std::thread::sleep(Duration::from_millis(PROXY_SETTLE_MILLIS));
-    match engine.is_running(&proxy_name) {
-        Ok(true) => Ok(Egress {
-            network,
-            proxy,
-            proxy_name,
-        }),
-        Ok(false) => Err(ContainerRunError::Failed(Failure::Engine(
-            PROXY_DOWN_TEXT.to_owned(),
-        ))),
-        Err(failure) => Err(failed(&failure)),
+    wait_until_listening(engine, &proxy_name, cancel)?;
+    Ok(Egress {
+        network,
+        proxy,
+        proxy_name,
+    })
+}
+
+/// Waits until the proxy says that it listens. A proxy that stops, or says nothing in about ten
+/// seconds, is an error; the wait ends at once on cancel.
+fn wait_until_listening(
+    engine: &dyn ContainerEngine,
+    name: &str,
+    cancel: &CancelToken,
+) -> Result<(), ContainerRunError> {
+    for _ in 0..PROXY_POLL_TRIES {
+        if cancel.is_cancelled() {
+            return Err(ContainerRunError::Cancelled);
+        }
+        if !engine.is_running(name).map_err(|f| failed(&f))? {
+            break;
+        }
+        let log = engine.logs(name).map_err(|f| failed(&f))?;
+        if log.lines().any(|line| line.trim() == READY_LINE) {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(PROXY_POLL_MILLIS));
     }
+    Err(ContainerRunError::Failed(Failure::Engine(
+        PROXY_DOWN_TEXT.to_owned(),
+    )))
 }
 
 /// Creates the internal network in a random address range; a range that is taken is tried again

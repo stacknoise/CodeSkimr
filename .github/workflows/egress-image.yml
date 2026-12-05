@@ -63,6 +63,7 @@ jobs:
           answer="$(curl -sS --proxytunnel -x http://127.0.0.1:3128 https://blocked.example/ 2>&1 || true)"
           echo "$answer"
           grep -q "403" <<<"$answer"
+          docker logs proxy 2>&1 | grep -q "^listening$"
           docker logs proxy 2>&1 | grep -q "refused blocked.example"
           docker rm -f proxy
       - name: Publish the image and print its digest

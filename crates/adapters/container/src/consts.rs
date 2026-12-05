@@ -413,8 +413,10 @@ pub const SUBNET_SECOND_OCTET_MIN: u8 = 128;
 pub const SUBNET_PREFIX: u8 = 28;
 /// The host number of the proxy in its range (the engine keeps number 1 for the gateway).
 pub const PROXY_HOST_NUMBER: u8 = 2;
-/// How long to wait before looking whether the proxy runs, in milliseconds.
-pub const PROXY_SETTLE_MILLIS: u64 = 400;
+/// How long to wait between two looks whether the proxy listens, in milliseconds.
+pub const PROXY_POLL_MILLIS: u64 = 100;
+/// How many looks at most (together about 10 seconds).
+pub const PROXY_POLL_TRIES: u32 = 100;
 /// What a run says when the proxy does not run after its start.
 pub const PROXY_DOWN_TEXT: &str = "the egress proxy did not start";
 /// The network the engine uses for containers that need a way out, as `docker network connect`
