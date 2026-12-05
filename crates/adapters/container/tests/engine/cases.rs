@@ -274,11 +274,37 @@ fn what_is_left() -> String {
         ["ps", "--all", "--format", "{{.ID}} {{.Names}} {{.Labels}}"],
         ["network", "ls", "--format", "{{.Name}} {{.Labels}}"],
         ["volume", "ls", "--format", "{{.Name}} {{.Labels}}"],
+        [
+            "network",
+            "ls",
+            "--quiet",
+            "--filter",
+            "label=codeskimr.run=netcase1",
+        ],
+        ["network", "rm", "--force", "codeskimr-netcase1-net"],
+        [
+            "volume",
+            "ls",
+            "--quiet",
+            "--filter",
+            "label=codeskimr.run=netcase1",
+        ],
+        [
+            "ps",
+            "--all",
+            "--quiet",
+            "--filter",
+            "label=codeskimr.run=netcase1",
+        ],
     ] {
         let out = std::process::Command::new(program).args(args).output();
         let shown = out.map_or_else(
             |error| error.to_string(),
-            |done| String::from_utf8_lossy(&[done.stdout, done.stderr].concat()).into_owned(),
+            |done| {
+                let text =
+                    String::from_utf8_lossy(&[done.stdout, done.stderr].concat()).into_owned();
+                format!("[{:?}] {text}", done.status.code())
+            },
         );
         text = [text, format!("{args:?}: {shown}\n")].concat();
     }
