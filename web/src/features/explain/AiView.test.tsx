@@ -1,20 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { openProject } from "../../shared/project/active";
-import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
+import { answer, fetchMock, serve } from "../../tests/commands";
 import type { AiAnswer } from "./aiExplain";
 import type { AiStatus } from "./aiSetup";
 import { AI_COMMAND, COMMAND, PART, VIEW } from "./consts";
 import { chooseView, setChoosingView, showPart } from "./explain";
 import { CodeParts } from "./ExplainView";
+import { useExplainSession } from "./explainSession";
 import type { ExplainAnswer } from "./types";
 
-useServerSession();
-afterEach(() => {
-  showPart(PART.source);
-  setChoosingView(false);
-  chooseView(VIEW.flow);
-});
+useExplainSession();
 
 const FLOW: ExplainAnswer = {
   mode: "flow",

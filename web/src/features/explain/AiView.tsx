@@ -1,14 +1,11 @@
 import { createEffect, type JSX, Show, untrack } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { ORIENTATION, SIDE } from "../../shared/layout/consts";
-import { Splitter } from "../../shared/layout/Splitter";
 import { activeProject } from "../../shared/project/active";
 import { PrimaryButton } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { ToggleGroup } from "../../shared/ui/ToggleGroup";
-import { languageName } from "../projects/format";
 import {
   aiAnswer,
   aiBusy,
@@ -20,8 +17,8 @@ import {
   type AiAnswer,
 } from "./aiExplain";
 import { aiStatus, type AiStatus } from "./aiSetup";
-import { AI_LEVEL, AI_PROVIDER, type AiLevel, PANE_WIDTH_VAR, PIXEL_UNIT } from "./consts";
-import { explainWidth } from "./panes";
+import { AI_LEVEL, AI_PROVIDER, type AiLevel } from "./consts";
+import { SplitColumns } from "./SplitColumns";
 import type { ExplainAnswer } from "./types";
 import styles from "./Explain.module.css";
 import ai from "./Ai.module.css";
@@ -145,27 +142,13 @@ export function AiView(props: { answer: ExplainAnswer; source: JSX.Element }): J
   return (
     <Show when={aiStatus()?.ready === true ? aiStatus() : null}>
       {(status) => (
-        <div
-          class={styles.columns}
-          style={{ [PANE_WIDTH_VAR]: `${explainWidth.size()}${PIXEL_UNIT}` }}
-        >
-          <section class={cx(styles.column, styles.first)}>
-            <h4>
-              {t(I18N_KEYS.EXPLAIN_SOURCE_HEADING, {
-                language: languageName(props.answer.language),
-              })}
-            </h4>
-            {props.source}
-          </section>
-          <div class={styles.handle}>
-            <Splitter pane={explainWidth} orientation={ORIENTATION.vertical} side={SIDE.before} />
-          </div>
+        <SplitColumns language={props.answer.language} source={props.source}>
           <Show when={activeProject()}>
             {(project) => (
               <AiColumn project={project()} symbol={props.answer.symbol} status={status()} />
             )}
           </Show>
-        </div>
+        </SplitColumns>
       )}
     </Show>
   );

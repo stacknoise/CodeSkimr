@@ -26,15 +26,14 @@ import styles from "./AiPanel.module.css";
 const NOTE = { none: "none", saved: "saved", failed: "failed", invalid: "invalid" } as const;
 type Note = (typeof NOTE)[keyof typeof NOTE];
 
-/** Whether the draft can be sent to the server: names are filled in and the address is local. */
+/** Whether the draft can be sent to the server: the fields of the chosen provider are filled in and
+ * the address of a local model points to this computer. The server checks the same. */
 export function isUsable(choice: AiChoice): boolean {
-  const host = hostOf(choice.local_endpoint);
-  return (
-    choice.anthropic_model.trim() !== "" &&
-    choice.local_model.trim() !== "" &&
-    host !== null &&
-    LOOPBACK_HOST.test(host)
-  );
+  if (choice.provider === AI_PROVIDER.local) {
+    const host = hostOf(choice.local_endpoint);
+    return choice.local_model.trim() !== "" && host !== null && LOOPBACK_HOST.test(host);
+  }
+  return choice.anthropic_model.trim() !== "";
 }
 
 /** The host part of an address, or `null` if the text is no address. */

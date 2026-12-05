@@ -26,9 +26,12 @@ describe("the settings of the AI explanation", () => {
   it("accepts only an address that points to this computer", () => {
     expect(isUsable(status())).toBe(true);
     expect(isUsable(status({ local_endpoint: "http://localhost:11434" }))).toBe(true);
-    expect(isUsable(status({ local_endpoint: "http://203.0.113.9:11434" }))).toBe(false);
-    expect(isUsable(status({ local_endpoint: "not an address" }))).toBe(false);
-    expect(isUsable(status({ local_model: " " }))).toBe(false);
+    expect(
+      isUsable(status({ provider: "local", local_endpoint: "http://203.0.113.9:11434" })),
+    ).toBe(false);
+    expect(isUsable(status({ provider: "local", local_endpoint: "not an address" }))).toBe(false);
+    expect(isUsable(status({ local_model: " ", provider: "local" }))).toBe(false);
+    expect(isUsable(status({ local_endpoint: "nope" }))).toBe(true);
   });
 
   it("saves the choices the user made", async () => {
@@ -46,7 +49,8 @@ describe("the settings of the AI explanation", () => {
   it("refuses an address outside this computer without asking the server", async () => {
     serve({ "explain_ai.status": () => answer(status({ provider: "local" })) });
     render(() => <AiPanel />);
-    const address = await screen.findByDisplayValue("http://127.0.0.1:11434");
+    await waitFor(() => expect(screen.getByRole("radio", { name: /Local model/ })).toBeChecked());
+    const address = screen.getByDisplayValue("http://127.0.0.1:11434");
     fireEvent.input(address, { target: { value: "http://203.0.113.9:11434" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("point to this computer");

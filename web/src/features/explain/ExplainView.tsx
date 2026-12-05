@@ -13,6 +13,7 @@ import { languageName } from "../projects/format";
 import type { Segment } from "../explorer/segments";
 import { Button } from "../../shared/ui/Button";
 import { AiView } from "./AiView";
+import { SplitColumns } from "./SplitColumns";
 import { aiStatus, loadAiStatus } from "./aiSetup";
 import { ChooseView } from "./ChooseView";
 import {
@@ -109,16 +110,7 @@ function Notes(props: { answer: ExplainAnswer }) {
 
 function Columns(props: { answer: ExplainAnswer }) {
   return (
-    <div class={styles.columns} style={{ [PANE_WIDTH_VAR]: `${explainWidth.size()}${PIXEL_UNIT}` }}>
-      <section class={cx(styles.column, styles.first)}>
-        <h4>
-          {t(I18N_KEYS.EXPLAIN_SOURCE_HEADING, { language: languageName(props.answer.language) })}
-        </h4>
-        <Code answer={props.answer} />
-      </section>
-      <div class={styles.handle}>
-        <Splitter pane={explainWidth} orientation={ORIENTATION.vertical} side={SIDE.before} />
-      </div>
+    <SplitColumns language={props.answer.language} source={<Code answer={props.answer} />}>
       <section class={styles.column}>
         <h4>
           {t(I18N_KEYS.EXPLAIN_FLOW_HEADING)}
@@ -130,7 +122,7 @@ function Columns(props: { answer: ExplainAnswer }) {
           <FlowDiagram answer={props.answer} marked={markedNode()} onPick={markNode} />
         </div>
       </section>
-    </div>
+    </SplitColumns>
   );
 }
 

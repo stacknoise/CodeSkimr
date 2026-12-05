@@ -1,18 +1,14 @@
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { openProject } from "../../shared/project/active";
-import { answer, bodyOf, serve, useServerSession } from "../../tests/commands";
+import { answer, bodyOf, serve } from "../../tests/commands";
 import { COMMAND, PART } from "./consts";
 import { chooseView, setChoosingView, showPart } from "./explain";
 import { CodeParts } from "./ExplainView";
+import { useExplainSession } from "./explainSession";
 import type { ExplainAnswer } from "./types";
 
-useServerSession();
-afterEach(() => {
-  showPart(PART.source);
-  setChoosingView(false);
-  chooseView("flow");
-});
+useExplainSession();
 
 const ANSWER: ExplainAnswer = {
   mode: "flow",

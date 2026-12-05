@@ -33,6 +33,22 @@ use super::consts::{
 use super::preferences::write_private;
 use crate::wiring::Secrets;
 
+/// The description of a command that changes the setup: it needs the right `explain_ai`.
+const fn changing(
+    id: &'static str,
+    title_key: &'static str,
+    description_key: &'static str,
+) -> CommandDescriptor {
+    CommandDescriptor {
+        id: CommandId::new(id),
+        title_key,
+        description_key,
+        shortcut: None,
+        read_only: false,
+        permission: Permission::ExplainAi,
+    }
+}
+
 /// What the user chose; the part of `explain.ai` that the screen sets.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -61,12 +77,14 @@ impl AiChoice {
         }
     }
 
-    /// Whether the texts are usable: models are plain names, the address is a loopback address.
+    /// Whether the texts are usable: models and the address are plain texts, and the address of the
+    /// local model is a loopback address when that is the chosen provider (the adapter checks it
+    /// again whenever it sends).
     fn is_valid(&self) -> bool {
         plain(&self.anthropic_model, EXPLAIN_AI_MODEL_MAX_CHARS)
             && plain(&self.local_model, EXPLAIN_AI_MODEL_MAX_CHARS)
             && plain(&self.local_endpoint, EXPLAIN_AI_ENDPOINT_MAX_CHARS)
-            && loopback_url(&self.local_endpoint).is_some()
+            && (self.provider != AiProvider::Local || loopback_url(&self.local_endpoint).is_some())
     }
 }
 
@@ -246,14 +264,11 @@ impl Command for ExplainAiSave {
     type Input = AiChoice;
     type Output = AiStatus;
 
-    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
-        id: CommandId::new(EXPLAIN_AI_SAVE),
-        title_key: EXPLAIN_AI_SAVE_TITLE,
-        description_key: EXPLAIN_AI_SAVE_DESCRIPTION,
-        shortcut: None,
-        read_only: false,
-        permission: Permission::ExplainAi,
-    };
+    const DESCRIPTOR: CommandDescriptor = changing(
+        EXPLAIN_AI_SAVE,
+        EXPLAIN_AI_SAVE_TITLE,
+        EXPLAIN_AI_SAVE_DESCRIPTION,
+    );
 
     const UI_PROOF: UiProof = UiProof::Required;
 
@@ -278,14 +293,11 @@ impl Command for ExplainAiKeySet {
     type Input = KeyInput;
     type Output = AiStatus;
 
-    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
-        id: CommandId::new(EXPLAIN_AI_KEY_SET),
-        title_key: EXPLAIN_AI_KEY_SET_TITLE,
-        description_key: EXPLAIN_AI_KEY_SET_DESCRIPTION,
-        shortcut: None,
-        read_only: false,
-        permission: Permission::ExplainAi,
-    };
+    const DESCRIPTOR: CommandDescriptor = changing(
+        EXPLAIN_AI_KEY_SET,
+        EXPLAIN_AI_KEY_SET_TITLE,
+        EXPLAIN_AI_KEY_SET_DESCRIPTION,
+    );
 
     const UI_PROOF: UiProof = UiProof::Required;
 
@@ -306,14 +318,11 @@ impl Command for ExplainAiKeyDelete {
     type Input = ();
     type Output = AiStatus;
 
-    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
-        id: CommandId::new(EXPLAIN_AI_KEY_DELETE),
-        title_key: EXPLAIN_AI_KEY_DELETE_TITLE,
-        description_key: EXPLAIN_AI_KEY_DELETE_DESCRIPTION,
-        shortcut: None,
-        read_only: false,
-        permission: Permission::ExplainAi,
-    };
+    const DESCRIPTOR: CommandDescriptor = changing(
+        EXPLAIN_AI_KEY_DELETE,
+        EXPLAIN_AI_KEY_DELETE_TITLE,
+        EXPLAIN_AI_KEY_DELETE_DESCRIPTION,
+    );
 
     const UI_PROOF: UiProof = UiProof::Required;
 

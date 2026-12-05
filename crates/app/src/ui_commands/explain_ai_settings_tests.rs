@@ -162,3 +162,15 @@ fn a_refused_key_does_not_appear_in_the_error() {
         "the error holds the key"
     );
 }
+
+#[test]
+fn the_address_of_the_local_model_counts_only_while_it_is_chosen() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = setup(dir.path());
+    let mut other = choice(AiProvider::Anthropic);
+    other.local_endpoint = "http://203.0.113.9:11434".to_owned();
+    assert!(setup.save(principal::browser_client(), &other).is_ok());
+    other.provider = AiProvider::Local;
+    let error = setup.save(principal::browser_client(), &other).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::RequestInvalid);
+}
