@@ -193,6 +193,30 @@ export function useCancelKey(
   });
 }
 
+/** The buttons of the tab: the new scan and the settings. */
+function Actions(props: { row: ProjectRow; state: ReturnType<typeof createRetention> }) {
+  return (
+    <div class={styles.actions}>
+      <NewScanMenu row={props.row} />
+      <SettingsButton row={props.row} state={props.state} />
+    </div>
+  );
+}
+
+/** The warning that the next scan deletes older snapshots, for as long as it holds. It stays on
+ * the tab, so it is seen without opening the settings. */
+function PendingNote(props: { state: ReturnType<typeof createRetention> }) {
+  return (
+    <Show when={props.state.answer.error ? undefined : props.state.answer.latest}>
+      {(answer) => (
+        <Show when={deletedBy(answer(), answer().count) > 0}>
+          <Pending answer={answer()} />
+        </Show>
+      )}
+    </Show>
+  );
+}
+
 /** The tab "Scan" of the project page (blueprint B.5, mock 23): the progress of a scan as the event
  * stream reports it, the steps, the languages of the project and the files left out. */
 export function ScanTab(props: { row: ProjectRow }) {
@@ -212,10 +236,7 @@ export function ScanTab(props: { row: ProjectRow }) {
   return (
     <div class={styles.main}>
       <Head row={props.row} run={shown()} starting={starting()} />
-      <div class={styles.actions}>
-        <NewScanMenu row={props.row} />
-        <SettingsButton row={props.row} state={retention} />
-      </div>
+      <Actions row={props.row} state={retention} />
       <ScanMessages row={props.row} />
       <Show when={shown()} fallback={<Idle hasProjects={true} starting={starting()} />}>
         {(current) => (
@@ -233,13 +254,7 @@ export function ScanTab(props: { row: ProjectRow }) {
       <ExternalJobs project={props.row.id} />
       <LeftOut row={props.row} />
       <SyntaxNotice row={props.row} />
-      <Show when={retention.answer.error ? undefined : retention.answer.latest}>
-        {(answer) => (
-          <Show when={deletedBy(answer(), answer().count) > 0}>
-            <Pending answer={answer()} />
-          </Show>
-        )}
-      </Show>
+      <PendingNote state={retention} />
       <RecentScans row={props.row} />
       <Snapshots row={props.row} />
     </div>
