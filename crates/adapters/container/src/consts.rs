@@ -470,3 +470,13 @@ pub const SUBNET_RANDOM_BYTES: usize = 2;
 pub const SUBNET_SEPARATOR: char = '/';
 /// The engines start the line that says what failed with this word.
 pub const ERROR_LINE_START: &str = "Error";
+/// Texts of the reason that a removal of a run did not succeed (for the tests of the engines).
+pub const STEP_LISTING_FAILED: &str = "listing failed: ";
+/// A removal call ended with an error: the call, the exit code and the message follow.
+pub const STEP_ENDED: &str = "removal ended with an error: ";
+/// A removal call could not be run.
+pub const STEP_FAILED: &str = "removal could not be run: ";
+/// Something with the label of the run is still listed after the removal.
+pub const STEP_LEFT: &str = "left after the removal: ";
+/// Separates the parts of such a reason.
+pub const STEP_JOIN: &str = " ";

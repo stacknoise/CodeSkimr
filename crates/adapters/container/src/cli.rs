@@ -27,8 +27,9 @@ use crate::consts::{
     NETWORK_INSPECT_ARGS, NO_STATE_TEXT, NOT_FOUND_TEXT, NOT_STARTED_TEXT, OOM_TRUE,
     OUTPUT_LIMIT_BYTES, PODMAN_OUTSIDE_NETWORK, POLL_MILLIS, QUICK_SECONDS, REMOVE_CONTAINERS_ARGS,
     REMOVE_NETWORKS_ARGS, REMOVE_VOLUMES_ARGS, RUN_LABEL_KEY, RUNNING_ARGS, START_ARGS,
-    START_BACKGROUND_ARGS, STATE_ARGS, SUBNET_OPTION, TRUE_TEXT, VOLUME_CREATE_ARGS,
-    VOLUME_EXISTS_TEXT, VOLUME_INSPECT_ARGS, WINDOWS_PROGRAM_SUFFIX,
+    START_BACKGROUND_ARGS, STATE_ARGS, STEP_ENDED, STEP_FAILED, STEP_JOIN, STEP_LEFT,
+    STEP_LISTING_FAILED, SUBNET_OPTION, TRUE_TEXT, VOLUME_CREATE_ARGS, VOLUME_EXISTS_TEXT,
+    VOLUME_INSPECT_ARGS, WINDOWS_PROGRAM_SUFFIX,
 };
 use crate::engine::Engine;
 use crate::info::{docker_endpoint_is_local, podman_service_is_local};
@@ -155,7 +156,7 @@ impl CliEngine {
     /// Removes what `list` finds for the run with `remove`.
     fn remove_listed(&self, list: &[&str], remove: &[&str], run_id: &str) -> Result<(), String> {
         let Some(found) = self.listed(list, run_id) else {
-            return Err(format!("listing failed: {list:?}"));
+            return Err([STEP_LISTING_FAILED, &list.join(STEP_JOIN)].concat());
         };
         let names: Vec<&str> = found.iter().map(String::as_str).collect();
         if names.is_empty() {
@@ -163,11 +164,16 @@ impl CliEngine {
         }
         match self.quick(remove, &names) {
             Ok(done) if done.code == Some(0) => Ok(()),
-            Ok(done) => Err(format!(
-                "{remove:?} ended with {:?}: {}",
-                done.code, done.stderr_full
-            )),
-            Err(failure) => Err(format!("{remove:?} failed: {failure:?}")),
+            Ok(done) => Err([
+                STEP_ENDED,
+                &remove.join(STEP_JOIN),
+                STEP_JOIN,
+                &done.code.map_or_else(String::new, |code| code.to_string()),
+                STEP_JOIN,
+                &done.stderr_full,
+            ]
+            .concat()),
+            Err(_) => Err([STEP_FAILED, &remove.join(STEP_JOIN)].concat()),
         }
     }
 
@@ -184,7 +190,7 @@ impl CliEngine {
         for list in [LIST_CONTAINERS_ARGS, LIST_NETWORKS_ARGS, LIST_VOLUMES_ARGS] {
             match self.listed(list, run_id) {
                 Some(left) if left.is_empty() => {}
-                other => return Err(format!("left after the removal: {list:?} {other:?}")),
+                _ => return Err([STEP_LEFT, &list.join(STEP_JOIN)].concat()),
             }
         }
         containers.and(networks).and(volumes)
