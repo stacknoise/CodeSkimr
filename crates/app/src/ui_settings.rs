@@ -484,6 +484,10 @@ mod tests {
         ] {
             assert!(editable(locked).is_none(), "{locked} must stay locked");
         }
+        assert!(
+            editable("level2.runtime").is_none(),
+            "level2.runtime must stay locked"
+        );
         assert!(editable("editor.url_template").is_none());
         assert!(editable("ui.default_theme").is_none());
     }

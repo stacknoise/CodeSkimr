@@ -11,9 +11,9 @@ use codeskimr_domain::{
 };
 use serde::Serialize;
 
-use crate::consts::{MEMBER_KINDS, PATTERN_LANGUAGES, TYPE_KINDS};
+use crate::consts::{MEMBER_KINDS, TYPE_KINDS};
 use crate::error::CodedError;
-use crate::ports::{ProjectRepository, StoredReferences};
+use crate::ports::{PatternLanguages, ProjectRepository, StoredReferences};
 
 /// One symbol in its role.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -72,6 +72,8 @@ fn place_out(place: PatternPlace) -> PlaceOut {
 struct Source<'a> {
     symbols: HashMap<SymbolId, &'a Symbol>,
     files: HashMap<FileId, &'a SourceFile>,
+    /// The languages the rules judge, from the packs (ADR 0185).
+    judged_languages: &'a BTreeSet<String>,
 }
 
 impl Source<'_> {
@@ -95,7 +97,7 @@ impl Source<'_> {
     fn judged(&self, found: &Symbol) -> bool {
         self.files
             .get(&found.file)
-            .is_some_and(|file| PATTERN_LANGUAGES.contains(&file.language.as_str()))
+            .is_some_and(|file| self.judged_languages.contains(file.language.as_str()))
     }
 }
 
@@ -152,13 +154,13 @@ fn relations(source: &Source<'_>, references: &[Reference]) -> Relations {
 
 /// The facts of the types of a snapshot that the rules judge.
 fn type_facts(
-    symbols: &[Symbol],
-    files: &[SourceFile],
-    references: &[Reference],
+    (symbols, files, references): (&[Symbol], &[SourceFile], &[Reference]),
+    judged: &BTreeSet<String>,
 ) -> Vec<TypeFacts> {
     let source = Source {
         symbols: symbols.iter().map(|s| (s.id, s)).collect(),
         files: files.iter().map(|f| (f.id, f)).collect(),
+        judged_languages: judged,
     };
     let found = relations(&source, references);
     let mut members: HashMap<SymbolId, Vec<MemberFacts>> = HashMap::new();
@@ -191,11 +193,11 @@ fn type_facts(
 }
 
 /// The languages of the files that the rules do not judge, ordered by name.
-fn not_judged(files: &[SourceFile]) -> Vec<String> {
+fn not_judged(files: &[SourceFile], judged: &BTreeSet<String>) -> Vec<String> {
     files
         .iter()
         .map(|file| file.language.as_str())
-        .filter(|language| !PATTERN_LANGUAGES.contains(language))
+        .filter(|language| !judged.contains(*language))
         .map(str::to_owned)
         .collect::<BTreeSet<_>>()
         .into_iter()
@@ -205,18 +207,19 @@ fn not_judged(files: &[SourceFile]) -> Vec<String> {
 /// The answer for the facts of one snapshot; also the entry point of the tests.
 #[must_use]
 pub fn patterns_of(
-    symbols: &[Symbol],
-    files: &[SourceFile],
-    references: &[Reference],
+    (symbols, files, references): (&[Symbol], &[SourceFile], &[Reference]),
+    judged: &BTreeSet<String>,
 ) -> PatternsOut {
-    let PatternsFound { places, left_out } =
-        find_patterns(&PATTERN_RULES, &type_facts(symbols, files, references));
+    let PatternsFound { places, left_out } = find_patterns(
+        &PATTERN_RULES,
+        &type_facts((symbols, files, references), judged),
+    );
     PatternsOut {
         snapshot: None,
         places: places.into_iter().map(place_out).collect(),
         truncated: left_out > 0,
         left_out: u64::try_from(left_out).unwrap_or(u64::MAX),
-        not_judged: not_judged(files),
+        not_judged: not_judged(files, judged),
     }
 }
 
@@ -225,7 +228,7 @@ pub fn patterns_of(
 /// # Errors
 /// `PRJ-201` for an unknown project, a coded failure of the `STO` group otherwise.
 pub fn find_in_project(
-    projects: &dyn ProjectRepository,
+    (projects, languages): (&dyn ProjectRepository, &dyn PatternLanguages),
     project: u64,
 ) -> Result<PatternsOut, CodedError> {
     let id = ProjectId::new(project);
@@ -235,7 +238,10 @@ pub fn find_in_project(
         return Ok(PatternsOut::default());
     };
     let references = projects.stored_references(snapshot, StoredReferences::All)?;
-    let mut out = patterns_of(&state.symbols, &state.files, &references);
+    let mut out = patterns_of(
+        (&state.symbols, &state.files, &references),
+        &languages.judged(),
+    );
     out.snapshot = Some(snapshot.get());
     Ok(out)
 }

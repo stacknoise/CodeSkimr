@@ -13,11 +13,12 @@ so this script counts from the source text instead, independent of the grammar a
    with the target that was stored.
 
     python3 tools/accuracy/abap_coverage.py --codeskimr target/debug/codeskimr
+    python3 tools/accuracy/abap_coverage.py --codeskimr target/debug/codeskimr --level2 --npm-prefix /path/to/prefix
 
 A call `obj->method( )` is judged by the receiver part only: whether it finds the method depends
 on the declared type, and an object of a type outside the project must find nothing.
 """
-import argparse, collections, re, shutil, sqlite3, subprocess, sys, tempfile, tomllib
+import argparse, collections, os, re, shutil, sqlite3, subprocess, sys, tempfile, tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,8 +50,24 @@ def blank(source):
 def scan(codeskimr, languages, source, data):
     subprocess.run([codeskimr, "--data-dir", str(data), "--languages", str(languages), "scan", str(source), "--json"],
                    check=True, capture_output=True)
+    return stored(data)
+
+
+def totals(db, snapshot):
+    """References of the snapshot by confidence, and how many level 2 verified."""
+    print("references of the snapshot")
+    for confidence, count, verified in db.execute(
+            "select confidence, count(*), sum(verified) from snapshot_references where snapshot_id=? group by confidence order by 2 desc",
+            (snapshot,)):
+        print(f"  {confidence:10} {count:6}  verified by level 2 {verified or 0:6}")
+    print("  total      %6d" % db.execute("select count(*) from snapshot_references where snapshot_id=?", (snapshot,)).fetchone())
+
+
+def stored(data):
+    """Symbols and references of the last snapshot in the data folder."""
     db = sqlite3.connect(max(data.rglob("*.db"), key=lambda p: p.stat().st_size))
     snapshot = db.execute("select max(id) from snapshots").fetchone()[0]
+    totals(db, snapshot)
     files = dict(db.execute("select id, path from files where snapshot_id=?", (snapshot,)))
     symbols = {r[0]: r for r in db.execute("select id, kind, name, qualified_name from symbols where snapshot_id=?", (snapshot,))}
     refs = collections.defaultdict(list)
@@ -139,10 +156,31 @@ def receivers(source, symbols, refs):
     return result
 
 
+def level2(args, project, source, tmp):
+    """The same corpus scanned with level 2: the references of abaplint replace those of level 1."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import level2_run
+    if args.npm_prefix:
+        home = tmp / "home"
+        home.mkdir()
+        (home / ".npmrc").write_text(f"prefix={args.npm_prefix}\n")
+        os.environ["HOME"] = str(home)
+    opt = argparse.Namespace(codeskimr=args.codeskimr, languages=args.languages, tools_bin=args.tools_bin, set=args.set)
+    _, data, report = level2_run.run("abap", project, source, tmp / "l2", opt)
+    print(f"level 2 run: {report['seconds']} s")
+    for line in report["lines"]:
+        print("  " + line)
+    return stored(data)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--codeskimr", default=str(ROOT / "target/debug/codeskimr"))
     parser.add_argument("--languages", default=str(ROOT / "languages"), help="folder of the language packs, to compare other queries")
+    parser.add_argument("--level2", action="store_true", help="level 2 through the real way (abaplint, ADR 0180): `level2 confirm` and a scan with the indexer; needs node 22.13+ and `@abaplint/core` installed globally (see --npm-prefix)")
+    parser.add_argument("--npm-prefix", help="prefix of `npm install --global` that holds @abaplint/core; written to a throw-away .npmrc of the home that codeskimr sees")
+    parser.add_argument("--tools-bin", default=".", help="folder put first in the PATH of the level 2 scan")
+    parser.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", help="--set of codeskimr for the level 2 scan")
     args = parser.parse_args()
     project = tomllib.loads((ROOT / "corpus/abap/corpus.toml").read_text())["project"]
     checkout = ROOT / "target/corpus/abap" / project["commit"]
@@ -153,7 +191,10 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         source, data = Path(tmp) / "src", Path(tmp) / "data"
         shutil.copytree(checkout / "src", source, ignore=shutil.ignore_patterns("*.xml"))
-        symbols, refs = scan(args.codeskimr, args.languages, source, data)
+        if args.level2:
+            symbols, refs = level2(args, project, source, Path(tmp))
+        else:
+            symbols, refs = scan(args.codeskimr, args.languages, source, data)
         seen, missing = coverage(source, symbols, refs)
         print("coverage: words written as a use of a project name, and those without a stored reference")
         for label, _, _ in SHAPES:

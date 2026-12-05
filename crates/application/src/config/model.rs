@@ -490,6 +490,19 @@ pub struct Level2 {
     /// Most memory in megabytes per indexer, by the name of the indexer; `0` means the indexer
     /// follows `max_memory_mb` (ADR 0100).
     pub indexer_memory_mb: BTreeMap<String, u32>,
+    /// Where the indexers run: as programs of the user or in containers (ADR 0138).
+    pub runtime: Runtime,
+}
+
+/// Where level 2 runs its indexers (ADR 0138).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Runtime {
+    /// The indexers run as programs of the user, as before.
+    #[default]
+    Native,
+    /// Every indexer runs in a container of Docker or Podman.
+    Container,
 }
 
 /// The local server (blueprint 10.3).

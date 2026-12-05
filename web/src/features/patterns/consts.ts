@@ -1,5 +1,6 @@
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { MessageKey } from "../../shared/i18n/i18n";
+import { svgRef } from "../../shared/ui/svgRef";
 
 /** The languages of the examples, in the order of the switch. */
 export const LANGUAGE = { rust: "rust", typescript: "typescript", python: "python" } as const;
@@ -105,3 +106,6 @@ export const LINE_BREAK = "\n";
 
 /** The key under which the width of the side panel with the roles of a place is remembered. */
 export const PANEL_PANE_KEY = "patterns.panel";
+
+/** The reference to the arrow head marker, as the `marker-end` attribute wants it. */
+export const ARROW_URL = svgRef(ARROW_ID);

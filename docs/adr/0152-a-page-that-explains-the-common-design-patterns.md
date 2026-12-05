@@ -68,3 +68,7 @@ After the test of rc.12 the product owner changed three things (this addendum re
 1. The catalogue and the places are two pages, not two tabs of one page. "Design patterns" (`/patterns`, the catalogue) sits in the lower part of the rail, directly above the MCP log. "Patterns in the project" (`/pattern-places`) is a project page in the upper part: it is greyed out with a tooltip while no project is open and while the first scan of the project runs, like the other project pages. A project that was never scanned gets a note instead of the list. The count button of a pattern in the catalogue still opens the places of that pattern.
 2. The order of the upper part of the rail is: Projects, Explorer, Dependencies, Statistics, Change, Conventions, Syntax errors, Instructions, Annotations, Layers, Rules, Bridges, Patterns in the project, Exists already?
 3. The filter on one pattern looks like the other dropdowns of the program.
+
+## Addendum: which languages are judged (2026-12-04, #1132)
+
+The list of judged languages is no longer a constant of the core: each pack says so in `[patterns] judged = true` of its `language.toml`, and the core asks through a port (ADR 0185).

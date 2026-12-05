@@ -64,13 +64,29 @@ function useDrag(props: { width: ColumnWidth; before?: ((grip: Element) => void)
   };
 }
 
+/** Sets the width that fits the content, if the table can measure it; `false` if it cannot. */
+function applyFit(
+  props: { width: ColumnWidth; fit?: ((grip: Element) => number | undefined) | undefined },
+  grip: Element,
+): boolean {
+  const wanted = props.fit?.(grip);
+  if (wanted === undefined) {
+    return false;
+  }
+  props.width.set(wanted);
+  return true;
+}
+
 /** The handle on the right edge of a head cell: drag it or use the arrow keys to change the width of
- * the column, double-click to go back to the first widths. `before` runs ahead of every change, so
+ * the column, double-click to go back to the first widths (or, with `fit`, to fit the column to its
+ * content). `before` runs ahead of every change, so
  * that a table that sizes itself can fix its widths first. */
 export function ColumnGrip(props: {
   width: ColumnWidth;
   name: string;
   before?: (grip: Element) => void;
+  /** The width that fits the content of the column, or `undefined` if it cannot be measured. */
+  fit?: (grip: Element) => number | undefined;
 }) {
   const drag = useDrag(props);
   // A table that sizes itself has no width yet: the width on the screen is the value until it has.
@@ -88,7 +104,7 @@ export function ColumnGrip(props: {
       aria-orientation={ORIENTATION.vertical}
       aria-label={t(I18N_KEYS.TABLE_COL_RESIZE, { name: props.name })}
       aria-valuenow={value() > 0 ? value() : undefined}
-      title={t(I18N_KEYS.TABLE_COL_RESET_TIP)}
+      title={t(props.fit ? I18N_KEYS.TABLE_COL_FIT_TIP : I18N_KEYS.TABLE_COL_RESET_TIP)}
       onFocus={(event) => setShown(event.currentTarget.parentElement?.offsetWidth ?? 0)}
       aria-valuemin={props.width.bounds.min}
       aria-valuemax={props.width.bounds.max}
@@ -98,7 +114,7 @@ export function ColumnGrip(props: {
       onPointerUp={drag.stop}
       onPointerCancel={drag.stop}
       onKeyDown={(event) => onKey(event, props, value(), reset)}
-      onDblClick={reset}
+      onDblClick={(event) => (applyFit(props, event.currentTarget) ? setShown(0) : reset())}
     />
   );
 }

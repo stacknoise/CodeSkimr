@@ -281,6 +281,45 @@ mod tests {
         assert_eq!(problems(root), ["broken/tsconfig.json"]);
     }
 
+    #[test]
+    fn a_broken_configuration_in_an_excluded_folder_is_not_named_as_a_problem() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "app/tsconfig.json", "{ not json");
+        write(root, "generated/tsconfig.json", "{ not json");
+        let excluded = vec!["generated".to_owned()];
+        let found = repository_analyzer()
+            .with_excluded_folders(&excluded)
+            .module_config_problems(root);
+        let found: Vec<String> = found.iter().map(ToString::to_string).collect();
+        assert_eq!(found, ["app/tsconfig.json"]);
+    }
+
+    #[test]
+    fn an_excluded_folder_is_not_searched_for_configuration_files() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "app/tsconfig.json", "{}");
+        write(root, "generated/tsconfig.json", "{}");
+        let excluded = vec!["generated".to_owned()];
+        let analyzer = repository_analyzer().with_excluded_folders(&excluded);
+        let before = analyzer.module_config_state(root);
+        assert_ne!(before, "");
+        write(root, "generated/tsconfig.json", r#"{ "x": 1 }"#);
+        assert_eq!(
+            analyzer.module_config_state(root),
+            before,
+            "a file in an excluded folder does not count"
+        );
+        assert_ne!(
+            repository_analyzer().module_config_state(root),
+            repository_analyzer()
+                .with_excluded_folders(&excluded)
+                .module_config_state(root),
+            "without the exclusion it does"
+        );
+    }
+
     /// The naming rules of a folder with only the TypeScript manifest, whose `index` is `index`.
     fn naming_rules_with(index: &str) -> String {
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages/typescript");

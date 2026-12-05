@@ -452,6 +452,7 @@ dependencies = [
  "codeskimr_application",
  "codeskimr_cli",
  "codeskimr_codes",
+ "codeskimr_container",
  "codeskimr_domain",
  "codeskimr_fsguard",
  "codeskimr_i18n",
@@ -549,6 +550,7 @@ dependencies = [
  "codeskimr_application",
  "codeskimr_codes",
  "codeskimr_domain",
+ "codeskimr_egress",
  "getrandom 0.4.3",
  "serde_json",
  "tempfile",
@@ -561,6 +563,13 @@ name = "codeskimr_domain"
 version = "1.0.0"
 dependencies = [
  "codeskimr_codes",
+]
+
+[[package]]
+name = "codeskimr_egress"
+version = "1.0.0"
+dependencies = [
+ "thiserror 2.0.21",
 ]
 
 [[package]]

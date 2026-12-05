@@ -8,7 +8,18 @@ import { hitsHeight } from "./layout";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE as PILL_TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
-import { KEY, NO_HIT, LEVEL2_UNAVAILABLE, SCROLL_NEAREST, REF, ROLE, STATE, TRUE } from "./consts";
+import {
+  HIT_LIST_ATTRIBUTE,
+  HIT_ROW_ATTRIBUTE,
+  KEY,
+  NO_HIT,
+  LEVEL2_UNAVAILABLE,
+  SCROLL_NEAREST,
+  REF,
+  ROLE,
+  STATE,
+  TRUE,
+} from "./consts";
 import {
   bridgeTotal,
   countKinds,
@@ -81,6 +92,7 @@ function Row(props: { hit: Hit; place: Place; index: number }) {
   return (
     <div
       ref={row}
+      {...{ [HIT_ROW_ATTRIBUTE]: TRUE }}
       class={cx(styles.hit, selectedHit() === props.index && styles.selected)}
       aria-current={selectedHit() === props.index ? TRUE : undefined}
       style={{ "grid-template-columns": gridColumns() }}
@@ -247,6 +259,7 @@ export function HitList(props: {
 }) {
   return (
     <div
+      {...{ [HIT_LIST_ATTRIBUTE]: TRUE }}
       class={styles.list}
       style={{ height: `${hitsHeight.size()}px` }}
       role={ROLE.region}

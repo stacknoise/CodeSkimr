@@ -10,6 +10,7 @@ import {
   LABEL_SIDE,
   MAX_ROUNDS_FACTOR,
   NODE,
+  PATH_COMMAND,
   WAY,
 } from "./consts";
 import type { FlowEdge, FlowNode } from "./types";
@@ -256,7 +257,7 @@ interface Drawn {
 /** One curve from `a` to `b`, leaving and arriving straight down. */
 function curve(a: Point, b: Point): string {
   const bend = Math.max((b.y - a.y) / HALF, GEOMETRY.rowGap / HALF);
-  return `C${a.x} ${a.y + bend} ${b.x} ${b.y - bend} ${b.x} ${b.y}`;
+  return `${PATH_COMMAND.curve}${a.x} ${a.y + bend} ${b.x} ${b.y - bend} ${b.x} ${b.y}`;
 }
 
 /** The path of an edge that goes on: from the bottom of its start to the top of its end, through
@@ -272,7 +273,7 @@ function forwardPath(from: Box, to: Box, passing: readonly Point[], shift: numbe
   const side = left ? -LABEL_SIDE : LABEL_SIDE;
   const at = GEOMETRY.labelAt;
   return {
-    path: `M${start.x} ${start.y}${points
+    path: `${PATH_COMMAND.move}${start.x} ${start.y}${points
       .slice(1)
       .map((point, index) => curve(points[index] ?? start, point))
       .join("")}`,
@@ -290,7 +291,7 @@ function backPath(from: Box, to: Box, lane: number): Drawn {
   const tx = to.x + to.width;
   const ty = to.y + to.height / HALF;
   return {
-    path: `M${sx} ${sy}C${lane} ${sy} ${lane} ${ty} ${tx} ${ty}`,
+    path: `${PATH_COMMAND.move}${sx} ${sy}${PATH_COMMAND.curve}${lane} ${sy} ${lane} ${ty} ${tx} ${ty}`,
     x: lane + GEOMETRY.labelDx,
     y: (sy + ty) / HALF,
     anchor: ANCHOR.start,

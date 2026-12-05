@@ -31,6 +31,7 @@ import {
   type Level2View,
 } from "./level2";
 import { rescanProject } from "./projects";
+import { Level2Container } from "./Level2Container";
 import { isChecked, noLanguage, stateLook } from "./Level2Switch";
 import { Pill } from "../../shared/ui/Pill";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
@@ -303,6 +304,9 @@ export function Level2Panel(props: { row: ProjectRow }) {
       </Show>
       <Show when={SETTLED.includes(phase())}>
         <Explain view={view()} />
+        <Show when={view().status}>
+          {(known) => <Level2Container project={props.row.id} status={known()} />}
+        </Show>
         <Actions row={props.row} view={view()} />
       </Show>
     </section>

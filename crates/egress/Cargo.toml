@@ -1,0 +1,19 @@
+[package]
+name = "codeskimr_egress"
+description = "The egress proxy of level 2 in a container: the rules of what it may connect to, and the proxy program itself (ADR 0138)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror = { workspace = true }
+
+[[bin]]
+name = "codeskimr-egress-proxy"
+path = "src/main.rs"

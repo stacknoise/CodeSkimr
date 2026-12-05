@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js";
+import { TEXT_SPACE } from "../../shared/ui/consts";
 import { CHIP_SEPARATOR, INSTRUCTIONS_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
@@ -70,7 +71,8 @@ function Card(props: { row: Instruction }) {
 function ProposalHint(props: { count: number }) {
   return (
     <p class={styles.hint} role="status">
-      {t(I18N_KEYS.INSTR_PLACE_PROPOSALS, { count: props.count })}{" "}
+      {t(I18N_KEYS.INSTR_PLACE_PROPOSALS, { count: props.count })}
+      {TEXT_SPACE}
       <LinkButton onClick={() => goTo({ kind: REQUEST.review })}>
         {t(I18N_KEYS.INSTR_PLACE_REVIEW)}
       </LinkButton>

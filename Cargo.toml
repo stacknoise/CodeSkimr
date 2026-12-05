@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/adapters/indexer",
     "crates/adapters/container",
+    "crates/egress",
     "crates/codes",
     "crates/domain",
     "crates/application",

@@ -144,8 +144,13 @@ impl ModuleResolver {
 
     /// The configuration files below `root`, relative to it, that cannot be read or are not valid
     /// (too large, not JSON): their aliases are ignored and the imports stay plain names.
-    pub fn config_problems(&self, rules: &ModulePaths, root: &Path) -> Vec<String> {
-        self.with_configs(rules, root, |project, mut configs| {
+    pub fn config_problems(
+        &self,
+        rules: &ModulePaths,
+        root: &Path,
+        excluded: &[String],
+    ) -> Vec<String> {
+        self.with_configs(rules, root, excluded, |project, mut configs| {
             configs.sort();
             configs
                 .into_iter()
@@ -163,8 +168,8 @@ impl ModuleResolver {
     /// changes when one of them is edited, added or removed, because the aliases (and with them
     /// what an import names) can then differ although no source file did (ADR 0146). Empty for a
     /// pack without a configuration file or a project without one.
-    pub fn config_state(&self, rules: &ModulePaths, root: &Path) -> String {
-        self.with_configs(rules, root, |project, configs| {
+    pub fn config_state(&self, rules: &ModulePaths, root: &Path, excluded: &[String]) -> String {
+        self.with_configs(rules, root, excluded, |project, configs| {
             let mut files = BTreeSet::new();
             for config in configs {
                 let mut seen = Vec::new();
@@ -191,6 +196,7 @@ impl ModuleResolver {
         &self,
         rules: &ModulePaths,
         root: &Path,
+        excluded: &[String],
         with: impl FnOnce(&Project, Vec<PathBuf>) -> T,
     ) -> T {
         if rules.config.is_empty() {
@@ -201,7 +207,12 @@ impl ModuleResolver {
         };
         let project = Project { root, real };
         let mut configs = Vec::new();
-        find_named(root, Path::new(ROOT_RELATIVE), &rules.config, &mut configs);
+        let search = Search {
+            root,
+            name: &rules.config,
+            excluded,
+        };
+        find_named(&search, Path::new(ROOT_RELATIVE), &mut configs);
         with(&project, configs)
     }
 
@@ -389,10 +400,30 @@ fn state_of(place: &Path) -> Vec<u8> {
     fs::read(place).unwrap_or_else(|_| MODULE_CONFIG_UNREADABLE.to_vec())
 }
 
+/// What the search for configuration files looks for and where it does not go.
+struct Search<'a> {
+    /// The project folder.
+    root: &'a Path,
+    /// The file name looked for.
+    name: &'a str,
+    /// Folder names a scan never enters (`scan.excluded_folders`).
+    excluded: &'a [String],
+}
+
+impl Search<'_> {
+    /// Whether the search goes into a folder of this name: not into a hidden folder, a package
+    /// folder or an excluded one.
+    fn enters(&self, folder: &str) -> bool {
+        !folder.starts_with(HIDDEN_FOLDER_PREFIX)
+            && !MODULE_CONFIG_SKIPPED_FOLDERS.contains(&folder)
+            && !self.excluded.iter().any(|item| item == folder)
+    }
+}
+
 /// Adds the paths (relative to `root`) of the files called `name` below `inside` to `found`. A
-/// hidden folder, a package folder and a link to a folder are not entered.
-fn find_named(root: &Path, inside: &Path, name: &str, found: &mut Vec<PathBuf>) {
-    let Ok(entries) = fs::read_dir(root.join(inside)) else {
+/// hidden folder, a package folder, an excluded folder and a link to a folder are not entered.
+fn find_named(search: &Search<'_>, inside: &Path, found: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(search.root.join(inside)) else {
         return;
     };
     for entry in entries.flatten() {
@@ -401,13 +432,10 @@ fn find_named(root: &Path, inside: &Path, name: &str, found: &mut Vec<PathBuf>) 
         };
         let text = file_name.to_string_lossy();
         let relative = inside.join(&file_name);
-        if kind.is_file() && text == name {
+        if kind.is_file() && text == search.name {
             found.push(relative);
-        } else if kind.is_dir()
-            && !text.starts_with(HIDDEN_FOLDER_PREFIX)
-            && !MODULE_CONFIG_SKIPPED_FOLDERS.contains(&text.as_ref())
-        {
-            find_named(root, &relative, name, found);
+        } else if kind.is_dir() && search.enters(&text) {
+            find_named(search, &relative, found);
         }
     }
 }
