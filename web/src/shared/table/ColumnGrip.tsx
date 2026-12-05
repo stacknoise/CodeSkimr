@@ -83,19 +83,12 @@ function applyFit(
   return true;
 }
 
-/** The handle on the right edge of a head cell: drag it or use the arrow keys to change the width of
- * the column, double-click to go back to the first widths (or, with `fit`, double click or `Enter` fit the
- * column to its content). `before` runs ahead of every change, so
- * that a table that sizes itself can fix its widths first. */
-export function ColumnGrip(props: {
+/** What a handle shows as its value, and the two ways back from a width the user set: a table that
+ * sizes itself has no width yet, so the width on the screen is the value until it has. */
+function useShown(props: {
   width: ColumnWidth;
-  name: string;
-  before?: (grip: Element) => void;
-  /** The width that fits the content of the column, or `undefined` if it cannot be measured. */
-  fit?: (grip: Element) => number | undefined;
+  fit?: ((grip: Element) => number | undefined) | undefined;
 }) {
-  const drag = useDrag(props);
-  // A table that sizes itself has no width yet: the width on the screen is the value until it has.
   const [shown, setShown] = createSignal(0);
   const reset = () => {
     props.width.reset();
@@ -109,6 +102,22 @@ export function ColumnGrip(props: {
     }
     return done;
   };
+  return { value, setShown, reset, fit };
+}
+
+/** The handle on the right edge of a head cell: drag it or use the arrow keys to change the width of
+ * the column, double-click to go back to the first widths (or, with `fit`, double click or `Enter` fit the
+ * column to its content). `before` runs ahead of every change, so
+ * that a table that sizes itself can fix its widths first. */
+export function ColumnGrip(props: {
+  width: ColumnWidth;
+  name: string;
+  before?: (grip: Element) => void;
+  /** The width that fits the content of the column, or `undefined` if it cannot be measured. */
+  fit?: (grip: Element) => number | undefined;
+}) {
+  const drag = useDrag(props);
+  const { value, setShown, reset, fit } = useShown(props);
   return (
     <span
       class={cx(styles.grip, drag.dragging() && styles.dragging)}
