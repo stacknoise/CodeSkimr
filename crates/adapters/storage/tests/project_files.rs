@@ -326,13 +326,18 @@ fn a_removal_that_was_interrupted_is_finished_at_the_next_start() {
     assert_eq!(store.overviews().unwrap().len(), 0);
 }
 
-#[test]
-fn a_question_about_a_project_does_not_wait_for_the_write_lock_of_its_file() {
+/// A catalog with one scanned project, closed again.
+fn scanned_and_closed() -> (TempDb, Project) {
     let db = TempDb::new();
     let store = open(&db.0);
     let project = register(&store, "/work/a");
     scan(&store, &project, 0);
-    drop(store);
+    (db, project)
+}
+
+#[test]
+fn a_question_about_a_project_does_not_wait_for_the_write_lock_of_its_file() {
+    let (db, project) = scanned_and_closed();
 
     // Another process (a scan, the sweep of the app) holds the write lock of the project file.
     let blocker = rusqlite::Connection::open(project_file(&db.0, &project)).unwrap();
@@ -349,11 +354,7 @@ fn a_question_about_a_project_does_not_wait_for_the_write_lock_of_its_file() {
 
 #[test]
 fn a_file_without_identity_gets_it_when_it_is_opened() {
-    let db = TempDb::new();
-    let store = open(&db.0);
-    let project = register(&store, "/work/a");
-    scan(&store, &project, 0);
-    drop(store);
+    let (db, project) = scanned_and_closed();
 
     // The format of an earlier file: no application id, no identity table.
     let file = project_file(&db.0, &project);
