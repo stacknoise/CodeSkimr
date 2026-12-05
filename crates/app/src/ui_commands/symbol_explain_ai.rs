@@ -1,0 +1,222 @@
+//! The explanation of one symbol by an AI provider (ADR 0158 step 6, ADR 0187).
+//!
+//! This is the one command that sends source text out of the machine, so it is narrow: it needs
+//! the right `explain_ai` (which MCP clients never hold) and the proof that the call comes from the
+//! UI of the app, it is not read-only (so the installation token is needed), it works only after
+//! the user switched the explanation on, and it sends the text of the one symbol and the name of
+//! its language, nothing else. Without `send` it only says what would be sent, so that the screen
+//! can show it before the first request. A text that looks like it holds a secret is never sent.
+
+use std::sync::Arc;
+
+use codeskimr_application::access;
+use codeskimr_application::config::{AiProvider, ExplainAi};
+use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::{AiExplainer, AiRequest, AnswerLanguage, DetailLevel};
+use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request, UiProof};
+use codeskimr_codes::ErrorCode;
+use codeskimr_domain::{Permission, Principal};
+use serde::{Deserialize, Serialize};
+
+use super::consts::{
+    MODE_AI, PROVIDER_ANTHROPIC, PROVIDER_LOCAL, PROVIDER_NONE, SYMBOLS_EXPLAIN_AI,
+    SYMBOLS_EXPLAIN_AI_DESCRIPTION, SYMBOLS_EXPLAIN_AI_TITLE,
+};
+use super::symbol_explain::{
+    ExplainInput, ExplainMode, SymbolCode, SymbolExplain, SymbolExplainPorts,
+};
+use crate::redact::redact;
+
+/// What the command needs.
+pub struct SymbolExplainAiPorts {
+    /// Reads the symbol and its file.
+    pub(super) explain: Arc<SymbolExplainPorts>,
+    /// Asks the provider.
+    pub(super) provider: Arc<dyn AiExplainer>,
+    /// The settings `explain.ai`.
+    pub(super) settings: ExplainAi,
+}
+
+/// The input of `symbols.explain_ai`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct AiExplainInput {
+    /// Id of the project.
+    pub project: u64,
+    /// Id of the symbol; one of `symbol` and `name` is needed.
+    #[serde(default)]
+    pub symbol: Option<u64>,
+    /// Qualified name of the symbol.
+    #[serde(default)]
+    pub name: Option<String>,
+    /// How much the answer says; "simple" if absent.
+    #[serde(default = "default_level")]
+    pub level: DetailLevel,
+    /// The language of the answer; English if absent.
+    #[serde(default = "default_language")]
+    pub answer_language: AnswerLanguage,
+    /// Whether to send. Without it nothing leaves the machine and the answer only says what would
+    /// be sent.
+    #[serde(default)]
+    pub send: bool,
+}
+
+const fn default_level() -> DetailLevel {
+    DetailLevel::Simple
+}
+
+const fn default_language() -> AnswerLanguage {
+    AnswerLanguage::En
+}
+
+/// The answer of `symbols.explain_ai`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AiExplainOut {
+    /// Always `ai`.
+    pub mode: &'static str,
+    /// Id of the symbol.
+    pub symbol: u64,
+    /// Qualified name.
+    pub name: String,
+    /// Id of the language pack.
+    pub language: String,
+    /// Whether the file changed since the newest scan (as in ADR 0099).
+    pub stale: Option<bool>,
+    /// The provider that is asked: `anthropic` or `local`.
+    pub provider: &'static str,
+    /// Number of lines that are sent.
+    pub lines: u32,
+    /// Number of characters that are sent.
+    pub chars: u32,
+    /// Whether the text was sent. `false` for a preview.
+    pub sent: bool,
+    /// The explanation; only if the text was sent.
+    pub text: Option<String>,
+    /// The model that wrote it; only if the text was sent.
+    pub model: Option<String>,
+}
+
+/// The explanation of a symbol by an AI provider.
+pub struct SymbolExplainAi {
+    pub(super) ports: Arc<SymbolExplainAiPorts>,
+}
+
+impl Command for SymbolExplainAi {
+    type Input = AiExplainInput;
+    type Output = AiExplainOut;
+
+    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
+        id: CommandId::new(SYMBOLS_EXPLAIN_AI),
+        title_key: SYMBOLS_EXPLAIN_AI_TITLE,
+        description_key: SYMBOLS_EXPLAIN_AI_DESCRIPTION,
+        shortcut: None,
+        read_only: false,
+        permission: Permission::ExplainAi,
+    };
+
+    const UI_PROOF: UiProof = UiProof::Required;
+
+    fn execute(&self, request: Request<'_, Self>) -> Result<AiExplainOut, CodedError> {
+        self.answer(*request.principal, &request.input)
+    }
+}
+
+/// The word that names the provider in the answer.
+const fn provider_label(provider: AiProvider) -> &'static str {
+    match provider {
+        AiProvider::Anthropic => PROVIDER_ANTHROPIC,
+        AiProvider::Local => PROVIDER_LOCAL,
+        AiProvider::None => PROVIDER_NONE,
+    }
+}
+
+impl SymbolExplainAi {
+    /// The answer of the command.
+    pub(super) fn answer(
+        &self,
+        principal: Principal,
+        input: &AiExplainInput,
+    ) -> Result<AiExplainOut, CodedError> {
+        access::require(&principal, Permission::ExplainAi)?;
+        let settings = &self.ports.settings;
+        if !settings.enabled {
+            return Err(CodedError::new(ErrorCode::AiExplanationSwitchedOff));
+        }
+        if settings.provider == AiProvider::None {
+            return Err(CodedError::new(ErrorCode::AiProviderNotSetUp));
+        }
+        let reader = SymbolExplain {
+            ports: Arc::clone(&self.ports.explain),
+        };
+        let code = reader.read_symbol(principal, &read_input(input))?;
+        let text = code.text();
+        check_sendable(&text, settings.max_chars)?;
+        let mut out = preview(&code, &text, settings.provider);
+        if input.send {
+            self.send(&mut out, &text, input)?;
+        }
+        Ok(out)
+    }
+
+    /// Sends the text and puts the answer into `out`.
+    fn send(
+        &self,
+        out: &mut AiExplainOut,
+        text: &str,
+        input: &AiExplainInput,
+    ) -> Result<(), CodedError> {
+        let request = AiRequest {
+            language: &out.language,
+            code: text,
+            level: input.level,
+            answer_language: input.answer_language,
+        };
+        let answer = self
+            .ports
+            .provider
+            .explain(&self.ports.settings, &request)?;
+        out.sent = true;
+        out.text = Some(answer.text);
+        out.model = Some(answer.model);
+        Ok(())
+    }
+}
+
+/// The answer that says what would be sent, before anything is.
+fn preview(code: &SymbolCode, text: &str, provider: AiProvider) -> AiExplainOut {
+    AiExplainOut {
+        mode: MODE_AI,
+        symbol: code.detail.symbol.id.get(),
+        name: code.detail.symbol.qualified_name.to_string(),
+        language: code.detail.language.to_string(),
+        stale: code.stale,
+        provider: provider_label(provider),
+        lines: u32::try_from(text.lines().count()).unwrap_or(u32::MAX),
+        chars: u32::try_from(text.chars().count()).unwrap_or(u32::MAX),
+        sent: false,
+        text: None,
+        model: None,
+    }
+}
+
+/// The input of the reading of the symbol.
+fn read_input(input: &AiExplainInput) -> ExplainInput {
+    ExplainInput {
+        project: input.project,
+        symbol: input.symbol,
+        name: input.name.clone(),
+        mode: ExplainMode::Flow,
+    }
+}
+
+/// Whether the text may leave the machine: not longer than `max_chars` (refused, not cut) and
+/// without anything that looks like a secret.
+fn check_sendable(text: &str, max_chars: u32) -> Result<(), CodedError> {
+    let longest = usize::try_from(max_chars).unwrap_or(usize::MAX);
+    if text.chars().count() > longest {
+        return Err(CodedError::new(ErrorCode::SymbolTooLongToSend));
+    }
+    if redact(text) != text {
+        return Err(CodedError::new(ErrorCode::CodeHoldsASecret));
+    }
+    Ok(())
+}

@@ -46,7 +46,7 @@ labeled_enum!(
         /// The window is where the owner confirms; asking for it never confirms anything. REST
         /// clients hold it, an MCP tool never uses it because the route is not a tool.
         OpenConfirmation => PERMISSION_OPEN_CONFIRMATION,
-        /// Send the source text of one symbol to an AI provider to have it explained (ADR 0186).
+        /// Send the source text of one symbol to an AI provider to have it explained (ADR 0187).
         /// Only the browser of the owner holds it; MCP clients never do, so no agent can make the
         /// program send source text away with `read_source` alone.
         ExplainAi => PERMISSION_EXPLAIN_AI,

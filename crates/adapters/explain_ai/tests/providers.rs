@@ -3,7 +3,7 @@
 
 use std::io::{Read, Write};
 use std::net::TcpListener;
-use std::sync::mpsc;
+use std::sync::{Arc, mpsc};
 use std::thread;
 
 use codeskimr_application::config::{AiProvider, Config, ExplainAi};
@@ -15,6 +15,8 @@ use codeskimr_application::ports::{
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::CredentialId;
 use codeskimr_explain_ai::AiProviders;
+
+type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
 struct Bytes(Vec<u8>);
 
@@ -52,50 +54,59 @@ impl CredentialStore for Store {
 }
 
 /// Serves one answer and hands back the request it got.
-fn stub(status: u16, body: &'static str) -> (String, mpsc::Receiver<String>) {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = format!("http://{}", listener.local_addr().unwrap());
+fn stub(status: u16, body: &'static str) -> TestResult<(String, mpsc::Receiver<String>)> {
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    let address = format!("http://{}", listener.local_addr()?);
     let (sender, receiver) = mpsc::channel();
     thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
-        let mut seen = Vec::new();
-        let mut chunk = [0_u8; 4096];
-        loop {
-            let read = stream.read(&mut chunk).unwrap();
-            seen.extend_from_slice(&chunk[..read]);
-            let text = String::from_utf8_lossy(&seen).to_string();
-            if let Some((head, rest)) = text.split_once("\r\n\r\n") {
-                let length = head
-                    .to_lowercase()
-                    .lines()
-                    .find_map(|l| {
-                        l.strip_prefix("content-length: ")
-                            .map(|v| v.trim().parse::<usize>().unwrap())
-                    })
-                    .unwrap_or(0);
-                if rest.len() >= length {
-                    break;
-                }
-            }
+        if let Ok(seen) = serve(&listener, status, body) {
+            sender.send(seen).ok();
         }
-        let reply = format!(
-            "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
-            body.len()
-        );
-        stream.write_all(reply.as_bytes()).unwrap();
-        sender
-            .send(String::from_utf8_lossy(&seen).to_string())
-            .unwrap();
     });
-    (address, receiver)
+    Ok((address, receiver))
 }
 
-fn settings(provider: AiProvider, endpoint: &str) -> ExplainAi {
-    let mut ai = Config::defaults().unwrap().explain.ai;
+/// Reads one request up to the end of its body and answers it.
+fn serve(listener: &TcpListener, status: u16, body: &str) -> TestResult<String> {
+    let (mut stream, _) = listener.accept()?;
+    let mut seen = Vec::new();
+    let mut chunk = [0_u8; 4096];
+    while !complete(&String::from_utf8_lossy(&seen)) {
+        let read = stream.read(&mut chunk)?;
+        seen.extend_from_slice(chunk.get(..read).unwrap_or_default());
+    }
+    let reply = format!(
+        "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    stream.write_all(reply.as_bytes())?;
+    Ok(String::from_utf8_lossy(&seen).to_string())
+}
+
+/// Whether the text holds a whole request: the head and as many body bytes as it announces.
+fn complete(text: &str) -> bool {
+    let Some((head, rest)) = text.split_once("\r\n\r\n") else {
+        return false;
+    };
+    let length = head
+        .to_lowercase()
+        .lines()
+        .find_map(|line| {
+            line.strip_prefix("content-length: ")?
+                .trim()
+                .parse::<usize>()
+                .ok()
+        })
+        .unwrap_or(0);
+    rest.len() >= length
+}
+
+fn settings(provider: AiProvider, endpoint: &str) -> TestResult<ExplainAi> {
+    let mut ai = Config::defaults()?.explain.ai;
     ai.enabled = true;
     ai.provider = provider;
     endpoint.clone_into(&mut ai.local_endpoint);
-    ai
+    Ok(ai)
 }
 
 fn request() -> AiRequest<'static> {
@@ -107,8 +118,8 @@ fn request() -> AiRequest<'static> {
     }
 }
 
-fn code(result: Result<impl std::fmt::Debug, CodedError>) -> ErrorCode {
-    result.unwrap_err().code()
+fn code(result: Result<impl std::fmt::Debug, CodedError>) -> TestResult<ErrorCode> {
+    Ok(result.err().ok_or("expected a refusal")?.code())
 }
 
 const ANTHROPIC_ANSWER: &str =
@@ -116,90 +127,96 @@ const ANTHROPIC_ANSWER: &str =
 const LOCAL_ANSWER: &str =
     r#"{"model":"l-1","choices":[{"message":{"role":"assistant","content":"It doubles x."}}]}"#;
 
+fn providers(key: Option<&'static str>) -> AiProviders<Store> {
+    AiProviders::new(Arc::new(Store(key)))
+}
+
 #[test]
-fn anthropic_gets_the_key_and_only_the_code() {
-    let (host, seen) = stub(200, ANTHROPIC_ANSWER);
-    let providers = AiProviders::new(Store(Some("sk-test-123"))).with_anthropic_host(&host);
-    let answer = providers
-        .explain(&settings(AiProvider::Anthropic, ""), &request())
-        .unwrap();
+fn anthropic_gets_the_key_and_only_the_code() -> TestResult {
+    let (host, seen) = stub(200, ANTHROPIC_ANSWER)?;
+    let providers = providers(Some("sk-test-123")).with_anthropic_host(&host);
+    let answer = providers.explain(&settings(AiProvider::Anthropic, "")?, &request())?;
     assert_eq!(
         (answer.text.as_str(), answer.model.as_str()),
         ("It doubles x.", "m-1")
     );
-    let sent = seen.recv().unwrap();
+    let sent = seen.recv()?;
     assert!(sent.starts_with("POST /v1/messages "));
     assert!(sent.to_lowercase().contains("x-api-key: sk-test-123"));
     assert!(sent.contains("int Twice(int x) => x * 2;"));
     assert!(sent.contains("csharp"));
+    Ok(())
 }
 
 #[test]
-fn anthropic_without_a_stored_key_is_not_set_up() {
-    let providers = AiProviders::new(Store(None));
-    let result = providers.explain(&settings(AiProvider::Anthropic, ""), &request());
-    assert_eq!(code(result), ErrorCode::AiProviderNotSetUp);
+fn anthropic_without_a_stored_key_is_not_set_up() -> TestResult {
+    let result = providers(None).explain(&settings(AiProvider::Anthropic, "")?, &request());
+    assert_eq!(code(result)?, ErrorCode::AiProviderNotSetUp);
+    Ok(())
 }
 
 #[test]
-fn no_provider_sends_nothing() {
-    let providers = AiProviders::new(Store(Some("k")));
-    let result = providers.explain(&settings(AiProvider::None, ""), &request());
-    assert_eq!(code(result), ErrorCode::AiProviderNotSetUp);
+fn no_provider_sends_nothing() -> TestResult {
+    let result = providers(Some("k")).explain(&settings(AiProvider::None, "")?, &request());
+    assert_eq!(code(result)?, ErrorCode::AiProviderNotSetUp);
+    Ok(())
 }
 
 #[test]
-fn a_wrong_key_is_a_refusal_and_a_busy_server_is_retryable() {
-    let (host, _seen) = stub(401, "{}");
-    let providers = AiProviders::new(Store(Some("bad"))).with_anthropic_host(&host);
-    let result = providers.explain(&settings(AiProvider::Anthropic, ""), &request());
-    assert_eq!(code(result), ErrorCode::AiProviderRefused);
-    let (host, _seen) = stub(529, "{}");
-    let providers = AiProviders::new(Store(Some("k"))).with_anthropic_host(&host);
-    let result = providers.explain(&settings(AiProvider::Anthropic, ""), &request());
-    assert_eq!(code(result), ErrorCode::AiProviderUnreachable);
+fn a_wrong_key_is_a_refusal_and_a_busy_server_is_retryable() -> TestResult {
+    let (host, _seen) = stub(401, "{}")?;
+    let result = providers(Some("bad"))
+        .with_anthropic_host(&host)
+        .explain(&settings(AiProvider::Anthropic, "")?, &request());
+    assert_eq!(code(result)?, ErrorCode::AiProviderRefused);
+    let (host, _seen) = stub(529, "{}")?;
+    let result = providers(Some("k"))
+        .with_anthropic_host(&host)
+        .explain(&settings(AiProvider::Anthropic, "")?, &request());
+    assert_eq!(code(result)?, ErrorCode::AiProviderUnreachable);
+    Ok(())
 }
 
 #[test]
-fn an_answer_without_text_is_a_refusal() {
-    let (host, _seen) = stub(200, r#"{"content":[]}"#);
-    let providers = AiProviders::new(Store(Some("k"))).with_anthropic_host(&host);
-    let result = providers.explain(&settings(AiProvider::Anthropic, ""), &request());
-    assert_eq!(code(result), ErrorCode::AiProviderRefused);
+fn an_answer_without_text_is_a_refusal() -> TestResult {
+    let (host, _seen) = stub(200, r#"{"content":[]}"#)?;
+    let result = providers(Some("k"))
+        .with_anthropic_host(&host)
+        .explain(&settings(AiProvider::Anthropic, "")?, &request());
+    assert_eq!(code(result)?, ErrorCode::AiProviderRefused);
+    Ok(())
 }
 
 #[test]
-fn the_local_model_is_asked_without_a_key() {
-    let (host, seen) = stub(200, LOCAL_ANSWER);
-    let providers = AiProviders::new(Store(None));
-    let answer = providers
-        .explain(&settings(AiProvider::Local, &host), &request())
-        .unwrap();
+fn the_local_model_is_asked_without_a_key() -> TestResult {
+    let (host, seen) = stub(200, LOCAL_ANSWER)?;
+    let answer = providers(None).explain(&settings(AiProvider::Local, &host)?, &request())?;
     assert_eq!(answer.text, "It doubles x.");
-    let sent = seen.recv().unwrap();
+    let sent = seen.recv()?;
     assert!(sent.starts_with("POST /v1/chat/completions "));
     assert!(!sent.to_lowercase().contains("x-api-key"));
+    Ok(())
 }
 
 #[test]
-fn a_local_endpoint_that_is_not_loopback_is_refused_before_anything_is_sent() {
-    let providers = AiProviders::new(Store(None));
+fn a_local_endpoint_that_is_not_loopback_is_refused_before_anything_is_sent() -> TestResult {
     for endpoint in [
         "http://192.0.2.1:11434",
         "https://example.com",
         "http://localhost.example.com",
     ] {
-        let result = providers.explain(&settings(AiProvider::Local, endpoint), &request());
-        assert_eq!(code(result), ErrorCode::AiProviderNotSetUp, "{endpoint}");
+        let result = providers(None).explain(&settings(AiProvider::Local, endpoint)?, &request());
+        assert_eq!(code(result)?, ErrorCode::AiProviderNotSetUp, "{endpoint}");
     }
+    Ok(())
 }
 
 #[test]
-fn a_dead_endpoint_is_unreachable() {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = format!("http://{}", listener.local_addr().unwrap());
+fn a_dead_endpoint_is_unreachable() -> TestResult {
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    let address = format!("http://{}", listener.local_addr()?);
     drop(listener);
-    let providers = AiProviders::new(Store(None));
-    let result = providers.explain(&settings(AiProvider::Local, &address), &request());
-    assert_eq!(code(result), ErrorCode::AiProviderUnreachable);
+    let result = providers(None).explain(&settings(AiProvider::Local, &address)?, &request());
+    assert_eq!(code(result)?, ErrorCode::AiProviderUnreachable);
+    Ok(())
 }

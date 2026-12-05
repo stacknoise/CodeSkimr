@@ -454,6 +454,7 @@ dependencies = [
  "codeskimr_codes",
  "codeskimr_container",
  "codeskimr_domain",
+ "codeskimr_explain_ai",
  "codeskimr_fsguard",
  "codeskimr_i18n",
  "codeskimr_indexer",

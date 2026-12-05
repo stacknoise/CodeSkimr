@@ -6,14 +6,23 @@ use codeskimr_application::ports::{AiAnswer, AiRequest};
 use codeskimr_codes::ErrorCode;
 use reqwest::Url;
 use reqwest::header::{HeaderName, HeaderValue};
-use serde::Deserialize;
-use serde_json::json;
+use serde::{Deserialize, Serialize};
 
 use crate::consts::{
     ANTHROPIC_HOST, ANTHROPIC_KEY_HEADER, ANTHROPIC_PATH, ANTHROPIC_VERSION,
     ANTHROPIC_VERSION_HEADER, ROLE_USER,
 };
-use crate::{http, prompt};
+use crate::http;
+use crate::prompt::{self, Message};
+
+/// The request body.
+#[derive(Serialize)]
+struct Body<'a> {
+    model: &'a str,
+    max_tokens: u32,
+    system: String,
+    messages: Vec<Message>,
+}
 
 #[derive(Deserialize)]
 struct Reply {
@@ -43,17 +52,25 @@ pub fn ask(
     .map_err(|_| CodedError::new(ErrorCode::AiProviderNotSetUp))?;
     let mut key =
         HeaderValue::from_str(key).map_err(|_| CodedError::new(ErrorCode::AiProviderNotSetUp))?;
-    let body = json!({
-        "model": settings.anthropic_model,
-        "max_tokens": settings.max_output_tokens,
-        "system": prompt::instruction(request),
-        "messages": [{ "role": ROLE_USER, "content": prompt::message(request) }],
-    });
+    let body = Body {
+        model: &settings.anthropic_model,
+        max_tokens: settings.max_output_tokens,
+        system: prompt::instruction(request),
+        messages: vec![Message {
+            role: ROLE_USER,
+            content: prompt::message(request),
+        }],
+    };
     let client = http::client(settings.timeout_seconds, true)?;
     key.set_sensitive(true);
     let name = HeaderName::from_static(ANTHROPIC_KEY_HEADER);
     let headers = vec![(name, key), version_header()];
-    let text = http::post_json(&client, url, headers, body.to_string())?;
+    let text = http::post_json(
+        &client,
+        url,
+        headers,
+        serde_json::to_string(&body).map_err(|_| CodedError::new(ErrorCode::AiProviderNotSetUp))?,
+    )?;
     parse(&text, &settings.anthropic_model)
 }
 

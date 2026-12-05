@@ -44,7 +44,9 @@ mod tools;
 mod usages;
 mod version;
 
-pub use ai::{AiAnswer, AiExplainer, AiRequest, AnswerLanguage, DetailLevel};
+pub use ai::{
+    AiAnswer, AiExplainer, AiProvider, AiRequest, AnswerLanguage, DetailLevel, ExplainAi,
+};
 pub use analysis::{
     AnalyzeRequest, FileAnalyzer, FileFacts, MetricsCalculator, PendingReference, Reach, Receiver,
     ReferenceResolver, Resolution, SnippetFingerprinter, StartingFolders, SymbolFingerprints,

@@ -340,7 +340,7 @@ max_references = 600000
 # folded, and a click unfolds one.
 max_nodes = 60
 
-# The explanation by an AI provider (ADR 0186). Off by default: nothing is sent until the user switches
+# The explanation by an AI provider (ADR 0187). Off by default: nothing is sent until the user switches
 # it on and chooses a provider. Only the source text of the one symbol that is explained is sent, never other
 # files, paths or the project name. The API key is not here; it lives in the key store of the system.
 [explain.ai]

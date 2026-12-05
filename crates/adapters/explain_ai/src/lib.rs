@@ -1,4 +1,4 @@
-//! Asks an AI provider to explain the code of one symbol (ADR 0158 step 6, ADR 0186).
+//! Asks an AI provider to explain the code of one symbol (ADR 0158 step 6, ADR 0187).
 //!
 //! This is the only adapter that sends source text out of the machine. It sends the text of one
 //! symbol and the name of its language, never a path, a project name or other files. A remote
@@ -12,6 +12,8 @@ mod http;
 mod local;
 mod prompt;
 
+use std::sync::Arc;
+
 use codeskimr_application::config::{AiProvider, ExplainAi};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{AiAnswer, AiExplainer, AiRequest, AuthError, CredentialStore};
@@ -22,16 +24,16 @@ pub use consts::ANTHROPIC_CREDENTIAL;
 pub use endpoint::loopback_url;
 
 /// The providers, with the store that holds the API key.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct AiProviders<S> {
-    credentials: S,
+    credentials: Arc<S>,
     anthropic_host: Option<String>,
 }
 
 impl<S: CredentialStore> AiProviders<S> {
     /// The providers that read their API key from `credentials`.
     #[must_use]
-    pub const fn new(credentials: S) -> Self {
+    pub const fn new(credentials: Arc<S>) -> Self {
         Self {
             credentials,
             anthropic_host: None,

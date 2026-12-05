@@ -1,10 +1,10 @@
-//! Which addresses count as local (ADR 0158 step 6, ADR 0186).
+//! Which addresses count as local (ADR 0158 step 6, ADR 0187).
 
 use std::net::IpAddr;
 
 use reqwest::Url;
 
-use crate::consts::{LOCALHOST, SCHEME_HTTP, SCHEME_HTTPS};
+use crate::consts::{BRACKET_CLOSE, BRACKET_OPEN, LOCALHOST, SCHEME_HTTP, SCHEME_HTTPS};
 
 /// The address if it names this machine: a loopback IP address or `localhost`, with `http` or
 /// `https`. Any other host is a remote provider and is refused for the local endpoint.
@@ -19,7 +19,9 @@ pub fn loopback_url(text: &str) -> Option<Url> {
 
 /// Whether the host (an IPv6 address comes in brackets) is `localhost` or a loopback address.
 fn is_loopback_host(host: &str) -> bool {
-    let bare = host.trim_start_matches('[').trim_end_matches(']');
+    let bare = host
+        .trim_start_matches(BRACKET_OPEN)
+        .trim_end_matches(BRACKET_CLOSE);
     if bare.eq_ignore_ascii_case(LOCALHOST) {
         return true;
     }

@@ -5,11 +5,20 @@ use codeskimr_application::config::ExplainAi;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{AiAnswer, AiRequest};
 use codeskimr_codes::ErrorCode;
-use serde::Deserialize;
-use serde_json::json;
+use serde::{Deserialize, Serialize};
 
 use crate::consts::{LOCAL_PATH, ROLE_SYSTEM, ROLE_USER, SLASH};
-use crate::{endpoint, http, prompt};
+use crate::prompt::{self, Message};
+use crate::{endpoint, http};
+
+/// The request body.
+#[derive(Serialize)]
+struct Body<'a> {
+    model: &'a str,
+    max_tokens: u32,
+    stream: bool,
+    messages: [Message; 2],
+}
 
 #[derive(Deserialize)]
 struct Reply {
@@ -21,11 +30,11 @@ struct Reply {
 
 #[derive(Deserialize)]
 struct Choice {
-    message: Message,
+    message: ReplyMessage,
 }
 
 #[derive(Deserialize)]
-struct Message {
+struct ReplyMessage {
     #[serde(default)]
     content: Option<String>,
 }
@@ -37,17 +46,25 @@ pub fn ask(settings: &ExplainAi, request: &AiRequest<'_>) -> Result<AiAnswer, Co
     let url = base
         .join(LOCAL_PATH.trim_start_matches(SLASH))
         .map_err(|_| CodedError::new(ErrorCode::AiProviderNotSetUp))?;
-    let body = json!({
-        "model": settings.local_model,
-        "max_tokens": settings.max_output_tokens,
-        "stream": false,
-        "messages": [
-            { "role": ROLE_SYSTEM, "content": prompt::instruction(request) },
-            { "role": ROLE_USER, "content": prompt::message(request) },
+    let body = Body {
+        model: &settings.local_model,
+        max_tokens: settings.max_output_tokens,
+        stream: false,
+        messages: [
+            Message {
+                role: ROLE_SYSTEM,
+                content: prompt::instruction(request),
+            },
+            Message {
+                role: ROLE_USER,
+                content: prompt::message(request),
+            },
         ],
-    });
+    };
+    let body =
+        serde_json::to_string(&body).map_err(|_| CodedError::new(ErrorCode::AiProviderNotSetUp))?;
     let client = http::client(settings.timeout_seconds, false)?;
-    let text = http::post_json(&client, url, Vec::new(), body.to_string())?;
+    let text = http::post_json(&client, url, Vec::new(), body)?;
     parse(&text, &settings.local_model)
 }
 

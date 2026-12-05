@@ -51,3 +51,7 @@ pub const ANSWER_DE: &str = "Write the answer in German.";
 pub const ANSWER_EN: &str = "Write the answer in English.";
 /// Introduces the name of the language of the code.
 pub const LANGUAGE_LINE: &str = "The code is written in: ";
+/// The bracket that opens an IPv6 host in an address.
+pub const BRACKET_OPEN: char = '[';
+/// The bracket that closes an IPv6 host in an address.
+pub const BRACKET_CLOSE: char = ']';

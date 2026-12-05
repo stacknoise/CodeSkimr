@@ -79,6 +79,20 @@ pub const SYMBOLS_EXPLAIN_TITLE: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_TITLE;
 pub const SYMBOLS_EXPLAIN_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_DESCRIPTION;
 /// Most lines of a file that the explanation reads; a longer file is not covered.
 pub const EXPLAIN_FILE_MAX_LINES: u32 = 100_000;
+/// Id of the command that explains the code of a symbol with an AI provider (ADR 0187).
+pub const SYMBOLS_EXPLAIN_AI: &str = "symbols.explain_ai";
+/// Title key of `symbols.explain_ai`.
+pub const SYMBOLS_EXPLAIN_AI_TITLE: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_AI_TITLE;
+/// Description key of `symbols.explain_ai`.
+pub const SYMBOLS_EXPLAIN_AI_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_AI_DESCRIPTION;
+/// The word the answer names the AI view by.
+pub const MODE_AI: &str = "ai";
+/// The word the answer names the provider Anthropic by.
+pub const PROVIDER_ANTHROPIC: &str = "anthropic";
+/// The word the answer names a local model by.
+pub const PROVIDER_LOCAL: &str = "local";
+/// The word the answer names a missing provider by.
+pub const PROVIDER_NONE: &str = "none";
 /// The word the answer names the flow view by.
 pub const MODE_FLOW: &str = "flow";
 /// What joins the lines of a file into its text.

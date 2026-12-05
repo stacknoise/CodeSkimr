@@ -1,6 +1,6 @@
 [package]
 name = "codeskimr_explain_ai"
-description = "Asks an AI provider to explain the code of one symbol (ADR 0186). The only adapter that sends source text out."
+description = "Asks an AI provider to explain the code of one symbol (ADR 0187). The only adapter that sends source text out."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

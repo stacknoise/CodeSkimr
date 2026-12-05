@@ -145,6 +145,12 @@ export type ErrorCode =
   | "XPL-202"
   | "XPL-501"
   | "XPL-301"
+  | "XPL-401"
+  | "XPL-403"
+  | "XPL-402"
+  | "XPL-502"
+  | "XPL-601"
+  | "XPL-602"
 ;
 
 /** Static data of one error code. */
@@ -306,4 +312,10 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "XPL-202": { id: "XPL-202", name: "language_not_covered", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-202" },
   "XPL-501": { id: "XPL-501", name: "file_too_long_to_explain", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-501" },
   "XPL-301": { id: "XPL-301", name: "file_changed_since_scan", group: "XPL", class: "conflict", severity: "error", retryable: true, description: "The file of the symbol changed since the newest scan and its lines no longer fit the symbol, so no flow diagram can be drawn; a new scan makes the symbol match the file again (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-301" },
+  "XPL-401": { id: "XPL-401", name: "ai_explanation_switched_off", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The AI explanation is switched off in the settings, so no source text is sent (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-401" },
+  "XPL-403": { id: "XPL-403", name: "code_holds_a_secret", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The source text of the symbol looks like it holds a secret (a key, a token, a password), so it is never sent to an AI provider (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-403" },
+  "XPL-402": { id: "XPL-402", name: "ai_provider_not_set_up", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The AI explanation is on, but no provider is chosen, or the provider needs an API key that is not stored yet (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-402" },
+  "XPL-502": { id: "XPL-502", name: "symbol_too_long_to_send", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The source text of the symbol is longer than explain.ai.max_chars, so it is refused and not cut (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-502" },
+  "XPL-601": { id: "XPL-601", name: "ai_provider_unreachable", group: "XPL", class: "external", severity: "error", retryable: true, description: "The AI provider did not answer: the connection failed or timed out (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-601" },
+  "XPL-602": { id: "XPL-602", name: "ai_provider_refused", group: "XPL", class: "external", severity: "error", retryable: false, description: "The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-602" },
 };

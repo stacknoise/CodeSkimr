@@ -146,6 +146,9 @@ mod symbol_compare;
 #[cfg(test)]
 mod symbol_compare_tests;
 mod symbol_explain;
+mod symbol_explain_ai;
+#[cfg(test)]
+mod symbol_explain_ai_tests;
 #[cfg(test)]
 mod symbol_explain_tests;
 mod syntax_errors;
@@ -176,6 +179,7 @@ use codeskimr_application::ports::{IndexRunner, ProjectToolCheck};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_cli::GlobalOptions;
 use codeskimr_domain::{Author, LanguageId, Principal};
+use codeskimr_explain_ai::AiProviders;
 use codeskimr_i18n::Messages;
 use codeskimr_parsing::{
     Blake3Digest, LanguagePacks, PackPatternLanguages, TreeSitterFlowReader, TreeSitterHighlighter,
@@ -293,6 +297,7 @@ pub(crate) use symbol_compare::{CompareSymbolsInput, SideInput};
 use symbol_compare::{SymbolCompare, SymbolComparePorts};
 pub(crate) use symbol_explain::{ExplainInput, ExplainMode};
 use symbol_explain::{SymbolExplain, SymbolExplainPorts};
+use symbol_explain_ai::{SymbolExplainAi, SymbolExplainAiPorts};
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
 use ui_settings::{GetUiSettings, SetIndexerMemory, SetSettingValue};
@@ -569,6 +574,7 @@ fn register_views(
     )?;
     register_symbol_compare(registry, catalog, config, locations)?;
     register_symbol_explain(registry, catalog, config, locations)?;
+    register_symbol_explain_ai(registry, catalog, (config, locations), &context.secrets)?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
     register_log(registry, locations)?;
@@ -1114,6 +1120,7 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ExplorerSource>()?;
     api.expose::<SymbolCompare>()?;
     api.expose::<SymbolExplain>()?;
+    api.expose::<SymbolExplainAi>()?;
     api.expose::<CodeHighlight>()?;
     api.expose::<SearchQuery>()?;
     api.expose::<SearchConstants>()?;
@@ -1706,6 +1713,26 @@ fn register_symbol_explain(
         registry,
         SymbolExplain {
             ports: symbol_explain_ports(store, config, locations),
+        },
+    )
+}
+
+/// The command that explains a symbol with an AI provider (ADR 0187).
+// codeskimr: allow CHK-102 registers the one command of its area, as the sibling for another command does
+fn register_symbol_explain_ai(
+    registry: &mut Registry,
+    store: &Arc<SqliteStore>,
+    (config, locations): (&Config, &Locations),
+    secrets: &Arc<Secrets>,
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        SymbolExplainAi {
+            ports: Arc::new(SymbolExplainAiPorts {
+                explain: symbol_explain_ports(store, config, locations),
+                provider: Arc::new(AiProviders::new(Arc::clone(secrets))),
+                settings: config.explain.ai.clone(),
+            }),
         },
     )
 }

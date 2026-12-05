@@ -27,3 +27,17 @@ The code is read from the project folder as it is now, the symbol comes from the
 ## Setting
 
 `explain.flow.max_nodes` in `config/default.toml` (positive). It is editable in the dialog "Parameter" (table `explain`, counts from the next start of the program, ADR 0118).
+
+## The AI explanation (ADR 0187)
+
+The command `symbols.explain_ai` has an AI provider explain one function, method or constructor. It is the only place in the program where source text leaves the machine, so it is narrow:
+
+- **Off by default.** Nothing is sent until `explain.ai.enabled` is `true` and a provider is chosen (`explain.ai.provider`: `anthropic` or `local`). Without the switch the command answers `XPL-401`, without a provider `XPL-402`. The switch and the limits cannot be changed through the dialog "Parameter"; they are set in the configuration file (the screen for them follows).
+- **Only the UI.** The command is not read-only, needs the right `explain_ai` (held by the page in the browser and the owner at the terminal, never by an MCP channel) and the proof that the call comes from the UI. Over the console, MCP, or REST without the proof it answers `API-402`.
+- **Only one symbol.** What is sent is the source text of the one symbol and the name of its language. No path, no project name, no other file. A text longer than `explain.ai.max_chars` (8000) is refused with `XPL-502`, never cut. A text that looks like it holds a secret (the masking of the log would change it) is refused with `XPL-403`.
+- **Preview.** Input `send` is `false` by default. Then nothing is sent, and the answer says the provider, the number of `lines` and `chars` that would be sent. With `send: true` the text is sent and the answer holds `text` and `model`.
+- **Anthropic.** `explain.ai.provider = "anthropic"` asks the API of Anthropic with the model `explain.ai.anthropic_model`. The API key is read from the key store of the system under the credential name `explain-ai-anthropic`; it is never in a file, an error or a log line. A missing key is `XPL-402`.
+- **Local model.** `explain.ai.provider = "local"` asks `explain.ai.local_endpoint` (default `http://127.0.0.1:11434`, the address of Ollama) with the model `explain.ai.local_model`. The endpoint speaks the chat form of the OpenAI API (`/v1/chat/completions`). Only a loopback address (`127.0.0.1`, `::1`, `localhost`) counts as local; any other host is refused with `XPL-402`.
+- **Failures.** The provider does not answer in `explain.ai.timeout_seconds`, is overloaded or broken: `XPL-601` (try again). It refuses, for example a wrong key or an unknown model, or answers without text: `XPL-602`.
+
+Input: `project`, `symbol` or `name` as for `symbols.explain`, `level` (`simple`, the default, or `precise`), `answer_language` (`en`, the default, or `de`) and `send`.

@@ -1,11 +1,21 @@
 //! What is sent: the instruction and the code, built from the request and nothing else.
 
 use codeskimr_application::ports::{AiRequest, AnswerLanguage, DetailLevel};
+use serde::Serialize;
 
 use crate::consts::{
     ANSWER_DE, ANSWER_EN, BACKTICK, INSTRUCTION, LANGUAGE_LINE, LEVEL_PRECISE, LEVEL_SIMPLE,
     MIN_FENCE, NEWLINE, SPACE,
 };
+
+/// A message of the conversation with the model.
+#[derive(Serialize)]
+pub struct Message {
+    /// Who speaks: `system` or `user`.
+    pub role: &'static str,
+    /// The text.
+    pub content: String,
+}
 
 /// The instruction to the model for this level and answer language.
 #[must_use]

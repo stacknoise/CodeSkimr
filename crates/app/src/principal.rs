@@ -4,7 +4,7 @@
 //! command line run on the user's own machine at the user's own terminal, so the caller is the
 //! local owner. `codeskimr mcp` and the MCP endpoint answer agents (runs as [`remote_client`], which may not
 //! confirm or start an indexer); the commands of the HTTP layer of `codeskimr serve` answer the
-//! browser (runs as [`browser_client`], which may explain code with an AI provider (ADR 0186) and start an indexer for a confirmed project but never
+//! browser (runs as [`browser_client`], which may explain code with an AI provider (ADR 0187) and start an indexer for a confirmed project but never
 //! confirm; ADR 0033, decisions 5 and 13, ADR 0072). A team server resolves the
 //! principal of every request from its credentials instead and never calls this.
 

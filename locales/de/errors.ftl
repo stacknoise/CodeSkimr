@@ -148,3 +148,4 @@ error-XPL-402 = Es ist kein KI-Anbieter eingerichtet. Bitte einen Anbieter wähl
 error-XPL-502 = Der Code dieses Symbols ist zu lang, um ihn an einen KI-Anbieter zu senden. Er wurde weder gesendet noch gekürzt.
 error-XPL-601 = Der KI-Anbieter hat nicht geantwortet. Bitte Verbindung oder lokalen Endpunkt prüfen und es noch einmal versuchen.
 error-XPL-602 = Der KI-Anbieter hat die Anfrage abgelehnt. Bitte API-Schlüssel und Modellnamen in den Einstellungen prüfen.
+error-XPL-403 = Dieser Code sieht aus, als enthalte er ein Geheimnis wie einen Schlüssel oder ein Passwort, deshalb wird er nicht an einen KI-Anbieter gesendet.
