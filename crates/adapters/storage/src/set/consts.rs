@@ -216,5 +216,7 @@ pub const INSTRUCTION_STATE_DELETE_PROJECT: &str =
 
 /// Name of the thread that deletes hidden snapshots (ADR 0179).
 pub const SWEEP_THREAD_NAME: &str = "codeskimr-sweep";
+/// The name that the debug output of the observer of the sweeps shows.
+pub const SWEEP_WATCH_NAME: &str = "SweepWatch";
 /// Log event of a sweep that failed; the next one finishes the work.
 pub const LOG_SWEEP_FAILED: &str = "sweep_failed";

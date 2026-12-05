@@ -8,7 +8,7 @@ use std::thread::{self, JoinHandle};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::ProjectId;
 
-use super::consts::{LOG_SWEEP_FAILED, SWEEP_THREAD_NAME};
+use super::consts::{LOG_SWEEP_FAILED, SWEEP_THREAD_NAME, SWEEP_WATCH_NAME};
 use crate::store::ProjectDb;
 
 /// What one sweep of a project does; it looks at the flag between two writes.
@@ -47,7 +47,9 @@ struct Watch(Option<SweepObserver>);
 
 impl std::fmt::Debug for Watch {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.debug_struct("Watch").finish_non_exhaustive()
+        formatter
+            .debug_struct(SWEEP_WATCH_NAME)
+            .finish_non_exhaustive()
     }
 }
 
