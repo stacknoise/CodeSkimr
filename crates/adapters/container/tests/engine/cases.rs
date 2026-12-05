@@ -263,6 +263,20 @@ fn an_internal_network_with_a_container_that_also_has_a_way_out_is_removed_with_
     assert!(engine.remove_run(run));
 }
 
+/// The calls whose answers show what the engine still holds of the run of the network test.
+fn diagnostic_calls() -> Vec<Vec<&'static str>> {
+    let label = "label=codeskimr.run=netcase1";
+    vec![
+        vec!["ps", "--all", "--format", "{{.ID}} {{.Names}} {{.Labels}}"],
+        vec!["network", "ls", "--format", "{{.Name}} {{.Labels}}"],
+        vec!["volume", "ls", "--format", "{{.Name}} {{.Labels}}"],
+        vec!["network", "ls", "--quiet", "--filter", label],
+        vec!["network", "rm", "--force", "codeskimr-netcase1-net"],
+        vec!["volume", "ls", "--quiet", "--filter", label],
+        vec!["ps", "--all", "--quiet", "--filter", label],
+    ]
+}
+
 /// What the engine still lists after a clean-up that did not succeed, for the message of a failure.
 fn what_is_left() -> String {
     let program = match kind() {
@@ -270,33 +284,7 @@ fn what_is_left() -> String {
         EngineKind::Docker => "docker",
     };
     let mut text = String::new();
-    for args in [
-        vec!["ps", "--all", "--format", "{{.ID}} {{.Names}} {{.Labels}}"],
-        vec!["network", "ls", "--format", "{{.Name}} {{.Labels}}"],
-        vec!["volume", "ls", "--format", "{{.Name}} {{.Labels}}"],
-        vec![
-            "network",
-            "ls",
-            "--quiet",
-            "--filter",
-            "label=codeskimr.run=netcase1",
-        ],
-        vec!["network", "rm", "--force", "codeskimr-netcase1-net"],
-        vec![
-            "volume",
-            "ls",
-            "--quiet",
-            "--filter",
-            "label=codeskimr.run=netcase1",
-        ],
-        vec![
-            "ps",
-            "--all",
-            "--quiet",
-            "--filter",
-            "label=codeskimr.run=netcase1",
-        ],
-    ] {
+    for args in diagnostic_calls() {
         let out = std::process::Command::new(program).args(&args).output();
         let shown = out.map_or_else(
             |error| error.to_string(),
