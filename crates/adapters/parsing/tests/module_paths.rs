@@ -320,6 +320,69 @@ mod tests {
         );
     }
 
+    use codeskimr_domain::{LanguageId, RelativePath};
+
+    fn path(text: &str) -> RelativePath {
+        RelativePath::new(text).expect("path")
+    }
+
+    /// The files of `candidates` whose imports could name the `moved` file.
+    fn naming(root: &Path, moved: &str, candidates: &[&str]) -> Vec<String> {
+        let language = LanguageId::new("typescript").expect("language");
+        let candidates: Vec<RelativePath> = candidates.iter().map(|file| path(file)).collect();
+        repository_analyzer()
+            .files_naming_moved(root, &language, &[path(moved)], &candidates)
+            .iter()
+            .map(|file| file.as_str().to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn only_files_that_mention_the_new_file_are_analysed_again() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "src/a.ts", r#"import { x } from "./Settings";"#);
+        write(root, "src/b.ts", r#"import { y } from "./other";"#);
+        write(root, "src/c.ts", r#"import { z } from "../ui";"#);
+        let files = ["src/a.ts", "src/b.ts", "src/c.ts"];
+        assert_eq!(naming(root, "src/settings.ts", &files), ["src/a.ts"]);
+        assert_eq!(
+            naming(root, "src/ui/index.tsx", &files),
+            ["src/c.ts"],
+            "an index file is named by its folder"
+        );
+    }
+
+    #[test]
+    fn an_alias_without_a_star_counts_as_a_word_of_every_moved_file() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(
+            root,
+            "tsconfig.json",
+            r#"{ "compilerOptions": { "paths": { "tool": ["lib/impl.ts"] } } }"#,
+        );
+        write(root, "src/a.ts", r#"import { x } from "tool";"#);
+        write(root, "src/b.ts", r#"import { y } from "./other";"#);
+        assert_eq!(
+            naming(root, "lib/impl.ts", &["src/a.ts", "src/b.ts"]),
+            ["src/a.ts"]
+        );
+    }
+
+    #[test]
+    fn an_alias_whose_target_hides_the_file_name_names_every_file() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(
+            root,
+            "tsconfig.json",
+            r#"{ "compilerOptions": { "paths": { "@x/*": ["x/*/main.ts"] } } }"#,
+        );
+        write(root, "src/a.ts", "const a = 1;");
+        assert_eq!(naming(root, "x/foo/main.ts", &["src/a.ts"]), ["src/a.ts"]);
+    }
+
     /// The naming rules of a folder with only the TypeScript manifest, whose `index` is `index`.
     fn naming_rules_with(index: &str) -> String {
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages/typescript");

@@ -38,6 +38,7 @@ mod flow;
 mod function_type_annotation;
 mod grammar;
 mod highlight;
+mod import_filter;
 mod indexer;
 mod lines;
 mod location;
