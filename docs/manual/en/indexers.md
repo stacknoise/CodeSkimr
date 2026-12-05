@@ -105,6 +105,15 @@ Some indexers need a project file in their working folder (`Cargo.toml` for rust
 
 An index counts for a file only while its content is the one at indexing time. After a run CodeSkimr compares the files with the disk again; files you changed in the meantime keep level 1 and are reported as changed. A file you edit later falls back to level 1 (unchecked) until level 2 runs again, with the next `codeskimr scan`.
 
+## Containers (optional, per project)
+
+Level 2 can run in a container instead of on your machine (ADR 0138). The global setting `level2.runtime` only turns it on (`native` is the default); no language pack names a container image yet, so nothing runs in a container today. The engine and the release of a root daemon are chosen **per project**:
+
+- `codeskimr level2 container <project> docker|podman|none` chooses the engine for the project, or forgets the choice with `none`. Without a choice no container run starts.
+- `codeskimr level2 container-root <project>` releases a daemon that runs as root (the usual Docker Engine). It needs a terminal, prints a warning and starts only if you type the name of the project. `--withdraw` takes the release back at once. Rootless Docker, rootless Podman and Docker Desktop need no release.
+
+The choice and the release are bound to the source, location and branch of the project and end when the project is pointed elsewhere. See `docs/cli.md` and `docs/level2-container.md`.
+
 ## Errors
 
 `RES-201` indexer or toolchain missing or too old, `RES-501` index too large, `RES-502` timeout, `RES-503` output too large, `RES-504` memory limit, `RES-601` the indexer could not be started or failed, `RES-101` the index is corrupt, `RES-303` level 2 would create too many symbols of its own, `RES-302` too few occurrences map onto your symbols, `SEC-301` level 2 is not enabled and confirmed, `SEC-403` the caller may not confirm or start indexers, `PRJ-303` the scan was cancelled. In all of them level 1 stays. See [Error codes](errors.md).
