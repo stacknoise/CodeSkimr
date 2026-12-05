@@ -227,6 +227,30 @@ pub enum Level2Action {
         /// Id of the project, or the folder or Git URL it was scanned from.
         project: String,
     },
+    /// Chooses the container engine of the project, or forgets the choice (ADR 0138).
+    Container {
+        /// Id of the project, or the folder or Git URL it was scanned from.
+        project: String,
+        /// The engine; `None` forgets the choice.
+        engine: Option<ContainerEngineArg>,
+    },
+    /// Releases a daemon that runs as root for the containers of the project after the user typed
+    /// its name, or takes the release back (ADR 0138, point 4).
+    ContainerRoot {
+        /// Id of the project, or the folder or Git URL it was scanned from.
+        project: String,
+        /// Take the release back instead of giving it.
+        withdraw: bool,
+    },
+}
+
+/// The container engines the command line names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContainerEngineArg {
+    /// Docker Engine or Docker Desktop.
+    Docker,
+    /// Podman.
+    Podman,
 }
 
 /// A symbol as the command line names it.

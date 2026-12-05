@@ -18,6 +18,7 @@ codeskimr_codes = { path = "../codes" }
 codeskimr_parsing = { path = "../adapters/parsing" }
 codeskimr_storage = { path = "../adapters/storage" }
 codeskimr_indexer = { path = "../adapters/indexer" }
+codeskimr_container = { path = "../adapters/container" }
 codeskimr_scip = { path = "../adapters/scip" }
 codeskimr_fsguard = { path = "../adapters/fsguard" }
 codeskimr_source = { path = "../adapters/source" }

@@ -3,6 +3,7 @@ CLASS zcl_a DEFINITION PUBLIC CREATE PUBLIC.
     CONSTANTS c_limit TYPE i VALUE 5.
     CLASS-METHODS create RETURNING VALUE(ro_a) TYPE REF TO zcl_a.
     METHODS run.
+    DATA mv_count TYPE i.
 ENDCLASS.
 
 CLASS zcl_a IMPLEMENTATION.
@@ -10,5 +11,6 @@ CLASS zcl_a IMPLEMENTATION.
     ro_a = NEW zcl_a( ).
   ENDMETHOD.
   METHOD run.
+    mv_count = mv_count + 1.
   ENDMETHOD.
 ENDCLASS.

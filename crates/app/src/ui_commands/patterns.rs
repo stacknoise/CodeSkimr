@@ -7,7 +7,7 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::patterns::{PatternsOut, find_in_project};
-use codeskimr_application::ports::ProjectRepository;
+use codeskimr_application::ports::{PatternLanguages, ProjectRepository};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::Permission;
 use serde::Deserialize;
@@ -24,6 +24,7 @@ pub struct PatternsInput {
 /// Finds the design patterns in the newest scan of a project.
 pub struct PatternsFind {
     pub(super) projects: Arc<dyn ProjectRepository>,
+    pub(super) languages: Arc<dyn PatternLanguages>,
 }
 
 impl Command for PatternsFind {
@@ -43,6 +44,9 @@ impl Command for PatternsFind {
     /// `AUTH-401` without the right to read, `PRJ-201` for an unknown project.
     fn execute(&self, request: Request<'_, Self>) -> Result<PatternsOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
-        find_in_project(self.projects.as_ref(), request.input.project)
+        find_in_project(
+            (self.projects.as_ref(), self.languages.as_ref()),
+            request.input.project,
+        )
     }
 }

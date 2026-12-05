@@ -177,7 +177,9 @@ use codeskimr_application::registry::{Command, Registry};
 use codeskimr_cli::GlobalOptions;
 use codeskimr_domain::{Author, LanguageId, Principal};
 use codeskimr_i18n::Messages;
-use codeskimr_parsing::{Blake3Digest, LanguagePacks, TreeSitterFlowReader, TreeSitterHighlighter};
+use codeskimr_parsing::{
+    Blake3Digest, LanguagePacks, PackPatternLanguages, TreeSitterFlowReader, TreeSitterHighlighter,
+};
 use codeskimr_server::CommandApi;
 use codeskimr_source::{FolderMentions, FolderText};
 
@@ -450,7 +452,7 @@ pub fn command_api_over(
     (events, secrets): (EventBus, Arc<Secrets>),
     ((runner, running), window): ((Option<Arc<dyn IndexRunner>>, RunningScans), Window),
 ) -> Result<(CommandApi, Arc<ConfirmationDesk>), CodedError> {
-    let runner = runner.unwrap_or_else(|| index_runner(locations));
+    let runner = runner.unwrap_or_else(|| index_runner(locations, &config.level2));
     let indexers = indexer_check(locations, runner.clone())?;
     let tools = tool_checker(catalog, (locations, runner))?;
     let context = Arc::new(Context {
@@ -1236,6 +1238,7 @@ pub(crate) fn register_scope(
         registry,
         PatternsFind {
             projects: catalog.clone(),
+            languages: Arc::new(PackPatternLanguages::new(&locations.languages_dir)),
         },
     )?;
     add(

@@ -19,6 +19,7 @@ import {
   PANE_WIDTH_VAR,
   PART,
   PART_ID_PREFIX,
+  PIXEL_UNIT,
   type Part,
 } from "./consts";
 import { explainWidth } from "./panes";
@@ -104,7 +105,7 @@ function Notes(props: { answer: ExplainAnswer }) {
 
 function Columns(props: { answer: ExplainAnswer }) {
   return (
-    <div class={styles.columns} style={{ [PANE_WIDTH_VAR]: `${explainWidth.size()}px` }}>
+    <div class={styles.columns} style={{ [PANE_WIDTH_VAR]: `${explainWidth.size()}${PIXEL_UNIT}` }}>
       <section class={cx(styles.column, styles.first)}>
         <h4>
           {t(I18N_KEYS.EXPLAIN_SOURCE_HEADING, { language: languageName(props.answer.language) })}

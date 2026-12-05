@@ -9,13 +9,13 @@ use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
     AnnotationStore, AnnotationUpdate, BridgeSymbols, Changed, CodeIndex, CodeOutline, CodeSpan,
     CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed, ConsentGrant,
-    ConsentRecord, ConsentStore, CrateRoot, DatabaseSizes, Decision, DependencyPage,
-    DependencyQuery, FileHit, FreeSpace, ImpactPage, InstructionCreation, InstructionStore,
-    LanguageShare, Level2Replacement, MemberRow, OutlineNode, PendingReference, PreviousIndex,
-    PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows,
-    RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, Replacement,
-    ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore, ScopeStore,
-    SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
+    ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, CrateRoot, DatabaseSizes,
+    Decision, DependencyPage, DependencyQuery, FileHit, FreeSpace, ImpactPage, InstructionCreation,
+    InstructionStore, LanguageShare, Level2Replacement, MemberRow, OutlineNode, PendingReference,
+    PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut,
+    RankedRows, RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites,
+    Replacement, ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore,
+    ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
     StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail,
     SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus,
     UnusedCounts, UsageIndex, UsagePage,
@@ -245,6 +245,14 @@ impl ConsentStore for SqliteStore {
 
     fn store_consent(&self, grant: &ConsentGrant) -> Result<(), CodedError> {
         ConsentStore::store_consent(&*self.of_project(grant.project())?, grant)
+    }
+
+    fn container_choice(&self, project: ProjectId) -> Result<ContainerChoice, CodedError> {
+        ConsentStore::container_choice(&*self.of_project(project)?, project)
+    }
+
+    fn store_container(&self, grant: &ContainerGrant) -> Result<(), CodedError> {
+        ConsentStore::store_container(&*self.of_project(grant.project())?, grant)
     }
 }
 

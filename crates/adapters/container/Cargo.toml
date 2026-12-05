@@ -15,6 +15,7 @@ workspace = true
 codeskimr_application = { path = "../../application" }
 codeskimr_codes = { path = "../../codes" }
 codeskimr_domain = { path = "../../domain" }
+codeskimr_egress = { path = "../../egress" }
 getrandom = { workspace = true }
 tempfile = { workspace = true }
 tracing = { workspace = true }

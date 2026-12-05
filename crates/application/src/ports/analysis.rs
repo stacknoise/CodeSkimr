@@ -138,6 +138,13 @@ pub trait FileAnalyzer: Send + Sync {
         Duration::ZERO
     }
 
+    /// The pack loading time that has come since `before`, a value of [`Self::pack_load_time`] that
+    /// was read earlier. This is what a scan leaves out of its time; the scanner and the summary
+    /// of the console take it the same way.
+    fn pack_load_time_since(&self, before: Duration) -> Duration {
+        self.pack_load_time().saturating_sub(before)
+    }
+
     /// Whether an installed pack names the symbols of a file after its folder (ADR 0119). The scan
     /// then asks for the starting folder of the project and records it with the naming rules.
     fn names_by_folder(&self) -> bool {

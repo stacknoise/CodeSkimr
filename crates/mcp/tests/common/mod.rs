@@ -1014,6 +1014,7 @@ fn assemble_with(
             compare: Arc::new(FakeDiffs),
             mentions: Arc::new(FakeMentions),
             text: Arc::new(FakeText),
+            pattern_languages: Arc::new(judged_languages()),
         },
         (limits, risks()),
         PROJECT,
@@ -1581,6 +1582,7 @@ pub fn tools_over(annotations: FakeAnnotations, instructions: Arc<InstructionSer
             compare: Arc::new(FakeDiffs),
             mentions: Arc::new(FakeMentions),
             text: Arc::new(FakeText),
+            pattern_languages: Arc::new(judged_languages()),
         },
         (limits(), risks()),
         PROJECT,
@@ -1815,4 +1817,14 @@ fn sample_metrics(
         worse: Listed::cut(vec![worse], 10),
         better: Listed::cut(Vec::new(), 10),
     }
+}
+
+/// The languages the fake packs judge: those whose files the pattern tests use.
+fn judged_languages() -> codeskimr_application::ports::FixedPatternLanguages {
+    codeskimr_application::ports::FixedPatternLanguages(
+        ["rust", "typescript"]
+            .map(str::to_owned)
+            .into_iter()
+            .collect(),
+    )
 }

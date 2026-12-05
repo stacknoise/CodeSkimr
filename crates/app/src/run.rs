@@ -11,9 +11,10 @@ use codeskimr_cli::{
     Action, CheckArgs, CheckFormat, CliError, CodesArgs, CredentialAction, ExportArgs, Invocation,
     Level2Action, OpenArgs, Parsed, ScanArgs, ScanSummary, ScopeArgs, StartArgs,
     baseline_written_text, check_json, check_markdown, check_sarif, check_text, codes_text,
-    credential_deleted, credential_stored, device_prompt, error_line, export_written,
-    from_ui_notice, from_ui_wait, language_from, level2_confirmed, level2_declined, level2_revoked,
-    open_ready, open_url_warning, parse, scan_finished, scan_json, scan_started, secret_prompt,
+    container_chosen, container_forgotten, credential_deleted, credential_stored, device_prompt,
+    error_line, export_written, from_ui_notice, from_ui_wait, language_from, level2_confirmed,
+    level2_declined, level2_revoked, open_ready, open_url_warning, parse, root_declined,
+    root_released, root_withdrawn, scan_finished, scan_json, scan_started, secret_prompt,
     serve_started, start_keep_open, start_tray, tray_labels, watch_started, watch_updated,
 };
 use codeskimr_codes::i18n::{CLI_CREDENTIAL_UNUSABLE_HINT, CLI_CREDENTIALS_HINT};
@@ -306,18 +307,37 @@ fn run_level2(
     };
     let result = level2_consent::run(action, &invocation.global, locations, &ask);
     let line = result.map_err(Failure::from).and_then(|done| {
-        let text = match &done {
-            level2_consent::Done::Confirmed(name) => level2_confirmed(messages, language, name),
-            level2_consent::Done::Declined(name) => level2_declined(messages, language, name),
-            level2_consent::Done::Revoked(name) => level2_revoked(messages, language, name),
-        };
-        text.map_err(|error| Failure::from(CliError::from(error)))
+        level2_line(&done, messages, language).map_err(|error| Failure::from(CliError::from(error)))
     });
     if !from_ui {
         write_out(&line?);
         return Ok(Outcome::Done);
     }
     finish_window(&mut console.borrow_mut(), line, (messages, language))
+}
+
+/// The line that says what `codeskimr level2` did.
+fn level2_line(
+    done: &level2_consent::Done,
+    messages: &Messages,
+    language: &str,
+) -> Result<String, codeskimr_i18n::I18nError> {
+    use level2_consent::Done;
+    match done {
+        Done::Confirmed(name) => level2_confirmed(messages, language, name),
+        Done::Declined(name) => level2_declined(messages, language, name),
+        Done::Revoked(name) => level2_revoked(messages, language, name),
+        Done::Container(name, Some(engine)) => container_chosen(
+            messages,
+            language,
+            name,
+            level2_consent::engine_name(*engine),
+        ),
+        Done::Container(name, None) => container_forgotten(messages, language, name),
+        Done::RootReleased(name) => root_released(messages, language, name),
+        Done::RootDeclined(name) => root_declined(messages, language, name),
+        Done::RootWithdrawn(name) => root_withdrawn(messages, language, name),
+    }
 }
 
 /// The end of a window the server opened: the answer or the error is shown in the window itself

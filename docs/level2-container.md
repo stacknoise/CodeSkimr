@@ -1,6 +1,6 @@
 # Level 2 in a container: the building blocks (ADR 0138)
 
-`crates/adapters/container` (`codeskimr_container`) holds the parts of the container backend that decide what is allowed. They are plain functions, so tests pin each rule. The crate starts no process and has no workspace dependency; the runner that uses it (`ContainerIndexRunner` behind the `IndexRunner` port) and the egress proxy container come with the next packages. Nothing calls the crate yet, so the behaviour of a scan does not change.
+`crates/adapters/container` (`codeskimr_container`) holds the parts of the container backend that decide what is allowed. They are plain functions, so tests pin each rule. The crate starts no process and has no workspace dependency; the runner that uses it (`ContainerIndexRunner` behind the `IndexRunner` port) and the egress proxy container come with the next packages. Since step 2b-2 the app wires the runner in behind the setting `level2.runtime` (see "Wiring" below); it is `native` by default, so a scan behaves as before unless the owner switches it.
 
 ## What is here
 
@@ -16,7 +16,7 @@
 
 ## Still to do (ADR 0138, work packages b and b2)
 
-The runner, the language pack field `[indexer.container]` (image with digest, variables, allowed hosts), the settings `level2.runtime` and `level2.container.*`, the engine adapters that run the commands, the proxy container with the internal network, the check that DNS is no way out (point 14) and the tests with the stand-in indexer on every engine. New error codes are registered when the runner maps its failures.
+The runner, the language pack field `[indexer.container]` (image with digest, variables, allowed hosts), the setting `level2.runtime` and the choice per project, the engine adapters that run the commands, the proxy container with the internal network, the check that DNS is no way out (point 14) and the tests with the stand-in indexer on every engine. New error codes are registered when the runner maps its failures.
 
 ## The runner (step 2a)
 
@@ -97,10 +97,10 @@ ignored in CI. Run them with `CODESKIMR_TEST_IMAGE=<image> cargo test -p codeski
 by `docker import` from a few host binaries. Not yet measured: Podman, Docker Desktop on Windows
 and macOS (the modes of files that come from a Windows host).
 
-Required before the runner is wired in (step 2b-2), from the reviews of step 2b-1:
+Required before the runner is wired in (all done except the last item; step 2b-2 is in), from the reviews of step 2b-1:
 
-- The real-engine tests of `tests/engine` run in CI against Docker and against Podman (issue
-  #1378). Until then they are ignored there and were run by hand.
+- Done (issue #1378): the real-engine tests of `tests/engine` run in CI against Docker and against
+  Podman (jobs `container engine (docker)` and `container engine (podman)`, rootless on ubuntu).
 - Done (issue #1377): `check` asks the engine whether the daemon is local. Docker: the endpoint of
   the current context (`docker context inspect`) must be a Unix socket or a named pipe; Podman:
   `host.serviceIsRemote` of `podman info` must be `false`. A TCP or SSH endpoint, a missing field
@@ -119,3 +119,68 @@ Known residual risks of the engine adapter (accepted, written down on purpose):
 - On Windows `same_file` only checks "regular file"; it is no check of identity there.
 - The search of the engine program (`locate`) fails closed: if the project folder cannot be
   resolved, no program is used.
+- A Unix socket that the user forwards to another machine (`ssh -L`, `socat`) looks local and
+  cannot be told apart at the endpoint. The user sets this up on purpose; it is a known residual
+  risk.
+- Podman Machine (macOS, Windows) reports `serviceIsRemote = true` although the virtual machine is
+  on this computer, so it is refused as "not local". That is conservative and fine for now; the
+  text of the refusal ("the daemon is not on this computer") should say "the engine talks to a
+  remote service" when the text is touched next.
+- The check of the daemon and the later calls read the configuration of the user at different
+  moments. Whoever can change it in between already has the rights of the user; this is no
+  finding, only noted.
+
+Still open, to be done **before the first language pack names a container image** (security reviews of #1375, #1404 and #1410; issue #1413): `inspect` of the container after
+`create` confirms the hardening; a `--` before names in the argument lists; cleanup of leftovers of
+earlier processes by label at start (rule 16 of the ADR amendment).
+
+## Wiring (step 2b-2)
+
+- `level2.runtime = "native" | "container"` (default `native`) chooses where the indexers run. It is
+  read from the user config file and command line flags only: a `[level2]` table of a scanned
+  project is ignored, and the app does not offer it for editing (it decides where project code
+  runs).
+- The engine and the release of a root daemon are **not settings**: the owner chooses them per
+  project with `codeskimr level2 container <project> docker|podman|none` and releases a root daemon
+  with `codeskimr level2 container-root <project>` (typed project name, terminal only; `--withdraw`
+  takes it back). They are kept in the file of the project (`level2_container`), bound to its
+  source, and the runner reads them again for every run (ADR 0138, points 2 and 4, decided
+  2026-12-04). The level 2 panel shows them, greyed out, with the command as tooltip.
+- `wiring::index_runner(locations, level2)` builds the runner. With `container` it uses
+  `ContainerIndexRunner` with a `CliEngines` provider: the engine program is searched on the
+  `PATH` of the user for every check and run, never inside the project of the run (for a check
+  without a project: never inside the data folder).
+- A language whose pack has no `[indexer.container]` plan is `Unavailable` under the container
+  runtime, so level 1 stays. No pack names a container image yet; that needs the published images
+  (digest) and is the next step.
+- The container still has no network (`--network=none`); the egress proxy and the internal network
+  come in step 3 with their own security review.
+
+## The egress proxy program (step 3a)
+
+`crates/egress` (`codeskimr_egress`) holds the rules of the proxy (`Allowlist`, `is_blocked_address`,
+moved here from the container crate, which re-exports them) and the program `codeskimr-egress-proxy`.
+It depends on no other crate of the workspace (the only dependency is `thiserror`, a derive macro with no effect at run time) and uses only the standard library at run time, so the image can be tiny.
+
+- Command line: `codeskimr-egress-proxy --listen <host:port> --allow <host>[,<host>...]`. The listen
+  address must resolve to exactly one specific address (a wildcard such as `0.0.0.0` is refused), so
+  the proxy listens on the side of the internal network only (ADR 0138, rule 13). The runner will
+  start it with the hostname of its container, attached to the internal network first and to the
+  normal network afterwards.
+- Protocol (rule 11): only `CONNECT host:443` with HTTP/1.x. Every other method, also a request
+  with an absolute URI (plain HTTP), is `405`; another port, a user info part, an IP literal, a
+  host that is not on the list is `403`. A head larger than 8 KiB is `431`, a head that does not
+  arrive within 10 seconds is dropped, and data sent before the tunnel is open is `400`: no byte
+  reaches a target before the target has passed every check.
+- Address block (rule 12): the proxy resolves the name itself, takes the first address that is not in
+  a blocked range, and connects to exactly that address (no second lookup). A name whose addresses
+  are all blocked (rebinding) is `403`.
+- Limits: 64 connections at the same time (more get `503`), a tunnel is closed after 120 seconds
+  without data or when a write takes longer than 30 seconds; the accept loop pauses after a failed
+  `accept`. There is no overall limit for a tunnel on purpose: a Maven download that keeps moving
+  may take as long as it needs. A refused target is written to the standard error as one line (`refused <target>`,
+  printable ASCII only, cut), which the runner can show in the scan report.
+- Tests: `crates/egress/tests/proxy` runs the proxy against a resolver and a connector of the test
+  (private, loopback, link-local, carrier-grade and IPv6 forms; wrong methods and ports; early data;
+  huge head; normalising of the name). The tests of the stand-in indexer against a real engine
+  (rules 6, 14 and 17) come with the runner integration (step 3b) and must pass before the first container run (issue #1413); the image comes with step 3c.

@@ -1,4 +1,5 @@
 import { createMemo, createSignal, For, onMount, Show, type JSX } from "solid-js";
+import { TEXT_SPACE } from "../../shared/ui/consts";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -170,7 +171,7 @@ function SaveSummary(props: { removed: number; noted: number }) {
             : "",
         ]
           .filter((text) => text !== "")
-          .join(" ")}
+          .join(TEXT_SPACE)}
       </Show>
     </span>
   );

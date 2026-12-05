@@ -1,4 +1,5 @@
 import { Show } from "solid-js";
+import { TEXT_SPACE } from "../../shared/ui/consts";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
@@ -58,7 +59,8 @@ export function StatusPill(props: { row: Instruction }) {
         <>
           <Pill tone={props.row.status === STATUS.approved ? TONE.good : TONE.warn} compact>
             {t(key())}
-          </Pill>{" "}
+          </Pill>
+          {TEXT_SPACE}
           <ApprovedBy row={props.row} />
         </>
       )}

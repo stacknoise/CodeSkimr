@@ -46,6 +46,7 @@ pub struct TreeSitterAnalyzer {
     signature_limit: usize,
     exempt_calls: ExemptCalls,
     modules: ModuleResolver,
+    excluded_folders: Vec<String>,
 }
 
 impl TreeSitterAnalyzer {
@@ -60,7 +61,16 @@ impl TreeSitterAnalyzer {
             signature_limit: usize::MAX,
             exempt_calls: ExemptCalls::default(),
             modules: ModuleResolver::default(),
+            excluded_folders: Vec::new(),
         }
+    }
+
+    /// Names the folders the search for configuration files of imports does not enter, as a scan
+    /// does not (`scan.excluded_folders`); without it only hidden and package folders are skipped.
+    #[must_use]
+    pub fn with_excluded_folders(mut self, folders: &[String]) -> Self {
+        self.excluded_folders = folders.to_vec();
+        self
     }
 
     /// Names the calls whose first string argument is no literal (`conventions.exempt_calls`,
@@ -206,7 +216,10 @@ impl FileAnalyzer for TreeSitterAnalyzer {
         }
         configs
             .into_iter()
-            .map(|rules| self.modules.config_state(rules, root))
+            .map(|rules| {
+                self.modules
+                    .config_state(rules, root, &self.excluded_folders)
+            })
             .collect()
     }
 
@@ -220,7 +233,7 @@ impl FileAnalyzer for TreeSitterAnalyzer {
             seen.push(&rules.config);
             problems.extend(
                 self.modules
-                    .config_problems(rules, root)
+                    .config_problems(rules, root, &self.excluded_folders)
                     .into_iter()
                     .filter_map(|path| RelativePath::new(&path).ok()),
             );
