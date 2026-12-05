@@ -325,3 +325,24 @@ fn a_removal_that_was_interrupted_is_finished_at_the_next_start() {
     assert!(!project_file(&db.0, &gone).exists());
     assert_eq!(store.overviews().unwrap().len(), 0);
 }
+
+#[test]
+fn a_question_about_a_project_does_not_wait_for_the_write_lock_of_its_file() {
+    let db = TempDb::new();
+    let store = open(&db.0);
+    let project = register(&store, "/work/a");
+    scan(&store, &project, 0);
+    drop(store);
+
+    // Another process (a scan, the sweep of the app) holds the write lock of the project file.
+    let blocker = rusqlite::Connection::open(project_file(&db.0, &project)).unwrap();
+    blocker.execute_batch("BEGIN IMMEDIATE").unwrap();
+    let options = codeskimr_storage::StoreOptions {
+        busy_timeout: std::time::Duration::from_millis(50),
+        ..codeskimr_storage::StoreOptions::default()
+    };
+    let store = SqliteStore::open_with(&db.0, NonZeroU32::new(3).unwrap(), options).unwrap();
+
+    assert_eq!(store.scan_history(project.id).unwrap().len(), 1);
+    blocker.execute_batch("ROLLBACK").unwrap();
+}

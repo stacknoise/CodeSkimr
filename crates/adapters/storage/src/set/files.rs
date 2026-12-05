@@ -83,6 +83,11 @@ impl SqliteStore {
                 self.options,
             )?,
         };
+        // A file that carries its identity is only read: a write here would wait for the write lock
+        // of a scan or a sweep of another process and fail with `STO-302` for a plain question.
+        if db.read(has_identity_row)? {
+            return Ok(db);
+        }
         let installation = self.registry.installation();
         db.write(|tx| {
             tx.pragma_update(None, PRAGMA_APPLICATION_ID, APPLICATION_ID)?;
@@ -154,6 +159,20 @@ impl SqliteStore {
             }
         }
     }
+}
+
+/// Whether the open file has the application id and a row of identity, so that opening it needs
+/// no write. A file without the identity table counts as not having it.
+fn has_identity_row(conn: &Connection) -> StorageResult<bool> {
+    let application: i64 =
+        conn.pragma_query_value(None, PRAGMA_APPLICATION_ID, |row| row.get(0))?;
+    if application != APPLICATION_ID {
+        return Ok(false);
+    }
+    let row = conn
+        .query_row(FILE_IDENTITY, [], |row| row.get::<_, String>(0))
+        .optional();
+    Ok(matches!(row, Ok(Some(_))))
 }
 
 /// Whether the file at `path` carries the identity of this installation for `project`.
