@@ -27,6 +27,7 @@ import { effectiveSearch, setEffectiveSearch } from "./effective";
 import { settingsTab, showSettingsTab } from "./tab";
 import { IndexerMemoryPanel } from "./IndexerMemoryPanel";
 import { IndexersPanel } from "./IndexersPanel";
+import { AiPanel } from "./AiPanel";
 import { McpPanel } from "../mcplog/McpPanel";
 import { LogPanel } from "./LogPanel";
 import { ThemeCard } from "./ThemeCard";
@@ -186,6 +187,9 @@ function TabPage() {
       <Match when={settingsTab() === SETTINGS_TAB.access}>
         <CredentialsPanel />
         <Show when={uiConfig()}>{(config) => <EditorPanel config={config()} />}</Show>
+      </Match>
+      <Match when={settingsTab() === SETTINGS_TAB.ai}>
+        <AiPanel />
       </Match>
       <Match when={settingsTab() === SETTINGS_TAB.mcp}>
         <McpPanel />
