@@ -10,6 +10,9 @@ export const COLUMN_KEY_STEP_LARGE_PX = 48;
 export const COLUMN_KEY_DELTA: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
 /** The key that takes the widths back to the first ones (the double click does the same). */
 export const COLUMN_RESET_KEY = "Home";
+/** The key that fits the column to its longest content, on a handle that can measure it (the double
+ * click does the same). */
+export const COLUMN_FIT_KEY = "Enter";
 /** No movement. */
 export const NO_DELTA = 0;
 /** The unit of a width, and the CSS that a table with fixed column widths needs. */

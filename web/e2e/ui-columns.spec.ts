@@ -101,3 +101,38 @@ test("a handle moves only the column left of it, to the right and to the left", 
   await onlyOwnColumnMoves(page, "Place");
   await onlyOwnColumnMoves(page, "Certainty");
 });
+
+test("Enter on the handle of the hit list fits its column to the longest code line", async ({
+  page,
+  harness,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const long = `return c.Add(1, 2) + ${Array.from({ length: 12 }, (_, i) => 1000 + i).join(" + ")};`;
+  const source = SOURCE.replace("return c.Add(1, 2);", long);
+  const row = await addScannedProject(page, harness as Harness, "columnsfit", source);
+  await row.click();
+  await openInExplorer(page);
+  await page.getByText("Demo", { exact: true }).click();
+  await page.getByText("Calculator", { exact: true }).click();
+  await openHits(page);
+  const handle = grip(page, "Code");
+  const before = await handle
+    .locator("xpath=..")
+    .evaluate((cell) => (cell as HTMLElement).offsetWidth);
+  await handle.focus();
+  await page.keyboard.press("Enter");
+  const after = await handle
+    .locator("xpath=..")
+    .evaluate((cell) => (cell as HTMLElement).offsetWidth);
+  expect(after).toBeGreaterThan(before);
+  // The long line shows whole now: its cell does not cut it.
+  const cut = await page
+    .getByRole("region", { name: "Hits" })
+    .locator("code")
+    .first()
+    .evaluate((code) => {
+      const cell = code.closest("td, div[class*=cell]") ?? code.parentElement;
+      return (cell?.scrollWidth ?? 0) - (cell?.clientWidth ?? 0);
+    });
+  expect(cut).toBeLessThanOrEqual(1);
+});
