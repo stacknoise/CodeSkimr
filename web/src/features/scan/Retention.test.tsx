@@ -132,5 +132,7 @@ describe("the kept scans of a project", () => {
       fetchMock.mock.calls.filter(([path]) => String(path).endsWith("retention.get")).length,
     ).toBeGreaterThan(1);
     expect(field.value).toBe("2");
+    expect(field.disabled).toBe(true);
+    expect(kept().getByRole("button", { name: "Save" })).toBeDisabled();
   });
 });
