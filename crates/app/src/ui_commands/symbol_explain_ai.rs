@@ -184,7 +184,7 @@ impl SymbolExplainAi {
                 settings.local_model.as_str(),
                 settings.local_endpoint.as_str(),
             ),
-            _ => (settings.anthropic_model.as_str(), ""),
+            _ => (settings.anthropic_model.as_str(), <&str>::default()),
         };
         let language = code.detail.language.to_string();
         let hash = self
