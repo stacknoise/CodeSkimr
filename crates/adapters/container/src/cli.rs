@@ -41,6 +41,9 @@ struct Exec {
     code: Option<i32>,
     stdout: Vec<u8>,
     stderr: String,
+    /// The whole standard error, not shortened: `logs` returns the standard error of the
+    /// container there.
+    stderr_full: String,
 }
 
 /// Docker or Podman, run as a program.
@@ -117,11 +120,13 @@ impl CliEngine {
         let stderr = reader(child.stderr.take());
         let outcome = wait(&mut child, limit, cancel);
         let stdout = stdout.join().unwrap_or_default();
-        let stderr = shorten(&String::from_utf8_lossy(&stderr.join().unwrap_or_default()));
+        let stderr_full = String::from_utf8_lossy(&stderr.join().unwrap_or_default()).into_owned();
+        let stderr = shorten(&stderr_full);
         outcome.map(|code| Exec {
             code,
             stdout,
             stderr,
+            stderr_full,
         })
     }
 
@@ -373,8 +378,12 @@ impl ContainerEngine for CliEngine {
         if done.code != Some(0) {
             return Err(EngineFailure::Failed(done.stderr));
         }
-        // The proxy writes to its standard error; the engine returns both streams.
-        Ok(String::from_utf8_lossy(&done.stdout).into_owned())
+        // The engine CLI prints the standard output of the container to its own standard output
+        // and the standard error of the container to its own standard error (the proxy writes to
+        // the latter), so both are returned.
+        let mut text = String::from_utf8_lossy(&done.stdout).into_owned();
+        text.push_str(&done.stderr_full);
+        Ok(text)
     }
 
     fn create(&self, args: &[String]) -> Result<(), EngineFailure> {

@@ -230,7 +230,7 @@ fn an_internal_network_with_a_container_that_also_has_a_way_out_is_removed_with_
             .create_network(&network, run, "10.250.78.0/28")
             .is_err()
     );
-    let mut args = create_args(run, &["sh", "-c", "sleep 30"]);
+    let mut args = create_args(run, &["sh", "-c", "echo listening >&2; sleep 30"]);
     args.retain(|arg| !arg.starts_with("--network=") && !arg.starts_with("--volume="));
     args.insert(1, format!("--network={network}"));
     args.insert(2, "--ip=10.250.77.2".to_owned());
@@ -239,7 +239,16 @@ fn an_internal_network_with_a_container_that_also_has_a_way_out_is_removed_with_
     engine.attach_outside(&name).unwrap();
     engine.start_background(&name).unwrap();
     assert!(engine.is_running(&name).unwrap());
-    assert!(engine.logs(&name).is_ok());
+    // The proxy writes to its standard error: `logs` has to return it, or the runner never sees
+    // the line `listening`.
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(
+        engine
+            .logs(&name)
+            .unwrap()
+            .lines()
+            .any(|line| line == "listening")
+    );
     assert!(engine.remove_run(run));
     assert!(
         engine
