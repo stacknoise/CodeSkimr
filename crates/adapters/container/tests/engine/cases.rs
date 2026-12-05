@@ -254,13 +254,20 @@ fn an_internal_network_with_a_container_that_also_has_a_way_out_is_removed_with_
             .lines()
             .any(|line| line == "listening")
     );
-    assert!(engine.remove_run(run), "{}", what_is_left());
+    removed(&engine, run);
     assert!(
         engine
             .create_network(&network, run, "10.250.77.0/28")
             .is_ok()
     );
     assert!(engine.remove_run(run));
+}
+
+/// Removes the run and fails with the reason and what the engine still lists.
+fn removed(engine: &CliEngine, run: &str) {
+    if let Err(why) = engine.remove_run_checked(run) {
+        panic!("{why}\n{}", what_is_left());
+    }
 }
 
 /// The calls whose answers show what the engine still holds of the run of the network test.

@@ -152,16 +152,42 @@ impl CliEngine {
         Some(text.split_whitespace().map(str::to_owned).collect())
     }
 
-    /// Removes what `list` finds for the run with `remove`; `true` if the call succeeded.
-    fn remove_listed(&self, list: &[&str], remove: &[&str], run_id: &str) -> bool {
+    /// Removes what `list` finds for the run with `remove`.
+    fn remove_listed(&self, list: &[&str], remove: &[&str], run_id: &str) -> Result<(), String> {
         let Some(found) = self.listed(list, run_id) else {
-            return false;
+            return Err(format!("listing failed: {list:?}"));
         };
         let names: Vec<&str> = found.iter().map(String::as_str).collect();
-        names.is_empty()
-            || self
-                .quick(remove, &names)
-                .is_ok_and(|done| done.code == Some(0))
+        if names.is_empty() {
+            return Ok(());
+        }
+        match self.quick(remove, &names) {
+            Ok(done) if done.code == Some(0) => Ok(()),
+            Ok(done) => Err(format!(
+                "{remove:?} ended with {:?}: {}",
+                done.code, done.stderr
+            )),
+            Err(failure) => Err(format!("{remove:?} failed: {failure:?}")),
+        }
+    }
+
+    /// Removes everything with the label of the run and checks that nothing is left; the error
+    /// says which step failed (for the tests of the engines, the port only needs a yes or no).
+    ///
+    /// # Errors
+    /// The first step that failed, with the short text of the engine.
+    pub fn remove_run_checked(&self, run_id: &str) -> Result<(), String> {
+        let containers = self.remove_listed(LIST_CONTAINERS_ARGS, REMOVE_CONTAINERS_ARGS, run_id);
+        // Networks only after their containers are gone, volumes last.
+        let networks = self.remove_listed(LIST_NETWORKS_ARGS, REMOVE_NETWORKS_ARGS, run_id);
+        let volumes = self.remove_listed(LIST_VOLUMES_ARGS, REMOVE_VOLUMES_ARGS, run_id);
+        for list in [LIST_CONTAINERS_ARGS, LIST_NETWORKS_ARGS, LIST_VOLUMES_ARGS] {
+            match self.listed(list, run_id) {
+                Some(left) if left.is_empty() => {}
+                other => return Err(format!("left after the removal: {list:?} {other:?}")),
+            }
+        }
+        containers.and(networks).and(volumes)
     }
 }
 
@@ -459,17 +485,7 @@ impl ContainerEngine for CliEngine {
     }
 
     fn remove_run(&self, run_id: &str) -> bool {
-        let containers = self.remove_listed(LIST_CONTAINERS_ARGS, REMOVE_CONTAINERS_ARGS, run_id);
-        // Networks only after their containers are gone, volumes last.
-        let networks = self.remove_listed(LIST_NETWORKS_ARGS, REMOVE_NETWORKS_ARGS, run_id);
-        let volumes = self.remove_listed(LIST_VOLUMES_ARGS, REMOVE_VOLUMES_ARGS, run_id);
-        let none_left = [LIST_CONTAINERS_ARGS, LIST_NETWORKS_ARGS, LIST_VOLUMES_ARGS]
-            .iter()
-            .all(|list| {
-                self.listed(list, run_id)
-                    .is_some_and(|left| left.is_empty())
-            });
-        containers && networks && volumes && none_left
+        self.remove_run_checked(run_id).is_ok()
     }
 }
 
