@@ -187,13 +187,17 @@ impl CliEngine {
         // Networks only after their containers are gone, volumes last.
         let networks = self.remove_listed(LIST_NETWORKS_ARGS, REMOVE_NETWORKS_ARGS, run_id);
         let volumes = self.remove_listed(LIST_VOLUMES_ARGS, REMOVE_VOLUMES_ARGS, run_id);
+        // What counts is that nothing of the run is left: a removal that ends with an error but
+        // leaves nothing behind (Podman reports a failed clean-up of the network helper of a
+        // rootless user this way) is no failure.
+        let mut leftover = Ok(());
         for list in [LIST_CONTAINERS_ARGS, LIST_NETWORKS_ARGS, LIST_VOLUMES_ARGS] {
             match self.listed(list, run_id) {
                 Some(left) if left.is_empty() => {}
-                _ => return Err([STEP_LEFT, &list.join(STEP_JOIN)].concat()),
+                _ => leftover = Err([STEP_LEFT, &list.join(STEP_JOIN)].concat()),
             }
         }
-        containers.and(networks).and(volumes)
+        leftover.or_else(|left: String| containers.and(networks).and(volumes).and(Err(left)))
     }
 }
 
