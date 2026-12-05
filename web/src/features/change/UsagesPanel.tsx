@@ -90,7 +90,11 @@ function Usage(props: { row: UsageLine }) {
     <div class={styles.usage}>
       <span class={styles.line}>{usage().line}</span>
       <span class={styles.holder} title={`${usage().path}${LINE_SEPARATOR}${usage().line}`}>
-        <ChangeName name={usage().from.qualified_name} kind={usage().from.kind} />
+        <ChangeName
+          name={usage().from.qualified_name}
+          kind={usage().from.kind}
+          line={usage().line}
+        />
         <Show when={props.row.count > 1}>
           <Pill
             tone={TONE.neutral}
