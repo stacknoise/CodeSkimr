@@ -81,6 +81,27 @@ function Lines(props: { lines: DiffLine[] }) {
   );
 }
 
+/** The cell with the symbol that holds a usage, and how often the line uses the symbol. */
+function Holder(props: { row: UsageLine }) {
+  const usage = () => props.row.usage;
+  return (
+    <span class={styles.holder} title={`${usage().path}${LINE_SEPARATOR}${usage().line}`}>
+      <ChangeName name={usage().from.qualified_name} kind={usage().from.kind} line={usage().line} />
+      <Show when={props.row.count > 1}>
+        <Pill
+          tone={TONE.neutral}
+          title={t(I18N_KEYS.CHANGE_VIEW_TIMES_TITLE, {
+            count: props.row.count,
+            columns: props.row.columns.join(COLUMN_JOIN),
+          })}
+        >
+          {`${TIMES_SIGN}${props.row.count}`}
+        </Pill>
+      </Show>
+    </span>
+  );
+}
+
 /** One row of usages: its line, the symbol that holds it, how often the line uses the symbol, how
  * sure the index is and whether the change adapted it. */
 function Usage(props: { row: UsageLine }) {
@@ -89,20 +110,7 @@ function Usage(props: { row: UsageLine }) {
   return (
     <div class={styles.usage}>
       <span class={styles.line}>{usage().line}</span>
-      <span class={styles.holder} title={`${usage().path}${LINE_SEPARATOR}${usage().line}`}>
-        <ChangeName name={usage().from.qualified_name} kind={usage().from.kind} />
-        <Show when={props.row.count > 1}>
-          <Pill
-            tone={TONE.neutral}
-            title={t(I18N_KEYS.CHANGE_VIEW_TIMES_TITLE, {
-              count: props.row.count,
-              columns: props.row.columns.join(COLUMN_JOIN),
-            })}
-          >
-            {`${TIMES_SIGN}${props.row.count}`}
-          </Pill>
-        </Show>
-      </span>
+      <Holder row={props.row} />
       <Pill tone={usage().confidence === CONFIDENCE.certain ? TONE.neutral : TONE.warn}>
         {t(
           usage().confidence === CONFIDENCE.certain
