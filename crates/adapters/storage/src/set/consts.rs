@@ -105,6 +105,9 @@ pub const CHECK_OK: &str = "ok";
 /// Marks a project file with the installation and the project it belongs to.
 pub const FILE_IDENTITY_SCHEMA: &str = "\
     CREATE TABLE IF NOT EXISTS identity (installation TEXT NOT NULL, project INTEGER NOT NULL) STRICT;";
+/// Whether the table of the identity exists in a project file.
+pub const FILE_IDENTITY_TABLE_EXISTS: &str =
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'identity'";
 /// The identity of a project file.
 pub const FILE_IDENTITY: &str = "SELECT installation, project FROM identity LIMIT 1";
 /// Writes the identity of a project file: installation, project.

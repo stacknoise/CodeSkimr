@@ -9,10 +9,10 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 
 use super::SqliteStore;
 use super::consts::{
-    APPLICATION_ID, FILE_IDENTITY, FILE_IDENTITY_INSERT, FILE_IDENTITY_SCHEMA, LOG_FILE_LEFT_ALONE,
-    LOG_OLD_DATABASE_IGNORED, LOG_ORPHAN_DELETED, LOG_REMOVAL_FINISHED, OLD_DATABASE_FILE,
-    PRAGMA_APPLICATION_ID, PROJECT_FILE_EXTENSION, PROJECTS_FOLDER, SEEDED_TABLES, SEQUENCE_SEED,
-    SIDE_FILE_SUFFIXES,
+    APPLICATION_ID, FILE_IDENTITY, FILE_IDENTITY_INSERT, FILE_IDENTITY_SCHEMA,
+    FILE_IDENTITY_TABLE_EXISTS, LOG_FILE_LEFT_ALONE, LOG_OLD_DATABASE_IGNORED, LOG_ORPHAN_DELETED,
+    LOG_REMOVAL_FINISHED, OLD_DATABASE_FILE, PRAGMA_APPLICATION_ID, PROJECT_FILE_EXTENSION,
+    PROJECTS_FOLDER, SEEDED_TABLES, SEQUENCE_SEED, SIDE_FILE_SUFFIXES,
 };
 use crate::codec::column_int;
 use crate::error::StorageResult;
@@ -169,10 +169,16 @@ fn has_identity_row(conn: &Connection) -> StorageResult<bool> {
     if application != APPLICATION_ID {
         return Ok(false);
     }
+    let table = conn
+        .query_row(FILE_IDENTITY_TABLE_EXISTS, [], |row| row.get::<_, i64>(0))
+        .optional()?;
+    if table.is_none() {
+        return Ok(false);
+    }
     let row = conn
         .query_row(FILE_IDENTITY, [], |row| row.get::<_, String>(0))
-        .optional();
-    Ok(matches!(row, Ok(Some(_))))
+        .optional()?;
+    Ok(row.is_some())
 }
 
 /// Whether the file at `path` carries the identity of this installation for `project`.

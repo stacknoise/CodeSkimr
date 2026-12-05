@@ -346,3 +346,28 @@ fn a_question_about_a_project_does_not_wait_for_the_write_lock_of_its_file() {
     assert_eq!(store.scan_history(project.id).unwrap().len(), 1);
     blocker.execute_batch("ROLLBACK").unwrap();
 }
+
+#[test]
+fn a_file_without_identity_gets_it_when_it_is_opened() {
+    let db = TempDb::new();
+    let store = open(&db.0);
+    let project = register(&store, "/work/a");
+    scan(&store, &project, 0);
+    drop(store);
+
+    // The format of an earlier file: no application id, no identity table.
+    let file = project_file(&db.0, &project);
+    let conn = rusqlite::Connection::open(&file).unwrap();
+    conn.execute_batch("DROP TABLE identity; PRAGMA application_id = 0")
+        .unwrap();
+    drop(conn);
+
+    let store = open(&db.0);
+    assert_eq!(store.scan_history(project.id).unwrap().len(), 1);
+    drop(store);
+    let conn = rusqlite::Connection::open(&file).unwrap();
+    let rows: i64 = conn
+        .query_row("SELECT COUNT(*) FROM identity", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(rows, 1);
+}
