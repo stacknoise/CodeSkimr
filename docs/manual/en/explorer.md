@@ -26,6 +26,8 @@ Basic-tier languages ([overview](index.md)) have no maintainability index and no
 
 The right column shows file, position and code of the selected member (or of the type). The code is read from the project folder **as it is now**, not from the scan: if you edited the file since, lines can be shifted until the next scan. Only a project that is a folder on your machine has source text; for a Git project the column says so. A file that is gone gives `SRC-201`, a file over 16 MiB `SRC-501`; a declaration is always shown whole (only a safety cap of 100,000 lines cuts it, with a note). Paths outside the project folder are refused, also through links. When you jump here from a list that shows a line (usages, rules, conventions, syntax errors), the tree on the left opens down to the symbol and marks it, and the code shows that line on a coloured band in the middle of the column.
 
+![The explorer after a jump from the hit list: the line of the hit is on a coloured band](../../screenshots/explorer-line/line-band-petrol.png)
+
 Reading source text needs the installation token. The browser has it after `codeskimr open`; nothing for you to do.
 
 ## Quick search
