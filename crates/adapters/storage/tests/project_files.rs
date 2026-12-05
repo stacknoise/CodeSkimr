@@ -325,3 +325,50 @@ fn a_removal_that_was_interrupted_is_finished_at_the_next_start() {
     assert!(!project_file(&db.0, &gone).exists());
     assert_eq!(store.overviews().unwrap().len(), 0);
 }
+
+/// A catalog with one scanned project, closed again.
+fn scanned_and_closed() -> (TempDb, Project) {
+    let db = TempDb::new();
+    let store = open(&db.0);
+    let project = register(&store, "/work/a");
+    scan(&store, &project, 0);
+    (db, project)
+}
+
+#[test]
+fn a_question_about_a_project_does_not_wait_for_the_write_lock_of_its_file() {
+    let (db, project) = scanned_and_closed();
+
+    // Another process (a scan, the sweep of the app) holds the write lock of the project file.
+    let blocker = rusqlite::Connection::open(project_file(&db.0, &project)).unwrap();
+    blocker.execute_batch("BEGIN IMMEDIATE").unwrap();
+    let options = codeskimr_storage::StoreOptions {
+        busy_timeout: std::time::Duration::from_millis(50),
+        ..codeskimr_storage::StoreOptions::default()
+    };
+    let store = SqliteStore::open_with(&db.0, NonZeroU32::new(3).unwrap(), options).unwrap();
+
+    assert_eq!(store.scan_history(project.id).unwrap().len(), 1);
+    blocker.execute_batch("ROLLBACK").unwrap();
+}
+
+#[test]
+fn a_file_without_identity_gets_it_when_it_is_opened() {
+    let (db, project) = scanned_and_closed();
+
+    // The format of an earlier file: no application id, no identity table.
+    let file = project_file(&db.0, &project);
+    let conn = rusqlite::Connection::open(&file).unwrap();
+    conn.execute_batch("DROP TABLE identity; PRAGMA application_id = 0")
+        .unwrap();
+    drop(conn);
+
+    let store = open(&db.0);
+    assert_eq!(store.scan_history(project.id).unwrap().len(), 1);
+    drop(store);
+    let conn = rusqlite::Connection::open(&file).unwrap();
+    let rows: i64 = conn
+        .query_row("SELECT COUNT(*) FROM identity", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(rows, 1);
+}

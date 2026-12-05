@@ -9,10 +9,10 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 
 use super::SqliteStore;
 use super::consts::{
-    APPLICATION_ID, FILE_IDENTITY, FILE_IDENTITY_INSERT, FILE_IDENTITY_SCHEMA, LOG_FILE_LEFT_ALONE,
-    LOG_OLD_DATABASE_IGNORED, LOG_ORPHAN_DELETED, LOG_REMOVAL_FINISHED, OLD_DATABASE_FILE,
-    PRAGMA_APPLICATION_ID, PROJECT_FILE_EXTENSION, PROJECTS_FOLDER, SEEDED_TABLES, SEQUENCE_SEED,
-    SIDE_FILE_SUFFIXES,
+    APPLICATION_ID, FILE_IDENTITY, FILE_IDENTITY_INSERT, FILE_IDENTITY_SCHEMA,
+    FILE_IDENTITY_TABLE_EXISTS, LOG_FILE_LEFT_ALONE, LOG_OLD_DATABASE_IGNORED, LOG_ORPHAN_DELETED,
+    LOG_REMOVAL_FINISHED, OLD_DATABASE_FILE, PRAGMA_APPLICATION_ID, PROJECT_FILE_EXTENSION,
+    PROJECTS_FOLDER, SEEDED_TABLES, SEQUENCE_SEED, SIDE_FILE_SUFFIXES,
 };
 use crate::codec::column_int;
 use crate::error::StorageResult;
@@ -83,6 +83,11 @@ impl SqliteStore {
                 self.options,
             )?,
         };
+        // A file that carries its identity is only read: a write here would wait for the write lock
+        // of a scan or a sweep of another process and fail with `STO-302` for a plain question.
+        if db.read(has_identity_row)? {
+            return Ok(db);
+        }
         let installation = self.registry.installation();
         db.write(|tx| {
             tx.pragma_update(None, PRAGMA_APPLICATION_ID, APPLICATION_ID)?;
@@ -154,6 +159,26 @@ impl SqliteStore {
             }
         }
     }
+}
+
+/// Whether the open file has the application id and a row of identity, so that opening it needs
+/// no write. A file without the identity table counts as not having it.
+fn has_identity_row(conn: &Connection) -> StorageResult<bool> {
+    let application: i64 =
+        conn.pragma_query_value(None, PRAGMA_APPLICATION_ID, |row| row.get(0))?;
+    if application != APPLICATION_ID {
+        return Ok(false);
+    }
+    let table = conn
+        .query_row(FILE_IDENTITY_TABLE_EXISTS, [], |row| row.get::<_, i64>(0))
+        .optional()?;
+    if table.is_none() {
+        return Ok(false);
+    }
+    let row = conn
+        .query_row(FILE_IDENTITY, [], |row| row.get::<_, String>(0))
+        .optional()?;
+    Ok(row.is_some())
 }
 
 /// Whether the file at `path` carries the identity of this installation for `project`.
