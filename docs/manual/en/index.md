@@ -29,14 +29,16 @@ Everything runs on your machine. The server only listens on `127.0.0.1`; your co
 
 Two tiers exist.
 
-- **Full tier:** C#, Java, Kotlin, Python, Rust, TypeScript, TSX, JavaScript and C (the code in inactive `#if` branches counts too; macros that generate declarations are not seen). Types, members, signatures, documentation comments, visibility, metrics and references.
-- **Basic tier:** ABAP (from abapGit folders), C++, Dart, Go, PHP and Ruby. XAML files have no symbols: the handlers and bindings they name count as usages of the C# code (shown as probable), and they are read in every project. Types, namespaces and functions with position and size, lines of code, complexity by decision points, and calls by name. No documentation comments and no visibility.
+- **Full tier:** C#, Java, Kotlin, Python, Rust, TypeScript, TSX, JavaScript, C and C++ (the code in inactive `#if` branches counts too; macros that generate declarations are not seen). Types, members, signatures, documentation comments, visibility, metrics and references.
+- **Basic tier:** ABAP (from abapGit folders), Dart, Go, PHP and Ruby. XAML files have no symbols: the handlers and bindings they name count as usages of the C# code (shown as probable), and they are read in every project. Types, namespaces and functions with position and size, lines of code, complexity by decision points, and calls by name. No documentation comments and no visibility.
 
 The tab "Scan" of a project shows the tier of every language it found in a project.
 
 ## Going back
 
 Many screens keep their state in the address, so the browser's back button brings a page back as you left it: the tab, filter, search text and sort of Statistics, Conventions and Change, the tab of Bridges, and the sides of a comparison. A click in the left bar starts a page with its default values. After a new scan an old state is dropped.
+
+**Tables.** A table starts with every column as wide as its longest content (long cells are capped), and the narrow columns for icons only as wide as their button. A press on the handle of a column head drags the width; a double-click fits the column to its content again.
 
 ## Language of the program
 

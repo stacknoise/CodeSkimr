@@ -552,6 +552,7 @@ fn register_views(
     (global, locations): (&GlobalOptions, &Locations),
 ) -> Result<(), CodedError> {
     let activity = &job_list(context);
+    crate::sweep_jobs::show_sweeps(catalog, activity.clone());
     register_search(registry, catalog)?;
     register_usages(registry, catalog, config.mcp.max_depth)?;
     add(

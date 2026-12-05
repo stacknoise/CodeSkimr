@@ -6,7 +6,7 @@ use std::time::Duration;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
     AlertTrigger, FolderPath, LanguageId, Permission, Principal, Project, ProjectId, ProjectSource,
-    ScanMode, ScanOrigin, Snapshot,
+    ScanMode, ScanOrigin, SkipReason, Snapshot,
 };
 
 use super::flow::{Chain, Halt, Pipeline, Single, StageContext};
@@ -23,7 +23,9 @@ use crate::consts::{
     LOG_ALERT_STEP_FAILED, LOG_ALERTS_CHECKED, LOG_IDS_NOT_CAUGHT_UP, LOG_REPORT_NOT_STORED,
 };
 use crate::error::CodedError;
-use crate::events::{Event, EventBus, Level2Finished, ScanStopped, SnapshotCreated, StopReason};
+use crate::events::{
+    Event, EventBus, Level2Finished, Level2Started, ScanStopped, SnapshotCreated, StopReason,
+};
 use crate::ids::{IdSequence, ProjectIds, project_of_snapshot};
 use crate::level2::{LanguageReport, Level2Outcome, Level2Pass, Skipped};
 use crate::ports::{
@@ -314,6 +316,9 @@ impl Scanner {
         let Some(pass) = &self.level2 else {
             return Vec::new();
         };
+        self.events.publish(&Event::Level2Started(Level2Started {
+            project: run.snapshot.project,
+        }));
         if let Err(cause) = self.catch_up(project_of_snapshot(run.snapshot.id)) {
             tracing::warn!(event = LOG_IDS_NOT_CAUGHT_UP, code = cause.code().id());
         }
@@ -333,7 +338,7 @@ impl Scanner {
             Some(&done.reports),
             run.only.is_some(),
         );
-        self.finished_level2(run.snapshot, tally(&done.reports));
+        self.finished_level2(run.snapshot, tally(&done.reports), None);
         done.reports
     }
 
@@ -366,16 +371,26 @@ impl Scanner {
             tracing::warn!(event = LOG_REPORT_NOT_STORED, code = code.id());
         }
         let counts = if failed { (0, 0, count) } else { (0, count, 0) };
-        self.finished_level2(snapshot, counts);
+        let reason = match outcome {
+            LanguageOutcome::Skipped(reason) => Some(reason),
+            _ => None,
+        };
+        self.finished_level2(snapshot, counts, reason);
     }
 
-    fn finished_level2(&self, snapshot: &Snapshot, (checked, skipped, failed): (u32, u32, u32)) {
+    fn finished_level2(
+        &self,
+        snapshot: &Snapshot,
+        (checked, skipped, failed): (u32, u32, u32),
+        reason: Option<SkipReason>,
+    ) {
         self.events.publish(&Event::Level2Finished(Level2Finished {
             project: snapshot.project,
             snapshot: snapshot.id,
             checked,
             skipped,
             failed,
+            reason,
         }));
     }
 

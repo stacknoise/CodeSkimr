@@ -484,6 +484,8 @@ pub const JOB_FAILED: &str = "failed";
 pub const JOB_CANCELLED: &str = "cancelled";
 /// Label of `JobStatus::Lost`.
 pub const JOB_LOST: &str = "lost";
+/// Label of `JobStatus::Skipped`.
+pub const JOB_SKIPPED: &str = "skipped";
 
 /// Label of `JobKind::Scan`.
 pub const JOB_KIND_SCAN: &str = "scan";
@@ -497,6 +499,8 @@ pub const JOB_KIND_EXPORT: &str = "export";
 pub const JOB_KIND_RULES: &str = "rules";
 /// Label of `JobKind::Compact`.
 pub const JOB_KIND_COMPACT: &str = "compact";
+/// Label of `JobKind::Sweep`.
+pub const JOB_KIND_SWEEP: &str = "sweep";
 /// The prefix of the id of a job of the job register (ADR 0123).
 pub const JOB_REF_REGISTER: char = 'r';
 /// The prefix of the id of a job of the server process (ADR 0123).

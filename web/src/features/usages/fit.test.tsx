@@ -37,6 +37,19 @@ describe("widest cell of a column (issue #1363)", () => {
     expect(width.size()).toBe(250);
   });
 
+  it("is what Enter on the handle sets, and Enter does nothing where nothing can be measured", () => {
+    const width = createPaneSize("fit.enter", { initial: 100, min: 50, max: 400 });
+    const { unmount } = render(() => <ColumnGrip width={width} name="Code" fit={() => 250} />);
+    fireEvent.keyDown(screen.getByRole("separator"), { key: "Enter" });
+    expect(width.size()).toBe(250);
+    unmount();
+    const plain = createPaneSize("fit.enter.none", { initial: 100, min: 50, max: 400 });
+    plain.set(300);
+    render(() => <ColumnGrip width={plain} name="Code" fit={() => undefined} />);
+    fireEvent.keyDown(screen.getByRole("separator"), { key: "Enter" });
+    expect(plain.size()).toBe(300);
+  });
+
   it("goes back to the first width on a double click when nothing can be measured", () => {
     const width = createPaneSize("fit.none", { initial: 100, min: 50, max: 400 });
     width.set(300);

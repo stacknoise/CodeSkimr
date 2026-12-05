@@ -105,6 +105,9 @@ pub const CHECK_OK: &str = "ok";
 /// Marks a project file with the installation and the project it belongs to.
 pub const FILE_IDENTITY_SCHEMA: &str = "\
     CREATE TABLE IF NOT EXISTS identity (installation TEXT NOT NULL, project INTEGER NOT NULL) STRICT;";
+/// Whether the table of the identity exists in a project file.
+pub const FILE_IDENTITY_TABLE_EXISTS: &str =
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'identity'";
 /// The identity of a project file.
 pub const FILE_IDENTITY: &str = "SELECT installation, project FROM identity LIMIT 1";
 /// Writes the identity of a project file: installation, project.
@@ -216,5 +219,7 @@ pub const INSTRUCTION_STATE_DELETE_PROJECT: &str =
 
 /// Name of the thread that deletes hidden snapshots (ADR 0179).
 pub const SWEEP_THREAD_NAME: &str = "codeskimr-sweep";
+/// The name that the debug output of the observer of the sweeps shows.
+pub const SWEEP_WATCH_NAME: &str = "SweepWatch";
 /// Log event of a sweep that failed; the next one finishes the work.
 pub const LOG_SWEEP_FAILED: &str = "sweep_failed";

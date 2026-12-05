@@ -2,7 +2,14 @@ import { createSignal } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
-import { DEPTH_ALL, GRAPH_COMMAND, LEVEL, MODULES_COMMAND, PLACES_COMMAND } from "./consts";
+import {
+  DEPTH_ALL,
+  GRAPH_COMMAND,
+  LEVEL,
+  SYMBOL_NOT_FOUND,
+  MODULES_COMMAND,
+  PLACES_COMMAND,
+} from "./consts";
 import type { GraphData, Level, ModuleEdge, ModulesData, ModulesInfo, PlacesData } from "./types";
 
 const [data, setData] = createSignal<GraphData | null>(null);
@@ -95,6 +102,12 @@ export async function loadGraph(project: number): Promise<void> {
     }
   } catch (error) {
     if (mine === latest) {
+      if (level() === LEVEL.types && error instanceof ApiError && error.code === SYMBOL_NOT_FOUND) {
+        // The type is not in this snapshot (a scan replaced it): go back to the layers.
+        setFocus(null);
+        setLevel(LEVEL.layers);
+        return;
+      }
       setFailureCode(error instanceof ApiError ? error.code : null);
       setFailed(error instanceof ApiError || error instanceof TypeError);
     }

@@ -139,6 +139,9 @@ pub struct IndexerManifest {
     /// Texts of the console output of a failed run that mean the indexer ran out of memory.
     #[serde(default)]
     pub memory_markers: Vec<String>,
+    /// Texts of the console output of a failed run that mean the indexer found nothing to index.
+    #[serde(default)]
+    pub empty_markers: Vec<String>,
     /// File names the indexer needs in the project folder; `*` at the start matches any prefix.
     #[serde(default)]
     pub project_files: Vec<String>,
@@ -280,14 +283,8 @@ impl IndexerManifest {
             .collect()
     }
 
-    /// Checks the table and turns it into what the runner needs.
-    ///
-    /// # Errors
-    /// The reason, if a program is a path, a version cannot be read, an argument holds a
-    /// placeholder that does not exist, or no argument tells the indexer where to write.
-    /// `separator` is the separator of qualified names of the language, which level 2 needs to
-    /// name the symbols it creates.
-    pub fn spec(&self, separator: &str) -> Result<IndexerSpec, String> {
+    /// Checks that every placeholder of the arguments exists and that one names the output.
+    fn check_args(&self) -> Result<(), String> {
         let mut writes_output = false;
         for arg in &self.args {
             writes_output |= arg.contains(PLACEHOLDER_OUTPUT);
@@ -298,9 +295,22 @@ impl IndexerManifest {
                 return Err([INDEXER_UNKNOWN_PLACEHOLDER, arg.as_str()].concat());
             }
         }
-        if !writes_output {
-            return Err(INDEXER_NO_OUTPUT.to_owned());
+        if writes_output {
+            Ok(())
+        } else {
+            Err(INDEXER_NO_OUTPUT.to_owned())
         }
+    }
+
+    /// Checks the table and turns it into what the runner needs.
+    ///
+    /// # Errors
+    /// The reason, if a program is a path, a version cannot be read, an argument holds a
+    /// placeholder that does not exist, or no argument tells the indexer where to write.
+    /// `separator` is the separator of qualified names of the language, which level 2 needs to
+    /// name the symbols it creates.
+    pub fn spec(&self, separator: &str) -> Result<IndexerSpec, String> {
+        self.check_args()?;
         Ok(IndexerSpec {
             name: self.name.clone(),
             indexer: self.tool.spec()?,
@@ -315,6 +325,7 @@ impl IndexerManifest {
             env: pairs(&self.env),
             memory_env: pairs(&self.memory_env),
             memory_markers: self.memory_markers.clone(),
+            empty_markers: self.empty_markers.clone(),
             project_files: self.project_files.clone(),
             writes_folders: self.writes_folders.clone(),
             install_hint: self.install_hint.clone(),

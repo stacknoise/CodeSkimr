@@ -28,6 +28,7 @@ use codeskimr_domain::{Project, ProjectId, ProjectName, ProjectSource};
 use self::consts::{LOG_PROJECT_UNREADABLE, OPEN_FILES_MAX};
 use self::registry::{Entry, Registry};
 use self::sweeps::Sweeps;
+pub use self::sweeps::{SweepEvent, SweepObserver};
 use crate::error::{StorageError, StorageResult};
 use crate::store::{ProjectDb, StoreOptions};
 
@@ -57,6 +58,13 @@ impl SqliteStore {
     /// finished by the next scan.
     pub fn finish_sweeps(&self) {
         self.sweeps.finish();
+    }
+
+    /// Tells `observer` when the sweep of a project starts (`true`) and ends (`false`), so that a
+    /// screen can show it as background work (ADR 0123). It runs on the thread of the sweep or of
+    /// the scan that starts it, so it must not block.
+    pub fn observe_sweeps(&self, observer: SweepObserver) {
+        self.sweeps.observe(observer);
     }
 
     /// Opens the catalog at `catalog`, creating it and its folder if needed, finishes the

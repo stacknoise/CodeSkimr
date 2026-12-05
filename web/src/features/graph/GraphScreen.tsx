@@ -9,7 +9,7 @@ import {
   setOnlyCriticalAndNeighbours,
 } from "../annotations/flags";
 import { LayersHint } from "../layers/LayersHint";
-import { currentType } from "../explorer/explorer";
+import { typeChosenIn } from "../explorer/explorer";
 import { LEVEL } from "./consts";
 import {
   graphData,
@@ -176,7 +176,7 @@ function MapToolbar(props: { state: MapState; actions: Actions }) {
     <Toolbar
       level={graphLevel()}
       onLevel={setGraphLevel}
-      focusable={currentType() !== null || graphFocus() !== null}
+      focusable={typeChosenIn(state.project()) !== null || graphFocus() !== null}
       onTypeFocus={props.actions.focusType}
       depth={graphDepth()}
       onDepth={(depth) => chooseDepth(state, depth)}

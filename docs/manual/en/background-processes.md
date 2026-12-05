@@ -1,6 +1,6 @@
 # Background processes
 
-Some work takes a while: a scan, the check of stage 2, loading the statistics, an export, the check of the rules. The panel **Background processes** shows all of it in one place, whoever started it: the browser, the console (`codeskimr scan`), its watch mode or an agent through MCP.
+Some work takes a while: a scan, the check of stage 2, loading the statistics, an export, the check of the rules, the deletion of old snapshots after a scan. The panel **Background processes** shows all of it in one place, whoever started it: the browser, the console (`codeskimr scan`), its watch mode or an agent through MCP.
 
 ## Opening the panel
 
@@ -13,7 +13,9 @@ The button with the turning symbol sits in the top bar, left of the bell. Its nu
 Two tabs:
 
 - **Running** holds what runs or waits. Each row has the kind of work, its state, the project, the stage it is in, a bar (a moving stripe while the total is not known yet), how long it has run and how far it is.
-- **Ended** holds what is done: finished, failed, cancelled or lost (a program that died without a word). A failed row shows the error code; see [Error codes](errors.md).
+- **Ended** holds what is done: finished, skipped, failed, cancelled or lost (a program that died without a word). A failed row shows the error code; see [Error codes](errors.md).
+
+"Skipped" appears for the check of stage 2 when it did not start, for example because of the pause after the last run; the row names the reason. The deletion of old snapshots runs in the background after a scan and keeps the file of the project busy; other writes to the project can be refused with the error `STO-302` meanwhile and can be repeated afterwards.
 
 The history of the scans of a project (what was scanned, with which result) stays on the tab "Scan" of the project.
 

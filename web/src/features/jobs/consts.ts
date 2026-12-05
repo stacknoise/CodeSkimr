@@ -41,6 +41,7 @@ export const KIND = {
   export: "export",
   rules: "rules",
   compact: "compact",
+  sweep: "sweep",
 } as const;
 export const KIND_TEXT: Record<string, MessageKey> = {
   scan: I18N_KEYS.JOBS_KIND_SCAN,
@@ -49,6 +50,7 @@ export const KIND_TEXT: Record<string, MessageKey> = {
   export: I18N_KEYS.JOBS_KIND_EXPORT,
   rules: I18N_KEYS.JOBS_KIND_RULES,
   compact: I18N_KEYS.JOBS_KIND_COMPACT,
+  sweep: I18N_KEYS.JOBS_KIND_SWEEP,
 };
 
 /** The icon of a state of a job. */
@@ -59,6 +61,7 @@ export const STATUS_ICON: Record<string, IconName> = {
   failed: "alert",
   cancelled: "halt",
   lost: "alert",
+  skipped: "halt",
 };
 /** The icon of a state this version does not know. */
 export const STATUS_ICON_UNKNOWN: IconName = "halt";
@@ -77,6 +80,7 @@ export const STATUS_TONE: Record<string, "busy" | "good" | "bad" | "quiet"> = {
   failed: "bad",
   cancelled: "quiet",
   lost: "bad",
+  skipped: "quiet",
 };
 
 /** Lengths of time in milliseconds, and the span below which seconds are written with a decimal. */

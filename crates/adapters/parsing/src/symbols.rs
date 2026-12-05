@@ -18,7 +18,7 @@ use crate::consts::{
     NO_EXTENSION, PATH_SEPARATOR, SIGNATURE_CUT, VALUE_FIELD, WORD_SEPARATOR,
 };
 use crate::error::ParsingError;
-use crate::location::{span_between, span_of, text_of};
+use crate::location::{name_text, span_between, span_of, text_of};
 use crate::manifest::{DocBlock, DocSummary};
 use crate::modules::ModuleResolver;
 use crate::pack::LanguagePack;
@@ -322,7 +322,7 @@ fn name_groups(ctx: &SymbolContext<'_>, found: &mut Vec<Declaration<'_>>) {
         }
         declaration.group_name = open.last().map(|group| group.name.clone());
         if declaration.group == Group::Open {
-            let own = ctx.pack.fold_name(text_of(declaration.name, ctx.source));
+            let own = ctx.pack.fold_name(name_text(declaration.name, ctx.source));
             let full = declaration.group_name.as_deref().map_or_else(
                 || own.to_string(),
                 |outer| [outer, separator, own.as_ref()].concat(),
@@ -552,7 +552,7 @@ impl Builder<'_, '_> {
     /// Adds the symbol of `declaration` as a child of the innermost open frame.
     fn add_member(&mut self, declaration: &Declaration<'_>) -> Result<(), ParsingError> {
         let ctx = self.ctx;
-        let own = ctx.pack.fold_name(text_of(declaration.name, ctx.source));
+        let own = ctx.pack.fold_name(name_text(declaration.name, ctx.source));
         let name = match (&declaration.group_name, ctx.pack.group_separator.as_deref()) {
             (Some(group), Some(separator)) => [group, separator, own.as_ref()].concat(),
             _ => own.into_owned(),
@@ -581,7 +581,7 @@ impl Builder<'_, '_> {
         let name = self
             .ctx
             .pack
-            .fold_name(text_of(declaration.name, self.ctx.source));
+            .fold_name(name_text(declaration.name, self.ctx.source));
         let range = declaration.node.byte_range();
         if let Some(owner) = self.enter_owner(&name, range.end, false) {
             self.containers.push((range, owner));

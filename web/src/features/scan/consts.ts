@@ -76,6 +76,7 @@ export const JOB_STATUS = {
   failed: "failed",
   cancelled: "cancelled",
   lost: "lost",
+  skipped: "skipped",
 } as const;
 
 /** What a state of a job is called. */
@@ -86,6 +87,7 @@ export const JOB_STATUS_TEXT: Record<string, MessageKey> = {
   failed: I18N_KEYS.SCAN_JOBS_STATUS_FAILED,
   cancelled: I18N_KEYS.SCAN_JOBS_STATUS_CANCELLED,
   lost: I18N_KEYS.SCAN_JOBS_STATUS_LOST,
+  skipped: I18N_KEYS.SCAN_JOBS_STATUS_SKIPPED,
 };
 
 /** The columns of the table of the jobs by id, with their head texts, and the key the widths are
@@ -352,3 +354,5 @@ export const COMMAND_RETENTION_SET_RECENT = "retention.set_recent";
 export const MENU_ITEM_ROLE = "menuitem";
 /** The kind of popup that the button "New scan" opens. */
 export const MENU_POPUP = "menu";
+/** The id of the head of the settings dialog, which names the dialog. */
+export const SETTINGS_DIALOG_TITLE_ID = "scan-settings-title";

@@ -192,6 +192,11 @@ projects-report-group-skipped-count = { $count ->
     [one] 1 Sprache, Voraussetzung fehlt
    *[other] { $count } Sprachen, Voraussetzung fehlt
   }
+projects-report-group-waiting = Wartet
+projects-report-group-waiting-count = { $count ->
+    [one] 1 Sprache, nicht erneut gestartet
+   *[other] { $count } Sprachen, nicht erneut gestartet
+  }
 projects-report-group-checked = Geprüft
 projects-report-group-checked-count = { $count ->
     [one] 1 Sprache

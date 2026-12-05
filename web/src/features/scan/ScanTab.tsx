@@ -24,7 +24,9 @@ import { scanRuns } from "./events";
 import { ExternalJobs } from "./ExternalJobs";
 import { NewScanMenu } from "./NewScanMenu";
 import { RecentScans } from "./RecentScans";
-import { Retention } from "./Retention";
+import { Pending } from "./Retention";
+import { createRetention, deletedBy } from "./keptScans";
+import { SettingsButton } from "./SettingsDialog";
 import { Snapshots } from "./Snapshots";
 import { refreshJobs, runsElsewhere } from "./jobs";
 import { originText } from "./jobsView";
@@ -191,6 +193,30 @@ export function useCancelKey(
   });
 }
 
+/** The buttons of the tab: the new scan and the settings. */
+function Actions(props: { row: ProjectRow; state: ReturnType<typeof createRetention> }) {
+  return (
+    <div class={styles.actions}>
+      <NewScanMenu row={props.row} />
+      <SettingsButton row={props.row} state={props.state} />
+    </div>
+  );
+}
+
+/** The warning that the next scan deletes older snapshots, for as long as it holds. It stays on
+ * the tab, so it is seen without opening the settings. */
+function PendingNote(props: { state: ReturnType<typeof createRetention> }) {
+  return (
+    <Show when={props.state.answer.error ? undefined : props.state.answer.latest}>
+      {(answer) => (
+        <Show when={deletedBy(answer(), answer().count) > 0}>
+          <Pending answer={answer()} />
+        </Show>
+      )}
+    </Show>
+  );
+}
+
 /** The tab "Scan" of the project page (blueprint B.5, mock 23): the progress of a scan as the event
  * stream reports it, the steps, the languages of the project and the files left out. */
 export function ScanTab(props: { row: ProjectRow }) {
@@ -199,6 +225,7 @@ export function ScanTab(props: { row: ProjectRow }) {
     void refreshJobs();
   });
   const { starting, shown, running } = useScanOf(() => props.row);
+  const retention = createRetention(() => props.row);
   // The measurements read when the tab opened may predate the scan (or have got no answer from a
   // busy server): read them again when a scan begins.
   createEffect(() => {
@@ -209,7 +236,7 @@ export function ScanTab(props: { row: ProjectRow }) {
   return (
     <div class={styles.main}>
       <Head row={props.row} run={shown()} starting={starting()} />
-      <NewScanMenu row={props.row} />
+      <Actions row={props.row} state={retention} />
       <ScanMessages row={props.row} />
       <Show when={shown()} fallback={<Idle hasProjects={true} starting={starting()} />}>
         {(current) => (
@@ -227,7 +254,7 @@ export function ScanTab(props: { row: ProjectRow }) {
       <ExternalJobs project={props.row.id} />
       <LeftOut row={props.row} />
       <SyntaxNotice row={props.row} />
-      <Retention row={props.row} />
+      <PendingNote state={retention} />
       <RecentScans row={props.row} />
       <Snapshots row={props.row} />
     </div>
