@@ -170,7 +170,7 @@ fn discovered(path: &str, changed: bool) -> Result<DiscoveredFile, CodedError> {
     let hash = if changed { "h" } else { "old" };
     Ok(DiscoveredFile {
         path: model(RelativePath::new(path))?,
-        language: model(LanguageId::new(if path.ends_with(".tsx") {
+        language: model(LanguageId::new(if path.starts_with("util") {
             "typescript"
         } else {
             "rust"
