@@ -125,14 +125,16 @@ test("Enter on the handle of the hit list fits its column to the longest code li
     .locator("xpath=..")
     .evaluate((cell) => (cell as HTMLElement).offsetWidth);
   expect(after).toBeGreaterThan(before);
-  // The long line shows whole now: its cell does not cut it.
-  const cut = await page
-    .getByRole("region", { name: "Hits" })
-    .locator("code")
+  // The long line shows whole now: the cell of the column in the first row does not cut it.
+  const index = await handle
+    .locator("xpath=..")
+    .evaluate((cell) => Array.from(cell.parentElement?.children ?? []).indexOf(cell));
+  const cell = page
+    .locator("[data-hit-row]")
     .first()
-    .evaluate((code) => {
-      const cell = code.closest("td, div[class*=cell]") ?? code.parentElement;
-      return (cell?.scrollWidth ?? 0) - (cell?.clientWidth ?? 0);
-    });
-  expect(cut).toBeLessThanOrEqual(1);
+    .locator(`xpath=./*[${index + 1}]`);
+  const sizes = await cell.evaluate((el) => ({ content: el.scrollWidth, box: el.clientWidth }));
+  // The cell was found (a wrong locator would measure nothing) and shows its content whole.
+  expect(sizes.content).toBeGreaterThan(100);
+  expect(sizes.content - sizes.box).toBeLessThanOrEqual(1);
 });
