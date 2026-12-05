@@ -163,10 +163,10 @@ impl AiSetup {
     /// Saves the choices and tells how things stand then.
     pub(super) fn save(
         &self,
-        principal: &Principal,
+        principal: Principal,
         choice: &AiChoice,
     ) -> Result<AiStatus, CodedError> {
-        access::require(principal, Permission::ExplainAi)?;
+        access::require(&principal, Permission::ExplainAi)?;
         self.file.write(choice)?;
         self.status()
     }
@@ -174,10 +174,10 @@ impl AiSetup {
     /// Stores the API key and tells how things stand then.
     pub(super) fn set_key(
         &self,
-        principal: &Principal,
+        principal: Principal,
         key: &SecretString,
     ) -> Result<AiStatus, CodedError> {
-        access::require(principal, Permission::ExplainAi)?;
+        access::require(&principal, Permission::ExplainAi)?;
         let key = key.expose_secret();
         if !plain(key, EXPLAIN_AI_KEY_MAX_CHARS) {
             return Err(CodedError::new(ErrorCode::RequestInvalid));
@@ -188,8 +188,8 @@ impl AiSetup {
     }
 
     /// Removes the API key and tells how things stand then.
-    pub(super) fn delete_key(&self, principal: &Principal) -> Result<AiStatus, CodedError> {
-        access::require(principal, Permission::ExplainAi)?;
+    pub(super) fn delete_key(&self, principal: Principal) -> Result<AiStatus, CodedError> {
+        access::require(&principal, Permission::ExplainAi)?;
         self.secrets.delete(&key_id()?)?;
         self.status()
     }
@@ -258,7 +258,7 @@ impl Command for ExplainAiSave {
     const UI_PROOF: UiProof = UiProof::Required;
 
     fn execute(&self, request: Request<'_, Self>) -> Result<AiStatus, CodedError> {
-        self.setup.save(request.principal, &request.input)
+        self.setup.save(*request.principal, &request.input)
     }
 }
 
@@ -293,7 +293,7 @@ impl Command for ExplainAiKeySet {
     /// `API-101` for an empty or too long key or one with a control character; `SEC-401`,
     /// `SEC-402` or `SEC-601` from the key store.
     fn execute(&self, request: Request<'_, Self>) -> Result<AiStatus, CodedError> {
-        self.setup.set_key(request.principal, &request.input.key)
+        self.setup.set_key(*request.principal, &request.input.key)
     }
 }
 
@@ -318,6 +318,6 @@ impl Command for ExplainAiKeyDelete {
     const UI_PROOF: UiProof = UiProof::Required;
 
     fn execute(&self, request: Request<'_, Self>) -> Result<AiStatus, CodedError> {
-        self.setup.delete_key(request.principal)
+        self.setup.delete_key(*request.principal)
     }
 }

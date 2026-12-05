@@ -14,6 +14,9 @@ export const AI_COMMAND = {
 
 /** The providers of the AI explanation, as the server names them. */
 export const AI_PROVIDER = { none: "none", anthropic: "anthropic", local: "local" } as const;
+/** How much the AI explanation says, as the server names it. */
+export const AI_LEVEL = { simple: "simple", precise: "precise" } as const;
+export type AiLevel = (typeof AI_LEVEL)[keyof typeof AI_LEVEL];
 export type AiProvider = (typeof AI_PROVIDER)[keyof typeof AI_PROVIDER];
 
 /** The kinds of symbol that have a body to explain (`SymbolKind::is_callable`). */
@@ -141,7 +144,7 @@ export const RADIO_ROLE = "radio";
 /** Where the chosen view is kept in the browser, and the views that can be chosen so far: the others
  * are greyed out in the dialog until they exist (ADR 0158). */
 export const VIEW_STORAGE_KEY = "codeskimr.explain.view";
-export const CHOOSABLE_VIEWS: readonly View[] = [VIEW.flow];
+export const CHOOSABLE_VIEWS: readonly View[] = [VIEW.flow, VIEW.ai];
 
 /** The reference to the arrow head marker, as the `marker-end` attribute wants it. */
 export const ARROW_URL = svgRef(ARROW_ID);

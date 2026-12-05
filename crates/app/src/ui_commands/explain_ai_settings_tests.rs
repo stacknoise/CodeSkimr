@@ -49,9 +49,9 @@ fn anthropic_is_ready_only_with_a_stored_key_and_the_key_never_comes_back() {
     let dir = tempfile::tempdir().unwrap();
     let setup = setup(dir.path());
     let who = principal::browser_client();
-    let saved = setup.save(&who, &choice(AiProvider::Anthropic)).unwrap();
+    let saved = setup.save(who, &choice(AiProvider::Anthropic)).unwrap();
     assert!(!saved.ready, "no key yet");
-    let stored = setup.set_key(&who, &key(KEY)).unwrap();
+    let stored = setup.set_key(who, &key(KEY)).unwrap();
     assert!(stored.ready && stored.key_stored);
     let text = serde_json::to_string(&stored).unwrap();
     assert!(!text.contains(KEY), "the status holds the key");
@@ -60,7 +60,7 @@ fn anthropic_is_ready_only_with_a_stored_key_and_the_key_never_comes_back() {
         setup.secrets.exists(&id).unwrap(),
         "the keystore holds the key"
     );
-    let removed = setup.delete_key(&who).unwrap();
+    let removed = setup.delete_key(who).unwrap();
     assert!(!removed.ready && !removed.key_stored);
 }
 
@@ -68,7 +68,7 @@ fn anthropic_is_ready_only_with_a_stored_key_and_the_key_never_comes_back() {
 fn a_local_model_needs_no_key() {
     let dir = tempfile::tempdir().unwrap();
     let status = setup(dir.path())
-        .save(&principal::browser_client(), &choice(AiProvider::Local))
+        .save(principal::browser_client(), &choice(AiProvider::Local))
         .unwrap();
     assert!(status.ready);
 }
@@ -79,7 +79,7 @@ fn an_address_outside_the_machine_is_refused_and_nothing_is_stored() {
     let setup = setup(dir.path());
     let mut bad = choice(AiProvider::Local);
     bad.local_endpoint = "http://203.0.113.9:11434".to_owned();
-    let error = setup.save(&principal::browser_client(), &bad).unwrap_err();
+    let error = setup.save(principal::browser_client(), &bad).unwrap_err();
     assert_eq!(error.code(), ErrorCode::RequestInvalid);
     assert!(!setup.status().unwrap().choice.enabled);
 }
@@ -90,7 +90,7 @@ fn an_empty_or_odd_key_is_refused() {
     let setup = setup(dir.path());
     for bad in ["", "   ", "line\nbreak"] {
         let error = setup
-            .set_key(&principal::browser_client(), &key(bad))
+            .set_key(principal::browser_client(), &key(bad))
             .unwrap_err();
         assert_eq!(error.code(), ErrorCode::RequestInvalid);
     }
@@ -113,11 +113,11 @@ fn only_the_browser_may_change_the_setup() {
         principal::reader(),
         principal::nobody(),
     ] {
-        let error = setup.save(&who, &choice(AiProvider::Local)).unwrap_err();
+        let error = setup.save(who, &choice(AiProvider::Local)).unwrap_err();
         assert_eq!(error.code(), ErrorCode::PermissionDenied);
-        let error = setup.set_key(&who, &key(KEY)).unwrap_err();
+        let error = setup.set_key(who, &key(KEY)).unwrap_err();
         assert_eq!(error.code(), ErrorCode::PermissionDenied);
-        let error = setup.delete_key(&who).unwrap_err();
+        let error = setup.delete_key(who).unwrap_err();
         assert_eq!(error.code(), ErrorCode::PermissionDenied);
     }
     assert!(!setup.status().unwrap().key_stored);
