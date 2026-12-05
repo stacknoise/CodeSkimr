@@ -1,0 +1,43 @@
+.host {
+    display: inline-block;
+}
+
+.scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--backdrop-dialog);
+}
+
+.dialog {
+    composes: sized from "../../shared/ui/Dialog.module.css";
+    position: fixed;
+    z-index: 41;
+    --dialog-top: 10vh;
+    top: var(--dialog-top);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(640px, calc(100vw - 2 * var(--space-16)));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    padding: var(--space-16);
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-dialog);
+    box-shadow: var(--shadow-dialog);
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+}
+
+.title {
+    flex: 1;
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+}
