@@ -2,7 +2,14 @@ import { createSignal } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
-import { DEPTH_ALL, GRAPH_COMMAND, LEVEL, SYMBOL_NOT_FOUND, MODULES_COMMAND, PLACES_COMMAND } from "./consts";
+import {
+  DEPTH_ALL,
+  GRAPH_COMMAND,
+  LEVEL,
+  SYMBOL_NOT_FOUND,
+  MODULES_COMMAND,
+  PLACES_COMMAND,
+} from "./consts";
 import type { GraphData, Level, ModuleEdge, ModulesData, ModulesInfo, PlacesData } from "./types";
 
 const [data, setData] = createSignal<GraphData | null>(null);

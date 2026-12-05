@@ -67,6 +67,7 @@ export const expandedRows = expanded;
 /** The type that the middle column shows. */
 export const currentType = selectedType;
 /** The project the selected type was chosen in. */
+// Not a signal: read when the map loads, which is after the explorer chose the type.
 let selectedIn: number | null = null;
 /** The type of the explorer, but only if it was chosen in `project`; the id of a type of another
  * project means nothing here and would end in `MCP-202`. */
