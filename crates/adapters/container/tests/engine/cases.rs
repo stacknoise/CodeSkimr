@@ -271,25 +271,25 @@ fn what_is_left() -> String {
     };
     let mut text = String::new();
     for args in [
-        ["ps", "--all", "--format", "{{.ID}} {{.Names}} {{.Labels}}"],
-        ["network", "ls", "--format", "{{.Name}} {{.Labels}}"],
-        ["volume", "ls", "--format", "{{.Name}} {{.Labels}}"],
-        [
+        vec!["ps", "--all", "--format", "{{.ID}} {{.Names}} {{.Labels}}"],
+        vec!["network", "ls", "--format", "{{.Name}} {{.Labels}}"],
+        vec!["volume", "ls", "--format", "{{.Name}} {{.Labels}}"],
+        vec![
             "network",
             "ls",
             "--quiet",
             "--filter",
             "label=codeskimr.run=netcase1",
         ],
-        ["network", "rm", "--force", "codeskimr-netcase1-net"],
-        [
+        vec!["network", "rm", "--force", "codeskimr-netcase1-net"],
+        vec![
             "volume",
             "ls",
             "--quiet",
             "--filter",
             "label=codeskimr.run=netcase1",
         ],
-        [
+        vec![
             "ps",
             "--all",
             "--quiet",
@@ -297,7 +297,7 @@ fn what_is_left() -> String {
             "label=codeskimr.run=netcase1",
         ],
     ] {
-        let out = std::process::Command::new(program).args(args).output();
+        let out = std::process::Command::new(program).args(&args).output();
         let shown = out.map_or_else(
             |error| error.to_string(),
             |done| {
