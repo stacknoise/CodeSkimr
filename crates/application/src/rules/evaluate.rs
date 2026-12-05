@@ -272,12 +272,13 @@ pub fn evaluate_covered(
 /// Puts the uncertain references each rule is about next to the certain ones; the cycle rule is
 /// about all of them.
 fn add_uncertain(by_rule: &mut [RuleCoverage], rules: &[Rule<'_>], walked: &Walked) {
+    // The first entries are the rules in their order, so two rules with the same id keep their
+    // own counts; what follows (the cycle rule) is about all references.
     let own = shares_of(rules, &walked.concerned, false);
-    for share in by_rule {
-        share.uncertain = match own.iter().find(|other| other.id == share.id) {
-            Some(other) => other.uncertain,
-            None => walked.looked_at,
-        };
+    for (index, share) in by_rule.iter_mut().enumerate() {
+        share.uncertain = own
+            .get(index)
+            .map_or(walked.looked_at, |other| other.uncertain);
     }
 }
 
