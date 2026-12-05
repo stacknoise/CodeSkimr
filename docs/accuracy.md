@@ -264,7 +264,6 @@ The counts of `corpus/c` (Lua) and `corpus/cpp` (googletest) were compared with 
 How the packs read what the grammar cannot: `blank.c_family` in `language.toml` (docs/language-packs.md) replaces the lines of `#if`/`#else`/`#endif`, export macros in a type head, lines with only a macro call and annotation macros behind a signature by spaces of the same width before parsing.
 
 The target of blueprint 17.2 (symbols 99 %) is reached for C, which is full tier since the switch of 2026-12-05 (ADR 0174, amendment four), and for C++ with 99.3 % (amendment five); the remaining gaps are listed above. Run: `python3 tools/accuracy/truth_cpp.py CHECKOUT cpp --std c++17 --include googletest/include --include googlemock/include --include googletest --include googlemock --skip test --skip tests --skip samples --skip docs --skip ci --skip scripts --skip cmake --skip .github --skip bazel --ext cc --ext h --names names.jsonl` takes about ten minutes.
-The target of blueprint 17.2 (symbols 99 %) is reached for C, which is full tier since the switch of 2026-12-05 (ADR 0174, amendment four). C++ is not yet at 99 % and stays basic tier (decision of the product owner of 2026-12-05); the remaining gaps are listed above.
 
 ## Level 1 guesses that level 2 removes (ADR 0182, 2026-12-05)
 
