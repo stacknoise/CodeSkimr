@@ -48,3 +48,9 @@ fn a_comment_behind_the_call_does_not_hide_it() {
     assert!(fixed.contains("// NOLINT"));
     assert!(fixed.ends_with("int x;\n"));
 }
+
+#[test]
+fn a_slash_pair_inside_an_argument_is_no_comment_and_leaves_the_line_alone() {
+    let source = "URL_(\"http://example.org\");\nint x;\n";
+    assert!(matches!(prepare(source), Cow::Borrowed(_)));
+}

@@ -47,6 +47,7 @@ class Walker:
         self.line = 0
         self.names = []
         self.from_macro = False
+        self.in_closure = False
         self.current = (None, 0, 0)
 
     def take(self, part):
@@ -90,12 +91,16 @@ class Walker:
         kind = node.get("kind", "")
         name = node.get("name", "")
         children = node.get("inner", [])
-        if kind in RECORD_KINDS and node.get("isLambda"):
-            return  # the closure type of a lambda expression is no declaration of the code
-        self.visit(kind, name, node, parent_kind)
+        # The closure type of a lambda expression and its call operator are no declarations of the
+        # code: the record under a `LambdaExpr` is not counted and neither are its members.
+        closure = kind in RECORD_KINDS and parent_kind == "LambdaExpr"
+        if not (closure or self.in_closure):
+            self.visit(kind, name, node, parent_kind)
+        was, self.in_closure = self.in_closure, self.in_closure or closure
         for child in children:
             if isinstance(child, dict):
                 self.walk(child, kind)
+        self.in_closure = was
 
     def visit(self, kind, name, node, parent):
         has_body = any(c.get("kind") == "CompoundStmt" for c in node.get("inner", []) if isinstance(c, dict))

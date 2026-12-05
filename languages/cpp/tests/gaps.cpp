@@ -52,3 +52,8 @@ struct Holder {
   Flag const second;
   const Flag* (*find)(const Holder&);
 };
+
+/**
+EXPORT the value of the flag.
+*/
+int ExportedValue() { return 1; }

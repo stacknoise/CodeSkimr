@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 38,
+      "loc": 39,
       "operands": null,
       "operators": null,
       "symbol": "gaps"
@@ -153,9 +153,22 @@
       "operands": null,
       "operators": null,
       "symbol": "gaps::Holder"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "gaps::ExportedValue"
     }
   ],
-  "loc": 38,
+  "loc": 39,
   "references": [
     {
       "at": "7:42",
@@ -354,7 +367,7 @@
       "name": "gaps",
       "parent": null,
       "signature": null,
-      "span": "0:0-54:0",
+      "span": "0:0-59:0",
       "static": false,
       "visibility": null
     },
@@ -605,6 +618,16 @@
       "parent": "gaps::Holder",
       "signature": null,
       "span": "52:12-52:36",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "EXPORT the value of the flag.",
+      "kind": "function",
+      "name": "gaps::ExportedValue",
+      "parent": "gaps",
+      "signature": "int ExportedValue()",
+      "span": "58:0-58:33",
       "static": false,
       "visibility": "public"
     }

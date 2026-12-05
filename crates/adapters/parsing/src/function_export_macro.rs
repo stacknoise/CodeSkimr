@@ -10,7 +10,7 @@ use std::borrow::Cow;
 use std::ops::Range;
 
 use crate::blanking::{blank, is_in_capitals};
-use crate::consts::{EXPORT_MACRO_PARTS, LINE_FEED, NAME_JOINER};
+use crate::consts::{EXPORT_MACRO_PARTS, INLINE_BLANKS, LINE_FEED, NAME_JOINER};
 
 /// The source with the export macro at the start of a line blanked out; the source itself if
 /// there is none.
@@ -39,7 +39,7 @@ fn macro_width(line: &str) -> Option<usize> {
     let rest = line.get(word.len()..)?;
     let follows_on_the_line = rest.starts_with(char::is_whitespace)
         && rest
-            .trim_start_matches([' ', '\t'])
+            .trim_start_matches(INLINE_BLANKS)
             .starts_with(|c: char| c.is_ascii_alphabetic() || c == NAME_JOINER);
     (is_in_capitals(word) && names_an_export(word) && follows_on_the_line).then_some(word.len())
 }

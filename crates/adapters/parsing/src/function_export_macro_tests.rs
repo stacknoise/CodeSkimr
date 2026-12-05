@@ -29,3 +29,14 @@ fn blanks_every_line_that_has_one() {
     assert!(blanked.starts_with("        int a();"));
     assert!(blanked.contains("\n             void b();"));
 }
+
+#[test]
+fn text_in_a_comment_or_a_string_is_blanked_but_keeps_its_width() {
+    // The prepared text only feeds the parser. Documentation and signatures are read from the
+    // original source, so a comment line that starts with `API` or `EXPORT` keeps its words.
+    let source = "/**\nAPI change: the value.\n*/\nconst char* t = R\"(\nEXPORT the result\n)\";\n";
+    let blanked = prepare(source);
+    assert_eq!(blanked.len(), source.len());
+    assert!(blanked.contains("\n    change: the value."));
+    assert!(blanked.contains("\n       the result"));
+}

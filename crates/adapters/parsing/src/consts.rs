@@ -426,6 +426,8 @@ pub const ATTRIBUTE_OPENING: &str = "[[";
 pub const ATTRIBUTE_CLOSING: &str = "]]";
 /// The bracket that opens an attribute in a type head (`class API [[nodiscard]] Name`).
 pub const ATTRIBUTE_OPEN: char = '[';
+/// The blanks that may stand between an export macro and the word behind it.
+pub const INLINE_BLANKS: [char; 2] = [' ', '\t'];
 /// The start of a line comment of the C family.
 pub const LINE_COMMENT: &str = "//";
 /// The parts of a macro name (split at the underscores) that mark an export macro
