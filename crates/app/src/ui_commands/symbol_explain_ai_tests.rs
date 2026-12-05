@@ -126,6 +126,11 @@ fn asked(recorder: &Recorder) -> Vec<(String, String)> {
     recorder.asked.lock().unwrap().clone()
 }
 
+/// Checks that the provider was never asked.
+fn nothing_was_sent(recorder: &Recorder) {
+    assert_eq!(asked(recorder).len(), 0);
+}
+
 #[test]
 fn nothing_is_sent_while_the_explanation_is_switched_off() {
     let fixture = Fixture::new();
@@ -135,7 +140,7 @@ fn nothing_is_sent_while_the_explanation_is_switched_off() {
     });
     let result = ask(&command, (project, &add), true);
     assert_eq!(result.unwrap_err(), ErrorCode::AiExplanationSwitchedOff);
-    assert!(asked(&recorder).is_empty());
+    nothing_was_sent(&recorder);
 }
 
 #[test]
@@ -145,7 +150,7 @@ fn without_a_provider_nothing_is_sent() {
     let (command, recorder) = command(&fixture, |settings| settings.enabled = true);
     let result = ask(&command, (project, &add), true);
     assert_eq!(result.unwrap_err(), ErrorCode::AiProviderNotSetUp);
-    assert!(asked(&recorder).is_empty());
+    nothing_was_sent(&recorder);
 }
 
 #[test]
@@ -159,7 +164,7 @@ fn a_preview_says_what_would_be_sent_and_sends_nothing() {
         (shown.provider, shown.lines, shown.chars),
         ("anthropic", 1, 50)
     );
-    assert!(asked(&recorder).is_empty());
+    nothing_was_sent(&recorder);
 }
 
 #[test]
@@ -184,7 +189,7 @@ fn a_symbol_longer_than_the_limit_is_refused_and_not_cut() {
     });
     let result = ask(&command, (project, &add), true);
     assert_eq!(result.unwrap_err(), ErrorCode::SymbolTooLongToSend);
-    assert!(asked(&recorder).is_empty());
+    nothing_was_sent(&recorder);
 }
 
 #[test]
@@ -197,7 +202,7 @@ fn code_that_looks_like_it_holds_a_secret_is_never_sent() {
     let (command, recorder) = command(&fixture, switched_on);
     let result = ask(&command, (project, &key), true);
     assert_eq!(result.unwrap_err(), ErrorCode::CodeHoldsASecret);
-    assert!(asked(&recorder).is_empty());
+    nothing_was_sent(&recorder);
 }
 
 #[test]
@@ -213,7 +218,7 @@ fn an_mcp_client_and_a_reader_do_not_hold_the_right() {
         let result = asked_by(&command, caller, (project, &add), (true, None));
         assert_eq!(result.unwrap_err(), ErrorCode::PermissionDenied);
     }
-    assert!(asked(&recorder).is_empty());
+    nothing_was_sent(&recorder);
 }
 
 #[test]
@@ -242,7 +247,7 @@ fn a_text_is_sent_only_after_the_preview_that_names_it() {
         let result = asked_by(&command, who, place, (true, confirm));
         assert_eq!(result.unwrap_err(), ErrorCode::AiPreviewNotConfirmed);
     }
-    assert!(asked(&recorder).is_empty());
+    nothing_was_sent(&recorder);
     let digest = asked_by(&command, who, place, (false, None))
         .unwrap()
         .digest;
