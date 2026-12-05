@@ -165,7 +165,7 @@ impl CliEngine {
             Ok(done) if done.code == Some(0) => Ok(()),
             Ok(done) => Err(format!(
                 "{remove:?} ended with {:?}: {}",
-                done.code, done.stderr
+                done.code, done.stderr_full
             )),
             Err(failure) => Err(format!("{remove:?} failed: {failure:?}")),
         }
