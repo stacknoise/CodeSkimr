@@ -206,7 +206,9 @@ impl ProcessIndexRunner {
                 });
             }
             if says_nothing_to_index(spec, finished) {
-                return Err(IndexerError::NothingToIndex);
+                return Err(IndexerError::NothingToIndex {
+                    excerpt: self.excerpt(finished),
+                });
             }
             return Err(failed(
                 FailureReason::Exit(finished.code),
@@ -222,9 +224,9 @@ impl ProcessIndexRunner {
 
     fn log(spec: &IndexerSpec, error: &IndexerError) {
         let excerpt = match error {
-            IndexerError::Failed { excerpt, .. } | IndexerError::MemoryLimit { excerpt } => {
-                excerpt.as_str()
-            }
+            IndexerError::Failed { excerpt, .. }
+            | IndexerError::MemoryLimit { excerpt }
+            | IndexerError::NothingToIndex { excerpt } => excerpt.as_str(),
             _ => Default::default(),
         };
         // A cancel by the user or a missing tool is routine, not a warning.
