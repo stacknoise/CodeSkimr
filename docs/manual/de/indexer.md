@@ -114,6 +114,8 @@ Ebene 2 kann in einem Container statt auf Ihrem Rechner laufen (ADR 0138). Die g
 - `codeskimr level2 container <Projekt> docker|podman|none` wählt die Engine für das Projekt, mit `none` wird die Wahl vergessen. Ohne Wahl startet kein Container-Lauf.
 - `codeskimr level2 container-root <Projekt>` gibt einen Daemon frei, der als Root läuft (das übliche Docker Engine). Der Befehl braucht ein Terminal, zeigt eine Warnung und startet nur, wenn Sie den Namen des Projekts eintippen. `--withdraw` nimmt die Freigabe sofort zurück. Rootless Docker, rootless Podman und Docker Desktop brauchen keine Freigabe.
 
+Braucht ein Paket Hosts (etwa um Pakete zu laden), bekommt der Container keine direkte Netzverbindung: Er steht in einem internen Netz ohne Weg nach draußen, und ein kleiner Proxy-Container, nur für den Lauf gestartet, leitet Verbindungen zu den Hosts weiter, die das Paket nennt, und zu keinen anderen. Ein abgelehntes Ziel steht im Log. Ohne Hosts hat der Container gar kein Netz.
+
 Wahl und Freigabe sind an Quelle, Ort und Branch des Projekts gebunden und enden, wenn das Projekt umgehängt wird. Siehe `docs/cli.md` und `docs/level2-container.md`.
 
 ## Fehler

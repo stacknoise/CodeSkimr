@@ -112,7 +112,7 @@ Level 2 can run in a container instead of on your machine (ADR 0138). The global
 - `codeskimr level2 container <project> docker|podman|none` chooses the engine for the project, or forgets the choice with `none`. Without a choice no container run starts.
 - `codeskimr level2 container-root <project>` releases a daemon that runs as root (the usual Docker Engine). It needs a terminal, prints a warning and starts only if you type the name of the project. `--withdraw` takes the release back at once. Rootless Docker, rootless Podman and Docker Desktop need no release.
 
-The choice and the release are bound to the source, location and branch of the project and end when the project is pointed elsewhere. See `docs/cli.md` and `docs/level2-container.md`.
+The choice and the release are bound to the source, location and branch of the project and end when the project is pointed elsewhere. A pack that needs hosts (to fetch packages, for example) gets no direct network connection: the container sits in an internal network without a route out, and a small proxy container, started for the run only, forwards connections to the hosts the pack names and to no others. A refused target is written to the log. Without hosts the container has no network at all. See `docs/cli.md` and `docs/level2-container.md`.
 
 ## Errors
 

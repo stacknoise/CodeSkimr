@@ -332,6 +332,13 @@ export async function shot(
   info: TestInfo,
   clip?: { x: number; y: number; width: number; height: number },
 ): Promise<void> {
+  // Let the fonts load and two frames paint, so that a head or a cell that has just been laid out
+  // is in the picture (a list scrolled into view was shot without its heads once).
+  await page.evaluate(() =>
+    document.fonts.ready.then(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    ),
+  );
   const body = await page.screenshot(clip ? { clip } : {});
   await info.attach(name, { body, contentType: "image/png" });
   if (process.env["UPDATE_SCREENSHOTS"]) {
