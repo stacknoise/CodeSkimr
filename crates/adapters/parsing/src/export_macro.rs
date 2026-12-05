@@ -10,7 +10,8 @@ use std::ops::Range;
 
 use crate::blanking::{blank, is_blank, is_in_capitals, words_of};
 use crate::consts::{
-    ATTRIBUTE_OPEN, DEFINITION_OPENERS, FINAL_KEYWORD, TYPE_HEAD_KEYWORDS, TYPE_HEAD_WORDS,
+    ATTRIBUTE_CLOSING, ATTRIBUTE_HEAD_WORDS, ATTRIBUTE_OPEN, ATTRIBUTE_OPENING, DEFINITION_OPENERS,
+    FINAL_KEYWORD, TYPE_HEAD_KEYWORDS, TYPE_HEAD_WORDS,
 };
 
 /// The source with the export macro of every type head blanked out; the source itself if there is
@@ -21,6 +22,12 @@ pub fn prepare(source: &str) -> Cow<'_, str> {
         .windows(TYPE_HEAD_WORDS)
         .filter(|three| is_macro_in_type_head(source, three))
         .filter_map(|three| three.get(1).cloned())
+        .chain(
+            words
+                .windows(ATTRIBUTE_HEAD_WORDS)
+                .filter(|four| is_macro_behind_attribute(source, four))
+                .filter_map(|four| four.get(2).cloned()),
+        )
         .collect();
     blank(source, spans)
 }
@@ -37,6 +44,23 @@ fn is_macro_in_type_head(source: &str, three: &[Range<usize>]) -> bool {
         && text(next) != FINAL_KEYWORD
         && is_blank(source.get(keyword.end..name.start).unwrap_or_default())
         && follows_in_the_head(source, name.end..next.start, next.end)
+}
+
+/// Whether the third of four words is an export macro behind an attribute: `class [[nodiscard]] API
+/// Name`. The attribute stands between the keyword and the macro, each only a blank apart.
+fn is_macro_behind_attribute(source: &str, four: &[Range<usize>]) -> bool {
+    let [keyword, attribute, name, next] = four else {
+        return false;
+    };
+    let text = |range: &Range<usize>| source.get(range.clone()).unwrap_or_default();
+    let between = |from: usize, to: usize| source.get(from..to).unwrap_or_default();
+    TYPE_HEAD_KEYWORDS.contains(&text(keyword))
+        && between(keyword.end, attribute.start).trim() == ATTRIBUTE_OPENING
+        && between(attribute.end, name.start).trim() == ATTRIBUTE_CLOSING
+        && is_in_capitals(text(name))
+        && text(next) != FINAL_KEYWORD
+        && is_blank(between(name.end, next.start))
+        && opens_a_definition(source, next.end)
 }
 
 /// Whether what stands between the macro and the next word belongs to a type head: an

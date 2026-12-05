@@ -12,18 +12,18 @@ skip_folders = ["test", "tests", "samples", "docs", "ci", "scripts", "cmake", ".
 language = "cpp"
 extensions = ["cc", "h"]
 
-# Counts measured with the C++ pack on 2026-12-04 and compared with clang (`tools/accuracy/truth_cpp.py`, clang 18, `-std=c++17`) on 2026-12-04; see docs/accuracy.md for the remaining differences.
+# Counts measured with the C++ pack on 2026-12-05 and compared with clang (`tools/accuracy/truth_cpp.py`, clang 18, `-std=c++17`) on 2026-12-05; see docs/accuracy.md for the remaining differences.
 [counts]
 files = 57
 module = 57
 namespace = 119
-class = 366
-struct = 142
+class = 369
+struct = 146
 union = 1
 enum = 19
 enum_member = 62
-type_alias = 274
-function = 687
-method = 1820
-field = 561
-constant = 268
+type_alias = 285
+function = 696
+method = 1897
+field = 572
+constant = 269
