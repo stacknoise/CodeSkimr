@@ -1,6 +1,6 @@
 # 0186 – scip-clang as the level 2 indexer for C and C++
 
-Status: proposed (to be decided by the product owner)
+Status: proposed (to be decided by the product owner). Related: ADR 0033 (level 2), 0057 (sandbox), 0128 (`no_language` until this ADR is built), 0138 (container runner), 0174 (C and C++ full tier; an amendment records that they have level 2 once package B is merged), 0177 (tool check of pre-releases), 0182 (level 2 drops level 1 guesses it contradicts). Label `blueprint-change`: a new external tool and a new level 2 language.
 
 ## Context
 
@@ -25,16 +25,22 @@ The hard part is not the SCIP import (the library `codeskimr_scip` and the mappi
 
 Option 2 first, option 3 as the second package; option 1 stays the fallback for every project without a database.
 
-1. **Pack entry.** `languages/c/language.toml` and `languages/cpp/language.toml` get an `[indexer]` table for `scip-clang` with the pinned version that passed the corpus check, `needs = ["compile_commands.json"]`, and the install hint (download of the release binary with its hash; no install by click, ADR 0033 decision 1).
-2. **No configure step in the first package.** If no database is found (project root, `build/`, or the path of `level2.compile_commands` in `.codeskimr.toml`), level 2 reports "compilation database missing" with the hint how to make one; CodeSkimr never runs CMake or Bear itself in option 2.
-3. **Platform.** The tool check reports "not available for Windows" with the reason; option 3 is the path for Windows.
-4. **Consent, limits, identity.** As for every level 2 run (ADR 0033, 0057, 0100): consent per project, time, memory and output bounded; the tool version is part of the identity of an import. The memory limit counts the per-core appetite of `scip-clang` (the runner passes a core count).
-5. **Acceptance.** Corpora `lua/lua` (C) and `google/googletest` (C++). googletest needs CMake with the compile commands exported; the corpus check records the share of level 1 references that level 2 confirms, the share it corrects, the unresolved ones and the run time. The threshold of ADR 0033 decision 14 (99 %) decides whether the languages show as "verified" or "approximation" in the UI.
-6. **Security.** `scip-clang` and its compile commands run foreign compiler front ends over the project: the package is `security-sensitive` and needs the security review before merge. The container path (option 3) is the answer where the configure step must run.
+1. **Pack entry.** `languages/c/language.toml` and `languages/cpp/language.toml` get an `[indexer]` table for `scip-clang` with the pinned version that passed the corpus check, `needs = ["compile_commands.json"]`, and the install hint. The user downloads the release binary himself; CodeSkimr names the source and the expected hash, checks the hash of the file it finds and refuses a version that the pack does not pin (ADR 0033 decision 1 and ADR 0177); there is no install by click.
+2. **Level 2 confirms or corrects, never removes what it did not see.** `scip-clang` sees only the files of the database in one configuration; ADR 0174 lets the code of every `#if` branch count. ADR 0182 (level 2 drops level 1 guesses it contradicts) applies to C and C++ only to places inside a translated file that the index covers and only where level 2 names another symbol at that place. Level 1 results in files that are not in the database, and in branches the configuration did not compile, stay as they are (`probable`). The acceptance (point 6) records the share of level 1 results in untranslated files that stay.
+3. **The database is foreign input too.** Before the start the runner reads `compile_commands.json` and refuses it, with a message, if an entry has a flag that loads code or reads arbitrary files (`-fplugin=…`, `-Xclang -load`, `-Xclang -plugin…`, `-fpass-plugin`, `@response-file`, and every flag that a positive list of the package does not name; a positive list is the aim, a block list the fallback). Entries whose `directory` or `file` lies outside the project root are not read. The run uses the sandbox of the level 2 tools (ADR 0057), without network, with read rights on the project only.
+4. **No configure step in the first package.** If no database is found (project root, `build/`, or the path of `level2.compile_commands` in `.codeskimr.toml`), level 2 reports "compilation database missing" with the hint how to make one; CodeSkimr never runs CMake or Bear itself in option 2.
+5. **Platform.** The tool check reports "not available for Windows" with the reason; option 3 is the path for Windows.
+6. **Consent, limits, identity.** As for every level 2 run (ADR 0033, 0057, 0100): consent per project, time, memory and output bounded; the tool version is part of the identity of an import. The memory limit counts the per-core appetite of `scip-clang` (the runner passes a core count).
+7. **Acceptance.** Corpora `lua/lua` (C) and `google/googletest` (C++). googletest needs CMake with the compile commands exported; the corpus check records the share of level 1 references that level 2 confirms, the share it corrects, the unresolved ones and the run time. The threshold of ADR 0033 decision 14 (99 %) decides whether the languages show as "verified" or "approximation" in the UI.
+8. **Security.** `scip-clang` and its compile commands run foreign compiler front ends over the project: the package is `security-sensitive` and needs the security review before merge. The container path (option 3) is the answer where the configure step must run.
 
 ## Work packages
 
-(A) spike on Linux with the two corpora, no product code in `main`: build the database, run `scip-clang`, import with `tools/accuracy/import_scip`, measure the numbers of point 5 and the time; (B) pack entries, tool check, database lookup and the report text; (C) acceptance numbers and manual text; (D) container image and configure step (after ADR 0138 packages b and b2).
+(A) spike on Linux with the two corpora, no product code in `main`: build the database, run `scip-clang`, import with `tools/accuracy/import_scip`, measure the numbers of point 7 and the time; (B) pack entries, tool check, database lookup, the flag check, the report text, and the setting `level2.compile_commands` in `config/default.toml` with its explanation and in the settings of the UI (ADR 0103; what the console can do the UI can do); (C) acceptance numbers and manual text; (D) container image and configure step (after ADR 0138 packages b and b2).
+
+Where the spike runs: in the cloud container (Linux, network for the release binary and the corpora), because the product owner has neither a Mac nor `scip-clang` on Windows; the source and the hash of the binary are part of package A. Packages B and C are not merged without the measurement of A. Option 2 can be tried by the product owner only through the cloud or CI; that is one reason to approve the spike first.
+
+In the container path (option 3) the absolute paths of the database fit only if the project is mounted at the same path, or the runner rewrites the database; `/dev/shm` and the core count are those of the engine's VM, not of the host.
 
 ## Consequences
 
@@ -44,5 +50,6 @@ Option 2 first, option 3 as the second package; option 1 stays the fallback for 
 
 ## Open points for the product owner
 
+- Approve only package A (the spike, measurement without product code) now and choose the variant afterwards with numbers?
 - Go on with option 2 first, or wait for option 3 so that Windows works from the start?
 - Accept the Beta state of `scip-clang` for an optional indexer (it is only used with consent)?
