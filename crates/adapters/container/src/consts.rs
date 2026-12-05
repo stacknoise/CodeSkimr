@@ -464,3 +464,7 @@ pub const PROXY_URL_SCHEME: &str = "http://";
 pub const HOST_PORT_SEPARATOR: char = ':';
 /// What a run says when no address range for the internal network could be taken.
 pub const NO_SUBNET_TEXT: &str = "no free address range for the internal network";
+/// Random bytes that choose the address range of a network (second and third octet).
+pub const SUBNET_RANDOM_BYTES: usize = 2;
+/// Separates an address from its prefix length.
+pub const SUBNET_SEPARATOR: char = '/';

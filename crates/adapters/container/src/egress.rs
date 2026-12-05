@@ -22,7 +22,8 @@ use crate::consts::{
     LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX, NETWORK_SUFFIX, NO_SUBNET_TEXT, PROXY_CPUS,
     PROXY_DOWN_TEXT, PROXY_HOST_NUMBER, PROXY_MEMORY_MB, PROXY_PIDS, PROXY_POLL_MILLIS,
     PROXY_POLL_TRIES, PROXY_SUFFIX, PROXY_USER, PROXY_WORKDIR, REFUSED_CODE, REFUSED_LINE_START,
-    SUBNET_FIRST_OCTET, SUBNET_PREFIX, SUBNET_SECOND_OCTET_MIN, SUBNET_TRIES, TEMP_DIR,
+    SUBNET_FIRST_OCTET, SUBNET_PREFIX, SUBNET_RANDOM_BYTES, SUBNET_SECOND_OCTET_MIN,
+    SUBNET_SEPARATOR, SUBNET_TRIES, TEMP_DIR,
 };
 use crate::error::{ContainerRunError, Failure};
 use crate::image::ImageRef;
@@ -45,12 +46,12 @@ impl Egress {
 }
 
 /// The address range of a network from two random bytes: `10.<128..255>.<0..255>.0/28`.
-fn range_from(random: [u8; 2]) -> (Ipv4Addr, String) {
+fn range_from(random: [u8; SUBNET_RANDOM_BYTES]) -> (Ipv4Addr, String) {
     let span = u16::from(u8::MAX) + 1 - u16::from(SUBNET_SECOND_OCTET_MIN);
     let second = SUBNET_SECOND_OCTET_MIN + u8::try_from(u16::from(random[0]) % span).unwrap_or(0);
     let base = Ipv4Addr::new(SUBNET_FIRST_OCTET, second, random[1], 0);
     let proxy = Ipv4Addr::new(SUBNET_FIRST_OCTET, second, random[1], PROXY_HOST_NUMBER);
-    (proxy, format!("{base}/{SUBNET_PREFIX}"))
+    (proxy, format!("{base}{SUBNET_SEPARATOR}{SUBNET_PREFIX}"))
 }
 
 fn failed(failure: &EngineFailure) -> ContainerRunError {
@@ -130,7 +131,7 @@ fn make_network(
 ) -> Result<Ipv4Addr, ContainerRunError> {
     let mut last = None;
     for _ in 0..SUBNET_TRIES {
-        let mut random = [u8::default(); 2];
+        let mut random = [u8::default(); SUBNET_RANDOM_BYTES];
         getrandom::fill(&mut random)
             .map_err(|error| ContainerRunError::Failed(Failure::Io(error.to_string())))?;
         let (proxy, range) = range_from(random);
