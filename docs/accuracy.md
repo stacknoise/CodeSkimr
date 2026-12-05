@@ -264,3 +264,18 @@ What is still missing in C++: conversion operators (`operator bool`), nested nam
 How the packs read what the grammar cannot: `blank.c_family` in `language.toml` (docs/language-packs.md) replaces the lines of `#if`/`#else`/`#endif`, export macros in a type head, lines with only a macro call and annotation macros behind a signature by spaces of the same width before parsing.
 
 The target of blueprint 17.2 (symbols 99 %) is reached for C, which is full tier since the switch of 2026-12-05 (ADR 0174, amendment four). C++ is not yet at 99 % and stays basic tier (decision of the product owner of 2026-12-05); the remaining gaps are listed above.
+
+## Level 1 guesses that level 2 removes (ADR 0182, 2026-12-05)
+
+What the rule of ADR 0182 does on the public corpora, measured through the real way (`measure.py LANGUAGE --level2-run`, scan with the indexer started by the runner) with all references counted, not only the verified ones (the script was run with its `--verified-only` switch lifted, because the rule acts on references that are not verified). The same binary and the same draw (seed 1, 400 symbols) twice: once as on `main`, once with the removal switched off (the list `disowned` empty). rust-analyzer 1.97.0, scip-typescript 0.6.2, abaplint 2.120.132.
+
+| Corpus | Probable references with the rule / without | Usages ours / tool (sample) | Precision with / without | Recall with / without |
+|---|---|---|---|---|
+| TypeScript (detailed-energy-card) | 1741 / 4665 (of 14,281 references 2,930 go) | 2138 / 2873 / 1687 | 78.9 % / 58.7 % | 100 % / 100 % |
+| Rust (CodeSkimr at the corpus commit) | not counted | 1492 / 1769 / 1707 | 98.0 % / 82.6 % | 85.6 % / 85.6 % |
+| ABAP (abap2xlsx) | 202 / 202 (6621 references, none removed) | not measured (no reference tool) | not measured | not measured |
+
+- Nothing that the reference tool names is lost: the usages that we found (`found`) are the same with and without the rule (TypeScript 1687 of 1687, Rust 1366 of 1557 level 1 symbols' usages). The recall of Rust is below 99 % in both columns for reasons that have nothing to do with the rule (index symbols and macro-generated names, see the sections above).
+- What goes are the guesses at places where the index names a library member (`.length`, `.map`, `.get`) or a local object: TypeScript 735 wrong usages fewer in the sample (read 1005 to 423, call 174 to 25), Rust 277 fewer (call 268 to 5, the test-file kind 7 to 0).
+- The precision of TypeScript stays below 99 % because the references that level 1 keeps where the index says nothing (a place without an occurrence) are still guesses; they stay shown as "probable" (ADR 0171).
+- ABAP is not touched: abaplint names only project symbols or nothing at the places where level 1 guessed, so the rule finds no contradiction. That is the expected result, not a missing feature.
