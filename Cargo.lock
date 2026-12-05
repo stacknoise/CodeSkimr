@@ -454,6 +454,7 @@ dependencies = [
  "codeskimr_codes",
  "codeskimr_container",
  "codeskimr_domain",
+ "codeskimr_explain_ai",
  "codeskimr_fsguard",
  "codeskimr_i18n",
  "codeskimr_indexer",
@@ -570,6 +571,18 @@ name = "codeskimr_egress"
 version = "1.0.0"
 dependencies = [
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "codeskimr_explain_ai"
+version = "1.0.0"
+dependencies = [
+ "codeskimr_application",
+ "codeskimr_codes",
+ "codeskimr_domain",
+ "reqwest",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

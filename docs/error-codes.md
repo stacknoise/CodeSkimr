@@ -307,3 +307,10 @@ Owner: `codeskimr`
 | XPL-202 | `language_not_covered` | error | no | 1.1.0 | The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158). |
 | XPL-501 | `file_too_long_to_explain` | error | no | 1.1.0 | The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158). |
 | XPL-301 | `file_changed_since_scan` | error | yes | 1.1.0 | The file of the symbol changed since the newest scan and its lines no longer fit the symbol, so no flow diagram can be drawn; a new scan makes the symbol match the file again (ADR 0158). |
+| XPL-401 | `ai_explanation_switched_off` | error | no | 1.1.0 | The AI explanation is switched off in the settings, so no source text is sent (ADR 0187). |
+| XPL-403 | `code_holds_a_secret` | error | no | 1.1.0 | The source text of the symbol looks like it holds a secret (a key, a token, a password), so it is never sent to an AI provider (ADR 0187). |
+| XPL-402 | `ai_provider_not_set_up` | error | no | 1.1.0 | The AI explanation is on, but no provider is chosen, or the provider needs an API key that is not stored yet (ADR 0187). |
+| XPL-404 | `ai_preview_not_confirmed` | error | no | 1.1.0 | The text was asked to be sent without the preview that names it, or the text changed since the preview, so nothing was sent (ADR 0187). |
+| XPL-502 | `symbol_too_long_to_send` | error | no | 1.1.0 | The source text of the symbol is longer than explain.ai.max_chars, so it is refused and not cut (ADR 0187). |
+| XPL-601 | `ai_provider_unreachable` | error | yes | 1.1.0 | The AI provider did not answer: the connection failed or timed out (ADR 0187). |
+| XPL-602 | `ai_provider_refused` | error | no | 1.1.0 | The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187). |

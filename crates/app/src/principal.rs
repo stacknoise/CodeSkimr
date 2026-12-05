@@ -4,7 +4,7 @@
 //! command line run on the user's own machine at the user's own terminal, so the caller is the
 //! local owner. `codeskimr mcp` and the MCP endpoint answer agents (runs as [`remote_client`], which may not
 //! confirm or start an indexer); the commands of the HTTP layer of `codeskimr serve` answer the
-//! browser (runs as [`browser_client`], which may start an indexer for a confirmed project but never
+//! browser (runs as [`browser_client`], which may explain code with an AI provider (ADR 0187) and start an indexer for a confirmed project but never
 //! confirm; ADR 0033, decisions 5 and 13, ADR 0072). A team server resolves the
 //! principal of every request from its credentials instead and never calls this.
 
@@ -38,6 +38,7 @@ pub fn browser_client() -> Principal {
             Permission::RunIndexer,
             Permission::RevokeIndexer,
             Permission::OpenConfirmation,
+            Permission::ExplainAi,
         ]
         .into_iter()
         .fold(remote_rights(), PermissionSet::with),
@@ -92,6 +93,7 @@ mod tests {
             Permission::RunIndexer,
             Permission::RevokeIndexer,
             Permission::OpenConfirmation,
+            Permission::ExplainAi,
         ] {
             assert!(!client.holds(denied), "{denied:?}");
         }
@@ -104,6 +106,7 @@ mod tests {
         assert!(client.holds(Permission::RunIndexer));
         assert!(client.holds(Permission::RevokeIndexer));
         assert!(client.holds(Permission::OpenConfirmation));
+        assert!(client.holds(Permission::ExplainAi));
         assert!(!client.holds(Permission::ConfirmIndexer));
     }
 
@@ -126,6 +129,6 @@ mod tests {
         };
         assert_eq!(held(resolve()), Permission::ALL.len());
         assert_eq!(held(browser_client()), Permission::ALL.len() - 1);
-        assert_eq!(held(remote_client()), Permission::ALL.len() - 4);
+        assert_eq!(held(remote_client()), Permission::ALL.len() - 5);
     }
 }

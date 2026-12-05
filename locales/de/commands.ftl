@@ -254,3 +254,5 @@ command-rules-baseline-entries-title = Einträge des gehaltenen Stands der Regel
 command-rules-baseline-entries-description = Listet die gehaltenen Verstöße in .codeskimr-baseline.toml eines Ordnerprojekts mit Regel, Von und Nach und sagt, ob der Verstoß im neuesten Scan noch vorkommt. Braucht das Recht zu lesen.
 command-rules-baseline-edit-title = Einträge des gehaltenen Stands der Regeln entfernen
 command-rules-baseline-edit-description = Entfernt einzelne gehaltene Verstöße aus .codeskimr-baseline.toml; fügt nie einen hinzu. Ein entfernter Verstoß gilt danach wieder als neu. Braucht das Recht zu verwalten.
+command-symbols-explain-ai-title = Ein Symbol mit KI erklären
+command-symbols-explain-ai-description = Sendet den Quelltext einer Funktion, Methode oder eines Konstruktors an den KI-Anbieter aus den Einstellungen und liefert dessen Erklärung. Ohne „send“ sagt der Befehl nur, was gesendet würde. Nur die Seite im Browser darf ihn benutzen, und nur nachdem die KI-Erklärung eingeschaltet wurde; gesendet wird nichts als der Text dieses einen Symbols und der Name seiner Sprache.

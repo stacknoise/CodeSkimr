@@ -614,11 +614,13 @@ pub struct Export {
 }
 
 /// The explanation of code in the Explorer (ADR 0158).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
     /// The flow diagram.
     pub flow: ExplainFlow,
+    /// The explanation by an AI provider (ADR 0187).
+    pub ai: ExplainAi,
 }
 
 /// The flow diagram of a symbol (ADR 0158).
@@ -629,6 +631,8 @@ pub struct ExplainFlow {
     /// folded.
     pub max_nodes: u32,
 }
+
+pub use crate::ports::{AiProvider, ExplainAi};
 
 /// The comparison of two scans and the change view (ADR 0097).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]

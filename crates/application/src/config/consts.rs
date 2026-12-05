@@ -164,6 +164,12 @@ pub mod keys {
     pub const EXPORT_MAX_REFERENCES: &str = "export.max_references";
     /// `explain.flow.max_nodes`
     pub const EXPLAIN_FLOW_MAX_NODES: &str = "explain.flow.max_nodes";
+    /// `explain.ai.max_chars`
+    pub const EXPLAIN_AI_MAX_CHARS: &str = "explain.ai.max_chars";
+    /// `explain.ai.max_output_tokens`
+    pub const EXPLAIN_AI_MAX_OUTPUT_TOKENS: &str = "explain.ai.max_output_tokens";
+    /// `explain.ai.timeout_seconds`
+    pub const EXPLAIN_AI_TIMEOUT_SECONDS: &str = "explain.ai.timeout_seconds";
     /// `compare.max_symbols`
     pub const COMPARE_MAX_SYMBOLS: &str = "compare.max_symbols";
     /// `compare.max_usages`
@@ -316,6 +322,12 @@ pub const LANGUAGE_ID_EXTRA_CHARS: [char; 3] = ['+', '-', '_'];
 /// "open in editor" (`editor`), point the server at a folder (`ui`) (ADR 0030, decisions 7, 12) or
 /// lift the size limit of the HTML export (`export`, ADR 0090).
 pub const UNTRUSTED_PROJECT_TABLES: [&str; 4] = ["level2", "editor", "ui", "export"];
+
+/// Tables inside a table that the project file may not set although the rest of the table is
+/// allowed: `explain.ai` decides whether source text is sent to an AI provider, so a scanned
+/// repository must not switch it on or choose where the text goes (ADR 0187). The flow diagram
+/// (`explain.flow`) stays open.
+pub const UNTRUSTED_PROJECT_SUBTABLES: [(&str, &str); 1] = [("explain", "ai")];
 
 /// URL schemes that run script or open local files in a browser. They are refused in
 /// `editor.allowed_schemes` in every layer (ADR 0030).
