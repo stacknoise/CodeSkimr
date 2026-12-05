@@ -1,6 +1,6 @@
 # 0187 – The AI explanation of code: providers, right, key and limits
 
-Status: proposed (the product owner decides on a decision card). Label `blueprint-change` (a new adapter crate, a new right, a new command) and `security-sensitive` (it is the first place where source text leaves the machine). It carries out step 6 of ADR 0158, which the product owner accepted on 2026-12-02 and released for building on 2026-12-05. The product owner chose on a decision card on 2026-12-05 that the first package supports both providers: the API of Anthropic with an API key, and a local model behind a loopback address.
+Status: accepted (the product owner accepted it on 2026-12-05 on a decision card). Label `blueprint-change` (a new adapter crate, a new right, a new command) and `security-sensitive` (it is the first place where source text leaves the machine). It carries out step 6 of ADR 0158, which the product owner accepted on 2026-12-02 and released for building on 2026-12-05. The product owner chose on a decision card on 2026-12-05 that the first package supports both providers: the API of Anthropic with an API key, and a local model behind a loopback address.
 
 ## Context
 
