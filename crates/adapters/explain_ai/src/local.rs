@@ -17,7 +17,7 @@ struct Body<'a> {
     model: &'a str,
     max_tokens: u32,
     stream: bool,
-    messages: [Message; 2],
+    messages: Vec<Message>,
 }
 
 #[derive(Deserialize)]
@@ -50,7 +50,7 @@ pub fn ask(settings: &ExplainAi, request: &AiRequest<'_>) -> Result<AiAnswer, Co
         model: &settings.local_model,
         max_tokens: settings.max_output_tokens,
         stream: false,
-        messages: [
+        messages: vec![
             Message {
                 role: ROLE_SYSTEM,
                 content: prompt::instruction(request),
