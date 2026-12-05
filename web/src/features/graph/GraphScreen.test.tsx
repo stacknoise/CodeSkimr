@@ -58,6 +58,14 @@ const GRAPH = {
 
 useServerSession();
 
+/** Chooses a type in the explorer, shows the map and clicks "Type focus". */
+async function clickTypeFocus() {
+  await selectType(1, 77);
+  render(() => <GraphScreen />);
+  await screen.findByRole("button", { name: "Domain" });
+  fireEvent.click(screen.getByRole("button", { name: "Type focus" }));
+}
+
 beforeEach(() => {
   resetGraph();
   setGraphLevel(LEVEL.layers);
@@ -229,18 +237,14 @@ describe("GraphScreen", () => {
     expect(filter.checked).toBe(false);
   });
 
-  it("keeps the type focus off until the explorer has a type", async () => {
+  it.each([
+    ["until the explorer has a type", null],
+    ["for a type that was chosen in another project", 2],
+  ])("keeps the type focus off %s", async (_name, chosenIn) => {
     served(GRAPH);
-    render(() => <GraphScreen />);
-    await screen.findByRole("button", { name: "Domain" });
-    expect((screen.getByRole("button", { name: "Type focus" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
-  });
-
-  it("keeps the type focus off for a type that was chosen in another project", async () => {
-    served(GRAPH);
-    await selectType(2, 77);
+    if (chosenIn !== null) {
+      await selectType(chosenIn, 77);
+    }
     render(() => <GraphScreen />);
     await screen.findByRole("button", { name: "Domain" });
     expect((screen.getByRole("button", { name: "Type focus" }) as HTMLButtonElement).disabled).toBe(
@@ -254,10 +258,7 @@ describe("GraphScreen", () => {
       "graph.layers": () =>
         graphLevel() === LEVEL.types ? answer({ code: "MCP-202" }, 404) : answer(GRAPH),
     });
-    await selectType(1, 77);
-    render(() => <GraphScreen />);
-    await screen.findByRole("button", { name: "Domain" });
-    fireEvent.click(screen.getByRole("button", { name: "Type focus" }));
+    await clickTypeFocus();
     await waitFor(() => expect(graphLevel()).toBe(LEVEL.layers));
     expect(graphFocus()).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -265,10 +266,7 @@ describe("GraphScreen", () => {
 
   it("asks for the type level with the type of the explorer as focus", async () => {
     served(GRAPH);
-    await selectType(1, 77);
-    render(() => <GraphScreen />);
-    await screen.findByRole("button", { name: "Domain" });
-    fireEvent.click(screen.getByRole("button", { name: "Type focus" }));
+    await clickTypeFocus();
     await waitFor(() => {
       const bodies = fetchMock.mock.calls.map((call) => String(call[1]?.body ?? ""));
       expect(bodies.some((b) => b.includes('"level":"types"') && b.includes('"focus":77'))).toBe(
