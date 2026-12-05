@@ -275,6 +275,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "scan.max_memory_mb": I18N_KEYS.PARAMETER_SCAN_MAX_MEMORY_MB,
   "scan.max_left_out_listed": I18N_KEYS.PARAMETER_SCAN_MAX_LEFT_OUT_LISTED,
   "scan.max_scope_entries": I18N_KEYS.PARAMETER_SCAN_MAX_SCOPE_ENTRIES,
+  "scan.max_tsconfig_depth": I18N_KEYS.PARAMETER_SCAN_MAX_TSCONFIG_DEPTH,
   "scan.overview_depth": I18N_KEYS.PARAMETER_SCAN_OVERVIEW_DEPTH,
   "scan.overview_max_folders": I18N_KEYS.PARAMETER_SCAN_OVERVIEW_MAX_FOLDERS,
   "conventions.max_function_lines": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_FUNCTION_LINES,

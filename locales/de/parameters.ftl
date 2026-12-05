@@ -3,6 +3,7 @@ parameter-scan-parse-timeout-ms = Zeitgrenze für das Einlesen einer Datei in Mi
 parameter-scan-max-workers = Höchstzahl der Threads, die gleichzeitig Dateien analysieren. 0 heißt: einer je Kern. Ein kleinerer Wert lässt dem Rest des Rechners Kerne frei.
 parameter-scan-max-source-mb = Größte Gesamtgröße der Dateien einer Quelle in Megabyte. Eine größere Quelle wird abgelehnt.
 parameter-scan-max-signature-chars = Längste Signatur eines Symbols in Zeichen. Eine längere, etwa bei einer großen Konstante, wird gekürzt und endet mit „…“.
+parameter-scan-max-tsconfig-depth = Höchstzahl der Konfigurationsdateien (`tsconfig.json`), die eine Kette von `extends` durchlaufen darf, wenn die Aliase der Importe gelesen werden. Eine längere Kette liefert keine Aliase, und ihre Importe bleiben einfache Namen. Höchstens 32.
 parameter-scan-max-candidates = Stufe 1 gibt eine Stelle im Code auf, deren Name allein auf mehr als so viele Symbole passt, weil sie bei keinem davon eine sichere Verwendung ist. Stufe 2 löst solche Stellen genau auf.
 parameter-scan-max-memory-mb = Höchster Speicher in Megabyte, den ein Scan zu dem hinzufügen darf, was das Programm beim Start hielt. Ein Scan, der mehr braucht, wird abgebrochen und hinterlässt keinen Snapshot.
 parameter-scan-max-left-out-listed = Höchstzahl der Dateien, die ein Scan beim Namen nennt, wenn er sie auslassen musste (falsche Kodierung, Zeitgrenze, nicht lesbar). Die übrigen zählt die Zusammenfassung.

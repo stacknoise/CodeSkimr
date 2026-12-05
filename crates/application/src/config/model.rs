@@ -434,6 +434,9 @@ pub struct Scan {
     /// Most characters of a signature (for a constant: its declaration with the value); a longer
     /// one is cut and ends with `…`.
     pub max_signature_chars: u32,
+    /// Most configuration files a chain of `extends` passes when the aliases of imports are read
+    /// (`tsconfig.json`); a longer chain gives no aliases (ADR 0146).
+    pub max_tsconfig_depth: u32,
     /// Most symbols a place may reach through the bare name; more and level 1 gives the place up
     /// (`RES-304`, ADR 0084).
     pub max_candidates: u32,

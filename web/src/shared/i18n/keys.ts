@@ -2088,6 +2088,7 @@ export const I18N_KEYS = {
   PARAMETER_SCAN_MAX_WORKERS: "parameter-scan-max-workers",
   PARAMETER_SCAN_MAX_SOURCE_MB: "parameter-scan-max-source-mb",
   PARAMETER_SCAN_MAX_SIGNATURE_CHARS: "parameter-scan-max-signature-chars",
+  PARAMETER_SCAN_MAX_TSCONFIG_DEPTH: "parameter-scan-max-tsconfig-depth",
   PARAMETER_SCAN_MAX_CANDIDATES: "parameter-scan-max-candidates",
   PARAMETER_SCAN_MAX_MEMORY_MB: "parameter-scan-max-memory-mb",
   PARAMETER_SCAN_MAX_LEFT_OUT_LISTED: "parameter-scan-max-left-out-listed",

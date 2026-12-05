@@ -848,6 +848,30 @@ fn the_signature_limit_must_be_positive() {
 }
 
 #[test]
+fn a_chain_of_tsconfig_files_may_pass_five_files_by_default() {
+    let config = Config::defaults().expect("shipped defaults are valid");
+    assert_eq!(config.scan.max_tsconfig_depth, 5);
+}
+
+#[test]
+fn the_depth_of_a_tsconfig_chain_must_be_positive() {
+    assert_rejected(&[(
+        "[scan]\nmax_tsconfig_depth = 0\n",
+        "scan.max_tsconfig_depth",
+        Violation::MustBePositive,
+    )]);
+}
+
+#[test]
+fn the_depth_of_a_tsconfig_chain_has_an_upper_limit() {
+    assert_rejected(&[(
+        "[scan]\nmax_tsconfig_depth = 33\n",
+        "scan.max_tsconfig_depth",
+        Violation::MustNotPass(32),
+    )]);
+}
+
+#[test]
 fn a_project_file_cannot_change_the_editor_or_the_ui() {
     let text = "[editor]\nurl_template = \"evil://{path}\"\nallowed_schemes = [\"evil\"]\n[ui]\ndir = \"/tmp/elsewhere\"\nlaunch_code_seconds = 3600\n";
     let from_project = Config::resolve(&[project(text)]).expect("the tables are dropped");

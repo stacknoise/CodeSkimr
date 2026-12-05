@@ -35,6 +35,9 @@ pub const MAX_INDEXER_MEMORY_MB: u32 = 1_048_576;
 pub const MAX_INDEX_BYTES_LIMIT: u64 = 4_294_967_296;
 /// Most bytes `level2.max_output_bytes` may name (16 GiB): an indexer writes them to the disk.
 pub const MAX_OUTPUT_BYTES_LIMIT: u64 = 17_179_869_184;
+/// Most configuration files `scan.max_tsconfig_depth` may name: a chain of `extends` is followed
+/// recursively, so the value is bounded to keep it far from the stack of a scan thread.
+pub const MAX_TSCONFIG_DEPTH_LIMIT: u32 = 32;
 /// Most lines `compare.max_lines` may name: the line diff of the comparison needs memory of lines
 /// times lines.
 pub const MAX_COMPARE_LINES_LIMIT: u32 = 10_000;
@@ -241,6 +244,8 @@ pub mod keys {
     pub const MAX_SOURCE_MB: &str = "scan.max_source_mb";
     /// `scan.max_signature_chars`
     pub const MAX_SIGNATURE_CHARS: &str = "scan.max_signature_chars";
+    /// `scan.max_tsconfig_depth`
+    pub const MAX_TSCONFIG_DEPTH: &str = "scan.max_tsconfig_depth";
     /// `scan.max_candidates`
     pub const MAX_CANDIDATES: &str = "scan.max_candidates";
     /// `scan.max_memory_mb`
