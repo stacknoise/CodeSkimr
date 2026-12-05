@@ -12,6 +12,7 @@ import { byCertainty, certaintyCounts, hiddenByFilter } from "../../shared/certa
 import { moment } from "../scan/moment";
 import type { ScanEntry } from "../scan/types";
 import { ChangeName } from "./ChangeName";
+import { lineToMark } from "./jump";
 import {
   CAUSE,
   OPEN_FILTER,
@@ -86,7 +87,11 @@ function Holder(props: { row: UsageLine }) {
   const usage = () => props.row.usage;
   return (
     <span class={styles.holder} title={`${usage().path}${LINE_SEPARATOR}${usage().line}`}>
-      <ChangeName name={usage().from.qualified_name} kind={usage().from.kind} line={usage().line} />
+      <ChangeName
+        name={usage().from.qualified_name}
+        kind={usage().from.kind}
+        line={lineToMark(usage())}
+      />
       <Show when={props.row.count > 1}>
         <Pill
           tone={TONE.neutral}
