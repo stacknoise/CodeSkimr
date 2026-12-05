@@ -38,6 +38,8 @@ The tab "Scan" of a project shows the tier of every language it found in a proje
 
 Many screens keep their state in the address, so the browser's back button brings a page back as you left it: the tab, filter, search text and sort of Statistics, Conventions and Change, the tab of Bridges, and the sides of a comparison. A click in the left bar starts a page with its default values. After a new scan an old state is dropped.
 
+**Tables.** A table starts with every column as wide as its longest content (long cells are capped), and the narrow columns for icons only as wide as their button. A press on the handle of a column head drags the width; a double-click fits the column to its content again.
+
 ## Language of the program
 
 The UI and the messages come in German and English. The browser UI has a switch `EN | DE` in the footer and a language field in the settings. The command line follows `CODESKIMR_LANG`, then `LC_ALL`, `LC_MESSAGES` and `LANG`: a value that starts with `de` gives German, everything else English. On Windows, where `LANG` is usually not set, use `CODESKIMR_LANG=de`.

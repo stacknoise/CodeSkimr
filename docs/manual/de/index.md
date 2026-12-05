@@ -38,6 +38,8 @@ Der Reiter „Scan“ eines Projekts zeigt die Stufe jeder Sprache, die in einem
 
 Viele Bildschirme halten ihren Zustand in der Adresse, sodass der Zurück-Knopf des Browsers eine Seite so wiederbringt, wie Sie sie verlassen haben: Reiter, Filter, Suche und Sortierung von Statistik, Konventionen und Änderung, der Reiter der Brücken und die Seiten eines Vergleichs. Ein Klick in der Seitenleiste startet eine Seite mit ihren Standardwerten. Nach einem neuen Scan gilt ein alter Zustand nicht mehr.
 
+**Tabellen.** Eine Tabelle beginnt mit jeder Spalte so breit wie ihr längster Inhalt (sehr lange Zellen werden gekappt); Spalten nur mit Symbolen sind nur so breit wie ihr Knopf. Der Griff am Spaltenkopf zieht die Breite; ein Doppelklick passt die Spalte wieder an ihren Inhalt an.
+
 ## Sprache des Programms
 
 Oberfläche und Meldungen gibt es auf Deutsch und Englisch. Die Browser-Oberfläche hat in der Fußzeile einen Umschalter `EN | DE` und in den Einstellungen ein Sprachfeld. Die Kommandozeile folgt `CODESKIMR_LANG`, dann `LC_ALL`, `LC_MESSAGES` und `LANG`: Ein Wert, der mit `de` beginnt, ergibt Deutsch, alles andere Englisch. Unter Windows, wo `LANG` meist fehlt, setzen Sie `CODESKIMR_LANG=de`.
