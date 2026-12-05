@@ -4,7 +4,7 @@ import { navigate } from "../../app/router";
 import { activeProject, openProject } from "../../shared/project/active";
 import { isTyping, useKeydown } from "../../shared/keys/keydown";
 import { loadSummary } from "../annotations/store";
-import { currentType } from "../explorer/explorer";
+import { typeChosenIn } from "../explorer/explorer";
 import { requestFocus, type Focus } from "../../shared/navigation/navigation";
 import { refreshProjects } from "../projects/projects";
 import { KEY, LEVEL } from "./consts";
@@ -140,7 +140,7 @@ function useFocusActions(state: MapState) {
     }
   };
   const focusType = () => {
-    const chosen = currentType();
+    const chosen = typeChosenIn(state.project());
     if (chosen !== null) {
       setGraphFocus(chosen);
       setGraphLevel(LEVEL.types);

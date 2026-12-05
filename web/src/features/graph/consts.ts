@@ -1,4 +1,5 @@
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
 
 /** Id of the command that places the layers (crates/app/src/ui_commands/consts.rs). */
 export const GRAPH_COMMAND = "graph.layers";
@@ -214,3 +215,6 @@ export const MODULES_TABLE_KEY = "modules";
 
 /** The table of modules is sorted by name until a column head is pressed. */
 export const DEFAULT_MODULE_SORT = { column: MODULE_COLUMN.name, direction: "ascending" } as const;
+
+/** The code of an unknown symbol, which the map gets for a type that a scan removed. */
+export const SYMBOL_NOT_FOUND: ErrorCode = "MCP-202";
