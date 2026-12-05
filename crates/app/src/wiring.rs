@@ -351,7 +351,8 @@ pub fn build_analysis(config: &Config, locations: &Locations) -> Result<Analysis
         .with_fingerprints(&config.similarity)
         .map_err(CodedError::caused_by)?
         .with_signature_limit(config.scan.max_signature_chars)
-        .with_exempt_calls(&config.conventions.exempt_calls);
+        .with_exempt_calls(&config.conventions.exempt_calls)
+        .with_excluded_folders(&config.scan.excluded_folders);
     let discovery = WalkDiscovery::new(discovery_config(config), languages);
     let analyzer = Arc::new(analyzer);
     Ok(Analysis {
