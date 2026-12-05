@@ -612,10 +612,7 @@ fn consent_withdrawn_while_the_project_is_copied_stops_the_run_before_the_contai
 
 #[test]
 fn only_the_regular_files_of_the_project_get_in_and_never_secrets_or_version_control() {
-    let fixture = Fixture::new();
-    let engine = Arc::new(FakeEngine::new());
-    let runner = fixture.runner(&engine);
-    fixture.run(&runner, &spec(), &CancelToken::new()).unwrap();
+    let engine = succeeds_with(&spec());
     assert_eq!(*engine.copied.lock().unwrap(), ["pom.xml", "src/A.java"]);
 }
 
@@ -716,13 +713,29 @@ fn assert_proxy_and_indexer_arguments(engine: &FakeEngine) {
     assert!(indexer.contains(&format!("-Dhttps.proxyHost={host} -Dhttps.proxyPort=3128")));
 }
 
-#[test]
-fn a_run_without_hosts_has_no_network_and_no_proxy() {
+/// Runs `spec` once against a fake that works and returns the fake.
+fn succeeds_with(spec: &IndexerSpec) -> Arc<FakeEngine> {
     let fixture = Fixture::new();
     let engine = Arc::new(FakeEngine::new());
     let runner = fixture.runner(&engine);
-    fixture.run(&runner, &spec(), &CancelToken::new()).unwrap();
-    let calls = engine.calls();
+    fixture.run(&runner, spec, &CancelToken::new()).unwrap();
+    engine
+}
+
+/// Runs the filtered `spec` against a fake with `fault`; returns the fake and the code.
+fn fails_with(fault: EgressFault) -> (Arc<FakeEngine>, ErrorCode) {
+    let mut engine = FakeEngine::new();
+    engine.egress = fault;
+    let fixture = Fixture::new();
+    let engine = Arc::new(engine);
+    let runner = fixture.runner(&engine);
+    let result = fixture.run(&runner, &filtered_spec(), &CancelToken::new());
+    (engine, code_of(result))
+}
+
+#[test]
+fn a_run_without_hosts_has_no_network_and_no_proxy() {
+    let calls = succeeds_with(&spec()).calls();
     assert!(!calls.iter().any(|c| c.starts_with("create_network")));
     assert!(!calls.iter().any(|c| c.starts_with("start_background")));
 }
@@ -745,13 +758,8 @@ fn a_missing_proxy_image_starts_nothing_and_names_the_image() {
 
 #[test]
 fn a_proxy_that_does_not_run_stops_the_run_before_the_project_is_copied() {
-    let fixture = Fixture::new();
-    let mut engine = FakeEngine::new();
-    engine.egress = EgressFault::ProxyDown;
-    let engine = Arc::new(engine);
-    let runner = fixture.runner(&engine);
-    let result = fixture.run(&runner, &filtered_spec(), &CancelToken::new());
-    assert_eq!(code_of(result), ErrorCode::IndexerFailed);
+    let (engine, code) = fails_with(EgressFault::ProxyDown);
+    assert_eq!(code, ErrorCode::IndexerFailed);
     let calls = engine.calls();
     assert!(!calls.iter().any(|c| c.starts_with("copy_in")));
     assert_eq!(calls.last().unwrap(), "remove_run");
@@ -759,13 +767,8 @@ fn a_proxy_that_does_not_run_stops_the_run_before_the_project_is_copied() {
 
 #[test]
 fn a_network_that_cannot_be_made_stops_the_run_without_a_direct_connection() {
-    let fixture = Fixture::new();
-    let mut engine = FakeEngine::new();
-    engine.egress = EgressFault::NoNetwork;
-    let engine = Arc::new(engine);
-    let runner = fixture.runner(&engine);
-    let result = fixture.run(&runner, &filtered_spec(), &CancelToken::new());
-    assert_eq!(code_of(result), ErrorCode::IndexerFailed);
+    let (engine, code) = fails_with(EgressFault::NoNetwork);
+    assert_eq!(code, ErrorCode::IndexerFailed);
     let calls = engine.calls();
     assert_eq!(
         calls
