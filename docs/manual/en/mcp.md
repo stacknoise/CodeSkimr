@@ -34,7 +34,7 @@ Notes on the entry:
 ## Other agents
 
 - **Claude Code:** `claude mcp add codeskimr -- codeskimr mcp --project /path/to/your/project`. With `--scope project` the entry is written to the file `.mcp.json` of the project folder and applies to everyone who works in it; the default is only for you in this folder. `claude mcp list` shows whether the entry is there and starts.
-- **Code sessions of the Claude desktop app:** the app has no `claude mcp add` and does not load a `.mcp.json` file. Put the entry from above under `mcpServers` in the file `.claude.json` in the user folder (Windows: `%USERPROFILE%\.claude.json`).
+- **Code sessions of the Claude desktop app:** use the user file instead of `claude mcp add` or a project file `.mcp.json`: put the entry from above under `mcpServers` in the file `.claude.json` in the user folder (Windows: `%USERPROFILE%\.claude.json`).
 - **Cursor and other agents:** use the same `mcpServers` entry in the configuration file of the agent.
 
 ## If the tools do not show up
@@ -54,7 +54,7 @@ Notes on the entry:
 
 With stdio nothing but the protocol is written to standard output; errors go to standard error. HTTP answers are JSON and no session is kept; `Host` and `Origin` are checked first. The project ids are the ones of the project list.
 
-> **State:** the token is never printed by a command, and it cannot yet be passed to an agent configuration. Use stdio until then.
+The token is meant for HTTP clients that send it themselves. Agents that are started from a configuration file use stdio.
 
 ## Questions to ask the agent
 
