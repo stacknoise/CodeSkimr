@@ -23,7 +23,7 @@ Links eine Spalte je Schritt der Aufrufer, in der Mitte das Symbol im Fokus (gel
 
 ## Die Trefferliste
 
-Jede Spalte hat rechts einen Griff: Ziehen ändert die Breite, ein Doppelklick passt die Spalte an ihre längste Zelle an (eine lange Codezeile wird dann ganz gezeigt, bis zur größten Breite). `Pos1` auf einem Griff stellt die Ausgangsbreiten wieder her.
+Jede Spalte hat rechts einen Griff: Ziehen ändert die Breite, ein Doppelklick (oder die Eingabetaste auf dem Griff) passt die Spalte an ihre längste Zelle an (eine lange Codezeile wird dann ganz gezeigt, bis zur größten Breite). `Pos1` auf einem Griff stellt die Ausgangsbreiten wieder her.
 
 Eine Zeile je Stelle: Art (Aufruf, Lesen, Schreiben, Test usw.), das aufrufende Symbol, Datei und Zeile und die Verlässlichkeit. Die Werkzeugleiste hat einen Filter **Sicherheit** mit drei Wahlmöglichkeiten: **Alle**, **Nur geprüft** und **Nur vermutet** (ADR 0171); jede zeigt, wie viele Treffer sie zeigen würde. Er wirkt im Browser auf die bereits gelesenen Treffer, grenzt nur die Liste ein, nicht das Diagramm, und springt auf „Alle“ zurück, sobald ein anderes Symbol gezeigt wird. Ein Chip über der Liste sagt „Vorläufig: N von M Stellen ungeprüft“, solange ein Treffer nicht geprüft ist. Ein Klick auf eine Zeile hebt im Diagramm den Pfad dieses Treffers hervor; alles andere tritt zurück. `F8` und `Umschalt+F8` springen durch die Treffer, `Enter` (oder Doppelklick) zeigt den gewählten Treffer im Explorer, oder das Symbol im Fokus, wenn keiner gewählt ist. Die Liste zeigt Datei und Zeile, nicht den Code selbst.
 

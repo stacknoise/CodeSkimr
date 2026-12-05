@@ -100,6 +100,11 @@ pub const VERSION_SEPARATOR: char = '.';
 pub const VERSION_DECORATION: &[char] = &['"', '\'', 'v', 'V', '(', ')', ',', ';'];
 /// Placeholder of an indexer argument for the project root.
 pub const PLACEHOLDER_PROJECT: &str = "{project}";
+/// Placeholder in the `env` of `[indexer.container]` for the address of the egress proxy in the
+/// internal network of the run (ADR 0138).
+pub const PLACEHOLDER_PROXY_HOST: &str = "{proxy_host}";
+/// Placeholder in the `env` of `[indexer.container]` for the port of the egress proxy.
+pub const PLACEHOLDER_PROXY_PORT: &str = "{proxy_port}";
 /// Placeholder of an indexer argument for the index file the indexer writes.
 pub const PLACEHOLDER_OUTPUT: &str = "{output}";
 /// Placeholder in `args` for the copy of the embedded script of the pack (ADR 0180).

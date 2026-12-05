@@ -37,3 +37,15 @@ fn an_attribute_behind_the_macro_is_part_of_the_head() {
     let fixed = prepare("class GTEST_API_ [[nodiscard]] Result { int a; };");
     assert_eq!(fixed, "class            [[nodiscard]] Result { int a; };");
 }
+
+#[test]
+fn a_macro_behind_an_attribute_is_blanked_too() {
+    let source = "class [[nodiscard]] GTEST_EMPTY_BASE NiceMock\n    : public Base {};";
+    let fixed = prepare(source);
+    assert_eq!(fixed.len(), source.len());
+    assert!(fixed.starts_with("class [[nodiscard]]                  NiceMock"));
+    assert!(matches!(
+        prepare("class [[nodiscard]] Plain : public Base {};\nclass [[nodiscard]] NODE Name;"),
+        Cow::Borrowed(_)
+    ));
+}

@@ -16,7 +16,8 @@ use std::ops::Range;
 
 use crate::blanking::{blank, is_in_capitals};
 use crate::consts::{
-    CALL_CLOSE, CALL_OPEN, DEFINITION_OPENERS, LINE_FEED, LIST_SEPARATOR, STATEMENT_END,
+    CALL_CLOSE, CALL_OPEN, DEFINITION_OPENERS, LINE_COMMENT, LINE_FEED, LIST_SEPARATOR,
+    STATEMENT_END,
 };
 
 /// The source with every line that holds only a macro call without a semicolon blanked out; the
@@ -30,7 +31,7 @@ fn macro_lines(source: &str) -> Vec<Range<usize>> {
     let mut found = Vec::new();
     let mut offset = 0;
     for line in source.split_inclusive(LINE_FEED) {
-        let trimmed = line.trim();
+        let trimmed = code_of(line.trim());
         if is_macro_call(without_end(line, trimmed))
             && !continues_the_call(&source[offset + line.len()..])
         {
@@ -40,6 +41,13 @@ fn macro_lines(source: &str) -> Vec<Range<usize>> {
         offset += line.len();
     }
     found
+}
+
+/// The line without a comment that ends it (`NAME(1, 2);  // NOLINT`).
+fn code_of(trimmed: &str) -> &str {
+    trimmed
+        .split_once(LINE_COMMENT)
+        .map_or(trimmed, |(code, _)| code.trim_end())
 }
 
 /// The line without the semicolon at its end if the line starts in the first column with a capital.

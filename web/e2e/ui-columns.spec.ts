@@ -27,8 +27,13 @@ const grip = (page: Page, name: string) => columnGrip(page, name);
 const drag = (page: Page, name: string, dx: number) => dragColumn(page, grip(page, name), dx);
 
 /** Opens the member table of the class Calculator in the explorer of a new project. */
-async function openMembers(page: Page, harness: Harness, name: string): Promise<void> {
-  const row = await addScannedProject(page, harness, name, SOURCE);
+async function openMembers(
+  page: Page,
+  harness: Harness,
+  name: string,
+  source: string = SOURCE,
+): Promise<void> {
+  const row = await addScannedProject(page, harness, name, source);
   await row.click();
   await openInExplorer(page);
   await page.getByText("Demo", { exact: true }).click();
@@ -100,4 +105,37 @@ test("a handle moves only the column left of it, to the right and to the left", 
   await openHits(page);
   await onlyOwnColumnMoves(page, "Place");
   await onlyOwnColumnMoves(page, "Certainty");
+});
+
+test("Enter on the handle of the hit list fits its column to the longest code line", async ({
+  page,
+  harness,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const long = `return c.Add(1, 2) + ${Array.from({ length: 12 }, (_, i) => 1000 + i).join(" + ")};`;
+  const source = SOURCE.replace("return c.Add(1, 2);", long);
+  await openMembers(page, harness as Harness, "columnsfit", source);
+  await openHits(page);
+  const handle = grip(page, "Code");
+  const before = await handle
+    .locator("xpath=..")
+    .evaluate((cell) => (cell as HTMLElement).offsetWidth);
+  await handle.focus();
+  await page.keyboard.press("Enter");
+  const after = await handle
+    .locator("xpath=..")
+    .evaluate((cell) => (cell as HTMLElement).offsetWidth);
+  expect(after).toBeGreaterThan(before);
+  // The long line shows whole now: the cell of the column in the first row does not cut it.
+  const index = await handle
+    .locator("xpath=..")
+    .evaluate((cell) => Array.from(cell.parentElement?.children ?? []).indexOf(cell));
+  const cell = page
+    .locator("[data-hit-row]")
+    .first()
+    .locator(`xpath=./*[${index + 1}]`);
+  const sizes = await cell.evaluate((el) => ({ content: el.scrollWidth, box: el.clientWidth }));
+  // The cell was found (a wrong locator would measure nothing) and shows its content whole.
+  expect(sizes.content).toBeGreaterThan(100);
+  expect(sizes.content - sizes.box).toBeLessThanOrEqual(1);
 });

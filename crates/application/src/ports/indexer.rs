@@ -18,7 +18,7 @@ use super::{RunPermit, ToolVersion};
 
 pub use crate::consts::{
     PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,
-    PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR,
+    PLACEHOLDER_PROXY_HOST, PLACEHOLDER_PROXY_PORT, PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR,
 };
 
 /// One program the user has to install: the indexer itself or a tool of the language's toolchain.
@@ -67,6 +67,10 @@ pub struct IndexerSpec {
     /// own count (Node.js: "JavaScript heap out of memory"); such a run ends as a memory limit,
     /// not as a plain failure. Empty: a failed run stays a failure.
     pub memory_markers: Vec<String>,
+    /// Texts of the console output of a failed run that say the indexer found nothing to index
+    /// (scip-typescript: "no files got indexed"); such a run is no failure but a hint, like too
+    /// little material (ADR 0170). Empty: a failed run stays a failure.
+    pub empty_markers: Vec<String>,
     /// File names that the indexer needs in the project folder (`Cargo.toml`); a name that starts
     /// with `*` matches a file name ending in the rest (`*.sln`). Empty: the indexer needs none.
     pub project_files: Vec<String>,
@@ -290,6 +294,12 @@ pub trait IndexRunner: Send + Sync {
     /// not found, or if the runner cannot tell.
     fn locate(&self, _program: &str) -> Option<String> {
         None
+    }
+
+    /// Where `tool` of `spec` is found, for a listing: the program on the search path, or for a
+    /// tool that is an npm package the folder of the package. `None` if it is not found.
+    fn locate_tool(&self, _spec: &IndexerSpec, tool: &ToolSpec) -> Option<String> {
+        self.locate(&tool.program)
     }
 
     /// Whether the project folder holds a file that `spec` needs (`IndexerSpec::project_files`);

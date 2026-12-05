@@ -24,7 +24,8 @@ export function nextHit(at: number, direction: number, count: number): number {
  * the screen is shown. `Enter` on a button or a field keeps its own meaning. */
 export function useUsagesKeys(keys: UsagesKeys): void {
   useKeydown((event) => {
-    if (event.ctrlKey || event.altKey || event.metaKey) {
+    // A key that an element has taken already (`Enter` on a column handle fits the column) is its.
+    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) {
       return;
     }
     if (event.key === KEY.next) {

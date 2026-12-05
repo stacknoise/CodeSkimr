@@ -1,4 +1,4 @@
-// The card "Kept snapshots" on the tab Scan of the project page (ADR 0133) in the real application:
+// The section "Kept snapshots" in the settings of the tab Scan (ADR 0133) in the real application:
 // it shows the number the project keeps and where it comes from, and its buttons are off with a
 // reason while there is nothing to save. `UPDATE_SCREENSHOTS=1` writes the screens (1440 x 900,
 // all three themes) to docs/screenshots/kept-scans/.
@@ -15,13 +15,14 @@ for (const theme of THEMES) {
   test.describe(`the kept scans of a project (1440 x 900, ${theme})`, () => {
     test.use({ viewport: VIEWPORT });
 
-    test(`the card shows the default and explains the buttons that are off, ${theme}`, async ({
+    test(`the settings show the default and explains the buttons that are off, ${theme}`, async ({
       page,
       harness,
     }, info) => {
       await page.addInitScript((value) => localStorage.setItem("codeskimr.theme", value), theme);
       await selectScannedProject(page, harness, `kept${theme}`, SOURCE);
-      const card = page.getByRole("region", { name: "Kept snapshots" });
+      await page.getByRole("button", { name: "Settings", exact: true }).click();
+      const card = page.getByRole("dialog").getByRole("region", { name: "Kept snapshots" });
       await expect(card.getByText(/Default of the configuration \(5\)/)).toBeVisible({
         timeout: SCAN_MS,
       });
