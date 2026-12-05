@@ -263,4 +263,4 @@ What is still missing in C++: conversion operators (`operator bool`), nested nam
 
 How the packs read what the grammar cannot: `blank.c_family` in `language.toml` (docs/language-packs.md) replaces the lines of `#if`/`#else`/`#endif`, export macros in a type head, lines with only a macro call and annotation macros behind a signature by spaces of the same width before parsing.
 
-The target of blueprint 17.2 (symbols 99 %) is reached for C and not yet for C++.
+The target of blueprint 17.2 (symbols 99 %) is reached for C, which is full tier since the switch of 2026-12-04 (ADR 0174, amendment four). C++ is not yet at 99 % and stays basic tier (decision of the product owner of 2026-12-05); the remaining gaps are listed above.

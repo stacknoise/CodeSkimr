@@ -1,4 +1,4 @@
-# C language pack (ADR 0174): the symbols and references of the full tier are in, `tier` stays basic until metrics, flow and the measurement of the last package are done.
+# C language pack (ADR 0174): full tier: symbols with members, visibility and docs, references, metrics, flow; counts checked against clang (docs/accuracy.md).
 # Mapping: struct -> struct, union -> union, enum -> enum, enumerator -> enum_member, member of a
 # struct or union -> field, typedef -> type_alias, function definition -> function, `const` object at
 # file scope and object-like macro with a value -> constant.
@@ -8,7 +8,7 @@ id = "c"
 # C and C++ use each other's symbols (resolver, `family`).
 family = "c"
 grammar = "c"
-tier = "basic"
+tier = "full"
 # What the grammar cannot read is blanked out before parsing, in this order (ADR 0174): the lines of `#if`/`#else`/`#endif`, the export macro of `class API_MACRO Name`, a line with only a macro call without a semicolon, and an annotation macro between a parameter list and a body.
 blank = { c_family = ["conditional_directives", "export_macro", "macro_line", "annotation_macro"] }
 extensions = ["c", "h"]
