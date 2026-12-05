@@ -3,6 +3,7 @@
 use codeskimr_domain::{Position, Span};
 use tree_sitter::{Node, Point};
 
+use crate::consts::{CONVERSION_OPERATOR_NODE, DECLARATOR_FIELD};
 use crate::error::ParsingError;
 
 /// Domain span of `node`. Columns are byte offsets within the line, as Tree-sitter reports them.
@@ -44,4 +45,20 @@ fn saturate(value: usize) -> u32 {
 #[must_use]
 pub fn text_of<'s>(node: Node<'_>, source: &'s str) -> &'s str {
     source.get(node.byte_range()).unwrap_or_default()
+}
+
+/// The name a declaration is captured with. A conversion operator (`operator bool() const`) has no
+/// name node of its own: its name is the text in front of its declarator (`operator bool`).
+#[must_use]
+pub fn name_text<'s>(node: Node<'_>, source: &'s str) -> &'s str {
+    if node.kind() != CONVERSION_OPERATOR_NODE {
+        return text_of(node, source);
+    }
+    let end = node
+        .child_by_field_name(DECLARATOR_FIELD)
+        .map_or(node.end_byte(), |declarator| declarator.start_byte());
+    source
+        .get(node.start_byte()..end)
+        .unwrap_or_default()
+        .trim_end()
 }

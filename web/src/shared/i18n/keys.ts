@@ -2704,6 +2704,8 @@ export const I18N_KEYS = {
   PROJECTS_REPORT_GROUP_FAILED_COUNT: "projects-report-group-failed-count",
   PROJECTS_REPORT_GROUP_SKIPPED: "projects-report-group-skipped",
   PROJECTS_REPORT_GROUP_SKIPPED_COUNT: "projects-report-group-skipped-count",
+  PROJECTS_REPORT_GROUP_WAITING: "projects-report-group-waiting",
+  PROJECTS_REPORT_GROUP_WAITING_COUNT: "projects-report-group-waiting-count",
   PROJECTS_REPORT_GROUP_CHECKED: "projects-report-group-checked",
   PROJECTS_REPORT_GROUP_CHECKED_COUNT: "projects-report-group-checked-count",
   PROJECTS_REPORT_GROUP_NO_LEVEL2: "projects-report-group-no-level2",

@@ -50,8 +50,14 @@ export async function showSymbolInExplorer(
 
 /** Shows a symbol of a compared scan in the explorer. The ids of a scan do not hold in the newest
  * one, so the symbol is looked up by its name there; a symbol the newest scan does not have is
- * reported by `jumpMissing`, a failed call by `jumpFailure`. A namespace or module is a row of the tree. */
-export async function showInExplorer(project: number, name: string, kind: string): Promise<void> {
+ * reported by `jumpMissing`, a failed call by `jumpFailure`. A namespace or module is a row of the tree.
+ * `line` is the line the code view marks and brings into view, if the jump comes from a usage. */
+export async function showInExplorer(
+  project: number,
+  name: string,
+  kind: string,
+  line: number | null = null,
+): Promise<void> {
   clearJump();
   if (kind === NAMESPACE_KIND) {
     requestFocus({ namespace: name });
@@ -69,6 +75,7 @@ export async function showInExplorer(project: number, name: string, kind: string
       qualified_name: name,
       kind: found.symbol.kind,
       layer: null,
+      line,
     });
   } catch (error) {
     setFailure(failed(error));

@@ -32,7 +32,7 @@ CodeSkimr scans code repositories, either a local folder or a Git repository, an
 - Local single-user application: one executable, local web server, UI in the browser. Every action already carries the caller's identity (a `Principal`, always the local owner in 1.0), so the team edition needs no signature changes (section 10.1, ADR 0019).
 - Sources: local folders and Git repositories (clone, branch, update).
 - Languages:
-  - Full tier for C#, TypeScript/JavaScript, Python, Java, Kotlin, Rust and C (ADR 0174). Go follows in the full tier after 1.0 (ADR 0011); in 1.0 it has the basic tier.
+  - Full tier for C#, TypeScript/JavaScript, Python, Java, Kotlin, Rust, C and C++ (ADR 0174). Go follows in the full tier after 1.0 (ADR 0011); in 1.0 it has the basic tier.
   - Basic tier for every language with a Tree-sitter grammar.
 - Explorer, dependency map, usages per symbol, quick search, projects with their scan and performance tab (ADR 0096).
 - MCP server (stdio and HTTP).
@@ -378,7 +378,7 @@ languages/csharp/
 
 | Tier | Delivers | Languages in 1.0 |
 |---|---|---|
-| **full** | symbols incl. members, doc comments, references with scope-aware resolution, all metrics | C#, TypeScript/JavaScript, Python, Java, Kotlin, Rust, C (Go after 1.0, ADR 0011; C ADR 0174) |
+| **full** | symbols incl. members, doc comments, references with scope-aware resolution, all metrics | C#, TypeScript/JavaScript, Python, Java, Kotlin, Rust, C, C++ (Go after 1.0, ADR 0011; C and C++ ADR 0174) |
 | **basic** | types and functions, spans, LOC, CC, `cc_max` (no MI); references only by unique name | every other language with a Tree-sitter grammar (ABAP from abapGit folders, whose packages are its namespaces, ADRs 0113 and 0119) |
 
 - Full-tier grammars are compiled into the binary.

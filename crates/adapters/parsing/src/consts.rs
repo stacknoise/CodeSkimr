@@ -417,8 +417,27 @@ pub const CONDITIONAL_DIRECTIVES: [&str; 8] = [
 pub const CALL_OPEN: char = '(';
 /// The parenthesis that closes the arguments of a call.
 pub const CALL_CLOSE: char = ')';
+/// The words looked at together when an attribute stands in a type head: keyword, attribute, name,
+/// the word after it.
+pub const ATTRIBUTE_HEAD_WORDS: usize = 4;
+/// The brackets around an attribute in a type head (`class [[nodiscard]] API Name`).
+pub const ATTRIBUTE_OPENING: &str = "[[";
+/// The closing brackets of an attribute.
+pub const ATTRIBUTE_CLOSING: &str = "]]";
 /// The bracket that opens an attribute in a type head (`class API [[nodiscard]] Name`).
 pub const ATTRIBUTE_OPEN: char = '[';
+/// The blanks that may stand between an export macro and the word behind it.
+pub const INLINE_BLANKS: [char; 2] = [' ', '\t'];
+/// The start of a line comment of the C family.
+pub const LINE_COMMENT: &str = "//";
+/// The parts of a macro name (split at the underscores) that mark an export macro
+/// (`GTEST_API_`, `LIB_EXPORT`).
+pub const EXPORT_MACRO_PARTS: [&str; 2] = ["API", "EXPORT"];
+/// The node of a conversion operator (`operator bool() const`), whose name is the text before its
+/// declarator.
+pub const CONVERSION_OPERATOR_NODE: &str = "operator_cast";
+/// The field of a node that holds the declarator.
+pub const DECLARATOR_FIELD: &str = "declarator";
 /// The characters that open a type body or a base list.
 pub const DEFINITION_OPENERS: [char; 2] = ['{', ':'];
 /// The word that may follow a type name in its head; it is no name of its own.

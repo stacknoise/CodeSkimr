@@ -35,6 +35,7 @@ mod exempt_calls;
 mod export_macro;
 mod fingerprints;
 mod flow;
+mod function_export_macro;
 mod function_type_annotation;
 mod grammar;
 mod highlight;

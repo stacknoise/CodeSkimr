@@ -237,6 +237,8 @@ pub struct Blanking {
 pub enum CFamilyStep {
     /// The export macro in the head of a type, `class API_MACRO Name`.
     ExportMacro,
+    /// The export macro in front of a function, `GTEST_API_ std::string Name()` in the first column.
+    FunctionExportMacro,
     /// A line that holds only a macro call without a semicolon.
     MacroLine,
     /// The lines of `#if`, `#else`, `#endif` and their relatives.
