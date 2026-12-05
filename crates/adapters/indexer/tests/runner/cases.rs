@@ -193,6 +193,12 @@ impl Fixture {
         self.run_in(spec, limits, cancel, None)
     }
 
+    /// The error of a run of `spec` that must fail.
+    fn run_marked(&self, spec: IndexerSpec) -> CodedError {
+        self.run_with(&spec, limits(), &CancelToken::new())
+            .unwrap_err()
+    }
+
     fn run_in(
         &self,
         spec: &IndexerSpec,
@@ -531,13 +537,10 @@ fn a_failing_indexer_is_reported_with_its_redacted_output() {
 #[test]
 fn a_failed_run_whose_output_names_a_memory_marker_is_a_memory_limit() {
     let fixture = Fixture::new();
-    let marked = IndexerSpec {
+    let error = fixture.run_marked(IndexerSpec {
         memory_markers: vec!["restore failed".to_owned()],
         ..spec("fail")
-    };
-    let error = fixture
-        .run_with(&marked, limits(), &CancelToken::new())
-        .unwrap_err();
+    });
     assert_eq!(error.code(), ErrorCode::IndexerMemoryLimit);
     // The excerpt of the output stays with the error, so that the log can show it (#744).
     let cause = error
@@ -553,13 +556,10 @@ fn a_failed_run_whose_output_names_a_memory_marker_is_a_memory_limit() {
 #[test]
 fn a_failed_run_whose_output_says_nothing_to_index_is_a_hint_not_a_failure() {
     let fixture = Fixture::new();
-    let marked = IndexerSpec {
+    let error = fixture.run_marked(IndexerSpec {
         empty_markers: vec!["restore failed".to_owned()],
         ..spec("fail")
-    };
-    let error = fixture
-        .run_with(&marked, limits(), &CancelToken::new())
-        .unwrap_err();
+    });
     assert_eq!(error.code(), ErrorCode::ScipTooLittleMaterial);
 }
 

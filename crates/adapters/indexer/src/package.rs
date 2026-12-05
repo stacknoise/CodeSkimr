@@ -248,6 +248,18 @@ mod tests {
         assert!(package_folder(&real_root, "good").is_some());
     }
 
+    /// The tool of the fake package `pkg`, which asks for version 2.0.0.
+    #[cfg(unix)]
+    fn pkg_tool() -> codeskimr_application::ports::ToolSpec {
+        use codeskimr_application::ports::{ToolSpec, ToolVersion};
+        ToolSpec {
+            program: "p".to_owned(),
+            version_args: Vec::new(),
+            min_version: ToolVersion::parse("2.0.0").unwrap(),
+            npm_package: "pkg".to_owned(),
+        }
+    }
+
     /// A fake `npm` in `bin` that prints `APPDATA`, and a package `pkg` of version 3.0.0 in the
     /// folder that `APPDATA` will name.
     #[cfg(unix)]
@@ -291,51 +303,17 @@ mod tests {
             project_root: project.path(),
             npm_home: &npm_home,
         };
-        let tool = ToolSpec {
-            program: "p".to_owned(),
-            version_args: Vec::new(),
-            min_version: ToolVersion::parse("2.0.0").unwrap(),
-            npm_package: "pkg".to_owned(),
-        };
+        let tool = pkg_tool();
         let seen = super::check(&tool, &probe).expect("found through the real APPDATA");
         assert_eq!(seen.version.to_string(), "3.0.0");
+        // The listing of the settings shows the folder of the package, not a program on the `PATH`.
+        let installed = super::locate(&tool, &probe).expect("installed");
+        assert!(installed.folder.ends_with("pkg"), "{:?}", installed.folder);
         let too_old = ToolSpec {
             min_version: ToolVersion::parse("4.0.0").unwrap(),
             ..tool
         };
         assert!(super::check(&too_old, &probe).is_err());
-        let _ = fs::remove_dir_all(real);
-    }
-
-    /// The listing of the settings shows the folder of the package, not a program on the `PATH`.
-    #[cfg(unix)]
-    #[test]
-    fn a_package_is_located_by_its_folder() {
-        use codeskimr_application::ports::{ToolSpec, ToolVersion};
-        use std::ffi::OsString;
-
-        use crate::tools::Probe;
-
-        let bin = tempfile::tempdir().unwrap();
-        let real = fake_npm_and_package(bin.path());
-        let project = tempfile::tempdir().unwrap();
-        let env = vec![(OsString::from("PATH"), bin.path().as_os_str().to_owned())];
-        let npm_home = vec![(OsString::from("APPDATA"), real.as_os_str().to_owned())];
-        let probe = Probe {
-            env: &env,
-            redact: str::to_owned,
-            neutral_dir: project.path(),
-            project_root: project.path(),
-            npm_home: &npm_home,
-        };
-        let tool = ToolSpec {
-            program: "p".to_owned(),
-            version_args: Vec::new(),
-            min_version: ToolVersion::parse("2.0.0").unwrap(),
-            npm_package: "pkg".to_owned(),
-        };
-        let installed = super::locate(&tool, &probe).expect("installed");
-        assert!(installed.folder.ends_with("pkg"), "{:?}", installed.folder);
         let _ = fs::remove_dir_all(real);
     }
 }
