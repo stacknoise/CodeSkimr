@@ -31,6 +31,11 @@ const kept = () => within(screen.getByRole("group", { name: "Keep this many snap
 const recentScans = () =>
   within(screen.getByRole("group", { name: "Keep this many last scans in the list" }));
 
+/** The section with the state that the tab would give it. */
+function Card(props: { row: ProjectRow }) {
+  return <Retention row={props.row} state={createRetention(() => props.row)} />;
+}
+
 useServerSession();
 
 /** Serves the number and echoes what is set; `saved` lists the calls of `retention.set`. */
@@ -40,7 +45,7 @@ async function shown(state: RetentionAnswer = STATE, set?: () => Response) {
     "retention.set": set ?? (() => answer({ ...state, ...(bodyOf("retention.set") ?? {}) })),
     "projects.list": () => answer([]),
   });
-  render(() => <Retention row={ROW} state={createRetention(() => ROW)} />);
+  render(() => <Card row={ROW} />);
   await screen.findByText(/holds \d+ snapshots now/);
   return kept().getByRole("spinbutton") as HTMLInputElement;
 }
@@ -64,7 +69,7 @@ describe("the kept scans of a project", () => {
       "retention.set_recent": () => answer({ ...STATE, recent: 8, recent_own: true }),
       "projects.list": () => answer([]),
     });
-    render(() => <Retention row={ROW} state={createRetention(() => ROW)} />);
+    render(() => <Card row={ROW} />);
     await screen.findByText(/holds \d+ snapshots now/);
     expect(screen.getByText(/Default of the configuration \(5\)/)).toBeTruthy();
     const field = recentScans().getByRole("spinbutton") as HTMLInputElement;
@@ -122,7 +127,7 @@ describe("the kept scans of a project", () => {
   it("keeps a number that was typed when the answer is read again during a scan", async () => {
     serve({ "retention.get": () => answer(STATE), "projects.list": () => answer([]) });
     const [row, setRow] = createSignal(ROW);
-    render(() => <Retention row={row()} state={createRetention(row)} />);
+    render(() => <Card row={row()} />);
     await screen.findByText(/holds \d+ snapshots now/);
     const field = kept().getByRole("spinbutton") as HTMLInputElement;
     fireEvent.input(field, { target: { value: "2" } });

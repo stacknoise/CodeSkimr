@@ -3,18 +3,16 @@ import { runCommand } from "../../shared/api/commands";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { useKeydown } from "../../shared/keys/keydown";
-import { useLayer } from "../../shared/keys/layers";
 import { createTableColumns } from "../../shared/table/columns";
 import { SortedHead } from "../../shared/table/SortedHead";
 import type { SortState } from "../../shared/table/sort";
 import { COPY } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
-import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { useDialog } from "../../shared/ui/dialogFocus";
 import { Modal } from "../../shared/ui/Modal";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { failed } from "../explorer/failure";
-import { CANCEL_KEY, PERCENT_SIGN } from "../scan/consts";
+import { PERCENT_SIGN } from "../scan/consts";
 import { Button } from "../../shared/ui/Button";
 import {
   COMMAND_DATABASE_SIZES,
@@ -264,13 +262,8 @@ export function DatabaseSizesDialog(props: { row: ProjectRow; onClose: () => voi
   let dialog: HTMLDivElement | undefined;
   let close: HTMLButtonElement | undefined;
   const { answer, again, compact } = createSizes(() => props.row.id);
-  useLayer(() => true);
-  useKeydown((event) => {
-    if (event.key === CANCEL_KEY) {
-      props.onClose();
-    }
-  });
-  useDialogFocus(
+  useDialog(
+    props.onClose,
     () => dialog,
     () => close,
   );

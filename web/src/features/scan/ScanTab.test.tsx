@@ -268,6 +268,15 @@ async function shownHistory() {
   return { stop, history };
 }
 
+/** The tab of a project whose scan already runs when the page loads. */
+async function shownRunning() {
+  serve({
+    "projects.list": () => answer([{ ...ROW, running: true }]),
+    "status.info": () => answer(STATUS),
+  });
+  return shown();
+}
+
 async function shownWithCancel() {
   setLanguage("en");
   serve({
@@ -686,11 +695,7 @@ describe("the tab Scan", () => {
 
   it("switches the button Settings off while a scan runs and says why", async () => {
     setLanguage("en");
-    serve({
-      "projects.list": () => answer([{ ...ROW, running: true }]),
-      "status.info": () => answer(STATUS),
-    });
-    const stop = await shown();
+    const stop = await shownRunning();
     const button = (await screen.findByRole("button", { name: "Settings" })) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     expect(button.title).toBe("Not possible while a scan is running.");
@@ -831,11 +836,7 @@ describe("the tab Scan", () => {
 
   it("picks up a scan that was running before the page was loaded", async () => {
     setLanguage("en");
-    serve({
-      "projects.list": () => answer([{ ...ROW, running: true }]),
-      "status.info": () => answer(STATUS),
-    });
-    const stop = await shown();
+    const stop = await shownRunning();
     expect(await screen.findByText("Scan starting")).toBeInTheDocument();
     expect(screen.getByText(/The progress shows up with the next report/)).toBeInTheDocument();
     // What the server replays when the stream opens: the stages that are over and the open one.
