@@ -213,3 +213,95 @@ fn a_run_with_a_lot_of_output_is_still_waited_for() {
     );
     assert!(engine.remove_run(run));
 }
+
+#[test]
+#[ignore = "needs a local container engine"]
+fn an_internal_network_with_a_container_that_also_has_a_way_out_is_removed_with_the_run() {
+    let scratch = tempfile::tempdir().unwrap();
+    let engine = engine(scratch.path());
+    let run = "netcase1";
+    let network = format!("codeskimr-{run}-net");
+    engine
+        .create_network(&network, run, "10.250.77.0/28")
+        .unwrap();
+    // A second network of that name is refused, not taken over.
+    assert!(
+        engine
+            .create_network(&network, run, "10.250.78.0/28")
+            .is_err()
+    );
+    let mut args = create_args(run, &["sh", "-c", "echo listening >&2; sleep 30"]);
+    // No volume here, so the work folder of the arguments does not exist (Podman does not make it).
+    args.retain(|arg| {
+        !arg.starts_with("--network=")
+            && !arg.starts_with("--volume=")
+            && !arg.starts_with("--workdir=")
+    });
+    args.insert(1, format!("--network={network}"));
+    args.insert(2, "--ip=10.250.77.2".to_owned());
+    engine.create(&args).unwrap();
+    let name = format!("codeskimr-{run}-indexer");
+    engine.attach_outside(&name).unwrap();
+    engine.start_background(&name).unwrap();
+    assert!(engine.is_running(&name).unwrap());
+    // The proxy writes to its standard error: `logs` has to return it, or the runner never sees
+    // the line `listening`.
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(
+        engine
+            .logs(&name)
+            .unwrap()
+            .lines()
+            .any(|line| line == "listening")
+    );
+    removed(&engine, run);
+    assert!(
+        engine
+            .create_network(&network, run, "10.250.77.0/28")
+            .is_ok()
+    );
+    assert!(engine.remove_run(run));
+}
+
+/// Removes the run and fails with the reason and what the engine still lists.
+fn removed(engine: &CliEngine, run: &str) {
+    if let Err(why) = engine.remove_run_checked(run) {
+        panic!("{why}\n{}", what_is_left());
+    }
+}
+
+/// The calls whose answers show what the engine still holds of the run of the network test.
+fn calls_that_show_what_is_left() -> Vec<Vec<&'static str>> {
+    let label = "label=codeskimr.run=netcase1";
+    vec![
+        vec!["ps", "--all", "--format", "{{.ID}} {{.Names}} {{.Labels}}"],
+        vec!["network", "ls", "--format", "{{.Name}} {{.Labels}}"],
+        vec!["volume", "ls", "--format", "{{.Name}} {{.Labels}}"],
+        vec!["network", "ls", "--quiet", "--filter", label],
+        vec!["network", "rm", "--force", "codeskimr-netcase1-net"],
+        vec!["volume", "ls", "--quiet", "--filter", label],
+        vec!["ps", "--all", "--quiet", "--filter", label],
+    ]
+}
+
+/// What the engine still lists after a clean-up that did not succeed, for the message of a failure.
+fn what_is_left() -> String {
+    let program = match kind() {
+        EngineKind::Podman => "podman",
+        EngineKind::Docker => "docker",
+    };
+    let mut text = String::new();
+    for args in calls_that_show_what_is_left() {
+        let out = std::process::Command::new(program).args(&args).output();
+        let shown = out.map_or_else(
+            |error| error.to_string(),
+            |done| {
+                let text =
+                    String::from_utf8_lossy(&[done.stdout, done.stderr].concat()).into_owned();
+                format!("[{:?}] {text}", done.status.code())
+            },
+        );
+        text = [text, format!("{args:?}: {shown}\n")].concat();
+    }
+    text
+}

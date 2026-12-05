@@ -6,7 +6,7 @@ import { requestFocus } from "../../shared/navigation/navigation";
 import { NAMESPACE_KIND } from "../annotations/consts";
 import { failed, type Failure } from "../explorer/failure";
 import { openInExplorer } from "../usages/usages";
-import { COMMAND } from "./consts";
+import { COMMAND, STATUS } from "./consts";
 
 /** The symbol of the newest scan that `explorer.locate` found. */
 interface Located {
@@ -48,10 +48,24 @@ export async function showSymbolInExplorer(
   }
 }
 
+/** The line of a usage that a jump may hand to the code view, `undefined` for none. The line comes
+ * from the compared (older) snapshot while the explorer shows the newest one: only if the holder
+ * was not touched by the change (`not_touched`) does its code, and so the line in it, still stand
+ * (issue #1431). A holder that was changed, moved or removed jumps without a line. */
+export function lineToMark(usage: { line: number; status: string }): number | undefined {
+  return usage.status === STATUS.notTouched ? usage.line : undefined;
+}
+
 /** Shows a symbol of a compared scan in the explorer. The ids of a scan do not hold in the newest
  * one, so the symbol is looked up by its name there; a symbol the newest scan does not have is
- * reported by `jumpMissing`, a failed call by `jumpFailure`. A namespace or module is a row of the tree. */
-export async function showInExplorer(project: number, name: string, kind: string): Promise<void> {
+ * reported by `jumpMissing`, a failed call by `jumpFailure`. A namespace or module is a row of the tree.
+ * `line` is the line the code view marks and brings into view, if the jump comes from a usage. */
+export async function showInExplorer(
+  project: number,
+  name: string,
+  kind: string,
+  line: number | null = null,
+): Promise<void> {
   clearJump();
   if (kind === NAMESPACE_KIND) {
     requestFocus({ namespace: name });
@@ -69,6 +83,7 @@ export async function showInExplorer(project: number, name: string, kind: string
       qualified_name: name,
       kind: found.symbol.kind,
       layer: null,
+      line,
     });
   } catch (error) {
     setFailure(failed(error));

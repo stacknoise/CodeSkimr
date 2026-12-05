@@ -79,3 +79,10 @@
     color: var(--accent);
     font-weight: 500;
 }
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    flex-wrap: wrap;
+}

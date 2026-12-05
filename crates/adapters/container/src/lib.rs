@@ -10,6 +10,7 @@
 mod args;
 mod cli;
 mod consts;
+mod egress;
 mod engine;
 mod error;
 mod files;

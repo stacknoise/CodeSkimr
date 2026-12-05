@@ -13,17 +13,19 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     ContainerEngine, ContainerPlan, CopyIn, CopyOut, EngineFailure, EngineKind, IndexArtifact,
     IndexJob, IndexRunner, IndexerSpec, IndexerStatus, PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT,
-    ToolIssue, ToolProblem,
+    PLACEHOLDER_PROXY_HOST, PLACEHOLDER_PROXY_PORT, ToolIssue, ToolProblem,
 };
 
 use crate::args::{ContainerSpec, Network, create_args};
 use crate::consts::{
     BAD_IMAGE_TEXT, BYTES_PER_MB, CONTAINER_CPUS, CONTAINER_INDEX_FILE, CONTAINER_PIDS,
-    CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, HOST_INDEX_FILE, LEFTOVER_CODE,
-    LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX, NO_ENGINE_TEXT, OUTPUT_DIR_PREFIX,
-    PROJECT_DIR, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT, RUN_ID_RANDOM_BYTES, TEMP_DIR,
+    CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, EGRESS_PORT, EGRESS_PROXY_IMAGE,
+    HOST_INDEX_FILE, LEFTOVER_CODE, LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX,
+    NO_ENGINE_TEXT, NO_ROUTE_DNS, OUTPUT_DIR_PREFIX, PROJECT_DIR, PROXY_ENV_NAMES,
+    PROXY_URL_SCHEME, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT, RUN_ID_RANDOM_BYTES, TEMP_DIR,
     VOLUME_SUFFIX, WORK_DIR,
 };
+use crate::egress::{self, Egress};
 use crate::engine::Engine;
 use crate::error::{ContainerRunError, Failure};
 use crate::files::project_files;
@@ -91,14 +93,22 @@ impl ContainerIndexRunner {
             }
             Ok(_) => {}
         }
-        match engine.has_image(&plan.image) {
-            Ok(true) => Vec::new(),
-            Ok(false) => vec![ToolProblem {
-                program: plan.image.clone(),
-                issue: ToolIssue::Missing,
-            }],
-            Err(failure) => vec![unrunnable(failure_text(&failure))],
+        let mut images = vec![plan.image.as_str()];
+        if !plan.allowed_hosts.is_empty() {
+            images.push(EGRESS_PROXY_IMAGE);
         }
+        let mut problems = Vec::new();
+        for image in images {
+            match engine.has_image(image) {
+                Ok(true) => {}
+                Ok(false) => problems.push(ToolProblem {
+                    program: image.to_owned(),
+                    issue: ToolIssue::Missing,
+                }),
+                Err(failure) => problems.push(unrunnable(failure_text(&failure))),
+            }
+        }
+        problems
     }
 
     fn execute(
@@ -139,8 +149,14 @@ impl ContainerIndexRunner {
             engine,
             run_id: &run_id,
         };
-        let spec = container_spec(job, plan, &run_id)?;
-        self.run_container(engine, job, &spec, cancel)
+        let prefix = format!("{NETWORK_NAME_PREFIX}{run_id}{NAME_JOIN}");
+        let egress = start_egress(engine, plan, &run_id, &prefix, cancel)?;
+        let spec = container_spec(job, plan, &run_id, egress.as_ref())?;
+        let result = self.run_container(engine, job, &spec, cancel);
+        if let Some(egress) = &egress {
+            egress::report_refused(engine, &run_id, egress);
+        }
+        result
     }
 
     /// A new id of 128 random bits in hexadecimal: no other process, and no run left behind by
@@ -260,22 +276,67 @@ impl Drop for Cleanup<'_> {
     }
 }
 
+/// Starts the internal network and the proxy if the pack names hosts; without hosts the container
+/// has no network at all.
+fn start_egress(
+    engine: &dyn ContainerEngine,
+    plan: &ContainerPlan,
+    run_id: &str,
+    prefix: &str,
+    cancel: &CancelToken,
+) -> Result<Option<Egress>, ContainerRunError> {
+    if plan.allowed_hosts.is_empty() {
+        return Ok(None);
+    }
+    egress::start(engine, run_id, prefix, &plan.allowed_hosts, cancel).map(Some)
+}
+
+/// The environment of the indexer: the variables of the pack with the address of the proxy put
+/// in, and the proxy variables for tools that read them.
+fn container_env(plan: &ContainerPlan, egress: Option<&Egress>) -> Vec<(String, String)> {
+    let Some(egress) = egress else {
+        return plan.env.clone();
+    };
+    let host = egress.proxy.to_string();
+    let port = EGRESS_PORT.to_string();
+    let mut env: Vec<(String, String)> = plan
+        .env
+        .iter()
+        .map(|(name, value)| {
+            let value = value
+                .replace(PLACEHOLDER_PROXY_HOST, &host)
+                .replace(PLACEHOLDER_PROXY_PORT, &port);
+            (name.clone(), value)
+        })
+        .collect();
+    let url = format!("{PROXY_URL_SCHEME}{}", egress.address());
+    env.extend(
+        PROXY_ENV_NAMES
+            .iter()
+            .map(|name| ((*name).to_owned(), url.clone())),
+    );
+    env
+}
+
 fn container_spec(
     job: &IndexJob<'_>,
     plan: &ContainerPlan,
     run_id: &str,
+    egress: Option<&Egress>,
 ) -> Result<ContainerSpec, ContainerRunError> {
     let image =
         ImageRef::parse(&plan.image).map_err(|_| ContainerRunError::Unavailable(Vec::new()))?;
     let prefix = format!("{NETWORK_NAME_PREFIX}{run_id}{NAME_JOIN}");
     let megabytes = job.limits.max_memory_bytes / BYTES_PER_MB;
-    let mut env = plan.env.clone();
+    let mut env = container_env(plan, egress);
     env.extend(job.spec.env.iter().cloned());
     Ok(ContainerSpec {
         run_id: run_id.to_owned(),
         name: format!("{prefix}{CONTAINER_SUFFIX}"),
         image,
-        network: Network::None,
+        network: egress.map_or(Network::None, |e| Network::Internal(e.network.clone())),
+        ip: None,
+        dns: egress.map(|_| NO_ROUTE_DNS),
         memory_mb: u32::try_from(megabytes).unwrap_or(u32::MAX).max(1),
         cpus: CONTAINER_CPUS,
         pids: CONTAINER_PIDS,

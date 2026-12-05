@@ -1,5 +1,4 @@
-# C++ language pack, basic tier (blueprint 8.2, WP-66): types, namespaces and functions, spans,
-# lines, CC (ADR 0174 adds members, access, docs and references; `tier` stays basic until the last package). Mapping: class -> class, struct -> struct, union -> union, enum -> enum,
+# C++ language pack, full tier (ADR 0174): symbols with members, access, docs and constants, references, metrics and flow; counts checked against clang (docs/accuracy.md). Mapping: class -> class, struct -> struct, union -> union, enum -> enum,
 # namespace -> namespace, function inside a class body -> method, any other function definition
 # (also `Class::name` outside the class) -> function. Constructors and destructors count as methods.
 # `.h` belongs to the C pack unless the project is C++ only (`shared_extensions`).
@@ -7,9 +6,9 @@ id = "cpp"
 # C and C++ use each other's symbols (resolver, `family`).
 family = "c"
 grammar = "cpp"
-tier = "basic"
-# What the grammar cannot read is blanked out before parsing, in this order (ADR 0174): the lines of `#if`/`#else`/`#endif`, the export macro of `class API_MACRO Name`, a line with only a macro call without a semicolon, and an annotation macro between a parameter list and a body.
-blank = { c_family = ["conditional_directives", "export_macro", "macro_line", "annotation_macro"] }
+tier = "full"
+# What the grammar cannot read is blanked out before parsing, in this order (ADR 0174): the lines of `#if`/`#else`/`#endif`, the export macro of `class API_MACRO Name`, the export macro of a function (`GTEST_API_ std::string f()` in the first column), a line with only a macro call without a semicolon, and an annotation macro between a parameter list and a body.
+blank = { c_family = ["conditional_directives", "export_macro", "function_export_macro", "macro_line", "annotation_macro"] }
 doc_before_declaration = []
 doc_prefixes = ["///", "//!"]
 extensions = ["cpp", "cc", "cxx", "hpp", "hh", "hxx"]
