@@ -7,7 +7,10 @@ that lie in the project (not in system headers, not in skipped folders) are coun
 place, whatever number of files include the header. Object-like macros with a value come from the
 preprocessor (`-E -dD`), because they are not in the syntax tree.
 
-Usage: truth_cpp.py ROOT LANGUAGE [--include DIR]... [--std STD] [--skip NAME]... [--ext EXT]...
+Usage: truth_cpp.py ROOT LANGUAGE [--include DIR]... [--std STD] [--skip NAME]... [--ext EXT]... [--names FILE]
+`--names FILE` also writes every counted declaration (kind, file, line, name) as JSON lines, for
+the comparison by name; the last field says that a macro expansion declares it, so that no text of
+the file names it.
 The skipped folder names and extensions are those of the corpus.toml of the language.
 """
 import argparse
@@ -42,6 +45,9 @@ class Walker:
         self.root, self.seen, self.counts = os.path.realpath(root), seen, counts
         self.file = None
         self.line = 0
+        self.names = []
+        self.from_macro = False
+        self.in_closure = False
         self.current = (None, 0, 0)
 
     def take(self, part):
@@ -58,6 +64,7 @@ class Walker:
         are known."""
         found = None
         loc = node.get("loc", {})
+        self.from_macro = "expansionLoc" in loc
         for part in (loc.get("spellingLoc"), loc.get("expansionLoc"), loc if "col" in loc else None):
             if part:
                 found = self.take(part)
@@ -77,16 +84,23 @@ class Walker:
             return
         self.seen.add((kind, place))
         self.counts[kind] += 1
+        self.names.append((kind, os.path.relpath(place[0], self.root), place[1], node.get("name", ""), self.from_macro))
 
     def walk(self, node, parent_kind):
         self.current = self.place(node)  # every node, counted or not, keeps the omitted parts known
         kind = node.get("kind", "")
         name = node.get("name", "")
         children = node.get("inner", [])
-        self.visit(kind, name, node, parent_kind)
+        # The closure type of a lambda expression and its call operator are no declarations of the
+        # code: the record under a `LambdaExpr` is not counted and neither are its members.
+        closure = kind in RECORD_KINDS and parent_kind == "LambdaExpr"
+        if not (closure or self.in_closure):
+            self.visit(kind, name, node, parent_kind)
+        was, self.in_closure = self.in_closure, self.in_closure or closure
         for child in children:
             if isinstance(child, dict):
                 self.walk(child, kind)
+        self.in_closure = was
 
     def visit(self, kind, name, node, parent):
         has_body = any(c.get("kind") == "CompoundStmt" for c in node.get("inner", []) if isinstance(c, dict))
@@ -158,6 +172,7 @@ def main():
     parser.add_argument("--std")
     parser.add_argument("--skip", action="append", default=[])
     parser.add_argument("--ext", action="append", default=[])
+    parser.add_argument("--names")
     given = parser.parse_args()
     root = os.path.realpath(given.root)
     args = ["-x", "c" if given.language == "c" else "c++"]
@@ -172,6 +187,10 @@ def main():
             walker.walk(tree, "")
         macros(path, args, root, seen, counts)
     counts["files"] = len(files)
+    if given.names:
+        with open(given.names, "w", encoding="utf-8") as out:
+            for row in walker.names:
+                out.write(json.dumps(row) + "\n")
     print(json.dumps(dict(sorted(counts.items())), indent=2))
 
 

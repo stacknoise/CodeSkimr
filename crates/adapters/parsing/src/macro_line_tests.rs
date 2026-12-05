@@ -40,3 +40,17 @@ fn a_call_in_the_first_column_with_a_semicolon_is_blanked_but_an_indented_one_st
     assert!(fixed.contains("  CHECK_(x);"));
     assert_eq!(fixed.len(), source.len());
 }
+
+#[test]
+fn a_comment_behind_the_call_does_not_hide_it() {
+    let fixed = prepare("MACRO_(unsigned long, 0);  // NOLINT\nint x;\n");
+    assert!(fixed.starts_with("                       "));
+    assert!(fixed.contains("// NOLINT"));
+    assert!(fixed.ends_with("int x;\n"));
+}
+
+#[test]
+fn a_slash_pair_inside_an_argument_is_no_comment_and_leaves_the_line_alone() {
+    let source = "URL_(\"http://example.org\");\nint x;\n";
+    assert!(matches!(prepare(source), Cow::Borrowed(_)));
+}

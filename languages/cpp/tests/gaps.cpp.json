@@ -1,0 +1,635 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 39,
+      "operands": null,
+      "operators": null,
+      "symbol": "gaps"
+    },
+    {
+      "decisions": null,
+      "loc": 15,
+      "operands": null,
+      "operators": null,
+      "symbol": "gaps::core::util"
+    },
+    {
+      "decisions": null,
+      "loc": 6,
+      "operands": null,
+      "operators": null,
+      "symbol": "gaps::core::util::Flag"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "gaps::core::util::Flag::operator bool"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "gaps::core::util::Flag::operator std::string"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "gaps::core::util::Outer"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "gaps::core::util::Outer::Inner"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "gaps::core::util"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        3,
+        4
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "gaps::core::util::operator=="
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "gaps::core::util::operator<<"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "gaps::Describe"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "gaps::ThreadEntry"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "gaps::core::util"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "gaps::core::util::Outer::Inner::Reset"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "gaps::core::util"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "gaps::Holder"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "gaps::ExportedValue"
+    }
+  ],
+  "loc": 39,
+  "references": [
+    {
+      "at": "7:42",
+      "from": "gaps::core::util::Flag::operator bool",
+      "kind": "read",
+      "receiver": null,
+      "target": "on_"
+    },
+    {
+      "at": "8:16",
+      "from": "gaps::core::util::Flag::operator std::string",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "string"
+    },
+    {
+      "at": "10:22",
+      "from": "gaps::core::util::Flag::check",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Flag"
+    },
+    {
+      "at": "14:9",
+      "from": "gaps::core::util::Outer",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Inner"
+    },
+    {
+      "at": "26:22",
+      "from": "gaps::core::util::operator==",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Flag"
+    },
+    {
+      "at": "26:37",
+      "from": "gaps::core::util::operator==",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Flag"
+    },
+    {
+      "at": "26:55",
+      "from": "gaps::core::util::operator==",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "26:57",
+      "from": "gaps::core::util::operator==",
+      "kind": "read",
+      "receiver": null,
+      "target": "on_"
+    },
+    {
+      "at": "26:64",
+      "from": "gaps::core::util::operator==",
+      "kind": "read",
+      "receiver": null,
+      "target": "b"
+    },
+    {
+      "at": "26:66",
+      "from": "gaps::core::util::operator==",
+      "kind": "read",
+      "receiver": null,
+      "target": "on_"
+    },
+    {
+      "at": "27:5",
+      "from": "gaps::core::util",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "ostream"
+    },
+    {
+      "at": "27:30",
+      "from": "gaps::core::util",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "ostream"
+    },
+    {
+      "at": "27:49",
+      "from": "gaps::core::util",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Flag"
+    },
+    {
+      "at": "28:5",
+      "from": "gaps::core::util::operator<<",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "ostream"
+    },
+    {
+      "at": "28:30",
+      "from": "gaps::core::util::operator<<",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "ostream"
+    },
+    {
+      "at": "28:49",
+      "from": "gaps::core::util::operator<<",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Outer"
+    },
+    {
+      "at": "28:68",
+      "from": "gaps::core::util::operator<<",
+      "kind": "read",
+      "receiver": null,
+      "target": "os"
+    },
+    {
+      "at": "32:16",
+      "from": "gaps::Describe",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "string"
+    },
+    {
+      "at": "34:56",
+      "from": "gaps::ThreadEntry",
+      "kind": "read",
+      "receiver": null,
+      "target": "arg"
+    },
+    {
+      "at": "45:15",
+      "from": "gaps::StatStruct",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "_stat"
+    },
+    {
+      "at": "46:8",
+      "from": "gaps::GeneratorFunc",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Gen"
+    },
+    {
+      "at": "47:13",
+      "from": "gaps::Manipulator",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "ostream"
+    },
+    {
+      "at": "47:42",
+      "from": "gaps::Manipulator",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "ostream"
+    },
+    {
+      "at": "50:2",
+      "from": "gaps::Holder::first",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Flag"
+    },
+    {
+      "at": "51:2",
+      "from": "gaps::Holder::second",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Flag"
+    },
+    {
+      "at": "52:8",
+      "from": "gaps::Holder",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Flag"
+    },
+    {
+      "at": "52:28",
+      "from": "gaps::Holder::find",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Holder"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "gaps",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-59:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "gaps::core::util",
+      "parent": "gaps",
+      "signature": null,
+      "span": "3:0-22:1",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": "Converts to a flag.",
+      "kind": "struct",
+      "name": "gaps::core::util::Flag",
+      "parent": "gaps::core::util",
+      "signature": null,
+      "span": "6:0-11:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "gaps::core::util::Flag::operator bool",
+      "parent": "gaps::core::util::Flag",
+      "signature": "explicit operator bool() const",
+      "span": "7:2-7:48",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "gaps::core::util::Flag::operator std::string",
+      "parent": "gaps::core::util::Flag",
+      "signature": "operator std::string() const",
+      "span": "8:2-8:47",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "gaps::core::util::Flag::on_",
+      "parent": "gaps::core::util::Flag",
+      "signature": null,
+      "span": "9:2-9:19",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "gaps::core::util::Flag::check",
+      "parent": "gaps::core::util::Flag",
+      "signature": null,
+      "span": "10:2-10:34",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "gaps::core::util::Outer",
+      "parent": "gaps::core::util",
+      "signature": null,
+      "span": "13:0-16:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "gaps::core::util::Outer::Inner",
+      "parent": "gaps::core::util::Outer",
+      "signature": null,
+      "span": "18:0-20:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "gaps::core::util",
+      "parent": "gaps",
+      "signature": null,
+      "span": "24:0-30:1",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "gaps::core::util::operator==",
+      "parent": "gaps::core::util",
+      "signature": "bool operator==(const Flag& a, const Flag& b)",
+      "span": "26:0-26:72",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "gaps::core::util::operator<<",
+      "parent": "gaps::core::util",
+      "signature": "std::ostream& operator<<(std::ostream& os, const Outer& o)",
+      "span": "28:0-28:73",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "gaps::Describe",
+      "parent": "gaps",
+      "signature": "std::string Describe(int value)",
+      "span": "32:11-32:57",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "gaps::ThreadEntry",
+      "parent": "gaps",
+      "signature": "inline void* ThreadEntry(void* arg)",
+      "span": "34:11-34:62",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "gaps::core::util",
+      "parent": "gaps",
+      "signature": null,
+      "span": "36:0-38:1",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "gaps::core::util::Outer::Inner::Reset",
+      "parent": "gaps::core::util::Outer::Inner",
+      "signature": "void Outer::Inner::Reset()",
+      "span": "37:0-37:29",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "gaps::core::util",
+      "parent": "gaps",
+      "signature": null,
+      "span": "40:0-43:1",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "gaps::core::util::Outer::kName",
+      "parent": "gaps::core::util::Outer",
+      "signature": "const char* const Outer::kName = \"outer\";",
+      "span": "41:0-41:41",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "gaps::core::util::Outer::kLimit",
+      "parent": "gaps::core::util::Outer",
+      "signature": "const int Outer::kLimit = 3;",
+      "span": "42:0-42:28",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "gaps::StatStruct",
+      "parent": "gaps",
+      "signature": null,
+      "span": "45:0-45:32",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "gaps::GeneratorFunc",
+      "parent": "gaps",
+      "signature": null,
+      "span": "46:0-46:34",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "gaps::Manipulator",
+      "parent": "gaps",
+      "signature": null,
+      "span": "47:0-47:52",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "gaps::Holder",
+      "parent": "gaps",
+      "signature": null,
+      "span": "49:0-53:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "gaps::Holder::first",
+      "parent": "gaps::Holder",
+      "signature": null,
+      "span": "50:2-50:24",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "gaps::Holder::second",
+      "parent": "gaps::Holder",
+      "signature": null,
+      "span": "51:2-51:20",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "gaps::Holder::find",
+      "parent": "gaps::Holder",
+      "signature": null,
+      "span": "52:12-52:36",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "EXPORT the value of the flag.",
+      "kind": "function",
+      "name": "gaps::ExportedValue",
+      "parent": "gaps",
+      "signature": "int ExportedValue()",
+      "span": "58:0-58:33",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

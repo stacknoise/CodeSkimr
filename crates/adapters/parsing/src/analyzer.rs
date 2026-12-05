@@ -27,6 +27,7 @@ use crate::error::ParsingError;
 use crate::exempt_calls::ExemptCalls;
 use crate::export_macro;
 use crate::fingerprints::{self, FingerprintSettings};
+use crate::function_export_macro;
 use crate::function_type_annotation;
 use crate::lines::classify;
 use crate::macro_line;
@@ -318,6 +319,7 @@ fn prepared<'s>(pack: &LanguagePack, source: &'s str) -> Cow<'s, str> {
 fn c_family_step(step: CFamilyStep) -> fn(&str) -> Cow<'_, str> {
     match step {
         CFamilyStep::ExportMacro => export_macro::prepare,
+        CFamilyStep::FunctionExportMacro => function_export_macro::prepare,
         CFamilyStep::MacroLine => macro_line::prepare,
         CFamilyStep::ConditionalDirectives => conditional_directives::prepare,
         CFamilyStep::AnnotationMacro => annotation_macro::prepare,
