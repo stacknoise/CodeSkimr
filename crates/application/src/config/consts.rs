@@ -164,6 +164,12 @@ pub mod keys {
     pub const EXPORT_MAX_REFERENCES: &str = "export.max_references";
     /// `explain.flow.max_nodes`
     pub const EXPLAIN_FLOW_MAX_NODES: &str = "explain.flow.max_nodes";
+    /// `explain.ai.max_chars`
+    pub const EXPLAIN_AI_MAX_CHARS: &str = "explain.ai.max_chars";
+    /// `explain.ai.max_output_tokens`
+    pub const EXPLAIN_AI_MAX_OUTPUT_TOKENS: &str = "explain.ai.max_output_tokens";
+    /// `explain.ai.timeout_seconds`
+    pub const EXPLAIN_AI_TIMEOUT_SECONDS: &str = "explain.ai.timeout_seconds";
     /// `compare.max_symbols`
     pub const COMPARE_MAX_SYMBOLS: &str = "compare.max_symbols";
     /// `compare.max_usages`

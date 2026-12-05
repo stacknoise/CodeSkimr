@@ -63,6 +63,15 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     positive(keys::COMPARE_MAX_USAGES, config.compare.max_usages)?;
     check_compare_lines(config.compare.max_lines)?;
     positive(keys::EXPLAIN_FLOW_MAX_NODES, config.explain.flow.max_nodes)?;
+    positive(keys::EXPLAIN_AI_MAX_CHARS, config.explain.ai.max_chars)?;
+    positive(
+        keys::EXPLAIN_AI_MAX_OUTPUT_TOKENS,
+        config.explain.ai.max_output_tokens,
+    )?;
+    positive(
+        keys::EXPLAIN_AI_TIMEOUT_SECONDS,
+        config.explain.ai.timeout_seconds,
+    )?;
     check_metric_thresholds(&config.compare)
 }
 

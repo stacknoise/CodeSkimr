@@ -5,6 +5,7 @@
 //! Adapters that do I/O or CPU work decide themselves how to run it (Tokio, Rayon); the
 //! application layer only sees finished results.
 
+mod ai;
 mod analysis;
 mod annotations;
 mod bridges;
@@ -43,6 +44,7 @@ mod tools;
 mod usages;
 mod version;
 
+pub use ai::{AiAnswer, AiExplainer, AiRequest, AnswerLanguage, DetailLevel};
 pub use analysis::{
     AnalyzeRequest, FileAnalyzer, FileFacts, MetricsCalculator, PendingReference, Reach, Receiver,
     ReferenceResolver, Resolution, SnippetFingerprinter, StartingFolders, SymbolFingerprints,

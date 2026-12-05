@@ -340,6 +340,22 @@ max_references = 600000
 # folded, and a click unfolds one.
 max_nodes = 60
 
+# The explanation by an AI provider (ADR 0186). Off by default: nothing is sent until the user switches
+# it on and chooses a provider. Only the source text of the one symbol that is explained is sent, never other
+# files, paths or the project name. The API key is not here; it lives in the key store of the system.
+[explain.ai]
+enabled = false
+# "none", "anthropic" (API of Anthropic with an API key) or "local" (a model behind a loopback address).
+provider = "none"
+anthropic_model = "claude-sonnet-5-5"
+# Only a loopback host (127.0.0.0/8, ::1, localhost) counts as local; anything else is refused.
+local_endpoint = "http://127.0.0.1:11434"
+local_model = "llama3.2"
+# A symbol with more characters is refused with XPL-502, never cut.
+max_chars = 8000
+max_output_tokens = 1024
+timeout_seconds = 60
+
 # The comparison of two scans and the change view (ADR 0097). The answers say when they are cut.
 [compare]
 # Most symbols one list of a comparison (added, removed, changed, moved) and the list of the symbols whose usages are

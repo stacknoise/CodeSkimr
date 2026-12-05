@@ -261,6 +261,8 @@ pub const PERMISSION_RUN_INDEXER: &str = "run_indexer";
 pub const PERMISSION_REVOKE_INDEXER: &str = "revoke_indexer";
 /// Label of `Permission::OpenConfirmation`.
 pub const PERMISSION_OPEN_CONFIRMATION: &str = "open_confirmation";
+/// Label of `Permission::ExplainAi`.
+pub const PERMISSION_EXPLAIN_AI: &str = "explain_ai";
 
 /// Whole percent of a share of 1.0, for integer percent arithmetic.
 pub const PERCENT_BASE: usize = 100;
