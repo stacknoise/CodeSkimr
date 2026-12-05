@@ -551,6 +551,19 @@ fn a_failed_run_whose_output_names_a_memory_marker_is_a_memory_limit() {
 }
 
 #[test]
+fn a_failed_run_whose_output_says_nothing_to_index_is_a_hint_not_a_failure() {
+    let fixture = Fixture::new();
+    let marked = IndexerSpec {
+        empty_markers: vec!["restore failed".to_owned()],
+        ..spec("fail")
+    };
+    let error = fixture
+        .run_with(&marked, limits(), &CancelToken::new())
+        .unwrap_err();
+    assert_eq!(error.code(), ErrorCode::ScipTooLittleMaterial);
+}
+
+#[test]
 fn an_indexer_that_writes_no_index_fails() {
     let fixture = Fixture::new();
     let error = fixture.run("no-index").unwrap_err();

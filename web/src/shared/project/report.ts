@@ -63,6 +63,13 @@ export const SKIP_REASON = {
   notConfirmed: "not_confirmed",
 } as const;
 
+/** The group of languages that were not started again only because of the pause after the last
+ * run or another run that was going on: nothing is missing for them. */
+export const WAITING_GROUP = "waiting";
+
+/** The reasons of the group `WAITING_GROUP`. */
+export const WAITING_REASONS: ReadonlySet<string> = new Set(["paused", "busy"]);
+
 /** The texts of the reasons why a language was skipped, by the key of the report. */
 export const REASON_TEXT: Record<string, MessageKey> = {
   not_permitted: I18N_KEYS.PROJECTS_REPORT_REASON_NOT_PERMITTED,
