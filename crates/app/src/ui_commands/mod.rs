@@ -1732,6 +1732,7 @@ fn register_symbol_explain_ai(
                 explain: symbol_explain_ports(store, config, locations),
                 provider: Arc::new(AiProviders::new(Arc::clone(secrets))),
                 settings: config.explain.ai.clone(),
+                digest: Arc::new(Blake3Digest),
             }),
         },
     )

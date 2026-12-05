@@ -107,7 +107,7 @@ impl Config {
 }
 
 /// What of a layer counts. The project file may not touch the tables of
-/// `consts::UNTRUSTED_PROJECT_TABLES` (`level2`, `editor`, `ui`, `export`): a scanned repository must not
+/// `consts::UNTRUSTED_PROJECT_TABLES` (`level2`, `editor`, `ui`, `export`) or of `consts::UNTRUSTED_PROJECT_SUBTABLES` (`explain.ai`): a scanned repository must not
 /// switch on running its own build scripts, allow other URL schemes, point the server at a
 /// folder or lift the size limit of the export, so these tables are dropped before anything is checked or merged. The scan limits of
 /// the project file only count as far as they lower what `merged` (defaults and user file)
@@ -117,6 +117,11 @@ fn trusted_table(layer: &ConfigLayer, merged: &Table) -> Table {
     if layer.source() == LayerSource::Project {
         for name in consts::UNTRUSTED_PROJECT_TABLES {
             table.remove(name);
+        }
+        for (outer, inner) in consts::UNTRUSTED_PROJECT_SUBTABLES {
+            if let Some(Value::Table(outer)) = table.get_mut(outer) {
+                outer.remove(inner);
+            }
         }
         lower_only(&mut table, merged);
     }

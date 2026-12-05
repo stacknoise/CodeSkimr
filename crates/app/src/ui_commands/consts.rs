@@ -85,6 +85,8 @@ pub const SYMBOLS_EXPLAIN_AI: &str = "symbols.explain_ai";
 pub const SYMBOLS_EXPLAIN_AI_TITLE: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_AI_TITLE;
 /// Description key of `symbols.explain_ai`.
 pub const SYMBOLS_EXPLAIN_AI_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_AI_DESCRIPTION;
+/// Name of the log event that tells a text was sent to an AI provider (ADR 0187).
+pub const LOG_AI_EXPLAIN_SENT: &str = "ai_explain_sent";
 /// The word the answer names the AI view by.
 pub const MODE_AI: &str = "ai";
 /// The word the answer names the provider Anthropic by.

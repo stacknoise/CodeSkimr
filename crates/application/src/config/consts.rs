@@ -323,6 +323,12 @@ pub const LANGUAGE_ID_EXTRA_CHARS: [char; 3] = ['+', '-', '_'];
 /// lift the size limit of the HTML export (`export`, ADR 0090).
 pub const UNTRUSTED_PROJECT_TABLES: [&str; 4] = ["level2", "editor", "ui", "export"];
 
+/// Tables inside a table that the project file may not set although the rest of the table is
+/// allowed: `explain.ai` decides whether source text is sent to an AI provider, so a scanned
+/// repository must not switch it on or choose where the text goes (ADR 0187). The flow diagram
+/// (`explain.flow`) stays open.
+pub const UNTRUSTED_PROJECT_SUBTABLES: [(&str, &str); 1] = [("explain", "ai")];
+
 /// URL schemes that run script or open local files in a browser. They are refused in
 /// `editor.allowed_schemes` in every layer (ADR 0030).
 pub const FORBIDDEN_EDITOR_SCHEMES: [&str; 4] = ["javascript", "data", "file", "vbscript"];

@@ -40,10 +40,14 @@ impl<S: CredentialStore> AiProviders<S> {
         }
     }
 
-    /// The same providers, with another host for the API of Anthropic (for tests against a stub).
+    /// The same providers, with another host for the API of Anthropic, for tests against a stub.
+    /// Only a loopback address is taken; any other host is ignored, so the API key can never be
+    /// sent to a host that is not the real API or this machine.
     #[must_use]
     pub fn with_anthropic_host(mut self, host: &str) -> Self {
-        self.anthropic_host = Some(host.to_owned());
+        if loopback_url(host).is_some() {
+            self.anthropic_host = Some(host.to_owned());
+        }
         self
     }
 
@@ -87,6 +91,53 @@ impl<S: CredentialStore> AiExplainer for AiProviders<S> {
             AiProvider::None => Err(CodedError::new(ErrorCode::AiProviderNotSetUp)),
             AiProvider::Anthropic => self.ask_anthropic(settings, request),
             AiProvider::Local => local::ask(settings, request),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct NoStore;
+
+    impl CredentialStore for NoStore {
+        fn with_credential<T>(
+            &self,
+            _id: &CredentialId,
+            _action: impl FnOnce(&codeskimr_application::ports::Credential) -> Result<T, AuthError>,
+        ) -> Result<T, AuthError> {
+            Err(AuthError::NotFound)
+        }
+
+        fn exists(&self, _id: &CredentialId) -> Result<bool, AuthError> {
+            Ok(false)
+        }
+
+        fn store(
+            &self,
+            _id: &CredentialId,
+            _credential: &codeskimr_application::ports::Credential,
+        ) -> Result<(), AuthError> {
+            Ok(())
+        }
+
+        fn delete(&self, _id: &CredentialId) -> Result<(), AuthError> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn only_a_loopback_host_can_replace_the_host_of_the_api() {
+        let kept = AiProviders::new(Arc::new(NoStore)).with_anthropic_host("http://127.0.0.1:9");
+        assert_eq!(kept.anthropic_host.as_deref(), Some("http://127.0.0.1:9"));
+        for foreign in [
+            "https://example.com",
+            "http://192.0.2.1:9",
+            "http://localhost.evil.test",
+        ] {
+            let ignored = AiProviders::new(Arc::new(NoStore)).with_anthropic_host(foreign);
+            assert!(ignored.anthropic_host.is_none(), "{foreign}");
         }
     }
 }

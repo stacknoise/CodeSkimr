@@ -12,15 +12,17 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::config::{AiProvider, ExplainAi};
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{AiExplainer, AiRequest, AnswerLanguage, DetailLevel};
+use codeskimr_application::ports::{
+    AiExplainer, AiRequest, AnswerLanguage, ContentDigest, DetailLevel,
+};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request, UiProof};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, Principal};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    MODE_AI, PROVIDER_ANTHROPIC, PROVIDER_LOCAL, PROVIDER_NONE, SYMBOLS_EXPLAIN_AI,
-    SYMBOLS_EXPLAIN_AI_DESCRIPTION, SYMBOLS_EXPLAIN_AI_TITLE,
+    LOG_AI_EXPLAIN_SENT, MODE_AI, PROVIDER_ANTHROPIC, PROVIDER_LOCAL, PROVIDER_NONE,
+    SYMBOLS_EXPLAIN_AI, SYMBOLS_EXPLAIN_AI_DESCRIPTION, SYMBOLS_EXPLAIN_AI_TITLE,
 };
 use super::symbol_explain::{
     ExplainInput, ExplainMode, SymbolCode, SymbolExplain, SymbolExplainPorts,
@@ -35,6 +37,8 @@ pub struct SymbolExplainAiPorts {
     pub(super) provider: Arc<dyn AiExplainer>,
     /// The settings `explain.ai`.
     pub(super) settings: ExplainAi,
+    /// Hashes the text of the preview, so that only the text that was shown is sent.
+    pub(super) digest: Arc<dyn ContentDigest>,
 }
 
 /// The input of `symbols.explain_ai`.
@@ -58,6 +62,10 @@ pub struct AiExplainInput {
     /// be sent.
     #[serde(default)]
     pub send: bool,
+    /// The `digest` of the preview that the user saw. Sending needs it and sends only if the text
+    /// still has that digest, so no call sends a text that no preview named.
+    #[serde(default)]
+    pub confirm: Option<String>,
 }
 
 const fn default_level() -> DetailLevel {
@@ -87,6 +95,8 @@ pub struct AiExplainOut {
     pub lines: u32,
     /// Number of characters that are sent.
     pub chars: u32,
+    /// Hash of what would be sent (language, provider and text); `confirm` of the call that sends.
+    pub digest: String,
     /// Whether the text was sent. `false` for a preview.
     pub sent: bool,
     /// The explanation; only if the text was sent.
@@ -150,11 +160,23 @@ impl SymbolExplainAi {
         let code = reader.read_symbol(principal, &read_input(input))?;
         let text = code.text();
         check_sendable(&text, settings.max_chars)?;
-        let mut out = preview(&code, &text, settings.provider);
+        let digest = self.digest_of(&code, &text)?;
+        let mut out = preview(&code, &text, (settings.provider, digest));
         if input.send {
+            if input.confirm.as_deref() != Some(out.digest.as_str()) {
+                return Err(CodedError::new(ErrorCode::AiPreviewNotConfirmed));
+            }
             self.send(&mut out, &text, input)?;
         }
         Ok(out)
+    }
+
+    /// The hash of what would be sent: the provider, the language and the text.
+    fn digest_of(&self, code: &SymbolCode, text: &str) -> Result<String, CodedError> {
+        let provider = provider_label(self.ports.settings.provider);
+        let language = code.detail.language.to_string();
+        let hash = self.ports.digest.digest(&[provider, &language, text])?;
+        Ok(hash.as_str().to_owned())
     }
 
     /// Sends the text and puts the answer into `out`.
@@ -170,6 +192,13 @@ impl SymbolExplainAi {
             level: input.level,
             answer_language: input.answer_language,
         };
+        tracing::info!(
+            event = LOG_AI_EXPLAIN_SENT,
+            provider = out.provider,
+            language = out.language,
+            lines = out.lines,
+            chars = out.chars
+        );
         let answer = self
             .ports
             .provider
@@ -182,7 +211,11 @@ impl SymbolExplainAi {
 }
 
 /// The answer that says what would be sent, before anything is.
-fn preview(code: &SymbolCode, text: &str, provider: AiProvider) -> AiExplainOut {
+fn preview(
+    code: &SymbolCode,
+    text: &str,
+    (provider, digest): (AiProvider, String),
+) -> AiExplainOut {
     AiExplainOut {
         mode: MODE_AI,
         symbol: code.detail.symbol.id.get(),
@@ -192,6 +225,7 @@ fn preview(code: &SymbolCode, text: &str, provider: AiProvider) -> AiExplainOut 
         provider: provider_label(provider),
         lines: u32::try_from(text.lines().count()).unwrap_or(u32::MAX),
         chars: u32::try_from(text.chars().count()).unwrap_or(u32::MAX),
+        digest,
         sent: false,
         text: None,
         model: None,

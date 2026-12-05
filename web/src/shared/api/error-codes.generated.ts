@@ -148,6 +148,7 @@ export type ErrorCode =
   | "XPL-401"
   | "XPL-403"
   | "XPL-402"
+  | "XPL-404"
   | "XPL-502"
   | "XPL-601"
   | "XPL-602"
@@ -315,6 +316,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "XPL-401": { id: "XPL-401", name: "ai_explanation_switched_off", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The AI explanation is switched off in the settings, so no source text is sent (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-401" },
   "XPL-403": { id: "XPL-403", name: "code_holds_a_secret", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The source text of the symbol looks like it holds a secret (a key, a token, a password), so it is never sent to an AI provider (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-403" },
   "XPL-402": { id: "XPL-402", name: "ai_provider_not_set_up", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The AI explanation is on, but no provider is chosen, or the provider needs an API key that is not stored yet (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-402" },
+  "XPL-404": { id: "XPL-404", name: "ai_preview_not_confirmed", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The text was asked to be sent without the preview that names it, or the text changed since the preview, so nothing was sent (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-404" },
   "XPL-502": { id: "XPL-502", name: "symbol_too_long_to_send", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The source text of the symbol is longer than explain.ai.max_chars, so it is refused and not cut (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-502" },
   "XPL-601": { id: "XPL-601", name: "ai_provider_unreachable", group: "XPL", class: "external", severity: "error", retryable: true, description: "The AI provider did not answer: the connection failed or timed out (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-601" },
   "XPL-602": { id: "XPL-602", name: "ai_provider_refused", group: "XPL", class: "external", severity: "error", retryable: false, description: "The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-602" },

@@ -149,3 +149,4 @@ error-XPL-502 = The code of this symbol is too long to send to an AI provider. I
 error-XPL-601 = The AI provider did not answer. Check the connection or the local endpoint and try again.
 error-XPL-602 = The AI provider refused the request. Check the API key and the model name in the settings.
 error-XPL-403 = This code looks like it contains a secret such as a key or a password, so it is not sent to an AI provider.
+error-XPL-404 = The code was not sent: the preview of what is sent was not confirmed, or the code changed since. Look at the preview and confirm it again.

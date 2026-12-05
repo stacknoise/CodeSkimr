@@ -55,11 +55,27 @@ impl CredentialStore for Store {
 
 /// Serves one answer and hands back the request it got.
 fn stub(status: u16, body: &'static str) -> TestResult<(String, mpsc::Receiver<String>)> {
+    stub_with(status, body, None)
+}
+
+/// Answers with a redirect to `location`.
+fn stub_with_location(
+    location: &str,
+    body: &'static str,
+) -> TestResult<(String, mpsc::Receiver<String>)> {
+    stub_with(302, body, Some(location.to_owned()))
+}
+
+fn stub_with(
+    status: u16,
+    body: &'static str,
+    location: Option<String>,
+) -> TestResult<(String, mpsc::Receiver<String>)> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
     let address = format!("http://{}", listener.local_addr()?);
     let (sender, receiver) = mpsc::channel();
     thread::spawn(move || {
-        if let Ok(seen) = serve(&listener, status, body) {
+        if let Ok(seen) = serve(&listener, (status, body), location.as_deref()) {
             sender.send(seen).ok();
         }
     });
@@ -67,7 +83,11 @@ fn stub(status: u16, body: &'static str) -> TestResult<(String, mpsc::Receiver<S
 }
 
 /// Reads one request up to the end of its body and answers it.
-fn serve(listener: &TcpListener, status: u16, body: &str) -> TestResult<String> {
+fn serve(
+    listener: &TcpListener,
+    (status, body): (u16, &str),
+    location: Option<&str>,
+) -> TestResult<String> {
     let (mut stream, _) = listener.accept()?;
     let mut seen = Vec::new();
     let mut chunk = [0_u8; 4096];
@@ -75,8 +95,11 @@ fn serve(listener: &TcpListener, status: u16, body: &str) -> TestResult<String> 
         let read = stream.read(&mut chunk)?;
         seen.extend_from_slice(chunk.get(..read).unwrap_or_default());
     }
+    let moved = location
+        .map(|to| format!("location: {to}\r\n"))
+        .unwrap_or_default();
     let reply = format!(
-        "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+        "HTTP/1.1 {status} X\r\n{moved}content-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
         body.len()
     );
     stream.write_all(reply.as_bytes())?;
@@ -218,5 +241,21 @@ fn a_dead_endpoint_is_unreachable() -> TestResult {
     drop(listener);
     let result = providers(None).explain(&settings(AiProvider::Local, &address)?, &request());
     assert_eq!(code(result)?, ErrorCode::AiProviderUnreachable);
+    Ok(())
+}
+
+#[test]
+fn a_redirect_is_not_followed_so_the_code_and_the_key_stay_where_they_were_sent() -> TestResult {
+    let (elsewhere, visited) = stub(200, ANTHROPIC_ANSWER)?;
+    let (host, _seen) = stub_with_location(&elsewhere, "{}")?;
+    let result = providers(Some("secret-key"))
+        .with_anthropic_host(&host)
+        .explain(&settings(AiProvider::Anthropic, "")?, &request());
+    assert_eq!(code(result)?, ErrorCode::AiProviderRefused);
+    assert!(
+        visited
+            .recv_timeout(std::time::Duration::from_millis(500))
+            .is_err()
+    );
     Ok(())
 }

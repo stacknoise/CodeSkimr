@@ -55,6 +55,7 @@ fn command(
         explain: symbol_explain_ports(&store, &config, &fixture.locations),
         provider: Arc::clone(&recorder) as Arc<dyn AiExplainer>,
         settings: config.explain.ai.clone(),
+        digest: Arc::new(codeskimr_parsing::Blake3Digest),
     };
     (
         SymbolExplainAi {
@@ -69,115 +70,121 @@ fn switched_on(settings: &mut codeskimr_application::config::ExplainAi) {
     settings.provider = AiProvider::Anthropic;
 }
 
-fn input(project: u64, symbol: impl serde::Serialize, send: bool) -> AiExplainInput {
+fn input(
+    project: u64,
+    symbol: &serde_json::Value,
+    (send, confirm): (bool, Option<String>),
+) -> AiExplainInput {
     AiExplainInput {
         project,
-        symbol: serde_json::from_value(serde_json::to_value(symbol).unwrap()).unwrap(),
+        symbol: serde_json::from_value(symbol.clone()).unwrap(),
         name: None,
         level: DetailLevel::Simple,
         answer_language: AnswerLanguage::En,
         send,
+        confirm,
     }
 }
 
-fn answer(
+/// A project of the fixture and the id of its method `Add`.
+fn project_with_add(fixture: &Fixture) -> (u64, serde_json::Value) {
+    let project = added(fixture);
+    let add = member_id(fixture, project, "Add");
+    (project, add)
+}
+
+/// The command asked by the page in the browser. A call that sends first asks for the preview
+/// and confirms its digest, as the screen does.
+fn ask(
+    command: &SymbolExplainAi,
+    place: (u64, &serde_json::Value),
+    send: bool,
+) -> Result<AiExplainOut, ErrorCode> {
+    let who = principal::browser_client();
+    let confirm = if send {
+        Some(asked_by(command, who, place, (false, None))?.digest)
+    } else {
+        None
+    };
+    asked_by(command, who, place, (send, confirm))
+}
+
+/// The command asked by `who` with `(send, confirm)` as they are.
+fn asked_by(
     command: &SymbolExplainAi,
     who: Principal,
-    input: &AiExplainInput,
+    (project, symbol): (u64, &serde_json::Value),
+    how: (bool, Option<String>),
 ) -> Result<AiExplainOut, ErrorCode> {
-    command.answer(who, input).map_err(|error| error.code())
+    command
+        .answer(who, &input(project, symbol, how))
+        .map_err(|error| error.code())
+}
+
+/// What the recording provider was asked.
+fn asked(recorder: &Recorder) -> Vec<(String, String)> {
+    recorder.asked.lock().unwrap().clone()
 }
 
 #[test]
 fn nothing_is_sent_while_the_explanation_is_switched_off() {
     let fixture = Fixture::new();
-    let project = added(&fixture);
-    let add = member_id(&fixture, project, "Add");
+    let (project, add) = project_with_add(&fixture);
     let (command, recorder) = command(&fixture, |settings| {
         settings.provider = AiProvider::Anthropic;
     });
-    let result = answer(
-        &command,
-        principal::browser_client(),
-        &input(project, add, true),
-    );
+    let result = ask(&command, (project, &add), true);
     assert_eq!(result.unwrap_err(), ErrorCode::AiExplanationSwitchedOff);
-    assert!(recorder.asked.lock().unwrap().is_empty());
+    assert!(asked(&recorder).is_empty());
 }
 
 #[test]
 fn without_a_provider_nothing_is_sent() {
     let fixture = Fixture::new();
-    let project = added(&fixture);
-    let add = member_id(&fixture, project, "Add");
+    let (project, add) = project_with_add(&fixture);
     let (command, recorder) = command(&fixture, |settings| settings.enabled = true);
-    let result = answer(
-        &command,
-        principal::browser_client(),
-        &input(project, add, true),
-    );
+    let result = ask(&command, (project, &add), true);
     assert_eq!(result.unwrap_err(), ErrorCode::AiProviderNotSetUp);
-    assert!(recorder.asked.lock().unwrap().is_empty());
+    assert!(asked(&recorder).is_empty());
 }
 
 #[test]
 fn a_preview_says_what_would_be_sent_and_sends_nothing() {
     let fixture = Fixture::new();
-    let project = added(&fixture);
-    let add = member_id(&fixture, project, "Add");
+    let (project, add) = project_with_add(&fixture);
     let (command, recorder) = command(&fixture, switched_on);
-    let shown = answer(
-        &command,
-        principal::browser_client(),
-        &input(project, add, false),
-    )
-    .unwrap();
+    let shown = ask(&command, (project, &add), false).unwrap();
     assert!(!shown.sent && shown.text.is_none() && shown.model.is_none());
-    assert_eq!((shown.provider, shown.lines), ("anthropic", 1));
-    assert_eq!(shown.chars, 50);
-    assert!(recorder.asked.lock().unwrap().is_empty());
+    assert_eq!(
+        (shown.provider, shown.lines, shown.chars),
+        ("anthropic", 1, 50)
+    );
+    assert!(asked(&recorder).is_empty());
 }
 
 #[test]
 fn only_the_text_of_the_symbol_and_its_language_are_sent() {
     let fixture = Fixture::new();
-    let project = added(&fixture);
-    let add = member_id(&fixture, project, "Add");
+    let (project, add) = project_with_add(&fixture);
     let (command, recorder) = command(&fixture, switched_on);
-    let shown = answer(
-        &command,
-        principal::browser_client(),
-        &input(project, add, true),
-    )
-    .unwrap();
+    let shown = ask(&command, (project, &add), true).unwrap();
     assert_eq!(shown.text.as_deref(), Some("It adds two numbers."));
     assert_eq!(shown.model.as_deref(), Some("test-model"));
-    let asked = recorder.asked.lock().unwrap();
-    assert_eq!(
-        *asked,
-        [(
-            "csharp".to_owned(),
-            "    public int Add(int a, int b) { return a + b; }".to_owned()
-        )]
-    );
+    let code = "    public int Add(int a, int b) { return a + b; }";
+    assert_eq!(asked(&recorder), [("csharp".to_owned(), code.to_owned())]);
 }
 
 #[test]
 fn a_symbol_longer_than_the_limit_is_refused_and_not_cut() {
     let fixture = Fixture::new();
-    let project = added(&fixture);
-    let add = member_id(&fixture, project, "Add");
+    let (project, add) = project_with_add(&fixture);
     let (command, recorder) = command(&fixture, |settings| {
         switched_on(settings);
         settings.max_chars = 10;
     });
-    let result = answer(
-        &command,
-        principal::browser_client(),
-        &input(project, add, true),
-    );
+    let result = ask(&command, (project, &add), true);
     assert_eq!(result.unwrap_err(), ErrorCode::SymbolTooLongToSend);
-    assert!(recorder.asked.lock().unwrap().is_empty());
+    assert!(asked(&recorder).is_empty());
 }
 
 #[test]
@@ -188,37 +195,31 @@ fn code_that_looks_like_it_holds_a_secret_is_never_sent() {
     let project = added(&fixture);
     let key = member_id(&fixture, project, "Key");
     let (command, recorder) = command(&fixture, switched_on);
-    let result = answer(
-        &command,
-        principal::browser_client(),
-        &input(project, key, true),
-    );
+    let result = ask(&command, (project, &key), true);
     assert_eq!(result.unwrap_err(), ErrorCode::CodeHoldsASecret);
-    assert!(recorder.asked.lock().unwrap().is_empty());
+    assert!(asked(&recorder).is_empty());
 }
 
 #[test]
 fn an_mcp_client_and_a_reader_do_not_hold_the_right() {
     let fixture = Fixture::new();
-    let project = added(&fixture);
-    let add = member_id(&fixture, project, "Add");
+    let (project, add) = project_with_add(&fixture);
     let (command, recorder) = command(&fixture, switched_on);
     for caller in [
         principal::remote_client(),
         principal::reader(),
         principal::nobody(),
     ] {
-        let result = answer(&command, caller, &input(project, &add, true));
+        let result = asked_by(&command, caller, (project, &add), (true, None));
         assert_eq!(result.unwrap_err(), ErrorCode::PermissionDenied);
     }
-    assert!(recorder.asked.lock().unwrap().is_empty());
+    assert!(asked(&recorder).is_empty());
 }
 
 #[test]
 fn over_rest_without_the_proof_of_the_ui_nobody_reaches_it() {
     let fixture = Fixture::new();
-    let project = added(&fixture);
-    let add = member_id(&fixture, project, "Add");
+    let (project, add) = project_with_add(&fixture);
     let call = json!({ "project": project, "symbol": add, "send": true });
     for caller in [
         principal::resolve(),
@@ -228,4 +229,38 @@ fn over_rest_without_the_proof_of_the_ui_nobody_reaches_it() {
         let result = fixture.call_as(caller, "symbols.explain_ai", call.clone());
         assert_eq!(result.unwrap_err(), "API-402");
     }
+}
+
+#[test]
+fn a_text_is_sent_only_after_the_preview_that_names_it() {
+    let fixture = Fixture::new();
+    let (project, add) = project_with_add(&fixture);
+    let (command, recorder) = command(&fixture, switched_on);
+    let who = principal::browser_client();
+    let place = (project, &add);
+    for confirm in [None, Some("not-the-digest".to_owned())] {
+        let result = asked_by(&command, who, place, (true, confirm));
+        assert_eq!(result.unwrap_err(), ErrorCode::AiPreviewNotConfirmed);
+    }
+    assert!(asked(&recorder).is_empty());
+    let digest = asked_by(&command, who, place, (false, None))
+        .unwrap()
+        .digest;
+    asked_by(&command, who, place, (true, Some(digest))).unwrap();
+    assert_eq!(asked(&recorder).len(), 1);
+}
+
+#[test]
+fn the_digest_of_the_preview_follows_the_text() {
+    let fixture = Fixture::new();
+    let (project, add) = project_with_add(&fixture);
+    let (command, _recorder) = command(&fixture, switched_on);
+    let before = ask(&command, (project, &add), false).unwrap().digest;
+    std::fs::write(
+        fixture.root.path().join("app/Calculator.cs"),
+        "namespace Demo;\n\npublic class Calculator\n{\n    public int Add(int a, int b) { return a - b; }\n}\n",
+    )
+    .unwrap();
+    let after = ask(&command, (project, &add), false).unwrap().digest;
+    assert_ne!(before, after);
 }

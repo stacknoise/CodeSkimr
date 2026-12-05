@@ -1271,6 +1271,14 @@ description = "The AI explanation is on, but no provider is chosen, or the provi
 since = "1.1.0"
 
 [[codes]]
+id = "XPL-404"
+name = "ai_preview_not_confirmed"
+severity = "error"
+retryable = false
+description = "The text was asked to be sent without the preview that names it, or the text changed since the preview, so nothing was sent (ADR 0187)."
+since = "1.1.0"
+
+[[codes]]
 id = "XPL-502"
 name = "symbol_too_long_to_send"
 severity = "error"
