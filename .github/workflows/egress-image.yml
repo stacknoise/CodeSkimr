@@ -1,0 +1,87 @@
+# ADR 0138, step 3c: builds the image of the egress proxy from `crates/egress` and, on a manual
+# start, publishes it to the GitHub registry. A pull request that touches the proxy only builds
+# and smoke-tests the image; it never publishes. The digest that the run prints is the one that goes
+# into `EGRESS_PROXY_IMAGE` (crates/adapters/container/src/consts.rs), by a pull request that the
+# security review checks: CodeSkimr never pulls an image by tag and never trusts a name alone.
+name: egress-image
+
+on:
+  pull_request:
+    paths:
+      - "crates/egress/**"
+      - "containers/egress/**"
+      - ".github/workflows/egress-image.yml"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the image to ghcr.io (otherwise only build and test)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  IMAGE: ghcr.io/stacknoise/codeskimr-egress
+  TARGET: x86_64-unknown-linux-musl
+
+jobs:
+  image:
+    name: build, test and publish the proxy image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Build the proxy as a static program
+        run: |
+          rustup target add "$TARGET"
+          cargo build --release --locked -p codeskimr_egress --target "$TARGET"
+          mkdir -p build
+          cp "target/$TARGET/release/codeskimr-egress-proxy" build/
+          cp containers/egress/Dockerfile build/
+      - name: Build the image
+        run: docker build --tag codeskimr-egress:ci build
+      # The proxy has to start in an image without a shell, refuse a host that is not on its list
+      # with 403, and refuse a start without a list.
+      - name: Smoke test
+        run: |
+          if docker run --rm codeskimr-egress:ci; then echo "started without arguments"; exit 1; fi
+          docker run -d --name proxy --network host codeskimr-egress:ci \
+            --listen 127.0.0.1:3128 --allow allowed.example
+          sleep 2
+          answer="$(curl -sS --proxytunnel -x http://127.0.0.1:3128 https://blocked.example/ 2>&1 || true)"
+          echo "$answer"
+          grep -q "403" <<<"$answer"
+          docker logs proxy 2>&1 | grep -q "refused blocked.example"
+          docker rm -f proxy
+      - name: Publish the image and print its digest
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+          tag="$IMAGE:sha-${COMMIT:0:12}"
+          docker tag codeskimr-egress:ci "$tag"
+          docker push "$tag"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$tag")"
+          echo "Image: $digest"
+          {
+            echo "### Egress proxy image"
+            echo
+            echo "Put this reference into \`EGRESS_PROXY_IMAGE\`: \`$digest\`"
+            echo
+            echo "Set the package to public (package settings), so that a user can pull it without a login."
+          } >> "$GITHUB_STEP_SUMMARY"
