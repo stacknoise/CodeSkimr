@@ -65,13 +65,14 @@ describe("SettingsScreen", () => {
 describe("the tabs of the settings screen", () => {
   useServerSession();
 
-  it("shows seven tabs and the appearance first", () => {
+  it("shows eight tabs and the appearance first", () => {
     render(() => <SettingsScreen />);
     const names = screen.getAllByRole("tab").map((tab) => tab.textContent);
     expect(names).toEqual([
       "Appearance",
       "Analysis",
       "Access",
+      "AI explanation",
       "MCP",
       "Parameters",
       "Info",

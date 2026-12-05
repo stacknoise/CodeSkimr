@@ -54,7 +54,7 @@ Notes appear above the diagram when they apply: the file changed since the last 
 
 ![The dialog "Choose view"](../../screenshots/explain/explain-choose-petrol.png)
 
-**Choose view…** opens a dialog for the way the code is explained. The flow diagram is the default. Pseudocode (local) and an AI explanation are listed but greyed out, with the reason as tooltip, until they exist; the AI explanation would need its own setting and a provider and would send the code of the method away. The view you choose is remembered in this browser. The limit `explain.flow.max_nodes` can be changed in the dialog "Parameter" (it counts from the next start of the program).
+**Choose view…** opens a dialog for the way the code is explained. The flow diagram is the default. Pseudocode (local) is listed but greyed out, with the reason as tooltip, until it exists. The **AI explanation** is greyed out until you have set it up in the settings (tab **AI explanation**); the dialog then has the button "Set up AI …". The view you choose is remembered in this browser. The limit `explain.flow.max_nodes` can be changed in the dialog "Parameter" (it counts from the next start of the program).
 
 On the console, `codeskimr explain <symbol>` prints the same flow as an outline, one line per node with its kind, its lines and its ways out (`true 3, false 7`); `--json` gives the REST command `symbols.explain`. There is no MCP tool for it.
 
@@ -87,3 +87,9 @@ The explorer can open a member in your editor through a link. The template is `e
 ## Check a rename
 
 "Check a rename…" in the header of a symbol opens a dialog that shows what a new name would hit. It changes nothing. Type the new name and press `Enter`. The dialog shows the places in the code that would change (declarations and direct usages, each with the line of code it stands on, sure, probable or preliminary, counted by file and layer), symbols that already have the new name (with a note if the signature is the same, which clashes, or different, which may be an overload), and lines of the project folder that hold the old name as text (documentation, configuration, strings, `nameof`, comments), which no index can attribute. A public symbol is marked: callers outside the project are not seen. The text search needs the right to read source and a project that is a folder on your machine. "Copy list" and "Copy as JSON" take the answer away; `Esc` closes the dialog. CodeSkimr never says whether the code compiles after the rename; the compiler does. The same answer comes from the tool `preview_rename` and the command `codeskimr preview-rename` (ADR 0110).
+
+### AI explanation
+
+The AI explanation is an extra and off by default. On the tab **AI explanation** of the settings you switch it on and choose a provider: **Anthropic Claude** with your API key (it lives in the key store of the system, never in a file, and is never shown again) or a **local model** such as Ollama, whose address must point to this computer (`127.0.0.1`, `::1` or `localhost`). The setting holds for all projects.
+
+Once it is set up, the view "AI explanation" shows the code next to the explanation. Opening it sends nothing: the view first says how many lines and characters would go to whom. Only the button **Send** sends the text of that one method and the name of the language; paths, the project name and other files never go along. Code that looks like a key or a password, and text over the limit `explain.ai.max_chars`, is not sent. **Simple** and **Precise** choose the level of detail, **Explain again** asks once more. Every explanation carries the note "AI · may contain mistakes" and should be checked against the code. The AI explanation exists in the interface only, not on the console and not through MCP.

@@ -1,0 +1,59 @@
+import { createSignal } from "solid-js";
+import { runCommand } from "../../shared/api/commands";
+import { AI_COMMAND, type AiProvider } from "./consts";
+
+/** What the user chose for the AI explanation (`explain_ai.status`, ADR 0187). */
+export interface AiChoice {
+  enabled: boolean;
+  provider: AiProvider;
+  anthropic_model: string;
+  local_endpoint: string;
+  local_model: string;
+}
+
+/** How the AI explanation is set up. The API key never comes back, only whether one is stored. */
+export interface AiStatus extends AiChoice {
+  key_stored: boolean;
+  /** Whether the view "AI explanation" can be used. */
+  ready: boolean;
+  /** Most characters of source text that are sent. */
+  max_chars: number;
+}
+
+const [status, setStatus] = createSignal<AiStatus | null>(null);
+
+/** The state as the last call got it; `null` before the first answer. */
+export const aiStatus = status;
+
+/** Asks the server how the AI explanation is set up. A failure keeps what is shown. */
+export async function loadAiStatus(): Promise<void> {
+  try {
+    setStatus(await runCommand<AiStatus>(AI_COMMAND.status));
+  } catch {
+    // The settings and the view then treat the AI explanation as not set up.
+  }
+}
+
+/** Saves the choices.
+ *
+ * @throws ApiError if the server refuses a value or cannot write it.
+ */
+export async function saveAiChoice(choice: AiChoice): Promise<void> {
+  setStatus(await runCommand<AiStatus>(AI_COMMAND.save, choice));
+}
+
+/** Stores the API key in the key store of the system; the page does not keep it.
+ *
+ * @throws ApiError if the key is refused or cannot be stored.
+ */
+export async function storeAiKey(key: string): Promise<void> {
+  setStatus(await runCommand<AiStatus>(AI_COMMAND.keySet, { key }));
+}
+
+/** Removes the stored API key.
+ *
+ * @throws ApiError if the key store refuses.
+ */
+export async function removeAiKey(): Promise<void> {
+  setStatus(await runCommand<AiStatus>(AI_COMMAND.keyDelete));
+}

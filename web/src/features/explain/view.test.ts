@@ -23,7 +23,7 @@ describe("the chosen view", () => {
   });
 
   it("falls back to the flow diagram for a view that cannot be chosen yet", async () => {
-    window.localStorage.setItem(VIEW_STORAGE_KEY, VIEW.ai);
+    window.localStorage.setItem(VIEW_STORAGE_KEY, VIEW.pseudo);
     expect((await reload()).explainView()).toBe(VIEW.flow);
   });
 });

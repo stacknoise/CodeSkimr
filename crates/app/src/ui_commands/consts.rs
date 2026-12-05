@@ -1141,3 +1141,40 @@ pub const INSTRUCTION_PATH_JOIN: &str = "/";
 
 /// Lines are stored from 0, the screen counts from 1 (one value for every crate, issue #784).
 pub use codeskimr_domain::LINE_OFFSET;
+
+/// Id of the command that tells how the AI explanation is set up (ADR 0187).
+pub const EXPLAIN_AI_STATUS: &str = "explain_ai.status";
+/// Title key of `explain_ai.status`.
+pub const EXPLAIN_AI_STATUS_TITLE: &str = i18n::COMMAND_EXPLAIN_AI_STATUS_TITLE;
+/// Description key of `explain_ai.status`.
+pub const EXPLAIN_AI_STATUS_DESCRIPTION: &str = i18n::COMMAND_EXPLAIN_AI_STATUS_DESCRIPTION;
+/// Id of the command that saves the choices of the AI explanation.
+pub const EXPLAIN_AI_SAVE: &str = "explain_ai.save";
+/// Title key of `explain_ai.save`.
+pub const EXPLAIN_AI_SAVE_TITLE: &str = i18n::COMMAND_EXPLAIN_AI_SAVE_TITLE;
+/// Description key of `explain_ai.save`.
+pub const EXPLAIN_AI_SAVE_DESCRIPTION: &str = i18n::COMMAND_EXPLAIN_AI_SAVE_DESCRIPTION;
+/// Id of the command that stores the API key of the AI provider.
+pub const EXPLAIN_AI_KEY_SET: &str = "explain_ai.key_set";
+/// Title key of `explain_ai.key_set`.
+pub const EXPLAIN_AI_KEY_SET_TITLE: &str = i18n::COMMAND_EXPLAIN_AI_KEY_SET_TITLE;
+/// Description key of `explain_ai.key_set`.
+pub const EXPLAIN_AI_KEY_SET_DESCRIPTION: &str = i18n::COMMAND_EXPLAIN_AI_KEY_SET_DESCRIPTION;
+/// Id of the command that removes the API key of the AI provider.
+pub const EXPLAIN_AI_KEY_DELETE: &str = "explain_ai.key_delete";
+/// Title key of `explain_ai.key_delete`.
+pub const EXPLAIN_AI_KEY_DELETE_TITLE: &str = i18n::COMMAND_EXPLAIN_AI_KEY_DELETE_TITLE;
+/// Description key of `explain_ai.key_delete`.
+pub const EXPLAIN_AI_KEY_DELETE_DESCRIPTION: &str = i18n::COMMAND_EXPLAIN_AI_KEY_DELETE_DESCRIPTION;
+/// File in the data folder that holds what the user chose for the AI explanation.
+pub const EXPLAIN_AI_FILE: &str = "explain-ai.json";
+/// Largest such file that is read; anything bigger is ignored.
+pub const EXPLAIN_AI_FILE_MAX_BYTES: u64 = 8192;
+/// Longest model name that is stored.
+pub const EXPLAIN_AI_MODEL_MAX_CHARS: usize = 100;
+/// Longest address of a local endpoint that is stored.
+pub const EXPLAIN_AI_ENDPOINT_MAX_CHARS: usize = 200;
+/// Longest API key that is stored.
+pub const EXPLAIN_AI_KEY_MAX_CHARS: usize = 400;
+/// The user name stored next to the API key; the credential holds a name and a secret.
+pub const EXPLAIN_AI_KEY_USER: &str = "api-key";

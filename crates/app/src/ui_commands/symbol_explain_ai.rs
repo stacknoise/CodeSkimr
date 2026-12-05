@@ -35,8 +35,8 @@ pub struct SymbolExplainAiPorts {
     pub(super) explain: Arc<SymbolExplainPorts>,
     /// Asks the provider.
     pub(super) provider: Arc<dyn AiExplainer>,
-    /// The settings `explain.ai`.
-    pub(super) settings: ExplainAi,
+    /// The settings `explain.ai` as they count now (the screen can change them while the app runs).
+    pub(super) settings: Arc<dyn Fn() -> ExplainAi + Send + Sync>,
     /// Hashes the text of the preview, so that only the text that was shown is sent.
     pub(super) digest: Arc<dyn ContentDigest>,
 }
@@ -147,7 +147,7 @@ impl SymbolExplainAi {
         input: &AiExplainInput,
     ) -> Result<AiExplainOut, CodedError> {
         access::require(&principal, Permission::ExplainAi)?;
-        let settings = &self.ports.settings;
+        let settings = &(self.ports.settings)();
         if !settings.enabled {
             return Err(CodedError::new(ErrorCode::AiExplanationSwitchedOff));
         }
@@ -160,22 +160,37 @@ impl SymbolExplainAi {
         let code = reader.read_symbol(principal, &read_input(input))?;
         let text = code.text();
         check_sendable(&text, settings.max_chars)?;
-        let digest = self.digest_of(&code, &text)?;
+        let digest = self.digest_of(&code, &text, settings)?;
         let mut out = preview(&code, &text, (settings.provider, digest));
         if input.send {
             if input.confirm.as_deref() != Some(out.digest.as_str()) {
                 return Err(CodedError::new(ErrorCode::AiPreviewNotConfirmed));
             }
-            self.send(&mut out, &text, input)?;
+            self.send(&mut out, (&text, settings), input)?;
         }
         Ok(out)
     }
 
     /// The hash of what would be sent: the provider, the language and the text.
-    fn digest_of(&self, code: &SymbolCode, text: &str) -> Result<String, CodedError> {
-        let provider = provider_label(self.ports.settings.provider);
+    fn digest_of(
+        &self,
+        code: &SymbolCode,
+        text: &str,
+        settings: &ExplainAi,
+    ) -> Result<String, CodedError> {
+        let provider = provider_label(settings.provider);
+        let (model, endpoint) = match settings.provider {
+            AiProvider::Local => (
+                settings.local_model.as_str(),
+                settings.local_endpoint.as_str(),
+            ),
+            _ => (settings.anthropic_model.as_str(), <&str>::default()),
+        };
         let language = code.detail.language.to_string();
-        let hash = self.ports.digest.digest(&[provider, &language, text])?;
+        let hash = self
+            .ports
+            .digest
+            .digest(&[provider, model, endpoint, &language, text])?;
         Ok(hash.as_str().to_owned())
     }
 
@@ -183,7 +198,7 @@ impl SymbolExplainAi {
     fn send(
         &self,
         out: &mut AiExplainOut,
-        text: &str,
+        (text, settings): (&str, &ExplainAi),
         input: &AiExplainInput,
     ) -> Result<(), CodedError> {
         let request = AiRequest {
@@ -199,10 +214,7 @@ impl SymbolExplainAi {
             lines = out.lines,
             chars = out.chars
         );
-        let answer = self
-            .ports
-            .provider
-            .explain(&self.ports.settings, &request)?;
+        let answer = self.ports.provider.explain(settings, &request)?;
         out.sent = true;
         out.text = Some(answer.text);
         out.model = Some(answer.model);

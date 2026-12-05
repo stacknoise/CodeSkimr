@@ -1,4 +1,4 @@
-import { createEffect, createMemo, For, type JSX, Show } from "solid-js";
+import { createEffect, createMemo, For, type JSX, onMount, Show } from "solid-js";
 import syntax from "../../shared/code/Syntax.module.css";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -12,6 +12,9 @@ import { projectBusy } from "../projects/busy";
 import { languageName } from "../projects/format";
 import type { Segment } from "../explorer/segments";
 import { Button } from "../../shared/ui/Button";
+import { AiView } from "./AiView";
+import { SplitColumns } from "./SplitColumns";
+import { aiStatus, loadAiStatus } from "./aiSetup";
 import { ChooseView } from "./ChooseView";
 import {
   ATTRIBUTE,
@@ -21,11 +24,13 @@ import {
   PART_ID_PREFIX,
   PIXEL_UNIT,
   type Part,
+  VIEW,
 } from "./consts";
 import { explainWidth } from "./panes";
 import {
   choosingView,
   explainFailure,
+  explainView,
   explaining,
   explanation,
   loadExplanation,
@@ -105,16 +110,7 @@ function Notes(props: { answer: ExplainAnswer }) {
 
 function Columns(props: { answer: ExplainAnswer }) {
   return (
-    <div class={styles.columns} style={{ [PANE_WIDTH_VAR]: `${explainWidth.size()}${PIXEL_UNIT}` }}>
-      <section class={cx(styles.column, styles.first)}>
-        <h4>
-          {t(I18N_KEYS.EXPLAIN_SOURCE_HEADING, { language: languageName(props.answer.language) })}
-        </h4>
-        <Code answer={props.answer} />
-      </section>
-      <div class={styles.handle}>
-        <Splitter pane={explainWidth} orientation={ORIENTATION.vertical} side={SIDE.before} />
-      </div>
+    <SplitColumns language={props.answer.language} source={<Code answer={props.answer} />}>
       <section class={styles.column}>
         <h4>
           {t(I18N_KEYS.EXPLAIN_FLOW_HEADING)}
@@ -126,8 +122,13 @@ function Columns(props: { answer: ExplainAnswer }) {
           <FlowDiagram answer={props.answer} marked={markedNode()} onPick={markNode} />
         </div>
       </section>
-    </div>
+    </SplitColumns>
   );
+}
+
+/** The view that is shown: the AI explanation only while it is set up, else the flow diagram. */
+function shownView() {
+  return explainView() === VIEW.ai && aiStatus()?.ready === true ? VIEW.ai : VIEW.flow;
 }
 
 /** The bar with the shown view and the button that opens the dialog. */
@@ -135,7 +136,9 @@ function ViewBar() {
   return (
     <div class={styles.bar}>
       <span class={styles.dim}>{t(I18N_KEYS.EXPLAIN_VIEW_LABEL)}</span>
-      <span class={styles.current}>{t(I18N_KEYS.EXPLAIN_VIEW_FLOW)}</span>
+      <span class={styles.current}>
+        {t(shownView() === VIEW.ai ? I18N_KEYS.EXPLAIN_VIEW_AI : I18N_KEYS.EXPLAIN_VIEW_FLOW)}
+      </span>
       <Button title={t(I18N_KEYS.EXPLAIN_CHOOSE_TIP)} onClick={() => setChoosingView(true)}>
         {t(I18N_KEYS.EXPLAIN_CHOOSE)}
       </Button>
@@ -143,9 +146,30 @@ function ViewBar() {
   );
 }
 
+/** The notes and the view that is chosen: the flow diagram or the AI explanation. */
+function Shown(props: { answer: ExplainAnswer }) {
+  return (
+    <>
+      <Notes answer={props.answer} />
+      <Show
+        when={shownView() === VIEW.ai}
+        fallback={
+          <>
+            <Columns answer={props.answer} />
+            <p class={styles.note}>{t(I18N_KEYS.EXPLAIN_FLOW_NOTE)}</p>
+          </>
+        }
+      >
+        <AiView answer={props.answer} source={<Code answer={props.answer} />} />
+      </Show>
+    </>
+  );
+}
+
 /** The tab "Explanation" of a function, method or constructor (ADR 0158, mock 53): the view
  * chosen in the dialog (the flow diagram so far) next to the code, linked line by line. */
 export function ExplainView(props: { symbol: number }) {
+  onMount(() => void loadAiStatus());
   createEffect(() => {
     const project = activeProject();
     // Reads again when a scan starts or ends: it may have changed the code and the lines.
@@ -170,13 +194,7 @@ export function ExplainView(props: { symbol: number }) {
           </Show>
         }
       >
-        {(answer) => (
-          <>
-            <Notes answer={answer()} />
-            <Columns answer={answer()} />
-            <p class={styles.note}>{t(I18N_KEYS.EXPLAIN_FLOW_NOTE)}</p>
-          </>
-        )}
+        {(answer) => <Shown answer={answer()} />}
       </Show>
       <Show when={choosingView()}>
         <ChooseView />

@@ -1,4 +1,4 @@
-import { For } from "solid-js";
+import { For, onMount, Show } from "solid-js";
 import { type MessageKey, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { useKeydown } from "../../shared/keys/keydown";
@@ -16,7 +16,9 @@ import {
   type View,
   VIEW,
 } from "./consts";
+import { aiStatus, loadAiStatus } from "./aiSetup";
 import { chooseView, explainView, setChoosingView } from "./explain";
+import { openAiSettings } from "./setup";
 import styles from "./Explain.module.css";
 
 /** One view the dialog offers: its name, what it is, and why it cannot be chosen yet. */
@@ -46,9 +48,9 @@ const OPTIONS: readonly Option[] = [
   {
     id: VIEW.ai,
     name: I18N_KEYS.EXPLAIN_VIEW_AI,
-    text: null,
-    off: I18N_KEYS.EXPLAIN_OPTION_AI_OFF,
-    badge: null,
+    text: I18N_KEYS.EXPLAIN_OPTION_AI,
+    off: null,
+    badge: I18N_KEYS.EXPLAIN_OPTION_AI_BADGE,
   },
 ];
 
@@ -64,22 +66,31 @@ function moveAmongOptions(event: KeyboardEvent & { currentTarget: HTMLElement })
   radios[(at + step + radios.length) % radios.length]?.focus();
 }
 
+/** Why an option cannot be chosen now, `null` if it can. The AI explanation needs its setup. */
+function offOf(option: Option): MessageKey | null {
+  if (option.id === VIEW.ai && aiStatus()?.ready !== true) {
+    return I18N_KEYS.EXPLAIN_OPTION_AI_OFF_SETUP;
+  }
+  return option.off;
+}
+
 /** One radio button of the dialog. */
 function OptionButton(props: { option: (typeof OPTIONS)[number]; onDone: () => void }) {
   const option = props.option;
+  const off = () => offOf(option);
   return (
     <BareButton
       role={RADIO_ROLE}
       aria-checked={explainView() === option.id}
-      aria-disabled={option.off !== null ? true : undefined}
-      title={option.off === null ? undefined : t(option.off)}
+      aria-disabled={off() !== null ? true : undefined}
+      title={off() === null ? undefined : t(off() as MessageKey)}
       class={cx(
         styles.option,
         explainView() === option.id && styles.optionOn,
-        option.off !== null && styles.optionOff,
+        off() !== null && styles.optionOff,
       )}
       onClick={() => {
-        if (option.off === null) {
+        if (off() === null) {
           chooseView(option.id);
           props.onDone();
         }
@@ -89,7 +100,7 @@ function OptionButton(props: { option: (typeof OPTIONS)[number]; onDone: () => v
         {t(option.name)}
         {option.badge === null ? null : <span class={styles.badge}>{t(option.badge)}</span>}
       </span>
-      <span class={styles.dim}>{t(option.text ?? option.off ?? option.name)}</span>
+      <span class={styles.dim}>{t(option.text ?? off() ?? option.name)}</span>
     </BareButton>
   );
 }
@@ -108,12 +119,34 @@ function Options(props: { onDone: () => void }) {
   );
 }
 
+/** The buttons under the options: the way to the setup of the AI, and "Close". */
+function Foot(props: { onDone: () => void; closeRef: (element: HTMLButtonElement) => void }) {
+  return (
+    <div class={styles.dialogFoot}>
+      <Show when={aiStatus()?.ready !== true}>
+        <Button
+          onClick={() => {
+            props.onDone();
+            openAiSettings();
+          }}
+        >
+          {t(I18N_KEYS.EXPLAIN_OPTION_AI_SETUP)}
+        </Button>
+      </Show>
+      <Button ref={props.closeRef} onClick={props.onDone}>
+        {t(I18N_KEYS.EXPLAIN_DIALOG_CLOSE)}
+      </Button>
+    </div>
+  );
+}
+
 /** The dialog "Choose view" (mock 53d): the views as radio buttons; one that cannot be used yet is
  * greyed out and its tooltip says why. */
 export function ChooseView() {
   let dialog: HTMLDivElement | undefined;
   let close: HTMLButtonElement | undefined;
   const done = () => setChoosingView(false);
+  onMount(() => void loadAiStatus());
   useLayer(() => true);
   useKeydown((event) => {
     if (event.key === CLOSE_KEY) {
@@ -137,11 +170,7 @@ export function ChooseView() {
       </h2>
       <p class={styles.dim}>{t(I18N_KEYS.EXPLAIN_DIALOG_SUB)}</p>
       <Options onDone={done} />
-      <div class={styles.dialogFoot}>
-        <Button ref={(el) => (close = el)} onClick={done}>
-          {t(I18N_KEYS.EXPLAIN_DIALOG_CLOSE)}
-        </Button>
-      </div>
+      <Foot onDone={done} closeRef={(el) => (close = el)} />
     </Modal>
   );
 }

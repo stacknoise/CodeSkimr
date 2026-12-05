@@ -1,6 +1,7 @@
 import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { ThemeName } from "../../shared/theme/tokens";
+import { AI_PROVIDER } from "../explain/consts";
 
 /** Name and one-line description of every theme, as message keys. A theme that is added to
  * `design/tokens.toml` needs an entry here and texts in `locales/`; the compiler asks for both. */
@@ -198,6 +199,7 @@ export const SETTINGS_TAB = {
   appearance: "appearance",
   analysis: "analysis",
   access: "access",
+  ai: "ai",
   mcp: "mcp",
   effective: "effective",
   info: "info",
@@ -210,6 +212,7 @@ export const SETTINGS_TABS = [
   { id: SETTINGS_TAB.appearance, label: I18N_KEYS.SETTINGS_TAB_APPEARANCE },
   { id: SETTINGS_TAB.analysis, label: I18N_KEYS.SETTINGS_TAB_ANALYSIS },
   { id: SETTINGS_TAB.access, label: I18N_KEYS.SETTINGS_TAB_ACCESS },
+  { id: SETTINGS_TAB.ai, label: I18N_KEYS.SETTINGS_TAB_AI },
   { id: SETTINGS_TAB.mcp, label: I18N_KEYS.SETTINGS_TAB_MCP },
   { id: SETTINGS_TAB.effective, label: I18N_KEYS.SETTINGS_TAB_EFFECTIVE },
   { id: SETTINGS_TAB.info, label: I18N_KEYS.SETTINGS_TAB_INFO },
@@ -414,3 +417,21 @@ export const WHOLE_NUMBER = /^\d+$/;
 /** The settings that are a number of megabytes of memory; the dialog warns about a value above the
  * installed memory (#1212). */
 export const MEMORY_LIMIT_KEYS: readonly string[] = ["scan.max_memory_mb", GENERAL_MEMORY_KEY];
+
+/** The name of the radio group of the providers of the AI explanation. */
+export const AI_PROVIDER_GROUP_ID = "settings-ai-provider";
+/** The hosts that count as this computer in the address of a local model (as the server checks). */
+export const LOOPBACK_HOST = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/i;
+/** The providers that can be chosen, with their texts. */
+export const AI_PROVIDERS = [
+  {
+    provider: AI_PROVIDER.anthropic,
+    title: I18N_KEYS.SETTINGS_AI_ANTHROPIC,
+    note: I18N_KEYS.SETTINGS_AI_ANTHROPIC_NOTE,
+  },
+  {
+    provider: AI_PROVIDER.local,
+    title: I18N_KEYS.SETTINGS_AI_LOCAL,
+    note: I18N_KEYS.SETTINGS_AI_LOCAL_NOTE,
+  },
+] as const;
