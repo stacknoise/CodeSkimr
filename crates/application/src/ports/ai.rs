@@ -7,7 +7,7 @@ use crate::error::CodedError;
 use serde::Deserialize;
 
 /// The AI provider that explains code (ADR 0187).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum AiProvider {
     /// No provider chosen: nothing can be sent.

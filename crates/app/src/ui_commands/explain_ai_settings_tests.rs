@@ -1,0 +1,143 @@
+//! The screen that sets up the AI explanation (ADR 0187): the choices, the key and who may change them.
+
+use codeskimr_application::config::{AiProvider, Config};
+use codeskimr_application::ports::CredentialStore;
+use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_domain::CredentialId;
+use secrecy::SecretString;
+use serde_json::{Value, json};
+
+use super::explain_ai_settings::{AiChoice, AiSettingsFile, AiSetup};
+use super::tests::Fixture;
+use crate::principal;
+
+const KEY: &str = "sk-ant-CANARY7f3a91c2d85e4b06a1f9";
+
+fn setup(dir: &std::path::Path) -> AiSetup {
+    let base = Config::defaults().unwrap().explain.ai;
+    AiSetup {
+        file: AiSettingsFile::in_dir(dir, base),
+        secrets: crate::memory_keystore::secrets(),
+    }
+}
+
+fn choice(provider: AiProvider) -> AiChoice {
+    AiChoice {
+        enabled: true,
+        provider,
+        anthropic_model: "claude-sonnet-5-5".to_owned(),
+        local_endpoint: "http://127.0.0.1:11434".to_owned(),
+        local_model: "llama3.2".to_owned(),
+    }
+}
+
+fn key(text: &str) -> SecretString {
+    SecretString::from(text.to_owned())
+}
+
+#[test]
+fn nothing_is_set_up_at_first() {
+    let dir = tempfile::tempdir().unwrap();
+    let status = setup(dir.path()).status().unwrap();
+    assert!(!status.ready);
+    assert!(!status.key_stored);
+    assert!(!status.choice.enabled);
+}
+
+#[test]
+fn anthropic_is_ready_only_with_a_stored_key_and_the_key_never_comes_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = setup(dir.path());
+    let who = principal::browser_client();
+    let saved = setup.save(&who, &choice(AiProvider::Anthropic)).unwrap();
+    assert!(!saved.ready, "no key yet");
+    let stored = setup.set_key(&who, &key(KEY)).unwrap();
+    assert!(stored.ready && stored.key_stored);
+    let text = serde_json::to_string(&stored).unwrap();
+    assert!(!text.contains(KEY), "the status holds the key");
+    let id = CredentialId::new(codeskimr_explain_ai::ANTHROPIC_CREDENTIAL).unwrap();
+    assert!(
+        setup.secrets.exists(&id).unwrap(),
+        "the keystore holds the key"
+    );
+    let removed = setup.delete_key(&who).unwrap();
+    assert!(!removed.ready && !removed.key_stored);
+}
+
+#[test]
+fn a_local_model_needs_no_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let status = setup(dir.path())
+        .save(&principal::browser_client(), &choice(AiProvider::Local))
+        .unwrap();
+    assert!(status.ready);
+}
+
+#[test]
+fn an_address_outside_the_machine_is_refused_and_nothing_is_stored() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = setup(dir.path());
+    let mut bad = choice(AiProvider::Local);
+    bad.local_endpoint = "http://203.0.113.9:11434".to_owned();
+    let error = setup.save(&principal::browser_client(), &bad).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::RequestInvalid);
+    assert!(!setup.status().unwrap().choice.enabled);
+}
+
+#[test]
+fn an_empty_or_odd_key_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = setup(dir.path());
+    for bad in ["", "   ", "line\nbreak"] {
+        let error = setup
+            .set_key(&principal::browser_client(), &key(bad))
+            .unwrap_err();
+        assert_eq!(error.code(), ErrorCode::RequestInvalid);
+    }
+    assert!(!setup.status().unwrap().key_stored);
+}
+
+#[test]
+fn a_damaged_file_counts_as_none() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("explain-ai.json"), "{ not json").unwrap();
+    assert!(!setup(dir.path()).status().unwrap().choice.enabled);
+}
+
+#[test]
+fn only_the_browser_may_change_the_setup() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = setup(dir.path());
+    for who in [
+        principal::remote_client(),
+        principal::reader(),
+        principal::nobody(),
+    ] {
+        let error = setup.save(&who, &choice(AiProvider::Local)).unwrap_err();
+        assert_eq!(error.code(), ErrorCode::PermissionDenied);
+        let error = setup.set_key(&who, &key(KEY)).unwrap_err();
+        assert_eq!(error.code(), ErrorCode::PermissionDenied);
+        let error = setup.delete_key(&who).unwrap_err();
+        assert_eq!(error.code(), ErrorCode::PermissionDenied);
+    }
+    assert!(!setup.status().unwrap().key_stored);
+}
+
+#[test]
+fn over_rest_without_the_proof_of_the_ui_nobody_changes_it() {
+    let fixture = Fixture::new();
+    let calls: [(&str, Value); 3] = [
+        (
+            "explain_ai.save",
+            serde_json::to_value(choice(AiProvider::Local)).unwrap(),
+        ),
+        ("explain_ai.key_set", json!({ "key": KEY })),
+        ("explain_ai.key_delete", Value::Null),
+    ];
+    for (id, input) in calls {
+        let result = fixture.call_as(principal::browser_client(), id, input);
+        assert_eq!(result.unwrap_err(), "API-402", "{id}");
+    }
+    let status = fixture.call("explain_ai.status", Value::Null).unwrap();
+    assert_eq!(status["ready"], json!(false));
+}

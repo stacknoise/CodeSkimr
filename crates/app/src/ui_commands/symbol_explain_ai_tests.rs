@@ -54,7 +54,10 @@ fn command(
     let ports = SymbolExplainAiPorts {
         explain: symbol_explain_ports(&store, &config, &fixture.locations),
         provider: Arc::clone(&recorder) as Arc<dyn AiExplainer>,
-        settings: config.explain.ai.clone(),
+        settings: {
+            let settings = config.explain.ai.clone();
+            Arc::new(move || settings.clone())
+        },
         digest: Arc::new(codeskimr_parsing::Blake3Digest),
     };
     (

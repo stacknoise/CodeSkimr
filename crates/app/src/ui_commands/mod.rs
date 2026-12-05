@@ -36,6 +36,9 @@ mod credentials_tests;
 mod database_sizes;
 #[cfg(test)]
 mod database_sizes_tests;
+mod explain_ai_settings;
+#[cfg(test)]
+mod explain_ai_settings_tests;
 mod explorer;
 #[cfg(test)]
 mod explorer_tests;
@@ -230,6 +233,9 @@ use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
 use database_sizes::ProjectsDatabaseSizes;
 pub(crate) use database_sizes::database_sizes_answer;
+use explain_ai_settings::{
+    AiSettingsFile, AiSetup, ExplainAiKeyDelete, ExplainAiKeySet, ExplainAiSave, ExplainAiStatus,
+};
 use explorer::{ExplorerOutline, ExplorerPorts};
 pub(crate) use export::{ExportInput, HtmlExport};
 use graph::{GraphLayers, GraphPorts};
@@ -1122,6 +1128,10 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<SymbolCompare>()?;
     api.expose::<SymbolExplain>()?;
     api.expose::<SymbolExplainAi>()?;
+    api.expose::<ExplainAiStatus>()?;
+    api.expose::<ExplainAiSave>()?;
+    api.expose::<ExplainAiKeySet>()?;
+    api.expose::<ExplainAiKeyDelete>()?;
     api.expose::<CodeHighlight>()?;
     api.expose::<SearchQuery>()?;
     api.expose::<SearchConstants>()?;
@@ -1732,11 +1742,47 @@ fn register_symbol_explain_ai(
             ports: Arc::new(SymbolExplainAiPorts {
                 explain: symbol_explain_ports(store, config, locations),
                 provider: Arc::new(AiProviders::new(Arc::clone(secrets))),
-                settings: config.explain.ai.clone(),
+                settings: {
+                    let file =
+                        AiSettingsFile::in_dir(&locations.data_dir, config.explain.ai.clone());
+                    Arc::new(move || file.current())
+                },
                 digest: Arc::new(Blake3Digest),
             }),
         },
-    )
+    )?;
+    register_explain_ai_settings(registry, (config, locations), secrets)
+}
+
+/// The commands of the screen that sets up the AI explanation (ADR 0187).
+fn register_explain_ai_settings(
+    registry: &mut Registry,
+    (config, locations): (&Config, &Locations),
+    secrets: &Arc<Secrets>,
+) -> Result<(), CodedError> {
+    let setup = Arc::new(AiSetup {
+        file: AiSettingsFile::in_dir(&locations.data_dir, config.explain.ai.clone()),
+        secrets: Arc::clone(secrets),
+    });
+    add(
+        registry,
+        ExplainAiStatus {
+            setup: Arc::clone(&setup),
+        },
+    )?;
+    add(
+        registry,
+        ExplainAiSave {
+            setup: Arc::clone(&setup),
+        },
+    )?;
+    add(
+        registry,
+        ExplainAiKeySet {
+            setup: Arc::clone(&setup),
+        },
+    )?;
+    add(registry, ExplainAiKeyDelete { setup })
 }
 
 fn register_stats(
