@@ -2975,6 +2975,10 @@ fn a_level_two_run_tells_the_language_and_the_end_and_nothing_else() -> Result<(
     let seen: Vec<Event> = events.try_iter().collect();
     assert!(matches!(
         seen.first(),
+        Some(Event::Level2Started(started)) if started.project == ProjectId::new(7)
+    ));
+    assert!(matches!(
+        seen.get(1),
         Some(Event::Level2Progressed(progress)) if progress.language.as_str() == "rust"
     ));
     assert!(matches!(

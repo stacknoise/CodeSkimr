@@ -205,6 +205,7 @@ scan-jobs-status-finished = finished
 scan-jobs-status-failed = failed
 scan-jobs-status-cancelled = cancelled
 scan-jobs-status-lost = ended without a sign of life
+scan-jobs-status-skipped = skipped
 scan-jobs-progress = { $stage }: { $done } of { $total }
 scan-jobs-progress-unknown = { $stage }
 scan-syntax-running = A scan is running. The list belongs to the scan before and can be opened when the scan is done.

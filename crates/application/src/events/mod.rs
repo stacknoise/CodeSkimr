@@ -8,5 +8,5 @@ mod event;
 pub use bus::{EventBus, ScanTracking, Subscription};
 pub use event::{
     AlertsChanged, Event, FilesChanged, JobChanged, JobProgressed, Level2Finished,
-    Level2Progressed, ScanProgressed, ScanStopped, SnapshotCreated, StopReason,
+    Level2Progressed, Level2Started, ScanProgressed, ScanStopped, SnapshotCreated, StopReason,
 };

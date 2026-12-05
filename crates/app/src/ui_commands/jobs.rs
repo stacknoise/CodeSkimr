@@ -25,7 +25,7 @@ use crate::job_mirror::now_ms;
 pub struct JobWire {
     /// `r<n>` for a row of the register, `s<n>` for a job of this process.
     pub id: String,
-    /// What the job does: `scan`, `level2`, `stats` or `export`.
+    /// What the job does: `scan`, `level2`, `stats`, `export`, `rules`, `compact` or `sweep`.
     pub kind: &'static str,
     /// The project the job works on.
     pub project: u64,
@@ -57,6 +57,8 @@ pub struct JobWire {
     pub snapshot: Option<u64>,
     /// Whether the job can be asked to stop.
     pub cancelable: bool,
+    /// Why a stage 2 run did not start (`paused`, `busy`, `not_confirmed` …).
+    pub skip: Option<&'static str>,
 }
 
 /// The answer of `jobs.list`.
@@ -94,6 +96,7 @@ fn wire(row: &JobRow) -> JobWire {
         cancelable: row.status.is_running()
             && row.origin != ScanOrigin::Mcp
             && row.kind != JobKind::Compact,
+        skip: None,
     }
 }
 
@@ -118,6 +121,7 @@ fn wire_activity(row: &ActivityRow, now: i64) -> JobWire {
         code: row.code.map(ErrorCode::id),
         snapshot: row.snapshot.map(codeskimr_domain::SnapshotId::get),
         cancelable: row.cancelable && row.status.is_open(),
+        skip: row.skip.map(codeskimr_domain::SkipReason::label),
     }
 }
 

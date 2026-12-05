@@ -16,6 +16,7 @@ jobs-kind-stats = Statistik laden
 jobs-kind-export = Export als HTML
 jobs-kind-rules = Regeln prüfen
 jobs-kind-compact = Datei verkleinern
+jobs-kind-sweep = Alte Snapshots löschen
 jobs-state-waiting = wartet
 jobs-project = Projekt { $project }
 jobs-since = seit { $time }
