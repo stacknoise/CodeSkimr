@@ -362,6 +362,9 @@ jobs:
       # release (ADR 0166, screens-nightly.yml), so a pull request carries no pictures.
       - name: Screens of the manual
         run: node tools/manual/check-screens.mjs
+      # The manual holds no test, acceptance or release-candidate remarks (docs/release.md).
+      - name: Wording of the manual
+        run: node tools/manual/check-wording.mjs
 
   # The next checks exist so that the ruleset can already require them.
   # They pass trivially until their tool exists (literals and codegen are already real), and they then run for real without a rename.
