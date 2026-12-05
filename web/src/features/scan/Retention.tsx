@@ -141,7 +141,7 @@ function Failure(props: { failure: Failed }) {
 }
 
 /** The number of last scans: the field and where the number comes from (ADR 0155). */
-function RecentPart(props: { answer: RetentionAnswer; state: State; off?: string }) {
+function RecentPart(props: { answer: RetentionAnswer; state: State; off?: string | undefined }) {
   return (
     <>
       <Editor field={recentField(props.answer, props.state, props.off)} />
@@ -157,7 +157,12 @@ function RecentPart(props: { answer: RetentionAnswer; state: State; off?: string
 }
 
 /** The number of kept snapshots: where it comes from, the field, and what the next scan deletes. */
-function KeptPart(props: { row: ProjectRow; answer: RetentionAnswer; state: State; off?: string }) {
+function KeptPart(props: {
+  row: ProjectRow;
+  answer: RetentionAnswer;
+  state: State;
+  off?: string | undefined;
+}) {
   return (
     <>
       <p class={styles.note}>
