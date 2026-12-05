@@ -231,7 +231,12 @@ fn an_internal_network_with_a_container_that_also_has_a_way_out_is_removed_with_
             .is_err()
     );
     let mut args = create_args(run, &["sh", "-c", "echo listening >&2; sleep 30"]);
-    args.retain(|arg| !arg.starts_with("--network=") && !arg.starts_with("--volume="));
+    // No volume here, so the work folder of the arguments does not exist (Podman does not make it).
+    args.retain(|arg| {
+        !arg.starts_with("--network=")
+            && !arg.starts_with("--volume=")
+            && !arg.starts_with("--workdir=")
+    });
     args.insert(1, format!("--network={network}"));
     args.insert(2, "--ip=10.250.77.2".to_owned());
     engine.create(&args).unwrap();
