@@ -160,7 +160,7 @@ impl SymbolExplainAi {
         let code = reader.read_symbol(principal, &read_input(input))?;
         let text = code.text();
         check_sendable(&text, settings.max_chars)?;
-        let digest = self.digest_of(&code, &text, settings.provider)?;
+        let digest = self.digest_of(&code, &text, settings)?;
         let mut out = preview(&code, &text, (settings.provider, digest));
         if input.send {
             if input.confirm.as_deref() != Some(out.digest.as_str()) {
@@ -176,11 +176,21 @@ impl SymbolExplainAi {
         &self,
         code: &SymbolCode,
         text: &str,
-        provider: AiProvider,
+        settings: &ExplainAi,
     ) -> Result<String, CodedError> {
-        let provider = provider_label(provider);
+        let provider = provider_label(settings.provider);
+        let (model, endpoint) = match settings.provider {
+            AiProvider::Local => (
+                settings.local_model.as_str(),
+                settings.local_endpoint.as_str(),
+            ),
+            _ => (settings.anthropic_model.as_str(), ""),
+        };
         let language = code.detail.language.to_string();
-        let hash = self.ports.digest.digest(&[provider, &language, text])?;
+        let hash = self
+            .ports
+            .digest
+            .digest(&[provider, model, endpoint, &language, text])?;
         Ok(hash.as_str().to_owned())
     }
 

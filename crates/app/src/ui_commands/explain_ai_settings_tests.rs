@@ -55,6 +55,13 @@ fn anthropic_is_ready_only_with_a_stored_key_and_the_key_never_comes_back() {
     assert!(stored.ready && stored.key_stored);
     let text = serde_json::to_string(&stored).unwrap();
     assert!(!text.contains(KEY), "the status holds the key");
+    for entry in std::fs::read_dir(dir.path()).unwrap() {
+        let file = std::fs::read_to_string(entry.unwrap().path()).unwrap();
+        assert!(
+            !file.contains(KEY),
+            "a file of the data folder holds the key"
+        );
+    }
     let id = CredentialId::new(codeskimr_explain_ai::ANTHROPIC_CREDENTIAL).unwrap();
     assert!(
         setup.secrets.exists(&id).unwrap(),
@@ -140,4 +147,18 @@ fn over_rest_without_the_proof_of_the_ui_nobody_changes_it() {
     }
     let status = fixture.call("explain_ai.status", Value::Null).unwrap();
     assert_eq!(status["ready"], json!(false));
+}
+
+#[test]
+fn a_refused_key_does_not_appear_in_the_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = setup(dir.path());
+    let odd = format!("{KEY}\n");
+    let error = setup
+        .set_key(principal::browser_client(), &key(&odd))
+        .unwrap_err();
+    assert!(
+        !format!("{error:?} {error}").contains(KEY),
+        "the error holds the key"
+    );
 }
