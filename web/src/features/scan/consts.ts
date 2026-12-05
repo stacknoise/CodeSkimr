@@ -352,3 +352,4 @@ export const COMMAND_RETENTION_SET_RECENT = "retention.set_recent";
 export const MENU_ITEM_ROLE = "menuitem";
 /** The kind of popup that the button "New scan" opens. */
 export const MENU_POPUP = "menu";
+export const SETTINGS_DIALOG_TITLE_ID = "scan-settings-title";

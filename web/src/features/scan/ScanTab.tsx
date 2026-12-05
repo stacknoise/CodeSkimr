@@ -24,7 +24,9 @@ import { scanRuns } from "./events";
 import { ExternalJobs } from "./ExternalJobs";
 import { NewScanMenu } from "./NewScanMenu";
 import { RecentScans } from "./RecentScans";
-import { Retention } from "./Retention";
+import { Pending } from "./Retention";
+import { createRetention, deletedBy } from "./keptScans";
+import { SettingsButton } from "./SettingsDialog";
 import { Snapshots } from "./Snapshots";
 import { refreshJobs, runsElsewhere } from "./jobs";
 import { originText } from "./jobsView";
@@ -199,6 +201,7 @@ export function ScanTab(props: { row: ProjectRow }) {
     void refreshJobs();
   });
   const { starting, shown, running } = useScanOf(() => props.row);
+  const retention = createRetention(() => props.row);
   // The measurements read when the tab opened may predate the scan (or have got no answer from a
   // busy server): read them again when a scan begins.
   createEffect(() => {
@@ -209,7 +212,10 @@ export function ScanTab(props: { row: ProjectRow }) {
   return (
     <div class={styles.main}>
       <Head row={props.row} run={shown()} starting={starting()} />
-      <NewScanMenu row={props.row} />
+      <div class={styles.actions}>
+        <NewScanMenu row={props.row} />
+        <SettingsButton row={props.row} state={retention} />
+      </div>
       <ScanMessages row={props.row} />
       <Show when={shown()} fallback={<Idle hasProjects={true} starting={starting()} />}>
         {(current) => (
@@ -227,7 +233,13 @@ export function ScanTab(props: { row: ProjectRow }) {
       <ExternalJobs project={props.row.id} />
       <LeftOut row={props.row} />
       <SyntaxNotice row={props.row} />
-      <Retention row={props.row} />
+      <Show when={retention.answer.error ? undefined : retention.answer.latest}>
+        {(answer) => (
+          <Show when={deletedBy(answer(), answer().count) > 0}>
+            <Pending answer={answer()} />
+          </Show>
+        )}
+      </Show>
       <RecentScans row={props.row} />
       <Snapshots row={props.row} />
     </div>

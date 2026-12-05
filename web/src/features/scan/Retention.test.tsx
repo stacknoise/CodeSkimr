@@ -3,6 +3,7 @@ import { createSignal } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import type { ProjectRow } from "../projects/types";
+import { createRetention } from "./keptScans";
 import { Retention } from "./Retention";
 import type { RetentionAnswer } from "./types";
 
@@ -39,7 +40,7 @@ async function shown(state: RetentionAnswer = STATE, set?: () => Response) {
     "retention.set": set ?? (() => answer({ ...state, ...(bodyOf("retention.set") ?? {}) })),
     "projects.list": () => answer([]),
   });
-  render(() => <Retention row={ROW} />);
+  render(() => <Retention row={ROW} state={createRetention(() => ROW)} />);
   await screen.findByText(/holds \d+ snapshots now/);
   return kept().getByRole("spinbutton") as HTMLInputElement;
 }
@@ -63,7 +64,7 @@ describe("the kept scans of a project", () => {
       "retention.set_recent": () => answer({ ...STATE, recent: 8, recent_own: true }),
       "projects.list": () => answer([]),
     });
-    render(() => <Retention row={ROW} />);
+    render(() => <Retention row={ROW} state={createRetention(() => ROW)} />);
     await screen.findByText(/holds \d+ snapshots now/);
     expect(screen.getByText(/Default of the configuration \(5\)/)).toBeTruthy();
     const field = recentScans().getByRole("spinbutton") as HTMLInputElement;
@@ -121,7 +122,7 @@ describe("the kept scans of a project", () => {
   it("keeps a number that was typed when the answer is read again during a scan", async () => {
     serve({ "retention.get": () => answer(STATE), "projects.list": () => answer([]) });
     const [row, setRow] = createSignal(ROW);
-    render(() => <Retention row={row()} />);
+    render(() => <Retention row={row()} state={createRetention(row)} />);
     await screen.findByText(/holds \d+ snapshots now/);
     const field = kept().getByRole("spinbutton") as HTMLInputElement;
     fireEvent.input(field, { target: { value: "2" } });

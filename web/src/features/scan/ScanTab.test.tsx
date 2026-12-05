@@ -652,6 +652,51 @@ describe("the tab Scan", () => {
     stop();
   });
 
+  it("moves the kept snapshots into the dialog of the button Settings and keeps the warning on the page", async () => {
+    setLanguage("en");
+    serve({
+      "projects.list": () => answer([ROW]),
+      "status.info": () => answer(STATUS),
+      "retention.get": () =>
+        answer({
+          project: 1,
+          count: 2,
+          own: true,
+          default: 5,
+          max: 20,
+          kept: 5,
+          recent: 5,
+          recent_own: false,
+          recent_default: 5,
+          recent_max: 50,
+        }),
+    });
+    const stop = await shown();
+    expect(
+      await screen.findByText("3 older snapshots are deleted by the next scan."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Keep this many snapshots" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByRole("group", { name: "Keep this many snapshots" })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    stop();
+  });
+
+  it("switches the button Settings off while a scan runs and says why", async () => {
+    setLanguage("en");
+    serve({
+      "projects.list": () => answer([{ ...ROW, running: true }]),
+      "status.info": () => answer(STATUS),
+    });
+    const stop = await shown();
+    const button = (await screen.findByRole("button", { name: "Settings" })) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.title).toBe("Not possible while a scan is running.");
+    stop();
+  });
+
   it("cancels the running scan with the button and with Esc", async () => {
     const stop = await shownWithCancel();
     expect(screen.queryByRole("button", { name: /Cancel/ })).toBeNull();

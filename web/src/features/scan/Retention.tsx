@@ -11,7 +11,7 @@ import { createRetention, deletedBy, validCount } from "./keptScans";
 import type { RetentionAnswer } from "./types";
 import styles from "./Retention.module.css";
 
-type State = ReturnType<typeof createRetention>;
+export type State = ReturnType<typeof createRetention>;
 
 /** An estimate of the room one scan takes in the file: the file divided by the scans it holds. */
 function copyText(row: ProjectRow, answer: RetentionAnswer): string | undefined {
@@ -23,7 +23,7 @@ function copyText(row: ProjectRow, answer: RetentionAnswer): string | undefined 
 
 /** Tells that the next scan deletes the scans beyond the saved number. Shown for as long as the
  * project holds more scans than it keeps, so it is still there after a reload. */
-function Pending(props: { answer: RetentionAnswer }) {
+export function Pending(props: { answer: RetentionAnswer }) {
   return (
     <p class={styles.pending} role="status">
       {t(I18N_KEYS.SCAN_RETENTION_CONFIRM, { count: deletedBy(props.answer, props.answer.count) })}
@@ -164,11 +164,11 @@ function KeptPart(props: { row: ProjectRow; answer: RetentionAnswer; state: Stat
   );
 }
 
-/** The card "Kept scans" (ADR 0133, ADR 0155): how many last scans the list shows and how many
+/** The section "Kept snapshots" in the dialog of the settings (ADR 0133, ADR 0155): how many last scans the list shows and how many
  * snapshots the project keeps, where the numbers come from, and a field to change each. A number
  * is saved at once; snapshots beyond it are deleted by the next scan, and a note says how many. */
-export function Retention(props: { row: ProjectRow }) {
-  const state = createRetention(() => props.row);
+export function Retention(props: { row: ProjectRow; state: State }) {
+  const state = props.state;
   return (
     <section class={styles.card} aria-label={t(I18N_KEYS.SCAN_RETENTION_TITLE)}>
       <h3 class={styles.title}>{t(I18N_KEYS.SCAN_RETENTION_TITLE)}</h3>
