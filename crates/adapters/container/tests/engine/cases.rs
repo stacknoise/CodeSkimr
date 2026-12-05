@@ -213,3 +213,38 @@ fn a_run_with_a_lot_of_output_is_still_waited_for() {
     );
     assert!(engine.remove_run(run));
 }
+
+#[test]
+#[ignore = "needs a local container engine"]
+fn an_internal_network_with_a_container_that_also_has_a_way_out_is_removed_with_the_run() {
+    let scratch = tempfile::tempdir().unwrap();
+    let engine = engine(scratch.path());
+    let run = "netcase1";
+    let network = format!("codeskimr-{run}-net");
+    engine
+        .create_network(&network, run, "10.250.77.0/28")
+        .unwrap();
+    // A second network of that name is refused, not taken over.
+    assert!(
+        engine
+            .create_network(&network, run, "10.250.78.0/28")
+            .is_err()
+    );
+    let mut args = create_args(run, &["sh", "-c", "sleep 30"]);
+    args.retain(|arg| !arg.starts_with("--network=") && !arg.starts_with("--volume="));
+    args.insert(1, format!("--network={network}"));
+    args.insert(2, "--ip=10.250.77.2".to_owned());
+    engine.create(&args).unwrap();
+    let name = format!("codeskimr-{run}-indexer");
+    engine.attach_outside(&name).unwrap();
+    engine.start_background(&name).unwrap();
+    assert!(engine.is_running(&name).unwrap());
+    assert!(engine.logs(&name).is_ok());
+    assert!(engine.remove_run(run));
+    assert!(
+        engine
+            .create_network(&network, run, "10.250.77.0/28")
+            .is_ok()
+    );
+    assert!(engine.remove_run(run));
+}

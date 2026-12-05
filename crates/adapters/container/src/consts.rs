@@ -368,3 +368,97 @@ pub const PRIVATE_DIR_MODE: u32 = 0o700;
 
 /// The characters that pad a numeric field of a tar header.
 pub const TAR_FIELD_PADDING: &[char] = &['\0', ' '];
+
+// ---- The egress proxy and the internal network of a run (ADR 0138, amendment of 2026-12-04) ----
+
+/// The image of the egress proxy, pinned by digest (`codeskimr_egress`, published from this
+/// repository by the workflow `egress-image`). The digest is taken over from the run of that
+/// workflow; until it is, no such image exists and a filtered run reports the image as missing.
+pub const EGRESS_PROXY_IMAGE: &str = "ghcr.io/stacknoise/codeskimr-egress@sha256:0000000000000000000000000000000000000000000000000000000000000000";
+/// The program of the proxy in its image.
+pub const EGRESS_PROXY_PROGRAM: &str = "/codeskimr-egress-proxy";
+/// Option of the proxy: where it listens.
+pub const EGRESS_LISTEN_OPTION: &str = "--listen";
+/// Option of the proxy: the hosts it lets through.
+pub const EGRESS_ALLOW_OPTION: &str = "--allow";
+/// Separates the hosts in the value of `--allow`.
+pub const EGRESS_HOST_SEPARATOR: &str = ",";
+/// The port the proxy listens on in the internal network.
+pub const EGRESS_PORT: u16 = 3128;
+/// Ending of the name of the proxy container of a run.
+pub const PROXY_SUFFIX: &str = "egress";
+/// Ending of the name of the internal network of a run.
+pub const NETWORK_SUFFIX: &str = "net";
+/// Memory of the proxy container in megabytes.
+pub const PROXY_MEMORY_MB: u32 = 128;
+/// Processors of the proxy container.
+pub const PROXY_CPUS: u32 = 1;
+/// Processes of the proxy container (one connection takes two threads, 64 connections).
+pub const PROXY_PIDS: u32 = 256;
+/// The user of the proxy container, not root.
+pub const PROXY_USER: &str = "10002:10002";
+/// The folder of the proxy that is a memory file system.
+pub const PROXY_WORKDIR: &str = "/tmp";
+/// The address that the indexer container gets as its DNS server: a documentation range
+/// (RFC 5737) without a route, so no name outside the network can be looked up through it. The
+/// proxy is named by its address and looks up the names itself.
+pub const NO_ROUTE_DNS: std::net::Ipv4Addr = std::net::Ipv4Addr::new(192, 0, 2, 1);
+/// Most tries to find a free address range for the network of a run.
+pub const SUBNET_TRIES: usize = 4;
+/// First octet of the address range of the network of a run.
+pub const SUBNET_FIRST_OCTET: u8 = 10;
+/// The second octet is at least this, to stay clear of ranges that tools use often.
+pub const SUBNET_SECOND_OCTET_MIN: u8 = 128;
+/// Prefix length of the address range: 14 addresses, enough for the two containers.
+pub const SUBNET_PREFIX: u8 = 28;
+/// The host number of the proxy in its range (the engine keeps number 1 for the gateway).
+pub const PROXY_HOST_NUMBER: u8 = 2;
+/// How long to wait before looking whether the proxy runs, in milliseconds.
+pub const PROXY_SETTLE_MILLIS: u64 = 400;
+/// What a run says when the proxy does not run after its start.
+pub const PROXY_DOWN_TEXT: &str = "the egress proxy did not start";
+/// The network the engine uses for containers that need a way out, as `docker network connect`
+/// and `podman network connect` name it.
+pub const DOCKER_OUTSIDE_NETWORK: &str = "bridge";
+/// The same for Podman.
+pub const PODMAN_OUTSIDE_NETWORK: &str = "podman";
+/// Create an internal network with the run label.
+pub const NETWORK_CREATE_ARGS: &[&str] = &["network", "create", "--internal"];
+/// Option for the address range of a network.
+pub const SUBNET_OPTION: &str = "--subnet=";
+/// Inspect a network, to see whether it exists.
+pub const NETWORK_INSPECT_ARGS: &[&str] = &["network", "inspect", "--format", "{{.Name}}"];
+/// Networks of a run, by label, names only.
+pub const LIST_NETWORKS_ARGS: &[&str] = &["network", "ls", "--quiet", "--filter"];
+/// Remove networks.
+pub const REMOVE_NETWORKS_ARGS: &[&str] = &["network", "rm", "--force"];
+/// Attach a container to a network.
+pub const NETWORK_CONNECT_ARGS: &[&str] = &["network", "connect"];
+/// Start a container and return at once.
+pub const START_BACKGROUND_ARGS: &[&str] = &["start"];
+/// Whether a container runs.
+pub const RUNNING_ARGS: &[&str] = &["inspect", "--format", "{{.State.Running}}"];
+/// The output of a container.
+pub const LOGS_ARGS: &[&str] = &["logs", "--tail", "200"];
+/// What `inspect` prints for a running container.
+pub const TRUE_TEXT: &str = "true";
+/// What the log of the proxy starts a line with for a refused target.
+pub const REFUSED_LINE_START: &str = "refused ";
+/// Log field that carries the refused targets.
+pub const LOG_REFUSED_TARGETS: &str = "refused";
+/// What the log says about the targets the proxy refused during a run.
+pub const REFUSED_CODE: &str = "container-egress-refused";
+/// Why creating a network fails when one of that name exists.
+pub const NETWORK_EXISTS_TEXT: &str = "a network of that name exists";
+/// Option for a fixed address in the network.
+pub const IP_OPTION: &str = "--ip=";
+/// Option for the DNS server of a container.
+pub const DNS_OPTION: &str = "--dns=";
+/// The variables that name the proxy for tools that read the environment.
+pub const PROXY_ENV_NAMES: &[&str] = &["HTTPS_PROXY", "https_proxy"];
+/// The start of the address of the proxy in those variables (the proxy takes `CONNECT` only).
+pub const PROXY_URL_SCHEME: &str = "http://";
+/// Separates an address from its port.
+pub const HOST_PORT_SEPARATOR: char = ':';
+/// What a run says when no address range for the internal network could be taken.
+pub const NO_SUBNET_TEXT: &str = "no free address range for the internal network";

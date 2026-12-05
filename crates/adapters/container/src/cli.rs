@@ -20,11 +20,14 @@ use codeskimr_application::ports::{
 
 use crate::consts::{
     COPY_COMMAND, COPY_CONTENTS_SUFFIX, COPY_PATH_SEPARATOR, COPY_SECONDS, COPY_TO_STDOUT,
-    DOCKER_ENDPOINT_ARGS, ENGINE_ENV_ALLOW, EXITED_STATUS, IMAGE_INSPECT_ARGS, INFO_ARGS,
-    KILL_ARGS, LABEL_FILTER, LABEL_OPTION, LABEL_VALUE_SEPARATOR, LIST_CONTAINERS_ARGS,
-    LIST_VOLUMES_ARGS, MESSAGE_LIMIT_CHARS, NO_STATE_TEXT, NOT_FOUND_TEXT, NOT_STARTED_TEXT,
-    OOM_TRUE, OUTPUT_LIMIT_BYTES, POLL_MILLIS, QUICK_SECONDS, REMOVE_CONTAINERS_ARGS,
-    REMOVE_VOLUMES_ARGS, RUN_LABEL_KEY, START_ARGS, STATE_ARGS, VOLUME_CREATE_ARGS,
+    DOCKER_ENDPOINT_ARGS, DOCKER_OUTSIDE_NETWORK, ENGINE_ENV_ALLOW, EXITED_STATUS,
+    IMAGE_INSPECT_ARGS, INFO_ARGS, KILL_ARGS, LABEL_FILTER, LABEL_OPTION, LABEL_VALUE_SEPARATOR,
+    LIST_CONTAINERS_ARGS, LIST_NETWORKS_ARGS, LIST_VOLUMES_ARGS, LOGS_ARGS, MESSAGE_LIMIT_CHARS,
+    NETWORK_CONNECT_ARGS, NETWORK_CREATE_ARGS, NETWORK_EXISTS_TEXT, NETWORK_INSPECT_ARGS,
+    NO_STATE_TEXT, NOT_FOUND_TEXT, NOT_STARTED_TEXT, OOM_TRUE, OUTPUT_LIMIT_BYTES,
+    PODMAN_OUTSIDE_NETWORK, POLL_MILLIS, QUICK_SECONDS, REMOVE_CONTAINERS_ARGS,
+    REMOVE_NETWORKS_ARGS, REMOVE_VOLUMES_ARGS, RUN_LABEL_KEY, RUNNING_ARGS, START_ARGS,
+    START_BACKGROUND_ARGS, STATE_ARGS, SUBNET_OPTION, TRUE_TEXT, VOLUME_CREATE_ARGS,
     VOLUME_EXISTS_TEXT, VOLUME_INSPECT_ARGS, WINDOWS_PROGRAM_SUFFIX,
 };
 use crate::engine::Engine;
@@ -338,6 +341,42 @@ impl ContainerEngine for CliEngine {
         self.succeed(VOLUME_CREATE_ARGS, &[&label, name]).map(drop)
     }
 
+    fn create_network(&self, name: &str, run_id: &str, subnet: &str) -> Result<(), EngineFailure> {
+        if self.quick(NETWORK_INSPECT_ARGS, &[name])?.code == Some(0) {
+            return Err(EngineFailure::Failed(NETWORK_EXISTS_TEXT.to_owned()));
+        }
+        let label = format!("{LABEL_OPTION}{RUN_LABEL_KEY}{LABEL_VALUE_SEPARATOR}{run_id}");
+        let range = format!("{SUBNET_OPTION}{subnet}");
+        self.succeed(NETWORK_CREATE_ARGS, &[&label, &range, name])
+            .map(drop)
+    }
+
+    fn attach_outside(&self, name: &str) -> Result<(), EngineFailure> {
+        let outside = match self.kind {
+            EngineKind::Docker => DOCKER_OUTSIDE_NETWORK,
+            EngineKind::Podman => PODMAN_OUTSIDE_NETWORK,
+        };
+        self.succeed(NETWORK_CONNECT_ARGS, &[outside, name])
+            .map(drop)
+    }
+
+    fn start_background(&self, name: &str) -> Result<(), EngineFailure> {
+        self.succeed(START_BACKGROUND_ARGS, &[name]).map(drop)
+    }
+
+    fn is_running(&self, name: &str) -> Result<bool, EngineFailure> {
+        Ok(self.succeed(RUNNING_ARGS, &[name])?.trim() == TRUE_TEXT)
+    }
+
+    fn logs(&self, name: &str) -> Result<String, EngineFailure> {
+        let done = self.quick(LOGS_ARGS, &[name])?;
+        if done.code != Some(0) {
+            return Err(EngineFailure::Failed(done.stderr));
+        }
+        // The proxy writes to its standard error; the engine returns both streams.
+        Ok(String::from_utf8_lossy(&done.stdout).into_owned())
+    }
+
     fn create(&self, args: &[String]) -> Result<(), EngineFailure> {
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
         self.succeed(&args, &[]).map(drop)
@@ -408,14 +447,16 @@ impl ContainerEngine for CliEngine {
 
     fn remove_run(&self, run_id: &str) -> bool {
         let containers = self.remove_listed(LIST_CONTAINERS_ARGS, REMOVE_CONTAINERS_ARGS, run_id);
+        // Networks only after their containers are gone, volumes last.
+        let networks = self.remove_listed(LIST_NETWORKS_ARGS, REMOVE_NETWORKS_ARGS, run_id);
         let volumes = self.remove_listed(LIST_VOLUMES_ARGS, REMOVE_VOLUMES_ARGS, run_id);
-        let none_left = [LIST_CONTAINERS_ARGS, LIST_VOLUMES_ARGS]
+        let none_left = [LIST_CONTAINERS_ARGS, LIST_NETWORKS_ARGS, LIST_VOLUMES_ARGS]
             .iter()
             .all(|list| {
                 self.listed(list, run_id)
                     .is_some_and(|left| left.is_empty())
             });
-        containers && volumes && none_left
+        containers && networks && volumes && none_left
     }
 }
 

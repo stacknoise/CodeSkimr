@@ -7,13 +7,13 @@
 
 use crate::consts::{
     APPLICATION_ENV_PREFIX, ARGS_ERROR_BAD_ENVIRONMENT, ARGS_ERROR_BAD_LIMIT, ARGS_ERROR_BAD_NAME,
-    ARGS_ERROR_BAD_PATH, ARGS_ERROR_BAD_VALUE, CPUS_OPTION, CREATE_COMMAND, ENGINE_SOCKET_PARTS,
-    ENV_OPTION, ENV_SEPARATOR, FORBIDDEN_VALUE_CHARS, HARDENING_ARGS, LABEL_OPTION,
-    MEGABYTE_SUFFIX, MEMORY_OPTION, MEMORY_SWAP_OPTION, NAME_MAX_CHARS, NAME_OPTION,
-    NAME_PUNCTUATION, NETWORK_NAME_PREFIX, NETWORK_NONE, NETWORK_OPTION, PATH_FORBIDDEN_CHARS,
-    PATH_ROOT, PIDS_OPTION, RESERVED_NETWORKS, RUN_ID_MAX_CHARS, RUN_LABEL_KEY, SECRET_NAME_PARTS,
-    TMPFS_OPTION, TMPFS_OPTIONS, UNDERSCORE, USER_OPTION, USER_SEPARATOR, VOLUME_OPTION,
-    VOLUME_SEPARATOR, WORKDIR_OPTION, ZERO_DIGIT,
+    ARGS_ERROR_BAD_PATH, ARGS_ERROR_BAD_VALUE, CPUS_OPTION, CREATE_COMMAND, DNS_OPTION,
+    ENGINE_SOCKET_PARTS, ENV_OPTION, ENV_SEPARATOR, FORBIDDEN_VALUE_CHARS, HARDENING_ARGS,
+    IP_OPTION, LABEL_OPTION, MEGABYTE_SUFFIX, MEMORY_OPTION, MEMORY_SWAP_OPTION, NAME_MAX_CHARS,
+    NAME_OPTION, NAME_PUNCTUATION, NETWORK_NAME_PREFIX, NETWORK_NONE, NETWORK_OPTION,
+    PATH_FORBIDDEN_CHARS, PATH_ROOT, PIDS_OPTION, RESERVED_NETWORKS, RUN_ID_MAX_CHARS,
+    RUN_LABEL_KEY, SECRET_NAME_PARTS, TMPFS_OPTION, TMPFS_OPTIONS, UNDERSCORE, USER_OPTION,
+    USER_SEPARATOR, VOLUME_OPTION, VOLUME_SEPARATOR, WORKDIR_OPTION, ZERO_DIGIT,
 };
 use crate::image::ImageRef;
 
@@ -64,6 +64,10 @@ pub struct ContainerSpec {
     pub cpus: u32,
     /// Most processes.
     pub pids: u32,
+    /// A fixed address in the internal network (the proxy has one, so it can listen on it).
+    pub ip: Option<std::net::Ipv4Addr>,
+    /// The DNS server of the container; the indexer gets an address without a route.
+    pub dns: Option<std::net::Ipv4Addr>,
     /// The user and group as `uid:gid`, not root.
     pub user: String,
     /// The working folder in the container, an absolute path.
@@ -102,7 +106,7 @@ fn identity_args(spec: &ContainerSpec) -> Vec<String> {
         Network::None => NETWORK_NONE,
         Network::Internal(name) => name,
     };
-    vec![
+    let mut args = vec![
         format!("{NAME_OPTION}{}", spec.name),
         format!(
             "{LABEL_OPTION}{RUN_LABEL_KEY}{ENV_SEPARATOR}{}",
@@ -110,7 +114,10 @@ fn identity_args(spec: &ContainerSpec) -> Vec<String> {
         ),
         format!("{NETWORK_OPTION}{network}"),
         format!("{USER_OPTION}{}", spec.user),
-    ]
+    ];
+    args.extend(spec.ip.map(|ip| format!("{IP_OPTION}{ip}")));
+    args.extend(spec.dns.map(|dns| format!("{DNS_OPTION}{dns}")));
+    args
 }
 
 fn volume_args(spec: &ContainerSpec) -> Option<String> {
@@ -160,6 +167,9 @@ fn validate(spec: &ContainerSpec) -> Result<(), ArgsError> {
             return Err(ArgsError::BadName);
         }
         valid_path(path)?;
+    }
+    if matches!(spec.network, Network::None) && (spec.ip.is_some() || spec.dns.is_some()) {
+        return Err(ArgsError::BadName);
     }
     valid_limits(spec)?;
     valid_path(&spec.workdir)?;
@@ -258,6 +268,8 @@ mod tests {
             memory_mb: 4096,
             cpus: 4,
             pids: 2048,
+            ip: None,
+            dns: None,
             user: "10001:10001".to_owned(),
             workdir: "/sources".to_owned(),
             env: vec![("JVM_VERSION".to_owned(), "17".to_owned())],
@@ -265,6 +277,18 @@ mod tests {
             volume: Some(("codeskimr-r42-work".to_owned(), "/work".to_owned())),
             command: vec!["scip-java".to_owned(), "index".to_owned()],
         }
+    }
+
+    #[test]
+    fn an_address_and_a_dns_server_need_an_internal_network_and_come_as_options() {
+        let mut inner = spec();
+        inner.ip = Some("10.200.1.2".parse().unwrap());
+        inner.dns = Some("192.0.2.1".parse().unwrap());
+        let args = create_args(&inner).unwrap();
+        assert!(args.contains(&"--ip=10.200.1.2".to_owned()));
+        assert!(args.contains(&"--dns=192.0.2.1".to_owned()));
+        inner.network = Network::None;
+        assert_eq!(create_args(&inner), Err(ArgsError::BadName));
     }
 
     #[test]
@@ -305,7 +329,6 @@ mod tests {
             "--mount",
             "--device",
             "--add-host",
-            "--dns",
             "--cgroupns",
             "--security-opt-unconfined",
         ];
