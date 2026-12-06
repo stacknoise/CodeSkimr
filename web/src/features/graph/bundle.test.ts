@@ -2,29 +2,8 @@ import { describe, expect, it } from "vitest";
 import { layoutCircle, splinePath, strandPath } from "./bundle";
 import { BUNDLE_RADIUS } from "./consts";
 import { buildMatrix } from "./matrix";
-import type { LayerBand, LayerLink, ModuleRow } from "./types";
+import { BANDS, modelLink as link, modelRow as row } from "../../tests/modules-model";
 
-const row = (name: string, layer: string | null): ModuleRow => ({
-  name,
-  layer,
-  incoming: 0,
-  outgoing: 0,
-  stability: null,
-  types: 1,
-  in_cycle: false,
-  violations: 0,
-});
-const link = (from: string, to: string): LayerLink => ({
-  from,
-  to,
-  count: 1,
-  violates_layering: false,
-  in_cycle: false,
-});
-const BANDS: LayerBand[] = [
-  { name: "app", rank: 0, y: 0, height: 10 },
-  { name: "data", rank: 1, y: 10, height: 10 },
-];
 const MODEL = buildMatrix(
   [row("Api", "app"), row("Cart", "app"), row("Db", "data")],
   [link("Api", "Db"), link("Cart", "Api")],

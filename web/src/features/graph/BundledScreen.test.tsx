@@ -1,62 +1,14 @@
-import { fireEvent, render, screen, within } from "@solidjs/testing-library";
-import { beforeEach, describe, expect, it } from "vitest";
-import { setLanguage } from "../../shared/i18n/i18n";
-import { openProject } from "../../shared/project/active";
-import { answer, serve, useServerSession } from "../../tests/commands";
-import { PROJECT_ROW as ROW } from "../../tests/project-row";
+import { fireEvent, screen, within } from "@solidjs/testing-library";
+import { describe, expect, it } from "vitest";
+import { startPage, usePage } from "../../tests/modules-answer";
 import { LEVEL, VIEW } from "./consts";
-import { resetGraph, setGraphLevel, setGraphView } from "./graph";
-import { GraphScreen } from "./GraphScreen";
+import { setGraphLevel } from "./graph";
 
-const BOX = { width: 160, height: 44, order: 0, types: 5, symbol: null, context: "" };
-const module = (name: string, layer: string) => ({
-  name,
-  layer,
-  incoming: 1,
-  outgoing: 1,
-  stability: 500,
-  types: 5,
-  in_cycle: false,
-  violations: 0,
-});
-const link = (from: string, to: string, count: number, violates = false) => ({
-  from,
-  to,
-  count,
-  violates_layering: violates,
-  in_cycle: false,
-});
-const MODULES = {
-  snapshot: 5,
-  width: 400,
-  height: 200,
-  boxes: [{ name: "Cart", label: "Cart", x: 0, y: 0, rank: 0, layer: "app", ...BOX }],
-  bands: [
-    { name: "app", rank: 0, y: 0, height: 60 },
-    { name: "data", rank: 1, y: 60, height: 60 },
-  ],
-  links: [link("Cart", "Db", 9), link("Db", "Cart", 2, true), link("Api", "Db", 4)],
-  modules: [module("Api", "app"), module("Cart", "app"), module("Db", "data")],
-  modules_more: 0,
-  cycles: [],
-  violations: [],
-  risks: [],
-};
-
-useServerSession();
-
-beforeEach(() => {
-  resetGraph();
-  setGraphLevel(LEVEL.modules);
-  setGraphView(VIEW.bundled);
-  openProject(1);
-  setLanguage("en");
-});
+usePage(VIEW.bundled);
 
 describe("the bundled edges view", () => {
   const start = () => {
-    serve({ "projects.list": () => answer([ROW]), "graph.modules": () => answer(MODULES) });
-    render(() => <GraphScreen />);
+    startPage();
   };
 
   it("draws the picture and lists the modules", async () => {
@@ -91,11 +43,7 @@ describe("the bundled edges view", () => {
   });
 
   it("says how many modules are left out", async () => {
-    serve({
-      "projects.list": () => answer([ROW]),
-      "graph.modules": () => answer({ ...MODULES, modules_more: 4 }),
-    });
-    render(() => <GraphScreen />);
+    startPage({ modules_more: 4 });
     expect(await screen.findByText(/4 more modules are not shown here/)).toBeInTheDocument();
   });
 
