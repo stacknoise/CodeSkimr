@@ -416,6 +416,48 @@ mod tests {
         );
     }
 
+    /// The targets of a read of `Crumb` from `Order.Save` when the project also declares one
+    /// symbol of that name for each of `kinds`.
+    fn read_of_crumb(kinds: &[SymbolKind]) -> (Vec<SymbolId>, Vec<SymbolId>) {
+        let mut shop = shop();
+        let declared: Vec<SymbolId> = kinds
+            .iter()
+            .map(|kind| shop.table.add(*kind, "Shop.Crumb", None, 1))
+            .collect();
+        let found = resolve(
+            &shop.table,
+            &[occurrence(shop.save, 2, ReferenceKind::Read, "Crumb")],
+        );
+        (declared, targets(&found))
+    }
+
+    #[test]
+    fn a_name_in_a_value_position_prefers_a_function_to_an_interface_of_the_same_name() {
+        // `<Crumb />` with `function Crumb` and `interface Crumb` (issue #611, point 2): an
+        // interface has no value, so the function is the target.
+        let (declared, found) = read_of_crumb(&[SymbolKind::Interface, SymbolKind::Function]);
+        assert_eq!(found, [declared[1]]);
+    }
+
+    #[test]
+    fn a_name_in_a_value_position_still_reaches_a_type_that_has_no_value_if_nothing_else_is_there()
+    {
+        for kind in [
+            SymbolKind::Interface,
+            SymbolKind::Trait,
+            SymbolKind::TypeAlias,
+        ] {
+            let (declared, found) = read_of_crumb(&[kind]);
+            assert_eq!(found, declared);
+        }
+    }
+
+    #[test]
+    fn a_class_and_a_function_of_the_same_name_keep_their_order_in_a_value_position() {
+        let (declared, found) = read_of_crumb(&[SymbolKind::Function, SymbolKind::Class]);
+        assert_eq!(found, [declared[1]]);
+    }
+
     #[test]
     fn unknown_names_and_the_same_occurrence_twice_give_one_or_no_reference() {
         let shop = shop();
