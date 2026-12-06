@@ -5,10 +5,8 @@
 
 use codeskimr_domain::signature_parameters;
 
+use crate::consts::{CALL_OPEN, NAME_JOINER};
 use crate::manifest::ArgumentRules;
-
-/// The parameter list opens right behind the name.
-const LIST_OPENER: char = '(';
 
 impl ArgumentRules {
     /// The range for the callable `name` whose header is `signature`: the number of parameters
@@ -64,8 +62,8 @@ fn list_of<'s>(name: &str, signature: &'s str) -> Option<&'s str> {
         let before_ok = signature
             .get(..at)
             .and_then(|head| head.chars().next_back())
-            .is_none_or(|c| !(c.is_alphanumeric() || c == '_'));
-        if before_ok && signature.get(after..)?.starts_with(LIST_OPENER) {
+            .is_none_or(|c| !(c.is_alphanumeric() || c == NAME_JOINER));
+        if before_ok && signature.get(after..)?.starts_with(CALL_OPEN) {
             return signature.get(after..);
         }
         from = after;
