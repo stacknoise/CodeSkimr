@@ -1,6 +1,6 @@
 # 0188 – Agents write layers and architecture rules through MCP
 
-Status: proposed (the product owner chose MCP as the way on 2026-12-06 and agreed the storage; the setting values and the tool shape wait for his card). Label `blueprint-change` and `security-sensitive` (the second MCP tool that writes, and the first one that writes into the source folder). Follow-up of ADR 0112 (rules and layers in the project file, written by the UI), ADR 0153 (setting that stands in for a right, text of agents is data) and ADR 0131 (MCP call log and switch).
+Status: accepted (the product owner chose MCP as the way and agreed the storage on 2026-12-06, and chose the three setting values on a decision card the same day). Label `blueprint-change` and `security-sensitive` (the second MCP tool that writes, and the first one that writes into the source folder). Follow-up of ADR 0112 (rules and layers in the project file, written by the UI), ADR 0153 (setting that stands in for a right, text of agents is data) and ADR 0131 (MCP call log and switch).
 
 ## Context
 
