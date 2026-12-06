@@ -10,15 +10,15 @@ use codeskimr_application::ports::{
     AnnotationStore, AnnotationUpdate, BridgeSymbols, Changed, CodeIndex, CodeOutline, CodeSpan,
     CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed, ConsentGrant,
     ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, CrateRoot, DatabaseSizes,
-    Decision, DependencyPage, DependencyQuery, FileHit, FreeSpace, ImpactPage, InstructionCreation,
-    InstructionStore, LanguageShare, Level2Replacement, MemberRow, OutlineNode, PendingReference,
-    PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut,
-    RankedRows, RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites,
-    Replacement, ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore,
-    ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
-    StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail,
-    SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus,
-    UnusedCounts, UsageIndex, UsagePage,
+    Decision, DependencyPage, DependencyQuery, FileHistory, FileHit, FilePoint, FreeSpace,
+    Hotspots, ImpactPage, InstructionCreation, InstructionStore, LanguageShare, Level2Replacement,
+    MemberRow, OutlineNode, PendingReference, PreviousIndex, PreviousState, ProjectCatalog,
+    ProjectOverview, ProjectRepository, ProposalPut, RankedRows, RankingRequest, ReferencePlace,
+    ReferencePlaces, ReferenceSite, ReferenceSites, Replacement, ReportWrite, RetentionStore,
+    SameName, ScanEntry, ScanReport, ScanReportStore, ScopeStore, SearchHit, SimilarHit,
+    SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary,
+    StoredNames, StoredReferences, StoredSymbol, SymbolDetail, SymbolKey, SymbolState,
+    SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus, UnusedCounts, UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -259,6 +259,13 @@ impl ConsentStore for SqliteStore {
 impl ScopeStore for SqliteStore {
     fn store_scope(&self, project: ProjectId, scope: &Scope) -> Result<(), CodedError> {
         ScopeStore::store_scope(&*self.of_project(project)?, project, scope)
+    }
+}
+
+impl FileHistory for SqliteStore {
+    forward! { FileHistory via of_project:
+        fn hotspots(&self, project: ProjectId, window: u32, limit: u32) -> Result<Hotspots, CodedError>;
+        fn file_series(&self, project: ProjectId, path: &str, window: u32) -> Result<Vec<FilePoint>, CodedError>;
     }
 }
 

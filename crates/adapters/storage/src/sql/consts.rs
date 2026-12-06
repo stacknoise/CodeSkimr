@@ -1321,3 +1321,37 @@ pub const FILE_TREND_INSERT: &str = "INSERT INTO file_trend (project_id, path, s
     WHERE f.snapshot_id = ?1 AND COALESCE((SELECT p.content_hash FROM file_trend p \
         WHERE p.project_id = s.project_id AND p.path = f.path ORDER BY p.id DESC LIMIT 1), '') \
         <> f.content_hash";
+
+/// The number of scans (at most the window) that have a recorded history: project, window.
+pub const HOTSPOT_SCANS: &str = "SELECT COUNT(*) FROM (SELECT 1 FROM trend_points \
+    WHERE project_id = ?1 ORDER BY id DESC LIMIT ?2)";
+/// The number of files of the newest snapshot that have a history: project.
+pub const HOTSPOT_TOTAL: &str = "SELECT COUNT(*) FROM files WHERE snapshot_id = \
+    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND path IN \
+    (SELECT path FROM file_trend WHERE project_id = ?1)";
+/// The files of the newest snapshot with their changes in the window, most changed first, then the
+/// most complex: project, window, limit (ADR 0194). The window starts at the time of the oldest of
+/// the last scans that have a point; a file's complexity before is the one of its last row before
+/// it.
+pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM (SELECT created \
+    FROM trend_points WHERE project_id = ?1 ORDER BY id DESC LIMIT ?2)) \
+    SELECT t.path, \
+    (SELECT COUNT(*) FROM file_trend c WHERE c.project_id = ?1 AND c.path = t.path \
+        AND c.baseline = 0 AND c.created >= win.start) AS changes, \
+    t.cc_max, \
+    (SELECT p.cc_max FROM file_trend p WHERE p.project_id = ?1 AND p.path = t.path \
+        AND p.created < win.start ORDER BY p.id DESC LIMIT 1), \
+    t.loc \
+    FROM file_trend t, win \
+    WHERE t.id IN (SELECT MAX(id) FROM file_trend WHERE project_id = ?1 GROUP BY path) \
+    AND t.path IN (SELECT path FROM files WHERE snapshot_id = \
+        (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)) \
+    ORDER BY changes DESC, t.cc_max DESC, t.path LIMIT ?3";
+/// The series of one file over the last scans, oldest first: project, path, window.
+pub const FILE_SERIES: &str = "SELECT tp.created, \
+    (SELECT f.cc_max FROM file_trend f WHERE f.project_id = ?1 AND f.path = ?2 \
+        AND f.created <= tp.created ORDER BY f.id DESC LIMIT 1), \
+    EXISTS (SELECT 1 FROM file_trend f WHERE f.project_id = ?1 AND f.path = ?2 \
+        AND f.created = tp.created AND f.baseline = 0) \
+    FROM (SELECT created FROM trend_points WHERE project_id = ?1 ORDER BY id DESC LIMIT ?3) tp \
+    ORDER BY tp.created";

@@ -19,6 +19,7 @@ mod credentials;
 mod digest;
 mod flow;
 mod highlight;
+mod hotspots;
 mod indexer;
 mod instructions;
 mod jobs;
@@ -75,6 +76,7 @@ pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, L
 pub use digest::ContentDigest;
 pub use flow::FlowReader;
 pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
+pub use hotspots::{FileHistory, FilePoint, HotspotFile, Hotspots};
 pub use indexer::{
     ContainerPlan, ImportLimits, IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec,
     IndexerStatus, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,
