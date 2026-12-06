@@ -742,49 +742,49 @@ pub const LEFT_OUT: &str =
     "SELECT path, code, kept FROM snapshot_left_out WHERE snapshot_id = ?1 ORDER BY path";
 
 /// Adds a name as written: file, from, start line and column, end line and column, kind, target,
-/// receiver kind, receiver name.
+/// receiver kind, receiver name, number of arguments.
 pub const PENDING_INSERT: &str = "INSERT INTO pending_references (file_id, from_symbol, \
-    start_line, start_column, end_line, end_column, kind, target, receiver_kind, receiver_name) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)";
+    start_line, start_column, end_line, end_column, kind, target, receiver_kind, receiver_name, \
+    arguments) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)";
 /// The base lists of the files of a snapshot: snapshot. The kinds are written out so that the
 /// partial index `pending_references_bases` serves the query.
 pub const PENDING_BASES: &str = "SELECT file_id, from_symbol, start_line, start_column, end_line, \
-    end_column, kind, target, receiver_kind, receiver_name FROM pending_references \
+    end_column, kind, target, receiver_kind, receiver_name, arguments FROM pending_references \
     WHERE kind IN ('inherit', 'implement') AND file_id IN \
     (SELECT id FROM files WHERE snapshot_id = ?1) ORDER BY rowid";
 /// The imports of some files of a snapshot: snapshot, JSON list of file ids, import label.
 pub const PENDING_IMPORTS_OF: &str = "SELECT file_id, from_symbol, start_line, start_column, \
-    end_line, end_column, kind, target, receiver_kind, receiver_name FROM pending_references \
+    end_line, end_column, kind, target, receiver_kind, receiver_name, arguments FROM pending_references \
     WHERE file_id IN (SELECT value FROM json_each(?2)) AND kind = ?3 AND file_id IN \
     (SELECT id FROM files WHERE snapshot_id = ?1) ORDER BY rowid";
 /// The names written inside some symbols of some files of a snapshot: snapshot, JSON list of file
 /// ids, JSON list of symbol ids.
 pub const PENDING_OF_CALLERS: &str = "SELECT file_id, from_symbol, start_line, start_column, \
-    end_line, end_column, kind, target, receiver_kind, receiver_name FROM pending_references \
+    end_line, end_column, kind, target, receiver_kind, receiver_name, arguments FROM pending_references \
     WHERE file_id IN (SELECT value FROM json_each(?2)) \
     AND from_symbol IN (SELECT value FROM json_each(?3)) AND file_id IN \
     (SELECT id FROM files WHERE snapshot_id = ?1) ORDER BY rowid";
 /// The names of a snapshot, imports excepted, whose target or named receiver is one of some simple
 /// names: snapshot, names joined by the unit separator, import label, the unit separator.
 pub const PENDING_TARGETING: &str = "SELECT file_id, from_symbol, start_line, start_column, \
-    end_line, end_column, kind, target, receiver_kind, receiver_name FROM pending_references \
+    end_line, end_column, kind, target, receiver_kind, receiver_name, arguments FROM pending_references \
     WHERE kind <> ?3 AND (instr(?2, ?4 || target || ?4) > 0 \
     OR instr(?2, ?4 || receiver_name || ?4) > 0) AND file_id IN \
     (SELECT id FROM files WHERE snapshot_id = ?1) ORDER BY rowid";
 /// The imports of a snapshot whose target is one of some qualified names: snapshot, names joined by
 /// the unit separator, import label, the unit separator.
 pub const PENDING_IMPORTS_TARGETING: &str = "SELECT file_id, from_symbol, start_line, \
-    start_column, end_line, end_column, kind, target, receiver_kind, receiver_name \
+    start_column, end_line, end_column, kind, target, receiver_kind, receiver_name, arguments \
     FROM pending_references WHERE kind = ?3 AND instr(?2, ?4 || target || ?4) > 0 \
     AND file_id IN (SELECT id FROM files WHERE snapshot_id = ?1) ORDER BY rowid";
 /// All names of some files of a snapshot: snapshot, JSON list of file ids.
 pub const PENDING_OF_FILES: &str = "SELECT file_id, from_symbol, start_line, start_column, \
-    end_line, end_column, kind, target, receiver_kind, receiver_name FROM pending_references \
+    end_line, end_column, kind, target, receiver_kind, receiver_name, arguments FROM pending_references \
     WHERE file_id IN (SELECT value FROM json_each(?2)) AND file_id IN \
     (SELECT id FROM files WHERE snapshot_id = ?1) ORDER BY rowid";
 /// All names of the files of a snapshot: snapshot.
 pub const PENDING_OF_SNAPSHOT: &str = "SELECT file_id, from_symbol, start_line, start_column, \
-    end_line, end_column, kind, target, receiver_kind, receiver_name FROM pending_references \
+    end_line, end_column, kind, target, receiver_kind, receiver_name, arguments FROM pending_references \
     WHERE file_id IN (SELECT id FROM files WHERE snapshot_id = ?1) ORDER BY rowid";
 /// Marks a snapshot as one that holds the names as written: snapshot.
 pub const SNAPSHOT_NAMES_SET: &str = "UPDATE snapshots SET names_stored = 1 WHERE id = ?1";
