@@ -237,6 +237,7 @@ mod tests {
                 .map(|name| NamespaceNode {
                     name: QualifiedName::new(*name).unwrap(),
                     types: 1,
+                    files: 1,
                 })
                 .collect(),
             edges: Vec::new(),

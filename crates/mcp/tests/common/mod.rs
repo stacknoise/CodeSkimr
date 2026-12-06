@@ -301,6 +301,7 @@ fn demo_graph() -> NamespaceGraph {
     let node = |name: &str| NamespaceNode {
         name: QualifiedName::new(name).unwrap(),
         types: 2,
+        files: 2,
     };
     let edge = |from, to, count| NamespaceEdge { from, to, count };
     NamespaceGraph {

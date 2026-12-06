@@ -147,8 +147,8 @@ pub const REFERENCE_ENDS_TOUCHING: &str = "SELECT r.from_symbol, r.to_symbol \
 pub const REFERENCE_ENDS_CERTAIN: &str = "SELECT file_id, from_symbol, to_symbol \
     FROM symbol_references WHERE first_snapshot <= ?1 AND kind <> ?2 AND confidence <> ?3";
 /// The symbols of a snapshot with what the namespace graph and the type focus need: snapshot.
-pub const SYMBOL_PARENTS: &str = "SELECT s.id, s.qualified_name, s.kind, s.parent_id \
-    FROM symbols s WHERE s.snapshot_id = ?1";
+pub const SYMBOL_PARENTS: &str = "SELECT s.id, s.qualified_name, s.kind, s.parent_id, \
+    s.file_id FROM symbols s WHERE s.snapshot_id = ?1";
 /// The symbols of a snapshot named in a list, as result lines with their file paths: snapshot,
 /// JSON list of symbol ids; the columns of `SYMBOL_LABELS`.
 pub const SYMBOL_LABELS_OF: &str = "SELECT s.id, s.qualified_name, s.kind, s.parent_id, \

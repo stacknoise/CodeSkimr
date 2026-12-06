@@ -34,7 +34,7 @@ export function layerOfPrefix(input: PictureInput, prefix: string): string | nul
 function cellOf(row: ModuleRow): Cell {
   return {
     name: row.name,
-    types: row.types,
+    files: row.files,
     uses: row.outgoing,
     usedBy: row.incoming,
     inCycle: row.in_cycle,

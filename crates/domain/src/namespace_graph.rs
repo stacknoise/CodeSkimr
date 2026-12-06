@@ -16,6 +16,9 @@ pub struct NamespaceNode {
     pub name: QualifiedName,
     /// Number of types that sit directly in it.
     pub types: u32,
+    /// Number of files that hold those types; 0 for a graph built without the files of the
+    /// symbols. A file that holds types of two namespaces counts in both.
+    pub files: u32,
 }
 
 /// The references from one namespace to another.
@@ -83,11 +86,12 @@ impl NamespaceGraph {
         if depth == 0 {
             return self.clone();
         }
-        let mut merged: BTreeMap<&str, (&QualifiedName, u32)> = BTreeMap::new();
+        let mut merged: BTreeMap<&str, (&QualifiedName, u32, u32)> = BTreeMap::new();
         for node in &self.namespaces {
             let key = leading_segments(node.name.as_str(), depth);
-            let entry = merged.entry(key).or_insert((&node.name, 0));
+            let entry = merged.entry(key).or_insert((&node.name, 0, 0));
             entry.1 += node.types;
+            entry.2 += node.files;
         }
         let position: HashMap<&str, usize> = merged
             .keys()
@@ -104,9 +108,10 @@ impl NamespaceGraph {
         Self {
             namespaces: merged
                 .into_iter()
-                .map(|(key, (original, types))| NamespaceNode {
+                .map(|(key, (original, types, files))| NamespaceNode {
                     name: QualifiedName::new(key).unwrap_or_else(|_| original.clone()),
                     types,
+                    files,
                 })
                 .collect(),
             edges: counts
@@ -179,21 +184,31 @@ pub(crate) fn enclosing<'a, V>(known: &HashMap<&'a str, V>, name: &str) -> Optio
 }
 
 type Known<'a> = HashMap<&'a str, &'a QualifiedName>;
-type Types<'a> = BTreeMap<&'a str, u32>;
+type Types<'a> = BTreeMap<&'a str, (u32, HashSet<u64>)>;
+/// The file of every symbol that is known to have one.
+pub type FileOf = HashMap<SymbolId, u64>;
 type Owners<'a> = HashMap<SymbolId, &'a str>;
 
 /// The namespace of every symbol that has one, and the number of types of every namespace.
 fn assign<'a>(
     symbols: &[(SymbolId, SymbolKind, &'a QualifiedName)],
     known: &Known<'a>,
+    files: &FileOf,
 ) -> (Types<'a>, Owners<'a>) {
-    let mut types: BTreeMap<&str, u32> = known.keys().map(|name| (*name, 0)).collect();
+    let mut types: Types<'a> = known
+        .keys()
+        .map(|name| (*name, (0, HashSet::new())))
+        .collect();
     let mut owner = Owners::new();
     for (id, kind, name) in symbols {
         if let Some(found) = enclosing(known, name.as_str()) {
             owner.insert(*id, found);
             if kind.is_type() {
-                *types.entry(found).or_default() += 1;
+                let entry = types.entry(found).or_default();
+                entry.0 += 1;
+                if let Some(file) = files.get(id) {
+                    entry.1.insert(*file);
+                }
             }
         }
     }
@@ -227,13 +242,24 @@ pub fn namespace_graph<'a>(
     symbols: impl IntoIterator<Item = (SymbolId, SymbolKind, &'a QualifiedName)>,
     references: impl IntoIterator<Item = (SymbolId, SymbolId)>,
 ) -> NamespaceGraph {
+    namespace_graph_with_files(symbols, &FileOf::new(), references)
+}
+
+/// Like [`namespace_graph`], and the namespaces also count the files that hold their types, by
+/// the file of every symbol in `files`.
+#[must_use]
+pub fn namespace_graph_with_files<'a>(
+    symbols: impl IntoIterator<Item = (SymbolId, SymbolKind, &'a QualifiedName)>,
+    files: &FileOf,
+    references: impl IntoIterator<Item = (SymbolId, SymbolId)>,
+) -> NamespaceGraph {
     let symbols: Vec<_> = symbols.into_iter().collect();
     let known: Known<'_> = symbols
         .iter()
         .filter(|(_, kind, _)| matches!(kind, SymbolKind::Namespace | SymbolKind::Module))
         .map(|(_, _, name)| (name.as_str(), *name))
         .collect();
-    let (types, owner) = assign(&symbols, &known);
+    let (types, owner) = assign(&symbols, &known, files);
     let position: HashMap<&str, usize> = types
         .keys()
         .enumerate()
@@ -252,7 +278,7 @@ fn keep_used(
     let linked: HashSet<usize> = counts.keys().flat_map(|(a, b)| [*a, *b]).collect();
     let mut kept = Vec::new();
     let mut moved: HashMap<usize, usize> = HashMap::new();
-    for (index, (name, count)) in types.iter().enumerate() {
+    for (index, (name, (count, files))) in types.iter().enumerate() {
         if let Some(qualified) = known.get(name)
             && (*count > 0 || linked.contains(&index))
         {
@@ -260,6 +286,7 @@ fn keep_used(
             kept.push(NamespaceNode {
                 name: (*qualified).clone(),
                 types: *count,
+                files: u32::try_from(files.len()).unwrap_or(u32::MAX),
             });
         }
     }
@@ -331,6 +358,39 @@ mod tests {
             .map(|(from, to)| (SymbolId::new(from), SymbolId::new(to)));
         let graph = graph_of(&names, calls);
         assert_one_edge(&graph, &[("App.Domain", 1), ("App.Views", 1)]);
+    }
+
+    #[test]
+    fn a_namespace_counts_the_files_that_hold_its_types() {
+        let names = [
+            (1, SymbolKind::Namespace, "App.Views"),
+            (2, SymbolKind::Class, "App.Views.Board"),
+            (3, SymbolKind::Class, "App.Views.Menu"),
+            (4, SymbolKind::Class, "App.Views.Tile"),
+            (5, SymbolKind::Method, "App.Views.Tile.Draw"),
+        ];
+        let qualified: Vec<_> = names
+            .iter()
+            .map(|(id, kind, name)| {
+                (
+                    SymbolId::new(*id),
+                    *kind,
+                    QualifiedName::new(*name).unwrap(),
+                )
+            })
+            .collect();
+        let files: FileOf = [(2, 10), (3, 10), (4, 11), (5, 12)]
+            .into_iter()
+            .map(|(id, file)| (SymbolId::new(id), file))
+            .collect();
+        let graph = namespace_graph_with_files(
+            qualified.iter().map(|(id, kind, name)| (*id, *kind, name)),
+            &files,
+            [],
+        );
+        assert_eq!(graph.namespaces.len(), 1);
+        assert_eq!(graph.namespaces[0].types, 3);
+        assert_eq!(graph.namespaces[0].files, 2);
     }
 
     #[test]

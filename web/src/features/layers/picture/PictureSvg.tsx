@@ -70,7 +70,7 @@ function Cell(props: { placed: PlacedCell }) {
         {shortName(cell().name, NAME_SEPARATORS, NAME_LIMIT, CUT_MARK)}
       </text>
       <text class={styles.cellNote} x={left()} y={box().y + box().height - G.chipGap}>
-        {t(I18N_KEYS.LAYERS_PICTURE_TYPES, { count: cell().types })}
+        {t(I18N_KEYS.LAYERS_PICTURE_FILES, { count: cell().files })}
       </text>
     </g>
   );

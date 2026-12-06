@@ -10,7 +10,11 @@ fn graph(count: usize, edges: &[(usize, usize, u32)]) -> Result<NamespaceGraph, 
     let mut all = NamespaceGraph::default();
     for at in 0..count {
         let name = QualifiedName::new(format!("M{at}"))?;
-        all.namespaces.push(NamespaceNode { name, types: 1 });
+        all.namespaces.push(NamespaceNode {
+            name,
+            types: 1,
+            files: 1,
+        });
     }
     for &(from, to, count) in edges {
         all.edges.push(NamespaceEdge { from, to, count });

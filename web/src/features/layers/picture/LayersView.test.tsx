@@ -25,6 +25,7 @@ const row = (name: string, layer: string | null) => ({
   outgoing: 1,
   stability: null,
   types: 3,
+  files: 2,
   in_cycle: false,
   violations: 0,
 });

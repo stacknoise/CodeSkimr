@@ -102,9 +102,9 @@ layers-picture-svg-label = The layers as stacked bands with the references betwe
 layers-picture-band-label = Layer { $name }
 layers-picture-may-use = may use: { $layers }
 layers-picture-may-use-none = may use nothing
-layers-picture-types = { $count ->
-    [one] 1 type
-   *[other] { $count } types
+layers-picture-files = { $count ->
+    [one] 1 file
+   *[other] { $count } files
 }
 layers-picture-cell-uses = uses { $out } · used { $in }
 layers-picture-chip-cycle = Cycle { $from } ↔ { $to } · { $count ->

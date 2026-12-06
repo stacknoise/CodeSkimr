@@ -15,7 +15,7 @@ export interface PictureInput {
 /** A module as a small box in a band, or in the column of the modules without a layer. */
 export interface Cell {
   name: string;
-  types: number;
+  files: number;
   uses: number;
   usedBy: number;
   inCycle: boolean;

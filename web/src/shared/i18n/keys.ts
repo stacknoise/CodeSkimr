@@ -1927,7 +1927,7 @@ export const I18N_KEYS = {
   LAYERS_PICTURE_BAND_LABEL: "layers-picture-band-label",
   LAYERS_PICTURE_MAY_USE: "layers-picture-may-use",
   LAYERS_PICTURE_MAY_USE_NONE: "layers-picture-may-use-none",
-  LAYERS_PICTURE_TYPES: "layers-picture-types",
+  LAYERS_PICTURE_FILES: "layers-picture-files",
   LAYERS_PICTURE_CELL_USES: "layers-picture-cell-uses",
   LAYERS_PICTURE_CHIP_CYCLE: "layers-picture-chip-cycle",
   LAYERS_PICTURE_CHIP_RULE: "layers-picture-chip-rule",

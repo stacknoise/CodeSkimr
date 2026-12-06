@@ -4,7 +4,7 @@ import { PER_ROW, place } from "./geometry";
 import type { PictureModel } from "./types";
 
 function cell(name: string) {
-  return { name, types: 1, uses: 0, usedBy: 0, inCycle: false };
+  return { name, files: 1, uses: 0, usedBy: 0, inCycle: false };
 }
 
 const MODEL: PictureModel = {

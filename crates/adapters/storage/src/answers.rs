@@ -12,9 +12,9 @@ use codeskimr_application::ports::{
     ImpactedSymbol, SymbolLabel, TypeFocus, TypeNeighbour, UsageEntry,
 };
 use codeskimr_domain::{
-    Direction, NamespaceGraph, QualifiedName, Reached, Reference, ReferenceKind, RelativePath,
-    ReverseIndex, SymbolId, SymbolKind, TypeLink, TypeOwners, Usage, UsageQuery, Visibility,
-    namespace_graph,
+    Direction, FileOf, NamespaceGraph, QualifiedName, Reached, Reference, ReferenceKind,
+    RelativePath, ReverseIndex, SymbolId, SymbolKind, TypeLink, TypeOwners, Usage, UsageQuery,
+    Visibility, namespace_graph_with_files,
 };
 use rusqlite::{Connection, params};
 
@@ -228,21 +228,23 @@ struct Named {
     kind: SymbolKind,
     name: QualifiedName,
     parent: Option<SymbolId>,
+    file: u64,
 }
 
 /// The symbols of a snapshot by name; a statement reads them in one pass.
 fn named_symbols(conn: &Connection, snapshot: i64) -> StorageResult<Vec<Named>> {
     let mut prepared = conn.prepare_cached(sql::SYMBOL_PARENTS)?;
     let rows = prepared.query_map(params![snapshot], |row| {
-        <(i64, String, String, Option<i64>)>::try_from(row)
+        <(i64, String, String, Option<i64>, i64)>::try_from(row)
     })?;
     rows.map(|row| {
-        let (id, name, kind, parent) = row?;
+        let (id, name, kind, parent, file) = row?;
         Ok(Named {
             id: SymbolId::new(id_from(id)?),
             kind: label_from(&kind)?,
             name: QualifiedName::new(name)?,
             parent: parent.map(id_from).transpose()?.map(SymbolId::new),
+            file: id_from(file)?,
         })
     })
     .collect()
@@ -272,10 +274,12 @@ fn read_ends(
 pub(crate) fn namespaces(conn: &Connection, snapshot: i64) -> StorageResult<NamespaceGraph> {
     let symbols = named_symbols(conn, snapshot)?;
     let ends = certain_ends(conn, snapshot)?;
-    Ok(namespace_graph(
+    let files: FileOf = symbols.iter().map(|found| (found.id, found.file)).collect();
+    Ok(namespace_graph_with_files(
         symbols
             .iter()
             .map(|found| (found.id, found.kind, &found.name)),
+        &files,
         ends,
     ))
 }

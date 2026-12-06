@@ -102,9 +102,9 @@ layers-picture-svg-label = Die Schichten als gestapelte Bänder mit den Verweise
 layers-picture-band-label = Schicht { $name }
 layers-picture-may-use = darf nutzen: { $layers }
 layers-picture-may-use-none = darf nichts nutzen
-layers-picture-types = { $count ->
-    [one] 1 Typ
-   *[other] { $count } Typen
+layers-picture-files = { $count ->
+    [one] 1 Datei
+   *[other] { $count } Dateien
 }
 layers-picture-cell-uses = nutzt { $out } · genutzt { $in }
 layers-picture-chip-cycle = Zyklus { $from } ↔ { $to } · { $count ->
