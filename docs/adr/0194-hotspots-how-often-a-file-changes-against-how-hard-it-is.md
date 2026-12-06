@@ -1,6 +1,6 @@
 # 0194 – Hotspots: how often a file changes against how hard it is
 
-Status: proposed (mock 80, variant chosen by the product owner on 2026-12-06 with "all six visualisations"). It builds on ADR 0189 (key figures per scan) and ADR 0081 (statistics screen).
+Status: accepted (the product owner accepted it on 2026-12-06 on a decision card; mock 80, variant chosen by the product owner on 2026-12-06 with "all six visualisations"). It builds on ADR 0189 (key figures per scan) and ADR 0081 (statistics screen).
 
 ## Context
 
