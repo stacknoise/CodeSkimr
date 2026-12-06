@@ -1,19 +1,18 @@
 //! The files of the newest snapshot for the code map (ADR 0195).
 
-use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{CodeMapRead, CodeMapRows, MapFile};
+use codeskimr_application::{
+    error::CodedError,
+    ports::{CodeMapRead, CodeMapRows, MapFile},
+};
 use codeskimr_domain::ProjectId;
 use rusqlite::params;
 
-use crate::codec::{Cols, column_int};
-use crate::projects::load_project;
-use crate::sql;
-use crate::store::ProjectDb;
-
-/// A count or measure from the store as `u32`; a value out of range (never stored) is the limit.
-fn small(value: i64) -> u32 {
-    u32::try_from(value.max(0)).unwrap_or(u32::MAX)
-}
+use crate::{
+    codec::{Cols, column_int, small},
+    projects::load_project,
+    sql,
+    store::ProjectDb,
+};
 
 impl CodeMapRead for ProjectDb {
     fn code_map(&self, project: ProjectId, limit: u32) -> Result<CodeMapRows, CodedError> {

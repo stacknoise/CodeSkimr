@@ -293,7 +293,7 @@ fn the_code_map_lists_the_files_of_the_newest_snapshot_largest_first() {
     persist_two_scans(&store);
     let project = codeskimr_domain::ProjectId::new(1);
     let map = store.code_map(project, 10).unwrap();
-    assert_eq!(map.files.len() as u32, map.total);
+    assert_eq!(u32::try_from(map.files.len()).unwrap(), map.total);
     assert!(map.files.windows(2).all(|pair| pair[0].loc >= pair[1].loc));
     assert_eq!(map.others_loc, 0);
     let cut = store.code_map(project, 0).unwrap();
