@@ -987,6 +987,8 @@ export const I18N_KEYS = {
   COMMAND_STATS_HOTSPOTS_DESCRIPTION: "command-stats-hotspots-description",
   COMMAND_STATS_HOTSPOT_SERIES_TITLE: "command-stats-hotspot-series-title",
   COMMAND_STATS_HOTSPOT_SERIES_DESCRIPTION: "command-stats-hotspot-series-description",
+  COMMAND_STATS_CODE_MAP_TITLE: "command-stats-code-map-title",
+  COMMAND_STATS_CODE_MAP_DESCRIPTION: "command-stats-code-map-description",
   COMMAND_SETTINGS_LIST_PREVIEW_TITLE: "command-settings-list-preview-title",
   COMMAND_SETTINGS_LIST_PREVIEW_DESCRIPTION: "command-settings-list-preview-description",
   COMMAND_SETTINGS_EFFECTIVE_TITLE: "command-settings-effective-title",
