@@ -68,18 +68,24 @@ pub(crate) fn match_members(
     names: &HashMap<SymbolRef, Arc<str>>,
     owned: &HashSet<SymbolId>,
 ) -> HashMap<SymbolRef, Vec<SymbolId>> {
+    let mut by_name: HashMap<&str, Vec<&Occurrence>> = HashMap::new();
+    for def in defs {
+        if let Some(name) = names.get(&def.symbol) {
+            by_name.entry(name.as_ref()).or_default().push(def);
+        }
+    }
     let mut found: HashMap<SymbolRef, Vec<SymbolId>> = HashMap::new();
     for symbol in symbols.iter().filter(|symbol| is_member(symbol.kind)) {
         if owned.contains(&symbol.id) {
             continue;
         }
-        let first = defs
-            .iter()
+        let first = by_name
+            .get(symbol.name.as_str())
+            .into_iter()
+            .flatten()
             .filter(|def| {
                 let at = def.range.start();
-                symbol.span.start() <= at
-                    && at < symbol.span.end()
-                    && names.get(&def.symbol).map(AsRef::as_ref) == Some(symbol.name.as_str())
+                symbol.span.start() <= at && at < symbol.span.end()
             })
             .min_by_key(|def| def.range.start());
         if let Some(def) = first {

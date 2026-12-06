@@ -488,14 +488,19 @@ fn member_world() -> Vec<Symbol> {
 /// The number of references to the method when the document defines `defs` and uses `local 4`
 /// on line 7; `rows` are the lines of the file.
 fn member_uses(defs: &[Vec<u8>], rows: &[&str]) -> usize {
+    uses_of_members(&member_world(), defs, rows, 1)
+}
+
+/// The references to the symbol `target` when the world is `symbols`.
+fn uses_of_members(symbols: &[Symbol], defs: &[Vec<u8>], rows: &[&str], target: u64) -> usize {
     let mut all = defs.to_vec();
     all.push(usage(&[7, 10, 23], "local 4"));
     let mut doc = document("src/a.ts", &all);
     doc.extend(varint_field(6, BYTES));
     let bytes = index("", &[doc]);
-    let outcome = run_text(&bytes, (&one_file(), &member_world(), &[]), rows);
+    let outcome = run_text(&bytes, (&one_file(), symbols, &[]), rows);
     outcome.map_or(0, |o| {
-        o.references.iter().filter(|r| r.to.get() == 1).count()
+        o.references.iter().filter(|r| r.to.get() == target).count()
     })
 }
 
@@ -531,4 +536,21 @@ fn a_member_that_a_global_symbol_already_names_is_not_taken_by_a_local() {
     let mut rows = member_rows("    Double parseAsDouble() {");
     rows[4] = "        parseAsDouble = 1;";
     assert_eq!(member_uses(&defs, &rows), 0);
+}
+
+#[test]
+fn a_definition_that_two_members_claim_maps_to_none() {
+    // Two methods of the same name whose spans both contain the definition (nested spans).
+    let defs = [definition(&[3, 11, 24], "local 4")];
+    let rows = member_rows("    Double parseAsDouble() {");
+    let mut symbols = member_world();
+    symbols.push(symbol(
+        3,
+        1,
+        SymbolKind::Method,
+        "parseAsDouble",
+        ((2, 0), (5, 9)),
+    ));
+    assert_eq!(uses_of_members(&symbols, &defs, &rows, 1), 0);
+    assert_eq!(uses_of_members(&symbols, &defs, &rows, 3), 0);
 }
