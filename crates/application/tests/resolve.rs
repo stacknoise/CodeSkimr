@@ -417,6 +417,21 @@ mod tests {
     }
 
     #[test]
+    fn a_name_in_a_value_position_prefers_a_function_to_an_interface_of_the_same_name() {
+        // `<Crumb />` with `function Crumb` and `interface Crumb` (issue #611, point 2): an
+        // interface has no value, so the function is the target.
+        let mut shop = shop();
+        let interface = shop.table.add(SymbolKind::Interface, "Shop.Crumb", None, 1);
+        let function = shop.table.add(SymbolKind::Function, "Shop.Crumb", None, 1);
+        let found = resolve(
+            &shop.table,
+            &[occurrence(shop.save, 2, ReferenceKind::Read, "Crumb")],
+        );
+        assert_eq!(targets(&found), [function]);
+        assert!(!targets(&found).contains(&interface));
+    }
+
+    #[test]
     fn unknown_names_and_the_same_occurrence_twice_give_one_or_no_reference() {
         let shop = shop();
         let twice = occurrence(shop.save, 2, ReferenceKind::TypeUse, "Printer");

@@ -13,6 +13,22 @@ pub const TYPES: &[SymbolKind] = &[
     SymbolKind::Union,
     SymbolKind::TypeAlias,
 ];
+/// Kinds of types that also exist as a value: a class, an enum, a struct can be named where a value
+/// stands (`new Foo`, `Foo::new`, `<Foo />`).
+const VALUE_TYPES: &[SymbolKind] = &[
+    SymbolKind::Class,
+    SymbolKind::Record,
+    SymbolKind::Struct,
+    SymbolKind::Enum,
+    SymbolKind::Union,
+];
+/// Kinds of types that only exist for the type system: no value stands for them, so a name in a
+/// value position reaches them only if nothing else of that name does (issue #611).
+const TYPE_ONLY: &[SymbolKind] = &[
+    SymbolKind::Interface,
+    SymbolKind::Trait,
+    SymbolKind::TypeAlias,
+];
 /// Kinds that can be called.
 const CALLABLES: &[SymbolKind] = &[
     SymbolKind::Method,
@@ -41,7 +57,7 @@ const NAMESPACES: &[SymbolKind] = &[SymbolKind::Namespace, SymbolKind::Module];
 const CONTRACTS: &[SymbolKind] = &[SymbolKind::Interface, SymbolKind::Trait];
 
 const CALL: &[&[SymbolKind]] = &[CALLABLES, VALUES];
-const READ: &[&[SymbolKind]] = &[VALUES, TYPES, CALLABLES];
+const READ: &[&[SymbolKind]] = &[VALUES, VALUE_TYPES, CALLABLES, TYPE_ONLY];
 const WRITE: &[&[SymbolKind]] = &[VALUES];
 const TYPE_USE: &[&[SymbolKind]] = &[TYPES];
 const OVERRIDE: &[&[SymbolKind]] = &[OVERRIDABLE];
