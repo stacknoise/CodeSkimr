@@ -218,3 +218,38 @@ export const DEFAULT_MODULE_SORT = { column: MODULE_COLUMN.name, direction: "asc
 
 /** The code of an unknown symbol, which the map gets for a type that a scan removed. */
 export const SYMBOL_NOT_FOUND: ErrorCode = "MCP-202";
+
+/** The two views of the dependencies page: the map and the matrix (ADR 0192). */
+export const VIEW = { map: "map", matrix: "matrix" } as const;
+/** The steps of the colour ramp of the matrix: a cell with the most uses gets the last one. */
+export const MATRIX_STEPS = 5;
+/** The key of a cell in the matrix, written as the data attribute that the keys move along. */
+export const MATRIX_CELL_ATTRIBUTE = "data-cell";
+/** The cursor keys that move the selected cell of the matrix, with the step along rows and columns. */
+export const MATRIX_KEYS = {
+  ArrowUp: { row: -1, column: 0 },
+  ArrowDown: { row: 1, column: 0 },
+  ArrowLeft: { row: 0, column: -1 },
+  ArrowRight: { row: 0, column: 1 },
+} as const;
+/** The pieces of a table in Markdown. */
+export const MARKDOWN = {
+  bar: " | ",
+  edge: "| ",
+  end: " |",
+  rule: "---",
+  newline: "\n",
+  empty: "",
+} as const;
+/** The `scope` of the heads of the matrix. */
+export const SCOPE = { column: "col", row: "row", group: "rowgroup" } as const;
+/** The corner of the matrix covers the column of the layers and the column of the row heads. */
+export const CORNER_SPAN = 2;
+/** The CSS variable that carries the share of a cell in the ramp, from 0 to 1. */
+export const SHARE_VAR = "--share";
+/** From this step on the number in a cell is written in the light colour on the dark cell. */
+export const MATRIX_STRONG_FROM = 3;
+/** The ways a matrix cell can relate to the rules, in the order the side panel names them. */
+export const RELATION = { cycle: "cycle", violation: "violation", plain: "plain" } as const;
+/** From this many modules on the layers of the matrix can be collapsed (mock 78). */
+export const MATRIX_COLLAPSE_FROM = 60;

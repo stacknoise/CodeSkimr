@@ -5,6 +5,7 @@ import { Button } from "../../shared/ui/Button";
 import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import { DEPTHS, LEVEL } from "./consts";
 import type { Level } from "./types";
+import { ViewSwitch } from "./ViewSwitch";
 import styles from "./Toolbar.module.css";
 
 type ToolbarProps = {
@@ -22,6 +23,8 @@ type ToolbarProps = {
   /** The two switches of the system-critical symbols (ADR 0068); `null` where the map has none. */
   critical: CriticalSwitches | null;
   onFit: () => void;
+  view: string;
+  onView: (view: string) => void;
 };
 
 /** The switches "Highlight critical" and "only critical and their neighbours". */
@@ -85,11 +88,38 @@ function Toggle(props: {
   );
 }
 
+/** The two switches of the critical symbols, where the map has them. */
+function CriticalToggles(props: { critical: CriticalSwitches | null }) {
+  return (
+    <Show when={props.critical}>
+      {(critical) => (
+        <>
+          <Toggle
+            checked={critical().highlight}
+            label={t(I18N_KEYS.GRAPH_TOGGLE_CRITICAL)}
+            onChange={critical().onHighlight}
+          />
+          <Toggle
+            checked={critical().only}
+            label={t(I18N_KEYS.GRAPH_TOGGLE_CRITICAL_ONLY)}
+            onChange={critical().onOnly}
+          />
+        </>
+      )}
+    </Show>
+  );
+}
+
 /** The switches above the map (mock 3): the level, "all connections weak", "violations only" and
  * the hint on the mouse; `F` fits the picture to the view. */
 export function Toolbar(props: ToolbarProps) {
   return (
     <div class={styles.bar}>
+      <ViewSwitch
+        view={props.view}
+        matrixPossible={props.level === LEVEL.modules}
+        onView={props.onView}
+      />
       <Levels {...props} />
       <Show when={props.level === LEVEL.namespaces || props.level === LEVEL.modules}>
         <Depths {...props} />
@@ -104,22 +134,7 @@ export function Toolbar(props: ToolbarProps) {
         label={t(I18N_KEYS.GRAPH_TOGGLE_VIOLATIONS_ONLY)}
         onChange={props.onViolationsOnly}
       />
-      <Show when={props.critical}>
-        {(critical) => (
-          <>
-            <Toggle
-              checked={critical().highlight}
-              label={t(I18N_KEYS.GRAPH_TOGGLE_CRITICAL)}
-              onChange={critical().onHighlight}
-            />
-            <Toggle
-              checked={critical().only}
-              label={t(I18N_KEYS.GRAPH_TOGGLE_CRITICAL_ONLY)}
-              onChange={critical().onOnly}
-            />
-          </>
-        )}
-      </Show>
+      <CriticalToggles critical={props.critical} />
       <Button small onClick={props.onFit}>
         {t(I18N_KEYS.GRAPH_ACTION_FIT)} <kbd class={styles.kbd}>{t(I18N_KEYS.GRAPH_FIT_KEY)}</kbd>
       </Button>

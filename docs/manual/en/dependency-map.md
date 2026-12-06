@@ -33,6 +33,14 @@ The level "Modules" in the toolbar shows the namespaces of the project as module
 
 More modules than `graph.max_modules` are not drawn or listed (the most referenced stay); cycles and the two lists always count all modules. The button "Show the places" under a dependency that ends a cycle, or that goes against the layering, lists the places of that dependency: file and line, and which symbol of one module uses which symbol of the other. It lists at most `graph.max_places` of them and says how many more there are. The same numbers are available on the command line (`codeskimr modules`, `--json` for scripts; `--from` and `--to` name a dependency and list its places) and for agents (`get_dependencies` with `level` `module`; `from_module` and `to_module` name a dependency).
 
+## Matrix
+
+The switch "View" at the left of the toolbar changes the picture from the map to the **matrix** (ADR 0192). The matrix is available for the level "Modules"; on another level the entry is greyed out and its tooltip says so.
+
+The matrix is a table with the same modules as rows and as columns. A row uses a column, and the number in the cell is how many places use it. The modules are grouped by layer, the layer that the others use first, and inside a layer the modules that use nothing come first. A dependency in the intended direction therefore lies below the diagonal; a dependency that goes back lies above it. A cell that breaks the layers is red, a cell that belongs to a cycle has an orange frame, and the colour of the other cells gets stronger with the number of uses. The number is always written in the cell.
+
+A click (or the cursor keys) selects a cell; the panel at the right names the two modules, the number of uses, the number in the opposite direction, whether the relation is allowed, part of a cycle or a violation, and the layers, and lists the places in the code. "Group by layers" can be switched off, the search field marks the matching modules and dims the others, and "Copy as Markdown" copies the table. A line under the heading counts modules, relations, violations and cycles, and the panel lists every violation of the layers as a button that selects its cell. From 60 modules on, a press on the name of a layer folds it away; a button above the table shows it again. The matrix draws the modules of the level "Modules" and, like it, at most `graph.max_modules` of them.
+
 ## Known limits
 
 A note under the map says when some imports name a package of the same cargo workspace but no symbol of it (for example because the build generates the symbol), with the number and the packages. The map counts such an import as one dependency on the package as a whole, so the lines are complete, but what is used of the package stays unknown. `get_architecture` and `check_rules` give the same numbers as `unresolved_uses`.
