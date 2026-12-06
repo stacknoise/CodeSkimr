@@ -19,6 +19,6 @@ The page "Layers" (ADR 0065, ADR 0112) is an editor: a tree of namespaces on the
 
 ## Consequences
 
-- No change to the scan, the storage, the API or the error codes; only `web/`, `locales/` and the manual.
+- No new command, no new table; a new field `files` in `graph.modules` and `get_dependencies` (from the symbol rows, without a new query); otherwise only `web/`, `locales/` and the manual.
 - Texts in German and English (`layers.ftl`), the manual chapter on layers gets a picture (refreshed by the next refresh of the manual pictures, ADR 0166).
 - A violation that `graph.modules` and `rules.show` both see is shown once; if they ever disagree, `rules.show` wins, because it is what the check and the CI use.
