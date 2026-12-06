@@ -19,7 +19,7 @@ use crate::error::ScipError;
 use crate::fitting::Fitting;
 use crate::impl_symbol::{ImplSymbol, TypeName, parse as parse_impl};
 use crate::interval::IntervalIndex;
-use crate::locals::match_functions;
+use crate::locals::{match_functions, match_members};
 use crate::model::{Occurrence, ScipDocument, ScipIndex, SymbolRef};
 use crate::roots::{Pick, Roots};
 use crate::symbol::{Descriptor, DescriptorKind, is_local, last_descriptor, last_two, namespaces};
@@ -254,6 +254,8 @@ struct Importer<'a> {
     roots: Roots<'a>,
     heads: HashSet<(FileId, Position, SymbolRef)>,
     locals: HashMap<SymbolRef, Rc<[SymbolId]>>,
+    /// The project symbols that a symbol of the index names, once the steps before the placing are done.
+    owned: HashSet<SymbolId>,
     /// The targets of every symbol once the steps before the placing are done.
     frozen: HashMap<SymbolRef, Rc<[SymbolId]>>,
     impls: Vec<(SymbolRef, ImplSymbol)>,
@@ -306,6 +308,7 @@ impl<'a> Importer<'a> {
             roots: Roots::new(library_root),
             heads: HashSet::new(),
             locals: HashMap::new(),
+            owned: HashSet::new(),
             frozen: HashMap::new(),
             stats: ImportStats::default(),
             disowned: Vec::new(),
@@ -381,7 +384,13 @@ impl<'a> Importer<'a> {
             .iter()
             .filter(|o| o.is_definition() && matches!(self.shape(o.symbol), Shape::Local))
             .collect();
-        match_functions(self.table.symbols_of(file), &defs, &document.local_names)
+        let symbols = self.table.symbols_of(file);
+        let mut found = match_functions(symbols, &defs, &document.local_names);
+        let members = match_members(symbols, &defs, &document.local_names, &self.owned);
+        for (local, targets) in members {
+            found.entry(local).or_insert(targets);
+        }
+        found
     }
 
     /// Step (a2): an indexer that has one symbol for all overloads (scip-python) defines it at the
@@ -884,6 +893,7 @@ impl<'a> Importer<'a> {
             .filter(|(_, targets)| !targets.is_empty())
             .map(|(at, targets)| (*at, Rc::from(targets.as_slice())))
             .collect();
+        self.owned = self.targets.values().flatten().copied().collect();
         self.collect_superclasses(covered, level_one);
         for (document, file) in covered {
             let found = self.place_document(document, *file, level_one, limit)?;
