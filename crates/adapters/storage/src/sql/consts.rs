@@ -1305,3 +1305,19 @@ pub const TREND_POINT_CONFIRM: &str = "INSERT INTO trend_points (project_id, sna
     SELECT project_id, snapshot_id, ?2, ?3, ?4, program_version, files, symbols, refs, callables, \
     loc, cc_sum, cc_max, mi_avg, ce_sum, ce_max, instability_avg, syntax_problems \
     FROM trend_points WHERE snapshot_id = ?1 ORDER BY id DESC LIMIT 1";
+
+/// Stores a row for every file of the snapshot whose content hash differs from the newest row of
+/// its path (or that has no row yet, then it is the baseline), with the highest cyclomatic
+/// complexity of its callables (ADR 0194): snapshot.
+pub const FILE_TREND_INSERT: &str = "INSERT INTO file_trend (project_id, path, snapshot_id, created, \
+    content_hash, loc, cc_max, baseline) \
+    SELECT s.project_id, f.path, s.id, s.created, f.content_hash, f.loc, COALESCE(m.cc_max, 0), \
+    NOT EXISTS (SELECT 1 FROM file_trend p WHERE p.project_id = s.project_id AND p.path = f.path) \
+    FROM files f JOIN snapshots s ON s.id = f.snapshot_id \
+    LEFT JOIN (SELECT r.file_id AS file_id, CAST(MAX(x.value) AS INTEGER) AS cc_max \
+        FROM symbol_rows r JOIN metric_rows x ON x.symbol_id = r.id AND x.kind = 'cc' \
+        WHERE r.kind IN ('function', 'method', 'constructor') GROUP BY r.file_id) m \
+        ON m.file_id = f.id \
+    WHERE f.snapshot_id = ?1 AND COALESCE((SELECT p.content_hash FROM file_trend p \
+        WHERE p.project_id = s.project_id AND p.path = f.path ORDER BY p.id DESC LIMIT 1), '') \
+        <> f.content_hash";

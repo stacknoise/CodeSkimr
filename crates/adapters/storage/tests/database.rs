@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 42));
+    assert_eq!((mode.as_str(), version), ("wal", 43));
 }
 
 #[test]
@@ -217,6 +217,28 @@ fn the_key_figures_of_every_scan_stay_after_the_sweep_deleted_its_snapshot() {
         points.iter().map(|point| point.0).collect::<Vec<_>>(),
         [10, 20],
         "one point per scan, also for the snapshot that the sweep deleted"
+    );
+}
+
+#[test]
+fn the_history_of_a_file_stays_after_the_sweep_deleted_its_snapshot() {
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(1)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    sweep(&store);
+    let conn = Connection::open(&db.0).unwrap();
+    let rows: Vec<(i64, i64)> = conn
+        .prepare("SELECT snapshot_id, baseline FROM file_trend ORDER BY id")
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(rows.first(), Some(&(10, 1)), "the first sighting is the baseline");
+    assert!(
+        rows.iter().skip(1).all(|row| row.1 == 0),
+        "later rows are changes, not baselines"
     );
 }
 
@@ -643,7 +665,7 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
          ALTER TABLE snapshots DROP COLUMN expired;
          ALTER TABLE snapshots DROP COLUMN ambiguous_places;
                  DROP TABLE snapshot_left_out;
-         DROP TABLE level2_languages; DROP TABLE level2_container; DROP TABLE trend_points;
+         DROP TABLE level2_languages; DROP TABLE level2_container; DROP TABLE trend_points; DROP TABLE file_trend;
          DROP TABLE level2_reports;
          DROP TABLE scan_reports;
          DROP TABLE instruction_proposal; DROP TABLE instruction; DROP TABLE alert;
