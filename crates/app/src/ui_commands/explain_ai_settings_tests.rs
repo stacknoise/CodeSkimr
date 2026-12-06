@@ -212,3 +212,22 @@ fn the_address_of_the_local_model_counts_only_while_it_is_chosen() {
     let error = setup.save(principal::browser_client(), &other).unwrap_err();
     assert_eq!(error.code(), ErrorCode::RequestInvalid);
 }
+
+#[test]
+fn many_big_answers_never_make_a_file_that_is_too_big_to_read_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = setup(dir.path());
+    // A control character takes six bytes in the file, so the answers outgrow the limit.
+    let heavy = codeskimr_application::ports::AiAnswer {
+        text: "\u{1}".repeat(19_000),
+        model: "m".to_owned(),
+    };
+    for number in 0..100 {
+        setup.cache.put(&format!("key-{number}"), &heavy);
+    }
+    assert!(
+        setup.cache.get("key-99").is_some(),
+        "the newest answer is kept"
+    );
+    assert!(setup.cache.get("key-0").is_none(), "the oldest made room");
+}
