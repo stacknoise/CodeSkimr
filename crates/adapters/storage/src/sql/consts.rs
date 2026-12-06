@@ -1271,3 +1271,37 @@ pub const PROPOSAL_REPLACE: &str = "UPDATE instruction_proposal SET title = ?2, 
 pub const PROPOSAL_DELETE: &str = "DELETE FROM instruction_proposal WHERE id = ?1";
 /// Deletes every proposal of an instruction: instruction.
 pub const PROPOSAL_DELETE_OF: &str = "DELETE FROM instruction_proposal WHERE instruction_id = ?1";
+
+/// Stores the key figures of the snapshot that a scan wrote (ADR 0188): snapshot, program version.
+/// The size comes from the snapshot row, the measures from its callables (function, method,
+/// constructor), the coupling from its own coupling rows, the syntax problems from its files.
+pub const TREND_POINT_INSERT: &str = "INSERT INTO trend_points (project_id, snapshot_id, created, \
+    commit_hash, mode, program_version, files, symbols, refs, callables, loc, cc_sum, cc_max, \
+    mi_avg, ce_sum, ce_max, instability_avg, syntax_problems) \
+    SELECT s.project_id, s.id, s.created, s.commit_hash, s.mode, ?2, s.files, s.symbols, s.refs, \
+    COALESCE(m.callables, 0), COALESCE(m.loc, 0), COALESCE(m.cc_sum, 0), COALESCE(m.cc_max, 0), \
+    m.mi_avg, COALESCE(c.ce_sum, 0), COALESCE(c.ce_max, 0), c.instability_avg, \
+    (SELECT COUNT(*) FROM file_syntax_problems WHERE snapshot_id = s.id) \
+    FROM snapshots s \
+    LEFT JOIN (SELECT SUM(x.kind = 'cc') AS callables, \
+        CAST(SUM(CASE WHEN x.kind = 'loc' THEN x.value END) AS INTEGER) AS loc, \
+        CAST(SUM(CASE WHEN x.kind = 'cc' THEN x.value END) AS INTEGER) AS cc_sum, \
+        CAST(MAX(CASE WHEN x.kind = 'cc' THEN x.value END) AS INTEGER) AS cc_max, \
+        AVG(CASE WHEN x.kind = 'mi' THEN x.value END) AS mi_avg \
+        FROM files f JOIN symbol_rows r ON r.file_id = f.id \
+        AND r.kind IN ('function', 'method', 'constructor') \
+        JOIN metric_rows x ON x.symbol_id = r.id AND x.kind IN ('loc', 'cc', 'mi') \
+        WHERE f.snapshot_id = ?1) m \
+    LEFT JOIN (SELECT CAST(SUM(CASE WHEN kind = 'ce' THEN value END) AS INTEGER) AS ce_sum, \
+        CAST(MAX(CASE WHEN kind = 'ce' THEN value END) AS INTEGER) AS ce_max, \
+        AVG(CASE WHEN kind = 'instability' THEN value END) AS instability_avg \
+        FROM coupling_rows WHERE snapshot_id = ?1) c \
+    WHERE s.id = ?1";
+/// Stores a point for a scan that found nothing changed: a copy of the newest point of the snapshot
+/// it confirmed with the time, commit and mode of this scan: snapshot, created, commit, mode.
+pub const TREND_POINT_CONFIRM: &str = "INSERT INTO trend_points (project_id, snapshot_id, created, \
+    commit_hash, mode, program_version, files, symbols, refs, callables, loc, cc_sum, cc_max, \
+    mi_avg, ce_sum, ce_max, instability_avg, syntax_problems) \
+    SELECT project_id, snapshot_id, ?2, ?3, ?4, program_version, files, symbols, refs, callables, \
+    loc, cc_sum, cc_max, mi_avg, ce_sum, ce_max, instability_avg, syntax_problems \
+    FROM trend_points WHERE snapshot_id = ?1 ORDER BY id DESC LIMIT 1";
