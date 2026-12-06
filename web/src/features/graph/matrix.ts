@@ -211,14 +211,14 @@ export function violationsOf(model: MatrixModel): MatrixCell[] {
   return filledCells(model).filter((cell) => cell.violation);
 }
 
-/** The numbers of the line under the heading. A cycle is counted once, by its modules: the cells
- * on a ring are counted as relations, the rings themselves are `info.cycles` of the answer. */
-export function summaryOf(model: MatrixModel) {
+/** The numbers of the line under the heading. The cycles are the rings of the answer (`cycles`), not
+ * the cells on a ring. */
+export function summaryOf(model: MatrixModel, cycles: number) {
   const cells = filledCells(model);
   return {
     modules: model.modules.length,
     relations: cells.length,
     violations: cells.filter((cell) => cell.violation).length,
-    cycles: cells.filter((cell) => cell.cycle).length,
+    cycles,
   };
 }

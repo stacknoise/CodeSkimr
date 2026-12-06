@@ -107,6 +107,7 @@ function ViolationList(props: { model: MatrixModel; onSelect: (cell: MatrixCell)
 function Side(props: {
   project: number;
   model: MatrixModel;
+  full: MatrixModel;
   cell: MatrixCell | null;
   info: ModulesInfo;
   onSelect: (cell: MatrixCell) => void;
@@ -131,7 +132,7 @@ function Side(props: {
           </>
         )}
       </Show>
-      <ViolationList model={props.model} onSelect={props.onSelect} />
+      <ViolationList model={props.full} onSelect={props.onSelect} />
     </SidePanel>
   );
 }
@@ -173,15 +174,18 @@ function useSelection(model: () => MatrixModel) {
   return { selected, pick, focusing, move };
 }
 
-/** The state of the matrix: grouping, search, selection and the matrix built from the answer. */
-function useMatrix() {
-  const [grouped, setGrouped] = createSignal(true);
-  const [query, setQuery] = createSignal("");
-  const [collapsed, setCollapsed] = createSignal<string[]>([]);
-  const toggle = (layer: string) =>
-    setCollapsed((now) =>
-      now.includes(layer) ? now.filter((one) => one !== layer) : [...now, layer],
-    );
+/** The matrix of all modules (for the numbers and the violations) and the one that is drawn, which
+ * leaves out the layers that are folded away. */
+function useModels(grouped: () => boolean, collapsed: () => string[]) {
+  const full = createMemo(() =>
+    buildMatrix(
+      modulesInfo()?.modules ?? [],
+      graphData()?.links ?? [],
+      graphData()?.bands ?? [],
+      true,
+      currentLanguage(),
+    ),
+  );
   const model = createMemo(() =>
     buildMatrix(
       (modulesInfo()?.modules ?? []).filter((row) => !collapsed().includes(row.layer ?? "")),
@@ -191,6 +195,19 @@ function useMatrix() {
       currentLanguage(),
     ),
   );
+  return { full, model };
+}
+
+/** The state of the matrix: grouping, search, selection and the matrix built from the answer. */
+function useMatrix() {
+  const [grouped, setGrouped] = createSignal(true);
+  const [query, setQuery] = createSignal("");
+  const [collapsed, setCollapsed] = createSignal<string[]>([]);
+  const toggle = (layer: string) =>
+    setCollapsed((now) =>
+      now.includes(layer) ? now.filter((one) => one !== layer) : [...now, layer],
+    );
+  const { full, model } = useModels(grouped, collapsed);
   const matches = (name: string) =>
     query() === "" || name.toLocaleLowerCase().includes(query().toLocaleLowerCase());
   const selection = useSelection(model);
@@ -201,6 +218,7 @@ function useMatrix() {
     setQuery,
     ...selection,
     model,
+    full,
     matches,
     collapsed,
     toggle,
@@ -208,8 +226,12 @@ function useMatrix() {
 }
 
 /** The line under the heading: how many modules, relations, violations and cycles the matrix shows. */
-function Summary(props: { model: MatrixModel }) {
-  return <p class={styles.summary}>{t(I18N_KEYS.GRAPH_MATRIX_SUMMARY, summaryOf(props.model))}</p>;
+function Summary(props: { model: MatrixModel; cycles: number }) {
+  return (
+    <p class={styles.summary}>
+      {t(I18N_KEYS.GRAPH_MATRIX_SUMMARY, summaryOf(props.model, props.cycles))}
+    </p>
+  );
 }
 
 /** The row above the grid: the view, the grouping, the search and the copy button. */
@@ -303,7 +325,7 @@ export function MatrixScreen(props: { project: number }) {
     <>
       <div class={styles.pane}>
         <Bar state={state} />
-        <Summary model={state.model()} />
+        <Summary model={state.full()} cycles={modulesInfo()?.cycles.length ?? 0} />
         <CollapsedLayers state={state} />
         <Scroller state={state} collapsible={collapsible()} />
         <Legend />
@@ -318,6 +340,7 @@ export function MatrixScreen(props: { project: number }) {
           <Side
             project={props.project}
             model={state.model()}
+            full={state.full()}
             cell={state.selected()}
             info={info()}
             onSelect={state.pick}

@@ -139,7 +139,7 @@ function RowCells(props: RowProps) {
             {(cell) => (
               <Cell
                 cell={cell()}
-                selected={props.selected === cell()}
+                selected={props.selected?.from === cell().from && props.selected?.to === cell().to}
                 dimmed={!props.matches(props.from) && !props.matches(to)}
                 focusing={props.focusing}
                 onSelect={props.onSelect}
