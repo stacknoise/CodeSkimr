@@ -1,6 +1,6 @@
 # 0191 – A call is told apart from overloads by the number of its arguments
 
-Status: proposed (issue #74; waits for the decision of the product owner). Label `blueprint-change`: it adds a field to the names kept as written (`PendingReference`, `docs/references.md`) and one rule to level 1 resolution.
+Status: accepted (issue #74; the product owner chose option 2 on 2026-12-06 from a decision card). Label `blueprint-change`: it adds a field to the names kept as written (`PendingReference`, `docs/references.md`) and one rule to level 1 resolution.
 
 ## Context
 
