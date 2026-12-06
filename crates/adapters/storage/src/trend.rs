@@ -1,4 +1,4 @@
-//! The key figures of every scan, kept apart from the snapshots (ADR 0188).
+//! The key figures of every scan, kept apart from the snapshots (ADR 0189).
 //!
 //! A snapshot may be hidden and deleted by the retention (ADR 0179); the row of figures in
 //! `trend_points` stays, so a later trend view has the history of the project from the first scan
@@ -21,7 +21,7 @@ pub(crate) fn record_written(conn: &Connection, snapshot: SnapshotId) -> Storage
 }
 
 /// Stores a point for a scan that found nothing changed: the figures of the confirmed snapshot at
-/// the time of this scan. A snapshot without a point (written before ADR 0188) gets none.
+/// the time of this scan. A snapshot without a point (written before ADR 0189) gets none.
 pub(crate) fn record_confirmed(conn: &Connection, scan: &Confirmation) -> StorageResult<()> {
     conn.prepare_cached(sql::TREND_POINT_CONFIRM)?
         .execute(params![

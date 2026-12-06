@@ -1,4 +1,4 @@
-# 0188 – The key figures of every scan are kept for good, for the trend view
+# 0189 – The key figures of every scan are kept for good, for the trend view
 
 Status: accepted (the product owner decided on 2026-12-06 on a decision card that the figures are collected from now on, so that the trend view of 1.3 finds history; this ADR covers collecting only, there is no screen yet). It carries out the question 6 of `entscheidungen/erweiterungen-nach-1-0.md` (A3 "Trends over time", "durable key figures").
 

@@ -1272,7 +1272,7 @@ pub const PROPOSAL_DELETE: &str = "DELETE FROM instruction_proposal WHERE id = ?
 /// Deletes every proposal of an instruction: instruction.
 pub const PROPOSAL_DELETE_OF: &str = "DELETE FROM instruction_proposal WHERE instruction_id = ?1";
 
-/// Stores the key figures of the snapshot that a scan wrote (ADR 0188): snapshot, program version.
+/// Stores the key figures of the snapshot that a scan wrote (ADR 0189): snapshot, program version.
 /// The size comes from the snapshot row, the measures from its callables (function, method,
 /// constructor), the coupling from its own coupling rows, the syntax problems from its files.
 pub const TREND_POINT_INSERT: &str = "INSERT INTO trend_points (project_id, snapshot_id, created, \

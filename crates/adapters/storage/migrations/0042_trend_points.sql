@@ -1,4 +1,4 @@
--- Schema version 42: the key figures of every scan, kept for good (ADR 0188).
+-- Schema version 42: the key figures of every scan, kept for good (ADR 0189).
 --
 -- One small row per scan that wrote a snapshot, and one per scan that found nothing changed (a copy
 -- of the figures of the snapshot it confirmed, with the time and commit of that scan). The rows are
