@@ -210,11 +210,7 @@ pub(super) mod tests {
         NamespaceGraph {
             namespaces: names
                 .iter()
-                .map(|name| NamespaceNode {
-                    name: QualifiedName::new(*name).unwrap(),
-                    types: 1,
-                    files: 1,
-                })
+                .map(|name| NamespaceNode::counted(QualifiedName::new(*name).unwrap(), 1, 1))
                 .collect(),
             edges: edges
                 .iter()

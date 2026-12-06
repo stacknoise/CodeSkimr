@@ -21,6 +21,14 @@ pub struct NamespaceNode {
     pub files: u32,
 }
 
+impl NamespaceNode {
+    /// A namespace with the given counts of types and files.
+    #[must_use]
+    pub const fn counted(name: QualifiedName, types: u32, files: u32) -> Self {
+        Self { name, types, files }
+    }
+}
+
 /// The references from one namespace to another.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NamespaceEdge {
