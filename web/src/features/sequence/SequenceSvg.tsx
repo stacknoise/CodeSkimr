@@ -2,6 +2,7 @@ import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { SvgCanvas } from "../../shared/ui/SvgCanvas";
 import { ExplorerLink } from "../explorer/ExplorerLink";
 import {
   CALL_MARK,
@@ -13,7 +14,7 @@ import {
   TWICE,
   VIEW_BOX_SEPARATOR,
 } from "./consts";
-import { type Placed, type PlacedCall, shortName } from "./layout";
+import { type Placed, type PlacedCall, type PlacedReturn, shortName } from "./layout";
 import styles from "./Sequence.module.css";
 
 /** What the picture needs: the places, the selected call and what a press does. */
@@ -100,6 +101,20 @@ function Line(props: { one: PlacedCall }) {
   );
 }
 
+/** The way back of a call: a dashed arrow from the callee to the caller. */
+function Back(props: { one: PlacedReturn }) {
+  const one = () => props.one;
+  const left = () => one().toX < one().fromX;
+  const from = () => (left() ? one().fromX - G.barWidth / TWICE : one().fromX + G.barWidth / TWICE);
+  const to = () => (left() ? one().toX + G.barWidth / TWICE : one().toX - G.barWidth / TWICE);
+  return (
+    <g class={styles.back}>
+      <line class={styles.line} x1={from()} x2={to()} y1={one().y} y2={one().y} />
+      <polygon class={styles.tip} points={head(to(), one().y, left())} />
+    </g>
+  );
+}
+
 function Label(props: { one: PlacedCall }) {
   const one = () => props.one;
   const x = () =>
@@ -160,12 +175,11 @@ function Call(props: { one: PlacedCall; state: SequenceState }) {
 export function SequenceSvg(props: { state: SequenceState }) {
   const placed = () => props.state.placed;
   return (
-    <svg
+    <SvgCanvas
       class={styles.svg}
-      viewBox={[0, 0, placed().width, placed().height].join(VIEW_BOX_SEPARATOR)}
       width={placed().width}
       height={placed().height}
-      aria-label={t(I18N_KEYS.SEQUENCE_SVG_LABEL)}
+      label={t(I18N_KEYS.SEQUENCE_SVG_LABEL)}
     >
       <Heads placed={placed()} />
       <For each={placed().bars}>
@@ -179,7 +193,8 @@ export function SequenceSvg(props: { state: SequenceState }) {
           />
         )}
       </For>
+      <For each={placed().returns}>{(one) => <Back one={one} />}</For>
       <For each={placed().calls}>{(one) => <Call one={one} state={props.state} />}</For>
-    </svg>
+    </SvgCanvas>
   );
 }

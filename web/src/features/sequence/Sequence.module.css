@@ -79,6 +79,10 @@
     fill: var(--muted);
 }
 
+.back .line {
+    stroke-dasharray: 3 4;
+}
+
 .presumed .line {
     stroke: var(--warn);
     stroke-dasharray: 5 4;

@@ -91,7 +91,6 @@ export const TAB_STOP = 0;
 /** The role of a part that holds others, the separator of a list of layers, and of a view box. */
 export const ROLE_GROUP = "group";
 export const LIST_SEPARATOR = ", ";
-export const VIEW_BOX_SEPARATOR = " ";
 
 /** Two, for halves and doubles of a size. */
 export const TWICE = 2;

@@ -38,6 +38,9 @@ export const GEOMETRY = {
   tail: 32,
 } as const;
 
+/** The two kinds of row of the diagram. */
+export const STEP = { call: "call", back: "back" } as const;
+
 /** Two, for halves. */
 export const TWICE = 2;
 /** The separator of the segments of a qualified name. */
@@ -57,7 +60,9 @@ export const MERMAID = {
   participant: "participant",
   as: "as",
   solid: "->>",
-  dashed: "-->>",
+  presumed: "--)",
+  back: "-->>",
+  backText: "return",
   indent: "  ",
   colon: ": ",
   lineEnd: "\n",

@@ -1,4 +1,4 @@
-import { GEOMETRY as G, NAME_SEPARATORS, PROBABLE, SHOW, TWICE, type Show } from "./consts";
+import { GEOMETRY as G, NAME_SEPARATORS, PROBABLE, SHOW, STEP, TWICE, type Show } from "./consts";
 import type { CallOut, Participant, SequenceAnswer } from "./types";
 
 /** An arrow with its place: the lifelines it joins and the row it stands in. */
@@ -19,6 +19,21 @@ export interface Bar {
   bottom: number;
 }
 
+/** The way back of a call: a dashed arrow from the callee to the caller, drawn when the callee
+ * has done its work. Calls inside one class and presumed calls (not followed) have none. */
+export interface PlacedReturn {
+  /** The number of the call it answers. */
+  number: number;
+  fromX: number;
+  toX: number;
+  y: number;
+}
+
+/** One row of the diagram: a call or the return of a call. */
+export type Step =
+  | { kind: typeof STEP.call; call: PlacedCall }
+  | { kind: typeof STEP.back; back: PlacedReturn; call: PlacedCall };
+
 export interface Placed {
   width: number;
   height: number;
@@ -26,6 +41,9 @@ export interface Placed {
   centres: number[];
   participants: Participant[];
   calls: PlacedCall[];
+  returns: PlacedReturn[];
+  /** The calls and returns in the order of the rows. */
+  steps: Step[];
   bars: Bar[];
 }
 
@@ -45,24 +63,57 @@ export function shortName(qualified: string): string {
   return parts[parts.length - 1] ?? qualified;
 }
 
+/** Whether a call gets an arrow back: it goes to another column and it is certain. */
+function answers(one: PlacedCall): boolean {
+  return !one.self && !one.presumed;
+}
+
+/** The rows of the diagram: the calls in order, and after the last call nested in a call its
+ * return. A bar of a call runs from its row to the last row before the next call that is not
+ * nested in it. */
+function rowsOf(calls: PlacedCall[]): { steps: Step[]; ends: number[] } {
+  const steps: Step[] = [];
+  const ends: number[] = calls.map(() => 0);
+  const open: number[] = [];
+  const y = () => G.firstRow + steps.length * G.rowStep;
+  const close = (at: number) => {
+    const one = calls[at];
+    if (one && answers(one)) {
+      steps.push({
+        kind: STEP.back,
+        call: one,
+        back: { number: one.call.number, fromX: one.toX, toX: one.fromX, y: y() },
+      });
+    }
+    ends[at] = steps.length - 1;
+  };
+  calls.forEach((one, at) => {
+    while (
+      open.length > 0 &&
+      (calls[open[open.length - 1] ?? 0]?.call.depth ?? 0) >= one.call.depth
+    ) {
+      close(open.pop() ?? 0);
+    }
+    one.y = y();
+    steps.push({ kind: STEP.call, call: one });
+    open.push(at);
+  });
+  while (open.length > 0) {
+    close(open.pop() ?? 0);
+  }
+  return { steps, ends };
+}
+
 /** The activation bars: one for the start over the whole diagram, one for each call from its row
- * to the row of the last call nested in it. */
-function barsOf(calls: PlacedCall[], centres: number[], bottom: number): Bar[] {
+ * to the row where it ends. */
+function barsOf(calls: PlacedCall[], ends: number[], bottom: number): Bar[] {
   const first = calls[0];
   const bars: Bar[] = first
     ? [{ x: first.fromX, top: G.firstRow - G.rowStep / TWICE, bottom }]
     : [];
   calls.forEach((placed, at) => {
-    let last = at;
-    while (calls[last + 1] && (calls[last + 1]?.call.depth ?? 0) > placed.call.depth) {
-      last += 1;
-    }
-    const reach = calls[last]?.y ?? placed.y;
-    bars.push({
-      x: centres[placed.call.to] ?? placed.toX,
-      top: placed.y,
-      bottom: reach + (last === at ? G.rowStep / TWICE : G.rowStep / TWICE),
-    });
+    const reach = G.firstRow + (ends[at] ?? 0) * G.rowStep;
+    bars.push({ x: placed.toX, top: placed.y, bottom: reach + G.nest });
   });
   return bars;
 }
@@ -79,15 +130,16 @@ export function place(answer: SequenceAnswer, show: Show): Placed {
   const slot = new Map(order.map((index, at) => [index, at] as const));
   const centres = order.map((_, at) => G.margin + G.headWidth / TWICE + at * G.columnStep);
   const x = (index: number) => centres[slot.get(index) ?? 0] ?? 0;
-  const placed: PlacedCall[] = calls.map((call, at) => ({
+  const placed: PlacedCall[] = calls.map((call) => ({
     call: { ...call, from: slot.get(call.from) ?? 0, to: slot.get(call.to) ?? 0 },
     fromX: x(call.from),
     toX: x(call.to),
-    y: G.firstRow + at * G.rowStep,
+    y: 0,
     self: call.from === call.to,
     presumed: isPresumed(call),
   }));
-  const bottom = G.firstRow + Math.max(calls.length, 1) * G.rowStep;
+  const { steps, ends } = rowsOf(placed);
+  const bottom = G.firstRow + Math.max(steps.length, 1) * G.rowStep;
   return {
     width:
       (centres[centres.length - 1] ?? 0) + G.headWidth / TWICE + G.margin + G.labelWidth / TWICE,
@@ -97,6 +149,8 @@ export function place(answer: SequenceAnswer, show: Show): Placed {
       .map((index) => answer.participants[index])
       .filter((one) => one !== undefined),
     calls: placed,
-    bars: barsOf(placed, centres, bottom),
+    returns: steps.flatMap((step) => (step.kind === STEP.back ? [step.back] : [])),
+    steps,
+    bars: barsOf(placed, ends, bottom),
   };
 }

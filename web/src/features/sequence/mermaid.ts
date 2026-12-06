@@ -1,4 +1,4 @@
-import { MERMAID, SHOW, type Show } from "./consts";
+import { MERMAID, SHOW, STEP, type Show } from "./consts";
 import { place, shortName } from "./layout";
 import type { SequenceAnswer } from "./types";
 
@@ -9,9 +9,13 @@ export function mermaidOf(answer: SequenceAnswer, show: Show = SHOW.all): string
   const heads = placed.participants.map(
     (one, at) => `${MERMAID.indent}${MERMAID.participant} ${id(at)} ${MERMAID.as} ${one.name}`,
   );
-  const arrows = placed.calls.map(
-    (one) =>
-      `${MERMAID.indent}${id(one.call.from)}${one.presumed ? MERMAID.dashed : MERMAID.solid}${id(one.call.to)}${MERMAID.colon}${shortName(one.call.callee.qualified_name)}`,
-  );
+  const arrows = placed.steps.map((step) => {
+    if (step.kind === STEP.back) {
+      return `${MERMAID.indent}${id(step.call.call.to)}${MERMAID.back}${id(step.call.call.from)}${MERMAID.colon}${MERMAID.backText}`;
+    }
+    const one = step.call;
+    const arrow = one.presumed ? MERMAID.presumed : MERMAID.solid;
+    return `${MERMAID.indent}${id(one.call.from)}${arrow}${id(one.call.to)}${MERMAID.colon}${shortName(one.call.callee.qualified_name)}`;
+  });
   return [MERMAID.head, ...heads, ...arrows].join(MERMAID.lineEnd);
 }

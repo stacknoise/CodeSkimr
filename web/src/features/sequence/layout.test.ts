@@ -67,6 +67,17 @@ describe("place", () => {
     expect(placed.participants.map((one) => one.name)).toEqual(["A", "B"]);
   });
 
+  it("answers a certain call between two columns after the calls nested in it", () => {
+    const placed = place(ANSWER, SHOW.all);
+    expect(placed.returns.map((one) => one.number)).toEqual([1]);
+    const back = placed.returns[0]!;
+    expect(back.y).toBeGreaterThan(placed.calls[1]!.y);
+    expect(back.y).toBeLessThan(placed.calls[2]!.y);
+    expect(back.fromX).toBe(placed.calls[0]!.toX);
+    expect(back.toX).toBe(placed.calls[0]!.fromX);
+    expect(placed.steps.map((step) => step.kind)).toEqual(["call", "call", "back", "call"]);
+  });
+
   it("makes a bar for the start and one for each call, spanning the calls nested in it", () => {
     const placed = place(ANSWER, SHOW.all);
     expect(placed.bars).toHaveLength(4);
@@ -81,11 +92,12 @@ describe("shortName and mermaidOf", () => {
     expect(shortName("crate::orders::place")).toBe("place");
   });
 
-  it("writes a dashed arrow for a presumed call", () => {
+  it("writes a dashed open arrow for a presumed call and a way back for a certain one", () => {
     const text = mermaidOf(ANSWER);
     expect(text).toContain("sequenceDiagram");
     expect(text).toContain("participant P1 as B");
     expect(text).toContain("P0->>P1: Get");
-    expect(text).toContain("P0-->>P2: Send");
+    expect(text).toContain("P0--)P2: Send");
+    expect(text).toContain("P1-->>P0: return");
   });
 });
