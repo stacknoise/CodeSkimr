@@ -58,6 +58,10 @@ Notes appear above the diagram when they apply: the file changed since the last 
 
 On the console, `codeskimr explain <symbol>` prints the same flow as an outline, one line per node with its kind, its lines and its ways out (`true 3, false 7`); `--json` gives the REST command `symbols.explain`. There is no MCP tool for it.
 
+## Sequence diagram
+
+For a selected function, method or constructor, the switch next to **Source | Explanation** also offers **Sequence**. It draws who calls whom: one column per class, one arrow per call, numbered in the order of the source text (not of a run). Calls of the called methods follow one step deeper, up to the chosen **Depth** (3 by default, at most 6). A call the program is sure about is a solid arrow. A call that could go to several symbols is a dashed arrow with the chip **Presumed**; it is not followed further, and its panel lists the possible targets. **Show** limits the picture to checked calls only. **Copy as Mermaid** puts the diagram on the clipboard as text. A click on an arrow shows the call in the panel, with a jump to the code. At most 200 calls are drawn; the line over the picture says how many were cut.
+
 ## Compare two symbols
 
 ![The page "Compare symbols" with two functions side by side](../../screenshots/symbol-compare/ui-compare-petrol.png)

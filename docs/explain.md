@@ -49,3 +49,9 @@ The tab "AI explanation" of the settings holds the switch, the provider (Anthrop
 ## Kept answers (ADR 0190)
 
 An explanation is kept per symbol, provider, model, level, language of the answer and hash of the text that was sent. The same call that confirms the digest of the preview gets the kept answer with `cached: true` and `sent: false`, and nothing goes out; a changed text, level or language is another key. `refresh: true` in the input asks the provider again and replaces the kept answer. The cache is the file `explain-ai-cache.json` in the data folder: only answers (which can quote parts of the code) and model names, never the text that was sent, at most 100 answers, none longer than 20 000 characters. `explain_ai.cache_clear` forgets them all.
+
+## Sequence diagram (`symbols.sequence`, ADR 0197)
+
+The calls a symbol makes, as data for the tab "Sequence" of the explorer. Input: `project`, `symbol` (id), `depth` (default 3, at most 6) and `include_presumed` (default true). Permission `read`, read only; it reads the usage index only, no source text.
+
+Answer: `start`, `depth`, `participants` (one per class or module owning a called symbol, in order of first appearance; the start symbol's owner is first), `calls` (in the order of the code, depth first: `from`, `to`, `symbol`, `path`, `line`, `column`, `depth`, `confidence`, `candidates`), `cut` (calls dropped by the limit of 200) and `stale`. Only a certain call is followed further; a presumed call (several possible targets) is listed with its candidates and not followed. A symbol already on the path is called once more but not expanded. There is no MCP tool.

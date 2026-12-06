@@ -58,6 +58,10 @@ Kästen und Zeilen sind verknüpft: Ein Klick auf einen Kasten markiert seine Ze
 
 Auf der Konsole gibt `codeskimr explain <Symbol>` denselben Ablauf als Gliederung aus, eine Zeile je Knoten mit Art, Zeilen und Wegen hinaus (`wahr 3, falsch 7`); `--json` gibt den REST-Befehl `symbols.explain`. Ein MCP-Werkzeug dafür gibt es nicht.
 
+## Sequenzdiagramm
+
+Für eine gewählte Funktion, Methode oder einen Konstruktor bietet der Umschalter neben **Quelltext | Erklärung** auch **Sequenz**. Das Bild zeigt, wer wen aufruft: eine Spalte je Klasse, ein Pfeil je Aufruf, nummeriert in der Reihenfolge des Quelltexts (nicht eines Programmlaufs). Aufrufe der aufgerufenen Methoden folgen eine Stufe tiefer, bis zur gewählten **Tiefe** (Standard 3, höchstens 6). Ein sicherer Aufruf ist ein durchgezogener Pfeil. Ein Aufruf, der an mehrere Symbole gehen könnte, ist ein gestrichelter Pfeil mit dem Chip **Vermutet**; ihm wird nicht weiter gefolgt, und das Feld daneben nennt die möglichen Ziele. **Zeigen** beschränkt das Bild auf geprüfte Aufrufe. **Als Mermaid kopieren** legt das Diagramm als Text in die Zwischenablage. Ein Klick auf einen Pfeil zeigt den Aufruf im Feld, mit Sprung zum Code. Es werden höchstens 200 Aufrufe gezeichnet; die Zeile über dem Bild sagt, wie viele fehlen.
+
 ## Zwei Symbole vergleichen
 
 ![Die Seite „Symbole vergleichen“ mit zwei Funktionen nebeneinander](../../screenshots/symbol-compare/ui-compare-petrol.png)

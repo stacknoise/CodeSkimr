@@ -1,0 +1,65 @@
+import { I18N_KEYS } from "../../shared/i18n/keys";
+
+/** The command of the view (crates/app/src/ui_commands/consts.rs). */
+export const COMMAND = "symbols.sequence";
+
+/** The depths the choice offers; the server keeps them within its own maximum. */
+export const DEPTHS = [1, 2, 3, 4, 5, 6] as const;
+export const DEFAULT_DEPTH = 3;
+
+/** What the choice "Show" can be: checked and presumed calls, or the checked ones only. */
+export const SHOW = { all: "all", checked: "checked" } as const;
+export type Show = (typeof SHOW)[keyof typeof SHOW];
+export const SHOW_OPTIONS = [
+  { value: SHOW.all, label: I18N_KEYS.SEQUENCE_SHOW_ALL },
+  { value: SHOW.checked, label: I18N_KEYS.SEQUENCE_SHOW_CHECKED },
+] as const;
+
+/** How the server names the confidence of a call. */
+export const PROBABLE = "probable";
+
+/** Layout units of the diagram. */
+export const GEOMETRY = {
+  margin: 24,
+  columnStep: 176,
+  headWidth: 140,
+  headHeight: 44,
+  firstRow: 84,
+  rowStep: 48,
+  barWidth: 10,
+  badge: 10,
+  nest: 6,
+  loopWidth: 36,
+  loopHeight: 22,
+  headLength: 9,
+  headHalf: 5,
+  labelWidth: 220,
+  labelHeight: 20,
+  tail: 32,
+} as const;
+
+/** Two, for halves. */
+export const TWICE = 2;
+/** The separator of the segments of a qualified name. */
+export const NAME_SEPARATORS = /::|\./;
+/** The roles and keys of the parts that can be pressed. */
+export const ROLE_BUTTON = "button";
+export const KEYS_PRESS = ["Enter", " "] as const;
+export const TAB_STOP = 0;
+/** The suffix after a called name in a label. */
+export const CALL_MARK = "()";
+export const VIEW_BOX_SEPARATOR = " ";
+export const POINT_SEPARATOR = ",";
+
+/** The words of the Mermaid text. */
+export const MERMAID = {
+  head: "sequenceDiagram",
+  participant: "participant",
+  as: "as",
+  solid: "->>",
+  dashed: "-->>",
+  indent: "  ",
+  colon: ": ",
+  lineEnd: "\n",
+  id: "P",
+} as const;
