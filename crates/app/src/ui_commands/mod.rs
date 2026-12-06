@@ -87,6 +87,7 @@ use person::AuthMe;
 pub(crate) use person::current_person;
 #[cfg(test)]
 pub(crate) use person::person_name;
+mod hotspots;
 #[cfg(test)]
 mod person_tests;
 mod preferences;
@@ -245,6 +246,7 @@ use graph::{GraphLayers, GraphPorts};
 use graph_module_places::GraphModulePlaces;
 use graph_modules::GraphModules;
 use highlight::CodeHighlight;
+use hotspots::{HotspotPorts, StatsHotspotSeries, StatsHotspots};
 use indexers::ListIndexers;
 pub(crate) use instructions::{
     GetInput, GetOut, InstructionPorts, InstructionsGet, InstructionsList,
@@ -1096,6 +1098,8 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
 fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
+    api.expose::<StatsHotspots>()?;
+    api.expose::<StatsHotspotSeries>()?;
     api.expose::<ScansList>()?;
     api.expose::<SnapshotsList>()?;
     api.expose::<ScansCompare>()?;
@@ -1819,7 +1823,19 @@ fn register_stats(
             activity: Some(activity.clone()),
         },
     )?;
-    add(registry, StatsRanking { ports })
+    add(registry, StatsRanking { ports })?;
+    let hotspots = Arc::new(HotspotPorts {
+        projects: store.clone(),
+        history: store.clone(),
+        thresholds: config.metrics.clone(),
+    });
+    add(
+        registry,
+        StatsHotspots {
+            ports: Arc::clone(&hotspots),
+        },
+    )?;
+    add(registry, StatsHotspotSeries { ports: hotspots })
 }
 
 fn usages_ports(store: &Arc<SqliteStore>, max_depth: u32) -> Arc<UsagesPorts> {

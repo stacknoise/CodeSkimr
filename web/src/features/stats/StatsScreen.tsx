@@ -14,6 +14,8 @@ import { projectBusy } from "../projects/busy";
 import { projects, refreshProjects } from "../projects/projects";
 import { BareButton } from "../../shared/ui/Button";
 import { Histogram, Hotspots } from "./Charts";
+import { HotspotsView } from "./HotspotsView";
+import { hotspots, hotWindow } from "./hotspots";
 import {
   COUNTER_TONE,
   KEY,
@@ -317,7 +319,7 @@ function useRankingKeys(project: () => number | null) {
     if (event.defaultPrevented || modified || isTyping(event.target)) {
       return;
     }
-    if (statsTab() === TAB.overview) {
+    if (statsTab() === TAB.overview || statsTab() === TAB.hotspots) {
       return;
     }
     if (event.key === KEY.up || event.key === KEY.down) {
@@ -346,6 +348,7 @@ function useLoading(project: () => number | null) {
     statsLanguage(),
     statsOrder(),
     statsAssessment(),
+    hotWindow(),
   ];
   createEffect(
     on(wanted, () => {
@@ -424,7 +427,10 @@ function Body(props: { project: number; tab: Tab }) {
           </Show>
         )}
       </Match>
-      <Match when={props.tab !== TAB.overview && statsRanking()}>
+      <Match when={props.tab === TAB.hotspots && hotspots()}>
+        {(answer) => <HotspotsView project={props.project} answer={answer()} />}
+      </Match>
+      <Match when={props.tab !== TAB.overview && props.tab !== TAB.hotspots && statsRanking()}>
         {(answer) => (
           <Show
             when={answer().snapshot !== null}
