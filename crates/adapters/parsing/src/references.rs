@@ -51,6 +51,8 @@ struct Occurrence<'t> {
     text: Option<String>,
     /// For an import: the module it comes from, as written without the quotes (ADR 0146).
     module: Option<String>,
+    /// For a call: the byte range of its argument list and the number of arguments in it (ADR 0191).
+    arguments: Option<(Range<usize>, u16)>,
 }
 
 /// Everything the query reports about a file, in the order it was found.
@@ -63,6 +65,8 @@ struct Facts<'t> {
     scopes: Vec<Range<usize>>,
     /// Byte ranges of names that are no occurrence (`@not_reference`).
     vetoed: HashSet<Range<usize>>,
+    /// Byte ranges of argument lists that hold a spread: their number is not known (ADR 0191).
+    spreads: HashSet<Range<usize>>,
 }
 
 /// The roles that the captures of one match play.
@@ -79,6 +83,8 @@ struct Roles<'t> {
     file_bound: bool,
     not_reference: Option<Node<'t>>,
     module: Option<Node<'t>>,
+    arguments: Option<Node<'t>>,
+    spread: Option<Node<'t>>,
 }
 
 impl<'t> Roles<'t> {
@@ -102,6 +108,8 @@ impl<'t> Roles<'t> {
                 Some(Capture::FileBound) => roles.file_bound = true,
                 Some(Capture::NotReference) => roles.not_reference = Some(node),
                 Some(Capture::Module) => roles.module = Some(node),
+                Some(Capture::Arguments) => roles.arguments = Some(node),
+                Some(Capture::Spread) => roles.spread = Some(node),
                 _ => {}
             }
         }
@@ -121,6 +129,9 @@ impl<'t> Facts<'t> {
     }
 
     fn take(&mut self, ctx: &SymbolContext<'_>, roles: &Roles<'t>) {
+        if let Some(node) = roles.spread {
+            self.spreads.insert(node.byte_range());
+        }
         if let Some(node) = roles.not_reference {
             self.vetoed.insert(node.byte_range());
         }
@@ -174,6 +185,7 @@ impl<'t> Facts<'t> {
                 bound: roles.file_bound,
                 text: None,
                 module,
+                arguments: argument_count(roles.arguments),
             });
             return;
         };
@@ -184,6 +196,7 @@ impl<'t> Facts<'t> {
                 bound: false,
                 text: Some(name),
                 module: None,
+                arguments: None,
             });
         }
     }
@@ -254,9 +267,19 @@ pub fn extract(
     };
     let mut facts = Facts::collect(ctx, vocabulary, root);
     let vetoed = std::mem::take(&mut facts.vetoed);
+    let spreads = std::mem::take(&mut facts.spreads);
     facts
         .occurrences
         .retain(|o| !vetoed.contains(&o.name.byte_range()));
+    for occurrence in &mut facts.occurrences {
+        if occurrence
+            .arguments
+            .as_ref()
+            .is_some_and(|(list, _)| spreads.contains(list))
+        {
+            occurrence.arguments = None;
+        }
+    }
     facts.occurrences = expand(ctx, table, std::mem::take(&mut facts.occurrences));
     let scopes = Scopes::new(&facts.scopes, facts.declarations.clone());
     let called = names_of_kind(&facts.occurrences, ReferenceKind::Call);
@@ -318,6 +341,7 @@ fn named<'t>(occurrence: &Occurrence<'t>, name: &str) -> Occurrence<'t> {
         bound: false,
         text: Some(name.to_owned()),
         module: occurrence.module.clone(),
+        arguments: occurrence.arguments.clone(),
     }
 }
 
@@ -394,6 +418,18 @@ fn names_of_kind(occurrences: &[Occurrence<'_>], kind: ReferenceKind) -> HashSet
         .collect()
 }
 
+/// The byte range of the argument list and the number of its arguments: its named children that
+/// are no comments (ADR 0191).
+fn argument_count(list: Option<Node<'_>>) -> Option<(Range<usize>, u16)> {
+    let list = list?;
+    let mut cursor = list.walk();
+    let count = list
+        .named_children(&mut cursor)
+        .filter(|child| !child.is_extra())
+        .count();
+    Some((list.byte_range(), u16::try_from(count).ok()?))
+}
+
 fn pending_reference(
     ctx: &SymbolContext<'_>,
     table: &SymbolTable,
@@ -433,6 +469,7 @@ fn pending_reference(
             Some(seen) => receiver_of(seen, scopes),
             None => free_receiver(ctx, from.kind, occurrence.kind),
         },
+        arguments: occurrence.arguments.as_ref().map(|(_, count)| *count),
     }))
 }
 

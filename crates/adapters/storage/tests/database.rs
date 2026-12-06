@@ -139,6 +139,7 @@ fn scan_with_every_table(snapshot: u64, base: u64) -> SnapshotData {
     scan.parse_micros = vec![(LanguageId::new("csharp").unwrap(), base)];
     add_notes_of_the_scan(&mut scan, base);
     scan.pending = vec![PendingReference {
+        arguments: None,
         from: SymbolId::new(base + 2),
         file: FileId::new(base),
         span: common::span(2),

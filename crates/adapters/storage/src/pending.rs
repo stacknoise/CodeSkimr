@@ -214,6 +214,9 @@ fn decode(raw: Raw) -> StorageResult<PendingReference> {
         kind: label_from::<ReferenceKind>(&kind)?,
         target: QualifiedName::new(target)?,
         receiver: receiver_of(receiver.as_deref(), receiver_name)?,
-        arguments: arguments.map(u16::try_from).transpose().map_err(|_| StorageError::OutOfRange)?,
+        arguments: arguments
+            .map(u16::try_from)
+            .transpose()
+            .map_err(|_| StorageError::OutOfRange)?,
     })
 }

@@ -1013,6 +1013,7 @@ mod cases {
         )
         .unwrap();
         PendingReference {
+            arguments: None,
             from: SymbolId::new(1),
             file: FileId::new(file),
             span,

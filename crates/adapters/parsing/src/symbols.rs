@@ -212,6 +212,8 @@ impl<'t> Parts<'t> {
             | Capture::FileBound
             | Capture::NotReference
             | Capture::Module
+            | Capture::Arguments
+            | Capture::Spread
             | Capture::Helper => {}
         }
     }

@@ -79,6 +79,7 @@ mod tests {
     ) -> PendingReference {
         let position = Position { line: 1, column: 1 };
         PendingReference {
+            arguments: None,
             from,
             file: FileId::new(file),
             span: Span::new(position, position).expect("span"),

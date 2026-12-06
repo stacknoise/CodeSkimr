@@ -304,6 +304,7 @@ impl FileAnalyzer for World {
         };
         let symbol = stem_symbol(request, &file)?;
         let pending = vec![PendingReference {
+            arguments: None,
             from: symbol.id,
             file: file.id,
             span: span()?,
@@ -1190,6 +1191,7 @@ fn old_call(id: u64, to: u64) -> Result<Reference, CodedError> {
 /// `id`.
 fn old_name(target: &str, id: u32) -> Result<PendingReference, CodedError> {
     Ok(PendingReference {
+        arguments: None,
         from: SymbolId::new(200),
         file: FileId::new(100),
         span: span_at(id)?,
