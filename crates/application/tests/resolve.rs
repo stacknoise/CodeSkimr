@@ -461,6 +461,61 @@ mod tests {
         assert_eq!(found, [declared[1]]);
     }
 
+    /// The targets of a call of `Add` with `given` arguments (`None`: not counted) from
+    /// `Order.Save`, when the project has overloads `Add` with the argument ranges `ranges`.
+    fn call_of_add(
+        ranges: &[(Option<u16>, Option<u16>)],
+        given: Option<u16>,
+    ) -> (Vec<SymbolId>, Vec<Reference>) {
+        let mut shop = shop();
+        let overloads: Vec<SymbolId> = ranges
+            .iter()
+            .map(|(fewest, most)| {
+                let id = shop
+                    .table
+                    .add(SymbolKind::Method, "Shop.Order.Add", Some(shop.order), 2);
+                let symbol = shop.table.symbols.last_mut().expect("added");
+                symbol.min_arguments = *fewest;
+                symbol.max_arguments = *most;
+                id
+            })
+            .collect();
+        let mut call = occurrence(shop.save, 2, ReferenceKind::Call, "Add");
+        call.arguments = given;
+        (overloads, resolve(&shop.table, &[call]))
+    }
+
+    #[test]
+    fn a_call_reaches_only_the_overloads_that_take_its_number_of_arguments() {
+        let ranges = [(Some(1), Some(1)), (Some(2), Some(2)), (Some(1), Some(3))];
+        let (overloads, found) = call_of_add(&ranges, Some(2));
+        assert_eq!(targets(&found), [overloads[1], overloads[2]]);
+    }
+
+    #[test]
+    fn one_fitting_overload_is_the_certain_target() {
+        let ranges = [(Some(1), Some(1)), (Some(2), Some(2))];
+        let (overloads, found) = call_of_add(&ranges, Some(2));
+        assert_eq!(targets(&found), [overloads[1]]);
+        assert_eq!(found[0].confidence, Confidence::Certain);
+    }
+
+    #[test]
+    fn a_call_that_no_overload_takes_keeps_all_of_them() {
+        let ranges = [(Some(1), Some(1)), (Some(2), Some(2))];
+        let (overloads, found) = call_of_add(&ranges, Some(5));
+        assert_eq!(targets(&found), overloads);
+    }
+
+    #[test]
+    fn an_uncounted_call_and_an_overload_without_a_range_are_never_ruled_out() {
+        let ranges = [(Some(1), Some(1)), (None, None)];
+        let (overloads, found) = call_of_add(&ranges, None);
+        assert_eq!(targets(&found), overloads);
+        let (overloads, found) = call_of_add(&ranges, Some(4));
+        assert_eq!(targets(&found), [overloads[1]]);
+    }
+
     #[test]
     fn unknown_names_and_the_same_occurrence_twice_give_one_or_no_reference() {
         let shop = shop();
