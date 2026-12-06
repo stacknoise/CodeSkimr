@@ -10,6 +10,13 @@ use crate::manifest::ArgumentRules;
 /// The parameter list opens right behind the name.
 const LIST_OPENER: char = '(';
 
+/// Whether `parameter` starts with one of `markers`.
+fn starts_with_any(markers: &[String], parameter: &str) -> bool {
+    markers
+        .iter()
+        .any(|marker| parameter.starts_with(marker.as_str()))
+}
+
 impl ArgumentRules {
     /// The range for the callable `name` whose header is `signature`: the number of parameters
     /// without a default, and the number of all of them (`None` if one is variadic). `(None, None)`
@@ -20,7 +27,7 @@ impl ArgumentRules {
         };
         let counted: Vec<String> = signature_parameters(list)
             .into_iter()
-            .filter(|parameter| !self.starts_with_any(&self.receiver, parameter))
+            .filter(|parameter| !starts_with_any(&self.receiver, parameter))
             .collect();
         let required = counted
             .iter()
@@ -32,12 +39,6 @@ impl ArgumentRules {
             u16::try_from(required).ok(),
             most.and_then(|n| u16::try_from(n).ok()),
         )
-    }
-
-    fn starts_with_any(&self, markers: &[String], parameter: &str) -> bool {
-        markers
-            .iter()
-            .any(|marker| parameter.starts_with(marker.as_str()))
     }
 
     fn is_variadic(&self, parameter: &str) -> bool {

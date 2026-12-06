@@ -242,7 +242,7 @@ impl<'t> Parts<'t> {
 }
 
 fn collect<'t>(ctx: &SymbolContext<'_>, root: Node<'t>) -> Vec<Declaration<'t>> {
-    let vocabulary = &ctx.pack.symbols;
+    let vocabulary = &ctx.pack.queries.symbols;
     let mut cursor = QueryCursor::new();
     let mut matches = cursor.matches(&vocabulary.query, root, ctx.source.as_bytes());
     let mut found = Vec::new();

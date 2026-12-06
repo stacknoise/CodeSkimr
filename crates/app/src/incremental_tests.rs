@@ -285,7 +285,7 @@ fn places_with_several_candidates_are_one_warning_in_both_ways_of_scanning() {
     let first = session.scan_quick(ScanMode::Full).unwrap();
     assert_eq!(warnings_of(&first), Vec::<(String, u64)>::new());
     // `Target.Do()` in `Caller.cs` and in `Util.cs` now matches two overloads.
-    let overloads = "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do(int n) { }\n}\n";
+    let overloads = "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do<T>() { }\n}\n";
     apply(&folder, &[("Target.cs", Some(overloads))]);
     let incremental = session.scan_quick(ScanMode::Incremental).unwrap();
     let expected = vec![("RES-301".to_owned(), 2)];
@@ -299,7 +299,7 @@ fn places_with_several_candidates_are_one_warning_in_both_ways_of_scanning() {
 /// the overload goes. After every step it is the one of a full scan.
 #[test]
 fn the_count_of_ambiguous_places_follows_a_full_scan_over_several_scans() {
-    let overloads = "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do(int n) { }\n}\n";
+    let overloads = "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do<T>() { }\n}\n";
     let one = "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n}\n";
     let other = "namespace Demo;\n\npublic class Other\n{\n    public void New() { }\n}\n";
     let util = "namespace Demo;\n\npublic class Util\n{\n    public void Work()\n    {\n        Target.Do();\n        Target.Do();\n    }\n}\n";
@@ -320,7 +320,7 @@ fn an_added_overload_is_found_by_the_unchanged_callers() {
     assert_same(&[(
         "Target.cs",
         Some(
-            "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do(int x) { }\n}\n",
+            "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do<T>() { }\n}\n",
         ),
     )]);
 }

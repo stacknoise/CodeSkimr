@@ -138,7 +138,7 @@ impl TreeSitterAnalyzer {
         table: &SymbolTable,
         lines: &[LineKind],
     ) -> Counted {
-        let query = (pack.metrics.as_ref(), &self.exempt_calls);
+        let query = (pack.queries.metrics.as_ref(), &self.exempt_calls);
         metrics::counts_of(query, root, original, table, lines)
     }
 

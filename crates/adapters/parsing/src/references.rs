@@ -262,7 +262,7 @@ pub fn extract(
     root: Node<'_>,
     table: &SymbolTable,
 ) -> Result<Vec<PendingReference>, ParsingError> {
-    let Some(vocabulary) = &ctx.pack.references else {
+    let Some(vocabulary) = &ctx.pack.queries.references else {
         return Ok(Vec::new());
     };
     let mut facts = Facts::collect(ctx, vocabulary, root);

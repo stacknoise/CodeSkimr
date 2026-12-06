@@ -169,8 +169,6 @@ pub fn symbol(
     Symbol {
         is_test: false,
         is_entry: false,
-        min_arguments: None,
-        max_arguments: None,
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind,
@@ -178,6 +176,8 @@ pub fn symbol(
         qualified_name: QualifiedName::new(format!("App.{name}")).expect("qualified name"),
         parent: None,
         visibility: None,
+        min_arguments: None,
+        max_arguments: None,
         is_static: false,
         span: span(start, end),
         signature: None,

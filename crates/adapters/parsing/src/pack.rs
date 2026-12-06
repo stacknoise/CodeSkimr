@@ -80,9 +80,21 @@ pub struct LanguagePack {
     pub(crate) identifier_nodes: HashSet<String>,
     pub(crate) literal_nodes: HashSet<String>,
     pub(crate) visibility: Visibilities,
+    pub(crate) queries: Queries,
+}
+
+/// The compiled queries of a pack.
+pub(crate) struct Queries {
     pub(crate) symbols: Vocabulary,
     pub(crate) references: Option<Vocabulary>,
     pub(crate) metrics: Option<MetricsQuery>,
+}
+
+/// The compiled parts of a pack that its manifest does not give (see [`LanguagePack::assemble`]).
+struct Built<'a> {
+    language: Language,
+    queries: Queries,
+    folder: &'a str,
 }
 
 impl LanguagePack {
@@ -113,48 +125,64 @@ impl LanguagePack {
             text(SYMBOLS_QUERY_FILE)?.ok_or_else(|| invalid(SYMBOLS_QUERY_FILE.to_owned()))?;
         let references = text(REFERENCES_QUERY_FILE)?;
         let metrics = text(METRICS_QUERY_FILE)?;
-        // Compiling a query of a full-tier pack takes long, so the three compile side by side.
+        let sources = (symbols, references, metrics);
+        let queries = Self::compile_queries(&language, sources, &folder)?;
+        Self::assemble(
+            manifest,
+            Built {
+                language,
+                queries,
+                folder: &folder,
+            },
+        )
+    }
+
+    /// Compiles the queries of a pack. Compiling a query of a full-tier pack takes long, so the
+    /// three compile side by side.
+    fn compile_queries(
+        language: &Language,
+        (symbols, references, metrics): (String, Option<String>, Option<String>),
+        folder: &str,
+    ) -> Result<Queries, ParsingError> {
         let (symbols, references, metrics) = thread::scope(|scope| {
-            let symbols = compiling(scope, &folder, || compile(&language, &symbols, &folder));
-            let references = compiling(scope, &folder, || {
+            let symbols = compiling(scope, folder, || compile(language, &symbols, folder));
+            let references = compiling(scope, folder, || {
                 references
-                    .map(|source| compile(&language, &source, &folder))
+                    .map(|source| compile(language, &source, folder))
                     .transpose()
             });
-            let metrics = compiling(scope, &folder, || {
+            let metrics = compiling(scope, folder, || {
                 metrics
-                    .map(|source| load_metrics(&language, &source, &folder))
+                    .map(|source| load_metrics(language, &source, folder))
                     .transpose()
             });
             (
-                joined(symbols, &folder),
-                joined(references, &folder),
-                joined(metrics, &folder),
+                joined(symbols, folder),
+                joined(references, folder),
+                joined(metrics, folder),
             )
         });
         // The first failure in the order of the files is reported, whichever thread was first.
-        let (symbols, references, metrics) = (symbols?, references?, metrics?);
-        Self::assemble(manifest, language, (symbols, references, metrics), &folder)
+        Ok(Queries {
+            symbols: symbols?,
+            references: references?,
+            metrics: metrics?,
+        })
     }
 
-    fn assemble(
-        manifest: PackManifest,
-        language: Language,
-        (symbols, references, metrics): (Vocabulary, Option<Vocabulary>, Option<MetricsQuery>),
-        folder: &str,
-    ) -> Result<Self, ParsingError> {
-        let invalid = |reason: String| ParsingError::invalid(folder, reason);
+    fn assemble(manifest: PackManifest, built: Built<'_>) -> Result<Self, ParsingError> {
+        let invalid = |reason: String| ParsingError::invalid(built.folder, reason);
         Ok(Self {
             visibility: Visibilities::resolve(manifest.visibility).map_err(invalid)?,
             kinds_by_parent: parent_kinds(manifest.kinds_by_parent).map_err(invalid)?,
             family: manifest.family.unwrap_or_else(|| manifest.id.clone()),
-            id: pack_id(&manifest.id, folder)?,
+            id: pack_id(&manifest.id, built.folder)?,
             tier: manifest.tier,
             extensions: manifest.extensions,
             project_files: manifest.manifest_files,
             test_files: test_files(&manifest.test_patterns).map_err(invalid)?,
             test_patterns: manifest.test_patterns,
-            language,
+            language: built.language,
             separator: manifest.separator,
             file_in_names: manifest.file_in_names,
             namespace: manifest.namespace,
@@ -180,9 +208,7 @@ impl LanguagePack {
             body_nodes: manifest.body_nodes.into_iter().collect(),
             identifier_nodes: manifest.identifier_nodes.into_iter().collect(),
             literal_nodes: manifest.literal_nodes.into_iter().collect(),
-            symbols,
-            references,
-            metrics,
+            queries: built.queries,
         })
     }
 
