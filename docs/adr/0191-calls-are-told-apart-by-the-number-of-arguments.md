@@ -26,5 +26,5 @@ What is known at a call site without types: the number of arguments. What is kno
 
 - Fewer wrong uses of overloads, fewer `probable`, a better `find_unused` for overloaded methods.
 - A new column in the table of the names as written: the next incremental scan after the update is a full one (the naming-rules record already forces that for a pack change). The release notes (changelog) say so, as for the change of #1419.
-- Extension methods, `using static` and chains (the rest of #74) are not part of this ADR.
+- The resolution of extension methods, `using static` and chains (the rest of #74) is not part of this ADR; the rule only keeps them out of its way (the receiver parameter is not counted).
 - Risk: a parameter list the reader cannot parse is kept, so it can only lose precision, not recall. Optional parameters and `params` are handled by the rule above; a missed variadic marker of a pack would drop a right candidate, which is why the first measurement is a condition of the merge of the implementation.
