@@ -33,6 +33,14 @@ Die Ebene „Module“ in der Werkzeugleiste zeigt die Namespaces des Projekts a
 
 Mehr Module als `graph.max_modules` werden nicht gezeichnet und nicht aufgelistet (die am meisten verwendeten bleiben); Zyklen und die beiden Listen zählen immer alle Module. Der Knopf „Die Stellen zeigen“ unter einer Abhängigkeit, die einen Zyklus beendet oder gegen die Schichtung geht, listet die Stellen dieser Abhängigkeit: Datei und Zeile, und welches Symbol des einen Moduls welches Symbol des anderen nutzt. Es sind höchstens `graph.max_places`; wie viele mehr es gibt, steht dabei. Dieselben Zahlen gibt es auf der Kommandozeile (`codeskimr modules`, `--json` für Skripte; `--from` und `--to` nennen eine Abhängigkeit und listen ihre Stellen) und für Agenten (`get_dependencies` mit `level` `module`; `from_module` und `to_module` nennen eine Abhängigkeit).
 
+## Matrix
+
+Der Umschalter „Ansicht“ links in der Werkzeugleiste wechselt von der Karte zur **Matrix** (ADR 0192). Die Matrix gibt es für die Ebene „Module“; auf einer anderen Ebene ist der Eintrag ausgegraut, und der Tooltip sagt warum.
+
+Die Matrix ist eine Tabelle mit denselben Modulen als Zeilen und als Spalten. Eine Zeile nutzt eine Spalte, und die Zahl im Feld ist, wie viele Stellen sie nutzen. Die Module sind nach Schichten gruppiert, zuerst die Schicht, die alle anderen nutzen, und innerhalb einer Schicht stehen die Module vorn, die nichts nutzen. Eine Abhängigkeit in der gewollten Richtung liegt darum unter der Diagonale, eine Abhängigkeit zurück darüber. Ein Feld, das die Schichten verletzt, ist rot, ein Feld in einem Zyklus hat einen orangen Rahmen, und die Farbe der übrigen Felder wird mit der Zahl der Verwendungen kräftiger. Die Zahl steht immer im Feld.
+
+Ein Klick (oder die Pfeiltasten) wählt ein Feld; die Seitenleiste nennt die beiden Module, die Zahl der Verwendungen, die Zahl in Gegenrichtung, ob die Beziehung erlaubt ist, zu einem Zyklus gehört oder ein Verstoß ist, und die Schichten, und sie listet die Stellen im Code. „Nach Schichten gruppieren“ lässt sich ausschalten, das Suchfeld markiert passende Module und blendet die anderen ab, und „Als Markdown kopieren“ kopiert die Tabelle. Die Matrix zeigt die Module der Ebene „Module“ und wie diese höchstens `graph.max_modules` davon.
+
 ## Bekannte Grenzen
 
 Eine Zeile unter der Karte sagt, wenn Importe ein Paket desselben Cargo-Workspace nennen, aber kein Symbol daraus (zum Beispiel weil der Build das Symbol erzeugt), mit der Zahl und den Paketen. Die Karte zählt so einen Import als eine Abhängigkeit auf das Paket als Ganzes: die Linien sind vollständig, was vom Paket genutzt wird, bleibt aber unbekannt. `get_architecture` und `check_rules` nennen dieselben Zahlen als `unresolved_uses`.

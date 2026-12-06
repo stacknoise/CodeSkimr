@@ -10,7 +10,8 @@ import {
 } from "../annotations/flags";
 import { LayersHint } from "../layers/LayersHint";
 import { typeChosenIn } from "../explorer/explorer";
-import { LEVEL } from "./consts";
+import { LEVEL, VIEW } from "./consts";
+import { MatrixScreen } from "./MatrixScreen";
 import {
   graphData,
   graphFailed,
@@ -18,6 +19,8 @@ import {
   graphDepth,
   graphFocus,
   graphLevel,
+  graphView,
+  setGraphView,
   modulesInfo,
   setGraphDepth,
   setGraphNamespace,
@@ -186,6 +189,8 @@ function MapToolbar(props: { state: MapState; actions: Actions }) {
       onViolationsOnly={state.setViolationsOnly}
       critical={criticalSwitches()}
       onFit={state.fitView}
+      view={graphView()}
+      onView={setGraphView}
     />
   );
 }
@@ -321,6 +326,11 @@ function Panels(props: { state: MapState; actions: Actions; current: GraphData }
   );
 }
 
+/** Whether the matrix is drawn: it is chosen and the level is the one of the modules (ADR 0192). */
+function matrixShown(): boolean {
+  return graphView() === VIEW.matrix && graphLevel() === LEVEL.modules;
+}
+
 /** What is drawn once a project is chosen and the graph did not fail. */
 function Loaded(props: { state: MapState; actions: Actions }) {
   const { state } = props;
@@ -336,10 +346,17 @@ function Loaded(props: { state: MapState; actions: Actions }) {
       }
     >
       {(current) => (
-        <>
-          <MapPane state={state} actions={props.actions} current={current()} />
-          <Panels state={state} actions={props.actions} current={current()} />
-        </>
+        <Show
+          when={matrixShown() && state.project()}
+          fallback={
+            <>
+              <MapPane state={state} actions={props.actions} current={current()} />
+              <Panels state={state} actions={props.actions} current={current()} />
+            </>
+          }
+        >
+          {(project) => <MatrixScreen project={project()} />}
+        </Show>
       )}
     </Show>
   );
