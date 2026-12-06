@@ -102,8 +102,8 @@ pub use module_graph::{
     ModuleCoupling, ModuleCycle, ModuleRisk, RiskLimits, find_cycles, find_risks, module_coupling,
 };
 pub use namespace_graph::{
-    NamespaceEdge, NamespaceGraph, NamespaceNode, NamespaceOwners, leading_segments, name_parts,
-    namespace_graph,
+    FileOf, NamespaceEdge, NamespaceGraph, NamespaceNode, NamespaceOwners, leading_segments,
+    name_parts, namespace_graph, namespace_graph_with_files,
 };
 pub use pattern_find::{MemberFacts, PatternPlace, PatternsFound, TypeFacts, find_patterns};
 pub use pattern_rule::{PatternCertainty, PatternRole, PatternRule, PatternShape};
