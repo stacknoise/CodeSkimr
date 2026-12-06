@@ -215,6 +215,24 @@ pub struct EntryPointRules {
     pub prefixes: Vec<String>,
 }
 
+/// How a pack reads the parameter list of a callable for the number of arguments a call can pass
+/// (ADR 0191). Each entry is a text that the parameter, as written in the signature, starts with
+/// (`variadic`, `receiver`) or contains (`defaults`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArgumentRules {
+    /// A parameter that takes any number of arguments (`params `, `vararg `, `...`).
+    #[serde(default)]
+    pub variadic: Vec<String>,
+    /// A parameter that has a default value (` = `): a call may leave it out.
+    #[serde(default)]
+    pub defaults: Vec<String>,
+    /// A parameter that stands for the receiver of an extension method (`this `): the call writes
+    /// it in front of the dot, so it is not counted.
+    #[serde(default)]
+    pub receiver: Vec<String>,
+}
+
 /// The source preparations of a pack (`blank = { ... }` in `language.toml`): each one replaces a
 /// part the grammar cannot read by spaces of the same width.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -461,6 +479,10 @@ pub struct PackManifest {
     /// the language has none.
     #[serde(default)]
     pub entry_points: Option<EntryPointRules>,
+    /// How the parameters of a callable give the number of arguments of a call (ADR 0191); without
+    /// it a pack counts nothing and no overload is ruled out.
+    #[serde(default)]
+    pub arguments: Option<ArgumentRules>,
 }
 
 impl PackManifest {

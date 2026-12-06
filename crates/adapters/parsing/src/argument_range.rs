@@ -1,0 +1,128 @@
+//! The fewest and the most arguments a call of a callable can pass (ADR 0191).
+//!
+//! Read from the header of the declaration with the markers of the pack: nothing is evaluated.
+//! Whatever is not clear gives no range, and a symbol without a range is never ruled out.
+
+use codeskimr_domain::signature_parameters;
+
+use crate::manifest::ArgumentRules;
+
+/// The parameter list opens right behind the name.
+const LIST_OPENER: char = '(';
+
+impl ArgumentRules {
+    /// The range for the callable `name` whose header is `signature`: the number of parameters
+    /// without a default, and the number of all of them (`None` if one is variadic). `(None, None)`
+    /// if the header does not show the parameter list behind the name.
+    pub fn range(&self, name: &str, signature: &str) -> (Option<u16>, Option<u16>) {
+        let Some(list) = list_of(name, signature) else {
+            return (None, None);
+        };
+        let counted: Vec<String> = signature_parameters(list)
+            .into_iter()
+            .filter(|parameter| !self.starts_with_any(&self.receiver, parameter))
+            .collect();
+        let required = counted
+            .iter()
+            .filter(|parameter| !self.has_default(parameter) && !self.is_variadic(parameter))
+            .count();
+        let most =
+            (!counted.iter().any(|parameter| self.is_variadic(parameter))).then_some(counted.len());
+        (
+            u16::try_from(required).ok(),
+            most.and_then(|n| u16::try_from(n).ok()),
+        )
+    }
+
+    fn starts_with_any(&self, markers: &[String], parameter: &str) -> bool {
+        markers
+            .iter()
+            .any(|marker| parameter.starts_with(marker.as_str()))
+    }
+
+    fn is_variadic(&self, parameter: &str) -> bool {
+        self.variadic.iter().any(|marker| {
+            parameter.starts_with(marker.as_str()) || parameter.contains(marker.as_str())
+        })
+    }
+
+    fn has_default(&self, parameter: &str) -> bool {
+        self.defaults
+            .iter()
+            .any(|marker| parameter.contains(marker.as_str()))
+    }
+}
+
+/// The text from the opening parenthesis behind the name: the name must be followed by it.
+fn list_of<'s>(name: &str, signature: &'s str) -> Option<&'s str> {
+    let mut from = 0;
+    while let Some(found) = signature.get(from..)?.find(name) {
+        let at = from + found;
+        let after = at + name.len();
+        let before_ok = signature
+            .get(..at)
+            .and_then(|head| head.chars().next_back())
+            .is_none_or(|c| !(c.is_alphanumeric() || c == '_'));
+        if before_ok && signature.get(after..)?.starts_with(LIST_OPENER) {
+            return signature.get(after..);
+        }
+        from = after;
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rules() -> ArgumentRules {
+        ArgumentRules {
+            variadic: vec!["params ".to_owned()],
+            defaults: vec![" = ".to_owned()],
+            receiver: vec!["this ".to_owned()],
+        }
+    }
+
+    #[test]
+    fn plain_parameters_give_one_exact_number() {
+        assert_eq!(
+            rules().range("Add", "public int Add(int a, int b)"),
+            (Some(2), Some(2))
+        );
+        assert_eq!(rules().range("Run", "void Run()"), (Some(0), Some(0)));
+    }
+
+    #[test]
+    fn a_default_lowers_the_fewest_and_a_variadic_takes_away_the_most() {
+        assert_eq!(
+            rules().range("F", "void F(int a, int b = 3)"),
+            (Some(1), Some(2))
+        );
+        assert_eq!(
+            rules().range("F", "void F(int a, params int[] rest)"),
+            (Some(1), None)
+        );
+    }
+
+    #[test]
+    fn the_receiver_of_an_extension_method_is_not_counted() {
+        assert_eq!(
+            rules().range("Neg", "public static int Neg(this IClause c, int x)"),
+            (Some(1), Some(1))
+        );
+    }
+
+    #[test]
+    fn an_attribute_in_front_and_a_nested_list_do_not_confuse_the_count() {
+        let header = "[Obsolete(\"x\")] public Func<int, int> Make(Func<int, int> f, int n)";
+        assert_eq!(rules().range("Make", header), (Some(2), Some(2)));
+    }
+
+    #[test]
+    fn a_header_without_the_name_and_a_list_gives_no_range() {
+        assert_eq!(
+            rules().range("Add", "public static Foo operator +(Foo a, Foo b)"),
+            (None, None)
+        );
+    }
+}

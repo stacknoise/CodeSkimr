@@ -22,6 +22,7 @@
 
 mod analyzer;
 mod annotation_macro;
+mod argument_range;
 mod blanking;
 mod captures;
 mod conditional_directives;

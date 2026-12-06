@@ -649,13 +649,14 @@ impl Builder<'_, '_> {
         let is_test = new.is_test || self.stack.last().is_some_and(|frame| frame.is_test);
         let is_entry =
             (self.ctx.pack.entry_points.as_ref()).is_some_and(|r| r.marks(new.kind, &new.name));
+        let (min_arguments, max_arguments) = argument_range_of(self.ctx, &new);
         self.parents
             .push(self.stack.last().map(|frame| frame.index));
         self.symbols.push(Symbol {
             is_test,
             is_entry,
-            min_arguments: None,
-            max_arguments: None,
+            min_arguments,
+            max_arguments,
             id,
             file: self.ctx.file,
             kind: new.kind,
@@ -683,6 +684,17 @@ impl Builder<'_, '_> {
         self.ranges.push(new.range);
         self.name_starts.push(new.name_start);
         Ok(())
+    }
+}
+
+/// The range of arguments of a callable, if the pack reads one (ADR 0191).
+fn argument_range_of(ctx: &SymbolContext<'_>, new: &NewSymbol) -> (Option<u16>, Option<u16>) {
+    let rules = ctx.pack.arguments.as_ref();
+    match (rules, new.signature.as_deref()) {
+        (Some(rules), Some(signature)) if new.kind.is_callable() => {
+            rules.range(&new.name, signature)
+        }
+        _ => (None, None),
     }
 }
 
