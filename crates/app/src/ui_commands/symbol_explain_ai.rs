@@ -208,8 +208,8 @@ impl SymbolExplainAi {
     /// language of the answer.
     fn cache_key(&self, out: &AiExplainOut, input: &AiExplainInput) -> Result<String, CodedError> {
         let symbol = out.symbol.to_string();
-        let level = format!("{:?}", input.level);
-        let language = format!("{:?}", input.answer_language);
+        let level = serde_json::to_string(&input.level).unwrap_or_default();
+        let language = serde_json::to_string(&input.answer_language).unwrap_or_default();
         let hash = self
             .ports
             .digest

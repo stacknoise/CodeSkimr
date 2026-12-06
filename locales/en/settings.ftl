@@ -280,4 +280,5 @@ settings-ai-invalid = Model and address must be filled in; the address must poin
 settings-ai-cache = Kept explanations
 settings-ai-cache-count = { $count } kept
 settings-ai-cache-clear = Forget them
-settings-ai-cache-note = An explanation is kept per method, provider, model, level and language, and only while the text of the method stays the same. It is stored in the data folder of this computer, never the code itself.
+settings-ai-cache-note = An explanation is kept per method, provider, model, level and language, and only while the text of the method stays the same. It is stored in the data folder of this computer. The file holds the answers of the AI, which can quote parts of the code, not the text that was sent.
+settings-ai-cache-empty = Nothing is kept.

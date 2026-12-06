@@ -263,7 +263,11 @@ function CacheRow(props: { onFailed: (code: ErrorCode | null) => void }) {
       <span>{t(I18N_KEYS.SETTINGS_AI_CACHE)}</span>
       <div class={styles.row}>
         <Pill tone={TONE.neutral}>{t(I18N_KEYS.SETTINGS_AI_CACHE_COUNT, { count: kept() })}</Pill>
-        <Button disabled={kept() === 0} onClick={() => void forget()}>
+        <Button
+          disabled={kept() === 0}
+          title={kept() === 0 ? t(I18N_KEYS.SETTINGS_AI_CACHE_EMPTY) : undefined}
+          onClick={() => void forget()}
+        >
           {t(I18N_KEYS.SETTINGS_AI_CACHE_CLEAR)}
         </Button>
       </div>

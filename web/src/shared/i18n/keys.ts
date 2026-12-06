@@ -3643,6 +3643,7 @@ export const I18N_KEYS = {
   SETTINGS_AI_CACHE_COUNT: "settings-ai-cache-count",
   SETTINGS_AI_CACHE_CLEAR: "settings-ai-cache-clear",
   SETTINGS_AI_CACHE_NOTE: "settings-ai-cache-note",
+  SETTINGS_AI_CACHE_EMPTY: "settings-ai-cache-empty",
   NAV_STATS: "nav-stats",
   STATS_TITLE: "stats-title",
   STATS_TABS_LABEL: "stats-tabs-label",

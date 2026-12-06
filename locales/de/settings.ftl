@@ -280,4 +280,5 @@ settings-ai-invalid = Modell und Adresse müssen ausgefüllt sein; die Adresse m
 settings-ai-cache = Gespeicherte Erklärungen
 settings-ai-cache-count = { $count } gespeichert
 settings-ai-cache-clear = Vergessen
-settings-ai-cache-note = Eine Erklärung wird je Methode, Anbieter, Modell, Detailgrad und Sprache gespeichert, und nur solange der Text der Methode gleich bleibt. Sie liegt im Datenordner dieses Rechners, der Code selbst nie.
+settings-ai-cache-note = Eine Erklärung wird je Methode, Anbieter, Modell, Detailgrad und Sprache gespeichert, und nur solange der Text der Methode gleich bleibt. Sie liegt im Datenordner dieses Rechners. Die Datei enthält die Antworten der KI, die Teile des Codes zitieren können, nicht den gesendeten Text.
+settings-ai-cache-empty = Es ist nichts gespeichert.
