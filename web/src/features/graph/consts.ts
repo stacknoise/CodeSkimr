@@ -220,7 +220,7 @@ export const DEFAULT_MODULE_SORT = { column: MODULE_COLUMN.name, direction: "asc
 export const SYMBOL_NOT_FOUND: ErrorCode = "MCP-202";
 
 /** The two views of the dependencies page: the map and the matrix (ADR 0192). */
-export const VIEW = { map: "map", matrix: "matrix" } as const;
+export const VIEW = { map: "map", matrix: "matrix", bundled: "bundled" } as const;
 /** The steps of the colour ramp of the matrix: a cell with the most uses gets the last one. */
 export const MATRIX_STEPS = 5;
 /** The key of a cell in the matrix, written as the data attribute that the keys move along. */
@@ -253,3 +253,45 @@ export const MATRIX_STRONG_FROM = 3;
 export const RELATION = { cycle: "cycle", violation: "violation", plain: "plain" } as const;
 /** From this many modules on the layers of the matrix can be collapsed (mock 78). */
 export const MATRIX_COLLAPSE_FROM = 60;
+/** The picture of the bundled edges is drawn in a square of this side; the circle sits in the middle. */
+export const BUNDLE_SIZE = 760;
+/** Radius of the circle of the modules, of the arcs of the layers and of the stations that bundle. */
+export const BUNDLE_RADIUS = 280;
+export const BUNDLE_ARC_OFFSET = 16;
+export const BUNDLE_STATION = 0.55;
+/** Space between two groups of modules, in radians, and the pull of the strands (0 straight, 1 bundled). */
+export const BUNDLE_GROUP_GAP = 0.1;
+export const BUNDLE_STRENGTH = { initial: 0.85, min: 0, max: 1, step: 0.05 } as const;
+/** Distance of the module name from the circle, the radius of a module dot, the widths of a strand. */
+export const BUNDLE_LABEL_OFFSET = 34;
+export const BUNDLE_DOT = 3.5;
+export const BUNDLE_WIDTH = { base: 1, perStep: 0.4, faded: 0.8 } as const;
+/** How much of a strand stays visible when another module is selected. */
+export const BUNDLE_FADED_OPACITY = 0.12;
+/** The text anchors of a name on the left and on the right half of the circle. */
+export const BUNDLE_ANCHOR = { start: "start", end: "end" } as const;
+/** The look of the strands; the colours are variables of the theme. */
+export const BUNDLE_COLOR = {
+  out: "var(--outgoing)",
+  in: "var(--accent)",
+  violation: "var(--bad)",
+  quiet: "var(--faint)",
+} as const;
+/** How many relations the side panel lists for a module. */
+export const BUNDLE_STRONGEST = 6;
+/** The numbers that turn a quarter and a half circle into radians. */
+export const HALF_TURN = Math.PI;
+/** A quarter turn, and the middle of two angles or of a step. */
+export const QUARTER_TURN = Math.PI / 2;
+export const HALVES = 2;
+/** The letters of an SVG path and the separator of its numbers. */
+export const PATH = { move: "M", curve: "C", arc: "A", space: " ", none: "" } as const;
+/** The numbers of the B-spline and of the circle: a full turn, the parts of a spline segment. */
+export const FULL_TURN = Math.PI * 2;
+export const SPLINE = { two: 2, three: 3, four: 4, six: 6 } as const;
+/** The arc flags of an SVG path: the small or the large arc, drawn clockwise. */
+export const ARC_FLAG = { small: 0, large: 1, clockwise: 1 } as const;
+/** The view box of the picture of the bundled edges: the circle is around the point 0, 0. */
+export const BUNDLE_VIEWBOX = [-BUNDLE_SIZE / 2, -BUNDLE_SIZE / 2, BUNDLE_SIZE, BUNDLE_SIZE].join(
+  " ",
+);

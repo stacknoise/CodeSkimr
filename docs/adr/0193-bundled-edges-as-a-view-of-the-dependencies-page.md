@@ -1,0 +1,24 @@
+# 0193 – Bundled edges as a third view of the dependencies page
+
+Status: proposed (mock 82; the product owner chose all six visualisations of the mocks 78 to 83 on 2026-12-06). Follows ADR 0192 (the switch "View" with Map and Matrix).
+
+## Context
+
+The map of the modules turns into a tangle with many modules. A bundled picture (hierarchical edge bundling) puts the modules on a circle, grouped by layer, and lets dependencies with a similar path run as one strand through the middle. It shows the whole shape at a glance; exact numbers stay with the matrix (ADR 0192).
+
+## Decision
+
+1. **Third entry "Bundled"** in the switch "View", for the level "Modules", greyed out with a tooltip on other levels, like the matrix.
+2. **Data: no new command in this step.** Drawn from `graph.modules` (modules with layer, links with count, `violates_layering`, `in_cycle`). The leaves of the circle are the modules, grouped by layer (the arc of a layer is the "parent"); a strand runs from a module through the layer arcs it passes to the module it uses. At most `graph.max_modules` modules, with the same note on the rest as the matrix.
+3. **Bundling.** A dependency is a curve (B-spline through leaf, layer centre points and leaf) with the strength ("smoothing of the bundles") set by a slider, default 0.85, kept in the page state (not stored). Nothing is computed on the server.
+4. **Selection.** Hover or click on a module: its outgoing edges (petrol) and incoming edges (violet) stand out, the rest is faded; violations stay red always. The side panel names the module, who it uses, who uses it, violations and cycles, and lists the strongest relations; a click on a row names the modules involved, the name of a module opens the Explorer.
+5. **Not only colour.** Direction is also in the legend and the side panel in words; the side panel carries the same facts as text, and its list of all modules is the way to choose a module with the keyboard (the picture itself is for the mouse).
+6. **Filter "Only violations"** shows only the red strands.
+7. **Not in this step.** The file level of the mock (leaves are files) needs a file-level report from the server, as for the matrix, and is a separate step with its own ADR text. Until then the level is "Modules".
+8. **Texts and manual.** de/en in `graph.ftl`, a section in the manual (product description), colours from the design tokens.
+
+## Consequences
+
+- Frontend only; no database or scan change.
+- The picture inherits the 200 module limit. The curve code is a small pure function with tests (path of a strand, order of the leaves).
+- If the layer arcs prove too coarse as bundling stations, the namespace tree can serve as hierarchy in a later change.
