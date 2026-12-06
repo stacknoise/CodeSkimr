@@ -66,10 +66,15 @@ function Mark(props: {
   leaf: Leaf;
   chosen: string | null;
   onChoose: (name: string | null) => void;
+  onHover: (name: string | null) => void;
 }) {
   const leaf = () => props.leaf;
   return (
-    <g onClick={() => props.onChoose(props.chosen === leaf().name ? null : leaf().name)}>
+    <g
+      onClick={() => props.onChoose(props.chosen === leaf().name ? null : leaf().name)}
+      onMouseEnter={() => props.onHover(leaf().name)}
+      onMouseLeave={() => props.onHover(null)}
+    >
       <circle
         cx={leaf().dot.x}
         cy={leaf().dot.y}
@@ -94,7 +99,9 @@ function Picture(props: {
   cells: MatrixCell[];
   strength: number;
   chosen: string | null;
+  hover: string | null;
   onChoose: (name: string | null) => void;
+  onHover: (name: string | null) => void;
 }) {
   return (
     <svg
@@ -109,12 +116,19 @@ function Picture(props: {
             cell={cell}
             circle={props.circle}
             strength={props.strength}
-            chosen={props.chosen}
+            chosen={props.hover ?? props.chosen}
           />
         )}
       </For>
       <For each={props.circle.leaves}>
-        {(leaf) => <Mark leaf={leaf} chosen={props.chosen} onChoose={props.onChoose} />}
+        {(leaf) => (
+          <Mark
+            leaf={leaf}
+            chosen={props.chosen}
+            onChoose={props.onChoose}
+            onHover={props.onHover}
+          />
+        )}
       </For>
     </svg>
   );
@@ -283,9 +297,21 @@ function allModules(): MatrixModel {
   return buildMatrix(modulesInfo()?.modules ?? [], links, bands, true, currentLanguage());
 }
 
+/** The note that says how many modules the picture leaves out (the limit `graph.max_modules`). */
+function MoreNote() {
+  return (
+    <Show when={(modulesInfo()?.modules_more ?? 0) > 0}>
+      <p class={styles.more}>
+        {t(I18N_KEYS.GRAPH_MODULES_MORE, { count: modulesInfo()?.modules_more ?? 0 })}
+      </p>
+    </Show>
+  );
+}
+
 /** The bundled-edges view of the dependencies page (ADR 0193, mock 82). */
 export function BundledScreen() {
   const [chosen, setChosen] = createSignal<string | null>(null);
+  const [hover, setHover] = createSignal<string | null>(null);
   const [strength, setStrength] = createSignal<number>(BUNDLE_STRENGTH.initial);
   const [onlyViolations, setOnlyViolations] = createSignal(false);
   const model = createMemo(() => allModules());
@@ -308,10 +334,13 @@ export function BundledScreen() {
             cells={shown()}
             strength={strength()}
             chosen={chosen()}
+            hover={hover()}
             onChoose={setChosen}
+            onHover={setHover}
           />
         </div>
         <Legend />
+        <MoreNote />
       </div>
       <Side cells={cells()} model={model()} chosen={chosen()} onChoose={setChosen} />
     </>

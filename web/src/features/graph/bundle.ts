@@ -41,6 +41,10 @@ export interface Arc {
 export interface Circle {
   leaves: Leaf[];
   arcs: Arc[];
+  /** The modules by name, so that a strand finds its ends at once. */
+  byName: Map<string, Leaf>;
+  /** The station of each layer, by the name of the layer. */
+  stations: Map<string | null, Point>;
 }
 
 const polar = (angle: number, radius: number): Point => ({
@@ -99,13 +103,18 @@ export function layoutCircle(model: MatrixModel): Circle {
     });
     angle += BUNDLE_GROUP_GAP;
   }
-  return { leaves, arcs };
+  return {
+    leaves,
+    arcs,
+    byName: new Map(leaves.map((leaf) => [leaf.name, leaf])),
+    stations: new Map(arcs.map((arc) => [arc.layer, arc.station])),
+  };
 }
 
 /** The points a strand passes: the module, the station of its layer, the middle, the station of the
  * other layer and the other module; inside one layer only the layer station. */
-function route(from: Leaf, to: Leaf, arcs: readonly Arc[]): Point[] {
-  const station = (leaf: Leaf) => arcs.find((arc) => arc.layer === leaf.layer)?.station ?? leaf.dot;
+function route(from: Leaf, to: Leaf, stations: Map<string | null, Point>): Point[] {
+  const station = (leaf: Leaf) => stations.get(leaf.layer) ?? leaf.dot;
   if (from.layer === to.layer) {
     return [from.dot, station(from), to.dot];
   }
@@ -147,10 +156,10 @@ export function splinePath(points: readonly Point[]): string {
 
 /** The path of the strand of one dependency. */
 export function strandPath(cell: MatrixCell, circle: Circle, strength: number): string | null {
-  const from = circle.leaves.find((leaf) => leaf.name === cell.from);
-  const to = circle.leaves.find((leaf) => leaf.name === cell.to);
+  const from = circle.byName.get(cell.from);
+  const to = circle.byName.get(cell.to);
   if (from === undefined || to === undefined) {
     return null;
   }
-  return splinePath(straighten(route(from, to, circle.arcs), strength));
+  return splinePath(straighten(route(from, to, circle.stations), strength));
 }

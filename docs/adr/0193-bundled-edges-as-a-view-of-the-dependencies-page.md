@@ -11,11 +11,18 @@ The map of the modules turns into a tangle with many modules. A bundled picture 
 1. **Third entry "Bundled"** in the switch "View", for the level "Modules", greyed out with a tooltip on other levels, like the matrix.
 2. **Data: no new command in this step.** Drawn from `graph.modules` (modules with layer, links with count, `violates_layering`, `in_cycle`). The leaves of the circle are the modules, grouped by layer (the arc of a layer is the "parent"); a strand runs from a module through the layer arcs it passes to the module it uses. At most `graph.max_modules` modules, with the same note on the rest as the matrix.
 3. **Bundling.** A dependency is a curve (B-spline through leaf, layer centre points and leaf) with the strength ("smoothing of the bundles") set by a slider, default 0.85, kept in the page state (not stored). Nothing is computed on the server.
-4. **Selection.** Hover or click on a module: its outgoing edges (petrol) and incoming edges (violet) stand out, the rest is faded; violations stay red always. The side panel names the module, who it uses, who uses it, violations and cycles, and lists the strongest relations; a click on a row names the modules involved, the name of a module opens the Explorer.
+4. **Selection.** Hovering a module lights its strands for the time of the hover; a click chooses it (a second click lets go) and keeps the strands lit. Chosen or hovered: its outgoing edges (petrol) and incoming edges (violet) stand out, the rest is faded; violations stay red always. The side panel names the module, who it uses, who uses it, violations and cycles, and lists the strongest relations; a click on a row names the modules involved, the name of a module opens the Explorer.
 5. **Not only colour.** Direction is also in the legend and the side panel in words; the side panel carries the same facts as text, and its list of all modules is the way to choose a module with the keyboard (the picture itself is for the mouse).
 6. **Filter "Only violations"** shows only the red strands.
 7. **Not in this step.** The file level of the mock (leaves are files) needs a file-level report from the server, as for the matrix, and is a separate step with its own ADR text. Until then the level is "Modules".
 8. **Texts and manual.** de/en in `graph.ftl`, a section in the manual (product description), colours from the design tokens.
+
+## Deviations from the mock
+
+- The leaves are modules, not files (point 7).
+- "Highlight" is not a dropdown: a module is chosen in the picture or in the list (the list is the way for the keyboard, every entry is a button that reacts to Enter and Space).
+- Incoming strands use the accent colour of the theme, not violet.
+- The chosen module is kept when "Only violations" is switched.
 
 ## Consequences
 

@@ -76,6 +76,38 @@ describe("the bundled edges view", () => {
     expect(within(panel).getByText("Strongest relations")).toBeInTheDocument();
   });
 
+  it("keeps the chosen module when only the violations are shown", async () => {
+    start();
+    const panel = await screen.findByRole("complementary", { name: "Module" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Db" }));
+    fireEvent.click(screen.getByLabelText("Only violations"));
+    expect(within(panel).getByRole("button", { name: "Db" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(panel).getByText("Strongest relations")).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("button", { name: "Db" }));
+    expect(within(panel).queryByText("Strongest relations")).toBeNull();
+  });
+
+  it("says how many modules are left out", async () => {
+    serve({
+      "projects.list": () => answer([ROW]),
+      "graph.modules": () => answer({ ...MODULES, modules_more: 4 }),
+    });
+    render(() => <GraphScreen />);
+    expect(await screen.findByText(/4 more modules are not shown here/)).toBeInTheDocument();
+  });
+
+  it("chooses a module with the keyboard through the list (a button reacts to Enter and Space)", async () => {
+    start();
+    const panel = await screen.findByRole("complementary", { name: "Module" });
+    const button = within(panel).getByRole("button", { name: "Cart" });
+    expect(button.tagName).toBe("BUTTON");
+    button.focus();
+    expect(button).toHaveFocus();
+  });
+
   it("is greyed out with the reason on another level", async () => {
     start();
     await screen.findByLabelText("Bundled dependencies of the modules");
