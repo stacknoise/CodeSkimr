@@ -9,8 +9,8 @@ use codeskimr_application::access;
 use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{FileHistory, HotspotFile, ProjectRepository};
-use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_domain::{Permission, ProjectId};
+use codeskimr_application::registry::{Command, CommandDescriptor, Request};
+use codeskimr_domain::{Permission, Principal, ProjectId};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
@@ -19,6 +19,7 @@ use super::consts::{
     HOTSPOT_WINDOW_MAX, PERCENT, STATS_HOTSPOTS, STATS_HOTSPOTS_DESCRIPTION, STATS_HOTSPOTS_TITLE,
     TREND_BETTER, TREND_SAME, TREND_WORSE,
 };
+use super::scans::diff_descriptor;
 
 /// What the hotspot commands read, and the thresholds they judge by.
 pub struct HotspotPorts {
@@ -84,22 +85,6 @@ pub struct HotspotsOut {
     pub hot: u32,
 }
 
-/// The descriptor of a command that only reads: no shortcut, the right `Read`.
-const fn read_command(
-    id: &'static str,
-    title_key: &'static str,
-    description_key: &'static str,
-) -> CommandDescriptor {
-    CommandDescriptor {
-        id: CommandId::new(id),
-        title_key,
-        description_key,
-        shortcut: None,
-        read_only: true,
-        permission: Permission::Read,
-    }
-}
-
 fn window_of(window: Option<u32>) -> u32 {
     window
         .unwrap_or(HOTSPOT_WINDOW)
@@ -126,6 +111,16 @@ fn score(file: &HotspotFile) -> u64 {
     u64::from(file.changes) * u64::from(file.complexity)
 }
 
+impl HotspotPorts {
+    /// The project a caller may read: `PRJ-201` if it does not exist.
+    fn readable(&self, principal: Principal, project: u64) -> Result<ProjectId, CodedError> {
+        access::require(&principal, Permission::Read)?;
+        let id = ProjectId::new(project);
+        self.projects.project(id)?;
+        Ok(id)
+    }
+}
+
 /// Lists the files by how often they change and how complex they are.
 pub struct StatsHotspots {
     pub(super) ports: Arc<HotspotPorts>,
@@ -135,17 +130,15 @@ impl Command for StatsHotspots {
     type Input = HotspotsInput;
     type Output = HotspotsOut;
 
-    const DESCRIPTOR: CommandDescriptor = read_command(
+    const DESCRIPTOR: CommandDescriptor = diff_descriptor(
         STATS_HOTSPOTS,
         STATS_HOTSPOTS_TITLE,
         STATS_HOTSPOTS_DESCRIPTION,
     );
 
     fn execute(&self, request: Request<'_, Self>) -> Result<HotspotsOut, CodedError> {
-        access::require(request.principal, Permission::Read)?;
         let input = request.input;
-        let project = ProjectId::new(input.project);
-        self.ports.projects.project(project)?;
+        let project = self.ports.readable(*request.principal, input.project)?;
         let limit = input.limit.unwrap_or(HOTSPOT_LIMIT).min(HOTSPOT_LIMIT_MAX);
         let found = self
             .ports
@@ -222,17 +215,15 @@ impl Command for StatsHotspotSeries {
     type Input = SeriesInput;
     type Output = SeriesOut;
 
-    const DESCRIPTOR: CommandDescriptor = read_command(
+    const DESCRIPTOR: CommandDescriptor = diff_descriptor(
         HOTSPOT_SERIES,
         HOTSPOT_SERIES_TITLE,
         HOTSPOT_SERIES_DESCRIPTION,
     );
 
     fn execute(&self, request: Request<'_, Self>) -> Result<SeriesOut, CodedError> {
-        access::require(request.principal, Permission::Read)?;
         let input = request.input;
-        let project = ProjectId::new(input.project);
-        self.ports.projects.project(project)?;
+        let project = self.ports.readable(*request.principal, input.project)?;
         let points =
             self.ports
                 .history
