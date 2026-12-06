@@ -60,17 +60,20 @@ function bodies(): Record<string, unknown>[] {
     .map(([, init]) => JSON.parse((init as RequestInit).body as string));
 }
 
-async function openAiView(status: AiStatus) {
+const SENT: AiAnswer = {
+  ...PREVIEW,
+  sent: true,
+  text: "It adds up the sum.",
+  model: "claude-sonnet-5-5",
+};
+
+/** Opens the view; the server answers `reply` once the text is sent, the preview before. */
+async function openAiView(status: AiStatus, reply: AiAnswer = SENT) {
   openProject(1);
   serve({
     [COMMAND.explain]: () => answer(FLOW),
     [AI_COMMAND.status]: () => answer(status),
-    [COMMAND.explainAi]: () =>
-      answer(
-        bodies().at(-1)?.send === true
-          ? { ...PREVIEW, sent: true, text: "It adds up the sum.", model: "claude-sonnet-5-5" }
-          : PREVIEW,
-      ),
+    [COMMAND.explainAi]: () => answer(bodies().at(-1)?.send === true ? reply : PREVIEW),
   });
   render(() => <CodeParts symbol={4} kind="method" source={<p>the source</p>} />);
   fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
@@ -108,17 +111,9 @@ describe("the view AI explanation", () => {
   });
 
   it("says that a kept explanation was not sent again", async () => {
-    openProject(1);
-    serve({
-      [COMMAND.explain]: () => answer(FLOW),
-      [AI_COMMAND.status]: () => answer(STATUS),
-      [COMMAND.explainAi]: () =>
-        answer({ ...PREVIEW, cached: true, text: "It adds up the sum.", model: "m" }),
-    });
-    render(() => <CodeParts symbol={4} kind="method" source={<p>the source</p>} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
-    await screen.findAllByText("return sum;");
-    chooseView(VIEW.ai);
+    await openAiView(STATUS, { ...SENT, sent: false, cached: true });
+    await screen.findByText(/Nothing sent yet/);
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByText("Kept explanation, nothing was sent")).toBeInTheDocument();
   });
 

@@ -276,6 +276,18 @@ fn the_digest_of_the_preview_follows_the_text() {
     assert_ne!(before, after);
 }
 
+/// A fixture with a project and a command that is switched on.
+fn switched_on_project() -> (
+    Fixture,
+    (u64, serde_json::Value),
+    (SymbolExplainAi, Arc<Recorder>),
+) {
+    let fixture = Fixture::new();
+    let place = project_with_add(&fixture);
+    let made = command(&fixture, switched_on);
+    (fixture, place, made)
+}
+
 /// Sends the symbol again, with `edit` applied to the input.
 fn ask_again(
     command: &SymbolExplainAi,
@@ -291,9 +303,7 @@ fn ask_again(
 
 #[test]
 fn the_same_text_is_answered_from_the_cache_without_a_request() {
-    let fixture = Fixture::new();
-    let (project, add) = project_with_add(&fixture);
-    let (command, recorder) = command(&fixture, switched_on);
+    let (_fixture, (project, add), (command, recorder)) = switched_on_project();
     let first = ask(&command, (project, &add), true).unwrap();
     assert!(first.sent && !first.cached);
     let second = ask(&command, (project, &add), true).unwrap();
@@ -305,9 +315,7 @@ fn the_same_text_is_answered_from_the_cache_without_a_request() {
 
 #[test]
 fn a_refresh_asks_again_and_keeps_the_new_answer() {
-    let fixture = Fixture::new();
-    let (project, add) = project_with_add(&fixture);
-    let (command, recorder) = command(&fixture, switched_on);
+    let (_fixture, (project, add), (command, recorder)) = switched_on_project();
     ask(&command, (project, &add), true).unwrap();
     let again = ask_again(&command, (project, &add), |call| call.refresh = true);
     assert!(again.sent && !again.cached);
@@ -318,9 +326,7 @@ fn a_refresh_asks_again_and_keeps_the_new_answer() {
 
 #[test]
 fn another_level_or_language_is_not_answered_from_the_cache() {
-    let fixture = Fixture::new();
-    let (project, add) = project_with_add(&fixture);
-    let (command, recorder) = command(&fixture, switched_on);
+    let (_fixture, (project, add), (command, recorder)) = switched_on_project();
     ask(&command, (project, &add), true).unwrap();
     let precise = ask_again(&command, (project, &add), |call| {
         call.level = DetailLevel::Precise;
@@ -334,9 +340,7 @@ fn another_level_or_language_is_not_answered_from_the_cache() {
 
 #[test]
 fn a_changed_text_is_not_answered_from_the_cache() {
-    let fixture = Fixture::new();
-    let (project, add) = project_with_add(&fixture);
-    let (command, recorder) = command(&fixture, switched_on);
+    let (fixture, (project, add), (command, recorder)) = switched_on_project();
     ask(&command, (project, &add), true).unwrap();
     std::fs::write(
         fixture.root.path().join("app/Calculator.cs"),

@@ -98,7 +98,7 @@ impl AiCache {
             .len()
             .saturating_sub(EXPLAIN_AI_CACHE_MAX_ENTRIES);
         stored.entries.drain(..surplus);
-        if let Ok(text) = serde_json::to_string(&stored) {
+        if let Some(text) = fit(&mut stored) {
             let _ = write_private(&self.path, &text);
         }
     }
@@ -127,5 +127,19 @@ impl AiCache {
             .and_then(|_| fs::read_to_string(&self.path).ok())
             .and_then(|text| serde_json::from_str(&text).ok())
             .unwrap_or_default()
+    }
+}
+
+/// The text of `stored` that is no bigger than the file the cache reads; the oldest entries are
+/// dropped until it fits, so a file that is written is always a file that is read again.
+fn fit(stored: &mut Stored) -> Option<String> {
+    loop {
+        let text = serde_json::to_string(stored).ok()?;
+        let fits =
+            u64::try_from(text.len()).is_ok_and(|len| len <= EXPLAIN_AI_CACHE_FILE_MAX_BYTES);
+        if fits || stored.entries.is_empty() {
+            return fits.then_some(text);
+        }
+        stored.entries.remove(0);
     }
 }
