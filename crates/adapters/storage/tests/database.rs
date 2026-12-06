@@ -297,7 +297,7 @@ fn the_code_map_lists_the_files_of_the_newest_snapshot_largest_first() {
     assert!(map.files.windows(2).all(|pair| pair[0].loc >= pair[1].loc));
     assert_eq!(map.others_loc, 0);
     let cut = store.code_map(project, 0).unwrap();
-    assert!(cut.files.is_empty());
+    assert_eq!(cut.files.len(), 0);
     assert_eq!(cut.total, map.total);
 }
 
