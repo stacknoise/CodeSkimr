@@ -1,6 +1,6 @@
 # 0192 – The dependency matrix as a third view of the dependencies page
 
-Status: proposed (mock 78; the product owner chose all six visualisations of the mocks 78 to 83 for building on 2026-12-06; this is the first of them, the bundled edges follow as ADR 0193).
+Status: accepted (the product owner chose "modules first" on a decision card on 2026-12-06; mock 78; the product owner chose all six visualisations of the mocks 78 to 83 for building on 2026-12-06; the bundled edges follow as ADR 0193).
 
 ## Context
 
