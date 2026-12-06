@@ -1,6 +1,6 @@
 # 0196 – The layers page shows the layers as stacked bands (mock 83)
 
-Status: proposed (the product owner chose all six visualisations of mocks 78 to 83 on 2026-12-06 from a decision card; this ADR is shown to him as a card and the implementation starts in parallel). Label `blueprint-change`: it adds a view to a screen of blueprint 15.
+Status: accepted (the product owner chose all six visualisations of mocks 78 to 83 on 2026-12-06 and accepted this ADR on a decision card the same day, with the choice "files instead of types" for the boxes). Label `blueprint-change`: it adds a view to a screen of blueprint 15.
 
 ## Context
 
