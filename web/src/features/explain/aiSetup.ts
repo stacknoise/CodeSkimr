@@ -39,7 +39,18 @@ export async function loadAiStatus(): Promise<void> {
  * @throws ApiError if the server refuses a value or cannot write it.
  */
 export async function saveAiChoice(choice: AiChoice): Promise<void> {
-  setStatus(await runCommand<AiStatus>(AI_COMMAND.save, choice));
+  // The draft is the status of the server (it has more fields), and the command refuses a field
+  // that is not a choice: only the five choices go.
+  const { enabled, provider, anthropic_model, local_endpoint, local_model } = choice;
+  setStatus(
+    await runCommand<AiStatus>(AI_COMMAND.save, {
+      enabled,
+      provider,
+      anthropic_model,
+      local_endpoint,
+      local_model,
+    }),
+  );
 }
 
 /** Stores the API key in the key store of the system; the page does not keep it.

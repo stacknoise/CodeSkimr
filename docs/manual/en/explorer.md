@@ -92,4 +92,9 @@ The explorer can open a member in your editor through a link. The template is `e
 
 The AI explanation is an extra and off by default. On the tab **AI explanation** of the settings you switch it on and choose a provider: **Anthropic Claude** with your API key (it lives in the key store of the system, never in a file, and is never shown again) or a **local model** such as Ollama, whose address must point to this computer (`127.0.0.1`, `::1` or `localhost`). The setting holds for all projects.
 
+![The tab "AI explanation" of the settings](../../screenshots/explain-ai/settings-petrol.png)
+
 Once it is set up, the view "AI explanation" shows the code next to the explanation. Opening it sends nothing: the view first says how many lines and characters would go to whom. Only the button **Send** sends the text of that one method and the name of the language; paths, the project name and other files never go along. Code that looks like a key or a password, and text over the limit `explain.ai.max_chars`, is not sent. **Simple** and **Precise** choose the level of detail, **Explain again** asks once more. Every explanation carries the note "AI · may contain mistakes" and should be checked against the code. The AI explanation exists in the interface only, not on the console and not through MCP.
+
+![The view "AI explanation" with the explanation next to the code](../../screenshots/explain-ai/answer-petrol.png)
+

@@ -92,4 +92,9 @@ Der Explorer kann ein Member über einen Link in Ihrem Editor öffnen. Die Vorla
 
 Die KI-Erklärung ist ein Zusatz und standardmäßig aus. Im Reiter **KI-Erklärung** der Einstellungen schalten Sie sie ein und wählen einen Anbieter: **Anthropic Claude** mit Ihrem API-Schlüssel (er liegt im Schlüsselbund des Systems, nie in einer Datei und wird nie wieder angezeigt) oder ein **lokales Modell** wie Ollama, dessen Adresse auf diesen Rechner zeigen muss (`127.0.0.1`, `::1` oder `localhost`). Die Einstellung gilt für alle Projekte.
 
+![Der Reiter „KI-Erklärung“ der Einstellungen](../../screenshots/explain-ai/settings-petrol.png)
+
 Ist sie eingerichtet, zeigt die Darstellung „KI-Erklärung“ den Code neben der Erklärung. Beim Öffnen wird nichts gesendet: Die Ansicht sagt zuerst, wie viele Zeilen und Zeichen an wen gehen würden. Erst der Knopf **Senden** schickt den Text dieser einen Methode und den Namen der Sprache; Pfade, Projektname und andere Dateien gehen nie mit. Code, der wie ein Schlüssel oder Passwort aussieht, und Text über der Grenze `explain.ai.max_chars` werden nicht gesendet. Mit **Einfach** und **Genau** wählen Sie den Detailgrad, **Neu erklären** fragt noch einmal. Jede Erklärung trägt den Hinweis „KI · kann Fehler enthalten“ und gehört am Code geprüft. Die KI-Erklärung gibt es nur in der Oberfläche, nicht auf der Konsole und nicht über MCP.
+
+![Die Darstellung „KI-Erklärung“ mit der Erklärung neben dem Code](../../screenshots/explain-ai/answer-petrol.png)
+

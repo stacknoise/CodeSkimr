@@ -44,6 +44,14 @@ describe("the settings of the AI explanation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Saved.")).toBeInTheDocument();
     expect(bodyOf("explain_ai.save")).toMatchObject({ enabled: true, provider: "anthropic" });
+    // The server refuses a field that is not a choice (it has `deny_unknown_fields`).
+    expect(Object.keys(bodyOf("explain_ai.save")).sort()).toEqual([
+      "anthropic_model",
+      "enabled",
+      "local_endpoint",
+      "local_model",
+      "provider",
+    ]);
   });
 
   it("refuses an address outside this computer without asking the server", async () => {
