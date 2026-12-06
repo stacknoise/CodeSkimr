@@ -143,3 +143,5 @@ layers-picture-panel-places-title = Stellen ({ $count })
 layers-picture-panel-more-title = Weitere Verstöße
 layers-picture-panel-edges-note = Die Abhängigkeitskarte sieht diesen Verstoß, die Regeln nennen aber keine Stellen dazu.
 layers-picture-panel-help = Ein Klick auf einen Pfeil wählt ihn aus; der Name eines Symbols öffnet es im Explorer.
+layers-picture-panel-presumed = Vermutet
+layers-picture-panel-presumed-hint = Nur die Abhängigkeitskarte sieht diesen Verstoß; keine Regel hat ihn beurteilt und keine Stelle ist bekannt.

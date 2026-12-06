@@ -52,6 +52,26 @@ export function writeQuery(parts: Record<string, string | null>): void {
   tryReplace(window.history.state, address);
 }
 
+/** Like `writeQuery`, but as a new entry of the history, so that the back button returns to the
+ * earlier choice (a change of the view of a screen, ADR 0157). */
+export function pushQuery(parts: Record<string, string | null>): void {
+  const query = readQuery();
+  for (const [name, value] of Object.entries(parts)) {
+    if (value === null || value === "") {
+      query.delete(name);
+    } else {
+      query.set(name, value);
+    }
+  }
+  const text = query.toString();
+  const address = window.location.pathname + (text === "" ? "" : QUERY_START + text);
+  try {
+    window.history.pushState(null, document.title, address);
+  } catch {
+    // The choice then does not enter the history; the screen works as before.
+  }
+}
+
 /** Keeps the view state of a screen in the current entry of the history. */
 export function writeView<T>(screen: string, memory: ViewMemory<T>): void {
   const state = entryState();

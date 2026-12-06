@@ -143,3 +143,5 @@ layers-picture-panel-places-title = Places ({ $count })
 layers-picture-panel-more-title = Other violations
 layers-picture-panel-edges-note = The dependency map sees this break, but the rules list no places for it.
 layers-picture-panel-help = Pressing an arrow selects it; the name of a symbol opens it in the explorer.
+layers-picture-panel-presumed = Presumed
+layers-picture-panel-presumed-hint = Only the dependency map sees this break; no rule judged it and no place is known.

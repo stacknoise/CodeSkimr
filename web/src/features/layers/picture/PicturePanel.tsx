@@ -32,6 +32,26 @@ export function groupTitle(group: Group): string {
   return `${from} ${MARK.arrow} ${to}`;
 }
 
+/** The check of a group: "Checked" only where `rules.show` judged it; a break that only the
+ * dependency map sees is "Presumed" (ADR 0171). */
+function Verdict(props: { group: Group }) {
+  const judged = () => props.group.rule !== RULE_KIND.edges;
+  return (
+    <Pill
+      tone={judged() ? TONE.good : TONE.warn}
+      title={t(
+        judged()
+          ? I18N_KEYS.LAYERS_PICTURE_PANEL_JUDGED_HINT
+          : I18N_KEYS.LAYERS_PICTURE_PANEL_PRESUMED_HINT,
+      )}
+    >
+      {t(
+        judged() ? I18N_KEYS.LAYERS_PICTURE_PANEL_JUDGED : I18N_KEYS.LAYERS_PICTURE_PANEL_PRESUMED,
+      )}
+    </Pill>
+  );
+}
+
 /** One place: the symbol that refers and the one it reaches, both as a jump to the explorer. */
 function Place(props: { violation: ViolationOut }) {
   const one = () => props.violation;
@@ -66,11 +86,7 @@ function DetailFacts(props: { group: Group }) {
         { label: t(I18N_KEYS.LAYERS_PICTURE_PANEL_PLACES), value: group().places },
         {
           label: t(I18N_KEYS.LAYERS_PICTURE_PANEL_CHECK),
-          value: (
-            <Pill tone={TONE.good} title={t(I18N_KEYS.LAYERS_PICTURE_PANEL_JUDGED_HINT)}>
-              {t(I18N_KEYS.LAYERS_PICTURE_PANEL_JUDGED)}
-            </Pill>
-          ),
+          value: <Verdict group={group()} />,
         },
       ]}
     />

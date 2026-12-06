@@ -1956,6 +1956,8 @@ export const I18N_KEYS = {
   LAYERS_PICTURE_PANEL_MORE_TITLE: "layers-picture-panel-more-title",
   LAYERS_PICTURE_PANEL_EDGES_NOTE: "layers-picture-panel-edges-note",
   LAYERS_PICTURE_PANEL_HELP: "layers-picture-panel-help",
+  LAYERS_PICTURE_PANEL_PRESUMED: "layers-picture-panel-presumed",
+  LAYERS_PICTURE_PANEL_PRESUMED_HINT: "layers-picture-panel-presumed-hint",
   LEGEND_HIDE: "legend-hide",
   LEGEND_SHOW: "legend-show",
   NAV_LOOKUP: "nav-lookup",

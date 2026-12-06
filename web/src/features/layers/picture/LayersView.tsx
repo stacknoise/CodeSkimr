@@ -1,7 +1,9 @@
-import { createEffect, createSignal, on, onCleanup, Show, type JSX } from "solid-js";
+import { createEffect, createSignal, on, onCleanup, Show, type Component } from "solid-js";
+import { Dynamic } from "solid-js/web";
+import { POPSTATE_EVENT } from "../../../app/consts";
 import { t } from "../../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../../shared/i18n/keys";
-import { readQuery, writeQuery } from "../../../shared/navigation/screenState";
+import { pushQuery, readQuery } from "../../../shared/navigation/screenState";
 import { ToggleGroup } from "../../../shared/ui/ToggleGroup";
 import type { LayersData } from "../types";
 import { SHOW, VIEW, VIEW_QUERY, type Show as ShowChoice, type View } from "./consts";
@@ -30,7 +32,7 @@ function useView(props: { data: LayersData; project: number }) {
   const shown = () => (view() === VIEW.picture && off() === null ? VIEW.picture : VIEW.list);
   const choose = (next: View) => {
     setView(next);
-    writeQuery({ [VIEW_QUERY]: next === VIEW.list ? null : next });
+    pushQuery({ [VIEW_QUERY]: next === VIEW.list ? null : next });
   };
   createEffect(
     on([shown, () => props.data], ([now, data]) => {
@@ -40,7 +42,12 @@ function useView(props: { data: LayersData; project: number }) {
       }
     }),
   );
-  onCleanup(clearPicture);
+  const back = () => setView(viewOfAddress());
+  window.addEventListener(POPSTATE_EVENT, back);
+  onCleanup(() => {
+    window.removeEventListener(POPSTATE_EVENT, back);
+    clearPicture();
+  });
   return { show, setShow, off, shown, choose };
 }
 
@@ -49,7 +56,7 @@ function useView(props: { data: LayersData; project: number }) {
 export function LayersView(props: {
   data: LayersData;
   project: number;
-  editor: (props: { data: LayersData; project: number }) => JSX.Element;
+  editor: Component<{ data: LayersData; project: number }>;
 }) {
   const state = useView(props);
   return (
@@ -71,7 +78,7 @@ export function LayersView(props: {
       </div>
       <Show
         when={state.shown() === VIEW.picture}
-        fallback={props.editor({ data: props.data, project: props.project })}
+        fallback={<Dynamic component={props.editor} data={props.data} project={props.project} />}
       >
         <PictureView show={state.show()} onShow={state.setShow} />
       </Show>

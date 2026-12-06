@@ -133,4 +133,37 @@ describe("the picture of the layers", () => {
       false,
     );
   });
+
+  it("marks a break that only the dependency map sees as presumed", async () => {
+    serve({
+      "layers.get": () => answer(LAYERS),
+      "projects.list": () => answer([PROJECT_ROW]),
+      "graph.modules": () =>
+        answer({
+          ...MODULES,
+          violations: [
+            {
+              edge: { from: "Shop.Db", to: "Shop.Api", count: 4 },
+              from_layer: "Data",
+              to_layer: "Api",
+            },
+          ],
+        }),
+      "rules.show": () => answer({ scanned: true, rules: [] }),
+    });
+    render(() => <LayersScreen />);
+    fireEvent.click(await screen.findByLabelText("Violation, Data to Api: 4 references"));
+    const panel = await screen.findByRole("complementary", { name: "Details of the picture" });
+    expect(within(panel).getByText("Presumed")).toBeInTheDocument();
+    expect(within(panel).queryByText("Checked")).toBeNull();
+  });
+
+  it("goes back to the list with the back button", async () => {
+    window.history.replaceState(null, "", "/layers");
+    render(() => <LayersScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Picture" }));
+    await screen.findByLabelText("Layer Api");
+    window.history.back();
+    await waitFor(() => expect(screen.queryByLabelText("Layer Api")).toBeNull());
+  });
 });
