@@ -37,6 +37,7 @@ const STATUS: AiStatus = {
   key_stored: true,
   ready: true,
   max_chars: 20000,
+  cached_answers: 0,
 };
 
 const PREVIEW: AiAnswer = {
@@ -48,6 +49,7 @@ const PREVIEW: AiAnswer = {
   chars: 40,
   digest: "d1g3st",
   sent: false,
+  cached: false,
   text: null,
   model: null,
 };
@@ -58,17 +60,20 @@ function bodies(): Record<string, unknown>[] {
     .map(([, init]) => JSON.parse((init as RequestInit).body as string));
 }
 
-async function openAiView(status: AiStatus) {
+const SENT: AiAnswer = {
+  ...PREVIEW,
+  sent: true,
+  text: "It adds up the sum.",
+  model: "claude-sonnet-5-5",
+};
+
+/** Opens the view; the server answers `reply` once the text is sent, the preview before. */
+async function openAiView(status: AiStatus, reply: AiAnswer = SENT) {
   openProject(1);
   serve({
     [COMMAND.explain]: () => answer(FLOW),
     [AI_COMMAND.status]: () => answer(status),
-    [COMMAND.explainAi]: () =>
-      answer(
-        bodies().at(-1)?.send === true
-          ? { ...PREVIEW, sent: true, text: "It adds up the sum.", model: "claude-sonnet-5-5" }
-          : PREVIEW,
-      ),
+    [COMMAND.explainAi]: () => answer(bodies().at(-1)?.send === true ? reply : PREVIEW),
   });
   render(() => <CodeParts symbol={4} kind="method" source={<p>the source</p>} />);
   fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
@@ -93,6 +98,23 @@ describe("the view AI explanation", () => {
     expect(bodies().at(-1)).toMatchObject({ send: true, confirm: "d1g3st", level: "simple" });
     expect(screen.getByText(/may contain mistakes. Check it against the code/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Explain again" })).toBeInTheDocument();
+  });
+
+  it("shows a kept explanation as such and asks again only on the button", async () => {
+    await openAiView(STATUS);
+    await screen.findByText(/Nothing sent yet/);
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByText("It adds up the sum.");
+    expect(bodies().at(-1)).toMatchObject({ send: true, refresh: false });
+    fireEvent.click(screen.getByRole("button", { name: "Explain again" }));
+    await waitFor(() => expect(bodies().at(-1)).toMatchObject({ send: true, refresh: true }));
+  });
+
+  it("says that a kept explanation was not sent again", async () => {
+    await openAiView(STATUS, { ...SENT, sent: false, cached: true });
+    await screen.findByText(/Nothing sent yet/);
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(await screen.findByText("Kept explanation, nothing was sent")).toBeInTheDocument();
   });
 
   it("does not leave the computer while the AI is not set up", async () => {

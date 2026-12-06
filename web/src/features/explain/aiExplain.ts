@@ -16,6 +16,8 @@ export interface AiAnswer {
   /** Hash of what would be sent; sending names it. */
   digest: string;
   sent: boolean;
+  /** The explanation was kept from an earlier request; nothing was sent now. */
+  cached: boolean;
   text: string | null;
   model: string | null;
 }
@@ -39,8 +41,12 @@ export const aiLevel = level;
 export const setAiLevel = setLevel;
 
 /** Runs one call of the command. Without `confirm` nothing leaves this computer: the answer says
- * what would be sent. */
-async function ask(project: number, symbol: number, confirm: string | null): Promise<void> {
+ * what would be sent. With `refresh` a kept explanation is not used and the provider is asked. */
+async function ask(
+  project: number,
+  symbol: number,
+  how: { confirm: string | null; refresh: boolean },
+): Promise<void> {
   sequence += 1;
   const mine = sequence;
   setBusy(true);
@@ -51,8 +57,9 @@ async function ask(project: number, symbol: number, confirm: string | null): Pro
       symbol,
       level: level(),
       answer_language: currentLanguage(),
-      send: confirm !== null,
-      confirm,
+      send: how.confirm !== null,
+      confirm: how.confirm,
+      refresh: how.refresh,
     });
     if (mine === sequence) {
       setAnswer(read);
@@ -71,15 +78,16 @@ async function ask(project: number, symbol: number, confirm: string | null): Pro
 /** Shows what would be sent for a symbol; nothing is sent. */
 export async function previewAi(project: number, symbol: number): Promise<void> {
   setAnswer(null);
-  await ask(project, symbol, null);
+  await ask(project, symbol, { confirm: null, refresh: false });
 }
 
 /** Sends the text that the preview named and shows the explanation. Only the digest of the preview
- * that the user saw is sent along, so the server sends no other text. */
-export async function sendAi(project: number, symbol: number): Promise<void> {
+ * that the user saw is sent along, so the server sends no other text. A kept explanation of the same
+ * text is shown without a request, unless `refresh` asks for a new one. */
+export async function sendAi(project: number, symbol: number, refresh = false): Promise<void> {
   const shown = answer();
   if (shown === null || shown.symbol !== symbol) {
     return;
   }
-  await ask(project, symbol, shown.digest);
+  await ask(project, symbol, { confirm: shown.digest, refresh });
 }

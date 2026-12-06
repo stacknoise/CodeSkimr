@@ -56,3 +56,4 @@ explain-ai-failed = Die KI-Erklärung ging nicht.
 explain-ai-setup-needed = Die KI-Erklärung ist nicht eingerichtet.
 explain-ai-setup-link = In den Einstellungen einrichten
 explain-ai-label = Erklärung der KI zu { $name }
+explain-ai-chip-cached = Gespeicherte Erklärung, nichts wurde gesendet

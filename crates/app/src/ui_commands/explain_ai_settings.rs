@@ -5,7 +5,7 @@
 //! The choices live in a file of the data folder (`explain-ai.json`) and count over `explain.ai`
 //! of the configuration, which stays the default. The project file never reaches either of them.
 //! Every command that changes something needs the proof of the UI and the right `explain_ai`
-//! (ADR 0153); only the status can be read without them, and it never carries the key.
+//! (ADR 0153); the status needs the right but no proof (ADR 0190), and it never carries the key.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -23,6 +23,7 @@ use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
+    EXPLAIN_AI_CACHE_CLEAR, EXPLAIN_AI_CACHE_CLEAR_DESCRIPTION, EXPLAIN_AI_CACHE_CLEAR_TITLE,
     EXPLAIN_AI_ENDPOINT_MAX_CHARS, EXPLAIN_AI_FILE, EXPLAIN_AI_FILE_MAX_BYTES,
     EXPLAIN_AI_KEY_DELETE, EXPLAIN_AI_KEY_DELETE_DESCRIPTION, EXPLAIN_AI_KEY_DELETE_TITLE,
     EXPLAIN_AI_KEY_MAX_CHARS, EXPLAIN_AI_KEY_SET, EXPLAIN_AI_KEY_SET_DESCRIPTION,
@@ -30,6 +31,7 @@ use super::consts::{
     EXPLAIN_AI_SAVE_DESCRIPTION, EXPLAIN_AI_SAVE_TITLE, EXPLAIN_AI_STATUS,
     EXPLAIN_AI_STATUS_DESCRIPTION, EXPLAIN_AI_STATUS_TITLE,
 };
+use super::explain_ai_cache::AiCache;
 use super::preferences::write_private;
 use crate::wiring::Secrets;
 
@@ -169,15 +171,25 @@ pub struct AiStatus {
     pub ready: bool,
     /// Most characters of source text that are sent.
     pub max_chars: u32,
+    /// Number of kept answers (ADR 0190).
+    pub cached_answers: u32,
 }
 
 /// What the commands of the screen need.
 pub struct AiSetup {
     pub(super) file: AiSettingsFile,
     pub(super) secrets: Arc<Secrets>,
+    pub(super) cache: Arc<AiCache>,
 }
 
 impl AiSetup {
+    /// Forgets the kept answers and tells how things stand then.
+    pub(super) fn clear_cache(&self, principal: Principal) -> Result<AiStatus, CodedError> {
+        access::require(&principal, Permission::ExplainAi)?;
+        self.cache.clear()?;
+        self.status()
+    }
+
     /// Saves the choices and tells how things stand then.
     pub(super) fn save(
         &self,
@@ -227,6 +239,7 @@ impl AiSetup {
             key_stored,
             ready,
             max_chars: current.max_chars,
+            cached_answers: u32::try_from(self.cache.len()).unwrap_or(u32::MAX),
         })
     }
 }
@@ -245,12 +258,14 @@ impl Command for ExplainAiStatus {
         title_key: EXPLAIN_AI_STATUS_TITLE,
         description_key: EXPLAIN_AI_STATUS_DESCRIPTION,
         shortcut: None,
-        read_only: true,
-        permission: Permission::Read,
+        // Not read-only: the registry gives a reading command the right `read` and nothing else, and
+        // the setup (which provider, whether a key exists) is for the owner only (ADR 0190).
+        read_only: false,
+        permission: Permission::ExplainAi,
     };
 
     fn execute(&self, request: Request<'_, Self>) -> Result<AiStatus, CodedError> {
-        access::require(request.principal, Permission::Read)?;
+        access::require(request.principal, Permission::ExplainAi)?;
         self.setup.status()
     }
 }
@@ -328,5 +343,27 @@ impl Command for ExplainAiKeyDelete {
 
     fn execute(&self, request: Request<'_, Self>) -> Result<AiStatus, CodedError> {
         self.setup.delete_key(*request.principal)
+    }
+}
+
+/// Forgets the kept answers.
+pub struct ExplainAiCacheClear {
+    pub(super) setup: Arc<AiSetup>,
+}
+
+impl Command for ExplainAiCacheClear {
+    type Input = ();
+    type Output = AiStatus;
+
+    const DESCRIPTOR: CommandDescriptor = changing(
+        EXPLAIN_AI_CACHE_CLEAR,
+        EXPLAIN_AI_CACHE_CLEAR_TITLE,
+        EXPLAIN_AI_CACHE_CLEAR_DESCRIPTION,
+    );
+
+    const UI_PROOF: UiProof = UiProof::Required;
+
+    fn execute(&self, request: Request<'_, Self>) -> Result<AiStatus, CodedError> {
+        self.setup.clear_cache(*request.principal)
     }
 }
