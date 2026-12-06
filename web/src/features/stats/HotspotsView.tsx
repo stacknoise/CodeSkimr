@@ -20,7 +20,9 @@ import {
   HOT_TABLE_KEY,
   HOT_TRENDS,
   HOT_VIEW_OPTIONS,
+  FOCUSABLE,
   HOT_WINDOWS,
+  KEY,
   LIMIT_DASH,
   ROLE,
   TEXT_ANCHOR,
@@ -44,6 +46,14 @@ import {
 import { panelWidth } from "./layout";
 import type { HotFile, HotspotsAnswer, HotView } from "./types";
 import styles from "./HotspotsView.module.css";
+
+/** Selects with Enter or the space key, as a click does. */
+function onSelectKey(event: KeyboardEvent, select: () => void): void {
+  if (event.key === KEY.open || event.key === KEY.space) {
+    event.preventDefault();
+    select();
+  }
+}
 
 const columns = createTableColumns(HOT_TABLE_KEY, [
   HOT_COLUMN.rank,
@@ -193,18 +203,29 @@ function Zone(props: { scale: HotScale; limits: [number, number] }) {
   );
 }
 
+/** The sentence that names a file with its numbers, for the tooltip and the reader of the screen. */
+function pointText(file: HotFile): string {
+  return t(I18N_KEYS.STATS_HOT_POINT, {
+    path: file.path,
+    changes: file.changes,
+    complexity: file.complexity,
+    lines: file.loc,
+  });
+}
+
 function BubbleMark(props: { bubble: Bubble; project: number }) {
   const file = () => props.bubble.file;
+  const select = () => selectHot(props.project, file().path);
   return (
-    <g onClick={() => selectHot(props.project, file().path)}>
-      <title>
-        {t(I18N_KEYS.STATS_HOT_POINT, {
-          path: file().path,
-          changes: file().changes,
-          complexity: file().complexity,
-          lines: file().loc,
-        })}
-      </title>
+    <g
+      role={ROLE.button}
+      tabindex={FOCUSABLE}
+      aria-pressed={file().path === hotSelected()}
+      aria-label={pointText(file())}
+      onClick={select}
+      onKeyDown={(event) => onSelectKey(event, select)}
+    >
+      <title>{pointText(file())}</title>
       <circle
         class={cx(
           styles.bubble,
@@ -252,8 +273,14 @@ function TableRow(props: { file: HotFile; project: number }) {
   return (
     <tr
       class={cx(props.file.path === hotSelected() && styles.selected)}
+      tabindex={FOCUSABLE}
       aria-current={props.file.path === hotSelected()}
       onClick={() => selectHot(props.project, props.file.path)}
+      onKeyDown={(event) => {
+        if (event.target === event.currentTarget) {
+          onSelectKey(event, () => selectHot(props.project, props.file.path));
+        }
+      }}
     >
       <td class={styles.rank}>{props.file.rank}</td>
       <td class={styles.path} title={props.file.path}>

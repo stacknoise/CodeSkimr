@@ -111,7 +111,15 @@ export const ROW_LIMIT = 200;
 export const RATING_POOR = "poor";
 
 /** Keys of the screen: open the selected row in the explorer, show its usages, move. */
-export const KEY = { open: "Enter", usages: "u", up: "ArrowUp", down: "ArrowDown" } as const;
+export const KEY = {
+  open: "Enter",
+  space: " ",
+  usages: "u",
+  up: "ArrowUp",
+  down: "ArrowDown",
+} as const;
+/** The tab stop of an element that is reached with the keyboard. */
+export const FOCUSABLE = 0;
 /** The text of the keys on the buttons. */
 export const KEY_TEXT = { open: "Enter", usages: "U" } as const;
 
@@ -120,6 +128,7 @@ export const ROLE = {
   tablist: "tablist",
   tab: "tab",
   tabpanel: "tabpanel",
+  button: "button",
   group: "group",
   img: "img",
   status: "status",

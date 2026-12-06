@@ -145,3 +145,20 @@ describe("the geometry of the hotspots", () => {
     expect(changeMarks(points)).toHaveLength(1);
   });
 });
+
+describe("the keyboard in the hotspots", () => {
+  it("selects a bubble and a table row with Enter", async () => {
+    served();
+    await openHotspots();
+    const bubble = await screen.findByRole("button", { name: /Cart\.cs: 2 changes/ });
+    expect(bubble.getAttribute("tabindex")).toBe("0");
+    fireEvent.keyDown(bubble, { key: "Enter" });
+    await waitFor(() => expect(bubble.getAttribute("aria-pressed")).toBe("true"));
+    fireEvent.click(await screen.findByRole("button", { name: "Table" }));
+    const rows = await screen.findAllByRole("row");
+    const cart = rows.find((row) => row.textContent?.includes("Cart.cs"))!;
+    expect(cart.getAttribute("tabindex")).toBe("0");
+    fireEvent.keyDown(cart, { key: " " });
+    await waitFor(() => expect(cart.getAttribute("aria-current")).toBe("true"));
+  });
+});
