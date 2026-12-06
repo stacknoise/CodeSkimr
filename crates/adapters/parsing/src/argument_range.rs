@@ -10,13 +10,6 @@ use crate::manifest::ArgumentRules;
 /// The parameter list opens right behind the name.
 const LIST_OPENER: char = '(';
 
-/// Whether `parameter` starts with one of `markers`.
-fn starts_with_any(markers: &[String], parameter: &str) -> bool {
-    markers
-        .iter()
-        .any(|marker| parameter.starts_with(marker.as_str()))
-}
-
 impl ArgumentRules {
     /// The range for the callable `name` whose header is `signature`: the number of parameters
     /// without a default, and the number of all of them (`None` if one is variadic). `(None, None)`
@@ -25,20 +18,28 @@ impl ArgumentRules {
         let Some(list) = list_of(name, signature) else {
             return (None, None);
         };
-        let counted: Vec<String> = signature_parameters(list)
-            .into_iter()
-            .filter(|parameter| !starts_with_any(&self.receiver, parameter))
-            .collect();
+        let all = signature_parameters(list);
+        // An extension method is also called in its static form, which passes the receiver as an
+        // extra first argument: its range reaches one further. An attribute may stand in front of
+        // the marker, so the first parameter only has to contain it.
+        let receiver = all.first().is_some_and(|first| self.is_receiver(first));
+        let counted: Vec<&String> = all.iter().skip(usize::from(receiver)).collect();
         let required = counted
             .iter()
             .filter(|parameter| !self.has_default(parameter) && !self.is_variadic(parameter))
             .count();
-        let most =
-            (!counted.iter().any(|parameter| self.is_variadic(parameter))).then_some(counted.len());
+        let most = (!counted.iter().any(|parameter| self.is_variadic(parameter)))
+            .then_some(counted.len() + usize::from(receiver));
         (
             u16::try_from(required).ok(),
             most.and_then(|n| u16::try_from(n).ok()),
         )
+    }
+
+    fn is_receiver(&self, parameter: &str) -> bool {
+        self.receiver
+            .iter()
+            .any(|marker| parameter.contains(marker.as_str()))
     }
 
     fn is_variadic(&self, parameter: &str) -> bool {
@@ -106,10 +107,15 @@ mod tests {
     }
 
     #[test]
-    fn the_receiver_of_an_extension_method_is_not_counted() {
+    fn the_receiver_of_an_extension_method_may_also_be_passed_as_an_argument() {
+        // `c.Neg(1)` passes one argument, `Ext.Neg(c, 1)` two.
         assert_eq!(
             rules().range("Neg", "public static int Neg(this IClause c, int x)"),
-            (Some(1), Some(1))
+            (Some(1), Some(2))
+        );
+        assert_eq!(
+            rules().range("Neg", "static int Neg([NotNull] this string s, int x = 1)"),
+            (Some(0), Some(2))
         );
     }
 

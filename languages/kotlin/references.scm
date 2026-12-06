@@ -6,8 +6,8 @@
 ; part of its name as a type use.
 
 ; Calls: `f(x)` and `receiver.f(x)`
-(call_expression (simple_identifier) @name (call_suffix (value_arguments) @arguments)) @reference.call
-(call_expression (navigation_expression (navigation_suffix (simple_identifier) @name)) (call_suffix (value_arguments) @arguments)) @reference.call
+(call_expression (simple_identifier) @name) @reference.call
+(call_expression (navigation_expression (navigation_suffix (simple_identifier) @name))) @reference.call
 
 ; Inheritance: the supertypes of a class or object, also `Foo by delegate`
 (delegation_specifier

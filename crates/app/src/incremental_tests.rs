@@ -325,6 +325,28 @@ fn an_added_overload_is_found_by_the_unchanged_callers() {
     )]);
 }
 
+/// A second overload that takes another number of arguments is no candidate of the unchanged
+/// callers (ADR 0191), and one that takes the same number is: both ways of scanning agree.
+#[test]
+fn an_overload_with_another_number_of_arguments_leaves_the_unchanged_callers_alone() {
+    assert_same(&[(
+        "Target.cs",
+        Some(
+            "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do(int n) { }\n}\n",
+        ),
+    )]);
+}
+
+#[test]
+fn an_overload_that_takes_the_same_number_of_arguments_still_counts_for_the_unchanged_callers() {
+    assert_same(&[(
+        "Target.cs",
+        Some(
+            "namespace Demo;\n\npublic class Target\n{\n    public static void Do(params int[] rest) { }\n    public static void Do() { }\n}\n",
+        ),
+    )]);
+}
+
 #[test]
 fn several_changes_at_once_give_the_same_result() {
     assert_same(&[

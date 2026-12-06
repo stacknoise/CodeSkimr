@@ -60,6 +60,7 @@ pub struct LanguagePack {
     pub(crate) module_paths: Option<ModulePaths>,
     /// Which functions and methods the runtime or a framework calls by name (ADR 0151).
     pub(crate) entry_points: Option<EntryPointRules>,
+    /// How the parameters of a callable give the number of arguments of a call (ADR 0191).
     pub(crate) arguments: Option<ArgumentRules>,
     /// Joins group and member names, and the parts of a qualified name in the code (ADR 0129).
     pub(crate) group_separator: Option<String>,
