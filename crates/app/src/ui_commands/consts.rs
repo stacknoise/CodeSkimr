@@ -725,6 +725,8 @@ pub const HOTSPOT_LIMIT: u32 = 300;
 pub const HOTSPOT_LIMIT_MAX: u32 = 1000;
 /// Fewer scans with a history than this give no picture, only a hint.
 pub const HOTSPOT_MIN_SCANS: u32 = 5;
+/// The whole in percent.
+pub const PERCENT: u32 = 100;
 /// A file counts as often changed from this share of the scans of the window, in percent.
 pub const HOTSPOT_CHANGE_SHARE_PERCENT: u32 = 20;
 /// The complexity of a file is higher than at the start of the window.

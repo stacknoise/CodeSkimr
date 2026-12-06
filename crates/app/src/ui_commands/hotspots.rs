@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use super::consts::{
     HOTSPOT_CHANGE_SHARE_PERCENT, HOTSPOT_LIMIT, HOTSPOT_LIMIT_MAX, HOTSPOT_MIN_SCANS,
     HOTSPOT_SERIES, HOTSPOT_SERIES_DESCRIPTION, HOTSPOT_SERIES_TITLE, HOTSPOT_WINDOW,
-    HOTSPOT_WINDOW_MAX, STATS_HOTSPOTS, STATS_HOTSPOTS_DESCRIPTION, STATS_HOTSPOTS_TITLE,
+    HOTSPOT_WINDOW_MAX, PERCENT, STATS_HOTSPOTS, STATS_HOTSPOTS_DESCRIPTION, STATS_HOTSPOTS_TITLE,
     TREND_BETTER, TREND_SAME, TREND_WORSE,
 };
 
@@ -92,7 +92,9 @@ fn window_of(window: Option<u32>) -> u32 {
 
 /// The share of the scans of the window, rounded up, from which a file counts as often changed.
 fn change_limit(scans: u32) -> u32 {
-    (scans * HOTSPOT_CHANGE_SHARE_PERCENT).div_ceil(100).max(1)
+    (scans * HOTSPOT_CHANGE_SHARE_PERCENT)
+        .div_ceil(PERCENT)
+        .max(1)
 }
 
 fn trend_of(file: &HotspotFile) -> Option<&'static str> {

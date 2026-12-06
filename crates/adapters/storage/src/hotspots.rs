@@ -5,7 +5,7 @@ use codeskimr_application::ports::{FileHistory, FilePoint, HotspotFile, Hotspots
 use codeskimr_domain::ProjectId;
 use rusqlite::params;
 
-use crate::codec::column_int;
+use crate::codec::{Cols, column_int};
 use crate::projects::load_project;
 use crate::sql;
 use crate::store::ProjectDb;
@@ -33,14 +33,15 @@ impl FileHistory for ProjectDb {
             let files = conn
                 .prepare_cached(sql::HOTSPOT_FILES)?
                 .query_map(params![id, i64::from(window), i64::from(limit)], |row| {
+                    let cols = Cols::new(row);
                     Ok(HotspotFile {
-                        path: row.get(0)?,
-                        changes: small(row.get(1)?),
-                        complexity: small(row.get(2)?),
-                        complexity_before: row.get::<_, Option<i64>>(3)?.map(small),
-                        loc: small(row.get(4)?),
-                        first_type: row
-                            .get::<_, Option<i64>>(5)?
+                        path: cols.take()?,
+                        changes: small(cols.take()?),
+                        complexity: small(cols.take()?),
+                        complexity_before: cols.take::<Option<i64>>()?.map(small),
+                        loc: small(cols.take()?),
+                        first_type: cols
+                            .take::<Option<i64>>()?
                             .and_then(|id| u64::try_from(id).ok()),
                     })
                 })?
@@ -67,10 +68,11 @@ impl FileHistory for ProjectDb {
                 .query_map(
                     params![column_int(project.get())?, path, i64::from(window)],
                     |row| {
+                        let cols = Cols::new(row);
                         Ok(FilePoint {
-                            created: row.get(0)?,
-                            complexity: row.get::<_, Option<i64>>(1)?.map(small),
-                            changed: row.get::<_, i64>(2)? != 0,
+                            created: cols.take()?,
+                            complexity: cols.take::<Option<i64>>()?.map(small),
+                            changed: cols.take::<i64>()? != 0,
                         })
                     },
                 )?
