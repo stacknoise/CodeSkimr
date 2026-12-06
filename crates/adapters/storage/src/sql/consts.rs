@@ -1341,7 +1341,11 @@ pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM 
     t.cc_max, \
     (SELECT p.cc_max FROM file_trend p WHERE p.project_id = ?1 AND p.path = t.path \
         AND p.created < win.start ORDER BY p.id DESC LIMIT 1), \
-    t.loc \
+    t.loc, \
+    (SELECT MIN(y.symbol_id) FROM files f JOIN symbol_rows s ON s.file_id = f.id \
+        JOIN type_summary y ON y.snapshot_id = f.snapshot_id AND y.symbol_id = s.id \
+        WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+        AND f.path = t.path) \
     FROM file_trend t, win \
     WHERE t.id IN (SELECT MAX(id) FROM file_trend WHERE project_id = ?1 GROUP BY path) \
     AND t.path IN (SELECT path FROM files WHERE snapshot_id = \

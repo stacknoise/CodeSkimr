@@ -6,6 +6,14 @@ import { showUsages } from "../../shared/navigation/navigation";
 import type { SortState } from "../../shared/table/sort";
 import { projectBusy } from "../projects/busy";
 import { openHit } from "../search/search";
+import {
+  fetchHotspots,
+  resetHotspots,
+  setHotView,
+  setHotWindow,
+  hotView,
+  hotWindow,
+} from "./hotspots";
 import { sortedRows } from "./order";
 import {
   COMMAND,
@@ -170,8 +178,13 @@ async function fetchRanking(
  * next to its own ranking. */
 async function fetchView(project: number, view: Tab, load: [number, AbortSignal]): Promise<void> {
   const [mine, signal] = load;
-  const ranked = view === TAB.overview ? Promise.resolve() : fetchRanking(project, view, load);
-  await Promise.all([fetchOverview(project, mine, signal), ranked]);
+  const own =
+    view === TAB.hotspots
+      ? fetchHotspots(project, signal, () => mine === latest)
+      : view === TAB.overview
+        ? Promise.resolve()
+        : fetchRanking(project, view, load);
+  await Promise.all([fetchOverview(project, mine, signal), own]);
 }
 
 /** Loads the view that is shown for a project. A failure is kept for the screen. Only the answers
@@ -235,6 +248,8 @@ export function applyStatsAddress(from: StatsAddress): void {
   setAssessment(from.assessment);
   setHideLeftOut(from.hideLeftOut);
   setTableSort(from.sort);
+  setHotWindow(from.hotWindow);
+  setHotView(from.hotView);
 }
 
 /** The question the signals hold now, for the address. */
@@ -248,6 +263,8 @@ export function statsAddress(): StatsAddress {
     assessment: assessment(),
     hideLeftOut: hideLeftOut(),
     sort: tableSort(),
+    hotWindow: hotWindow(),
+    hotView: hotView(),
   };
 }
 
@@ -277,6 +294,7 @@ export function resetStats(): void {
   setAssessment(null);
   setHideLeftOut(true);
   setTableSort(null);
+  resetHotspots();
   setOverview(null);
   setRanking(null);
   setSelected(null);

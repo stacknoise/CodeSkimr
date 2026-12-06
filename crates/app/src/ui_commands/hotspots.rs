@@ -55,6 +55,8 @@ pub struct HotspotOut {
     pub trend: Option<&'static str>,
     /// Lines of the file.
     pub loc: u32,
+    /// The first type of the file, which the explorer opens; `None` for a file without a type.
+    pub first_type: Option<u64>,
     /// Often changed and complex: in the red field of the picture.
     pub hot: bool,
     /// Position by changes times complexity, 1 for the file that heads the list.
@@ -68,6 +70,8 @@ pub struct HotspotsOut {
     pub scans: u32,
     /// Whether there are enough scans for a picture; the screen shows a hint if not.
     pub enough: bool,
+    /// How many scans the picture needs at least.
+    pub min_scans: u32,
     /// The number of changes from which a file counts as often changed.
     pub change_limit: u32,
     /// The complexity above which a file counts as complex.
@@ -146,6 +150,7 @@ impl Command for StatsHotspots {
                 complexity_before: file.complexity_before,
                 trend: trend_of(file),
                 loc: file.loc,
+                first_type: file.first_type,
                 hot: file.changes >= change_limit && file.complexity > complexity_limit,
                 rank,
             })
@@ -153,6 +158,7 @@ impl Command for StatsHotspots {
         Ok(HotspotsOut {
             scans: found.scans,
             enough: found.scans >= HOTSPOT_MIN_SCANS,
+            min_scans: HOTSPOT_MIN_SCANS,
             change_limit,
             complexity_limit,
             hot: u32::try_from(files.iter().filter(|file| file.hot).count()).unwrap_or(u32::MAX),

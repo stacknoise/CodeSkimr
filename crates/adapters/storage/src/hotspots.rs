@@ -39,6 +39,9 @@ impl FileHistory for ProjectDb {
                         complexity: small(row.get(2)?),
                         complexity_before: row.get::<_, Option<i64>>(3)?.map(small),
                         loc: small(row.get(4)?),
+                        first_type: row
+                            .get::<_, Option<i64>>(5)?
+                            .and_then(|id| u64::try_from(id).ok()),
                     })
                 })?
                 .collect::<Result<Vec<_>, _>>()?;

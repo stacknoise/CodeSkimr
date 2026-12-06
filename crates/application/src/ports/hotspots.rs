@@ -17,6 +17,9 @@ pub struct HotspotFile {
     pub complexity_before: Option<u32>,
     /// Lines of the file now.
     pub loc: u32,
+    /// The first type of the file in the newest snapshot, which the explorer opens; `None` for a
+    /// file without a type.
+    pub first_type: Option<u64>,
 }
 
 /// The files of the hotspot view and the scans they are judged over.

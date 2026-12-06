@@ -61,3 +61,11 @@ reason = "only for dotnet ef"
 ## Complexity
 
 The charts keep a fixed maximum width and the text "Above the limit" stands left of the limit line. The histogram shows how many functions have each complexity; the bars above the limit (10 by default, `metrics.cyclomatic_medium_max`) are marked. The picture "Hotspots" puts the most complex functions against their usages: a function at the upper right is complex and much used, so a change there is risky. The dot stands at the certain usages, the line reaches up to the upper bound.
+
+## Hotspots
+
+The tab "Hotspots" shows which files change often and are complex at the same time. Every file is a bubble: the further right it stands, the more often it changed in the chosen time span; the higher it stands, the more complex its hardest function is; the larger it is, the more lines it has. The red field at the top right holds the hotspots: files that changed in at least a fifth of the scans and whose complexity is above the limit (`metrics.cyclomatic_medium_max`). A change there is where defects and effort gather.
+
+"Changed" means that the file had other content in a scan than in the scan before. CodeSkimr does not read the history of Git. A scan in which nothing changed counts for no file, and a renamed or moved file starts a new history.
+
+The history of the files is collected with every scan and stays after the old snapshots are deleted. The picture appears as soon as at least five scans have recorded it; until then the tab says how many there are. The time span is the last 10, 30 or 100 scans. "Table" shows the same files as a sortable list with the changes, the complexity now and at the start of the time span, the lines and the trend ("gets harder", "gets easier", "unchanged"). The panel at the right shows the numbers of the selected file, its rank, and the complexity over the scans with a mark for every scan in which it changed. The name of a file opens its first type in the explorer.
