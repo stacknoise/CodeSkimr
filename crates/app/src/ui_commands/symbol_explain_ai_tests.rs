@@ -11,6 +11,7 @@ use codeskimr_domain::Principal;
 use codeskimr_storage::SqliteStore;
 use serde_json::json;
 
+use super::explain_ai_cache::AiCache;
 use super::symbol_explain_ai::{
     AiExplainInput, AiExplainOut, SymbolExplainAi, SymbolExplainAiPorts,
 };
@@ -59,6 +60,7 @@ fn command(
             Arc::new(move || settings.clone())
         },
         digest: Arc::new(codeskimr_parsing::Blake3Digest),
+        cache: Arc::new(AiCache::in_dir(&fixture.locations.data_dir)),
     };
     (
         SymbolExplainAi {
@@ -86,6 +88,7 @@ fn input(
         answer_language: AnswerLanguage::En,
         send,
         confirm,
+        refresh: false,
     }
 }
 
@@ -271,4 +274,89 @@ fn the_digest_of_the_preview_follows_the_text() {
     .unwrap();
     let after = ask(&command, (project, &add), false).unwrap().digest;
     assert_ne!(before, after);
+}
+
+/// Sends the symbol again, with `edit` applied to the input.
+fn ask_again(
+    command: &SymbolExplainAi,
+    (project, symbol): (u64, &serde_json::Value),
+    edit: impl FnOnce(&mut AiExplainInput),
+) -> AiExplainOut {
+    let who = principal::browser_client();
+    let preview = asked_by(command, who, (project, symbol), (false, None)).unwrap();
+    let mut call = input(project, symbol, (true, Some(preview.digest)));
+    edit(&mut call);
+    command.answer(who, &call).unwrap()
+}
+
+#[test]
+fn the_same_text_is_answered_from_the_cache_without_a_request() {
+    let fixture = Fixture::new();
+    let (project, add) = project_with_add(&fixture);
+    let (command, recorder) = command(&fixture, switched_on);
+    let first = ask(&command, (project, &add), true).unwrap();
+    assert!(first.sent && !first.cached);
+    let second = ask(&command, (project, &add), true).unwrap();
+    assert!(!second.sent && second.cached);
+    assert_eq!(second.text, first.text);
+    assert_eq!(second.model, first.model);
+    assert_eq!(asked(&recorder).len(), 1);
+}
+
+#[test]
+fn a_refresh_asks_again_and_keeps_the_new_answer() {
+    let fixture = Fixture::new();
+    let (project, add) = project_with_add(&fixture);
+    let (command, recorder) = command(&fixture, switched_on);
+    ask(&command, (project, &add), true).unwrap();
+    let again = ask_again(&command, (project, &add), |call| call.refresh = true);
+    assert!(again.sent && !again.cached);
+    assert_eq!(asked(&recorder).len(), 2);
+    assert!(ask(&command, (project, &add), true).unwrap().cached);
+    assert_eq!(asked(&recorder).len(), 2);
+}
+
+#[test]
+fn another_level_or_language_is_not_answered_from_the_cache() {
+    let fixture = Fixture::new();
+    let (project, add) = project_with_add(&fixture);
+    let (command, recorder) = command(&fixture, switched_on);
+    ask(&command, (project, &add), true).unwrap();
+    let precise = ask_again(&command, (project, &add), |call| {
+        call.level = DetailLevel::Precise;
+    });
+    let german = ask_again(&command, (project, &add), |call| {
+        call.answer_language = AnswerLanguage::De;
+    });
+    assert!(precise.sent && german.sent);
+    assert_eq!(asked(&recorder).len(), 3);
+}
+
+#[test]
+fn a_changed_text_is_not_answered_from_the_cache() {
+    let fixture = Fixture::new();
+    let (project, add) = project_with_add(&fixture);
+    let (command, recorder) = command(&fixture, switched_on);
+    ask(&command, (project, &add), true).unwrap();
+    std::fs::write(
+        fixture.root.path().join("app/Calculator.cs"),
+        "namespace Demo;\n\npublic class Calculator\n{\n    public int Add(int a, int b) { return a - b; }\n}\n",
+    )
+    .unwrap();
+    let after = ask(&command, (project, &add), true).unwrap();
+    assert!(after.sent && !after.cached);
+    assert_eq!(asked(&recorder).len(), 2);
+}
+
+#[test]
+fn the_cache_is_not_read_while_the_explanation_is_switched_off() {
+    let fixture = Fixture::new();
+    let (project, add) = project_with_add(&fixture);
+    let (on, _recorder) = command(&fixture, switched_on);
+    ask(&on, (project, &add), true).unwrap();
+    let (off, _recorder) = command(&fixture, |settings| {
+        settings.provider = AiProvider::Anthropic;
+    });
+    let result = ask(&off, (project, &add), true);
+    assert_eq!(result.unwrap_err(), ErrorCode::AiExplanationSwitchedOff);
 }

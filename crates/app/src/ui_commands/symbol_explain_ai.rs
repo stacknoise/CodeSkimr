@@ -6,6 +6,8 @@
 //! the user switched the explanation on, and it sends the text of the one symbol and the name of
 //! its language, nothing else. Without `send` it only says what would be sent, so that the screen
 //! can show it before the first request. A text that looks like it holds a secret is never sent.
+//! An answer is kept (ADR 0188): the same text, provider, model, level and language are answered
+//! from the cache, without a request, unless the call asks to `refresh`.
 
 use std::sync::Arc;
 
@@ -24,6 +26,7 @@ use super::consts::{
     LOG_AI_EXPLAIN_SENT, MODE_AI, PROVIDER_ANTHROPIC, PROVIDER_LOCAL, PROVIDER_NONE,
     SYMBOLS_EXPLAIN_AI, SYMBOLS_EXPLAIN_AI_DESCRIPTION, SYMBOLS_EXPLAIN_AI_TITLE,
 };
+use super::explain_ai_cache::AiCache;
 use super::symbol_explain::{
     ExplainInput, ExplainMode, SymbolCode, SymbolExplain, SymbolExplainPorts,
 };
@@ -39,6 +42,8 @@ pub struct SymbolExplainAiPorts {
     pub(super) settings: Arc<dyn Fn() -> ExplainAi + Send + Sync>,
     /// Hashes the text of the preview, so that only the text that was shown is sent.
     pub(super) digest: Arc<dyn ContentDigest>,
+    /// The kept answers.
+    pub(super) cache: Arc<AiCache>,
 }
 
 /// The input of `symbols.explain_ai`.
@@ -66,6 +71,9 @@ pub struct AiExplainInput {
     /// still has that digest, so no call sends a text that no preview named.
     #[serde(default)]
     pub confirm: Option<String>,
+    /// Ask the provider again even if an answer is kept; the new answer replaces the kept one.
+    #[serde(default)]
+    pub refresh: bool,
 }
 
 const fn default_level() -> DetailLevel {
@@ -97,8 +105,10 @@ pub struct AiExplainOut {
     pub chars: u32,
     /// Hash of what would be sent (language, provider and text); `confirm` of the call that sends.
     pub digest: String,
-    /// Whether the text was sent. `false` for a preview.
+    /// Whether the text was sent. `false` for a preview and for an answer from the cache.
     pub sent: bool,
+    /// Whether the explanation was kept from an earlier request and nothing was sent now.
+    pub cached: bool,
     /// The explanation; only if the text was sent.
     pub text: Option<String>,
     /// The model that wrote it; only if the text was sent.
@@ -194,13 +204,35 @@ impl SymbolExplainAi {
         Ok(hash.as_str().to_owned())
     }
 
-    /// Sends the text and puts the answer into `out`.
+    /// The key of the kept answer: what was shown in the preview, the symbol, the level and the
+    /// language of the answer.
+    fn cache_key(&self, out: &AiExplainOut, input: &AiExplainInput) -> Result<String, CodedError> {
+        let symbol = out.symbol.to_string();
+        let level = format!("{:?}", input.level);
+        let language = format!("{:?}", input.answer_language);
+        let hash = self
+            .ports
+            .digest
+            .digest(&[&out.digest, &symbol, &level, &language])?;
+        Ok(hash.as_str().to_owned())
+    }
+
+    /// Puts the kept answer or, if there is none, the one of the provider into `out`.
     fn send(
         &self,
         out: &mut AiExplainOut,
         (text, settings): (&str, &ExplainAi),
         input: &AiExplainInput,
     ) -> Result<(), CodedError> {
+        let key = self.cache_key(out, input)?;
+        if !input.refresh
+            && let Some(kept) = self.ports.cache.get(&key)
+        {
+            out.cached = true;
+            out.text = Some(kept.text);
+            out.model = Some(kept.model);
+            return Ok(());
+        }
         let request = AiRequest {
             language: &out.language,
             code: text,
@@ -215,6 +247,7 @@ impl SymbolExplainAi {
             chars = out.chars
         );
         let answer = self.ports.provider.explain(settings, &request)?;
+        self.ports.cache.put(&key, &answer);
         out.sent = true;
         out.text = Some(answer.text);
         out.model = Some(answer.model);
@@ -239,6 +272,7 @@ fn preview(
         chars: u32::try_from(text.chars().count()).unwrap_or(u32::MAX),
         digest,
         sent: false,
+        cached: false,
         text: None,
         model: None,
     }

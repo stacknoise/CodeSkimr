@@ -56,3 +56,4 @@ explain-ai-failed = The AI explanation did not work.
 explain-ai-setup-needed = The AI explanation is not set up.
 explain-ai-setup-link = Set it up in the settings
 explain-ai-label = The AI explanation of { $name }
+explain-ai-chip-cached = Kept explanation, nothing was sent

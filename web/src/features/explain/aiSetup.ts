@@ -18,6 +18,8 @@ export interface AiStatus extends AiChoice {
   ready: boolean;
   /** Most characters of source text that are sent. */
   max_chars: number;
+  /** Number of explanations kept so that an unchanged symbol is not sent again (ADR 0188). */
+  cached_answers: number;
 }
 
 const [status, setStatus] = createSignal<AiStatus | null>(null);
@@ -67,4 +69,12 @@ export async function storeAiKey(key: string): Promise<void> {
  */
 export async function removeAiKey(): Promise<void> {
   setStatus(await runCommand<AiStatus>(AI_COMMAND.keyDelete));
+}
+
+/** Forgets the kept explanations.
+ *
+ * @throws ApiError if the server refuses.
+ */
+export async function clearAiCache(): Promise<void> {
+  setStatus(await runCommand<AiStatus>(AI_COMMAND.cacheClear));
 }

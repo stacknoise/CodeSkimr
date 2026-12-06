@@ -277,3 +277,7 @@ settings-ai-saved = Saved.
 settings-ai-failed = That did not work. Check the entries and that the data folder can be written.
 settings-ai-load-failed = The state of the AI explanation could not be loaded.
 settings-ai-invalid = Model and address must be filled in; the address must point to this computer (127.0.0.1, ::1 or localhost).
+settings-ai-cache = Kept explanations
+settings-ai-cache-count = { $count } kept
+settings-ai-cache-clear = Forget them
+settings-ai-cache-note = An explanation is kept per method, provider, model, level and language, and only while the text of the method stays the same. It is stored in the data folder of this computer, never the code itself.

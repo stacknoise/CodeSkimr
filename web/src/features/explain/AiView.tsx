@@ -46,8 +46,10 @@ function Chips(props: { status: AiStatus; answer: AiAnswer | null }) {
       <span class={ai.chip}>{providerChip(props.status)}</span>
       <Show when={props.answer}>
         {(shown) => (
-          <span class={cx(ai.chip, !shown().sent && ai.send)}>
-            {t(I18N_KEYS.EXPLAIN_AI_CHIP_SENDS, { lines: shown().lines })}
+          <span class={cx(ai.chip, shown().text === null && ai.send)}>
+            {shown().cached
+              ? t(I18N_KEYS.EXPLAIN_AI_CHIP_CACHED)
+              : t(I18N_KEYS.EXPLAIN_AI_CHIP_SENDS, { lines: shown().lines })}
           </span>
         )}
       </Show>
@@ -55,9 +57,10 @@ function Chips(props: { status: AiStatus; answer: AiAnswer | null }) {
   );
 }
 
-/** The level of detail, the button that sends and the one that sends again. */
+/** The level of detail and the button that sends; once there is an explanation it asks the
+ * provider again, whatever is kept. */
 function Actions(props: { project: number; symbol: number; answer: AiAnswer | null }) {
-  const sent = () => props.answer?.sent === true;
+  const explained = () => props.answer?.text != null;
   return (
     <div class={ai.row}>
       <span class={styles.dim}>{t(I18N_KEYS.EXPLAIN_AI_LEVEL)}</span>
@@ -68,8 +71,11 @@ function Actions(props: { project: number; symbol: number; answer: AiAnswer | nu
         onChange={setAiLevel}
       />
       <Show when={props.answer}>
-        <PrimaryButton disabled={aiBusy()} onClick={() => void sendAi(props.project, props.symbol)}>
-          {sent() ? t(I18N_KEYS.EXPLAIN_AI_AGAIN) : t(I18N_KEYS.EXPLAIN_AI_SEND)}
+        <PrimaryButton
+          disabled={aiBusy()}
+          onClick={() => void sendAi(props.project, props.symbol, explained())}
+        >
+          {explained() ? t(I18N_KEYS.EXPLAIN_AI_AGAIN) : t(I18N_KEYS.EXPLAIN_AI_SEND)}
         </PrimaryButton>
       </Show>
     </div>
