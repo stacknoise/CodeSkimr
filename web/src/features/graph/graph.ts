@@ -9,6 +9,7 @@ import {
   SYMBOL_NOT_FOUND,
   MODULES_COMMAND,
   PLACES_COMMAND,
+  VIEW,
 } from "./consts";
 import type { GraphData, Level, ModuleEdge, ModulesData, ModulesInfo, PlacesData } from "./types";
 
@@ -17,6 +18,7 @@ const [failed, setFailed] = createSignal(false);
 const [failureCode, setFailureCode] = createSignal<ErrorCode | null>(null);
 const [modules, setModules] = createSignal<ModulesInfo | null>(null);
 const [level, setLevel] = createSignal<Level>(LEVEL.layers);
+const [view, setView] = createSignal<string>(VIEW.map);
 const [depth, setDepth] = createSignal(DEPTH_ALL);
 const [focus, setFocus] = createSignal<number | null>(null);
 const [namespace, setNamespace] = createSignal<string | null>(null);
@@ -39,6 +41,10 @@ export const graphData = data;
 export const graphLevel = level;
 /** Chooses what the boxes stand for; the next load asks for it. */
 export const setGraphLevel = setLevel;
+/** The kind of picture on the dependencies page: the map or the matrix (ADR 0192). */
+export const graphView = view;
+/** Chooses the picture; the matrix is drawn for the level "modules" only. */
+export const setGraphView = setView;
 /** How many segments of a namespace name stay on the namespace level; 0 keeps them all. */
 export const graphDepth = depth;
 /** Chooses the depth; the next load asks for it. */

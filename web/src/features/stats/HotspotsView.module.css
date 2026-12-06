@@ -1,0 +1,190 @@
+.bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12);
+}
+
+.field {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+}
+
+.label {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.subtitle {
+    margin: 0;
+    color: var(--muted);
+}
+
+.split {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-8);
+}
+
+.card {
+    flex: 999 1 520px;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    padding: var(--space-12) var(--space-16);
+    overflow: auto;
+}
+
+.chart {
+    display: block;
+    width: 100%;
+    max-width: 760px;
+    height: auto;
+    margin: 0 auto;
+}
+
+.chart text {
+    font: 10px var(--font-mono);
+    fill: var(--muted);
+}
+
+.grid {
+    stroke: var(--line-soft);
+}
+
+.axis {
+    stroke: var(--line);
+}
+
+.zone {
+    fill: var(--bad-bg);
+    opacity: 0.6;
+}
+
+.limit {
+    stroke: var(--muted);
+}
+
+.chart text.zoneText {
+    fill: var(--bad);
+}
+
+.bubble {
+    cursor: pointer;
+    fill: var(--accent);
+    opacity: 0.45;
+}
+
+.hot {
+    fill: var(--bad);
+    opacity: 0.7;
+}
+
+.chosen {
+    stroke: var(--ink);
+    stroke-width: 2px;
+    opacity: 0.9;
+}
+
+.chart text.name {
+    fill: var(--ink);
+    font-weight: 600;
+}
+
+.shown {
+    margin: 0;
+    padding: var(--space-8) 0 0;
+    font: 11.5px var(--font-mono);
+    color: var(--muted);
+}
+
+.empty {
+    margin: 0;
+    padding: var(--space-16);
+    color: var(--muted);
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table td {
+    padding: var(--space-8) var(--space-12);
+    border-bottom: 1px solid var(--line-soft);
+    vertical-align: middle;
+}
+
+.table tbody tr {
+    cursor: pointer;
+}
+
+.table tbody tr:hover {
+    background: var(--bg);
+}
+
+.table tbody tr.selected {
+    background: var(--accent-bg);
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.num {
+    font: 12px var(--font-mono);
+}
+
+.rank {
+    width: 36px;
+    font: 12px var(--font-mono);
+    color: var(--muted);
+}
+
+.path {
+    font: 12px var(--font-mono);
+    overflow-wrap: anywhere;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6);
+}
+
+.stat {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    padding: var(--space-8);
+}
+
+.statNumber {
+    font: 600 16px var(--font-mono);
+}
+
+.statLabel {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.series {
+    width: 100%;
+    height: auto;
+}
+
+.line {
+    fill: none;
+    stroke: var(--bad);
+    stroke-width: 1.5px;
+}
+
+.mark {
+    stroke: var(--accent);
+    stroke-width: 1.5px;
+}

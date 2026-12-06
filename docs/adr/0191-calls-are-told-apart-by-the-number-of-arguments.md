@@ -26,6 +26,6 @@ What is known at a call site without types: the number of arguments. What is kno
 ## Consequences
 
 - Fewer wrong uses of overloads, fewer `probable`, a better `find_unused` for overloaded methods.
-- New columns (migration 0043) hold the count of a call and the range of a callable. Nothing forces a full scan: rows written before the update have no count or range (unknown) and drop nothing until their file is analysed again. For the full benefit run one full scan after the update; the release notes (changelog) say so.
+- New columns (migration 0044) hold the count of a call and the range of a callable. Nothing forces a full scan: rows written before the update have no count or range (unknown) and drop nothing until their file is analysed again. For the full benefit run one full scan after the update; the release notes (changelog) say so.
 - The resolution of extension methods, `using static` and chains (the rest of #74) is not part of this ADR; the rule only keeps them out of its way (the receiver parameter is not counted).
 - Risk: a parameter list the reader cannot parse is kept, so it can only lose precision, not recall. Optional parameters and `params` are handled by the rule above; a missed variadic marker of a pack would drop a right candidate, which is why the first measurement is a condition of the merge of the implementation.

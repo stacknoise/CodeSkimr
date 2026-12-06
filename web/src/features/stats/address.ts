@@ -2,6 +2,9 @@ import { readQuery, writeQuery } from "../../shared/navigation/screenState";
 import { sortOf, sortText, type SortState } from "../../shared/table/sort";
 import {
   ADDRESS,
+  HOT_VIEW,
+  HOT_WINDOW_DEFAULT,
+  HOT_WINDOWS,
   ADDRESS_ON,
   KINDS,
   KINDS_ALL,
@@ -11,7 +14,7 @@ import {
   TABS,
   UNUSED_FILTERS,
 } from "./consts";
-import type { Kinds, Order, Tab, UnusedFilter } from "./types";
+import type { HotView, Kinds, Order, Tab, UnusedFilter } from "./types";
 
 /** What the address of the screen holds: the question the user asked (ADR 0157). */
 export interface StatsAddress {
@@ -24,6 +27,9 @@ export interface StatsAddress {
   /** Whether the symbols of the exception list are hidden (the default). */
   hideLeftOut: boolean;
   sort: SortState | null;
+  /** The number of scans the hotspots count the changes over. */
+  hotWindow: number;
+  hotView: HotView;
 }
 
 /** The address as the screen starts with it: a part that is missing or not known is the default. */
@@ -37,6 +43,9 @@ export function readStatsAddress(query: URLSearchParams = readQuery()): StatsAdd
     assessment: UNUSED_FILTERS.find((each) => each.id === query.get(ADDRESS.filter))?.id ?? null,
     hideLeftOut: query.get(ADDRESS.leftOut) !== ADDRESS_ON,
     sort: sortOf(query.get(ADDRESS.sort)),
+    hotWindow:
+      HOT_WINDOWS.find((each) => String(each) === query.get(ADDRESS.window)) ?? HOT_WINDOW_DEFAULT,
+    hotView: query.get(ADDRESS.view) === HOT_VIEW.table ? HOT_VIEW.table : HOT_VIEW.map,
   };
 }
 
@@ -51,5 +60,7 @@ export function writeStatsAddress(now: StatsAddress): void {
     [ADDRESS.filter]: now.assessment,
     [ADDRESS.leftOut]: now.hideLeftOut ? null : ADDRESS_ON,
     [ADDRESS.sort]: sortText(now.sort),
+    [ADDRESS.window]: now.hotWindow === HOT_WINDOW_DEFAULT ? null : String(now.hotWindow),
+    [ADDRESS.view]: now.hotView === HOT_VIEW.map ? null : now.hotView,
   });
 }

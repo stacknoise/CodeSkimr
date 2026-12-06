@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 43));
+    assert_eq!((mode.as_str(), version), ("wal", 44));
 }
 
 #[test]
@@ -219,6 +219,70 @@ fn the_key_figures_of_every_scan_stay_after_the_sweep_deleted_its_snapshot() {
         [10, 20],
         "one point per scan, also for the snapshot that the sweep deleted"
     );
+}
+
+#[test]
+fn the_history_of_a_file_stays_after_the_sweep_deleted_its_snapshot() {
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(1)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    sweep(&store);
+    let conn = Connection::open(&db.0).unwrap();
+    let rows: Vec<(i64, i64)> = conn
+        .prepare("SELECT snapshot_id, baseline FROM file_trend ORDER BY id")
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(
+        rows.first(),
+        Some(&(10, 1)),
+        "the first sighting is the baseline"
+    );
+    assert!(
+        rows.iter().skip(1).all(|row| row.1 == 0),
+        "later rows are changes, not baselines"
+    );
+}
+
+#[test]
+fn the_hotspots_count_the_changes_of_the_files_in_the_window() {
+    use codeskimr_application::ports::FileHistory;
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(2)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    let conn = Connection::open(&db.0).unwrap();
+    let times: Vec<i64> = conn
+        .prepare("SELECT created FROM trend_points ORDER BY id")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(times.len(), 2);
+    conn.execute(
+        "INSERT INTO file_trend (project_id, path, snapshot_id, created, content_hash, loc, cc_max, baseline) \
+         SELECT project_id, path, 20, ?1, 'other', loc, 9, 0 FROM file_trend ORDER BY id LIMIT 1",
+        [times[1]],
+    )
+    .unwrap();
+    let project = codeskimr_domain::ProjectId::new(1);
+    let all = store.hotspots(project, 30, 10).unwrap();
+    assert_eq!(all.scans, 2);
+    assert_eq!(all.files.len(), 1);
+    assert_eq!((all.files[0].changes, all.files[0].complexity), (1, 9));
+    let newest = store.hotspots(project, 1, 10).unwrap();
+    assert_eq!(newest.scans, 1);
+    assert_eq!(
+        newest.files[0].complexity_before.is_some(),
+        times[0] < times[1]
+    );
+    let series = store.file_series(project, &all.files[0].path, 30).unwrap();
+    assert_eq!(series.len(), 2);
+    assert!(series[1].changed || times[0] == times[1]);
 }
 
 /// Deletes the snapshots that the retention hid (ADR 0179), as the sweep after a scan does.
@@ -644,7 +708,7 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
          ALTER TABLE snapshots DROP COLUMN expired;
          ALTER TABLE snapshots DROP COLUMN ambiguous_places;
                  DROP TABLE snapshot_left_out;
-         DROP TABLE level2_languages; DROP TABLE level2_container; DROP TABLE trend_points;
+         DROP TABLE level2_languages; DROP TABLE level2_container; DROP TABLE trend_points; DROP TABLE file_trend;
          DROP TABLE level2_reports;
          DROP TABLE scan_reports;
          DROP TABLE instruction_proposal; DROP TABLE instruction; DROP TABLE alert;
