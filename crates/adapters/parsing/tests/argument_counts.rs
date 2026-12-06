@@ -1,5 +1,7 @@
 //! The number of arguments a call passes and the range a callable accepts (ADR 0191).
 
+#![cfg(test)]
+
 mod common;
 mod resolving;
 
