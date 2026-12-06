@@ -39,6 +39,8 @@ mod cases {
             origin: SymbolOrigin::Syntax,
             is_test: false,
             is_entry: false,
+            min_arguments: None,
+            max_arguments: None,
         }
     }
 

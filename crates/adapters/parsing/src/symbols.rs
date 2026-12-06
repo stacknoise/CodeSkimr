@@ -654,6 +654,8 @@ impl Builder<'_, '_> {
         self.symbols.push(Symbol {
             is_test,
             is_entry,
+            min_arguments: None,
+            max_arguments: None,
             id,
             file: self.ctx.file,
             kind: new.kind,

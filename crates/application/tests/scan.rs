@@ -1144,6 +1144,8 @@ fn stem_symbol(request: &AnalyzeRequest<'_>, file: &SourceFile) -> Result<Symbol
     Ok(Symbol {
         is_test: false,
         is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
         id: request.ids.symbol(),
         file: file.id,
         kind: SymbolKind::Function,
@@ -1163,6 +1165,8 @@ fn old_symbol(id: u64, file: u64, name: &str) -> Result<Symbol, CodedError> {
     Ok(Symbol {
         is_test: false,
         is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind: SymbolKind::Function,

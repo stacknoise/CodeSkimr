@@ -169,6 +169,8 @@ pub fn symbol(
     Symbol {
         is_test: false,
         is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind,

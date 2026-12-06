@@ -333,6 +333,8 @@ fn build(
             Some(Symbol {
                 is_test: false,
                 is_entry: false,
+                min_arguments: None,
+                max_arguments: None,
                 id: *ids.get(at)?,
                 file: candidate.file,
                 kind: candidate.kind,

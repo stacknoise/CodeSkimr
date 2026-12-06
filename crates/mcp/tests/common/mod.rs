@@ -87,6 +87,8 @@ pub fn symbol_named(id: u64, kind: SymbolKind, qualified: &str) -> Symbol {
     Symbol {
         is_test: false,
         is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
         id: SymbolId::new(id),
         file: FileId::new(1),
         kind,
@@ -487,6 +489,8 @@ fn pattern_symbols() -> Vec<Symbol> {
         origin: codeskimr_domain::SymbolOrigin::Syntax,
         is_test: false,
         is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
     };
     vec![
         make(1, "OrderObserver", SymbolKind::Interface, None),
