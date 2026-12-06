@@ -10,6 +10,7 @@ export const AI_COMMAND = {
   save: "explain_ai.save",
   keySet: "explain_ai.key_set",
   keyDelete: "explain_ai.key_delete",
+  cacheClear: "explain_ai.cache_clear",
 } as const;
 
 /** The providers of the AI explanation, as the server names them. */

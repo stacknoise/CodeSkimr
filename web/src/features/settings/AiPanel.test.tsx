@@ -16,6 +16,7 @@ function status(part: Partial<AiStatus> = {}): AiStatus {
     key_stored: false,
     ready: false,
     max_chars: 20000,
+    cached_answers: 0,
     ...part,
   };
 }
@@ -81,6 +82,17 @@ describe("the settings of the AI explanation", () => {
     await waitFor(() => expect(screen.getByText("stored in the key store")).toBeInTheDocument());
     expect(bodyOf("explain_ai.key_set")).toEqual({ key: KEY });
     expect(container.innerHTML).not.toContain(KEY);
+  });
+
+  it("forgets the kept explanations", async () => {
+    serve({
+      "explain_ai.status": () => answer(status({ cached_answers: 3 })),
+      "explain_ai.cache_clear": () => answer(status({ cached_answers: 0 })),
+    });
+    render(() => <AiPanel />);
+    expect(await screen.findByText("3 kept")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Forget them" }));
+    expect(await screen.findByText("0 kept")).toBeInTheDocument();
   });
 
   it("removes the stored key", async () => {

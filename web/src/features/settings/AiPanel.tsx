@@ -11,6 +11,7 @@ import { Pill } from "../../shared/ui/Pill";
 import {
   aiStatus,
   loadAiStatus,
+  clearAiCache,
   removeAiKey,
   saveAiChoice,
   storeAiKey,
@@ -246,6 +247,35 @@ function FormButtons(props: { onSave: () => void; onReset: () => void }) {
   );
 }
 
+/** The kept explanations and the button that forgets them. */
+function CacheRow(props: { onFailed: (code: ErrorCode | null) => void }) {
+  const kept = () => aiStatus()?.cached_answers ?? 0;
+  const forget = async () => {
+    try {
+      await clearAiCache();
+      props.onFailed(null);
+    } catch (error) {
+      props.onFailed(errorCodeOf(error));
+    }
+  };
+  return (
+    <div class={styles.field}>
+      <span>{t(I18N_KEYS.SETTINGS_AI_CACHE)}</span>
+      <div class={styles.row}>
+        <Pill tone={TONE.neutral}>{t(I18N_KEYS.SETTINGS_AI_CACHE_COUNT, { count: kept() })}</Pill>
+        <Button
+          disabled={kept() === 0}
+          title={kept() === 0 ? t(I18N_KEYS.SETTINGS_AI_CACHE_EMPTY) : undefined}
+          onClick={() => void forget()}
+        >
+          {t(I18N_KEYS.SETTINGS_AI_CACHE_CLEAR)}
+        </Button>
+      </div>
+      <span class={panel.note}>{t(I18N_KEYS.SETTINGS_AI_CACHE_NOTE)}</span>
+    </div>
+  );
+}
+
 /** The form: the draft of the choices, the key and the buttons. */
 function Form(props: { saved: AiChoice }) {
   const state = useDraft(() => props.saved);
@@ -265,6 +295,7 @@ function Form(props: { saved: AiChoice }) {
       <p class={styles.privacy}>
         <b>{t(I18N_KEYS.SETTINGS_AI_PRIVACY_TITLE)}:</b> {t(I18N_KEYS.SETTINGS_AI_PRIVACY)}
       </p>
+      <CacheRow onFailed={state.keyFailed} />
       <FormButtons onSave={() => void state.save()} onReset={state.reset} />
       <Result note={state.note()} code={state.code()} />
     </>
