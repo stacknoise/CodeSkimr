@@ -5,7 +5,7 @@
 //! The choices live in a file of the data folder (`explain-ai.json`) and count over `explain.ai`
 //! of the configuration, which stays the default. The project file never reaches either of them.
 //! Every command that changes something needs the proof of the UI and the right `explain_ai`
-//! (ADR 0153); the status needs the right but no proof (ADR 0188), and it never carries the key.
+//! (ADR 0153); the status needs the right but no proof (ADR 0190), and it never carries the key.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -171,7 +171,7 @@ pub struct AiStatus {
     pub ready: bool,
     /// Most characters of source text that are sent.
     pub max_chars: u32,
-    /// Number of kept answers (ADR 0188).
+    /// Number of kept answers (ADR 0190).
     pub cached_answers: u32,
 }
 
@@ -259,7 +259,7 @@ impl Command for ExplainAiStatus {
         description_key: EXPLAIN_AI_STATUS_DESCRIPTION,
         shortcut: None,
         // Not read-only: the registry gives a reading command the right `read` and nothing else, and
-        // the setup (which provider, whether a key exists) is for the owner only (ADR 0188).
+        // the setup (which provider, whether a key exists) is for the owner only (ADR 0190).
         read_only: false,
         permission: Permission::ExplainAi,
     };

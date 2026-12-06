@@ -1,4 +1,4 @@
-//! The cache of the AI explanations (ADR 0187 point 11, ADR 0188).
+//! The cache of the AI explanations (ADR 0187 point 11, ADR 0190).
 //!
 //! An answer is kept per symbol, provider, model, level, language of the answer and the hash of the
 //! text that was sent, so a symbol that did not change is never sent twice and a changed one never

@@ -1,4 +1,4 @@
-# 0188 – The kept answers of the AI explanation and the right of its status
+# 0190 – The kept answers of the AI explanation and the right of its status
 
 Status: proposed. Label `security-sensitive` (it stores text that came from the provider and changes who may read the setup). It carries out point 11 of ADR 0187 (the cache of answers) and the open question about the right of `explain_ai.status` (issue #1453); it changes no other rule of ADR 0158 or ADR 0187.
 

@@ -1178,7 +1178,7 @@ pub const EXPLAIN_AI_ENDPOINT_MAX_CHARS: usize = 200;
 pub const EXPLAIN_AI_KEY_MAX_CHARS: usize = 400;
 /// The user name stored next to the API key; the credential holds a name and a secret.
 pub const EXPLAIN_AI_KEY_USER: &str = "api-key";
-/// Id of the command that forgets the kept answers of the AI explanation (ADR 0188).
+/// Id of the command that forgets the kept answers of the AI explanation (ADR 0190).
 pub const EXPLAIN_AI_CACHE_CLEAR: &str = "explain_ai.cache_clear";
 /// Title key of `explain_ai.cache_clear`.
 pub const EXPLAIN_AI_CACHE_CLEAR_TITLE: &str = i18n::COMMAND_EXPLAIN_AI_CACHE_CLEAR_TITLE;

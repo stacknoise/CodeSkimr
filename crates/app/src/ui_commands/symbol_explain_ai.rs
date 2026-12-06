@@ -6,7 +6,7 @@
 //! the user switched the explanation on, and it sends the text of the one symbol and the name of
 //! its language, nothing else. Without `send` it only says what would be sent, so that the screen
 //! can show it before the first request. A text that looks like it holds a secret is never sent.
-//! An answer is kept (ADR 0188): the same text, provider, model, level and language are answered
+//! An answer is kept (ADR 0190): the same text, provider, model, level and language are answered
 //! from the cache, without a request, unless the call asks to `refresh`.
 
 use std::sync::Arc;

@@ -18,7 +18,7 @@ export interface AiStatus extends AiChoice {
   ready: boolean;
   /** Most characters of source text that are sent. */
   max_chars: number;
-  /** Number of explanations kept so that an unchanged symbol is not sent again (ADR 0188). */
+  /** Number of explanations kept so that an unchanged symbol is not sent again (ADR 0190). */
   cached_answers: number;
 }
 
