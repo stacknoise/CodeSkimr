@@ -57,6 +57,7 @@ mod symbol_statistics;
 mod syntax_problems;
 mod temporary_statistics;
 mod tools;
+mod trend;
 mod usages;
 
 pub use codeskimr_application::ports::SearchHit;
