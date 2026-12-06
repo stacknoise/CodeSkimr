@@ -18,6 +18,31 @@ function cellClass(cell: MatrixCell): string {
   );
 }
 
+/** The text that names a cell for a screen reader: the kind is part of it, not only the colour. */
+function cellLabel(cell: MatrixCell) {
+  if (cell.violation) return I18N_KEYS.GRAPH_MATRIX_CELL_VIOLATION;
+  return cell.cycle ? I18N_KEYS.GRAPH_MATRIX_CELL_CYCLE : I18N_KEYS.GRAPH_MATRIX_CELL;
+}
+
+/** The name of a layer at the left of its rows; a button that collapses the layer where that is offered. */
+function GroupName(props: { group: MatrixGroup; onCollapse: ((layer: string) => void) | null }) {
+  const layer = () => props.group.layer;
+  return (
+    <Show
+      when={props.onCollapse && layer() !== null}
+      fallback={<span>{groupName(props.group)}</span>}
+    >
+      <BareButton
+        class={styles.collapse}
+        title={t(I18N_KEYS.GRAPH_MATRIX_COLLAPSE)}
+        onClick={() => props.onCollapse?.(layer() ?? "")}
+      >
+        {groupName(props.group)}
+      </BareButton>
+    </Show>
+  );
+}
+
 /** One filled cell: a button with the number of uses, named in full for a screen reader. */
 function Cell(props: {
   cell: MatrixCell;
@@ -39,7 +64,7 @@ function Cell(props: {
       class={cx(cellClass(props.cell), props.selected && styles.picked, props.dimmed && styles.dim)}
       style={{ [SHARE_VAR]: String(props.cell.step / MATRIX_STEPS) }}
       aria-pressed={props.selected}
-      aria-label={t(I18N_KEYS.GRAPH_MATRIX_CELL, {
+      aria-label={t(cellLabel(props.cell), {
         from: props.cell.from,
         to: props.cell.to,
         count: props.cell.count,
@@ -64,6 +89,8 @@ export interface MatrixGridProps {
   matches: (name: string) => boolean;
   focusing: boolean;
   onSelect: (cell: MatrixCell) => void;
+  /** Collapses a layer; `null` where the matrix is too small for that. */
+  onCollapse: ((layer: string) => void) | null;
 }
 
 /** The heads of the columns: the corner and one rotated name per module. */
@@ -133,7 +160,7 @@ function Row(props: RowProps) {
       <Show when={props.group}>
         {(group) => (
           <th scope={SCOPE.group} rowspan={group().size} class={styles.layer}>
-            <span>{groupName(group())}</span>
+            <GroupName group={group()} onCollapse={props.onCollapse} />
           </th>
         )}
       </Show>

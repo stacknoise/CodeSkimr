@@ -189,7 +189,7 @@ function MapToolbar(props: { state: MapState; actions: Actions }) {
       onViolationsOnly={state.setViolationsOnly}
       critical={criticalSwitches()}
       onFit={state.fitView}
-      view={graphView()}
+      view={VIEW.map}
       onView={setGraphView}
     />
   );

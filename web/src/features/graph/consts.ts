@@ -251,3 +251,5 @@ export const SHARE_VAR = "--share";
 export const MATRIX_STRONG_FROM = 3;
 /** The ways a matrix cell can relate to the rules, in the order the side panel names them. */
 export const RELATION = { cycle: "cycle", violation: "violation", plain: "plain" } as const;
+/** From this many modules on the layers of the matrix can be collapsed (mock 78). */
+export const MATRIX_COLLAPSE_FROM = 60;

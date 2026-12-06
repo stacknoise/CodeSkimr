@@ -26,6 +26,12 @@ export interface MatrixModel {
   cells: Map<string, Map<string, MatrixCell>>;
 }
 
+/** The largest of the numbers, or `floor` for none or smaller ones; a loop, because a spread of
+ * tens of thousands of numbers into `Math.max` throws a `RangeError`. */
+export function largest(values: readonly number[], floor = 0): number {
+  return values.reduce((most, value) => (value > most ? value : most), floor);
+}
+
 /** The depth of each module: 0 for one that uses nothing, else one more than the deepest module it
  * uses. The modules of a ring share one depth (the ring counts as one module). */
 export function depthsOf(
@@ -48,7 +54,7 @@ export function depthsOf(
       .map((used) => ring.get(used) ?? id)
       .filter((other) => other !== id)
       .map(visit);
-    const found = below.length === 0 ? 0 : Math.max(...below) + 1;
+    const found = below.length === 0 ? 0 : largest(below) + 1;
     depth.set(id, found);
     return found;
   };
@@ -150,7 +156,10 @@ export function buildMatrix(
   const ordered = orderOf(rows, links, bands, grouped, language);
   const known = new Set(ordered.map((row) => row.name));
   const shown = links.filter((link) => known.has(link.from) && known.has(link.to));
-  const most = Math.max(1, ...shown.map((link) => link.count));
+  const most = largest(
+    shown.map((link) => link.count),
+    1,
+  );
   const cells = new Map<string, Map<string, MatrixCell>>();
   for (const link of shown) {
     const line = cells.get(link.from) ?? new Map<string, MatrixCell>();
@@ -188,4 +197,28 @@ export function matrixMarkdown(
     ]),
   );
   return [head, rule, ...body].join(pieces.newline);
+}
+
+/** The filled cells, in the order of the rows and columns. */
+function filledCells(model: MatrixModel): MatrixCell[] {
+  return model.modules.flatMap((from) =>
+    model.modules.flatMap((to) => cellAt(model, from, to) ?? []),
+  );
+}
+
+/** The cells that break the layers. */
+export function violationsOf(model: MatrixModel): MatrixCell[] {
+  return filledCells(model).filter((cell) => cell.violation);
+}
+
+/** The numbers of the line under the heading. A cycle is counted once, by its modules: the cells
+ * on a ring are counted as relations, the rings themselves are `info.cycles` of the answer. */
+export function summaryOf(model: MatrixModel) {
+  const cells = filledCells(model);
+  return {
+    modules: model.modules.length,
+    relations: cells.length,
+    violations: cells.filter((cell) => cell.violation).length,
+    cycles: cells.filter((cell) => cell.cycle).length,
+  };
 }

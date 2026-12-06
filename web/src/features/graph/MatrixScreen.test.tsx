@@ -65,12 +65,14 @@ describe("the matrix view", () => {
     const rows = within(grid).getAllByRole("row");
     expect(within(rows[1]!).getByText("Db")).toBeInTheDocument();
     expect(within(grid).getByRole("button", { name: "Cart uses Db: 9" })).toHaveTextContent("9");
-    expect(within(grid).getByRole("button", { name: "Db uses Cart: 2" })).toHaveClass(/violation/);
+    expect(within(grid).getByRole("button", { name: "Db uses Cart: 2, violation" })).toHaveClass(
+      /violation/,
+    );
   });
 
   it("names the relation, its kind and the opposite direction in the panel after a click", async () => {
     start();
-    fireEvent.click(await screen.findByRole("button", { name: "Db uses Cart: 2" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Db uses Cart: 2, violation" }));
     const panel = screen.getByRole("complementary", { name: "Relation" });
     expect(within(panel).getByText("Violation")).toBeInTheDocument();
     expect(within(panel).getByText("9")).toBeInTheDocument();
@@ -83,6 +85,37 @@ describe("the matrix view", () => {
     fireEvent.keyDown(first, { key: "ArrowUp" });
     const next = screen.getByRole("button", { name: "Cart uses Db: 9" });
     expect(next).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("names the kind in the label, shows the summary and the violations, and selects a violation", async () => {
+    start();
+    expect(
+      await screen.findByText("3 modules · 3 relations · 1 violations · 0 cycles"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Db uses Cart: 2, violation" })).toBeInTheDocument();
+    const panel = screen.getByRole("complementary", { name: "Relation" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Db → Cart" }));
+    expect(screen.getByRole("button", { name: "Db uses Cart: 2, violation" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("says how many modules are left out", async () => {
+    serve({
+      "projects.list": () => answer([ROW]),
+      "graph.modules": () => answer({ ...MODULES, modules_more: 7 }),
+    });
+    render(() => <GraphScreen />);
+    expect(await screen.findByText(/7 more modules are not shown here/)).toBeInTheDocument();
+  });
+
+  it("shows the map as the chosen view when the matrix is greyed out", async () => {
+    start();
+    await screen.findByRole("table");
+    setGraphLevel(LEVEL.layers);
+    const map = await screen.findByRole("button", { name: "Map" });
+    expect(map).toHaveAttribute("aria-pressed", "true");
   });
 
   it("leaves the matrix greyed out with the reason on another level", async () => {

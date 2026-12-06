@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MARKDOWN } from "./consts";
-import { buildMatrix, cellAt, depthsOf, matrixMarkdown } from "./matrix";
+import { buildMatrix, cellAt, depthsOf, largest, matrixMarkdown } from "./matrix";
 import { neighbour } from "./MatrixScreen";
 import type { LayerBand, LayerLink, ModuleRow } from "./types";
 
@@ -34,6 +34,16 @@ const LINKS = [
 ];
 
 describe("the dependency matrix", () => {
+  it("finds the largest of very many numbers without a spread", () => {
+    expect(
+      largest(
+        Array.from({ length: 300000 }, (_, at) => at),
+        1,
+      ),
+    ).toBe(299999);
+    expect(largest([], 1)).toBe(1);
+  });
+
   it("counts the depth of a module, a ring as one module", () => {
     const depth = depthsOf(
       ["a", "b", "c", "d"],
