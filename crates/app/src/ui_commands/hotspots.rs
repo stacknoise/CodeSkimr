@@ -84,6 +84,22 @@ pub struct HotspotsOut {
     pub hot: u32,
 }
 
+/// The descriptor of a command that only reads: no shortcut, the right `Read`.
+const fn read_command(
+    id: &'static str,
+    title_key: &'static str,
+    description_key: &'static str,
+) -> CommandDescriptor {
+    CommandDescriptor {
+        id: CommandId::new(id),
+        title_key,
+        description_key,
+        shortcut: None,
+        read_only: true,
+        permission: Permission::Read,
+    }
+}
+
 fn window_of(window: Option<u32>) -> u32 {
     window
         .unwrap_or(HOTSPOT_WINDOW)
@@ -119,14 +135,11 @@ impl Command for StatsHotspots {
     type Input = HotspotsInput;
     type Output = HotspotsOut;
 
-    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
-        id: CommandId::new(STATS_HOTSPOTS),
-        title_key: STATS_HOTSPOTS_TITLE,
-        description_key: STATS_HOTSPOTS_DESCRIPTION,
-        shortcut: None,
-        read_only: true,
-        permission: Permission::Read,
-    };
+    const DESCRIPTOR: CommandDescriptor = read_command(
+        STATS_HOTSPOTS,
+        STATS_HOTSPOTS_TITLE,
+        STATS_HOTSPOTS_DESCRIPTION,
+    );
 
     fn execute(&self, request: Request<'_, Self>) -> Result<HotspotsOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
@@ -209,14 +222,11 @@ impl Command for StatsHotspotSeries {
     type Input = SeriesInput;
     type Output = SeriesOut;
 
-    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
-        id: CommandId::new(HOTSPOT_SERIES),
-        title_key: HOTSPOT_SERIES_TITLE,
-        description_key: HOTSPOT_SERIES_DESCRIPTION,
-        shortcut: None,
-        read_only: true,
-        permission: Permission::Read,
-    };
+    const DESCRIPTOR: CommandDescriptor = read_command(
+        HOTSPOT_SERIES,
+        HOTSPOT_SERIES_TITLE,
+        HOTSPOT_SERIES_DESCRIPTION,
+    );
 
     fn execute(&self, request: Request<'_, Self>) -> Result<SeriesOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
