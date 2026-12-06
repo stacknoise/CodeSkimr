@@ -2968,6 +2968,7 @@ export const I18N_KEYS = {
   PROJECTS_DB_ABOUT_LAYERS: "projects-db-about-layers",
   PROJECTS_DB_ABOUT_LEVEL2_CONSENT: "projects-db-about-level2-consent",
   PROJECTS_DB_ABOUT_LEVEL2_CONTAINER: "projects-db-about-level2-container",
+  PROJECTS_DB_ABOUT_TREND_POINTS: "projects-db-about-trend-points",
   PROJECTS_DB_ABOUT_LEVEL2_LANGUAGES: "projects-db-about-level2-languages",
   PROJECTS_DB_ABOUT_LEVEL2_REPORTS: "projects-db-about-level2-reports",
   PROJECTS_DB_ABOUT_PARSE_TIMES: "projects-db-about-parse-times",
