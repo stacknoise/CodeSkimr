@@ -184,6 +184,19 @@ fn span() -> Result<Span, CodedError> {
     span_at(1)
 }
 
+/// A call of the symbol by its own name, from itself.
+fn call_of(symbol: &Symbol, file: &SourceFile) -> Result<PendingReference, CodedError> {
+    Ok(PendingReference {
+        arguments: None,
+        from: symbol.id,
+        file: file.id,
+        span: span()?,
+        kind: ReferenceKind::Call,
+        target: model(QualifiedName::new(symbol.name.as_str()))?,
+        receiver: None,
+    })
+}
+
 fn span_at(line: u32) -> Result<Span, CodedError> {
     let at = Position { line, column: 1 };
     model(Span::new(at, at))
@@ -303,15 +316,7 @@ impl FileAnalyzer for World {
             syntax_problems: Vec::new(),
         };
         let symbol = stem_symbol(request, &file)?;
-        let pending = vec![PendingReference {
-            arguments: None,
-            from: symbol.id,
-            file: file.id,
-            span: span()?,
-            kind: ReferenceKind::Call,
-            target: model(QualifiedName::new(symbol.name.as_str()))?,
-            receiver: None,
-        }];
+        let pending = vec![call_of(&symbol, &file)?];
         Ok(FileFacts {
             file,
             pending,
