@@ -1,4 +1,4 @@
--- Schema version 44: the history of every file across the scans, kept for good (ADR 0194).
+-- Schema version 43: the history of every file across the scans, kept for good (ADR 0194).
 --
 -- One small row for a file in every scan in which its content hash differs from the newest row of
 -- the same path in the same project, and one for the first sighting of a path (`baseline = 1`,
