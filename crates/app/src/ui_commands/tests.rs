@@ -1757,7 +1757,7 @@ fn the_files_of_a_project_carry_module_layer_and_dependencies() {
         "{found}"
     );
     let links = found["links"].as_array().unwrap();
-    assert!(!links.is_empty());
+    assert_ne!(links.len(), 0);
     assert!(links.iter().all(|link| link["from"] != link["to"]));
 }
 
