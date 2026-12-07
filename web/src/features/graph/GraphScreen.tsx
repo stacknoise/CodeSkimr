@@ -1,4 +1,4 @@
-import { batch, Show } from "solid-js";
+import { batch, Match, Show, Switch } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { annotationIndex, annotationsAvailable } from "../annotations/store";
@@ -31,6 +31,7 @@ import { hasCriticalBox, isCriticalBox, narrowToCritical } from "./critical";
 import { GraphCanvas } from "./GraphCanvas";
 import { Legend } from "./Legend";
 import { layerLines } from "./lines";
+import { PictureView } from "./picture/PictureView";
 import { ModulesPanel } from "./ModulesPanel";
 import { neighboursOf, violations } from "./neighbours";
 import { EmptyPanel, SidePanel } from "./SidePanel";
@@ -337,27 +338,31 @@ function bundledShown(): boolean {
   return graphView() === VIEW.bundled && graphLevel() === LEVEL.modules;
 }
 
-/** The picture chosen on the page: the matrix, the bundled edges or the map with its panel. */
+/** Whether the picture of the layers is drawn: it is chosen and the level is the one of the layers
+ * (ADR 0196). */
+function pictureShown(): boolean {
+  return graphView() === VIEW.picture && graphLevel() === LEVEL.layers;
+}
+
+/** The picture chosen on the page: the matrix, the bundled edges, the picture of the layers or the
+ * map with its panel. */
 function Views(props: { state: MapState; actions: Actions; current: GraphData }) {
+  const project = () => props.state.project();
   return (
-    <Show
-      when={matrixShown() && props.state.project()}
+    <Switch
       fallback={
-        <Show
-          when={bundledShown()}
-          fallback={
-            <>
-              <MapPane state={props.state} actions={props.actions} current={props.current} />
-              <Panels state={props.state} actions={props.actions} current={props.current} />
-            </>
-          }
-        >
-          <BundledScreen />
-        </Show>
+        <>
+          <MapPane state={props.state} actions={props.actions} current={props.current} />
+          <Panels state={props.state} actions={props.actions} current={props.current} />
+        </>
       }
     >
-      {(project) => <MatrixScreen project={project()} />}
-    </Show>
+      <Match when={matrixShown() && project()}>{(id) => <MatrixScreen project={id()} />}</Match>
+      <Match when={bundledShown()}>
+        <BundledScreen />
+      </Match>
+      <Match when={pictureShown() && project()}>{(id) => <PictureView project={id()} />}</Match>
+    </Switch>
   );
 }
 

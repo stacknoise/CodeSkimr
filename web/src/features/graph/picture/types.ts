@@ -1,5 +1,5 @@
 import type { ChipKind, LINK, RULE_KIND } from "./consts";
-import type { ModuleCycle, ModuleEdge, ModulesData } from "../../graph/types";
+import type { ModuleCycle, ModuleEdge, ModulesData } from "../types";
 import type { RuleOut, ViolationOut } from "../../rules/types";
 
 /** What the picture reads: the answers of `graph.modules` and `rules.show` (the layers come with

@@ -88,9 +88,6 @@ layers-suggest-write-off-git = A Git project has no project file to write to. Ta
 layers-suggest-writing = Saving and scanning …
 
 # The picture of the layers as stacked bands (ADR 0196, mock 83).
-layers-picture-view-label = View
-layers-picture-view-list = List
-layers-picture-view-picture = Picture
 layers-picture-off-scan = A picture needs a scan of the project.
 layers-picture-off-layers = A picture needs layers. Set them in the list first.
 layers-picture-show-label = Show

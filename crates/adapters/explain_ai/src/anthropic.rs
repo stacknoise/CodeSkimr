@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::consts::{
     ANTHROPIC_HOST, ANTHROPIC_KEY_HEADER, ANTHROPIC_PATH, ANTHROPIC_VERSION,
-    ANTHROPIC_VERSION_HEADER, ROLE_USER,
+    ANTHROPIC_VERSION_HEADER, ROLE_USER, STOP_MAX_TOKENS,
 };
 use crate::http;
 use crate::prompt::{self, Message};
@@ -30,6 +30,8 @@ struct Reply {
     model: String,
     #[serde(default)]
     content: Vec<Block>,
+    #[serde(default)]
+    stop_reason: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -94,6 +96,7 @@ fn parse(text: &str, asked: &str) -> Result<AiAnswer, CodedError> {
     Ok(AiAnswer {
         text: joined,
         model,
+        cut_off: reply.stop_reason.as_deref() == Some(STOP_MAX_TOKENS),
     })
 }
 
