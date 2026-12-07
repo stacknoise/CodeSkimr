@@ -1,4 +1,4 @@
-# 0198 – Python imports resolve to the file they name
+# 0202 – Python imports resolve to the file they name
 
 Status: accepted (Anton, 2026-12-07, after the study "Stufe 1 genauer machen"; the ADR extends ADR 0146 and changes none of its rules)
 

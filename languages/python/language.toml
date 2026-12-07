@@ -127,7 +127,7 @@ prefixes = ["async_step_"]
 [patterns]
 judged = true
 
-# The file a `from .x import y` or `from pkg.x import y` names (ADR 0198): a dotted name, a package
+# The file a `from .x import y` or `from pkg.x import y` names (ADR 0202): a dotted name, a package
 # folder stands for its `__init__` file, an absolute name is also looked for below `src`.
 [module_paths]
 extensions = ["py", "pyi"]

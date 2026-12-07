@@ -182,7 +182,7 @@ mod tests {
         );
     }
 
-    /// Two modules that declare `load` and a third that imports one of them (ADR 0198).
+    /// Two modules that declare `load` and a third that imports one of them (ADR 0202).
     fn write_python_decoys(root: &Path) {
         write(root, "src/app/__init__.py", "");
         write(root, "src/app/a.py", "def load():\n    return 1\n");

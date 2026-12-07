@@ -17,7 +17,7 @@
 (import_statement name: (aliased_import name: (dotted_name) @name)) @reference.import
 (import_from_statement module_name: (dotted_name) @name) @reference.import
 ; An imported name also says the module it comes from, which the adapter resolves to a file
-; (ADR 0198); a module that is no file of the project leaves the name as it is.
+; (ADR 0202); a module that is no file of the project leaves the name as it is.
 (import_from_statement module_name: (_) @module name: (dotted_name) @name) @reference.import
 (import_from_statement module_name: (_) @module name: (aliased_import name: (dotted_name) @name)) @reference.import
 
