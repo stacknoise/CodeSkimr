@@ -17,9 +17,9 @@ use crate::consts::{
     COMMENT_MARK_LEN, EXTENDS_DEPTH_DEFAULT, HIDDEN_FOLDER_PREFIX, JSON_BACKSLASH, JSON_CLOSERS,
     JSON_COMMA, JSON_NEWLINE, JSON_QUOTE, JSON_SLASH, JSON_STAR, MODULE_BASE_URL_KEY,
     MODULE_CONFIG_MAX_BYTES, MODULE_CONFIG_SKIPPED_FOLDERS, MODULE_CONFIG_UNREADABLE, MODULE_DOT,
-    MODULE_EXTENDS_KEY, MODULE_JSON_EXTENSION, MODULE_OPTIONS_KEY, MODULE_PARENT, MODULE_PATHS_KEY,
-    MODULE_RELATIVE_PREFIXES, MODULE_WILDCARD, NO_EXTENSION, NO_STAR_TEXT, PATH_SEPARATOR_TEXT,
-    ROOT_RELATIVE,
+    MODULE_DOT_CHAR, MODULE_EXTENDS_KEY, MODULE_JSON_EXTENSION, MODULE_OPTIONS_KEY, MODULE_PARENT,
+    MODULE_PATHS_KEY, MODULE_RELATIVE_PREFIXES, MODULE_WILDCARD, NO_EXTENSION, NO_STAR_TEXT,
+    PATH_SEPARATOR_TEXT, ROOT_RELATIVE,
 };
 
 /// How a pack names the files of its imports (`[module_paths]` of `language.toml`).
@@ -43,6 +43,10 @@ pub struct ModulePaths {
     /// that is no relative path is also looked for; an empty entry is the project folder itself.
     #[serde(default)]
     pub search_folders: Vec<String>,
+    /// Whether the specifier is a dotted module name (`a.b`, `.a`, `..a.b`: Python) and not a path:
+    /// each leading dot after the first goes one folder up, the other dots are folder separators.
+    #[serde(default)]
+    pub dotted: bool,
 }
 
 /// The aliases one configuration file defines: `paths` entries and the folder they count from.
@@ -118,6 +122,12 @@ impl ModuleResolver {
             real: self.real_root(root)?,
         };
         let inside = Path::new(from).parent().map(Path::to_path_buf)?;
+        let path = if rules.dotted {
+            dotted_path(specifier)?
+        } else {
+            specifier.to_owned()
+        };
+        let specifier = path.as_str();
         let candidates = if is_relative(specifier) {
             vec![join(&inside, specifier)?]
         } else {
@@ -543,6 +553,29 @@ fn moved_word(rules: &ModulePaths, file: &str) -> Option<String> {
         return None;
     }
     Some(stem.to_lowercase())
+}
+
+/// The path a dotted module name stands for: `.a` is `./a`, `..a.b` is `../a/b`, `a.b` is `a/b`.
+/// `None` for a name of only dots (`.`, `..`): it names a package folder, not a module, and what
+/// is imported from it may be a module of that folder.
+fn dotted_path(specifier: &str) -> Option<String> {
+    let rest = specifier.trim_start_matches(MODULE_DOT_CHAR);
+    if rest.is_empty() {
+        return None;
+    }
+    let dots = specifier.len() - rest.len();
+    let up = match dots {
+        0 => String::new(),
+        1 => MODULE_RELATIVE_PREFIXES[0].to_owned(),
+        _ => MODULE_RELATIVE_PREFIXES[1].repeat(dots - 1),
+    };
+    Some(
+        [
+            up.as_str(),
+            &rest.replace(MODULE_DOT_CHAR, PATH_SEPARATOR_TEXT),
+        ]
+        .concat(),
+    )
 }
 
 /// Whether the specifier names a file next to the importing one.
