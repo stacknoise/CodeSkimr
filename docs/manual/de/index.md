@@ -6,24 +6,24 @@ Alles läuft auf Ihrem Rechner. Der Server hört nur auf `127.0.0.1`; Ihr Code w
 
 ## Die Bausteine
 
-| Baustein | Wofür | Kapitel |
-|---|---|---|
-| Projekte und Scan | einen Ordner oder ein Git-Repository eintragen und einlesen | [Projekte und Scan](projekte-und-scan.md) |
-| Explorer und Suche | Schichten, Namensräume, Typen und Member durchsehen; Symbole schnell finden | [Explorer](explorer.md) |
-| Abhängigkeitskarte | die Schichten des Programms sehen und welche welche nutzt | [Abhängigkeitskarte](abhaengigkeitskarte.md) |
-| Verwendungen | wer ein Member nutzt und was bricht, wenn man es ändert | [Verwendungen](verwendungen.md) |
-| Statistik | Ranglisten: die meistverwendeten Symbole, die ohne Verwendung, die komplexesten | [Statistik](statistik.md) |
-| Hintergrundprozesse | was gerade läuft, aus Browser, Konsole oder von einem Agenten; abbrechen und erneut starten | [Hintergrundprozesse](hintergrundprozesse.md) |
-| Regeln | Architekturregeln in der Projektdatei (Schichten, Verbote, Zyklen, öffentliche Schnittstelle), ihre Verstöße, das Anlegen im UI und die Prüfung der Code-Regeln | [Regeln](regeln.md) |
-| Änderung | zwei Snapshots vergleichen und sehen, welche Verwendungen ein Unterschied trifft, mit einer Prüfliste der nicht angefassten Stellen | [Änderung](aenderung.md) |
-| Notizen, Aufgaben, kritische Markierungen | Symbole als kritisch markieren, Notizen schreiben, Aufgaben verfolgen, Meldungen erhalten, wenn sich ein kritisches Symbol ändert | [Notizen, Aufgaben und kritische Markierungen](anmerkungen.md) |
-| Entwurfsmuster | die gängigen Muster Schritt für Schritt lernen, mit Diagramm, Code und Ausprobieren | [Entwurfsmuster](entwurfsmuster.md) |
-| Sprach-Indexer (Ebene 2) | Verwendungen exakt machen, indem das Werkzeug der Sprache sie prüft; standardmäßig aus | [Sprach-Indexer](indexer.md) |
-| MCP-Server | Code-Agenten dasselbe Wissen geben | [MCP einrichten](mcp.md) |
-| PR-Kommentar | die Auswirkung einer Änderung in jedem Pull Request | [PR-Kommentar](pr-comment.md) |
-| Quellen und Zugangsdaten | private Git-Repositories scannen, ohne Geheimnisse irgendwo abzulegen | [Quellen und Zugangsdaten](quellen-und-zugangsdaten.md) |
-| HTML-Export | eine eigenständige Datei eines Projekts für Menschen ohne CodeSkimr | [HTML-Export](export.md) |
-| Fehlercodes | was ein Code wie `SRC-401` bedeutet und was zu tun ist | [Fehlercodes](fehler.md) |
+| Baustein                                  | Wofür                                                                                                                                                           | Kapitel                                                        |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Projekte und Scan                         | einen Ordner oder ein Git-Repository eintragen und einlesen                                                                                                     | [Projekte und Scan](projekte-und-scan.md)                      |
+| Explorer und Suche                        | Schichten, Namensräume, Typen und Member durchsehen; Symbole schnell finden                                                                                     | [Explorer](explorer.md)                                        |
+| Abhängigkeitskarte                        | die Schichten des Programms sehen und welche welche nutzt                                                                                                       | [Abhängigkeitskarte](abhaengigkeitskarte.md)                   |
+| Verwendungen                              | wer ein Member nutzt und was bricht, wenn man es ändert                                                                                                         | [Verwendungen](verwendungen.md)                                |
+| Statistik                                 | Ranglisten: die meistverwendeten Symbole, die ohne Verwendung, die komplexesten                                                                                 | [Statistik](statistik.md)                                      |
+| Hintergrundprozesse                       | was gerade läuft, aus Browser, Konsole oder von einem Agenten; abbrechen und erneut starten                                                                     | [Hintergrundprozesse](hintergrundprozesse.md)                  |
+| Regeln                                    | Architekturregeln in der Projektdatei (Schichten, Verbote, Zyklen, öffentliche Schnittstelle), ihre Verstöße, das Anlegen im UI und die Prüfung der Code-Regeln | [Regeln](regeln.md)                                            |
+| Änderung                                  | zwei Snapshots vergleichen und sehen, welche Verwendungen ein Unterschied trifft, mit einer Prüfliste der nicht angefassten Stellen                             | [Änderung](aenderung.md)                                       |
+| Notizen, Aufgaben, kritische Markierungen | Symbole als kritisch markieren, Notizen schreiben, Aufgaben verfolgen, Meldungen erhalten, wenn sich ein kritisches Symbol ändert                               | [Notizen, Aufgaben und kritische Markierungen](anmerkungen.md) |
+| Entwurfsmuster                            | die gängigen Muster Schritt für Schritt lernen, mit Diagramm, Code und Ausprobieren                                                                             | [Entwurfsmuster](entwurfsmuster.md)                            |
+| Sprach-Indexer (Ebene 2)                  | Verwendungen exakt machen, indem das Werkzeug der Sprache sie prüft; standardmäßig aus                                                                          | [Sprach-Indexer](indexer.md)                                   |
+| MCP-Server                                | Code-Agenten dasselbe Wissen geben                                                                                                                              | [MCP einrichten](mcp.md)                                       |
+| PR-Kommentar                              | die Auswirkung einer Änderung in jedem Pull Request                                                                                                             | [PR-Kommentar](pr-comment.md)                                  |
+| Quellen und Zugangsdaten                  | private Git-Repositories scannen, ohne Geheimnisse irgendwo abzulegen                                                                                           | [Quellen und Zugangsdaten](quellen-und-zugangsdaten.md)        |
+| HTML-Export                               | eine eigenständige Datei eines Projekts für Menschen ohne CodeSkimr                                                                                             | [HTML-Export](export.md)                                       |
+| Fehlercodes                               | was ein Code wie `SRC-401` bedeutet und was zu tun ist                                                                                                          | [Fehlercodes](fehler.md)                                       |
 
 ## Unterstützte Sprachen
 

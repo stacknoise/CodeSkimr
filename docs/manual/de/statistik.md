@@ -10,13 +10,13 @@ Vier Kennzahlen (Symbole, Verwendungen, Symbole ohne Verwendung, Funktionen übe
 
 ## Die Ranglisten
 
-| Reiter | Zeigt | Sortiert nach |
-|---|---|---|
-| Meist verwendet | Typen und Funktionen, die andere verwenden | sicheren Verwendungen (oder allen, der Obergrenze) |
-| Ohne Verwendung | Symbole, für die der Scan keine Verwendung gefunden hat | Einschätzung, dann Datei und Name |
-| Komplexität | Funktionen und Methoden | zyklomatischer Komplexität |
-| Größe | Typen und Funktionen | Codezeilen |
-| Kopplung | Typen und Funktionen, die den Wert haben (praktisch Typen) | Zahl der anderen, von denen sie abhängen (Ce) |
+| Reiter          | Zeigt                                                      | Sortiert nach                                      |
+| --------------- | ---------------------------------------------------------- | -------------------------------------------------- |
+| Meist verwendet | Typen und Funktionen, die andere verwenden                 | sicheren Verwendungen (oder allen, der Obergrenze) |
+| Ohne Verwendung | Symbole, für die der Scan keine Verwendung gefunden hat    | Einschätzung, dann Datei und Name                  |
+| Komplexität     | Funktionen und Methoden                                    | zyklomatischer Komplexität                         |
+| Größe           | Typen und Funktionen                                       | Codezeilen                                         |
+| Kopplung        | Typen und Funktionen, die den Wert haben (praktisch Typen) | Zahl der anderen, von denen sie abhängen (Ce)      |
 
 Filter: Art (alle, Typen, Funktionen; nicht im Reiter Komplexität, der nur Funktionen enthält) und Sprache. „Alle ansehen“ auf einer Karte mit Typen öffnet die Rangliste auf Typen eingeschränkt. Wählen Sie eine Zeile, zeigt die Spalte rechts ihre Zahlen. `Enter` oder ein Doppelklick öffnet das Symbol im Explorer, `U` zeigt seine Verwendungen, die Pfeiltasten bewegen die Auswahl.
 
