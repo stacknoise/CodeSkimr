@@ -28,10 +28,7 @@ describe("ChoiceSelect", () => {
   it("greys out a choice and says why on the dropdown", () => {
     render(() => <ChoiceSelect label="Pick" options={OPTIONS} value="a" onChange={() => {}} />);
     expect(screen.getByRole("option", { name: "Gamma" })).toBeDisabled();
-    expect(screen.getByRole("combobox")).toHaveAttribute(
-      "title",
-      "Gamma: Needs the module level",
-    );
+    expect(screen.getByRole("combobox")).toHaveAttribute("title", "Gamma: Needs the module level");
   });
 
   it("gives the id of the chosen entry", () => {
