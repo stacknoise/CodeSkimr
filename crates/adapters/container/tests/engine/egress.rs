@@ -23,11 +23,9 @@ const ALLOWED: &str = "repo.example.test";
 const NO_ROUTE_DNS: &str = "192.0.2.1";
 const LIMIT: Duration = Duration::from_secs(30);
 
-/// Runs `script` in a container of the internal network that has no DNS and no way out; returns
-/// what it wrote.
-fn probe(engine: &CliEngine, number: u32, script: &str) -> String {
-    let name = format!("codeskimr-{RUN}-probe{number}");
-    let args: Vec<String> = [
+/// The options both containers of the test get, like those of the runner.
+fn hardened() -> Vec<String> {
+    [
         "create",
         "--pull=never",
         "--cap-drop=all",
@@ -38,17 +36,26 @@ fn probe(engine: &CliEngine, number: u32, script: &str) -> String {
     ]
     .iter()
     .map(|arg| (*arg).to_owned())
-    .chain([
-        format!("--network={NETWORK}"),
-        format!("--dns={NO_ROUTE_DNS}"),
-        format!("--name={name}"),
-        format!("--label=codeskimr.run={RUN}"),
-        image(),
-        "sh".to_owned(),
-        "-c".to_owned(),
-        script.to_owned(),
-    ])
-    .collect();
+    .collect()
+}
+
+/// Runs `script` in a container of the internal network that has no DNS and no way out; returns
+/// what it wrote.
+fn probe(engine: &CliEngine, number: u32, script: &str) -> String {
+    let name = format!("codeskimr-{RUN}-probe{number}");
+    let args: Vec<String> = hardened()
+        .into_iter()
+        .chain([
+            format!("--network={NETWORK}"),
+            format!("--dns={NO_ROUTE_DNS}"),
+            format!("--name={name}"),
+            format!("--label=codeskimr.run={RUN}"),
+            image(),
+            "sh".to_owned(),
+            "-c".to_owned(),
+            script.to_owned(),
+        ])
+        .collect();
     engine.create(&args).unwrap();
     engine.start(&name, LIMIT, &CancelToken::new()).unwrap();
     engine.logs(&name).unwrap()
@@ -66,29 +73,20 @@ fn start_proxy(engine: &CliEngine) {
     let proxy = std::env::var("CODESKIMR_TEST_PROXY_IMAGE")
         .expect("CODESKIMR_TEST_PROXY_IMAGE names the proxy image");
     engine.create_network(NETWORK, RUN, SUBNET).unwrap();
-    let args: Vec<String> = [
-        "create",
-        "--pull=never",
-        "--cap-drop=all",
-        "--security-opt=no-new-privileges",
-        "--read-only",
-        "--user=10001:10001",
-        "--tmpfs=/tmp",
-    ]
-    .iter()
-    .map(|arg| (*arg).to_owned())
-    .chain([
-        format!("--network={NETWORK}"),
-        format!("--ip={PROXY_IP}"),
-        format!("--name={PROXY_NAME}"),
-        format!("--label=codeskimr.run={RUN}"),
-        proxy,
-        "--listen".to_owned(),
-        format!("{PROXY_IP}:3128"),
-        "--allow".to_owned(),
-        ALLOWED.to_owned(),
-    ])
-    .collect();
+    let args: Vec<String> = hardened()
+        .into_iter()
+        .chain([
+            format!("--network={NETWORK}"),
+            format!("--ip={PROXY_IP}"),
+            format!("--name={PROXY_NAME}"),
+            format!("--label=codeskimr.run={RUN}"),
+            proxy,
+            "--listen".to_owned(),
+            format!("{PROXY_IP}:3128"),
+            "--allow".to_owned(),
+            ALLOWED.to_owned(),
+        ])
+        .collect();
     engine.create(&args).unwrap();
     engine.attach_outside(PROXY_NAME).unwrap();
     engine.start_background(PROXY_NAME).unwrap();
