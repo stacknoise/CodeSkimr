@@ -97,3 +97,5 @@ Anton decided on 2026-12-04 (card "Container-Einstellungen vorläufig global sta
 - Residual risks, noted by the reviews of #1425: (1) a release that the owner takes back during a run still counts for that run, because the start only checks the confirmation again (the release is read when the run is prepared); the next run sees the withdrawal. (2) The release and the engine choice are bound to the values of the source (kind, location, branch), not to a counter: a project that is set to another source and back to the first one has them again, exactly as the confirmation of ADR 0033. (3) The tool check without a project counts a root daemon as ready, because the release is a decision for each project; the run asks for it.
 
 Not changed: with no language pack naming a container image, no container run is possible yet.
+
+Progress (issue #1441): the refusal cases against the real proxy and the lack of any other way out are tested on Docker and Podman (`tests/engine/egress.rs`); the gate stays closed until the rebinding, DNS TXT, outside-reach and positive cases are tested too.

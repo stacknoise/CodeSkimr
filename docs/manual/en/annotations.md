@@ -2,11 +2,11 @@
 
 You can put three kinds of **annotations** on a symbol (a type or a member). They are stored on your computer, next to the project, and they survive a scan: if the symbol is still there, its annotations stay with it.
 
-| Kind | Use it to |
-|---|---|
-| **Critical mark** | say "this symbol is system critical"; a change to it raises an alert after the next scan |
-| **Note** | write a remark in plain text |
-| **Task** | track work on a symbol: title, optional text, status (open, in progress, done), due date and assignee |
+| Kind              | Use it to                                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| **Critical mark** | say "this symbol is system critical"; a change to it raises an alert after the next scan              |
+| **Note**          | write a remark in plain text                                                                          |
+| **Task**          | track work on a symbol: title, optional text, status (open, in progress, done), due date and assignee |
 
 Notes are stored as plain text. Do not write passwords or keys into them.
 

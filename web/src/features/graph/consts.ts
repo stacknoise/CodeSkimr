@@ -5,6 +5,10 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 export const GRAPH_COMMAND = "graph.layers";
 /** Id of the command behind the level "modules" (ADR 0108). */
 export const MODULES_COMMAND = "graph.modules";
+/** Id of the command behind the file level of the matrix and the bundled view (ADR 0193). */
+export const FILES_COMMAND = "graph.files";
+/** What the rows of the matrix and the leaves of the bundled view stand for. */
+export const UNIT = { modules: "modules", files: "files" } as const;
 /** The command that lists the places of one dependency between two modules. */
 export const PLACES_COMMAND = "graph.module_places";
 
@@ -250,7 +254,7 @@ export const MARKDOWN = {
 /** The `scope` of the heads of the matrix. */
 export const SCOPE = { column: "col", row: "row", group: "rowgroup" } as const;
 /** The corner of the matrix covers the column of the layers and the column of the row heads. */
-export const CORNER_SPAN = 2;
+export const CORNER_SPAN = 3;
 /** The CSS variable that carries the share of a cell in the ramp, from 0 to 1. */
 export const SHARE_VAR = "--share";
 /** From this step on the number in a cell is written in the light colour on the dark cell. */
@@ -308,3 +312,58 @@ export const ARC_FLAG = { small: 0, large: 1, clockwise: 1 } as const;
 export const BUNDLE_VIEWBOX = [-BUNDLE_SIZE / 2, -BUNDLE_SIZE / 2, BUNDLE_SIZE, BUNDLE_SIZE].join(
   " ",
 );
+/** The signs that cut a qualified name into its folder (the path) and its own name, the last one wins. */
+export const NAME_SEPARATORS = ["::", ".", "/"] as const;
+/** From this many modules on the matrix starts with the folders closed (ADR 0198). */
+export const MATRIX_FOLD_FROM = 20;
+/** A folder needs this many modules of one layer to be folded; one module stands for itself. */
+export const FOLDER_MIN = 2;
+/** The key of a folder row; a module name never starts with it. */
+export const FOLDER_KEY = "folder:";
+/** Joins the layer and the path in the key of a folder. */
+export const FOLDER_KEY_JOIN = "|";
+/** What a row of the matrix stands for: one module, a closed folder, or the head of an open one. */
+export const ITEM = { module: "module", folder: "folder", open: "open" } as const;
+/** The zoom steps of the grid, in percent; 100 is the size of the CSS. */
+export const MATRIX_ZOOMS = [50, 75, 100, 150] as const;
+/** The default zoom, in percent. */
+export const MATRIX_ZOOM_DEFAULT = 100;
+/** The CSS variables that size the grid: the zoom, the width of a character and the lengths of the heads. */
+export const MATRIX_VARS = {
+  zoom: "--zoom",
+  nameChars: "--name-chars",
+  pathChars: "--path-chars",
+  headChars: "--head-chars",
+} as const;
+/** The most modules that the focus shows: the module itself and its strongest neighbours. */
+export const MATRIX_FOCUS_MAX = 40;
+/** The views of the matrix: all modules, or one module with its neighbours. */
+export const MATRIX_MODE = { all: "all", focus: "focus" } as const;
+/** From this many rows on the overview of the matrix is shown. */
+export const MATRIX_OVERVIEW_FROM = 30;
+/** The side of the overview in pixels. */
+export const MATRIX_OVERVIEW_SIZE = 150;
+/** The side of one cell of the overview, in the units of its drawing. */
+export const OVERVIEW_CELL = 1;
+/** The longest name that gets its own width; a longer name is cut with its full text as the tooltip. */
+export const MATRIX_NAME_MAX_CHARS = 48;
+/** The longest column head, in characters. */
+export const MATRIX_HEAD_MAX_CHARS = 40;
+/** The marks in front of a folder head: closed or open. */
+export const FOLD_MARK = { closed: "▸", open: "▾" } as const;
+/** The most pairs of modules that the side panel lists for a folder cell. */
+export const MATRIX_PARTS_MAX = 50;
+/** The corner of the drawing of the overview. */
+export const OVERVIEW_ORIGIN = 0;
+/** The separator of the four numbers of a view box. */
+export const VIEW_BOX_SEPARATOR = " ";
+/** The HTML tags that the pointer over the grid is looked up by. */
+export const GRID_TAG = { cell: "td", head: "th" } as const;
+/** No cut found in a name. */
+export const NO_CUT = { at: -1, width: 0 } as const;
+/** Room for the fold mark, the space and the count that stand beside the name of a head. */
+export const HEAD_EXTRA_CHARS = 6;
+/** What hides inside a closed folder: a violation of the layers or rules, or a cycle, between its modules. */
+export const INNER = { violation: "violation", cycle: "cycle" } as const;
+/** The room that the note "violation inside" needs in the name column, in characters. */
+export const INNER_CHARS = 20;

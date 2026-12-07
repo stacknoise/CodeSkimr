@@ -2,11 +2,24 @@
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { moduleLabel } from "../../shared/i18n/moduleName";
 import { BareButton } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
-import { CORNER_SPAN, MATRIX_STEPS, MATRIX_STRONG_FROM, SCOPE, SHARE_VAR } from "./consts";
-import { cellAt, type MatrixCell, type MatrixGroup, type MatrixModel } from "./matrix";
+import {
+  CORNER_SPAN,
+  GRID_TAG,
+  HEAD_EXTRA_CHARS,
+  INNER_CHARS,
+  ITEM,
+  MATRIX_HEAD_MAX_CHARS,
+  MATRIX_NAME_MAX_CHARS,
+  MATRIX_STEPS,
+  MATRIX_STRONG_FROM,
+  MATRIX_VARS,
+  SCOPE,
+  SHARE_VAR,
+} from "./consts";
+import { cellAt, largest, type MatrixCell, type MatrixGroup, type MatrixModel } from "./matrix";
+import { HeadName } from "./MatrixHeads";
 import styles from "./Matrix.module.css";
 
 /** What a cell shows of its relation, as colour and frame; the number stays in the cell. */
@@ -47,11 +60,11 @@ function GroupName(props: { group: MatrixGroup; onCollapse: ((layer: string) => 
 /** One filled cell: a button with the number of uses, named in full for a screen reader. */
 function Cell(props: {
   cell: MatrixCell;
+  names: { from: string; to: string };
   selected: boolean;
   dimmed: boolean;
   focusing: boolean;
   onSelect: (cell: MatrixCell) => void;
-  onHover: (cell: MatrixCell | null) => void;
 }) {
   let button: HTMLButtonElement | undefined;
   createEffect(() => {
@@ -65,14 +78,9 @@ function Cell(props: {
       class={cx(cellClass(props.cell), props.selected && styles.picked, props.dimmed && styles.dim)}
       style={{ [SHARE_VAR]: String(props.cell.step / MATRIX_STEPS) }}
       aria-pressed={props.selected}
-      aria-label={t(cellLabel(props.cell), {
-        from: moduleLabel(props.cell.from),
-        to: moduleLabel(props.cell.to),
-        count: props.cell.count,
-      })}
+      title={t(I18N_KEYS.GRAPH_MATRIX_CELL_TIP, { ...props.names, count: props.cell.count })}
+      aria-label={t(cellLabel(props.cell), { ...props.names, count: props.cell.count })}
       onClick={() => props.onSelect(props.cell)}
-      onMouseEnter={() => props.onHover(props.cell)}
-      onMouseLeave={() => props.onHover(null)}
     >
       {props.cell.count}
     </BareButton>
@@ -92,30 +100,61 @@ export interface MatrixGridProps {
   onSelect: (cell: MatrixCell) => void;
   /** Collapses a layer; `null` where the matrix is too small for that. */
   onCollapse: ((layer: string) => void) | null;
+  /** Opens or closes a folder. */
+  onFold: (key: string) => void;
+  /** Puts a module in the focus. */
+  onFocus: (name: string) => void;
 }
 
-/** The heads of the columns: the corner and one rotated name per module. */
-function ColumnHeads(props: {
-  model: MatrixModel;
-  matches: (name: string) => boolean;
-  marked: (name: string) => boolean;
-}) {
+/** The row or column under the pointer; `null` outside the cells. */
+interface Cross {
+  row: string;
+  column: string;
+}
+
+/** The longest text of the heads, in characters, as a CSS length for the grid. */
+function headChars(model: MatrixModel, ofItem: (name: string) => number): number {
+  return Math.min(MATRIX_HEAD_MAX_CHARS, largest(model.modules.map(ofItem), 1));
+}
+
+/** The sizes of the heads, taken from the longest name and path: the text is never cut by a fixed width. */
+function gridVars(model: MatrixModel): Record<string, string> {
+  const label = (key: string) =>
+    (model.items.get(key)?.label.length ?? 0) + HEAD_EXTRA_CHARS + inner(key);
+  const inner = (key: string) => (model.items.get(key)?.inner ? INNER_CHARS : 0);
+  const path = (key: string) => model.items.get(key)?.path.length ?? 0;
+  return {
+    [MATRIX_VARS.nameChars]: String(
+      Math.min(MATRIX_NAME_MAX_CHARS, largest(model.modules.map(label), 1)),
+    ),
+    [MATRIX_VARS.pathChars]: String(
+      Math.min(MATRIX_NAME_MAX_CHARS, largest(model.modules.map(path), 1)),
+    ),
+    [MATRIX_VARS.headChars]: String(headChars(model, label)),
+  };
+}
+
+/** The heads of the columns: the corner and one rotated name per module or folder. */
+function ColumnHeads(props: MatrixGridProps & { marked: (key: string) => boolean }) {
   return (
     <tr>
       <th scope={SCOPE.column} colspan={CORNER_SPAN} class={styles.corner}>
         {t(I18N_KEYS.GRAPH_MATRIX_CORNER)}
       </th>
       <For each={props.model.modules}>
-        {(name) => (
+        {(key) => (
           <th
             scope={SCOPE.column}
             class={cx(
               styles.columnHead,
-              props.marked(name) && styles.markedHead,
-              !props.matches(name) && styles.dim,
+              props.model.items.get(key)?.kind === ITEM.open && styles.openHead,
+              props.marked(key) && styles.markedHead,
+              !props.matches(key) && styles.dim,
             )}
           >
-            <span>{moduleLabel(name)}</span>
+            <Show when={props.model.items.get(key)}>
+              {(item) => <HeadName item={item()} onFold={props.onFold} onFocus={props.onFocus} />}
+            </Show>
           </th>
         )}
       </For>
@@ -126,11 +165,19 @@ function ColumnHeads(props: {
 type RowProps = MatrixGridProps & {
   from: string;
   group: MatrixGroup | undefined;
-  marked: (name: string) => boolean;
-  onHover: (cell: MatrixCell | null) => void;
+  marked: (key: string) => boolean;
+  cross: () => Cross | null;
 };
 
-/** The cells of one row. */
+/** The names of the two ends of a cell, as the full texts of the heads. */
+function namesOf(model: MatrixModel, cell: MatrixCell) {
+  return {
+    from: model.items.get(cell.from)?.title ?? cell.from,
+    to: model.items.get(cell.to)?.title ?? cell.to,
+  };
+}
+
+/** The cells of one row; the row of an open folder is a band without cells. */
 function RowCells(props: RowProps) {
   return (
     <For each={props.model.modules}>
@@ -140,11 +187,11 @@ function RowCells(props: RowProps) {
             {(cell) => (
               <Cell
                 cell={cell()}
+                names={namesOf(props.model, cell())}
                 selected={props.selected?.from === cell().from && props.selected?.to === cell().to}
                 dimmed={!props.matches(props.from) && !props.matches(to)}
                 focusing={props.focusing}
                 onSelect={props.onSelect}
-                onHover={props.onHover}
               />
             )}
           </Show>
@@ -154,10 +201,47 @@ function RowCells(props: RowProps) {
   );
 }
 
-/** One row: the band of its layer (on the first row of a group), its head and its cells. */
+/** The two heads of a row: the name, and the path in grey beside it. */
+function RowHeads(props: RowProps) {
+  const item = () => props.model.items.get(props.from);
+  return (
+    <Show when={item()}>
+      {(one) => (
+        <>
+          <th
+            scope={SCOPE.row}
+            class={cx(
+              styles.rowHead,
+              one().indent && styles.indent,
+              one().kind === ITEM.open && styles.openHead,
+              props.marked(props.from) && styles.markedHead,
+              !props.matches(props.from) && styles.dim,
+            )}
+          >
+            <HeadName item={one()} onFold={props.onFold} onFocus={props.onFocus} />
+          </th>
+          <th
+            class={cx(styles.pathHead, one().kind === ITEM.open && styles.openHead)}
+            title={one().title}
+          >
+            {one().path}
+          </th>
+        </>
+      )}
+    </Show>
+  );
+}
+
+/** One row: the band of its layer (on the first row of a group), its two heads and its cells. */
 function Row(props: RowProps) {
   return (
-    <tr>
+    <tr
+      data-row={props.from}
+      class={cx(
+        props.cross()?.row === props.from && styles.crossRow,
+        props.model.items.get(props.from)?.kind === ITEM.open && styles.openRow,
+      )}
+    >
       <Show when={props.group}>
         {(group) => (
           <th scope={SCOPE.group} rowspan={group().size} class={styles.layer}>
@@ -165,32 +249,65 @@ function Row(props: RowProps) {
           </th>
         )}
       </Show>
-      <th
-        scope={SCOPE.row}
-        class={cx(
-          styles.rowHead,
-          props.marked(props.from) && styles.markedHead,
-          !props.matches(props.from) && styles.dim,
-        )}
-      >
-        {moduleLabel(props.from)}
-      </th>
+      <RowHeads {...props} />
       <RowCells {...props} />
     </tr>
   );
 }
 
-/** The grid itself: a table with the modules as row and column heads, the layers as a band at the left. */
-export function MatrixGrid(props: MatrixGridProps) {
-  const [hover, setHover] = createSignal<MatrixCell | null>(null);
-  const marked = (name: string) => {
-    const now = hover() ?? props.selected;
-    return now !== null && (now.from === name || now.to === name);
+/** The row and the column under the pointer, found from the cell it is over. */
+function crossAt(event: MouseEvent, model: MatrixModel): Cross | null {
+  const cell = (event.target as Element).closest(GRID_TAG.cell);
+  const row = cell?.parentElement;
+  if (!cell || !row) return null;
+  const heads = row.querySelectorAll(GRID_TAG.head).length;
+  const column = model.modules[cell.cellIndex - heads];
+  return column === undefined ? null : { row: (row as HTMLElement).dataset.row ?? "", column };
+}
+
+/** The marked heads: those of the cell under the pointer, else those of the selected cell. */
+function markedBy(cross: Cross | null, selected: MatrixCell | null) {
+  return (key: string) => {
+    if (cross !== null) return cross.row === key || cross.column === key;
+    return selected !== null && (selected.from === key || selected.to === key);
   };
+}
+
+/** The columns of the grid: the three of the heads, then one per module, tinted under the pointer. */
+function Columns(props: { model: MatrixModel; cross: () => Cross | null }) {
   return (
-    <table class={styles.grid} aria-label={t(I18N_KEYS.GRAPH_MATRIX_ARIA)}>
+    <colgroup>
+      <col span={CORNER_SPAN} />
+      <For each={props.model.modules}>
+        {(key) => (
+          <col
+            class={cx(
+              props.cross()?.column === key && styles.crossColumn,
+              props.model.items.get(key)?.kind === ITEM.open && styles.openColumn,
+            )}
+          />
+        )}
+      </For>
+    </colgroup>
+  );
+}
+
+/** The grid itself: a table with the modules as row and column heads, the layers as a band at the left.
+ * The heads stay in place while the grid scrolls (sticky, see Matrix.module.css). */
+export function MatrixGrid(props: MatrixGridProps) {
+  const [cross, setCross] = createSignal<Cross | null>(null);
+  const marked = (key: string) => markedBy(cross(), props.selected)(key);
+  return (
+    <table
+      class={styles.grid}
+      style={gridVars(props.model)}
+      aria-label={t(I18N_KEYS.GRAPH_MATRIX_ARIA)}
+      onMouseOver={(event) => setCross(crossAt(event, props.model))}
+      onMouseLeave={() => setCross(null)}
+    >
+      <Columns model={props.model} cross={cross} />
       <thead>
-        <ColumnHeads model={props.model} matches={props.matches} marked={marked} />
+        <ColumnHeads {...props} marked={marked} />
       </thead>
       <tbody>
         <For each={props.model.modules}>
@@ -200,7 +317,7 @@ export function MatrixGrid(props: MatrixGridProps) {
               from={from}
               group={props.model.groups.find((group) => group.start === at())}
               marked={marked}
-              onHover={setHover}
+              cross={cross}
             />
           )}
         </For>

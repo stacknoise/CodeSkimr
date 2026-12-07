@@ -64,7 +64,7 @@ Die Seite merkt sich Ihre Einstellungen: Ansicht, Filter, Suchtext, Sortierung u
 
 ## Tasten
 
-| Taste | Aktion |
-|---|---|
-| `←` `→` auf einem Reiter | vorheriger oder nächster Reiter |
+| Taste                                  | Aktion                                                      |
+| -------------------------------------- | ----------------------------------------------------------- |
+| `←` `→` auf einem Reiter               | vorheriger oder nächster Reiter                             |
 | `↑` `↓`, `Pos1`, `Ende` in der Tabelle | vorheriges oder nächstes Symbol, erstes oder letztes wählen |

@@ -713,7 +713,30 @@ impl<'a> Importer<'a> {
             })
             .collect();
         aims.extend(types);
+        aims.extend(self.trait_members_called(occurrence, level_one_kind));
         aims
+    }
+
+    /// A call of a method of a trait implementation is a use of the method of the trait too: the
+    /// index names the implementation (`self.last.run(..)` on a `Single<S>`), a change of the
+    /// trait method reaches the call all the same.
+    fn trait_members_called(
+        &self,
+        occurrence: &Occurrence,
+        level_one_kind: Option<ReferenceKind>,
+    ) -> Vec<(SymbolId, ReferenceKind)> {
+        self.overrides
+            .get(&occurrence.symbol)
+            .into_iter()
+            .flatten()
+            .take(MAX_OVERLOAD_TARGETS)
+            .map(|to| {
+                (
+                    *to,
+                    level_one_kind.unwrap_or_else(|| self.kind_of_target(*to)),
+                )
+            })
+            .collect()
     }
 
     /// Whether `range` lies inside the name of an import statement as level 1 read it. The range

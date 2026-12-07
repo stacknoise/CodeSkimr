@@ -24,11 +24,19 @@
     white-space: nowrap;
 }
 
+.wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+
 .scroll {
     flex: 1;
     min-height: 0;
+    min-width: 0;
     overflow: auto;
-    padding: var(--space-16);
+    padding: 0 var(--space-16) var(--space-16);
 }
 
 .explain {
@@ -37,12 +45,26 @@
 }
 
 .grid {
+    --char-w: 7.3px;
+    --band-w: 30px;
+    --name-w: calc(var(--name-chars) * var(--char-w) + var(--space-16));
+    --path-w: calc(var(--path-chars) * var(--char-w) + var(--space-16));
+    --cell: calc(34px * var(--zoom, 1));
     border-collapse: separate;
     border-spacing: 2px;
+    width: max-content;
+    margin-right: auto;
     font-size: 12.5px;
 }
 
+/* The heads stay where they are while the grid scrolls: the column heads at the top, the layer band, the
+ name and the path at the left, the corner in both (ADR 0198). */
 .corner {
+    position: sticky;
+    top: 0;
+    left: 0;
+    z-index: 4;
+    background: var(--surface);
     text-align: left;
     color: var(--muted);
     font-weight: 500;
@@ -51,28 +73,104 @@
 }
 
 .columnHead {
-    height: 120px;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--surface);
+    height: calc(var(--head-chars) * var(--char-w) + var(--space-16));
+    width: var(--cell);
+    padding: 0;
     vertical-align: bottom;
     font: 500 12px var(--font-mono);
     color: var(--ink-2);
 }
 
-.columnHead span {
-    display: inline-block;
+.columnHead button {
     writing-mode: vertical-rl;
     transform: rotate(180deg);
     white-space: nowrap;
 }
 
 .rowHead {
+    position: sticky;
+    left: var(--band-w);
+    z-index: 2;
+    background: var(--surface);
+    width: var(--name-w);
+    min-width: var(--name-w);
+    max-width: var(--name-w);
+    overflow: hidden;
+    text-overflow: ellipsis;
     text-align: left;
-    padding-right: var(--space-8);
     font: 500 12px var(--font-mono);
     color: var(--ink-2);
     white-space: nowrap;
 }
 
+.pathHead {
+    position: sticky;
+    left: calc(var(--band-w) + var(--name-w));
+    z-index: 2;
+    background: var(--surface);
+    width: var(--path-w);
+    min-width: var(--path-w);
+    max-width: var(--path-w);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 var(--space-8);
+    text-align: left;
+    font: 400 11px var(--font-mono);
+    color: var(--muted);
+    white-space: nowrap;
+    border-right: 1px solid var(--line);
+}
+
+.indent {
+    padding-left: var(--space-16);
+}
+
+.openHead {
+    background: var(--accent-bg);
+}
+
+.headName {
+    all: unset;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+}
+
+.headName:hover,
+.headName:focus-visible {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.folderName {
+    font-weight: 600;
+}
+
+.count {
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.crossRow > .slot,
+.crossRow > .rowHead,
+.crossRow > .pathHead {
+    background: var(--accent-bg);
+}
+
+.crossColumn {
+    background: var(--accent-bg);
+}
+
 .layer {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--surface);
+    width: var(--band-w);
     color: var(--muted);
     font-weight: 500;
     border-right: 3px solid var(--accent-bg);
@@ -94,11 +192,10 @@
 }
 
 .slot {
-    width: 34px;
-    height: 34px;
+    width: var(--cell);
+    height: var(--cell);
     padding: 0;
     text-align: center;
-    background: var(--surface);
     border: 1px solid var(--line-soft);
 }
 
@@ -158,9 +255,14 @@
     color: var(--ink-2);
 }
 
-.legend p {
-    margin: 0;
+.how {
     flex-basis: 100%;
+    min-width: 0;
+}
+
+.legend p {
+    margin: var(--space-4) 0 0;
+    overflow-wrap: anywhere;
 }
 
 .ramp {
@@ -247,4 +349,67 @@
     flex-wrap: wrap;
     gap: var(--space-8);
     padding: var(--space-8) var(--space-16) 0;
+}
+
+.overview {
+    position: absolute;
+    right: var(--space-24);
+    bottom: var(--space-24);
+    z-index: 5;
+    padding: var(--space-6);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-popup);
+    cursor: pointer;
+}
+
+.overview svg {
+    display: block;
+}
+
+.overviewCell {
+    fill: var(--accent);
+    opacity: 0.7;
+}
+
+.overviewBad {
+    fill: var(--bad);
+}
+
+.overviewView {
+    fill: var(--accent);
+    fill-opacity: 0.12;
+    stroke: var(--accent);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+}
+
+.overviewMark {
+    stroke: var(--accent);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+
+.focusLine {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-16) 0;
+    color: var(--ink-2);
+}
+
+.hint {
+    margin: 0;
+    color: var(--muted);
+}
+
+.openRow > .slot,
+.openColumn {
+    background: var(--accent-bg);
+}
+
+.inner {
+    color: var(--bad);
+    font-weight: 600;
 }

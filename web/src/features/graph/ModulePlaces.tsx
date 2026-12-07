@@ -3,7 +3,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { moduleLabel } from "../../shared/i18n/moduleName";
 import { LinkButton } from "../../shared/ui/Button";
-import { loadPlaces } from "./graph";
+import { filesWanted, loadPlaces } from "./graph";
 import type { ModuleEdge, PlacesData } from "./types";
 import styles from "./ModulePlaces.module.css";
 
@@ -38,9 +38,22 @@ function List(props: { found: PlacesData }) {
   );
 }
 
-/** The button that opens the places of a dependency between two modules, with what it found. The
+/** The button that opens the places of a dependency between two modules, with what it found; on the
+ * file level a note says that they are not listed. The
  * places are asked for once, when the button is pressed the first time. */
 export function EdgePlaces(props: { project: number; edge: ModuleEdge }) {
+  return (
+    <Show
+      when={!filesWanted()}
+      fallback={<p class={styles.more}>{t(I18N_KEYS.GRAPH_UNIT_FILES_PLACES)}</p>}
+    >
+      <ModuleEdgePlaces {...props} />
+    </Show>
+  );
+}
+
+/** The button of the places of a dependency between two modules. */
+function ModuleEdgePlaces(props: { project: number; edge: ModuleEdge }) {
   const [open, setOpen] = createSignal(false);
   const [found, setFound] = createSignal<PlacesData | null>(null);
   const [failed, setFailed] = createSignal(false);
