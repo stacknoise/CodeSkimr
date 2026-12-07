@@ -77,6 +77,7 @@ impl<'a> Context<'a> {
             found
                 .symbols
                 .retain(|symbol| !Self::is_declared_at(occurrence, symbol));
+            Self::keep_fitting_overloads(occurrence, &mut found.symbols);
             if before > 0 && found.symbols.is_empty() {
                 // The occurrence is the declaration itself: no use, and no other symbol of the name.
                 return Lookup::default();
@@ -100,6 +101,19 @@ impl<'a> Context<'a> {
             }
         }
         Lookup::default()
+    }
+
+    /// Drops the candidates that a call cannot reach because of its number of arguments (ADR 0191).
+    /// Only a call whose pack counted its arguments, and only a candidate that has a known range,
+    /// is judged; if that would drop every candidate, none is dropped.
+    fn keep_fitting_overloads(occurrence: &PendingReference, symbols: &mut Vec<&'a Symbol>) {
+        let (ReferenceKind::Call, Some(given)) = (occurrence.kind, occurrence.arguments) else {
+            return;
+        };
+        if symbols.iter().all(|symbol| !accepts(symbol, given)) {
+            return;
+        }
+        symbols.retain(|symbol| accepts(symbol, given));
     }
 
     /// The candidates of one group of kinds: members of the receiver types, the last resort for a
@@ -507,6 +521,14 @@ impl<'a> Context<'a> {
 }
 
 /// Whether the group of kinds of this reference kind contains `kind`.
+/// Whether a call with `given` arguments can reach the symbol: a symbol without a known range, or
+/// that is no callable, is never ruled out (ADR 0191).
+fn accepts(symbol: &Symbol, given: u16) -> bool {
+    !symbol.kind.is_callable()
+        || (symbol.min_arguments.is_none_or(|fewest| fewest <= given)
+            && symbol.max_arguments.is_none_or(|most| given <= most))
+}
+
 fn fits(reference: ReferenceKind, kind: SymbolKind) -> bool {
     candidates(reference)
         .iter()

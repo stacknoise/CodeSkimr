@@ -29,6 +29,8 @@ pub fn symbol(id: u64, name: &str) -> Option<Symbol> {
     Some(Symbol {
         is_test: false,
         is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
         id: SymbolId::new(id),
         file: FileId::new(id % FILES + 1),
         kind: SymbolKind::Function,
