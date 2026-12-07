@@ -6,8 +6,9 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { size } from "../projects/format";
-import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
-import { ARIA_ROLE } from "../../shared/ui/consts";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
+import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
+import blocks from "../../shared/ui/Blocks.module.css";
 import {
   COPIED_MS,
   LOG_LEVEL_TEXTS,
@@ -51,27 +52,25 @@ function leftText(seconds: number): string {
   });
 }
 
-/** The row of levels: one is chosen, the others change the level at once. */
+/** The level as a dropdown in its natural order (off to trace): a level changes at once. Where the
+ * level is not adjustable, every choice is greyed out and says why. */
 function Levels(props: { status: LogStatus; onFailure: (error: unknown) => void }) {
   const choose = (level: string) => {
     void chooseLogLevel(level).catch(props.onFailure);
   };
+  const off = () => (props.status.adjustable ? undefined : t(I18N_KEYS.SETTINGS_LOG_FIXED));
   return (
-    <div class={styles.levels} role="radiogroup" aria-label={t(I18N_KEYS.SETTINGS_LOG_LEVEL)}>
-      <For each={props.status.levels}>
-        {(level) => (
-          <BareButton
-            role={ARIA_ROLE.radio}
-            class={styles.level}
-            aria-checked={props.status.level === level}
-            disabled={!props.status.adjustable}
-            onClick={() => choose(level)}
-          >
-            {levelText(level)}
-          </BareButton>
-        )}
-      </For>
-    </div>
+    <ChoiceSelect
+      ordered
+      label={t(I18N_KEYS.SETTINGS_LOG_LEVEL)}
+      options={props.status.levels.map((level) => ({
+        id: level,
+        text: levelText(level),
+        off: off(),
+      }))}
+      value={props.status.level}
+      onChange={choose}
+    />
   );
 }
 
@@ -155,27 +154,31 @@ function FileRow(props: { status: LogStatus }) {
   );
 }
 
-/** The level, what it means, the file, the buttons and the last lines of a loaded log. */
+/** The level, what it means, the file, the buttons and the last lines of a loaded log, as four
+ * groups with room between them. */
 function LogBody(props: { status: LogStatus; onFailure: (error: unknown) => void }) {
   return (
     <>
-      <span class={styles.label}>{t(I18N_KEYS.SETTINGS_LOG_LEVEL)}</span>
-      <Levels status={props.status} onFailure={props.onFailure} />
-      <p class={styles.muted}>
-        {t(I18N_KEYS.SETTINGS_LOG_DEFAULT, { level: levelText(props.status.default_level) })}{" "}
-        <Show when={props.status.resets_in_seconds}>
-          {(seconds) => <strong>{leftText(seconds())}</strong>}
+      <div class={blocks.group}>
+        <Levels status={props.status} onFailure={props.onFailure} />
+        <p class={styles.muted}>
+          {t(I18N_KEYS.SETTINGS_LOG_DEFAULT, { level: levelText(props.status.default_level) })}{" "}
+          <Show when={props.status.resets_in_seconds}>
+            {(seconds) => <strong>{leftText(seconds())}</strong>}
+          </Show>
+        </p>
+        <Show when={!props.status.adjustable}>
+          <p class={styles.muted}>{t(I18N_KEYS.SETTINGS_LOG_FIXED)}</p>
         </Show>
-      </p>
-      <Show when={!props.status.adjustable}>
-        <p class={styles.muted}>{t(I18N_KEYS.SETTINGS_LOG_FIXED)}</p>
-      </Show>
+      </div>
       <FileRow status={props.status} />
       <Actions status={props.status} onFailure={props.onFailure} />
-      <span class={styles.label}>{t(I18N_KEYS.SETTINGS_LOG_LAST_LINES)}</span>
-      <pre class={styles.lines} aria-live="off">
-        {logLines().length > 0 ? logLines().join("\n") : t(I18N_KEYS.SETTINGS_LOG_NO_LINES)}
-      </pre>
+      <div class={blocks.group}>
+        <span class={styles.label}>{t(I18N_KEYS.SETTINGS_LOG_LAST_LINES)}</span>
+        <pre class={styles.lines} aria-live="off">
+          {logLines().length > 0 ? logLines().join("\n") : t(I18N_KEYS.SETTINGS_LOG_NO_LINES)}
+        </pre>
+      </div>
     </>
   );
 }
@@ -196,8 +199,10 @@ export function LogPanel() {
   });
   return (
     <section class={styles.panel} aria-label={t(I18N_KEYS.SETTINGS_LOG_TITLE)}>
-      <h2>{t(I18N_KEYS.SETTINGS_LOG_TITLE)}</h2>
-      <p class={styles.note}>{t(I18N_KEYS.SETTINGS_LOG_NOTE)}</p>
+      <div class={blocks.group}>
+        <h2>{t(I18N_KEYS.SETTINGS_LOG_TITLE)}</h2>
+        <p class={styles.note}>{t(I18N_KEYS.SETTINGS_LOG_NOTE)}</p>
+      </div>
       <Show when={failed()}>
         {(failure) => (
           <ErrorNote

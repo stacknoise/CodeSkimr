@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it } from "vitest";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
@@ -36,7 +36,13 @@ describe("the log panel", () => {
       "log.tail": () => answer({ lines: ["13:21:08 WARN indexer tool missing"] }),
     });
     render(() => <LogPanel />);
-    expect(await screen.findByRole("radio", { name: "Warnings" })).toBeChecked();
+    const level = await screen.findByRole("combobox", { name: "Level" });
+    expect(level).toHaveValue("warn");
+    expect(
+      within(level)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Off", "Warnings", "Info", "Debug", "Trace"]);
     expect(screen.getByText("/data/logs/codeskimr.log")).toBeInTheDocument();
     expect(await screen.findByText("13:21:08 WARN indexer tool missing")).toBeInTheDocument();
     expect(screen.getByText("at most 5 files of 10 MB")).toBeInTheDocument();
@@ -49,10 +55,12 @@ describe("the log panel", () => {
       "log.set_level": () => answer(status("info", 86_340)),
     });
     render(() => <LogPanel />);
-    fireEvent.click(await screen.findByRole("radio", { name: "Info" }));
+    fireEvent.change(await screen.findByRole("combobox", { name: "Level" }), {
+      target: { value: "info" },
+    });
     await waitFor(() => expect(sent("log.set_level")).toEqual([{ level: "info" }]));
     expect(await screen.findByText("Back to the default in 23 h 59 min")).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Info" })).toBeChecked();
+    expect(screen.getByRole("combobox", { name: "Level" })).toHaveValue("info");
   });
 
   it("empties the log and offers no level when another program owns the log", async () => {
@@ -62,7 +70,7 @@ describe("the log panel", () => {
       "log.clear": () => answer(status("warn")),
     });
     render(() => <LogPanel />);
-    await waitFor(() => expect(screen.getByRole("radio", { name: "Info" })).toBeDisabled());
+    await waitFor(() => expect(screen.getByRole("option", { name: "Info" })).toBeDisabled());
     await screen.findByText("a line");
     fireEvent.click(screen.getByRole("button", { name: "Empty file" }));
     expect(await screen.findByText("Emptied")).toBeInTheDocument();
