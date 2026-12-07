@@ -107,4 +107,4 @@ parameter-explain-ai-local-endpoint = Address of the local model. Only a loopbac
 parameter-explain-ai-local-model = The model name sent to the local endpoint.
 parameter-explain-ai-max-chars = Most characters of source text that are sent. A longer symbol is refused with XPL-502, never cut.
 parameter-explain-ai-max-output-tokens = Most tokens the explanation may have.
-parameter-explain-ai-timeout-seconds = Seconds after which a request to the provider is given up.
+parameter-explain-ai-timeout-seconds = Seconds after which a request to the provider is given up. Set it in the tab "AI explanation" of the settings; a value saved there counts over this one.

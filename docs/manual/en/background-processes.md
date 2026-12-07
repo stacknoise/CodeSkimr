@@ -1,6 +1,6 @@
 # Background processes
 
-Some work takes a while: a scan, the check of stage 2, loading the statistics, an export, the check of the rules, the deletion of old snapshots after a scan. The panel **Background processes** shows all of it in one place, whoever started it: the browser, the console (`codeskimr scan`), its watch mode or an agent through MCP.
+Some work takes a while: a scan, the check of stage 2, loading the statistics, an export, the check of the rules, the deletion of old snapshots after a scan, the request to an AI provider that explains a symbol. The panel **Background processes** shows all of it in one place, whoever started it: the browser, the console (`codeskimr scan`), its watch mode or an agent through MCP.
 
 ## Opening the panel
 

@@ -42,6 +42,7 @@ export const KIND = {
   rules: "rules",
   compact: "compact",
   sweep: "sweep",
+  ai_explain: "ai_explain",
 } as const;
 export const KIND_TEXT: Record<string, MessageKey> = {
   scan: I18N_KEYS.JOBS_KIND_SCAN,
@@ -51,6 +52,7 @@ export const KIND_TEXT: Record<string, MessageKey> = {
   rules: I18N_KEYS.JOBS_KIND_RULES,
   compact: I18N_KEYS.JOBS_KIND_COMPACT,
   sweep: I18N_KEYS.JOBS_KIND_SWEEP,
+  ai_explain: I18N_KEYS.JOBS_KIND_AI_EXPLAIN,
 };
 
 /** The icon of a state of a job. */

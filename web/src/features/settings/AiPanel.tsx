@@ -19,7 +19,13 @@ import {
 } from "../explain/aiSetup";
 import { AI_PROVIDER, type AiProvider } from "../explain/consts";
 import { cx } from "../../shared/ui/cx";
-import { AI_PROVIDER_GROUP_ID, AI_PROVIDERS, LOOPBACK_HOST } from "./consts";
+import {
+  AI_PROVIDER_GROUP_ID,
+  AI_PROVIDERS,
+  AI_TIMEOUT_MAX,
+  AI_TIMEOUT_MIN,
+  LOOPBACK_HOST,
+} from "./consts";
 import panel from "./SettingsScreen.module.css";
 import styles from "./AiPanel.module.css";
 
@@ -30,6 +36,10 @@ type Note = (typeof NOTE)[keyof typeof NOTE];
 /** Whether the draft can be sent to the server: the fields of the chosen provider are filled in and
  * the address of a local model points to this computer. The server checks the same. */
 export function isUsable(choice: AiChoice): boolean {
+  const seconds = choice.timeout_seconds;
+  if (!Number.isInteger(seconds) || seconds < AI_TIMEOUT_MIN || seconds > AI_TIMEOUT_MAX) {
+    return false;
+  }
   if (choice.provider === AI_PROVIDER.local) {
     const host = hostOf(choice.local_endpoint);
     return choice.local_model.trim() !== "" && host !== null && LOOPBACK_HOST.test(host);
@@ -247,6 +257,27 @@ function FormButtons(props: { onSave: () => void; onReset: () => void }) {
   );
 }
 
+/** The wait for the answer of the AI, in seconds. */
+function TimeoutRow(props: { value: number; onInput: (seconds: number) => void }) {
+  return (
+    <>
+      <label class={styles.field}>
+        <span>{t(I18N_KEYS.SETTINGS_AI_TIMEOUT)}</span>
+        <input
+          class={cx(styles.input, styles.short)}
+          type="number"
+          min={AI_TIMEOUT_MIN}
+          max={AI_TIMEOUT_MAX}
+          step={1}
+          value={props.value}
+          onInput={(event) => props.onInput(event.currentTarget.valueAsNumber)}
+        />
+      </label>
+      <p class={panel.note}>{t(I18N_KEYS.SETTINGS_AI_TIMEOUT_NOTE)}</p>
+    </>
+  );
+}
+
 /** The kept explanations and the button that forgets them. */
 function CacheRow(props: { onFailed: (code: ErrorCode | null) => void }) {
   const kept = () => aiStatus()?.cached_answers ?? 0;
@@ -259,20 +290,22 @@ function CacheRow(props: { onFailed: (code: ErrorCode | null) => void }) {
     }
   };
   return (
-    <div class={styles.field}>
-      <span>{t(I18N_KEYS.SETTINGS_AI_CACHE)}</span>
-      <div class={styles.row}>
-        <Pill tone={TONE.neutral}>{t(I18N_KEYS.SETTINGS_AI_CACHE_COUNT, { count: kept() })}</Pill>
-        <Button
-          disabled={kept() === 0}
-          title={kept() === 0 ? t(I18N_KEYS.SETTINGS_AI_CACHE_EMPTY) : undefined}
-          onClick={() => void forget()}
-        >
-          {t(I18N_KEYS.SETTINGS_AI_CACHE_CLEAR)}
-        </Button>
+    <>
+      <div class={styles.field}>
+        <span>{t(I18N_KEYS.SETTINGS_AI_CACHE)}</span>
+        <div class={styles.row}>
+          <Pill tone={TONE.neutral}>{t(I18N_KEYS.SETTINGS_AI_CACHE_COUNT, { count: kept() })}</Pill>
+          <Button
+            disabled={kept() === 0}
+            title={kept() === 0 ? t(I18N_KEYS.SETTINGS_AI_CACHE_EMPTY) : undefined}
+            onClick={() => void forget()}
+          >
+            {t(I18N_KEYS.SETTINGS_AI_CACHE_CLEAR)}
+          </Button>
+        </div>
       </div>
-      <span class={panel.note}>{t(I18N_KEYS.SETTINGS_AI_CACHE_NOTE)}</span>
-    </div>
+      <p class={panel.note}>{t(I18N_KEYS.SETTINGS_AI_CACHE_NOTE)}</p>
+    </>
   );
 }
 
@@ -292,6 +325,10 @@ function Form(props: { saved: AiChoice }) {
         </span>
       </CheckboxLabel>
       <ProviderFields draft={state.draft()} onChange={state.part} onKeyFailed={state.keyFailed} />
+      <TimeoutRow
+        value={state.draft().timeout_seconds}
+        onInput={(timeout_seconds) => state.part({ timeout_seconds })}
+      />
       <p class={styles.privacy}>
         <b>{t(I18N_KEYS.SETTINGS_AI_PRIVACY_TITLE)}:</b> {t(I18N_KEYS.SETTINGS_AI_PRIVACY)}
       </p>

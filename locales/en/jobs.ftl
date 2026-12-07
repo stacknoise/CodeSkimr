@@ -17,6 +17,7 @@ jobs-kind-export = Export as HTML
 jobs-kind-rules = Check rules
 jobs-kind-compact = Shrink file
 jobs-kind-sweep = Delete old snapshots
+jobs-kind-ai-explain = AI explanation
 jobs-state-waiting = waiting
 jobs-project = Project { $project }
 jobs-since = for { $time }

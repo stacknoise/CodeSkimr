@@ -1206,6 +1206,10 @@ pub const EXPLAIN_AI_FILE_MAX_BYTES: u64 = 8192;
 pub const EXPLAIN_AI_MODEL_MAX_CHARS: usize = 100;
 /// Longest address of a local endpoint that is stored.
 pub const EXPLAIN_AI_ENDPOINT_MAX_CHARS: usize = 200;
+/// Shortest wait for the answer of the AI provider that can be saved, in seconds.
+pub const EXPLAIN_AI_TIMEOUT_MIN_SECONDS: u32 = 5;
+/// Longest wait for the answer of the AI provider that can be saved, in seconds (one hour).
+pub const EXPLAIN_AI_TIMEOUT_MAX_SECONDS: u32 = 3600;
 /// Longest API key that is stored.
 pub const EXPLAIN_AI_KEY_MAX_CHARS: usize = 400;
 /// The user name stored next to the API key; the credential holds a name and a secret.

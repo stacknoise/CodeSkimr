@@ -1,6 +1,6 @@
 # Hintergrundprozesse
 
-Manche Arbeit dauert: ein Scan, die Prüfung der Stufe 2, das Laden der Statistik, ein Export, die Prüfung der Regeln, das Löschen alter Snapshots nach einem Scan. Das Panel **Hintergrundprozesse** zeigt alles an einer Stelle, egal wer es gestartet hat: der Browser, die Konsole (`codeskimr scan`), deren Watch-Modus oder ein Agent über MCP.
+Manche Arbeit dauert: ein Scan, die Prüfung der Stufe 2, das Laden der Statistik, ein Export, die Prüfung der Regeln, das Löschen alter Snapshots nach einem Scan, die Anfrage an einen KI-Anbieter, der ein Symbol erklärt. Das Panel **Hintergrundprozesse** zeigt alles an einer Stelle, egal wer es gestartet hat: der Browser, die Konsole (`codeskimr scan`), deren Watch-Modus oder ein Agent über MCP.
 
 ## Das Panel öffnen
 

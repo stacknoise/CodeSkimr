@@ -29,7 +29,8 @@ use super::consts::{
     EXPLAIN_AI_KEY_MAX_CHARS, EXPLAIN_AI_KEY_SET, EXPLAIN_AI_KEY_SET_DESCRIPTION,
     EXPLAIN_AI_KEY_SET_TITLE, EXPLAIN_AI_KEY_USER, EXPLAIN_AI_MODEL_MAX_CHARS, EXPLAIN_AI_SAVE,
     EXPLAIN_AI_SAVE_DESCRIPTION, EXPLAIN_AI_SAVE_TITLE, EXPLAIN_AI_STATUS,
-    EXPLAIN_AI_STATUS_DESCRIPTION, EXPLAIN_AI_STATUS_TITLE,
+    EXPLAIN_AI_STATUS_DESCRIPTION, EXPLAIN_AI_STATUS_TITLE, EXPLAIN_AI_TIMEOUT_MAX_SECONDS,
+    EXPLAIN_AI_TIMEOUT_MIN_SECONDS,
 };
 use super::explain_ai_cache::AiCache;
 use super::preferences::write_private;
@@ -65,6 +66,10 @@ pub struct AiChoice {
     pub local_endpoint: String,
     /// Model name for the local model.
     pub local_model: String,
+    /// Seconds to wait for the answer of the provider. Absent: the configuration counts
+    /// (`explain.ai.timeout_seconds`), so a file of an older version stays valid (ADR 0198).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_seconds: Option<u32>,
 }
 
 impl AiChoice {
@@ -76,6 +81,7 @@ impl AiChoice {
             anthropic_model: base.anthropic_model.clone(),
             local_endpoint: base.local_endpoint.clone(),
             local_model: base.local_model.clone(),
+            timeout_seconds: Some(base.timeout_seconds),
         }
     }
 
@@ -86,6 +92,9 @@ impl AiChoice {
         plain(&self.anthropic_model, EXPLAIN_AI_MODEL_MAX_CHARS)
             && plain(&self.local_model, EXPLAIN_AI_MODEL_MAX_CHARS)
             && plain(&self.local_endpoint, EXPLAIN_AI_ENDPOINT_MAX_CHARS)
+            && self.timeout_seconds.is_none_or(|seconds| {
+                (EXPLAIN_AI_TIMEOUT_MIN_SECONDS..=EXPLAIN_AI_TIMEOUT_MAX_SECONDS).contains(&seconds)
+            })
             && (self.provider != AiProvider::Local || loopback_url(&self.local_endpoint).is_some())
     }
 }
@@ -123,6 +132,9 @@ impl AiSettingsFile {
             settings.anthropic_model = choice.anthropic_model;
             settings.local_endpoint = choice.local_endpoint;
             settings.local_model = choice.local_model;
+            if let Some(seconds) = choice.timeout_seconds {
+                settings.timeout_seconds = seconds;
+            }
         }
         settings
     }

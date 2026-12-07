@@ -501,6 +501,8 @@ pub const JOB_KIND_RULES: &str = "rules";
 pub const JOB_KIND_COMPACT: &str = "compact";
 /// Label of `JobKind::Sweep`.
 pub const JOB_KIND_SWEEP: &str = "sweep";
+/// Label of `JobKind::AiExplain`.
+pub const JOB_KIND_AI_EXPLAIN: &str = "ai_explain";
 /// The prefix of the id of a job of the job register (ADR 0123).
 pub const JOB_REF_REGISTER: char = 'r';
 /// The prefix of the id of a job of the server process (ADR 0123).

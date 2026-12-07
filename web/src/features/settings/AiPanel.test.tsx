@@ -17,6 +17,7 @@ function status(part: Partial<AiStatus> = {}): AiStatus {
     ready: false,
     max_chars: 20000,
     cached_answers: 0,
+    timeout_seconds: 60,
     ...part,
   };
 }
@@ -52,7 +53,26 @@ describe("the settings of the AI explanation", () => {
       "local_endpoint",
       "local_model",
       "provider",
+      "timeout_seconds",
     ]);
+  });
+
+  it("saves the wait and refuses one that the server would refuse", async () => {
+    serve({
+      "explain_ai.status": () => answer(status()),
+      "explain_ai.save": () => answer(status()),
+    });
+    render(() => <AiPanel />);
+    const field = await screen.findByLabelText("Wait (seconds)");
+    fireEvent.input(field, { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    const saved = fetchMock.mock.calls.some(([path]) => String(path).endsWith("explain_ai.save"));
+    expect(saved).toBe(false);
+    fireEvent.input(field, { target: { value: "300" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Saved.")).toBeInTheDocument();
+    expect(bodyOf("explain_ai.save")).toMatchObject({ timeout_seconds: 300 });
   });
 
   it("refuses an address outside this computer without asking the server", async () => {
