@@ -148,5 +148,6 @@ error-XPL-402 = No AI provider is set up. Choose a provider and, for a provider 
 error-XPL-502 = The code of this symbol is too long to send to an AI provider. It was not sent and not cut.
 error-XPL-601 = The AI provider did not answer. Check the connection or the local endpoint and try again.
 error-XPL-602 = The AI provider refused the request. Check the API key and the model name in the settings.
+error-XPL-603 = The model used up its token limit before it wrote an answer, as a reasoning model does with its thoughts. Raise explain.ai.max_output_tokens in the configuration file and try again.
 error-XPL-403 = This code looks like it contains a secret such as a key or a password, so it is not sent to an AI provider.
 error-XPL-404 = The code was not sent: the preview of what is sent was not confirmed, or the code changed since. Look at the preview and confirm it again.

@@ -81,6 +81,9 @@ pub struct AiAnswer {
     pub text: String,
     /// The model that wrote it.
     pub model: String,
+    /// The model stopped at the token limit (`explain.ai.max_output_tokens`), so the text ends
+    /// where the limit was, not where the explanation did.
+    pub cut_off: bool,
 }
 
 /// Sends the code of one symbol to the provider that `settings` choose and returns its answer.
