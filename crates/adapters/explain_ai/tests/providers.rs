@@ -2,7 +2,7 @@
 //! and the refusals.
 
 use std::io::{Read, Write};
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, mpsc};
 use std::thread;
 
@@ -71,14 +71,22 @@ fn stub_with(
     body: &'static str,
     location: Option<String>,
 ) -> TestResult<(String, mpsc::Receiver<String>)> {
-    let listener = TcpListener::bind("127.0.0.1:0")?;
-    let address = format!("http://{}", listener.local_addr()?);
-    let (sender, receiver) = mpsc::channel();
-    thread::spawn(move || {
+    spawn_stub(move |listener, sender| {
         if let Ok(seen) = serve(&listener, (status, body), location.as_deref()) {
             sender.send(seen).ok();
         }
-    });
+    })
+}
+
+/// Runs `serve` in a thread on a listener of the loopback address and returns the address and the
+/// channel that carries what the stub saw.
+fn spawn_stub(
+    serve: impl FnOnce(TcpListener, mpsc::Sender<String>) + Send + 'static,
+) -> TestResult<(String, mpsc::Receiver<String>)> {
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    let address = format!("http://{}", listener.local_addr()?);
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || serve(listener, sender));
     Ok((address, receiver))
 }
 
@@ -89,12 +97,7 @@ fn serve(
     location: Option<&str>,
 ) -> TestResult<String> {
     let (mut stream, _) = listener.accept()?;
-    let mut seen = Vec::new();
-    let mut chunk = [0_u8; 4096];
-    while !complete(&String::from_utf8_lossy(&seen)) {
-        let read = stream.read(&mut chunk)?;
-        seen.extend_from_slice(chunk.get(..read).unwrap_or_default());
-    }
+    let seen = read_request(&mut stream)?;
     let moved = location
         .map(|to| format!("location: {to}\r\n"))
         .unwrap_or_default();
@@ -103,6 +106,17 @@ fn serve(
         body.len()
     );
     stream.write_all(reply.as_bytes())?;
+    Ok(seen)
+}
+
+/// Reads one request up to the end of its body.
+fn read_request(stream: &mut TcpStream) -> TestResult<String> {
+    let mut seen = Vec::new();
+    let mut chunk = [0_u8; 4096];
+    while !complete(&String::from_utf8_lossy(&seen)) {
+        let read = stream.read(&mut chunk)?;
+        seen.extend_from_slice(chunk.get(..read).unwrap_or_default());
+    }
     Ok(String::from_utf8_lossy(&seen).to_string())
 }
 
@@ -122,6 +136,63 @@ fn complete(text: &str) -> bool {
         })
         .unwrap_or(0);
     rest.len() >= length
+}
+
+/// Serves one answer in parts: each part after the pause (in milliseconds) that goes with it. The
+/// connection is closed after the last part, unless `hold` keeps it open a while longer.
+fn stub_events(
+    parts: Vec<(u64, String)>,
+    hold: u64,
+) -> TestResult<(String, mpsc::Receiver<String>)> {
+    spawn_stub(move |listener, sender| {
+        if let Ok((mut stream, _)) = listener.accept() {
+            let Ok(seen) = read_request(&mut stream) else {
+                return;
+            };
+            sender.send(seen).ok();
+            let head =
+                "HTTP/1.1 200 X\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n";
+            stream.write_all(head.as_bytes()).ok();
+            for (pause, part) in parts {
+                thread::sleep(std::time::Duration::from_millis(pause));
+                if stream.write_all(part.as_bytes()).is_err() || stream.flush().is_err() {
+                    return;
+                }
+            }
+            thread::sleep(std::time::Duration::from_millis(hold));
+        }
+    })
+}
+
+/// One event of a local model with `text` in it.
+fn piece(text: &str, finish: Option<&str>) -> (u64, String) {
+    let finish = finish.map_or_else(|| "null".to_owned(), |reason| format!("\"{reason}\""));
+    (
+        20,
+        format!(
+            "data: {{\"model\":\"l-1\",\"choices\":[{{\"delta\":{{\"content\":\"{text}\"}},\"finish_reason\":{finish}}}]}}\n\n"
+        ),
+    )
+}
+
+/// One event of Anthropic.
+fn event(json: &str) -> (u64, String) {
+    (20, format!("event: x\ndata: {json}\n\n"))
+}
+
+/// What `on_text` was given.
+fn shown_while_asking(
+    providers: &AiProviders<Store>,
+    settings: &ExplainAi,
+) -> (
+    Result<codeskimr_application::ports::AiAnswer, CodedError>,
+    Vec<String>,
+) {
+    let mut shown = Vec::new();
+    let answer = providers.explain_in_parts(settings, &request(), &mut |text| {
+        shown.push(text.to_owned());
+    });
+    (answer, shown)
 }
 
 fn settings(provider: AiProvider, endpoint: &str) -> TestResult<ExplainAi> {
@@ -257,5 +328,84 @@ fn a_redirect_is_not_followed_so_the_code_and_the_key_stay_where_they_were_sent(
             .recv_timeout(std::time::Duration::from_millis(500))
             .is_err()
     );
+    Ok(())
+}
+
+#[test]
+fn a_local_model_that_streams_is_shown_part_by_part() -> TestResult {
+    let parts = vec![
+        piece("It", None),
+        piece(" doubles", None),
+        piece(" x.", Some("stop")),
+        (0, "data: [DONE]\n\n".to_owned()),
+    ];
+    let (host, seen) = stub_events(parts, 0)?;
+    let (answer, shown) =
+        shown_while_asking(&providers(None), &settings(AiProvider::Local, &host)?);
+    let answer = answer?;
+    assert_eq!(shown, ["It", "It doubles", "It doubles x."]);
+    assert_eq!(
+        (answer.text.as_str(), answer.model.as_str()),
+        ("It doubles x.", "l-1")
+    );
+    assert!(!answer.cut_off);
+    assert!(seen.recv()?.contains("\"stream\":true"));
+    Ok(())
+}
+
+#[test]
+fn anthropic_that_streams_is_shown_part_by_part_and_a_token_limit_is_told() -> TestResult {
+    let parts = vec![
+        event(r#"{"type":"message_start","message":{"model":"m-2"}}"#),
+        event(r#"{"type":"content_block_delta","delta":{"type":"text_delta","text":"It dou"}}"#),
+        event(r#"{"type":"content_block_delta","delta":{"type":"text_delta","text":"bles"}}"#),
+        event(r#"{"type":"message_delta","delta":{"stop_reason":"max_tokens"}}"#),
+        event(r#"{"type":"message_stop"}"#),
+    ];
+    let (host, seen) = stub_events(parts, 0)?;
+    let providers = providers(Some("k")).with_anthropic_host(&host);
+    let (answer, shown) = shown_while_asking(&providers, &settings(AiProvider::Anthropic, "")?);
+    let answer = answer?;
+    assert_eq!(shown.last().map(String::as_str), Some("It doubles"));
+    assert_eq!(
+        (answer.text.as_str(), answer.model.as_str()),
+        ("It doubles", "m-2")
+    );
+    assert!(answer.cut_off);
+    assert!(seen.recv()?.contains("\"stream\":true"));
+    Ok(())
+}
+
+#[test]
+fn a_stream_that_goes_silent_is_given_up_after_the_wait_without_data() -> TestResult {
+    let (host, _seen) = stub_events(vec![piece("It", None)], 4000)?;
+    let mut ai = settings(AiProvider::Local, &host)?;
+    ai.timeout_seconds = 1;
+    let started = std::time::Instant::now();
+    let (answer, shown) = shown_while_asking(&providers(None), &ai);
+    assert_eq!(code(answer)?, ErrorCode::AiProviderUnreachable);
+    assert_eq!(shown, ["It"]);
+    assert!(started.elapsed() < std::time::Duration::from_secs(3));
+    Ok(())
+}
+
+#[test]
+fn a_stream_that_ends_before_the_answer_is_complete_is_no_answer() -> TestResult {
+    let (host, _seen) = stub_events(vec![piece("It", None)], 0)?;
+    let (answer, _shown) =
+        shown_while_asking(&providers(None), &settings(AiProvider::Local, &host)?);
+    assert_eq!(code(answer)?, ErrorCode::AiProviderUnreachable);
+    Ok(())
+}
+
+#[test]
+fn a_stream_that_never_ends_is_cut_short_at_the_size_limit() -> TestResult {
+    let big = "x".repeat(60_000);
+    let parts = (0..80).map(|_| piece(&big, None)).collect();
+    let (host, _seen) = stub_events(parts, 0)?;
+    let (answer, _shown) =
+        shown_while_asking(&providers(None), &settings(AiProvider::Local, &host)?);
+    let answer = answer?;
+    assert!(answer.cut_off && !answer.text.is_empty());
     Ok(())
 }

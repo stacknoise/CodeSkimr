@@ -420,15 +420,17 @@ fn a_request_that_runs_is_not_started_a_second_time_and_the_preview_says_since_w
         .cache_key(&preview, &input(project, &add, (false, None)))
         .unwrap();
     let running = command.ports.inflight.begin(&key, 42).unwrap();
+    command.ports.inflight.set_partial(&key, "It adds");
     let again = asked_by(&command, who, place, (false, None)).unwrap();
     assert_eq!(again.running_since_ms, Some(42));
+    assert_eq!(again.partial_text.as_deref(), Some("It adds"));
     let refused = asked_by(&command, who, place, (true, Some(preview.digest.clone()))).unwrap();
     assert_eq!(refused.running_since_ms, Some(42));
     assert!(!refused.sent && refused.text.is_none());
     nothing_was_sent(&recorder);
     drop(running);
     let sent = asked_by(&command, who, place, (true, Some(preview.digest))).unwrap();
-    assert!(sent.sent && sent.running_since_ms.is_none());
+    assert!(sent.sent && sent.running_since_ms.is_none() && sent.partial_text.is_none());
 }
 
 #[test]

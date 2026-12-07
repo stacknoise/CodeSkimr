@@ -60,17 +60,92 @@ describe("the matrix view", () => {
     start();
     await screen.findByRole("table");
     setGraphLevel(LEVEL.layers);
-    const map = await screen.findByRole("button", { name: "Map" });
-    expect(map).toHaveAttribute("aria-pressed", "true");
+    const view = (await screen.findByLabelText("View")) as HTMLSelectElement;
+    expect(view.value).toBe(VIEW.map);
   });
 
   it("leaves the matrix greyed out with the reason on another level", async () => {
     setGraphView(VIEW.map);
     start();
-    await screen.findByRole("group", { name: "View" });
+    await screen.findByLabelText("View");
     setGraphLevel(LEVEL.layers);
-    const matrix = await screen.findByRole("button", { name: "Matrix" });
+    const matrix = await screen.findByRole("option", { name: "Matrix" });
     expect(matrix).toBeDisabled();
     expect(matrix).toHaveAttribute("title", expect.stringContaining("Choose the level"));
+  });
+
+  describe("for many modules", () => {
+    const many = (name: string) => ({
+      name,
+      layer: "app",
+      incoming: 1,
+      outgoing: 1,
+      stability: 500,
+      types: 5,
+      files: 1,
+      in_cycle: false,
+      violations: 0,
+    });
+    const BIG = {
+      links: [
+        {
+          from: "app.ui.u0",
+          to: "app.core.m0",
+          count: 3,
+          violates_layering: false,
+          in_cycle: false,
+        },
+        {
+          from: "app.ui.u1",
+          to: "app.core.m1",
+          count: 4,
+          violates_layering: false,
+          in_cycle: false,
+        },
+      ],
+      modules: [
+        ...Array.from({ length: 12 }, (_, at) => many(`app.core.m${at}`)),
+        ...Array.from({ length: 10 }, (_, at) => many(`app.ui.u${at}`)),
+      ],
+    };
+    const startBig = () => startPage(BIG);
+
+    it("starts with the folders closed, adds up the uses and opens a folder by its head", async () => {
+      startBig();
+      const grid = await screen.findByRole("table", { name: "Dependency matrix of the modules" });
+      expect(within(grid).getAllByRole("row")).toHaveLength(3);
+      fireEvent.click(within(grid).getAllByRole("button", { name: /Open the folder app.ui/ })[0]!);
+      expect(within(grid).getAllByRole("row").length).toBeGreaterThan(10);
+      expect(
+        within(grid).getByRole("button", { name: "app.ui.u0 uses app.core: 3" }),
+      ).toBeInTheDocument();
+    });
+
+    it("has heads that a key can reach, and says whether a folder is open", async () => {
+      startBig();
+      await screen.findByRole("table");
+      const head = screen.getAllByRole("button", { name: /Open the folder app.ui/ })[0]!;
+      expect(head).toHaveAttribute("aria-expanded", "false");
+      head.focus();
+      expect(head).toHaveFocus();
+      // A native button: Enter and Space press it in a browser, the click stands for both here.
+      fireEvent.click(head);
+      expect(screen.getAllByRole("button", { name: /Close the folder app.ui/ })[0]).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+    });
+
+    it("shows the name and the path apart and puts a module in the focus", async () => {
+      startBig();
+      await screen.findByRole("table");
+      fireEvent.click(screen.getAllByRole("button", { name: /Open the folder app.ui/ })[0]!);
+      const head = await screen.findAllByRole("button", { name: "Focus on app.ui.u0" });
+      expect(head[0]).toHaveTextContent("u0");
+      fireEvent.click(head[0]!);
+      expect(await screen.findByText(/2 of 22 modules: app.ui.u0/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Show the whole matrix" }));
+      expect(screen.queryByText(/of 22 modules: /)).not.toBeInTheDocument();
+    });
   });
 });

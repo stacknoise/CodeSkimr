@@ -182,6 +182,39 @@ mod tests {
         );
     }
 
+    /// Two modules that declare `load` and a third that imports one of them (ADR 0202).
+    fn write_python_decoys(root: &Path) {
+        write(root, "src/app/__init__.py", "");
+        write(root, "src/app/a.py", "def load():\n    return 1\n");
+        write(root, "src/app/b.py", "def load():\n    return 2\n");
+        write(
+            root,
+            "src/app/main.py",
+            "from .a import load\nfrom os import path\n\n\ndef run():\n    return load()\n",
+        );
+    }
+
+    #[test]
+    fn a_python_import_names_the_file_and_makes_the_name_certain() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write_python_decoys(root);
+        let uses = resolved_uses(
+            root,
+            "python",
+            &["src/app/a.py", "src/app/b.py", "src/app/main.py"],
+            &[ReferenceKind::Import, ReferenceKind::Call],
+        );
+        assert_eq!(
+            uses,
+            [
+                ("src.app.a".to_owned(), Confidence::Certain),
+                ("src.app.a.load".to_owned(), Confidence::Certain),
+            ]
+        );
+        assert!(imported(root, "src/app/main.py", "python").contains(&"path".to_owned()));
+    }
+
     #[test]
     fn a_default_and_a_namespace_import_name_the_file_too() {
         let folder = tempfile::tempdir().expect("folder");

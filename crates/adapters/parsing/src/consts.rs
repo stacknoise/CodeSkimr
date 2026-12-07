@@ -526,6 +526,8 @@ pub const SPREAD_CAPTURE: &str = "spread";
 pub const MODULE_CAPTURE: &str = "module";
 /// The folder of the importing file and the one above it, as an import writes them.
 pub const MODULE_DOT: &str = ".";
+/// The dot of a dotted module name, as a character.
+pub const MODULE_DOT_CHAR: char = '.';
 /// The folder above, as an import writes it.
 pub const MODULE_PARENT: &str = "..";
 /// What a relative import starts with.

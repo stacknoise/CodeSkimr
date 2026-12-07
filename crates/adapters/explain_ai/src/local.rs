@@ -8,10 +8,11 @@ use codeskimr_codes::ErrorCode;
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    FINISH_LENGTH, LOCAL_PATH, ROLE_SYSTEM, ROLE_USER, SLASH, THINK_CLOSE, THINK_OPEN,
+    DATA_DONE, FINISH_LENGTH, LOCAL_PATH, ROLE_SYSTEM, ROLE_USER, SLASH, THINK_CLOSE, THINK_OPEN,
 };
 use crate::prompt::{self, Message};
-use crate::{endpoint, http};
+use crate::stream::{Outcome, Parts, Post, Wait};
+use crate::{endpoint, stream};
 
 /// The request body.
 #[derive(Serialize)]
@@ -45,8 +46,96 @@ struct ReplyMessage {
     content: Option<String>,
 }
 
-/// Asks the local endpoint. An address that is not a loopback address is `XPL-402`.
-pub fn ask(settings: &ExplainAi, request: &AiRequest<'_>) -> Result<AiAnswer, CodedError> {
+/// One piece of an answer that arrives in parts.
+#[derive(Deserialize)]
+struct Piece {
+    #[serde(default)]
+    model: String,
+    #[serde(default)]
+    choices: Vec<PieceChoice>,
+}
+
+#[derive(Deserialize)]
+struct PieceChoice {
+    #[serde(default)]
+    delta: Option<ReplyMessage>,
+    #[serde(default)]
+    finish_reason: Option<String>,
+}
+
+/// The answer of a local model as it arrives in parts.
+#[derive(Default)]
+struct LocalParts {
+    model: String,
+    content: String,
+    finish: Option<String>,
+    done: bool,
+}
+
+impl Parts for LocalParts {
+    fn data(&mut self, payload: &str) -> Result<(), CodedError> {
+        if payload.trim() == DATA_DONE {
+            self.done = true;
+            return Ok(());
+        }
+        let piece: Piece = serde_json::from_str(payload)
+            .map_err(|_| CodedError::new(ErrorCode::AiProviderRefused))?;
+        if !piece.model.is_empty() {
+            self.model = piece.model;
+        }
+        if let Some(choice) = piece.choices.into_iter().next() {
+            if let Some(text) = choice.delta.and_then(|delta| delta.content) {
+                self.content.push_str(&text);
+            }
+            if choice.finish_reason.is_some() {
+                self.finish = choice.finish_reason;
+                self.done = true;
+            }
+        }
+        Ok(())
+    }
+
+    fn shown(&self) -> String {
+        without_thoughts(&self.content)
+    }
+
+    fn complete(&self) -> bool {
+        self.done
+    }
+}
+
+impl LocalParts {
+    /// The answer that was read; `cut_short` if a limit of the reading stopped it.
+    fn into_answer(self, asked: &str, cut_short: bool) -> Result<AiAnswer, CodedError> {
+        let text = without_thoughts(&self.content);
+        let cut_off = cut_short || self.finish.as_deref() == Some(FINISH_LENGTH);
+        if text.is_empty() {
+            return Err(CodedError::new(if cut_off {
+                ErrorCode::AiAnswerCutOff
+            } else {
+                ErrorCode::AiProviderRefused
+            }));
+        }
+        let model = if self.model.is_empty() {
+            asked.to_owned()
+        } else {
+            self.model
+        };
+        Ok(AiAnswer {
+            text,
+            model,
+            cut_off,
+        })
+    }
+}
+
+/// Asks the local endpoint. An address that is not a loopback address is `XPL-402`. `on_text`
+/// gets the text so far whenever a part came.
+pub fn ask(
+    settings: &ExplainAi,
+    request: &AiRequest<'_>,
+    on_text: &mut dyn FnMut(&str),
+) -> Result<AiAnswer, CodedError> {
     let base = endpoint::loopback_url(&settings.local_endpoint)
         .ok_or_else(|| CodedError::new(ErrorCode::AiProviderNotSetUp))?;
     let url = base
@@ -55,7 +144,7 @@ pub fn ask(settings: &ExplainAi, request: &AiRequest<'_>) -> Result<AiAnswer, Co
     let body = Body {
         model: &settings.local_model,
         max_tokens: settings.max_output_tokens,
-        stream: false,
+        stream: true,
         messages: vec![
             Message {
                 role: ROLE_SYSTEM,
@@ -69,9 +158,20 @@ pub fn ask(settings: &ExplainAi, request: &AiRequest<'_>) -> Result<AiAnswer, Co
     };
     let body =
         serde_json::to_string(&body).map_err(|_| CodedError::new(ErrorCode::AiProviderNotSetUp))?;
-    let client = http::client(settings.timeout_seconds, false)?;
-    let text = http::post_json(&client, url, Vec::new(), body)?;
-    parse(&text, &settings.local_model)
+    let post = Post {
+        url,
+        headers: Vec::new(),
+        body,
+    };
+    let wait = Wait {
+        idle_seconds: settings.timeout_seconds,
+        use_proxy: false,
+    };
+    let mut parts = LocalParts::default();
+    match stream::read(post, wait, (&mut parts, on_text))? {
+        Outcome::Whole(text) => parse(&text, &settings.local_model),
+        Outcome::Streamed { cut_short } => parts.into_answer(&settings.local_model, cut_short),
+    }
 }
 
 /// The text of the first choice. `XPL-603` if the model ran out of tokens before it wrote one

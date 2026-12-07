@@ -4,7 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
-import { ExplorerLink } from "../explorer/ExplorerLink";
+import { SequenceLink } from "./SequenceLink";
 import { shortName } from "./layout";
 import type { CallOut } from "./types";
 import styles from "./Sequence.module.css";
@@ -18,9 +18,9 @@ function CallFacts(props: { call: CallOut }) {
         {
           label: t(I18N_KEYS.SEQUENCE_PANEL_CALL),
           value: (
-            <ExplorerLink place={props.call.callee}>
+            <SequenceLink place={props.call.callee}>
               {props.call.callee.qualified_name}
-            </ExplorerLink>
+            </SequenceLink>
           ),
         },
         {
@@ -51,7 +51,7 @@ function Targets(props: { call: CallOut }) {
         <For each={props.call.candidates}>
           {(target) => (
             <li>
-              <ExplorerLink place={target}>{shortName(target.qualified_name)}</ExplorerLink>
+              <SequenceLink place={target}>{shortName(target.qualified_name)}</SequenceLink>
             </li>
           )}
         </For>

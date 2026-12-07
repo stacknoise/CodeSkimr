@@ -160,6 +160,12 @@ pub const GRAPH_MODULES_DESCRIPTION: &str = i18n::COMMAND_GRAPH_MODULES_DESCRIPT
 
 /// Id of the command that lists the places of one dependency between two modules (ADR 0108).
 pub const GRAPH_MODULE_PLACES: &str = "graph.module_places";
+/// Id of the command `graph.files`.
+pub const GRAPH_FILES: &str = "graph.files";
+/// Title key of `graph.files`.
+pub const GRAPH_FILES_TITLE: &str = i18n::COMMAND_GRAPH_FILES_TITLE;
+/// Description key of `graph.files`.
+pub const GRAPH_FILES_DESCRIPTION: &str = i18n::COMMAND_GRAPH_FILES_DESCRIPTION;
 /// Title key of `graph.module_places`.
 pub const GRAPH_MODULE_PLACES_TITLE: &str = i18n::COMMAND_GRAPH_MODULE_PLACES_TITLE;
 /// Description key of `graph.module_places`.
@@ -1226,6 +1232,8 @@ pub const EXPLAIN_AI_TIMEOUT_MIN_SECONDS: u32 = 5;
 pub const EXPLAIN_AI_TIMEOUT_MAX_SECONDS: u32 = 3600;
 /// Most requests to the AI provider that run at the same time; a further one is refused (ADR 0199).
 pub const EXPLAIN_AI_MAX_PARALLEL: usize = 2;
+/// Most bytes of the text so far of a request that runs that are handed to the screen (ADR 0200).
+pub const EXPLAIN_AI_PARTIAL_MAX_BYTES: usize = 262_144;
 /// Fewest tokens an answer of the AI provider may be given, as saved.
 pub const EXPLAIN_AI_TOKENS_MIN: u32 = 256;
 /// Most tokens an answer of the AI provider may be given, as saved.

@@ -60,7 +60,7 @@ describe("the bundled edges view", () => {
     start();
     await screen.findByLabelText("Bundled dependencies of the modules");
     setGraphLevel(LEVEL.layers);
-    const bundled = await screen.findByRole("button", { name: "Bundled" });
+    const bundled = await screen.findByRole("option", { name: "Bundled" });
     expect(bundled).toBeDisabled();
   });
 });

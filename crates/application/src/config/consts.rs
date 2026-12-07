@@ -156,6 +156,8 @@ pub mod keys {
     pub const GRAPH_RISK_MAX: &str = "graph.risk_max";
     /// `graph.max_modules`
     pub const GRAPH_MAX_MODULES: &str = "graph.max_modules";
+    /// `graph.max_files`
+    pub const GRAPH_MAX_FILES: &str = "graph.max_files";
     /// `graph.max_places`
     pub const GRAPH_MAX_PLACES: &str = "graph.max_places";
     /// `graph.suggest_max_layers`

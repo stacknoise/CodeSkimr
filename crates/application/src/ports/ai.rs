@@ -98,4 +98,22 @@ pub trait AiExplainer: Send + Sync {
         settings: &ExplainAi,
         request: &AiRequest<'_>,
     ) -> Result<AiAnswer, CodedError>;
+
+    /// The same, and `on_text` is called with the text so far whenever the provider sends a part
+    /// of it, so that a screen can show the explanation while it is written. A provider that
+    /// does not send parts calls it once with the whole text. The answer is complete only if the
+    /// provider said so (`cut_off` is false); a part is never an answer.
+    ///
+    /// # Errors
+    /// The same as `explain`; `XPL-601` also if the provider is silent for the whole wait.
+    fn explain_in_parts(
+        &self,
+        settings: &ExplainAi,
+        request: &AiRequest<'_>,
+        on_text: &mut dyn FnMut(&str),
+    ) -> Result<AiAnswer, CodedError> {
+        let answer = self.explain(settings, request)?;
+        on_text(&answer.text);
+        Ok(answer)
+    }
 }

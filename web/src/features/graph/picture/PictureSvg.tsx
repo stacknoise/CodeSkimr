@@ -1,3 +1,4 @@
+import { moduleLabel } from "../../../shared/i18n/moduleName";
 import { For, Show, type JSX } from "solid-js";
 import { t } from "../../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../../shared/i18n/keys";
@@ -57,7 +58,7 @@ function Cell(props: { placed: PlacedCell }) {
   const left = () => box().x + G.cellGap;
   return (
     <g>
-      <title>{cell().name}</title>
+      <title>{moduleLabel(cell().name)}</title>
       <rect
         class={styles.cell}
         x={box().x}
@@ -67,7 +68,7 @@ function Cell(props: { placed: PlacedCell }) {
         rx={G.cellGap / TWICE}
       />
       <text class={styles.cellName} x={left()} y={box().y + G.chipGap * TWICE}>
-        {shortName(cell().name, NAME_SEPARATORS, NAME_LIMIT, CUT_MARK)}
+        {shortName(moduleLabel(cell().name), NAME_SEPARATORS, NAME_LIMIT, CUT_MARK)}
       </text>
       <text class={styles.cellNote} x={left()} y={box().y + box().height - G.chipGap}>
         {t(I18N_KEYS.LAYERS_PICTURE_FILES, { count: cell().files })}

@@ -19,6 +19,7 @@ mod consts;
 pub mod conventions;
 pub mod error;
 pub mod events;
+pub mod file_report;
 pub mod ids;
 pub mod instructions;
 pub mod jobs;

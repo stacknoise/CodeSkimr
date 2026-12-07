@@ -101,3 +101,6 @@ export const HEAD_CHARS = { module: 24, name: 18 } as const;
 export const CUT_MARK = "…";
 /** Joins a module path and a name into the full name of a column. */
 export const CALL_SEPARATOR = ".";
+
+/** How many places the way back remembers; older ones are dropped. */
+export const TRAIL_LIMIT = 50;

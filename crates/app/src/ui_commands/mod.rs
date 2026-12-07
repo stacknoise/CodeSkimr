@@ -48,6 +48,7 @@ mod export;
 #[cfg(test)]
 mod export_tests;
 mod graph;
+mod graph_files;
 mod graph_focus;
 mod graph_module_places;
 mod graph_modules;
@@ -250,6 +251,7 @@ use explain_ai_settings::{
 use explorer::{ExplorerOutline, ExplorerPorts};
 pub(crate) use export::{ExportInput, HtmlExport};
 use graph::{GraphLayers, GraphPorts};
+use graph_files::GraphFiles;
 use graph_module_places::GraphModulePlaces;
 use graph_modules::GraphModules;
 use highlight::CodeHighlight;
@@ -1093,6 +1095,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     expose_index_views(api)?;
     api.expose::<GraphLayers>()?;
     api.expose::<GraphModules>()?;
+    api.expose::<GraphFiles>()?;
     api.expose::<GraphModulePlaces>()?;
     expose_project_file(api)?;
     api.expose::<StatusInfo>()?;
@@ -1617,6 +1620,12 @@ fn register_graph(
     add(
         registry,
         LayersSuggest {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        GraphFiles {
             ports: Arc::clone(&ports),
         },
     )?;
