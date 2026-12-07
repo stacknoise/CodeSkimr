@@ -164,6 +164,7 @@ function ParseTimes(props: { run: Run | undefined; languages: readonly LanguageI
   return (
     <Show when={over() && items().length > 0}>
       <ul class={styles.sub} aria-label={t(I18N_KEYS.SCAN_PARSE_LANGUAGES)}>
+        <li class={styles.subHead}>{t(I18N_KEYS.SCAN_PARSE_LANGUAGES)}</li>
         <For each={items()}>
           {(item) => (
             <li class={styles.subRow}>

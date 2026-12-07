@@ -77,6 +77,8 @@ describe("numbers", () => {
     expect(parseTime(1_234_000, "en")).toBe("1.23 s");
     expect(parseShare(932, 1000, "en")).toBe("93.2%");
     expect(parseShare(1, 0, "en")).toBe("");
+    expect(parseShare(1, 3, "en")).toBe("33.3%");
+    expect(parseShare(3, 3, "en")).toBe("100%");
   });
 });
 
