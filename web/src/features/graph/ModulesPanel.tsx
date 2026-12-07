@@ -176,13 +176,13 @@ function Table(props: {
 function Cycle(props: { project: number; cycle: ModuleCycle }) {
   return (
     <div class={styles.item}>
-      <div class={styles.mono}>{props.cycle.modules.join(CYCLE_JOIN)}</div>
+      <div class={styles.mono}>{props.cycle.modules.map(moduleLabel).join(CYCLE_JOIN)}</div>
       <For each={sortEdges(props.cycle.edges, currentLanguage())}>
         {(edge) => (
           <div class={styles.detail}>
             {t(I18N_KEYS.GRAPH_MODULES_CYCLE_EDGE, {
-              from: edge.from,
-              to: edge.to,
+              from: moduleLabel(edge.from),
+              to: moduleLabel(edge.to),
               count: edge.count,
             })}
           </div>
@@ -192,8 +192,8 @@ function Cycle(props: { project: number; cycle: ModuleCycle }) {
         {(edge) => (
           <div class={styles.resolve}>
             {t(I18N_KEYS.GRAPH_MODULES_CYCLE_RESOLVE, {
-              from: edge.from,
-              to: edge.to,
+              from: moduleLabel(edge.from),
+              to: moduleLabel(edge.to),
               count: edge.count,
             })}
             <EdgePlaces project={props.project} edge={edge} />
@@ -229,8 +229,8 @@ function Violations(props: { project: number; info: ModulesInfo }) {
           {(found) => (
             <div class={styles.item}>
               {t(I18N_KEYS.GRAPH_MODULES_VIOLATION, {
-                from: found.edge.from,
-                to: found.edge.to,
+                from: moduleLabel(found.edge.from),
+                to: moduleLabel(found.edge.to),
                 fromLayer: found.from_layer,
                 toLayer: found.to_layer,
                 count: found.edge.count,

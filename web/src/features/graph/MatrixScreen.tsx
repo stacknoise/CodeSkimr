@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { moduleLabel } from "../../shared/i18n/moduleName";
 import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
 import { BareButton, Button } from "../../shared/ui/Button";
 import { CheckboxLabel } from "../../shared/ui/CheckboxLabel";
@@ -94,7 +95,10 @@ function ViolationList(props: { model: MatrixModel; onSelect: (cell: MatrixCell)
         <For each={found()}>
           {(cell) => (
             <BareButton class={styles.violationRow} onClick={() => props.onSelect(cell)}>
-              {t(I18N_KEYS.GRAPH_MODULES_PLACE_USES, { from: cell.from, to: cell.to })}
+              {t(I18N_KEYS.GRAPH_MODULES_PLACE_USES, {
+                from: moduleLabel(cell.from),
+                to: moduleLabel(cell.to),
+              })}
             </BareButton>
           )}
         </For>
@@ -124,7 +128,10 @@ function Side(props: {
           <>
             <SidePanelHead
               kind={t(I18N_KEYS.GRAPH_MATRIX_SIDE_KIND)}
-              title={t(I18N_KEYS.GRAPH_MODULES_PLACE_USES, { from: cell().from, to: cell().to })}
+              title={t(I18N_KEYS.GRAPH_MODULES_PLACE_USES, {
+                from: moduleLabel(cell().from),
+                to: moduleLabel(cell().to),
+              })}
               code
             />
             <Facts items={relationFacts(props.model, cell(), layerOf)} />

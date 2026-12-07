@@ -66,8 +66,8 @@ function Cell(props: {
       style={{ [SHARE_VAR]: String(props.cell.step / MATRIX_STEPS) }}
       aria-pressed={props.selected}
       aria-label={t(cellLabel(props.cell), {
-        from: props.cell.from,
-        to: props.cell.to,
+        from: moduleLabel(props.cell.from),
+        to: moduleLabel(props.cell.to),
         count: props.cell.count,
       })}
       onClick={() => props.onSelect(props.cell)}

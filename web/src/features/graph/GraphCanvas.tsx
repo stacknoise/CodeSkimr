@@ -1,5 +1,5 @@
-import { moduleLabel } from "../../shared/i18n/moduleName";
 import { createMemo, For, Show } from "solid-js";
+import { moduleLabel } from "../../shared/i18n/moduleName";
 import { onEnter } from "../../shared/keys/keydown";
 import { cx } from "../../shared/ui/cx";
 import { SHIELD } from "../annotations/consts";
@@ -275,7 +275,7 @@ function BoxButton(props: {
       onDblClick={() => props.onOpen(box().name)}
       onKeyDown={(event) => onEnter(event, () => props.onOpen(box().name))}
     >
-      <span class={styles.text} title={box().name}>
+      <span class={styles.text} title={moduleLabel(box().name)}>
         <span class={styles.name}>{moduleLabel(box().label)}</span>
         <Show when={box().context}>
           <span class={styles.context}>{box().context}</span>
