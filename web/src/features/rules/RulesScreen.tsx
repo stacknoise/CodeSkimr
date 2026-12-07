@@ -86,7 +86,6 @@ function Answer(props: { data: RulesOut; project: number | null }) {
         when={props.data.rules.length > 0}
         fallback={<p class={styles.note}>{t(I18N_KEYS.RULES_NONE)}</p>}
       >
-        <JudgedOn project={props.project} />
         <Summary data={props.data} />
         <For each={props.data.rules}>
           {(rule) => (
@@ -100,6 +99,7 @@ function Answer(props: { data: RulesOut; project: number | null }) {
             />
           )}
         </For>
+        <JudgedOn project={props.project} />
       </Show>
     </Show>
   );

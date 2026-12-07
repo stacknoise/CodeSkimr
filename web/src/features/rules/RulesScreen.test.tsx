@@ -160,6 +160,20 @@ describe("RulesScreen", () => {
     expect(screen.getAllByRole("img", { name: /Certain references: / })[0]).toBeInTheDocument();
   });
 
+  it("puts the card on how sure the result is below the rules", async () => {
+    fetchMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("stats.overview")
+          ? answer({ snapshot: 3, references: { certain: 30, probable: 10 } })
+          : answer(ANSWER),
+      ),
+    );
+    render(() => <RulesScreen />);
+    const rule = await screen.findByText("Only through the public interface");
+    const card = await screen.findByRole("region", { name: "How sure is this result?" });
+    expect(rule.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("opens an explanation with all places under a violation and closes it again", async () => {
     serve();
     render(() => <RulesScreen />);
