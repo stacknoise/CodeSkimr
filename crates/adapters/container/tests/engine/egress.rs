@@ -3,7 +3,7 @@
 //! through only `CONNECT host:443` for the hosts it was started with.
 //!
 //! They need the image of the proxy in `CODESKIMR_TEST_PROXY_IMAGE`, and an image with `sh`, `nc`,
-//! `nslookup`, `head` and `printf` in `CODESKIMR_TEST_IMAGE`. The proxy runs as user 10001 like in the runner, which sets the user itself
+//! `nslookup`, `head`, `printf` and `sleep` in `CODESKIMR_TEST_IMAGE`. The proxy runs as user 10001 like in the runner, which sets the user itself
 //! (the image says 10002).
 
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -65,10 +65,10 @@ fn probe(engine: &CliEngine, script: &str) -> String {
     engine.logs(&name).unwrap()
 }
 
-/// The status line the proxy answers to a request that is sent to it by `nc`.
+/// The status line the proxy answers (the input stays open for two seconds, or `nc` may end before the answer is read) to a request that is sent to it by `nc`.
 fn answer(engine: &CliEngine, request: &str) -> String {
     let script = format!(
-        "printf '{request}\\r\\nHost: x\\r\\n\\r\\n' | nc -w 5 {PROXY_IP} 3128 | head -n 1; true"
+        "(printf '{request}\\r\\nHost: x\\r\\n\\r\\n'; sleep 2) | nc -w 5 {PROXY_IP} 3128 | head -n 1; true"
     );
     probe(engine, &script)
 }
