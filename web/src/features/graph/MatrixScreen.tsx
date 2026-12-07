@@ -24,8 +24,10 @@ function Legend() {
       <span>{t(I18N_KEYS.GRAPH_MATRIX_LEGEND_MANY)}</span>
       <span class={styles.keyViolation}>{t(I18N_KEYS.GRAPH_MATRIX_LEGEND_VIOLATION)}</span>
       <span class={styles.keyCycle}>{t(I18N_KEYS.GRAPH_MATRIX_LEGEND_CYCLE)}</span>
-      <h3>{t(I18N_KEYS.GRAPH_MATRIX_HOW_TITLE)}</h3>
-      <p>{t(I18N_KEYS.GRAPH_MATRIX_HOW)}</p>
+      <div class={styles.how}>
+        <h3>{t(I18N_KEYS.GRAPH_MATRIX_HOW_TITLE)}</h3>
+        <p>{t(I18N_KEYS.GRAPH_MATRIX_HOW)}</p>
+      </div>
     </div>
   );
 }

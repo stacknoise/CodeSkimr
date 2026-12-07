@@ -253,9 +253,14 @@
     color: var(--ink-2);
 }
 
-.legend p {
-    margin: 0;
+.how {
     flex-basis: 100%;
+    min-width: 0;
+}
+
+.legend p {
+    margin: var(--space-4) 0 0;
+    overflow-wrap: anywhere;
 }
 
 .ramp {
