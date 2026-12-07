@@ -114,16 +114,16 @@ describe("the matrix view", () => {
     start();
     await screen.findByRole("table");
     setGraphLevel(LEVEL.layers);
-    const map = await screen.findByRole("button", { name: "Map" });
-    expect(map).toHaveAttribute("aria-pressed", "true");
+    const view = (await screen.findByLabelText("View")) as HTMLSelectElement;
+    expect(view.value).toBe(VIEW.map);
   });
 
   it("leaves the matrix greyed out with the reason on another level", async () => {
     setGraphView(VIEW.map);
     start();
-    await screen.findByRole("group", { name: "View" });
+    await screen.findByLabelText("View");
     setGraphLevel(LEVEL.layers);
-    const matrix = await screen.findByRole("button", { name: "Matrix" });
+    const matrix = await screen.findByRole("option", { name: "Matrix" });
     expect(matrix).toBeDisabled();
     expect(matrix).toHaveAttribute("title", expect.stringContaining("Choose the level"));
   });

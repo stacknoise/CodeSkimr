@@ -2,6 +2,7 @@ import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
+import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
 import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import { DEPTHS, LEVEL } from "./consts";
 import type { Level } from "./types";
@@ -58,7 +59,8 @@ function Levels(props: ToolbarProps) {
 /** The depth of the namespace level. */
 function Depths(props: ToolbarProps) {
   return (
-    <ToggleGroup
+    <ChoiceSelect
+      ordered
       label={t(I18N_KEYS.GRAPH_DEPTH_LABEL)}
       options={DEPTHS.map((item) => ({ id: String(item.value), text: t(item.label) }))}
       value={String(props.depth)}
