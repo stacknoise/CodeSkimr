@@ -16,19 +16,19 @@ fn sequence(fixture: &Fixture, project: u64, symbol: &Value) -> Result<Value, &'
     )
 }
 
-/// The id of the member `name` of the type `Checkout`.
-fn checkout_member(fixture: &Fixture, project: u64, name: &str) -> Value {
+/// The id of the member `name` of the type `owner`.
+fn member_of(fixture: &Fixture, project: u64, owner: &str, name: &str) -> Value {
     let outline = fixture
         .call("explorer.outline", json!({ "project": project }))
         .unwrap();
     let types = outline["layers"][0]["namespaces"][0]["types"]
         .as_array()
         .unwrap();
-    let checkout = types.iter().find(|one| one["name"] == "Checkout").unwrap()["id"].clone();
+    let owner = types.iter().find(|one| one["name"] == owner).unwrap()["id"].clone();
     fixture
         .call(
             "explorer.symbol",
-            json!({ "project": project, "symbol": checkout }),
+            json!({ "project": project, "symbol": owner }),
         )
         .unwrap()["members"]
         .as_array()
@@ -37,6 +37,10 @@ fn checkout_member(fixture: &Fixture, project: u64, name: &str) -> Value {
         .find(|member| member["name"] == name)
         .unwrap()["id"]
         .clone()
+}
+
+fn checkout_member(fixture: &Fixture, project: u64, name: &str) -> Value {
+    member_of(fixture, project, "Checkout", name)
 }
 
 fn with_checkout() -> (Fixture, u64) {
@@ -105,4 +109,58 @@ fn a_type_has_no_sequence_and_an_unknown_symbol_is_refused() {
     let add = member_id(&fixture, project, "Add");
     let alone = sequence(&fixture, project, &add).unwrap();
     assert_eq!(alone["calls"].as_array().unwrap().len(), 0);
+}
+
+/// A class that calls itself, a pair that call each other, and a caller of many helpers.
+fn loops_source() -> String {
+    let mut text = String::from(
+        "namespace Demo;\n\npublic class Loops\n{\n    public int Fact(int n)\n    {\n        return Fact(n - 1);\n    }\n\n    public void Ping()\n    {\n        Pong();\n    }\n\n    public void Pong()\n    {\n        Ping();\n    }\n\n    public void Many()\n    {\n",
+    );
+    for _ in 0..210 {
+        text.push_str("        Leaf();\n");
+    }
+    text.push_str("    }\n\n    public void Leaf()\n    {\n    }\n}\n");
+    text
+}
+
+fn with_loops() -> (Fixture, u64) {
+    let fixture = Fixture::new();
+    fs::write(fixture.root.path().join("app/Loops.cs"), loops_source()).unwrap();
+    let project = added(&fixture);
+    (fixture, project)
+}
+
+fn loops_member(fixture: &Fixture, project: u64, name: &str) -> Value {
+    member_of(fixture, project, "Loops", name)
+}
+
+#[test]
+fn a_recursive_call_is_an_arrow_but_is_not_expanded() {
+    let (fixture, project) = with_loops();
+    let fact = loops_member(&fixture, project, "Fact");
+    let shown = sequence(&fixture, project, &fact).unwrap();
+    assert_eq!(shown["calls"].as_array().unwrap().len(), 1);
+    assert_eq!(shown["calls"][0]["depth"], 1);
+    let ping = loops_member(&fixture, project, "Ping");
+    let ring = sequence(&fixture, project, &ping).unwrap();
+    let names: Vec<&str> = ring["calls"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|call| call["callee"]["qualified_name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names.len(), 2, "{names:?}");
+    assert!(
+        names[0].ends_with("Pong") && names[1].ends_with("Ping"),
+        "{names:?}"
+    );
+}
+
+#[test]
+fn the_calls_stop_at_the_limit_and_the_answer_counts_what_was_cut() {
+    let (fixture, project) = with_loops();
+    let many = loops_member(&fixture, project, "Many");
+    let shown = sequence(&fixture, project, &many).unwrap();
+    assert_eq!(shown["calls"].as_array().unwrap().len(), 200);
+    assert_eq!(shown["cut"], 10);
 }

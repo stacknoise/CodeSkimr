@@ -228,6 +228,10 @@ impl Walker<'_> {
             .ports
             .usages
             .usages(self.snapshot, &query, USAGES_LIMIT)?;
+        let unseen = page.total.saturating_sub(page.entries.len());
+        self.cut = self
+            .cut
+            .saturating_add(u32::try_from(unseen).unwrap_or(u32::MAX));
         path.push(caller.id);
         for site in sites(page.entries) {
             let presumed = !site.candidates.is_empty();
@@ -321,6 +325,59 @@ impl Command for SymbolSequence {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use codeskimr_application::ports::SymbolLabel;
+    use codeskimr_domain::RelativePath;
+    use codeskimr_domain::{
+        Confidence, FileId, Position, QualifiedName, Reference, ReferenceId, Span, SymbolKind,
+    };
+
+    fn entry(id: u64, to: &str, confidence: Confidence, line: u32) -> UsageEntry {
+        let at = |column| Position { line, column };
+        let label = |id: u64, name: &str| SymbolLabel {
+            id: SymbolId::new(id),
+            qualified_name: QualifiedName::new(name).unwrap(),
+            kind: SymbolKind::Method,
+        };
+        UsageEntry {
+            depth: 1,
+            reference: Reference {
+                id: ReferenceId::new(id),
+                from: SymbolId::new(1),
+                to: SymbolId::new(id),
+                file: FileId::new(1),
+                span: Span::new(at(4), at(9)).unwrap(),
+                kind: ReferenceKind::Call,
+                confidence,
+                verified: false,
+            },
+            path: RelativePath::new("a.cs").unwrap(),
+            from: label(1, "Demo.Driver.Go"),
+            to: label(id, to),
+        }
+    }
+
+    #[test]
+    fn a_place_with_only_probable_references_is_presumed_and_lists_its_candidates() {
+        let found = sites(vec![
+            entry(10, "Demo.Left.Run", Confidence::Probable, 7),
+            entry(11, "Demo.Right.Run", Confidence::Probable, 7),
+            entry(12, "Demo.Left.Stop", Confidence::Certain, 9),
+        ]);
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[0].candidates.len(), 2);
+        assert!(found[1].candidates.is_empty());
+    }
+
+    #[test]
+    fn a_certain_reference_makes_its_place_certain() {
+        let found = sites(vec![
+            entry(10, "Demo.Left.Run", Confidence::Probable, 7),
+            entry(11, "Demo.Right.Run", Confidence::Certain, 7),
+        ]);
+        assert_eq!(found.len(), 1);
+        assert!(found[0].candidates.is_empty());
+    }
 
     #[test]
     fn the_owner_of_a_name_is_everything_before_its_last_separator() {

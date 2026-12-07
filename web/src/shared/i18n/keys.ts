@@ -1368,6 +1368,7 @@ export const I18N_KEYS = {
   CONVENTIONS_ENTRIES_HELD_SEARCH: "conventions-entries-held-search",
   EXPLAIN_TAB_SOURCE: "explain-tab-source",
   EXPLAIN_TAB_EXPLAIN: "explain-tab-explain",
+  EXPLAIN_TAB_OFF: "explain-tab-off",
   EXPLAIN_TABS_LABEL: "explain-tabs-label",
   EXPLAIN_VIEW_LABEL: "explain-view-label",
   EXPLAIN_VIEW_FLOW: "explain-view-flow",

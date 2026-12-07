@@ -19,6 +19,6 @@ The tab "Explanation" of the explorer (ADR 0158) shows the flow of one function:
 
 ## Consequences
 
-- A new read-only command with its descriptor, texts in German and English, fixed limits as constants (no new settings), and the entry in the command catalogue (`docs/server.md`, `docs/mcp.md` unchanged: no MCP tool).
+- A new read-only command with its descriptor, texts in German and English, fixed limits as constants (no new settings), and the entry in `docs/explain.md`, where the commands of the explorer views are described (`docs/mcp.md` unchanged: no MCP tool).
 - The cost of a diagram is `depth × fan-out` index reads; the limit of calls bounds it. A diagram of a hub method is cut and says so.
 - The unsure part is visible by design: the diagram is as certain as the references behind it, and presumed arrows are never expanded.
