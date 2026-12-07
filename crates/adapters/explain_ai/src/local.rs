@@ -85,13 +85,13 @@ fn parse(text: &str, asked: &str) -> Result<AiAnswer, CodedError> {
         .into_iter()
         .next()
         .ok_or_else(|| CodedError::new(ErrorCode::AiProviderRefused))?;
+    let cut_off = choice.finish_reason.as_deref() == Some(FINISH_LENGTH);
     let content = choice
         .message
         .content
         .map(|content| without_thoughts(&content))
         .filter(|content| !content.is_empty());
     let Some(content) = content else {
-        let cut_off = choice.finish_reason.as_deref() == Some(FINISH_LENGTH);
         return Err(CodedError::new(if cut_off {
             ErrorCode::AiAnswerCutOff
         } else {
@@ -106,6 +106,7 @@ fn parse(text: &str, asked: &str) -> Result<AiAnswer, CodedError> {
     Ok(AiAnswer {
         text: content,
         model,
+        cut_off,
     })
 }
 
@@ -114,11 +115,10 @@ fn parse(text: &str, asked: &str) -> Result<AiAnswer, CodedError> {
 fn without_thoughts(content: &str) -> String {
     let mut rest = content;
     let mut kept = String::new();
-    while let Some(start) = rest.find(THINK_OPEN) {
-        kept.push_str(&rest[..start]);
-        let after = &rest[start + THINK_OPEN.len()..];
-        match after.find(THINK_CLOSE) {
-            Some(end) => rest = &after[end + THINK_CLOSE.len()..],
+    while let Some((before, thoughts)) = rest.split_once(THINK_OPEN) {
+        kept.push_str(before);
+        match thoughts.split_once(THINK_CLOSE) {
+            Some((_, after)) => rest = after,
             None => return kept.trim().to_owned(),
         }
     }
@@ -153,6 +153,7 @@ mod tests {
     fn the_answer_of_lm_studio_is_read_and_its_thoughts_are_left_out() {
         let answer = parse(ANSWERED, "m").unwrap();
         assert_eq!(answer.text, "It doubles x.");
+        assert!(!answer.cut_off);
         assert_eq!(answer.model, "prism-ml/bonsai-27b");
         let inline =
             r#"{"choices":[{"message":{"content":"<think>hm</think>\n\nIt doubles x."}}]}"#;
@@ -162,5 +163,13 @@ mod tests {
             parse(open, "m").unwrap_err().code(),
             ErrorCode::AiAnswerCutOff
         );
+    }
+
+    #[test]
+    fn an_answer_that_stopped_at_the_token_limit_is_marked_as_cut_off() {
+        let part = r#"{"choices":[{"finish_reason":"length","message":{"content":"It doubles x and then"}}]}"#;
+        let answer = parse(part, "m").unwrap();
+        assert_eq!(answer.text, "It doubles x and then");
+        assert!(answer.cut_off);
     }
 }

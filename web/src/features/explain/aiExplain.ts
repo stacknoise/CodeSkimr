@@ -18,6 +18,8 @@ export interface AiAnswer {
   sent: boolean;
   /** The explanation was kept from an earlier request; nothing was sent now. */
   cached: boolean;
+  /** The text stops at the token limit of the model, not where the explanation ended. */
+  cut_off: boolean;
   text: string | null;
   model: string | null;
 }

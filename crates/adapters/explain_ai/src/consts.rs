@@ -62,3 +62,6 @@ pub const FINISH_LENGTH: &str = "length";
 pub const THINK_OPEN: &str = "<think>";
 /// The tag that closes them.
 pub const THINK_CLOSE: &str = "</think>";
+
+/// `stop_reason` of an answer of Anthropic that stopped because `max_tokens` was reached.
+pub const STOP_MAX_TOKENS: &str = "max_tokens";

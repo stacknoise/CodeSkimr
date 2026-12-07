@@ -1424,6 +1424,7 @@ export const I18N_KEYS = {
   EXPLAIN_AI_SETUP_LINK: "explain-ai-setup-link",
   EXPLAIN_AI_LABEL: "explain-ai-label",
   EXPLAIN_AI_CHIP_CACHED: "explain-ai-chip-cached",
+  EXPLAIN_AI_CUT_OFF: "explain-ai-cut-off",
   EXPLORER_TITLE: "explorer-title",
   EXPLORER_FRESHNESS: "explorer-freshness",
   EXPLORER_FILTER_TREE: "explorer-filter-tree",
