@@ -2,8 +2,8 @@
 //! references and metrics, shared by the writes of `snapshots` and `replace`.
 
 use codeskimr_domain::{
-    CommitHash, Metric, ProjectId, Reference, Snapshot, SnapshotId, SnapshotStats, Symbol,
-    Timestamp, Visibility,
+    CallForm, CommitHash, Metric, ProjectId, Reference, Snapshot, SnapshotId, SnapshotStats,
+    Symbol, Timestamp, Visibility,
 };
 use rusqlite::{Connection, OptionalExtension, Statement, params};
 
@@ -176,6 +176,7 @@ pub(crate) fn insert_symbol(
         symbol.is_entry,
         symbol.min_arguments.map(i64::from),
         symbol.max_arguments.map(i64::from),
+        symbol.form == CallForm::Extension,
     ])?;
     Ok(())
 }

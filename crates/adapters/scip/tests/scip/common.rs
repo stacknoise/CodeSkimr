@@ -178,6 +178,7 @@ pub fn symbol(
         visibility: None,
         min_arguments: None,
         max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
         is_static: false,
         span: span(start, end),
         signature: None,

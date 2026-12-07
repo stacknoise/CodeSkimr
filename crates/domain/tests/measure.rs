@@ -14,6 +14,7 @@ fn symbol(id: u64, kind: SymbolKind, parent: Option<u64>) -> Result<Symbol, Mode
         is_entry: false,
         min_arguments: None,
         max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
         id: SymbolId::new(id),
         file: FileId::new(1),
         kind,

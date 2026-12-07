@@ -277,11 +277,11 @@ pub const FILE_INSERT: &str = "INSERT INTO files \
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
 /// Adds a symbol: id, file, kind, name, qualified name, parent, visibility, static,
 /// start line and column, end line and column, signature, doc, origin, content hash, test mark,
-/// entry point mark, fewest and most arguments.
+/// entry point mark, fewest and most arguments, extension mark.
 pub const SYMBOL_INSERT: &str = "INSERT INTO symbol_rows (id, file_id, kind, name, \
     qualified_name, parent_id, visibility, is_static, start_line, start_column, end_line, \
-    end_column, signature, doc, origin, content_hash, is_test, is_entry, min_arguments, max_arguments) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)";
+    end_column, signature, doc, origin, content_hash, is_test, is_entry, min_arguments, max_arguments, is_extension) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)";
 /// Adds a reference: id, snapshot that writes it, from, to, file, start line and column, end line
 /// and column, kind, confidence, verified.
 pub const REFERENCE_INSERT: &str = "INSERT INTO symbol_references (id, first_snapshot, \
@@ -539,7 +539,7 @@ pub const TYPE_SUMMARY: &str = "SELECT member_count, loc, max_complexity, mainta
 /// `SYMBOL_BY_ID` or `SYMBOL_BY_NAME` follows.
 pub const SYMBOL_SELECT: &str = "SELECT s.id, s.file_id, s.kind, s.name, s.qualified_name, \
     s.parent_id, s.visibility, s.is_static, s.start_line, s.start_column, s.end_line, \
-    s.end_column, s.signature, s.doc, s.origin, s.is_test, s.is_entry, s.min_arguments, s.max_arguments, f.path FROM symbols s \
+    s.end_column, s.signature, s.doc, s.origin, s.is_test, s.is_entry, s.min_arguments, s.max_arguments, s.is_extension, f.path FROM symbols s \
     JOIN files f ON f.snapshot_id = s.snapshot_id AND f.id = s.file_id \
     WHERE s.snapshot_id = ?1 AND ";
 /// Condition of `SYMBOL_SELECT`: symbol id.

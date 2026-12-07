@@ -41,6 +41,7 @@ mod cases {
             is_entry: false,
             min_arguments: None,
             max_arguments: None,
+            form: codeskimr_domain::CallForm::Member,
         }
     }
 

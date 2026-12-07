@@ -7,7 +7,7 @@ use std::path::Path;
 
 use codeskimr_application::ids::IdSequence;
 use codeskimr_domain::{
-    FileId, QualifiedName, RelativePath, Span, Symbol, SymbolId, SymbolKind, SymbolName,
+    CallForm, FileId, QualifiedName, RelativePath, Span, Symbol, SymbolId, SymbolKind, SymbolName,
     SymbolOrigin, Visibility,
 };
 use tree_sitter::{Node, QueryCapture, QueryCursor, StreamingIterator};
@@ -638,6 +638,14 @@ impl Builder<'_, '_> {
         found
     }
 
+    /// Whether the new symbol is test code and whether it is an entry point of its pack.
+    fn marks_of(&self, new: &NewSymbol) -> (bool, bool) {
+        let is_test = new.is_test || self.stack.last().is_some_and(|frame| frame.is_test);
+        let is_entry =
+            (self.ctx.pack.entry_points.as_ref()).is_some_and(|r| r.marks(new.kind, &new.name));
+        (is_test, is_entry)
+    }
+
     /// Adds a symbol with its qualified name and the prefix the names of its children start with.
     fn push(
         &mut self,
@@ -646,10 +654,8 @@ impl Builder<'_, '_> {
     ) -> Result<(), ParsingError> {
         let id = self.ctx.ids.symbol();
         let index = self.symbols.len();
-        let is_test = new.is_test || self.stack.last().is_some_and(|frame| frame.is_test);
-        let is_entry =
-            (self.ctx.pack.entry_points.as_ref()).is_some_and(|r| r.marks(new.kind, &new.name));
-        let (min_arguments, max_arguments) = argument_range_of(self.ctx, &new);
+        let (is_test, is_entry) = self.marks_of(&new);
+        let (min_arguments, max_arguments, form) = callable_facts(self.ctx, &new);
         self.parents
             .push(self.stack.last().map(|frame| frame.index));
         self.symbols.push(Symbol {
@@ -657,6 +663,7 @@ impl Builder<'_, '_> {
             is_entry,
             min_arguments,
             max_arguments,
+            form,
             id,
             file: self.ctx.file,
             kind: new.kind,
@@ -695,6 +702,28 @@ fn argument_range_of(ctx: &SymbolContext<'_>, new: &NewSymbol) -> (Option<u16>, 
             rules.range(&new.name, signature)
         }
         _ => (None, None),
+    }
+}
+
+/// The range of arguments and the form of a callable, as its pack reads them (ADR 0191).
+fn callable_facts(
+    ctx: &SymbolContext<'_>,
+    new: &NewSymbol,
+) -> (Option<u16>, Option<u16>, CallForm) {
+    let (fewest, most) = argument_range_of(ctx, new);
+    (fewest, most, form_of(ctx, new))
+}
+
+/// How a call reaches the callable: an extension method by the receiver marker of the pack
+/// (ADR 0191), else as a member.
+fn form_of(ctx: &SymbolContext<'_>, new: &NewSymbol) -> CallForm {
+    match (ctx.pack.arguments.as_ref(), new.signature.as_deref()) {
+        (Some(rules), Some(signature))
+            if new.kind.is_callable() && rules.is_extension(&new.name, signature) =>
+        {
+            CallForm::Extension
+        }
+        _ => CallForm::Member,
     }
 }
 

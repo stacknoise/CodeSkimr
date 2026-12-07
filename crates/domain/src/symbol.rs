@@ -137,6 +137,16 @@ impl SymbolKind {
     }
 }
 
+/// How the callable of a symbol is reached by a call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CallForm {
+    /// Declared in a type or a module and reached by its name.
+    #[default]
+    Member,
+    /// An extension method: also reached on a receiver of another type.
+    Extension,
+}
+
 /// Anything with a name.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Symbol {
@@ -178,4 +188,8 @@ pub struct Symbol {
     /// The most arguments such a call can pass; `None` if not known or without an upper limit
     /// (a variadic one).
     pub max_arguments: Option<u16>,
+    /// How a call reaches the callable. An extension method is a static method whose first
+    /// parameter is the receiver (`this string text` in C#): a call `value.Name()` that no member
+    /// of the type of `value` answers reaches it (ADR 0191, amendment of 2026-12-07).
+    pub form: CallForm,
 }
