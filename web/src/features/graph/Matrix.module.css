@@ -52,6 +52,8 @@
     --cell: calc(34px * var(--zoom, 1));
     border-collapse: separate;
     border-spacing: 2px;
+    width: max-content;
+    margin-right: auto;
     font-size: 12.5px;
 }
 
