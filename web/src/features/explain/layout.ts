@@ -1,9 +1,6 @@
 import {
   ANCHOR,
   BIAS,
-  CUBIC_FACTOR,
-  CUBIC_POWER,
-  CUBIC_SQUARE,
   FALLBACK_KIND,
   GEOMETRY,
   HALF,
@@ -234,18 +231,6 @@ function put(
   placement.vias.set(via, [...(placement.vias.get(via) ?? []), point]);
 }
 
-/** The point of a cubic curve at `t`, along one axis. */
-function cubic(points: readonly [number, number, number, number], t: number): number {
-  const rest = 1 - t;
-  const [p0, p1, p2, p3] = points;
-  return (
-    rest ** CUBIC_POWER * p0 +
-    CUBIC_FACTOR * rest ** CUBIC_SQUARE * t * p1 +
-    CUBIC_FACTOR * rest * t ** CUBIC_SQUARE * p2 +
-    t ** CUBIC_POWER * p3
-  );
-}
-
 /** What is drawn for an edge: its path and where its word stands. */
 interface Drawn {
   path: string;
@@ -254,31 +239,48 @@ interface Drawn {
   anchor: "start" | "end";
 }
 
-/** One curve from `a` to `b`, leaving and arriving straight down. */
-function curve(a: Point, b: Point): string {
-  const bend = Math.max((b.y - a.y) / HALF, GEOMETRY.rowGap / HALF);
-  return `${PATH_COMMAND.curve}${a.x} ${a.y + bend} ${b.x} ${b.y - bend} ${b.x} ${b.y}`;
+/** The corner points of the right-angled way from `start` (the bottom of a box) through the lanes
+ * `passing` (the middle of a row each) to `end` (the top of a box). A sideways step happens only in
+ * the gap between two rows, so a line never runs along or through a box. */
+function steps(start: Point, passing: readonly Point[], end: Point): Point[] {
+  const points = [start, ...passing, end];
+  const corners: Point[] = [start];
+  points.slice(1).forEach((next, index) => {
+    const from = points[index] ?? start;
+    const bottom = index === 0 ? from.y : from.y + GEOMETRY.boxHeight / HALF;
+    const gap = bottom + GEOMETRY.rowGap / HALF;
+    if (next.x !== from.x) {
+      corners.push({ x: from.x, y: gap }, { x: next.x, y: gap });
+    }
+    corners.push(next);
+  });
+  return corners;
 }
 
-/** The path of an edge that goes on: from the bottom of its start to the top of its end, through
- * the lanes of the rows it passes. The word stands beside the first curve near its start, on the
- * side it leans to, so the words of the two edges of a decision never meet. */
+/** The path through `corners` with straight lines. */
+function polyline(corners: readonly Point[]): string {
+  return corners
+    .map(
+      (point, index) =>
+        `${index === 0 ? PATH_COMMAND.move : PATH_COMMAND.line}${point.x} ${point.y}`,
+    )
+    .join(" ");
+}
+
+/** The path of an edge that goes on: from the bottom of its start to the top of its end in right
+ * angles, through the lanes of the rows it passes. The word stands beside the first vertical piece
+ * near its start, on the side the edge leans to, so the words of the two edges of a decision never
+ * meet. */
 function forwardPath(from: Box, to: Box, passing: readonly Point[], shift: number): Drawn {
   const start = { x: from.x + from.width / HALF, y: from.y + from.height };
   const end = { x: to.x + to.width / HALF + shift, y: to.y };
-  const points = [start, ...passing, end];
-  const next = points[1] ?? end;
-  const bend = Math.max((next.y - start.y) / HALF, GEOMETRY.rowGap / HALF);
+  const next = passing[0] ?? end;
   const left = next.x < start.x;
   const side = left ? -LABEL_SIDE : LABEL_SIDE;
-  const at = GEOMETRY.labelAt;
   return {
-    path: `${PATH_COMMAND.move}${start.x} ${start.y}${points
-      .slice(1)
-      .map((point, index) => curve(points[index] ?? start, point))
-      .join("")}`,
-    x: cubic([start.x, start.x, next.x, next.x], at) + side * GEOMETRY.labelDx,
-    y: cubic([start.y, start.y + bend, next.y - bend, next.y], at),
+    path: polyline(steps(start, passing, end)),
+    x: start.x + side * GEOMETRY.labelDx,
+    y: start.y + GEOMETRY.rowGap * GEOMETRY.labelAt,
     anchor: left ? ANCHOR.end : ANCHOR.start,
   };
 }
@@ -291,7 +293,12 @@ function backPath(from: Box, to: Box, lane: number): Drawn {
   const tx = to.x + to.width;
   const ty = to.y + to.height / HALF;
   return {
-    path: `${PATH_COMMAND.move}${sx} ${sy}${PATH_COMMAND.curve}${lane} ${sy} ${lane} ${ty} ${tx} ${ty}`,
+    path: polyline([
+      { x: sx, y: sy },
+      { x: lane, y: sy },
+      { x: lane, y: ty },
+      { x: tx, y: ty },
+    ]),
     x: lane + GEOMETRY.labelDx,
     y: (sy + ty) / HALF,
     anchor: ANCHOR.start,

@@ -93,10 +93,6 @@ export const MOVE_KEYS: Record<string, number | undefined> = {
 /** The options that can be chosen. */
 export const RADIO_SELECTOR = "[role='radio']:not([aria-disabled='true'])";
 
-/** The factor of the middle terms of a cubic curve, and the power of its end terms. */
-export const CUBIC_FACTOR = 3;
-export const CUBIC_POWER = 3;
-
 /** The key and bounds of the width of the column "Source" next to the diagram. */
 export const EXPLAIN_PANE_KEY = "explain.source";
 export const EXPLAIN_PANE_BOUNDS = { initial: 300, min: 200, max: 1200 } as const;
@@ -106,9 +102,6 @@ export const PANE_WIDTH_VAR = "--pane-width";
 /** The sides of a label word and the text anchors that go with them. */
 export const LABEL_SIDE = 1;
 export const ANCHOR = { start: "start", end: "end" } as const;
-
-/** The exponent of the middle terms of a cubic curve. */
-export const CUBIC_SQUARE = 2;
 
 /** The sides of a node among its siblings: the way out of a loop stands before its body. */
 export const BIAS = { before: -1, none: 0 } as const;
@@ -161,6 +154,6 @@ export const ROLE_BUTTON = "button";
 /** The keys that pick a node. */
 export const PICK_KEYS: readonly string[] = ["Enter", " "];
 /** The commands of an SVG path. */
-export const PATH_COMMAND = { move: "M", curve: "C" } as const;
+export const PATH_COMMAND = { move: "M", line: "L" } as const;
 /** The unit of a pane width. */
 export const PIXEL_UNIT = "px";
