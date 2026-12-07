@@ -1,63 +1,13 @@
-import { fireEvent, render, screen, within } from "@solidjs/testing-library";
-import { beforeEach, describe, expect, it } from "vitest";
-import { setLanguage } from "../../shared/i18n/i18n";
-import { openProject } from "../../shared/project/active";
-import { answer, serve, useServerSession } from "../../tests/commands";
-import { PROJECT_ROW as ROW } from "../../tests/project-row";
+import { fireEvent, screen, within } from "@solidjs/testing-library";
+import { describe, expect, it } from "vitest";
+import { startPage, usePage } from "../../tests/modules-answer";
 import { LEVEL, VIEW } from "./consts";
-import { resetGraph, setGraphLevel, setGraphView } from "./graph";
-import { GraphScreen } from "./GraphScreen";
+import { setGraphLevel, setGraphView } from "./graph";
 
-const BOX = { width: 160, height: 44, order: 0, types: 5, symbol: null, context: "" };
-const module = (name: string, layer: string) => ({
-  name,
-  layer,
-  incoming: 1,
-  outgoing: 1,
-  stability: 500,
-  types: 5,
-  in_cycle: false,
-  violations: 0,
-});
-const MODULES = {
-  snapshot: 5,
-  width: 400,
-  height: 200,
-  boxes: [
-    { name: "Cart", label: "Cart", x: 0, y: 0, rank: 0, layer: "app", ...BOX },
-    { name: "Db", label: "Db", x: 200, y: 0, rank: 1, layer: "data", ...BOX },
-  ],
-  bands: [
-    { name: "app", rank: 0, y: 0, height: 60 },
-    { name: "data", rank: 1, y: 60, height: 60 },
-  ],
-  links: [
-    { from: "Cart", to: "Db", count: 9, violates_layering: false, in_cycle: false },
-    { from: "Db", to: "Cart", count: 2, violates_layering: true, in_cycle: false },
-    { from: "Api", to: "Db", count: 4, violates_layering: false, in_cycle: false },
-  ],
-  modules: [module("Api", "app"), module("Cart", "app"), module("Db", "data")],
-  modules_more: 0,
-  cycles: [],
-  violations: [],
-  risks: [],
-};
-
-useServerSession();
-
-beforeEach(() => {
-  resetGraph();
-  setGraphLevel(LEVEL.modules);
-  setGraphView(VIEW.matrix);
-  openProject(1);
-  setLanguage("en");
-});
+usePage(VIEW.matrix);
 
 describe("the matrix view", () => {
-  const start = () => {
-    serve({ "projects.list": () => answer([ROW]), "graph.modules": () => answer(MODULES) });
-    render(() => <GraphScreen />);
-  };
+  const start = () => startPage();
 
   it("draws a button with the number for every use, the lowest layer first", async () => {
     start();
@@ -102,11 +52,7 @@ describe("the matrix view", () => {
   });
 
   it("says how many modules are left out", async () => {
-    serve({
-      "projects.list": () => answer([ROW]),
-      "graph.modules": () => answer({ ...MODULES, modules_more: 7 }),
-    });
-    render(() => <GraphScreen />);
+    startPage({ modules_more: 7 });
     expect(await screen.findByText(/7 more modules are not shown here/)).toBeInTheDocument();
   });
 
@@ -129,9 +75,18 @@ describe("the matrix view", () => {
   });
 
   describe("for many modules", () => {
-    const many = (name: string, layer = "app") => ({ ...module(name, layer), files: 1 });
+    const many = (name: string) => ({
+      name,
+      layer: "app",
+      incoming: 1,
+      outgoing: 1,
+      stability: 500,
+      types: 5,
+      files: 1,
+      in_cycle: false,
+      violations: 0,
+    });
     const BIG = {
-      ...MODULES,
       links: [
         {
           from: "app.ui.u0",
@@ -153,10 +108,7 @@ describe("the matrix view", () => {
         ...Array.from({ length: 10 }, (_, at) => many(`app.ui.u${at}`)),
       ],
     };
-    const startBig = () => {
-      serve({ "projects.list": () => answer([ROW]), "graph.modules": () => answer(BIG) });
-      render(() => <GraphScreen />);
-    };
+    const startBig = () => startPage(BIG);
 
     it("starts with the folders closed, adds up the uses and opens a folder by its head", async () => {
       startBig();

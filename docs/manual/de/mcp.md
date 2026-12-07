@@ -21,9 +21,7 @@ Kurz gesagt: Projekt einmal scannen, dem Agenten sagen, wie er `codeskimr mcp` s
 }
 ```
 
-   Unter macOS und Linux sieht der Eintrag mit normalen Pfaden gleich aus: `"command": "/usr/local/bin/codeskimr"`, `"args": ["mcp", "--project", "/home/ich/shop"]`.
-4. **Beenden Sie die App ganz und starten Sie sie neu.** Sie liest die Datei nur beim Start.
-5. **Stellen Sie eine Frage**, zum Beispiel: „Welche Symbole im Projekt shop benutzen `OrderService`?“ Der Agent hat jetzt die Werkzeuge von CodeSkimr.
+Unter macOS und Linux sieht der Eintrag mit normalen Pfaden gleich aus: `"command": "/usr/local/bin/codeskimr"`, `"args": ["mcp", "--project", "/home/ich/shop"]`. 4. **Beenden Sie die App ganz und starten Sie sie neu.** Sie liest die Datei nur beim Start. 5. **Stellen Sie eine Frage**, zum Beispiel: „Welche Symbole im Projekt shop benutzen `OrderService`?“ Der Agent hat jetzt die Werkzeuge von CodeSkimr.
 
 Hinweise zum Eintrag:
 
@@ -46,11 +44,11 @@ Hinweise zum Eintrag:
 
 ## Zwei Wege der Verbindung
 
-| | stdio (empfohlen) | HTTP unter `/mcp` |
-|---|---|---|
-| Start | der Agent startet `codeskimr mcp` selbst | die laufende App (`codeskimr serve`) antwortet unter `http://127.0.0.1:7421/mcp` |
+|          | stdio (empfohlen)                               | HTTP unter `/mcp`                                                                        |
+| -------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Start    | der Agent startet `codeskimr mcp` selbst        | die laufende App (`codeskimr serve`) antwortet unter `http://127.0.0.1:7421/mcp`         |
 | Projekte | ein Projekt je Eintrag, kein Argument `project` | alle Projekte; **jeder Aufruf nennt sein Projekt** (Argument `project`, sonst `MCP-101`) |
-| Zugriff | der Agent läuft als Sie | jede Anfrage braucht das Installations-Token als `Authorization: Bearer <Token>` |
+| Zugriff  | der Agent läuft als Sie                         | jede Anfrage braucht das Installations-Token als `Authorization: Bearer <Token>`         |
 
 Bei stdio steht auf der Standardausgabe nichts außer dem Protokoll; Fehler gehen auf die Standardfehlerausgabe. HTTP-Antworten sind JSON, es wird keine Sitzung gehalten; `Host` und `Origin` werden zuerst geprüft. Die Projekt-IDs sind die der Projektliste.
 
@@ -60,17 +58,17 @@ Das Token ist für HTTP-Clients gedacht, die es selbst senden. Agenten, die übe
 
 Sie nennen keine Werkzeuge. Fragen Sie in normalen Worten; der Agent wählt das Werkzeug.
 
-| Sie fragen | Der Agent nutzt | Sie bekommen |
-|---|---|---|
-| „Wo ist `OrderService` definiert und was bietet es an?“ | `search_symbols`, `get_symbol` | Ort, Signatur, Dokumentation, Schicht und Member |
-| „Wer ruft `OrderService.Submit` auf?“ | `find_usages` | die aufrufenden Symbole mit Datei und Zeile und wie sicher jeder Treffer ist |
-| „Was geht kaputt, wenn ich die Signatur von `Submit` ändere?“ | `impact_of_change`, `get_context` | die Symbole, Schichten und öffentlichen Schnittstellen, die eine Änderung erreichen kann |
-| „Gibt es schon eine Funktion, die Preise formatiert?“ | `find_similar_code`, `find_constants` | ähnliche Funktionen und vorhandene Konstanten, bevor neuer Code entsteht |
-| „Welcher Code wird nicht mehr benutzt?“ | `find_unused` | Symbole ohne Verwendung, mit Einschätzung und Grund |
-| „Verletzt meine Änderung eine Architekturregel?“ | `check_rules`, `get_dependencies` | die Verstöße bis zur Stelle im Code |
-| „Was haben die letzten zwei Snapshots geändert?“ | `list_snapshots`, `impact_of_diff` | entfernte oder geänderte Symbole mit ihren direkten Verwendungen als Prüfliste |
-| „Was träfe die Umbenennung von `Submit` in `Send`?“ | `preview_rename` | Stellen, die es verwenden, Namenskonflikte und Zeilen mit dem alten Namen; es wird nichts geändert |
-| „Was muss ich wissen, bevor ich das Abrechnungsmodul anfasse?“ | `get_instructions`, `get_context` | die geschriebenen Anweisungen für die Stelle und alles zum Symbol |
+| Sie fragen                                                     | Der Agent nutzt                       | Sie bekommen                                                                                       |
+| -------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| „Wo ist `OrderService` definiert und was bietet es an?“        | `search_symbols`, `get_symbol`        | Ort, Signatur, Dokumentation, Schicht und Member                                                   |
+| „Wer ruft `OrderService.Submit` auf?“                          | `find_usages`                         | die aufrufenden Symbole mit Datei und Zeile und wie sicher jeder Treffer ist                       |
+| „Was geht kaputt, wenn ich die Signatur von `Submit` ändere?“  | `impact_of_change`, `get_context`     | die Symbole, Schichten und öffentlichen Schnittstellen, die eine Änderung erreichen kann           |
+| „Gibt es schon eine Funktion, die Preise formatiert?“          | `find_similar_code`, `find_constants` | ähnliche Funktionen und vorhandene Konstanten, bevor neuer Code entsteht                           |
+| „Welcher Code wird nicht mehr benutzt?“                        | `find_unused`                         | Symbole ohne Verwendung, mit Einschätzung und Grund                                                |
+| „Verletzt meine Änderung eine Architekturregel?“               | `check_rules`, `get_dependencies`     | die Verstöße bis zur Stelle im Code                                                                |
+| „Was haben die letzten zwei Snapshots geändert?“               | `list_snapshots`, `impact_of_diff`    | entfernte oder geänderte Symbole mit ihren direkten Verwendungen als Prüfliste                     |
+| „Was träfe die Umbenennung von `Submit` in `Send`?“            | `preview_rename`                      | Stellen, die es verwenden, Namenskonflikte und Zeilen mit dem alten Namen; es wird nichts geändert |
+| „Was muss ich wissen, bevor ich das Abrechnungsmodul anfasse?“ | `get_instructions`, `get_context`     | die geschriebenen Anweisungen für die Stelle und alles zum Symbol                                  |
 
 ## Ein Beispielablauf
 
@@ -90,58 +88,58 @@ Alle Werkzeuge lesen nur, außer `rescan` (und `get_project` führt die Werkzeug
 
 ### Finden und lesen
 
-| Werkzeug | Wofür |
-|---|---|
-| `search_symbols` | Typen und Member nach Namen finden (`query`, optional `kind`, `limit`) |
-| `get_symbol` | Signatur, Dokumentation, Sichtbarkeit, Zeilen, Schicht, Metriken und Member eines Symbols lesen (ID oder qualifizierter Name) |
-| `find_usages` | wer das Symbol nutzt (`direction` `incoming`, Vorgabe) oder was es nutzt (`outgoing`); `depth`, `include_tests`. Verknüpfungen, die Brücken-Regeln des Projekts über Sprachgrenzen deklarieren, stehen getrennt unter `via_bridge`. |
-| `get_context` | alles zu einem Symbol in einem Aufruf: Signatur, Aufrufer, Abhängigkeiten, Dateien, die eine Änderung erreichen kann, und Anmerkungen; `budget` `short`, `medium` (Vorgabe) oder `long` sagt, wie viel |
-| `find_unused` | welche Symbole keine Verwendung haben, mit Einschätzung und Grund; Symbole, die die Ausnahmeliste des Projekts (`[[unused.ignore]]` in `.codeskimr.toml`) ausnimmt, stehen getrennt mit ihrem Grund |
+| Werkzeug             | Wofür                                                                                                                                                                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_symbols`     | Typen und Member nach Namen finden (`query`, optional `kind`, `limit`)                                                                                                                                                                                        |
+| `get_symbol`         | Signatur, Dokumentation, Sichtbarkeit, Zeilen, Schicht, Metriken und Member eines Symbols lesen (ID oder qualifizierter Name)                                                                                                                                 |
+| `find_usages`        | wer das Symbol nutzt (`direction` `incoming`, Vorgabe) oder was es nutzt (`outgoing`); `depth`, `include_tests`. Verknüpfungen, die Brücken-Regeln des Projekts über Sprachgrenzen deklarieren, stehen getrennt unter `via_bridge`.                           |
+| `get_context`        | alles zu einem Symbol in einem Aufruf: Signatur, Aufrufer, Abhängigkeiten, Dateien, die eine Änderung erreichen kann, und Anmerkungen; `budget` `short`, `medium` (Vorgabe) oder `long` sagt, wie viel                                                        |
+| `find_unused`        | welche Symbole keine Verwendung haben, mit Einschätzung und Grund; Symbole, die die Ausnahmeliste des Projekts (`[[unused.ignore]]` in `.codeskimr.toml`) ausnimmt, stehen getrennt mit ihrem Grund                                                           |
 | `find_syntax_errors` | welche Dateien der Parser mit Syntaxfehlern gelesen hat (Warnung `PRS-103`), mit Pfad, Sprache, Zeilen und erstem Symbol; Symbole und Verwendungen nach dem Fehler können dort fehlen, prüfen Sie diese Dateien, bevor Sie „keine Verwendung gefunden“ trauen |
 
 ### Auswirkung und Änderung
 
-| Werkzeug | Wofür |
-|---|---|
-| `impact_of_change` | welche Symbole, Schichten und öffentlichen Schnittstellen eine Änderung erreichen kann |
-| `impact_of_diff` | was der Unterschied zwischen zwei Snapshots trifft: die entfernten Symbole und die mit geänderter Signatur oder Sichtbarkeit, mit ihren direkten Verwendungen im älteren Snapshot und den nicht angefassten als Prüfliste; Reflexion, Zeichenketten und andere Repositories sieht es nicht. Mit `metrics: true` listet es auch die Objekte, deren Kennzahlen schlechter oder besser geworden sind (`metrics_level`: `member`, `type` oder `module`; `include_tests`). |
-| `preview_rename` | was eine Umbenennung träfe, ohne etwas zu ändern: die Stellen, die das Symbol verwenden, Symbole, die den neuen Namen schon haben, und Zeilen im Projektordner (Zeichenketten, Konfiguration, Dokumentation) mit dem alten Namen |
+| Werkzeug           | Wofür                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `impact_of_change` | welche Symbole, Schichten und öffentlichen Schnittstellen eine Änderung erreichen kann                                                                                                                                                                                                                                                                                                                                                                                |
+| `impact_of_diff`   | was der Unterschied zwischen zwei Snapshots trifft: die entfernten Symbole und die mit geänderter Signatur oder Sichtbarkeit, mit ihren direkten Verwendungen im älteren Snapshot und den nicht angefassten als Prüfliste; Reflexion, Zeichenketten und andere Repositories sieht es nicht. Mit `metrics: true` listet es auch die Objekte, deren Kennzahlen schlechter oder besser geworden sind (`metrics_level`: `member`, `type` oder `module`; `include_tests`). |
+| `preview_rename`   | was eine Umbenennung träfe, ohne etwas zu ändern: die Stellen, die das Symbol verwenden, Symbole, die den neuen Namen schon haben, und Zeilen im Projektordner (Zeichenketten, Konfiguration, Dokumentation) mit dem alten Namen                                                                                                                                                                                                                                      |
 
 ### Architektur, Regeln und Prüfungen
 
-| Werkzeug | Wofür |
-|---|---|
-| `check_rules` | die Architekturregeln des Projekts mit ihren Verstößen bis zur Stelle im Code; Verstöße, die schon als Altlast festgehalten sind, sind markiert, nur neue lassen die CI fehlschlagen |
-| `get_dependencies` | wovon ein Symbol, Namensraum oder eine Schicht abhängt und ob das die Schichtung verletzt |
-| `get_architecture` | die Schichten und die Abhängigkeiten zwischen ihnen |
-| `check_conventions` | die Konventionsprüfungen über Dateien des Projekts ausführen |
-| `find_similar_code` | gibt es das schon? Ein `symbol` oder ein `snippet` mit seiner `language` angeben |
-| `find_constants` | vorhandene Konstanten nach Namen finden, bevor ein Literal dazukommt |
-| `find_patterns` | die Entwurfsmuster, die die Struktur des neuesten Snapshots zeigt (Beobachter, Strategie, Fabrikmethode, Singleton, Dekorierer): das Symbol, seine Rolle, sein Pfad und die Sicherheit `certain` oder `probable`. Eine Näherung, kein Gütesiegel |
-| `get_bridges` | die Brücken-Regeln des Projekts (`[[bridges.rule]]` in `.codeskimr.toml`) und was jede über Sprachgrenzen verknüpft: Vertrag, Zahl der Verknüpfungen und einige Beispiele. Eine zu breite Regel verknüpft nichts und meldet `CFG-107` |
+| Werkzeug            | Wofür                                                                                                                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `check_rules`       | die Architekturregeln des Projekts mit ihren Verstößen bis zur Stelle im Code; Verstöße, die schon als Altlast festgehalten sind, sind markiert, nur neue lassen die CI fehlschlagen                                                             |
+| `get_dependencies`  | wovon ein Symbol, Namensraum oder eine Schicht abhängt und ob das die Schichtung verletzt                                                                                                                                                        |
+| `get_architecture`  | die Schichten und die Abhängigkeiten zwischen ihnen                                                                                                                                                                                              |
+| `check_conventions` | die Konventionsprüfungen über Dateien des Projekts ausführen                                                                                                                                                                                     |
+| `find_similar_code` | gibt es das schon? Ein `symbol` oder ein `snippet` mit seiner `language` angeben                                                                                                                                                                 |
+| `find_constants`    | vorhandene Konstanten nach Namen finden, bevor ein Literal dazukommt                                                                                                                                                                             |
+| `find_patterns`     | die Entwurfsmuster, die die Struktur des neuesten Snapshots zeigt (Beobachter, Strategie, Fabrikmethode, Singleton, Dekorierer): das Symbol, seine Rolle, sein Pfad und die Sicherheit `certain` oder `probable`. Eine Näherung, kein Gütesiegel |
+| `get_bridges`       | die Brücken-Regeln des Projekts (`[[bridges.rule]]` in `.codeskimr.toml`) und was jede über Sprachgrenzen verknüpft: Vertrag, Zahl der Verknüpfungen und einige Beispiele. Eine zu breite Regel verknüpft nichts und meldet `CFG-107`            |
 
 ### Projekt und Snapshots
 
-| Werkzeug | Wofür |
-|---|---|
-| `get_project` | Sprachen des Projekts und die **Werkzeugprüfung** der Ebene 2: welche Indexer bereit, fehlend oder zu alt sind, mit Zweck und Installationshinweis |
+| Werkzeug         | Wofür                                                                                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_project`    | Sprachen des Projekts und die **Werkzeugprüfung** der Ebene 2: welche Indexer bereit, fehlend oder zu alt sind, mit Zweck und Installationshinweis                                                                                                      |
 | `list_snapshots` | die aufbewahrten Snapshots des Projekts, neueste zuerst, mit der Nummer, die `impact_of_diff` als Basis oder Ziel nimmt, dem Commit, den Dateien, Symbolen, den Scans, die jeden Snapshot bestätigt haben, der Zeit je Speicherschritt und den Sprachen |
 
 ### Anmerkungen, Warnungen und Anweisungen
 
-| Werkzeug | Wofür |
-|---|---|
-| `list_annotations` | die Notizen, Aufgaben und kritischen Markierungen, die Menschen an Symbole geheftet haben (`symbol`, `kind`, `status`; seitenweise mit `limit` und `offset`) |
-| `get_alerts` | die Warnungen zu kritischen Symbolen, die sich geändert haben, entfernt wurden oder ihren Platz verloren haben (`state`, `kind`; standardmäßig die offenen; seitenweise). Agenten können sie lesen, aber nicht ausblenden |
-| `get_instructions` | die geschriebenen Anweisungen des Projekts, die eine Stelle abdecken (`symbol`, `module` oder `path`): freigegebener Text zuerst, der engste Bereich zuerst; vor Änderungen an dieser Stelle lesen |
-| `list_instructions` | die Anweisungs-Dokumente, die der Aufrufer sehen darf, ohne Text (`status`, `origin`, `scope`; seitenweise) |
-| `get_instruction` | ein Anweisungs-Dokument über seine `id`, mit den eigenen Vorschlägen dazu |
-| `write_instruction` | eine Anweisung schreiben oder vorschlagen; braucht das Recht `annotate` und die Einstellung `instructions.agent_write` des Projekts (standardmäßig aus) |
+| Werkzeug            | Wofür                                                                                                                                                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_annotations`  | die Notizen, Aufgaben und kritischen Markierungen, die Menschen an Symbole geheftet haben (`symbol`, `kind`, `status`; seitenweise mit `limit` und `offset`)                                                              |
+| `get_alerts`        | die Warnungen zu kritischen Symbolen, die sich geändert haben, entfernt wurden oder ihren Platz verloren haben (`state`, `kind`; standardmäßig die offenen; seitenweise). Agenten können sie lesen, aber nicht ausblenden |
+| `get_instructions`  | die geschriebenen Anweisungen des Projekts, die eine Stelle abdecken (`symbol`, `module` oder `path`): freigegebener Text zuerst, der engste Bereich zuerst; vor Änderungen an dieser Stelle lesen                        |
+| `list_instructions` | die Anweisungs-Dokumente, die der Aufrufer sehen darf, ohne Text (`status`, `origin`, `scope`; seitenweise)                                                                                                               |
+| `get_instruction`   | ein Anweisungs-Dokument über seine `id`, mit den eigenen Vorschlägen dazu                                                                                                                                                 |
+| `write_instruction` | eine Anweisung schreiben oder vorschlagen; braucht das Recht `annotate` und die Einstellung `instructions.agent_write` des Projekts (standardmäßig aus)                                                                   |
 
 ### Aktualisieren
 
-| Werkzeug | Wofür |
-|---|---|
+| Werkzeug | Wofür                                                                                                |
+| -------- | ---------------------------------------------------------------------------------------------------- |
 | `rescan` | geänderte Dateien neu einlesen (inkrementell); braucht das Recht zum Scannen. Es startet nie Ebene 2 |
 
 Gute Gewohnheiten für Agenten: `find_similar_code` und `find_constants` aufrufen, bevor neuer Code entsteht, und `check_conventions` vor einem Commit.

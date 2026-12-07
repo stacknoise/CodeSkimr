@@ -1,0 +1,153 @@
+.subtitle {
+    margin: 0;
+    color: var(--muted);
+}
+
+.bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12);
+}
+
+.field {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+}
+
+.label {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.legend {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.swatch {
+    display: inline-block;
+    width: 14px;
+    height: 12px;
+    border-radius: var(--radius-card);
+}
+
+.split {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-8);
+}
+
+.card {
+    flex: 999 1 520px;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    padding: var(--space-8);
+    overflow: auto;
+}
+
+.chart {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.chart text {
+    font: 10px var(--font-sans);
+    fill: var(--ink);
+    pointer-events: none;
+}
+
+.chart text.heading {
+    font-weight: 600;
+}
+
+.frame {
+    fill: none;
+    stroke: var(--line);
+}
+
+.area {
+    cursor: pointer;
+    stroke: var(--surface);
+    stroke-width: 1px;
+}
+
+.chosen {
+    stroke: var(--ink);
+    stroke-width: 2px;
+}
+
+.band0 {
+    fill: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+.band1 {
+    fill: color-mix(in srgb, var(--accent) 32%, var(--surface));
+}
+.band2 {
+    fill: color-mix(in srgb, var(--accent) 50%, var(--surface));
+}
+.band3 {
+    fill: color-mix(in srgb, var(--accent) 68%, var(--surface));
+}
+.band4 {
+    fill: color-mix(in srgb, var(--accent) 84%, var(--surface));
+}
+.band5 {
+    fill: var(--accent);
+}
+
+.dark text {
+    fill: var(--surface);
+}
+
+.note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.empty {
+    margin: 0;
+    padding: var(--space-16);
+    color: var(--muted);
+}
+
+.path {
+    overflow-wrap: anywhere;
+    font: 11.5px var(--font-mono);
+    color: var(--muted);
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6);
+}
+
+.stat {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    padding: var(--space-8);
+}
+
+.statNumber {
+    font: 600 16px var(--font-mono);
+}
+
+.statLabel {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.over {
+    color: var(--bad);
+}

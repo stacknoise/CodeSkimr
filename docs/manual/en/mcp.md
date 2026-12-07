@@ -21,9 +21,7 @@ In short: scan the project once, tell the agent how to start `codeskimr mcp`, th
 }
 ```
 
-   On macOS and Linux the entry looks the same with plain paths: `"command": "/usr/local/bin/codeskimr"`, `"args": ["mcp", "--project", "/home/me/shop"]`.
-4. **Quit the app completely and start it again.** It reads the file only at start.
-5. **Ask a question**, for example: "Which symbols in the shop project use `OrderService`?" The agent now has the CodeSkimr tools.
+On macOS and Linux the entry looks the same with plain paths: `"command": "/usr/local/bin/codeskimr"`, `"args": ["mcp", "--project", "/home/me/shop"]`. 4. **Quit the app completely and start it again.** It reads the file only at start. 5. **Ask a question**, for example: "Which symbols in the shop project use `OrderService`?" The agent now has the CodeSkimr tools.
 
 Notes on the entry:
 
@@ -46,11 +44,11 @@ Notes on the entry:
 
 ## Two ways to connect
 
-| | stdio (recommended) | HTTP at `/mcp` |
-|---|---|---|
-| Start | the agent starts `codeskimr mcp` itself | the running app (`codeskimr serve`) answers at `http://127.0.0.1:7421/mcp` |
+|          | stdio (recommended)                          | HTTP at `/mcp`                                                                           |
+| -------- | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Start    | the agent starts `codeskimr mcp` itself      | the running app (`codeskimr serve`) answers at `http://127.0.0.1:7421/mcp`               |
 | Projects | one project per entry, no `project` argument | all projects; **every call names its project** (`project` argument, otherwise `MCP-101`) |
-| Access | the agent runs as you | every request needs the installation token as `Authorization: Bearer <token>` |
+| Access   | the agent runs as you                        | every request needs the installation token as `Authorization: Bearer <token>`            |
 
 With stdio nothing but the protocol is written to standard output; errors go to standard error. HTTP answers are JSON and no session is kept; `Host` and `Origin` are checked first. The project ids are the ones of the project list.
 
@@ -60,17 +58,17 @@ The token is meant for HTTP clients that send it themselves. Agents that are sta
 
 You do not name tools. Ask in plain words; the agent picks the tool.
 
-| You ask | The agent uses | You get |
-|---|---|---|
-| "Where is `OrderService` defined and what does it offer?" | `search_symbols`, `get_symbol` | the place, signature, documentation, layer and members |
-| "Who calls `OrderService.Submit`?" | `find_usages` | the calling symbols with file and line and how certain each hit is |
-| "What breaks if I change the signature of `Submit`?" | `impact_of_change`, `get_context` | the symbols, layers and public interfaces a change can reach |
-| "Is there already a function that formats prices?" | `find_similar_code`, `find_constants` | similar functions and existing constants, before you write new code |
-| "Which code is not used any more?" | `find_unused` | symbols without usage, with the assessment and the reason |
-| "Does my change break an architecture rule?" | `check_rules`, `get_dependencies` | the violations down to the place in the code |
-| "What did the last two snapshots change?" | `list_snapshots`, `impact_of_diff` | removed or changed symbols with their direct usages as a checklist |
-| "What would renaming `Submit` to `Send` hit?" | `preview_rename` | places that use it, name clashes and lines with the old name; nothing is changed |
-| "What must I know before I touch the billing module?" | `get_instructions`, `get_context` | the written instructions for that place and everything about the symbol |
+| You ask                                                   | The agent uses                        | You get                                                                          |
+| --------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------- |
+| "Where is `OrderService` defined and what does it offer?" | `search_symbols`, `get_symbol`        | the place, signature, documentation, layer and members                           |
+| "Who calls `OrderService.Submit`?"                        | `find_usages`                         | the calling symbols with file and line and how certain each hit is               |
+| "What breaks if I change the signature of `Submit`?"      | `impact_of_change`, `get_context`     | the symbols, layers and public interfaces a change can reach                     |
+| "Is there already a function that formats prices?"        | `find_similar_code`, `find_constants` | similar functions and existing constants, before you write new code              |
+| "Which code is not used any more?"                        | `find_unused`                         | symbols without usage, with the assessment and the reason                        |
+| "Does my change break an architecture rule?"              | `check_rules`, `get_dependencies`     | the violations down to the place in the code                                     |
+| "What did the last two snapshots change?"                 | `list_snapshots`, `impact_of_diff`    | removed or changed symbols with their direct usages as a checklist               |
+| "What would renaming `Submit` to `Send` hit?"             | `preview_rename`                      | places that use it, name clashes and lines with the old name; nothing is changed |
+| "What must I know before I touch the billing module?"     | `get_instructions`, `get_context`     | the written instructions for that place and everything about the symbol          |
 
 ## An example session
 
@@ -90,58 +88,58 @@ All tools only read, except `rescan` (and `get_project` runs the tool check, a f
 
 ### Find and read
 
-| Tool | Use it to |
-|---|---|
-| `search_symbols` | find types and members by name (`query`, optional `kind`, `limit`) |
-| `get_symbol` | read signature, documentation, visibility, lines, layer, metrics and members of one symbol (id or qualified name) |
-| `find_usages` | who uses the symbol (`direction` `incoming`, default) or what it uses (`outgoing`); `depth`, `include_tests`. Links that bridge rules of the project declare across languages are listed apart, as `via_bridge`. |
-| `get_context` | everything about one symbol in one call: signature, callers, dependencies, files a change can reach and notes; `budget` `short`, `medium` (default) or `long` says how much |
-| `find_unused` | which symbols have no usage, with the assessment and the reason; symbols that the exception list of the project (`[[unused.ignore]]` in `.codeskimr.toml`) takes out are listed apart with their reason |
+| Tool                 | Use it to                                                                                                                                                                                                                     |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_symbols`     | find types and members by name (`query`, optional `kind`, `limit`)                                                                                                                                                            |
+| `get_symbol`         | read signature, documentation, visibility, lines, layer, metrics and members of one symbol (id or qualified name)                                                                                                             |
+| `find_usages`        | who uses the symbol (`direction` `incoming`, default) or what it uses (`outgoing`); `depth`, `include_tests`. Links that bridge rules of the project declare across languages are listed apart, as `via_bridge`.              |
+| `get_context`        | everything about one symbol in one call: signature, callers, dependencies, files a change can reach and notes; `budget` `short`, `medium` (default) or `long` says how much                                                   |
+| `find_unused`        | which symbols have no usage, with the assessment and the reason; symbols that the exception list of the project (`[[unused.ignore]]` in `.codeskimr.toml`) takes out are listed apart with their reason                       |
 | `find_syntax_errors` | which files the parser read with syntax errors (warning `PRS-103`), with path, language, lines and the first symbol; symbols and usages after the error may be missing there, so check them before you trust "no usage found" |
 
 ### Impact and change
 
-| Tool | Use it to |
-|---|---|
-| `impact_of_change` | which symbols, layers and public interfaces a change can reach |
-| `impact_of_diff` | what the difference between two snapshots hits: the removed symbols and those whose signature or visibility changed, with their direct usages in the older snapshot and the ones that were not touched as a checklist; it cannot see reflection, strings or other repositories. With `metrics: true` it also lists the objects whose metrics got worse or better (`metrics_level`: `member`, `type` or `module`; `include_tests`). |
-| `preview_rename` | what renaming a symbol would hit, without changing anything: the places that use it, symbols that already have the new name, and lines of the project folder (strings, configuration, documentation) that hold the old name |
+| Tool               | Use it to                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `impact_of_change` | which symbols, layers and public interfaces a change can reach                                                                                                                                                                                                                                                                                                                                                                     |
+| `impact_of_diff`   | what the difference between two snapshots hits: the removed symbols and those whose signature or visibility changed, with their direct usages in the older snapshot and the ones that were not touched as a checklist; it cannot see reflection, strings or other repositories. With `metrics: true` it also lists the objects whose metrics got worse or better (`metrics_level`: `member`, `type` or `module`; `include_tests`). |
+| `preview_rename`   | what renaming a symbol would hit, without changing anything: the places that use it, symbols that already have the new name, and lines of the project folder (strings, configuration, documentation) that hold the old name                                                                                                                                                                                                        |
 
 ### Architecture, rules and checks
 
-| Tool | Use it to |
-|---|---|
-| `check_rules` | the architecture rules of the project with their violations, down to the place in the code; violations that are already held as old burdens are marked, only new ones fail the CI |
-| `get_dependencies` | what a symbol, namespace or layer depends on, and whether that breaks the layering |
-| `get_architecture` | the layers and the dependencies between them |
-| `check_conventions` | run the convention checks over files of the project |
-| `find_similar_code` | does this already exist? Give a `symbol` or a `snippet` with its `language` |
-| `find_constants` | find existing constants by name before adding a literal |
-| `find_patterns` | the design patterns that the structure of the newest snapshot shows (the 16 patterns of the patterns page): the symbol, its role, its path and the certainty `certain` or `probable`. An approximation, not a quality mark |
-| `get_bridges` | the bridge rules of the project (`[[bridges.rule]]` in `.codeskimr.toml`) and what each one links across languages: contract, number of links and a few examples. A rule that is too wide links nothing and says `CFG-107` |
+| Tool                | Use it to                                                                                                                                                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check_rules`       | the architecture rules of the project with their violations, down to the place in the code; violations that are already held as old burdens are marked, only new ones fail the CI                                          |
+| `get_dependencies`  | what a symbol, namespace or layer depends on, and whether that breaks the layering                                                                                                                                         |
+| `get_architecture`  | the layers and the dependencies between them                                                                                                                                                                               |
+| `check_conventions` | run the convention checks over files of the project                                                                                                                                                                        |
+| `find_similar_code` | does this already exist? Give a `symbol` or a `snippet` with its `language`                                                                                                                                                |
+| `find_constants`    | find existing constants by name before adding a literal                                                                                                                                                                    |
+| `find_patterns`     | the design patterns that the structure of the newest snapshot shows (the 16 patterns of the patterns page): the symbol, its role, its path and the certainty `certain` or `probable`. An approximation, not a quality mark |
+| `get_bridges`       | the bridge rules of the project (`[[bridges.rule]]` in `.codeskimr.toml`) and what each one links across languages: contract, number of links and a few examples. A rule that is too wide links nothing and says `CFG-107` |
 
 ### Project and snapshots
 
-| Tool | Use it to |
-|---|---|
-| `get_project` | languages of the project and the **tool check** of level 2: which indexers are ready, missing or too old, with purpose and install hint |
+| Tool             | Use it to                                                                                                                                                                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_project`    | languages of the project and the **tool check** of level 2: which indexers are ready, missing or too old, with purpose and install hint                                                                                                 |
 | `list_snapshots` | the snapshots of the project that are kept, newest first, with the number to give `impact_of_diff` as base or target, the commit, files, symbols, the scans that confirmed each snapshot, the time per step of saving and its languages |
 
 ### Notes, alerts and instructions
 
-| Tool | Use it to |
-|---|---|
-| `list_annotations` | the notes, tasks and critical marks that people put on symbols (`symbol`, `kind`, `status`; paged with `limit` and `offset`) |
-| `get_alerts` | the alerts of critical symbols that changed, were removed or lost their place (`state`, `kind`; the open ones by default; paged). Agents can read them but not dismiss them |
-| `get_instructions` | the written instructions of the project that cover a place (`symbol`, `module` or `path`): approved text first, the most specific scope first; read these before you change code there |
-| `list_instructions` | the instruction documents you may see, without their text (`status`, `origin`, `scope`; paged) |
-| `get_instruction` | one instruction document by `id`, with your own proposals for it |
-| `write_instruction` | write or propose an instruction; needs the permission `annotate` and the setting `instructions.agent_write` of the project (off by default) |
+| Tool                | Use it to                                                                                                                                                                              |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_annotations`  | the notes, tasks and critical marks that people put on symbols (`symbol`, `kind`, `status`; paged with `limit` and `offset`)                                                           |
+| `get_alerts`        | the alerts of critical symbols that changed, were removed or lost their place (`state`, `kind`; the open ones by default; paged). Agents can read them but not dismiss them            |
+| `get_instructions`  | the written instructions of the project that cover a place (`symbol`, `module` or `path`): approved text first, the most specific scope first; read these before you change code there |
+| `list_instructions` | the instruction documents you may see, without their text (`status`, `origin`, `scope`; paged)                                                                                         |
+| `get_instruction`   | one instruction document by `id`, with your own proposals for it                                                                                                                       |
+| `write_instruction` | write or propose an instruction; needs the permission `annotate` and the setting `instructions.agent_write` of the project (off by default)                                            |
 
 ### Refresh
 
-| Tool | Use it to |
-|---|---|
+| Tool     | Use it to                                                                                |
+| -------- | ---------------------------------------------------------------------------------------- |
 | `rescan` | read changed files again (incremental); needs the right to scan. It never starts level 2 |
 
 Good habits for agents: call `find_similar_code` and `find_constants` before writing new code and `check_conventions` before a commit.

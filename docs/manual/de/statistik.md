@@ -10,13 +10,13 @@ Vier Kennzahlen (Symbole, Verwendungen, Symbole ohne Verwendung, Funktionen übe
 
 ## Die Ranglisten
 
-| Reiter | Zeigt | Sortiert nach |
-|---|---|---|
-| Meist verwendet | Typen und Funktionen, die andere verwenden | sicheren Verwendungen (oder allen, der Obergrenze) |
-| Ohne Verwendung | Symbole, für die der Scan keine Verwendung gefunden hat | Einschätzung, dann Datei und Name |
-| Komplexität | Funktionen und Methoden | zyklomatischer Komplexität |
-| Größe | Typen und Funktionen | Codezeilen |
-| Kopplung | Typen und Funktionen, die den Wert haben (praktisch Typen) | Zahl der anderen, von denen sie abhängen (Ce) |
+| Reiter          | Zeigt                                                      | Sortiert nach                                      |
+| --------------- | ---------------------------------------------------------- | -------------------------------------------------- |
+| Meist verwendet | Typen und Funktionen, die andere verwenden                 | sicheren Verwendungen (oder allen, der Obergrenze) |
+| Ohne Verwendung | Symbole, für die der Scan keine Verwendung gefunden hat    | Einschätzung, dann Datei und Name                  |
+| Komplexität     | Funktionen und Methoden                                    | zyklomatischer Komplexität                         |
+| Größe           | Typen und Funktionen                                       | Codezeilen                                         |
+| Kopplung        | Typen und Funktionen, die den Wert haben (praktisch Typen) | Zahl der anderen, von denen sie abhängen (Ce)      |
 
 Filter: Art (alle, Typen, Funktionen; nicht im Reiter Komplexität, der nur Funktionen enthält) und Sprache. „Alle ansehen“ auf einer Karte mit Typen öffnet die Rangliste auf Typen eingeschränkt. Wählen Sie eine Zeile, zeigt die Spalte rechts ihre Zahlen. `Enter` oder ein Doppelklick öffnet das Symbol im Explorer, `U` zeigt seine Verwendungen, die Pfeiltasten bewegen die Auswahl.
 
@@ -71,3 +71,9 @@ Der Reiter „Hotspots“ zeigt, welche Dateien sich oft ändern und zugleich ko
 „Geändert“ heißt: Die Datei hatte in einem Scan anderen Inhalt als im Scan davor. CodeSkimr liest den Verlauf von Git nicht. Ein Scan ohne Änderung zählt für keine Datei, und eine umbenannte oder verschobene Datei beginnt einen neuen Verlauf.
 
 Der Verlauf der Dateien wird mit jedem Scan gesammelt und bleibt erhalten, auch wenn alte Snapshots gelöscht werden. Das Bild erscheint, sobald mindestens fünf Scans ihn festgehalten haben; bis dahin sagt der Reiter, wie viele es sind. Als Zeitraum stehen die letzten 10, 30 oder 100 Scans zur Wahl. „Tabelle“ zeigt dieselben Dateien als sortierbare Liste mit den Änderungen, der Komplexität jetzt und zu Beginn des Zeitraums, den Zeilen und dem Trend („wird schwerer“, „wird leichter“, „unverändert“). Die Spalte rechts zeigt die Zahlen der gewählten Datei, ihren Rang und die Komplexität über die Scans mit einer Markierung für jeden Scan, in dem sie sich geändert hat. Der Name einer Datei öffnet ihren ersten Typ im Explorer.
+
+## Code-Karte
+
+Der Reiter „Code-Karte“ zeigt das ganze Projekt auf einen Blick. Jede Datei ist eine Fläche, die Dateien sind nach Ordnern gruppiert (die ersten zwei Ordner des Pfads; eine Datei ohne Ordner steht in der Gruppe „.“). Die Größe einer Fläche sind die Zeilen der Datei, die Farbe ist die höchste zyklomatische Komplexität ihrer Funktionen und Methoden, in sechs Stufen im Verhältnis zum Grenzwert (`metrics.cyclomatic_medium_max`): je dunkler die Fläche, desto schwerer die Datei. Die Legende über dem Bild nennt die Stufen. Große Flächen zeigen den Dateinamen, der Tooltip jeder Fläche nennt die Datei mit Zeilen und Komplexität. Testdateien zählen mit.
+
+Wähle eine Fläche mit einem Klick oder mit Tab und `Enter`. Die Spalte rechts zeigt Pfad, Zeilen, die Komplexität gegen den Grenzwert und die Ordnergruppe; der Knopf öffnet den ersten Typ der Datei im Explorer. Die Farbe „Verstöße“ ist ausgegraut; sie folgt in einer späteren Version. Gezeichnet werden nur die 2000 größten Dateien; ein Hinweis nennt die Zeilen der übrigen.

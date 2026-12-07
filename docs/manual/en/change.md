@@ -68,7 +68,7 @@ The screen remembers what you set: the view, the filter, the search text, the so
 
 ## Keys
 
-| Key | Action |
-|---|---|
-| `←` `→` on a tab | the previous or next tab |
+| Key                                 | Action                                                    |
+| ----------------------------------- | --------------------------------------------------------- |
+| `←` `→` on a tab                    | the previous or next tab                                  |
 | `↑` `↓`, `Home`, `End` in the table | select the previous or next symbol, the first or the last |

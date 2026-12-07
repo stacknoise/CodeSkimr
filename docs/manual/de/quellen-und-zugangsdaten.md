@@ -2,9 +2,9 @@
 
 ## Quellen
 
-| Quelle | Wie |
-|---|---|
-| Ordner | ein absoluter Pfad; wird an Ort und Stelle gescannt. Einen Watch-Modus gibt es (`codeskimr scan <Ordner> --watch`). |
+| Quelle         | Wie                                                                                                                                                                                                                                                                                                                                                        |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ordner         | ein absoluter Pfad; wird an Ort und Stelle gescannt. Einen Watch-Modus gibt es (`codeskimr scan <Ordner> --watch`).                                                                                                                                                                                                                                        |
 | Git-Repository | eine Adresse (`https://…`, `ssh://…`, `git@host:org/repo` oder mit der Endung `.git`) und ein Branch (Vorgabe `main`). CodeSkimr legt einen flachen Klon (Tiefe 1) dieses einen Branches im eigenen Cache-Ordner `git/` im Datenordner an und scannt ihn. Ein zweiter Scan aktualisiert die Kopie; schlägt die Aktualisierung fehl, bleibt die alte Kopie. |
 
 Eine Git-Quelle lässt sich nicht beobachten (`CLI-102`).
@@ -76,15 +76,15 @@ Ein zweites Geheimnis gibt es: das **Installations-Token** (`csk_` und 64 Hexzif
 
 ## Probleme
 
-| Code | Was geschah | Was tun |
-|---|---|---|
-| `SRC-401` | die Gegenstelle verlangt eine Anmeldung, und keine ist verfügbar | Zugangsangabe anlegen ([siehe oben](#zugangsdaten)) und mit `--credential` angeben, oder den Credential-Helper des Systems prüfen |
-| `SEC-201` | die genannte Zugangsangabe ist nicht im Schlüsselspeicher | mit `credential set` oder `credential login` anlegen |
-| `SEC-202` | der Schlüsselspeicher-Eintrag ist beschädigt | mit `credential delete` löschen und neu anlegen |
-| `NET-601` | die Anmeldung im Browser wurde nicht abgeschlossen | `credential login` wiederholen und rechtzeitig bestätigen |
-| `CLI-103` | es konnte kein Geheimnis gelesen werden, oder es war leer | das Geheimnis per Pipe übergeben oder am Prompt eingeben |
+| Code      | Was geschah                                                                                                                    | Was tun                                                                                                                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SRC-401` | die Gegenstelle verlangt eine Anmeldung, und keine ist verfügbar                                                               | Zugangsangabe anlegen ([siehe oben](#zugangsdaten)) und mit `--credential` angeben, oder den Credential-Helper des Systems prüfen                                                                 |
+| `SEC-201` | die genannte Zugangsangabe ist nicht im Schlüsselspeicher                                                                      | mit `credential set` oder `credential login` anlegen                                                                                                                                              |
+| `SEC-202` | der Schlüsselspeicher-Eintrag ist beschädigt                                                                                   | mit `credential delete` löschen und neu anlegen                                                                                                                                                   |
+| `NET-601` | die Anmeldung im Browser wurde nicht abgeschlossen                                                                             | `credential login` wiederholen und rechtzeitig bestätigen                                                                                                                                         |
+| `CLI-103` | es konnte kein Geheimnis gelesen werden, oder es war leer                                                                      | das Geheimnis per Pipe übergeben oder am Prompt eingeben                                                                                                                                          |
 | `SEC-401` | die Gegenstelle hat die Zugangsangabe abgelehnt (GitHub antwortet so auch bei ungültigem Token für ein verborgenes Repository) | Benutzername, Geheimnis und Rechte des Tokens prüfen; Tokens laufen ab (GitLab-OAuth-Tokens nach zwei Stunden; ein Token aus `credential login` wird automatisch erneuert, sonst erneut anmelden) |
-| `SEC-402` | der Schlüsselspeicher hat den Zugriff verweigert | Zugriff in der Systemabfrage erlauben |
-| `SEC-601` | kein Schlüsselspeicher verfügbar | unter Linux einen Secret Service starten (zum Beispiel GNOME Keyring); `serve` braucht ihn |
-| `SRC-202` | der Branch existiert auf der Gegenstelle nicht | den Namen bei `--branch` prüfen |
-| `SRC-601` | Netzwerk- oder Gegenstellenfehler | später erneut versuchen; Verbindung prüfen |
+| `SEC-402` | der Schlüsselspeicher hat den Zugriff verweigert                                                                               | Zugriff in der Systemabfrage erlauben                                                                                                                                                             |
+| `SEC-601` | kein Schlüsselspeicher verfügbar                                                                                               | unter Linux einen Secret Service starten (zum Beispiel GNOME Keyring); `serve` braucht ihn                                                                                                        |
+| `SRC-202` | der Branch existiert auf der Gegenstelle nicht                                                                                 | den Namen bei `--branch` prüfen                                                                                                                                                                   |
+| `SRC-601` | Netzwerk- oder Gegenstellenfehler                                                                                              | später erneut versuchen; Verbindung prüfen                                                                                                                                                        |

@@ -91,15 +91,13 @@ namespaces = ["Shop.Infrastructure", "Shop.Data"]
 
 You do not have to write the file by hand. On the screen **Layers** (left bar; also through the hint in the explorer and on the empty dependency map) CodeSkimr shows the namespaces of the last scan as a tree. Tick the namespaces that belong together (a tick counts with everything below it), name the layer and create it. Reordering, renaming and taking namespaces out is done in the list on the right. **Save and scan again** writes the `[[layers]]` blocks into the `.codeskimr.toml` of your project folder and scans the project again, after which the layers apply. Only these blocks are replaced; everything else in the file stays, and so does `may_use` for layers of the same name. Comments inside the old `[[layers]]` blocks are lost. A Git project has no project folder; add the layers in the repository there. What each layer may use (`may_use`) is set on the screen **Rules**, see [Rules](rules.md). If you leave the screen with an unsaved draft, it is kept: when you come back to the same project and the file has not changed, the draft is back (with a note); another project, a changed file or reloading the page drops it. If the file holds the layers as an inline array (`layers = [ ... ]`), the editor cannot replace them and reports `CFG-109`; write them as `[[layers]]` blocks then.
 
-
-
 ### Letting CodeSkimr suggest layers
 
 ![The window "Suggest layers"](../../screenshots/layers-suggest/layers-suggest-petrol.png)
 
 If you do not know where to start, press **Suggest from dependencies …** on the screen **Layers**. CodeSkimr looks at which namespaces use which, and proposes layers from that: a namespace that uses nothing is in the lowest layer, a namespace that uses only that layer is in the next one, and so on. Dependencies that go in a circle are set aside first, and if there are too many layers, the ones with the fewest references between them are merged (at most six, setting `graph.suggest_max_layers`). The layers are named `layer-1` (the lowest, used by most), `layer-2` and so on; CodeSkimr cannot know what they mean, so rename them.
 
-The window shows the layers with what each may use and the text that would go into the file. The rows with a warning are layers that have a reference to a *higher* layer: after saving, the dependency map would report these as violations, so check them (the circle that was set aside is usually the cause). Namespaces that nothing touches get no layer. **Nothing is saved by looking.** **Take over into the editor** puts the layers into the editor of the screen, where you rename and correct them before **Save and scan again**; **Write into .codeskimr.toml** replaces the layers of the file at once (with `may_use`) and scans again. The console does the same: `codeskimr layers suggest` prints the proposal, `--write` writes it (`codeskimr layers suggest --help` lists the options).
+The window shows the layers with what each may use and the text that would go into the file. The rows with a warning are layers that have a reference to a _higher_ layer: after saving, the dependency map would report these as violations, so check them (the circle that was set aside is usually the cause). Namespaces that nothing touches get no layer. **Nothing is saved by looking.** **Take over into the editor** puts the layers into the editor of the screen, where you rename and correct them before **Save and scan again**; **Write into .codeskimr.toml** replaces the layers of the file at once (with `may_use`) and scans again. The console does the same: `codeskimr layers suggest` prints the proposal, `--write` writes it (`codeskimr layers suggest --help` lists the options).
 
 ## Scope of a project
 
@@ -111,7 +109,7 @@ The tab **Scan** has two lists. "Recent scans" shows the newest runs (how many i
 
 ## ABAP projects (abapGit)
 
-CodeSkimr reads ABAP from **abapGit** repositories: a folder or a Git repository that has the file `.abapgit.xml` in its root and the objects as files below its starting folder (ADR 0113). Add it like any other project; nothing extra has to be set up. ABAP is a language of the *basic tier*: classes, interfaces, methods, functions, forms and modules with position, size, lines of code and complexity, and calls by name. It has no documentation comments and no visibility, and its usages are less exact than those of the full tier (see [Overview](index.md)).
+CodeSkimr reads ABAP from **abapGit** repositories: a folder or a Git repository that has the file `.abapgit.xml` in its root and the objects as files below its starting folder (ADR 0113). Add it like any other project; nothing extra has to be set up. ABAP is a language of the _basic tier_: classes, interfaces, methods, functions, forms and modules with position, size, lines of code and complexity, and calls by name. It has no documentation comments and no visibility, and its usages are less exact than those of the full tier (see [Overview](index.md)).
 
 ![The window "New project" recognises an abapGit repository](../../screenshots/abapgit/abapgit-new-project-petrol.png)
 

@@ -52,11 +52,11 @@ Every usage keeps its mark (verified, unchecked, presumed) and the page shows th
 
 ## Errors
 
-| Code | Meaning | What to do |
-|---|---|---|
-| `PRJ-201` | the project is not registered | add and scan it first |
-| `MCP-203` | the project has not been scanned | scan it |
+| Code      | Meaning                                      | What to do                                                                                          |
+| --------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `PRJ-201` | the project is not registered                | add and scan it first                                                                               |
+| `MCP-203` | the project has not been scanned             | scan it                                                                                             |
 | `EXP-201` | the built export page is missing or unusable | use a program built with the UI (`npm run build` in `web/`, then build the program), check `ui.dir` |
-| `EXP-501` | an export of the project is already running | wait until it has ended |
-| `EXP-502` | more references than `export.max_references` | raise the limit or export a smaller project |
-| `EXP-601` | the file cannot be written | check the path, the rights and the free space |
+| `EXP-501` | an export of the project is already running  | wait until it has ended                                                                             |
+| `EXP-502` | more references than `export.max_references` | raise the limit or export a smaller project                                                         |
+| `EXP-601` | the file cannot be written                   | check the path, the rights and the free space                                                       |

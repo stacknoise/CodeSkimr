@@ -1362,3 +1362,20 @@ pub const FILE_SERIES: &str = "SELECT tp.created, \
     (SELECT COALESCE(MIN(created), 9223372036854775807) FROM file_trend WHERE project_id = ?1) \
     ORDER BY id DESC LIMIT ?3) tp \
     ORDER BY tp.created";
+
+/// The largest files of the newest snapshot of a project with their highest complexity and first
+/// type: project, limit (ADR 0195).
+pub const CODE_MAP_FILES: &str = "SELECT f.path, f.language, f.loc, COALESCE(m.cc_max, 0), \
+    (SELECT MIN(y.symbol_id) FROM symbol_rows s JOIN type_summary y \
+        ON y.snapshot_id = f.snapshot_id AND y.symbol_id = s.id WHERE s.file_id = f.id) \
+    FROM files f \
+    LEFT JOIN (SELECT r.file_id AS file_id, CAST(MAX(x.value) AS INTEGER) AS cc_max \
+        FROM symbol_rows r JOIN metric_rows x ON x.symbol_id = r.id AND x.kind = 'cc' \
+        WHERE r.kind IN ('function', 'method', 'constructor') GROUP BY r.file_id) m \
+        ON m.file_id = f.id \
+    WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+    ORDER BY f.loc DESC, f.path LIMIT ?2";
+/// The number of files, their lines and the id of the newest snapshot of a project: project.
+pub const CODE_MAP_TOTALS: &str = "SELECT COUNT(*), COALESCE(SUM(loc), 0), \
+    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) FROM files \
+    WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)";

@@ -4,27 +4,27 @@ CodeSkimr scans code repositories and turns them into navigable documentation: a
 
 CodeSkimr scannt Code-Repositories und macht sie als Dokumentation navigierbar: Browser-Oberfläche, Kommandozeile, REST-Schnittstelle und MCP-Server für Code-Agenten.
 
-| | English | Deutsch |
-|---|---|---|
-| Overview / Übersicht | [en/index.md](en/index.md) | [de/index.md](de/index.md) |
-| Installation | [en/installation.md](en/installation.md) | [de/installation.md](de/installation.md) |
-| Projects and scan / Projekte und Scan | [en/projects-and-scan.md](en/projects-and-scan.md) | [de/projekte-und-scan.md](de/projekte-und-scan.md) |
-| Explorer and search / Explorer und Suche | [en/explorer.md](en/explorer.md) | [de/explorer.md](de/explorer.md) |
-| Dependency map / Abhängigkeitskarte | [en/dependency-map.md](en/dependency-map.md) | [de/abhaengigkeitskarte.md](de/abhaengigkeitskarte.md) |
-| Usages / Verwendungen | [en/usages.md](en/usages.md) | [de/verwendungen.md](de/verwendungen.md) |
-| Statistics / Statistik | [en/statistics.md](en/statistics.md) | [de/statistik.md](de/statistik.md) |
-| Background processes / Hintergrundprozesse | [en/background-processes.md](en/background-processes.md) | [de/hintergrundprozesse.md](de/hintergrundprozesse.md) |
-| Change / Änderung | [en/change.md](en/change.md) | [de/aenderung.md](de/aenderung.md) |
-| Rules and layers / Regeln und Schichten | [en/rules.md](en/rules.md) | [de/regeln.md](de/regeln.md) |
-| Bridges / Brücken | [en/bridges.md](en/bridges.md) | [de/bruecken.md](de/bruecken.md) |
-| Notes, tasks, critical marks / Notizen, Aufgaben, kritische Markierungen | [en/annotations.md](en/annotations.md) | [de/anmerkungen.md](de/anmerkungen.md) |
-| Design patterns / Entwurfsmuster | [en/patterns.md](en/patterns.md) | [de/entwurfsmuster.md](de/entwurfsmuster.md) |
-| Language indexers / Sprach-Indexer | [en/indexers.md](en/indexers.md) | [de/indexer.md](de/indexer.md) |
-| MCP setup / MCP einrichten | [en/mcp.md](en/mcp.md) | [de/mcp.md](de/mcp.md) |
-| PR comment / PR-Kommentar | [en/pr-comment.md](en/pr-comment.md) | [de/pr-comment.md](de/pr-comment.md) |
-| Sources and credentials / Quellen und Zugangsdaten | [en/sources-and-credentials.md](en/sources-and-credentials.md) | [de/quellen-und-zugangsdaten.md](de/quellen-und-zugangsdaten.md) |
-| HTML export / HTML-Export | [en/export.md](en/export.md) | [de/export.md](de/export.md) |
-| Error codes / Fehlercodes | [en/errors.md](en/errors.md) | [de/fehler.md](de/fehler.md) |
+|                                                                          | English                                                        | Deutsch                                                          |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Overview / Übersicht                                                     | [en/index.md](en/index.md)                                     | [de/index.md](de/index.md)                                       |
+| Installation                                                             | [en/installation.md](en/installation.md)                       | [de/installation.md](de/installation.md)                         |
+| Projects and scan / Projekte und Scan                                    | [en/projects-and-scan.md](en/projects-and-scan.md)             | [de/projekte-und-scan.md](de/projekte-und-scan.md)               |
+| Explorer and search / Explorer und Suche                                 | [en/explorer.md](en/explorer.md)                               | [de/explorer.md](de/explorer.md)                                 |
+| Dependency map / Abhängigkeitskarte                                      | [en/dependency-map.md](en/dependency-map.md)                   | [de/abhaengigkeitskarte.md](de/abhaengigkeitskarte.md)           |
+| Usages / Verwendungen                                                    | [en/usages.md](en/usages.md)                                   | [de/verwendungen.md](de/verwendungen.md)                         |
+| Statistics / Statistik                                                   | [en/statistics.md](en/statistics.md)                           | [de/statistik.md](de/statistik.md)                               |
+| Background processes / Hintergrundprozesse                               | [en/background-processes.md](en/background-processes.md)       | [de/hintergrundprozesse.md](de/hintergrundprozesse.md)           |
+| Change / Änderung                                                        | [en/change.md](en/change.md)                                   | [de/aenderung.md](de/aenderung.md)                               |
+| Rules and layers / Regeln und Schichten                                  | [en/rules.md](en/rules.md)                                     | [de/regeln.md](de/regeln.md)                                     |
+| Bridges / Brücken                                                        | [en/bridges.md](en/bridges.md)                                 | [de/bruecken.md](de/bruecken.md)                                 |
+| Notes, tasks, critical marks / Notizen, Aufgaben, kritische Markierungen | [en/annotations.md](en/annotations.md)                         | [de/anmerkungen.md](de/anmerkungen.md)                           |
+| Design patterns / Entwurfsmuster                                         | [en/patterns.md](en/patterns.md)                               | [de/entwurfsmuster.md](de/entwurfsmuster.md)                     |
+| Language indexers / Sprach-Indexer                                       | [en/indexers.md](en/indexers.md)                               | [de/indexer.md](de/indexer.md)                                   |
+| MCP setup / MCP einrichten                                               | [en/mcp.md](en/mcp.md)                                         | [de/mcp.md](de/mcp.md)                                           |
+| PR comment / PR-Kommentar                                                | [en/pr-comment.md](en/pr-comment.md)                           | [de/pr-comment.md](de/pr-comment.md)                             |
+| Sources and credentials / Quellen und Zugangsdaten                       | [en/sources-and-credentials.md](en/sources-and-credentials.md) | [de/quellen-und-zugangsdaten.md](de/quellen-und-zugangsdaten.md) |
+| HTML export / HTML-Export                                                | [en/export.md](en/export.md)                                   | [de/export.md](de/export.md)                                     |
+| Error codes / Fehlercodes                                                | [en/errors.md](en/errors.md)                                   | [de/fehler.md](de/fehler.md)                                     |
 
 The manual describes what the program does today. Where a feature is planned but not built yet, the text says so. Technical background for developers lives in the other files of `docs/`.
 

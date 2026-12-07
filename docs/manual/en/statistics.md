@@ -10,13 +10,13 @@ Four numbers (symbols, usages, symbols without a usage, functions above the comp
 
 ## The rankings
 
-| Tab | Shows | Sorted by |
-|---|---|---|
-| Most used | types and functions that others use | certain usages (or all, the upper bound) |
-| No usage found | symbols for which the scan found no usage | assessment, then file and name |
-| Complexity | functions and methods | cyclomatic complexity |
-| Size | types and functions | lines of code |
-| Coupling | types and functions that have the value (in practice types) | how many others they depend on (Ce) |
+| Tab            | Shows                                                       | Sorted by                                |
+| -------------- | ----------------------------------------------------------- | ---------------------------------------- |
+| Most used      | types and functions that others use                         | certain usages (or all, the upper bound) |
+| No usage found | symbols for which the scan found no usage                   | assessment, then file and name           |
+| Complexity     | functions and methods                                       | cyclomatic complexity                    |
+| Size           | types and functions                                         | lines of code                            |
+| Coupling       | types and functions that have the value (in practice types) | how many others they depend on (Ce)      |
 
 Filters: kind (all, types, functions; not on the complexity tab, which holds functions only) and language. "Show all" on a card of types opens the ranking cut to types. Select a row and the panel at the right shows its numbers. `Enter` or a double click opens the symbol in the explorer, `U` shows its usages, the arrow keys move the selection.
 
@@ -71,3 +71,9 @@ The tab "Hotspots" shows which files change often and are complex at the same ti
 "Changed" means that the file had other content in a scan than in the scan before. CodeSkimr does not read the history of Git. A scan in which nothing changed counts for no file, and a renamed or moved file starts a new history.
 
 The history of the files is collected with every scan and stays after the old snapshots are deleted. The picture appears as soon as at least five scans have recorded it; until then the tab says how many there are. The time span is the last 10, 30 or 100 scans. "Table" shows the same files as a sortable list with the changes, the complexity now and at the start of the time span, the lines and the trend ("gets harder", "gets easier", "unchanged"). The panel at the right shows the numbers of the selected file, its rank, and the complexity over the scans with a mark for every scan in which it changed. The name of a file opens its first type in the explorer.
+
+## Code map
+
+The tab "Code map" shows the whole project at a glance. Every file is an area, and the files are grouped by folder (the first two folders of the path; a file in no folder stands in the group "."). The size of an area is the number of lines of the file, the colour is the highest cyclomatic complexity of its functions and methods, in six steps relative to the limit (`metrics.cyclomatic_medium_max`): the darker the area, the harder the file. The legend above the picture names the steps. Large areas show the name of the file, the tooltip of every area names the file with its lines and complexity. Test files count as well.
+
+Select an area with a click, or with Tab and `Enter`. The panel at the right shows the path, the lines, the complexity against the limit and the folder group; the button opens the first type of the file in the explorer. The colour "Violations" is greyed out; it follows in a later version. Only the 2000 largest files are drawn; a note names the lines of the others.

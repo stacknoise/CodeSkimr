@@ -245,7 +245,7 @@ export function matrixMarkdown(
 }
 
 /** The filled cells, in the order of the rows and columns. */
-function filledCells(model: MatrixModel): MatrixCell[] {
+export function filledCells(model: MatrixModel): MatrixCell[] {
   return model.modules.flatMap((from) =>
     model.modules.flatMap((to) => cellAt(model, from, to) ?? []),
   );

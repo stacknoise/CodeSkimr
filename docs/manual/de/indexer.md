@@ -14,14 +14,14 @@ Ohne Typinformation ist das Finden der Verwendungen eines Namens Raten. CodeSkim
 
 CodeSkimr **lädt nie einen Indexer herunter oder installiert ihn** und führt nie ein Paket aus dem Netz aus (kein `npx`). Sie installieren den Indexer für jede Sprache, die Sie nutzen, so wie Sie den Compiler installieren. Der Grund: Ein Indexer braucht ohnehin die Abhängigkeiten Ihres Projekts und ein passendes SDK (Paketwiederherstellung, `node_modules`, eine Python-Umgebung, den Gradle- oder Maven-Build), und die kann nur Sie bereitstellen.
 
-| Sprache | Indexer | Zusätzlich nötig |
-|---|---|---|
-| C# | `scip-dotnet` (`dotnet tool install --global scip-dotnet`) | das .NET SDK, das das Projekt verlangt (`global.json`), wiederhergestellte Pakete |
-| TypeScript, JavaScript | `scip-typescript` (`npm install --global @sourcegraph/scip-typescript`) | Node.js (`.nvmrc`), installierte `node_modules` |
-| Python | `scip-python` (`npm install --global @sourcegraph/scip-python`) | Node.js, die Python-Umgebung des Projekts |
-| Rust | `rust-analyzer` (`rustup component add rust-analyzer`) | Cargo und die Werkzeugkette, die das Projekt verlangt (`rust-toolchain.toml`) |
-| Java, Kotlin | `scip-java` (siehe seine Installationsanleitung) | ein JDK, der Maven- oder Gradle-Build des Projekts |
-| ABAP | `abaplint` (`npm install --global --ignore-scripts @abaplint/core@2.120.132`; CodeSkimr startet es mit einem eigenen kleinen Skript) | Node.js 22.13 oder neuer; vom Projekt wird nichts gebaut oder wiederhergestellt |
+| Sprache                | Indexer                                                                                                                              | Zusätzlich nötig                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| C#                     | `scip-dotnet` (`dotnet tool install --global scip-dotnet`)                                                                           | das .NET SDK, das das Projekt verlangt (`global.json`), wiederhergestellte Pakete |
+| TypeScript, JavaScript | `scip-typescript` (`npm install --global @sourcegraph/scip-typescript`)                                                              | Node.js (`.nvmrc`), installierte `node_modules`                                   |
+| Python                 | `scip-python` (`npm install --global @sourcegraph/scip-python`)                                                                      | Node.js, die Python-Umgebung des Projekts                                         |
+| Rust                   | `rust-analyzer` (`rustup component add rust-analyzer`)                                                                               | Cargo und die Werkzeugkette, die das Projekt verlangt (`rust-toolchain.toml`)     |
+| Java, Kotlin           | `scip-java` (siehe seine Installationsanleitung)                                                                                     | ein JDK, der Maven- oder Gradle-Build des Projekts                                |
+| ABAP                   | `abaplint` (`npm install --global --ignore-scripts @abaplint/core@2.120.132`; CodeSkimr startet es mit einem eigenen kleinen Skript) | Node.js 22.13 oder neuer; vom Projekt wird nichts gebaut oder wiederhergestellt   |
 
 Go, PHP und Ruby (Basis-Stufe) sowie C und C++ (volle Stufe, Ebene 2 folgt später) haben keine Ebene 2; ihre Verwendungen bleiben ungeprüft. ABAP nutzt abaplint, das die Dateien liest und keinen Code des Projekts ausführt; Node.js startet mit seinem Berechtigungsmodell (Projekt lesen, den Index schreiben, kein Kindprozess), das Netz ist aber nicht eingeschränkt. Jeder Indexer hat eine Mindestversion, die die Prüfung unten meldet.
 
@@ -77,16 +77,16 @@ Was auch schiefgeht: Der Scan ist fertig, und Ebene 1 bleibt. Ein fehlschlagende
 
 Jeder Lauf ist begrenzt; ein Indexer, der eine Grenze überschreitet, wird samt allen Kindprozessen beendet, und Ebene 1 bleibt. Die Werte stehen in der Datei `config/default.toml` im Quellcode-Repository, Abschnitt `[level2]` (Sie können sie in Ihrer Benutzerkonfiguration setzen):
 
-| Einstellung | Vorgabe | Fehler |
-|---|---|---|
-| `timeout_seconds` | 900 | `RES-502` |
-| `max_memory_mb` (ganzer Prozessbaum) | 4096 | `RES-504` |
-| `indexer_memory_mb.<Indexer>` (Speichergrenze eines einzelnen Indexers, im Abschnitt `[level2.indexer_memory_mb]`; `0` folgt `max_memory_mb`) | 0 | `RES-504` |
-| `max_output_bytes` (Konsole und Dateien) | 512 MiB | `RES-503` |
-| `max_index_bytes` (größter gelesener Index) | 256 MiB | `RES-501` |
-| `min_mapped` (Anteil der Projekt-Vorkommen, der zuordenbar sein muss) | 0,5 | `RES-302` |
-| `min_project_uses` (wenigste Verwendungen von Projekt-Symbolen, ab denen Ebene 2 ein Urteil abgibt; 0 schaltet es ab) | 20 | `RES-305` (Hinweis, kein Fehler) |
-| `max_created_symbols` (Höchstzahl der Symbole, die Ebene 2 selbst anlegt, z. B. durch Makros erzeugte Typen) | 100000 | `RES-303` |
+| Einstellung                                                                                                                                   | Vorgabe | Fehler                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------- |
+| `timeout_seconds`                                                                                                                             | 900     | `RES-502`                        |
+| `max_memory_mb` (ganzer Prozessbaum)                                                                                                          | 4096    | `RES-504`                        |
+| `indexer_memory_mb.<Indexer>` (Speichergrenze eines einzelnen Indexers, im Abschnitt `[level2.indexer_memory_mb]`; `0` folgt `max_memory_mb`) | 0       | `RES-504`                        |
+| `max_output_bytes` (Konsole und Dateien)                                                                                                      | 512 MiB | `RES-503`                        |
+| `max_index_bytes` (größter gelesener Index)                                                                                                   | 256 MiB | `RES-501`                        |
+| `min_mapped` (Anteil der Projekt-Vorkommen, der zuordenbar sein muss)                                                                         | 0,5     | `RES-302`                        |
+| `min_project_uses` (wenigste Verwendungen von Projekt-Symbolen, ab denen Ebene 2 ein Urteil abgibt; 0 schaltet es ab)                         | 20      | `RES-305` (Hinweis, kein Fehler) |
+| `max_created_symbols` (Höchstzahl der Symbole, die Ebene 2 selbst anlegt, z. B. durch Makros erzeugte Typen)                                  | 100000  | `RES-303`                        |
 
 Ein großes TypeScript-Projekt braucht viel mehr Speicher als die anderen Indexer. Deshalb können Sie einem Indexer über seinen Namen eine eigene Grenze geben (`rust-analyzer`, `scip-dotnet`, `scip-java`, `scip-python`, `scip-typescript`; TypeScript, JavaScript und TSX teilen sich `scip-typescript`, Java und Kotlin `scip-java`), zum Beispiel in Ihrer Benutzerkonfiguration:
 

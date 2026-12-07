@@ -12,14 +12,14 @@ Without type information, finding the usages of a name is guesswork. CodeSkimr t
 
 CodeSkimr **never downloads or installs** an indexer and never runs a package from the network (no `npx`). You install the indexer for each language you use, the way you install the compiler. The reason: an indexer needs your project's own dependencies and a matching SDK anyway (package restore, `node_modules`, a Python environment, the Gradle or Maven build), and only you can provide those.
 
-| Language | Indexer | Also needed |
-|---|---|---|
-| C# | `scip-dotnet` (`dotnet tool install --global scip-dotnet`) | the .NET SDK the project asks for (`global.json`), restored packages |
-| TypeScript, JavaScript | `scip-typescript` (`npm install --global @sourcegraph/scip-typescript`) | Node.js (`.nvmrc`), installed `node_modules` |
-| Python | `scip-python` (`npm install --global @sourcegraph/scip-python`) | Node.js, the Python environment of the project |
-| Rust | `rust-analyzer` (`rustup component add rust-analyzer`) | Cargo and the toolchain the project asks for (`rust-toolchain.toml`) |
-| Java, Kotlin | `scip-java` (see its installation guide) | a JDK, the Maven or Gradle build of the project |
-| ABAP | `abaplint` (`npm install --global --ignore-scripts @abaplint/core@2.120.132`; CodeSkimr runs it with its own small script) | Node.js 22.13 or newer; nothing of the project is built or restored |
+| Language               | Indexer                                                                                                                    | Also needed                                                          |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| C#                     | `scip-dotnet` (`dotnet tool install --global scip-dotnet`)                                                                 | the .NET SDK the project asks for (`global.json`), restored packages |
+| TypeScript, JavaScript | `scip-typescript` (`npm install --global @sourcegraph/scip-typescript`)                                                    | Node.js (`.nvmrc`), installed `node_modules`                         |
+| Python                 | `scip-python` (`npm install --global @sourcegraph/scip-python`)                                                            | Node.js, the Python environment of the project                       |
+| Rust                   | `rust-analyzer` (`rustup component add rust-analyzer`)                                                                     | Cargo and the toolchain the project asks for (`rust-toolchain.toml`) |
+| Java, Kotlin           | `scip-java` (see its installation guide)                                                                                   | a JDK, the Maven or Gradle build of the project                      |
+| ABAP                   | `abaplint` (`npm install --global --ignore-scripts @abaplint/core@2.120.132`; CodeSkimr runs it with its own small script) | Node.js 22.13 or newer; nothing of the project is built or restored  |
 
 Go, PHP and Ruby (basic tier) and C and C++ (full tier, level 2 follows later) have no level 2; their usages stay unchecked. ABAP runs abaplint, which reads the files and runs no code of the project; Node.js starts with its permission model (read the project, write the index, no child process), but the network is not restricted. Every indexer has a minimum version, which the check below reports.
 
@@ -41,7 +41,7 @@ A tool is `ready`, `missing` (not on the `PATH`), `not_runnable` (found, but its
 
 Running an indexer runs the build tools of your project, which is project code. So it is opt-in, in two steps, and only you, the local owner, can do them:
 
-1. **Enable it** in your user configuration (`config.toml`): 
+1. **Enable it** in your user configuration (`config.toml`):
 
    ```toml
    [level2]
@@ -75,16 +75,16 @@ Whatever goes wrong, the scan has finished and level 1 stays. A failing indexer,
 
 Every run is limited; an indexer that exceeds a limit is stopped together with all its child processes and level 1 stays. The values are in the file `config/default.toml` of the source repository, section `[level2]` (you can set them in your user configuration):
 
-| Setting | Default | Error |
-|---|---|---|
-| `timeout_seconds` | 900 | `RES-502` |
-| `max_memory_mb` (whole process tree) | 4096 | `RES-504` |
-| `indexer_memory_mb.<indexer>` (memory limit of one indexer, in section `[level2.indexer_memory_mb]`; `0` follows `max_memory_mb`) | 0 | `RES-504` |
-| `max_output_bytes` (console and files) | 512 MiB | `RES-503` |
-| `max_index_bytes` (largest index that is read) | 256 MiB | `RES-501` |
-| `min_mapped` (share of project occurrences that must map) | 0.5 | `RES-302` |
-| `min_project_uses` (fewest uses of project symbols for level 2 to give a verdict; 0 turns it off) | 20 | `RES-305` (a hint, no error) |
-| `max_created_symbols` (most symbols that level 2 creates itself, e.g. types a macro generates) | 100000 | `RES-303` |
+| Setting                                                                                                                           | Default | Error                        |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------- |
+| `timeout_seconds`                                                                                                                 | 900     | `RES-502`                    |
+| `max_memory_mb` (whole process tree)                                                                                              | 4096    | `RES-504`                    |
+| `indexer_memory_mb.<indexer>` (memory limit of one indexer, in section `[level2.indexer_memory_mb]`; `0` follows `max_memory_mb`) | 0       | `RES-504`                    |
+| `max_output_bytes` (console and files)                                                                                            | 512 MiB | `RES-503`                    |
+| `max_index_bytes` (largest index that is read)                                                                                    | 256 MiB | `RES-501`                    |
+| `min_mapped` (share of project occurrences that must map)                                                                         | 0.5     | `RES-302`                    |
+| `min_project_uses` (fewest uses of project symbols for level 2 to give a verdict; 0 turns it off)                                 | 20      | `RES-305` (a hint, no error) |
+| `max_created_symbols` (most symbols that level 2 creates itself, e.g. types a macro generates)                                    | 100000  | `RES-303`                    |
 
 A large TypeScript project needs far more memory than the other indexers. So you can give one indexer a limit of its own by its name (`rust-analyzer`, `scip-dotnet`, `scip-java`, `scip-python`, `scip-typescript`; TypeScript, JavaScript and TSX share `scip-typescript`, Java and Kotlin share `scip-java`), for example in your user configuration:
 

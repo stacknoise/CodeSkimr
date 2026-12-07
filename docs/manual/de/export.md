@@ -52,11 +52,11 @@ Jede Verwendung behält ihre Markierung (geprüft, ungeprüft, vermutet), und di
 
 ## Fehler
 
-| Code | Bedeutung | Was tun |
-|---|---|---|
-| `PRJ-201` | das Projekt ist nicht eingetragen | zuerst eintragen und scannen |
-| `MCP-203` | das Projekt wurde nicht gescannt | scannen |
+| Code      | Bedeutung                                           | Was tun                                                                                                          |
+| --------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `PRJ-201` | das Projekt ist nicht eingetragen                   | zuerst eintragen und scannen                                                                                     |
+| `MCP-203` | das Projekt wurde nicht gescannt                    | scannen                                                                                                          |
 | `EXP-201` | die gebaute Export-Seite fehlt oder ist unbrauchbar | Programm mit gebauter Oberfläche verwenden (`npm run build` in `web/`, dann das Programm bauen), `ui.dir` prüfen |
-| `EXP-501` | für das Projekt läuft schon ein Export | warten, bis er beendet ist |
-| `EXP-502` | mehr Verweise als `export.max_references` | Grenze erhöhen oder ein kleineres Projekt exportieren |
-| `EXP-601` | die Datei kann nicht geschrieben werden | Pfad, Rechte und freien Platz prüfen |
+| `EXP-501` | für das Projekt läuft schon ein Export              | warten, bis er beendet ist                                                                                       |
+| `EXP-502` | mehr Verweise als `export.max_references`           | Grenze erhöhen oder ein kleineres Projekt exportieren                                                            |
+| `EXP-601` | die Datei kann nicht geschrieben werden             | Pfad, Rechte und freien Platz prüfen                                                                             |

@@ -35,11 +35,11 @@ Stellen, die ein Symbol nur über eine [Brücken-Regel](bruecken.md) nutzen, ste
 
 CodeSkimr findet Verwendungen auf zwei Wegen. **Ebene 1** löst Namen ohne Typinformation auf: schnell, braucht nichts Installiertes, kann aber Verwendungen übersehen und falsche enthalten. **Ebene 2** übernimmt das Ergebnis des Werkzeugs der Sprache, das die Typen kennt ([Sprach-Indexer](indexer.md)). Jeder Treffer sagt, woher er stammt:
 
-| Markierung | Bedeutung |
-|---|---|
-| **geprüft** | Ebene 2 hat ihn geliefert; er ist so verlässlich wie das Werkzeug der Sprache |
-| **ungeprüft** | nur per Name gefunden; **nicht** von einem Compiler oder Indexer geprüft, kann falsch sein |
-| **vermutet** | Ebene 1 ist selbst unsicher (mehrere Symbole passen, oder der Aufruf läuft über eine Schnittstelle); ein ungeprüfter Treffer mit geringerem Wert |
+| Markierung    | Bedeutung                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **geprüft**   | Ebene 2 hat ihn geliefert; er ist so verlässlich wie das Werkzeug der Sprache                                                                    |
+| **ungeprüft** | nur per Name gefunden; **nicht** von einem Compiler oder Indexer geprüft, kann falsch sein                                                       |
+| **vermutet**  | Ebene 1 ist selbst unsicher (mehrere Symbole passen, oder der Aufruf läuft über eine Schnittstelle); ein ungeprüfter Treffer mit geringerem Wert |
 
 Geprüfte Treffer stehen zuerst. Das Seitenfeld zählt die drei getrennt („N Stellen geprüft, M ungeprüft, davon K vermutet“).
 
