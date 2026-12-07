@@ -169,7 +169,7 @@ async fn events(
     (parts, on_text): Sink<'_>,
 ) -> Result<Outcome, CodedError> {
     let mut lines = Lines::default();
-    let mut read = 0_usize;
+    let mut read = usize::default();
     let mut last = String::new();
     while !parts.complete() {
         let Some(chunk) = within(idle, response.chunk()).await? else {

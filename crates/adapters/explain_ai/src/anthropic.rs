@@ -45,8 +45,8 @@ struct Block {
 /// One event of an answer that arrives in parts.
 #[derive(Deserialize)]
 struct Event {
-    #[serde(rename = "type", default)]
-    kind: String,
+    #[serde(default)]
+    r#type: String,
     #[serde(default)]
     message: Option<Reply>,
     #[serde(default)]
@@ -65,8 +65,8 @@ struct Delta {
 
 #[derive(Deserialize)]
 struct Failure {
-    #[serde(rename = "type", default)]
-    kind: String,
+    #[serde(default)]
+    r#type: String,
 }
 
 /// The answer of Anthropic as it arrives in parts.
@@ -82,7 +82,7 @@ impl Parts for AnthropicParts {
     fn data(&mut self, payload: &str) -> Result<(), CodedError> {
         let event: Event = serde_json::from_str(payload)
             .map_err(|_| CodedError::new(ErrorCode::AiProviderRefused))?;
-        match event.kind.as_str() {
+        match event.r#type.as_str() {
             EVENT_MESSAGE_START => {
                 self.model = event
                     .message
@@ -116,7 +116,7 @@ impl Parts for AnthropicParts {
 /// An overloaded service is worth another try, any other error is a refusal.
 fn failure(error: Option<&Failure>) -> CodedError {
     CodedError::new(
-        if error.is_some_and(|error| error.kind == ERROR_OVERLOADED) {
+        if error.is_some_and(|error| error.r#type == ERROR_OVERLOADED) {
             ErrorCode::AiProviderUnreachable
         } else {
             ErrorCode::AiProviderRefused

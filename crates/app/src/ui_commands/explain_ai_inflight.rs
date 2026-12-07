@@ -58,10 +58,12 @@ impl AiInflight {
     /// `EXPLAIN_AI_PARTIAL_MAX_BYTES`.
     pub fn set_partial(&self, key: &str, text: &str) {
         if let Some(running) = self.lock().get_mut(key) {
-            let mut end = text.len().min(EXPLAIN_AI_PARTIAL_MAX_BYTES);
-            while !text.is_char_boundary(end) {
-                end -= 1;
-            }
+            let end = text
+                .char_indices()
+                .map(|(start, letter)| start + letter.len_utf8())
+                .take_while(|end| *end <= EXPLAIN_AI_PARTIAL_MAX_BYTES)
+                .last()
+                .unwrap_or_default();
             text.get(..end)
                 .unwrap_or_default()
                 .clone_into(&mut running.text);
