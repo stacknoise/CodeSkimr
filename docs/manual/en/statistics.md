@@ -74,6 +74,8 @@ The history of the files is collected with every scan and stays after the old sn
 
 ## Code map
 
+![The code map of the files by lines and complexity](../../screenshots/code-map/code-map-petrol.png)
+
 The tab "Code map" shows the whole project at a glance. Every file is an area, and the files are grouped by folder (the first two folders of the path; a file in no folder stands in the group "."). The size of an area is the number of lines of the file, the colour is the highest cyclomatic complexity of its functions and methods, in six steps relative to the limit (`metrics.cyclomatic_medium_max`): the darker the area, the harder the file. The legend above the picture names the steps. Large areas show the name of the file, the tooltip of every area names the file with its lines and complexity. Test files count as well.
 
 Select an area with a click, or with Tab and `Enter`. The panel at the right shows the path, the lines, the complexity against the limit and the folder group; the button opens the first type of the file in the explorer. The colour "Violations" is greyed out; it follows in a later version. Only the 2000 largest files are drawn; a note names the lines of the others.

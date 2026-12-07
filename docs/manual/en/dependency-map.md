@@ -55,6 +55,8 @@ The dropdown "Level" next to the switch "View" lets the matrix and the bundled v
 
 ## Bundled edges
 
+![The bundled edges of the modules](../../screenshots/bundled/bundled-petrol.png)
+
 The third entry of the switch "View" shows the **bundled edges** (ADR 0193), for the level "Modules". The modules stand on a circle, grouped by layer with an arc for each layer. A line is a dependency between two modules; lines with a similar path run as one strand through the middle, so a large project does not turn into a tangle. The slider "Smoothing of the bundles" goes from loose lines to tight strands.
 
 Choose a module, in the picture or in the list at the right, and the lines stand out: what it uses, what uses it, and every violation of the layers (red, always visible); the rest is faded. The panel names whom the module uses, who uses it, the number of violations, a cycle, and its strongest relations; a press on one of them chooses the module on the other side. "Only violations" shows just the red lines. The picture is good for the overall shape; for exact numbers use the matrix.

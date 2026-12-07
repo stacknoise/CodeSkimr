@@ -1,4 +1,4 @@
-// The pictures of the code: the matrix of the modules, the layers as bands, the sequence diagram of a
+// The pictures of the code: the bundled edges, the code map, the matrix of the modules, the layers as bands, the sequence diagram of a
 // method and the hotspots of the statistics (ADR 0192, 0196, 0197, 0194).
 // Runs after the other screens on purpose: the worker shares one server (see projects.spec.ts).
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/matrix, layers-picture, sequence and hotspots.
@@ -27,6 +27,8 @@ const MATRIX = path.join(ROOT, "docs/screenshots/matrix");
 const BANDS = path.join(ROOT, "docs/screenshots/layers-picture");
 const SEQUENCE = path.join(ROOT, "docs/screenshots/sequence");
 const HOTSPOTS = path.join(ROOT, "docs/screenshots/hotspots");
+const BUNDLED = path.join(ROOT, "docs/screenshots/bundled");
+const CODE_MAP = path.join(ROOT, "docs/screenshots/code-map");
 
 const SOURCE = [
   "namespace Shop;",
@@ -67,6 +69,19 @@ inEachTheme("shows the modules as a matrix", async (page, harness, info, theme) 
     .first()
     .click();
   await shot(page, MATRIX, `matrix-${theme}`, info);
+});
+
+inEachTheme("shows the modules as bundled edges", async (page, harness, info, theme) => {
+  const row = await addLayeredProject(page, harness, `bundled${theme}`);
+  await row.click({ position: { x: 4, y: 4 } });
+  await openInExplorer(page);
+  await page.getByRole("link", { name: "Dependencies" }).click();
+  await page.getByRole("button", { name: "Modules", exact: true }).click();
+  await page.getByLabel("View", { exact: true }).selectOption({ label: "Bundled" });
+  await expect(page.getByRole("img", { name: /Bundled dependencies/ })).toBeVisible({
+    timeout: SCAN_MS,
+  });
+  await shot(page, BUNDLED, `bundled-${theme}`, info);
 });
 
 inEachTheme("draws the layers as bands", async (page, harness, info, theme) => {
@@ -127,4 +142,15 @@ inEachTheme("shows the hotspots of the statistics", async (page, harness, info, 
     timeout: SCAN_MS,
   });
   await shot(page, HOTSPOTS, `hotspots-${theme}`, info);
+});
+
+inEachTheme("shows the code map of the statistics", async (page, harness, info, theme) => {
+  const row = await addScannedProject(page, harness, `codemap${theme}`, SOURCE);
+  await row.click({ position: { x: 4, y: 4 } });
+  await page.getByRole("link", { name: "Statistics" }).click();
+  await page.getByRole("tab", { name: "Code map" }).click();
+  await expect(page.getByRole("group", { name: /Code map of the files/ })).toBeVisible({
+    timeout: SCAN_MS,
+  });
+  await shot(page, CODE_MAP, `code-map-${theme}`, info);
 });
