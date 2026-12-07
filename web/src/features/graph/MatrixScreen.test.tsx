@@ -127,4 +127,58 @@ describe("the matrix view", () => {
     expect(matrix).toBeDisabled();
     expect(matrix).toHaveAttribute("title", expect.stringContaining("Choose the level"));
   });
+
+  describe("for many modules", () => {
+    const many = (name: string, layer = "app") => ({ ...module(name, layer), files: 1 });
+    const BIG = {
+      ...MODULES,
+      links: [
+        {
+          from: "app.ui.u0",
+          to: "app.core.m0",
+          count: 3,
+          violates_layering: false,
+          in_cycle: false,
+        },
+        {
+          from: "app.ui.u1",
+          to: "app.core.m1",
+          count: 4,
+          violates_layering: false,
+          in_cycle: false,
+        },
+      ],
+      modules: [
+        ...Array.from({ length: 12 }, (_, at) => many(`app.core.m${at}`)),
+        ...Array.from({ length: 10 }, (_, at) => many(`app.ui.u${at}`)),
+      ],
+    };
+    const startBig = () => {
+      serve({ "projects.list": () => answer([ROW]), "graph.modules": () => answer(BIG) });
+      render(() => <GraphScreen />);
+    };
+
+    it("starts with the folders closed, adds up the uses and opens a folder by its head", async () => {
+      startBig();
+      const grid = await screen.findByRole("table", { name: "Dependency matrix of the modules" });
+      expect(within(grid).getAllByRole("row")).toHaveLength(3);
+      fireEvent.click(within(grid).getAllByRole("button", { name: /Open the folder app.ui/ })[0]!);
+      expect(within(grid).getAllByRole("row").length).toBeGreaterThan(10);
+      expect(
+        within(grid).getByRole("button", { name: "app.ui.u0 uses app.core: 3" }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows the name and the path apart and puts a module in the focus", async () => {
+      startBig();
+      await screen.findByRole("table");
+      fireEvent.click(screen.getAllByRole("button", { name: /Open the folder app.ui/ })[0]!);
+      const head = await screen.findAllByRole("button", { name: "Focus on app.ui.u0" });
+      expect(head[0]).toHaveTextContent("u0");
+      fireEvent.click(head[0]!);
+      expect(await screen.findByText(/2 of 22 modules: app.ui.u0/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Show the whole matrix" }));
+      expect(screen.queryByText(/of 22 modules: /)).not.toBeInTheDocument();
+    });
+  });
 });

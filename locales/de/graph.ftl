@@ -152,3 +152,27 @@ graph-matrix-cell-violation = { $from } nutzt { $to }: { $count }, Verstoß
 graph-matrix-cell-cycle = { $from } nutzt { $to }: { $count }, im Zyklus
 graph-matrix-collapse = Diese Schicht einklappen
 graph-matrix-expand = Diese Schicht wieder zeigen
+
+# Die Matrix für große Projekte (ADR 0198, Mocks 84 bis 86).
+graph-matrix-fold = Nach Ordnern gruppieren
+graph-matrix-fold-off = Die Ordner gelten nur, solange „Nach Ordnern gruppieren“ an ist und kein Modul im Fokus steht.
+graph-matrix-only-used = Nur Module mit Beziehungen
+graph-matrix-open-all = Alle Ordner aufklappen
+graph-matrix-close-all = Alle Ordner zuklappen
+graph-matrix-folder-close = Ordner { $path } zuklappen
+graph-matrix-folder-open = Ordner { $path } aufklappen ({ $count } Module)
+graph-matrix-cell-tip = { $from } nutzt { $to }: { $count }
+graph-matrix-zoom = Zoom
+graph-matrix-zoom-value = { $percent } %
+graph-matrix-mode = Zeigen
+graph-matrix-mode-all = Ganze Matrix
+graph-matrix-mode-focus = Fokus auf ein Modul
+graph-matrix-focus-none = Klicke auf den Namen eines Moduls im Zeilen- oder Spaltenkopf oder wähle ein Feld, um das Modul festzulegen.
+graph-matrix-focus-head = Fokus auf { $name }
+graph-matrix-focus-button = Fokus auf { $name }
+graph-matrix-focus-summary = { $shown } von { $all } Modulen: { $name }, was es nutzt und wer es nutzt
+graph-matrix-focus-all = Ganze Matrix zeigen
+graph-matrix-overview = Übersicht der ganzen Matrix; ein Klick springt an die Stelle
+graph-matrix-parts-title = Hinter diesem Feld ({ $count })
+graph-matrix-part = { $from } → { $to }: { $count }
+graph-matrix-parts-hint = Ein Klick auf ein Paar klappt beide Ordner auf und wählt es.
