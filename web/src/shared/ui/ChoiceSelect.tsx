@@ -24,11 +24,19 @@ export function ChoiceSelect<Id extends string>(props: {
 }) {
   const shown = () =>
     props.ordered === true ? props.options : sortedOptions(props.options, (option) => option.text);
+  /** The reasons of the greyed-out choices: a tooltip on an `<option>` is not shown by most
+   * browsers, so the label and the dropdown carry them as well. */
+  const reasons = () =>
+    props.options
+      .filter((option) => option.off !== undefined)
+      .map((option) => `${option.text}: ${option.off}`)
+      .join("\n") || undefined;
   return (
-    <label class={styles.choice}>
+    <label class={styles.choice} title={reasons()}>
       {props.label}
       <Select
         small
+        title={reasons()}
         value={props.value}
         onChange={(event) => props.onChange(event.currentTarget.value as Id)}
       >
