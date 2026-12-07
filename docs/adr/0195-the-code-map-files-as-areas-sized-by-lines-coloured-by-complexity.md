@@ -1,6 +1,6 @@
 # 0195 – The code map: files as areas, sized by lines, coloured by complexity
 
-Status: proposed (mock 79, chosen by the product owner on 2026-12-06 with "all six visualisations"). It sits on the statistics screen next to the hotspots (ADR 0194) and reads the newest snapshot like the other tabs of ADR 0081.
+Status: accepted by the product owner on 2026-12-07 (mock 79, chosen by the product owner on 2026-12-06 with "all six visualisations"). It sits on the statistics screen next to the hotspots (ADR 0194) and reads the newest snapshot like the other tabs of ADR 0081.
 
 ## Context
 
