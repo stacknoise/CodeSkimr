@@ -28,7 +28,7 @@ use super::consts::{
     SYMBOLS_EXPLAIN_AI, SYMBOLS_EXPLAIN_AI_DESCRIPTION, SYMBOLS_EXPLAIN_AI_TITLE,
 };
 use super::explain_ai_cache::AiCache;
-use super::explain_ai_inflight::AiInflight;
+use super::explain_ai_inflight::{AiInflight, Refused};
 use super::symbol_explain::{
     ExplainInput, ExplainMode, SymbolCode, SymbolExplain, SymbolExplainPorts,
 };
@@ -278,10 +278,13 @@ impl SymbolExplainAi {
         (text, settings): (&str, &ExplainAi),
         (input, key): (&AiExplainInput, &str),
     ) -> Result<(), CodedError> {
-        let guard = self.ports.inflight.begin(key, now_ms());
-        let Ok(_guard) = guard else {
-            out.running_since_ms = guard.err();
-            return Ok(());
+        let _guard = match self.ports.inflight.begin(key, now_ms()) {
+            Ok(guard) => guard,
+            Err(Refused::Running(since)) => {
+                out.running_since_ms = Some(since);
+                return Ok(());
+            }
+            Err(Refused::Full) => return Err(CodedError::new(ErrorCode::AiTooManyRequests)),
         };
         out.running_since_ms = None;
         let job = Tracked::begin_fixed(

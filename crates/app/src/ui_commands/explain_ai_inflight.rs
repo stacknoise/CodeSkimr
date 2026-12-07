@@ -8,10 +8,21 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use super::consts::EXPLAIN_AI_MAX_PARALLEL;
+
 /// The requests that run, by the key of their answer.
 #[derive(Debug, Default)]
 pub struct AiInflight {
     running: Mutex<BTreeMap<String, i64>>,
+}
+
+/// Why a request is not started.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Refused {
+    /// The same request runs already, since this time (milliseconds since the Unix epoch).
+    Running(i64),
+    /// As many requests run as are allowed at once.
+    Full,
 }
 
 /// Holds one running request; dropping it, however the request ends, takes it off the list.
@@ -31,11 +42,16 @@ impl AiInflight {
     /// Takes the place of the request for `key` that starts at `now_ms`.
     ///
     /// # Errors
-    /// The start time of the request for `key` that already runs.
-    pub fn begin(self: &Arc<Self>, key: &str, now_ms: i64) -> Result<InflightGuard, i64> {
+    /// The same request runs already ([`Refused::Running`], with its start time), or as many
+    /// requests run as are allowed at once ([`Refused::Full`]): a request holds a worker of the
+    /// server for as long as it waits, so a row of different symbols must not take them all.
+    pub fn begin(self: &Arc<Self>, key: &str, now_ms: i64) -> Result<InflightGuard, Refused> {
         let mut running = self.lock();
         if let Some(started) = running.get(key) {
-            return Err(*started);
+            return Err(Refused::Running(*started));
+        }
+        if running.len() >= EXPLAIN_AI_MAX_PARALLEL {
+            return Err(Refused::Full);
         }
         running.insert(key.to_owned(), now_ms);
         Ok(InflightGuard {
@@ -64,10 +80,21 @@ mod tests {
         let list = Arc::new(AiInflight::default());
         let first = list.begin("k", 10).unwrap();
         assert_eq!(list.since("k"), Some(10));
-        assert_eq!(list.begin("k", 20).unwrap_err(), 10);
+        assert_eq!(list.begin("k", 20).unwrap_err(), Refused::Running(10));
         assert!(list.begin("other", 20).is_ok());
         drop(first);
         assert_eq!(list.since("k"), None);
         assert!(list.begin("k", 30).is_ok());
+    }
+
+    #[test]
+    fn no_more_requests_than_allowed_run_at_once_and_a_finished_one_makes_room() {
+        let list = Arc::new(AiInflight::default());
+        let held: Vec<_> = (0..EXPLAIN_AI_MAX_PARALLEL)
+            .map(|number| list.begin(&format!("k{number}"), 1).unwrap())
+            .collect();
+        assert_eq!(list.begin("more", 2).unwrap_err(), Refused::Full);
+        drop(held);
+        assert!(list.begin("more", 3).is_ok());
     }
 }

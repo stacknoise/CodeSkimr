@@ -66,4 +66,6 @@ The frames of the picture (loops and branches) are not part of this answer: the 
 
 `explain.ai.max_output_tokens` (default 4096, raised from 1024 because a model that thinks first spends tokens on its thoughts) is the most tokens one answer may have. The tab saves a value of 256 to 32000 in `explain-ai.json` (`max_output_tokens`) the same way, with the same locks.
 
+At most two requests to the provider run at the same time (a request holds a worker of the server while it waits); a third one is refused with `XPL-604` (try again). A request for the same text as one that runs is not a new one: it answers with `running_since_ms`.
+
 A request that runs is held in a list of the running requests under the same key as its kept answer, so a second call for the same text, provider, model, level and language does not start another request: `symbols.explain_ai` answers with `running_since_ms` (milliseconds since the Unix epoch) and no text, and the page asks for the preview again until the answer is there. The preview of `symbols.explain_ai` also carries a kept answer (`cached: true`, `sent: false`), so a page that opens finds it at once. While a request runs it is a job of the kind `ai_explain` in the list of the panel "Background processes"; it cannot be stopped there, because a request that is under way cannot be taken back.

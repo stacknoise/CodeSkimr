@@ -455,4 +455,9 @@ fn an_answer_that_was_cut_off_is_shown_as_such_and_never_kept() {
     let second = ask(&command, (project, &add), true).unwrap();
     assert!(second.sent && !second.cached, "a part is not kept");
     assert_eq!(asked(&recorder).len(), 2);
+    let preview = ask(&command, (project, &add), false).unwrap();
+    assert!(
+        !preview.cached && preview.text.is_none(),
+        "no part is shown as kept"
+    );
 }
