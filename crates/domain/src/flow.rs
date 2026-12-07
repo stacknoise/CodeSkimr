@@ -313,7 +313,7 @@ impl Builder {
                 body,
                 handlers,
                 finally,
-            } => self.guarded(*span, body, handlers, finally, &open),
+            } => self.guarded(*span, (body, handlers, finally), &open),
             FlowItem::Return(lines) => self.leave(FlowKind::Return, *lines, &open),
             FlowItem::Throw(lines) => self.leave(FlowKind::Throw, *lines, &open),
             FlowItem::Break => self.jump(open, false),
@@ -389,9 +389,7 @@ impl Builder {
     fn guarded(
         &mut self,
         span: LineRange,
-        body: &[FlowItem],
-        handlers: &[Vec<FlowItem>],
-        finally: &[FlowItem],
+        (body, handlers, finally): (&[FlowItem], &[Vec<FlowItem>], &[FlowItem]),
         open: &[Exit],
     ) -> Vec<Exit> {
         let lines = covering(body, handlers).unwrap_or_default();
