@@ -64,6 +64,8 @@ Die Diagramme haben eine feste Höchstbreite, und der Text „Über dem Grenzwer
 
 ## Hotspots
 
+![Der Reiter Hotspots mit der Dateikarte und dem Seitenfenster](../../screenshots/hotspots/hotspots-petrol.png)
+
 Der Reiter „Hotspots“ zeigt, welche Dateien sich oft ändern und zugleich komplex sind. Jede Datei ist eine Blase: Je weiter rechts sie steht, desto öfter hat sie sich im gewählten Zeitraum geändert; je höher sie steht, desto komplexer ist ihre schwerste Funktion; je größer sie ist, desto mehr Zeilen hat sie. Im roten Feld oben rechts liegen die Hotspots: Dateien, die sich in mindestens einem Fünftel der Scans geändert haben und deren Komplexität über dem Grenzwert liegt (`metrics.cyclomatic_medium_max`). Hier sammeln sich Fehler und Aufwand.
 
 „Geändert“ heißt: Die Datei hatte in einem Scan anderen Inhalt als im Scan davor. CodeSkimr liest den Verlauf von Git nicht. Ein Scan ohne Änderung zählt für keine Datei, und eine umbenannte oder verschobene Datei beginnt einen neuen Verlauf.
