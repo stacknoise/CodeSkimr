@@ -72,14 +72,14 @@ fn store() -> Result<Store, ModelError> {
         graph,
         owners: vec![
             owner("ui/board.cs", "App.Ui.Board")?,
-            owner("core/item.cs", "App.Core.Item")?,
+            owner("core/my item.cs", "App.Core.Item")?,
             owner("core/order.cs", "App.Core.Order")?,
         ],
         edges: vec![
-            edge("core/item.cs", "core/order.cs", 2)?,
-            edge("core/order.cs", "core/item.cs", 1)?,
+            edge("core/my item.cs", "core/order.cs", 2)?,
+            edge("core/order.cs", "core/my item.cs", 1)?,
             edge("core/order.cs", "ui/board.cs", 3)?,
-            edge("ui/board.cs", "core/item.cs", 5)?,
+            edge("ui/board.cs", "core/my item.cs", 5)?,
         ],
     })
 }
@@ -138,7 +138,7 @@ fn files_carry_module_layer_rings_and_violations() -> Result<(), ModelError> {
     let pair = report
         .links
         .iter()
-        .find(|link| link.from == "core/item.cs" && link.to == "core/order.cs")
+        .find(|link| link.from == "core/my item.cs" && link.to == "core/order.cs")
         .unwrap();
     assert!(!pair.violates_layering);
     assert!(pair.in_cycle);
@@ -160,5 +160,26 @@ fn the_most_referenced_files_stay_and_the_rest_is_counted() -> Result<(), ModelE
         |link| report.files.iter().any(|file| file.path == link.from)
             && report.files.iter().any(|file| file.path == link.to)
     ));
+    Ok(())
+}
+
+#[test]
+fn a_file_belongs_to_the_module_of_most_of_its_symbols() -> Result<(), ModelError> {
+    let mut held = store()?;
+    held.owners.push(owner("ui/board.cs", "App.Core.Extra")?);
+    held.owners.push(owner("ui/board.cs", "App.Core.More")?);
+    let layers = layers()?;
+    let scope = FileScope {
+        layers: &layers,
+        depth: 0,
+        max: 10,
+    };
+    let report = file_report(&held, SNAPSHOT, &scope).unwrap();
+    let board = report
+        .files
+        .iter()
+        .find(|file| file.path == "ui/board.cs")
+        .unwrap();
+    assert_eq!(board.module.as_deref(), Some("App.Core"));
     Ok(())
 }

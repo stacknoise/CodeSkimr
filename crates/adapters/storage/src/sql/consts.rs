@@ -475,10 +475,13 @@ pub const FILE_EDGES: &str = "SELECT fa.path, fb.path, COUNT(*) FROM snapshot_re
     JOIN files fb ON fb.snapshot_id = r.snapshot_id AND fb.id = b.file_id \
     WHERE r.snapshot_id = ?1 AND r.kind <> ?2 AND r.confidence = ?3 AND fa.id <> fb.id \
     GROUP BY fa.id, fb.id ORDER BY fa.path, fb.path";
-/// One symbol of every file that holds symbols, the last by name (a member sorts after the namespace it sits in), not the symbol that is named like the file: snapshot.
-pub const FILE_OWNERS: &str = "SELECT f.path, MAX(s.qualified_name) FROM files f \
+/// The top-level symbols of every file (no parent, or a namespace or module as parent), without namespaces, modules and the symbol that is named
+/// like the file: snapshot, namespace label, module label.
+pub const FILE_OWNERS: &str = "SELECT f.path, s.qualified_name FROM files f \
     JOIN symbols s ON s.snapshot_id = f.snapshot_id AND s.file_id = f.id \
-    WHERE f.snapshot_id = ?1 AND s.qualified_name <> f.path GROUP BY f.id ORDER BY f.path";
+    LEFT JOIN symbols p ON p.snapshot_id = s.snapshot_id AND p.id = s.parent_id \
+    WHERE f.snapshot_id = ?1 AND s.qualified_name <> f.path AND s.kind NOT IN (?2, ?3) \
+    AND (p.id IS NULL OR p.kind IN (?2, ?3)) ORDER BY f.path, s.qualified_name";
 /// Adds a layer graph edge: snapshot, from, to, count, violates, in cycle.
 pub const EDGE_INSERT: &str = "INSERT INTO layer_graph \
     (snapshot_id, from_layer, to_layer, edge_count, violates_layering, in_cycle) \

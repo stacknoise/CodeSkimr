@@ -97,13 +97,11 @@ async function loadLevel(project: number) {
 
 /** The map and the numbers of the level "modules". */
 async function loadModules(project: number) {
-  const answer = await runCommand<ModulesData>(MODULES_COMMAND, { project, depth: depth() });
-  const shown = filesWanted()
-    ? filesAsModules(
-        answer,
-        await runCommand<FilesData>(FILES_COMMAND, { project, depth: depth() }),
-      )
-    : answer;
+  const [answer, files] = await Promise.all([
+    runCommand<ModulesData>(MODULES_COMMAND, { project, depth: depth() }),
+    filesWanted() ? runCommand<FilesData>(FILES_COMMAND, { project, depth: depth() }) : null,
+  ]);
+  const shown = files === null ? answer : filesAsModules(answer, files);
   return { map: { ...shown, focus: null, unresolved: [], probable: [] }, modules: shown };
 }
 

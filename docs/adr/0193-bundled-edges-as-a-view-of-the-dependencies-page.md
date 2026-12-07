@@ -19,7 +19,7 @@ The map of the modules turns into a tangle with many modules. A bundled picture 
 
 ## Change of 2026-12-07: the file level (point 7)
 
-- **Command `graph.files`** (read): the files with the most references (`graph.max_files`, default 300, new in `[graph]`), each with its module (the namespace that owns its symbols) and layer, the dependencies between files (certain references without tests, counted per pair of two different files), the marks `violates_layering` (the layers of the two modules do not allow it) and `in_cycle`, `files_more` and the number of rings. Rings and violations are found among all files.
+- **Command `graph.files`** (read): the files with the most references (`graph.max_files`, default 300, new in `[graph]`), each with its module (the namespace that owns most of its top-level symbols; with a tie the first by name, an approximation for files that hold several namespaces) and layer, the dependencies between files (certain references without tests, counted per pair of two different files), the marks `violates_layering` (the layers of the two modules do not allow it) and `in_cycle`, `files_more` and the number of rings. Rings and violations are found among all files.
 - **Ports:** `ReferencePlaces` gets `file_edges` and `file_owners` (one SQL aggregate each, in `sites.rs`); the report is `codeskimr_application::file_report`.
 - **Frontend:** a dropdown "Level" (Files, Modules) in the bars of the matrix and the bundled view. On "Files" the answer of `graph.files` is put in the place of the modules (`filesAsModules`), so both views are drawn by the same code. The layers (bands) are those of the modules.
 - **Not in this step:** the places of a dependency between two files (a note says so) and the type level.

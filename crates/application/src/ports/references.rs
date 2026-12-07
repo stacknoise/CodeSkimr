@@ -34,7 +34,7 @@ pub struct FileEdge {
 pub struct FileOwner {
     /// The file.
     pub path: RelativePath,
-    /// Qualified name of its first top-level symbol.
+    /// Qualified name of one of its top-level symbols; a file has one entry per symbol.
     pub symbol: QualifiedName,
 }
 
@@ -110,7 +110,8 @@ pub trait ReferencePlaces: Send + Sync {
         Ok(Vec::new())
     }
 
-    /// The first top-level symbol of every file that has one, so that a file finds its module.
+    /// The top-level symbols of every file (not namespaces or modules), so that a file finds its
+    /// module by the majority of them.
     ///
     /// # Errors
     /// A coded failure of the `STO` group.

@@ -83,19 +83,37 @@ pub fn file_report(
 ) -> Result<FileReport, CodedError> {
     let graph = references.namespaces(snapshot)?;
     let owners = graph.owners();
-    let module_of: BTreeMap<String, String> = references
-        .file_owners(snapshot)?
+    let mut votes: BTreeMap<String, BTreeMap<&str, u32>> = BTreeMap::new();
+    let owned = references.file_owners(snapshot)?;
+    for owner in &owned {
+        let Some(node) = owners
+            .owner_of(owner.symbol.as_str())
+            .and_then(|at| graph.namespaces.get(at))
+        else {
+            continue;
+        };
+        let module = leading_segments(node.name.as_str(), scope.depth);
+        *votes
+            .entry(owner.path.as_str().to_owned())
+            .or_default()
+            .entry(module)
+            .or_default() += 1;
+    }
+    let module_of = votes
         .into_iter()
-        .filter_map(|owner| {
-            let node = graph
-                .namespaces
-                .get(owners.owner_of(owner.symbol.as_str())?)?;
-            let module = leading_segments(node.name.as_str(), scope.depth);
-            Some((owner.path.as_str().to_owned(), module.to_owned()))
-        })
+        .filter_map(|(path, counted)| Some((path, majority(&counted)?)))
         .collect();
     let edges = references.file_edges(snapshot)?;
     Ok(Builder::new(&edges, &module_of, scope).report())
+}
+
+/// The module with the most symbols of a file; the first by name if several have as many, so that
+/// a file with symbols of two namespaces always lands in the same one.
+fn majority(counted: &BTreeMap<&str, u32>) -> Option<String> {
+    counted
+        .iter()
+        .max_by_key(|(name, count)| (**count, std::cmp::Reverse(**name)))
+        .map(|(name, _)| (*name).to_owned())
 }
 
 /// The numbers of one file while the report is built.
@@ -105,6 +123,10 @@ struct Tally {
     outgoing: u32,
     violations: u32,
 }
+
+/// Prefix of the names the files get in the graph that finds the rings: the numbers of the files,
+/// because a path may hold characters that a name does not.
+const RING_NODE: &str = "f";
 
 /// The rings of files: their edges, their files and how many there are.
 #[derive(Default)]
@@ -192,10 +214,8 @@ impl<'a> Builder<'a> {
 
     /// The edges that lie on a ring and the files that are on one.
     fn rings(&self) -> Rings {
-        let nodes: Vec<NamespaceNode> = self
-            .names
-            .iter()
-            .filter_map(|name| QualifiedName::new(*name).ok())
+        let nodes: Vec<NamespaceNode> = (0..self.names.len())
+            .filter_map(|at| QualifiedName::new(format!("{RING_NODE}{at}")).ok())
             .map(|name| NamespaceNode::counted(name, 0, 1))
             .collect();
         if nodes.len() != self.names.len() {

@@ -5,7 +5,7 @@ use codeskimr_application::ports::{
     FileEdge, FileOwner, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites,
 };
 use codeskimr_domain::{
-    Confidence, NamespaceGraph, QualifiedName, ReferenceKind, RelativePath, SnapshotId,
+    Confidence, NamespaceGraph, QualifiedName, ReferenceKind, RelativePath, SnapshotId, SymbolKind,
 };
 use rusqlite::{Connection, params};
 
@@ -127,7 +127,12 @@ fn file_edges(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Vec<File
 /// One symbol of every file that holds symbols.
 fn file_owners(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Vec<FileOwner>> {
     let mut statement = conn.prepare_cached(sql::FILE_OWNERS)?;
-    let mut rows = statement.query(params![column_int(snapshot.get())?])?;
+    let bind = params![
+        column_int(snapshot.get())?,
+        SymbolKind::Namespace.label(),
+        SymbolKind::Module.label()
+    ];
+    let mut rows = statement.query(bind)?;
     let mut found = Vec::new();
     while let Some(row) = rows.next()? {
         let cols = Cols::new(row);
