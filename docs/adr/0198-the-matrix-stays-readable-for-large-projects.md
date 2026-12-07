@@ -1,6 +1,6 @@
 # 0198 – The matrix stays readable for large projects (mocks 84 to 86)
 
-Status: accepted (the product owner chose all three variants A, B and C of the mocks 84 to 86 on 2026-12-07 and asked that the folders close from 20 modules on). It changes the rules 3, 5 and 6 of ADR 0192. Label `blueprint-change`.
+Status: proposed (the product owner chose all three variants A, B and C of the mocks 84 to 86 and asked that the folders close from 20 modules on, both on 2026-12-07; the formal acceptance of this ADR is open on a decision card). It changes the rules 3, 5 and 6 of ADR 0192. Label `blueprint-change`.
 
 ## Context
 
@@ -20,3 +20,4 @@ The matrix of ADR 0192 was hard to read even for a small project: the heads scro
 - A project of any size starts as a short list of folders and opens as far as the reader wants; a module and its neighbours are one press away.
 - The matrix draws every module of the answer as a cell of the table when it is not folded; for several hundred modules the unfolded matrix stays heavy (the folding is the answer to that).
 - The order inside a layer is no longer a pure depth order when the folders are folded, so the diagonal rule of ADR 0192 holds between folders only as far as the depth of the folders allows; the violation marks do not depend on the order.
+- A violation or a cycle between two modules of one closed folder is not a cell of the folded matrix (the cell would lie on the diagonal). The head of the closed folder says it in words ("! violation inside", "! cycle inside") and the figures under the heading and the list of violations in the panel count all modules, whatever is folded.

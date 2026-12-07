@@ -8,6 +8,7 @@ import {
   CORNER_SPAN,
   GRID_TAG,
   HEAD_EXTRA_CHARS,
+  INNER_CHARS,
   ITEM,
   MATRIX_HEAD_MAX_CHARS,
   MATRIX_NAME_MAX_CHARS,
@@ -118,7 +119,9 @@ function headChars(model: MatrixModel, ofItem: (name: string) => number): number
 
 /** The sizes of the heads, taken from the longest name and path: the text is never cut by a fixed width. */
 function gridVars(model: MatrixModel): Record<string, string> {
-  const label = (key: string) => (model.items.get(key)?.label.length ?? 0) + HEAD_EXTRA_CHARS;
+  const label = (key: string) =>
+    (model.items.get(key)?.label.length ?? 0) + HEAD_EXTRA_CHARS + inner(key);
+  const inner = (key: string) => (model.items.get(key)?.inner ? INNER_CHARS : 0);
   const path = (key: string) => model.items.get(key)?.path.length ?? 0;
   return {
     [MATRIX_VARS.nameChars]: String(

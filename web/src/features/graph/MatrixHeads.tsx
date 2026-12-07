@@ -3,7 +3,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { BareButton } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
-import { FOLD_MARK, ITEM } from "./consts";
+import { FOLD_MARK, INNER, ITEM } from "./consts";
 import type { MatrixItem } from "./matrixNames";
 import styles from "./Matrix.module.css";
 
@@ -19,6 +19,21 @@ function foldTitle(item: MatrixItem): string {
       ? I18N_KEYS.GRAPH_MATRIX_FOLDER_CLOSE
       : I18N_KEYS.GRAPH_MATRIX_FOLDER_OPEN;
   return t(key, { path: item.title, count: item.size });
+}
+
+const INNER_TEXT = {
+  [INNER.violation]: I18N_KEYS.GRAPH_MATRIX_INNER_VIOLATION,
+  [INNER.cycle]: I18N_KEYS.GRAPH_MATRIX_INNER_CYCLE,
+} as const;
+
+/** The note that a closed folder hides a violation or a cycle between its own modules; written as a
+ * word, so the colour is not the only carrier. */
+function InnerNote(props: { item: MatrixItem }) {
+  return (
+    <Show when={props.item.inner}>
+      {(inner) => <span class={styles.inner}> {t(INNER_TEXT[inner()])}</span>}
+    </Show>
+  );
 }
 
 /** The name of a row or a column: the button that folds a folder, or the one that puts a module in the
@@ -46,6 +61,7 @@ export function HeadName(props: {
       <Show when={props.item.kind === ITEM.folder}>
         <span class={styles.count}> {props.item.size}</span>
       </Show>
+      <InnerNote item={props.item} />
     </BareButton>
   );
 }

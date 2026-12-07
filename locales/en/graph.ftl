@@ -176,3 +176,5 @@ graph-matrix-overview = Overview of the whole matrix; press a place to go there
 graph-matrix-parts-title = Behind this cell ({ $count })
 graph-matrix-part = { $from } → { $to }: { $count }
 graph-matrix-parts-hint = Press a pair to open both folders and select it.
+graph-matrix-inner-violation = ! violation inside
+graph-matrix-inner-cycle = ! cycle inside

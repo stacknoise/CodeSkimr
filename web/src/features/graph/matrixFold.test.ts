@@ -94,4 +94,22 @@ describe("the folded matrix", () => {
     expect(cellAt(small, "shop.ui.list", "shop.core.users")?.step).toBe(5);
     expect(focusKeys(flat, "shop.core.db", 2).size).toBe(2);
   });
+
+  it("says in the head of a closed folder that it hides a violation or a cycle", () => {
+    const inside = buildMatrix(
+      [row("a.x.one"), row("a.x.two"), row("a.y.three"), row("a.y.four")],
+      [
+        link("a.x.one", "a.x.two", 2, { violates_layering: true }),
+        link("a.y.three", "a.y.four", 1, { in_cycle: true }),
+      ],
+      BANDS,
+      true,
+      "en",
+      true,
+    );
+    const closed = foldMatrix(inside, new Set());
+    expect(closed.items.get("folder:app|a.x")?.inner).toBe("violation");
+    expect(closed.items.get("folder:app|a.y")?.inner).toBe("cycle");
+    expect(foldMatrix(inside, new Set(["folder:app|a.x"])).items.get("a.x.one")?.inner).toBeNull();
+  });
 });

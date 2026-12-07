@@ -1,4 +1,12 @@
-import { FOLDER_KEY, FOLDER_KEY_JOIN, FOLDER_MIN, NAME_SEPARATORS, NO_CUT } from "./consts";
+import {
+  FOLDER_KEY,
+  FOLDER_KEY_JOIN,
+  FOLDER_MIN,
+  INNER,
+  ITEM,
+  NAME_SEPARATORS,
+  NO_CUT,
+} from "./consts";
 import type { ModuleRow } from "./types";
 
 /** A qualified name cut into the path in front of it and its own, short name. */
@@ -16,12 +24,14 @@ export interface MatrixItem {
   path: string;
   /** The full name, the text of the tooltip. */
   title: string;
-  kind: "module" | "folder" | "open";
+  kind: (typeof ITEM)[keyof typeof ITEM];
   layer: string | null;
   /** The number of modules a folder holds; 1 for a module. */
   size: number;
   /** A module inside an open folder. */
   indent: boolean;
+  /** What a closed folder hides: a violation or a cycle between its own modules, else `null`. */
+  inner: (typeof INNER)[keyof typeof INNER] | null;
 }
 
 /** The folder of a module: the key that all its modules share, its path and the number of modules. */

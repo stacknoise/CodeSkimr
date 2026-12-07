@@ -401,3 +401,8 @@
 .openColumn {
     background: var(--accent-bg);
 }
+
+.inner {
+    color: var(--bad);
+    font-weight: 600;
+}

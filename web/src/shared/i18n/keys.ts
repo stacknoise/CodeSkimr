@@ -1669,6 +1669,8 @@ export const I18N_KEYS = {
   GRAPH_MATRIX_PARTS_TITLE: "graph-matrix-parts-title",
   GRAPH_MATRIX_PART: "graph-matrix-part",
   GRAPH_MATRIX_PARTS_HINT: "graph-matrix-parts-hint",
+  GRAPH_MATRIX_INNER_VIOLATION: "graph-matrix-inner-violation",
+  GRAPH_MATRIX_INNER_CYCLE: "graph-matrix-inner-cycle",
   NAV_INSTRUCTIONS: "nav-instructions",
   INSTR_TITLE: "instr-title",
   INSTR_SUBTITLE: "instr-subtitle",

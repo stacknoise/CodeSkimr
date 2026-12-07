@@ -176,3 +176,5 @@ graph-matrix-overview = Übersicht der ganzen Matrix; ein Klick springt an die S
 graph-matrix-parts-title = Hinter diesem Feld ({ $count })
 graph-matrix-part = { $from } → { $to }: { $count }
 graph-matrix-parts-hint = Ein Klick auf ein Paar klappt beide Ordner auf und wählt es.
+graph-matrix-inner-violation = ! Verstoß im Ordner
+graph-matrix-inner-cycle = ! Zyklus im Ordner

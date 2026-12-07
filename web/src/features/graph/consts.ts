@@ -304,3 +304,7 @@ export const GRID_TAG = { cell: "td", head: "th" } as const;
 export const NO_CUT = { at: -1, width: 0 } as const;
 /** Room for the fold mark, the space and the count that stand beside the name of a head. */
 export const HEAD_EXTRA_CHARS = 6;
+/** What hides inside a closed folder: a violation of the layers or rules, or a cycle, between its modules. */
+export const INNER = { violation: "violation", cycle: "cycle" } as const;
+/** The room that the note "violation inside" needs in the name column, in characters. */
+export const INNER_CHARS = 20;

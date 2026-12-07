@@ -169,6 +169,21 @@ describe("the matrix view", () => {
       ).toBeInTheDocument();
     });
 
+    it("has heads that a key can reach, and says whether a folder is open", async () => {
+      startBig();
+      await screen.findByRole("table");
+      const head = screen.getAllByRole("button", { name: /Open the folder app.ui/ })[0]!;
+      expect(head).toHaveAttribute("aria-expanded", "false");
+      head.focus();
+      expect(head).toHaveFocus();
+      // A native button: Enter and Space press it in a browser, the click stands for both here.
+      fireEvent.click(head);
+      expect(screen.getAllByRole("button", { name: /Close the folder app.ui/ })[0]).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+    });
+
     it("shows the name and the path apart and puts a module in the focus", async () => {
       startBig();
       await screen.findByRole("table");

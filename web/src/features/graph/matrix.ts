@@ -177,6 +177,7 @@ function moduleItem(row: ModuleRow): MatrixItem {
     layer: row.layer,
     size: 1,
     indent: false,
+    inner: null,
   };
 }
 

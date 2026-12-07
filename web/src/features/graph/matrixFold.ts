@@ -1,4 +1,4 @@
-import { ITEM, MATRIX_STEPS } from "./consts";
+import { INNER, ITEM, MATRIX_STEPS } from "./consts";
 import { cellAt, groupsOf, largest, type MatrixCell, type MatrixModel } from "./matrix";
 import { splitName, type MatrixItem } from "./matrixNames";
 
@@ -14,6 +14,7 @@ function folderItem(key: string, layer: string | null, path: string, size: numbe
     layer,
     size,
     indent: false,
+    inner: null,
   };
 }
 
@@ -41,7 +42,7 @@ function foldedRows(model: MatrixModel, open: ReadonlySet<string>) {
       continue;
     }
     const first = !items.has(folder);
-    const head = folderItem(folder, module.layer, folderPath(module), sizes.get(folder) ?? 1);
+    const head = folderItem(folder, module.layer, module.path, sizes.get(folder) ?? 1);
     if (first) {
       keys.push(folder);
       items.set(folder, open.has(folder) ? { ...head, kind: ITEM.open } : head);
@@ -53,12 +54,25 @@ function foldedRows(model: MatrixModel, open: ReadonlySet<string>) {
       owner.set(name, folder);
     }
   }
+  withInner(items, model, owner);
   return { keys, items, owner };
 }
 
-/** The path of the folder of a module, which is the path of its name. */
-function folderPath(module: MatrixItem): string {
-  return module.path;
+/** What a closed folder hides: the worst relation between two of its own modules. */
+function withInner(
+  items: Map<string, MatrixItem>,
+  model: MatrixModel,
+  owner: ReadonlyMap<string, string>,
+): void {
+  for (const [from, line] of model.cells) {
+    for (const [to, cell] of line) {
+      const folder = owner.get(from);
+      const head = folder === undefined || owner.get(to) !== folder ? undefined : items.get(folder);
+      if (head === undefined) continue;
+      if (cell.violation) head.inner = INNER.violation;
+      else if (cell.cycle && head.inner === null) head.inner = INNER.cycle;
+    }
+  }
 }
 
 /** The cells between the rows of the folded matrix: the uses of the modules of a closed folder are
@@ -118,13 +132,12 @@ export function foldMatrix(model: MatrixModel, open: ReadonlySet<string>): Matri
 export function restrictMatrix(model: MatrixModel, keep: ReadonlySet<string>): MatrixModel {
   const modules = model.modules.filter((key) => keep.has(key));
   const cells = new Map<string, Map<string, MatrixCell>>();
-  for (const from of modules) {
-    const line = new Map<string, MatrixCell>();
-    for (const to of modules) {
-      const cell = cellAt(model, from, to);
-      if (cell !== undefined) line.set(to, { ...cell });
-    }
-    if (line.size > 0) cells.set(from, line);
+  for (const [from, line] of model.cells) {
+    if (!keep.has(from)) continue;
+    const kept = new Map(
+      [...line].filter(([to]) => keep.has(to)).map(([to, cell]) => [to, { ...cell }]),
+    );
+    if (kept.size > 0) cells.set(from, kept);
   }
   const layers = modules.map((key) => ({ layer: model.items.get(key)?.layer ?? null }));
   return { ...model, modules, groups: groupsOf(layers), cells: withSteps(cells) };
