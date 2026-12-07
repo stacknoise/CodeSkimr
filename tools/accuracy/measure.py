@@ -40,8 +40,10 @@ def filtered_copy(src, project, dst):
 
 
 def scan(codeskimr, languages, source, data):
-    subprocess.run([codeskimr, "--data-dir", str(data), "--languages", str(languages), "scan", str(source), "--json"],
-                   check=True, capture_output=True)
+    done = subprocess.run([codeskimr, "--data-dir", str(data), "--languages", str(languages), "scan", str(source), "--json"],
+                          capture_output=True, text=True)
+    if done.returncode:
+        sys.exit(f"the scan failed (exit {done.returncode}): {codeskimr}\n{done.stderr[-3000:]}{done.stdout[-1000:]}")
     dbs = list(data.rglob("*.db")) + list(data.rglob("*.sqlite*"))
     if not dbs:
         sys.exit("no database found under " + str(data))
