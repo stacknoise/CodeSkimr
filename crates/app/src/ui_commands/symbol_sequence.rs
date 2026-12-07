@@ -116,7 +116,7 @@ fn owner_of(name: &str) -> &str {
 fn split_owner(owner: &str) -> (&str, &str) {
     let rest = owner_of(owner);
     if rest.len() == owner.len() {
-        return (owner, "");
+        return (owner, <&str>::default());
     }
     let name = owner.get(rest.len()..).unwrap_or(owner);
     (
