@@ -4,7 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { moduleLabel } from "../../shared/i18n/moduleName";
 import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
 import { BareButton } from "../../shared/ui/Button";
-import { CheckboxLabel } from "../../shared/ui/CheckboxLabel";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { cx } from "../../shared/ui/cx";
 import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
@@ -239,9 +239,9 @@ function Bar(props: {
     <div class={styles.bar}>
       <ViewSwitch view={VIEW.bundled} matrixPossible pictureOk={false} onView={setGraphView} />
       <UnitSwitch />
-      <CheckboxLabel class={styles.check} checked={props.only} onChange={props.onOnly}>
+      <ToggleSwitch class={styles.check} checked={props.only} onChange={props.onOnly}>
         {t(I18N_KEYS.GRAPH_BUNDLED_ONLY_VIOLATIONS)}
-      </CheckboxLabel>
+      </ToggleSwitch>
       <label class={styles.check}>
         {t(I18N_KEYS.GRAPH_BUNDLED_STRENGTH)}
         <span>{t(I18N_KEYS.GRAPH_BUNDLED_LOOSE)}</span>

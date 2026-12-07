@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
-import { CheckboxLabel } from "../../shared/ui/CheckboxLabel";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
@@ -64,19 +64,19 @@ function Switches(props: { state: MatrixState }) {
   const { state } = props;
   return (
     <>
-      <CheckboxLabel class={styles.check} checked={state.grouped()} onChange={state.setGrouped}>
+      <ToggleSwitch class={styles.check} checked={state.grouped()} onChange={state.setGrouped}>
         {t(I18N_KEYS.GRAPH_MATRIX_GROUP)}
-      </CheckboxLabel>
-      <CheckboxLabel
+      </ToggleSwitch>
+      <ToggleSwitch
         class={styles.check}
         checked={state.folding.folded()}
         onChange={state.folding.setFold}
       >
         {t(I18N_KEYS.GRAPH_MATRIX_FOLD)}
-      </CheckboxLabel>
-      <CheckboxLabel class={styles.check} checked={state.onlyUsed()} onChange={state.setOnlyUsed}>
+      </ToggleSwitch>
+      <ToggleSwitch class={styles.check} checked={state.onlyUsed()} onChange={state.setOnlyUsed}>
         {t(I18N_KEYS.GRAPH_MATRIX_ONLY_USED)}
-      </CheckboxLabel>
+      </ToggleSwitch>
     </>
   );
 }

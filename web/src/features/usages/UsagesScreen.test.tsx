@@ -342,7 +342,7 @@ describe("UsagesScreen", () => {
     await waitFor(() => expect(lastRequest().way).toBe("incoming"));
     fireEvent.change(screen.getByLabelText("Depth"), { target: { value: "0" } });
     await waitFor(() => expect(lastRequest().depth).toBe(0));
-    fireEvent.click(screen.getByLabelText("Show tests"));
+    fireEvent.click(screen.getByRole("switch", { name: "Show tests" }));
     await waitFor(() => expect(lastRequest().include_tests).toBe(false));
   });
 
