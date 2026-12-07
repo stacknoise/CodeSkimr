@@ -2,7 +2,7 @@
 //! and the refusals.
 
 use std::io::{Read, Write};
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, mpsc};
 use std::thread;
 
@@ -71,14 +71,22 @@ fn stub_with(
     body: &'static str,
     location: Option<String>,
 ) -> TestResult<(String, mpsc::Receiver<String>)> {
-    let listener = TcpListener::bind("127.0.0.1:0")?;
-    let address = format!("http://{}", listener.local_addr()?);
-    let (sender, receiver) = mpsc::channel();
-    thread::spawn(move || {
+    spawn_stub(move |listener, sender| {
         if let Ok(seen) = serve(&listener, (status, body), location.as_deref()) {
             sender.send(seen).ok();
         }
-    });
+    })
+}
+
+/// Runs `serve` in a thread on a listener of the loopback address and returns the address and the
+/// channel that carries what the stub saw.
+fn spawn_stub(
+    serve: impl FnOnce(TcpListener, mpsc::Sender<String>) + Send + 'static,
+) -> TestResult<(String, mpsc::Receiver<String>)> {
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    let address = format!("http://{}", listener.local_addr()?);
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || serve(listener, sender));
     Ok((address, receiver))
 }
 
@@ -89,12 +97,7 @@ fn serve(
     location: Option<&str>,
 ) -> TestResult<String> {
     let (mut stream, _) = listener.accept()?;
-    let mut seen = Vec::new();
-    let mut chunk = [0_u8; 4096];
-    while !complete(&String::from_utf8_lossy(&seen)) {
-        let read = stream.read(&mut chunk)?;
-        seen.extend_from_slice(chunk.get(..read).unwrap_or_default());
-    }
+    let seen = read_request(&mut stream)?;
     let moved = location
         .map(|to| format!("location: {to}\r\n"))
         .unwrap_or_default();
@@ -103,6 +106,17 @@ fn serve(
         body.len()
     );
     stream.write_all(reply.as_bytes())?;
+    Ok(seen)
+}
+
+/// Reads one request up to the end of its body.
+fn read_request(stream: &mut TcpStream) -> TestResult<String> {
+    let mut seen = Vec::new();
+    let mut chunk = [0_u8; 4096];
+    while !complete(&String::from_utf8_lossy(&seen)) {
+        let read = stream.read(&mut chunk)?;
+        seen.extend_from_slice(chunk.get(..read).unwrap_or_default());
+    }
     Ok(String::from_utf8_lossy(&seen).to_string())
 }
 
@@ -130,20 +144,12 @@ fn stub_events(
     parts: Vec<(u64, String)>,
     hold: u64,
 ) -> TestResult<(String, mpsc::Receiver<String>)> {
-    let listener = TcpListener::bind("127.0.0.1:0")?;
-    let address = format!("http://{}", listener.local_addr()?);
-    let (sender, receiver) = mpsc::channel();
-    thread::spawn(move || {
+    spawn_stub(move |listener, sender| {
         if let Ok((mut stream, _)) = listener.accept() {
-            let mut seen = Vec::new();
-            let mut chunk = [0_u8; 4096];
-            while !complete(&String::from_utf8_lossy(&seen)) {
-                let Ok(read) = stream.read(&mut chunk) else {
-                    return;
-                };
-                seen.extend_from_slice(chunk.get(..read).unwrap_or_default());
-            }
-            sender.send(String::from_utf8_lossy(&seen).to_string()).ok();
+            let Ok(seen) = read_request(&mut stream) else {
+                return;
+            };
+            sender.send(seen).ok();
             let head =
                 "HTTP/1.1 200 X\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n";
             stream.write_all(head.as_bytes()).ok();
@@ -155,8 +161,7 @@ fn stub_events(
             }
             thread::sleep(std::time::Duration::from_millis(hold));
         }
-    });
-    Ok((address, receiver))
+    })
 }
 
 /// One event of a local model with `text` in it.
