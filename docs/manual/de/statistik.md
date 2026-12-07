@@ -74,6 +74,8 @@ Der Verlauf der Dateien wird mit jedem Scan gesammelt und bleibt erhalten, auch 
 
 ## Code-Karte
 
+![Die Code-Karte der Dateien nach Zeilen und Komplexität](../../screenshots/code-map/code-map-petrol.png)
+
 Der Reiter „Code-Karte“ zeigt das ganze Projekt auf einen Blick. Jede Datei ist eine Fläche, die Dateien sind nach Ordnern gruppiert (die ersten zwei Ordner des Pfads; eine Datei ohne Ordner steht in der Gruppe „.“). Die Größe einer Fläche sind die Zeilen der Datei, die Farbe ist die höchste zyklomatische Komplexität ihrer Funktionen und Methoden, in sechs Stufen im Verhältnis zum Grenzwert (`metrics.cyclomatic_medium_max`): je dunkler die Fläche, desto schwerer die Datei. Die Legende über dem Bild nennt die Stufen. Große Flächen zeigen den Dateinamen, der Tooltip jeder Fläche nennt die Datei mit Zeilen und Komplexität. Testdateien zählen mit.
 
 Wähle eine Fläche mit einem Klick oder mit Tab und `Enter`. Die Spalte rechts zeigt Pfad, Zeilen, die Komplexität gegen den Grenzwert und die Ordnergruppe; der Knopf öffnet den ersten Typ der Datei im Explorer. Die Farbe „Verstöße“ ist ausgegraut; sie folgt in einer späteren Version. Gezeichnet werden nur die 2000 größten Dateien; ein Hinweis nennt die Zeilen der übrigen.

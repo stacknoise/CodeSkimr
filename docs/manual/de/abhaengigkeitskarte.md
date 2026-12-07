@@ -55,6 +55,8 @@ Das Auswahlfeld „Ebene“ neben dem Umschalter „Ansicht“ lässt die Matrix
 
 ## Gebündelte Kanten
 
+![Die gebündelten Kanten der Module](../../screenshots/bundled/bundled-petrol.png)
+
 Der dritte Eintrag des Umschalters „Ansicht“ zeigt die **gebündelten Kanten** (ADR 0193), für die Ebene „Module“. Die Module stehen auf einem Kreis, nach Schichten gruppiert, mit einem Bogen je Schicht. Eine Linie ist eine Abhängigkeit zwischen zwei Modulen; Linien mit ähnlichem Weg laufen als Strang durch die Mitte, damit ein großes Projekt nicht zum Knäuel wird. Der Regler „Glättung der Bündel“ geht von lockeren Linien bis zu festen Strängen.
 
 Wähle ein Modul, im Bild oder in der Liste rechts, dann treten die Linien hervor: was es nutzt, wer es nutzt und jeder Verstoß gegen die Schichten (rot, immer sichtbar); der Rest wird abgeblendet. Die Seitenleiste nennt, wen das Modul nutzt, wer es nutzt, die Zahl der Verstöße, einen Zyklus und seine stärksten Beziehungen; ein Druck auf eine davon wählt das Modul auf der anderen Seite. „Nur Verstöße“ zeigt nur die roten Linien. Das Bild taugt für die Gesamtform; für genaue Zahlen gibt es die Matrix.
