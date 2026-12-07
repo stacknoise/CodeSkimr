@@ -16,6 +16,7 @@ import {
   SIZE_DECIMALS,
   SIZE_STEP,
   SIZE_UNITS,
+  SHARE_OPTIONS,
 } from "./consts";
 import type { LanguageInfo } from "./types";
 
@@ -85,6 +86,15 @@ export function parseTime(micros: number, language: string): string {
     maximumFractionDigits: PARSE_TIME_DECIMALS,
   }).format(micros / MICROS_PER_SECOND);
   return `${value} s`;
+}
+
+/** The share of each language in the total parse time, in percent with one decimal, in the
+ * notation of the language; a total of zero gives no share. */
+export function parseShare(micros: number, total: number, language: string): string {
+  if (total <= 0) {
+    return "";
+  }
+  return new Intl.NumberFormat(language, SHARE_OPTIONS).format(micros / total);
 }
 
 /** The time of day of a moment (milliseconds since the epoch) in the language of the screen. */

@@ -3296,6 +3296,7 @@ export const I18N_KEYS = {
   SCAN_PIPELINE: "scan-pipeline",
   SCAN_PROGRESS_STEP: "scan-progress-step",
   SCAN_PARSE_LANGUAGES: "scan-parse-languages",
+  SCAN_PARSE_SHARE_NOTE: "scan-parse-share-note",
   SCAN_COLUMN_LANGUAGE: "scan-column-language",
   SCAN_COLUMN_TIER: "scan-column-tier",
   SCAN_COLUMN_FILES: "scan-column-files",
