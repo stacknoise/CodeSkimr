@@ -115,7 +115,7 @@ function Line(props: { one: PlacedCall }) {
 }
 
 /** The width of the tab of a frame: as wide as its word, so that the word is not cut. */
-function tabWidth(kind: PlacedFrame["kind"]): number {
+export function tabWidth(kind: PlacedFrame["kind"]): number {
   return Math.max(G.frameTab, t(FRAME_LABEL[kind]).length * G.frameChar + G.nest * TWICE);
 }
 

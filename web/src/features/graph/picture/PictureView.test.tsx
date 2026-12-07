@@ -5,7 +5,7 @@ import { answer, fetchMock, serve, useServerSession } from "../../../tests/comma
 import { PROJECT_ROW } from "../../../tests/project-row";
 import { setLanguage } from "../../../shared/i18n/i18n";
 import { LEVEL, VIEW } from "../consts";
-import { resetGraph, setGraphLevel, setGraphView } from "../graph";
+import { graphView, resetGraph, setGraphLevel, setGraphView } from "../graph";
 import { GraphScreen } from "../GraphScreen";
 import { clearPicture } from "./picture";
 
@@ -115,6 +115,15 @@ beforeEach(() => {
 const VIOLATION = "Violation, Data to Api: 4 references";
 
 describe("the picture of the layers on the dependencies page", () => {
+  it("gives way to the map when another level is chosen", () => {
+    setGraphLevel(LEVEL.modules);
+    expect(graphView()).toBe(VIEW.map);
+    setGraphLevel(LEVEL.layers);
+    setGraphView(VIEW.picture);
+    setGraphLevel(LEVEL.layers);
+    expect(graphView()).toBe(VIEW.picture);
+  });
+
   it("draws the bands, the arrow with its number and the column without a layer", async () => {
     render(() => <GraphScreen />);
     expect(await screen.findByLabelText("Layer Api")).toBeTruthy();

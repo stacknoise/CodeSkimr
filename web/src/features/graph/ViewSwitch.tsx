@@ -3,8 +3,9 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import { VIEW } from "./consts";
 
-/** The kinds of picture of the dependencies page: the map, the matrix and the picture of the layers. The matrix draws the
- * modules, so it is greyed out with the reason while another level is chosen (ADR 0192, ADR 0196). */
+/** The kinds of picture of the dependencies page: map, matrix and picture of the layers. The
+ * matrix and the picture draw one level each, so they are greyed out, with the reason, on the
+ * others (ADR 0192, ADR 0196). */
 export function ViewSwitch(props: {
   view: string;
   matrixPossible: boolean;

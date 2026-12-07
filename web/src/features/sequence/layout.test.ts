@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { SHOW } from "./consts";
+import { setLanguage } from "../../shared/i18n/i18n";
+import { FRAME, GEOMETRY, SHOW } from "./consts";
+import { tabWidth } from "./SequenceSvg";
 import { clipEnd, clipStart, place, shortName } from "./layout";
 import { mermaidOf } from "./mermaid";
 import type { CallOut, PlaceOut, SequenceAnswer } from "./types";
@@ -190,5 +192,15 @@ describe("clipping the texts of a column head", () => {
     expect(clipStart("short", 10, "…")).toBe("short");
     expect(clipEnd("AVeryLongClassName", 10, "…")).toBe("AVeryLong…");
     expect(clipEnd("Short", 10, "…")).toBe("Short");
+  });
+});
+
+describe("the tab of a frame", () => {
+  it("is as wide as its word and never narrower than the smallest tab", () => {
+    setLanguage("de");
+    expect(tabWidth(FRAME.loop)).toBeGreaterThan(tabWidth(FRAME.then));
+    expect(tabWidth(FRAME.loop)).toBeGreaterThan(GEOMETRY.frameTab * 1.5);
+    setLanguage("en");
+    expect(tabWidth(FRAME.then)).toBe(GEOMETRY.frameTab);
   });
 });

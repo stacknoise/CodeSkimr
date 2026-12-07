@@ -25,6 +25,8 @@ After the first release candidate the product owner asked for the picture to beh
 2. Like the map, the picture zooms with the mouse wheel around the pointer and pans by dragging the background (the same navigation as the map); "Fit to view" fits it again. The legend lies under the picture, as under the map; without a scan or layers the picture says what is missing instead of a greyed-out tab.
 3. The name of a layer and its line "may use: …" are one text, so that a long name no longer runs into the line; the line of an arrow ends at the base of its head, so that it no longer pokes through the tip.
 
+From here on, "the page Layers" in Context and Consequences above reads "the page Dependencies": that is where the picture lives. A view that belongs to one level (the matrix, the picture) gives way to the map when another level is chosen, so the switch always shows what is drawn; the picture is read again when a scan ends. (The file name keeps its old words so that links to it stay valid.)
+
 ## Consequences
 
 - No new command, no new table; a new field `files` in `graph.modules` and `get_dependencies` (from the symbol rows, without a new query); otherwise only `web/`, `locales/` and the manual.

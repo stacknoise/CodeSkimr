@@ -39,8 +39,22 @@ export function wantLayer(layer: string | null): void {
 export const graphData = data;
 /** What the boxes of the map stand for. */
 export const graphLevel = level;
-/** Chooses what the boxes stand for; the next load asks for it. */
-export const setGraphLevel = setLevel;
+/** The level a view draws, `null` if it draws on every level (the map). */
+const VIEW_LEVEL: Record<string, Level | null> = {
+  [VIEW.map]: null,
+  [VIEW.matrix]: LEVEL.modules,
+  [VIEW.picture]: LEVEL.layers,
+};
+
+/** Chooses what the boxes stand for; the next load asks for it. A view that belongs to another
+ * level (the matrix, the picture) gives way to the map, so the switch shows what is drawn. */
+export function setGraphLevel(next: Level): void {
+  setLevel(next);
+  setView((now) => {
+    const wanted = VIEW_LEVEL[now] ?? null;
+    return wanted === null || wanted === next ? now : VIEW.map;
+  });
+}
 /** The kind of picture on the dependencies page: the map or the matrix (ADR 0192). */
 export const graphView = view;
 /** Chooses the picture; the matrix is drawn for the level "modules" only. */

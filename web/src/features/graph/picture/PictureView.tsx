@@ -11,7 +11,7 @@ import type { Size, View } from "../types";
 import { useNavigation } from "../useNavigation";
 import { fit, transformOf } from "../viewport";
 import { ViewSwitch } from "../ViewSwitch";
-import { setGraphView } from "../graph";
+import { graphData, setGraphView } from "../graph";
 import { VIEW } from "../consts";
 import { useSizeReport } from "../useSizeReport";
 import canvas from "../GraphCanvas.module.css";
@@ -127,8 +127,9 @@ function Bar(props: { show: ShowChoice; onShow: (value: ShowChoice) => void; onF
 
 /** The state of the view: reads the picture of the project and forgets it when it is left. */
 function useLoading(project: () => number) {
+  // The map is read again when a scan ends, and its snapshot says so: the picture follows it.
   createEffect(
-    on(project, (now) => {
+    on([project, () => graphData()?.snapshot], ([now]) => {
       void loadPicture(now);
     }),
   );
