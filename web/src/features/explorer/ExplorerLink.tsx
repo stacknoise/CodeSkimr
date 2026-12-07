@@ -33,6 +33,8 @@ export function ExplorerLink(props: {
   place: Place;
   class?: string | undefined;
   onJump?: () => void;
+  /** Runs when the click starts, before the explorer is asked: the place to remember is still the old one. */
+  onStart?: () => void;
   children: JSX.Element;
 }) {
   const [failure, setFailure] = createSignal<Failure | null>(null);
@@ -42,6 +44,7 @@ export function ExplorerLink(props: {
       return;
     }
     setFailure(null);
+    props.onStart?.();
     openInExplorer(id, props.place).then(
       () => props.onJump?.(),
       (error: unknown) => setFailure(failed(error)),

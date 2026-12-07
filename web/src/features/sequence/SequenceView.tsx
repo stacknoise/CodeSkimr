@@ -14,6 +14,8 @@ import { DEPTHS, SHOW_OPTIONS, type Show as ShowChoice } from "./consts";
 import { place, shownCalls } from "./layout";
 import { mermaidOf } from "./mermaid";
 import {
+  canGoBack,
+  goBack,
   loadSequence,
   pickCall,
   pickedCall,
@@ -92,6 +94,13 @@ function Choices(props: { answer: SequenceAnswer | null }) {
           </For>
         </Select>
       </label>
+      <Button
+        disabled={!canGoBack()}
+        title={canGoBack() ? t(I18N_KEYS.SEQUENCE_BACK_TIP) : t(I18N_KEYS.SEQUENCE_BACK_OFF)}
+        onClick={goBack}
+      >
+        {t(I18N_KEYS.SEQUENCE_BACK)}
+      </Button>
       <Buttons answer={props.answer} />
     </div>
   );

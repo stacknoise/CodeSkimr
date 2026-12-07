@@ -1,4 +1,7 @@
 import { createSignal } from "solid-js";
+import type { TypeFocus } from "../../shared/navigation/navigation";
+import { activeProject } from "../../shared/project/active";
+import { openPlaceInExplorer } from "../usages/usages";
 import { runCommand } from "../../shared/api/commands";
 import { failed, type Failure } from "../explorer/failure";
 import type { FrameMap } from "./frameLayout";
@@ -57,4 +60,42 @@ export async function loadSequence(project: number, symbol: number): Promise<voi
       setBusy(false);
     }
   }
+}
+
+/** How many places the way back remembers; older ones are dropped. */
+const TRAIL_LIMIT = 50;
+
+interface Left {
+  project: number;
+  place: TypeFocus;
+}
+
+const [trail, setTrail] = createSignal<Left[]>([]);
+
+/** Whether there is a place to go back to in this project. */
+export function canGoBack(): boolean {
+  const project = activeProject();
+  return trail().at(-1)?.project === project;
+}
+
+/** Remembers the place of the explorer that a jump from the sequence leaves. */
+export function rememberLeft(place: TypeFocus | null): void {
+  const project = activeProject();
+  if (place === null || project === null) {
+    return;
+  }
+  setTrail((old) =>
+    [...old.filter((left) => left.project === project), { project, place }].slice(-TRAIL_LIMIT),
+  );
+}
+
+/** Goes back one level: shows the place that the last jump left, and forgets it. */
+export function goBack(): void {
+  const project = activeProject();
+  const last = trail().at(-1);
+  if (last === undefined || last.project !== project) {
+    return;
+  }
+  setTrail((old) => old.slice(0, -1));
+  openPlaceInExplorer(last.place);
 }
