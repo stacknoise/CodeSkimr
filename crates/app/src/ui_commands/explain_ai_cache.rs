@@ -68,6 +68,7 @@ impl AiCache {
             .map(|entry| AiAnswer {
                 text: entry.text,
                 model: entry.model,
+                cut_off: false,
             })
     }
 
@@ -80,7 +81,8 @@ impl AiCache {
     /// Keeps `answer` under `key`; the oldest entries make room. An answer that is longer than the
     /// bound is not kept. Failing to write is not an error of the request that got the answer.
     pub fn put(&self, key: &str, answer: &AiAnswer) {
-        if answer.text.chars().count() > EXPLAIN_AI_CACHE_ANSWER_MAX_CHARS {
+        // A part of an answer is never kept: asking again may give the whole of it.
+        if answer.cut_off || answer.text.chars().count() > EXPLAIN_AI_CACHE_ANSWER_MAX_CHARS {
             return;
         }
         let Ok(_guard) = self.write.lock() else {

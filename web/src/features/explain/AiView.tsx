@@ -104,6 +104,9 @@ function Content(props: { answer: AiAnswer | null }) {
                 >
                   {text()}
                 </p>
+                <Show when={shown().cut_off}>
+                  <div class={styles.warn}>{t(I18N_KEYS.EXPLAIN_AI_CUT_OFF)}</div>
+                </Show>
                 <div class={styles.warn}>
                   {t(I18N_KEYS.EXPLAIN_AI_WARN, { model: shown().model ?? "" })}
                 </div>
