@@ -1,5 +1,5 @@
 import { ARROW_ID_SEPARATOR, CHIP, LINK, NAME_SEPARATORS, RULE_KIND } from "./consts";
-import type { ModuleRow } from "../../graph/types";
+import type { ModuleRow } from "../types";
 import type { RuleOut } from "../../rules/types";
 import type {
   Arrow,

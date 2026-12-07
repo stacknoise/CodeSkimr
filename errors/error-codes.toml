@@ -1301,3 +1301,11 @@ severity = "error"
 retryable = false
 description = "The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187)."
 since = "1.1.0"
+
+[[codes]]
+id = "XPL-603"
+name = "ai_answer_cut_off"
+severity = "error"
+retryable = false
+description = "The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187)."
+since = "1.1.0"

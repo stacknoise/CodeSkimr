@@ -250,7 +250,7 @@ function Bar(props: { state: ReturnType<typeof useMatrix> }) {
   const { state } = props;
   return (
     <div class={styles.bar}>
-      <ViewSwitch view={VIEW.matrix} matrixPossible onView={setGraphView} />
+      <ViewSwitch view={VIEW.matrix} matrixPossible pictureOk={false} onView={setGraphView} />
       <UnitSwitch />
       <CheckboxLabel class={styles.check} checked={state.grouped()} onChange={state.setGrouped}>
         {t(I18N_KEYS.GRAPH_MATRIX_GROUP)}

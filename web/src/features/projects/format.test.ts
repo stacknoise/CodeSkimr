@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { ago, count, languageName, languageShares, parseTime, seconds, stamp } from "./format";
+import {
+  ago,
+  count,
+  languageName,
+  languageShares,
+  parseShare,
+  parseTime,
+  seconds,
+  stamp,
+} from "./format";
 
 const NOW = 1_800_000_000_000;
 
@@ -66,6 +75,10 @@ describe("numbers", () => {
     expect(seconds(1.43, "de")).toBe("1,4");
     expect(parseTime(620_000, "de")).toBe("0,62 s");
     expect(parseTime(1_234_000, "en")).toBe("1.23 s");
+    expect(parseShare(932, 1000, "en")).toBe("93.2%");
+    expect(parseShare(1, 0, "en")).toBe("");
+    expect(parseShare(1, 3, "en")).toBe("33.3%");
+    expect(parseShare(3, 3, "en")).toBe("100%");
   });
 });
 

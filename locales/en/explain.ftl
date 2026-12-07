@@ -58,3 +58,4 @@ explain-ai-setup-needed = The AI explanation is not set up.
 explain-ai-setup-link = Set it up in the settings
 explain-ai-label = The AI explanation of { $name }
 explain-ai-chip-cached = Kept explanation, nothing was sent
+explain-ai-cut-off = This explanation was cut off: the model reached its token limit (explain.ai.max_output_tokens) before it was done. It is not kept.
