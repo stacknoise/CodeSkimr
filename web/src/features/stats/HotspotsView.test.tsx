@@ -1,14 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
-import { beforeEach, describe, expect, it } from "vitest";
-import { setLanguage } from "../../shared/i18n/i18n";
+import { fireEvent, screen, waitFor } from "@solidjs/testing-library";
+import { describe, expect, it } from "vitest";
 import { pendingFocus } from "../../shared/navigation/navigation";
-import { openProject } from "../../shared/project/active";
-import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
-import { PROJECT_ROW } from "../../tests/project-row";
-import { resetStats } from "./stats";
-import { StatsScreen } from "./StatsScreen";
+import { answer, fetchMock } from "../../tests/commands";
+import { openStatsTab, useStatsSession } from "../../tests/statsKit";
 import { bubbles, changeMarks, hotScale, hotTicks, seriesPoints } from "./hotGeometry";
-import type { HotFile, HotspotsAnswer, Overview } from "./types";
+import type { HotFile, HotspotsAnswer } from "./types";
 
 function file(rank: number, path: string, patch: Partial<HotFile> = {}): HotFile {
   return {
@@ -36,24 +32,10 @@ const ANSWER: HotspotsAnswer = {
   total: 2,
   hot: 1,
 };
-const OVERVIEW = {
-  snapshot: 5,
-  unused: { likely: 0, public: 0, approximate: 0, tests_hidden: 0, left_out: 0 },
-  complexity: { limit: 10, over_limit: 0, histogram: [] },
-} as unknown as Overview;
-
-useServerSession();
-
-beforeEach(() => {
-  resetStats();
-  openProject(1);
-  setLanguage("en");
-});
+useStatsSession();
 
 function served(hotspots: HotspotsAnswer = ANSWER) {
-  serve({
-    "projects.list": () => answer([PROJECT_ROW]),
-    "stats.overview": () => answer(OVERVIEW),
+  return {
     "stats.hotspots": () => answer(hotspots),
     "stats.hotspot_series": () =>
       answer({
@@ -62,17 +44,15 @@ function served(hotspots: HotspotsAnswer = ANSWER) {
           { created: 2, complexity: 34, changed: true },
         ],
       }),
-  });
+  };
 }
 
-async function openHotspots() {
-  render(() => <StatsScreen />);
-  fireEvent.click(await screen.findByRole("tab", { name: /Hotspots/ }));
+async function openHotspots(hotspots: HotspotsAnswer = ANSWER) {
+  await openStatsTab(/Hotspots/, served(hotspots));
 }
 
 describe("the tab Hotspots (ADR 0194)", () => {
   it("shows the files as a picture and the details of the first one", async () => {
-    served();
     await openHotspots();
     expect(
       await screen.findByRole("group", { name: "Files by changes and complexity" }),
@@ -85,7 +65,6 @@ describe("the tab Hotspots (ADR 0194)", () => {
   });
 
   it("asks for the window that is chosen", async () => {
-    served();
     await openHotspots();
     fireEvent.click(await screen.findByRole("button", { name: "Last 100 scans" }));
     await waitFor(() => {
@@ -97,7 +76,6 @@ describe("the tab Hotspots (ADR 0194)", () => {
   });
 
   it("shows a table whose file name opens the explorer", async () => {
-    served();
     await openHotspots();
     fireEvent.click(await screen.findByRole("button", { name: "Table" }));
     const table = await screen.findByRole("table", { name: "Files by changes and complexity" });
@@ -111,8 +89,7 @@ describe("the tab Hotspots (ADR 0194)", () => {
   });
 
   it("says that there are too few scans instead of drawing a picture", async () => {
-    served({ ...ANSWER, scans: 2, enough: false });
-    await openHotspots();
+    await openHotspots({ ...ANSWER, scans: 2, enough: false });
     expect(await screen.findByText(/Not enough scans for trends yet \(2 of 5\)/)).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Files by changes and complexity" })).toBeNull();
   });
@@ -148,7 +125,6 @@ describe("the geometry of the hotspots", () => {
 
 describe("the keyboard in the hotspots", () => {
   it("selects a bubble and a table row with Enter", async () => {
-    served();
     await openHotspots();
     const bubble = await screen.findByRole("button", { name: /Cart\.cs: 2 changes/ });
     expect(bubble.getAttribute("tabindex")).toBe("0");

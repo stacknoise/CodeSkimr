@@ -1,4 +1,4 @@
-import { batch, Show } from "solid-js";
+import { batch, Match, Show, Switch } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { annotationIndex, annotationsAvailable } from "../annotations/store";
@@ -11,6 +11,7 @@ import {
 import { LayersHint } from "../layers/LayersHint";
 import { typeChosenIn } from "../explorer/explorer";
 import { LEVEL, VIEW } from "./consts";
+import { BundledScreen } from "./BundledScreen";
 import { MatrixScreen } from "./MatrixScreen";
 import {
   graphData,
@@ -332,18 +333,36 @@ function matrixShown(): boolean {
   return graphView() === VIEW.matrix && graphLevel() === LEVEL.modules;
 }
 
+/** Whether the bundled edges are drawn: chosen, and the level is the one of the modules (ADR 0193). */
+function bundledShown(): boolean {
+  return graphView() === VIEW.bundled && graphLevel() === LEVEL.modules;
+}
+
 /** Whether the picture of the layers is drawn: it is chosen and the level is the one of the layers
  * (ADR 0196). */
 function pictureShown(): boolean {
   return graphView() === VIEW.picture && graphLevel() === LEVEL.layers;
 }
 
-/** The view that is drawn besides the map: the matrix, the picture, or none. */
-function Other(props: { project: number }) {
+/** The picture chosen on the page: the matrix, the bundled edges, the picture of the layers or the
+ * map with its panel. */
+function Views(props: { state: MapState; actions: Actions; current: GraphData }) {
+  const project = () => props.state.project();
   return (
-    <Show when={matrixShown()} fallback={<PictureView project={props.project} />}>
-      <MatrixScreen project={props.project} />
-    </Show>
+    <Switch
+      fallback={
+        <>
+          <MapPane state={props.state} actions={props.actions} current={props.current} />
+          <Panels state={props.state} actions={props.actions} current={props.current} />
+        </>
+      }
+    >
+      <Match when={matrixShown() && project()}>{(id) => <MatrixScreen project={id()} />}</Match>
+      <Match when={bundledShown()}>
+        <BundledScreen />
+      </Match>
+      <Match when={pictureShown() && project()}>{(id) => <PictureView project={id()} />}</Match>
+    </Switch>
   );
 }
 
@@ -361,19 +380,7 @@ function Loaded(props: { state: MapState; actions: Actions }) {
         )
       }
     >
-      {(current) => (
-        <Show
-          when={(matrixShown() || pictureShown()) && state.project()}
-          fallback={
-            <>
-              <MapPane state={state} actions={props.actions} current={current()} />
-              <Panels state={state} actions={props.actions} current={current()} />
-            </>
-          }
-        >
-          {(project) => <Other project={project()} />}
-        </Show>
-      )}
+      {(current) => <Views state={state} actions={props.actions} current={current()} />}
     </Show>
   );
 }

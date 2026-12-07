@@ -6,6 +6,7 @@ export const COMMAND = {
   ranking: "stats.ranking",
   hotspots: "stats.hotspots",
   hotspotSeries: "stats.hotspot_series",
+  codeMap: "stats.code_map",
   keep: "unused.keep",
   lift: "unused.lift",
 } as const;
@@ -21,6 +22,7 @@ export const TAB = {
   complexity: "complexity",
   size: "size",
   coupling: "coupling",
+  codeMap: "code_map",
   hotspots: "hotspots",
 } as const;
 
@@ -32,6 +34,7 @@ export const TABS = [
   { id: TAB.complexity, label: I18N_KEYS.STATS_TAB_COMPLEXITY },
   { id: TAB.size, label: I18N_KEYS.STATS_TAB_SIZE },
   { id: TAB.coupling, label: I18N_KEYS.STATS_TAB_COUPLING },
+  { id: TAB.codeMap, label: I18N_KEYS.STATS_TAB_CODE_MAP },
   { id: TAB.hotspots, label: I18N_KEYS.STATS_TAB_HOTSPOTS },
 ] as const;
 
@@ -356,3 +359,40 @@ export const HOT_SERIES = {
   innerHeight: 39,
   tick: 5,
 } as const;
+
+/** The picture of the code map (ADR 0195): its size in layout units, the header of a group, the
+ * gap between areas and what an area needs to carry its name. */
+export const CODE_MAP = {
+  width: 1000,
+  height: 560,
+  viewBox: "0 0 1000 560",
+  groupHeader: 16,
+  groupGap: 3,
+  groupInset: 6,
+  fileGap: 1,
+  textPadX: 4,
+  textPadding: 8,
+  textBaseline: 12,
+  minNameWidth: 56,
+  minNameHeight: 18,
+  charWidth: 6.2,
+} as const;
+/** The bands of the colour: a file is in the first band whose share of the complexity limit it
+ * does not exceed; above the last share it is in the last band. */
+export const CODE_MAP_BANDS = [0.25, 0.5, 0.75, 1, 1.5] as const;
+export const CODE_MAP_BAND_CLASSES = [
+  "band0",
+  "band1",
+  "band2",
+  "band3",
+  "band4",
+  "band5",
+] as const;
+
+/** What a name that is cut ends with. */
+export const NAME_CUT = "…";
+/** The only choices of the area and of the colour of the code map so far. */
+export const MAP_AREA_LINES = "lines";
+export const MAP_COLOR = { complexity: "complexity", violations: "violations" } as const;
+/** What `findIndex` answers when nothing matches. */
+export const NOT_FOUND = -1;

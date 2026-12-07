@@ -21,6 +21,7 @@ export function ViewSwitch(props: {
       options={[
         { id: VIEW.map, text: t(I18N_KEYS.GRAPH_VIEW_MAP) },
         { id: VIEW.matrix, text: t(I18N_KEYS.GRAPH_VIEW_MATRIX), off: off() },
+        { id: VIEW.bundled, text: t(I18N_KEYS.GRAPH_VIEW_BUNDLED), off: off() },
         { id: VIEW.picture, text: t(I18N_KEYS.GRAPH_VIEW_PICTURE), off: pictureOff() },
       ]}
       value={props.view}

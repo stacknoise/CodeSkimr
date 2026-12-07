@@ -3,7 +3,7 @@ import type { ASSESSMENTS, KINDS, ORDERS, TAB, UNUSED_FILTERS } from "./consts";
 /** A view of the screen. */
 export type Tab = (typeof TAB)[keyof typeof TAB];
 /** A ranking: every tab but the overview. */
-export type RankingName = Exclude<Tab, "overview" | "hotspots">;
+export type RankingName = Exclude<Tab, "overview" | "hotspots" | "code_map">;
 /** The kinds of symbols a ranking holds. */
 export type Kinds = (typeof KINDS)[number]["id"];
 /** Which count the most used symbols are sorted by. */
@@ -140,3 +140,22 @@ export interface SeriesAnswer {
 
 /** How the hotspots are shown. */
 export type HotView = "map" | "table";
+
+/** One file of the code map (`MapFileOut` of crates/app/src/ui_commands/code_map.rs). */
+export interface MapFile {
+  path: string;
+  group: string;
+  language: string;
+  loc: number;
+  complexity: number;
+  first_type: number | null;
+}
+
+/** The answer of `stats.code_map`. */
+export interface CodeMapAnswer {
+  snapshot: number | null;
+  files: MapFile[];
+  total: number;
+  others_loc: number;
+  complexity_limit: number;
+}

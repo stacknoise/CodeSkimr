@@ -14,6 +14,7 @@ import {
   hotView,
   hotWindow,
 } from "./hotspots";
+import { fetchCodeMap, resetCodeMap } from "./codeMap";
 import { sortedRows } from "./order";
 import {
   COMMAND,
@@ -174,16 +175,24 @@ async function fetchRanking(
   }
 }
 
+/** The load of the view itself: the overview has none, the hotspots and the code map their own
+ * commands, the other tabs a ranking. */
+function fetchOwn(project: number, view: Tab, load: [number, AbortSignal]): Promise<void> {
+  const [mine, signal] = load;
+  if (view === TAB.hotspots) {
+    return fetchHotspots(project, signal, () => mine === latest);
+  }
+  if (view === TAB.codeMap) {
+    return fetchCodeMap(project, signal, () => mine === latest);
+  }
+  return view === TAB.overview ? Promise.resolve() : fetchRanking(project, view, load);
+}
+
 /** The overview feeds the cards, the counter of the tab and the histogram, so every view loads it
  * next to its own ranking. */
 async function fetchView(project: number, view: Tab, load: [number, AbortSignal]): Promise<void> {
   const [mine, signal] = load;
-  const own =
-    view === TAB.hotspots
-      ? fetchHotspots(project, signal, () => mine === latest)
-      : view === TAB.overview
-        ? Promise.resolve()
-        : fetchRanking(project, view, load);
+  const own = fetchOwn(project, view, load);
   await Promise.all([fetchOverview(project, mine, signal), own]);
 }
 
@@ -295,6 +304,7 @@ export function resetStats(): void {
   setHideLeftOut(true);
   setTableSort(null);
   resetHotspots();
+  resetCodeMap();
   setOverview(null);
   setRanking(null);
   setSelected(null);

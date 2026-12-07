@@ -43,6 +43,7 @@ export const graphLevel = level;
 const VIEW_LEVEL: Record<string, Level | null> = {
   [VIEW.map]: null,
   [VIEW.matrix]: LEVEL.modules,
+  [VIEW.bundled]: LEVEL.modules,
   [VIEW.picture]: LEVEL.layers,
 };
 
