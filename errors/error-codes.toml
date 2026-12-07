@@ -1309,3 +1309,11 @@ severity = "error"
 retryable = false
 description = "The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187)."
 since = "1.1.0"
+
+[[codes]]
+id = "XPL-604"
+name = "ai_too_many_requests"
+severity = "error"
+retryable = true
+description = "More requests to the AI provider run at the same time than the program allows; a new one is not started (ADR 0199)."
+since = "1.1.0"

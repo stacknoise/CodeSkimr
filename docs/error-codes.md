@@ -315,3 +315,4 @@ Owner: `codeskimr`
 | XPL-601 | `ai_provider_unreachable` | error | yes | 1.1.0 | The AI provider did not answer: the connection failed or timed out (ADR 0187). |
 | XPL-602 | `ai_provider_refused` | error | no | 1.1.0 | The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187). |
 | XPL-603 | `ai_answer_cut_off` | error | no | 1.1.0 | The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187). |
+| XPL-604 | `ai_too_many_requests` | error | yes | 1.1.0 | More requests to the AI provider run at the same time than the program allows; a new one is not started (ADR 0199). |

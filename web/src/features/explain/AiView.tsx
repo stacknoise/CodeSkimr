@@ -1,4 +1,4 @@
-import { createEffect, type JSX, Show, untrack } from "solid-js";
+import { createEffect, createSignal, type JSX, onCleanup, Show, untrack } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
@@ -11,13 +11,15 @@ import {
   aiBusy,
   aiFailure,
   aiLevel,
+  aiWaitingSince,
   previewAi,
   sendAi,
   setAiLevel,
+  stopAiPolling,
   type AiAnswer,
 } from "./aiExplain";
 import { aiStatus, type AiStatus } from "./aiSetup";
-import { AI_LEVEL, AI_PROVIDER, type AiLevel } from "./consts";
+import { AI_LEVEL, AI_PROVIDER, AI_TICK_MS, type AiLevel } from "./consts";
 import { SplitColumns } from "./SplitColumns";
 import type { ExplainAnswer } from "./types";
 import styles from "./Explain.module.css";
@@ -72,7 +74,7 @@ function Actions(props: { project: number; symbol: number; answer: AiAnswer | nu
       />
       <Show when={props.answer}>
         <PrimaryButton
-          disabled={aiBusy()}
+          disabled={aiBusy() || aiWaitingSince() !== null}
           onClick={() => void sendAi(props.project, props.symbol, explained())}
         >
           {explained() ? t(I18N_KEYS.EXPLAIN_AI_AGAIN) : t(I18N_KEYS.EXPLAIN_AI_SEND)}
@@ -82,39 +84,56 @@ function Actions(props: { project: number; symbol: number; answer: AiAnswer | nu
   );
 }
 
-/** What stands in the column: the preview before sending, the explanation after it. */
-function Content(props: { answer: AiAnswer | null }) {
+/** How long the AI has been at work, counted up every second, and the longest the server waits. */
+function Waiting(props: { since: number; max: number }) {
+  const [now, setNow] = createSignal(Date.now());
+  const timer = setInterval(() => setNow(Date.now()), AI_TICK_MS);
+  onCleanup(() => clearInterval(timer));
+  const seconds = () => Math.max(0, Math.floor((now() - props.since) / AI_TICK_MS));
   return (
-    <Show when={!aiBusy()} fallback={<p class={styles.dim}>{t(I18N_KEYS.EXPLAIN_AI_SENDING)}</p>}>
-      <Show when={props.answer}>
-        {(shown) => (
-          <Show
-            when={shown().text}
-            fallback={
-              <p class={styles.note}>
-                {t(I18N_KEYS.EXPLAIN_AI_PREVIEW, { lines: shown().lines, chars: shown().chars })}
+    <p class={styles.dim} role="timer">
+      {t(I18N_KEYS.EXPLAIN_AI_WAITING, { seconds: seconds(), max: props.max })}
+    </p>
+  );
+}
+
+/** What stands in the column: the preview before sending, the explanation after it. */
+function Content(props: { answer: AiAnswer | null; max: number }) {
+  return (
+    <Show when={aiWaitingSince()} keyed fallback={<ContentOf answer={props.answer} />}>
+      {(since) => <Waiting since={since} max={props.max} />}
+    </Show>
+  );
+}
+
+/** The preview or the explanation, when nothing is waited for. */
+function ContentOf(props: { answer: AiAnswer | null }) {
+  return (
+    <Show when={props.answer}>
+      {(shown) => (
+        <Show
+          when={shown().text}
+          fallback={
+            <p class={styles.note}>
+              {t(I18N_KEYS.EXPLAIN_AI_PREVIEW, { lines: shown().lines, chars: shown().chars })}
+            </p>
+          }
+        >
+          {(text) => (
+            <>
+              <p class={ai.text} aria-label={t(I18N_KEYS.EXPLAIN_AI_LABEL, { name: shown().name })}>
+                {text()}
               </p>
-            }
-          >
-            {(text) => (
-              <>
-                <p
-                  class={ai.text}
-                  aria-label={t(I18N_KEYS.EXPLAIN_AI_LABEL, { name: shown().name })}
-                >
-                  {text()}
-                </p>
-                <Show when={shown().cut_off}>
-                  <div class={styles.warn}>{t(I18N_KEYS.EXPLAIN_AI_CUT_OFF)}</div>
-                </Show>
-                <div class={styles.warn}>
-                  {t(I18N_KEYS.EXPLAIN_AI_WARN, { model: shown().model ?? "" })}
-                </div>
-              </>
-            )}
-          </Show>
-        )}
-      </Show>
+              <Show when={shown().cut_off}>
+                <div class={styles.warn}>{t(I18N_KEYS.EXPLAIN_AI_CUT_OFF)}</div>
+              </Show>
+              <div class={styles.warn}>
+                {t(I18N_KEYS.EXPLAIN_AI_WARN, { model: shown().model ?? "" })}
+              </div>
+            </>
+          )}
+        </Show>
+      )}
     </Show>
   );
 }
@@ -131,7 +150,7 @@ function AiColumn(props: { project: number; symbol: number; status: AiStatus }) 
         <Chips status={props.status} answer={aiAnswer()} />
         <LoadFailure failure={aiFailure()} fallback={I18N_KEYS.EXPLAIN_AI_FAILED} />
         <Actions project={props.project} symbol={props.symbol} answer={aiAnswer()} />
-        <Content answer={aiAnswer()} />
+        <Content answer={aiAnswer()} max={props.status.timeout_seconds} />
       </div>
     </section>
   );
@@ -140,6 +159,7 @@ function AiColumn(props: { project: number; symbol: number; status: AiStatus }) 
 /** The view "AI explanation" (mock 53b): the source next to the explanation of the AI. Opening it
  * sends nothing; the button "Send" does, after the preview told what goes out. */
 export function AiView(props: { answer: ExplainAnswer; source: JSX.Element }): JSX.Element {
+  onCleanup(stopAiPolling);
   createEffect(() => {
     const project = activeProject();
     if (project !== null && aiStatus()?.ready === true) {

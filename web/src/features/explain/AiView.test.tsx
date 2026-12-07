@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
-import { describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { describe, expect, it, vi } from "vitest";
 import { openProject } from "../../shared/project/active";
 import { answer, fetchMock, serve } from "../../tests/commands";
 import type { AiAnswer } from "./aiExplain";
@@ -9,6 +9,11 @@ import { chooseView, setChoosingView, showPart } from "./explain";
 import { CodeParts } from "./ExplainView";
 import { useExplainSession } from "./explainSession";
 import type { ExplainAnswer } from "./types";
+
+vi.mock("./consts", async (original) => ({
+  ...(await original<typeof import("./consts")>()),
+  AI_POLL_MS: 30,
+}));
 
 useExplainSession();
 
@@ -38,6 +43,8 @@ const STATUS: AiStatus = {
   ready: true,
   max_chars: 20000,
   cached_answers: 0,
+  timeout_seconds: 60,
+  max_output_tokens: 4096,
 };
 
 const PREVIEW: AiAnswer = {
@@ -51,6 +58,7 @@ const PREVIEW: AiAnswer = {
   sent: false,
   cached: false,
   cut_off: false,
+  running_since_ms: null,
   text: null,
   model: null,
 };
@@ -69,12 +77,12 @@ const SENT: AiAnswer = {
 };
 
 /** Opens the view; the server answers `reply` once the text is sent, the preview before. */
-async function openAiView(status: AiStatus, reply: AiAnswer = SENT) {
+async function openAiView(status: AiStatus, reply: AiAnswer = SENT, always?: AiAnswer) {
   openProject(1);
   serve({
     [COMMAND.explain]: () => answer(FLOW),
     [AI_COMMAND.status]: () => answer(status),
-    [COMMAND.explainAi]: () => answer(bodies().at(-1)?.send === true ? reply : PREVIEW),
+    [COMMAND.explainAi]: () => answer(always ?? (bodies().at(-1)?.send === true ? reply : PREVIEW)),
   });
   render(() => <CodeParts symbol={4} kind="method" source={<p>the source</p>} />);
   fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
@@ -118,6 +126,18 @@ describe("the view AI explanation", () => {
     expect(await screen.findByText("Kept explanation, nothing was sent")).toBeInTheDocument();
   });
 
+  it("shows a kept explanation at once, before anything is asked", async () => {
+    await openAiView(STATUS, SENT, { ...SENT, sent: false, cached: true });
+    expect(await screen.findByText("It adds up the sum.")).toBeInTheDocument();
+    expect(bodies().every((body) => body.send === false)).toBe(true);
+  });
+
+  it("counts the time of a request that runs and does not allow a second one", async () => {
+    await openAiView(STATUS, SENT, { ...PREVIEW, running_since_ms: Date.now() - 7000 });
+    expect(await screen.findByText(/for [789] s \(waits at most 60 s\)/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  });
+
   it("says that an explanation stops at the token limit", async () => {
     await openAiView(STATUS, { ...SENT, cut_off: true });
     await screen.findByText(/Nothing sent yet/);
@@ -134,5 +154,31 @@ describe("the view AI explanation", () => {
     const option = screen.getByRole("radio", { name: /AI explanation/ });
     expect(option).toHaveAttribute("aria-disabled", "true");
     await waitFor(() => expect(screen.getByRole("button", { name: "Set up AI …" })).toBeTruthy());
+  });
+
+  it("looks again while a request runs, and stops when the view is left", async () => {
+    await openAiView(STATUS, SENT, { ...PREVIEW, running_since_ms: Date.now() - 1000 });
+    await waitFor(() => expect(bodies().length).toBeGreaterThan(2));
+    cleanup();
+    const left = bodies().length;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(bodies().length).toBeLessThanOrEqual(left + 1);
+    const after = bodies().length;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(bodies().length).toBe(after);
+  });
+
+  it("does not look again after a look that failed", async () => {
+    await openAiView(STATUS, SENT, { ...PREVIEW, running_since_ms: Date.now() - 1000 });
+    await waitFor(() => expect(bodies().length).toBeGreaterThan(1));
+    serve({
+      [COMMAND.explain]: () => answer(FLOW),
+      [AI_COMMAND.status]: () => answer(STATUS),
+      [COMMAND.explainAi]: () => answer({ code: "XPL-601", message: "down" }, 502),
+    });
+    await screen.findByRole("alert");
+    const failedAt = bodies().length;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(bodies().length).toBe(failedAt);
   });
 });

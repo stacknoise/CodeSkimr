@@ -37,6 +37,7 @@ mod database_sizes;
 #[cfg(test)]
 mod database_sizes_tests;
 mod explain_ai_cache;
+mod explain_ai_inflight;
 mod explain_ai_settings;
 #[cfg(test)]
 mod explain_ai_settings_tests;
@@ -241,6 +242,7 @@ use credentials::{DeleteCredential, ListCredentials, SetCredential};
 use database_sizes::ProjectsDatabaseSizes;
 pub(crate) use database_sizes::database_sizes_answer;
 use explain_ai_cache::AiCache;
+use explain_ai_inflight::AiInflight;
 use explain_ai_settings::{
     AiSettingsFile, AiSetup, ExplainAiCacheClear, ExplainAiKeyDelete, ExplainAiKeySet,
     ExplainAiSave, ExplainAiStatus,
@@ -592,7 +594,12 @@ fn register_views(
     )?;
     register_symbol_compare(registry, catalog, config, locations)?;
     register_symbol_explain(registry, catalog, config, locations)?;
-    register_symbol_explain_ai(registry, catalog, (config, locations), &context.secrets)?;
+    register_symbol_explain_ai(
+        registry,
+        catalog,
+        (config, locations),
+        (&context.secrets, activity),
+    )?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
     register_log(registry, locations)?;
@@ -1756,7 +1763,7 @@ fn register_symbol_explain_ai(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
     (config, locations): (&Config, &Locations),
-    secrets: &Arc<Secrets>,
+    (secrets, activity): (&Arc<Secrets>, &Activity),
 ) -> Result<(), CodedError> {
     let cache = Arc::new(AiCache::in_dir(&locations.data_dir));
     add(
@@ -1764,6 +1771,8 @@ fn register_symbol_explain_ai(
         SymbolExplainAi {
             ports: Arc::new(SymbolExplainAiPorts {
                 cache: Arc::clone(&cache),
+                inflight: Arc::new(AiInflight::default()),
+                activity: Some(activity.clone()),
                 explain: symbol_explain_ports(store, config, locations),
                 provider: Arc::new(AiProviders::new(Arc::clone(secrets))),
                 settings: {

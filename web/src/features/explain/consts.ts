@@ -13,6 +13,11 @@ export const AI_COMMAND = {
   cacheClear: "explain_ai.cache_clear",
 } as const;
 
+/** Milliseconds between two looks at a request that runs, while the page waits for its answer. */
+export const AI_POLL_MS = 2000;
+/** Milliseconds between two ticks of the counter of the waiting time. */
+export const AI_TICK_MS = 1000;
+
 /** The providers of the AI explanation, as the server names them. */
 export const AI_PROVIDER = { none: "none", anthropic: "anthropic", local: "local" } as const;
 /** How much the AI explanation says, as the server names it. */

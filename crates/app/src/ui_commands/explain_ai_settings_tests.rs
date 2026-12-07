@@ -30,6 +30,8 @@ fn choice(provider: AiProvider) -> AiChoice {
         anthropic_model: "claude-sonnet-5-5".to_owned(),
         local_endpoint: "http://127.0.0.1:11434".to_owned(),
         local_model: "llama3.2".to_owned(),
+        timeout_seconds: Some(300),
+        max_output_tokens: Some(8000),
     }
 }
 
@@ -232,4 +234,51 @@ fn many_big_answers_never_make_a_file_that_is_too_big_to_read_again() {
         "the newest answer is kept"
     );
     assert!(setup.cache.get("key-0").is_none(), "the oldest made room");
+}
+
+#[test]
+fn the_wait_is_saved_counts_at_once_and_stays_within_its_limits() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = setup(dir.path());
+    let who = principal::browser_client();
+    let saved = setup.save(who, &choice(AiProvider::Local)).unwrap();
+    assert_eq!(saved.choice.timeout_seconds, Some(300));
+    assert_eq!(setup.file.current().timeout_seconds, 300);
+    for seconds in [0, 4, 3601] {
+        let mut odd = choice(AiProvider::Local);
+        odd.timeout_seconds = Some(seconds);
+        let error = setup.save(who, &odd).unwrap_err();
+        assert_eq!(error.code(), ErrorCode::RequestInvalid, "{seconds}");
+    }
+    assert_eq!(setup.file.current().timeout_seconds, 300);
+}
+
+#[test]
+fn a_file_of_an_older_version_without_the_wait_keeps_the_one_of_the_configuration() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = setup(dir.path());
+    let old = r#"{"enabled":true,"provider":"local","anthropic_model":"m","local_endpoint":"http://127.0.0.1:11434","local_model":"l"}"#;
+    std::fs::write(dir.path().join("explain-ai.json"), old).unwrap();
+    let current = setup.file.current();
+    assert!(current.enabled);
+    assert_eq!(
+        current.timeout_seconds,
+        Config::defaults().unwrap().explain.ai.timeout_seconds
+    );
+}
+
+#[test]
+fn the_token_limit_is_saved_counts_at_once_and_stays_within_its_limits() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = setup(dir.path());
+    let who = principal::browser_client();
+    setup.save(who, &choice(AiProvider::Local)).unwrap();
+    assert_eq!(setup.file.current().max_output_tokens, 8000);
+    for tokens in [0, 255, 32001] {
+        let mut odd = choice(AiProvider::Local);
+        odd.max_output_tokens = Some(tokens);
+        let error = setup.save(who, &odd).unwrap_err();
+        assert_eq!(error.code(), ErrorCode::RequestInvalid, "{tokens}");
+    }
+    assert_eq!(setup.file.current().max_output_tokens, 8000);
 }

@@ -11,7 +11,11 @@ use codeskimr_domain::Principal;
 use codeskimr_storage::SqliteStore;
 use serde_json::json;
 
+use codeskimr_application::activity::Activity;
+use codeskimr_application::events::EventBus;
+
 use super::explain_ai_cache::AiCache;
+use super::explain_ai_inflight::AiInflight;
 use super::symbol_explain_ai::{
     AiExplainInput, AiExplainOut, SymbolExplainAi, SymbolExplainAiPorts,
 };
@@ -50,18 +54,28 @@ fn command(
     fixture: &Fixture,
     edit: impl FnOnce(&mut codeskimr_application::config::ExplainAi),
 ) -> (SymbolExplainAi, Arc<Recorder>) {
-    built(fixture, edit, false)
+    built(fixture, edit, (false, None))
+}
+
+/// The same, with the list of jobs of the server that the request shows in.
+fn command_listed(
+    fixture: &Fixture,
+    edit: impl FnOnce(&mut codeskimr_application::config::ExplainAi),
+    activity: Option<Activity>,
+) -> (SymbolExplainAi, Arc<Recorder>) {
+    built(fixture, edit, (false, activity))
 }
 
 /// The command whose provider always stops at the token limit.
 fn command_cut_off(fixture: &Fixture) -> (SymbolExplainAi, Arc<Recorder>) {
-    built(fixture, switched_on, true)
+    built(fixture, switched_on, (true, None))
 }
 
+/// The command, whether its provider stops at the token limit, and the list of jobs it shows in.
 fn built(
     fixture: &Fixture,
     edit: impl FnOnce(&mut codeskimr_application::config::ExplainAi),
-    cut_off: bool,
+    (cut_off, activity): (bool, Option<Activity>),
 ) -> (SymbolExplainAi, Arc<Recorder>) {
     let store =
         Arc::new(SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap());
@@ -80,6 +94,8 @@ fn built(
         },
         digest: Arc::new(codeskimr_parsing::Blake3Digest),
         cache: Arc::new(AiCache::in_dir(&fixture.locations.data_dir)),
+        inflight: Arc::new(AiInflight::default()),
+        activity,
     };
     (
         SymbolExplainAi {
@@ -385,6 +401,51 @@ fn the_cache_is_not_read_while_the_explanation_is_switched_off() {
 }
 
 #[test]
+fn the_preview_shows_a_kept_answer_at_once_and_sends_nothing() {
+    let (_fixture, (project, add), (command, recorder)) = switched_on_project();
+    ask(&command, (project, &add), true).unwrap();
+    let shown = ask(&command, (project, &add), false).unwrap();
+    assert!(shown.cached && !shown.sent);
+    assert_eq!(shown.text.as_deref(), Some("It adds two numbers."));
+    assert_eq!(asked(&recorder).len(), 1);
+}
+
+#[test]
+fn a_request_that_runs_is_not_started_a_second_time_and_the_preview_says_since_when() {
+    let (_fixture, (project, add), (command, recorder)) = switched_on_project();
+    let who = principal::browser_client();
+    let place = (project, &add);
+    let preview = asked_by(&command, who, place, (false, None)).unwrap();
+    let key = command
+        .cache_key(&preview, &input(project, &add, (false, None)))
+        .unwrap();
+    let running = command.ports.inflight.begin(&key, 42).unwrap();
+    let again = asked_by(&command, who, place, (false, None)).unwrap();
+    assert_eq!(again.running_since_ms, Some(42));
+    let refused = asked_by(&command, who, place, (true, Some(preview.digest.clone()))).unwrap();
+    assert_eq!(refused.running_since_ms, Some(42));
+    assert!(!refused.sent && refused.text.is_none());
+    nothing_was_sent(&recorder);
+    drop(running);
+    let sent = asked_by(&command, who, place, (true, Some(preview.digest))).unwrap();
+    assert!(sent.sent && sent.running_since_ms.is_none());
+}
+
+#[test]
+fn a_request_shows_in_the_list_of_jobs_and_is_closed_when_it_ends() {
+    let fixture = Fixture::new();
+    let (project, add) = project_with_add(&fixture);
+    let activity = Activity::new(EventBus::new(), crate::job_mirror::now_ms);
+    let (command, _recorder) = command_listed(&fixture, switched_on, Some(activity.clone()));
+    ask(&command, (project, &add), true).unwrap();
+    let rows = activity.list();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].kind.label(), "ai_explain");
+    assert_eq!(rows[0].status.label(), "finished");
+    assert_eq!(rows[0].project.get(), project);
+}
+
+#[test]
 fn an_answer_that_was_cut_off_is_shown_as_such_and_never_kept() {
     let fixture = Fixture::new();
     let (project, add) = project_with_add(&fixture);
@@ -394,4 +455,9 @@ fn an_answer_that_was_cut_off_is_shown_as_such_and_never_kept() {
     let second = ask(&command, (project, &add), true).unwrap();
     assert!(second.sent && !second.cached, "a part is not kept");
     assert_eq!(asked(&recorder).len(), 2);
+    let preview = ask(&command, (project, &add), false).unwrap();
+    assert!(
+        !preview.cached && preview.text.is_none(),
+        "no part is shown as kept"
+    );
 }
