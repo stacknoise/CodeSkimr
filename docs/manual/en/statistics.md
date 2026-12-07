@@ -64,6 +64,8 @@ The charts keep a fixed maximum width and the text "Above the limit" stands left
 
 ## Hotspots
 
+![The tab Hotspots with the map of the files and the side panel](../../screenshots/hotspots/hotspots-petrol.png)
+
 The tab "Hotspots" shows which files change often and are complex at the same time. Every file is a bubble: the further right it stands, the more often it changed in the chosen time span; the higher it stands, the more complex its hardest function is; the larger it is, the more lines it has. The red field at the top right holds the hotspots: files that changed in at least a fifth of the scans and whose complexity is above the limit (`metrics.cyclomatic_medium_max`). A change there is where defects and effort gather.
 
 "Changed" means that the file had other content in a scan than in the scan before. CodeSkimr does not read the history of Git. A scan in which nothing changed counts for no file, and a renamed or moved file starts a new history.
