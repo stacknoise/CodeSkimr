@@ -1,6 +1,6 @@
 # 0193 – Bundled edges as a third view of the dependencies page
 
-Status: proposed (mock 82; the product owner chose all six visualisations of the mocks 78 to 83 on 2026-12-06). Follows ADR 0192 (the switch "View" with Map and Matrix).
+Status: accepted (the product owner chose "with the file level" on a decision card on 2026-12-07; mock 82; the product owner chose all six visualisations of the mocks 78 to 83 for building on 2026-12-06). Follows ADR 0192. The file level is the second package of this ADR (point 7); the first package is the module level.
 
 ## Context
 
@@ -14,7 +14,7 @@ The map of the modules turns into a tangle with many modules. A bundled picture 
 4. **Selection.** Hovering a module lights its strands for the time of the hover; a click chooses it (a second click lets go) and keeps the strands lit. Chosen or hovered: its outgoing edges (petrol) and incoming edges (violet) stand out, the rest is faded; violations stay red always. The side panel names the module, who it uses, who uses it, violations and cycles, and lists the strongest relations; a click on a row names the modules involved, the name of a module opens the Explorer.
 5. **Not only colour.** Direction is also in the legend and the side panel in words; the side panel carries the same facts as text, and its list of all modules is the way to choose a module with the keyboard (the picture itself is for the mouse).
 6. **Filter "Only violations"** shows only the red strands.
-7. **Not in this step.** The file level of the mock (leaves are files) needs a file-level report from the server, as for the matrix, and is a separate step with its own ADR text. Until then the level is "Modules".
+7. **The file level is the second package.** The leaves of the mock are files. It needs a file-level report from the server (`graph.files`: files grouped by module, the dependencies between files with count, layer violation and cycle, at most a limit of files with the rest counted) and a switch "Level: Modules / Files" on the bundled view and the matrix. It is built in its own pull request after the module level and has its own measurement on a large project; until it is merged the level is "Modules".
 8. **Texts and manual.** de/en in `graph.ftl`, a section in the manual (product description), colours from the design tokens.
 
 ## Deviations from the mock
