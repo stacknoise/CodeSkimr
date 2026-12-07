@@ -30,7 +30,7 @@ inEachTheme("sets up the AI explanation and shows it", async (page, harness, inf
 
   await page.locator('a[aria-label="Settings"]').click();
   await page.getByRole("tab", { name: "AI explanation" }).click();
-  await page.getByRole("checkbox", { name: /Allow the AI explanation/ }).check();
+  await page.getByRole("switch", { name: /Allow the AI explanation/ }).check();
   await page.getByRole("radio", { name: /Local model/ }).check();
   await page.getByRole("textbox", { name: "Model" }).last().fill("llama3.2");
   await page.getByRole("textbox", { name: "Address" }).fill("http://127.0.0.1:11434");
@@ -79,7 +79,7 @@ inEachTheme("sets up the AI explanation and shows it", async (page, harness, inf
 
   await page.locator('a[aria-label="Settings"]').click();
   await page.getByRole("tab", { name: "AI explanation" }).click();
-  await page.getByRole("checkbox", { name: /Allow the AI explanation/ }).uncheck();
+  await page.getByRole("switch", { name: /Allow the AI explanation/ }).uncheck();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
 });

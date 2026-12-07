@@ -4,7 +4,7 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
-import { CheckboxLabel } from "../../shared/ui/CheckboxLabel";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { TONE } from "../../shared/ui/consts";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill } from "../../shared/ui/Pill";
@@ -326,16 +326,12 @@ function Form(props: { saved: AiChoice }) {
   const state = useDraft(() => props.saved);
   return (
     <>
-      <CheckboxLabel
-        class={panel.check}
-        checked={state.draft().enabled}
-        onChange={(enabled) => state.part({ enabled })}
-      >
+      <ToggleSwitch checked={state.draft().enabled} onChange={(enabled) => state.part({ enabled })}>
         <span>
           <b>{t(I18N_KEYS.SETTINGS_AI_ENABLED)}</b>{" "}
           <span class={panel.muted}>{t(I18N_KEYS.SETTINGS_AI_ENABLED_NOTE)}</span>
         </span>
-      </CheckboxLabel>
+      </ToggleSwitch>
       <ProviderFields draft={state.draft()} onChange={state.part} onKeyFailed={state.keyFailed} />
       <NumberRow
         label={t(I18N_KEYS.SETTINGS_AI_TIMEOUT)}
