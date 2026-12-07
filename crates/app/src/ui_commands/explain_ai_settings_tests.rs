@@ -182,6 +182,7 @@ fn the_kept_answers_are_counted_and_can_be_forgotten() {
     let answer = codeskimr_application::ports::AiAnswer {
         text: "It adds.".to_owned(),
         model: "m".to_owned(),
+        cut_off: false,
     };
     setup.cache.put("k", &answer);
     assert_eq!(setup.status().unwrap().cached_answers, 1);
@@ -223,6 +224,7 @@ fn many_big_answers_never_make_a_file_that_is_too_big_to_read_again() {
     let heavy = codeskimr_application::ports::AiAnswer {
         text: "\u{1}".repeat(19_000),
         model: "m".to_owned(),
+        cut_off: false,
     };
     for number in 0..100 {
         setup.cache.put(&format!("key-{number}"), &heavy);

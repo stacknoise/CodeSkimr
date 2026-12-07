@@ -5,15 +5,10 @@ use codeskimr_application::ports::{FileHistory, FilePoint, HotspotFile, Hotspots
 use codeskimr_domain::ProjectId;
 use rusqlite::params;
 
-use crate::codec::{Cols, column_int};
+use crate::codec::{Cols, column_int, small};
 use crate::projects::load_project;
 use crate::sql;
 use crate::store::ProjectDb;
-
-/// A count or measure from the store as `u32`; a value out of range (never stored) is the limit.
-fn small(value: i64) -> u32 {
-    u32::try_from(value.max(0)).unwrap_or(u32::MAX)
-}
 
 impl FileHistory for ProjectDb {
     fn hotspots(

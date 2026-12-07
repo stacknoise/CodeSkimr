@@ -11,6 +11,7 @@ mod answers;
 mod baselines;
 mod bridges;
 mod catalog;
+mod code_map;
 mod codec;
 mod compare;
 mod consent;

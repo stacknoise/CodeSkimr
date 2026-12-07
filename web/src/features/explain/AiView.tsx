@@ -124,6 +124,9 @@ function ContentOf(props: { answer: AiAnswer | null }) {
               <p class={ai.text} aria-label={t(I18N_KEYS.EXPLAIN_AI_LABEL, { name: shown().name })}>
                 {text()}
               </p>
+              <Show when={shown().cut_off}>
+                <div class={styles.warn}>{t(I18N_KEYS.EXPLAIN_AI_CUT_OFF)}</div>
+              </Show>
               <div class={styles.warn}>
                 {t(I18N_KEYS.EXPLAIN_AI_WARN, { model: shown().model ?? "" })}
               </div>

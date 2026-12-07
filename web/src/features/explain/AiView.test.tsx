@@ -57,6 +57,7 @@ const PREVIEW: AiAnswer = {
   digest: "d1g3st",
   sent: false,
   cached: false,
+  cut_off: false,
   running_since_ms: null,
   text: null,
   model: null,
@@ -135,6 +136,13 @@ describe("the view AI explanation", () => {
     await openAiView(STATUS, SENT, { ...PREVIEW, running_since_ms: Date.now() - 7000 });
     expect(await screen.findByText(/for [789] s \(waits at most 60 s\)/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  });
+
+  it("says that an explanation stops at the token limit", async () => {
+    await openAiView(STATUS, { ...SENT, cut_off: true });
+    await screen.findByText(/Nothing sent yet/);
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(await screen.findByText(/reached its token limit/)).toBeInTheDocument();
   });
 
   it("does not leave the computer while the AI is not set up", async () => {

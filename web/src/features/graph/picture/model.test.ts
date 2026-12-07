@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ModulesData } from "../../graph/types";
+import type { ModulesData } from "../types";
 import type { RuleOut, ViolationOut } from "../../rules/types";
 import { buildModel, isUnder, layerOfPrefix } from "./model";
 import type { PictureInput } from "./types";

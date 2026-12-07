@@ -124,6 +124,9 @@ pub struct AiExplainOut {
     pub text: Option<String>,
     /// The model that wrote it; only if the text was sent.
     pub model: Option<String>,
+    /// The explanation stops at the token limit of the model, not where it ended. Such an answer is
+    /// shown with a note and never kept.
+    pub cut_off: bool,
 }
 
 /// The explanation of a symbol by an AI provider.
@@ -312,6 +315,7 @@ impl SymbolExplainAi {
         let answer = self.ports.provider.explain(settings, &request)?;
         self.ports.cache.put(key, &answer);
         out.sent = true;
+        out.cut_off = answer.cut_off;
         out.text = Some(answer.text);
         out.model = Some(answer.model);
         Ok(())
@@ -336,6 +340,7 @@ fn preview(
         digest,
         sent: false,
         cached: false,
+        cut_off: false,
         running_since_ms: None,
         text: None,
         model: None,

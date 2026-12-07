@@ -134,7 +134,7 @@ export const KEY = { fit: "f", pan: " ", open: "Enter" } as const;
 export const BUTTON_MIDDLE = 1;
 /** The primary mouse button, and the element a drag must not start on. */
 export const BUTTON_PRIMARY = 0;
-export const BUTTON_TAG = "button";
+export const BUTTON_TAG = 'button, [role="button"]';
 
 /** How many colours the layers cycle through (`--layer-1` to `--layer-N`). */
 export const LAYER_COLORS = 4;
@@ -219,8 +219,14 @@ export const DEFAULT_MODULE_SORT = { column: MODULE_COLUMN.name, direction: "asc
 /** The code of an unknown symbol, which the map gets for a type that a scan removed. */
 export const SYMBOL_NOT_FOUND: ErrorCode = "MCP-202";
 
-/** The two views of the dependencies page: the map and the matrix (ADR 0192). */
-export const VIEW = { map: "map", matrix: "matrix" } as const;
+/** The views of the dependencies page: the map, the matrix, the bundled edges and the picture of the
+ * layers (ADR 0192, ADR 0193, ADR 0196). */
+export const VIEW = {
+  map: "map",
+  matrix: "matrix",
+  bundled: "bundled",
+  picture: "picture",
+} as const;
 /** The steps of the colour ramp of the matrix: a cell with the most uses gets the last one. */
 export const MATRIX_STEPS = 5;
 /** The key of a cell in the matrix, written as the data attribute that the keys move along. */
@@ -253,3 +259,52 @@ export const MATRIX_STRONG_FROM = 3;
 export const RELATION = { cycle: "cycle", violation: "violation", plain: "plain" } as const;
 /** From this many modules on the layers of the matrix can be collapsed (mock 78). */
 export const MATRIX_COLLAPSE_FROM = 60;
+/** The picture of the bundled edges is drawn in a square of this side; the circle sits in the middle. */
+export const BUNDLE_SIZE = 760;
+/** Radius of the circle of the modules. */
+export const BUNDLE_RADIUS = 280;
+/** How far outside the circle of the modules the arc of a layer runs. */
+export const BUNDLE_ARC_OFFSET = 16;
+/** Where the station of a layer lies, as a share of the radius: the strands of a layer pass it. */
+export const BUNDLE_STATION = 0.55;
+/** Space between two groups of modules, in radians. */
+export const BUNDLE_GROUP_GAP = 0.1;
+/** The slider of the pull of the strands: 0 is straight, 1 is fully bundled. */
+export const BUNDLE_STRENGTH = { initial: 0.85, min: 0, max: 1, step: 0.05 } as const;
+/** Distance of the name of a module from the circle. */
+export const BUNDLE_LABEL_OFFSET = 34;
+/** Radius of the dot of a module. */
+export const BUNDLE_DOT = 3.5;
+/** The width of a strand: a base and a part for each step of the colour ramp of the matrix. */
+export const BUNDLE_WIDTH = { base: 1, perStep: 0.4 } as const;
+/** How much of a strand stays visible when another module is chosen. */
+export const BUNDLE_FADED_OPACITY = 0.12;
+/** The text anchors of a name on the right and on the left half of the circle. */
+export const BUNDLE_ANCHOR = { start: "start", end: "end" } as const;
+/** The look of the strands; the colours are variables of the theme. */
+export const BUNDLE_COLOR = {
+  out: "var(--outgoing)",
+  in: "var(--accent)",
+  violation: "var(--bad)",
+  quiet: "var(--faint)",
+} as const;
+/** How many relations the side panel lists for a module. */
+export const BUNDLE_STRONGEST = 6;
+/** Half a turn in radians. */
+export const HALF_TURN = Math.PI;
+/** A quarter turn in radians. */
+export const QUARTER_TURN = Math.PI / 2;
+/** The divisor that takes the middle of two angles or of a step. */
+export const HALVES = 2;
+/** The letters of an SVG path and the separator of its numbers. */
+export const PATH = { move: "M", curve: "C", arc: "A", space: " ", none: "" } as const;
+/** A full turn in radians. */
+export const FULL_TURN = Math.PI * 2;
+/** The numbers of the B-spline segments: the weights of the points in a control point and an end. */
+export const SPLINE = { two: 2, three: 3, four: 4, six: 6 } as const;
+/** The arc flags of an SVG path: the small or the large arc, drawn clockwise. */
+export const ARC_FLAG = { small: 0, large: 1, clockwise: 1 } as const;
+/** The view box of the picture of the bundled edges: the circle is around the point 0, 0. */
+export const BUNDLE_VIEWBOX = [-BUNDLE_SIZE / 2, -BUNDLE_SIZE / 2, BUNDLE_SIZE, BUNDLE_SIZE].join(
+  " ",
+);

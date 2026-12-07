@@ -27,6 +27,8 @@ use crate::principal;
 #[derive(Default)]
 struct Recorder {
     asked: Mutex<Vec<(String, String)>>,
+    /// Whether the answers stop at the token limit.
+    cut_off: bool,
 }
 
 impl AiExplainer for Recorder {
@@ -42,6 +44,7 @@ impl AiExplainer for Recorder {
         Ok(AiAnswer {
             text: "It adds two numbers.".to_owned(),
             model: "test-model".to_owned(),
+            cut_off: self.cut_off,
         })
     }
 }
@@ -51,7 +54,7 @@ fn command(
     fixture: &Fixture,
     edit: impl FnOnce(&mut codeskimr_application::config::ExplainAi),
 ) -> (SymbolExplainAi, Arc<Recorder>) {
-    command_listed(fixture, edit, None)
+    built(fixture, edit, (false, None))
 }
 
 /// The same, with the list of jobs of the server that the request shows in.
@@ -60,11 +63,28 @@ fn command_listed(
     edit: impl FnOnce(&mut codeskimr_application::config::ExplainAi),
     activity: Option<Activity>,
 ) -> (SymbolExplainAi, Arc<Recorder>) {
+    built(fixture, edit, (false, activity))
+}
+
+/// The command whose provider always stops at the token limit.
+fn command_cut_off(fixture: &Fixture) -> (SymbolExplainAi, Arc<Recorder>) {
+    built(fixture, switched_on, (true, None))
+}
+
+/// The command, whether its provider stops at the token limit, and the list of jobs it shows in.
+fn built(
+    fixture: &Fixture,
+    edit: impl FnOnce(&mut codeskimr_application::config::ExplainAi),
+    (cut_off, activity): (bool, Option<Activity>),
+) -> (SymbolExplainAi, Arc<Recorder>) {
     let store =
         Arc::new(SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap());
     let mut config = Config::defaults().unwrap();
     edit(&mut config.explain.ai);
-    let recorder = Arc::new(Recorder::default());
+    let recorder = Arc::new(Recorder {
+        cut_off,
+        ..Recorder::default()
+    });
     let ports = SymbolExplainAiPorts {
         explain: symbol_explain_ports(&store, &config, &fixture.locations),
         provider: Arc::clone(&recorder) as Arc<dyn AiExplainer>,
@@ -423,4 +443,16 @@ fn a_request_shows_in_the_list_of_jobs_and_is_closed_when_it_ends() {
     assert_eq!(rows[0].kind.label(), "ai_explain");
     assert_eq!(rows[0].status.label(), "finished");
     assert_eq!(rows[0].project.get(), project);
+}
+
+#[test]
+fn an_answer_that_was_cut_off_is_shown_as_such_and_never_kept() {
+    let fixture = Fixture::new();
+    let (project, add) = project_with_add(&fixture);
+    let (command, recorder) = command_cut_off(&fixture);
+    let first = ask(&command, (project, &add), true).unwrap();
+    assert!(first.cut_off && first.sent && !first.cached);
+    let second = ask(&command, (project, &add), true).unwrap();
+    assert!(second.sent && !second.cached, "a part is not kept");
+    assert_eq!(asked(&recorder).len(), 2);
 }

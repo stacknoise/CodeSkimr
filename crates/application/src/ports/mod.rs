@@ -11,6 +11,7 @@ mod annotations;
 mod bridges;
 mod catalog;
 mod clock;
+mod code_map;
 mod compare;
 mod confirmation;
 mod consent;
@@ -63,6 +64,7 @@ pub use catalog::{
     ProjectCatalog, ProjectOverview, SpaceUse, SyntaxErrorFile, SyntaxErrorSymbol,
 };
 pub use clock::Clock;
+pub use code_map::{CodeMapRead, CodeMapRows, MapFile};
 pub use compare::ComparisonSource;
 pub use confirmation::{ConfirmationWindow, Level2Coverage, Level2Switch, WindowOutcome};
 pub use consent::{
