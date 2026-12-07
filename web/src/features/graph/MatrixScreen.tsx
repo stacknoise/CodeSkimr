@@ -1,141 +1,18 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
-import { currentLanguage, t } from "../../shared/i18n/i18n";
+import { createSignal, For, Show } from "solid-js";
+import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
-import { BareButton, Button } from "../../shared/ui/Button";
-import { CheckboxLabel } from "../../shared/ui/CheckboxLabel";
-import { createCopier } from "../../shared/ui/copier";
-import { COPY, TONE } from "../../shared/ui/consts";
-import { Facts } from "../../shared/ui/Facts";
-import { Pill } from "../../shared/ui/Pill";
-import { SearchField } from "../../shared/ui/SearchField";
-import { MARKDOWN, MATRIX_COLLAPSE_FROM, MATRIX_KEYS, RELATION, VIEW } from "./consts";
-import { graphData, setGraphView, modulesInfo } from "./graph";
-import { modulesPanelWidth } from "./layout";
-import {
-  buildMatrix,
-  cellAt,
-  matrixMarkdown,
-  summaryOf,
-  violationsOf,
-  type MatrixCell,
-  type MatrixModel,
-} from "./matrix";
+import { Button } from "../../shared/ui/Button";
+import { HALF, MATRIX_COLLAPSE_FROM, MATRIX_OVERVIEW_FROM, MATRIX_VARS, PERCENT } from "./consts";
+import { modulesInfo } from "./graph";
+import { summaryOf, type MatrixCell, type MatrixModel } from "./matrix";
+import { MatrixBar } from "./MatrixBar";
 import { MatrixGrid } from "./MatrixGrid";
-import { EdgePlaces } from "./ModulePlaces";
-import type { ModulesInfo } from "./types";
-import { ViewSwitch } from "./ViewSwitch";
+import { MatrixOverview, type Viewport } from "./MatrixOverview";
+import { MatrixSide } from "./MatrixSide";
+import { neighbour, useMatrix, type MatrixState } from "./useMatrix";
 import styles from "./Matrix.module.css";
 
-/** The next filled cell from `from` in the direction of a cursor key, `null` at the edge. */
-export function neighbour(
-  model: MatrixModel,
-  from: MatrixCell,
-  step: { row: number; column: number },
-): MatrixCell | null {
-  let row = model.modules.indexOf(from.from) + step.row;
-  let column = model.modules.indexOf(from.to) + step.column;
-  while (row >= 0 && column >= 0 && row < model.modules.length && column < model.modules.length) {
-    const found = cellAt(model, model.modules[row] ?? "", model.modules[column] ?? "");
-    if (found !== undefined) {
-      return found;
-    }
-    row += step.row;
-    column += step.column;
-  }
-  return null;
-}
-
-/** What a filled cell stands for: a cycle, a violation of the layers, or an allowed dependency. */
-function relationOf(cell: MatrixCell): (typeof RELATION)[keyof typeof RELATION] {
-  if (cell.violation) {
-    return RELATION.violation;
-  }
-  return cell.cycle ? RELATION.cycle : RELATION.plain;
-}
-
-const KIND_TEXT = {
-  cycle: I18N_KEYS.GRAPH_MATRIX_KIND_CYCLE,
-  violation: I18N_KEYS.GRAPH_MATRIX_KIND_VIOLATION,
-  plain: I18N_KEYS.GRAPH_MATRIX_KIND_PLAIN,
-} as const;
-const KIND_TONE = { cycle: TONE.warn, violation: TONE.bad, plain: TONE.neutral } as const;
-
-/** The facts of a relation: the uses, the opposite direction, the kind and the layers. */
-function relationFacts(model: MatrixModel, cell: MatrixCell, layerOf: (name: string) => string) {
-  const kind = relationOf(cell);
-  return [
-    { label: t(I18N_KEYS.GRAPH_MATRIX_FACT_USES), value: cell.count },
-    {
-      label: t(I18N_KEYS.GRAPH_MATRIX_FACT_REVERSE),
-      value: cellAt(model, cell.to, cell.from)?.count ?? t(I18N_KEYS.GRAPH_MATRIX_REVERSE_NONE),
-    },
-    {
-      label: t(I18N_KEYS.GRAPH_MATRIX_FACT_KIND),
-      value: <Pill tone={KIND_TONE[kind]}>{t(KIND_TEXT[kind])}</Pill>,
-    },
-    {
-      label: t(I18N_KEYS.GRAPH_MATRIX_FACT_LAYERS),
-      value: t(I18N_KEYS.GRAPH_MODULES_PLACE_USES, {
-        from: layerOf(cell.from),
-        to: layerOf(cell.to),
-      }),
-    },
-  ];
-}
-
-/** The cells that break the layers, each a button that selects the cell. */
-function ViolationList(props: { model: MatrixModel; onSelect: (cell: MatrixCell) => void }) {
-  const found = () => violationsOf(props.model);
-  return (
-    <Show when={found().length > 0}>
-      <section class={styles.violations}>
-        <h3>{t(I18N_KEYS.GRAPH_MATRIX_VIOLATIONS_TITLE)}</h3>
-        <For each={found()}>
-          {(cell) => (
-            <BareButton class={styles.violationRow} onClick={() => props.onSelect(cell)}>
-              {t(I18N_KEYS.GRAPH_MODULES_PLACE_USES, { from: cell.from, to: cell.to })}
-            </BareButton>
-          )}
-        </For>
-      </section>
-    </Show>
-  );
-}
-
-/** The panel beside the matrix: the selected relation with its places. */
-function Side(props: {
-  project: number;
-  model: MatrixModel;
-  full: MatrixModel;
-  cell: MatrixCell | null;
-  info: ModulesInfo;
-  onSelect: (cell: MatrixCell) => void;
-}) {
-  const layerOf = (name: string) =>
-    props.info.modules.find((row) => row.name === name)?.layer ?? "";
-  return (
-    <SidePanel pane={modulesPanelWidth} label={t(I18N_KEYS.GRAPH_MATRIX_SIDE_KIND)}>
-      <Show
-        when={props.cell}
-        fallback={<p class={styles.explain}>{t(I18N_KEYS.GRAPH_MATRIX_SIDE_EMPTY)}</p>}
-      >
-        {(cell) => (
-          <>
-            <SidePanelHead
-              kind={t(I18N_KEYS.GRAPH_MATRIX_SIDE_KIND)}
-              title={t(I18N_KEYS.GRAPH_MODULES_PLACE_USES, { from: cell().from, to: cell().to })}
-              code
-            />
-            <Facts items={relationFacts(props.model, cell(), layerOf)} />
-            <EdgePlaces project={props.project} edge={cell()} />
-          </>
-        )}
-      </Show>
-      <ViolationList model={props.full} onSelect={props.onSelect} />
-    </SidePanel>
-  );
-}
+export { neighbour };
 
 /** The scale of the colours and the marks, written out. */
 function Legend() {
@@ -147,82 +24,12 @@ function Legend() {
       <span>{t(I18N_KEYS.GRAPH_MATRIX_LEGEND_MANY)}</span>
       <span class={styles.keyViolation}>{t(I18N_KEYS.GRAPH_MATRIX_LEGEND_VIOLATION)}</span>
       <span class={styles.keyCycle}>{t(I18N_KEYS.GRAPH_MATRIX_LEGEND_CYCLE)}</span>
-      <h3>{t(I18N_KEYS.GRAPH_MATRIX_HOW_TITLE)}</h3>
-      <p>{t(I18N_KEYS.GRAPH_MATRIX_HOW)}</p>
+      <div class={styles.how}>
+        <h3>{t(I18N_KEYS.GRAPH_MATRIX_HOW_TITLE)}</h3>
+        <p>{t(I18N_KEYS.GRAPH_MATRIX_HOW)}</p>
+      </div>
     </div>
   );
-}
-
-/** The selected cell, and the cursor keys that move it along rows and columns. */
-function useSelection(model: () => MatrixModel) {
-  const [selected, setSelected] = createSignal<MatrixCell | null>(null);
-  const [focusing, setFocusing] = createSignal(false);
-  const pick = (cell: MatrixCell | null) => {
-    setFocusing(false);
-    setSelected(cell);
-  };
-  const move = (key: string) => {
-    const step = MATRIX_KEYS[key as keyof typeof MATRIX_KEYS];
-    const from = selected();
-    const next = step && from ? neighbour(model(), from, step) : null;
-    if (next) {
-      setFocusing(true);
-      setSelected(next);
-    }
-    return next !== null;
-  };
-  return { selected, pick, focusing, move };
-}
-
-/** The matrix of all modules (for the numbers and the violations) and the one that is drawn, which
- * leaves out the layers that are folded away. */
-function useModels(grouped: () => boolean, collapsed: () => string[]) {
-  const full = createMemo(() =>
-    buildMatrix(
-      modulesInfo()?.modules ?? [],
-      graphData()?.links ?? [],
-      graphData()?.bands ?? [],
-      true,
-      currentLanguage(),
-    ),
-  );
-  const model = createMemo(() =>
-    buildMatrix(
-      (modulesInfo()?.modules ?? []).filter((row) => !collapsed().includes(row.layer ?? "")),
-      graphData()?.links ?? [],
-      graphData()?.bands ?? [],
-      grouped(),
-      currentLanguage(),
-    ),
-  );
-  return { full, model };
-}
-
-/** The state of the matrix: grouping, search, selection and the matrix built from the answer. */
-function useMatrix() {
-  const [grouped, setGrouped] = createSignal(true);
-  const [query, setQuery] = createSignal("");
-  const [collapsed, setCollapsed] = createSignal<string[]>([]);
-  const toggle = (layer: string) =>
-    setCollapsed((now) =>
-      now.includes(layer) ? now.filter((one) => one !== layer) : [...now, layer],
-    );
-  const { full, model } = useModels(grouped, collapsed);
-  const matches = (name: string) =>
-    query() === "" || name.toLocaleLowerCase().includes(query().toLocaleLowerCase());
-  const selection = useSelection(model);
-  return {
-    grouped,
-    setGrouped,
-    query,
-    setQuery,
-    ...selection,
-    model,
-    full,
-    matches,
-    collapsed,
-    toggle,
-  };
 }
 
 /** The line under the heading: how many modules, relations, violations and cycles the matrix shows. */
@@ -234,42 +41,31 @@ function Summary(props: { model: MatrixModel; cycles: number }) {
   );
 }
 
-/** The row above the grid: the view, the grouping, the search and the copy button. */
-function Bar(props: { state: ReturnType<typeof useMatrix> }) {
-  const copier = createCopier();
-  const label = () => {
-    const state = copier.state();
-    if (state === COPY.copied) return t(I18N_KEYS.GRAPH_MATRIX_COPIED);
-    return state === COPY.failed
-      ? t(I18N_KEYS.GRAPH_MATRIX_COPY_FAILED)
-      : t(I18N_KEYS.GRAPH_MATRIX_COPY);
-  };
+/** The module in the focus, and the way back to the whole matrix. */
+function FocusLine(props: { state: MatrixState }) {
   const { state } = props;
   return (
-    <div class={styles.bar}>
-      <ViewSwitch view={VIEW.matrix} matrixPossible pictureOk={false} onView={setGraphView} />
-      <CheckboxLabel class={styles.check} checked={state.grouped()} onChange={state.setGrouped}>
-        {t(I18N_KEYS.GRAPH_MATRIX_GROUP)}
-      </CheckboxLabel>
-      <SearchField
-        value={state.query()}
-        label={t(I18N_KEYS.GRAPH_MATRIX_SEARCH)}
-        onInput={state.setQuery}
-      />
-      <Button
-        small
-        onClick={() =>
-          copier.copy(matrixMarkdown(state.model(), t(I18N_KEYS.GRAPH_MATRIX_CORNER), MARKDOWN))
-        }
-      >
-        {label()}
-      </Button>
-    </div>
+    <Show when={state.focus()}>
+      {(name) => (
+        <div class={styles.focusLine}>
+          <span>
+            {t(I18N_KEYS.GRAPH_MATRIX_FOCUS_SUMMARY, {
+              shown: state.model().modules.length,
+              all: state.full().modules.length,
+              name: name(),
+            })}
+          </span>
+          <Button small onClick={() => state.setFocus(null)}>
+            {t(I18N_KEYS.GRAPH_MATRIX_FOCUS_ALL)}
+          </Button>
+        </div>
+      )}
+    </Show>
   );
 }
 
 /** The layers that are folded away, each a button that shows it again. */
-function CollapsedLayers(props: { state: ReturnType<typeof useMatrix> }) {
+function CollapsedLayers(props: { state: MatrixState }) {
   const { state } = props;
   return (
     <Show when={state.collapsed().length > 0}>
@@ -290,42 +86,109 @@ function CollapsedLayers(props: { state: ReturnType<typeof useMatrix> }) {
   );
 }
 
-/** The scrolling area with the grid, or the note that there is nothing to show. */
-function Scroller(props: { state: ReturnType<typeof useMatrix>; collapsible: boolean }) {
+/** The part of the grid on the screen, as shares of the whole scrolling area. */
+function viewportOf(area: HTMLElement): Viewport {
+  return {
+    x: area.scrollLeft / area.scrollWidth,
+    y: area.scrollTop / area.scrollHeight,
+    width: Math.min(1, area.clientWidth / area.scrollWidth),
+    height: Math.min(1, area.clientHeight / area.scrollHeight),
+  };
+}
+
+/** The place of the grid on the screen, and the jump to a place of the overview. */
+function useViewport() {
+  let area: HTMLDivElement | undefined;
+  const [view, setView] = createSignal<Viewport | null>(null);
+  const see = () => setView(area ? viewportOf(area) : null);
+  const jump = (x: number, y: number) =>
+    area?.scrollTo({
+      left: x * area.scrollWidth - area.clientWidth * HALF,
+      top: y * area.scrollHeight - area.clientHeight * HALF,
+    });
+  const attach = (element: HTMLDivElement) => {
+    area = element;
+    queueMicrotask(see);
+  };
+  return { view, see, jump, attach };
+}
+
+/** The overview: in the focus it shows the whole matrix with the focus marked, else the place on screen. */
+function Overview(props: { state: MatrixState; viewport: ReturnType<typeof useViewport> }) {
+  const { state } = props;
+  const focusing = () => state.focus() !== null;
+  const shown = () => focusing() || state.model().modules.length >= MATRIX_OVERVIEW_FROM;
   return (
-    <div
-      class={styles.scroll}
-      onKeyDown={(event) => {
-        if (props.state.move(event.key)) event.preventDefault();
-      }}
-    >
-      <Show
-        when={props.state.model().modules.length > 0}
-        fallback={<p class={styles.explain}>{t(I18N_KEYS.GRAPH_MATRIX_NONE)}</p>}
+    <Show when={shown()}>
+      <MatrixOverview
+        model={focusing() ? state.full() : state.model()}
+        view={focusing() ? null : props.viewport.view()}
+        lines={focusing() ? [...state.model().modules] : []}
+        onJump={props.viewport.jump}
+      />
+    </Show>
+  );
+}
+
+/** The scrolling area with the grid and the overview, or the note that there is nothing to show. */
+function Scroller(props: { state: MatrixState; collapsible: boolean }) {
+  const { state } = props;
+  const viewport = useViewport();
+  return (
+    <div class={styles.wrap}>
+      <div
+        ref={viewport.attach}
+        class={styles.scroll}
+        style={{ [MATRIX_VARS.zoom]: String(state.zoom() / PERCENT) }}
+        onScroll={viewport.see}
+        onKeyDown={(event) => {
+          if (state.move(event.key)) event.preventDefault();
+        }}
       >
-        <MatrixGrid
-          model={props.state.model()}
-          selected={props.state.selected()}
-          matches={props.state.matches}
-          focusing={props.state.focusing()}
-          onSelect={props.state.pick}
-          onCollapse={props.collapsible ? props.state.toggle : null}
-        />
-      </Show>
+        <Show
+          when={state.model().modules.length > 0}
+          fallback={<p class={styles.explain}>{t(I18N_KEYS.GRAPH_MATRIX_NONE)}</p>}
+        >
+          <MatrixGrid
+            model={state.model()}
+            selected={state.selected()}
+            matches={state.matches}
+            focusing={state.focusing()}
+            onSelect={state.pick}
+            onCollapse={props.collapsible ? state.toggle : null}
+            onFold={state.folding.toggle}
+            onFocus={(name) => state.setFocus(name)}
+          />
+        </Show>
+      </div>
+      <Overview state={state} viewport={viewport} />
     </div>
   );
 }
 
-/** The matrix view of the dependencies page (ADR 0192, mock 78): the grid with its bar and legend,
- * and the panel of the selected relation. */
+/** Selects a cell of two modules: their folders open, and a focus that hides them is left. */
+function useOpenPick(state: MatrixState) {
+  return (cell: MatrixCell) => {
+    state.folding.reveal(cell.from, cell.to);
+    if (!state.model().items.has(cell.from) || !state.model().items.has(cell.to)) {
+      state.setFocus(null);
+    }
+    state.pick(cell);
+  };
+}
+
+/** The matrix view of the dependencies page (ADR 0192, 0198; mocks 78, 84 to 86): the grid with its
+ * bar and legend, and the panel of the selected relation. */
 export function MatrixScreen(props: { project: number }) {
   const state = useMatrix();
+  const open = useOpenPick(state);
   const collapsible = () => (modulesInfo()?.modules.length ?? 0) >= MATRIX_COLLAPSE_FROM;
   return (
     <>
       <div class={styles.pane}>
-        <Bar state={state} />
+        <MatrixBar state={state} />
         <Summary model={state.full()} cycles={modulesInfo()?.cycles.length ?? 0} />
+        <FocusLine state={state} />
         <CollapsedLayers state={state} />
         <Scroller state={state} collapsible={collapsible()} />
         <Legend />
@@ -336,16 +199,14 @@ export function MatrixScreen(props: { project: number }) {
         </Show>
       </div>
       <Show when={modulesInfo()}>
-        {(info) => (
-          <Side
-            project={props.project}
-            model={state.model()}
-            full={state.full()}
-            cell={state.selected()}
-            info={info()}
-            onSelect={state.pick}
-          />
-        )}
+        <MatrixSide
+          project={props.project}
+          model={state.model()}
+          full={state.full()}
+          cell={state.selected()}
+          onPick={open}
+          onFocus={(name) => state.setFocus(name)}
+        />
       </Show>
     </>
   );

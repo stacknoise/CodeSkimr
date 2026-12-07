@@ -2,11 +2,11 @@
 
 An einem Symbol (einem Typ oder einem Member) können drei Arten von **Anmerkungen** hängen. Sie liegen auf Ihrem Rechner neben dem Projekt und überstehen einen Scan: Gibt es das Symbol noch, bleiben seine Anmerkungen daran.
 
-| Art | Wofür |
-|---|---|
-| **Kritische Markierung** | „dieses Symbol ist systemkritisch“; eine Änderung daran löst nach dem nächsten Scan eine Meldung aus |
-| **Notiz** | eine Bemerkung in einfachem Text |
-| **Aufgabe** | Arbeit an einem Symbol verfolgen: Titel, optionaler Text, Status (offen, in Arbeit, erledigt), Fälligkeit und Zuständige oder Zuständiger |
+| Art                      | Wofür                                                                                                                                     |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Kritische Markierung** | „dieses Symbol ist systemkritisch“; eine Änderung daran löst nach dem nächsten Scan eine Meldung aus                                      |
+| **Notiz**                | eine Bemerkung in einfachem Text                                                                                                          |
+| **Aufgabe**              | Arbeit an einem Symbol verfolgen: Titel, optionaler Text, Status (offen, in Arbeit, erledigt), Fälligkeit und Zuständige oder Zuständiger |
 
 Notizen werden als einfacher Text gespeichert. Schreiben Sie keine Passwörter oder Schlüssel hinein.
 
