@@ -1,4 +1,4 @@
-# 0196 – The layers page shows the layers as stacked bands (mock 83)
+# 0196 – The layers as stacked bands (mock 83)
 
 Status: accepted (the product owner chose all six visualisations of mocks 78 to 83 on 2026-12-06 and accepted this ADR on a decision card the same day, with the choice "files instead of types" for the boxes). Label `blueprint-change`: it adds a view to a screen of blueprint 15.
 
@@ -16,6 +16,16 @@ The page "Layers" (ADR 0065, ADR 0112) is an editor: a tree of namespaces on the
 6. **Differences from the mock, on purpose.** (a) The boxes show the number of **files**, as Anton chose on 6 December (not of types). The module report gets a field `files`, the number of files that hold the types of the module (the symbol rows already know their file, so it costs no new query); a file with types of two modules counts in both. (b) The choice "Level: Module" is left out: the picture uses the modules as the dependency map does at depth 0; a coarser level comes with the dependency map's own depth if it is wanted. (c) "Add rule" is not part of the first step: the rules editor (ADR 0134) has it, and the button links there.
 7. **Size.** The picture is a pure function of the data to boxes in layout units and is drawn as one SVG, so the three themes need only the colour tokens. More than `graph.max_modules` modules: the modules the report leaves out are said in a line under the picture (`modules_more`), as in the dependency map. The page does not scroll sideways (design rule: a picture lies in a box that scrolls).
 8. **Not part of it:** editing layers by dragging in the picture; a time line of violations (that is the hotspot map, mock 80).
+
+## Change of 2026-12-07
+
+After the first release candidate the product owner asked for the picture to behave like the other diagrams. Decision 1 changes, the rest stays:
+
+1. The picture moves from the page "Layers" to the page "Dependencies". It is a third entry "Picture" of the switch "View" there, beside "Map" and "Matrix" (ADR 0192), and is possible on the level "Layers"; on another level the entry is greyed out with the reason as tooltip. The page "Layers" is the editor again, without a switch; the address no longer carries `?view=picture`.
+2. Like the map, the picture zooms with the mouse wheel around the pointer and pans by dragging the background (the same navigation as the map); "Fit to view" fits it again. The legend lies under the picture, as under the map; without a scan or layers the picture says what is missing instead of a greyed-out tab.
+3. The name of a layer and its line "may use: …" are one text, so that a long name no longer runs into the line; the line of an arrow ends at the base of its head, so that it no longer pokes through the tip.
+
+From here on, "the page Layers" in Context and Consequences above reads "the page Dependencies": that is where the picture lives. A view that belongs to one level (the matrix, the picture) gives way to the map when another level is chosen, so the switch always shows what is drawn; the picture is read again when a scan ends. (The file name keeps its old words so that links to it stay valid.)
 
 ## Consequences
 

@@ -2,14 +2,6 @@
 
 Die Seite **Regeln** (linke Leiste) prüft die Architekturregeln Ihrer Projektdatei `.codeskimr.toml` gegen den letzten Snapshot und listet ihre Verstöße auf. Die Schichten haben eine eigene Seite **Schichten** in der linken Leiste (der Editor der Schichten, siehe [Projekte und Scan](projekte-und-scan.md)).
 
-## Das Bild der Schichten
-
-![Die Schichten als Bänder mit ihren Modulen und dem Pfeil dazwischen](../../screenshots/layers-picture/layers-picture-petrol.png)
-
-Die Seite **Schichten** hat zwei Ansichten: **Liste** (der Editor) und **Bild**. Das Bild zeichnet jede Schicht als Band, die äußerste oben, mit ihren Modulen als kleinen Kästen (Name und Zahl der Dateien) und den Schichten, die sie nutzen darf, im Kopf des Bands. Zwischen zwei Bändern zeigt ein Pfeil, wie viele Verweise von der einen Schicht zur anderen gehen. Ein grauer Pfeil ist erlaubt. Ein roter Pfeil verletzt die Schichtregel oder eine Regel der Seite **Regeln**; überspringt er Bänder, läuft er neben den Bändern dazwischen. Module ohne Schicht stehen in einer gestrichelten Spalte rechts, mit gestrichelten Pfeilen zu den Schichten, die sie nutzen; keine Regel beurteilt sie. Ein Zyklus zwischen zwei Modulen einer Schicht und eine verletzte Regel innerhalb einer Schicht erscheinen als Plaketten unter den Modulen. Ein Zyklus über mehrere Schichten hat keine Plakette; er steht im Reiter „Module“ der Abhängigkeitskarte. Ein Verstoß, den nur die Abhängigkeitskarte sieht, ohne dass eine Regel ihn nennt, ist in der Seitenleiste als „Vermutet“ gekennzeichnet.
-
-Ein Klick auf einen roten Pfeil oder eine Regel-Plakette wählt sie aus. Die Seitenleiste nennt die beiden Schichten, die Regel, die Zahl der Stellen und die Prüfung und listet die Stellen als Paare von Symbolen; ein Name öffnet das Symbol im Explorer. **Zeigen** schaltet zwischen allen Pfeilen und nur den Verstößen um; die Legende blendet eine Linienart aus. Das Bild ist ausgegraut, bis das Projekt gescannt ist und Schichten hat. Beurteilt werden nur sichere Verweise, wie auf der Seite Regeln.
-
 ## Was eine Regel ist
 
 | Regel | Bedeutung | In der Datei |

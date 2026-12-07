@@ -97,6 +97,10 @@
     font: 12px var(--font-mono);
 }
 
+.label.selfLabel {
+    text-align: left;
+}
+
 .badge {
     cursor: pointer;
 }

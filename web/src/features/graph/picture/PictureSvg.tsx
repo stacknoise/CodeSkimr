@@ -108,25 +108,24 @@ function Chips(props: { band: PlacedBand; state: PictureState }) {
   );
 }
 
-/** The name of a layer in the head of its band, and what it may use. */
+/** The name of a layer in the head of its band, and what it may use: one text, so that the second
+ * part follows the first however long the name is. */
 function BandHead(props: { placed: PlacedBand }) {
   const [box, band] = [() => props.placed, () => props.placed.band];
   const y = () => box().y + G.headHeight / TWICE + G.chipGap / TWICE;
   return (
-    <>
-      <text class={styles.bandName} x={box().x + G.bandPad} y={y()}>
-        {band().name}
-      </text>
+    <text class={styles.bandName} x={box().x + G.bandPad} y={y()}>
+      {band().name}
       <Show when={band().mayUse}>
         {(uses) => (
-          <text class={styles.mayUse} x={box().x + TEXT_AT.mayUse} y={y()}>
+          <tspan class={styles.mayUse} dx={G.bandPad}>
             {uses().length === 0
               ? t(I18N_KEYS.LAYERS_PICTURE_MAY_USE_NONE)
               : t(I18N_KEYS.LAYERS_PICTURE_MAY_USE, { layers: uses().join(LIST_SEPARATOR) })}
-          </text>
+          </tspan>
         )}
       </Show>
-    </>
+    </text>
   );
 }
 
@@ -178,6 +177,12 @@ function Pill(props: { x: number; y: number; count: number }) {
   );
 }
 
+/** Where the line of an arrow ends: at the base of the head, so that the line does not poke through
+ * the tip. */
+function stemEnd(box: PlacedArrow): number {
+  return box.toY > box.fromY ? box.toY - G.headLength : box.toY + G.headLength;
+}
+
 function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
   const [box, arrow] = [() => props.placed, () => props.placed.arrow];
   const pick = toggler(
@@ -199,8 +204,14 @@ function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
         {...(arrow().group === null ? {} : pressable(label(), pick.press))}
       >
         <title>{label()}</title>
-        <line class={styles.hit} x1={box().x} x2={box().x} y1={box().fromY} y2={box().toY} />
-        <line class={styles.stroke} x1={box().x} x2={box().x} y1={box().fromY} y2={box().toY} />
+        <line class={styles.hit} x1={box().x} x2={box().x} y1={box().fromY} y2={stemEnd(box())} />
+        <line
+          class={styles.stroke}
+          x1={box().x}
+          x2={box().x}
+          y1={box().fromY}
+          y2={stemEnd(box())}
+        />
         <polygon points={headVertical(box().x, box().toY, box().toY > box().fromY)} />
         <Pill x={box().x} y={box().pillY} count={arrow().count} />
       </g>
@@ -208,12 +219,19 @@ function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
   );
 }
 
+/** Where the curve of a loose link ends: at the base of the head. */
+function stemX(link: PlacedLoose): number {
+  return link.toX > link.fromX ? link.toX - G.headLength : link.toX + G.headLength;
+}
+
 function Loose(props: { placed: PlacedLoose; state: PictureState }) {
   const link = () => props.placed;
   return (
     <Show when={!props.state.isHidden(ARROW.loose)}>
       <g class={styles.looseLink}>
-        <path d={curve({ x: link().fromX, y: link().fromY }, { x: link().toX, y: link().toY })} />
+        <path
+          d={curve({ x: link().fromX, y: link().fromY }, { x: stemX(link()), y: link().toY })}
+        />
         <polygon points={headHorizontal(link().toX, link().toY, link().toX > link().fromX)} />
       </g>
     </Show>

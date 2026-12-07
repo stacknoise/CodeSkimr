@@ -24,7 +24,7 @@ export const GEOMETRY = {
   columnStep: 176,
   headWidth: 140,
   headHeight: 44,
-  firstRow: 84,
+  firstRow: 104,
   rowStep: 48,
   barWidth: 10,
   badge: 10,
@@ -36,9 +36,10 @@ export const GEOMETRY = {
   labelWidth: 220,
   labelHeight: 20,
   tail: 32,
-  framePad: 40,
+  framePad: 72,
   frameLevels: 3,
   frameTab: 36,
+  frameChar: 6.5,
 } as const;
 
 /** The two kinds of row of the diagram. */
@@ -93,3 +94,10 @@ export const MERMAID = {
   lineEnd: "\n",
   id: "P",
 } as const;
+
+/** How many characters of a module path and of a name fit into the head of a column. */
+export const HEAD_CHARS = { module: 24, name: 18 } as const;
+/** The mark that shows a text was cut. */
+export const CUT_MARK = "…";
+/** Joins a module path and a name into the full name of a column. */
+export const CALL_SEPARATOR = ".";
