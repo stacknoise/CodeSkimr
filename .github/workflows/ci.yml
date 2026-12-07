@@ -312,12 +312,24 @@ jobs:
           root="$(mktemp -d)"
           mkdir -p "$root/bin"
           cp /bin/busybox "$root/bin/busybox"
-          for applet in sh cat ls mkdir touch sleep; do ln -s busybox "$root/bin/$applet"; done
+          for applet in sh cat ls mkdir touch sleep nc nslookup head printf; do ln -s busybox "$root/bin/$applet"; done
           tar -C "$root" -c . | "$ENGINE" import - codeskimr-test:ci
+      # The real proxy, built from this commit (issue #1441): the stand-in indexer tests run against it.
+      - name: Build the proxy image
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          rustup target add x86_64-unknown-linux-musl
+          cargo build --release --locked -p codeskimr_egress --target x86_64-unknown-linux-musl
+          root="$(mktemp -d)"
+          cp target/x86_64-unknown-linux-musl/release/codeskimr-egress-proxy "$root/"
+          cp containers/egress/Dockerfile "$root/Dockerfile"
+          "$ENGINE" build -t codeskimr-egress:ci "$root"
       - name: Engine tests against ${{ matrix.engine }}
         env:
           CODESKIMR_TEST_ENGINE: ${{ matrix.engine }}
           CODESKIMR_TEST_IMAGE: codeskimr-test:ci
+          CODESKIMR_TEST_PROXY_IMAGE: codeskimr-egress:ci
         run: cargo test -p codeskimr_container --test engine --locked -- --ignored
 
   architecture:
