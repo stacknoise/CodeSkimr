@@ -11,6 +11,7 @@ import {
   aiBusy,
   aiFailure,
   aiLevel,
+  aiPartialText,
   aiWaitingSince,
   previewAi,
   sendAi,
@@ -91,9 +92,12 @@ function Waiting(props: { since: number; max: number }) {
   onCleanup(() => clearInterval(timer));
   const seconds = () => Math.max(0, Math.floor((now() - props.since) / AI_TICK_MS));
   return (
-    <p class={styles.dim} role="timer">
-      {t(I18N_KEYS.EXPLAIN_AI_WAITING, { seconds: seconds(), max: props.max })}
-    </p>
+    <>
+      <p class={styles.dim} role="timer">
+        {t(I18N_KEYS.EXPLAIN_AI_WAITING, { seconds: seconds(), max: props.max })}
+      </p>
+      <Show when={aiPartialText()}>{(part) => <p class={ai.text}>{part()}</p>}</Show>
+    </>
   );
 }
 

@@ -59,6 +59,7 @@ const PREVIEW: AiAnswer = {
   cached: false,
   cut_off: false,
   running_since_ms: null,
+  partial_text: null,
   text: null,
   model: null,
 };
@@ -134,8 +135,33 @@ describe("the view AI explanation", () => {
 
   it("counts the time of a request that runs and does not allow a second one", async () => {
     await openAiView(STATUS, SENT, { ...PREVIEW, running_since_ms: Date.now() - 7000 });
-    expect(await screen.findByText(/for [789] s \(waits at most 60 s\)/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/for [789] s \(gives up after 60 s without data\)/),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  });
+
+  it("shows the text that the AI has written so far while it works", async () => {
+    await openAiView(STATUS, SENT, {
+      ...PREVIEW,
+      running_since_ms: Date.now() - 3000,
+      partial_text: "It adds up",
+    });
+    expect(await screen.findByText("It adds up")).toBeInTheDocument();
+    expect(screen.getByRole("timer")).toBeInTheDocument();
+  });
+
+  it("shows the text so far of the request that this page has just sent", async () => {
+    await openAiView(STATUS);
+    await screen.findByText(/Nothing sent yet/);
+    const writing = { ...PREVIEW, running_since_ms: Date.now(), partial_text: "It adds" };
+    fetchMock.mockImplementation((_path: string, init: RequestInit) =>
+      JSON.parse(init.body as string).send === true
+        ? new Promise<Response>(() => undefined)
+        : Promise.resolve(answer(writing)),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(await screen.findByText("It adds")).toBeInTheDocument();
   });
 
   it("says that an explanation stops at the token limit", async () => {
