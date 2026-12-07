@@ -315,6 +315,7 @@ const COMMAND_IDS: [&str; 136] = [
     "symbols.compare",
     "symbols.explain",
     "symbols.explain_ai",
+    "symbols.sequence",
     "tools.indexers",
     "ui_settings.get",
     "ui_settings.set_indexer_memory",

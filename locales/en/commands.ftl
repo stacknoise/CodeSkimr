@@ -272,3 +272,5 @@ command-explain-ai-key-delete-title = Remove the API key of the AI provider
 command-explain-ai-key-delete-description = Removes the API key from the key store of the system. Only the page in the browser may use it.
 command-explain-ai-cache-clear-title = Forget the kept answers of the AI explanation
 command-explain-ai-cache-clear-description = Deletes the explanations that were kept so that a symbol that did not change is not sent again. Only the page in the browser may use it.
+command-symbols-sequence-title = Show the calls of a symbol in order
+command-symbols-sequence-description = Lists the calls that a function, method or constructor makes, in the order of its code, and the calls those make in turn, down to a depth. Each call says which class it leaves and enters, where it stands and whether the resolver is sure about it. A call that is only presumed is listed with its possible targets and not followed further.
