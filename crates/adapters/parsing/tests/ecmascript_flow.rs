@@ -19,7 +19,7 @@ mod tests {
 
     use super::nested::check_nested;
     use super::samples::{check_samples, total_items};
-    use super::support::{at, else_if_items, read_as, step};
+    use super::support::{at, branch_over, else_if_items, read_as, step};
 
     const FILE: &str = "order.ts";
 
@@ -69,7 +69,7 @@ mod tests {
     else
         done();
 }";
-        assert_eq!(read_as(FILE, text, 0, 7), Some(else_if_items(1)));
+        assert_eq!(read_as(FILE, text, 0, 7), Some(else_if_items(1, 6, 6)));
     }
 
     #[test]
@@ -97,6 +97,7 @@ mod tests {
 }";
         let wanted = vec![FlowItem::Loop {
             head: at(1, 1),
+            span: at(1, 2),
             body: vec![step(2)],
         }];
         assert_eq!(read_as(FILE, text, 0, 3), Some(wanted));
@@ -111,11 +112,7 @@ mod tests {
     }
 }";
         let wanted = vec![
-            FlowItem::Branch {
-                condition: at(2, 2),
-                then: vec![FlowItem::Return(at(2, 2))],
-                otherwise: Vec::new(),
-            },
+            branch_over(2, 2, vec![FlowItem::Return(at(2, 2))]),
             FlowItem::Return(at(3, 3)),
         ];
         assert_eq!(read_as("order.js", js, 1, 4), Some(wanted.clone()));
@@ -136,11 +133,7 @@ const o = {
         return 1;
     },
 };";
-        let branch = FlowItem::Branch {
-            condition: at(1, 1),
-            then: vec![FlowItem::Return(at(1, 1))],
-            otherwise: Vec::new(),
-        };
+        let branch = branch_over(1, 1, vec![FlowItem::Return(at(1, 1))]);
         assert_eq!(read_as(FILE, text, 0, 2), Some(vec![branch]));
         assert_eq!(read_as(FILE, text, 3, 5), Some(vec![step(4)]));
         assert_eq!(read_as(FILE, text, 8, 8), None);
@@ -162,14 +155,17 @@ const o = {
         let wanted = vec![
             FlowItem::Loop {
                 head: at(3, 3),
+                span: at(1, 3),
                 body: vec![step(2)],
             },
             FlowItem::Loop {
                 head: at(4, 4),
+                span: at(4, 4),
                 body: vec![step(4)],
             },
             FlowItem::Loop {
                 head: at(5, 5),
+                span: at(5, 5),
                 body: vec![step(5)],
             },
         ];
@@ -189,17 +185,20 @@ const o = {
         let wanted = vec![
             FlowItem::Switch {
                 head: at(1, 1),
+                span: at(1, 4),
                 cases: vec![FlowCase {
                     items: vec![step(3)],
                 }],
                 has_default: false,
             },
             FlowItem::Try {
+                span: at(5, 5),
                 body: vec![step(5)],
                 handlers: Vec::new(),
                 finally: vec![step(5)],
             },
             FlowItem::Try {
+                span: at(6, 6),
                 body: vec![step(6)],
                 handlers: vec![vec![step(6)]],
                 finally: Vec::new(),
@@ -215,11 +214,7 @@ const o = {
     return (<div className=\"card\">hi</div>);
 }";
         let wanted = vec![
-            FlowItem::Branch {
-                condition: at(1, 1),
-                then: vec![FlowItem::Return(at(1, 1))],
-                otherwise: Vec::new(),
-            },
+            branch_over(1, 1, vec![FlowItem::Return(at(1, 1))]),
             FlowItem::Return(at(2, 2)),
         ];
         assert_eq!(read_as("card.tsx", text, 0, 3), Some(wanted));

@@ -99,6 +99,11 @@
     background: var(--accent-bg);
 }
 
+/* The head line (condition or loop head) of a marked block stays stronger than the rest. */
+.lineHead {
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
 .number {
     min-width: 3ch;
     color: var(--muted);

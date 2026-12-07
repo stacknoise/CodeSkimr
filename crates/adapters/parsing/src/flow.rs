@@ -263,15 +263,18 @@ impl<'t> Walk<'_, 't> {
         match construct.head {
             Role::Branch => FlowItem::Branch {
                 condition: first_lines(construct, Role::Condition).unwrap_or(lines_of(node)),
+                span: lines_of(node),
                 then: self.part(construct, Role::Then, depth),
                 otherwise: self.part(construct, Role::Otherwise, depth),
             },
             Role::Loop => FlowItem::Loop {
                 head: loop_head(node, construct),
+                span: lines_of(node),
                 body: self.part(construct, Role::LoopBody, depth),
             },
             Role::Switch => self.switching(node, construct, depth),
             Role::Try => FlowItem::Try {
+                span: lines_of(node),
                 body: self.part(construct, Role::TryBody, depth),
                 handlers: nodes(construct, Role::Handler)
                     .map(|handler| self.items(handler, depth + 1))
@@ -297,6 +300,7 @@ impl<'t> Walk<'_, 't> {
         let sections: Vec<Node<'t>> = nodes(construct, Role::Section).collect();
         FlowItem::Switch {
             head: first_lines(construct, Role::Value).unwrap_or(lines_of(node)),
+            span: lines_of(node),
             has_default: sections
                 .iter()
                 .any(|section| self.found.defaults.contains(&section.id())),

@@ -48,15 +48,36 @@ pub fn step(line: u32) -> FlowItem {
 /// What an `if` with an `else if` and a final `else` reads as when its head is on line `first`
 /// and every branch has one line of its own below the other (the `else if` nests in the way that
 /// `otherwise` takes).
-pub fn else_if_items(first: u32) -> Vec<FlowItem> {
+pub fn else_if_items(first: u32, outer_last: u32, inner_last: u32) -> Vec<FlowItem> {
     let inner = FlowItem::Branch {
         condition: at(first + 2, first + 2),
+        span: at(first + 2, inner_last),
         then: vec![step(first + 3)],
         otherwise: vec![step(first + 5)],
     };
     vec![FlowItem::Branch {
         condition: at(first, first),
+        span: at(first, outer_last),
         then: vec![step(first + 1)],
         otherwise: vec![inner],
     }]
+}
+
+/// A loop whose head is on line `head` and that ends on line `last`, with `body` inside.
+pub fn loop_over(head: u32, last: u32, body: Vec<FlowItem>) -> FlowItem {
+    FlowItem::Loop {
+        head: at(head, head),
+        span: at(head, last),
+        body,
+    }
+}
+
+/// A branch without an `else` whose condition is on line `line` and that ends on line `last`.
+pub fn branch_over(line: u32, last: u32, then: Vec<FlowItem>) -> FlowItem {
+    FlowItem::Branch {
+        condition: at(line, line),
+        span: at(line, last),
+        then,
+        otherwise: Vec::new(),
+    }
 }

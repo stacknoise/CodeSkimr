@@ -3,22 +3,15 @@
 
 use codeskimr_domain::{FlowCase, FlowItem};
 
-use crate::support::{at, read_as, step};
+use crate::support::{at, branch_over, loop_over, read_as, step};
 
 /// What the method `total` of the sample `TOTAL` (a loop, a branch and a return after a first
 /// step) reads as, in every language whose sample has the same line layout.
 pub fn total_items() -> Vec<FlowItem> {
     vec![
         step(2),
-        FlowItem::Loop {
-            head: at(3, 3),
-            body: vec![step(4)],
-        },
-        FlowItem::Branch {
-            condition: at(5, 5),
-            then: vec![step(7)],
-            otherwise: Vec::new(),
-        },
+        loop_over(3, 4, vec![step(4)]),
+        branch_over(5, 8, vec![step(7)]),
         FlowItem::Return(at(9, 9)),
     ]
 }
@@ -28,6 +21,7 @@ pub fn total_items() -> Vec<FlowItem> {
 fn run_items() -> Vec<FlowItem> {
     let switch = FlowItem::Switch {
         head: at(3, 3),
+        span: at(3, 11),
         cases: vec![
             FlowCase {
                 items: vec![step(5), FlowItem::Continue],
@@ -44,9 +38,11 @@ fn run_items() -> Vec<FlowItem> {
     vec![
         FlowItem::Loop {
             head: at(2, 2),
+            span: at(2, 12),
             body: vec![switch],
         },
         FlowItem::Try {
+            span: at(13, 13),
             body: vec![step(13)],
             handlers: vec![vec![step(13)]],
             finally: vec![step(13)],

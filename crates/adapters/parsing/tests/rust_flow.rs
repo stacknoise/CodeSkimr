@@ -16,7 +16,7 @@ mod tests {
     use codeskimr_domain::FlowItem;
 
     use super::nested::check_nested;
-    use super::support::{at, else_if_items, read_as, step};
+    use super::support::{at, branch_over, else_if_items, loop_over, read_as, step};
     use super::switch_items::default_switch;
 
     const FILE: &str = "order.rs";
@@ -53,15 +53,8 @@ mod tests {
     fn a_function_reads_as_steps_a_loop_a_branch_and_a_tail() {
         let wanted = vec![
             step(1),
-            FlowItem::Loop {
-                head: at(3, 3),
-                body: vec![step(4)],
-            },
-            FlowItem::Branch {
-                condition: at(6, 6),
-                then: vec![step(7)],
-                otherwise: Vec::new(),
-            },
+            loop_over(3, 5, vec![step(4)]),
+            branch_over(6, 8, vec![step(7)]),
             step(9),
         ];
         assert_eq!(read_as(FILE, TOTAL, 0, 10), Some(wanted));
@@ -69,14 +62,16 @@ mod tests {
 
     #[test]
     fn match_loops_and_the_exits_are_told_apart() {
-        let switch = default_switch(8);
+        let switch = default_switch(8, 9);
         let wanted = vec![
             FlowItem::Loop {
                 head: at(1, 1),
+                span: at(1, 10),
                 body: vec![switch],
             },
             FlowItem::Loop {
                 head: at(11, 11),
+                span: at(11, 13),
                 body: vec![step(12)],
             },
         ];
@@ -94,7 +89,7 @@ mod tests {
         other();
     }
 }";
-        assert_eq!(read_as(FILE, text, 0, 8), Some(else_if_items(1)));
+        assert_eq!(read_as(FILE, text, 0, 8), Some(else_if_items(1, 7, 7)));
     }
 
     #[test]

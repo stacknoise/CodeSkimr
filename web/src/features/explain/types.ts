@@ -6,6 +6,10 @@ export interface FlowNode {
   /** First line of the node in the file, counted from 1; `null` for the start and the end. */
   first_line: number | null;
   last_line: number | null;
+  /** First line of the whole block a decision, loop or guard heads (with its closing line); absent
+   * or `null` for the other nodes. */
+  block_first_line?: number | null;
+  block_last_line?: number | null;
 }
 
 /** An edge of the flow graph. */
