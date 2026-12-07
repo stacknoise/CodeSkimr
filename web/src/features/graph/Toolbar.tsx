@@ -7,6 +7,7 @@ import { DEPTHS, LEVEL } from "./consts";
 import type { Level } from "./types";
 import { ViewSwitch } from "./ViewSwitch";
 import styles from "./Toolbar.module.css";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
 type ToolbarProps = {
   level: Level;
@@ -67,7 +68,7 @@ function Depths(props: ToolbarProps) {
   );
 }
 
-/** A checkbox with its label. */
+/** A switch with its label. */
 function Toggle(props: {
   checked: boolean;
   label: string;
@@ -76,15 +77,15 @@ function Toggle(props: {
   title?: string | undefined;
 }) {
   return (
-    <label class={styles.toggle} title={props.title}>
-      <input
-        type="checkbox"
-        checked={props.checked}
-        disabled={props.disabled}
-        onChange={(event) => props.onChange(event.currentTarget.checked)}
-      />
+    <ToggleSwitch
+      class={styles.toggle}
+      title={props.title}
+      checked={props.checked}
+      disabled={props.disabled}
+      onChange={props.onChange}
+    >
       {props.label}
-    </label>
+    </ToggleSwitch>
   );
 }
 

@@ -354,13 +354,13 @@ describe("the switch Show annotations", () => {
     await openOrder();
     await screen.findByText("decimal Total()");
     expect(screen.queryByText("Rounds half up.")).toBeNull();
-    fireEvent.click(screen.getByLabelText("Show annotations"));
+    fireEvent.click(screen.getByRole("switch", { name: "Show annotations" }));
     expect(await screen.findByText("Rounds half up.")).toBeTruthy();
     expect(screen.getByText("Test the rounding")).toBeTruthy();
     expect(screen.getByText("Note:")).toBeTruthy();
     expect(screen.getByText("Task:")).toBeTruthy();
     expect(bodiesOf("annotations.list").map((body) => body["kind"])).toEqual(["note", "task"]);
-    fireEvent.click(screen.getByLabelText("Show annotations"));
+    fireEvent.click(screen.getByRole("switch", { name: "Show annotations" }));
     await waitFor(() => expect(screen.queryByText("Rounds half up.")).toBeNull());
   });
 });

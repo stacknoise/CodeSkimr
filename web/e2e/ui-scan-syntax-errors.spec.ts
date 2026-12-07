@@ -56,9 +56,9 @@ for (const theme of THEMES) {
       await expect(card).toContainText("public int Value( { return 1; }");
       await expect(card).not.toContainText("Good.cs");
       await expect(card).not.toContainText("Fixture.cs");
-      await page.getByRole("checkbox", { name: /Hide files in test folders/ }).uncheck();
+      await page.getByRole("switch", { name: /Hide files in test folders/ }).uncheck();
       await expect(card).toContainText("Fixture.cs");
-      await page.getByRole("checkbox", { name: /Hide files in test folders/ }).check();
+      await page.getByRole("switch", { name: /Hide files in test folders/ }).check();
       await card.getByRole("button", { name: /Lines/ }).click();
       await shot(page, SHOTS, `scan-syntax-errors-${theme}`, info);
       for (const name of ["Run", "Other", "run"]) {

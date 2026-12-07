@@ -171,7 +171,7 @@ describe("the files with syntax errors", () => {
     render(() => <SyntaxErrorsScreen />);
     await screen.findByText("Files with syntax errors · 3");
     expect(screen.queryByText("tests/fixtures/broken.rs")).toBeNull();
-    fireEvent.click(screen.getByRole("checkbox", { name: /Hide files in test folders \(1\)/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /Hide files in test folders \(1\)/ }));
     await screen.findByText("Files with syntax errors · 4");
     expect(screen.getByText("tests/fixtures/broken.rs")).toBeTruthy();
   });

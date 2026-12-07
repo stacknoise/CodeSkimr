@@ -115,9 +115,9 @@ for (const theme of THEMES) {
       const gone = table.getByRole("button", { name: "Shop.Missing" });
       await expect(gone).toBeDisabled();
       await expect(gone).toHaveAttribute("title", /names no project/);
-      await page.getByLabel("Errors only").check();
+      await page.getByRole("switch", { name: "Errors only" }).check();
       await expect(page.getByText("1 of 3 calls")).toBeVisible();
-      await page.getByLabel("Errors only").uncheck();
+      await page.getByRole("switch", { name: "Errors only" }).uncheck();
       await table.getByText("find_usages").click();
       const detail = page.getByRole("complementary");
       await expect(detail.getByText(/"depth"/)).toBeVisible();
@@ -149,7 +149,7 @@ for (const theme of THEMES) {
       await signIn(page, harness, `mcpset${theme}`);
       await page.getByRole("link", { name: "Settings", exact: true }).click();
       await page.getByRole("tab", { name: "MCP", exact: true }).click();
-      const master = page.getByLabel("MCP is on");
+      const master = page.getByRole("switch", { name: "MCP is on" });
       await expect(master).toBeChecked();
       // The levels sit in the flow of the card: the group holds all four options and ends above
       // the button that opens the log.

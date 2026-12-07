@@ -103,7 +103,7 @@ describe("the comparison of two symbols", () => {
     await screen.findByText("91 %");
     fireEvent.click(screen.getByRole("button", { name: "Swap sides" }));
     await waitFor(() => expect(bodyOf(COMMAND.compare).left).toEqual({ symbol: 7 }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Ignore white space" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Ignore white space" }));
     await waitFor(() => expect(bodyOf(COMMAND.compare).ignore_whitespace).toBe(true));
   });
 
@@ -190,7 +190,7 @@ describe("the state in the address (ADR 0157)", () => {
     render(() => <CompareScreen />);
     await screen.findByText("91 %");
     expect(window.location.search).toBe("?a=4&b=7");
-    fireEvent.click(screen.getByRole("checkbox", { name: "Ignore white space" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Ignore white space" }));
     fireEvent.click(screen.getByRole("button", { name: "Side by side" }));
     await waitFor(() => expect(window.location.search).toBe("?a=4&b=7&ws=1&plain=1"));
   });

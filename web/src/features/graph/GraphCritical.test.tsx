@@ -90,7 +90,7 @@ describe("the dependency map with critical symbols", () => {
   it("stops marking when the switch Highlight critical is off", async () => {
     await renderTypes();
     await waitFor(() => expect(within(boxOf("Order")).getByText("Critical")).toBeTruthy());
-    fireEvent.click(screen.getByLabelText("Highlight critical"));
+    fireEvent.click(screen.getByRole("switch", { name: "Highlight critical" }));
     await waitFor(() => expect(within(boxOf("Order")).queryByText("Critical")).toBeNull());
     expect(boxOf("Order").className).not.toMatch(/critical/);
   });
@@ -98,7 +98,7 @@ describe("the dependency map with critical symbols", () => {
   it("shows only the critical symbols and their neighbours when asked", async () => {
     await renderTypes();
     await waitFor(() => expect(within(boxOf("Order")).getByText("Critical")).toBeTruthy());
-    fireEvent.click(screen.getByLabelText("only critical and their neighbours"));
+    fireEvent.click(screen.getByRole("switch", { name: "only critical and their neighbours" }));
     await waitFor(() => expect(screen.queryByText("Far", { selector: "span" })).toBeNull());
     expect(boxOf("Tax")).toBeTruthy();
     expect(boxOf("Price")).toBeTruthy();

@@ -10,8 +10,10 @@ import { changeMcpSettings, loadMcpSettings, mcpSettings, mcpSettingsFailure } f
 import type { McpSettings } from "./types";
 import styles from "../settings/SettingsScreen.module.css";
 import { Button } from "../../shared/ui/Button";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
-/** One switch of the tab: a checkbox that changes the setting at once. */
+/** One switch of the tab: it changes the setting at once; it shows the setting, not the press, so a
+ * change that asks first leaves it as it is. */
 function Switch(props: {
   label: string;
   hint?: string;
@@ -20,19 +22,15 @@ function Switch(props: {
   onChange: (on: boolean) => void;
 }) {
   return (
-    <label class={styles.check} title={props.hint}>
-      <input
-        type="checkbox"
-        checked={props.checked}
-        disabled={props.disabled}
-        onChange={(event) => {
-          props.onChange(event.currentTarget.checked);
-          // The box shows the setting, not the click: a change that asks first leaves it as it is.
-          event.currentTarget.checked = props.checked;
-        }}
-      />
-      <span>{props.label}</span>
-    </label>
+    <ToggleSwitch
+      class={styles.check}
+      title={props.hint}
+      checked={props.checked}
+      disabled={props.disabled}
+      onChange={props.onChange}
+    >
+      {props.label}
+    </ToggleSwitch>
   );
 }
 

@@ -143,7 +143,9 @@ describe("EffectivePanel", () => {
     expect(await screen.findByText("server.")).toBeInTheDocument();
     expect(screen.queryByText("scan.max_workers")).toBeNull();
     setEffectiveSearch("");
-    fireEvent.click(screen.getByLabelText("Only values that differ from the default"));
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Only values that differ from the default" }),
+    );
     expect(screen.queryByText("server.port")).toBeNull();
     expect(screen.getByText("3 of 6 settings shown")).toBeInTheDocument();
   });

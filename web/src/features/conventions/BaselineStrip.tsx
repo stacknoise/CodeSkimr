@@ -7,21 +7,19 @@ import { BaselineEntriesDialog } from "./BaselineEntriesDialog";
 import { conventionsRunning, setShowKnown, showKnown } from "./conventions";
 import type { ConventionsOut } from "./types";
 import styles from "./BaselineStrip.module.css";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
 /** The switch that lists the known findings in the table; off while there are none. */
 function KnownSwitch(props: { known: number }) {
   return (
-    <label class={styles.switchLabel}>
-      <input
-        type="checkbox"
-        role="switch"
-        class={styles.switch}
-        checked={showKnown()}
-        disabled={props.known === 0}
-        onChange={(event) => setShowKnown(event.currentTarget.checked)}
-      />
+    <ToggleSwitch
+      class={styles.switchLabel}
+      checked={showKnown()}
+      disabled={props.known === 0}
+      onChange={setShowKnown}
+    >
       {t(I18N_KEYS.CONVENTIONS_BASELINE_SHOW_KNOWN)}
-    </label>
+    </ToggleSwitch>
   );
 }
 

@@ -229,12 +229,12 @@ describe("GraphScreen", () => {
     served(GRAPH);
     render(() => <GraphScreen />);
     await screen.findByRole("button", { name: "Domain" });
-    const filter = screen.getByLabelText("violations only") as HTMLInputElement;
+    const filter = screen.getByRole("switch", { name: "violations only" });
     fireEvent.click(filter);
-    expect(filter.checked).toBe(true);
+    expect(filter).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "Namespaces" }));
-    await waitFor(() => expect(filter.disabled).toBe(true));
-    expect(filter.checked).toBe(false);
+    await waitFor(() => expect(filter).toHaveAttribute("aria-disabled", "true"));
+    expect(filter).not.toBeChecked();
   });
 
   it.each([

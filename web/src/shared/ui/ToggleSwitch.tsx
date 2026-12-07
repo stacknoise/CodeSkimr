@@ -1,4 +1,4 @@
-import type { JSX } from "solid-js";
+import { type JSX, Show } from "solid-js";
 import { ARIA_ROLE } from "./consts";
 import { BareButton } from "./Button";
 import { cx } from "./cx";
@@ -15,7 +15,10 @@ export function ToggleSwitch(props: {
   disabled?: boolean | undefined;
   title?: string | undefined;
   class?: string | undefined;
-  children: JSX.Element;
+  id?: string | undefined;
+  /** The name, when there is no text next to the switch. */
+  label?: string | undefined;
+  children?: JSX.Element;
 }) {
   return (
     <BareButton
@@ -23,6 +26,8 @@ export function ToggleSwitch(props: {
       class={cx(styles.row, props.class)}
       aria-checked={props.checked}
       aria-disabled={props.disabled === true}
+      id={props.id}
+      aria-label={props.label}
       title={props.title}
       onClick={() => {
         if (props.disabled !== true) {
@@ -33,7 +38,9 @@ export function ToggleSwitch(props: {
       <span class={styles.track}>
         <span class={styles.thumb} />
       </span>
-      <span class={styles.text}>{props.children}</span>
+      <Show when={props.children !== undefined}>
+        <span class={styles.text}>{props.children}</span>
+      </Show>
     </BareButton>
   );
 }

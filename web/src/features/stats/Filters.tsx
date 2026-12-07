@@ -18,7 +18,7 @@ import {
 } from "./stats";
 import type { RankingName } from "./types";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
-import { CheckboxLabel } from "../../shared/ui/CheckboxLabel";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { Select } from "../../shared/ui/Select";
 import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import styles from "./Filters.module.css";
@@ -89,9 +89,9 @@ function UnusedFilterField() {
 /** The switch that hides the symbols which the exception list leaves out; it is on by default. */
 function HideLeftOutField() {
   return (
-    <CheckboxLabel class={styles.field} checked={statsHideLeftOut()} onChange={setStatsHideLeftOut}>
+    <ToggleSwitch class={styles.field} checked={statsHideLeftOut()} onChange={setStatsHideLeftOut}>
       {t(I18N_KEYS.STATS_HIDE_LEFT_OUT)}
-    </CheckboxLabel>
+    </ToggleSwitch>
   );
 }
 

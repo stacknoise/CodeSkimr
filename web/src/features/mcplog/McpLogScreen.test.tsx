@@ -83,9 +83,9 @@ describe("the screen MCP log", () => {
     serveLog();
     render(() => <McpLogScreen />);
     await screen.findByRole("table");
-    fireEvent.click(screen.getByLabelText("Errors only"));
+    fireEvent.click(screen.getByRole("switch", { name: "Errors only" }));
     expect(screen.getByText("1 of 3 calls")).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText("Errors only"));
+    fireEvent.click(screen.getByRole("switch", { name: "Errors only" }));
     fireEvent.input(screen.getByRole("searchbox"), { target: { value: "util" } });
     expect(screen.getByText("1 of 3 calls")).toBeInTheDocument();
   });
@@ -155,15 +155,15 @@ describe("the tab MCP", () => {
   it("asks before it switches MCP off, and does nothing when the answer is no", async () => {
     serveLog();
     render(() => <McpPanel />);
-    fireEvent.click(await screen.findByLabelText("MCP is on"));
+    fireEvent.click(await screen.findByRole("switch", { name: "MCP is on" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Switch MCP off?");
-    expect(screen.getByLabelText("MCP is on")).toBeChecked();
+    expect(screen.getByRole("switch", { name: "MCP is on" })).toBeChecked();
     expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("settings_set"))).toBe(
       false,
     );
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("alert")).toBeNull();
-    fireEvent.click(screen.getByLabelText("MCP is on"));
+    fireEvent.click(screen.getByRole("switch", { name: "MCP is on" }));
     fireEvent.click(screen.getByRole("button", { name: "Switch off" }));
     await waitFor(() => expect(bodyOf("mcp_log.settings_set")).toEqual({ enabled: false }));
   });

@@ -8,6 +8,7 @@ import { Button } from "../../shared/ui/Button";
 import { ignoreWhiteSpace, setIgnoreWhiteSpace } from "./compare";
 import type { CompareAnswer } from "./types";
 import styles from "./CompareScreen.module.css";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
 /** The counts of the rows that differ, as three pills. */
 function Counts(props: { answer: CompareAnswer }) {
@@ -73,14 +74,13 @@ export function Summary(props: {
       <ViewSwitch marks={props.marks} onMarks={props.onMarks} />
       <Verdict answer={props.answer} />
       <span class={styles.spacer} />
-      <label class={styles.toggle}>
-        <input
-          type="checkbox"
-          checked={ignoreWhiteSpace()}
-          onChange={(event) => setIgnoreWhiteSpace(event.currentTarget.checked)}
-        />
+      <ToggleSwitch
+        class={styles.toggle}
+        checked={ignoreWhiteSpace()}
+        onChange={setIgnoreWhiteSpace}
+      >
         {t(I18N_KEYS.SYMBOLCOMPARE_IGNORE_WHITE_SPACE)}
-      </label>
+      </ToggleSwitch>
       <Button disabled={none()} title={stepTip()} onClick={() => props.onStep(true)}>
         {t(I18N_KEYS.SYMBOLCOMPARE_PREVIOUS)}
       </Button>

@@ -32,7 +32,7 @@ describe("the bundled edges view", () => {
     start();
     const panel = await screen.findByRole("complementary", { name: "Module" });
     fireEvent.click(within(panel).getByRole("button", { name: "Db" }));
-    fireEvent.click(screen.getByLabelText("Only violations"));
+    fireEvent.click(screen.getByRole("switch", { name: "Only violations" }));
     expect(within(panel).getByRole("button", { name: "Db" })).toHaveAttribute(
       "aria-pressed",
       "true",

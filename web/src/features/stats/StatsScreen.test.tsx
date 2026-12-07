@@ -113,7 +113,7 @@ const LEFT_OUT_RULE = { symbols: ["*.Migrate"], reason: "called by the migration
 
 /** Clears the switch that hides the symbols the exception list leaves out (it is on at first). */
 async function showLeftOut(): Promise<void> {
-  fireEvent.click(await screen.findByRole("checkbox", { name: "Hide left-out symbols" }));
+  fireEvent.click(await screen.findByRole("switch", { name: "Hide left-out symbols" }));
 }
 
 /** A ranking with one unused symbol and `Migrate` left out by the exception list. */
@@ -542,7 +542,7 @@ describe("StatsScreen: rankings", () => {
   it("keeps the left-out rows on top of the table and the switch is on at first", async () => {
     served(withLeftOut());
     await showRanking("No usage found");
-    const box = await screen.findByRole("checkbox", { name: "Hide left-out symbols" });
+    const box = await screen.findByRole("switch", { name: "Hide left-out symbols" });
     expect(box).toBeChecked();
     fireEvent.click(box);
     const rows = await screen.findAllByRole("row");

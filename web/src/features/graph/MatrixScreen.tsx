@@ -3,7 +3,7 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
 import { BareButton, Button } from "../../shared/ui/Button";
-import { CheckboxLabel } from "../../shared/ui/CheckboxLabel";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY, TONE } from "../../shared/ui/consts";
 import { Facts } from "../../shared/ui/Facts";
@@ -248,9 +248,9 @@ function Bar(props: { state: ReturnType<typeof useMatrix> }) {
   return (
     <div class={styles.bar}>
       <ViewSwitch view={VIEW.matrix} matrixPossible pictureOk={false} onView={setGraphView} />
-      <CheckboxLabel class={styles.check} checked={state.grouped()} onChange={state.setGrouped}>
+      <ToggleSwitch class={styles.check} checked={state.grouped()} onChange={state.setGrouped}>
         {t(I18N_KEYS.GRAPH_MATRIX_GROUP)}
-      </CheckboxLabel>
+      </ToggleSwitch>
       <SearchField
         value={state.query()}
         label={t(I18N_KEYS.GRAPH_MATRIX_SEARCH)}
