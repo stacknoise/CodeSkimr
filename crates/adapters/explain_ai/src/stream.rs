@@ -177,11 +177,12 @@ async fn events(
         read += chunk.len();
         for payload in lines.push(&chunk) {
             parts.data(&payload)?;
-            let shown = parts.shown();
-            if shown != last {
-                on_text(&shown);
-                last = shown;
-            }
+        }
+        // Once per chunk, not per event: copying the whole text for each event grows with the square.
+        let shown = parts.shown();
+        if shown != last {
+            on_text(&shown);
+            last = shown;
         }
         if read > MAX_STREAM_BYTES && !parts.complete() {
             return Ok(Outcome::Streamed { cut_short: true });
