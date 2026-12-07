@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use codeskimr_domain::{Confidence, FileId, ReferenceKind, Symbol, SymbolId, SymbolKind};
+use codeskimr_domain::{CallForm, Confidence, FileId, ReferenceKind, Symbol, SymbolId, SymbolKind};
 
 use super::consts::NAME_JOINER;
 use super::context::Context;
@@ -130,7 +130,14 @@ impl<'a> Context<'a> {
             named.retain(|symbol| !self.is_member(symbol));
         }
         match receiver {
-            Some(types) => self.in_types(types, &named),
+            Some(types) => {
+                let found = self.in_types(types, &named);
+                if found.symbols.is_empty() {
+                    Self::extensions(&named)
+                } else {
+                    found
+                }
+            }
             None if self.has_unknown_receiver(occurrence) => Self::unknown(&named),
             None => self.in_scope(occurrence.from, occurrence.file, &named),
         }
@@ -311,6 +318,20 @@ impl<'a> Context<'a> {
         found.sort_by_key(|symbol| symbol.id);
         found.dedup_by_key(|symbol| symbol.id);
         Found::near(found)
+    }
+
+    /// What a call on a receiver reaches when no member of its type has the name: the extension
+    /// methods of that name (`text.Shout()`). Which of them fits the receiver is not read from the
+    /// parameter type, so the hits are never more than `probable` (ADR 0191, amendment).
+    fn extensions(named: &[&'a Symbol]) -> Found<'a> {
+        Found {
+            symbols: named
+                .iter()
+                .copied()
+                .filter(|symbol| symbol.form == CallForm::Extension)
+                .collect(),
+            global: true,
+        }
     }
 
     /// A member of a receiver of unknown type: the scopes of the enclosing symbols say nothing,

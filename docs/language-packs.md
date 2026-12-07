@@ -43,7 +43,7 @@ A capture outside this vocabulary, an invalid query or an unknown grammar fails 
 
 ## The `[arguments]` table (ADR 0191)
 
-Optional. It tells the parser how a parameter list gives the number of arguments a call can pass: `variadic` (texts of a parameter that takes any number: `params `, `...`), `defaults` (texts of a parameter with a default: ` = `) and `receiver` (text the first parameter of an extension method contains: `this `, not counted; the range reaches one further). The call patterns of `references.scm` mark the argument list with `@arguments` and a spread with `@spread`; a call without `@arguments` has an unknown count and drops no candidate. Migration 0044 stores the count in `pending_references` and the range in the symbol rows.
+Optional. It tells the parser how a parameter list gives the number of arguments a call can pass: `variadic` (texts of a parameter that takes any number: `params `, `...`), `defaults` (texts of a parameter with a default: ` = `) and `receiver` (text the first parameter of an extension method contains: `this `, not counted; the range reaches one further; the symbol is marked `is_extension` for the resolver, migration 0045). The call patterns of `references.scm` mark the argument list with `@arguments` and a spread with `@spread`; a call without `@arguments` has an unknown count and drops no candidate. Migration 0044 stores the count in `pending_references` and the range in the symbol rows.
 
 ## The C# pack (WP-24)
 

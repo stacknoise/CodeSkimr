@@ -91,6 +91,7 @@ mod tests {
             is_entry: false,
             min_arguments: None,
             max_arguments: None,
+            form: codeskimr_domain::CallForm::Member,
             id: request.ids.symbol(),
             file: file.id,
             kind: if constructor {

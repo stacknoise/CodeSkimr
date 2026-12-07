@@ -34,6 +34,14 @@ impl ArgumentRules {
         )
     }
 
+    /// Whether the callable `name` with the header `signature` is an extension method: its first
+    /// parameter carries the receiver marker of the pack.
+    pub fn is_extension(&self, name: &str, signature: &str) -> bool {
+        list_of(name, signature)
+            .and_then(|list| signature_parameters(list).into_iter().next())
+            .is_some_and(|first| self.is_receiver(&first))
+    }
+
     fn is_receiver(&self, parameter: &str) -> bool {
         self.receiver
             .iter()
@@ -102,6 +110,16 @@ mod tests {
             rules().range("F", "void F(int a, params int[] rest)"),
             (Some(1), None)
         );
+    }
+
+    #[test]
+    fn only_a_receiver_in_the_first_parameter_makes_an_extension_method() {
+        let is = |name, header| rules().is_extension(name, header);
+        assert!(is("Neg", "public static int Neg(this IClause c, int x)"));
+        assert!(is("Neg", "static int Neg([NotNull] this string s)"));
+        assert!(!is("Neg", "public static int Neg(IClause c, int x)"));
+        assert!(!is("Neg", "static int Neg(int x, this string s)"));
+        assert!(!is("Neg", "int Neg"));
     }
 
     #[test]

@@ -6,7 +6,7 @@ use codeskimr_application::ports::{
     SymbolKey, TypeFocus,
 };
 use codeskimr_domain::{
-    ContentHash, CrateUses, FileId, LanguageId, Layer, LayerEdge, Metric, MetricValue,
+    CallForm, ContentHash, CrateUses, FileId, LanguageId, Layer, LayerEdge, Metric, MetricValue,
     NamespaceGraph, ProbableEdge, ProjectId, QualifiedName, RelativePath, Snapshot, SnapshotId,
     Symbol, SymbolId, SymbolName,
 };
@@ -35,6 +35,7 @@ pub(crate) struct SymbolRow {
     is_entry: bool,
     min_arguments: Option<i64>,
     max_arguments: Option<i64>,
+    extension: i64,
     path: String,
 }
 
@@ -56,6 +57,7 @@ pub(crate) fn read_row(cols: &Cols<'_>) -> rusqlite::Result<SymbolRow> {
         is_entry: cols.take()?,
         min_arguments: cols.take()?,
         max_arguments: cols.take()?,
+        extension: cols.take()?,
         path: cols.take()?,
     })
 }
@@ -74,6 +76,11 @@ pub(crate) fn decode(row: SymbolRow) -> StorageResult<(Symbol, RelativePath)> {
         is_entry: row.is_entry,
         min_arguments: argument_limit(row.min_arguments)?,
         max_arguments: argument_limit(row.max_arguments)?,
+        form: if row.extension != 0 {
+            CallForm::Extension
+        } else {
+            CallForm::Member
+        },
         id: SymbolId::new(id_from(row.id)?),
         file: FileId::new(id_from(row.file)?),
         kind: label_from(&row.kind)?,

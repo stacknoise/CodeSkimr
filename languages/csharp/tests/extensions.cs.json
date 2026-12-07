@@ -1,0 +1,458 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 41,
+      "operands": null,
+      "operators": null,
+      "symbol": "extensions.cs"
+    },
+    {
+      "decisions": null,
+      "loc": 39,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Util"
+    },
+    {
+      "decisions": null,
+      "loc": 6,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Util.Helpers"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Demo.Util.Helpers.Twice"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Demo.Util.Helpers.Shout"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Demo.Util.Helpers.Pad"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Util.Other"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Demo.Util.Other.Shout"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Util.Inner"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Demo.Util.Inner.Size"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Util.Outer"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Demo.Util.Outer.Get"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Util.Own"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Demo.Util.Own.Pad"
+    },
+    {
+      "decisions": null,
+      "loc": 13,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Util.User"
+    },
+    {
+      "decisions": 0,
+      "loc": 10,
+      "operands": [
+        19,
+        24
+      ],
+      "operators": [
+        3,
+        16
+      ],
+      "symbol": "Demo.Util.User.Run"
+    }
+  ],
+  "loc": 41,
+  "references": [
+    {
+      "at": "0:6",
+      "from": "extensions.cs",
+      "kind": "import",
+      "receiver": null,
+      "target": "System"
+    },
+    {
+      "at": "1:13",
+      "from": "extensions.cs",
+      "kind": "import",
+      "receiver": null,
+      "target": "Demo.Util.Helpers"
+    },
+    {
+      "at": "24:15",
+      "from": "Demo.Util.Outer",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Inner"
+    },
+    {
+      "at": "24:32",
+      "from": "Demo.Util.Outer.Part",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Inner"
+    },
+    {
+      "at": "25:15",
+      "from": "Demo.Util.Outer.Get",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Inner"
+    },
+    {
+      "at": "25:30",
+      "from": "Demo.Util.Outer.Get",
+      "kind": "read",
+      "receiver": null,
+      "target": "Part"
+    },
+    {
+      "at": "35:34",
+      "from": "Demo.Util.User.Run",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Outer"
+    },
+    {
+      "at": "37:22",
+      "from": "Demo.Util.User.Run",
+      "kind": "call",
+      "receiver": "typed string",
+      "target": "Shout"
+    },
+    {
+      "at": "38:20",
+      "from": "Demo.Util.User.Run",
+      "kind": "call",
+      "receiver": null,
+      "target": "Twice"
+    },
+    {
+      "at": "39:22",
+      "from": "Demo.Util.User.Run",
+      "kind": "read",
+      "receiver": "typed Outer",
+      "target": "Part"
+    },
+    {
+      "at": "39:27",
+      "from": "Demo.Util.User.Run",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "Size"
+    },
+    {
+      "at": "40:22",
+      "from": "Demo.Util.User.Run",
+      "kind": "call",
+      "receiver": "typed Outer",
+      "target": "Get"
+    },
+    {
+      "at": "40:28",
+      "from": "Demo.Util.User.Run",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "Size"
+    },
+    {
+      "at": "41:22",
+      "from": "Demo.Util.User.Run",
+      "kind": "call",
+      "receiver": "typed string",
+      "target": "Pad"
+    },
+    {
+      "at": "42:24",
+      "from": "Demo.Util.User.Run",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Own"
+    },
+    {
+      "at": "42:30",
+      "from": "Demo.Util.User.Run",
+      "kind": "call",
+      "receiver": "typed Own",
+      "target": "Pad"
+    },
+    {
+      "at": "43:22",
+      "from": "Demo.Util.User.Run",
+      "kind": "read",
+      "receiver": "typed string",
+      "target": "Length"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "extensions.cs",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-47:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "Demo.Util",
+      "parent": "extensions.cs",
+      "signature": null,
+      "span": "3:0-46:1",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Util.Helpers",
+      "parent": "Demo.Util",
+      "signature": null,
+      "span": "5:4-10:5",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Util.Helpers.Twice",
+      "parent": "Demo.Util.Helpers",
+      "signature": "public static int Twice(int x)",
+      "span": "7:8-7:48",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Util.Helpers.Shout",
+      "parent": "Demo.Util.Helpers",
+      "signature": "public static string Shout(this string text)",
+      "span": "8:8-8:67",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Util.Helpers.Pad",
+      "parent": "Demo.Util.Helpers",
+      "signature": "public static string Pad(this string text, int n)",
+      "span": "9:8-9:70",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Util.Other",
+      "parent": "Demo.Util",
+      "signature": null,
+      "span": "12:4-15:5",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Util.Other.Shout",
+      "parent": "Demo.Util.Other",
+      "signature": "public static string Shout(this int value)",
+      "span": "14:8-14:58",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Util.Inner",
+      "parent": "Demo.Util",
+      "signature": null,
+      "span": "17:4-20:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Util.Inner.Size",
+      "parent": "Demo.Util.Inner",
+      "signature": "public int Size()",
+      "span": "19:8-19:31",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Util.Outer",
+      "parent": "Demo.Util",
+      "signature": null,
+      "span": "22:4-26:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "Demo.Util.Outer.Part",
+      "parent": "Demo.Util.Outer",
+      "signature": null,
+      "span": "24:21-24:39",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Util.Outer.Get",
+      "parent": "Demo.Util.Outer",
+      "signature": "public Inner Get()",
+      "span": "25:8-25:35",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Util.Own",
+      "parent": "Demo.Util",
+      "signature": null,
+      "span": "28:4-31:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Util.Own.Pad",
+      "parent": "Demo.Util.Own",
+      "signature": "public int Pad(int n)",
+      "span": "30:8-30:35",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Util.User",
+      "parent": "Demo.Util",
+      "signature": null,
+      "span": "33:4-45:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Util.User.Run",
+      "parent": "Demo.Util.User",
+      "signature": "public void Run(string s, Outer o)",
+      "span": "35:8-44:9",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

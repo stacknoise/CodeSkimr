@@ -46,6 +46,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0042_trend_points.sql"),
     include_str!("../migrations/0043_file_trend.sql"),
     include_str!("../migrations/0044_pending_arguments.sql"),
+    include_str!("../migrations/0045_extension_methods.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
