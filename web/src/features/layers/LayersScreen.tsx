@@ -32,7 +32,6 @@ import {
 import { NamespacePicker } from "./NamespacePicker";
 import { openSuggest, suggestOpen } from "./suggest";
 import { SuggestDialog } from "./SuggestDialog";
-import { LayersView } from "./picture/LayersView";
 import type { LayersData } from "./types";
 import { JudgedOn } from "../../shared/certainty/JudgedOn";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
@@ -202,10 +201,7 @@ function ProjectView(props: { project: number }) {
       <JudgedOn project={props.project} />
       <Show when={layersData()}>
         {(data) => (
-          <Show
-            when={blocked(data())}
-            fallback={<LayersView data={data()} project={props.project} editor={Editor} />}
-          >
+          <Show when={blocked(data())} fallback={<Editor data={data()} project={props.project} />}>
             {(text) => <p class={styles.note}>{text()}</p>}
           </Show>
         )}

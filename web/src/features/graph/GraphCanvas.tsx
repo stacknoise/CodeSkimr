@@ -1,4 +1,4 @@
-import { createMemo, For, onCleanup, onMount, Show } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 import { onEnter } from "../../shared/keys/keydown";
 import { cx } from "../../shared/ui/cx";
 import { SHIELD } from "../annotations/consts";
@@ -37,6 +37,7 @@ import {
 } from "./geometry";
 import type { GraphData, LayerBox, LayerLink, ProbableLink, Size, View } from "./types";
 import { useNavigation } from "./useNavigation";
+import { useSizeReport } from "./useSizeReport";
 import { transformOf } from "./viewport";
 import styles from "./GraphCanvas.module.css";
 
@@ -318,22 +319,6 @@ function Boxes(props: {
   );
 }
 
-/** Reports the size of the area now and whenever it changes. */
-function useSizeReport(area: () => HTMLElement | undefined, onSize: (size: Size) => void): void {
-  onMount(() => {
-    const element = area();
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(() => onSize(sizeOf(element!)));
-    if (element) {
-      observer?.observe(element);
-      onSize(sizeOf(element));
-    }
-    onCleanup(() => observer?.disconnect());
-  });
-}
-
 /** The stage that is moved and scaled: bands, edges and boxes. */
 function Stage(props: {
   data: GraphData;
@@ -412,8 +397,4 @@ export function GraphCanvas(props: {
       <Stage {...props} />
     </div>
   );
-}
-
-function sizeOf(element: HTMLElement): Size {
-  return { width: element.clientWidth, height: element.clientHeight };
 }

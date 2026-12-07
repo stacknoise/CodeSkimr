@@ -6,6 +6,9 @@ import { SvgCanvas } from "../../shared/ui/SvgCanvas";
 import { ExplorerLink } from "../explorer/ExplorerLink";
 import {
   CALL_MARK,
+  CUT_MARK,
+  CALL_SEPARATOR,
+  HEAD_CHARS,
   FRAME_LABEL,
   GEOMETRY as G,
   KEYS_PRESS,
@@ -16,7 +19,14 @@ import {
   VIEW_BOX_SEPARATOR,
 } from "./consts";
 import type { PlacedFrame } from "./frameLayout";
-import { type Placed, type PlacedCall, type PlacedReturn, shortName } from "./layout";
+import {
+  clipEnd,
+  clipStart,
+  type Placed,
+  type PlacedCall,
+  type PlacedReturn,
+  shortName,
+} from "./layout";
 import styles from "./Sequence.module.css";
 
 /** What the picture needs: the places, the selected call and what a press does. */
@@ -45,6 +55,7 @@ function Heads(props: { placed: Placed }) {
         const x = () => (props.placed.centres[at()] ?? 0) - G.headWidth / TWICE;
         return (
           <g>
+            <title>{one.module + CALL_SEPARATOR + one.name}</title>
             <rect
               class={styles.head}
               x={x()}
@@ -54,14 +65,14 @@ function Heads(props: { placed: Placed }) {
               rx={G.nest}
             />
             <text class={styles.module} x={x() + G.headWidth / TWICE} y={G.margin + G.nest * TWICE}>
-              {one.module}
+              {clipStart(one.module, HEAD_CHARS.module, CUT_MARK)}
             </text>
             <text
               class={styles.name}
               x={x() + G.headWidth / TWICE}
               y={G.margin + G.headHeight - G.nest * TWICE}
             >
-              {one.name}
+              {clipEnd(one.name, HEAD_CHARS.name, CUT_MARK)}
             </text>
             <line
               class={styles.life}
@@ -103,6 +114,11 @@ function Line(props: { one: PlacedCall }) {
   );
 }
 
+/** The width of the tab of a frame: as wide as its word, so that the word is not cut. */
+function tabWidth(kind: PlacedFrame["kind"]): number {
+  return Math.max(G.frameTab, t(FRAME_LABEL[kind]).length * G.frameChar + G.nest * TWICE);
+}
+
 /** The frame of a loop or of one way of a branch, with its name in the corner. */
 function Frame(props: { one: PlacedFrame }) {
   const one = () => props.one;
@@ -113,7 +129,7 @@ function Frame(props: { one: PlacedFrame }) {
         class={styles.frameTab}
         x={one().x}
         y={one().y}
-        width={G.frameTab}
+        width={tabWidth(one().kind)}
         height={G.labelHeight}
         rx={G.nest / TWICE}
       />
@@ -141,8 +157,7 @@ function Back(props: { one: PlacedReturn }) {
 function Label(props: { one: PlacedCall }) {
   const one = () => props.one;
   const x = () =>
-    (one().self ? one().fromX + G.loopWidth : (one().fromX + one().toX) / TWICE) -
-    G.labelWidth / TWICE;
+    one().self ? one().fromX + G.loopWidth : (one().fromX + one().toX - G.labelWidth) / TWICE;
   return (
     <foreignObject
       x={x()}
@@ -150,7 +165,7 @@ function Label(props: { one: PlacedCall }) {
       width={G.labelWidth}
       height={G.labelHeight}
     >
-      <div class={styles.label}>
+      <div class={cx(styles.label, one().self && styles.selfLabel)}>
         <ExplorerLink place={one().call.callee}>
           {shortName(one().call.callee.qualified_name) + CALL_MARK}
         </ExplorerLink>

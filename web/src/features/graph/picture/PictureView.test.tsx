@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openProject } from "../../../shared/project/active";
 import { answer, fetchMock, serve, useServerSession } from "../../../tests/commands";
 import { PROJECT_ROW } from "../../../tests/project-row";
-import { resetLayers } from "../layers";
-import { LayersScreen } from "../LayersScreen";
+import { setLanguage } from "../../../shared/i18n/i18n";
+import { LEVEL, VIEW } from "../consts";
+import { resetGraph, setGraphLevel, setGraphView } from "../graph";
+import { GraphScreen } from "../GraphScreen";
 import { clearPicture } from "./picture";
 
 const LAYERS = {
@@ -34,8 +36,23 @@ const MODULES = {
   snapshot: 1,
   width: 0,
   height: 0,
-  boxes: [],
-  bands: [],
+  boxes: [
+    {
+      name: "Api",
+      label: "Api",
+      x: 0,
+      y: 0,
+      rank: 0,
+      layer: "Api",
+      width: 160,
+      height: 44,
+      order: 0,
+      types: 5,
+      symbol: null,
+      context: "",
+    },
+  ],
+  bands: [{ name: "Api", rank: 0, y: 0, height: 60 }],
   links: [{ from: "Shop.Db", to: "Shop.Api", count: 4, violates_layering: true, in_cycle: false }],
   focus: null,
   unresolved: [],
@@ -77,59 +94,92 @@ const RULES = {
 
 useServerSession();
 
+const SERVE = {
+  "layers.get": () => answer(LAYERS),
+  "projects.list": () => answer([PROJECT_ROW]),
+  "graph.layers": () => answer(MODULES),
+  "graph.modules": () => answer(MODULES),
+  "rules.show": () => answer(RULES),
+};
+
 beforeEach(() => {
-  resetLayers();
+  resetGraph();
   clearPicture();
+  setLanguage("en");
+  setGraphLevel(LEVEL.layers);
+  setGraphView(VIEW.picture);
   openProject(1);
-  window.history.replaceState(null, "", "/layers?view=picture");
-  serve({
-    "layers.get": () => answer(LAYERS),
-    "projects.list": () => answer([PROJECT_ROW]),
-    "graph.modules": () => answer(MODULES),
-    "rules.show": () => answer(RULES),
-  });
+  serve(SERVE);
 });
 
-afterEach(() => window.history.replaceState(null, "", "/"));
+const VIOLATION = "Violation, Data to Api: 4 references";
 
-describe("the picture of the layers", () => {
+describe("the picture of the layers on the dependencies page", () => {
   it("draws the bands, the arrow with its number and the column without a layer", async () => {
-    render(() => <LayersScreen />);
-    const svg = await screen.findByRole("img", { name: /stacked bands/ }).catch(() => null);
-    const picture = svg ?? (await screen.findByLabelText(/stacked bands/));
-    expect(within(picture as unknown as HTMLElement).getByLabelText("Layer Api")).toBeTruthy();
+    render(() => <GraphScreen />);
+    expect(await screen.findByLabelText("Layer Api")).toBeTruthy();
     expect(screen.getByLabelText("Layer Data")).toBeTruthy();
     expect(screen.getByLabelText("Modules without a layer")).toBeTruthy();
-    expect(screen.getByLabelText("Violation, Data to Api: 4 references")).toBeTruthy();
+    expect(screen.getByLabelText(VIOLATION)).toBeTruthy();
+  });
+
+  it("puts the name of a layer and what it may use into one text", async () => {
+    render(() => <GraphScreen />);
+    const band = await screen.findByLabelText("Layer Data");
+    const heads = band.querySelectorAll("text");
+    expect(heads[0]?.querySelector("tspan")?.textContent).toBe("may use nothing");
+  });
+
+  it("stops the line of an arrow at the base of its head", async () => {
+    render(() => <GraphScreen />);
+    const arrow = await screen.findByLabelText(VIOLATION);
+    const [hit, stroke] = [...arrow.querySelectorAll("line")];
+    const tip = Number(
+      arrow.querySelector("polygon")?.getAttribute("points")?.split(" ")[0]?.split(",")[1],
+    );
+    expect(Math.abs(Number(stroke?.getAttribute("y2")) - tip)).toBeGreaterThan(0);
+    expect(hit?.getAttribute("y2")).toBe(stroke?.getAttribute("y2"));
+  });
+
+  it("zooms with the wheel like the other diagrams", async () => {
+    render(() => <GraphScreen />);
+    const svg = await screen.findByLabelText(/stacked bands/);
+    const stage = svg.parentElement as HTMLElement;
+    const before = stage.style.transform;
+    fireEvent.wheel(stage.parentElement as HTMLElement, { deltaY: -100 });
+    await waitFor(() => expect(stage.style.transform).not.toBe(before));
+  });
+
+  it("shows the legend below the picture", async () => {
+    render(() => <GraphScreen />);
+    const svg = await screen.findByLabelText(/stacked bands/);
+    const legend = screen.getByText("no layer");
+    expect(svg.compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("shows the places of a violation in the side panel when its arrow is pressed", async () => {
-    render(() => <LayersScreen />);
-    fireEvent.click(await screen.findByLabelText("Violation, Data to Api: 4 references"));
+    render(() => <GraphScreen />);
+    fireEvent.click(await screen.findByLabelText(VIOLATION));
     const panel = await screen.findByRole("complementary", { name: "Details of the picture" });
     expect(within(panel).getByText("Data may not use Api")).toBeInTheDocument();
     expect(within(panel).getByText("Shop.Db.Repo")).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText("Violation, Data to Api: 4 references"));
+    fireEvent.click(screen.getByLabelText(VIOLATION));
     await waitFor(() => expect(within(panel).queryByText("Data may not use Api")).toBeNull());
   });
 
   it("keeps only the violations when asked", async () => {
-    window.history.replaceState(null, "", "/layers?view=picture");
-    render(() => <LayersScreen />);
+    render(() => <GraphScreen />);
     await screen.findByLabelText("Layer Api");
     fireEvent.change(screen.getByLabelText("Show"), { target: { value: "violations" } });
-    expect(screen.getByLabelText("Violation, Data to Api: 4 references")).toBeTruthy();
+    expect(screen.getByLabelText(VIOLATION)).toBeTruthy();
   });
 
-  it("greys the picture out for a project without a scan", async () => {
-    serve({
-      "layers.get": () => answer({ ...LAYERS, scanned: true, layers: [] }),
-      "projects.list": () => answer([PROJECT_ROW]),
-    });
-    render(() => <LayersScreen />);
-    const tab = await screen.findByRole("button", { name: "Picture" });
-    await waitFor(() => expect(tab).toBeDisabled());
-    expect(tab).toHaveAttribute("title", "A picture needs layers. Set them in the list first.");
+  it("says why there is no picture for a project without layers", async () => {
+    serve({ ...SERVE, "layers.get": () => answer({ ...LAYERS, layers: [] }) });
+    render(() => <GraphScreen />);
+    expect(
+      await screen.findByText("A picture needs layers. Set them in the list first."),
+    ).toBeTruthy();
     expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("graph.modules"))).toBe(
       false,
     );
@@ -137,8 +187,7 @@ describe("the picture of the layers", () => {
 
   it("marks a break that only the dependency map sees as presumed", async () => {
     serve({
-      "layers.get": () => answer(LAYERS),
-      "projects.list": () => answer([PROJECT_ROW]),
+      ...SERVE,
       "graph.modules": () =>
         answer({
           ...MODULES,
@@ -152,19 +201,10 @@ describe("the picture of the layers", () => {
         }),
       "rules.show": () => answer({ scanned: true, rules: [] }),
     });
-    render(() => <LayersScreen />);
-    fireEvent.click(await screen.findByLabelText("Violation, Data to Api: 4 references"));
+    render(() => <GraphScreen />);
+    fireEvent.click(await screen.findByLabelText(VIOLATION));
     const panel = await screen.findByRole("complementary", { name: "Details of the picture" });
     expect(within(panel).getByText("Presumed")).toBeInTheDocument();
     expect(within(panel).queryByText("Checked")).toBeNull();
-  });
-
-  it("goes back to the list with the back button", async () => {
-    window.history.replaceState(null, "", "/layers");
-    render(() => <LayersScreen />);
-    fireEvent.click(await screen.findByRole("button", { name: "Picture" }));
-    await screen.findByLabelText("Layer Api");
-    window.history.back();
-    await waitFor(() => expect(screen.queryByLabelText("Layer Api")).toBeNull());
   });
 });

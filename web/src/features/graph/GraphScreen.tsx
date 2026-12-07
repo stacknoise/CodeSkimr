@@ -30,6 +30,7 @@ import { hasCriticalBox, isCriticalBox, narrowToCritical } from "./critical";
 import { GraphCanvas } from "./GraphCanvas";
 import { Legend } from "./Legend";
 import { layerLines } from "./lines";
+import { PictureView } from "./picture/PictureView";
 import { ModulesPanel } from "./ModulesPanel";
 import { neighboursOf, violations } from "./neighbours";
 import { EmptyPanel, SidePanel } from "./SidePanel";
@@ -331,6 +332,21 @@ function matrixShown(): boolean {
   return graphView() === VIEW.matrix && graphLevel() === LEVEL.modules;
 }
 
+/** Whether the picture of the layers is drawn: it is chosen and the level is the one of the layers
+ * (ADR 0196). */
+function pictureShown(): boolean {
+  return graphView() === VIEW.picture && graphLevel() === LEVEL.layers;
+}
+
+/** The view that is drawn besides the map: the matrix, the picture, or none. */
+function Other(props: { project: number }) {
+  return (
+    <Show when={matrixShown()} fallback={<PictureView project={props.project} />}>
+      <MatrixScreen project={props.project} />
+    </Show>
+  );
+}
+
 /** What is drawn once a project is chosen and the graph did not fail. */
 function Loaded(props: { state: MapState; actions: Actions }) {
   const { state } = props;
@@ -347,7 +363,7 @@ function Loaded(props: { state: MapState; actions: Actions }) {
     >
       {(current) => (
         <Show
-          when={matrixShown() && state.project()}
+          when={(matrixShown() || pictureShown()) && state.project()}
           fallback={
             <>
               <MapPane state={state} actions={props.actions} current={current()} />
@@ -355,7 +371,7 @@ function Loaded(props: { state: MapState; actions: Actions }) {
             </>
           }
         >
-          {(project) => <MatrixScreen project={project()} />}
+          {(project) => <Other project={project()} />}
         </Show>
       )}
     </Show>

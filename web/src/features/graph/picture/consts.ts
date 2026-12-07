@@ -4,12 +4,8 @@ import { I18N_KEYS } from "../../../shared/i18n/keys";
 export const COMMAND = {
   modules: "graph.modules",
   rules: "rules.show",
+  layers: "layers.get",
 } as const;
-
-/** The two views of the page "Layers", and the part of the address that names the choice. */
-export const VIEW = { list: "list", picture: "picture" } as const;
-export type View = (typeof VIEW)[keyof typeof VIEW];
-export const VIEW_QUERY = "view";
 
 /** The two kinds of arrow; a violation is one that a layer rule or a `forbid` rule forbids. */
 export const ARROW = { allowed: "allowed", violation: "violation", loose: "loose" } as const;
@@ -98,5 +94,5 @@ export const TWICE = 2;
 export const SIGN = { left: -1, right: 1 } as const;
 /** The links between a module without a layer and a layer, by direction. */
 export const LINK = { uses: "uses", usedBy: "usedBy" } as const;
-/** Where the line "may use" starts in a band, and the inset of the text of a chip. */
-export const TEXT_AT = { mayUse: 80, chip: 12 } as const;
+/** The inset of the text of a chip. */
+export const TEXT_AT = { chip: 12 } as const;

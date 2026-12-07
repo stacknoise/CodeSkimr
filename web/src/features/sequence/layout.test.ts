@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SHOW } from "./consts";
-import { place, shortName } from "./layout";
+import { clipEnd, clipStart, place, shortName } from "./layout";
 import { mermaidOf } from "./mermaid";
 import type { CallOut, PlaceOut, SequenceAnswer } from "./types";
 
@@ -181,5 +181,14 @@ describe("shortName and mermaidOf", () => {
     expect(text).toContain("P0->>P1: Get");
     expect(text).toContain("P0--)P2: Send");
     expect(text).toContain("P1-->>P0: return");
+  });
+});
+
+describe("clipping the texts of a column head", () => {
+  it("keeps the end of a path and the beginning of a name, with a mark where it cut", () => {
+    expect(clipStart("a.very.long.module.path.here", 10, "…")).toBe("…path.here");
+    expect(clipStart("short", 10, "…")).toBe("short");
+    expect(clipEnd("AVeryLongClassName", 10, "…")).toBe("AVeryLong…");
+    expect(clipEnd("Short", 10, "…")).toBe("Short");
   });
 });

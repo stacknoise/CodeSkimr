@@ -118,6 +118,7 @@ export function Toolbar(props: ToolbarProps) {
       <ViewSwitch
         view={props.view}
         matrixPossible={props.level === LEVEL.modules}
+        pictureOk={props.level === LEVEL.layers}
         onView={props.onView}
       />
       <Levels {...props} />
