@@ -1,0 +1,83 @@
+import { fireEvent, screen, waitFor } from "@solidjs/testing-library";
+import { describe, expect, it } from "vitest";
+import { pendingFocus } from "../../shared/navigation/navigation";
+import { answer } from "../../tests/commands";
+import { openStatsTab, useStatsSession } from "../../tests/statsKit";
+import type { CodeMapAnswer, MapFile } from "./types";
+
+function file(
+  path: string,
+  loc: number,
+  complexity: number,
+  patch: Partial<MapFile> = {},
+): MapFile {
+  const folders = path.split("/").slice(0, -1);
+  return {
+    path,
+    group: folders.slice(0, 2).join("/") || ".",
+    language: "csharp",
+    loc,
+    complexity,
+    first_type: loc,
+    ...patch,
+  };
+}
+
+const FILES = [
+  file("src/shop/OrderService.cs", 1480, 34),
+  file("src/shop/Cart.cs", 620, 18),
+  file("src/api/Checkout.cs", 960, 22),
+  file("src/api/Auth.cs", 620, 4),
+  file("README.md", 40, 0, { first_type: null }),
+];
+const ANSWER: CodeMapAnswer = {
+  snapshot: 5,
+  files: FILES,
+  total: 5,
+  others_loc: 0,
+  complexity_limit: 10,
+};
+useStatsSession();
+
+async function openMap(map: CodeMapAnswer = ANSWER) {
+  await openStatsTab(/Code map/, { "stats.code_map": () => answer(map) });
+}
+
+describe("the tab Code map (ADR 0195)", () => {
+  it("shows every file as an area and selects the first one", async () => {
+    await openMap();
+    expect(await screen.findByRole("group", { name: /Code map of the files/ })).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: /OrderService\.cs: 1,480 lines/ }),
+    ).toBeTruthy();
+    expect((await screen.findAllByText("Lines")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("Limit: 10 Above the limit.")).toBeTruthy();
+  });
+
+  it("selects an area with the keyboard and opens the file in the explorer", async () => {
+    await openMap();
+    const area = await screen.findByRole("button", { name: /Auth\.cs: 620 lines/ });
+    expect(area.getAttribute("tabindex")).toBe("0");
+    fireEvent.keyDown(area, { key: "Enter" });
+    await waitFor(() => expect(area.getAttribute("aria-pressed")).toBe("true"));
+    fireEvent.click(await screen.findByRole("button", { name: "Open in the explorer" }));
+    expect(pendingFocus()).toMatchObject({ type: 620 });
+  });
+
+  it("greys out the colour violations with its reason", async () => {
+    await openMap();
+    const button = await screen.findByRole("button", { name: "Violations" });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(button.getAttribute("title")).toBe("This colour follows in a later version.");
+  });
+
+  it("names the lines of the files that are not shown", async () => {
+    await openMap({ ...ANSWER, others_loc: 5000, total: 9000 });
+    expect(await screen.findByText(/5,000 more lines in files that are not shown/)).toBeTruthy();
+  });
+
+  it("shows the hint of the other tabs before the first scan", async () => {
+    await openMap({ ...ANSWER, snapshot: null, files: [], total: 0 });
+    expect(await screen.findByText(/has not been scanned yet/)).toBeTruthy();
+  });
+});

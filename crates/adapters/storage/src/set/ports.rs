@@ -7,11 +7,11 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ids::{project_of_raw, project_of_snapshot};
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
-    AnnotationStore, AnnotationUpdate, BridgeSymbols, Changed, CodeIndex, CodeOutline, CodeSpan,
-    CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed, ConsentGrant,
-    ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, CrateRoot, DatabaseSizes,
-    Decision, DependencyPage, DependencyQuery, FileEdge, FileHistory, FileHit, FileOwner,
-    FilePoint, FreeSpace, Hotspots, ImpactPage, InstructionCreation, InstructionStore,
+    AnnotationStore, AnnotationUpdate, BridgeSymbols, Changed, CodeIndex, CodeMapRead, CodeMapRows,
+    CodeOutline, CodeSpan, CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed,
+    ConsentGrant, ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, CrateRoot,
+    DatabaseSizes, Decision, DependencyPage, DependencyQuery, FileEdge, FileHistory, FileHit,
+    FileOwner, FilePoint, FreeSpace, Hotspots, ImpactPage, InstructionCreation, InstructionStore,
     LanguageShare, Level2Replacement, MemberRow, OutlineNode, PendingReference, PreviousIndex,
     PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows,
     RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, Replacement,
@@ -262,6 +262,12 @@ impl ConsentStore for SqliteStore {
 impl ScopeStore for SqliteStore {
     fn store_scope(&self, project: ProjectId, scope: &Scope) -> Result<(), CodedError> {
         ScopeStore::store_scope(&*self.of_project(project)?, project, scope)
+    }
+}
+
+impl CodeMapRead for SqliteStore {
+    forward! { CodeMapRead via of_project:
+        fn code_map(&self, project: ProjectId, limit: u32) -> Result<CodeMapRows, CodedError>;
     }
 }
 

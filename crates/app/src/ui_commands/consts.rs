@@ -721,6 +721,20 @@ pub const HOTSPOT_SERIES: &str = "stats.hotspot_series";
 pub const HOTSPOT_SERIES_TITLE: &str = i18n::COMMAND_STATS_HOTSPOT_SERIES_TITLE;
 /// Description key of `stats.hotspot_series`.
 pub const HOTSPOT_SERIES_DESCRIPTION: &str = i18n::COMMAND_STATS_HOTSPOT_SERIES_DESCRIPTION;
+/// Id of the command that gives the files of the code map (ADR 0195).
+pub const STATS_CODE_MAP: &str = "stats.code_map";
+/// Title key of `stats.code_map`.
+pub const STATS_CODE_MAP_TITLE: &str = i18n::COMMAND_STATS_CODE_MAP_TITLE;
+/// Description key of `stats.code_map`.
+pub const STATS_CODE_MAP_DESCRIPTION: &str = i18n::COMMAND_STATS_CODE_MAP_DESCRIPTION;
+/// Files of the code map if the caller names no limit, and the most it ever holds.
+pub const CODE_MAP_LIMIT: u32 = 2000;
+/// How many folders of a path make the group of a file in the code map.
+pub const CODE_MAP_GROUP_DEPTH: usize = 2;
+/// The group of a file that lies in no folder.
+pub const CODE_MAP_ROOT_GROUP: &str = ".";
+/// The separator of the parts of a path.
+pub const CODE_MAP_PATH_SEPARATOR: char = '/';
 /// Scans the hotspots count over if the caller names no window.
 pub const HOTSPOT_WINDOW: u32 = 30;
 /// Most scans of the window, whatever the caller asks for.

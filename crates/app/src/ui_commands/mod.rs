@@ -88,6 +88,7 @@ use person::AuthMe;
 pub(crate) use person::current_person;
 #[cfg(test)]
 pub(crate) use person::person_name;
+mod code_map;
 mod hotspots;
 #[cfg(test)]
 mod person_tests;
@@ -225,6 +226,7 @@ use bridges::BridgesShow;
 pub(crate) use bridges::bridges_answer;
 use bridges_edit::{BridgesPreview, BridgesSet};
 use bridges_suggest::BridgesSuggest;
+use code_map::StatsCodeMap;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
 use codeskimr_storage::SqliteStore;
@@ -1107,6 +1109,7 @@ fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsRanking>()?;
     api.expose::<StatsHotspots>()?;
     api.expose::<StatsHotspotSeries>()?;
+    api.expose::<StatsCodeMap>()?;
     api.expose::<ScansList>()?;
     api.expose::<SnapshotsList>()?;
     api.expose::<ScansCompare>()?;
@@ -1847,6 +1850,7 @@ fn register_stats(
     let hotspots = Arc::new(HotspotPorts {
         projects: store.clone(),
         history: store.clone(),
+        code_map: store.clone(),
         thresholds: config.metrics.clone(),
     });
     add(
@@ -1855,7 +1859,13 @@ fn register_stats(
             ports: Arc::clone(&hotspots),
         },
     )?;
-    add(registry, StatsHotspotSeries { ports: hotspots })
+    add(
+        registry,
+        StatsHotspotSeries {
+            ports: Arc::clone(&hotspots),
+        },
+    )?;
+    add(registry, StatsCodeMap { ports: hotspots })
 }
 
 fn usages_ports(store: &Arc<SqliteStore>, max_depth: u32) -> Arc<UsagesPorts> {

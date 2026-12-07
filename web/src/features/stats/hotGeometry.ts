@@ -1,4 +1,4 @@
-import { HOT_CHART, HOT_LABELS, HOT_SERIES } from "./consts";
+import { HOT_CHART, HOT_LABELS, HOT_SERIES, PATH_SEPARATOR } from "./consts";
 import type { HotFile, SeriesPoint } from "./types";
 
 /** The scales of the picture: the largest value of each axis and the functions from a value to a
@@ -63,7 +63,7 @@ export function bubbles(files: readonly HotFile[], scale: HotScale): Bubble[] {
 
 /** The last part of a path, which a label has room for. */
 export function baseName(path: string): string {
-  return path.split("/").pop() ?? path;
+  return path.split(PATH_SEPARATOR).pop() ?? path;
 }
 
 /** The line of the complexity over the scans of a series, as the points of a polyline; a scan
