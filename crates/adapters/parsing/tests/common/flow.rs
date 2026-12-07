@@ -62,3 +62,22 @@ pub fn else_if_items(first: u32, outer_last: u32, inner_last: u32) -> Vec<FlowIt
         otherwise: vec![inner],
     }]
 }
+
+/// A loop whose head is on line `head` and that ends on line `last`, with `body` inside.
+pub fn loop_over(head: u32, last: u32, body: Vec<FlowItem>) -> FlowItem {
+    FlowItem::Loop {
+        head: at(head, head),
+        span: at(head, last),
+        body,
+    }
+}
+
+/// A branch without an `else` whose condition is on line `line` and that ends on line `last`.
+pub fn branch_over(line: u32, last: u32, then: Vec<FlowItem>) -> FlowItem {
+    FlowItem::Branch {
+        condition: at(line, line),
+        span: at(line, last),
+        then,
+        otherwise: Vec::new(),
+    }
+}

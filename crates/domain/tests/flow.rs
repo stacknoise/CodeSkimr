@@ -146,14 +146,18 @@ fn a_switch_without_default_may_match_no_case() {
     assert_eq!(edge(&graph, 2, 4), Some(FlowEdgeKind::Next));
 }
 
-#[test]
-fn a_try_leads_to_its_handler_and_both_run_into_finally() {
-    let graph = FlowGraph::build(&[FlowItem::Try {
+fn try_lines_one_to_seven(finally: Vec<FlowItem>) -> FlowGraph {
+    FlowGraph::build(&[FlowItem::Try {
         span: lines(1, 7),
         body: vec![step(2)],
         handlers: vec![vec![step(4)]],
-        finally: vec![step(6)],
-    }]);
+        finally,
+    }])
+}
+
+#[test]
+fn a_try_leads_to_its_handler_and_both_run_into_finally() {
+    let graph = try_lines_one_to_seven(vec![step(6)]);
     // 0 start, 1 guard, 2 body, 3 handler, 4 finally, 5 end
     assert_eq!(edge(&graph, 1, 2), Some(FlowEdgeKind::Next));
     assert_eq!(edge(&graph, 1, 3), Some(FlowEdgeKind::Handler));
@@ -203,11 +207,6 @@ fn a_block_node_carries_the_whole_block_and_a_step_none() {
 
 #[test]
 fn a_try_guard_carries_the_whole_statement() {
-    let graph = FlowGraph::build(&[FlowItem::Try {
-        span: lines(1, 7),
-        body: vec![step(2)],
-        handlers: vec![vec![step(4)]],
-        finally: Vec::new(),
-    }]);
+    let graph = try_lines_one_to_seven(Vec::new());
     assert_eq!(graph.nodes[1].block, Some(lines(1, 7)));
 }

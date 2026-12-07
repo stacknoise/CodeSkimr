@@ -12,7 +12,7 @@ mod switch_items;
 mod tests {
     use codeskimr_domain::FlowItem;
 
-    use super::support::{at, else_if_items, read_as, step};
+    use super::support::{at, branch_over, else_if_items, loop_over, read_as, step};
     use super::switch_items::default_switch;
 
     const FILE: &str = "order.py";
@@ -48,17 +48,8 @@ mod tests {
     fn a_function_reads_as_steps_a_loop_a_branch_and_a_return() {
         let wanted = vec![
             step(1),
-            FlowItem::Loop {
-                head: at(3, 3),
-                span: at(3, 4),
-                body: vec![step(4)],
-            },
-            FlowItem::Branch {
-                condition: at(5, 5),
-                span: at(5, 6),
-                then: vec![step(6)],
-                otherwise: Vec::new(),
-            },
+            loop_over(3, 4, vec![step(4)]),
+            branch_over(5, 6, vec![step(6)]),
             FlowItem::Return(at(7, 7)),
         ];
         assert_eq!(read_as(FILE, TOTAL, 0, 7), Some(wanted));
