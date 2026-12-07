@@ -24,9 +24,19 @@
 
 .field {
     display: grid;
-    grid-template-columns: 150px 1fr;
+    /* A label never wraps; the column fits the longest one ("Gespeicherte Erklärungen"). */
+    grid-template-columns: 12rem 1fr;
     gap: var(--space-8);
     align-items: center;
+}
+
+.field > span:first-child {
+    white-space: nowrap;
+}
+
+.short {
+    flex: 0 0 8rem;
+    width: 8rem;
 }
 
 .row {

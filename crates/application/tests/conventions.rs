@@ -89,6 +89,8 @@ mod tests {
         Ok(Symbol {
             is_test: false,
             is_entry: false,
+            min_arguments: None,
+            max_arguments: None,
             id: request.ids.symbol(),
             file: file.id,
             kind: if constructor {

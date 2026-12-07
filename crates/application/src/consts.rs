@@ -165,6 +165,10 @@ pub const NAMING_MODULE_CONFIGS: &str = "module_configs=";
 pub const LOG_SCAN_WARNING: &str = "scan_warning";
 /// Log event: the import of a level 2 index failed; the line has the code and the counts behind it.
 pub const LOG_LEVEL2_IMPORT_FAILED: &str = "level2_import_failed";
+/// Log event: the workspaces of one indexer were found; the line has their number (info).
+pub const LOG_LEVEL2_WORKSPACES: &str = "level2_workspaces";
+/// Log event: one workspace was run, imported and stored; the line has the time of each part (info).
+pub const LOG_LEVEL2_WORKSPACE_DONE: &str = "level2_workspace_done";
 /// Log event: a file was left out of the snapshot because it alone could not be analysed.
 pub const LOG_FILE_SKIPPED: &str = "scan_file_skipped";
 /// One more file left out under a code.

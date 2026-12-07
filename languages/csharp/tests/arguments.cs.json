@@ -1,0 +1,243 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 20,
+      "operands": null,
+      "operators": null,
+      "symbol": "arguments.cs"
+    },
+    {
+      "decisions": null,
+      "loc": 20,
+      "operands": null,
+      "operators": null,
+      "symbol": "Counting"
+    },
+    {
+      "decisions": null,
+      "loc": 19,
+      "operands": null,
+      "operators": null,
+      "symbol": "Counting.Calls"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Counting.Calls.Plain"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Counting.Calls.Many"
+    },
+    {
+      "decisions": 1,
+      "loc": 13,
+      "operands": [
+        10,
+        27
+      ],
+      "operators": [
+        6,
+        17
+      ],
+      "symbol": "Counting.Calls.Run"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Counting.Calls.GetValue"
+    }
+  ],
+  "loc": 20,
+  "references": [
+    {
+      "at": "9:8",
+      "from": "Counting.Calls.Run",
+      "kind": "call",
+      "receiver": null,
+      "target": "Plain"
+    },
+    {
+      "at": "10:8",
+      "from": "Counting.Calls.Run",
+      "kind": "call",
+      "receiver": null,
+      "target": "Plain"
+    },
+    {
+      "at": "11:8",
+      "from": "Counting.Calls.Run",
+      "kind": "call",
+      "receiver": null,
+      "target": "Plain"
+    },
+    {
+      "at": "11:14",
+      "from": "Counting.Calls.Run",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "12:8",
+      "from": "Counting.Calls.Run",
+      "kind": "call",
+      "receiver": null,
+      "target": "Plain"
+    },
+    {
+      "at": "13:8",
+      "from": "Counting.Calls.Run",
+      "kind": "call",
+      "receiver": null,
+      "target": "Plain"
+    },
+    {
+      "at": "14:8",
+      "from": "Counting.Calls.Run",
+      "kind": "call",
+      "receiver": null,
+      "target": "Many"
+    },
+    {
+      "at": "15:8",
+      "from": "Counting.Calls.Run",
+      "kind": "call",
+      "receiver": null,
+      "target": "Plain"
+    },
+    {
+      "at": "15:19",
+      "from": "Counting.Calls.Run",
+      "kind": "read",
+      "receiver": "typed int[]",
+      "target": "Length"
+    },
+    {
+      "at": "16:8",
+      "from": "Counting.Calls.Run",
+      "kind": "call",
+      "receiver": null,
+      "target": "Plain"
+    },
+    {
+      "at": "17:8",
+      "from": "Counting.Calls.Run",
+      "kind": "call",
+      "receiver": null,
+      "target": "Plain"
+    },
+    {
+      "at": "17:14",
+      "from": "Counting.Calls.Run",
+      "kind": "call",
+      "receiver": null,
+      "target": "GetValue"
+    },
+    {
+      "at": "18:13",
+      "from": "Counting.Calls.Run",
+      "kind": "call",
+      "receiver": "own",
+      "target": "Plain"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "arguments.cs",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-23:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "Counting",
+      "parent": "arguments.cs",
+      "signature": null,
+      "span": "0:0-23:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Counting.Calls",
+      "parent": "Counting",
+      "signature": null,
+      "span": "2:0-22:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Counting.Calls.Plain",
+      "parent": "Counting.Calls",
+      "signature": "public void Plain(int a)",
+      "span": "4:4-4:32",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Counting.Calls.Many",
+      "parent": "Counting.Calls",
+      "signature": "public void Many(params int[] rest)",
+      "span": "5:4-5:43",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Counting.Calls.Run",
+      "parent": "Counting.Calls",
+      "signature": "public void Run(int[] list)",
+      "span": "7:4-19:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Counting.Calls.GetValue",
+      "parent": "Counting.Calls",
+      "signature": "private int GetValue(int a, int b)",
+      "span": "21:4-21:48",
+      "static": false,
+      "visibility": "private"
+    }
+  ]
+}

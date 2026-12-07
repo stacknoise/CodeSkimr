@@ -518,6 +518,10 @@ pub const MODULE_BASE_URL_KEY: &str = "baseUrl";
 pub const MODULE_EXTENDS_KEY: &str = "extends";
 /// The character of an alias that stands for any text.
 pub const MODULE_WILDCARD: char = '*';
+/// Capture of the node that holds the arguments of a call (ADR 0191).
+pub const ARGUMENTS_CAPTURE: &str = "arguments";
+/// Capture inside a call that makes its number of arguments unknown: a spread (ADR 0191).
+pub const SPREAD_CAPTURE: &str = "spread";
 /// Capture of the module an import comes from: its text without the quotes (ADR 0146).
 pub const MODULE_CAPTURE: &str = "module";
 /// The folder of the importing file and the one above it, as an import writes them.

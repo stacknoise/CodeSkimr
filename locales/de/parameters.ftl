@@ -107,5 +107,5 @@ parameter-explain-ai-anthropic-model = Der Modellname, der an die API von Anthro
 parameter-explain-ai-local-endpoint = Adresse des lokalen Modells. Nur eine Loopback-Adresse (127.0.0.1, ::1, localhost) gilt als lokal; jeder andere Host wird abgelehnt.
 parameter-explain-ai-local-model = Der Modellname, der an den lokalen Endpunkt gesendet wird.
 parameter-explain-ai-max-chars = Höchstzahl der Zeichen Quelltext, die gesendet werden. Ein längeres Symbol wird mit XPL-502 abgelehnt, nie gekürzt.
-parameter-explain-ai-max-output-tokens = Höchstzahl der Token, die die Erklärung haben darf.
-parameter-explain-ai-timeout-seconds = Sekunden, nach denen eine Anfrage an den Anbieter aufgegeben wird.
+parameter-explain-ai-max-output-tokens = Höchstzahl der Token, die die Erklärung haben darf. Einstellbar im Reiter „KI-Erklärung“ der Einstellungen; ein dort gespeicherter Wert gilt vor diesem.
+parameter-explain-ai-timeout-seconds = Sekunden ohne Daten vom Anbieter, nach denen eine Anfrage aufgegeben wird. Einstellbar im Reiter „KI-Erklärung“ der Einstellungen; ein dort gespeicherter Wert gilt vor diesem.

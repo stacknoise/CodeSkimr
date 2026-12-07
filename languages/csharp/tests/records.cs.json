@@ -648,18 +648,18 @@
       "target": "Substitute"
     },
     {
-      "at": "35:47",
-      "from": "Demo.ConsumerTests._stub",
-      "kind": "call",
-      "receiver": "named Substitute",
-      "target": "For"
-    },
-    {
       "at": "35:51",
       "from": "Demo.ConsumerTests._stub",
       "kind": "type_use",
       "receiver": null,
       "target": "IStore"
+    },
+    {
+      "at": "35:47",
+      "from": "Demo.ConsumerTests._stub",
+      "kind": "call",
+      "receiver": "named Substitute",
+      "target": "For"
     },
     {
       "at": "36:41",
@@ -669,18 +669,18 @@
       "target": "Substitute"
     },
     {
-      "at": "36:52",
-      "from": "Demo.ConsumerTests.Arranged",
-      "kind": "call",
-      "receiver": "named Substitute",
-      "target": "For"
-    },
-    {
       "at": "36:56",
       "from": "Demo.ConsumerTests.Arranged",
       "kind": "type_use",
       "receiver": null,
       "target": "IStore"
+    },
+    {
+      "at": "36:52",
+      "from": "Demo.ConsumerTests.Arranged",
+      "kind": "call",
+      "receiver": "named Substitute",
+      "target": "For"
     },
     {
       "at": "36:73",

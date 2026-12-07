@@ -263,6 +263,8 @@ mod cases {
         codeskimr_domain::Symbol {
             is_test: false,
             is_entry: false,
+            min_arguments: None,
+            max_arguments: None,
             id: SymbolId::new(id),
             file,
             kind: codeskimr_domain::SymbolKind::Enum,
@@ -1013,6 +1015,7 @@ mod cases {
         )
         .unwrap();
         PendingReference {
+            arguments: None,
             from: SymbolId::new(1),
             file: FileId::new(file),
             span,

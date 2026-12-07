@@ -5,7 +5,7 @@
 ; their parent node.
 
 ; Calls
-(method_invocation name: (identifier) @name) @reference.call
+(method_invocation name: (identifier) @name arguments: (argument_list) @arguments) @reference.call
 
 ; Inheritance: `extends` of a class, `implements` of a class or enum, `extends` of an interface
 (superclass [(type_identifier) @name

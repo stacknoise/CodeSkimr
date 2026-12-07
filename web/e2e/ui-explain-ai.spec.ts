@@ -54,6 +54,8 @@ inEachTheme("sets up the AI explanation and shows it", async (page, harness, inf
         sent,
         cached: false,
         cut_off: false,
+        running_since_ms: null,
+        partial_text: null,
         text: sent ? EXPLANATION : null,
         model: sent ? "llama3.2" : null,
       },

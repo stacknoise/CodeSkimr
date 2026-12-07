@@ -174,6 +174,8 @@ pub(crate) fn insert_symbol(
         content_hash,
         symbol.is_test,
         symbol.is_entry,
+        symbol.min_arguments.map(i64::from),
+        symbol.max_arguments.map(i64::from),
     ])?;
     Ok(())
 }

@@ -9,6 +9,10 @@ export interface AiChoice {
   anthropic_model: string;
   local_endpoint: string;
   local_model: string;
+  /** Seconds the server waits for the answer of the provider. */
+  timeout_seconds: number;
+  /** Most tokens the provider may write for one answer. */
+  max_output_tokens: number;
 }
 
 /** How the AI explanation is set up. The API key never comes back, only whether one is stored. */
@@ -42,8 +46,16 @@ export async function loadAiStatus(): Promise<void> {
  */
 export async function saveAiChoice(choice: AiChoice): Promise<void> {
   // The draft is the status of the server (it has more fields), and the command refuses a field
-  // that is not a choice: only the five choices go.
-  const { enabled, provider, anthropic_model, local_endpoint, local_model } = choice;
+  // that is not a choice: only the seven choices go.
+  const {
+    enabled,
+    provider,
+    anthropic_model,
+    local_endpoint,
+    local_model,
+    timeout_seconds,
+    max_output_tokens,
+  } = choice;
   setStatus(
     await runCommand<AiStatus>(AI_COMMAND.save, {
       enabled,
@@ -51,6 +63,8 @@ export async function saveAiChoice(choice: AiChoice): Promise<void> {
       anthropic_model,
       local_endpoint,
       local_model,
+      timeout_seconds,
+      max_output_tokens,
     }),
   );
 }

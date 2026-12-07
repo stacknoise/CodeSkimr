@@ -172,4 +172,10 @@ pub struct Symbol {
     /// calls by name (`__post_init__`, `async_setup_entry`; ADR 0151), so that no usage in the
     /// code says nothing about it.
     pub is_entry: bool,
+    /// The fewest arguments a call of a function, method or constructor can pass, as the pack
+    /// computes it from the parameter list (ADR 0191); `None` if not known.
+    pub min_arguments: Option<u16>,
+    /// The most arguments such a call can pass; `None` if not known or without an upper limit
+    /// (a variadic one).
+    pub max_arguments: Option<u16>,
 }

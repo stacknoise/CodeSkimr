@@ -41,7 +41,7 @@ describe("the file level of the matrix", () => {
   it("asks for the files when the level Files is chosen and draws them", async () => {
     startFiles();
     await screen.findByRole("table");
-    fireEvent.change(screen.getByRole("combobox", { name: /Level/ }), {
+    fireEvent.change(screen.getByRole("combobox", { name: "Level" }), {
       target: { value: "files" },
     });
     const grid = await screen.findByRole("button", { name: "app/cart.rs uses data/db.rs: 6" });
@@ -54,7 +54,7 @@ describe("the file level of the matrix", () => {
   it("says that the places of a file dependency are not listed yet", async () => {
     startFiles();
     await screen.findByRole("table");
-    fireEvent.change(screen.getByRole("combobox", { name: /Level/ }), {
+    fireEvent.change(screen.getByRole("combobox", { name: "Level" }), {
       target: { value: "files" },
     });
     fireEvent.click(await screen.findByRole("button", { name: "app/cart.rs uses data/db.rs: 6" }));
