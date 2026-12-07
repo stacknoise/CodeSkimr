@@ -70,7 +70,7 @@ describe("layoutFlow", () => {
     }
   });
 
-  it("puts the word of a decision edge beside the curve, on the side it leans to", () => {
+  it("puts the word of a decision edge beside the line, on the side it leans to", () => {
     const nodes = [node("start"), node("decision"), node("step"), node("step"), node("end")];
     const edges = [edge(0, 1), edge(1, 2, "yes"), edge(1, 3, "no"), edge(2, 4), edge(3, 4)];
     const picture = layoutFlow(nodes, edges);
@@ -82,7 +82,7 @@ describe("layoutFlow", () => {
     expect(yes?.labelX).toBeLessThan(centre);
     expect(no?.labelAnchor).toBe("start");
     expect(no?.labelX).toBeGreaterThan(centre);
-    // the word stands between the start and the end of the curve, not on a box
+    // the word stands between the start and the end of the curve, not on a box (the line leaves the box straight down first)
     const top = (decision?.y ?? 0) + (decision?.height ?? 0);
     expect(yes?.labelY).toBeGreaterThan(top);
     expect(yes?.labelY).toBeLessThan(picture.boxes[2]?.y ?? 0);
@@ -110,7 +110,7 @@ describe("layoutFlow", () => {
     const yes = picture.arrows.find((arrow) => arrow.kind === "yes");
     const no = picture.arrows.find((arrow) => arrow.kind === "no");
     // the "end" anchored word grows to the left, the "start" one to the right: they never meet
-    expect((no?.labelX ?? 0) - (yes?.labelX ?? 0)).toBeGreaterThan(GEOMETRY.labelDx * 2);
+    expect((no?.labelX ?? 0) - (yes?.labelX ?? 0)).toBeGreaterThanOrEqual(GEOMETRY.labelDx * 2);
     const straight = layoutFlow([node("start"), node("step")], [edge(0, 1)]).arrows[0];
     const first = layoutFlow([node("start"), node("step")], [edge(0, 1)]).boxes[0];
     expect(straight?.labelX).toBeCloseTo(
@@ -165,5 +165,21 @@ describe("layoutFlow", () => {
       .map((arrow) => arrow.path.match(/-?\d+(?:\.\d+)?/g)?.slice(-2)[0]);
     expect(ends).toHaveLength(2);
     expect(ends[0]).not.toBe(ends[1]);
+  });
+});
+
+describe("layoutFlow right angles", () => {
+  it("draws every edge with straight horizontal and vertical pieces only", () => {
+    const nodes = [node("start"), node("decision"), node("step"), node("step"), node("end")];
+    const edges = [edge(0, 1), edge(1, 2, "yes"), edge(1, 3, "no"), edge(2, 4), edge(3, 4)];
+    for (const arrow of layoutFlow(nodes, edges).arrows) {
+      expect(arrow.path).not.toMatch(/C/);
+      const points = (arrow.path.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+      for (let i = 2; i + 1 < points.length; i += 2) {
+        const sameX = points[i] === points[i - 2];
+        const sameY = points[i + 1] === points[i - 1];
+        expect(sameX || sameY).toBe(true);
+      }
+    }
   });
 });
