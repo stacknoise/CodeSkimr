@@ -1,6 +1,6 @@
 # 0198 – The matrix stays readable for large projects (mocks 84 to 86)
 
-Status: proposed (the product owner chose all three variants A, B and C of the mocks 84 to 86 and asked that the folders close from 20 modules on, both on 2026-12-07; the formal acceptance of this ADR is open on a decision card). It changes the rules 3, 5 and 6 of ADR 0192. Label `blueprint-change`.
+Status: accepted (the product owner chose all three variants A, B and C of the mocks 84 to 86 and asked that the folders close from 20 modules on, and accepted this ADR on a decision card, all on 2026-12-07). It changes the rules 3, 5 and 6 of ADR 0192. Label `blueprint-change`: it changes the view of the dependencies page.
 
 ## Context
 
