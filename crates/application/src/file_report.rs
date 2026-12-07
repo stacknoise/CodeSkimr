@@ -11,6 +11,7 @@ use codeskimr_domain::{
 };
 use serde::Serialize;
 
+use crate::consts::RING_NODE;
 use crate::error::CodedError;
 use crate::ports::{FileEdge, ReferencePlaces};
 
@@ -124,10 +125,6 @@ struct Tally {
     violations: u32,
 }
 
-/// Prefix of the names the files get in the graph that finds the rings: the numbers of the files,
-/// because a path may hold characters that a name does not.
-const RING_NODE: &str = "f";
-
 /// The rings of files: their edges, their files and how many there are.
 #[derive(Default)]
 struct Rings {
@@ -215,7 +212,7 @@ impl<'a> Builder<'a> {
     /// The edges that lie on a ring and the files that are on one.
     fn rings(&self) -> Rings {
         let nodes: Vec<NamespaceNode> = (0..self.names.len())
-            .filter_map(|at| QualifiedName::new(format!("{RING_NODE}{at}")).ok())
+            .filter_map(|at| QualifiedName::new(RING_NODE.to_owned() + &at.to_string()).ok())
             .map(|name| NamespaceNode::counted(name, 0, 1))
             .collect();
         if nodes.len() != self.names.len() {
