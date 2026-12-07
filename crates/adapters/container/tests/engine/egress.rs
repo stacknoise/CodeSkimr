@@ -21,9 +21,11 @@ const PROXY_IP: &str = "10.250.79.2";
 const SUBNET: &str = "10.250.79.0/28";
 const ALLOWED: &str = "repo.example.test";
 const NO_ROUTE_DNS: &str = "192.0.2.1";
+/// The last line a probe writes.
+const END_LINE: &str = "probe-done";
 /// Counts the probe containers, so each gets its own name.
 static PROBES: AtomicU32 = AtomicU32::new(0);
-const LIMIT: Duration = Duration::from_secs(30);
+const LIMIT: Duration = Duration::from_secs(120);
 
 /// The options both containers of the test get, like those of the runner.
 fn hardened() -> Vec<String> {
@@ -56,24 +58,29 @@ fn probe(engine: &CliEngine, script: &str) -> String {
             image(),
             "sh".to_owned(),
             "-c".to_owned(),
-            script.to_owned(),
+            format!("{script}; echo {END_LINE}"),
         ])
         .collect();
     engine.create(&args).unwrap();
     // Not `start`: it also reads the state of the container, which Podman may not give yet right
-    // after the end of a container that had a network. Wait until it ends, then read its log.
+    // after the end of a container that had a network. The script ends with a line of its own, so
+    // wait for that line in the log; a log that is read too early (Podman, rootless, hands it over
+    // a moment later) or a state that is not "running" yet cannot cut the answer.
     engine.start_background(&name).unwrap();
     let ends = std::time::Instant::now() + LIMIT;
-    while engine.is_running(&name).unwrap() && std::time::Instant::now() < ends {
+    loop {
+        let log = engine.logs(&name).unwrap();
+        if log.lines().any(|line| line == END_LINE) || std::time::Instant::now() >= ends {
+            return log;
+        }
         std::thread::sleep(Duration::from_millis(200));
     }
-    engine.logs(&name).unwrap()
 }
 
 /// The status line the proxy answers (the input stays open for two seconds, or `nc` may end before the answer is read) to a request that is sent to it by `nc`.
 fn answer(engine: &CliEngine, request: &str) -> String {
     let script = format!(
-        "(printf '{request}\\r\\nHost: x\\r\\n\\r\\n'; sleep 2) | nc -w 5 {PROXY_IP} 3128 | head -n 1; true"
+        "(printf '{request}\\r\\nHost: x\\r\\n\\r\\n'; sleep 2) | nc -w 5 {PROXY_IP} 3128 | head -n 1"
     );
     probe(engine, &script)
 }
@@ -160,16 +167,13 @@ fn a_stand_in_indexer_reaches_only_the_proxy_and_the_proxy_only_the_listed_hosts
     // Rule 6: no way out but the proxy; the engine's DNS is not reachable, an address is not either.
     let direct = probe(
         &engine,
-        "nc -w 3 -z 1.1.1.1 443 && echo reached || echo unreachable; \
-         nslookup example.com 2>&1 | head -n 3; echo end; true",
+        "if echo x | nc -w 3 1.1.1.1 443 >/dev/null 2>&1; then echo reached; else echo unreachable; fi; \
+         nslookup example.com 2>&1 | head -n 3",
     );
-    assert!(
-        direct.contains("unreachable") && !direct.contains("reached\n"),
-        "{direct}"
-    );
+    assert!(direct.lines().next() == Some("unreachable"), "{direct}");
     // The lookup gets no answer (no address of example.com in the output).
     assert!(
-        direct.contains("end") && !direct.contains("Address: 9"),
+        direct.contains(END_LINE) && !direct.contains("Address: 9"),
         "{direct}"
     );
     // Rule 17: the proxy is the only one of the two that is also outside, and it is still running.
