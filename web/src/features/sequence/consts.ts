@@ -36,9 +36,9 @@ export const GEOMETRY = {
   labelWidth: 220,
   labelHeight: 20,
   tail: 32,
-  framePad: 22,
+  framePad: 40,
   frameLevels: 3,
-  frameTab: 44,
+  frameTab: 36,
 } as const;
 
 /** The two kinds of row of the diagram. */
@@ -47,6 +47,16 @@ export const STEP = { call: "call", back: "back" } as const;
 /** The kinds of frame around calls: a loop, the way of a branch whose condition holds, the other
  * way. */
 export const FRAME = { loop: "loop", then: "if", otherwise: "else" } as const;
+/** The words in the corner of a frame. */
+export const FRAME_LABEL = {
+  [FRAME.loop]: I18N_KEYS.SEQUENCE_FRAME_LOOP,
+  [FRAME.then]: I18N_KEYS.SEQUENCE_FRAME_IF,
+  [FRAME.otherwise]: I18N_KEYS.SEQUENCE_FRAME_ELSE,
+} as const;
+/** How many functions of a picture are read for their frames. */
+export const FRAME_FUNCTIONS = 24;
+/** The two ways out of a decision or a loop in a flow. */
+export const WAY = { yes: "yes", no: "no" } as const;
 /** The index that no node has. */
 export const NONE = -1;
 
@@ -72,6 +82,8 @@ export const MERMAID = {
   presumed: "--)",
   back: "-->>",
   backText: "return",
+  close: "end",
+  block: { loop: "loop", if: "opt", else: "opt else" },
   indent: "  ",
   colon: ": ",
   lineEnd: "\n",

@@ -1,5 +1,5 @@
 import type { ExplainAnswer, FlowEdge } from "../explain/types";
-import { FRAME, NONE } from "./consts";
+import { FRAME, NONE, WAY } from "./consts";
 
 /** A stretch of lines of one function that a loop or a branch holds. */
 export interface Frame {
@@ -51,8 +51,8 @@ function only(flow: Flow, from: number, other: number | null, head: number): Set
 
 function framesOfNode(flow: Flow, at: number): Frame[] {
   const node = flow.nodes[at];
-  const yes = target(flow.edges, at, "yes");
-  const no = target(flow.edges, at, "no");
+  const yes = target(flow.edges, at, WAY.yes);
+  const no = target(flow.edges, at, WAY.no);
   if (node === undefined || yes === null) {
     return [];
   }

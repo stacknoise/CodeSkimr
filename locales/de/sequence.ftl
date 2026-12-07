@@ -35,3 +35,6 @@ sequence-checked = Geprüft
 sequence-presumed = Vermutet
 sequence-panel-targets = Mögliche Ziele ({ $count })
 sequence-panel-note = Die Reihenfolge ist die im Quelltext, nicht die eines Laufs. Der Auflöser ist nicht sicher, welches Ziel gemeint ist; der Aufruf wird deshalb nicht weiterverfolgt.
+sequence-frame-loop = Schleife
+sequence-frame-if = wenn
+sequence-frame-else = sonst

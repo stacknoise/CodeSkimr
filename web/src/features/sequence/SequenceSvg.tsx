@@ -6,6 +6,7 @@ import { SvgCanvas } from "../../shared/ui/SvgCanvas";
 import { ExplorerLink } from "../explorer/ExplorerLink";
 import {
   CALL_MARK,
+  FRAME_LABEL,
   GEOMETRY as G,
   KEYS_PRESS,
   POINT_SEPARATOR,
@@ -14,6 +15,7 @@ import {
   TWICE,
   VIEW_BOX_SEPARATOR,
 } from "./consts";
+import type { PlacedFrame } from "./frameLayout";
 import { type Placed, type PlacedCall, type PlacedReturn, shortName } from "./layout";
 import styles from "./Sequence.module.css";
 
@@ -101,6 +103,27 @@ function Line(props: { one: PlacedCall }) {
   );
 }
 
+/** The frame of a loop or of one way of a branch, with its name in the corner. */
+function Frame(props: { one: PlacedFrame }) {
+  const one = () => props.one;
+  return (
+    <g class={styles.frame}>
+      <rect x={one().x} y={one().y} width={one().width} height={one().height} rx={G.nest / TWICE} />
+      <rect
+        class={styles.frameTab}
+        x={one().x}
+        y={one().y}
+        width={G.frameTab}
+        height={G.labelHeight}
+        rx={G.nest / TWICE}
+      />
+      <text x={one().x + G.nest} y={one().y + G.labelHeight / TWICE}>
+        {t(FRAME_LABEL[one().kind])}
+      </text>
+    </g>
+  );
+}
+
 /** The way back of a call: a dashed arrow from the callee to the caller. */
 function Back(props: { one: PlacedReturn }) {
   const one = () => props.one;
@@ -182,6 +205,7 @@ export function SequenceSvg(props: { state: SequenceState }) {
       label={t(I18N_KEYS.SEQUENCE_SVG_LABEL)}
     >
       <Heads placed={placed()} />
+      <For each={placed().frames}>{(one) => <Frame one={one} />}</For>
       <For each={placed().bars}>
         {(bar) => (
           <rect

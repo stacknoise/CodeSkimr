@@ -86,10 +86,38 @@ describe("place", () => {
   });
 });
 
+describe("frames", () => {
+  it("puts a frame around the calls on the lines of a loop, down to the return of the last one", () => {
+    const frames = new Map([[1, [{ kind: "loop" as const, first: 1, last: 1 }]]]);
+    const placed = place(ANSWER, SHOW.all, frames);
+    expect(placed.frames).toHaveLength(1);
+    const frame = placed.frames[0]!;
+    expect(frame.kind).toBe("loop");
+    expect(frame.y).toBeLessThan(placed.calls[0]!.y);
+    expect(frame.y + frame.height).toBeGreaterThan(placed.returns[0]!.y);
+    expect(frame.y + frame.height).toBeLessThan(placed.calls[2]!.y);
+  });
+
+  it("has no frame for a function without a flow", () => {
+    expect(place(ANSWER, SHOW.all).frames).toHaveLength(0);
+  });
+});
+
 describe("shortName and mermaidOf", () => {
   it("takes the last segment of a qualified name", () => {
     expect(shortName("Shop.B.Get")).toBe("Get");
     expect(shortName("crate::orders::place")).toBe("place");
+  });
+
+  it("wraps the calls of a frame in a Mermaid block", () => {
+    const frames = new Map([[1, [{ kind: "loop" as const, first: 1, last: 1 }]]]);
+    const lines = mermaidOf(ANSWER, SHOW.all, frames).split("\n");
+    const open = lines.findIndex((line) => line.trim() === "loop");
+    const close = lines.findIndex((line) => line.trim() === "end");
+    expect(open).toBeGreaterThan(0);
+    expect(close).toBeGreaterThan(open);
+    expect(lines[open + 1]).toContain("P0->>P1: Get");
+    expect(lines[close - 1]).toContain("return");
   });
 
   it("writes a dashed open arrow for a presumed call and a way back for a certain one", () => {

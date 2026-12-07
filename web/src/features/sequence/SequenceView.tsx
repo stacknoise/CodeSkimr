@@ -21,6 +21,7 @@ import {
   sequenceBusy,
   sequenceDepth,
   sequenceFailure,
+  sequenceFrames,
   sequenceShow,
   setSequenceDepth,
   setSequenceShow,
@@ -44,7 +45,9 @@ function Buttons(props: { answer: SequenceAnswer | null }) {
     <>
       <Button
         disabled={props.answer === null}
-        onClick={() => props.answer && copier.copy(mermaidOf(props.answer, sequenceShow()))}
+        onClick={() =>
+          props.answer && copier.copy(mermaidOf(props.answer, sequenceShow(), sequenceFrames()))
+        }
       >
         {copier.state() === COPY.copied ? t(I18N_KEYS.SEQUENCE_COPIED) : t(I18N_KEYS.SEQUENCE_COPY)}
       </Button>
@@ -95,7 +98,7 @@ function Choices(props: { answer: SequenceAnswer | null }) {
 }
 
 function Drawing(props: { answer: SequenceAnswer }) {
-  const placed = createMemo(() => place(props.answer, sequenceShow()));
+  const placed = createMemo(() => place(props.answer, sequenceShow(), sequenceFrames()));
   const shown = () => shownCalls(props.answer, sequenceShow());
   const picked = () => shown().find((call) => call.number === pickedCall()) ?? null;
   return (

@@ -35,3 +35,6 @@ sequence-checked = Checked
 sequence-presumed = Presumed
 sequence-panel-targets = Possible targets ({ $count })
 sequence-panel-note = The order is the order in the source text, not of a run. The resolver is not sure which target is meant, so the call is not followed further.
+sequence-frame-loop = loop
+sequence-frame-if = if
+sequence-frame-else = else

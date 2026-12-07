@@ -18,7 +18,10 @@ export interface PlacedFrame {
 function parents(calls: PlacedCall[]): number[] {
   const open: number[] = [];
   return calls.map((one, at) => {
-    while (open.length > 0 && (calls[open[open.length - 1] ?? 0]?.call.depth ?? 0) >= one.call.depth) {
+    while (
+      open.length > 0 &&
+      (calls[open[open.length - 1] ?? 0]?.call.depth ?? 0) >= one.call.depth
+    ) {
       open.pop();
     }
     const parent = open[open.length - 1] ?? NONE;
