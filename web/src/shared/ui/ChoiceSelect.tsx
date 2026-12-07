@@ -36,6 +36,7 @@ export function ChoiceSelect<Id extends string>(props: {
       {props.label}
       <Select
         small
+        aria-label={props.label}
         title={reasons()}
         value={props.value}
         onChange={(event) => props.onChange(event.currentTarget.value as Id)}
