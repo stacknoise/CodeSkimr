@@ -295,7 +295,9 @@ def measure(opt):
     Returns (picked, targets, sets, symbols, used, kinds, import_stats, run_report)."""
     project = tomllib.loads((ROOT / "corpus" / opt.language / "corpus.toml").read_text())["project"]
     src = checkout(opt.language, project)
-    with tempfile.TemporaryDirectory() as tmp:
+    # The database is closed before the folder goes (Windows cannot delete an open file); a file that a process of the scan
+    # still holds is not worth failing the measurement for.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
         (tmp / "src").mkdir()
         filtered_copy(src, project, tmp / "src")
@@ -321,6 +323,7 @@ def measure(opt):
             rng = random.Random(opt.seed)
             picked = [i for _, i in rng.sample(pool, min(opt.samples, len(pool)))]
         targets = [{"file": files[symbols[i][1]].replace("\\", "/"), "line": symbols[i][5] + 1, "column": symbols[i][6], "end_line": symbols[i][7] + 1, "origin": symbols[i][8], "name": symbols[i][3], "kind": symbols[i][2]} for i in picked]
+        db.close()
         sets = truth(opt.language, tmp / "src", Path(opt.workspace) if opt.workspace else src, targets)
     return picked, targets, sets, symbols, used, kinds, import_stats, run_report
 
