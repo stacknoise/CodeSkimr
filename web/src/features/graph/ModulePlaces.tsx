@@ -1,6 +1,7 @@
 import { createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { moduleLabel } from "../../shared/i18n/moduleName";
 import { LinkButton } from "../../shared/ui/Button";
 import { filesWanted, loadPlaces } from "./graph";
 import type { ModuleEdge, PlacesData } from "./types";
@@ -21,7 +22,10 @@ function List(props: { found: PlacesData }) {
             <li>
               <span class={styles.where}>{where(place)}</span>
               <span class={styles.uses}>
-                {t(I18N_KEYS.GRAPH_MODULES_PLACE_USES, { from: place.from, to: place.to })}
+                {t(I18N_KEYS.GRAPH_MODULES_PLACE_USES, {
+                  from: moduleLabel(place.from),
+                  to: moduleLabel(place.to),
+                })}
               </span>
             </li>
           )}

@@ -1,3 +1,4 @@
+import { moduleLabel } from "../../shared/i18n/moduleName";
 import { ITEM, MATRIX_STEPS } from "./consts";
 import { foldersOf, splitName, type Folder, type MatrixItem } from "./matrixNames";
 import type { LayerBand, LayerLink, ModuleRow } from "./types";
@@ -170,9 +171,9 @@ function moduleItem(row: ModuleRow): MatrixItem {
   const { path, short } = splitName(row.name);
   return {
     key: row.name,
-    label: short,
+    label: moduleLabel(short),
     path,
-    title: row.name,
+    title: moduleLabel(row.name),
     kind: ITEM.module,
     layer: row.layer,
     size: 1,
