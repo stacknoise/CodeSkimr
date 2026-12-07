@@ -8,6 +8,7 @@ export const modelRow = (name: string, layer: string | null): ModuleRow => ({
   outgoing: 0,
   stability: null,
   types: 1,
+  files: 1,
   in_cycle: false,
   violations: 0,
 });

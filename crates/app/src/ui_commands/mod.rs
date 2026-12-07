@@ -87,6 +87,7 @@ use person::AuthMe;
 pub(crate) use person::current_person;
 #[cfg(test)]
 pub(crate) use person::person_name;
+mod hotspots;
 #[cfg(test)]
 mod person_tests;
 mod preferences;
@@ -155,6 +156,9 @@ mod symbol_explain_ai;
 mod symbol_explain_ai_tests;
 #[cfg(test)]
 mod symbol_explain_tests;
+mod symbol_sequence;
+#[cfg(test)]
+mod symbol_sequence_tests;
 mod syntax_errors;
 #[cfg(test)]
 mod syntax_errors_tests;
@@ -245,6 +249,7 @@ use graph::{GraphLayers, GraphPorts};
 use graph_module_places::GraphModulePlaces;
 use graph_modules::GraphModules;
 use highlight::CodeHighlight;
+use hotspots::{HotspotPorts, StatsHotspotSeries, StatsHotspots};
 use indexers::ListIndexers;
 pub(crate) use instructions::{
     GetInput, GetOut, InstructionPorts, InstructionsGet, InstructionsList,
@@ -307,6 +312,7 @@ use symbol_compare::{SymbolCompare, SymbolComparePorts};
 pub(crate) use symbol_explain::{ExplainInput, ExplainMode};
 use symbol_explain::{SymbolExplain, SymbolExplainPorts};
 use symbol_explain_ai::{SymbolExplainAi, SymbolExplainAiPorts};
+use symbol_sequence::SymbolSequence;
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
 use ui_settings::{GetUiSettings, SetIndexerMemory, SetSettingValue};
@@ -1096,6 +1102,8 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
 fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
+    api.expose::<StatsHotspots>()?;
+    api.expose::<StatsHotspotSeries>()?;
     api.expose::<ScansList>()?;
     api.expose::<SnapshotsList>()?;
     api.expose::<ScansCompare>()?;
@@ -1141,6 +1149,7 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<SearchConstants>()?;
     api.expose::<SearchSimilar>()?;
     api.expose::<UsagesQuery>()?;
+    api.expose::<SymbolSequence>()?;
     api.expose::<UsagesCode>()?;
     api.expose::<RenamePreviewCommand>()?;
     Ok(())
@@ -1411,6 +1420,12 @@ fn register_usages(
     add(
         registry,
         UsagesQuery {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        SymbolSequence {
             ports: Arc::clone(&ports),
         },
     )?;
@@ -1819,7 +1834,19 @@ fn register_stats(
             activity: Some(activity.clone()),
         },
     )?;
-    add(registry, StatsRanking { ports })
+    add(registry, StatsRanking { ports })?;
+    let hotspots = Arc::new(HotspotPorts {
+        projects: store.clone(),
+        history: store.clone(),
+        thresholds: config.metrics.clone(),
+    });
+    add(
+        registry,
+        StatsHotspots {
+            ports: Arc::clone(&hotspots),
+        },
+    )?;
+    add(registry, StatsHotspotSeries { ports: hotspots })
 }
 
 fn usages_ports(store: &Arc<SqliteStore>, max_depth: u32) -> Arc<UsagesPorts> {

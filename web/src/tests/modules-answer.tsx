@@ -18,6 +18,7 @@ const moduleRow = (name: string, layer: string) => ({
   outgoing: 1,
   stability: 500,
   types: 5,
+  files: 3,
   in_cycle: false,
   violations: 0,
 });

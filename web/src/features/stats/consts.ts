@@ -4,6 +4,8 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 export const COMMAND = {
   overview: "stats.overview",
   ranking: "stats.ranking",
+  hotspots: "stats.hotspots",
+  hotspotSeries: "stats.hotspot_series",
   keep: "unused.keep",
   lift: "unused.lift",
 } as const;
@@ -19,6 +21,7 @@ export const TAB = {
   complexity: "complexity",
   size: "size",
   coupling: "coupling",
+  hotspots: "hotspots",
 } as const;
 
 /** The tabs in their order, with their texts. */
@@ -29,6 +32,7 @@ export const TABS = [
   { id: TAB.complexity, label: I18N_KEYS.STATS_TAB_COMPLEXITY },
   { id: TAB.size, label: I18N_KEYS.STATS_TAB_SIZE },
   { id: TAB.coupling, label: I18N_KEYS.STATS_TAB_COUPLING },
+  { id: TAB.hotspots, label: I18N_KEYS.STATS_TAB_HOTSPOTS },
 ] as const;
 
 /** The kinds of symbols a ranking holds, as the command names them. */
@@ -107,7 +111,15 @@ export const ROW_LIMIT = 200;
 export const RATING_POOR = "poor";
 
 /** Keys of the screen: open the selected row in the explorer, show its usages, move. */
-export const KEY = { open: "Enter", usages: "u", up: "ArrowUp", down: "ArrowDown" } as const;
+export const KEY = {
+  open: "Enter",
+  space: " ",
+  usages: "u",
+  up: "ArrowUp",
+  down: "ArrowDown",
+} as const;
+/** The tab stop of an element that is reached with the keyboard. */
+export const FOCUSABLE = 0;
 /** The text of the keys on the buttons. */
 export const KEY_TEXT = { open: "Enter", usages: "U" } as const;
 
@@ -116,6 +128,7 @@ export const ROLE = {
   tablist: "tablist",
   tab: "tab",
   tabpanel: "tabpanel",
+  button: "button",
   group: "group",
   img: "img",
   status: "status",
@@ -264,6 +277,8 @@ export const ADDRESS = {
   filter: "filter",
   sort: "sort",
   leftOut: "left_out",
+  window: "window",
+  view: "view",
 } as const;
 /** The text of a switch that is on in the address. */
 export const ADDRESS_ON = "1";
@@ -275,3 +290,69 @@ export const PANEL_PANE_KEY = "stats.panel";
 export const ROW_ICON = { keep: "pin", rule: "eye", lift: "undo" } as const;
 /** The columns of the table of a ranking beside the ones of the ranking itself: rank and actions. */
 export const FRAME_COLUMNS = 2;
+
+/** The windows of the hotspot view in scans, and the one it starts with (ADR 0194). */
+export const HOT_WINDOWS = [10, 30, 100] as const;
+export const HOT_WINDOW_DEFAULT = 30;
+/** The two ways to show the hotspots. */
+export const HOT_VIEW = { map: "map", table: "table" } as const;
+export const HOT_VIEW_OPTIONS = [
+  { id: HOT_VIEW.map, label: I18N_KEYS.STATS_HOT_VIEW_MAP },
+  { id: HOT_VIEW.table, label: I18N_KEYS.STATS_HOT_VIEW_TABLE },
+] as const;
+/** The trend of a file against the start of the window, with the text of its chip and its tone. */
+export const HOT_TRENDS = {
+  worse: { label: I18N_KEYS.STATS_HOT_TREND_WORSE, tone: "bad" },
+  better: { label: I18N_KEYS.STATS_HOT_TREND_BETTER, tone: "good" },
+  same: { label: I18N_KEYS.STATS_HOT_TREND_SAME, tone: "neutral" },
+} as const;
+/** Columns of the table of the hotspots. */
+export const HOT_COLUMN = {
+  rank: "rank",
+  file: "file",
+  changes: "changes",
+  complexity: "complexity",
+  before: "before",
+  lines: "lines",
+  trend: "trend",
+} as const;
+export const HOT_COLUMNS = [
+  { id: HOT_COLUMN.file, label: I18N_KEYS.STATS_HOT_COL_FILE, number: false },
+  { id: HOT_COLUMN.changes, label: I18N_KEYS.STATS_HOT_COL_CHANGES, number: true },
+  { id: HOT_COLUMN.complexity, label: I18N_KEYS.STATS_HOT_COL_COMPLEXITY, number: true },
+  { id: HOT_COLUMN.before, label: I18N_KEYS.STATS_HOT_COL_BEFORE, number: true },
+  { id: HOT_COLUMN.lines, label: I18N_KEYS.STATS_HOT_COL_LINES, number: true },
+  { id: HOT_COLUMN.trend, label: I18N_KEYS.STATS_HOT_COL_TREND, number: false },
+] as const;
+export const HOT_TABLE_KEY = "stats.hotspots";
+/** Most files the picture labels with their name, the first ones by rank. */
+export const HOT_LABELS = 6;
+/** The picture of the hotspots: one unit is about one pixel; the bubbles grow with the lines. */
+export const HOT_CHART = {
+  width: 640,
+  height: 360,
+  viewBox: "0 0 640 360",
+  left: 44,
+  right: 16,
+  top: 16,
+  bottom: 40,
+  tickGap: 14,
+  labelGap: 6,
+  titleGap: 32,
+  radiusMin: 4,
+  radiusMax: 16,
+  headroom: 1.25,
+  ticks: 4,
+  zoneLabelGap: 6,
+  nameGap: 4,
+} as const;
+/** The small chart of the series of one file in the side panel. */
+export const HOT_SERIES = {
+  width: 220,
+  height: 56,
+  viewBox: "0 0 220 56",
+  pad: 6,
+  innerWidth: 208,
+  innerHeight: 39,
+  tick: 5,
+} as const;

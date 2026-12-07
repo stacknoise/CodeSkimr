@@ -63,7 +63,7 @@ pub use compare::{
     compare_symbols, compares_kind,
 };
 pub use compare_filter::{ChangeCause, ChangeFilter};
-pub use consts::{COLUMN_OFFSET, LINE_OFFSET};
+pub use consts::{COLUMN_OFFSET, LINE_OFFSET, MODULE_NAME_SEPARATOR, NAME_SEPARATOR};
 pub use coupling::{SymbolPair, coupling, coupling_with};
 pub use error::ModelError;
 pub use file::{
@@ -102,8 +102,8 @@ pub use module_graph::{
     ModuleCoupling, ModuleCycle, ModuleRisk, RiskLimits, find_cycles, find_risks, module_coupling,
 };
 pub use namespace_graph::{
-    NamespaceEdge, NamespaceGraph, NamespaceNode, NamespaceOwners, leading_segments, name_parts,
-    namespace_graph,
+    FileOf, NamespaceEdge, NamespaceGraph, NamespaceNode, NamespaceOwners, leading_segments,
+    name_parts, namespace_graph, namespace_graph_with_files,
 };
 pub use pattern_find::{MemberFacts, PatternPlace, PatternsFound, TypeFacts, find_patterns};
 pub use pattern_rule::{PatternCertainty, PatternRole, PatternRule, PatternShape};

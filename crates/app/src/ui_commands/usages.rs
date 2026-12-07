@@ -214,7 +214,7 @@ pub struct UsagesPorts {
 }
 
 // codeskimr: allow CHK-102 maps a symbol label into the place of the usages view
-fn place(project: &Project, label: &SymbolLabel) -> Place {
+pub(super) fn place(project: &Project, label: &SymbolLabel) -> Place {
     Place {
         id: label.id.get(),
         qualified_name: label.qualified_name.to_string(),
@@ -373,7 +373,7 @@ pub struct UsagesQuery {
 
 impl UsagesPorts {
     /// The project and the id of its newest snapshot; `ProjectNotScanned` if there is none.
-    fn current(&self, id: ProjectId) -> Result<(Project, SnapshotId), CodedError> {
+    pub(super) fn current(&self, id: ProjectId) -> Result<(Project, SnapshotId), CodedError> {
         let project = self.projects.project(id)?;
         let snapshot = self
             .index

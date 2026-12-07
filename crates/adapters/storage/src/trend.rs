@@ -2,7 +2,8 @@
 //!
 //! A snapshot may be hidden and deleted by the retention (ADR 0179); the row of figures in
 //! `trend_points` stays, so a later trend view has the history of the project from the first scan
-//! on. Only numbers are stored.
+//! on. Only numbers are stored. `file_trend` keeps the same for single files (ADR 0194): a row
+//! whenever the content hash of a path differs from the one before.
 
 use codeskimr_application::ports::Confirmation;
 use codeskimr_domain::{CommitHash, SnapshotId};
@@ -17,6 +18,8 @@ use crate::sql;
 pub(crate) fn record_written(conn: &Connection, snapshot: SnapshotId) -> StorageResult<()> {
     conn.prepare_cached(sql::TREND_POINT_INSERT)?
         .execute(params![column_int(snapshot.get())?, PROGRAM_VERSION])?;
+    conn.prepare_cached(sql::FILE_TREND_INSERT)?
+        .execute(params![column_int(snapshot.get())?])?;
     Ok(())
 }
 

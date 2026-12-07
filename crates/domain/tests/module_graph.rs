@@ -12,6 +12,7 @@ fn graph(count: usize, edges: &[(usize, usize, u32)]) -> Result<NamespaceGraph, 
                 Ok(NamespaceNode {
                     name: QualifiedName::new(format!("M{at}"))?,
                     types: 1,
+                    files: 1,
                 })
             })
             .collect::<Result<_, ModelError>>()?,

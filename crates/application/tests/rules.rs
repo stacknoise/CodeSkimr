@@ -268,9 +268,12 @@ fn namespaces(names: &[&str], edges: &[(usize, usize, u32)]) -> NamespaceGraph {
     NamespaceGraph {
         namespaces: names
             .iter()
-            .map(|name| NamespaceNode {
-                name: QualifiedName::new(*name).unwrap_or_else(|e| unreachable!("{e:?}")),
-                types: 1,
+            .map(|name| {
+                NamespaceNode::counted(
+                    QualifiedName::new(*name).unwrap_or_else(|e| unreachable!("{e:?}")),
+                    1,
+                    1,
+                )
             })
             .collect(),
         edges: edges
