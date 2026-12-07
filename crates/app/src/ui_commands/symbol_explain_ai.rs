@@ -12,6 +12,7 @@
 use std::sync::Arc;
 
 use codeskimr_application::access;
+use codeskimr_application::activity::Activity;
 use codeskimr_application::config::{AiProvider, ExplainAi};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
@@ -19,7 +20,7 @@ use codeskimr_application::ports::{
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request, UiProof};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Permission, Principal};
+use codeskimr_domain::{JobKind, Permission, Principal};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
@@ -27,9 +28,12 @@ use super::consts::{
     SYMBOLS_EXPLAIN_AI, SYMBOLS_EXPLAIN_AI_DESCRIPTION, SYMBOLS_EXPLAIN_AI_TITLE,
 };
 use super::explain_ai_cache::AiCache;
+use super::explain_ai_inflight::{AiInflight, Refused};
 use super::symbol_explain::{
     ExplainInput, ExplainMode, SymbolCode, SymbolExplain, SymbolExplainPorts,
 };
+use super::tracked::Tracked;
+use crate::job_mirror::now_ms;
 use crate::redact::redact;
 
 /// What the command needs.
@@ -44,6 +48,10 @@ pub struct SymbolExplainAiPorts {
     pub(super) digest: Arc<dyn ContentDigest>,
     /// The kept answers.
     pub(super) cache: Arc<AiCache>,
+    /// The requests that run now.
+    pub(super) inflight: Arc<AiInflight>,
+    /// The list of jobs of the server, if there is one.
+    pub(super) activity: Option<Activity>,
 }
 
 /// The input of `symbols.explain_ai`.
@@ -109,7 +117,13 @@ pub struct AiExplainOut {
     pub sent: bool,
     /// Whether the explanation was kept from an earlier request and nothing was sent now.
     pub cached: bool,
-    /// The explanation; only if the text was sent.
+    /// Since when a request for this very text runs, in milliseconds since the Unix epoch. While it
+    /// runs, no second one is started; ask again for the preview to see the answer.
+    pub running_since_ms: Option<i64>,
+    /// The text of the explanation that the provider has written so far, while the request runs
+    /// (ADR 0200). It is a part, not the answer: it is never kept.
+    pub partial_text: Option<String>,
+    /// The explanation; if the text was sent now or an answer is kept.
     pub text: Option<String>,
     /// The model that wrote it; only if the text was sent.
     pub model: Option<String>,
@@ -159,14 +173,46 @@ impl SymbolExplainAi {
         principal: Principal,
         input: &AiExplainInput,
     ) -> Result<AiExplainOut, CodedError> {
+        let settings = self.settings_in_use(principal)?;
+        let (mut out, text) = self.preview_of(principal, input, &settings)?;
+        let key = self.cache_key(&out, input)?;
+        out.running_since_ms = self.ports.inflight.since(&key);
+        out.partial_text = self.ports.inflight.partial(&key);
+        if !input.send {
+            self.keep_into(&mut out, &key);
+            return Ok(out);
+        }
+        if input.confirm.as_deref() != Some(out.digest.as_str()) {
+            return Err(CodedError::new(ErrorCode::AiPreviewNotConfirmed));
+        }
+        if !input.refresh && self.keep_into(&mut out, &key) {
+            return Ok(out);
+        }
+        self.send(&mut out, (&text, &settings), (input, &key))?;
+        Ok(out)
+    }
+
+    /// The settings that count now, after the right, the switch and the provider are checked.
+    fn settings_in_use(&self, principal: Principal) -> Result<ExplainAi, CodedError> {
         access::require(&principal, Permission::ExplainAi)?;
-        let settings = &(self.ports.settings)();
+        let settings = (self.ports.settings)();
         if !settings.enabled {
             return Err(CodedError::new(ErrorCode::AiExplanationSwitchedOff));
         }
         if settings.provider == AiProvider::None {
             return Err(CodedError::new(ErrorCode::AiProviderNotSetUp));
         }
+        Ok(settings)
+    }
+
+    /// The answer that says what would be sent, and the text, once the symbol is read and the text
+    /// is small enough and holds no secret.
+    fn preview_of(
+        &self,
+        principal: Principal,
+        input: &AiExplainInput,
+        settings: &ExplainAi,
+    ) -> Result<(AiExplainOut, String), CodedError> {
         let reader = SymbolExplain {
             ports: Arc::clone(&self.ports.explain),
         };
@@ -174,14 +220,18 @@ impl SymbolExplainAi {
         let text = code.text();
         check_sendable(&text, settings.max_chars)?;
         let digest = self.digest_of(&code, &text, settings)?;
-        let mut out = preview(&code, &text, (settings.provider, digest));
-        if input.send {
-            if input.confirm.as_deref() != Some(out.digest.as_str()) {
-                return Err(CodedError::new(ErrorCode::AiPreviewNotConfirmed));
-            }
-            self.send(&mut out, (&text, settings), input)?;
-        }
-        Ok(out)
+        Ok((preview(&code, &text, (settings.provider, digest)), text))
+    }
+
+    /// Puts the kept answer for `key` into `out`; `false` if none is kept.
+    fn keep_into(&self, out: &mut AiExplainOut, key: &str) -> bool {
+        let Some(kept) = self.ports.cache.get(key) else {
+            return false;
+        };
+        out.cached = true;
+        out.text = Some(kept.text);
+        out.model = Some(kept.model);
+        true
     }
 
     /// The hash of what would be sent: the provider, the language and the text.
@@ -209,7 +259,11 @@ impl SymbolExplainAi {
 
     /// The key of the kept answer: what was shown in the preview, the symbol, the level and the
     /// language of the answer.
-    fn cache_key(&self, out: &AiExplainOut, input: &AiExplainInput) -> Result<String, CodedError> {
+    pub(super) fn cache_key(
+        &self,
+        out: &AiExplainOut,
+        input: &AiExplainInput,
+    ) -> Result<String, CodedError> {
         let symbol = out.symbol.to_string();
         let level = serde_json::to_string(&input.level).unwrap_or_default();
         let language = serde_json::to_string(&input.answer_language).unwrap_or_default();
@@ -220,22 +274,38 @@ impl SymbolExplainAi {
         Ok(hash.as_str().to_owned())
     }
 
-    /// Puts the kept answer or, if there is none, the one of the provider into `out`.
+    /// Asks the provider and puts its answer into `out`. The request is on the list of the jobs
+    /// while it runs. If the same request runs already, nothing is sent and `out` says since when.
     fn send(
         &self,
         out: &mut AiExplainOut,
         (text, settings): (&str, &ExplainAi),
-        input: &AiExplainInput,
+        (input, key): (&AiExplainInput, &str),
     ) -> Result<(), CodedError> {
-        let key = self.cache_key(out, input)?;
-        if !input.refresh
-            && let Some(kept) = self.ports.cache.get(&key)
-        {
-            out.cached = true;
-            out.text = Some(kept.text);
-            out.model = Some(kept.model);
-            return Ok(());
-        }
+        let _guard = match self.ports.inflight.begin(key, now_ms()) {
+            Ok(guard) => guard,
+            Err(Refused::Running(since)) => {
+                out.running_since_ms = Some(since);
+                return Ok(());
+            }
+            Err(Refused::Full) => return Err(CodedError::new(ErrorCode::AiTooManyRequests)),
+        };
+        out.running_since_ms = None;
+        let job = Tracked::begin_fixed(
+            self.ports.activity.as_ref(),
+            JobKind::AiExplain,
+            input.project,
+        );
+        job.finish(self.ask(out, (text, settings), (input, key)))
+    }
+
+    /// The request to the provider and the keeping of its answer.
+    fn ask(
+        &self,
+        out: &mut AiExplainOut,
+        (text, settings): (&str, &ExplainAi),
+        (input, key): (&AiExplainInput, &str),
+    ) -> Result<(), CodedError> {
         let request = AiRequest {
             language: &out.language,
             code: text,
@@ -249,8 +319,13 @@ impl SymbolExplainAi {
             lines = out.lines,
             chars = out.chars
         );
-        let answer = self.ports.provider.explain(settings, &request)?;
-        self.ports.cache.put(&key, &answer);
+        let answer = self
+            .ports
+            .provider
+            .explain_in_parts(settings, &request, &mut |text| {
+                self.ports.inflight.set_partial(key, text);
+            })?;
+        self.ports.cache.put(key, &answer);
         out.sent = true;
         out.cut_off = answer.cut_off;
         out.text = Some(answer.text);
@@ -278,6 +353,8 @@ fn preview(
         sent: false,
         cached: false,
         cut_off: false,
+        running_since_ms: None,
+        partial_text: None,
         text: None,
         model: None,
     }

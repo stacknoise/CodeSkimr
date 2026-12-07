@@ -8,9 +8,9 @@
 mod anthropic;
 mod consts;
 mod endpoint;
-mod http;
 mod local;
 mod prompt;
+mod stream;
 
 use std::sync::Arc;
 
@@ -56,6 +56,7 @@ impl<S: CredentialStore> AiProviders<S> {
         &self,
         settings: &ExplainAi,
         request: &AiRequest<'_>,
+        on_text: &mut dyn FnMut(&str),
     ) -> Result<AiAnswer, CodedError> {
         let id = CredentialId::new(ANTHROPIC_CREDENTIAL)
             .map_err(|_| CodedError::new(ErrorCode::AiProviderNotSetUp))?;
@@ -66,7 +67,7 @@ impl<S: CredentialStore> AiProviders<S> {
                     settings,
                     request,
                     credential.expose_secret(),
-                    host,
+                    (host, on_text),
                 ))
             })
             .map_err(missing_key)?
@@ -87,10 +88,19 @@ impl<S: CredentialStore> AiExplainer for AiProviders<S> {
         settings: &ExplainAi,
         request: &AiRequest<'_>,
     ) -> Result<AiAnswer, CodedError> {
+        self.explain_in_parts(settings, request, &mut |_| {})
+    }
+
+    fn explain_in_parts(
+        &self,
+        settings: &ExplainAi,
+        request: &AiRequest<'_>,
+        on_text: &mut dyn FnMut(&str),
+    ) -> Result<AiAnswer, CodedError> {
         match settings.provider {
             AiProvider::None => Err(CodedError::new(ErrorCode::AiProviderNotSetUp)),
-            AiProvider::Anthropic => self.ask_anthropic(settings, request),
-            AiProvider::Local => local::ask(settings, request),
+            AiProvider::Anthropic => self.ask_anthropic(settings, request, on_text),
+            AiProvider::Local => local::ask(settings, request, on_text),
         }
     }
 }

@@ -33,6 +33,8 @@ pub(crate) struct SymbolRow {
     origin: String,
     is_test: bool,
     is_entry: bool,
+    min_arguments: Option<i64>,
+    max_arguments: Option<i64>,
     path: String,
 }
 
@@ -52,14 +54,26 @@ pub(crate) fn read_row(cols: &Cols<'_>) -> rusqlite::Result<SymbolRow> {
         origin: cols.take()?,
         is_test: cols.take()?,
         is_entry: cols.take()?,
+        min_arguments: cols.take()?,
+        max_arguments: cols.take()?,
         path: cols.take()?,
     })
+}
+
+/// A stored limit of arguments as the number it is.
+fn argument_limit(value: Option<i64>) -> StorageResult<Option<u16>> {
+    value
+        .map(u16::try_from)
+        .transpose()
+        .map_err(|_| StorageError::OutOfRange)
 }
 
 pub(crate) fn decode(row: SymbolRow) -> StorageResult<(Symbol, RelativePath)> {
     let symbol = Symbol {
         is_test: row.is_test,
         is_entry: row.is_entry,
+        min_arguments: argument_limit(row.min_arguments)?,
+        max_arguments: argument_limit(row.max_arguments)?,
         id: SymbolId::new(id_from(row.id)?),
         file: FileId::new(id_from(row.file)?),
         kind: label_from(&row.kind)?,

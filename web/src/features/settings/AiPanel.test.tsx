@@ -17,6 +17,8 @@ function status(part: Partial<AiStatus> = {}): AiStatus {
     ready: false,
     max_chars: 20000,
     cached_answers: 0,
+    timeout_seconds: 60,
+    max_output_tokens: 4096,
     ...part,
   };
 }
@@ -51,9 +53,35 @@ describe("the settings of the AI explanation", () => {
       "enabled",
       "local_endpoint",
       "local_model",
+      "max_output_tokens",
       "provider",
+      "timeout_seconds",
     ]);
   });
+
+  it.each([
+    ["Wait (seconds)", "2", "300", { timeout_seconds: 300 }],
+    ["Longest answer (tokens)", "100", "8000", { max_output_tokens: 8000 }],
+  ])(
+    "saves %s and refuses a value that the server would refuse",
+    async (label, bad, good, sent) => {
+      serve({
+        "explain_ai.status": () => answer(status()),
+        "explain_ai.save": () => answer(status()),
+      });
+      render(() => <AiPanel />);
+      const field = await screen.findByLabelText(label);
+      fireEvent.input(field, { target: { value: bad } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      const saved = fetchMock.mock.calls.some(([path]) => String(path).endsWith("explain_ai.save"));
+      expect(saved).toBe(false);
+      fireEvent.input(field, { target: { value: good } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(await screen.findByText("Saved.")).toBeInTheDocument();
+      expect(bodyOf("explain_ai.save")).toMatchObject(sent);
+    },
+  );
 
   it("refuses an address outside this computer without asking the server", async () => {
     serve({ "explain_ai.status": () => answer(status({ provider: "local" })) });

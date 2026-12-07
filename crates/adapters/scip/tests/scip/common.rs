@@ -176,6 +176,8 @@ pub fn symbol(
         qualified_name: QualifiedName::new(format!("App.{name}")).expect("qualified name"),
         parent: None,
         visibility: None,
+        min_arguments: None,
+        max_arguments: None,
         is_static: false,
         span: span(start, end),
         signature: None,

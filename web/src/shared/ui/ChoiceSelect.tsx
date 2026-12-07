@@ -11,6 +11,17 @@ export interface ChoiceOption<Id extends string> {
   off?: string | undefined;
 }
 
+/** The reasons of the greyed-out choices: a tooltip on an `<option>` is not shown by most
+ * browsers, so the label and the dropdown carry them as well. */
+function reasonsOf(options: readonly ChoiceOption<string>[]): string | undefined {
+  return (
+    options
+      .filter((option) => option.off !== undefined)
+      .map((option) => `${option.text}: ${option.off}`)
+      .join("\n") || undefined
+  );
+}
+
 /** A labelled dropdown for a group of more than one choice (UI principle of 2026-12-07, the
  * buttons of `ToggleGroup` stay for the few cases named in docs/design.md). The values are sorted
  * alphabetically; `ordered` keeps the given order where a fixed order is the natural one (numbers,
@@ -24,19 +35,13 @@ export function ChoiceSelect<Id extends string>(props: {
 }) {
   const shown = () =>
     props.ordered === true ? props.options : sortedOptions(props.options, (option) => option.text);
-  /** The reasons of the greyed-out choices: a tooltip on an `<option>` is not shown by most
-   * browsers, so the label and the dropdown carry them as well. */
-  const reasons = () =>
-    props.options
-      .filter((option) => option.off !== undefined)
-      .map((option) => `${option.text}: ${option.off}`)
-      .join("\n") || undefined;
   return (
-    <label class={styles.choice} title={reasons()}>
+    <label class={styles.choice} title={reasonsOf(props.options)}>
       {props.label}
       <Select
         small
-        title={reasons()}
+        aria-label={props.label}
+        title={reasonsOf(props.options)}
         value={props.value}
         onChange={(event) => props.onChange(event.currentTarget.value as Id)}
       >

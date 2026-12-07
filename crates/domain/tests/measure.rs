@@ -12,6 +12,8 @@ fn symbol(id: u64, kind: SymbolKind, parent: Option<u64>) -> Result<Symbol, Mode
     Ok(Symbol {
         is_test: false,
         is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
         id: SymbolId::new(id),
         file: FileId::new(1),
         kind,
