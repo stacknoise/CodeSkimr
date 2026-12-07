@@ -5,6 +5,7 @@ import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { pressSort, type SortState } from "../../shared/table/sort";
 import { SortableTh } from "../../shared/table/SortableTh";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { moduleLabel } from "../../shared/i18n/moduleName";
 import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
@@ -88,7 +89,7 @@ function Row(props: { row: ModuleRow; selected: boolean; onSelect: (name: string
           aria-pressed={props.selected}
           onClick={() => props.onSelect(props.row.name)}
         >
-          {props.row.name}
+          {moduleLabel(props.row.name)}
         </BareButton>
         <div class={styles.badges}>
           <Badges row={props.row} />

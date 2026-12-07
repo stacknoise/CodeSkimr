@@ -20,6 +20,9 @@ pub const NAME_SEPARATOR: char = '.';
 /// Separator of qualified names in language packs that use paths of modules (Rust).
 pub const MODULE_NAME_SEPARATOR: &str = "::";
 
+/// Name of the module that holds every symbol outside all namespaces and modules (ADR 0201).
+pub const ROOT_MODULE_NAME: &str = "(root)";
+
 /// Start of the neutral names that a suggestion gives to layers (ADR 0145): `layer-1`, `layer-2` ...
 pub const LAYER_NAME_PREFIX: &str = "layer-";
 

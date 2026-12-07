@@ -1,11 +1,11 @@
 //! The dependencies between namespaces: every reference between two symbols that sit in different
 //! namespaces counts for the pair of their namespaces (blueprint 15, screen 3, level
 //! "namespaces"). A symbol sits in the nearest enclosing namespace or module, found by its
-//! qualified name; a symbol outside every namespace belongs to none and is not counted.
+//! qualified name; a symbol outside every namespace belongs to the module `(root)` (ADR 0201).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use crate::consts::{MODULE_NAME_SEPARATOR, NAME_SEPARATOR};
+use crate::consts::{MODULE_NAME_SEPARATOR, NAME_SEPARATOR, ROOT_MODULE_NAME};
 use crate::qualified_name::QualifiedName;
 use crate::symbol::{SymbolId, SymbolKind};
 
@@ -152,14 +152,18 @@ impl NamespaceGraph {
 #[derive(Debug, Clone)]
 pub struct NamespaceOwners<'a> {
     known: HashMap<&'a str, usize>,
+    root: Option<usize>,
 }
 
 impl NamespaceOwners<'_> {
     /// Position (in [`NamespaceGraph::namespaces`]) of the nearest enclosing namespace of the
-    /// symbol `name`; `None` if the symbol sits in none.
+    /// symbol `name`; the module `(root)` if it sits in none, `None` if the graph has no such
+    /// module.
     #[must_use]
     pub fn owner_of(&self, name: &str) -> Option<usize> {
-        enclosing(&self.known, name).and_then(|key| self.known.get(key).copied())
+        enclosing(&self.known, name)
+            .and_then(|key| self.known.get(key).copied())
+            .or(self.root)
     }
 }
 
@@ -167,14 +171,14 @@ impl NamespaceGraph {
     /// The lookup from a qualified name to the namespace that holds it.
     #[must_use]
     pub fn owners(&self) -> NamespaceOwners<'_> {
-        NamespaceOwners {
-            known: self
-                .namespaces
-                .iter()
-                .enumerate()
-                .map(|(at, node)| (node.name.as_str(), at))
-                .collect(),
-        }
+        let known: HashMap<&str, usize> = self
+            .namespaces
+            .iter()
+            .enumerate()
+            .map(|(at, node)| (node.name.as_str(), at))
+            .collect();
+        let root = known.get(ROOT_MODULE_NAME).copied();
+        NamespaceOwners { known, root }
     }
 }
 
@@ -209,7 +213,12 @@ fn assign<'a>(
         .collect();
     let mut owner = Owners::new();
     for (id, kind, name) in symbols {
-        if let Some(found) = enclosing(known, name.as_str()) {
+        let found = match enclosing(known, name.as_str()) {
+            Some(found) => Some(found),
+            None if matches!(kind, SymbolKind::Namespace | SymbolKind::Module) => None,
+            None => Some(ROOT_MODULE_NAME),
+        };
+        if let Some(found) = found {
             owner.insert(*id, found);
             if kind.is_type() {
                 let entry = types.entry(found).or_default();
@@ -262,11 +271,15 @@ pub fn namespace_graph_with_files<'a>(
     references: impl IntoIterator<Item = (SymbolId, SymbolId)>,
 ) -> NamespaceGraph {
     let symbols: Vec<_> = symbols.into_iter().collect();
-    let known: Known<'_> = symbols
+    let root = QualifiedName::new(ROOT_MODULE_NAME).ok();
+    let mut known: Known<'_> = symbols
         .iter()
         .filter(|(_, kind, _)| matches!(kind, SymbolKind::Namespace | SymbolKind::Module))
         .map(|(_, _, name)| (name.as_str(), *name))
         .collect();
+    if let Some(root) = &root {
+        known.insert(ROOT_MODULE_NAME, root);
+    }
     let (types, owner) = assign(&symbols, &known, files);
     let position: HashMap<&str, usize> = types
         .keys()
@@ -364,8 +377,36 @@ mod tests {
         ];
         let calls = [(4, 5), (4, 5), (3, 4), (6, 5)]
             .map(|(from, to)| (SymbolId::new(from), SymbolId::new(to)));
-        let graph = graph_of(&names, calls);
+        let graph = graph_of(&names[..5], calls.iter().copied().take(3));
         assert_one_edge(&graph, &[("App.Domain", 1), ("App.Views", 1)]);
+    }
+
+    #[test]
+    fn symbols_outside_every_namespace_form_the_root_module() {
+        let names = [
+            (1, SymbolKind::Namespace, "App.Domain"),
+            (2, SymbolKind::Class, "App.Domain.Piece"),
+            (3, SymbolKind::Class, "Outside"),
+            (4, SymbolKind::Method, "Outside.Run"),
+        ];
+        let calls =
+            [(4, 2), (4, 2), (2, 3)].map(|(from, to)| (SymbolId::new(from), SymbolId::new(to)));
+        let graph = graph_of(&names, calls);
+        let found: Vec<_> = graph
+            .namespaces
+            .iter()
+            .map(|node| (node.name.as_str(), node.types))
+            .collect();
+        assert_eq!(found, [("(root)", 1), ("App.Domain", 1)]);
+        let edges: Vec<_> = graph
+            .edges
+            .iter()
+            .map(|e| (e.from, e.to, e.count))
+            .collect();
+        assert_eq!(edges, [(0, 1, 2), (1, 0, 1)]);
+        let owners = graph.owners();
+        assert_eq!(owners.owner_of("Outside.Run"), Some(0));
+        assert_eq!(owners.owner_of("App.Domain.Piece"), Some(1));
     }
 
     #[test]

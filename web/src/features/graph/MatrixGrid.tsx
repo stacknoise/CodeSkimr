@@ -2,6 +2,7 @@
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { moduleLabel } from "../../shared/i18n/moduleName";
 import { BareButton } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
 import { CORNER_SPAN, MATRIX_STEPS, MATRIX_STRONG_FROM, SCOPE, SHARE_VAR } from "./consts";
@@ -114,7 +115,7 @@ function ColumnHeads(props: {
               !props.matches(name) && styles.dim,
             )}
           >
-            <span>{name}</span>
+            <span>{moduleLabel(name)}</span>
           </th>
         )}
       </For>
@@ -172,7 +173,7 @@ function Row(props: RowProps) {
           !props.matches(props.from) && styles.dim,
         )}
       >
-        {props.from}
+        {moduleLabel(props.from)}
       </th>
       <RowCells {...props} />
     </tr>
