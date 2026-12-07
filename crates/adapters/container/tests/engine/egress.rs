@@ -3,7 +3,8 @@
 //! through only `CONNECT host:443` for the hosts it was started with.
 //!
 //! They need the image of the proxy in `CODESKIMR_TEST_PROXY_IMAGE`, and an image with `sh`, `nc`,
-//! `nslookup`, `head` and `printf` in `CODESKIMR_TEST_IMAGE`.
+//! `nslookup`, `head` and `printf` in `CODESKIMR_TEST_IMAGE`. The proxy runs as user 10001 like in the runner, which sets the user itself
+//! (the image says 10002).
 
 use std::time::Duration;
 
@@ -109,44 +110,70 @@ fn expect(engine: &CliEngine, number: u32, request: &str, status: &str) {
     );
 }
 
+/// Rules 10 to 13: only CONNECT, only the port 443, only a listed host, no address, no host.
+fn refused_requests(engine: &CliEngine) {
+    let connect_to = |target: &str| format!("CONNECT {target} HTTP/1.1");
+    let targets = [
+        "evil.example.test:443",
+        &format!("{ALLOWED}:80"),
+        "127.0.0.1:443",
+        "[::1]:443",
+        "169.254.169.254:443",
+        "172.17.0.1:443",
+        "10.250.79.1:443",
+        "10.250.79.2:443",
+        "host.docker.internal:443",
+    ];
+    for (number, target) in (1..).zip(targets) {
+        expect(engine, number, &connect_to(target), "403");
+    }
+    expect(
+        engine,
+        20,
+        &format!("GET http://{ALLOWED}/ HTTP/1.1"),
+        "405",
+    );
+}
+
 #[test]
 #[ignore = "needs a local container engine and the proxy image"]
 fn a_stand_in_indexer_reaches_only_the_proxy_and_the_proxy_only_the_listed_hosts() {
     let scratch = tempfile::tempdir().unwrap();
     let engine = engine(scratch.path());
+    // Fixed names and range: a leftover of an aborted run is removed first, and again at the end,
+    // also when an assertion fails. Two runs on one machine at the same time collide.
+    let _ = engine.remove_run_checked(RUN);
+    let _clean = Cleanup(&engine);
     start_proxy(&engine);
-    // Rule 10 to 13: only CONNECT, only the port 443, only a listed host, no address, no host.
-    expect(&engine, 1, "CONNECT evil.example.test:443 HTTP/1.1", "403");
-    expect(&engine, 2, &format!("CONNECT {ALLOWED}:80 HTTP/1.1"), "403");
-    expect(&engine, 3, "CONNECT 127.0.0.1:443 HTTP/1.1", "403");
-    expect(&engine, 4, "CONNECT 172.17.0.1:443 HTTP/1.1", "403");
-    expect(
-        &engine,
-        5,
-        "CONNECT host.docker.internal:443 HTTP/1.1",
-        "403",
-    );
-    expect(&engine, 6, "CONNECT 10.250.79.2:443 HTTP/1.1", "403");
-    expect(
-        &engine,
-        7,
-        &format!("GET http://{ALLOWED}/ HTTP/1.1"),
-        "405",
-    );
+    refused_requests(&engine);
     // Rule 6: no way out but the proxy; the engine's DNS is not reachable, an address is not either.
     let direct = probe(
         &engine,
-        8,
+        50,
         "nc -w 3 -z 1.1.1.1 443 && echo reached || echo unreachable; \
-         nslookup example.com 2>&1 | head -n 3; true",
+         nslookup example.com 2>&1 | head -n 3; echo end; true",
     );
     assert!(
         direct.contains("unreachable") && !direct.contains("reached\n"),
+        "{direct}"
+    );
+    // The lookup gets no answer (no address of example.com in the output).
+    assert!(
+        direct.contains("end") && !direct.contains("Address: 9"),
         "{direct}"
     );
     // Rule 17: the proxy is the only one of the two that is also outside, and it is still running.
     assert!(engine.is_running(PROXY_NAME).unwrap());
     if let Err(why) = engine.remove_run_checked(RUN) {
         panic!("{why}");
+    }
+}
+
+/// Removes the run when the test ends or fails.
+struct Cleanup<'a>(&'a CliEngine);
+
+impl Drop for Cleanup<'_> {
+    fn drop(&mut self) {
+        let _ = self.0.remove_run_checked(RUN);
     }
 }
