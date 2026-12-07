@@ -5,6 +5,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import type { Page } from "@playwright/test";
 import {
   addLayeredProject,
   expect,
@@ -54,13 +55,19 @@ const SOURCE = [
   "",
 ].join("\n");
 
+/** The dropdown of the kinds of picture: its label also holds the option texts, so it is found
+ * by the label's first word and not by its exact text. */
+function viewChoice(page: Page) {
+  return page.locator("label").filter({ hasText: /^View/ }).getByRole("combobox");
+}
+
 inEachTheme("shows the modules as a matrix", async (page, harness, info, theme) => {
   const row = await addLayeredProject(page, harness, `matrix${theme}`);
   await row.click({ position: { x: 4, y: 4 } });
   await openInExplorer(page);
   await page.getByRole("link", { name: "Dependencies" }).click();
   await page.getByRole("button", { name: "Modules", exact: true }).click();
-  await page.getByLabel("View", { exact: true }).selectOption({ label: "Matrix" });
+  await viewChoice(page).selectOption({ label: "Matrix" });
   await expect(page.getByRole("table").first()).toBeVisible({ timeout: SCAN_MS });
   await page
     .getByRole("button", { name: / uses .*: \d+/ })
@@ -74,7 +81,7 @@ inEachTheme("draws the layers as bands", async (page, harness, info, theme) => {
   await row.click({ position: { x: 4, y: 4 } });
   await openInExplorer(page);
   await page.getByRole("link", { name: "Dependencies" }).click();
-  await page.getByLabel("View", { exact: true }).selectOption({ label: "Picture" });
+  await viewChoice(page).selectOption({ label: "Picture" });
   await expect(page.getByRole("group").filter({ hasText: "Domain" }).first()).toBeVisible({
     timeout: SCAN_MS,
   });
