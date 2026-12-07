@@ -62,7 +62,10 @@ inEachTheme("shows the modules as a matrix", async (page, harness, info, theme) 
   await page.getByRole("button", { name: "Modules", exact: true }).click();
   await page.getByText("Matrix", { exact: true }).first().click();
   await expect(page.getByRole("table").first()).toBeVisible({ timeout: SCAN_MS });
-  await page.getByRole("button", { name: / uses .*: \d+/ }).first().click();
+  await page
+    .getByRole("button", { name: / uses .*: \d+/ })
+    .first()
+    .click();
   await shot(page, MATRIX, `matrix-${theme}`, info);
 });
 
@@ -99,7 +102,10 @@ inEachTheme("shows the hotspots of the statistics", async (page, harness, info, 
   const folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), `hot${theme}`);
   mkdirSync(folder);
   writeFileSync(path.join(folder, "Calc.cs"), round(0));
-  writeFileSync(path.join(folder, "Other.cs"), "namespace Shop;\n\npublic class Other\n{\n    public int One() { return 1; }\n}\n");
+  writeFileSync(
+    path.join(folder, "Other.cs"),
+    "namespace Shop;\n\npublic class Other\n{\n    public int One() { return 1; }\n}\n",
+  );
   const { copy } = keepLaunchFile(await harness.launchFile());
   await page.goto(`file://${copy}`);
   await submitFolder(page, folder);
@@ -111,10 +117,14 @@ inEachTheme("shows the hotspots of the statistics", async (page, harness, info, 
     await startScan(page);
     // The list of snapshots keeps at most five, so its length cannot tell that a scan ended.
     await page.waitForTimeout(SCAN_SETTLE_MS);
-    await expect(page.getByRole("button", { name: "Background processes, none running" })).toBeVisible({ timeout: SCAN_MS });
+    await expect(
+      page.getByRole("button", { name: "Background processes, none running" }),
+    ).toBeVisible({ timeout: SCAN_MS });
   }
   await page.getByRole("link", { name: "Statistics" }).click();
   await page.getByRole("tab", { name: "Hotspots" }).click();
-  await expect(page.getByRole("group", { name: "Files by changes and complexity" })).toBeVisible({ timeout: SCAN_MS });
+  await expect(page.getByRole("group", { name: "Files by changes and complexity" })).toBeVisible({
+    timeout: SCAN_MS,
+  });
   await shot(page, HOTSPOTS, `hotspots-${theme}`, info);
 });
