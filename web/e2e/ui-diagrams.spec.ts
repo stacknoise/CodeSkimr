@@ -60,7 +60,7 @@ inEachTheme("shows the modules as a matrix", async (page, harness, info, theme) 
   await openInExplorer(page);
   await page.getByRole("link", { name: "Dependencies" }).click();
   await page.getByRole("button", { name: "Modules", exact: true }).click();
-  await page.getByLabel("View").selectOption({ label: "Matrix" });
+  await page.getByLabel("View", { exact: true }).selectOption({ label: "Matrix" });
   await expect(page.getByRole("table").first()).toBeVisible({ timeout: SCAN_MS });
   await page
     .getByRole("button", { name: / uses .*: \d+/ })
@@ -74,7 +74,7 @@ inEachTheme("draws the layers as bands", async (page, harness, info, theme) => {
   await row.click({ position: { x: 4, y: 4 } });
   await openInExplorer(page);
   await page.getByRole("link", { name: "Dependencies" }).click();
-  await page.getByLabel("View").selectOption({ label: "Picture" });
+  await page.getByLabel("View", { exact: true }).selectOption({ label: "Picture" });
   await expect(page.getByRole("group").filter({ hasText: "Domain" }).first()).toBeVisible({
     timeout: SCAN_MS,
   });
