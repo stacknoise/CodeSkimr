@@ -248,11 +248,11 @@ mod tests {
     #[test]
     fn the_data_of_a_line_is_cut_out_however_the_bytes_are_split() {
         let mut lines = Lines::default();
-        assert!(lines.push(b"event: x\r\nda").is_empty());
+        assert_eq!(lines.push(b"event: x\r\nda").len(), 0);
         assert_eq!(
             lines.push(b"ta: {\"a\":1}\r\n\r\ndata:two\n"),
             vec!["{\"a\":1}", "two"]
         );
-        assert!(lines.push(b": comment\n").is_empty());
+        assert_eq!(lines.push(b": comment\n").len(), 0);
     }
 }
