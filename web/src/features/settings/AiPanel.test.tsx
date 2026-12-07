@@ -43,7 +43,7 @@ describe("the settings of the AI explanation", () => {
       "explain_ai.save": () => answer(status()),
     });
     render(() => <AiPanel />);
-    fireEvent.click(await screen.findByLabelText(/Allow the AI explanation/));
+    fireEvent.click(await screen.findByRole("switch", { name: /Allow the AI explanation/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Saved.")).toBeInTheDocument();
     expect(bodyOf("explain_ai.save")).toMatchObject({ enabled: true, provider: "anthropic" });
