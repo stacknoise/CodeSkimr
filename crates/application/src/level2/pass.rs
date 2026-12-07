@@ -352,7 +352,7 @@ impl Level2Pass {
         tracing::info!(
             event = LOG_LEVEL2_WORKSPACE_DONE,
             indexer = %group.spec.name,
-            workspace = workspace.map_or("", |folder| folder.as_str()),
+            workspace = workspace.map(RelativePath::as_str).unwrap_or_default(),
             files = files.len(),
             run_ms,
             import_ms,
