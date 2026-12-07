@@ -60,7 +60,7 @@ The calls come in the order of the code (line and column), depth first: the call
 
 The frames of the picture (loops and branches) are not part of this answer: the page reads `symbols.explain` for every function in the picture (at most 24) and frames the calls on the lines of its loops and the two ways of its branches (ADR 0197). Without the right `read_source` or for a function without a flow, there is no frame.
 
-## The wait, the running request and the list of jobs (ADR 0198)
+## The wait, the running request and the list of jobs (ADR 0199)
 
 `explain.ai.timeout_seconds` (default 60) is the longest the program waits for the answer of the provider. The tab "AI explanation" saves a value of 5 to 3600 seconds in `explain-ai.json` (`timeout_seconds`; a file without it keeps the value of the configuration); the dialog "Parameter" still cannot change it, and the project file is never read for it.
 

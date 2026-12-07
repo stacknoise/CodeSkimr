@@ -67,7 +67,7 @@ pub struct AiChoice {
     /// Model name for the local model.
     pub local_model: String,
     /// Seconds to wait for the answer of the provider. Absent: the configuration counts
-    /// (`explain.ai.timeout_seconds`), so a file of an older version stays valid (ADR 0198).
+    /// (`explain.ai.timeout_seconds`), so a file of an older version stays valid (ADR 0199).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_seconds: Option<u32>,
 }

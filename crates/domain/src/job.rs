@@ -68,7 +68,7 @@ labeled_enum!(
         Compact => JOB_KIND_COMPACT,
         /// The deletion of the snapshots that a scan hid, after its commit (ADR 0179).
         Sweep => JOB_KIND_SWEEP,
-        /// A request to the AI provider that explains one symbol (ADR 0198).
+        /// A request to the AI provider that explains one symbol (ADR 0199).
         AiExplain => JOB_KIND_AI_EXPLAIN,
     }
 );
