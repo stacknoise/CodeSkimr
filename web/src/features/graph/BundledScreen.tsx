@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { moduleLabel } from "../../shared/i18n/moduleName";
 import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
 import { BareButton } from "../../shared/ui/Button";
 import { CheckboxLabel } from "../../shared/ui/CheckboxLabel";
@@ -87,7 +88,7 @@ function Mark(props: {
         text-anchor={leaf().anchor}
         class={cx(styles.name, props.chosen === leaf().name && styles.chosenName)}
       >
-        {leaf().name}
+        {moduleLabel(leaf().name)}
       </text>
     </g>
   );

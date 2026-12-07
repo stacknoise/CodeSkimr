@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { moduleLabel } from "../../shared/i18n/moduleName";
 import { cx } from "../../shared/ui/cx";
 import { count } from "../projects/format";
 import type { Neighbours } from "./neighbours";
@@ -35,7 +36,7 @@ function LinkList(props: {
           {(link) => (
             <div class={styles.link}>
               <BareButton class={styles.name} onClick={() => props.onSelect(props.pick(link))}>
-                {props.pick(link)}
+                {moduleLabel(props.pick(link))}
               </BareButton>
               <span class={styles.detail}>
                 {t(I18N_KEYS.GRAPH_LINK_REFERENCES, { count: link.count })}
