@@ -1,5 +1,5 @@
 import type { ExplainAnswer, FlowEdge } from "../explain/types";
-import { FRAME, NONE, WAY } from "./consts";
+import { FRAME, KIND, NONE, WAY } from "./consts";
 
 /** A stretch of lines of one function that a loop or a branch holds. */
 export interface Frame {
@@ -21,7 +21,7 @@ function reach(edges: FlowEdge[], start: number, stop: number): Set<number> {
     }
     seen.add(at);
     edges
-      .filter((edge) => edge.from === at && edge.kind !== "back")
+      .filter((edge) => edge.from === at && edge.kind !== WAY.back)
       .forEach((edge) => todo.push(edge.to));
   }
   return seen;
@@ -58,7 +58,7 @@ function framesOfNode(flow: Flow, at: number): Frame[] {
   }
   const head = span(flow, [at]);
   const inside = span(flow, only(flow, yes, no, at));
-  if (node.kind === "loop") {
+  if (node.kind === KIND.loop) {
     return inside === null || head === null
       ? []
       : [
@@ -80,6 +80,6 @@ function framesOfNode(flow: Flow, at: number): Frame[] {
  * code (ADR 0158). A node of kind `guard` (an early exit) holds no frame. */
 export function framesOf(flow: Flow): Frame[] {
   return flow.nodes.flatMap((node, at) =>
-    node.kind === "loop" || node.kind === "decision" ? framesOfNode(flow, at) : [],
+    node.kind === KIND.loop || node.kind === KIND.decision ? framesOfNode(flow, at) : [],
   );
 }

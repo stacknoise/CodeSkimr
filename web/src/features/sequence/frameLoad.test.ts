@@ -43,6 +43,18 @@ describe("loadFrames", () => {
     expect(frames.get(5)).toEqual([{ kind: "loop", first: 2, last: 3 }]);
   });
 
+  it("asks no other function once the right to read source is missing", async () => {
+    let asked = 0;
+    serve({
+      "symbols.explain": () => {
+        asked += 1;
+        return answer({ code: "AUTH-401" }, 403);
+      },
+    });
+    expect((await loadFrames(1, SEQUENCE)).size).toBe(0);
+    expect(asked).toBe(1);
+  });
+
   it("leaves a function without frames when its code cannot be read", async () => {
     serve({ "symbols.explain": () => answer({ code: "XPL-202" }, 400) });
     expect((await loadFrames(1, SEQUENCE)).size).toBe(0);

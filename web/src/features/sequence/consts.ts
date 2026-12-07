@@ -56,7 +56,11 @@ export const FRAME_LABEL = {
 /** How many functions of a picture are read for their frames. */
 export const FRAME_FUNCTIONS = 24;
 /** The two ways out of a decision or a loop in a flow. */
-export const WAY = { yes: "yes", no: "no" } as const;
+export const WAY = { yes: "yes", no: "no", back: "back" } as const;
+/** The kinds of node of a flow that open a frame. */
+export const KIND = { loop: "loop", decision: "decision" } as const;
+/** The code of the refusal when the right to read source is missing. */
+export const DENIED = "AUTH-401";
 /** The index that no node has. */
 export const NONE = -1;
 
@@ -83,7 +87,7 @@ export const MERMAID = {
   back: "-->>",
   backText: "return",
   close: "end",
-  block: { loop: "loop", if: "opt", else: "opt else" },
+  block: { loop: "loop repeat", if: "opt if", else: "opt else" },
   indent: "  ",
   colon: ": ",
   lineEnd: "\n",
