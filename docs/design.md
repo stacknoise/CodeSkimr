@@ -33,8 +33,7 @@ Target state: today some screens still have their own panel. The shared `Facts` 
 
 ## 4. Buttons and dropdowns
 
-Only `Button`, `PrimaryButton`, `DangerButton`, `DangerFilledButton`, `LinkButton`, `BareButton` and `Select` of `shared/ui` are used (#1217, #1201). Height 32 px, small and icon buttons 26 px. A text beside a control is centred vertically on it (`align-items: center` in the row). Dropdown values are sorted alphabetically (`sortedOptions`, marker `dropdown-order:` for an exception). An option that is on or off, in a setting, a filter or a form, is a `ToggleSwitch` (`shared/ui/ToggleSwitch`, role `switch`, the text next to it is its name and takes the press; Anton, 2026-12-07); a checkbox (`CheckboxLabel`) is only for choosing items of a list or a tree (several rows, folders, languages). Screens that still have a checkbox for an on/off option are moved to the switch one by one. check: ESLint rule against raw `<button>` and `<select>` (job `literals`, no exceptions), `sortedOptions.test.ts`.
-
+>>>>>>> origin/main
 ## 5. Functions that are not available
 
 They stay visible, greyed out, and the tooltip says why. During a scan every function that is not possible is locked the same way. check: review.

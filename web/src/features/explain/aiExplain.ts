@@ -22,6 +22,8 @@ export interface AiAnswer {
   cut_off: boolean;
   /** Since when a request for this very text runs (milliseconds since 1970), or `null`. */
   running_since_ms: number | null;
+  /** What the AI has written so far, while the request runs: a part, never the answer. */
+  partial_text: string | null;
   text: string | null;
   model: string | null;
 }
@@ -31,6 +33,7 @@ const [busy, setBusy] = createSignal(false);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [level, setLevel] = createSignal<AiLevel>(AI_LEVEL.simple);
 const [sentAt, setSentAt] = createSignal<number | null>(null);
+const [livePart, setLivePart] = createSignal<string | null>(null);
 
 /** Counts the calls started; the answer of an earlier one is dropped. */
 let sequence = 0;
@@ -54,10 +57,65 @@ export function aiWaitingSince(): number | null {
   return sentAt() ?? (shown?.text == null ? (shown?.running_since_ms ?? null) : null);
 }
 
+/** The timer of the next look at the text so far of the request that this page sent. */
+let live: ReturnType<typeof setTimeout> | undefined;
+
+/** What the AI has written so far while it works on this text: from the request of this page or
+ * from one that runs from before; `null` if it has written nothing yet. */
+export function aiPartialText(): string | null {
+  const shown = answer();
+  return livePart() ?? (shown?.text == null ? (shown?.partial_text ?? null) : null);
+}
+
 /** Stops looking for the answer of a request that runs. */
 export function stopAiPolling(): void {
   clearTimeout(poll);
   poll = undefined;
+  stopLive();
+}
+
+function stopLive(): void {
+  clearTimeout(live);
+  live = undefined;
+  setLivePart(null);
+}
+
+/** What is asked of the command. */
+function callBody(
+  project: number,
+  symbol: number,
+  how: { confirm: string | null; refresh: boolean },
+) {
+  return {
+    project,
+    symbol,
+    level: level(),
+    answer_language: currentLanguage(),
+    send: how.confirm !== null,
+    confirm: how.confirm,
+    refresh: how.refresh,
+  };
+}
+
+/** While this page's request is under way, looks every moment at the text that the AI has written
+ * so far (the preview of the same request says it); sends nothing. */
+function followLive(project: number, symbol: number, mine: number): void {
+  live = setTimeout(async () => {
+    try {
+      const read = await runCommand<AiAnswer>(
+        COMMAND.explainAi,
+        callBody(project, symbol, { confirm: null, refresh: false }),
+      );
+      if (mine === sequence && live !== undefined) {
+        setLivePart(read.partial_text);
+      }
+    } catch {
+      // The call that sends reports a failure; a look that fails is just missed.
+    }
+    if (mine === sequence && live !== undefined) {
+      followLive(project, symbol, mine);
+    }
+  }, AI_POLL_MS);
 }
 
 /** Looks again in a moment while a request for this text runs: the answer is shown as soon as
@@ -86,16 +144,11 @@ async function ask(
   setBusy(!quiet);
   setFailure(null);
   setSentAt(how.confirm === null ? null : Date.now());
+  if (how.confirm !== null) {
+    followLive(project, symbol, mine);
+  }
   try {
-    const read = await runCommand<AiAnswer>(COMMAND.explainAi, {
-      project,
-      symbol,
-      level: level(),
-      answer_language: currentLanguage(),
-      send: how.confirm !== null,
-      confirm: how.confirm,
-      refresh: how.refresh,
-    });
+    const read = await runCommand<AiAnswer>(COMMAND.explainAi, callBody(project, symbol, how));
     if (mine === sequence) {
       setAnswer(read);
       watch(project, symbol, read);
@@ -108,6 +161,7 @@ async function ask(
     if (mine === sequence) {
       setBusy(false);
       setSentAt(null);
+      stopLive();
     }
   }
 }
