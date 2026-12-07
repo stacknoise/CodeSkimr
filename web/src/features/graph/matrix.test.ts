@@ -2,31 +2,9 @@ import { describe, expect, it } from "vitest";
 import { MARKDOWN } from "./consts";
 import { buildMatrix, cellAt, depthsOf, largest, matrixMarkdown } from "./matrix";
 import { neighbour } from "./MatrixScreen";
-import type { LayerBand, LayerLink, ModuleRow } from "./types";
+import { BANDS, modelLink as link, modelRow as row } from "../../tests/modules-model";
 
-const row = (name: string, layer: string | null): ModuleRow => ({
-  name,
-  layer,
-  incoming: 0,
-  outgoing: 0,
-  stability: null,
-  types: 1,
-  in_cycle: false,
-  violations: 0,
-});
-const link = (from: string, to: string, count: number, flags = {}): LayerLink => ({
-  from,
-  to,
-  count,
-  violates_layering: false,
-  in_cycle: false,
-  ...flags,
-});
-const BANDS: LayerBand[] = [
-  { name: "api", rank: 0, y: 0, height: 10 },
-  { name: "data", rank: 1, y: 10, height: 10 },
-];
-const ROWS = [row("Api", "api"), row("Db", "data"), row("Lone", null), row("Users", "data")];
+const ROWS = [row("Api", "app"), row("Db", "data"), row("Lone", null), row("Users", "data")];
 const LINKS = [
   link("Api", "Users", 5),
   link("Users", "Db", 14),
@@ -66,7 +44,7 @@ describe("the dependency matrix", () => {
     expect(model.modules).toEqual(["Db", "Users", "Api", "Lone"]);
     expect(model.groups.map((group) => [group.layer, group.start, group.size])).toEqual([
       ["data", 0, 2],
-      ["api", 2, 1],
+      ["app", 2, 1],
       [null, 3, 1],
     ]);
   });

@@ -26,6 +26,8 @@ pub struct ModuleRow {
     pub stability: Option<u32>,
     /// Number of types that sit directly in it.
     pub types: u32,
+    /// Number of files that hold those types.
+    pub files: u32,
     /// Whether it is part of a cycle.
     pub in_cycle: bool,
     /// Number of its outgoing dependencies that break the layering.
@@ -167,6 +169,7 @@ impl<'a> ModuleReport<'a> {
             outgoing: own.outgoing,
             stability: own.instability(),
             types: node.types,
+            files: node.files,
             in_cycle: self.ring_members.contains(&at),
             violations: u32::try_from(breaking).unwrap_or(u32::MAX),
         })

@@ -14,6 +14,8 @@ import { projectBusy } from "../projects/busy";
 import { projects, refreshProjects } from "../projects/projects";
 import { BareButton } from "../../shared/ui/Button";
 import { Histogram, Hotspots } from "./Charts";
+import { CodeMapView } from "./CodeMapView";
+import { codeMap } from "./codeMap";
 import { HotspotsView } from "./HotspotsView";
 import { hotspots, hotWindow } from "./hotspots";
 import {
@@ -58,7 +60,7 @@ import {
 } from "./stats";
 import { keepFailure } from "./keep";
 import { LeftOutRows } from "./LeftOut";
-import type { RankingAnswer, RankingName, Row, Tab, UnusedCounts } from "./types";
+import type { Overview, RankingAnswer, RankingName, Row, Tab, UnusedCounts } from "./types";
 import { HatchPattern } from "./UsageBar";
 import { readStatsAddress, writeStatsAddress } from "./address";
 import styles from "./StatsScreen.module.css";
@@ -319,7 +321,7 @@ function useRankingKeys(project: () => number | null) {
     if (event.defaultPrevented || modified || isTyping(event.target)) {
       return;
     }
-    if (statsTab() === TAB.overview || statsTab() === TAB.hotspots) {
+    if (statsTab() === TAB.overview || statsTab() === TAB.hotspots || statsTab() === TAB.codeMap) {
       return;
     }
     if (event.key === KEY.up || event.key === KEY.down) {
@@ -410,38 +412,52 @@ function Head(props: { name: string | undefined }) {
   );
 }
 
+/** The ranking tabs: the table of the symbols, once a scan exists. */
+function RankingBody(props: { project: number; tab: RankingName; answer: RankingAnswer }) {
+  return (
+    <Show
+      when={props.answer.snapshot !== null}
+      fallback={<p class={styles.empty}>{t(I18N_KEYS.STATS_NO_SCAN)}</p>}
+    >
+      <RankingView ranking={props.tab} answer={props.answer} project={props.project} />
+    </Show>
+  );
+}
+
+/** The overview: the cards, once a scan exists. */
+function OverviewBody(props: { project: number; data: Overview }) {
+  return (
+    <Show
+      when={props.data.snapshot !== null}
+      fallback={<p class={styles.empty}>{t(I18N_KEYS.STATS_NO_SCAN)}</p>}
+    >
+      <OverviewView
+        data={props.data}
+        onShowAll={showTab}
+        onOpen={(row) => openRow(props.project, row)}
+      />
+    </Show>
+  );
+}
+
+/** The tabs that have a view of their own, not a ranking. */
+const OWN_TABS: readonly Tab[] = [TAB.overview, TAB.hotspots, TAB.codeMap];
+
 function Body(props: { project: number; tab: Tab }) {
   return (
     <Switch>
       <Match when={props.tab === TAB.overview && statsOverview()}>
-        {(data) => (
-          <Show
-            when={data().snapshot !== null}
-            fallback={<p class={styles.empty}>{t(I18N_KEYS.STATS_NO_SCAN)}</p>}
-          >
-            <OverviewView
-              data={data()}
-              onShowAll={showTab}
-              onOpen={(row) => openRow(props.project, row)}
-            />
-          </Show>
-        )}
+        {(data) => <OverviewBody project={props.project} data={data()} />}
+      </Match>
+      <Match when={props.tab === TAB.codeMap && codeMap()}>
+        {(answer) => <CodeMapView answer={answer()} />}
       </Match>
       <Match when={props.tab === TAB.hotspots && hotspots()}>
         {(answer) => <HotspotsView project={props.project} answer={answer()} />}
       </Match>
-      <Match when={props.tab !== TAB.overview && props.tab !== TAB.hotspots && statsRanking()}>
+      <Match when={!OWN_TABS.includes(props.tab) && statsRanking()}>
         {(answer) => (
-          <Show
-            when={answer().snapshot !== null}
-            fallback={<p class={styles.empty}>{t(I18N_KEYS.STATS_NO_SCAN)}</p>}
-          >
-            <RankingView
-              ranking={props.tab as RankingName}
-              answer={answer()}
-              project={props.project}
-            />
-          </Show>
+          <RankingBody project={props.project} tab={props.tab as RankingName} answer={answer()} />
         )}
       </Match>
     </Switch>

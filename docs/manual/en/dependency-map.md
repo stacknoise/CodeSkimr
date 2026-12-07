@@ -35,11 +35,19 @@ More modules than `graph.max_modules` are not drawn or listed (the most referenc
 
 ## Matrix
 
+![The matrix of the modules with a selected cell and its side panel](../../screenshots/matrix/matrix-petrol.png)
+
 The switch "View" at the left of the toolbar changes the picture from the map to the **matrix** (ADR 0192). The matrix is available for the level "Modules"; on another level the entry is greyed out and its tooltip says so.
 
 The matrix is a table with the same modules as rows and as columns. A row uses a column, and the number in the cell is how many places use it. The modules are grouped by layer, the layer that the others use first, and inside a layer the modules that use nothing come first. A dependency in the intended direction therefore lies below the diagonal; a dependency that goes back lies above it. A cell that breaks the layers is red, a cell that belongs to a cycle has an orange frame, and the colour of the other cells gets stronger with the number of uses. The number is always written in the cell.
 
 A click (or the cursor keys) selects a cell; the panel at the right names the two modules, the number of uses, the number in the opposite direction, whether the relation is allowed, part of a cycle or a violation, and the layers, and lists the places in the code. "Group by layers" can be switched off, the search field marks the matching modules and dims the others, and "Copy as Markdown" copies the table. A line under the heading counts modules, relations, violations and cycles, and the panel lists every violation of the layers as a button that selects its cell. From 60 modules on, a press on the name of a layer folds it away; a button above the table shows it again. The matrix draws the modules of the level "Modules" and, like it, at most `graph.max_modules` of them.
+
+## Bundled edges
+
+The third entry of the switch "View" shows the **bundled edges** (ADR 0193), for the level "Modules". The modules stand on a circle, grouped by layer with an arc for each layer. A line is a dependency between two modules; lines with a similar path run as one strand through the middle, so a large project does not turn into a tangle. The slider "Smoothing of the bundles" goes from loose lines to tight strands.
+
+Choose a module, in the picture or in the list at the right, and the lines stand out: what it uses, what uses it, and every violation of the layers (red, always visible); the rest is faded. The panel names whom the module uses, who uses it, the number of violations, a cycle, and its strongest relations; a press on one of them chooses the module on the other side. "Only violations" shows just the red lines. The picture is good for the overall shape; for exact numbers use the matrix.
 
 ## Known limits
 

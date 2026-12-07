@@ -103,6 +103,8 @@ export interface ModuleRow {
   /** Stability in thousandths, `null` for a module without any dependency. */
   stability: number | null;
   types: number;
+  /** Number of files that hold those types. */
+  files: number;
   in_cycle: boolean;
   violations: number;
 }

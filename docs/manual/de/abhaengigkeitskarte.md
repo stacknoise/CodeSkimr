@@ -35,11 +35,19 @@ Mehr Module als `graph.max_modules` werden nicht gezeichnet und nicht aufgeliste
 
 ## Matrix
 
+![Die Matrix der Module mit dem gewählten Feld und seinem Seitenfenster](../../screenshots/matrix/matrix-petrol.png)
+
 Der Umschalter „Ansicht“ links in der Werkzeugleiste wechselt von der Karte zur **Matrix** (ADR 0192). Die Matrix gibt es für die Ebene „Module“; auf einer anderen Ebene ist der Eintrag ausgegraut, und der Tooltip sagt warum.
 
 Die Matrix ist eine Tabelle mit denselben Modulen als Zeilen und als Spalten. Eine Zeile nutzt eine Spalte, und die Zahl im Feld ist, wie viele Stellen sie nutzen. Die Module sind nach Schichten gruppiert, zuerst die Schicht, die alle anderen nutzen, und innerhalb einer Schicht stehen die Module vorn, die nichts nutzen. Eine Abhängigkeit in der gewollten Richtung liegt darum unter der Diagonale, eine Abhängigkeit zurück darüber. Ein Feld, das die Schichten verletzt, ist rot, ein Feld in einem Zyklus hat einen orangen Rahmen, und die Farbe der übrigen Felder wird mit der Zahl der Verwendungen kräftiger. Die Zahl steht immer im Feld.
 
 Ein Klick (oder die Pfeiltasten) wählt ein Feld; die Seitenleiste nennt die beiden Module, die Zahl der Verwendungen, die Zahl in Gegenrichtung, ob die Beziehung erlaubt ist, zu einem Zyklus gehört oder ein Verstoß ist, und die Schichten, und sie listet die Stellen im Code. „Nach Schichten gruppieren“ lässt sich ausschalten, das Suchfeld markiert passende Module und blendet die anderen ab, und „Als Markdown kopieren“ kopiert die Tabelle. Eine Zeile unter der Überschrift zählt Module, Beziehungen, Verstöße und Zyklen, und die Seitenleiste listet jeden Verstoß gegen die Schichten als Knopf, der sein Feld wählt. Ab 60 Modulen klappt ein Druck auf den Namen einer Schicht sie ein; ein Knopf über der Tabelle zeigt sie wieder. Die Matrix zeigt die Module der Ebene „Module“ und wie diese höchstens `graph.max_modules` davon.
+
+## Gebündelte Kanten
+
+Der dritte Eintrag des Umschalters „Ansicht“ zeigt die **gebündelten Kanten** (ADR 0193), für die Ebene „Module“. Die Module stehen auf einem Kreis, nach Schichten gruppiert, mit einem Bogen je Schicht. Eine Linie ist eine Abhängigkeit zwischen zwei Modulen; Linien mit ähnlichem Weg laufen als Strang durch die Mitte, damit ein großes Projekt nicht zum Knäuel wird. Der Regler „Glättung der Bündel“ geht von lockeren Linien bis zu festen Strängen.
+
+Wähle ein Modul, im Bild oder in der Liste rechts, dann treten die Linien hervor: was es nutzt, wer es nutzt und jeder Verstoß gegen die Schichten (rot, immer sichtbar); der Rest wird abgeblendet. Die Seitenleiste nennt, wen das Modul nutzt, wer es nutzt, die Zahl der Verstöße, einen Zyklus und seine stärksten Beziehungen; ein Druck auf eine davon wählt das Modul auf der anderen Seite. „Nur Verstöße“ zeigt nur die roten Linien. Das Bild taugt für die Gesamtform; für genaue Zahlen gibt es die Matrix.
 
 ## Bekannte Grenzen
 

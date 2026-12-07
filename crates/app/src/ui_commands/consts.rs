@@ -715,6 +715,20 @@ pub const HOTSPOT_SERIES: &str = "stats.hotspot_series";
 pub const HOTSPOT_SERIES_TITLE: &str = i18n::COMMAND_STATS_HOTSPOT_SERIES_TITLE;
 /// Description key of `stats.hotspot_series`.
 pub const HOTSPOT_SERIES_DESCRIPTION: &str = i18n::COMMAND_STATS_HOTSPOT_SERIES_DESCRIPTION;
+/// Id of the command that gives the files of the code map (ADR 0195).
+pub const STATS_CODE_MAP: &str = "stats.code_map";
+/// Title key of `stats.code_map`.
+pub const STATS_CODE_MAP_TITLE: &str = i18n::COMMAND_STATS_CODE_MAP_TITLE;
+/// Description key of `stats.code_map`.
+pub const STATS_CODE_MAP_DESCRIPTION: &str = i18n::COMMAND_STATS_CODE_MAP_DESCRIPTION;
+/// Files of the code map if the caller names no limit, and the most it ever holds.
+pub const CODE_MAP_LIMIT: u32 = 2000;
+/// How many folders of a path make the group of a file in the code map.
+pub const CODE_MAP_GROUP_DEPTH: usize = 2;
+/// The group of a file that lies in no folder.
+pub const CODE_MAP_ROOT_GROUP: &str = ".";
+/// The separator of the parts of a path.
+pub const CODE_MAP_PATH_SEPARATOR: char = '/';
 /// Scans the hotspots count over if the caller names no window.
 pub const HOTSPOT_WINDOW: u32 = 30;
 /// Most scans of the window, whatever the caller asks for.
@@ -1225,3 +1239,15 @@ pub const EXPLAIN_AI_CACHE_FILE_MAX_BYTES: u64 = 4 * 1024 * 1024;
 pub const EXPLAIN_AI_CACHE_MAX_ENTRIES: usize = 100;
 /// Longest answer that is kept, in characters.
 pub const EXPLAIN_AI_CACHE_ANSWER_MAX_CHARS: usize = 20_000;
+/// Id of the command that lists the calls of a symbol in the order of the code (ADR 0197).
+pub const SYMBOLS_SEQUENCE: &str = "symbols.sequence";
+/// Title key of `symbols.sequence`.
+pub const SYMBOLS_SEQUENCE_TITLE: &str = i18n::COMMAND_SYMBOLS_SEQUENCE_TITLE;
+/// Description key of `symbols.sequence`.
+pub const SYMBOLS_SEQUENCE_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_SEQUENCE_DESCRIPTION;
+/// How many steps deep the sequence goes if the caller does not say.
+pub const SEQUENCE_DEFAULT_DEPTH: u32 = 3;
+/// The most steps deep the sequence goes, whatever the caller asks.
+pub const SEQUENCE_MAX_DEPTH: u32 = 6;
+/// The most calls one sequence lists; the rest is counted as cut.
+pub const SEQUENCE_MAX_CALLS: usize = 200;

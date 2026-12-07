@@ -22,7 +22,6 @@ import {
   HOT_VIEW_OPTIONS,
   FOCUSABLE,
   HOT_WINDOWS,
-  KEY,
   LIMIT_DASH,
   ROLE,
   TEXT_ANCHOR,
@@ -44,16 +43,9 @@ import {
   sortHot,
 } from "./hotspots";
 import { panelWidth } from "./layout";
+import { onSelectKey } from "./selectKey";
 import type { HotFile, HotspotsAnswer, HotView } from "./types";
 import styles from "./HotspotsView.module.css";
-
-/** Selects with Enter or the space key, as a click does. */
-function onSelectKey(event: KeyboardEvent, select: () => void): void {
-  if (event.key === KEY.open || event.key === KEY.space) {
-    event.preventDefault();
-    select();
-  }
-}
 
 const columns = createTableColumns(HOT_TABLE_KEY, [
   HOT_COLUMN.rank,
