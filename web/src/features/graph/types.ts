@@ -165,5 +165,28 @@ export interface ModulesInfo {
   risks: ModuleRisk[];
 }
 
+/** What the rows of the matrix and the bundled view stand for: modules or files. */
+export type Unit = "modules" | "files";
+
+/** One file of the answer of `graph.files` (`FileRow` in crates/application/src/file_report.rs). */
+export interface FileRow {
+  path: string;
+  module: string | null;
+  layer: string | null;
+  incoming: number;
+  outgoing: number;
+  in_cycle: boolean;
+  violations: number;
+}
+
+/** The answer of `graph.files`: the most referenced files and the dependencies between them. */
+export interface FilesData {
+  snapshot: number | null;
+  files: FileRow[];
+  links: LayerLink[];
+  files_more: number;
+  cycles: number;
+}
+
 /** The answer of `graph.modules`: the picture as of `graph.layers`, and the numbers. */
 export type ModulesData = GraphData & ModulesInfo;

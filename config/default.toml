@@ -322,6 +322,8 @@ risk_instability_gap = 100
 risk_max = 5
 # Most modules the tab "Modules" draws and lists, the most referenced first; the rest is counted. Cycles and risks are always found among all modules.
 max_modules = 200
+# Most files the file level of the matrix and the bundled view (`graph.files`, ADR 0193) draws, the most referenced first; the rest is counted. Cycles and violations are found among all files.
+max_files = 300
 # Most places of one dependency between two modules that the tab "Modules", `get_dependencies` and `codeskimr modules` list; the total is still counted.
 max_places = 100
 # Most layers that "suggest layers" proposes (ADR 0145); if the dependencies make more levels, the adjacent levels with the fewest references between them merge.

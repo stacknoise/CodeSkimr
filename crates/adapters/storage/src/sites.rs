@@ -2,7 +2,7 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites,
+    FileEdge, FileOwner, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites,
 };
 use codeskimr_domain::{
     Confidence, NamespaceGraph, QualifiedName, ReferenceKind, RelativePath, SnapshotId,
@@ -101,7 +101,56 @@ fn places(
     Ok(())
 }
 
+/// The references between files of the snapshot, counted per pair of files.
+fn file_edges(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Vec<FileEdge>> {
+    let mut statement = conn.prepare_cached(sql::FILE_EDGES)?;
+    let bind = params![
+        column_int(snapshot.get())?,
+        ReferenceKind::Test.label(),
+        Confidence::Certain.label()
+    ];
+    let mut rows = statement.query(bind)?;
+    let mut found = Vec::new();
+    while let Some(row) = rows.next()? {
+        let cols = Cols::new(row);
+        let (from, to): (String, String) = (cols.take()?, cols.take()?);
+        let count: i64 = cols.take()?;
+        found.push(FileEdge {
+            from: RelativePath::new(from)?,
+            to: RelativePath::new(to)?,
+            count: u32::try_from(count).unwrap_or(u32::MAX),
+        });
+    }
+    Ok(found)
+}
+
+/// One symbol of every file that holds symbols.
+fn file_owners(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Vec<FileOwner>> {
+    let mut statement = conn.prepare_cached(sql::FILE_OWNERS)?;
+    let mut rows = statement.query(params![column_int(snapshot.get())?])?;
+    let mut found = Vec::new();
+    while let Some(row) = rows.next()? {
+        let cols = Cols::new(row);
+        let (path, symbol): (String, String) = (cols.take()?, cols.take()?);
+        found.push(FileOwner {
+            path: RelativePath::new(path)?,
+            symbol: QualifiedName::new(symbol)?,
+        });
+    }
+    Ok(found)
+}
+
 impl ReferencePlaces for ProjectDb {
+    fn file_edges(&self, snapshot: SnapshotId) -> Result<Vec<FileEdge>, CodedError> {
+        self.read(|conn| file_edges(conn, snapshot))
+            .map_err(CodedError::from)
+    }
+
+    fn file_owners(&self, snapshot: SnapshotId) -> Result<Vec<FileOwner>, CodedError> {
+        self.read(|conn| file_owners(conn, snapshot))
+            .map_err(CodedError::from)
+    }
+
     fn for_each_reference(
         &self,
         snapshot: SnapshotId,

@@ -14,6 +14,7 @@ import {
   graphFocus,
   graphLevel,
   graphNamespace,
+  filesWanted,
   loadGraph,
   resetGraph,
   setGraphFocus,
@@ -102,7 +103,7 @@ export function useGraphLoading(state: MapState): void {
   });
   createEffect(
     on(
-      [graphLevel, graphDepth, graphFocus, graphNamespace],
+      [graphLevel, graphDepth, graphFocus, graphNamespace, filesWanted],
       () => {
         const id = project();
         if (id !== null) {

@@ -10,7 +10,7 @@ import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
 import { SearchField } from "../../shared/ui/SearchField";
 import { MARKDOWN, MATRIX_COLLAPSE_FROM, MATRIX_KEYS, RELATION, VIEW } from "./consts";
-import { graphData, setGraphView, modulesInfo } from "./graph";
+import { filesWanted, graphData, setGraphView, modulesInfo } from "./graph";
 import { modulesPanelWidth } from "./layout";
 import {
   buildMatrix,
@@ -24,7 +24,7 @@ import {
 import { MatrixGrid } from "./MatrixGrid";
 import { EdgePlaces } from "./ModulePlaces";
 import type { ModulesInfo } from "./types";
-import { ViewSwitch } from "./ViewSwitch";
+import { UnitSwitch, ViewSwitch } from "./ViewSwitch";
 import styles from "./Matrix.module.css";
 
 /** The next filled cell from `from` in the direction of a cursor key, `null` at the edge. */
@@ -229,7 +229,10 @@ function useMatrix() {
 function Summary(props: { model: MatrixModel; cycles: number }) {
   return (
     <p class={styles.summary}>
-      {t(I18N_KEYS.GRAPH_MATRIX_SUMMARY, summaryOf(props.model, props.cycles))}
+      {t(
+        filesWanted() ? I18N_KEYS.GRAPH_FILES_MATRIX_SUMMARY : I18N_KEYS.GRAPH_MATRIX_SUMMARY,
+        summaryOf(props.model, props.cycles),
+      )}
     </p>
   );
 }
@@ -248,6 +251,7 @@ function Bar(props: { state: ReturnType<typeof useMatrix> }) {
   return (
     <div class={styles.bar}>
       <ViewSwitch view={VIEW.matrix} matrixPossible onView={setGraphView} />
+      <UnitSwitch />
       <CheckboxLabel class={styles.check} checked={state.grouped()} onChange={state.setGrouped}>
         {t(I18N_KEYS.GRAPH_MATRIX_GROUP)}
       </CheckboxLabel>
@@ -316,6 +320,9 @@ function Scroller(props: { state: ReturnType<typeof useMatrix>; collapsible: boo
   );
 }
 
+/** The text that says how many rows the limit leaves out: modules or files. */
+const moreKey = () => (filesWanted() ? I18N_KEYS.GRAPH_FILES_MORE : I18N_KEYS.GRAPH_MODULES_MORE);
+
 /** The matrix view of the dependencies page (ADR 0192, mock 78): the grid with its bar and legend,
  * and the panel of the selected relation. */
 export function MatrixScreen(props: { project: number }) {
@@ -330,9 +337,7 @@ export function MatrixScreen(props: { project: number }) {
         <Scroller state={state} collapsible={collapsible()} />
         <Legend />
         <Show when={(modulesInfo()?.modules_more ?? 0) > 0}>
-          <p class={styles.more}>
-            {t(I18N_KEYS.GRAPH_MODULES_MORE, { count: modulesInfo()?.modules_more ?? 0 })}
-          </p>
+          <p class={styles.more}>{t(moreKey(), { count: modulesInfo()?.modules_more ?? 0 })}</p>
         </Show>
       </div>
       <Show when={modulesInfo()}>

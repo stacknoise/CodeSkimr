@@ -108,6 +108,7 @@ fn check_graph(graph: &Graph) -> Result<(), ConfigError> {
     positive(keys::GRAPH_ROW_BOXES, graph.row_boxes)?;
     positive(keys::GRAPH_RISK_MAX, graph.risk_max)?;
     positive(keys::GRAPH_MAX_MODULES, graph.max_modules)?;
+    positive(keys::GRAPH_MAX_FILES, graph.max_files)?;
     positive(keys::GRAPH_MAX_PLACES, graph.max_places)?;
     positive(keys::GRAPH_SUGGEST_MAX_LAYERS, graph.suggest_max_layers)
 }

@@ -43,6 +43,8 @@ The matrix is a table with the same modules as rows and as columns. A row uses a
 
 A click (or the cursor keys) selects a cell; the panel at the right names the two modules, the number of uses, the number in the opposite direction, whether the relation is allowed, part of a cycle or a violation, and the layers, and lists the places in the code. "Group by layers" can be switched off, the search field marks the matching modules and dims the others, and "Copy as Markdown" copies the table. A line under the heading counts modules, relations, violations and cycles, and the panel lists every violation of the layers as a button that selects its cell. From 60 modules on, a press on the name of a layer folds it away; a button above the table shows it again. The matrix draws the modules of the level "Modules" and, like it, at most `graph.max_modules` of them.
 
+The dropdown "Level" next to the switch "View" lets the matrix and the bundled view draw **files** instead of modules. A file stands in the layer of its module; a dependency is the number of references from one file to another. At most `graph.max_files` files are drawn (the most referenced stay), cycles and violations count all files. The places in the code of a relation between two files are not listed yet; on the level "Modules" they are.
+
 ## Bundled edges
 
 The third entry of the switch "View" shows the **bundled edges** (ADR 0193), for the level "Modules". The modules stand on a circle, grouped by layer with an arc for each layer. A line is a dependency between two modules; lines with a similar path run as one strand through the middle, so a large project does not turn into a tangle. The slider "Smoothing of the bundles" goes from loose lines to tight strands.

@@ -683,6 +683,8 @@ pub struct Graph {
     pub risk_max: u32,
     /// Most modules the module map draws and lists.
     pub max_modules: u32,
+    /// Most files the file level of the matrix and the bundled view draws (ADR 0193).
+    pub max_files: u32,
     /// Most places of one dependency between modules that are listed.
     pub max_places: u32,
     /// Most layers that a suggestion from the dependencies proposes (ADR 0145).
