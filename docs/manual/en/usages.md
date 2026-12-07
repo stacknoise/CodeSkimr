@@ -35,11 +35,11 @@ Places that use a symbol only over a [bridge rule](bridges.md) are listed in a s
 
 CodeSkimr finds usages in two ways. **Level 1** resolves names without type information: fast, needs nothing installed, but it can miss usages and can include wrong ones. **Level 2** takes the result of the language's own tool, which knows the types ([Language indexers](indexers.md)). Every hit says which one produced it:
 
-| Pill | Meaning |
-|---|---|
-| **verified** | level 2 produced it; it is as reliable as the language tool |
-| **unchecked** | found by name only; **not** checked by a compiler or indexer, may be wrong |
-| **presumed** | level 1 itself is unsure (several symbols fit, or the call goes through an interface); an unchecked hit of lower value |
+| Pill          | Meaning                                                                                                                |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **verified**  | level 2 produced it; it is as reliable as the language tool                                                            |
+| **unchecked** | found by name only; **not** checked by a compiler or indexer, may be wrong                                             |
+| **presumed**  | level 1 itself is unsure (several symbols fit, or the call goes through an interface); an unchecked hit of lower value |
 
 Verified hits come first. The side panel counts the three apart ("N places verified, M unchecked, K of them presumed").
 

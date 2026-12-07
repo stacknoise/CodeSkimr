@@ -372,9 +372,9 @@ pub const TAR_FIELD_PADDING: &[char] = &['\0', ' '];
 // ---- The egress proxy and the internal network of a run (ADR 0138, amendment of 2026-12-04) ----
 
 /// The image of the egress proxy, pinned by digest (`codeskimr_egress`, published from this
-/// repository by the workflow `egress-image`). The digest is taken over from the run of that
-/// workflow; until it is, no such image exists and a filtered run reports the image as missing.
-pub const EGRESS_PROXY_IMAGE: &str = "ghcr.io/stacknoise/codeskimr-egress@sha256:0000000000000000000000000000000000000000000000000000000000000000";
+/// repository by the workflow `egress-image`). The digest is the one of the run of that workflow
+/// on 2026-12-07 (commit 3f6c5b327e35, with a provenance attestation, `gh attestation verify`).
+pub const EGRESS_PROXY_IMAGE: &str = "ghcr.io/stacknoise/codeskimr-egress@sha256:c523c4d84b4652f33ba13970a0b2331eb9de5221be06e0bbb643e1367a6038fd";
 /// The program of the proxy in its image.
 pub const EGRESS_PROXY_PROGRAM: &str = "/codeskimr-egress-proxy";
 /// Option of the proxy: where it listens.

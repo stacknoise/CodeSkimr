@@ -10,13 +10,13 @@ Four numbers (symbols, usages, symbols without a usage, functions above the comp
 
 ## The rankings
 
-| Tab | Shows | Sorted by |
-|---|---|---|
-| Most used | types and functions that others use | certain usages (or all, the upper bound) |
-| No usage found | symbols for which the scan found no usage | assessment, then file and name |
-| Complexity | functions and methods | cyclomatic complexity |
-| Size | types and functions | lines of code |
-| Coupling | types and functions that have the value (in practice types) | how many others they depend on (Ce) |
+| Tab            | Shows                                                       | Sorted by                                |
+| -------------- | ----------------------------------------------------------- | ---------------------------------------- |
+| Most used      | types and functions that others use                         | certain usages (or all, the upper bound) |
+| No usage found | symbols for which the scan found no usage                   | assessment, then file and name           |
+| Complexity     | functions and methods                                       | cyclomatic complexity                    |
+| Size           | types and functions                                         | lines of code                            |
+| Coupling       | types and functions that have the value (in practice types) | how many others they depend on (Ce)      |
 
 Filters: kind (all, types, functions; not on the complexity tab, which holds functions only) and language. "Show all" on a card of types opens the ranking cut to types. Select a row and the panel at the right shows its numbers. `Enter` or a double click opens the symbol in the explorer, `U` shows its usages, the arrow keys move the selection.
 
