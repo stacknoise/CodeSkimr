@@ -65,3 +65,30 @@ pub const THINK_CLOSE: &str = "</think>";
 
 /// `stop_reason` of an answer of Anthropic that stopped because `max_tokens` was reached.
 pub const STOP_MAX_TOKENS: &str = "max_tokens";
+
+/// The content type of an answer that arrives in parts (server-sent events).
+pub const CONTENT_TYPE_EVENTS: &str = "text/event-stream";
+/// The prefix of a line of an event that carries data.
+pub const DATA_PREFIX: &str = "data:";
+/// The data of the last event of a local model.
+pub const DATA_DONE: &str = "[DONE]";
+/// The byte that ends a line.
+pub const LINE_END: u8 = b'\n';
+/// The byte that may stand in front of a line end.
+pub const LINE_RETURN: u8 = b'\r';
+/// Most bytes that are read of an answer that arrives in parts.
+pub const MAX_STREAM_BYTES: usize = 4_194_304;
+/// Longest time one answer may take, however long it keeps sending, in seconds (one hour).
+pub const STREAM_TOTAL_SECONDS: u64 = 3600;
+/// Type of the event of Anthropic that opens a message.
+pub const EVENT_MESSAGE_START: &str = "message_start";
+/// Type of the event of Anthropic that carries a piece of the text.
+pub const EVENT_BLOCK_DELTA: &str = "content_block_delta";
+/// Type of the event of Anthropic that carries the reason to stop.
+pub const EVENT_MESSAGE_DELTA: &str = "message_delta";
+/// Type of the event of Anthropic that ends a message.
+pub const EVENT_MESSAGE_STOP: &str = "message_stop";
+/// Type of the event of Anthropic that reports a failure.
+pub const EVENT_ERROR: &str = "error";
+/// Type of the error of Anthropic that says the service is overloaded.
+pub const ERROR_OVERLOADED: &str = "overloaded_error";
