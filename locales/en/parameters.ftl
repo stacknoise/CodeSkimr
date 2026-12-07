@@ -58,6 +58,7 @@ parameter-graph-row-boxes = Most boxes in one line of a row. A longer row wraps 
 parameter-graph-risk-min-incoming = A module counts as a risk when at least this many places use it and it depends on a less stable module. A higher value reports only the most used modules.
 parameter-graph-risk-instability-gap = How much less stable the module it depends on must be before it counts as a risk. 100 means 0.10 on the scale from 0 to 1; a higher value reports fewer risks.
 parameter-graph-risk-max = Most risks the tab Modules lists, the most used first.
+parameter-graph-max-files = Most files the file level of the matrix and the bundled view draws, the most referenced first. The rest is counted. Cycles and violations are always found among all files.
 parameter-graph-max-modules = Most modules the tab Modules draws and lists, the most referenced first. The rest is counted. Cycles and risks are always found among all modules.
 parameter-graph-suggest-max-layers = Most layers that "Suggest layers" proposes. If the dependencies make more levels, the adjacent layers with the fewest references between them merge.
 parameter-graph-max-places = Most places of one dependency between two modules that are listed. The total is still counted.

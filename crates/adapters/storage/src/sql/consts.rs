@@ -468,6 +468,20 @@ pub const REFERENCE_PLACES: &str = "SELECT f.path, r.start_line, r.start_column,
     JOIN symbols b ON b.snapshot_id = r.snapshot_id AND b.id = r.to_symbol \
     WHERE r.snapshot_id = ?1 AND r.kind <> ?2 AND r.confidence = ?3 \
     ORDER BY f.path, r.start_line, r.start_column, r.end_line, r.end_column, r.from_symbol, r.id";
+/// The references between two different files, counted per pair: snapshot, test kind, confidence.
+pub const FILE_EDGES: &str = "SELECT fa.path, fb.path, COUNT(*) FROM snapshot_references r \
+    JOIN files fa ON fa.snapshot_id = r.snapshot_id AND fa.id = r.file_id \
+    JOIN symbols b ON b.snapshot_id = r.snapshot_id AND b.id = r.to_symbol \
+    JOIN files fb ON fb.snapshot_id = r.snapshot_id AND fb.id = b.file_id \
+    WHERE r.snapshot_id = ?1 AND r.kind <> ?2 AND r.confidence = ?3 AND fa.id <> fb.id \
+    GROUP BY fa.id, fb.id ORDER BY fa.path, fb.path";
+/// The top-level symbols of every file (no parent, or a namespace or module as parent), without namespaces, modules and the symbol that is named
+/// like the file: snapshot, namespace label, module label.
+pub const FILE_OWNERS: &str = "SELECT f.path, s.qualified_name FROM files f \
+    JOIN symbols s ON s.snapshot_id = f.snapshot_id AND s.file_id = f.id \
+    LEFT JOIN symbols p ON p.snapshot_id = s.snapshot_id AND p.id = s.parent_id \
+    WHERE f.snapshot_id = ?1 AND s.qualified_name <> f.path AND s.kind NOT IN (?2, ?3) \
+    AND (p.id IS NULL OR p.kind IN (?2, ?3)) ORDER BY f.path, s.qualified_name";
 /// Adds a layer graph edge: snapshot, from, to, count, violates, in cycle.
 pub const EDGE_INSERT: &str = "INSERT INTO layer_graph \
     (snapshot_id, from_layer, to_layer, edge_count, violates_layering, in_cycle) \

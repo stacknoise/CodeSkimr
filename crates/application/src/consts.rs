@@ -565,3 +565,7 @@ pub const MEMBER_KINDS: [codeskimr_domain::SymbolKind; 5] = [
 pub const RUN_PROJECT_FOLDER: &str = "project";
 /// Folder for the index below the work folder of a container run.
 pub const RUN_OUTPUT_FOLDER: &str = "output";
+
+/// Prefix of the names the files get in the graph that finds the rings of files: the numbers of
+/// the files, because a path may hold characters that a name does not.
+pub const RING_NODE: &str = "f";

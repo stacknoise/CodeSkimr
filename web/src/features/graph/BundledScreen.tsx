@@ -18,10 +18,10 @@ import {
   BUNDLE_STRONGEST,
   BUNDLE_WIDTH,
 } from "./consts";
-import { graphData, modulesInfo, setGraphView } from "./graph";
+import { filesWanted, graphData, modulesInfo, setGraphView } from "./graph";
 import { modulesPanelWidth } from "./layout";
 import { buildMatrix, filledCells, summaryOf, type MatrixCell, type MatrixModel } from "./matrix";
-import { ViewSwitch } from "./ViewSwitch";
+import { UnitSwitch, ViewSwitch } from "./ViewSwitch";
 import { VIEW } from "./consts";
 import styles from "./Bundled.module.css";
 
@@ -237,6 +237,7 @@ function Bar(props: {
   return (
     <div class={styles.bar}>
       <ViewSwitch view={VIEW.bundled} matrixPossible pictureOk={false} onView={setGraphView} />
+      <UnitSwitch />
       <CheckboxLabel class={styles.check} checked={props.only} onChange={props.onOnly}>
         {t(I18N_KEYS.GRAPH_BUNDLED_ONLY_VIOLATIONS)}
       </CheckboxLabel>
@@ -302,9 +303,23 @@ function MoreNote() {
   return (
     <Show when={(modulesInfo()?.modules_more ?? 0) > 0}>
       <p class={styles.more}>
-        {t(I18N_KEYS.GRAPH_MODULES_MORE, { count: modulesInfo()?.modules_more ?? 0 })}
+        {t(filesWanted() ? I18N_KEYS.GRAPH_FILES_MORE : I18N_KEYS.GRAPH_MODULES_MORE, {
+          count: modulesInfo()?.modules_more ?? 0,
+        })}
       </p>
     </Show>
+  );
+}
+
+/** The line under the bar: how many modules (or files), relations and violations the picture has. */
+function Summary(props: { model: MatrixModel }) {
+  return (
+    <p class={styles.summary}>
+      {t(
+        filesWanted() ? I18N_KEYS.GRAPH_FILES_BUNDLED_SUMMARY : I18N_KEYS.GRAPH_BUNDLED_SUMMARY,
+        summaryOf(props.model, 0),
+      )}
+    </p>
   );
 }
 
@@ -327,7 +342,7 @@ export function BundledScreen() {
           strength={strength()}
           onStrength={setStrength}
         />
-        <p class={styles.summary}>{t(I18N_KEYS.GRAPH_BUNDLED_SUMMARY, summaryOf(model(), 0))}</p>
+        <Summary model={model()} />
         <div class={styles.scroll}>
           <Picture
             circle={circle()}

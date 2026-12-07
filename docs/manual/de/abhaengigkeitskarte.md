@@ -49,6 +49,8 @@ Ein Klick (oder die Pfeiltasten) wählt ein Feld; die Seitenleiste nennt die bei
 
 **Fokus.** Ein Klick auf den Namen eines Moduls im Kopf, oder der Knopf „Fokus auf …“ im Seitenfenster, zeigt nur dieses Modul, die Module, die es nutzt, und die Module, die es nutzen (höchstens 40, die stärksten zuerst). Die Übersicht zeigt dann die ganze Matrix mit der Lage des Moduls. „Ganze Matrix zeigen“ geht zurück.
 
+Das Auswahlfeld „Ebene“ neben dem Umschalter „Ansicht“ lässt die Matrix und die gebündelte Ansicht **Dateien** statt Module zeichnen. Eine Datei steht in der Schicht ihres Moduls; eine Abhängigkeit ist die Zahl der Verweise von einer Datei auf eine andere. Gezeichnet werden höchstens `graph.max_files` Dateien (die am meisten verwendeten bleiben), Zyklen und Verstöße zählen alle Dateien. Die Stellen im Code einer Beziehung zwischen zwei Dateien werden noch nicht aufgelistet; auf der Ebene „Module“ gibt es sie.
+
 ## Gebündelte Kanten
 
 Der dritte Eintrag des Umschalters „Ansicht“ zeigt die **gebündelten Kanten** (ADR 0193), für die Ebene „Module“. Die Module stehen auf einem Kreis, nach Schichten gruppiert, mit einem Bogen je Schicht. Eine Linie ist eine Abhängigkeit zwischen zwei Modulen; Linien mit ähnlichem Weg laufen als Strang durch die Mitte, damit ein großes Projekt nicht zum Knäuel wird. Der Regler „Glättung der Bündel“ geht von lockeren Linien bis zu festen Strängen.

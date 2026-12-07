@@ -104,7 +104,9 @@ pub use query::{
     CodeIndex, CodeSpan, FileHit, MemberRef, ScanEntry, SearchHit, StepTime, SymbolDetail,
     SymbolKey, TypeFocus, TypeNeighbour,
 };
-pub use references::{ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites};
+pub use references::{
+    FileEdge, FileOwner, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites,
+};
 pub use report::{
     LanguageLine, LanguageOutcome, LastScan, Level2Report, ReportWrite, ScanReport, ScanReportStore,
 };

@@ -4,14 +4,26 @@ import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
 import {
   DEPTH_ALL,
+  FILES_COMMAND,
   GRAPH_COMMAND,
   LEVEL,
   SYMBOL_NOT_FOUND,
   MODULES_COMMAND,
   PLACES_COMMAND,
+  UNIT,
   VIEW,
 } from "./consts";
-import type { GraphData, Level, ModuleEdge, ModulesData, ModulesInfo, PlacesData } from "./types";
+import { filesAsModules } from "./files";
+import type {
+  FilesData,
+  GraphData,
+  Level,
+  ModuleEdge,
+  ModulesData,
+  ModulesInfo,
+  PlacesData,
+  Unit,
+} from "./types";
 
 const [data, setData] = createSignal<GraphData | null>(null);
 const [failed, setFailed] = createSignal(false);
@@ -19,6 +31,7 @@ const [failureCode, setFailureCode] = createSignal<ErrorCode | null>(null);
 const [modules, setModules] = createSignal<ModulesInfo | null>(null);
 const [level, setLevel] = createSignal<Level>(LEVEL.layers);
 const [view, setView] = createSignal<string>(VIEW.map);
+const [unit, setUnit] = createSignal<Unit>(UNIT.modules);
 const [depth, setDepth] = createSignal(DEPTH_ALL);
 const [focus, setFocus] = createSignal<number | null>(null);
 const [namespace, setNamespace] = createSignal<string | null>(null);
@@ -60,6 +73,12 @@ export function setGraphLevel(next: Level): void {
 export const graphView = view;
 /** Chooses the picture; the matrix is drawn for the level "modules" only. */
 export const setGraphView = setView;
+/** What the rows of the matrix and the bundled view stand for (ADR 0193, point 7). */
+export const graphUnit = unit;
+/** Chooses modules or files; the next load asks for it. */
+export const setGraphUnit = setUnit;
+/** Whether the picture now asks for the files: the matrix or the bundled view on the file level. */
+export const filesWanted = () => view() !== VIEW.map && unit() === UNIT.files;
 /** How many segments of a namespace name stay on the namespace level; 0 keeps them all. */
 export const graphDepth = depth;
 /** Chooses the depth; the next load asks for it. */
@@ -93,8 +112,12 @@ async function loadLevel(project: number) {
 
 /** The map and the numbers of the level "modules". */
 async function loadModules(project: number) {
-  const answer = await runCommand<ModulesData>(MODULES_COMMAND, { project, depth: depth() });
-  return { map: { ...answer, focus: null, unresolved: [], probable: [] }, modules: answer };
+  const [answer, files] = await Promise.all([
+    runCommand<ModulesData>(MODULES_COMMAND, { project, depth: depth() }),
+    filesWanted() ? runCommand<FilesData>(FILES_COMMAND, { project, depth: depth() }) : null,
+  ]);
+  const shown = files === null ? answer : filesAsModules(answer, files);
+  return { map: { ...shown, focus: null, unresolved: [], probable: [] }, modules: shown };
 }
 
 /** The places of a dependency between two modules, merged to the depth of the map. */
@@ -143,6 +166,7 @@ export function resetGraph(): void {
   setModules(null);
   setFocus(null);
   setNamespace(null);
+  setUnit(UNIT.modules);
   setLevel((chosen) => (chosen === LEVEL.types ? LEVEL.layers : chosen));
   setFailed(false);
 }

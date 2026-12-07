@@ -3,7 +3,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
 import { HALF, MATRIX_COLLAPSE_FROM, MATRIX_OVERVIEW_FROM, MATRIX_VARS, PERCENT } from "./consts";
-import { modulesInfo } from "./graph";
+import { filesWanted, modulesInfo } from "./graph";
 import { summaryOf, type MatrixCell, type MatrixModel } from "./matrix";
 import { MatrixBar } from "./MatrixBar";
 import { MatrixGrid } from "./MatrixGrid";
@@ -36,7 +36,10 @@ function Legend() {
 function Summary(props: { model: MatrixModel; cycles: number }) {
   return (
     <p class={styles.summary}>
-      {t(I18N_KEYS.GRAPH_MATRIX_SUMMARY, summaryOf(props.model, props.cycles))}
+      {t(
+        filesWanted() ? I18N_KEYS.GRAPH_FILES_MATRIX_SUMMARY : I18N_KEYS.GRAPH_MATRIX_SUMMARY,
+        summaryOf(props.model, props.cycles),
+      )}
     </p>
   );
 }
@@ -194,7 +197,9 @@ export function MatrixScreen(props: { project: number }) {
         <Legend />
         <Show when={(modulesInfo()?.modules_more ?? 0) > 0}>
           <p class={styles.more}>
-            {t(I18N_KEYS.GRAPH_MODULES_MORE, { count: modulesInfo()?.modules_more ?? 0 })}
+            {t(filesWanted() ? I18N_KEYS.GRAPH_FILES_MORE : I18N_KEYS.GRAPH_MODULES_MORE, {
+              count: modulesInfo()?.modules_more ?? 0,
+            })}
           </p>
         </Show>
       </div>
