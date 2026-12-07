@@ -36,10 +36,33 @@ export const GEOMETRY = {
   labelWidth: 220,
   labelHeight: 20,
   tail: 32,
+  framePad: 40,
+  frameLevels: 3,
+  frameTab: 36,
 } as const;
 
 /** The two kinds of row of the diagram. */
 export const STEP = { call: "call", back: "back" } as const;
+
+/** The kinds of frame around calls: a loop, the way of a branch whose condition holds, the other
+ * way. */
+export const FRAME = { loop: "loop", then: "if", otherwise: "else" } as const;
+/** The words in the corner of a frame. */
+export const FRAME_LABEL = {
+  [FRAME.loop]: I18N_KEYS.SEQUENCE_FRAME_LOOP,
+  [FRAME.then]: I18N_KEYS.SEQUENCE_FRAME_IF,
+  [FRAME.otherwise]: I18N_KEYS.SEQUENCE_FRAME_ELSE,
+} as const;
+/** How many functions of a picture are read for their frames. */
+export const FRAME_FUNCTIONS = 24;
+/** The two ways out of a decision or a loop in a flow. */
+export const WAY = { yes: "yes", no: "no", back: "back" } as const;
+/** The kinds of node of a flow that open a frame. */
+export const KIND = { loop: "loop", decision: "decision" } as const;
+/** The code of the refusal when the right to read source is missing. */
+export const DENIED = "AUTH-401";
+/** The index that no node has. */
+export const NONE = -1;
 
 /** Two, for halves. */
 export const TWICE = 2;
@@ -63,6 +86,8 @@ export const MERMAID = {
   presumed: "--)",
   back: "-->>",
   backText: "return",
+  close: "end",
+  block: { loop: "loop repeat", if: "opt if", else: "opt else" },
   indent: "  ",
   colon: ": ",
   lineEnd: "\n",

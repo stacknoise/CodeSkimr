@@ -164,3 +164,44 @@ fn the_calls_stop_at_the_limit_and_the_answer_counts_what_was_cut() {
     assert_eq!(shown["calls"].as_array().unwrap().len(), 200);
     assert_eq!(shown["cut"], 10);
 }
+
+/// A method with a loop and a branch that each call a helper; the helper calls stand on lines 9
+/// and 13 of the file.
+const CYCLE: &str = "namespace Demo;\n\npublic class Cycle\n{\n    public void Each(int[] items)\n    {\n        foreach (var item in items)\n        {\n            Leaf();\n        }\n        if (items.Length > 0)\n        {\n            Leaf();\n        }\n    }\n\n    public void Leaf()\n    {\n    }\n}\n";
+
+#[test]
+fn the_lines_of_the_calls_are_counted_like_the_lines_of_the_flow_nodes() {
+    let fixture = Fixture::new();
+    fs::write(fixture.root.path().join("app/Cycle.cs"), CYCLE).unwrap();
+    let project = added(&fixture);
+    let each = member_of(&fixture, project, "Cycle", "Each");
+    let shown = sequence(&fixture, project, &each).unwrap();
+    let call_lines: Vec<u64> = shown["calls"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|call| call["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(call_lines, [9, 13]);
+    let explained = fixture
+        .call(
+            "symbols.explain",
+            json!({ "project": project, "symbol": each }),
+        )
+        .unwrap();
+    let nodes = explained["flow"]["nodes"].as_array().unwrap();
+    let step_lines: Vec<u64> = nodes
+        .iter()
+        .filter(|node| node["kind"] == "step")
+        .map(|node| node["first_line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(step_lines, call_lines, "{explained}");
+    let kinds: Vec<&str> = nodes
+        .iter()
+        .map(|node| node["kind"].as_str().unwrap())
+        .collect();
+    assert!(
+        kinds.contains(&"loop") && kinds.contains(&"decision"),
+        "{kinds:?}"
+    );
+}

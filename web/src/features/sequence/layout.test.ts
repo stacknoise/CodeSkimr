@@ -18,16 +18,18 @@ function call(
   to: number,
   name: string,
   probable = false,
+  caller = 1,
+  line = number,
 ): CallOut {
   return {
     number,
     depth,
     from,
     to,
-    caller: at(1, "A.Start"),
+    caller: at(caller, "A.Start"),
     callee: at(10 + number, name),
     path: "a.cs",
-    line: number,
+    line,
     confidence: probable ? "probable" : "certain",
     verified: false,
     candidates: probable ? [at(99, "B.X"), at(98, "C.X")] : [],
@@ -86,10 +88,90 @@ describe("place", () => {
   });
 });
 
+describe("frames", () => {
+  it("puts a frame around the calls on the lines of a loop, down to the return of the last one", () => {
+    const frames = new Map([[1, [{ kind: "loop" as const, first: 1, last: 1 }]]]);
+    const placed = place(ANSWER, SHOW.all, frames);
+    expect(placed.frames).toHaveLength(1);
+    const frame = placed.frames[0]!;
+    expect(frame.kind).toBe("loop");
+    expect(frame.y).toBeLessThan(placed.calls[0]!.y);
+    expect(frame.y + frame.height).toBeGreaterThan(placed.returns[0]!.y);
+    expect(frame.y + frame.height).toBeLessThan(placed.calls[2]!.y);
+  });
+
+  it("has no frame for a function without a flow", () => {
+    expect(place(ANSWER, SHOW.all).frames).toHaveLength(0);
+  });
+});
+
+describe("nested frames and the same callee", () => {
+  const two: SequenceAnswer = {
+    ...ANSWER,
+    calls: [
+      call(1, 1, 0, 1, "Shop.B.Get", false, 1, 5),
+      call(2, 1, 0, 1, "Shop.B.Get", false, 1, 6),
+    ],
+  };
+
+  it("draws a frame for the if inside the loop, and the loop around both calls", () => {
+    const frames = new Map([
+      [
+        1,
+        [
+          { kind: "loop" as const, first: 4, last: 7 },
+          { kind: "if" as const, first: 6, last: 6 },
+        ],
+      ],
+    ]);
+    const placed = place(two, SHOW.all, frames);
+    const loop = placed.frames.find((one) => one.kind === "loop")!;
+    const inner = placed.frames.find((one) => one.kind === "if")!;
+    expect(loop.y).toBeLessThan(inner.y);
+    expect(loop.y + loop.height).toBeGreaterThanOrEqual(inner.y + inner.height);
+    expect(loop.x).toBeLessThanOrEqual(inner.x);
+    expect(inner.y).toBeGreaterThan(placed.calls[0]!.y);
+    const text = mermaidOf(two, SHOW.all, frames)
+      .split("\n")
+      .map((line) => line.trim());
+    expect(text.filter((line) => line === "end")).toHaveLength(2);
+    expect(text.indexOf("loop repeat")).toBeLessThan(text.indexOf("opt if"));
+    expect(text.lastIndexOf("end")).toBe(text.length - 1);
+  });
+
+  it("frames a callee only under the walk whose function has the frame", () => {
+    const answer: SequenceAnswer = {
+      ...ANSWER,
+      calls: [
+        call(1, 1, 0, 1, "Shop.B.Get", false, 1, 1),
+        call(2, 2, 1, 2, "Shop.C.Send", false, 11, 10),
+        call(3, 1, 0, 2, "Shop.C.Send", false, 1, 2),
+      ],
+    };
+    const frames = new Map([[11, [{ kind: "loop" as const, first: 10, last: 10 }]]]);
+    const placed = place(answer, SHOW.all, frames);
+    expect(placed.frames).toHaveLength(1);
+    const frame = placed.frames[0]!;
+    expect(frame.y).toBeLessThan(placed.calls[1]!.y);
+    expect(frame.y + frame.height).toBeLessThan(placed.calls[2]!.y);
+  });
+});
+
 describe("shortName and mermaidOf", () => {
   it("takes the last segment of a qualified name", () => {
     expect(shortName("Shop.B.Get")).toBe("Get");
     expect(shortName("crate::orders::place")).toBe("place");
+  });
+
+  it("wraps the calls of a frame in a Mermaid block", () => {
+    const frames = new Map([[1, [{ kind: "loop" as const, first: 1, last: 1 }]]]);
+    const lines = mermaidOf(ANSWER, SHOW.all, frames).split("\n");
+    const open = lines.findIndex((line) => line.trim() === "loop repeat");
+    const close = lines.findIndex((line) => line.trim() === "end");
+    expect(open).toBeGreaterThan(0);
+    expect(close).toBeGreaterThan(open);
+    expect(lines[open + 1]).toContain("P0->>P1: Get");
+    expect(lines[close - 1]).toContain("return");
   });
 
   it("writes a dashed open arrow for a presumed call and a way back for a certain one", () => {

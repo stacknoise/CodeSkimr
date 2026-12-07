@@ -1,4 +1,5 @@
 import { GEOMETRY as G, NAME_SEPARATORS, PROBABLE, SHOW, STEP, TWICE, type Show } from "./consts";
+import { type FrameMap, type PlacedFrame, placeFrames } from "./frameLayout";
 import type { CallOut, Participant, SequenceAnswer } from "./types";
 
 /** An arrow with its place: the lifelines it joins and the row it stands in. */
@@ -44,6 +45,8 @@ export interface Placed {
   returns: PlacedReturn[];
   /** The calls and returns in the order of the rows. */
   steps: Step[];
+  /** The frames of loops and branches around runs of calls. */
+  frames: PlacedFrame[];
   bars: Bar[];
 }
 
@@ -62,6 +65,9 @@ export function shortName(qualified: string): string {
   const parts = qualified.split(NAME_SEPARATORS);
   return parts[parts.length - 1] ?? qualified;
 }
+
+/** No function has frames: the picture without the flows. */
+const NO_FRAMES: FrameMap = new Map();
 
 /** Whether a call gets an arrow back: it goes to another column and it is certain. */
 function answers(one: PlacedCall): boolean {
@@ -119,7 +125,7 @@ function barsOf(calls: PlacedCall[], ends: number[], bottom: number): Bar[] {
 }
 
 /** Gives the columns and the arrows their places. A column no shown call touches is dropped. */
-export function place(answer: SequenceAnswer, show: Show): Placed {
+export function place(answer: SequenceAnswer, show: Show, frames: FrameMap = NO_FRAMES): Placed {
   const calls = shownCalls(answer, show);
   const used = new Set<number>([0]);
   calls.forEach((call) => {
@@ -151,6 +157,7 @@ export function place(answer: SequenceAnswer, show: Show): Placed {
     calls: placed,
     returns: steps.flatMap((step) => (step.kind === STEP.back ? [step.back] : [])),
     steps,
+    frames: placeFrames(placed, ends, frames),
     bars: barsOf(placed, ends, bottom),
   };
 }

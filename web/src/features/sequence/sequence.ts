@@ -1,6 +1,8 @@
 import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import { failed, type Failure } from "../explorer/failure";
+import type { FrameMap } from "./frameLayout";
+import { loadFrames } from "./frameLoad";
 import { COMMAND, DEFAULT_DEPTH, SHOW, type Show } from "./consts";
 import type { SequenceAnswer } from "./types";
 
@@ -9,6 +11,7 @@ const [busy, setBusy] = createSignal(false);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [depth, setDepth] = createSignal(DEFAULT_DEPTH);
 const [show, setShow] = createSignal<Show>(SHOW.all);
+const [frames, setFrames] = createSignal<FrameMap>(new Map());
 const [picked, setPicked] = createSignal<number | null>(null);
 /** Counts the reads, so that the answer of an earlier one is dropped. */
 let latest = 0;
@@ -22,6 +25,8 @@ export const sequenceDepth = depth;
 export const setSequenceDepth = setDepth;
 export const sequenceShow = show;
 export const setSequenceShow = setShow;
+/** The frames of loops and branches, by the function they belong to; empty until they are read. */
+export const sequenceFrames = frames;
 /** The number of the selected call, `null` for none. */
 export const pickedCall = picked;
 export const pickCall = setPicked;
@@ -36,6 +41,11 @@ export async function loadSequence(project: number, symbol: number): Promise<voi
     const read = await runCommand<SequenceAnswer>(COMMAND, { project, symbol, depth: depth() });
     if (mine === latest) {
       setAnswer(read);
+      setFrames(new Map());
+      const found = await loadFrames(project, read);
+      if (mine === latest) {
+        setFrames(found);
+      }
     }
   } catch (error) {
     if (mine === latest) {
