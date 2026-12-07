@@ -9,7 +9,6 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
-use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::ports::ContainerEngine;
 use codeskimr_container::CliEngine;
 
@@ -61,7 +60,13 @@ fn probe(engine: &CliEngine, script: &str) -> String {
         ])
         .collect();
     engine.create(&args).unwrap();
-    engine.start(&name, LIMIT, &CancelToken::new()).unwrap();
+    // Not `start`: it also reads the state of the container, which Podman may not give yet right
+    // after the end of a container that had a network. Wait until it ends, then read its log.
+    engine.start_background(&name).unwrap();
+    let ends = std::time::Instant::now() + LIMIT;
+    while engine.is_running(&name).unwrap() && std::time::Instant::now() < ends {
+        std::thread::sleep(Duration::from_millis(200));
+    }
     engine.logs(&name).unwrap()
 }
 
