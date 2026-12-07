@@ -8,12 +8,19 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use super::consts::EXPLAIN_AI_MAX_PARALLEL;
+use super::consts::{EXPLAIN_AI_MAX_PARALLEL, EXPLAIN_AI_PARTIAL_MAX_BYTES};
 
 /// The requests that run, by the key of their answer.
 #[derive(Debug, Default)]
 pub struct AiInflight {
-    running: Mutex<BTreeMap<String, i64>>,
+    running: Mutex<BTreeMap<String, Running>>,
+}
+
+/// One request that runs.
+#[derive(Debug)]
+struct Running {
+    since: i64,
+    text: String,
 }
 
 /// Why a request is not started.
@@ -36,7 +43,31 @@ impl AiInflight {
     /// When the request for `key` started, in milliseconds since the Unix epoch, if it runs.
     #[must_use]
     pub fn since(&self, key: &str) -> Option<i64> {
-        self.lock().get(key).copied()
+        self.lock().get(key).map(|running| running.since)
+    }
+
+    /// The text of the request for `key` that the provider has written so far, if it runs and
+    /// has written any.
+    #[must_use]
+    pub fn partial(&self, key: &str) -> Option<String> {
+        let text = self.lock().get(key)?.text.clone();
+        (!text.is_empty()).then_some(text)
+    }
+
+    /// Takes over the text so far of the request for `key`, cut at a character boundary below
+    /// `EXPLAIN_AI_PARTIAL_MAX_BYTES`.
+    pub fn set_partial(&self, key: &str, text: &str) {
+        if let Some(running) = self.lock().get_mut(key) {
+            let end = text
+                .char_indices()
+                .map(|(start, letter)| start + letter.len_utf8())
+                .take_while(|end| *end <= EXPLAIN_AI_PARTIAL_MAX_BYTES)
+                .last()
+                .unwrap_or_default();
+            text.get(..end)
+                .unwrap_or_default()
+                .clone_into(&mut running.text);
+        }
     }
 
     /// Takes the place of the request for `key` that starts at `now_ms`.
@@ -47,20 +78,26 @@ impl AiInflight {
     /// server for as long as it waits, so a row of different symbols must not take them all.
     pub fn begin(self: &Arc<Self>, key: &str, now_ms: i64) -> Result<InflightGuard, Refused> {
         let mut running = self.lock();
-        if let Some(started) = running.get(key) {
-            return Err(Refused::Running(*started));
+        if let Some(running) = running.get(key) {
+            return Err(Refused::Running(running.since));
         }
         if running.len() >= EXPLAIN_AI_MAX_PARALLEL {
             return Err(Refused::Full);
         }
-        running.insert(key.to_owned(), now_ms);
+        running.insert(
+            key.to_owned(),
+            Running {
+                since: now_ms,
+                text: String::new(),
+            },
+        );
         Ok(InflightGuard {
             list: Arc::clone(self),
             key: key.to_owned(),
         })
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, BTreeMap<String, i64>> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, BTreeMap<String, Running>> {
         self.running.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
@@ -85,6 +122,20 @@ mod tests {
         drop(first);
         assert_eq!(list.since("k"), None);
         assert!(list.begin("k", 30).is_ok());
+    }
+
+    #[test]
+    fn the_text_so_far_is_kept_for_a_request_that_runs_and_is_cut_at_a_character() {
+        let list = Arc::new(AiInflight::default());
+        assert_eq!(list.partial("k"), None);
+        let _first = list.begin("k", 1).unwrap();
+        assert_eq!(list.partial("k"), None);
+        list.set_partial("k", "It adds");
+        assert_eq!(list.partial("k").as_deref(), Some("It adds"));
+        list.set_partial("k", &"é".repeat(EXPLAIN_AI_PARTIAL_MAX_BYTES));
+        assert!(list.partial("k").unwrap().len() <= EXPLAIN_AI_PARTIAL_MAX_BYTES);
+        list.set_partial("gone", "ignored");
+        assert_eq!(list.partial("gone"), None);
     }
 
     #[test]

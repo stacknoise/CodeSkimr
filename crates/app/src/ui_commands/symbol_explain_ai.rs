@@ -120,6 +120,9 @@ pub struct AiExplainOut {
     /// Since when a request for this very text runs, in milliseconds since the Unix epoch. While it
     /// runs, no second one is started; ask again for the preview to see the answer.
     pub running_since_ms: Option<i64>,
+    /// The text of the explanation that the provider has written so far, while the request runs
+    /// (ADR 0200). It is a part, not the answer: it is never kept.
+    pub partial_text: Option<String>,
     /// The explanation; if the text was sent now or an answer is kept.
     pub text: Option<String>,
     /// The model that wrote it; only if the text was sent.
@@ -174,6 +177,7 @@ impl SymbolExplainAi {
         let (mut out, text) = self.preview_of(principal, input, &settings)?;
         let key = self.cache_key(&out, input)?;
         out.running_since_ms = self.ports.inflight.since(&key);
+        out.partial_text = self.ports.inflight.partial(&key);
         if !input.send {
             self.keep_into(&mut out, &key);
             return Ok(out);
@@ -315,7 +319,12 @@ impl SymbolExplainAi {
             lines = out.lines,
             chars = out.chars
         );
-        let answer = self.ports.provider.explain(settings, &request)?;
+        let answer = self
+            .ports
+            .provider
+            .explain_in_parts(settings, &request, &mut |text| {
+                self.ports.inflight.set_partial(key, text);
+            })?;
         self.ports.cache.put(key, &answer);
         out.sent = true;
         out.cut_off = answer.cut_off;
@@ -345,6 +354,7 @@ fn preview(
         cached: false,
         cut_off: false,
         running_since_ms: None,
+        partial_text: None,
         text: None,
         model: None,
     }
