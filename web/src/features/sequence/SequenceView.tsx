@@ -14,6 +14,8 @@ import { DEPTHS, SHOW_OPTIONS, type Show as ShowChoice } from "./consts";
 import { place, shownCalls } from "./layout";
 import { mermaidOf } from "./mermaid";
 import {
+  canGoBack,
+  goBack,
   loadSequence,
   pickCall,
   pickedCall,
@@ -58,6 +60,19 @@ function Buttons(props: { answer: SequenceAnswer | null }) {
   );
 }
 
+/** The button that goes back over the jumps made from the sequence. */
+function BackButton() {
+  return (
+    <Button
+      disabled={!canGoBack()}
+      title={canGoBack() ? t(I18N_KEYS.SEQUENCE_BACK_TIP) : t(I18N_KEYS.SEQUENCE_BACK_OFF)}
+      onClick={goBack}
+    >
+      {t(I18N_KEYS.SEQUENCE_BACK)}
+    </Button>
+  );
+}
+
 function Choices(props: { answer: SequenceAnswer | null }) {
   return (
     <div class={styles.bar}>
@@ -92,6 +107,7 @@ function Choices(props: { answer: SequenceAnswer | null }) {
           </For>
         </Select>
       </label>
+      <BackButton />
       <Buttons answer={props.answer} />
     </div>
   );

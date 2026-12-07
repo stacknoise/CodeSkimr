@@ -3,7 +3,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { SvgCanvas } from "../../shared/ui/SvgCanvas";
-import { ExplorerLink } from "../explorer/ExplorerLink";
+import { SequenceLink } from "./SequenceLink";
 import {
   CALL_MARK,
   CUT_MARK,
@@ -166,9 +166,9 @@ function Label(props: { one: PlacedCall }) {
       height={G.labelHeight}
     >
       <div class={cx(styles.label, one().self && styles.selfLabel)}>
-        <ExplorerLink place={one().call.callee}>
+        <SequenceLink place={one().call.callee}>
           {shortName(one().call.callee.qualified_name) + CALL_MARK}
-        </ExplorerLink>
+        </SequenceLink>
       </div>
     </foreignObject>
   );
