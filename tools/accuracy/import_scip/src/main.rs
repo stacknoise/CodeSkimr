@@ -70,10 +70,10 @@ struct Imported {
 }
 
 fn import(store: &SqliteStore, job: &Job<'_>) -> Result<Imported, String> {
-    let files = store.latest_files(job.project).map_err(|e| e.to_string())?;
-    let previous = store.latest_index(job.project).map_err(|e| e.to_string())?;
+    let files = store.latest_files(job.project).map_err(|e| chain(&e))?;
+    let previous = store.latest_index(job.project).map_err(|e| chain(&e))?;
     let snapshot = files.first().map(|file| file.snapshot).ok_or("no files")?;
-    let mut index = read_index(job.index, job.max_index_bytes).map_err(|e| e.to_string())?;
+    let mut index = read_index(job.index, job.max_index_bytes).map_err(|e| chain(&e))?;
     let known: HashSet<&RelativePath> = files.iter().map(|file| &file.path).collect();
     convert_columns(&mut index, &mut |path| {
         known.contains(path).then(|| lines(job, path)).flatten()
@@ -92,7 +92,7 @@ fn import(store: &SqliteStore, job: &Job<'_>) -> Result<Imported, String> {
         ..Creation::off()
     };
     let outcome = import_with_creation(&index, &view, job.min_mapped, &creation)
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| chain(&e))?;
     let causes = causes(&index, &files, &previous.symbols, &outcome);
     Ok(Imported {
         snapshot,
@@ -108,8 +108,8 @@ fn replace(
     snapshot: SnapshotId,
     outcome: ImportOutcome,
 ) -> Result<(), String> {
-    let (first, _) = store.next_free_ids(project).map_err(|e| e.to_string())?;
-    let symbol_count = u64::try_from(outcome.symbols.len()).map_err(|e| e.to_string())?;
+    let (first, _) = store.next_free_ids(project).map_err(|e| chain(&e))?;
+    let symbol_count = u64::try_from(outcome.symbols.len()).map_err(|e| chain(&e))?;
     let symbol_first = first;
     let first = first.saturating_add(symbol_count);
     let covered = &outcome.covered;
@@ -131,7 +131,7 @@ fn replace(
     };
     store
         .replace_level2(replacement)
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| chain(&e))?;
     Ok(())
 }
 
@@ -206,9 +206,21 @@ fn report(stats: ImportStats, created: usize, causes: Causes) -> String {
     )
 }
 
+/// The message of an error and of every error behind it, so that a coded storage error also names the database failure.
+fn chain(error: &dyn std::error::Error) -> String {
+    let mut text = error.to_string();
+    let mut source = error.source();
+    while let Some(cause) = source {
+        text.push_str(": ");
+        text.push_str(&cause.to_string());
+        source = cause.source();
+    }
+    text
+}
+
 fn run(args: &[String]) -> Result<String, String> {
     let (database, job) = job_of(args)?;
-    let store = SqliteStore::open(database, NonZeroU32::MIN).map_err(|e| e.to_string())?;
+    let store = SqliteStore::open(database, NonZeroU32::MIN).map_err(|e| chain(&e))?;
     let Imported {
         snapshot,
         outcome,
