@@ -90,8 +90,9 @@ fn unreachable() -> CodedError {
     CodedError::new(ErrorCode::AiProviderUnreachable)
 }
 
-/// Posts the request and reads the answer, calling `on_text` with the text shown so far whenever
-/// a part came.
+/// Posts the request and reads the answer on a small runtime of its own, so it must run on a
+/// thread that may block (the commands of the app do), never inside an async task. `on_text` is
+/// called with the text shown so far whenever a part came.
 ///
 /// # Errors
 /// `XPL-601` if no data comes in time, the connection breaks or ends before the answer is

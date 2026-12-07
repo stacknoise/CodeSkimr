@@ -1,6 +1,6 @@
 # 0200 – The explanation of the AI arrives in parts
 
-Status: proposed. Labels `security-sensitive` (the program reads a long answer from a connection that it does not control, and a new library, `tokio`, comes into the adapter) and `new-dependency` (`tokio` is already in the workspace, but not in this crate). It adds to ADR 0187 and ADR 0199 and changes none of their rules.
+Status: accepted (Anton, 7 December 2026). Labels `security-sensitive` (the program reads a long answer from a connection that it does not control, and a new library, `tokio`, comes into the adapter) and `new-dependency` (`tokio` is already in the workspace, but not in this crate). It adds to ADR 0187 and ADR 0199 and changes none of their rules.
 
 ## Context
 
@@ -18,6 +18,6 @@ A large local model needs minutes for one explanation (ADR 0199). With one answe
 
 ## Consequences
 
-- The text appears within a second of its writing, and a stalled provider is given up after the wait without data, not after the whole time.
+- The text appears about every second (the page looks at the running request that often, it is not pushed), and a stalled provider is given up after the wait without data, not after the whole time.
 - `tokio` joins the crate; the dependency direction (blueprint 4.2) is unchanged because it is no workspace crate.
 - Tests: a stub that sends parts (shown part by part, Anthropic and local), one that goes silent, one that ends early, one that never ends (size limit), and the old stubs with plain JSON (the fall back).
