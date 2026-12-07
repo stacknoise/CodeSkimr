@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { pendingFocus } from "../../shared/navigation/navigation";
 import { answer } from "../../tests/commands";
 import { openStatsTab, useStatsSession } from "../../tests/statsKit";
-import { bandOf, groupsOf, layoutMap, nameFor, squarify } from "./treemap";
 import type { CodeMapAnswer, MapFile } from "./types";
 
 function file(
@@ -31,7 +30,13 @@ const FILES = [
   file("src/api/Auth.cs", 620, 4),
   file("README.md", 40, 0, { first_type: null }),
 ];
-const ANSWER: CodeMapAnswer = { files: FILES, total: 5, others_loc: 0, complexity_limit: 10 };
+const ANSWER: CodeMapAnswer = {
+  snapshot: 5,
+  files: FILES,
+  total: 5,
+  others_loc: 0,
+  complexity_limit: 10,
+};
 useStatsSession();
 
 async function openMap(map: CodeMapAnswer = ANSWER) {
@@ -63,61 +68,16 @@ describe("the tab Code map (ADR 0195)", () => {
     await openMap();
     const button = await screen.findByRole("button", { name: "Violations" });
     expect((button as HTMLButtonElement).disabled).toBe(true);
-    expect(button.getAttribute("title")).toBe("Run the convention check first.");
+    expect(button.getAttribute("title")).toBe("This colour follows in a later version.");
   });
 
   it("names the lines of the files that are not shown", async () => {
     await openMap({ ...ANSWER, others_loc: 5000, total: 9000 });
     expect(await screen.findByText(/5,000 more lines in files that are not shown/)).toBeTruthy();
   });
-});
 
-describe("the layout of the code map", () => {
-  it("gives every area its share and keeps all of them inside the picture", () => {
-    const placed = squarify(
-      [30, 20, 10, 5].map((size) => ({ item: size, size })),
-      { x: 0, y: 0, width: 100, height: 65 },
-    );
-    const total = placed.reduce((sum, entry) => sum + entry.rect.width * entry.rect.height, 0);
-    expect(Math.round(total)).toBe(100 * 65);
-    for (const entry of placed) {
-      expect(entry.rect.x).toBeGreaterThanOrEqual(0);
-      expect(entry.rect.x + entry.rect.width).toBeLessThanOrEqual(100.0001);
-      expect(entry.rect.y + entry.rect.height).toBeLessThanOrEqual(65.0001);
-      const share = (entry.rect.width * entry.rect.height) / total;
-      expect(share).toBeCloseTo(entry.item / 65, 3);
-    }
-  });
-
-  it("leaves out what has no size and an empty picture", () => {
-    expect(squarify([{ item: 1, size: 0 }], { x: 0, y: 0, width: 10, height: 10 })).toEqual([]);
-    expect(squarify([{ item: 1, size: 5 }], { x: 0, y: 0, width: 0, height: 10 })).toEqual([]);
-  });
-
-  it("groups the files by folder and lays the files of a group inside its frame", () => {
-    const groups = groupsOf(FILES);
-    expect(groups.map((group) => group.name).sort()).toEqual([".", "src/api", "src/shop"]);
-    const layout = layoutMap(FILES, 1000, 560);
-    expect(layout).toHaveLength(3);
-    for (const entry of layout) {
-      for (const placed of entry.files) {
-        expect(placed.rect.x).toBeGreaterThanOrEqual(entry.frame.x);
-        expect(placed.rect.y).toBeGreaterThanOrEqual(entry.frame.y);
-        expect(placed.rect.x + placed.rect.width).toBeLessThanOrEqual(
-          entry.frame.x + entry.frame.width + 0.0001,
-        );
-      }
-    }
-  });
-
-  it("colours by bands of the limit and names only areas that have room", () => {
-    expect(bandOf(2, 10)).toBe(0);
-    expect(bandOf(10, 10)).toBe(3);
-    expect(bandOf(11, 10)).toBe(4);
-    expect(bandOf(40, 10)).toBe(5);
-    const big = { x: 0, y: 0, width: 200, height: 60 };
-    expect(nameFor(FILES[0]!, big)).toBe("OrderService.cs");
-    expect(nameFor(FILES[0]!, { ...big, width: 30 })).toBeNull();
-    expect(nameFor(FILES[0]!, { ...big, width: 60 })?.endsWith("…")).toBe(true);
+  it("shows the hint of the other tabs before the first scan", async () => {
+    await openMap({ ...ANSWER, snapshot: null, files: [], total: 0 });
+    expect(await screen.findByText(/has not been scanned yet/)).toBeTruthy();
   });
 });

@@ -31,6 +31,9 @@ function layRow<Item>(
 ): Rect {
   const sum = row.reduce((total, entry) => total + entry.area, 0);
   const wide = free.width >= free.height;
+  if (Math.min(free.width, free.height) <= 0 || sum <= 0) {
+    return free;
+  }
   const thickness = wide ? sum / free.height : sum / free.width;
   let at = wide ? free.y : free.x;
   for (const entry of row) {

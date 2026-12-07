@@ -23,6 +23,8 @@ pub struct MapFile {
 /// The files of the code map, the largest first.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CodeMapRows {
+    /// The id of the newest snapshot; `None` before the first scan.
+    pub snapshot: Option<u64>,
     /// The files, at most the limit.
     pub files: Vec<MapFile>,
     /// How many files the snapshot holds.

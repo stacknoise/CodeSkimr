@@ -19,10 +19,10 @@ impl CodeMapRead for ProjectDb {
         self.read(|conn| {
             load_project(conn, project)?;
             let id = column_int(project.get())?;
-            let (total, lines): (i64, i64) =
+            let (total, lines, snapshot): (i64, i64, Option<i64>) =
                 conn.query_row(sql::CODE_MAP_TOTALS, params![id], |row| {
                     let cols = Cols::new(row);
-                    Ok((cols.take()?, cols.take()?))
+                    Ok((cols.take()?, cols.take()?, cols.take()?))
                 })?;
             let files = conn
                 .prepare_cached(sql::CODE_MAP_FILES)?
@@ -41,6 +41,7 @@ impl CodeMapRead for ProjectDb {
                 .collect::<Result<Vec<_>, _>>()?;
             let shown: u64 = files.iter().map(|file| u64::from(file.loc)).sum();
             Ok(CodeMapRows {
+                snapshot: snapshot.and_then(|latest| u64::try_from(latest).ok()),
                 files,
                 total: small(total),
                 others_loc: u64::try_from(lines).unwrap_or(0).saturating_sub(shown),

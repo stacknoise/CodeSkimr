@@ -153,6 +153,7 @@ export interface MapFile {
 
 /** The answer of `stats.code_map`. */
 export interface CodeMapAnswer {
+  snapshot: number | null;
   files: MapFile[];
   total: number;
   others_loc: number;

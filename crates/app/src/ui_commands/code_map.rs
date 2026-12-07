@@ -44,6 +44,8 @@ pub struct MapFileOut {
 /// The output of `stats.code_map`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct CodeMapOut {
+    /// The id of the newest snapshot; `None` before the first scan.
+    pub snapshot: Option<u64>,
     /// The files, the largest first.
     pub files: Vec<MapFileOut>,
     /// How many files the snapshot holds.
@@ -89,6 +91,7 @@ impl Command for StatsCodeMap {
         let limit = input.limit.unwrap_or(CODE_MAP_LIMIT).min(CODE_MAP_LIMIT);
         let rows = self.ports.code_map.code_map(project, limit)?;
         Ok(CodeMapOut {
+            snapshot: rows.snapshot,
             files: rows
                 .files
                 .into_iter()

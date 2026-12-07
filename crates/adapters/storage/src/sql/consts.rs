@@ -1375,6 +1375,7 @@ pub const CODE_MAP_FILES: &str = "SELECT f.path, f.language, f.loc, COALESCE(m.c
         ON m.file_id = f.id \
     WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
     ORDER BY f.loc DESC, f.path LIMIT ?2";
-/// The number of files and their lines in the newest snapshot of a project: project.
-pub const CODE_MAP_TOTALS: &str = "SELECT COUNT(*), COALESCE(SUM(loc), 0) FROM files \
+/// The number of files, their lines and the id of the newest snapshot of a project: project.
+pub const CODE_MAP_TOTALS: &str = "SELECT COUNT(*), COALESCE(SUM(loc), 0), \
+    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) FROM files \
     WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)";

@@ -16,6 +16,7 @@ import {
   MAP_COLOR,
   ROLE,
 } from "./consts";
+import { baseName } from "./hotGeometry";
 import { codeMapSelected, currentMapFile, openMapFile, selectMapFile } from "./codeMap";
 import { panelWidth } from "./layout";
 import { onSelectKey } from "./selectKey";
@@ -183,7 +184,7 @@ function Details(props: { file: MapFile; limit: number }) {
   const over = () => props.file.complexity > props.limit;
   return (
     <>
-      <SidePanelHead title={props.file.path.split("/").pop() ?? props.file.path} code />
+      <SidePanelHead title={baseName(props.file.path)} code />
       <div class={styles.path}>{props.file.path}</div>
       <div class={styles.stats}>
         <Stat
@@ -239,7 +240,13 @@ export function CodeMapView(props: { answer: CodeMapAnswer }) {
       </div>
       <Show
         when={props.answer.files.length > 0}
-        fallback={<p class={styles.empty}>{t(I18N_KEYS.STATS_MAP_EMPTY)}</p>}
+        fallback={
+          <p class={styles.empty}>
+            {t(
+              props.answer.snapshot === null ? I18N_KEYS.STATS_NO_SCAN : I18N_KEYS.STATS_MAP_EMPTY,
+            )}
+          </p>
+        }
       >
         <div class={styles.split}>
           <div class={styles.card}>
