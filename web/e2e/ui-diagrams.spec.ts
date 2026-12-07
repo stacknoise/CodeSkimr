@@ -5,6 +5,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import type { Page } from "@playwright/test";
 import {
   addLayeredProject,
   expect,
@@ -19,6 +20,7 @@ import {
   startScan,
   submitFolder,
   addScannedProject,
+  type Harness,
 } from "./fixtures";
 
 const SCAN_SETTLE_MS = 1500;
@@ -56,13 +58,23 @@ const SOURCE = [
   "",
 ].join("\n");
 
-inEachTheme("shows the modules as a matrix", async (page, harness, info, theme) => {
-  const row = await addLayeredProject(page, harness, `matrix${theme}`);
+/** Opens the dependencies of a layered project on the level "Modules" in the given view. */
+async function openModuleView(
+  page: Page,
+  harness: Harness,
+  name: string,
+  view: string,
+): Promise<void> {
+  const row = await addLayeredProject(page, harness, name);
   await row.click({ position: { x: 4, y: 4 } });
   await openInExplorer(page);
   await page.getByRole("link", { name: "Dependencies" }).click();
   await page.getByRole("button", { name: "Modules", exact: true }).click();
-  await page.getByLabel("View", { exact: true }).selectOption({ label: "Matrix" });
+  await page.getByLabel("View", { exact: true }).selectOption({ label: view });
+}
+
+inEachTheme("shows the modules as a matrix", async (page, harness, info, theme) => {
+  await openModuleView(page, harness, `matrix${theme}`, "Matrix");
   await expect(page.getByRole("table").first()).toBeVisible({ timeout: SCAN_MS });
   await page
     .getByRole("button", { name: / uses .*: \d+/ })
@@ -72,12 +84,7 @@ inEachTheme("shows the modules as a matrix", async (page, harness, info, theme) 
 });
 
 inEachTheme("shows the modules as bundled edges", async (page, harness, info, theme) => {
-  const row = await addLayeredProject(page, harness, `bundled${theme}`);
-  await row.click({ position: { x: 4, y: 4 } });
-  await openInExplorer(page);
-  await page.getByRole("link", { name: "Dependencies" }).click();
-  await page.getByRole("button", { name: "Modules", exact: true }).click();
-  await page.getByLabel("View", { exact: true }).selectOption({ label: "Bundled" });
+  await openModuleView(page, harness, `bundled${theme}`, "Bundled");
   await expect(page.getByRole("img", { name: /Bundled dependencies/ })).toBeVisible({
     timeout: SCAN_MS,
   });
