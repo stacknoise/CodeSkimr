@@ -250,6 +250,18 @@ fn a_call_of_a_method_of_a_trait_implementation_is_a_use_of_the_method_of_the_tr
 }
 
 #[test]
+fn a_call_in_a_java_index_is_a_use_of_the_called_method_only() {
+    let (files, symbols) = trait_world();
+    let called = "semanticdb maven pkg 1 store/Store#layer_edges().";
+    let documents = vec![document(
+        "src/b.rs",
+        &[definition(&[3, 7, 18], called), usage(&[4, 8, 18], called)],
+    )];
+    let (edges, _) = imported(&files, &symbols, &documents);
+    assert!(edges.iter().all(|(_, to, _)| *to != 2), "{edges:?}");
+}
+
+#[test]
 fn a_trait_of_a_library_does_not_override_a_project_method_of_the_same_name() {
     let (files, mut symbols) = trait_world();
     // A struct `Hash` of the project with a method `hash`, and a trait method that is no trait's.
