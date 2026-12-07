@@ -366,7 +366,7 @@ mod tests {
         ]);
         assert_eq!(found.len(), 2);
         assert_eq!(found[0].candidates.len(), 2);
-        assert!(found[1].candidates.is_empty());
+        assert_eq!(found[1].candidates.len(), 0);
     }
 
     #[test]
@@ -376,7 +376,7 @@ mod tests {
             entry(11, "Demo.Right.Run", Confidence::Certain, 7),
         ]);
         assert_eq!(found.len(), 1);
-        assert!(found[0].candidates.is_empty());
+        assert_eq!(found[0].candidates.len(), 0);
     }
 
     #[test]
