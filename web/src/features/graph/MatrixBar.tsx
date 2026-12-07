@@ -122,7 +122,7 @@ export function MatrixBar(props: { state: MatrixState }) {
   const { state } = props;
   return (
     <div class={styles.bar}>
-      <ViewSwitch view={VIEW.matrix} matrixPossible onView={setGraphView} />
+      <ViewSwitch view={VIEW.matrix} matrixPossible pictureOk={false} onView={setGraphView} />
       <ModeSelect state={state} />
       <ZoomSelect state={state} />
       <Switches state={state} />

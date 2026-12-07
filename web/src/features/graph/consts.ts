@@ -134,7 +134,7 @@ export const KEY = { fit: "f", pan: " ", open: "Enter" } as const;
 export const BUTTON_MIDDLE = 1;
 /** The primary mouse button, and the element a drag must not start on. */
 export const BUTTON_PRIMARY = 0;
-export const BUTTON_TAG = "button";
+export const BUTTON_TAG = 'button, [role="button"]';
 
 /** How many colours the layers cycle through (`--layer-1` to `--layer-N`). */
 export const LAYER_COLORS = 4;
@@ -219,8 +219,14 @@ export const DEFAULT_MODULE_SORT = { column: MODULE_COLUMN.name, direction: "asc
 /** The code of an unknown symbol, which the map gets for a type that a scan removed. */
 export const SYMBOL_NOT_FOUND: ErrorCode = "MCP-202";
 
-/** The two views of the dependencies page: the map and the matrix (ADR 0192). */
-export const VIEW = { map: "map", matrix: "matrix", bundled: "bundled" } as const;
+/** The views of the dependencies page: the map, the matrix, the bundled edges and the picture of the
+ * layers (ADR 0192, ADR 0193, ADR 0196). */
+export const VIEW = {
+  map: "map",
+  matrix: "matrix",
+  bundled: "bundled",
+  picture: "picture",
+} as const;
 /** The steps of the colour ramp of the matrix: a cell with the most uses gets the last one. */
 export const MATRIX_STEPS = 5;
 /** The key of a cell in the matrix, written as the data attribute that the keys move along. */

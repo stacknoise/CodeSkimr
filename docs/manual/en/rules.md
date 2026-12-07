@@ -2,14 +2,6 @@
 
 The screen **Rules** (left bar) checks the architecture rules of your project file `.codeskimr.toml` against the last snapshot and lists their violations. The layers have a screen of their own, **Layers**, in the left bar (the editor of the layers, see [Projects and scan](projects-and-scan.md)).
 
-## The picture of the layers
-
-![The layers as bands with their modules and the arrow between them](../../screenshots/layers-picture/layers-picture-petrol.png)
-
-The screen **Layers** has two views: **List** (the editor) and **Picture**. The picture draws every layer as a band, the outermost on top, with its modules as small boxes (name and number of files) and the layers it may use in the head of the band. Between two bands one arrow shows how many references go from one layer to the other. A grey arrow is allowed. A red arrow breaks the layer rule or a rule of the screen **Rules**; it is drawn beside the bands in between if it skips some. Modules that belong to no layer stand in a dashed column on the right, with dashed arrows to the layers they use; no rule judges them. A cycle between two modules of one layer and a broken rule inside one layer appear as chips under the modules. A cycle that runs through several layers has no chip; it is listed on the tab "Modules" of the dependency map. A break that only the dependency map sees, without a rule, is marked "Presumed" in the side panel.
-
-Pressing a red arrow or a rule chip selects it. The side panel names the two layers, the rule, the number of places and the check, and lists the places as pairs of symbols; a name opens the symbol in the explorer. **Show** switches between all arrows and the violations only; the legend hides a kind of line. The picture is greyed out until the project is scanned and has layers. Only references that are certain are judged, as on the screen Rules.
-
 ## What a rule is
 
 | Rule             | Meaning                                             | In the file                                             |

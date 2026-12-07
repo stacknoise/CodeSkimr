@@ -55,6 +55,14 @@ The third entry of the switch "View" shows the **bundled edges** (ADR 0193), for
 
 Choose a module, in the picture or in the list at the right, and the lines stand out: what it uses, what uses it, and every violation of the layers (red, always visible); the rest is faded. The panel names whom the module uses, who uses it, the number of violations, a cycle, and its strongest relations; a press on one of them chooses the module on the other side. "Only violations" shows just the red lines. The picture is good for the overall shape; for exact numbers use the matrix.
 
+## Picture of the layers
+
+![The layers as bands with their modules and the arrow between them](../../screenshots/layers-picture/layers-picture-petrol.png)
+
+The switch "View" also offers the **picture** of the layers (ADR 0196) on the level "Layers"; on another level the entry is greyed out. Like the map it zooms with the mouse wheel and pans by dragging; "Fit to view" shows it whole again, and the legend sits under the picture. The picture draws every layer as a band, the outermost on top, with its modules as small boxes (name and number of files) and the layers it may use in the head of the band. Between two bands one arrow shows how many references go from one layer to the other. A grey arrow is allowed. A red arrow breaks the layer rule or a rule of the screen **Rules**; it is drawn beside the bands in between if it skips some. Modules that belong to no layer stand in a dashed column on the right, with dashed arrows to the layers they use; no rule judges them. A cycle between two modules of one layer and a broken rule inside one layer appear as chips under the modules. A cycle that runs through several layers has no chip; it is listed on the tab "Modules" of the dependency map. A break that only the dependency map sees, without a rule, is marked "Presumed" in the side panel.
+
+Pressing a red arrow or a rule chip selects it. The side panel names the two layers, the rule, the number of places and the check, and lists the places as pairs of symbols; a name opens the symbol in the explorer. **Show** switches between all arrows and the violations only; the legend hides a kind of line. Until the project is scanned and has layers, the picture says what is missing. Only references that are certain are judged, as on the screen Rules.
+
 ## Known limits
 
 A note under the map says when some imports name a package of the same cargo workspace but no symbol of it (for example because the build generates the symbol), with the number and the packages. The map counts such an import as one dependency on the package as a whole, so the lines are complete, but what is used of the package stays unknown. `get_architecture` and `check_rules` give the same numbers as `unresolved_uses`.

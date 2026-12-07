@@ -88,9 +88,6 @@ layers-suggest-write-off-git = Ein Git-Projekt hat keine Projektdatei, in die ge
 layers-suggest-writing = Speichern und neu scannen …
 
 # Das Bild der Schichten als gestapelte Bänder (ADR 0196, Mock 83).
-layers-picture-view-label = Ansicht
-layers-picture-view-list = Liste
-layers-picture-view-picture = Bild
 layers-picture-off-scan = Für ein Bild muss das Projekt gescannt sein.
 layers-picture-off-layers = Für ein Bild braucht es Schichten. Lege sie zuerst in der Liste fest.
 layers-picture-show-label = Zeigen
