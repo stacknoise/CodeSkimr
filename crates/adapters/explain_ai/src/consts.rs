@@ -92,3 +92,17 @@ pub const EVENT_MESSAGE_STOP: &str = "message_stop";
 pub const EVENT_ERROR: &str = "error";
 /// Type of the error of Anthropic that says the service is overloaded.
 pub const ERROR_OVERLOADED: &str = "overloaded_error";
+/// The key of the type of an event of Anthropic.
+pub const KEY_TYPE: &str = "type";
+/// The key of the message in the first event of Anthropic.
+pub const KEY_MESSAGE: &str = "message";
+/// The key of the name of the model.
+pub const KEY_MODEL: &str = "model";
+/// The key of the change that an event carries.
+pub const KEY_DELTA: &str = "delta";
+/// The key of the piece of text in a change.
+pub const KEY_TEXT: &str = "text";
+/// The key of the reason to stop in a change.
+pub const KEY_STOP_REASON: &str = "stop_reason";
+/// The key of the error in an event that reports a failure.
+pub const KEY_ERROR: &str = "error";

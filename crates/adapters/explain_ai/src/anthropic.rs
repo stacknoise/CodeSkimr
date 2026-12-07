@@ -7,11 +7,13 @@ use codeskimr_codes::ErrorCode;
 use reqwest::Url;
 use reqwest::header::{HeaderName, HeaderValue};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::consts::{
     ANTHROPIC_HOST, ANTHROPIC_KEY_HEADER, ANTHROPIC_PATH, ANTHROPIC_VERSION,
     ANTHROPIC_VERSION_HEADER, ERROR_OVERLOADED, EVENT_BLOCK_DELTA, EVENT_ERROR,
-    EVENT_MESSAGE_DELTA, EVENT_MESSAGE_START, EVENT_MESSAGE_STOP, ROLE_USER, STOP_MAX_TOKENS,
+    EVENT_MESSAGE_DELTA, EVENT_MESSAGE_START, EVENT_MESSAGE_STOP, KEY_DELTA, KEY_ERROR,
+    KEY_MESSAGE, KEY_MODEL, KEY_STOP_REASON, KEY_TEXT, KEY_TYPE, ROLE_USER, STOP_MAX_TOKENS,
 };
 use crate::prompt::{self, Message};
 use crate::stream::{self, OnText, Outcome, Parts, Post, Wait};
@@ -42,33 +44,6 @@ struct Block {
     text: Option<String>,
 }
 
-/// One event of an answer that arrives in parts.
-#[derive(Deserialize)]
-struct Event {
-    #[serde(default)]
-    r#type: String,
-    #[serde(default)]
-    message: Option<Reply>,
-    #[serde(default)]
-    delta: Option<Delta>,
-    #[serde(default)]
-    error: Option<Failure>,
-}
-
-#[derive(Deserialize)]
-struct Delta {
-    #[serde(default)]
-    text: Option<String>,
-    #[serde(default)]
-    stop_reason: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct Failure {
-    #[serde(default)]
-    r#type: String,
-}
-
 /// The answer of Anthropic as it arrives in parts.
 #[derive(Default)]
 struct AnthropicParts {
@@ -80,25 +55,23 @@ struct AnthropicParts {
 
 impl Parts for AnthropicParts {
     fn data(&mut self, payload: &str) -> Result<(), CodedError> {
-        let event: Event = serde_json::from_str(payload)
+        let event: Value = serde_json::from_str(payload)
             .map_err(|_| CodedError::new(ErrorCode::AiProviderRefused))?;
-        match event.r#type.as_str() {
-            EVENT_MESSAGE_START => {
-                self.model = event
-                    .message
-                    .map(|message| message.model)
-                    .unwrap_or_default();
+        match text_at(&event, &[KEY_TYPE]) {
+            Some(EVENT_MESSAGE_START) => {
+                text_at(&event, &[KEY_MESSAGE, KEY_MODEL])
+                    .unwrap_or_default()
+                    .clone_into(&mut self.model);
             }
-            EVENT_BLOCK_DELTA => {
-                if let Some(text) = event.delta.and_then(|delta| delta.text) {
-                    self.text.push_str(&text);
-                }
+            Some(EVENT_BLOCK_DELTA) => {
+                self.text
+                    .push_str(text_at(&event, &[KEY_DELTA, KEY_TEXT]).unwrap_or_default());
             }
-            EVENT_MESSAGE_DELTA => {
-                self.stop = event.delta.and_then(|delta| delta.stop_reason);
+            Some(EVENT_MESSAGE_DELTA) => {
+                self.stop = text_at(&event, &[KEY_DELTA, KEY_STOP_REASON]).map(str::to_owned);
             }
-            EVENT_MESSAGE_STOP => self.done = true,
-            EVENT_ERROR => return Err(failure(event.error.as_ref())),
+            Some(EVENT_MESSAGE_STOP) => self.done = true,
+            Some(EVENT_ERROR) => return Err(failure(text_at(&event, &[KEY_ERROR, KEY_TYPE]))),
             _ => {}
         }
         Ok(())
@@ -113,15 +86,20 @@ impl Parts for AnthropicParts {
     }
 }
 
+/// The text that stands at `path` of an event, if there is any.
+fn text_at<'a>(event: &'a Value, path: &[&str]) -> Option<&'a str> {
+    path.iter()
+        .try_fold(event, |value, key| value.get(*key))?
+        .as_str()
+}
+
 /// An overloaded service is worth another try, any other error is a refusal.
-fn failure(error: Option<&Failure>) -> CodedError {
-    CodedError::new(
-        if error.is_some_and(|error| error.r#type == ERROR_OVERLOADED) {
-            ErrorCode::AiProviderUnreachable
-        } else {
-            ErrorCode::AiProviderRefused
-        },
-    )
+fn failure(kind: Option<&str>) -> CodedError {
+    CodedError::new(if kind == Some(ERROR_OVERLOADED) {
+        ErrorCode::AiProviderUnreachable
+    } else {
+        ErrorCode::AiProviderRefused
+    })
 }
 
 impl AnthropicParts {
