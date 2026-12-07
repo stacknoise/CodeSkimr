@@ -35,6 +35,8 @@ More modules than `graph.max_modules` are not drawn or listed (the most referenc
 
 ## Matrix
 
+![The matrix of the modules with a selected cell and its side panel](../../screenshots/matrix/matrix-petrol.png)
+
 The switch "View" at the left of the toolbar changes the picture from the map to the **matrix** (ADR 0192). The matrix is available for the level "Modules"; on another level the entry is greyed out and its tooltip says so.
 
 The matrix is a table with the same modules as rows and as columns. A row uses a column, and the number in the cell is how many places use it. The modules are grouped by layer, the layer that the others use first, and inside a layer the modules that use nothing come first. A dependency in the intended direction therefore lies below the diagonal; a dependency that goes back lies above it. A cell that breaks the layers is red, a cell that belongs to a cycle has an orange frame, and the colour of the other cells gets stronger with the number of uses. The number is always written in the cell.

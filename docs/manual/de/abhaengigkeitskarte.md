@@ -35,6 +35,8 @@ Mehr Module als `graph.max_modules` werden nicht gezeichnet und nicht aufgeliste
 
 ## Matrix
 
+![Die Matrix der Module mit dem gewählten Feld und seinem Seitenfenster](../../screenshots/matrix/matrix-petrol.png)
+
 Der Umschalter „Ansicht“ links in der Werkzeugleiste wechselt von der Karte zur **Matrix** (ADR 0192). Die Matrix gibt es für die Ebene „Module“; auf einer anderen Ebene ist der Eintrag ausgegraut, und der Tooltip sagt warum.
 
 Die Matrix ist eine Tabelle mit denselben Modulen als Zeilen und als Spalten. Eine Zeile nutzt eine Spalte, und die Zahl im Feld ist, wie viele Stellen sie nutzen. Die Module sind nach Schichten gruppiert, zuerst die Schicht, die alle anderen nutzen, und innerhalb einer Schicht stehen die Module vorn, die nichts nutzen. Eine Abhängigkeit in der gewollten Richtung liegt darum unter der Diagonale, eine Abhängigkeit zurück darüber. Ein Feld, das die Schichten verletzt, ist rot, ein Feld in einem Zyklus hat einen orangen Rahmen, und die Farbe der übrigen Felder wird mit der Zahl der Verwendungen kräftiger. Die Zahl steht immer im Feld.
