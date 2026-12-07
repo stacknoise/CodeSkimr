@@ -1226,6 +1226,8 @@ pub const EXPLAIN_AI_TIMEOUT_MIN_SECONDS: u32 = 5;
 pub const EXPLAIN_AI_TIMEOUT_MAX_SECONDS: u32 = 3600;
 /// Most requests to the AI provider that run at the same time; a further one is refused (ADR 0199).
 pub const EXPLAIN_AI_MAX_PARALLEL: usize = 2;
+/// Most bytes of the text so far of a request that runs that are handed to the screen (ADR 0200).
+pub const EXPLAIN_AI_PARTIAL_MAX_BYTES: usize = 262_144;
 /// Fewest tokens an answer of the AI provider may be given, as saved.
 pub const EXPLAIN_AI_TOKENS_MIN: u32 = 256;
 /// Most tokens an answer of the AI provider may be given, as saved.

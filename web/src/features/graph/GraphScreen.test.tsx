@@ -305,12 +305,12 @@ describe("GraphScreen", () => {
     served(GRAPH);
     render(() => <GraphScreen />);
     await screen.findByRole("button", { name: "Domain" });
-    expect(screen.queryByRole("group", { name: "Depth" })).toBeNull();
+    expect(screen.queryByLabelText("Depth")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Namespaces" }));
-    const depth = await screen.findByRole("group", { name: "Depth" });
+    const depth = await screen.findByLabelText("Depth");
     fireEvent.click(screen.getByRole("button", { name: "Domain" }));
     expect(screen.getByRole("heading", { name: "Domain" })).toBeInTheDocument();
-    fireEvent.click(within(depth).getByRole("button", { name: "2 levels" }));
+    fireEvent.change(depth, { target: { value: "2" } });
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Domain" })).toBeNull());
     await waitFor(() => {
       const bodies = fetchMock.mock.calls.map((call) => String(call[1]?.body ?? ""));

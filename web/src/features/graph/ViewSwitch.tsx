@@ -1,6 +1,6 @@
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { ToggleGroup } from "../../shared/ui/ToggleGroup";
+import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
 import { VIEW } from "./consts";
 
 /** The kinds of picture of the dependencies page: map, matrix and picture of the layers. The
@@ -16,7 +16,7 @@ export function ViewSwitch(props: {
   const off = () => (props.matrixPossible ? undefined : t(I18N_KEYS.GRAPH_VIEW_MATRIX_OFF));
   const pictureOff = () => (props.pictureOk ? undefined : t(I18N_KEYS.GRAPH_VIEW_PICTURE_OFF));
   return (
-    <ToggleGroup
+    <ChoiceSelect
       label={t(I18N_KEYS.GRAPH_VIEW_LABEL)}
       options={[
         { id: VIEW.map, text: t(I18N_KEYS.GRAPH_VIEW_MAP) },
