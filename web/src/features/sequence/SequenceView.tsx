@@ -60,6 +60,19 @@ function Buttons(props: { answer: SequenceAnswer | null }) {
   );
 }
 
+/** The button that goes back over the jumps made from the sequence. */
+function BackButton() {
+  return (
+    <Button
+      disabled={!canGoBack()}
+      title={canGoBack() ? t(I18N_KEYS.SEQUENCE_BACK_TIP) : t(I18N_KEYS.SEQUENCE_BACK_OFF)}
+      onClick={goBack}
+    >
+      {t(I18N_KEYS.SEQUENCE_BACK)}
+    </Button>
+  );
+}
+
 function Choices(props: { answer: SequenceAnswer | null }) {
   return (
     <div class={styles.bar}>
@@ -94,13 +107,7 @@ function Choices(props: { answer: SequenceAnswer | null }) {
           </For>
         </Select>
       </label>
-      <Button
-        disabled={!canGoBack()}
-        title={canGoBack() ? t(I18N_KEYS.SEQUENCE_BACK_TIP) : t(I18N_KEYS.SEQUENCE_BACK_OFF)}
-        onClick={goBack}
-      >
-        {t(I18N_KEYS.SEQUENCE_BACK)}
-      </Button>
+      <BackButton />
       <Buttons answer={props.answer} />
     </div>
   );

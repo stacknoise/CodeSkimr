@@ -6,7 +6,7 @@ import { runCommand } from "../../shared/api/commands";
 import { failed, type Failure } from "../explorer/failure";
 import type { FrameMap } from "./frameLayout";
 import { loadFrames } from "./frameLoad";
-import { COMMAND, DEFAULT_DEPTH, SHOW, type Show } from "./consts";
+import { COMMAND, DEFAULT_DEPTH, SHOW, TRAIL_LIMIT, type Show } from "./consts";
 import type { SequenceAnswer } from "./types";
 
 const [answer, setAnswer] = createSignal<SequenceAnswer | null>(null);
@@ -62,9 +62,6 @@ export async function loadSequence(project: number, symbol: number): Promise<voi
   }
 }
 
-/** How many places the way back remembers; older ones are dropped. */
-const TRAIL_LIMIT = 50;
-
 interface Left {
   project: number;
   place: TypeFocus;
@@ -72,10 +69,15 @@ interface Left {
 
 const [trail, setTrail] = createSignal<Left[]>([]);
 
+function lastLeft(): Left | undefined {
+  const all = trail();
+  return all[all.length - 1];
+}
+
 /** Whether there is a place to go back to in this project. */
 export function canGoBack(): boolean {
   const project = activeProject();
-  return trail().at(-1)?.project === project;
+  return lastLeft()?.project === project;
 }
 
 /** Remembers the place of the explorer that a jump from the sequence leaves. */
@@ -92,10 +94,10 @@ export function rememberLeft(place: TypeFocus | null): void {
 /** Goes back one level: shows the place that the last jump left, and forgets it. */
 export function goBack(): void {
   const project = activeProject();
-  const last = trail().at(-1);
+  const last = lastLeft();
   if (last === undefined || last.project !== project) {
     return;
   }
-  setTrail((old) => old.slice(0, -1));
+  setTrail((old) => old.slice(0, old.length - 1));
   openPlaceInExplorer(last.place);
 }
