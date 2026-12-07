@@ -30,7 +30,7 @@ use codeskimr_scip::{
     read_index,
 };
 use codeskimr_source::FolderText;
-use codeskimr_storage::SqliteStore;
+use codeskimr_storage::ProjectDb;
 
 /// The arguments, in order: database, project id, index, `min_mapped`, source folder,
 /// `max_index_bytes`, `max_file_bytes`, `max_created_symbols`, separator, library root.
@@ -69,7 +69,7 @@ struct Imported {
     causes: Causes,
 }
 
-fn import(store: &SqliteStore, job: &Job<'_>) -> Result<Imported, String> {
+fn import(store: &ProjectDb, job: &Job<'_>) -> Result<Imported, String> {
     let files = store.latest_files(job.project).map_err(|e| chain(&e))?;
     let previous = store.latest_index(job.project).map_err(|e| chain(&e))?;
     let snapshot = files.first().map(|file| file.snapshot).ok_or("no files")?;
@@ -103,12 +103,11 @@ fn import(store: &SqliteStore, job: &Job<'_>) -> Result<Imported, String> {
 
 /// Stores the references of the covered files with fresh ids.
 fn replace(
-    store: &SqliteStore,
-    project: ProjectId,
+    store: &ProjectDb,
     snapshot: SnapshotId,
     outcome: ImportOutcome,
 ) -> Result<(), String> {
-    let (first, _) = store.next_free_ids(project).map_err(|e| chain(&e))?;
+    let (first, _) = store.next_free_ids().map_err(|e| chain(&e))?;
     let symbol_count = u64::try_from(outcome.symbols.len()).map_err(|e| chain(&e))?;
     let symbol_first = first;
     let first = first.saturating_add(symbol_count);
@@ -220,7 +219,7 @@ fn chain(error: &dyn std::error::Error) -> String {
 
 fn run(args: &[String]) -> Result<String, String> {
     let (database, job) = job_of(args)?;
-    let store = SqliteStore::open(database, NonZeroU32::MIN).map_err(|e| chain(&e))?;
+    let store = ProjectDb::open(database, NonZeroU32::MIN).map_err(|e| chain(&e))?;
     let Imported {
         snapshot,
         outcome,
@@ -228,7 +227,7 @@ fn run(args: &[String]) -> Result<String, String> {
     } = import(&store, &job)?;
     let stats = outcome.stats;
     let created = outcome.symbols.len();
-    replace(&store, job.project, snapshot, outcome)?;
+    replace(&store, snapshot, outcome)?;
     Ok(report(stats, created, causes))
 }
 
