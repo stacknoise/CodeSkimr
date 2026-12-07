@@ -79,6 +79,11 @@ pub struct NodeOut {
     pub first_line: Option<u32>,
     /// Last line of the node in the file, counted from 1.
     pub last_line: Option<u32>,
+    /// First line of the whole block that a decision, a loop or a guard heads, counted from 1;
+    /// none for the other nodes.
+    pub block_first_line: Option<u32>,
+    /// Last line of that block, counted from 1.
+    pub block_last_line: Option<u32>,
 }
 
 /// An edge of the flow graph.
@@ -354,6 +359,8 @@ fn flow_out(graph: &FlowGraph, max_nodes: u32) -> FlowOut {
                 kind: node_label(node.kind),
                 first_line: node.lines.map(|range| range.first + LINE_OFFSET),
                 last_line: node.lines.map(|range| range.last + LINE_OFFSET),
+                block_first_line: node.block.map(|range| range.first + LINE_OFFSET),
+                block_last_line: node.block.map(|range| range.last + LINE_OFFSET),
             })
             .collect(),
         edges: graph

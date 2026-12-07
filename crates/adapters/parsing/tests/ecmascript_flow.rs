@@ -69,7 +69,7 @@ mod tests {
     else
         done();
 }";
-        assert_eq!(read_as(FILE, text, 0, 7), Some(else_if_items(1)));
+        assert_eq!(read_as(FILE, text, 0, 7), Some(else_if_items(1, 6, 6)));
     }
 
     #[test]
@@ -97,6 +97,7 @@ mod tests {
 }";
         let wanted = vec![FlowItem::Loop {
             head: at(1, 1),
+            span: at(1, 2),
             body: vec![step(2)],
         }];
         assert_eq!(read_as(FILE, text, 0, 3), Some(wanted));
@@ -113,6 +114,7 @@ mod tests {
         let wanted = vec![
             FlowItem::Branch {
                 condition: at(2, 2),
+                span: at(2, 2),
                 then: vec![FlowItem::Return(at(2, 2))],
                 otherwise: Vec::new(),
             },
@@ -138,6 +140,7 @@ const o = {
 };";
         let branch = FlowItem::Branch {
             condition: at(1, 1),
+            span: at(1, 1),
             then: vec![FlowItem::Return(at(1, 1))],
             otherwise: Vec::new(),
         };
@@ -162,14 +165,17 @@ const o = {
         let wanted = vec![
             FlowItem::Loop {
                 head: at(3, 3),
+                span: at(1, 3),
                 body: vec![step(2)],
             },
             FlowItem::Loop {
                 head: at(4, 4),
+                span: at(4, 4),
                 body: vec![step(4)],
             },
             FlowItem::Loop {
                 head: at(5, 5),
+                span: at(5, 5),
                 body: vec![step(5)],
             },
         ];
@@ -189,17 +195,20 @@ const o = {
         let wanted = vec![
             FlowItem::Switch {
                 head: at(1, 1),
+                span: at(1, 4),
                 cases: vec![FlowCase {
                     items: vec![step(3)],
                 }],
                 has_default: false,
             },
             FlowItem::Try {
+                span: at(5, 5),
                 body: vec![step(5)],
                 handlers: Vec::new(),
                 finally: vec![step(5)],
             },
             FlowItem::Try {
+                span: at(6, 6),
                 body: vec![step(6)],
                 handlers: vec![vec![step(6)]],
                 finally: Vec::new(),
@@ -217,6 +226,7 @@ const o = {
         let wanted = vec![
             FlowItem::Branch {
                 condition: at(1, 1),
+                span: at(1, 1),
                 then: vec![FlowItem::Return(at(1, 1))],
                 otherwise: Vec::new(),
             },

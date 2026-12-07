@@ -55,10 +55,12 @@ mod tests {
             step(1),
             FlowItem::Loop {
                 head: at(3, 3),
+                span: at(3, 5),
                 body: vec![step(4)],
             },
             FlowItem::Branch {
                 condition: at(6, 6),
+                span: at(6, 8),
                 then: vec![step(7)],
                 otherwise: Vec::new(),
             },
@@ -69,14 +71,16 @@ mod tests {
 
     #[test]
     fn match_loops_and_the_exits_are_told_apart() {
-        let switch = default_switch(8);
+        let switch = default_switch(8, 9);
         let wanted = vec![
             FlowItem::Loop {
                 head: at(1, 1),
+                span: at(1, 10),
                 body: vec![switch],
             },
             FlowItem::Loop {
                 head: at(11, 11),
+                span: at(11, 13),
                 body: vec![step(12)],
             },
         ];
@@ -94,7 +98,7 @@ mod tests {
         other();
     }
 }";
-        assert_eq!(read_as(FILE, text, 0, 8), Some(else_if_items(1)));
+        assert_eq!(read_as(FILE, text, 0, 8), Some(else_if_items(1, 7, 7)));
     }
 
     #[test]

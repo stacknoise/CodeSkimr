@@ -15,6 +15,7 @@ fn step(line: u32) -> FlowItem {
 fn branch(line: u32, then: Vec<FlowItem>, otherwise: Vec<FlowItem>) -> FlowItem {
     FlowItem::Branch {
         condition: lines(line, line),
+        span: lines(line, line + 9),
         then,
         otherwise,
     }
@@ -23,6 +24,7 @@ fn branch(line: u32, then: Vec<FlowItem>, otherwise: Vec<FlowItem>) -> FlowItem 
 fn repeat(line: u32, body: Vec<FlowItem>) -> FlowItem {
     FlowItem::Loop {
         head: lines(line, line),
+        span: lines(line, line + 9),
         body,
     }
 }
@@ -30,6 +32,7 @@ fn repeat(line: u32, body: Vec<FlowItem>) -> FlowItem {
 fn switch(line: u32, cases: Vec<Vec<FlowItem>>, has_default: bool) -> FlowItem {
     FlowItem::Switch {
         head: lines(line, line),
+        span: lines(line, line + 9),
         cases: cases.into_iter().map(|items| FlowCase { items }).collect(),
         has_default,
     }
@@ -146,6 +149,7 @@ fn a_switch_without_default_may_match_no_case() {
 #[test]
 fn a_try_leads_to_its_handler_and_both_run_into_finally() {
     let graph = FlowGraph::build(&[FlowItem::Try {
+        span: lines(1, 7),
         body: vec![step(2)],
         handlers: vec![vec![step(4)]],
         finally: vec![step(6)],
@@ -185,4 +189,25 @@ fn break_and_continue_outside_of_a_loop_end_the_way_without_an_edge() {
     assert_eq!(graph.edges, Vec::new());
     let graph = FlowGraph::build(&[FlowItem::Continue]);
     assert_eq!(graph.edges, Vec::new());
+}
+
+#[test]
+fn a_block_node_carries_the_whole_block_and_a_step_none() {
+    let graph = FlowGraph::build(&[repeat(1, vec![step(2)]), step(12)]);
+    // 0 start, 1 loop, 2 step in the body, 3 step after, 4 end
+    assert_eq!(graph.nodes[1].lines, Some(lines(1, 1)));
+    assert_eq!(graph.nodes[1].block, Some(lines(1, 10)));
+    assert_eq!(graph.nodes[2].block, None);
+    assert_eq!(graph.nodes[0].block, None);
+}
+
+#[test]
+fn a_try_guard_carries_the_whole_statement() {
+    let graph = FlowGraph::build(&[FlowItem::Try {
+        span: lines(1, 7),
+        body: vec![step(2)],
+        handlers: vec![vec![step(4)]],
+        finally: Vec::new(),
+    }]);
+    assert_eq!(graph.nodes[1].block, Some(lines(1, 7)));
 }

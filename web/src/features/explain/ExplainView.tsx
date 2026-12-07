@@ -42,7 +42,7 @@ import {
 } from "./explain";
 import { FlowDiagram } from "./FlowDiagram";
 import { SequenceView } from "../sequence/SequenceView";
-import { inNode, linePieces, nodeAtLine } from "./link";
+import { inHead, inNode, linePieces, nodeAtLine } from "./link";
 import type { ExplainAnswer } from "./types";
 import styles from "./Explain.module.css";
 
@@ -73,6 +73,7 @@ function Code(props: { answer: ExplainAnswer }) {
               class={cx(
                 styles.line,
                 inNode(props.answer.flow.nodes, markedNode(), number()) && styles.lineOn,
+                inHead(props.answer.flow.nodes, markedNode(), number()) && styles.lineHead,
               )}
               {...{ [ATTRIBUTE.line]: number() }}
               onClick={() => markNode(nodeAtLine(props.answer.flow.nodes, number()))}

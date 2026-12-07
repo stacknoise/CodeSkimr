@@ -12,10 +12,12 @@ pub fn total_items() -> Vec<FlowItem> {
         step(2),
         FlowItem::Loop {
             head: at(3, 3),
+            span: at(3, 4),
             body: vec![step(4)],
         },
         FlowItem::Branch {
             condition: at(5, 5),
+            span: at(5, 8),
             then: vec![step(7)],
             otherwise: Vec::new(),
         },
@@ -28,6 +30,7 @@ pub fn total_items() -> Vec<FlowItem> {
 fn run_items() -> Vec<FlowItem> {
     let switch = FlowItem::Switch {
         head: at(3, 3),
+        span: at(3, 11),
         cases: vec![
             FlowCase {
                 items: vec![step(5), FlowItem::Continue],
@@ -44,9 +47,11 @@ fn run_items() -> Vec<FlowItem> {
     vec![
         FlowItem::Loop {
             head: at(2, 2),
+            span: at(2, 12),
             body: vec![switch],
         },
         FlowItem::Try {
+            span: at(13, 13),
             body: vec![step(13)],
             handlers: vec![vec![step(13)]],
             finally: vec![step(13)],

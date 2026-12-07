@@ -77,7 +77,7 @@ mod tests {
             Done();
     }
 }";
-        assert_eq!(read_as(FILE, text, 1, 8), Some(else_if_items(2)));
+        assert_eq!(read_as(FILE, text, 1, 8), Some(else_if_items(2, 7, 7)));
     }
 
     #[test]
@@ -109,6 +109,7 @@ mod tests {
 }";
         let wanted = vec![FlowItem::Loop {
             head: at(2, 2),
+            span: at(2, 3),
             body: vec![step(3)],
         }];
         assert_eq!(read_as(FILE, text, 1, 4), Some(wanted));
