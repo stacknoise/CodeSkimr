@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::error::Error;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Instant;
 
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
@@ -21,7 +22,7 @@ use super::report::{LanguageReport, Level2Outcome, Level2Result, Skipped};
 use super::tally::Tally;
 use crate::cancel::CancelToken;
 use crate::config::Level2;
-use crate::consts::LOG_LEVEL2_IMPORT_FAILED;
+use crate::consts::{LOG_LEVEL2_IMPORT_FAILED, LOG_LEVEL2_WORKSPACE_DONE, LOG_LEVEL2_WORKSPACES};
 use crate::error::CodedError;
 use crate::events::{Event, EventBus, Level2Progressed};
 use crate::ids::{IdSequence, ProjectIds, project_of_snapshot};
@@ -280,6 +281,7 @@ impl Level2Pass {
         if let IndexerStatus::Unavailable { problems, .. } = self.runner.check(group.spec) {
             return Err(Skipped::Unavailable(problems));
         }
+        log_workspaces(&group.spec.name, workspaces.len(), files.len());
         let mut tally = Tally::default();
         for (position, workspace) in workspaces.iter().enumerate() {
             let mine = in_workspace(&files, workspace.as_ref());
@@ -334,14 +336,29 @@ impl Level2Pass {
             permit,
         };
         self.announce(scan.snapshot, language, Level2Stage::Running);
+        let started = Instant::now();
         let artifact = self.runner.run(&job, scan.cancel).map_err(Skipped::from)?;
+        let run_ms = elapsed_ms(started);
         let (current, stale) = self.unchanged(scan, files)?;
         self.announce(scan.snapshot, language, Level2Stage::Importing);
+        let started = Instant::now();
         let imported = self.import(scan, (group.spec, workspace), artifact.path(), &current)?;
+        let import_ms = elapsed_ms(started);
         if scan.cancel.is_cancelled() {
             return Err(Skipped::Cancelled);
         }
-        self.replace(scan.snapshot, &imported, stale)
+        let started = Instant::now();
+        let stored = self.replace(scan.snapshot, &imported, stale);
+        tracing::info!(
+            event = LOG_LEVEL2_WORKSPACE_DONE,
+            indexer = %group.spec.name,
+            workspace = workspace.map_or("", |folder| folder.as_str()),
+            files = files.len(),
+            run_ms,
+            import_ms,
+            store_ms = elapsed_ms(started)
+        );
+        stored
     }
 
     /// Reads the index at `index` against the `files` and the symbols of the scan.
@@ -460,6 +477,16 @@ impl Level2Pass {
         };
         Ok((checked, fresh))
     }
+}
+
+/// Logs how many workspaces one indexer is about to run over how many files.
+fn log_workspaces(indexer: &str, workspaces: usize, files: usize) {
+    tracing::info!(event = LOG_LEVEL2_WORKSPACES, indexer, workspaces, files);
+}
+
+/// Whole milliseconds since `started`, for the log.
+fn elapsed_ms(started: Instant) -> u64 {
+    u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX)
 }
 
 /// The `files` that lie below `workspace` (`None`: the project root, all of them).
