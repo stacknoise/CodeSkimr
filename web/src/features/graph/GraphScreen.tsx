@@ -11,6 +11,7 @@ import {
 import { LayersHint } from "../layers/LayersHint";
 import { typeChosenIn } from "../explorer/explorer";
 import { LEVEL, VIEW } from "./consts";
+import { BundledScreen } from "./BundledScreen";
 import { MatrixScreen } from "./MatrixScreen";
 import {
   graphData,
@@ -331,6 +332,35 @@ function matrixShown(): boolean {
   return graphView() === VIEW.matrix && graphLevel() === LEVEL.modules;
 }
 
+/** Whether the bundled edges are drawn: chosen, and the level is the one of the modules (ADR 0193). */
+function bundledShown(): boolean {
+  return graphView() === VIEW.bundled && graphLevel() === LEVEL.modules;
+}
+
+/** The picture chosen on the page: the matrix, the bundled edges or the map with its panel. */
+function Views(props: { state: MapState; actions: Actions; current: GraphData }) {
+  return (
+    <Show
+      when={matrixShown() && props.state.project()}
+      fallback={
+        <Show
+          when={bundledShown()}
+          fallback={
+            <>
+              <MapPane state={props.state} actions={props.actions} current={props.current} />
+              <Panels state={props.state} actions={props.actions} current={props.current} />
+            </>
+          }
+        >
+          <BundledScreen />
+        </Show>
+      }
+    >
+      {(project) => <MatrixScreen project={project()} />}
+    </Show>
+  );
+}
+
 /** What is drawn once a project is chosen and the graph did not fail. */
 function Loaded(props: { state: MapState; actions: Actions }) {
   const { state } = props;
@@ -345,19 +375,7 @@ function Loaded(props: { state: MapState; actions: Actions }) {
         )
       }
     >
-      {(current) => (
-        <Show
-          when={matrixShown() && state.project()}
-          fallback={
-            <>
-              <MapPane state={state} actions={props.actions} current={current()} />
-              <Panels state={state} actions={props.actions} current={current()} />
-            </>
-          }
-        >
-          {(project) => <MatrixScreen project={project()} />}
-        </Show>
-      )}
+      {(current) => <Views state={state} actions={props.actions} current={current()} />}
     </Show>
   );
 }

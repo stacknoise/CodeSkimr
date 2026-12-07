@@ -8,7 +8,7 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{FileHistory, HotspotFile, ProjectRepository};
+use codeskimr_application::ports::{CodeMapRead, FileHistory, HotspotFile, ProjectRepository};
 use codeskimr_application::registry::{Command, CommandDescriptor, Request};
 use codeskimr_domain::{Permission, Principal, ProjectId};
 use serde::{Deserialize, Serialize};
@@ -25,6 +25,7 @@ use super::scans::diff_descriptor;
 pub struct HotspotPorts {
     pub(super) projects: Arc<dyn ProjectRepository>,
     pub(super) history: Arc<dyn FileHistory>,
+    pub(super) code_map: Arc<dyn CodeMapRead>,
     pub(super) thresholds: MetricThresholds,
 }
 
@@ -113,7 +114,11 @@ fn score(file: &HotspotFile) -> u64 {
 
 impl HotspotPorts {
     /// The project a caller may read: `PRJ-201` if it does not exist.
-    fn readable(&self, principal: Principal, project: u64) -> Result<ProjectId, CodedError> {
+    pub(super) fn readable(
+        &self,
+        principal: Principal,
+        project: u64,
+    ) -> Result<ProjectId, CodedError> {
         access::require(&principal, Permission::Read)?;
         let id = ProjectId::new(project);
         self.projects.project(id)?;

@@ -195,3 +195,9 @@ pub(crate) fn rows_of_snapshot<T>(
     })?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
+
+/// A count or measure from the store as `u32`; a negative value is 0, one out of range (never
+/// stored) is the limit.
+pub(crate) fn small(value: i64) -> u32 {
+    u32::try_from(value.max(0)).unwrap_or(u32::MAX)
+}

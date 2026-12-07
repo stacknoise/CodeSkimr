@@ -43,6 +43,12 @@ The matrix is a table with the same modules as rows and as columns. A row uses a
 
 A click (or the cursor keys) selects a cell; the panel at the right names the two modules, the number of uses, the number in the opposite direction, whether the relation is allowed, part of a cycle or a violation, and the layers, and lists the places in the code. "Group by layers" can be switched off, the search field marks the matching modules and dims the others, and "Copy as Markdown" copies the table. A line under the heading counts modules, relations, violations and cycles, and the panel lists every violation of the layers as a button that selects its cell. From 60 modules on, a press on the name of a layer folds it away; a button above the table shows it again. The matrix draws the modules of the level "Modules" and, like it, at most `graph.max_modules` of them.
 
+## Bundled edges
+
+The third entry of the switch "View" shows the **bundled edges** (ADR 0193), for the level "Modules". The modules stand on a circle, grouped by layer with an arc for each layer. A line is a dependency between two modules; lines with a similar path run as one strand through the middle, so a large project does not turn into a tangle. The slider "Smoothing of the bundles" goes from loose lines to tight strands.
+
+Choose a module, in the picture or in the list at the right, and the lines stand out: what it uses, what uses it, and every violation of the layers (red, always visible); the rest is faded. The panel names whom the module uses, who uses it, the number of violations, a cycle, and its strongest relations; a press on one of them chooses the module on the other side. "Only violations" shows just the red lines. The picture is good for the overall shape; for exact numbers use the matrix.
+
 ## Known limits
 
 A note under the map says when some imports name a package of the same cargo workspace but no symbol of it (for example because the build generates the symbol), with the number and the packages. The map counts such an import as one dependency on the package as a whole, so the lines are complete, but what is used of the package stays unknown. `get_architecture` and `check_rules` give the same numbers as `unresolved_uses`.
