@@ -263,44 +263,29 @@ function FormButtons(props: { onSave: () => void; onReset: () => void }) {
   );
 }
 
-/** The wait for the answer of the AI, in seconds. */
-function TimeoutRow(props: { value: number; onInput: (seconds: number) => void }) {
+/** A whole number of the AI explanation: its label, its range and the note under it. */
+function NumberRow(props: {
+  label: string;
+  note: string;
+  range: readonly [number, number];
+  value: number;
+  onInput: (value: number) => void;
+}) {
   return (
     <>
       <label class={styles.field}>
-        <span>{t(I18N_KEYS.SETTINGS_AI_TIMEOUT)}</span>
+        <span>{props.label}</span>
         <input
           class={cx(styles.input, styles.short)}
           type="number"
-          min={AI_TIMEOUT_MIN}
-          max={AI_TIMEOUT_MAX}
+          min={props.range[0]}
+          max={props.range[1]}
           step={1}
           value={props.value}
           onInput={(event) => props.onInput(event.currentTarget.valueAsNumber)}
         />
       </label>
-      <p class={panel.note}>{t(I18N_KEYS.SETTINGS_AI_TIMEOUT_NOTE)}</p>
-    </>
-  );
-}
-
-/** The most tokens one answer of the AI may have. */
-function TokensRow(props: { value: number; onInput: (tokens: number) => void }) {
-  return (
-    <>
-      <label class={styles.field}>
-        <span>{t(I18N_KEYS.SETTINGS_AI_TOKENS)}</span>
-        <input
-          class={cx(styles.input, styles.short)}
-          type="number"
-          min={AI_TOKENS_MIN}
-          max={AI_TOKENS_MAX}
-          step={1}
-          value={props.value}
-          onInput={(event) => props.onInput(event.currentTarget.valueAsNumber)}
-        />
-      </label>
-      <p class={panel.note}>{t(I18N_KEYS.SETTINGS_AI_TOKENS_NOTE)}</p>
+      <p class={panel.note}>{props.note}</p>
     </>
   );
 }
@@ -352,11 +337,17 @@ function Form(props: { saved: AiChoice }) {
         </span>
       </CheckboxLabel>
       <ProviderFields draft={state.draft()} onChange={state.part} onKeyFailed={state.keyFailed} />
-      <TimeoutRow
+      <NumberRow
+        label={t(I18N_KEYS.SETTINGS_AI_TIMEOUT)}
+        note={t(I18N_KEYS.SETTINGS_AI_TIMEOUT_NOTE)}
+        range={[AI_TIMEOUT_MIN, AI_TIMEOUT_MAX]}
         value={state.draft().timeout_seconds}
         onInput={(timeout_seconds) => state.part({ timeout_seconds })}
       />
-      <TokensRow
+      <NumberRow
+        label={t(I18N_KEYS.SETTINGS_AI_TOKENS)}
+        note={t(I18N_KEYS.SETTINGS_AI_TOKENS_NOTE)}
+        range={[AI_TOKENS_MIN, AI_TOKENS_MAX]}
         value={state.draft().max_output_tokens}
         onInput={(max_output_tokens) => state.part({ max_output_tokens })}
       />

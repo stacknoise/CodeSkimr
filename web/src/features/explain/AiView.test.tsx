@@ -71,12 +71,12 @@ const SENT: AiAnswer = {
 };
 
 /** Opens the view; the server answers `reply` once the text is sent, the preview before. */
-async function openAiView(status: AiStatus, reply: AiAnswer = SENT) {
+async function openAiView(status: AiStatus, reply: AiAnswer = SENT, always?: AiAnswer) {
   openProject(1);
   serve({
     [COMMAND.explain]: () => answer(FLOW),
     [AI_COMMAND.status]: () => answer(status),
-    [COMMAND.explainAi]: () => answer(bodies().at(-1)?.send === true ? reply : PREVIEW),
+    [COMMAND.explainAi]: () => answer(always ?? (bodies().at(-1)?.send === true ? reply : PREVIEW)),
   });
   render(() => <CodeParts symbol={4} kind="method" source={<p>the source</p>} />);
   fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
@@ -121,32 +121,13 @@ describe("the view AI explanation", () => {
   });
 
   it("shows a kept explanation at once, before anything is asked", async () => {
-    openProject(1);
-    const kept = { ...SENT, sent: false, cached: true };
-    serve({
-      [COMMAND.explain]: () => answer(FLOW),
-      [AI_COMMAND.status]: () => answer(STATUS),
-      [COMMAND.explainAi]: () => answer(kept),
-    });
-    render(() => <CodeParts symbol={4} kind="method" source={<p>the source</p>} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
-    await screen.findAllByText("return sum;");
-    chooseView(VIEW.ai);
+    await openAiView(STATUS, SENT, { ...SENT, sent: false, cached: true });
     expect(await screen.findByText("It adds up the sum.")).toBeInTheDocument();
     expect(bodies().every((body) => body.send === false)).toBe(true);
   });
 
   it("counts the time of a request that runs and does not allow a second one", async () => {
-    openProject(1);
-    serve({
-      [COMMAND.explain]: () => answer(FLOW),
-      [AI_COMMAND.status]: () => answer(STATUS),
-      [COMMAND.explainAi]: () => answer({ ...PREVIEW, running_since_ms: Date.now() - 7000 }),
-    });
-    render(() => <CodeParts symbol={4} kind="method" source={<p>the source</p>} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
-    await screen.findAllByText("return sum;");
-    chooseView(VIEW.ai);
+    await openAiView(STATUS, SENT, { ...PREVIEW, running_since_ms: Date.now() - 7000 });
     expect(await screen.findByText(/for [789] s \(waits at most 60 s\)/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
   });

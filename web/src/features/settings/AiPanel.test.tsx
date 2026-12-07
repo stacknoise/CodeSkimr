@@ -59,39 +59,29 @@ describe("the settings of the AI explanation", () => {
     ]);
   });
 
-  it("saves the wait and refuses one that the server would refuse", async () => {
-    serve({
-      "explain_ai.status": () => answer(status()),
-      "explain_ai.save": () => answer(status()),
-    });
-    render(() => <AiPanel />);
-    const field = await screen.findByLabelText("Wait (seconds)");
-    fireEvent.input(field, { target: { value: "2" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
-    const saved = fetchMock.mock.calls.some(([path]) => String(path).endsWith("explain_ai.save"));
-    expect(saved).toBe(false);
-    fireEvent.input(field, { target: { value: "300" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Saved.")).toBeInTheDocument();
-    expect(bodyOf("explain_ai.save")).toMatchObject({ timeout_seconds: 300 });
-  });
-
-  it("saves the token limit and refuses one that the server would refuse", async () => {
-    serve({
-      "explain_ai.status": () => answer(status()),
-      "explain_ai.save": () => answer(status()),
-    });
-    render(() => <AiPanel />);
-    const field = await screen.findByLabelText("Longest answer (tokens)");
-    fireEvent.input(field, { target: { value: "100" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
-    fireEvent.input(field, { target: { value: "8000" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Saved.")).toBeInTheDocument();
-    expect(bodyOf("explain_ai.save")).toMatchObject({ max_output_tokens: 8000 });
-  });
+  it.each([
+    ["Wait (seconds)", "2", "300", { timeout_seconds: 300 }],
+    ["Longest answer (tokens)", "100", "8000", { max_output_tokens: 8000 }],
+  ])(
+    "saves %s and refuses a value that the server would refuse",
+    async (label, bad, good, sent) => {
+      serve({
+        "explain_ai.status": () => answer(status()),
+        "explain_ai.save": () => answer(status()),
+      });
+      render(() => <AiPanel />);
+      const field = await screen.findByLabelText(label);
+      fireEvent.input(field, { target: { value: bad } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      const saved = fetchMock.mock.calls.some(([path]) => String(path).endsWith("explain_ai.save"));
+      expect(saved).toBe(false);
+      fireEvent.input(field, { target: { value: good } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(await screen.findByText("Saved.")).toBeInTheDocument();
+      expect(bodyOf("explain_ai.save")).toMatchObject(sent);
+    },
+  );
 
   it("refuses an address outside this computer without asking the server", async () => {
     serve({ "explain_ai.status": () => answer(status({ provider: "local" })) });
