@@ -47,8 +47,15 @@ export async function loadAiStatus(): Promise<void> {
 export async function saveAiChoice(choice: AiChoice): Promise<void> {
   // The draft is the status of the server (it has more fields), and the command refuses a field
   // that is not a choice: only the seven choices go.
-  const { enabled, provider, anthropic_model, local_endpoint, local_model, timeout_seconds, max_output_tokens } =
-    choice;
+  const {
+    enabled,
+    provider,
+    anthropic_model,
+    local_endpoint,
+    local_model,
+    timeout_seconds,
+    max_output_tokens,
+  } = choice;
   setStatus(
     await runCommand<AiStatus>(AI_COMMAND.save, {
       enabled,
