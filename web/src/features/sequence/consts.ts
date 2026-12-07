@@ -36,10 +36,19 @@ export const GEOMETRY = {
   labelWidth: 220,
   labelHeight: 20,
   tail: 32,
+  framePad: 22,
+  frameLevels: 3,
+  frameTab: 44,
 } as const;
 
 /** The two kinds of row of the diagram. */
 export const STEP = { call: "call", back: "back" } as const;
+
+/** The kinds of frame around calls: a loop, the way of a branch whose condition holds, the other
+ * way. */
+export const FRAME = { loop: "loop", then: "if", otherwise: "else" } as const;
+/** The index that no node has. */
+export const NONE = -1;
 
 /** Two, for halves. */
 export const TWICE = 2;
