@@ -6,6 +6,7 @@
 //! `nslookup`, `head` and `printf` in `CODESKIMR_TEST_IMAGE`. The proxy runs as user 10001 like in the runner, which sets the user itself
 //! (the image says 10002).
 
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
 use codeskimr_application::cancel::CancelToken;
@@ -21,6 +22,8 @@ const PROXY_IP: &str = "10.250.79.2";
 const SUBNET: &str = "10.250.79.0/28";
 const ALLOWED: &str = "repo.example.test";
 const NO_ROUTE_DNS: &str = "192.0.2.1";
+/// Counts the probe containers, so each gets its own name.
+static PROBES: AtomicU32 = AtomicU32::new(0);
 const LIMIT: Duration = Duration::from_secs(30);
 
 /// The options both containers of the test get, like those of the runner.
@@ -41,7 +44,8 @@ fn hardened() -> Vec<String> {
 
 /// Runs `script` in a container of the internal network that has no DNS and no way out; returns
 /// what it wrote.
-fn probe(engine: &CliEngine, number: u32, script: &str) -> String {
+fn probe(engine: &CliEngine, script: &str) -> String {
+    let number = PROBES.fetch_add(1, Ordering::Relaxed);
     let name = format!("codeskimr-{RUN}-probe{number}");
     let args: Vec<String> = hardened()
         .into_iter()
@@ -62,11 +66,11 @@ fn probe(engine: &CliEngine, number: u32, script: &str) -> String {
 }
 
 /// The status line the proxy answers to a request that is sent to it by `nc`.
-fn answer(engine: &CliEngine, number: u32, request: &str) -> String {
+fn answer(engine: &CliEngine, request: &str) -> String {
     let script = format!(
         "printf '{request}\\r\\nHost: x\\r\\n\\r\\n' | nc -w 5 {PROXY_IP} 3128 | head -n 1; true"
     );
-    probe(engine, number, &script)
+    probe(engine, &script)
 }
 
 fn start_proxy(engine: &CliEngine) {
@@ -99,12 +103,21 @@ fn start_proxy(engine: &CliEngine) {
     panic!("the proxy never said that it listens");
 }
 
-/// Sends the request, the status line of the answer has to contain `status`.
-fn expect(engine: &CliEngine, number: u32, request: &str, status: &str) {
-    let got = answer(engine, number, request);
+/// Sends the request, the status line of the answer has to contain `status`. An empty answer is
+/// tried again twice (the engine may hand over the log of a container that just ended too early);
+/// a failure shows what the proxy logged.
+fn expect(engine: &CliEngine, request: &str, status: &str) {
+    let mut got = String::new();
+    for _ in 0..3 {
+        got = answer(engine, request);
+        if !got.trim().is_empty() {
+            break;
+        }
+    }
+    let proxy = engine.logs(PROXY_NAME).unwrap_or_default();
     assert!(
         got.contains(status),
-        "{request}: wanted {status}, got {got:?}"
+        "{request}: wanted {status}, got {got:?}; the proxy logged {proxy:?}"
     );
 }
 
@@ -122,15 +135,10 @@ fn refused_requests(engine: &CliEngine) {
         "10.250.79.2:443",
         "host.docker.internal:443",
     ];
-    for (number, target) in (1..).zip(targets) {
-        expect(engine, number, &connect_to(target), "403");
+    for target in targets {
+        expect(engine, &connect_to(target), "403");
     }
-    expect(
-        engine,
-        20,
-        &format!("GET http://{ALLOWED}/ HTTP/1.1"),
-        "405",
-    );
+    expect(engine, &format!("GET http://{ALLOWED}/ HTTP/1.1"), "405");
 }
 
 #[test]
@@ -147,7 +155,6 @@ fn a_stand_in_indexer_reaches_only_the_proxy_and_the_proxy_only_the_listed_hosts
     // Rule 6: no way out but the proxy; the engine's DNS is not reachable, an address is not either.
     let direct = probe(
         &engine,
-        50,
         "nc -w 3 -z 1.1.1.1 443 && echo reached || echo unreachable; \
          nslookup example.com 2>&1 | head -n 3; echo end; true",
     );
